@@ -1546,6 +1546,8 @@ The option's own text:
 > your order of 2026-11-04 that these wait.
 ```
 
+The `>` markers are the record's own blockquote kept in the copy.
+
 The record's own sentence after it,
 at
 `doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md:844`:
