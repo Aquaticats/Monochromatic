@@ -14,13 +14,20 @@ import {
   symlink,
   writeFile,
 } from 'node:fs/promises';
+import { dirname,join } from 'node:path';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
-import { join, } from 'node:path';
 
 import type {
   SessionStartInput,
 } from '@monochromatic-dev/claude-code-plugin-hook-type/ts';
 
+import {
+  NO_STDOUT,
+} from '../runtime/handler-runtime.ts';
+import {
+  DAILY_UPDATE_STATUS_ENTRY,
+  readDailyUpdateNotice,
+} from './session-start-daily-update-notice.ts';
 import {
   cleanRootSentinelArtifacts,
   LEGACY_SANDBOX_ROOT,
@@ -31,6 +38,7 @@ import {
   sandboxRootDir,
   sandboxRootPaths,
   sessionStartHousekeepingHandler,
+  sessionStartHousekeepingWriter,
 } from './session-start-housekeeping.ts';
 
 /**
@@ -328,7 +336,216 @@ await describe({
               .toEqual([LEGACY_SANDBOX_ROOT,],);
           },
         },),
+        it({
+          name: 'hands the session the daily update sentence the reader gave',
+          fn: async () => {
+            await using workspace = await makeWorkspace();
+            /**
+             A sentence standing in for the daily update's own, which the daily update package tests produce.
+             */
+            const sentence = 'The daily update timer is off: this sentence is a stand-in.';
+            /**
+             What the handler says for a broken daily update.
+             */
+            const output = await performHousekeeping({
+              event: {
+                session_id: 'session-start-housekeeping-notice-test',
+                transcript_path: join(workspace.path, 'transcript.jsonl',),
+                cwd: workspace.path,
+                permission_mode: 'default',
+                hook_event_name: 'SessionStart',
+                source: 'startup',
+                model: 'test-model',
+              },
+              sandboxParentDirectory: join(workspace.path, 'sandbox-parent-notice',),
+              uid: NO_USER_IDENTIFIER,
+              readNotice: async function readNotice() {
+                return sentence;
+              },
+            },);
+            expect(output.notice,)
+              .toBe(sentence,);
+          },
+        },),
+        it({
+          name: 'says nothing when the daily update is healthy',
+          fn: async () => {
+            await using workspace = await makeWorkspace();
+            /**
+             What the handler says for a healthy daily update.
+             */
+            const output = await performHousekeeping({
+              event: {
+                session_id: 'session-start-housekeeping-quiet-test',
+                transcript_path: join(workspace.path, 'transcript.jsonl',),
+                cwd: workspace.path,
+                permission_mode: 'default',
+                hook_event_name: 'SessionStart',
+                source: 'startup',
+                model: 'test-model',
+              },
+              sandboxParentDirectory: join(workspace.path, 'sandbox-parent-quiet',),
+              uid: NO_USER_IDENTIFIER,
+              readNotice: async function readNothing() {
+                return '';
+              },
+            },);
+            expect(output.notice,)
+              .toBe('',);
+            expect(sessionStartHousekeepingWriter(output,),)
+              .toBe(NO_STDOUT,);
+          },
+        },),
       ],
     },),
+
+    //region The one sentence a session reads
+
+    describe({
+      name: sessionStartHousekeepingWriter.name,
+      children: [
+        it({
+          name: 'serializes a sentence as the hook response a session reads',
+          fn: async () => {
+            /**
+             A sentence standing in for the daily update's own.
+             */
+            const sentence = 'The daily update is not landing: this sentence is a stand-in.';
+            /**
+             The bytes the hook writes for it, which the host parses strictly.
+             */
+            const written = sessionStartHousekeepingWriter({ notice: sentence, },);
+            expect(written,)
+              .not.toBe(NO_STDOUT,);
+            /**
+             The parsed response, as Claude Code reads it.
+             */
+            const response = JSON.parse(String(written,),) as {
+              readonly hookSpecificOutput: {
+                readonly hookEventName: string;
+                readonly additionalContext: string;
+              };
+            };
+            expect(response.hookSpecificOutput.hookEventName,)
+              .toBe('SessionStart',);
+            expect(response.hookSpecificOutput.additionalContext,)
+              .toBe(sentence,);
+          },
+        },),
+        it({
+          name: 'writes no bytes at all when there is nothing to say',
+          fn: async () => {
+            expect(sessionStartHousekeepingWriter({ notice: '', },),)
+              .toBe(NO_STDOUT,);
+          },
+        },),
+      ],
+    },),
+
+    describe({
+      name: readDailyUpdateNotice.name,
+      children: [
+        it({
+          name: 'runs the workspace entry with the workspace as its repository, and relays what it printed',
+          fn: async () => {
+            await using workspace = await makeWorkspace();
+            /**
+             The status entry's path inside this workspace, created empty: the reader only checks that it is there.
+             */
+            const entry = join(
+              workspace.path,
+              DAILY_UPDATE_STATUS_ENTRY,
+            );
+            await mkdir(dirname(entry,), { recursive: true, },);
+            await writeFile(entry, '',);
+            /**
+             The invocations the reader made.
+             */
+            const invocations: string[] = [];
+            /**
+             What the reader said.
+             */
+            const notice = await readDailyUpdateNotice({
+              start: workspace.path,
+              run: async function runEntry({ entry: entryPath, workspace: workspaceRoot, },) {
+                invocations.push(`${entryPath} --repository ${workspaceRoot}`,);
+                return {
+                  ok: true,
+                  stdout: 'The daily update timer is off: this sentence is a stand-in.\n',
+                };
+              },
+            },);
+            expect(notice,)
+              .toBe('The daily update timer is off: this sentence is a stand-in.',);
+            expect(invocations,)
+              .toEqual([`${entry} --repository ${workspace.path}`,],);
+          },
+        },),
+        it({
+          name: 'says nothing in a workspace that holds no status entry',
+          fn: async () => {
+            await using workspace = await makeWorkspace();
+            /**
+             Whether the runner was asked anything, which it must not be.
+             */
+            const asked: string[] = [];
+            /**
+             What the reader said about a workspace of another repository.
+             */
+            const notice = await readDailyUpdateNotice({
+              start: workspace.path,
+              run: async function runEntry({ entry, },) {
+                asked.push(entry,);
+                return {
+                  ok: true,
+                  stdout: 'this sentence must not reach the session',
+                };
+              },
+            },);
+            expect(notice,)
+              .toBe('',);
+            expect(asked,)
+              .toEqual([],);
+          },
+        },),
+        it({
+          name: 'names what it could not read, and calls no fault, when the entry fails',
+          fn: async () => {
+            await using workspace = await makeWorkspace();
+            /**
+             The status entry's path inside this workspace, created empty.
+             */
+            const entry = join(
+              workspace.path,
+              DAILY_UPDATE_STATUS_ENTRY,
+            );
+            await mkdir(dirname(entry,), { recursive: true, },);
+            await writeFile(entry, '',);
+            /**
+             What the reader said about a run that failed.
+             */
+            const notice = await readDailyUpdateNotice({
+              start: workspace.path,
+              run: async function runEntry() {
+                return {
+                  ok: false,
+                  stderr: 'Error: Unknown file extension ".ts"\n    at ModuleJob.run',
+                };
+              },
+            },);
+            expect(notice,)
+              .toContain("could not be read",);
+            expect(notice,)
+              .toContain('Unknown file extension',);
+            expect(notice,)
+              .not.toContain('ModuleJob.run',);
+            expect(notice,)
+              .toContain('not counted as a fault',);
+          },
+        },),
+      ],
+    },),
+
+    //endregion
   ],
 },);
