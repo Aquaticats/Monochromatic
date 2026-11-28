@@ -10,6 +10,8 @@ whose findings were six High,
 seven Medium and five Low.
 Every finding is answered in this revision,
 either by a change or by a line in "What the gate read got wrong".
+This revision's own round also took one same-vendor second pass over the answers it wrote in,
+which is not an independent review either.
 No release code,
 no test and no configuration was changed by the round that wrote it,
 nor by the round that wrote the owner's answers in.
@@ -1592,7 +1594,8 @@ task of a second account answers `EPERM` (`keep/arm-other-account.log`).
 The clone stays busy and the removal stops.
 
 **Option A,
-recommended and the answer:
+recommended,
+and the route the record states:
 two forces end it through the root handler.**
 How it works:
 your command writes the request the installed root handler already reads;
@@ -1618,11 +1621,11 @@ afterwards except the half-written files they find.
 What a yes leaves undecided:
 whether your command waits for the handler's receipt or returns once the request is filed,
 and whether the line names the task's command line.
-The first of the two is answered for a command that detaches,
-which is every command that ends its own session:
-the detached child is the command that asked,
-so the child waits for the receipt and the parent does not.
-The line's own content stays open.
+The detach's own text settles one half of the first point and not the whole:
+the parent exits,
+so nothing reads the receipt on the terminal that dies;
+what the child does about it is the question above and stays open.
+The line's own content stays open too.
 
 **Option B:
 two forces refuse and name it.**
@@ -1783,7 +1786,8 @@ this round measured `EINVAL` inside it as root (`keep/arm-userns.log`),
 and the 2026-11-27 round measured the same.
 
 **Option A,
-recommended and the answer:
+recommended,
+and the route the record states:
 two forces end that namespace's tasks.**
 How it works:
 the signal stage ends the namespace's tasks,
@@ -1856,7 +1860,8 @@ and this round's own contribution is
 the `Restart=` reading and the fact that the shape did not appear.
 
 **Option A,
-recommended and the answer:
+recommended,
+and the route the record states:
 the manager's stop,
 with the tasks' end as its fallback.**
 How it works:
@@ -2092,7 +2097,8 @@ because the manager "cannot be told apart from the process that
 asked for it" (`started_by_the_service_manager.rs`).
 
 **Option A,
-recommended and the answer:
+recommended,
+and the route the record states:
 lift it,
 and name the requester by its own unit.**
 How it works:
@@ -2461,7 +2467,10 @@ and no command reads a receipt after the fact.
 nothing beyond the receipt and the plan.**
   How it works:
   the child files what it came to and the plan stands,
-  and a person reads both with the settle and cancel commands that already read them.
+  and a person reads the plan with `git monochromatic-git-policy-cli cancel-worktree-removal <slot>`,
+  which already reads it,
+  and the receipt in its own file in the receipts folder,
+  which no command reads today.
   What it stores:
   nothing new;
   both files are written by any act today.
@@ -3051,7 +3060,7 @@ which is the run that settles it.
 
 ## The rounds that would build the forced act
 
-Nine rounds,
+Ten rounds,
 in this order,
 each one thing.
 Each names the files it touches,
@@ -3113,7 +3122,26 @@ It meets neither 6672 nor 6673 yet:
 its own evidence is a host control over a scripted pool,
 which finishes no removal.
 
-### Round 3: another account's task, and a system unit's task, are ended
+### Round 3: the requester is named by its own control group
+
+Touches:
+`started_by_the_service_manager.rs`,
+its sentences in `the_refusal_sentences.rs`,
+and their tests.
+Decision 6's read replaces the parent-command check:
+the removal takes the last component of its unified control-group line,
+requires it to end `.service` or `.scope`,
+takes that unit's tasks as the never-end set,
+and refuses where the line names no unit.
+
+Waits for:
+round 2,
+because a count reaches the act only through the caller built there.
+Meets the fix rounds:
+none;
+its evidence is this machine's own control-group lines and a host control over them.
+
+### Round 4: another account's task, and a system unit's task, are ended
 
 Touches:
 `holder_endings.rs`,
@@ -3133,14 +3161,14 @@ which said this removal "may never stop" a unit of the system manager,
 because it may now.
 
 Waits for:
-round 2.
+rounds 2 and 3.
 Meets the fix rounds:
 neither 6671 nor 6674 in its own controls;
 **6672 and 6673 block its guest arm**,
 which needs a destroy to finish,
-so that arm lands with round 9.
+so that arm lands with round 10.
 
-### Round 4: a locked namespace that is not the person's own unit is ended
+### Round 5: a locked namespace that is not the person's own unit is ended
 
 Touches:
 `holder_preflight.rs`,
@@ -3152,13 +3180,13 @@ whose `LockedHolder` rows split into the account's own unit's and every other,
 and their tests.
 
 Waits for:
-round 3,
+round 4,
 because it ends tasks through the same signal path.
 Meets the fix rounds:
 **6673 blocks its guest evidence**,
 which needs the act's own unmount to finish after the tasks go.
 
-### Round 5: the stop's fallback for a locked unit of the person's own manager
+### Round 6: the stop's fallback for a locked unit of the person's own manager
 
 Touches:
 `src/native/process/a_locked_holders_own_unit.rs`,
@@ -3170,13 +3198,13 @@ a task is still there at `T_stop`,
 or the unit is active again.
 
 Waits for:
-round 1's `T_stop` and round 4's split rows.
+round 1's `T_stop` and round 5's split rows.
 Meets the fix rounds:
 none;
 its own guest phase stops a unit and reads the pool,
 and no removal finishes in it.
 
-### Round 6: the removal detaches itself before it ends its own session
+### Round 7: the removal detaches itself before it ends its own session
 
 Touches:
 a new `the_detached_child.rs` and its tests,
@@ -3184,6 +3212,7 @@ a new `the_detached_child.rs` and its tests,
 `the_childs_report.rs`,
 `forced_receipt.rs`,
 `removal_progress_file.rs`,
+`holder_preflight.rs`,
 and `removal_command_path.rs`.
 The child starts its own session,
 changes to a directory outside the clone,
@@ -3191,9 +3220,13 @@ ignores `SIGHUP`,
 records itself as the requester,
 and makes the act,
 while the parent exits.
+Two things travel with the request:
+the recorded session leader and ancestors by process number and start time,
+so the child can end them without being beneath them,
+and the preflight's `ProtectedHolds` becoming a route rather than a refusal.
 
 Waits for:
-round 2,
+rounds 2 and 3,
 and **6671 and 6672 must land first**:
 the child rereads the plan it was handed,
 and its first write on the way to a destroy is the staging folder of a clone whose name may have been
@@ -3201,7 +3234,7 @@ reused.
 Meets the fix rounds:
 6671 and 6672 both.
 
-### Round 7: the destroy is re-asked under `T_release`
+### Round 8: the destroy is re-asked under `T_release`
 
 Touches:
 `forced_arm_numbers.rs` for the new constant,
@@ -3212,13 +3245,13 @@ the act asks the destroy again until it answers or `T_release` passes,
 and says `holder-still-holds` with the pool's word when it passes.
 
 Waits for:
-round 3,
+round 4,
 because a destroy is reached only after the holders go.
 Meets the fix rounds:
 **6673 gates its guest evidence**,
 because a clone standing on its staging folder never reaches a destroy at all.
 
-### Round 8: the act's words, its receipts and `SPEC.md`'s section
+### Round 9: the act's words, its receipts, `SPEC.md` and the records
 
 Touches:
 `the_refusal_sentences.rs`,
@@ -3226,23 +3259,28 @@ Touches:
 `removal_force_refusal_sentences.rs`,
 `forced_receipt.rs`,
 `SPEC.md`'s forced-arm section,
-and `mod.rs`'s own doc.
+`mod.rs`'s own doc,
+and the records "What this amends" names,
+at the sentence that section quotes.
 One vocabulary:
 no refusal names a system unit as a holder the act will not end,
 the line that reports an ended holder says which manager its unit belonged to,
 and each refusal that names a command names the state it leaves and the command that answers it.
 
 Waits for:
-rounds 3 to 7,
+rounds 4 to 8,
 because it writes their words.
 Meets the fix rounds:
 **6675 gates it.**
-That issue asks the settling command to name the plan a refusal sent a person to,
-and this round is where a refusal and the state with no route are written down together,
+That issue is a person sent to the settling command by a refusal about a plan,
+who is answered instead about the clone's absence;
+it asks for that answer to name the plan the refusal was about,
+and for the record to say which states have no route and what a person does then.
+This round is where a refusal and the state with no route are written down together,
 including the one state in "Every refusal that survives two forces" where a person has no way out in
 this build.
 
-### Round 9: the guest arms that show the act against a real pool
+### Round 10: the guest arms that show the act against a real pool
 
 Touches:
 `the_forced_act_guest_arms_tests.rs`,
@@ -3254,7 +3292,7 @@ arm by arm,
 including the two kinds whose rows carried an ending no round had shown.
 
 Waits for:
-rounds 1 to 8.
+rounds 1 to 9.
 Meets the fix rounds:
 **6671,
 6672 and 6673 all block it**;
@@ -3262,8 +3300,8 @@ no arm can run on a forced removal that stops at the plan,
 waits out an unmount that never comes,
 or opens another clone's staging folder.
 It meets 6674 not at all:
-that issue is the cleanliness read under one force,
-which both counts pass before the act starts,
+that issue is the staged-change refusal a removal meets under no force,
+before any force count reaches the act,
 and no round here touches it.
 
 ## Revisions
@@ -3289,5 +3327,7 @@ and no round here touches it.
   each decision's status line with the record's own option text quoted,
   the withdrawal of the refusal for a task of a system unit and every passage that leaned on it,
   the five open states of "What the answers did not decide",
-  and the nine rounds of "The rounds that would build the forced act".
-  Its commit subjects name each step.
+  and the ten rounds of "The rounds that would build the forced act".
+  Its commit subjects name each step,
+  and its own findings came from one same-vendor second pass,
+  which is not an independent review either.
