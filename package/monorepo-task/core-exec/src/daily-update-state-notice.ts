@@ -1,10 +1,12 @@
 /**
  The sentence a session or a person meets when the daily update is broken: which state holds, what it has cost so far as
- the age of the toolchain lock, and the one command that restores it.
+ the age of the toolchain lock, whether the service's last run failed and when it ended, and the one command that
+ restores the state or shows why that run failed.
 
- Silence is the healthy answer: the timer is enabled and running, and the lock moved inside the period the timer's own
- settings allow. Every other answer names what it read, so a machine with no service manager, or one where the units were
- never installed, is told what could not be read rather than called faulty.
+ Silence is the healthy answer: the timer is enabled and running, the lock moved inside the period the timer's own
+ settings allow, and the service's last run either succeeded or is still going. Every other answer names what it read, so
+ a machine with no service manager, or one where the units were never installed, is told what could not be read rather
+ than called faulty.
 
  @module
  */
@@ -12,6 +14,7 @@
 import {
   type DailyUpdateState,
   type LastUpdate,
+  type ServiceLastRun,
   HOURS_PER_DAY,
   INSTALL_COMMAND,
   MICROSECONDS_PER_MINUTE,
@@ -130,6 +133,67 @@ export function humanDuration(microseconds: number,): string {
 
 //endregion
 
+//region The service's last run
+
+/**
+ Builds the one command that shows why the service's last run failed: the journal of that unit, bounded to that run by
+ the invocation the manager recorded for it, so a reader never opens a journal of every run.
+
+ @param invocation - `InvocationID` as the service manager printed it
+
+ @returns the command, in backticks
+ */
+function journalCommand(invocation: string,): string {
+  return `journalctl --user --unit ${SERVICE_UNIT} --invocation=${invocation}`;
+}
+
+/**
+ Says the service's last run as the sentence names it.
+
+ A run in progress is not a failed run, and a run that succeeded needs no line. The manager's own failed state is what
+ makes a failure, so neither of those is called one here. A service that has never run says that, a service unit that is
+ not installed says that with the command that installs it, and an answer the manager could not give says what stopped
+ it.
+
+ @param service - what the service manager said about the service
+
+ @returns the lines this state adds to the sentence, empty when the last run succeeded or is still going
+ */
+function lastRunLines(service: ServiceLastRun,): readonly string[] {
+  if (service.kind === 'failed') {
+    /**
+     The status the manager recorded for the run's main process, when it recorded one.
+     */
+    const statusClause = (service.status === '')
+      ? ''
+      : ` with main process status ${service.status}`;
+    /**
+     When the run ended, or the fact that the manager recorded no exit time for it.
+     */
+    const endClause = (service.endedAt === '')
+      ? 'no main process exit time was recorded for it'
+      : `that run ended ${service.endedAt}`;
+    return [
+      `The daily update's last run failed: the service manager reports result ${service.result}${statusClause}, and ${endClause}.`,
+      `Read why with: \`${journalCommand(service.invocation,)}\``,
+    ];
+  }
+  if (service.kind === 'never-ran')
+    return ['The daily update service has not run yet, so no run of it is known here.',];
+  if (service.kind === 'not-installed') {
+    return [
+      'The daily update\'s service unit is not installed on this account, so the timer has nothing to start.',
+      `Install it from the main checkout with: \`${INSTALL_COMMAND}\``,
+    ];
+  }
+  if (service.kind === 'unread')
+    return [`The daily update's last run could not be read: ${service.reason}.`,];
+  // A run that succeeded and a run that is still going add no line: neither is a failure, and neither needs naming.
+  return [];
+}
+
+//endregion
+
 //region The sentence
 
 /**
@@ -181,7 +245,8 @@ function lastMoveClause({
 /**
  Says the daily update's state in the words a session reads, and names what restores it.
 
- Silence means both states hold: the timer is enabled and running, and the lock moved inside the period the timer allows.
+ Silence means every state holds: the timer is enabled and running, the lock moved inside the period the timer allows,
+ and the service's last run either succeeded or is still going.
 
  @param state - everything the reads gave
 
@@ -201,34 +266,32 @@ export function dailyUpdateNotice(state: DailyUpdateState,): string {
     now: state.now,
   },);
   /**
-   That clause as a sentence of its own.
+   That clause as a line of its own, or no line when the history gave no record.
    */
-  const lastMoveSentence = (clause === '') ? '' : `The toolchain lock last moved ${clause}.`;
+  const moveLines = (clause === '')
+    ? []
+    : [`The toolchain lock last moved ${clause}.`,];
   /**
-   The lines the answer is made of, top to bottom.
+   What the service's last run adds to the sentence, beside every state the timer itself leaves readable.
    */
-  const lines: string[] = [];
+  const serviceLines = lastRunLines(state.service,);
   if (state.timer
     .kind
     === 'unread') {
-    lines.push(
+    return [
       `The daily update timer could not be read: ${state.timer
         .reason}. Nothing is known about it here, and that is not counted as a fault.`,
-    );
-    if (lastMoveSentence !== '')
-      lines.push(lastMoveSentence,);
-    return lines.join('\n',);
+      ...moveLines,
+    ].join('\n',);
   }
   if (state.timer
     .state
     === 'not-installed') {
-    lines.push(
+    return [
       'The daily update timer is not installed on this account, so nothing updates the toolchain, the machine-global tools or the dependency locks here. That is not counted as a fault.',
-    );
-    if (lastMoveSentence !== '')
-      lines.push(lastMoveSentence,);
-    lines.push(`Install and enable it from the main checkout with: \`${INSTALL_COMMAND}\``,);
-    return lines.join('\n',);
+      ...moveLines,
+      `Install and enable it from the main checkout with: \`${INSTALL_COMMAND}\``,
+    ].join('\n',);
   }
   if (state.timer
     .state
@@ -240,19 +303,16 @@ export function dailyUpdateNotice(state: DailyUpdateState,): string {
       .unitFileState
       === '') ? 'not enabled' : state.timer
         .unitFileState;
-    lines.push(
+    return [
       `The daily update timer is off: the service manager reports the timer unit ${word}, so nothing has updated the toolchain, the machine-global tools or the dependency locks.`,
-    );
-    if (lastMoveSentence !== '')
-      lines.push(lastMoveSentence,);
-    lines.push(
+      ...moveLines,
+      ...serviceLines,
       (state.timer
         .unitFileState
         === 'disabled')
         ? `Restore it with: \`systemctl --user enable --now ${TIMER_UNIT}\``
         : `Restore it with: \`${INSTALL_COMMAND}\` (from the main checkout)`,
-    );
-    return lines.join('\n',);
+    ].join('\n',);
   }
   if (state.timer
     .state
@@ -264,32 +324,31 @@ export function dailyUpdateNotice(state: DailyUpdateState,): string {
       .activeState
       === '') ? 'inactive' : state.timer
         .activeState;
-    lines.push(
+    return [
       `The daily update timer is armed but idle: the service manager reports the timer unit enabled and its state ${word}, so no run has started from it.`,
-    );
-    if (lastMoveSentence !== '')
-      lines.push(lastMoveSentence,);
-    lines.push(`Restore it with: \`systemctl --user start ${TIMER_UNIT}\``,);
-    return lines.join('\n',);
+      ...moveLines,
+      ...serviceLines,
+      `Restore it with: \`systemctl --user start ${TIMER_UNIT}\``,
+    ].join('\n',);
   }
   if (state.lastUpdate
     .kind
     === 'unread') {
-    lines.push(
+    return [
       `The daily update timer is enabled and active, but the toolchain lock's last daily update could not be read: ${state.lastUpdate
         .reason}.`,
-    );
-    return lines.join('\n',);
+      ...serviceLines,
+    ].join('\n',);
   }
   if (state.schedule
     .kind
     === 'unread') {
-    lines.push(
+    return [
       `The daily update timer is enabled and active, but the period it allows could not be read: ${state.schedule
         .reason}.`,
       `The toolchain lock last moved ${clause}.`,
-    );
-    return lines.join('\n',);
+      ...serviceLines,
+    ].join('\n',);
   }
   /**
    How long ago the lock moved, in milliseconds, never negative.
@@ -305,13 +364,13 @@ export function dailyUpdateNotice(state: DailyUpdateState,): string {
   if ((age * MICROSECONDS_PER_MILLISECOND)
     <= state.schedule
       .microseconds)
-    return '';
-  lines.push(
+    return serviceLines.join('\n',);
+  return [
     `The daily update is not landing: the timer is enabled and active, but the toolchain lock last moved ${clause}, longer than the timer's own ${humanDuration(state.schedule
       .microseconds,)} allows.`,
+    ...serviceLines,
     `Restore it with: \`systemctl --user start ${SERVICE_UNIT}\``,
-  );
-  return lines.join('\n',);
+  ].join('\n',);
 }
 
 //endregion

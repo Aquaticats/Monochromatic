@@ -539,10 +539,10 @@ await describe({
             );
             expect(answer.notice,)
               .toBe(
-                [
-                  "The daily update's last run failed: the service manager reports result exit-code with main process status 1, and that run ended Sat 2026-11-28 18:02:22 EST.",
-                  'Read why with: `journalctl --user --unit toolchain-daily-update.service --invocation=50ebf7304ee743409a4f43d9a56cd821`',
-                ].join('\n',),
+              [
+                "The daily update's last run failed: the service manager reports result exit-code with main process status 1, and that run ended Sat 2026-11-28 18:02:22 EST.",
+                'Read why with: `journalctl --user --unit toolchain-daily-update.service --invocation=50ebf7304ee743409a4f43d9a56cd821`',
+              ].join('\n',),
               );
           },
         },),
@@ -670,10 +670,10 @@ await describe({
             );
             expect(answer.notice,)
               .toBe(
-                [
-                  "The daily update's service unit is not installed on this account, so the timer has nothing to start.",
-                  'Install it from the main checkout with: `mise run toolchain:timer:install`',
-                ].join('\n',),
+              [
+                "The daily update's service unit is not installed on this account, so the timer has nothing to start.",
+                'Install it from the main checkout with: `mise run toolchain:timer:install`',
+              ].join('\n',),
               );
           },
         },),
@@ -694,7 +694,7 @@ await describe({
             );
             expect(answer.notice,)
               .toBe(
-                "The daily update's last run could not be read: Failed to connect to user scope bus via local transport: Argument list too long.",
+              "The daily update's last run could not be read: Failed to connect to user scope bus via local transport: Argument list too long.",
               );
           },
         },),
@@ -715,7 +715,7 @@ await describe({
             );
             expect(answer.notice,)
               .toContain(
-                'reports result resources with main process status 0, and no main process exit time was recorded for it.',
+              'reports result resources with main process status 0, and no main process exit time was recorded for it.',
               );
           },
         },),
