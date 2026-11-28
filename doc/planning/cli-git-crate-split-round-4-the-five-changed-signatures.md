@@ -7,35 +7,41 @@ Prepared by a Pi run on 2026-11-28 and revised in place the same day,
 against this worktree's `main` at `b6fc11da64`
 (`git log --format=%cI -1`:
 2026-11-28T08:18:51-05:00).
-No code changed on this branch:
-every drawing in it was put into a working tree,
-compiled,
-and taken out again,
-and the proposal alone is committed here.
+No shipped code changed on this branch:
+the proposal and one folder of the evidence beside it are committed here,
+and every drawing put into a working tree was taken out again.
 
 Gate reads of this proposal:
-two,
-both same-vendor second passes
+three,
+all of them same-vendor second passes
 (Claude Sonnet,
 the vendor of part of the work),
-neither of them an independent review (`AGENTS.md` rule `IRW`).
+none of them an independent review (`AGENTS.md` rule `IRW`).
 
 - The first read found five High,
   eleven Medium and five Low findings.
 - The second read,
   of 2026-11-28,
   found four High,
-  eleven Medium and eight Low findings,
+  eleven Medium and eight Low findings.
+- The third read,
+  of 2026-11-28,
+  found five High,
+  eight Medium and six Low findings,
+  counted nine of the second read's twenty-three findings closed,
+  thirteen closed in part and one not closed,
   and its verdict was "not ready to put to the owner as written".
-  Its four Highs were:
-  both after-stop options add a folder use no allow-list line can record;
-  the after-stop ranking rests on a sweep that happens in a narrower window than the file said,
-  and both drawn call sites failed against the code;
-  both step-record drawings dropped a guard the code has today;
-  and the file named no combination of answers that cannot be built.
-  Every one of those findings changed this record,
-  and every finding of the read is answered in the round's report,
-  with the line or the run that settles it.
+  Its five Highs were:
+  the settings-path question's entry count contradicted the same section's own detail,
+  and its two options were one mechanism;
+  "every drawing compiled" was false;
+  the after-stop question could not be decided as offered,
+  because both options carry findings that cannot merge and the one clean placement was undrawn;
+  the after-stop question's worked case was a step the code never stops;
+  and the step-record question's "no builder can forget" failed at the service's shared context.
+  Every finding of every read is answered in the round's report,
+  with the line or the run that settles it,
+  and this revision changes what the third read named and nothing else.
 
 No review from a vendor other than the authors' has read any revision of this file.
 
@@ -43,93 +49,159 @@ No review from a vendor other than the authors' has read any revision of this fi
 
 ### What you are asked
 
-Five questions,
+Seven questions,
 each one decision,
 each answerable alone.
-The recommendation is first in each pair of options;
-the reason given here is the delivered one,
+The recommended option is first in each set,
+and the declined one is named beside it,
+because a question whose other option is unseen cannot be declined.
+The reason given here is the delivered one,
 and each question later states its mechanism,
 its cost and what a yes leaves undecided.
+The numbering is one numbering:
+question 1 is section 1,
+and so on to question 7,
+and section 8 asks nothing.
 
 1.  Where the value of a command that only finishes lives.
     Recommended:
     `Finished` in `foundation`,
     the plan's own words ("from a low file").
+    Declined:
+    `Finished` in `invocation`,
+    beside `Action`,
+    the target tree's signature.
     Reason:
-    it removes two allow-list lines in this round and three folder names at step 7,
-    where the target tree's placement removes none now.
-    Measured:
-    the two allow-list lines do not die unless the exit code moves too (`ENGINE_FAILURE_EXIT_CODE`,
-    52 release lines in 18 files).
-2.  Who sweeps the Git locks a stopped step left.
+    it is the placement that lets `subvolume`,
+    `health` and `worktree` stop naming the decision folder at step 7,
+    which the other placement does not.
+    Read:
+    the two allow-list lines it is said to remove die only with question 2's move,
+    which is a read of the imports and not a run.
+    A yes leaves undecided:
+    nothing this file can see.
+2.  Whether the exit code leaves `action.rs` in this round.
     Recommended:
-    the watcher calls back into the caller's ledger
-    (`AfterTheStop`),
-    which is the plan's prose ("its caller hands it what to do after a stop").
+    it moves.
+    Declined:
+    it stays,
+    and question 1's option A then delivers the type alone.
     Reason:
-    the sweep stays where it runs today,
-    inside the watcher's task,
-    including when a watch is dropped while a stop is under way;
-    the other option loses the sweep in exactly that window.
+    it is the only outcome that removes the two allow-list lines now.
     Measured:
-    both options add the same two folder uses
-    (`transaction -> lock` and `repo_read -> lock`),
-    which no allow-list line can record.
-3.  How the current step record is carried.
+    `ENGINE_FAILURE_EXIT_CODE` is named on 52 release lines of 18 files in 9 folders.
+    A yes leaves undecided:
+    whether `REFUSED_EXIT_CODE`,
+    a different constant in another file,
+    moves too.
+3.  How far the system settings path is threaded.
     Recommended:
-    on the run's `GitContext`,
-    with no `Default`,
-    so the compiler refuses a build site that does not answer.
+    to every caller that builds a scope,
+    the three reader files included (option A).
+    Declined:
+    the parameter as an override,
+    where the reader goes on asking whenever it is handed nothing (option B).
     Reason:
-    it is the only carrier that both the folder rule can see and no builder can forget;
-    a field on `GitRequest` cannot be made non-defaulting while `GitRequest` derives `Default`.
+    only A makes the reader stop starting Git,
+    which is the plan's sentence.
+    Read from the target tree's rows:
+    A removes one `uses/` entry and adds one;
+    B removes none and adds none.
+    A yes leaves undecided:
+    nothing this file can see.
+    This recommendation changed in this revision:
+    the one before recommended the ten-builders-only shape,
+    because it counted two entries removed that its own section showed staying.
+4.  Who sweeps the locks a stopped step left.
+    Recommended:
+    a `push/` sweeper the caller builds and the watch runs (option C).
+    Declined:
+    the watcher's callback named by the caller (option A),
+    and the caller's own sweep (option B).
+    Reason:
+    C delivers what A delivers,
+    keeps the sweep in the watch's task,
+    and adds no folder use,
+    where A and B each add two uses no allow-list line can record.
+    Measured:
+    the linter on C's tree and on the unedited tree prints the same 26 findings,
+    none of them in a file C changes,
+    and C's drawing compiled with no warning (`Finished ... in 31.66s`).
+    A yes leaves undecided:
+    which target folder the sweeper's own file lands in at step 7.
+    This recommendation changed in this revision:
+    the one before recommended the callback,
+    ranked on a window that the callers turn out not to be in.
+5.  How the current step record is carried.
+    Recommended:
+    on the run's `GitContext` (option A).
+    Declined:
+    the task-carried record moved to a program file (option B).
+    Not offered:
+    a field on `GitRequest` (option C).
+    Reason:
+    it is the only carrier the folder rule can see,
+    and the compiler refuses every release initializer that spells its fields.
     Measured:
     `GitContext` has 63 initializers (22 in release code,
     41 in controls),
-    27 release functions return a `GitRequest`,
-    and the compiler refuses both a missing context field and a non-defaulting request field.
-4.  How far the system settings path is threaded.
+    and 19 release sites inherit the record by `..` with no error to mark them,
+    which is what a yes still has to answer by hand.
+    A yes leaves undecided:
+    how the service's after-commit handlers are kept off a landing's answer.
+6.  Whether the attributes path changes in this round.
     Recommended:
-    to every caller that builds a scope,
-    the three reader files included.
+    it changes (option B).
+    Declined:
+    it goes on asking (option A).
     Reason:
-    it is the reach the plan's prose states,
-    and it is the one that removes two `uses/` entries at step 7 instead of one.
+    it is the only one of the two that stops the conversion builder starting Git.
     Read:
-    of the five files of `reading_git_settings_from_files`,
-    one names the asker today.
-5.  Whether the attributes path changes in this round.
+    the ask sits inside `ConversionEnvironment::from_variables`,
+    and the four release callers that would take it are named in section 6.
+    A yes leaves undecided:
+    the parameter's shape,
+    and whether the plan's own list of call changes takes it.
+7.  Whether "Merge red,
+    untangle later" covers the uses question 4's options A and B add.
     Recommended:
-    it does not.
+    it does not,
+    so those two options must untangle them before the branch merges.
+    Declined:
+    it does,
+    and the branch merges with the findings kept on the handover's list.
     Reason:
-    the plan records no signature for it,
-    so changing it would make this file its only statement,
-    and it delivers nothing the round's own record promises.
+    the owner's answer of 2026-11-28 covers the wiring of a built ZFS piece,
+    and the coordinating session's reading keeps the veto open for every other use.
     Read:
-    `system_attributes_for` is asked once,
-    at `package/git-policy/cli/src/native/worktree/worktree_clean_content_attribute_sources.rs:194`.
+    the decision record's lines 162 to 165.
+    A yes leaves undecided:
+    which findings the handover's list takes;
+    here it decides only what question 4's options A and B cost.
 
 ### What binds one answer to another
 
-- Question 1's stated delivery needs the exit code moved in the same branch.
-  Anything short of that is buildable and delivers half of what its option says.
+- Question 1's option A delivers the two allow-list lines only with question 2's move.
+  Without it the round is buildable and delivers the type alone.
   Reason:
-  read.
-- Question 2,
-  either option,
-  lands two folder uses that no line of the allow list can record,
-  so the round that answers it merges with two red findings or untangles them first.
+  read of the imports.
+- Question 4's options A and B land two folder uses that no line of the allow list can record,
+  so the round that answers either of them either merges red (question 7) or untangles them first.
   Reason:
   the linter,
-  on a drawing of each option.
-- Question 3,
-  option A,
-  cannot be done one build site at a time:
-  the compiler refuses every `GitContext` initializer that does not answer.
+  on a drawing of each option;
+  option C adds none.
+- Question 5's option A cannot be done one build site at a time:
+  the compiler refuses every `GitContext` initializer that spells its fields.
   Reason:
   the compiler.
-- Questions 2 and 3 cannot land in two branches,
-  because both edit `transaction/transaction_git.rs`.
+- Questions 4 and 5 cannot land in two branches,
+  because both edit `transaction/transaction_git.rs` and the two watched-run files.
+  Reason:
+  read.
+- Question 6's option B edits `ConversionEnvironment::from_variables`,
+  which question 3's option A also edits,
+  so the two must land in one order.
   Reason:
   read.
 
@@ -146,7 +218,7 @@ and that the exit code can leave `action.rs` without a loop.
   The struct already holds that fact as `system_default`
   (`repo_read/repo_read_config_scan.rs:214`),
   and the owner's own words are "the system settings path passed to the reader".
-  Question 4 asks how far it is threaded,
+  Question 3 asks how far it is threaded,
   not whether.
 - The merge half of run this next is in this round.
   The owner settled that both in-process recursions are one change
@@ -163,32 +235,74 @@ and that the exit code can leave `action.rs` without a loop.
 
 ### What no drawing has shown
 
-Every drawing in this file was put into this worktree and compiled with
-`cargo check --locked --offline --all-targets` in `package/git-policy/cli`
-(none of them committed),
-and one linter run read each after-stop drawing.
+Three of this file's drawings met the compiler,
+and one of those three is an option this file does not offer.
+What ran for each of them,
+and for the fourth,
+which is the recommended drawing of question 4,
+is named here one drawing at a time.
+Each compile was one
+`cargo check --locked --offline --all-targets` in `package/git-policy/cli`,
+and each linter run read the package the same way,
+in a capped scope of its own.
 The compiler and the linter said:
 
-- The after-stop option B's own machinery (the caller sweeps,
-  the five one-shot functions answering
-  `WatchedOutput`) compiles with no error:
-  `Finished \`dev\` profile [unoptimized + debuginfo] target(s) in 27.89s`.
-  It needed 18 lines changed in three control files and 3 release call sites.
 - The after-stop option A's machinery (the watcher calls back,
-  the trait in the library) compiles with no error:
+  the trait in the library) compiled with no error:
   `Finished \`dev\` profile [unoptimized + debuginfo] target(s) in 33.89s`.
-- The step-record drawing on `GitRequest`,
+  Its linter run printed 16 `rust/folder-uses-links` findings against 12 on the unedited tree,
+  and one `rust/file-order-in-folder` error:
+  the trait sat in `child_watch.rs`,
+  and the two files below it named it,
+  so the three used each other in a loop.
+  This revision draws the trait in the lowest of the three files instead,
+  and that placement is compiled in option C's tree below.
+- The after-stop option B's plumbing (the caller sweeps,
+  the five one-shot functions answering
+  `WatchedOutput`) compiled with no error:
+  `Finished \`dev\` profile [unoptimized + debuginfo] target(s) in 27.89s`.
+  It is the plumbing only:
+  the tree that compiled left the watcher's own ledger in place,
+  so it builds a ledger twice and sweeps twice.
+  Option B as described here also removes `locks` from the watcher's four functions,
+  which that tree did not do;
+  only option A's tree compiled that removal.
+- The step-record option C on `GitRequest`,
   with today's guard kept,
-  compiles:
+  compiled:
   `Finished \`dev\` profile [unoptimized + debuginfo] target(s) in 27.44s`,
   with two warnings (an import and a record field the drawing does not read).
-- Both after-stop drawings add four `rust/folder-uses-links` findings,
-  two for each new use,
-  where the same run on an unedited tree printed none for those pairs:
-  12 findings before,
-  16 after.
+  Option C is the option that is not offered.
+- The after-stop option C (the `push/` sweeper) compiled with no error and no warning:
+  `Finished \`dev\` profile [unoptimized + debuginfo] target(s) in 31.66s`.
+  Its linter run and the unedited tree's print the same 26 findings,
+  and none of them names a file this drawing changes.
+  Its patch,
+  its file,
+  and both transcripts are committed beside this file,
+  in `doc/planning/cli-git-crate-split-round-4-option-c-the-push-sweeper/`.
+- One refusal run added a field to `GitContext` and nothing else,
+  to read what the compiler says:
+  one `E0063` for each initializer that spells its fields,
+  82 errors and 63 distinct sites.
 - Three combinations are refused by the compiler,
   and the texts are quoted where they are named.
+
+Never compiled:
+question 1's `Finished` in `foundation` with `migrate_action`,
+`convert_action` and `run_migrate`
+(the doctor path is not drawn at all);
+question 5's option A,
+which is the recommended carrier,
+because answering 22 release and 41 control initializers is the round itself;
+question 5's option B,
+which is not drawn;
+question 3's option B,
+which is not drawn;
+question 6's option B,
+which is not drawn;
+and run this next,
+which section 8 says compiled nothing.
 
 What no compile shows:
 any behaviour.
@@ -197,7 +311,10 @@ no nextest,
 no container and no guest.
 The landing's own steps,
 the sweep's timing,
-and the dropped-watch window are read from the code and named as read.
+and the dropped-watch window are read from the code and named as read,
+and no control in the crate pins the watcher's sweep today:
+the only ledger a watch control passes is `LockLedger::none()`
+(`package/git-policy/cli/src/native/push/child_watch_tests.rs:2262`).
 
 ## What this record is for
 
@@ -222,14 +339,17 @@ system settings path,
 after-stop action,
 current step record and run this next.
 
-For each of the five call changes it states where the call is today,
+For each of the five call changes,
+and for the two decisions this revision found inside them
+(the exit code's move and the merge-red reading),
+it states where the call is today,
 what the plan says it becomes,
 two or three shapes that would do it,
 what each delivers for the split and what each costs,
 what was run to find out whether it works,
 and a ranking with a stated measure.
 It also states the combinations of answers that cannot be built,
-and the order the five can land in.
+and the order the changes can land in.
 
 ## The words these pages use
 
@@ -264,7 +384,7 @@ each question later repeats the words it needs.
 - `Finished` is the value this proposal would put in a command that only finishes:
   an exit status and each stream's bytes.
 - `GitRequest` is what one step of a transaction asks for
-  (`package/git-policy/cli/src/native/transaction/transaction_git_request_and_reply_types.rs:91`):
+  (`package/git-policy/cli/src/native/transaction/transaction_git_request_and_reply_types.rs:89`):
   its arguments,
   its directory,
   its environment adjustments,
@@ -299,10 +419,20 @@ each question later repeats the words it needs.
 
 ## How every claim here was checked
 
-Every line citation in this file was checked by a script against the commit this file names,
-and every quotation was compared with its file by the same script (its method and its output
-are in the round's report).
-The compiler runs and the linter runs are named where their output is used.
+Every `path:line` citation in this file was resolved by a script against the commit this file names,
+which prints the cited line beside the citation.
+That is all the script checks:
+it does not judge whether the line carries the claim,
+and it does not reach the bare citations
+("(line 483)",
+"lines 372 to 383"),
+of which this file holds 67 beside 132 `path:line` ones.
+The bare ones were read by hand against their files in this revision,
+and the citations this revision corrects are named in the round's report.
+The compiler runs and the linter runs are named where their output is used,
+and the transcript of each is either committed beside this file (option C of question 4)
+or quoted from the revision that made it,
+which is said where it is quoted.
 
 Run on 2026-11-28 in this worktree,
 each in its own
@@ -312,18 +442,33 @@ each in its own
 `IOWeight` and `RuntimeMaxSec`:
 
 - `cargo check --locked --offline --all-targets` in `package/git-policy/cli`,
-  four times:
+  four times by the revision before this one:
   once on the unedited tree (a baseline,
   `Finished \`dev\` profile ... in 1m 05s`),
   once with each after-stop drawing in place,
   and once with the step-record drawing in place.
-  Three further runs were made only to read a refusal,
+  Three further runs of that revision were made only to read a refusal,
   and their errors are quoted below.
+  This revision ran it twice more,
+  both on the option C drawing of question 4:
+  `Finished \`dev\` profile [unoptimized + debuginfo] target(s) in 31.66s`,
+  with no warning.
+  The transcripts of the four earlier runs were not kept,
+  so the four values quoted from them above and below rest on that revision's report,
+  which the third gate read checked against them.
 - `/home/user/Monochromatic/.cache/toolchain-bin/monochromatic-lint`,
-  three times:
-  on the unedited tree,
-  and once with each after-stop drawing in place.
-  The linter reported one rule it could not run
+  three times by the revision before this one
+  (on the unedited tree and once with each after-stop drawing)
+  and twice by this one,
+  on the unedited tree and on the option C tree,
+  each over `package/git-policy/cli`.
+  Both of this revision's runs printed the same 26 findings:
+  12 `rust/folder-uses-links`,
+  13 `rust/max-lines`,
+  and one `rust/avoidable-closure` warning,
+  and none of them names a file the option C drawing touches.
+  Both transcripts are committed beside this file.
+  The linter reports one rule it could not run
   (`rust/avoidable-closure`:
   the Dylint driver for this toolchain is absent and would have to be downloaded),
   so this round says nothing about closures.
@@ -369,7 +514,7 @@ Each disagreement is stated where it bites.
 3.  After-stop action:
     the plan's prose says "its caller hands it what to do after a stop"
     (`doc/planning/cli-git-source-layout.md:458`),
-    which is signature A of section 3,
+    which is signature A of section 4,
     while the target tree's signature says
     "The watcher returns the `StopReport` it already has;
     the caller in `bounded_push` and `transaction_git` builds the
@@ -380,7 +525,7 @@ Each disagreement is stated where it bites.
     it is the push's progress clock
     (`package/git-policy/cli/src/native/push/stop_cause_and_words.rs:61`),
     so the tree's sentence also names a type that would not travel.
-    Question 2 puts the departure to the owner.
+    Question 4 puts the departure to the owner.
 4.  Current step record:
     the plan's prose says
     "a small \"current step\" record in the basic tools that the runner writes and the service reads"
@@ -393,7 +538,7 @@ Each disagreement is stated where it bites.
     (`package/git-policy/cli/src/native/landing/landing_state_carried_by_its_task.rs:44-48`,
     and the owner's choice 4 in
     `doc/planning/git-policy-cli-full-tokio.md:1655-1657`).
-    Question 3 puts the departure to the owner.
+    Question 5 puts the departure to the owner.
 5.  System settings path:
     the tree says `ScopeEnvironment` "gains the field `system_config: Option<PathBuf>`"
     (`doc/planning/cli-git-source-layout-target-tree.md:6479`),
@@ -433,9 +578,27 @@ Each disagreement is stated where it bites.
     (`package/git-policy/cli/src/native/merge/merge_second_pass_finish_nesting.rs`,
     `FINISH_BUDGET` and `finish_budget`).
     A guard of eight is not a replacement of one kind for another;
-    section 5 keeps the budget.
+    section 8 keeps the budget.
 9.  The plan's order has the system settings change second,
     not third (`doc/planning/cli-git-source-layout-target-tree.md:8185-8191`).
+10. What the owner has already answered about the split:
+    the plan records a question-tool answer of 2026-11-04 that put four of these changes to the owner
+    ("Make all four (Recommended)" for the current-step record,
+    the after-stop action,
+    the system settings path and the finished results,
+    and "A:
+    hand back 'run this next' (Recommended)" for the two recursions,
+    `doc/planning/cli-git-source-layout.md:105-120`),
+    while the handover entry this proposal answers says
+    "the only recorded answer about the split is when to cut the crate"
+    and that the plan "calls itself a draft for the owner's review"
+    (`doc/handover/questions-for-the-owner.md:401-440`,
+    the sentences at 434 to 436).
+    This file decides nothing about which of the two holds;
+    it follows the plan's answers for the three items under "What is told,
+    not asked",
+    and it asks the owner about the ones the plan leaves open,
+    which is why every question below remains a question.
 
 ## 1. Commands that only finish
 
@@ -460,25 +623,6 @@ Each disagreement is stated where it bites.
 - The consumers that build the `Action` instead:
   `package/git-policy/cli/src/native/invocation/management.rs:479`,
   `:385` and `:527`.
-- The exit code the move drags with it:
-  `ENGINE_FAILURE_EXIT_CODE` is named on 52 release lines of 18 files in 9 folders
-  (`rg -n "ENGINE_FAILURE_EXIT_CODE" -g '*.rs' -g '!*_tests.rs'`,
-  counted by `wc -l` and by `xargs -n1 dirname | sort -u`).
-  It is defined at `package/git-policy/cli/src/native/invocation/action.rs:45`,
-  used at `package/git-policy/cli/src/native/subvolume/subvolume_command.rs:240`
-  and `package/git-policy/cli/src/native/health/doctor.rs:720`,
-  and its published line is `invocation::action const ENGINE_FAILURE_EXIT_CODE`
-  (`package/git-policy/cli/src/native/source_guard/items_nameable_from_outside_release.txt:3278`).
-- The four names that are published and change shape:
-  `subvolume::subvolume_command fn migrate_action` (`items_nameable_from_outside_release.txt:8376`),
-  `worktree::worktree_convert_command fn convert_action` (line 9075),
-  `health::doctor fn doctor_action_with_section` (line 2588)
-  and `health::doctor fn doctor_action` (line 2587).
-  Each is `pub fn` today,
-  and each would become `pub(crate)`
-  under the guide's reach rule (`package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md:833`)
-  unless the round keeps a `pub` face for the library,
-  which means editing that list either way.
 
 ### What the plan says it becomes
 
@@ -520,13 +664,23 @@ Neither dies on the type change alone.
 `ENGINE_FAILURE_EXIT_CODE` (lines 30 to 33,
 used at 240).
 Taking `Action` out of the file leaves the exit code,
-and the linter keeps a `uses` line alive for as long as any name of that folder is used
-(measured in this round:
-the linter's finding for a use that a line records is absent exactly when nothing names the folder,
-which is what the two after-stop drawings showed from the other side).
-So option A's two lines die only if `ENGINE_FAILURE_EXIT_CODE` leaves `action.rs` in the same branch.
+and the linter keeps a `uses` line alive for as long as any name of that folder is used,
+which is the rule the two after-stop linter runs showed from the other side.
+So option A's two lines are question 2's to deliver,
+not this question's,
+and this question's answer decides only where the type lives.
 `health` and `worktree` keep using `invocation` for other files,
 so their lines stay.
+
+One name is drawn twice in this file:
+this section's `Finished` carries `code`,
+`standard_output` and `standard_error` in `foundation`,
+and section 8's plan signature puts `Finished { code, stdout, stderr }`
+in `starting_git_and_describing_a_run`.
+The two are the same value with different field names,
+and the round that lands both must keep one name and one set of fields;
+neither section decides which,
+so that is named in the combinations below.
 
 ### Signature A: `Finished` in `foundation`, one constructor per stream
 
@@ -635,7 +789,7 @@ fn run_migrate(arguments: &MigrateArguments, cwd: &Path) -> Action {
 
 What it delivers:
 the two allow-list lines,
-**if** the exit code moves with it (see "Which line of the allow list it removes"),
+**if** question 2 moves the exit code,
 and no new folder use:
 `subvolume` already uses `foundation`
 (`uses src/native/subvolume -> src/native/foundation`,
@@ -648,8 +802,9 @@ one value to build from the answer;
 so the order the wrapper has today (plan,
 then write) is unchanged;
 the type moves again at step 7 into whichever library `foundation` becomes;
-and the exit code's move adds 18 files to the same branch,
-or a second commit in it.
+and the four functions that return it keep a `pub fn` face until the library's own list changes,
+which the guide's reach rule decides (`package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md:827-837`),
+not this question.
 
 Worked case:
 `git monochromatic-git-policy-cli migrate-to-subvolume --help`
@@ -660,12 +815,12 @@ A refusal outside a repository builds `Finished::explaining(REFUSED_EXIT_CODE, <
 and the sentence stays on standard error.
 
 A yes leaves undecided:
-whether `ENGINE_FAILURE_EXIT_CODE` and `REFUSED_EXIT_CODE` move in the same commit,
-its own,
-or not at all in this round
-(they are three outcomes with different deliveries,
-not one),
-and whether the four published names narrow to `pub(crate)` or keep a `pub` face for the library.
+nothing.
+The exit code is question 2's,
+the four names' reach is the guide's,
+and `REFUSED_EXIT_CODE` is a separate constant in `subvolume_command.rs`
+(`items_nameable_from_outside_release.txt:8373`)
+that this question does not touch.
 
 ### Signature B: the target tree's placement, beside `Action`
 
@@ -699,7 +854,9 @@ with the value built as `invocation::Finished { code: 0, stdout: MIGRATE_HELP.to
 the allow list is byte-for-byte what it was before the round.
 
 A yes leaves undecided:
-the same two items as option A.
+nothing;
+question 2 decides what A delivers,
+and B delivers nothing in this round either way.
 
 ### Signature C, not offered: no value, the command writes
 
@@ -716,18 +873,130 @@ A > B.
 
 The measure:
 what each delivers to the split,
-which is the allow list's shrinking lines in this round
-and the target tree's `uses/` lists at step 7,
+which is the target tree's `uses/` lists at step 7,
 against what it changes for a person running the command.
 
 - A over B:
-  with the exit code moved,
-  A removes two lines now and the same three names at step 7,
-  and B removes nothing now and leaves two folders gaining a use at step 7.
-  A's extra cost is a second move of the type at step 7,
-  which is effort.
+  both take `what_happens_when_you_type_a_command` out of `converting_the_main_checkout`;
+  A also does so for `checking_that_your_setup_works` and `converting_a_linked_worktree`,
+  which keep `Action`'s folder under B;
+  and a yes to A is what makes question 2's two lines worth moving,
+  where under B they die only if every use of `invocation` in `subvolume` does.
+  B's advantage is that the type sits beside `Action` and moves no file at step 7,
+  which is effort and a smaller diff,
+  and A's extra cost is the second move of the type into whichever library `foundation` becomes.
 
-## 2. System settings path
+## 2. Whether the exit code leaves `action.rs` in this round
+
+### Where the call is today
+
+- `ENGINE_FAILURE_EXIT_CODE` is defined at
+  `package/git-policy/cli/src/native/invocation/action.rs:45`,
+  used at `package/git-policy/cli/src/native/subvolume/subvolume_command.rs:240`
+  and `package/git-policy/cli/src/native/health/doctor.rs:720`,
+  and named on 52 release lines of 18 files in 9 folders
+  (`rg -n "ENGINE_FAILURE_EXIT_CODE" -g '*.rs' -g '!*_tests.rs'`,
+  counted by `wc -l` and by `xargs -n1 dirname | sort -u`).
+  Its published line is `invocation::action const ENGINE_FAILURE_EXIT_CODE`
+  (`package/git-policy/cli/src/native/source_guard/items_nameable_from_outside_release.txt:3278`).
+- The other exit code of the same name is a different constant:
+  `subvolume::subvolume_command const REFUSED_EXIT_CODE`
+  (`package/git-policy/cli/src/native/subvolume/subvolume_command.rs:75`,
+  list line 8373),
+  with a second one in `worktree::worktree_convert_run_awaiting` (list line 9139).
+  `subvolume_command.rs:240` uses the engine failure code;
+  its refusals use `REFUSED_EXIT_CODE`.
+- `subvolume_command.rs` names two things from `invocation`:
+  `Action` (line 31) and `ENGINE_FAILURE_EXIT_CODE` (lines 30 to 33).
+  Question 1's option A stops naming `Action`;
+  the exit code keeps the use alive.
+
+### What the plan says it becomes
+
+The plan's own list of items that move down names it:
+"Small helpers to the basic tools:
+...
+`ENGINE_FAILURE_EXIT_CODE`"
+(`doc/planning/cli-git-source-layout.md:426-428`),
+and the target tree names both ends:
+from `the_decision_one_command_ends_in` in `what_happens_when_you_type_a_command`
+to `kinds_of_git_step` in `how_long_the_program_waits_for_git_steps`
+(`doc/planning/cli-git-source-layout-target-tree.md:6667-6669`).
+So where it goes is the project's,
+and the only open question is whether it goes in this round,
+which is what decides whether question 1's option A delivers its two lines now.
+
+### Signature A: the constant moves, in this round
+
+The constant moves to `kinds_of_git_step` in `how_long_the_program_waits_for_git_steps`,
+as the plan's item list says,
+its 18 files' imports change,
+and the source guard's line `invocation::action const ENGINE_FAILURE_EXIT_CODE`
+becomes `how_long_the_program_waits_for_git_steps::kinds_of_git_step const ENGINE_FAILURE_EXIT_CODE`.
+
+What it delivers:
+the two allow-list lines
+(`uses src/native/subvolume -> src/native/invocation`,
+`folder-rule.txt:943`,
+and its `names-group` at 538)
+when question 1's option A is also chosen,
+because `subvolume_command.rs` then names nothing from `invocation`.
+At step 7 it also adds one use:
+`converting_the_main_checkout` names `how_long_the_program_waits_for_git_steps`
+where its list at `target-tree-files:855` does not name it today.
+
+What it costs:
+18 release files in one branch or in a second commit of it;
+`health` and `worktree` go on naming `invocation` for their other uses;
+and one folder use arrives at step 7 in place of the one that leaves.
+
+Worked case:
+a refused migration outside a repository
+reads `ENGINE_FAILURE_EXIT_CODE` from `kinds_of_git_step`,
+and the person sees the same exit status as today.
+
+A yes leaves undecided:
+whether `REFUSED_EXIT_CODE` moves too;
+that is a separate constant,
+and it does not touch either allow-list line.
+
+### Signature B: the constant stays, and question 1 delivers the type alone
+
+The constant stays in `action.rs`.
+Question 1's type still moves,
+and `subvolume_command.rs` goes on naming `invocation` for the exit code.
+
+What it delivers:
+nothing to the allow list in this round;
+the type and the two `uses/` lists it changes arrive at step 7.
+
+What it costs:
+question 1's option A delivers none of what its first line promises,
+and a later round carries the same 18 files.
+
+Worked case:
+the same refusal,
+the same exit status,
+with `invocation::action` still the constant's home.
+
+A yes leaves undecided:
+the same item as A.
+
+### Ranking
+
+A > B.
+
+The measure:
+what each delivers to the split,
+which here is whether the two allow-list lines die in this round.
+
+- A over B:
+  A removes both,
+  and B removes neither;
+  B's advantage is that the branch carries no extra file and no line of the source guard's list changes,
+  which is effort and a smaller diff.
+
+## 3. System settings path
 
 ### Where the call is today
 
@@ -783,34 +1052,88 @@ and the asker is `system_settings_file_of_git.rs` in `starting_git_and_describin
 Seven release files name `git_system_config` today
 (`rg -ln "git_system_config" src/native/repo_read -g '!*_tests.rs'`),
 and of the five files of the target reader folder
-only `repo_read_config_scan.rs` names it,
-so the reader's own `uses/` entry for the asker (`target-tree-files:1938`) dies when that file stops calling it.
-The three reader builders (`repo_read_query.rs`,
-`repo_read_hook.rs`,
-`repo_read_layout.rs`) do not name the asker today,
-only the reader;
-their folders are `answering_questions_without_starting_git` (its `uses/` at 605)
-and `finding_the_git_folders` (its `uses/` at 1038).
-Under option A those three would call the asker themselves,
-which adds `starting_git_and_describing_a_run` to `finding_the_git_folders`' list (1038 does not name it today)
-and keeps it in `answering_questions_without_starting_git`'s (605 does).
+only `repo_read_config_scan.rs` names it.
+
+The three entries this question is about,
+recounted from the target tree's rows,
+because an earlier revision of this section counted two that die and one that arrives:
+
+- `reading_git_settings_from_files` names `starting_git_and_describing_a_run`
+  today (`target-tree-files:1938`),
+  because `repo_read_config_scan.rs` calls the asker.
+  Under either option that file stops calling it,
+  so this entry dies,
+  which is one entry removed.
+- `answering_questions_without_starting_git` already names that folder
+  (`target-tree-files:605`),
+  and it goes on naming it under both options:
+  `repo_read_hook.rs:36` names `transaction_git_request_and_reply_types`,
+  which lands there (`target-tree-files:2606`),
+  and nothing in this question touches that use.
+  No entry changes here.
+- `finding_the_git_folders` does not name that folder today (`target-tree-files:1038`).
+  `repo_read_layout.rs` lands there (row 1043),
+  and its four scope builders are the ones that decide:
+  they ask under option A and hand nothing under option B.
+  So option A adds one entry,
+  and option B adds none.
+
+So option A removes one entry and adds one,
+and option B removes none and adds none.
+That is the count both rankings below rest on,
+and it replaces "two entries instead of one".
 
 ### Signature A: the parameter, at every caller that builds a scope
 
+The builder takes the path,
+and one helper in the asker's own file keeps the gate:
+
+```rust
+//! package/git-policy/cli/src/native/repo_read/git_system_config.rs
+/// What:
+///  The system configuration file the Git behind these variables reads,
+///  or nothing when they say it reads none,
+///  or when that Git gave no answer.
+/// Why:
+///   The gate decides whether a real Git starts at all,
+/// so it sits beside the ask and not at each of the ten callers,
+///  and a caller that cannot ask passes `None` without a start.
+pub fn system_default_for(variables: &[(OsString, OsString)]) -> Option<PathBuf> {
+    if !reads_the_compiled_in_system_file(variables) {
+        return None;
+    }
+    return system_config_for(variables);
+}
+
+/// What:
+///  Whether Git reads its compiled-in system file under these variables.
+/// Why:
+///   `GIT_CONFIG_NOSYSTEM` is a boolean whose bad value also closes the gate,
+///  and `GIT_CONFIG_SYSTEM` replaces the compiled-in file rather than being it.
+pub fn reads_the_compiled_in_system_file(variables: &[(OsString, OsString)]) -> bool {
+    let (no_system, boolean_ok): (bool, bool) = /* today's four-arm read of GIT_CONFIG_NOSYSTEM */;
+    return boolean_ok
+        && !no_system
+        && path_variable(variables, "GIT_CONFIG_SYSTEM").is_none();
+}
+```
+
+and the reader,
+which now takes the value and reads the gate a second time
+for what an unknown path means:
+
 ```rust
 //! package/git-policy/cli/src/native/repo_read/repo_read_config_scan.rs
-/// The facts of a scope,
-    /// settled from variables and one path.
+/// The facts a reader settles before it reads a file.
 impl ScopeEnvironment {
-    /// The facts of an environment as a child would see it,
-    /// with the system configuration file's path,
+    /// The facts of a scope,
+    /// settled from variables and the system file's path,
     /// which the caller learned from that Git.
     pub(crate) fn from_variables(
         variables: &[(OsString, OsString)],
         system_default: Option<PathBuf>,
     ) -> ScopeEnvironment {
-        // The three gates and the relative-path check are today's, in today's order:
-        // the ask moves out, the decision about what an unknown path means does not.
+        let (no_system, boolean_ok): (bool, bool) = /* today's four-arm read */;
         let mut scope: ScopeEnvironment = ScopeEnvironment {
             home: nonempty_variable(variables, "HOME"),
             xdg: nonempty_variable(variables, "XDG_CONFIG_HOME"),
@@ -820,8 +1143,9 @@ impl ScopeEnvironment {
             global: path_variable(variables, "GIT_CONFIG_GLOBAL"),
             unresolvable: !boolean_ok,
         };
-        if boolean_ok && !scope.no_system && scope.system.is_none() && scope.system_default.is_none() {
-            scope.unresolvable = true;
+        // Today's line 297, with the field in place of the call.
+        if boolean_ok && !scope.no_system && scope.system.is_none() {
+            scope.unresolvable = scope.system_default.is_none();
         }
         let mut relative: bool = false;
         for path in [&scope.home, &scope.xdg, &scope.system, &scope.global] {
@@ -837,75 +1161,120 @@ impl ScopeEnvironment {
 }
 ```
 
-and the same builder rewritten,
-`repo_read/repo_read_layout.rs:264`:
+and each of the ten builders,
+here `repo_read/repo_read_layout.rs:264`:
 
 ```rust
 //! package/git-policy/cli/src/native/repo_read/repo_read_layout.rs
 let scope: ScopeEnvironment = ScopeEnvironment::from_variables(
     variables.as_slice(),
-    crate::git_system_config::system_config_for(variables.as_slice()),
+    crate::git_system_config::system_default_for(variables.as_slice()),
 );
 ```
 
-The gate stays where it is,
-in the caller's read of the variables:
-a builder that knows `GIT_CONFIG_NOSYSTEM` is set passes `None` without asking,
-and a builder that does not passes the ask's answer.
-That is a correction to an earlier draft,
-which put the ask outside the gate and would have started Git (or read its cache) for every builder,
-even with `GIT_CONFIG_NOSYSTEM=1` or `GIT_CONFIG_SYSTEM` set.
+That is a correction to the draft this section carried before:
+that draft's call site asked unconditionally,
+so a builder would have started Git with `GIT_CONFIG_NOSYSTEM=1`
+or with `GIT_CONFIG_SYSTEM` set,
+which is the ask this question exists to gate;
+and its body used `no_system` and `boolean_ok` it never computed.
+Now the gate is read in one helper that owns the ask,
+and read again by the reader,
+which is two reads of the variable list and no read of a disk.
 
 What it delivers:
-the reader's file stops starting Git,
-so at step 7 the reader's folder loses its use of the asker;
-the ask moves to every caller that builds a scope,
-including the three reader builders,
-which adds the asker to `finding_the_git_folders`' list and keeps it in `answering_questions_without_starting_git`'s.
+one entry dies at step 7
+(`target-tree-files:1938`),
+the reader stops starting Git,
+and the ask moves to every caller that builds a scope,
+including the four scope builders of `repo_read_layout.rs`,
+which adds `starting_git_and_describing_a_run` to `finding_the_git_folders`' list
+(`target-tree-files:1038` does not name it today).
 No allow-list line changes in this round.
 
 What it costs:
-one line at each of the ten builders;
-and the three reader builders now start Git where their folders are named for not doing so,
-which is the cost that buys the reader's line.
+one line at each of the ten builders,
+so ten lines;
+and one new use in a folder named for finding Git folders without Git,
+which is a cost to state and not a reason to rank A lower.
 
 Worked case:
 `git config --get core.hooksPath` runs on a path that builds a scope in
 `repo_read_layout.rs`;
-the builder passes `system_config_for(variables)`,
+the builder calls `system_default_for(variables)`,
 which answers `Some("/etc/gitconfig")` from the forward-target Git,
 and `configuration_scopes_scan.rs` resolves the scopes without starting a Git of its own.
-The person sees the same value as today.
+The person sees the same value as today,
+and with `GIT_CONFIG_NOSYSTEM=1` the builder starts no Git at all.
 
 A yes leaves undecided:
-whether a builder that cannot learn a path passes `None` (making the scope unresolvable,
-as today) or whether the round gives such a scope a sentence of its own.
+nothing this file can see.
 
-### Signature B: the parameter, at the ten builders only
+### Signature B: the parameter as an override, and the reader keeps its own ask
 
 The same parameter,
-and the three reader files go on calling `system_config_for` themselves.
+and `from_variables` asks the gated helper itself whenever it is handed `None`:
+
+```rust
+//! package/git-policy/cli/src/native/repo_read/repo_read_config_scan.rs
+/// The facts a reader settles before it reads a file.
+impl ScopeEnvironment {
+    /// The facts of a scope,
+    /// with the system file's path when the caller already learned it.
+    pub(crate) fn from_variables(
+        variables: &[(OsString, OsString)],
+        handed: Option<PathBuf>,
+    ) -> ScopeEnvironment {
+        // ... the gates and the relative-path check, as today ...
+        if boolean_ok && !scope.no_system && scope.system.is_none() {
+            scope.system_default = match handed {
+                Some(path) => Some(path),
+                None => crate::git_system_config::system_default_for(variables),
+            };
+            scope.unresolvable = scope.system_default.is_none();
+        }
+        // ...
+    }
+}
+```
+
+The four builders outside the reader folder hand the value
+(`index/index_reset_file_surroundings.rs:114`,
+`push/auto_push_trigger_ahead_of_upstream.rs:113`,
+`merge/merge_second_pass_tree_attributes.rs:84`
+and `worktree/worktree_clean_content_attribute_sources.rs:93`),
+and the six inside it hand nothing:
+`repo_read_query.rs:90`,
+`repo_read_hook.rs:105`
+and the four calls in `repo_read_layout.rs`.
+That is what makes it a different mechanism from A and not the same words:
+A never asks where it has no value,
+and B always asks when it has none.
 
 What it delivers:
-the reader's folder line dies at step 7,
-and nothing else:
-`answering_questions_without_starting_git` keeps the asker in its list,
-and `finding_the_git_folders` never gains it.
+nothing.
+`reading_git_settings_from_files` goes on naming the asker,
+because the reader still calls it,
+so the entry at `target-tree-files:1938` stays;
+`finding_the_git_folders` gains nothing;
+and `answering_questions_without_starting_git` keeps what it has.
 
 What it costs:
-the reader's file still starts Git for the three reader builders,
-so the promise in `answering_questions_without_starting_git`'s name holds only where a value was handed over;
-and the round costs one line at ten builders instead of thirteen.
+ten lines changed,
+six of them passing `None`;
+and the reader goes on starting Git for the six calls in its own files,
+so the promise in the folder's name holds only where a value was handed over.
 
 Worked case:
 the same command,
 the same value;
 the difference is which file runs the ask,
-and it is visible in the folder lists at step 7,
-not to the person.
+and the person sees the same answer either way.
+The folder lists do not change,
+which is what the question was about.
 
 A yes leaves undecided:
-the same item as A.
+nothing this file can see.
 
 ### Signature C, not offered: one answer per process, learned once
 
@@ -936,28 +1305,29 @@ which here is how many target folders stop naming the asker at step 7,
 against what each changes for the files whose names promise no Git start.
 
 - A over B:
-  A removes two `uses/` entries (the reader's,
-  and `answering_questions_without_starting_git`'s) and adds one to `finding_the_git_folders`;
-  B removes one and adds none,
-  and leaves three reader files starting Git in folders named for not doing so.
-  B's advantage is a diff of ten lines instead of thirteen,
-  which is effort.
+  A is the only one of the two that makes the reader stop asking,
+  which is the plan's own sentence,
+  so it is the one that removes the entry at `target-tree-files:1938`;
+  B removes nothing and leaves six calls inside the reader's own files starting Git.
+  A's cost is one new use in `finding_the_git_folders` at step 7 and ten call-site lines;
+  B's advantage is that no folder gains a use and no ask moves out of the reader,
+  which is a smaller diff and no new use.
 
-## 3. After-stop action
+## 4. After-stop action
 
 ### Where the call is today
 
-- `package/git-policy/cli/src/native/push/child_watch.rs:195`:
+- `package/git-policy/cli/src/native/push/child_watch.rs:190`:
   `start` hands `LockLedger::none()` to `start_with_locks` (line 206),
   which hands it to `start_under_stop` (line 227),
   which hands it to `start_when_a_task_may_run` (line 260),
   which hands it to `watch_loop` (line 302).
-  `impl Drop for ChildWatch` is at line 483.
+  `impl Drop for ChildWatch` is at line 474.
 - `package/git-policy/cli/src/native/push/child_watch_task_loop_and_notice.rs:70`:
   `watch_loop`,
-  whose `locks: LockLedger` (line 77) goes to `stop_process` (lines 162,
-  180 and 324)
-  and to `end_for_the_stop` (lines 123 and 197).
+  whose `locks: LockLedger` (line 76) goes to `stop_process` (lines 162 and 180)
+  and to `end_for_the_stop` (lines 123 and 197),
+  which passes it on at line 324.
 - `package/git-policy/cli/src/native/push/child_watch_clock_marks_and_stopping.rs:308`:
   `stop_process(pid, locks, incoming, root_pin)`,
   whose sweep is at lines 372 to 383,
@@ -996,8 +1366,8 @@ It runs in one place today:
 the end of `stop_process`,
 on the blocking pool.
 `stop_process` runs from exactly three places in the watcher's loop,
-when the ceiling passed (line 157),
-when the quiet window passed (line 179),
+when the ceiling passed (line 162),
+when the quiet window passed (line 180),
 and when the stop arm fired (`end_for_the_stop`,
 line 324).
 A watch dropped while none of those is under way sweeps nothing:
@@ -1006,14 +1376,43 @@ and `Drop for ChildWatch` waits for the task and keeps the longest gap.
 A watch dropped **while a stop is under way** does sweep today:
 the wait after the kill reads the closed channel and breaks out to the sweep
 (`package/git-policy/cli/src/native/push/child_watch_clock_marks_and_stopping.rs:362-371`).
-So the window is narrow,
-and this file names it instead of calling it a general property:
-the loss an option can cause is a sweep lost when a stop is under way and the caller stops reading,
-and what that costs is that the lock waits for the next command's stale-lock judgement
-(`push/stop_of_a_push_and_sweep_of_its_locks.rs:432-440`).
 
-Nothing here measures how often a landing's or a reader's step is in that window.
-The window is read from those three callers of `stop_process` and from the two returns of `watch_loop`.
+How long that window is,
+and who can be in it:
+the two waits of a stop are each bounded by `STOP_CEILING`,
+which is `WORST_CASE_WITH_MARGIN` in `foundation/worst_delay_seen_on_this_host.rs`
+(the longest delay measured,
+6.03 s,
+times the owner's three),
+so a whole stop lasts at most about 36 s,
+and `Drop for ChildWatch` waits at most `WATCHER_END_BOUND`
+(the ceiling plus one second,
+about 19.1 s) before it aborts the task
+(`push/child_watch_running_task.rs:87-89` and `:117`).
+A caller cannot drop a watch "40 seconds into a stop" for either reason.
+
+And no release caller holds a watch to drop at that moment either:
+the five one-shot functions make the watch,
+send the end mark,
+read `ended_by_the_stop`,
+`ceiling_hit` and `expired` into their answer,
+and join the task before they answer
+(`push/child_watch_one_shot_run.rs:407-427`,
+and the awaited twin),
+and the three release callers
+(`transaction/transaction_git.rs:386`,
+`transaction/transaction_git_awaiting.rs:291` and
+`repo_read/git_metadata.rs:443`)
+receive an answer after that join.
+What option B can still lose is therefore narrow and is named in its own place below,
+not the window this section used to describe.
+
+Nothing here measures how often a step is in a stop at all.
+The bound is read from those constants,
+and no control in the crate pins the watcher's sweep:
+the only ledger a watch control passes is `LockLedger::none()`
+(`push/child_watch_tests.rs:2262`),
+so a regression under either option would pass the suite silently.
 
 ### What the plan says it becomes
 
@@ -1035,16 +1434,17 @@ from the owner's answer
 
 Which folder stops depending on which:
 no allow-list line,
-and both options add two uses that no line can record.
+and the placements differ in what they add.
 Measured with one linter run over the package with each drawing applied,
 and one on the unedited tree as a control:
 
 - unedited:
-  12 `rust/folder-uses-links` findings,
-  none of them about `lock`;
-- either drawing:
-  16,
-  the four new ones being
+  26 findings in all,
+  12 of them `rust/folder-uses-links`,
+  none about `lock`;
+- option A's drawing:
+  four new ones on top of the unedited tree's 12,
+  being
   `src/native/transaction uses the folder src/native/lock` and
   `src/native/repo_read uses the folder src/native/lock`,
   each reported twice:
@@ -1054,49 +1454,64 @@ and one on the unedited tree as a control:
   so a tolerated loop may only lose uses".
   The linter's help line names the link the round would create:
   `mkdir --parents src/native/transaction/uses && ln --symbolic ../../lock src/native/transaction/uses/lock`.
+  Its drawing also printed one `rust/file-order-in-folder` error,
+  because the trait sat in `child_watch.rs` and the two files below it named it;
+  the drawing below puts the trait in the lowest of the three files instead.
+- option B's drawing:
+  the same four,
+  and no file-order error;
+- option C's drawing:
+  the same 26 findings as the unedited tree,
+  and none of them names a file it changes.
 
-What survives either option,
+What survives every option,
 and is not part of it:
 both one-shot files call `crate::lock_holder_records::note_child_started(child.id())`
 (`package/git-policy/cli/src/native/push/child_watch_one_shot_run.rs:249` and
 `package/git-policy/cli/src/native/push/child_watch_output_watched_on_the_runtime.rs:251`),
 and the target tree has no row for `lock_holder_records.rs`,
-so the watcher library goes on naming the lock area after either option.
+so the watcher library goes on naming the lock area after any of them.
 Taking that use out is a second change,
-which neither option makes,
+which none of the options makes,
 and the library lift needs it as much as it needs this one.
+
 The decision record says such a finding has an empty key,
 "so no line of the list can record it"
 (`doc/decision/cli-git-layout-rules-on-with-a-shrinking-allow-list.md:115-119`),
 and the owner's "Merge red,
-untangle later" covers the wiring of a built ZFS piece only;
+untangle later" covers the wiring of a built ZFS piece only:
 "any other new use inside a tolerated loop is still a finding to remove before its branch merges"
 is the coordinating session's reading,
 with the veto open (lines 162 to 165).
-So whichever way this question is answered,
-the after-stop commit lands two uses that must be untangled before it can be lint-clean,
-and a third placement exists that adds neither:
-the ledger built and swept by a `push/` function the caller calls,
-which adds no use because `transaction` and `repo_read` already name `push`.
-That placement is not drawn here,
-its shape (an opaque sweeper type in `push`,
-so the caller never names `lock`) is not measured,
-and it needs its own linter run.
+So option A or B lands four findings that must be untangled before it can be lint-clean,
+unless the owner says otherwise,
+which is question 7,
+and option C lands none.
 
 ### Signature A: the watcher calls back
 
+The trait sits in the lowest of the three watcher files,
+because the two above it name it and a trait in `child_watch.rs` closes a file loop the linter refuses:
+
 ```rust
-//! package/git-policy/cli/src/native/push/child_watch.rs
+//! package/git-policy/cli/src/native/push/child_watch_clock_marks_and_stopping.rs
 /// What a caller wants done once the watch has ended its child.
+///  It is `pub` because the program implements it,
+/// which the library lift makes a different crate.
 pub trait AfterTheStop: Send + Sync {
     /// Run after the child and the processes below it are gone.
     fn after_the_stop(&self);
 }
+```
 
+and the watcher's own faces take that value:
+
+```rust
+//! package/git-policy/cli/src/native/push/child_watch.rs
 /// The faces of the watcher.
 impl ChildWatch {
     /// Start watching `pid`,
-    ///  calling `after` once the watch has ended the child and its processes below it.
+    ///  running `after` once the watch has ended the child and its processes below it.
     pub fn start_after_the_stop(
         waiting_for: &str,
         pid: u32,
@@ -1106,90 +1521,60 @@ impl ChildWatch {
 }
 ```
 
-and the caller's behaviour,
-at `transaction/transaction_git.rs`:
-
-```rust
-//! package/git-policy/cli/src/native/transaction/transaction_git.rs
-/// The locks a step of this transaction can leave.
-struct SweepTheLocks {
-    /// The ledger of the command whose step is watched.
-    ledger: crate::stopped_git_locks::LockLedger,
-}
-
-/// What the program wants done once its child is gone.
-impl crate::child_watch::AfterTheStop for SweepTheLocks {
-    /// Sweep the lock files the stopped step left.
-    fn after_the_stop(&self) {
-        let _swept: Vec<std::path::PathBuf> = self.ledger.sweep();
-    }
-}
-
-let after: std::sync::Arc<dyn crate::child_watch::AfterTheStop> = std::sync::Arc::new(SweepTheLocks {
-    ledger: crate::stopped_git_locks::LockLedger::before_start(&step.command),
-});
-let watched: std::io::Result<std::process::Output> = output_watched_within_for_a_stop(
-    &mut step.command,
-    step.subject.as_str(),
-    step.ledger_step.as_str(),
-    step.terms,
-    step.stoppable,
-    step.bound,
-    step.a_stop_lets_it_finish,
-    request.started_child.as_ref(),
-    Some(after),
-);
-```
-
-The callback travels the same path the ledger travels today:
-`watch_loop` and `stop_process` take it in place of `locks`,
-and the double call runs inside the same `run_blocking_job` where the sweep runs today.
-The awaited face and `git_metadata.rs` are the same drawing with the same value,
-and `git_metadata.rs` moves from `output_watched_within` to
-`output_watched_within_for_a_stop` so it can hand one over.
+`start_with_locks` goes,
+and so does the ledger the two one-shot files build;
+their callers build the value instead.
+The value's one constructor is public inside the crate because three call sites outside it make one:
+`transaction_git.rs`,
+its awaited twin,
+and `repo_read/git_metadata.rs`,
+which moves from `output_watched_within` to `output_watched_within_for_a_stop` so it can hand one over.
 
 What it delivers:
-`clearing_leftover_reference_locks` out of the watcher library's folder at step 7
-(`doc/planning/cli-git-source-layout-target-tree-files.md:322`),
+the half of the watcher library's lock use that is the ledger,
 which is what the library lift needs;
 the sweep's moment unchanged,
 including the stop-under-way window;
-and no new folder use beyond the two above.
+and one new folder use for each of the two callers' folders,
+which are the two the linter reports.
 
 What it costs:
-one trait in the library whose only implementations are the program's,
+a trait in the library whose only implementations are the program's,
 which the plan's note disfavours for these changes ("none of the changes below hands a closure;
 each hands a value or an enum",
-`doc/planning/cli-git-source-layout-target-tree.md:6427-6429`);
-a value per call site (an `Arc` and a small struct);
-and the published `start_with_locks` line in the source guard's list changes.
+`doc/planning/cli-git-source-layout-target-tree.md:6427-6429`),
+and a value per call site;
+the published `start_with_locks` line in the source guard's list
+(`items_nameable_from_outside_release.txt:6113`) goes and a trait line arrives;
+the two folder uses above,
+which the decision record's reading says must be untangled before the branch merges;
+and one file-order error unless the trait sits in the lowest file,
+as drawn here,
+which is not the tree that compiled.
 
 Whether `LockLedger` can be the state of a `Send + Sync` implementation is settled by reading,
-not by a compile:
-it holds a `Vec<PathBuf>` and an optional `Judge`,
-whose fields are a `PathBuf`,
-a `Duration`,
-an `Option<SystemTime>`,
-a `Vec<String>` and an `Option<Vec<i64>>`
-(`package/git-policy/cli/src/native/lock/stopped_git_locks.rs:96-103`,
-`package/git-policy/cli/src/native/lock/stale_ref_lock_judge.rs:94-117`),
-so it is both.
+not by a compile in this round:
+option C's tree below compiled the same trait with a ledger behind it,
+which settles it for both.
 
 Worked case:
-a landing's `git update-ref` step is stopped by the service.
+a landing's side-reference write is stopped by the service:
+the step is a wrapper write of `refs/cli-git/kept/<n>`,
+which is stoppable,
+and its `update-ref` is what a stop can end.
 The watch ends the child,
 the wait after the kill passes,
 and the watcher's task calls
 `SweepTheLocks::after_the_stop` on the blocking pool,
-which removes the two `refs/heads/*.lock` files it can prove stale and leaves one it cannot.
-The landing's next step finds no lock it must judge.
-If the caller dropped its watch 40 seconds into the same stop,
-the sweep still happens,
-because the callback lives in the watch's task,
-not in the caller's reading.
+which removes the two `refs/*.lock` files it can prove stale and leaves one it cannot.
+The next step finds no lock it must judge.
+A landing's own branch write is **not** this case:
+`step_about_to_start` sets `a_stop_lets_it_finish` for an `update-ref` of a branch,
+and such a step takes no stop arm and has no ceiling,
+so a service stop never ends it.
 
 Compiled:
-this shape was put into this worktree and
+this shape was put into this worktree by the revision before this one and
 `cargo check --locked --offline --all-targets` printed
 `Finished \`dev\` profile [unoptimized + debuginfo] target(s) in 33.89s`
 with no error and no warning.
@@ -1197,10 +1582,11 @@ Changes:
 11 files,
 106 insertions and 38 deletions,
 including 8 control call lines in two control files and one control's ledger path.
+That tree put the trait in `child_watch.rs`;
+the placement drawn here is the one option C's tree compiled.
 
 A yes leaves undecided:
-whether the same callback carries anything else later,
-which the trait's shape allows and nothing asks for now.
+nothing this file can see.
 
 ### Signature B: the caller sweeps
 
@@ -1278,28 +1664,44 @@ watched.output
 ```
 
 What it delivers:
-the same library entry as A,
-and no new folder use beyond the two above.
+the same half of the library's lock use as A,
+and the two new folder uses the linter reports.
 
 What it costs:
 18 control lines in three files read `WatchedOutput` instead of `Output` (compiler-counted:
-the first check of this drawing printed 16 `E0308` and 2 `E0609` in three control files),
-so the round edits controls the earlier draft did not list;
-`git_metadata.rs` moves to the innermost function,
-which the earlier draft did not draw;
-and the sweep's moment moves from the watcher's ending to the caller's reading.
+the first check of this drawing printed 16 `E0308` and 2 `E0609` in three control files);
+the sweep's moment moves from the watcher's ending to the caller's reading;
+and the drawing as compiled leaves the ledger the watcher builds in place,
+so a stopped step would build two ledgers and sweep twice:
+one inside `stop_process`,
+as today,
+and one in the caller after it reads `ended_by_the_watch`.
+The tree that compiled is therefore the plumbing,
+not option B;
+option B as described also removes `locks` from `start_with_locks`,
+`start_when_a_task_may_run`,
+`watch_loop`,
+`end_for_the_stop` and `stop_process`,
+which only option A's tree did.
 
 Worked case:
-the same landing step and the same stop.
+the same side-reference stop.
 The synchronous face sweeps inline after the watch answers;
-the awaited face sweeps on the blocking pool;
-`git_metadata.rs` sweeps after its watched read.
-A caller that reads the answer late but does read it sweeps;
-a caller that drops the watch and returns during the stop sweeps nothing,
-and the lock waits for the next command's stale-lock judgement.
+the awaited face sweeps on the blocking pool.
+Both sweep whenever `ended_by_the_watch` is true,
+which is set before the child is signalled,
+so every stop that ran leaves it true by the time the caller reads it.
+What B loses is narrower than a dropped watch:
+an awaited future cancelled between the stop starting and its answer,
+and a stop that fires after the flag is read and before the task reads the closed channel.
+What B gains is one case A does not have:
+when the join times out and aborts the task mid-stop,
+B's caller still sweeps and A's does not.
+Neither case is shown by a test,
+and no control in the crate pins the watcher's sweep at all.
 
 Compiled:
-this shape was put into this worktree and
+this shape was put into this worktree by the revision before this one and
 `cargo check --locked --offline --all-targets` printed
 `Finished \`dev\` profile [unoptimized + debuginfo] target(s) in 27.89s`,
 with no error and no warning. Changes: 8 files, 150 insertions and 45 deletions.
@@ -1312,47 +1714,140 @@ Error>\`,
 found \`Result<WatchedOutput,
 Error>\``,
 so that combination cannot be built.
+The removal of `locks` from the watcher's five functions was not compiled in this tree.
 
 A yes leaves undecided:
 whether the five convenience functions keep answering `WatchedOutput` or map it away for their callers,
 which is a shape the round chooses when it edits the 18 control lines.
 
+### Signature C: a `push/` function builds and sweeps the ledger
+
+The watcher keeps the callback,
+and the ledger is named only inside the folder that already uses the lock folder:
+
+```rust
+//! package/git-policy/cli/src/native/push/sweeping_the_locks_a_stopped_step_left.rs
+/// The reference locks the Git child of one step can leave when a stop ends it.
+pub(crate) struct SweepTheLocks {
+    /// The ledger of the command whose step is watched.
+    ledger: crate::stopped_git_locks::LockLedger,
+}
+
+/// How the sweep value is made.
+impl SweepTheLocks {
+    /// The locks `command` can leave if a stop ends it,
+    /// taken before it starts.
+    pub(crate) fn before_start(command: &std::process::Command) -> SweepTheLocks {
+        return SweepTheLocks {
+            ledger: crate::stopped_git_locks::LockLedger::before_start(command),
+        };
+    }
+}
+
+/// What the watch runs once a stop has ended the step's child.
+impl crate::child_watch_clock_marks_and_stopping::AfterTheStop for SweepTheLocks {
+    /// Sweep the lock files the stopped step left.
+    fn after_the_stop(&self) {
+        let _swept: Vec<std::path::PathBuf> = self.ledger.sweep();
+    }
+}
+```
+
+and the three call sites name that one function instead of the lock folder:
+
+```rust
+//! package/git-policy/cli/src/native/transaction/transaction_git.rs
+let after: Option<std::sync::Arc<dyn crate::child_watch_clock_marks_and_stopping::AfterTheStop>> =
+    Some(std::sync::Arc::new(
+        crate::sweeping_the_locks_a_stopped_step_left::SweepTheLocks::before_start(&step.command),
+    ));
+```
+
+What it delivers:
+the same half of the library's lock use as A,
+the same sweep moment,
+and no new folder use:
+`uses src/native/push -> src/native/lock` is already a line
+(`folder-rule.txt:867`),
+and `transaction` and `repo_read` already name `push`
+(lines 954 and 898),
+so nothing is added to any folder's list today.
+Its half of the library lift is one use fewer than A's.
+
+What it costs:
+a second public thing in `push` for a caller to know:
+the sweeper's own module,
+which `transaction` and `repo_read` name through the watcher's folder they already name;
+the same `Arc<dyn AfterTheStop>` per call site as A;
+the same published-name change as A;
+and at step 7 the file lands in a program folder,
+so the two callers name that folder instead of the library's,
+which is where it has to go for the watcher library to stop naming the lock folder.
+
+Worked case:
+the same side-reference stop,
+with the same sweep and the same moment as A;
+the person sees nothing either way,
+and the branch's folder list is what it was before the round.
+
+Compiled and linted:
+this drawing was put into this worktree by this revision,
+`cargo check --locked --offline --all-targets` printed
+`Finished \`dev\` profile [unoptimized + debuginfo] target(s) in 31.66s`
+with no error and no warning,
+and the linter printed the same 26 findings as the unedited tree,
+none of them in a file the drawing changes.
+The patch,
+the new file and both transcripts are committed beside this file
+(`doc/planning/cli-git-crate-split-round-4-option-c-the-push-sweeper/`).
+
+A yes leaves undecided:
+which target folder the sweeper's file lands in at step 7,
+which is the placement that decides whether the two program folders name it.
+
 ### Ranking
 
-A > B.
+C > A > B.
 
 The measure:
 what each delivers to the split,
-which here is the same library folder for both,
-against what each changes for a stopped step whose locks are swept.
+which here is the same half of the library's lock use for all three,
+against what each adds to the folder ledger and what it changes for a stopped step whose locks are swept.
 
+- C over A:
+  both keep the sweep in the watch's task and deliver the same library entry,
+  and C adds no folder use where A adds two,
+  so A needs question 7 answered its way or two rounds of untangling before the branch can merge,
+  and C needs neither;
+  C also keeps the lock type out of two folders that are named for other work.
+  C's cost is one more module in `push` and a step-7 placement that sends two program folders to it,
+  which is effort and a placement to choose.
 - A over B:
-  both remove the same use,
-  and A keeps the sweep where it runs today,
-  inside the watcher's task on the blocking pool,
-  so the stop-under-way window keeps its sweep;
-  B moves the sweep to every caller and loses it in that window,
-  and it edits 18 control lines against A's 8.
+  both add the same two folder uses,
+  and A keeps the sweep in the watcher's task,
+  so an awaited step cancelled mid-stop still sweeps;
+  B moves the sweep to the caller and loses it in that window,
+  and B as compiled also sweeps twice unless the watcher's ledger goes.
   B's advantage is a plain answer value instead of a trait object,
-  which is the shape the target tree asks for,
-  and that is a cost of A's shape,
-  not a reason to rank A lower.
+  which is closer to the shape the plan's note asks for,
+  and that is a cost of A's and C's shape,
+  not a reason to rank either lower.
 
-## 4. Current step record
+## 5. Current step record
 
 ### Where the call is today
 
 - `package/git-policy/cli/src/native/transaction/transaction_git_step_about_to_start.rs:228`:
   `let record: Option<StepGuard> = if matches!(bound, StepBound::Unbounded) { enter_step(...) } else { None };`,
-  whose comment says "only such a step is announced" (lines 214 to 222).
+  whose comment says "only such a step is announced" (lines 217 to 226).
   The guard is held in the value the function answers,
   so the record lives as long as the step does.
-- `package/git-policy/cli/src/native/transaction/transaction_git_step_bounds.rs:112`:
+- `package/git-policy/cli/src/native/transaction/transaction_git_step_bounds.rs:84`:
   `not_ended_bound(class_ceiling)`,
-  which asks `crate::service_busy_step_record_on_this_thread::on_landing_thread()` (line 113)
+  which asks `crate::service_busy_step_record_on_this_thread::on_landing_thread()` (line 112)
   and answers `StepBound::Unbounded` on a landing,
   else `leave_running_bound(class_ceiling)`.
-  `step_bound(request: &GitRequest)` reaches it at line 80.
+  `step_bound(request: &GitRequest)` is at line 61 and reaches it at line 80.
 - `package/git-policy/cli/src/native/push/child_watch_one_shot_run.rs:231` and
   `push/child_watch_output_watched_on_the_runtime.rs:236`:
   `crate::service_busy_step_record_on_this_thread::on_landing_thread(),`
@@ -1403,6 +1898,74 @@ The delivery that matters is the watcher library's:
 which needs the two watched-run sites in this change,
 not only `transaction_git`.
 
+Where the record's own file has to live,
+which an earlier revision left open and which the folder rule decides:
+`GitContext` lives in `starting_git_and_describing_a_run`
+(`target-tree-files:2606`),
+and the record's writer and `LandingBoard` live in `landing_commits`
+(`target-tree-files:1291`),
+which already names `starting_git_and_describing_a_run` (row 1248).
+A record type defined beside `GitContext` would therefore make
+`starting_git_and_describing_a_run` use `landing_commits`,
+and the two would be a loop.
+The tree's own placement avoids it:
+`current_step_record` in `how_long_the_program_waits_for_git_steps`
+(`doc/planning/cli-git-source-layout-target-tree.md:6457-6459`),
+which `starting_git_and_describing_a_run` already names (row 2591).
+So the type lives there,
+the writer moves there with it,
+and this file no longer lists the writer's place as undecided.
+
+### The fork every option meets: what the service's base context answers
+
+The service builds one `GitContext` at its start
+(`package/git-policy/cli/src/native/service/service_main.rs:362-368`),
+and the work that runs after a commit gets it whole:
+`GitHandlers::new(context.git.clone())` at `service/service_server.rs:165`.
+The upkeep that context runs is `git maintenance run --auto`
+through `run_git` (`landing/service_work_worktree_upkeep.rs:265-281`,
+`landing/maintenance_run.rs:312`),
+which is neither rerunnable nor a read,
+so its bound is whatever the record says:
+`StepBound::Unbounded` on a landing,
+and `LeaveRunning` otherwise.
+Every landing context is derived from that same base by `..`:
+`service_land_context.rs:70-75` builds `GitContext { global_prefix, ..self.git.clone() }`,
+and nineteen release initializers inherit the record the same way.
+
+So the fork is:
+if the base answers "a landing",
+the after-commit upkeep's `git maintenance run --auto` becomes Unbounded,
+which is a wait with no ceiling in work nobody is waiting for,
+against the owner's rule that nothing waits for good;
+and if the base answers "nothing",
+every landing context derived from it by `..` loses the answer,
+which is option C's failure.
+The record at 19 inheriting sites is therefore not something the compiler asks about,
+and each of those sites on the landing path has to answer by hand.
+
+What each option does at the fork:
+
+- Option A:
+  the base context answers `nothing()`,
+  and each landing context sets the record where it is built,
+  which is the `..` sites on the landing path and not the 22 that spell their fields.
+  `GitHandlers::new(context.git.clone())` then keeps `nothing()`,
+  and the upkeep's maintenance step keeps its ceiling.
+  The compiler refuses the sites that spell every field and stays silent on the rest,
+  so the round counts the nineteen.
+- Option B:
+  nothing has to answer,
+  because the record comes from the task the step runs in,
+  and `tokio::spawn` starts a task with no task-local,
+  so the after-commit work's task reads "not a landing" without anyone saying so.
+  That is the fork answered for free,
+  and it is why B's delivery is the safer one at this one point.
+- Option C,
+  not offered:
+  the derive is the failure,
+  and the base has to answer something anyway.
+
 The overlapped change:
 the target tree's "Plain terms for the watcher"
 (`doc/planning/cli-git-source-layout-target-tree.md:6514-6522`) takes
@@ -1443,20 +2006,41 @@ Measured in this round:
   std::cmp::Eq\` is not satisfied`
   and `error[E0369]:
   binary operation \`==\` cannot be applied to type \`CurrentStepRecord\``.
+- 19 release initializers of `GitContext` inherit the record with `..`
+  and spell no field of it,
+  so no `E0063` names them;
+  counted by a script over every `GitContext {` block in files not named `_tests.rs`,
+  leaving out inline test modules,
+  and printing each block that holds a `..` line
+  (the nineteen file and line pairs are in the round's report).
+  The compiler's refuse-everything count is the 22 release and 41 control sites above;
+  the nineteen are the ones added to that.
+- `step_bound` has one release call site
+  (`transaction/transaction_git_step_about_to_start.rs:216`)
+  and fifteen control lines that build no `GitContext`
+  (`rg -n "step_bound\(" src/native/transaction/transaction_git_tests.rs`).
+- The `WatchTerms` change either carrier needs:
+  20 `WatchTerms {` literals in seven control files
+  (`rg -c "WatchTerms \{" -g '*_tests.rs'`)
+  and six `for_class` call sites
+  (`rg -n "for_class\("`,
+  eight lines of which one is the definition
+  and one the internal `Self::for_class`).
 
 ### Signature A: the record rides the run's `GitContext`
 
+The record lives in the file the tree names,
+not beside `GitContext`,
+because the folder rule would otherwise make a loop:
+
 ```rust
-//! package/git-policy/cli/src/native/transaction/transaction_git_request_and_reply_types.rs
-/// Where the landing a run serves writes the step it is inside,
-///  and what that step does.
+//! package/git-policy/cli/src/native/how_long_the_program_waits_for_git_steps/current_step_record.rs
+/// Where the landing a run serves writes the step it is inside.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub(crate) struct CurrentStepRecord {
     /// The folder the step file lives in;
     ///  none when this run is not a landing.
     directory: Option<PathBuf>,
-    /// What the write that follows does.
-    detail: Option<String>,
 }
 
 /// The record's own steps.
@@ -1468,11 +2052,23 @@ impl CurrentStepRecord {
     /// Whether this run is a landing,
     ///  where a step is never ended.
     pub(crate) fn on_a_landing(&self) -> bool;
-    /// Record that this step is inside a step that is never ended,
+    /// What:
+    ///  Record that this step is inside one that is never ended,
     ///  until the guard is dropped.
+    /// Why:
+    ///   The detail of the next write is a fact of the task that is writing,
+    ///  so it stays a task-local in this file,
+    ///  and a `&GitContext` never has to be written to.
     pub(crate) fn enter(&self, command: &str) -> Option<StepGuard>;
 }
+```
 
+and `GitContext` gains that field,
+beside the fields it has today
+(`transaction/transaction_git_request_and_reply_types.rs:57`):
+
+```rust
+//! package/git-policy/cli/src/native/transaction/transaction_git_request_and_reply_types.rs
 /// What:
 ///  The run a request belongs to.
 /// Why:
@@ -1530,42 +2126,52 @@ let record: Option<StepGuard> = if matches!(bound, StepBound::Unbounded) {
 };
 ```
 
+where the detail of the next write stays a task-local,
+and moves with `enter_step` into `current_step_record`:
+the landing sets it there
+(`landing/service_land_attempt_branch_move.rs:99` calls `describe_the_next_write(described)`
+instead of `service_busy_step_record_on_this_thread::detail`),
+the record's `enter` reads it in its own file,
+and `transaction` stops calling `service_busy` for either the step or the detail.
+
 What it delivers:
 the same library line as the other shapes,
 with a use the folder rule can see;
-a record every build site must answer,
+a record every site that spells its fields must answer,
 because `GitContext` has no `Default`;
-and no need to know which of the 27 request builders is reached from a landing,
-which is the fact nothing in this round could count.
+and the writer in the tree's own folder,
+so no new folder use and no loop.
 
 What it costs:
-a field at all 63 `GitContext` initializers,
-each refused by the compiler until it answers
-(22 release,
-41 control);
+a field at the 22 release and 41 control initializers the compiler refuses;
+the 19 release sites that inherit by `..` answered by hand on the landing path,
+since no error names them;
 `Eq` and `PartialEq` on the record;
-and a `step_bound` that takes the context,
-which is two call sites in the two faces.
+a `step_bound` that takes the context,
+which is one release call site (`step_about_to_start.rs:216`)
+and fifteen control lines;
+and the `WatchTerms` field below,
+which either carrier needs.
 
 Worked case:
-a landing runs `git update-ref`;
+a landing runs a side-reference `git update-ref`;
 the context the landing built carries `CurrentStepRecord::in_the_landing_at(<the board's folder>)`,
 `step_bound` answers `StepBound::Unbounded`,
 `step_about_to_start` enters the step because the bound is unbounded,
 and the client that reads the step file (`service/service_busy_words_of_a_stuck_write.rs:33`)
 sees the step while it runs.
-A read of one object started beside it,
-with the same context,
-takes the same answer,
-so its watch never ends it.
+A read started beside it with the same context is **not** unbounded:
+`step_bound` asks `may_be_ended` first and answers `EndAt`,
+so a read is ended at its class ceiling whatever the record says
+(`transaction_git_step_bounds.rs:71-73`).
 A command outside the service builds its context with `CurrentStepRecord::nothing()`,
 gets `leave_running_bound` for a not-rerunable step,
 and no file is written.
 
 A yes leaves undecided:
-where the record's file writer lives
-(the drawing keeps `service_busy`'s writer and moves only the carrier and the guard),
-and how the watcher's `begin_unfinished_work` answer reaches the two watched-run sites,
+what the service's base context answers,
+because the after-commit handlers inherit it and its `git maintenance run --auto` has no ceiling if it says "a landing";
+and how the watcher's `begin_unfinished_work` answer reaches its two call sites,
 which is the same `WatchTerms` field under either carrier.
 
 ### Signature B: the record stays task-carried, and moves to a program file
@@ -1589,27 +2195,36 @@ the record stays state no line records,
 which is what the folder rule cannot see;
 20 `WatchTerms {` literals in seven control files must set the new field
 (`rg -c "WatchTerms \{" -g '*_tests.rs'`),
-and six call sites of `for_class` pass the answer.
+and six call sites of `for_class` pass the answer;
+and the writer's move is the same one A makes,
+since the file has to live in `how_long_the_program_waits_for_git_steps` either way.
 
 Worked case:
 the same landing step;
 the answer comes from the task the landing runs in,
 and the step file is written exactly as today.
+A command outside the service is in a task with no landing state,
+and the after-commit work's task,
+which `tokio::spawn` starts,
+reads no landing state at all,
+so its `git maintenance run --auto` keeps its ceiling.
 
 A yes leaves undecided:
-the same two items as A,
-and whether the state becomes a value later.
+whether the state becomes a value later.
 
 ### Signature C, not offered: a field on `GitRequest`
 
 `GitRequest` is the value the runner already has,
-and a record of a folder and an optional detail would be a natural field.
+and a record of a folder would be a natural field.
 It is not offered because its default cannot be made safe:
 `GitRequest` derives `Default`,
 so a field of a defaultable type compiles at all 27 builders without a word,
 and a step built without the field would answer "not a landing",
-which is `leave_running_bound`,
-which ends a landing's write mid-flight.
+which is `leave_running_bound`:
+the command stops waiting at the class ceiling plus the short extra wait and leaves the write running,
+so the step is not recorded while it runs and the client that reads the step file sees nothing.
+That is the defect,
+and it is not a cut write.
 Making the record non-defaultable is refused by the compiler while `GitRequest` derives `Default`:
 with the field added and the derive removed from the record,
 `cargo check` printed
@@ -1627,22 +2242,220 @@ A > B > C.
 
 The measure:
 what each makes visible to the folder rule,
-against what each can silently get wrong.
+against what each can silently get wrong at the fork above.
 
 - A over B:
   both deliver the library line,
-  and A puts the use where a line can record it,
-  so a program folder cannot reach the record without naming it and the tangle cannot regrow through a name;
-  B leaves the use invisible and keeps the tangle's cause.
-  A's cost is 63 sites against B's none,
-  which is effort.
+  A puts the use where a line can record it,
+  so a program folder cannot reach the record without naming it and the tangle cannot regrow through a name,
+  and A forces an answer at the 22 release sites that spell their fields;
+  B leaves the use invisible.
+  A's costs are the 41 control lines the compiler refuses,
+the 19 inheriting sites the owner of the landing path must answer by hand,
+and the same `WatchTerms` field B also needs.
+  B's advantage is the base-context fork answered for free,
+which is why B is safer at that one point.
 - B over C:
-  B cannot be forgotten,
-  because nothing has to be remembered;
-  C compiles at all 27 builders with the wrong answer for a landing step,
-  and cannot be made to refuse that by the compiler while `GitRequest` derives `Default`.
+  B cannot be forgotten at a site that never spells the record,
+  because the answer comes from the task,
+  and C can be forgotten at all 27 request builders;
+  C cannot be made to refuse that by the compiler while `GitRequest` derives `Default`.
+  C's advantage is that it is the value the runner already has,
+  which is effort and a smaller diff.
 
-## 5. Run this next
+## 6. Whether the attributes path changes in this round
+
+### Where the call is today
+
+- `package/git-policy/cli/src/native/repo_read/git_system_config.rs:236`:
+  `pub fn system_attributes_for(variables: &[(OsString, OsString)]) -> Option<PathBuf>`,
+  the attributes twin of `system_config_for`.
+- It is asked from
+  `package/git-policy/cli/src/native/worktree/worktree_clean_content_attribute_sources.rs:195`,
+  inside `system_attributes_from`,
+  which `ConversionEnvironment::from_variables` calls at line 97 of the same file.
+  That function is also one of the ten `ScopeEnvironment` builders question 3 changes (line 93),
+  so the two questions meet in one function.
+- `ConversionEnvironment::from_variables` has four release callers
+  (`rg -n "ConversionEnvironment::from_variables" src`):
+  `subvolume/subvolume_platform.rs:133`,
+  which passes `&[]` and so has no forward target for either ask to answer;
+  `subvolume/subvolume_platform.rs:212` and `:225`;
+  and `worktree/worktree_clean_content_attribute_sources.rs:139`.
+  The earlier revision called `subvolume_platform.rs:133` "the conversion builder";
+  it is one caller of it,
+  and the one that never asks anything.
+- Which folders those land in:
+  `is_the_worktree_clean` (its `uses/` at `target-tree-files:1229`),
+  which names `starting_git_and_describing_a_run` today,
+  and `converting_the_main_checkout` (its `uses/` at 855),
+  which names it too.
+
+### What the plan says it becomes
+
+Nothing:
+the plan's five call changes do not name the attributes path,
+and no owner answer records it.
+A change here would be this file's statement alone,
+which is what the earlier revision set against it.
+
+### Signature A: it keeps asking in this round
+
+Nothing changes.
+The conversion builder goes on asking one Git for the attributes path when
+`GIT_ATTR_SOURCE` does not name a source and the variables name a real Git,
+and `ConversionEnvironment` keeps one parameter.
+
+What it delivers:
+nothing,
+and nothing to the split's folders.
+
+What it costs:
+the content decision still starts a real Git on the conversion path,
+so "a reader never starts Git" holds for the settings path and not for attributes.
+
+Worked case:
+`git monochromatic-git-policy-cli` converting a clone asks the attributes file through that Git,
+and the person sees the same decision as today.
+
+A yes leaves undecided:
+which step takes it.
+
+### Signature B: the ask moves to the four callers
+
+The same shape as question 3's option A,
+on `ConversionEnvironment::from_variables`:
+it takes `system_attributes: Option<PathBuf>` and `system_attributes_from` takes the path instead of asking,
+so the four callers ask with the gate kept,
+and the builder starts no Git of its own.
+
+What it delivers:
+the behaviour the plan's sentence promises,
+for one more path:
+the conversion decision starts no Git for either file.
+No folder's `uses/` list changes,
+because both folders that hold a caller already name the asker's folder.
+
+What it costs:
+a parameter at one builder and a line at each of its four callers;
+the attributes ask moves out of the file it lives in,
+so `system_attributes_from` and `worktree_clean_content_attribute_sources.rs:139`
+change together;
+and this file becomes the change's only record,
+since the plan names no signature for it.
+
+Worked case:
+the same conversion,
+with both paths learned before the builder runs,
+so the decision starts no Git,
+and the person sees the same verdict about the file.
+
+A yes leaves undecided:
+the parameter's shape (one attributes value,
+or an optional path and a kind),
+and whether the plan's own list of call changes takes it.
+
+### Ranking
+
+B > A.
+
+The measure:
+what each delivers for the round's own sentence,
+"so a reader never starts Git".
+
+- B over A:
+  B stops the conversion builder starting Git for both of its files,
+  and A leaves it starting one;
+  B changes no folder's `uses/` list at step 7,
+  so its delivery costs the split nothing.
+  B's costs are the wider diff,
+  one more parameter a caller must supply,
+  and a change this file alone records,
+  which is a record to write and not a reason to rank it lower.
+
+## 7. Whether "Merge red" covers the uses question 4 adds
+
+### What the record says
+
+The decision record holds the owner's answer of 2026-11-28:
+"Merge red,
+untangle later",
+given when the coordinating session asked how wiring uses get through
+(`doc/decision/cli-git-layout-rules-on-with-a-shrinking-allow-list.md`,
+"Wiring uses merge with their findings unrecorded (owner,
+by 2026-11-28T01:54:18-05:00)").
+What the record draws from the answer is narrow:
+"A round that wires a built piece of the ZFS route into a command merges with the `rust/folder-uses-links` findings
+its wiring adds" (lines 152 to 154),
+and the coordinating session's reading keeps the veto open:
+"any other new use inside a tolerated loop is still a finding to remove before its branch merges"
+(lines 162 to 165).
+
+The question here does not meet that answer:
+the two uses question 4's options A and B add are a lock sweep inside `transaction` and `repo_read`,
+not the wiring of a built ZFS piece,
+so under the reading they must be removed before the branch merges,
+and the first screen's "merges with two red findings or untangles them first" asked for an answer the file had not put to the owner.
+
+### Option A (Recommended): it does not cover them
+
+The record is read as written.
+Question 4's options A and B must untangle their two uses before the branch merges,
+or be replaced by option C,
+which adds none.
+
+What it delivers:
+a branch that is lint-clean,
+so the next round can trust a red finding to be new,
+and a list of red findings on `main` that only shrinks,
+which is what `doc/decision/cli-git-layout-rules-on-with-a-shrinking-allow-list.md` sets out.
+
+What it costs:
+question 4's options A and B need the untangling work in the same round,
+or they wait,
+or the owner picks C and the question does not arise.
+
+A yes leaves undecided:
+which of the two uses the untangling moves,
+which is a placement the round chooses.
+
+### Option B: it covers them
+
+The record is read to cover any new use this round adds,
+not only a ZFS wiring.
+Question 4's options A and B merge with the four findings their branches print,
+and the handover's list of red findings takes them.
+
+What it delivers:
+question 4's A or B without a further round of untangling,
+and the branch in the round its changes are ready.
+
+What it costs:
+`main`'s lint stays red on those two pairs,
+the handover's list grows,
+and every later branch reads those four findings as known and must say so.
+
+A yes leaves undecided:
+which file keeps the list,
+and whether a later round that untangles them may close them without another answer.
+
+### Ranking
+
+A > B.
+
+The measure:
+what each delivers to the split's later rounds,
+which is a lint that can be read.
+
+- A over B:
+  A delivers a clean branch and a list that only shrinks,
+  so the next round's red finding is new by definition;
+  B delivers the same code sooner,
+  at the cost of four findings that every later branch has to be told about.
+  B's advantage is that question 4's A or B lands without an untangling round,
+  which is effort saved and not a delivery.
+
+## 8. Run this next
 
 Told here and not asked:
 both recursions are this change
@@ -1696,10 +2509,12 @@ The merge half:
   `merge_second_pass_worktree::resolve_after` reads the index when the status is not zero
   (`package/git-policy/cli/src/native/merge/merge_second_pass_worktree.rs:116`);
   and after that,
-  `lock/index_writer_forward.rs:342` sweeps the worktrees a merge landed.
+  `lock/index_writer_forward.rs:346` and `:351` sweep the worktrees a merge landed,
+  through `swept_after_a_merge`.
 - The path the status travels up:
   `finish` (line 356) is called by `package/git-policy/cli/src/native/merge/merge_second_pass_worktree.rs:267`,
-  whose `resolve_after` is called by `lock/index_writer_forward.rs:342`
+  whose `resolve_after` is called by `lock/index_writer_forward.rs:342` (the call is there;
+  the sweep follows at 346 and 351)
   inside `run_coordinated_forward(...) -> CoordinatedRun` (line 202),
   which `entry.rs`'s `ForwardCoordinated` arm runs.
   `second_pass_watch` is a local of that function (line 308),
@@ -1780,41 +2595,53 @@ What no reading settles:
 how much of the merge path's own controls assume a status returned rather than a command handed up,
 and where `run_coordinated_forward` is cut so the second pass's watch travels with the stack.
 
-## Across the five: the order they can land in
+## Across the seven: the order they can land in
 
 Which files two of them both touch,
 for the recommended options (1A,
 2A,
 3A,
-4A,
-5A):
+4C,
+5A,
+6B,
+7A):
 
-- Commands that only finish and run this next share `push/stacked_merge_push.rs`,
+- Commands that only finish,
+  the exit code's move and run this next share `push/stacked_merge_push.rs`,
   and three more files (`invocation/entry.rs`,
   `invocation/entry_run_forwarded_actions.rs`
-  and `lock/index_writer_forward.rs`) only if the exit code moves in the same commit.
-  Without that move,
-  this change touches none of those three.
+  and `lock/index_writer_forward.rs`) only for the exit code's move.
+  Without that move question 2 does nothing,
+  and question 1 touches none of those three.
 - After-stop and current step record share four files:
   `push/child_watch_one_shot_run.rs`,
   `push/child_watch_output_watched_on_the_runtime.rs`
-  (the after-stop change removes the ledger,
+  (the after-stop change takes the ledger out,
   the step-record change hands the landing answer to `WatchTerms`),
   `push/child_watch_clock_marks_and_stopping.rs`,
   and `transaction/transaction_git.rs`
-  (the after-stop change builds the ledger or the callback there,
+  (the after-stop change builds the sweeper there,
   and the step-record change reads the context there).
 - The system settings path touches no file another change touches:
   its ten builders are in `index/`,
   `repo_read/` (four files),
   `push/`,
   `merge/` and `worktree/`.
-- The attributes path changes nothing under option 5A.
+- The attributes path (option 6B) touches
+  `worktree/worktree_clean_content_attribute_sources.rs`,
+  which the system settings path also edits,
+  so those two land in one order.
+- Merge red (question 7) touches no file:
+  it decides what question 4's options A and B cost.
 
-So round 4 is at most three units at once:
-`{4}`,
-`{3 then 2}` and `{1 then 5}`,
-and the two pairs are ordered inside themselves.
+So round 4 is at most four units at once,
+spelled out rather than numbered alone:
+question 4 (after-stop) lands alone;
+question 5 (step record) lands before question 4;
+questions 1 and 2 land before section 8's run this next;
+and question 3 (settings) lands before question 6 (attributes),
+because both edit `ConversionEnvironment::from_variables`.
+Each pair is ordered inside itself.
 The plan's order
 (`doc/planning/cli-git-source-layout-target-tree.md:8185-8191`) lists them
 finished results,
@@ -1822,7 +2649,7 @@ system settings path,
 after-stop action,
 current step record,
 run this next,
-which is compatible with all three units and with the pairs' order changed.
+which is compatible with all four units and with the pairs' order changed.
 Following it makes a round's commits read like the plan.
 
 ## The combinations, and which cannot be built
@@ -1835,34 +2662,57 @@ and each says which.
 
 1.  Question 1,
     option A,
-    without the exit code's move:
+    with question 2's option B (the exit code stays):
     buildable,
-    and its stated delivery does not happen.
+    and option A's stated delivery does not happen.
     `subvolume_command.rs` names `invocation` twice,
     for `Action` (line 31) and for
     `ENGINE_FAILURE_EXIT_CODE` (lines 30 to 33,
     used at 240),
     and the linter keeps a `uses` line for as long as any name of the folder is used,
-    which the two after-stop linter runs showed from the other side.
-    So the two allow-list lines die only with that move,
-    which option A's "leaves undecided" names.
+    which is the rule the after-stop drawings showed from the other side.
+    So the two allow-list lines die only with question 2's option A.
+    The type still moves;
+    what a yes to question 1 alone leaves is the round's delivery,
+    not the type.
     Reason:
-    read,
-    with the linter's own behaviour behind it.
+    read of the imports,
+    with the linter's own rule behind it.
 2.  Question 2,
     either option,
-    with a lint-clean round:
-    cannot be built.
+    with question 1's option A or B:
+    buildable in either order.
+    The constant's move touches 18 release files and no file question 1 touches,
+    and the source guard's list takes both lines independently.
+    Reason:
+    read.
+3.  Question 4,
+    option A or B,
+    with a lint-clean round and question 7's option A:
+    cannot be built as drawn.
     Both add `transaction -> lock` and `repo_read -> lock`,
     and the linter gives each of those two a finding twice,
     one of them with no key,
     so no line of the allow list can record them (measured:
-    12 findings before,
+    12 `rust/folder-uses-links` findings before,
     16 after,
     the same with either drawing).
+    With question 7's option B they are buildable and merge red;
+    with option C of question 4 the combination does not arise.
     Reason:
     the linter.
-3.  Question 2,
+4.  Question 4,
+    option A,
+    with the trait in `child_watch.rs`:
+    buildable,
+    and the linter prints one `rust/file-order-in-folder` error,
+    because the two files below it name the trait and the three then use each other in a loop.
+    The drawing in section 4 puts the trait in the lowest of the three files;
+    that placement is the one option C's tree compiled.
+    Reason:
+    the linter,
+    on the tree the earlier revision compiled.
+5.  Question 4,
     option B,
     with the awaited face unchanged:
     cannot be built.
@@ -1873,60 +2723,98 @@ and each says which.
     Error>\``.
     Reason:
     the compiler.
-4.  Question 3,
+6.  Question 5,
     option C,
     with a record that cannot be defaulted:
-    cannot be built.
+    the compiler refuses it outright while `GitRequest` derives `Default`,
     `error[E0277]: the trait bound \`CurrentStepRecord:
     std::default::Default\` is not satisfied`
     at `package/git-policy/cli/src/native/transaction/transaction_git_request_and_reply_types.rs:170`.
+    That is why C is not offered,
+    not a combination of answers:
+    a round that removed the derive and answered `GitRequest::new`'s own
+    `..Self::default()` and the 17 release sites that do the same would build it,
+    which is a rewrite and not a build.
     Reason:
     the compiler.
-5.  Question 3,
+7.  Question 5,
     option A:
     buildable,
-    and every `GitContext` initializer must answer.
-    Adding the field printed `E0063` for 63 initializers (22 release,
+    and every release initializer that spells its fields must answer.
+    Adding the field printed `E0063` for 63 sites (22 release,
     41 control),
+    the 19 release sites that inherit by `..` are not named by any error,
     and the record must also be `Eq` and `PartialEq`
     (`error[E0277] ... \`CurrentStepRecord:
     std::cmp::Eq\` is not satisfied`,
     `error[E0369]`).
     Reason:
-    the compiler.
-6.  Question 4,
+    the compiler,
+    and the script that counted the inheriting sites.
+8.  Question 5,
+    either option,
+    with question 4's option A or C:
+    buildable,
+    and the order is fixed.
+    Both build the ledger or the record in `transaction/transaction_git.rs`,
+    so question 5 lands first and question 4's change reads the context it adds.
+    Reason:
+    read.
+9.  Question 3,
     option A,
-    with the attributes path unchanged (question 5,
-    option A):
+    with question 6's option A:
     buildable,
     and "the reader never starts Git" is not delivered for conversions,
     because the conversion builder asks `system_attributes_for` at
-    `package/git-policy/cli/src/native/worktree/worktree_clean_content_attribute_sources.rs:194`.
+    `package/git-policy/cli/src/native/worktree/worktree_clean_content_attribute_sources.rs:195`.
     Reason:
     read.
-7.  Question 5,
-    option B,
-    in the same file as question 4's change:
+10. Question 3,
+    option A,
+    with question 6's option B:
     buildable,
-    and the two are different types,
-    not one parameter twice:
-    ten `ScopeEnvironment` builders against one `ConversionEnvironment` builder
-    (`subvolume/subvolume_platform.rs:133`).
+    and the two are one function,
+    not two:
+    `ConversionEnvironment::from_variables` is one of the ten `ScopeEnvironment` builders
+    (`worktree/worktree_clean_content_attribute_sources.rs:93`),
+    so its signature takes both parameters at once,
+    and the ask for each path moves to its four callers
+    (`subvolume/subvolume_platform.rs:133`,
+    `:212`,
+    `:225`
+    and `worktree/worktree_clean_content_attribute_sources.rs:139`).
     Reason:
-    measured by `rg`,
-    quoted in section 2.
-8.  Questions 1 and 2,
+    read,
+    quoted in section 6.
+11. Questions 1 and 4,
     landed apart:
     reachable,
     and they share no file.
-    `subvolume_command.rs` and the three call sites of the five one-shot functions are disjoint.
+    `subvolume_command.rs` and the watched-run files are disjoint.
     Reason:
     read.
-9.  Questions 2 and 3,
+12. Questions 4 and 5,
     landed apart:
     not reachable.
     Both edit `transaction/transaction_git.rs`,
     and both edit the two watched-run files.
+    Reason:
+    read.
+13. Question 7,
+    option A,
+    with question 4's option A or B:
+    reachable,
+    and the after-stop change carries the untangling in the same round,
+    which is work this file does not draw.
+    Reason:
+    read of the decision record.
+14. Question 1's option A,
+    with question 2's option A:
+    buildable,
+    and question 1's type and question 2's constant both land,
+    so `subvolume_command.rs` names nothing from `invocation`
+    and the two allow-list lines die.
+    This is the pair the recommendations name.
     Reason:
     read.
 
@@ -1960,23 +2848,21 @@ built by `saying`,
 `management` turns it into `Action::ExitBytes`,
 which is the one place a report is written.
 What it changes for good:
-with `ENGINE_FAILURE_EXIT_CODE` moved in the same branch,
-`uses src/native/subvolume -> src/native/invocation` (`folder-rule.txt:943`)
-and `names-group src/native/subvolume src/native/invocation` (line 538) die;
-at step 7 `what_happens_when_you_type_a_command` leaves three folders' `uses/` lists.
+at step 7 `what_happens_when_you_type_a_command` leaves three folders' `uses/` lists,
+and the two allow-list lines (`folder-rule.txt:943` and its `names-group` at 538) die
+when question 2's option A moves the exit code too.
 Example:
 `git monochromatic-git-policy-cli migrate-to-subvolume --help`
 builds `Finished::saying(0, MIGRATE_HELP)`,
 prints the same help,
 and exits 0.
 What it gives up:
-the type moves again at step 7,
-and the exit code's move puts 18 files on the same branch or in a second commit.
+the type moves again at step 7 into whichever library `foundation` becomes,
+and the four functions that return it keep a `pub fn` face until the library's own list changes.
 A yes leaves undecided:
-whether the exit code moves (in this round,
-in its own commit,
-or not),
-and whether the four published names narrow to `pub(crate)` or keep a `pub` face.
+nothing;
+question 2 decides what it delivers,
+and the guide's reach rule decides the four names' visibility.
 
 Option B:
 `Finished` and `FinishedBytes` in `invocation`,
@@ -1985,7 +2871,8 @@ the target tree's signature.
 How it works:
 two structs,
 text streams for the two text commands and bytes for the doctor;
-nothing in the allow list changes.
+nothing in the allow list changes,
+and `ENGINE_FAILURE_EXIT_CODE` keeps its home either way.
 What it changes for good:
 nothing this round;
 at step 7 the decision folder leaves `converting_the_main_checkout`,
@@ -1993,22 +2880,165 @@ and `checking_that_your_setup_works` and `converting_a_linked_worktree` gain a u
 Example:
 the same command,
 the same help,
-with the value built as `invocation::Finished`.
+with the value built as `invocation::Finished`,
+and the allow list byte-for-byte what it was.
 What it gives up:
 this round delivers nothing to the allow list,
 and two folder uses are created at step 7 where A creates none.
 A yes leaves undecided:
-the same two items as A.
+nothing;
+question 2's answer changes nothing here,
+because B never touches the exit code's folder.
 
 Ranking:
 A > B,
-because A removes two lines now and three names at step 7
-where B removes none now and leaves two folders gaining a use;
-B's advantage is that the value sits beside `Action`,
-and its diff is smaller,
-which is effort.
+because A takes `what_happens_when_you_type_a_command` out of all three folders at step 7
+where B leaves two of them naming it,
+and because A is what makes question 2's two lines worth moving.
+B's advantages are that the value sits beside `Action`,
+that its diff is smaller,
+and that it moves no file at step 7,
+which are costs of A's shape and not reasons to rank A lower.
 
-### Question 2: who sweeps the locks a stopped step left
+### Question 2: whether the exit code leaves `action.rs` in this round
+
+`ENGINE_FAILURE_EXIT_CODE` is defined in `invocation/action.rs`,
+named on 52 release lines of 18 files in 9 folders,
+and `subvolume_command.rs` needs it after question 1's type leaves that file.
+The plan's item list already moves it down,
+to `kinds_of_git_step` in `how_long_the_program_waits_for_git_steps`
+(`doc/planning/cli-git-source-layout-target-tree.md:6667-6669`),
+so this question is only whether it moves now.
+
+Option A (Recommended):
+it moves in this round.
+How it works:
+the constant moves to `kinds_of_git_step`,
+its 18 files' imports change,
+and the source guard's line
+(`items_nameable_from_outside_release.txt:3278`) names the new home.
+What it changes for good:
+with question 1's option A,
+`uses src/native/subvolume -> src/native/invocation` (`folder-rule.txt:943`)
+and its `names-group` at 538 die;
+at step 7 `converting_the_main_checkout` names `how_long_the_program_waits_for_git_steps`,
+which it does not name today (`target-tree-files:855`).
+Example:
+a migration refused outside a repository ends with the same status,
+read from `kinds_of_git_step`,
+and the allow list no longer carries the two lines.
+What it gives up:
+18 release files on the branch,
+or a second commit in it,
+and one folder use arrives at step 7 in place of the one that leaves.
+A yes leaves undecided:
+whether `REFUSED_EXIT_CODE`,
+a different constant in `subvolume_command.rs`,
+moves too.
+
+Option B:
+it stays in `action.rs` this round.
+How it works:
+nothing moves;
+question 1's type moves alone,
+and `subvolume_command.rs` goes on naming `invocation` for the exit code.
+What it changes for good:
+nothing;
+the two allow-list lines wait for a later round.
+Example:
+the same refusal,
+the same status,
+with `invocation::action` still the constant's home and both lines still in the list.
+What it gives up:
+question 1's option A delivers none of what its first sentence promises.
+A yes leaves undecided:
+the same item as A,
+and when the move happens.
+
+Ranking:
+A > B,
+because A is the only one that removes the two allow-list lines in this round,
+and B removes neither.
+B's advantage is that the branch carries no extra file and no line of the source guard's list changes,
+which is effort and a smaller diff.
+### Question 3: how far the system settings path is threaded
+
+The plan's prose says "the caller passes the path in,
+so a reader never starts Git"
+(`doc/planning/cli-git-source-layout.md:462-463`).
+Today the reader asks,
+inside three gates,
+and the ask can start real Git.
+The two options differ in mechanism,
+not in wording:
+A takes the ask out of the reader altogether,
+and B leaves it in the reader as the fallback.
+
+Option A (Recommended):
+every caller that builds a scope learns the path.
+How it works:
+`ScopeEnvironment::from_variables(variables, system_default)` takes the path,
+and a helper beside the ask,
+`system_default_for`,
+keeps the three gates and starts Git only inside them;
+the ten builders call it and pass what it answers;
+the reader never calls the asker.
+What it changes for good:
+at step 7 `reading_git_settings_from_files` drops the asker from its `uses/` line
+(target-tree-files:1938),
+and `finding_the_git_folders` gains it (1038 does not name it today),
+while `answering_questions_without_starting_git` keeps the entry it has at 605,
+because `repo_read_hook.rs:36` names the transaction types file whatever this question does.
+So one entry dies and one arrives.
+Example:
+`git config --get core.hooksPath` builds a scope in `repo_read_layout.rs`;
+the builder calls `system_default_for(variables)`,
+which answers `Some("/etc/gitconfig")` learned from the forward-target Git,
+and the reader resolves without starting one;
+with `GIT_CONFIG_NOSYSTEM=1` the builder starts no Git at all.
+What it gives up:
+ten call-site lines,
+and one new use in a folder named for finding Git folders without Git.
+A yes leaves undecided:
+nothing this file can see.
+
+Option B:
+the parameter is an override,
+and the reader goes on asking when it is handed nothing.
+How it works:
+`from_variables(variables, handed)` uses `handed` when it has one and calls `system_default_for` when it does not;
+the four builders outside the reader folder hand a value
+(`index/index_reset_file_surroundings.rs:114`,
+`push/auto_push_trigger_ahead_of_upstream.rs:113`,
+`merge/merge_second_pass_tree_attributes.rs:84`
+and `worktree/worktree_clean_content_attribute_sources.rs:93`),
+and the six inside it hand nothing.
+What it changes for good:
+nothing:
+`reading_git_settings_from_files` goes on naming the asker,
+`finding_the_git_folders` gains nothing,
+and `answering_questions_without_starting_git` keeps what it has.
+Example:
+the same command,
+the same value;
+the difference is which file runs the ask,
+and the person sees the same answer.
+What it gives up:
+the reader still starts Git for six of the ten calls,
+so the promise in the reader folder's name holds only where a value was handed over,
+and the entry at 1938 stays.
+A yes leaves undecided:
+nothing this file can see.
+
+Ranking:
+A > B,
+because A is the only one that makes the reader stop asking,
+so it is the only one that removes the entry at step 7,
+and B removes nothing.
+B's advantage is that no folder gains a use and no ask moves out of the reader,
+which is a smaller diff.
+
+### Question 4: who sweeps the locks a stopped step left
 
 Today the watcher's own task builds the ledger and sweeps on the blocking pool,
 and the sweep also happens when a watch is dropped while a stop is under way.
@@ -2016,35 +3046,69 @@ The plan's prose says "its caller hands it what to do after a stop"
 (`doc/planning/cli-git-source-layout.md:458`);
 the target tree's signature says the watcher loses the ledger and the caller sweeps.
 
-Option A (Recommended):
-the watcher calls back.
+Option C (Recommended):
+a `push/` function builds the ledger and the watch runs its sweep.
 How it works:
-the library defines `trait AfterTheStop: Send + Sync`;
-the caller builds its ledger before the start and hands an `Arc` of a small struct implementing it;
-the watcher runs it inside its task,
+`trait AfterTheStop: Send + Sync` sits in the lowest watcher file;
+a `pub(crate)` sweeper in `push` holds the ledger,
+built by `before_start(command)`;
+the caller hands an `Arc` of it to the watch,
+which runs it inside its task,
 on the blocking pool,
-where it sweeps today.
+where the sweep runs today.
 What it changes for good:
-`clearing_leftover_reference_locks` leaves the watcher library's `uses/` entry at step 7;
-the library exports one trait whose only implementations are the program's;
-`start_with_locks` leaves the source guard's published list (`items_nameable_from_outside_release.txt:6113`).
+the ledger half of the watcher library's use of the lock folder goes,
+which is what the library lift needs;
+`start_with_locks` leaves the source guard's published list (`items_nameable_from_outside_release.txt:6113`)
+and the trait arrives;
+no folder's `uses/` list changes today.
 Example:
-a landing's `git update-ref` is stopped;
+a landing's side-reference write (`refs/cli-git/kept/<n>`) is stopped;
 the watch ends the child,
 the wait after the kill passes,
-and the watcher's task sweeps the two stale `refs/heads/*.lock` files it can prove stale,
-leaving one it cannot.
-A watch dropped 40 seconds into the same stop still sweeps.
+and the watcher's task sweeps the two `refs/*.lock` files it can prove stale,
+leaving one it cannot;
+the branch's folder list is what it was before the round.
 What it gives up:
-a behaviour crosses the crate boundary,
-which the plan's note disfavours for these changes
-(`doc/planning/cli-git-source-layout-target-tree.md:6427-6429`),
-and each call site builds one small value.
+one more module in `push` for two callers to know,
+the same trait object per call site as A,
+and a step-7 placement in a program folder,
+since a file inside the watcher library would keep the library naming the lock folder.
 A yes leaves undecided:
-whether the same callback carries anything else later.
-Compiled:
-yes,
-`Finished \`dev\` profile ... in 33.89s`.
+which target folder the sweeper's file lands in at step 7.
+Measured:
+compiled with no warning (`Finished ... in 31.66s`),
+and the linter prints the same 26 findings as the unedited tree,
+none in a file it changes.
+
+Option A:
+the watcher calls back,
+and the caller's own type holds the ledger.
+How it works:
+the same trait and the same `Arc`,
+with `SweepTheLocks` in `transaction/transaction_git.rs` and its ledger field `pub(crate)`,
+because the awaited face and `repo_read/git_metadata.rs` make one too;
+`git_metadata.rs` moves from `output_watched_within` to `output_watched_within_for_a_stop`.
+What it changes for good:
+the same library entry,
+and two new folder uses:
+`transaction -> lock` and `repo_read -> lock`,
+which no allow-list line can record,
+so the branch merges red (question 7) or untangles them first.
+Example:
+the same stopped side-reference write,
+swept by the caller's own type at the same moment,
+and a branch that prints four new `rust/folder-uses-links` findings.
+What it gives up:
+the lint-clean branch,
+four new findings,
+and one file-order error unless the trait sits in the lowest file.
+A yes leaves undecided:
+nothing this file can see.
+Measured:
+compiled with no error and no warning (`Finished ... in 33.89s`) with the trait in `child_watch.rs`,
+and its linter run printed 16 `rust/folder-uses-links` findings against 12,
+plus one `rust/file-order-in-folder` error.
 
 Option B:
 the caller sweeps.
@@ -2056,41 +3120,47 @@ and sweeps,
 on the blocking pool where it is a task.
 What it changes for good:
 the same library entry,
+two new folder uses,
 and the sweep's moment moves from the watcher's ending to the caller's reading.
 Example:
 the same stopped step;
 the synchronous face sweeps inline,
-the awaited face on the blocking pool,
-and a caller that drops its watch during the stop and returns sweeps nothing,
-so the lock waits for the next command's stale-lock judgement.
+the awaited face on the blocking pool;
+an awaited step cancelled between the stop starting and its answer loses its sweep,
+so the lock waits for the next command's stale-lock judgement,
+and a join that times out and aborts the task mid-stop now still sweeps.
 What it gives up:
-the stop-under-way window's sweep,
+the sweep when a caller cancels mid-stop,
 and 18 control lines in three files read the new type.
 A yes leaves undecided:
 whether the five convenience functions keep answering `WatchedOutput` or map it away.
-Compiled:
-yes,
-`Finished \`dev\` profile ... in 27.89s`; with the awaited face unchanged it prints `E0308`.
+Measured:
+the plumbing compiled with no error and no warning (`Finished ... in 27.89s`),
+with the awaited face unchanged it prints `E0308`,
+and the tree that compiled left the watcher's own ledger in place,
+so it builds two ledgers and sweeps twice.
 
-Both options add `transaction -> lock` and `repo_read -> lock`,
-which no allow-list line can record
-(measured:
-12 findings before,
-16 after).
-A third placement,
-the ledger built and swept by a `push/` function,
-adds neither and is not drawn here;
-it is named in section 3 and needs its own linter run.
+The counts,
+which both the earlier revisions got wrong:
+A and B each add two folder uses that no allow-list line can record,
+reported twice each (measured:
+12 `rust/folder-uses-links` findings on the unedited tree,
+16 with either drawing);
+C adds none,
+because `uses src/native/push -> src/native/lock` (`folder-rule.txt:867`)
+and `transaction`'s and `repo_read`'s uses of `push` (lines 954 and 898) already stand.
+No option changes an allow-list line.
 
 Ranking:
-A > B,
-because both deliver the same library entry,
-and A keeps the sweep in the window where it happens today while B loses it there;
-B's advantage is a plain value instead of a trait object,
-and its shape is the one the target tree asks for,
-which is a cost of A's shape and not a reason to rank A lower.
+C > A > B,
+because C delivers what A delivers with no new folder use and the same sweep moment,
+A needs question 7 answered its way or an untangling before the branch can merge,
+and B loses the sweep when a caller cancels mid-stop.
+B's advantage is a plain answer value instead of a trait object,
+which is closer to the plan's note,
+and that is a cost of A's and C's shape and not a reason to rank either lower.
 
-### Question 3: how the current step record is carried
+### Question 5: how the current step record is carried
 
 Today it is carried by the task,
 in a `tokio::task_local!`
@@ -2098,171 +3168,194 @@ in a `tokio::task_local!`
 which is what the owner's choice 4 asked for.
 The target tree says a thread-local record in a program file,
 and the plan's prose says the basic tools.
+The record's own file is settled by the folder rule either way:
+`current_step_record` in `how_long_the_program_waits_for_git_steps`,
+because a type beside `GitContext` would make `starting_git_and_describing_a_run` use `landing_commits`,
+which is a loop.
 
 Option A (Recommended):
 on the run's `GitContext`.
 How it works:
-`GitContext` gains a `CurrentStepRecord` (a folder it writes into and the detail of the next write);
-the landing builds its context with `in_the_landing_at(folder)` and every other run with `nothing()`;
+`CurrentStepRecord` (the folder the step file lives in) is a field of `GitContext`;
+the landing builds its contexts with `in_the_landing_at(folder)` and every other run with `nothing()`;
+the detail of the next write stays a task-local in the record's own file;
 `step_bound` asks the context,
-and `step_about_to_start` keeps today's guard,
-entering the step only when the bound is `Unbounded`.
+and `step_about_to_start` keeps today's guard.
 What it changes for good:
 the record becomes a name the folder rule can see,
-and no build site can be forgotten,
-because `GitContext` has no `Default`.
+its writer moves to the tree's own folder,
+and the compiler refuses every release initializer that spells its fields.
 Example:
-the landing's `git update-ref` gets `StepBound::Unbounded` from the landing's own context,
+the landing's side-reference `git update-ref` gets `StepBound::Unbounded` from the landing's own context,
 the step file is written,
 and the client that reads it sees the step while it runs;
-a command outside the service builds `nothing()`,
-gets `leave_running_bound`,
-and writes no file.
+a read started beside it is still ended at its ceiling,
+because `step_bound` asks `may_be_ended` first;
+a command outside the service builds `nothing()` and writes no file.
 What it gives up:
-a field at 63 `GitContext` initializers (22 release,
-41 control),
-each refused by the compiler until it answers,
-and `Eq`/`PartialEq` on the record.
+a field at the 22 release and 41 control initializers the compiler refuses;
+19 release sites that inherit by `..` answered by hand on the landing path,
+since no error names them;
+`Eq`/`PartialEq` on the record;
+and the `WatchTerms` field both options need.
 A yes leaves undecided:
-where the record's file writer lives,
-and how the watcher's answer reaches its two call sites.
+what the service's base context answers,
+because `GitHandlers::new(context.git.clone())` hands the after-commit work's
+`git maintenance run --auto` an answer it must not make unbounded.
 
 Option B:
 task-carried,
 moved to the program file the target tree names.
 How it works:
-today's `task_local!` and its writer move to `current_step_record` in
-`how_long_the_program_waits_for_git_steps`;
+today's `task_local!`,
+its writer and the detail move to `current_step_record`;
 `LandingBoard` stays in `service_busy`;
 the watcher's answer rides a new `WatchTerms` field.
 What it changes for good:
 the same library line,
-and nothing to answer at any build site.
+nothing to answer at any build site,
+and the base-context fork answered for free,
+because `tokio::spawn` gives the after-commit work's task no landing state.
 Example:
 the same landing step,
 answered from the task,
-with the step file written exactly as today.
+with the step file written exactly as today,
+and the upkeep's maintenance step keeping its ceiling without anyone saying so.
 What it gives up:
 the use stays invisible to the folder rule,
 so the tangle can regrow through a name;
 20 `WatchTerms {` literals in seven control files and six `for_class` call sites take the new answer.
 A yes leaves undecided:
-the same items as A,
-and whether the state becomes a value later.
+whether the state becomes a value later.
 
 Option C,
 not offered:
 a field on `GitRequest`.
-It compiles at all 27 request builders with the unsafe answer,
-and cannot be made to refuse it
+It compiles at all 27 request builders with the answer "not a landing",
+which stops the command waiting at the class ceiling and leaves the landing's write running unrecorded,
+and it cannot be made to refuse that
 (`E0277` at `package/git-policy/cli/src/native/transaction/transaction_git_request_and_reply_types.rs:170`).
 
 Ranking:
 A > B > C,
-because A makes the use visible and un-forgettable,
-B makes it un-forgettable but invisible,
+because A makes the use visible and forces an answer at the sites that spell the fields,
+B leaves the use invisible though nothing can be forgotten,
 and C makes it visible but silently wrong for a landing step.
+B's advantage is the fork answered for free and no site to edit,
+which is effort saved and a real safety property at that one point.
 
-### Question 4: how far the system settings path is threaded
+### Question 6: whether the attributes path changes in this round
 
-The plan's prose says "the caller passes the path in,
-so a reader never starts Git"
-(`doc/planning/cli-git-source-layout.md:462-463`).
-Today the reader asks,
-inside three gates,
-and the ask can start real Git.
+`system_attributes_for` is the same shape as the settings path
+(`repo_read/git_system_config.rs:236`),
+asked from `system_attributes_from` inside
+`worktree/worktree_clean_content_attribute_sources.rs`
+and reached through `ConversionEnvironment::from_variables` (line 86),
+whose four release callers are named in section 6.
+The plan names no signature for it,
+so a change here is this file's statement alone.
 
-Option A (Recommended):
-every caller that builds a scope passes the path,
-the three reader builders included.
+Option B (Recommended):
+it changes in this round.
 How it works:
-`ScopeEnvironment::from_variables(variables, system_default)`;
-the ten builders pass `system_config_for(variables)` (or `None` where a gate says the file is not read);
-the reader stops calling the asker.
+`ConversionEnvironment::from_variables` takes `system_attributes: Option<PathBuf>`,
+`system_attributes_from` takes the path instead of asking,
+and the four callers learn it with the same gated helper question 3 uses.
 What it changes for good:
-at step 7 `reading_git_settings_from_files` drops the asker from its `uses/` line
-(target-tree-files:1938) and `answering_questions_without_starting_git` drops it from 605;
-`finding_the_git_folders` gains it at 1038,
-which does not name it today.
+the conversion decision starts no Git for either file,
+and no folder's `uses/` list changes,
+because `is_the_worktree_clean` and `converting_the_main_checkout`
+already name the asker's folder.
 Example:
-`git config --get core.hooksPath` builds a scope in `repo_read_layout.rs`;
-the builder passes `Some("/etc/gitconfig")` learned from the forward-target Git,
-and the reader resolves without starting one.
+the same conversion,
+with both paths learned before the builder runs,
+and the person sees the same verdict about the file.
 What it gives up:
-the three reader builders now start Git in folders named for not doing so,
-which is the cost of the reader's line.
+a second parameter and a wider diff,
+a change the plan does not name,
+and this file as its only record.
 A yes leaves undecided:
-what a builder passes when it cannot learn a path.
+the parameter's shape,
+and whether the plan's list of call changes takes it.
 
-Option B:
-the ten builders pass the path and the three reader files go on asking.
-How it works:
-the same parameter;
-`repo_read_query.rs`,
-`repo_read_hook.rs` and `repo_read_layout.rs` call the asker themselves.
-What it changes for good:
-the reader's line dies at step 7,
-and nothing else changes in the folder lists.
-Example:
-the same command,
-the same value,
-asked in a different file.
-What it gives up:
-two of the three delivered `uses/` entries,
-and the promise in `answering_questions_without_starting_git`'s name.
-A yes leaves undecided:
-the same item as A.
-
-Ranking:
-A > B,
-because A removes two entries and adds one where B removes one and adds none;
-B's advantage is three fewer lines in this round,
-which is effort.
-
-### Question 5: whether the attributes path changes in this round
-
-`system_attributes_for` is the same shape as the settings path and the plan does not name it
-(`repo_read/git_system_config.rs:236`,
-asked at `package/git-policy/cli/src/native/worktree/worktree_clean_content_attribute_sources.rs:194`).
-
-Option A (Recommended):
-leave it asking in this round.
+Option A:
+it keeps asking in this round.
 How it works:
 nothing changes here.
 What it changes for good:
 nothing.
 Example:
-`git monochromatic-git-policy-cli` converting a clone still asks the attributes file,
-and the person sees no difference.
+`git monochromatic-git-policy-cli` converting a clone still asks the attributes file through one Git,
+and the person sees the same decision as today.
 What it gives up:
-"the reader never starts Git" is not delivered for conversions.
+"a reader never starts Git" holds for the settings path and not for attributes.
 A yes leaves undecided:
 which step takes it.
 
-Option B:
-change it in the same round.
+Ranking:
+B > A,
+because B is the only one that stops the conversion builder starting Git,
+and it changes no folder's `uses/` list.
+A's advantages are that the round stays within the plan's five changes
+and that this file is not a change's only record,
+which are record-keeping reasons and not a delivery.
+
+### Question 7: whether "Merge red" covers the uses question 4 adds
+
+The owner answered "Merge red,
+untangle later" on 2026-11-28,
+and the record draws a narrow consequence from it:
+"a round that wires a built piece of the ZFS route into a command merges with the findings its wiring adds"
+(`doc/decision/cli-git-layout-rules-on-with-a-shrinking-allow-list.md:152-154`),
+with the coordinating session's reading keeping the veto open for any other new use
+(lines 162 to 165).
+Question 4's options A and B add two uses that are a lock sweep,
+not a ZFS wiring,
+so under that reading the answer does not reach them,
+and a yes to question 4's A or B does not cover merging them red.
+
+Option A (Recommended):
+it does not cover them.
 How it works:
-the same parameter on `ConversionEnvironment::from_variables`,
-with the ask moved to its caller (`subvolume/subvolume_platform.rs:133`).
+question 4's A and B are read as needing the untangling before their branch merges,
+and option C needs nothing.
 What it changes for good:
-the conversion builder stops starting Git for both of its questions,
-which completes this change's promise where the plan's items reach.
+`main`'s lint stays readable,
+so the next round's red finding is new by definition,
+and the list of tolerated loops only shrinks.
 Example:
-the same conversion,
-with the attributes path learned before the builder runs.
+a branch that answers question 4's A prints four new findings,
+and this answer says it may not merge until they are gone,
+which is what puts option C first.
 What it gives up:
-a second parameter and a wider diff,
-and the plan has no signature for it,
-so this file would be its only statement.
+question 4's A and B wait for an untangling or are not chosen.
 A yes leaves undecided:
-whether the parameter is one attributes value or an optional path and a kind.
+which of the two uses an untangling moves.
+
+Option B:
+it covers them.
+How it works:
+the answer is read to cover any new use this round adds,
+so question 4's A or B merges with the four findings its branch prints,
+and the handover's list of red findings takes them.
+What it changes for good:
+question 4's A or B lands in the round its changes are ready.
+Example:
+the same branch merges with its four findings,
+and the handover's list carries them for every later round to read.
+What it gives up:
+`main`'s lint stays red on those two pairs,
+and every later branch has to be told which findings are known.
+A yes leaves undecided:
+which file keeps the list,
+and whether a later round may close them without another answer.
 
 Ranking:
 A > B,
-because A keeps the round to the five changes the plan records,
-and B changes a call the plan does not name with no record behind it beyond this file;
-B's advantage is the completed promise,
-which A leaves to a later round.
+because A delivers a lint a later round can read,
+which is what makes a red finding mean something;
+B delivers the same code sooner,
+which is effort saved and not a delivery.
 
 ## What was measured, what was read, and what is inferred
 
@@ -2304,15 +3397,32 @@ each with the command that printed it:
   and no `transaction -> lock` line at all.
 - The `rust/folder-uses-links` findings:
   12 on the unedited tree,
-  16 with either after-stop drawing.
-- Four `cargo check --locked --offline --all-targets` runs and three linter runs,
+  16 with either after-stop drawing,
+  and 12 with the `push/` sweeper,
+  whose two other totals (26 findings either way) are in "How every claim here was checked".
+- The 19 release `GitContext` initializers that inherit a field with `..`,
+  by a script over every `GitContext {` block,
+  and the 15 control lines that call `step_bound`
+  (`rg -n "step_bound\(" src/native/transaction/transaction_git_tests.rs`).
+- The ten `ScopeEnvironment` builders' folders and the three entries question 3 recounts,
+  from the target-tree rows at 605,
+  1038 and 1938.
+- The four release callers of `ConversionEnvironment::from_variables`
+  (`rg -n "ConversionEnvironment::from_variables" src`),
+  and the two folders those callers land in (rows 855 and 1229).
+- Four `cargo check --locked --offline --all-targets` runs and three linter runs by the revision before this one,
+  two compiler runs and two linter runs by this one,
   named in "How every claim here was checked".
 
 Read,
 and not measured:
 
-- The window in which a dropped watch sweeps today (section 3).
-- The `merge -> invocation` line's survival (section 5).
+- How long a stop lasts,
+  from the two constants that bound its waits,
+  and the bound on a watch's drop (section 4).
+- No control pins the watcher's sweep:
+  the only ledger a watch control passes is `LockLedger::none()`.
+- The `merge -> invocation` line's survival (section 8).
 - Which target folder each source file lands in,
   from the target-tree rows.
 - That `Action` is the only other name `subvolume_command.rs` takes from `invocation` besides the exit code.
@@ -2320,8 +3430,9 @@ and not measured:
 Inferred,
 and said so where it is used:
 
-- How often a landing's or a reader's step is in the stop-under-way window.
-  Nothing measured it.
+- How often a landing's or a reader's step is in a stop at all.
+  Nothing measured it,
+  and the cases option B can lose are read from the code and shown by no test.
 - What the five run-this-next signatures will look like when they hold together;
   nothing compiled them.
 - That the exit code can leave `action.rs` without a loop.
@@ -2346,3 +3457,10 @@ and said so where it is used:
   except that reading D or E of the library count decides whether `starting-and-watching-programs` is a library at all.
   Both readings keep it,
   so the after-stop and step-record changes are needed under either.
+- What the service's base context answers under question 5's option A,
+  and the nineteen inheriting sites that answer by hand;
+  a control that builds a landing step and an upkeep step from the service's contexts
+  and reads their bounds would settle it,
+  and no test ran this round.
+- Whether `Finished` keeps this file's field names or section 8's,
+  which the round that lands both must settle with one name.
