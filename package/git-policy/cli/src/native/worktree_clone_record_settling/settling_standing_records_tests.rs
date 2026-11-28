@@ -17,10 +17,15 @@ use crate::worktree_clone_record_settling::settling_record::{
     TheRecord,
     read_the_record,
 };
-use crate::worktree_clone_record_settling::settling_refusal::SettlingStop;
+use crate::worktree_clone_record_settling::settling_refusal::{
+    SettlingStop,
+    TheAbsenceBesideThePlan,
+    ThePlanNobodyCouldRead,
+};
 use crate::worktree_clone_record_settling::settling_standing_records::{
     a_standing_origin_cleanup,
     a_standing_plan,
+    an_unreadable_plan_beside_the_clone,
     the_names_the_plan_lost,
 };
 use crate::worktree_clone_removal_proof_and_plan::fixtures::{
@@ -37,6 +42,7 @@ use crate::worktree_clone_removal_proof_and_plan::plan_words::{
     HeadWord,
     SnapshotOutcome,
 };
+use std::path::PathBuf;
 
 /// The moment a control's record carries.
 const NOW: &str = "2026-11-25T09:12:44-05:00";
@@ -164,9 +170,13 @@ fn a_standing_plan_is_found_with_its_lost_names() {
         PlanFolder::open_or_create(made.common.as_path()).expect("the plan folder");
     let plan: DestructionPlan = the_plan(&record);
     folder.publish(&plan).expect("the plan writes");
-    let found: DestructionPlan = a_standing_plan(made.common.as_path(), &record.recorded)
-        .expect("the plan reads")
-        .expect("the plan stands");
+    let found: DestructionPlan = a_standing_plan(
+        made.common.as_path(),
+        &record.recorded,
+        TheAbsenceBesideThePlan::Gone,
+    )
+    .expect("the plan reads")
+    .expect("the plan stands");
     assert_eq!(found.head, HeadWord::Present);
     assert_eq!(
         the_names_the_plan_lost(&found),
@@ -184,8 +194,12 @@ fn a_plan_whose_head_is_gone_refuses() {
     let mut plan: DestructionPlan = the_plan(&record);
     plan.head = HeadWord::Gone;
     folder.publish(&plan).expect("the plan writes");
-    let refused =
-        a_standing_plan(made.common.as_path(), &record.recorded).expect_err("a gone head refuses");
+    let refused = a_standing_plan(
+        made.common.as_path(),
+        &record.recorded,
+        TheAbsenceBesideThePlan::Gone,
+    )
+    .expect_err("a gone head refuses");
     let SettlingStop::ThePlanIsTheFinishPasss {
         path,
     } = &refused
@@ -213,8 +227,12 @@ fn a_plan_whose_identities_disagree_refuses() {
     let mut plan: DestructionPlan = the_plan(&record);
     plan.facts.target = std::path::PathBuf::from("/elsewhere/.claude/worktrees/topic");
     folder.publish(&plan).expect("the plan writes");
-    let refused = a_standing_plan(made.common.as_path(), &record.recorded)
-        .expect_err("another target refuses");
+    let refused = a_standing_plan(
+        made.common.as_path(),
+        &record.recorded,
+        TheAbsenceBesideThePlan::Gone,
+    )
+    .expect_err("another target refuses");
     assert_eq!(
         refused,
         SettlingStop::ThePlanDisagrees {
@@ -230,8 +248,141 @@ fn a_plan_whose_identities_disagree_refuses() {
 fn no_plan_is_no_stop() {
     let (made, record) = the_published("settling-plan-none");
     assert!(
-        a_standing_plan(made.common.as_path(), &record.recorded)
-            .expect("no plan reads")
+        a_standing_plan(
+            made.common.as_path(),
+            &record.recorded,
+            TheAbsenceBesideThePlan::Gone
+        )
+        .expect("no plan reads")
+        .is_none()
+    );
+}
+
+/// What:
+///  One published plan made unreadable the way a damaged file is,
+///  by taking out the one header line its reader needs.
+/// Why:
+///  A control whose subject is a plan nobody can read plants a plan somebody
+///  could first,
+///  so the state is the reader's and not a file it never saw as a plan.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const path = aPlanNobodyCanRead(made, record); // drop the `head=` line
+/// ```
+fn a_plan_nobody_can_read(
+    made: &TheFixture,
+    record: &TheRecord,
+) -> PathBuf {
+    let folder: PlanFolder =
+        PlanFolder::open_or_create(made.common.as_path()).expect("the plan folder");
+    // The plan a removal's first write leaves, published by the writer that reads it back.
+    let path: PathBuf = folder.publish(&the_plan(record)).expect("the plan writes");
+    // The plan's own bytes, as the writer left them.
+    let whole: String = std::fs::read_to_string(path.as_path()).expect("the plan's bytes read");
+    // The same bytes without the header line that records the head destroy's state.
+    let kept: String = whole
+        .lines()
+        .filter(|line| return !line.starts_with("head="))
+        .map(|line| return format!("{line}\n"))
+        .collect();
+    std::fs::write(path.as_path(), kept.as_bytes()).expect("the plan writes without its head word");
+    return path;
+}
+
+/// What:
+///  The plan beside a clone that stands and cannot be read,
+///  read for the words a person who was sent here needs.
+/// Why:
+///  That read is what the settling command hands the stop at the pool's answer,
+///  so a control proves it names the file,
+///  says what the reader said,
+///  and names the slot the forced removal takes
+///  (issue 6675).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const plan = anUnreadablePlanBesideTheClone(common, recorded, SLOT);
+/// expect(plan.path).toBe(path);
+/// ```
+#[test]
+fn a_plan_nobody_can_read_is_found_beside_the_clone() {
+    let (made, record) = the_published("settling-plan-unreadable-beside");
+    // The file the damaged plan stands in.
+    let path: PathBuf = a_plan_nobody_can_read(&made, &record);
+    // The words the command hands its stop at the pool's answer.
+    let found: Option<ThePlanNobodyCouldRead> =
+        an_unreadable_plan_beside_the_clone(made.common.as_path(), &record.recorded, SLOT);
+    let plan: ThePlanNobodyCouldRead = found.expect("the unreadable plan is found");
+    assert_eq!(plan.path, path);
+    assert_eq!(plan.slot, SLOT);
+    assert!(!plan.said.trim().is_empty(), "the reader said why");
+}
+
+/// What:
+///  A plan that reads is no words for a stop at the pool's answer,
+///  and no plan at all is none either.
+/// Why:
+///  The clause names a plan nobody can read and must not name one that reads,
+///  because that plan is the sixth read's and a completed run prints it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(anUnreadablePlanBesideTheClone(common, recorded, SLOT)).toBeUndefined();
+/// ```
+#[test]
+fn a_plan_that_reads_is_no_words_for_a_stop() {
+    let (made, record) = the_published("settling-plan-reads-beside");
+    let folder: PlanFolder =
+        PlanFolder::open_or_create(made.common.as_path()).expect("the plan folder");
+    folder.publish(&the_plan(&record)).expect("the plan writes");
+    assert!(
+        an_unreadable_plan_beside_the_clone(made.common.as_path(), &record.recorded, SLOT)
             .is_none()
+    );
+    let (empty, empty_record) = the_published("settling-plan-none-beside");
+    assert!(
+        an_unreadable_plan_beside_the_clone(empty.common.as_path(), &empty_record.recorded, SLOT)
+            .is_none()
+    );
+}
+
+/// What:
+///  The stop a plan nobody can read is,
+///  with the absence the pool answered beside it.
+/// Why:
+///  The sentence says whether a removal has a clone left to destroy,
+///  so the stop carries which absence the run read
+///  (issue 6675).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(refused.absence).toBe('unprovable');
+/// ```
+#[test]
+fn a_plan_nobody_can_read_carries_the_absence_it_was_met_with() {
+    let (made, record) = the_published("settling-plan-unreadable-absence");
+    // The file the damaged plan stands in.
+    let path: PathBuf = a_plan_nobody_can_read(&made, &record);
+    // The stop this command prints at its sixth read.
+    let refused = a_standing_plan(
+        made.common.as_path(),
+        &record.recorded,
+        TheAbsenceBesideThePlan::Unprovable,
+    )
+    .expect_err("a plan nobody can read refuses");
+    let SettlingStop::ThePlanCouldNotBeRead {
+        path: named,
+        said,
+        absence,
+    } = &refused
+    else {
+        panic!("a plan nobody can read is its own stop, and this answered {refused:?}")
+    };
+    assert_eq!(named, &path, "the stop names the plan's file");
+    assert_eq!(*absence, TheAbsenceBesideThePlan::Unprovable);
+    assert!(
+        !said.trim().is_empty(),
+        "the stop carries what the reader said"
     );
 }

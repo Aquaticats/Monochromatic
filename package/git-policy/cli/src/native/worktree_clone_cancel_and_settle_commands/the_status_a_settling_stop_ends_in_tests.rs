@@ -12,7 +12,10 @@
 //! expect(stops.map(exitStatusOf)).toEqual([2, 2, 2, 1, 1, ...]);
 //! ```
 
-use crate::worktree_clone_record_settling::settling_refusal::SettlingStop;
+use crate::worktree_clone_record_settling::settling_refusal::{
+    SettlingStop,
+    TheAbsenceBesideThePlan,
+};
 use std::path::PathBuf;
 
 /// What:
@@ -95,13 +98,16 @@ fn the_states_that_prevent_the_command() -> Vec<SettlingStop> {
         SettlingStop::TheCloneStillStands {
             clone: String::from("pool/clones/one"),
             guid: String::from("4821193048571903102"),
+            plan: None,
         },
         SettlingStop::TheNameHoldsAnother {
             name: String::from("pool/clones/one"),
             guid: String::from("4821193048571903102"),
+            plan: None,
         },
         SettlingStop::TheCloneAnswersElsewhere {
             found: String::from("pool/clones/two"),
+            plan: None,
         },
         SettlingStop::AMountAtTheSlot {
             described: said.clone(),
@@ -135,6 +141,7 @@ fn the_states_that_prevent_the_command() -> Vec<SettlingStop> {
         SettlingStop::ThePlanCouldNotBeRead {
             path: path.clone(),
             said: said.clone(),
+            absence: TheAbsenceBesideThePlan::Gone,
         },
         SettlingStop::ThePlanIsTheFinishPasss {
             path: path.clone(),

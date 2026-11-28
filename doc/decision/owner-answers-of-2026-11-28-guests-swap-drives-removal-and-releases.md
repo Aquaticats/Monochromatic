@@ -535,3 +535,683 @@ which for the same ask takes `b3-16` at CA$0.19135 an hour.
 The measurement behind the question is in
 `doc/decision/mvm-gains-an-ovhcloud-backend-billed-by-the-second.md`,
 "What a size's memory number comes to inside the guest".
+
+## The wrapper's development profile and the cleanup service
+
+Asked through the question tool at 2026-11-28T16:37-05:00 and answered before 16:39:08.
+Recorded 2026-11-28T16:41:08-05:00.
+The proposal behind the four questions is `doc/planning/cli-git-development-profile-after-the-move-to-the-new-drive.md`,
+"Questions for the owner".
+Each question quoted the owner's words of 2026-11-04,
+"(debuginfo level,
+incremental off for dependencies - no messing with these."
+and "other profile settings (split-debuginfo,
+strip,
+codegen-units) should be off-limits too",
+and said that the wrapper's manifest held no `[profile.dev]` section that day.
+
+### The two profile lines of 2026-11-13 stand
+
+The lines are `debug = "line-tables-only"` and `incremental = false` in `package/git-policy/cli/Cargo.toml`,
+added while the owner was away.
+The owner chose "The two lines stand (Recommended)":
+
+> How:
+> nothing changes in the manifest.
+> Your words on the debuginfo level are read as bounding the planning pass they were written for,
+> and line-tables-only is recorded as this crate's own choice.
+> A build folder stays about 1.6 GiB and a build about 83 s (figures of 2026-11-13,
+> on the old drive).
+
+### The six path crates are not the "dependencies" of those words
+
+The owner chose "They do not count (Recommended)":
+
+> How:
+> the clause is read as about third-party crates,
+> which Cargo already keeps non-incremental,
+> so it constrains nothing in this crate's manifest.
+> The form I would then take keeps incremental data for the wrapper's own code only and leaves the six as they are anyway.
+
+The six are `forbidden-regex`,
+`monochromatic-jsonc-edit`,
+`monochromatic-zfs-request-to-openzfs-kernel-device`,
+`monochromatic-catalog-specifier`,
+`monochromatic-lint` and `forbidden-strings`.
+
+### The compiler's own 256 code generation units are not the change those words forbid
+
+The owner chose "It does not count (Recommended)":
+
+> How:
+> your words are read as about manifest settings;
+> the manifest still names no count,
+> and the compiler's default follows incremental compilation.
+> This is what the measured builds did:
+> a rebuild at 0.44 to 0.64 of today's time and 0.66 to 0.77 of the compiler's peak memory.
+
+A manifest line that named a count would need its own answer.
+
+### The form, which is the session's pick with the veto open
+
+The proposal's fourth question,
+which of six forms the profile takes,
+was not put as a question of its own.
+With the three answers above its ranking gives form D:
+`[profile.dev.package.monochromatic-git-policy-cli] incremental = true` beside `[profile.dev] incremental = false`,
+which writes incremental data for this crate's own units and for no other crate.
+The owner read that form named in the option he chose for the six path crates.
+What it costs,
+by the proposal's measurements:
+2,325 MiB more in a round's build folder,
+and a first library test build at 1.24 of today's time in an empty build folder.
+Unapproved and non-final until the owner says otherwise.
+
+### The cleanup service is switched on as installed
+
+The owner wrote on 2026-11-11 "Make the cleanups a systemd service that runs continuously."
+`cargo-shadow-lean.service` was installed and switched off,
+with no record saying who switched it off or why.
+The owner chose "Switch it on as installed (Recommended)":
+
+> How:
+> I enable and start the unit.
+> Its first pass starts at once and deletes every build folder whose worktree is gone and which has been idle seven days;
+> a pass then runs every 60 s under the unit's own caps.
+
+The question named build folders only.
+The unit's passes run five mechanisms,
+which the owner chose on 2026-11-07
+(`doc/planning/lean-build-dirs.md`,
+"Owner decision and what was built"):
+idle trees of the build base,
+units built by an older compiler and the size caps,
+run records,
+dated nightly toolchains no checkout pins,
+and container images and volumes that no container uses and no current source names.
+A dry run was started before the unit,
+so that what a first pass removes is read before anything is removed;
+its first results are 318 container images of 693 that would go,
+most of them unnamed layers and the named ones this repository's gate images older than seven days,
+no run record and no toolchain.
+
+## How two forces end holders, and how the removal survives ending its own session
+
+Asked through the question tool at about 2026-11-28T16:47-05:00 and answered before 16:51:14.
+Recorded 2026-11-28T16:52:31-05:00.
+"What force does on a ZFS removal" in this record left two things to come back as a design:
+how a command that ends its own ancestors still finishes,
+and by what act two forces get past other processes that hold the clone.
+The design is `doc/planning/cli-git-zfs-two-forces-holders-own-ancestors-service-manager-and-waits-design.md`,
+whose ten decisions are under "The questions for the owner".
+Three were put as questions;
+four were stated in a question's text as taken from the owner's words;
+three values were not asked.
+
+### The removal detaches itself before it ends its own session
+
+The design's fifth decision.
+The owner chose "Detach first (Recommended)":
+
+> How:
+> after writing the destruction plan the wrapper forks;
+> the child starts its own session,
+> changes to a directory outside the clone,
+> ignores SIGHUP,
+> records itself as the requester and makes the act;
+> the parent exits.
+> What you see:
+> the shell dies,
+> the clone is gone,
+> and the removal's own lines are in its receipt and plan,
+> not on the dead terminal.
+> Gives up:
+> the terminal output and the exit status.
+> Leaves open:
+> whether a failure in the detached child is also printed by the next command,
+> and how long a plan stands when the act never finishes.
+
+### Two forces end a process of a system unit too
+
+The design's second decision made one exception among holders:
+a process of a system unit refuses by name.
+The session recommended keeping that exception.
+The owner chose "End it too":
+
+> How:
+> the root handler ends the system unit's process the way it ends another account's (SIGTERM,
+> 2 seconds,
+> SIGKILL).
+> What you see:
+> the clone is gone and the service has lost a process,
+> or restarts if its unit says so and then may hold nothing or hold the next clone.
+> Gives up:
+> a typed flag in one checkout can take down a machine-wide service,
+> and the act cannot see what depends on it.
+
+So the design's refusal for a task of a system unit is withdrawn,
+and its list of refusals that survive two forces loses that entry.
+
+### What the question stated as taken from "Two force does everything."
+
+The second question's text said these are built unless the owner vetoes,
+and the owner answered the question without a veto:
+
+- a process of another account that holds the clone is ended through the installed root handler,
+  with `SIGTERM`,
+  a wait and `SIGKILL`;
+- the processes of a locked mount namespace that is not the person's own service are ended,
+  which frees the copy;
+- a holder that is a service of the person's own user manager is stopped through that manager first,
+  and its processes are ended only where the stop fails or the service comes back;
+- a removal the service manager started is accepted when its control group names its unit.
+
+These are the design's first,
+third,
+fourth and sixth decisions,
+each at its recommended option.
+Unapproved and non-final beyond what that text said.
+
+### Three guards stay under two forces
+
+The design's seventh decision.
+The owner chose "Keep all three (Recommended)":
+
+> How:
+> two forces pass a person's lock,
+> an unreadable plan whose clone still stands,
+> an unprovable clone,
+> a changed worktree and every endable holder,
+> and still refuse at these three.
+> Each refusal names itself and its reason.
+
+The three:
+a destruction plan that cannot be read while the pool no longer has the clone;
+the four proof checks the forced removal still runs
+(history transferred to another clone,
+a hit on the origin side,
+the deferred-origin checks,
+the holder scans);
+and a command whose control group names no unit when the service manager started it.
+The question also listed eight states the act cannot read or cannot finish,
+which stay refusals because force has nothing to pass there.
+
+### The three waits, which are the session's picks with the veto open
+
+Not asked.
+The design's eighth to tenth decisions carry step 22's proposals:
+2000 ms between `SIGTERM` and `SIGKILL`,
+a handler heartbeat of 1000 ms with a window of 4000 ms,
+and 2000 ms for a locked unit's stop.
+The design states what contradicts the window past about 205 clones.
+Unapproved and non-final until the owner says otherwise.
+
+## The cleanup service is not switched on yet, and why
+
+Recorded 2026-11-28T17:05:11-05:00.
+Unapproved and non-final:
+the owner's answer was to switch `cargo-shadow-lean.service` on as installed,
+and this section says why the session has not done so and what it did instead.
+The owner has not been asked about the delay yet.
+
+A dry run of one pass came first,
+`cargo-shadow lean run --dry-run --deadline-minutes 20` with the installed `0.1.5-alpha.19`,
+capped as the unit is.
+It ended at its deadline after judging 2,025 of 16,403 trees.
+It would remove 281 trees (235.85 GiB by disk blocks) and 318 of 673 container images,
+no run record and no toolchain.
+
+Of the 281 trees,
+244 (219.1 GiB) would go on a reason that is false.
+Where a tree has no ledger,
+the tool takes a lead to its workspace from a dependency-information file,
+and it reads the head of the file's second rule,
+trailing colon included,
+as a source path.
+No file has that name,
+so the tree is judged to have lost its source and goes after 7 days idle.
+With no lead it would wait 21 days;
+with a true lead to a workspace that exists it would be kept.
+Of the 47 distinct leads the run printed,
+10 name a file that exists once the colon is taken off.
+The source and one tree's dependency file were read by hand,
+and the defect is issue 6676.
+
+What a wrong removal costs is a rebuild,
+of a tree nothing has touched for a week.
+What waiting costs is disk:
+the build base's file system had 1,620 GiB free when the dry run ended.
+So the session holds the service until the fix is released and installed,
+runs the dry run again,
+and switches the service on then.
+The fix round is
+`cargo-shadow-lean-takes-a-lead-from-a-dependency-files-sources-and-never-from-a-rule-head`.
+
+## The cleanup service waits for its fix, the line-break hold is lifted, and a question back on the lint compiler
+
+Asked through the question tool at about 2026-11-28T17:13-05:00 and answered by 17:15.
+Recorded 2026-11-28T17:17:20-05:00.
+
+### The cleanup service waits for the fix of issue 6676
+
+The owner chose "Wait for the fix (Recommended)":
+
+> How:
+> the unit stays disabled.
+> When the fix is merged,
+> cargo-shadow 0.1.5-alpha.20 is released and installed,
+> I run the dry run again,
+> compare it with today's,
+> then enable and start the unit with all five cleanups.
+> Gives up:
+> nothing is cleaned until then.
+> Leaves open:
+> nothing;
+> the unit runs as installed afterwards.
+
+The question named the five cleanups the unit runs
+(idle build trees,
+old-compiler build units and size caps,
+verification run records,
+dated toolchains nothing pins,
+unused Podman images and volumes)
+and the dry run's totals,
+so this answer covers the unit as a whole,
+where the earlier question had named build folders only.
+
+### The hold on the semantic line break findings is lifted
+
+The question quoted the owner's words of 2026-11-04 and 2026-11-05,
+"Put the semantic line break findings on hold.
+They aren't the most serious issues right now.",
+and asked whether the hold still governs.
+The session recommended that it govern today's findings only.
+The owner chose "Lifted":
+
+> How:
+> today's findings become work again at `error`,
+> and the new class may be built too.
+> The queue is of unknown size (171,262 at the last count).
+> `--fix` clears it,
+> but its output is checked file by file:
+> its recorded defects break `///` comments inside fenced Rust listings,
+> wrap a URL inside a code span and turn a pipe table into an HTML table.
+> Gives up:
+> your order of 2026-11-04 that these wait.
+
+This is decision 1 of
+`doc/planning/monochromatic-lint-a-line-break-at-no-semantic-boundary-is-or-is-not-a-finding.md`,
+at its third option.
+Its decisions 2a to 10 are not answered by it.
+
+### The lint compiler: the owner asked a question back
+
+The question offered three ways for the Dylint rule library to find its compiler,
+each starting from a lock that names `nightly-2026-11-16`.
+The owner did not choose one and wrote:
+
+> What happened to "always latest rust nightly everything"?
+
+So the question's premise was the thing to answer.
+What the session then read on this machine,
+between 17:15 and 17:18:
+
+- `toolchain-daily-update.timer` is `disabled`,
+  and no link to it stands under the account's `timers.target.wants`.
+- The root file system of this installation was made at 2026-11-16T20:29:37-05:00,
+  the move to the new drive.
+- The last commit of the daily update is `9a07b4be11`,
+  2026-11-16T00:16:50-05:00,
+  hours before that.
+- The two unit files in the account's unit folder were written at 2026-11-17T12:32:28-05:00.
+- Nothing in the repository checks that the timer is enabled or that the lock is recent.
+
+So the daily update has not run since the move,
+the lock's Rust nightly is twelve days old,
+and no decision made it so.
+Why the units were written and the timer left off is not recorded.
+One lead,
+not shown:
+`doc/troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md` records
+`systemd-analyze --user verify` of these two units failing under AppArmor on this installation
+until a rule was added,
+and the install task verifies before it enables.
+
+The owner's words on this are in `doc/planning/toolchain-always-latest.md`,
+recorded 2026-11-07:
+"Rust nightly should always be latest.",
+"Move anyway,
+fix forward",
+"Make the plan file always track latest and set up a systemd cronjob to update EVERYTHING (not just rust) daily."
+and "Wait for Dylint".
+With the update running,
+the lock names the newest nightly every day,
+so the lock's name and the newest nightly are one compiler,
+and the three ways the question offered do not differ in which compiler they give.
+Turning the update back on is put to the owner as its own question,
+because it also moves the wrapper every session runs as `git`.
+
+## The daily update is turned back on, everything, at once
+
+Asked through the question tool at about 2026-11-28T17:18-05:00 and answered within a minute.
+Recorded 2026-11-28T17:19:03-05:00.
+The question told the owner what the session had found about the stopped daily update,
+that turning it on moves the Rust nightly,
+every tool row,
+the pnpm and Cargo locks and the wrapper every session runs as `git`
+(lock row `0.6.1-alpha.44`,
+sessions on a build of `main` from 2026-11-22,
+newest `0.6.1-alpha.55` with its whole gate still running and its second read not run),
+and that Dylint 6.4.0 does not build on today's nightly.
+The owner chose "On now,
+everything (Recommended)":
+
+> How:
+> I enable the timer (the installed units match the repository's,
+> so no reload) and start the update once now through its own unit
+> (capped at 2 CPUs and 8 GiB,
+> up to 4 hours),
+> so today's result is read today.
+> It checks every package before and after,
+> commits what moved,
+> and opens a fix-forward issue for each package the new nightly breaks.
+> Every session's `git` becomes alpha.55.
+> Gives up:
+> sessions move to a wrapper whose gate result is not in yet.
+> Undo:
+> one link back to the 2026-11-22 build.
+> Afterwards a round makes a disabled timer or a stale lock visible.
+
+Done at 2026-11-28T17:18:42-05:00:
+`systemctl --user enable --no-reload toolchain-daily-update.timer`,
+a start of the timer (its next run is 2026-11-29T00:26:04-05:00),
+and a start of `toolchain-daily-update.service`.
+
+What this ends:
+the session's own caution that the wrapper's lock row stays at `0.6.1-alpha.44`
+and that the session's `git` link is put back after an install.
+The update owns both now.
+
+What follows from the owner's words of 2026-11-07 for the Dylint proposal,
+taken without a further question:
+the rule library's compiler is the lock's,
+which is the newest nightly once the update runs daily;
+while Dylint cannot build on it the closure rule waits,
+as "Wait for Dylint" says.
+
+## The AppArmor rules follow the toolchain's launcher for the wrapper
+
+Asked through the question tool at about 2026-11-28T17:23-05:00 and answered within a minute.
+Recorded 2026-11-28T17:25:12-05:00.
+The question corrected the one before it.
+The session had asked about the daily update without a fact on record:
+the update's install rewrites the link every session runs as `git`
+to the toolchain's launcher,
+and the rules in `/etc/apparmor.d/local/git` and `/etc/apparmor.d/local/gh` named one build's exact path,
+so every `gh` call then failed with
+`fork/exec .../monochromatic-git-policy-cli-bin/git: permission denied`
+(`doc/troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md`,
+"The wrapper link a toolchain install repoints").
+It quoted the owner's "Repoint the git link too" of 2026-11-25
+and the record's "a rebuilt wrapper requires a fresh review".
+The owner chose "Rules follow the launcher (Recommended)":
+
+> How:
+> before the install I add two paths to each file,
+> the launcher `~/Monochromatic/.cache/toolchain-launchers/monochromatic-git-policy-cli` and the binary it starts,
+> `~/.local/share/monochromatic-dev/toolchain/cargo-monochromatic-git-policy-cli/current/monochromatic-git-policy-cli`
+> (`rix` in `local/git`,
+> `px -> git` in `local/gh`),
+> reload the two profiles,
+> and prove `gh` reaching `git` through a scratch link.
+> The update then owns the link for good.
+> Gives up:
+> the review of each rebuilt wrapper;
+> whatever version the lock names runs under Git's profile.
+> It still runs confined as Git,
+> not freer.
+> Leaves open:
+> whether the old build's two lines are removed.
+
+What was done,
+and where it departs from the option's wording:
+the launcher's path went into both files as the option says;
+the binary's path went into `local/git` only,
+and as the path the `current` link resolves to,
+with the version as a wildcard,
+because the kernel checks the resolved path and GitHub CLI never starts that binary itself
+(it starts the launcher,
+which moves to Git's profile and starts the binary there).
+`local/git` also gained a read of the launcher's own `.launch` file and of the tool's folder in the toolchain root.
+The lines,
+the proof before and after the reload,
+and the copies of both files as they stood are in the troubleshooting record named in this section.
+
+This answers the question that stood open since 2026-11-26 in `doc/handover/questions-for-the-owner.md`,
+whether to point the session's `git` at a newer wrapper:
+the update owns the link,
+which was that question's third option,
+with the rule change that removes the fault the option was ranked last for.
+The old build's two lines stay until the owner says otherwise.
+
+## Which kinds of line break may stay unreported
+
+Asked through the question tool at about 2026-11-28T17:27-05:00 as one question with several answers,
+and answered within a minute.
+Recorded 2026-11-28T17:27:14-05:00.
+These are decisions 2a,
+2b,
+2c and 2e of
+`doc/planning/monochromatic-lint-a-line-break-at-no-semantic-boundary-is-or-is-not-a-finding.md`.
+The question asked the owner to select every kind that may stay unreported,
+and said a kind left out is reported.
+The owner selected two.
+
+Permitted,
+so never reported by the new class:
+
+> Before a parenthesis (Recommended):
+> 37,033 breaks.
+> Example,
+> from a skill file:
+> "because the user may delegate the enumeration to a cheaper model of their choosing" /
+> "(not necessarily Haiku)".
+> Permitting it:
+> such a break is never reported,
+> and authors may keep putting a parenthetical on its own line.
+
+> Before a listed conjunction (Recommended):
+> 19,749 breaks.
+> Example:
+> "user-configurable properties" /
+> "where the fallback represents the default user choice."
+> The list is 31 fixed words,
+> not a grammar:
+> and,
+> but,
+> or,
+> nor,
+> yet,
+> so,
+> for,
+> because,
+> although,
+> though,
+> while,
+> when,
+> where,
+> which,
+> who,
+> whom,
+> whose,
+> that,
+> if,
+> unless,
+> until,
+> since,
+> as,
+> before,
+> after,
+> whether,
+> than,
+> then,
+> plus,
+> versus,
+> via.
+> Permitting it:
+> a break before any of them is never reported.
+> Gives up:
+> `that`,
+> `as`,
+> `for`,
+> `than` and `via` pass as boundaries too.
+
+Not selected,
+so reported:
+a break whose next line opens a code span,
+emphasis,
+a link or an image (decision 2a),
+and a break whose line ends in a closing bracket or a quote (decision 2e).
+
+### What the question said the session takes without asking
+
+Stated in the question's text,
+and answered without a veto:
+
+- A break after a dash is reported (decision 2d),
+  because `AGENTS.md` forbids the dash in prose.
+- The class gets a rule id of its own (decision 9) and starts at `warn` (decision 10).
+- It reports only a break that joining the two lines can repair within the line bound
+  (decision 4,
+  the predicate the proposal calls `B`).
+- A fix that joins them ships one release after the report (decisions 5 and 6),
+  outside the format task (decision 7).
+
+Not stated in the question,
+and the session's picks with the veto open:
+the join keeps the host line's bound (decision 3,
+already released),
+and the first repair covers the whole tree in one round (decision 8).
+All of these are unapproved and non-final beyond what the question's text said.
+
+## Picks the session took without asking, with the veto open
+
+Recorded 2026-11-28T17:30:43-05:00.
+None of these is an answer of the owner's.
+Each is taken by the coordinating session under the owner's standing word for this session,
+written at the head of `doc/handover/questions-for-the-owner.md`:
+"Please make any non-destructive options (when they are the ones I would likely have picked) yourself from now on for
+this session."
+Each is unapproved and non-final,
+each is undone by a later round,
+and the owner's veto of any one stands open.
+
+### The crate split's round 4, all seven questions
+
+From `doc/planning/cli-git-crate-split-round-4-the-five-changed-signatures.md` as merged at `2a3834a849`,
+after its third same-vendor gate read and one last revision,
+each at the proposal's recommended option:
+
+- Question 1,
+  where the finished value lives:
+  `Finished` in `foundation`.
+- Question 2,
+  whether `ENGINE_FAILURE_EXIT_CODE` leaves `action.rs` in this round:
+  it moves.
+- Question 3,
+  how far the system settings path is threaded:
+  every caller asks.
+- Question 4,
+  who sweeps the locks a stopped step left:
+  a `push/` sweeper the caller builds and the watch runs,
+  the option the revision drew,
+  compiled and ran the linter over,
+  and which adds no folder use.
+- Question 5,
+  how the current step record is carried:
+  on `GitContext`.
+- Question 6,
+  whether the attributes path changes in this round:
+  it changes.
+- Question 7,
+  whether the owner's "Merge red,
+  untangle later" covers the uses question 4 adds:
+  it is not leaned on,
+  because the option taken for question 4 adds none.
+  The owner's words are read no wider than they were.
+
+What the proposal says each leaves undecided stays undecided,
+and the round that builds them says what it met.
+
+### The two-forces design's five open states
+
+From `doc/planning/cli-git-zfs-two-forces-holders-own-ancestors-service-manager-and-waits-design.md`
+as merged at `6261c506ed`,
+section "What the answers did not decide",
+each at the design's own pick:
+
+- A failure in the detached child:
+  the next command that reads the slot prints one line of the receipt,
+  on each command until the plan is settled,
+  and stores nothing.
+- How long a plan stands when the act never finishes:
+  across the commands of one boot;
+  after another boot it is named and not resumed,
+  and the re-proof stays the authority.
+- A unit that restarts its process and holds the next clone:
+  one read after the last signal,
+  reported and not acted on.
+- A unit the root handler itself runs under:
+  the act's own recorder is excluded by process identity,
+  and every other task of that unit can be ended.
+- The first process of the machine:
+  it stays in the never-end set and is refused by name.
+  The kernel does not deliver a signal the first process has no handler for,
+  so "end it too" is not an act the handler could make.
+
+The design also lists eleven refusals that survive two forces:
+the three guards the owner kept,
+and eight states the same question named as ones the act cannot read or cannot finish.
+The eight are covered by the question's text and by nothing more.
+
+### An unforced removal of an unmounted clone refuses, where no run of the removal read it while it was mounted
+
+Recorded 2026-11-28T17:58:07-05:00.
+A pick of the session's,
+unapproved,
+with the owner's veto open,
+like the others of this section.
+
+Two same-vendor second-pass reads found the same thing,
+the read of the wrapper's `0.6.1-alpha.54` as its third Medium
+and the read of `0.6.1-alpha.55` as its first:
+`git worktree remove` without force reads whether a worktree holds modified or untracked files only for a clone that is mounted
+(`package/git-policy/cli/src/native/worktree_copying/worktree_removal_of_a_bound_clone.rs`,
+the condition on `SlotRouteState::MountedManagedClone`),
+and for an unmounted clone it goes straight to the order that destroys the dataset.
+The comment beside the condition gives Git's reason:
+Git removes the registration of a worktree whose folder is missing without asking for force.
+For Git that loses nothing,
+because the files went with the folder.
+Here the files are on the clone's dataset,
+which the removal destroys,
+so uncommitted work in an unmounted clone goes with no force given.
+Since the fix for issue 6669 the destroy finishes on a real pool,
+so the path can be reached.
+No record was found that decides it.
+
+The pick:
+an unforced removal refuses where the clone is unmounted and no earlier run of this same removal read its cleanliness while it was mounted,
+and its sentence names what could not be read and the one force that passes it.
+A removal that resumes its own plan goes on,
+because its first run read the clone before it unmounted it.
+
+The ways not taken:
+keep it as it is,
+which can destroy work nobody forced;
+and mount the clone somewhere private to read it,
+which is a mount the design gives the removal no place for.
+What the pick gives up:
+a person who knows the clone is clean now types a force,
+where Git itself asks for none when a folder is missing.
+The guest arm that asserts such a removal finishes is changed with it.
