@@ -716,10 +716,15 @@ fn the_gap_between_two_asks_is_the_pause_the_call_site_sleeps() {
 /// 358.7 ms and 460.3 ms,
 /// which is why the allowance is generous:
 /// under load one gap of four can carry hundreds of milliseconds of work.
-/// The allowance is a bound on the shortest of four gaps,
-/// not on any one of them,
-/// so a loaded host that stretches one gap and leaves the others does not fail this control,
-/// where a bound on the whole span would add all four.
+/// The allowance is what one gap may hold beyond the pause,
+/// and the control checks two things with it:
+/// no gap is longer than the pause plus the allowance,
+/// and the sum of the four gaps is no longer than the four pauses plus four allowances.
+/// The sum is the figure the records name,
+/// so a sleep that is long on every attempt but the first is caught there
+/// while a loaded host that stretches one gap and leaves the others stays green;
+/// the shortest gap alone would miss it (E3 of Low 4,
+/// a same-vendor second read of `0.1.5-alpha.19`).
 /// What it does not catch:
 /// a pause that grew by less than this allowance.
 ///
@@ -861,6 +866,8 @@ fn the_pauses_of_the_asking_again_are_no_longer_than_the_pause_the_call_site_sle
     // let shortest = Number.POSITIVE_INFINITY
     // ```
     let mut shortest: Duration = Duration::MAX;
+    // Typed binding: the total of the gaps, which is the span the records name and no single gap shows.
+    let mut total: Duration = Duration::ZERO;
     // What:     `take(wanted - 1)` walks every ask but the last, which has no ask after it to measure a pause to.
     // Why:      The number of pauses is one fewer than the number of asks.
     //
@@ -895,6 +902,7 @@ fn the_pauses_of_the_asking_again_are_no_longer_than_the_pause_the_call_site_sle
         if gap < shortest {
             shortest = gap;
         }
+        total += gap;
     }
     // What:     `allowed` is the pause the call site sleeps plus the work `THE_MOST_A_GAP_OUTLASTS_THE_PAUSE` allows it.
     // Why:      The span the records name is the four pauses, so a gap longer than the pause by more than that work is a sleep that
@@ -910,8 +918,25 @@ fn the_pauses_of_the_asking_again_are_no_longer_than_the_pause_the_call_site_sle
         "the shortest pause between two asks was {shortest:?}, longer than the {ASKING_AGAIN_PAUSE:?} the call site sleeps plus the {THE_MOST_A_GAP_OUTLASTS_THE_PAUSE:?} the work around it is measured to take, so the span is not the {waits:?} the records name: {written:?}",
         waits = ASKING_AGAIN_PAUSE * (ASKING_AGAIN_ATTEMPTS - 1)
     );
+    // What:     `allowed_total` is the pauses the records name, plus the work the allowance gives each of them.
+    // Why:      A sum of gaps is the span itself, so this is the one bound that holds the figure the records print rather than the
+    //           shortest of its parts.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const allowedTotal = ASKING_AGAIN_PAUSE * (ASKING_AGAIN_ATTEMPTS - 1) + THE_MOST_A_GAP_OUTLASTS_THE_PAUSE * (ASKING_AGAIN_ATTEMPTS - 1)
+    // ```
+    let allowed_total: Duration = ASKING_AGAIN_PAUSE * (ASKING_AGAIN_ATTEMPTS - 1)
+        + THE_MOST_A_GAP_OUTLASTS_THE_PAUSE * (ASKING_AGAIN_ATTEMPTS - 1);
+    assert!(
+        total <= allowed_total,
+        "the {} pauses between the asks summed to {total:?}, longer than the {waits:?} the records name plus the {allowances:?} the work around them is measured to take, so the span is not the one the records print: {written:?}",
+        wanted - 1,
+        waits = ASKING_AGAIN_PAUSE * (ASKING_AGAIN_ATTEMPTS - 1),
+        allowances = THE_MOST_A_GAP_OUTLASTS_THE_PAUSE * (ASKING_AGAIN_ATTEMPTS - 1)
+    );
     println!(
-        "the {} pauses between the asks were at least {shortest:?}, and the call site sleeps {ASKING_AGAIN_PAUSE:?} plus at most {THE_MOST_A_GAP_OUTLASTS_THE_PAUSE:?} of work",
+        "the {} pauses between the asks were at least {shortest:?} and summed to {total:?}, and the call site sleeps {ASKING_AGAIN_PAUSE:?} plus at most {THE_MOST_A_GAP_OUTLASTS_THE_PAUSE:?} of work each",
         wanted - 1
     );
 }

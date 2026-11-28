@@ -1,0 +1,32 @@
+# mvm's own lines for the create and the destroy of the b3-8-flex machine that ran the arm from pushed binaries,
+# and the listings before the create, right after it, and after the destroy. The address is replaced by <address>
+# and the instance identifier by <instance id>.
+
+# the listing before the create, and the count it gave
+rf-plan-1                active  (2 vCPUs, 8 GiB)
+rf-handler-arm1          active  (2 vCPUs, 8 GiB)
+rf-index-staged          active  (2 vCPUs, 8 GiB)
+
+# the create: the catalogue it read, the size it took, BUILD, running, ready
+[info] [2026-11-28T22:51:24.037Z] [mvm] [ovhCreate] read the whole hourly price of 189 sizes in CAD from OVHcloud's public catalogue
+[info] [2026-11-28T22:51:24.871Z] [mvm] [ovhCreate] creating mvm-gb-o7 (flavor b3-8-flex with 2 vCPUs, 8 GiB of memory and 50 GB of disk, image Ubuntu 24.04) in BHS5
+[info] [2026-11-28T22:51:29.269Z] [mvm] [waitUntilRunning] instance gb-o7 is BUILD
+[info] [2026-11-28T22:52:10.343Z] [mvm] [ovhCreate] instance gb-o7 is running at <address>; waiting for SSH as ubuntu
+[info] [2026-11-28T22:52:32.040Z] [mvm] [ovhCreate] VM gb-o7 is ready at <address> as ubuntu. Connect with: mvm --backend ovh shell gb-o7
+
+# the project's machines right after the create
+rf-handler-arm1          active  (2 vCPUs, 8 GiB)
+rf-index-staged          active  (2 vCPUs, 8 GiB)
+rf-plan-1                active  (2 vCPUs, 8 GiB)
+gb-o7                    active  (2 vCPUs, 8 GiB)
+
+# the destroy
+[info] [2026-11-28T23:04:53.374Z] [mvm] [ovhDestroy] destroying gb-o7 (id <instance id>)
+[info] [2026-11-28T23:04:53.677Z] [mvm] [ovhDestroy] OVHcloud accepted the delete of gb-o7; waiting for the project's listing to let it go
+[info] [2026-11-28T23:04:56.023Z] [mvm] [waitUntilDeleted] instance gb-o7 is DELETING
+[info] [2026-11-28T23:05:11.208Z] [mvm] [ovhDestroy] VM gb-o7 destroyed and gone from the project's listing
+
+# the listing after the destroy, which names none of this round's machines
+ephemeral-<masked>       build  (4 vCPUs, 16 GiB)
+rf-plan-1                active  (2 vCPUs, 8 GiB)
+rf-handler-arm1          active  (2 vCPUs, 8 GiB)

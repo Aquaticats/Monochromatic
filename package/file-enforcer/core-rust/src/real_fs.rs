@@ -216,8 +216,10 @@ pub fn read_real(
 ///  Read what `rel` holds under `root` without following links,
 /// refusing a file larger than `max_bytes` by name before its bytes are copied,
 /// and once more after the read for a file that grew meanwhile.
-///  `u64` is an unsigned 64-bit integer, the width a file size wants
-/// (siblings: `usize`,
+///  `u64` is an unsigned 64-bit integer,
+///  the width a file size wants
+/// (siblings:
+///  `usize`,
 /// `u32`).
 /// Why:
 ///  A rule that parses a file keeps several copies of it,

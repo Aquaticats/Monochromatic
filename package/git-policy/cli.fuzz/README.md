@@ -493,7 +493,9 @@ and a wider mode re-encodes every seed instead of leaving a byte count to a pers
 and prints what each seed asks for and spells.
 `controls::tests::every_seed_spells_its_scenario` reads the files back,
 fails while one disagrees with its entry,
-and prints, with `--nocapture`, what every seed spells in both frontier views:
+and prints,
+with `--nocapture`,
+what every seed spells in both frontier views:
 the raw bytes as arguments,
 and the bytes as the tokens the generator maps them to.
 
@@ -546,6 +548,9 @@ or the management grammar.
 
 ## Owner answers of 2026-11-10
 
-- Asked whether the wrapper's checked-in fuzz seeds should be replayed in normal tests, the owner answered
-  at 2026-11-10T08:24:33-05:00: "Leave them to campaigns". So the seeds stay a fuzz-campaign input and no
+- Asked whether the wrapper's checked-in fuzz seeds should be replayed in normal tests,
+  the owner answered
+  at 2026-11-10T08:24:33-05:00:
+  "Leave them to campaigns".
+  So the seeds stay a fuzz-campaign input and no
   normal test replays them.

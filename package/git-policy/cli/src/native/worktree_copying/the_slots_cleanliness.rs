@@ -4,9 +4,24 @@
 //! Why:
 //!  Git's removal runs its cleanliness proof only while the command carries no
 //!  force,
-//!  and it refuses a worktree that holds modified or untracked files with
+//!  and it refuses a worktree that holds a change with
 //!  "use --force to delete it"
-//!  (`builtin/worktree.c:1464` and `:1402` at Git `v2.56.1`).
+//!  (`builtin/worktree.c:1464` at Git `v2.56.1`).
+//!  The proof it runs is `git status --porcelain --ignore-submodules=none` at
+//!  the worktree and nothing else
+//!  (`check_clean_worktree`,
+//!  `builtin/worktree.c:1372` to `:1392` at Git
+//!  `v2.56.1`),
+//!  so a staged change,
+//!  a staged deletion,
+//!  a modified file,
+//!  an untracked file
+//!  and a populated submodule each refuse it.
+//!  Measured on 2026-11-28 with Git 2.56.1 on this host:
+//!  each of the four the
+//!  arms use ends `fatal: '<path>' contains modified or untracked files, use
+//!  --force to delete it` at exit `128`,
+//!  and `builtin/worktree.c` reads the same way from `v2.35.0` to `v2.56.1`.
 //!  This route answers a bound slot before Git runs,
 //!  so the same reading has to be made here or a removal would destroy files Git
 //!  would have kept.
@@ -17,9 +32,20 @@
 //!  one force passes,
 //!  two pass everything.
 //!  The proof itself is the crate's own
-//!  (`worktree_clean::check_clean`),
+//!  (`worktree_clean::check_clean_by_content`),
 //!  so this file adds a name and no second
 //!  cleanliness rule.
+//!  Which index a command at a slot writes is the registration's:
+//!  a real add exchanges the clone's copied Git administration for the saved
+//!  pointer (`worktree_clone_add_route::add_exchange`),
+//!  so `<slot>/.git` is a file naming `<common>/worktrees/<slot>` and
+//!  `git -C <slot> add` writes that registration's index,
+//!  the one this reading
+//!  reads (issue 6674).
+//!  A fixture that leaves the copied administration at the slot has two indexes
+//!  and reads this one as untouched,
+//!  so its words about a staged change describe
+//!  the copy and not Git's rule.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

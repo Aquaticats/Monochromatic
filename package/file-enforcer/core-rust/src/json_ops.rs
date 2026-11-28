@@ -47,7 +47,8 @@ use monochromatic_jsonc_edit::{
 ///  A parsed document plus the span lists its addresses are found through.
 /// Why:
 ///  Rules address values by key path and edit text,
-/// so the source, the tree and the spans belong together,
+/// so the source,
+///  the tree and the spans belong together,
 /// and the walk that found a node and the splice that edits it see one version of one file.
 ///
 /// In TS you'd write (pseudocode):
@@ -60,7 +61,8 @@ pub struct JsonText {
     source: String,
     /// The document tree the addresses are found in.
     value: JsoncValue,
-    /// One span per value and one per object key, in pre-order.
+    /// One span per value and one per object key,
+    /// in pre-order.
     spans: JsoncSpans,
 }
 
@@ -120,9 +122,11 @@ impl JsonText {
     }
 
     /// What:
-    ///  The source text a node's span covers, byte for byte.
+    ///  The source text a node's span covers,
+    ///  byte for byte.
     /// Why:
-    ///  A diagnostic that says what the manifest holds quotes the file, not a re-rendered value.
+    ///  A diagnostic that says what the manifest holds quotes the file,
+    ///  not a re-rendered value.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -241,7 +245,8 @@ impl JsonText {
 
     /// What:
     ///  The line ending this document uses:
-    /// CRLF when it holds one, else LF.
+    /// CRLF when it holds one,
+    ///  else LF.
     /// Why:
     ///  An added line must end the way the file's own lines end,
     /// or a CRLF file gains mixed endings.

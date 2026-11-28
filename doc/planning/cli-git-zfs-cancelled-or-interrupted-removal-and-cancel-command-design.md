@@ -758,7 +758,8 @@ and the line numbers are those of the tree it names.
   the handler's turn already answered `done` from a standing mount of the clone;
   the attach step now asks the same standing proof where the walk stops at the slot,
   and answers `done` under the request's nonce from the clone's own mount.
-  Another dataset's mount, a bind of the clone and a mount without `nosuid` and `nodev` keep the walk's refusal.
+  Another dataset's mount,
+  a bind of the clone and a mount without `nosuid` and `nodev` keep the walk's refusal.
   The proof is the clone's verified dataset identity plus the source the kernel names for that mount,
   not the slot identity store's folder record,
   which the mount hides.
