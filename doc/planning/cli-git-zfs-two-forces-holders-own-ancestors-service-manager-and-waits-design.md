@@ -66,9 +66,7 @@ four were stated in a question's text as taken from the record's own
 and are unapproved beyond that text;
 three were not asked,
 and are the session's picks with the veto open.
-Each stands in "The ten decisions:
-what was asked,
-and where each now stands",
+Each stands in "The questions for the owner",
 with its status line,
 the record's path and the option's own words.
 This is the set,
@@ -1546,8 +1544,12 @@ because they bound different things and one may move without the others.
 
 Ten decisions.
 Each stands alone,
-each option says how it works and what a yes leaves undecided,
+each option says how it works and what it leaves undecided,
 and each ranking gives the reason for every adjacent pair in what the option delivers.
+The option texts stand as they were put on 2026-11-28,
+so an option the answer took still says "what a yes leaves undecided" in its own words;
+those open points are listed together in "What the answers did not decide" and beside each
+decision.
 The owner answered three of them on 2026-11-28,
 and each of those opens with the record's own words for it;
 four were stated in a question's text as taken from the record's
@@ -2172,7 +2174,7 @@ so the eleven of "Every refusal that survives two forces" are all decided.
 The list's twelfth was decision 2's,
 which the answer withdrew.
 
-Every state in "Every refusal that survives two forces" stays refused under the recommendation.
+Every state in "Every refusal that survives two forces" stays refused under the answer.
 Each is listed with its reason there,
 and each can be lifted only by a mechanism the act does not
 have today:
@@ -2878,9 +2880,9 @@ which nothing has measured.
 
 **Right,
 and fixed.**
-"Every refusal that survives two forces" lists twelve,
+"Every refusal that survives two forces" listed twelve when the read was answered,
 each with its reason,
-and question 7 puts
+and question 7 put
 them to the owner.
 One of the twelve is gone since the answer:
 the refusal for a task of a system unit,
