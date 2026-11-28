@@ -1261,7 +1261,10 @@ Unapproved and non-final.
   holds the sentence,
   the project's size list read after it,
   what that list corrects in the earlier text,
-  and three picks open to the owner's veto.
+  and the owner's three answers of 16:34 on what the sentence left open:
+  a size with no flexible twin is taken as it is,
+  a size a person names is kept as named,
+  and guest rounds name `b3-8-flex`.
   The round `mvm-cli-every-ovhcloud-machine-is-a-flexible-instance-and-a-creates-line-says-what-the-size-holds` builds it,
   with the memory answer.
 - Merged,
@@ -1303,20 +1306,184 @@ Unapproved and non-final.
   filed as issues 6671 to 6675.
   No arm has run on the merged tree.
 - `main` compiled with both feature sets and its source guard module passed at `9b775dd36c`.
-  One whole gate started at 16:23:21 on `288f750187`:
-  unit `gpc-gate-wrapper-next-alpha-on-288f750187-20261128T162321-0500.service`,
-  log `~/temp/agent/gate/gpc-gate-wrapper-next-alpha-on-288f750187-20261128T162321-0500.log`.
-  The wrapper's 0.6.1-alpha.55 follows its verdict.
-  Its note may claim what a guest showed,
+  One whole gate ran on `288f750187` from 16:23:21 to 16:46:54 and ended red on one test of 12,738:
+  `discard::a_finding_carries_its_hint_beside_an_unchanged_message`,
+  which asserted the opening words of a hint that the guards-and-sentences round had reworded on purpose.
+  Its log is `~/temp/agent/gate/gpc-gate-wrapper-next-alpha-on-288f750187-20261128T162321-0500.log`.
+  The control now holds the hint as its own field and the command it names,
+  and passed on that tree.
+  The wrapper's 0.6.1-alpha.55 was dispatched at 16:59:34 from `main` after that fix (`8315d6d616`)
+  and the round that gathers the machine's route facts for `doctor` (`418a5f0dc2`) had merged.
+  Only a compile check with both feature sets and four test modules ran on that tree first,
+  so one whole gate on the release's commit is owed for the batch since `288f750187`.
+  Its note claims what a guest showed,
   an unforced removal of a proved clone finishing on a real pool,
-  and nothing about the forced paths.
+  and says the forced paths still fail.
 - The linter's 0.5.2-alpha.26 was dispatched at 16:22:19 and refused its own version commit:
   the line-break proposal's merge had changed two files under the linter's crate folder while the release ran.
-  It was dispatched again after the Dylint proposal's merge,
-  and `mpm-shadow`'s 0.2.7-alpha.22 follows it.
+  Dispatched again after the Dylint proposal's merge,
+  it was published at 16:36.
+  `mpm-shadow`'s 0.2.7-alpha.22 was published at 16:44,
+  after a first try that this session's own script refused for a note three characters over the limit.
+  Neither is locked or installed yet,
+  and neither has had its second pass.
 - Guest rounds name `b3-8-flex` from now,
-  a pick with the veto open,
-  recorded in the same section of the OVHcloud record.
+  by the owner's answer in the same section of the OVHcloud record.
+  The round building the flexible-instance rule was handed the three answers through its inbox at 16:35:28,
+  since its brief had told it to change a named size to its twin.
+
+#### Started and done between 16:26 and 17:26
+
+Written 2026-11-28T17:25:41-05:00.
+The owner's answers of this hour are in
+`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
+each with its option's text.
+
+- The wrapper's `0.6.1-alpha.55` was published at 17:09:54 (release commit `4c12613fd1`).
+  The gate before it was red on one stale control,
+  and the release also carries a round no whole gate had run;
+  both are in `doc/troubleshooting/git-policy-cli-container-gate-on-a-zfs-host.md`.
+  One whole gate on `main` at `3860e76bff` started at 17:10:36
+  (`gpc-gate-wrapper-next-alpha-on-3860e76bff-20261128T171036-0500`),
+  and its result is not read yet.
+- Merged:
+  the round that moved nineteen rounds' open picks into the questions file (`a9b733791f`),
+  the corrected control (`8315d6d616`),
+  and the round that gathers the machine's route facts for `doctor` (`418a5f0dc2`).
+- The owner answered three batches.
+  Two forces:
+  the removal detaches before it ends its own session,
+  a system unit's process is ended too,
+  three guards stay.
+  The cleanup service waits for the fix of issue 6676.
+  The hold of 2026-11-04 on the semantic line break findings is lifted.
+- The daily toolchain update had been off since the move to the new drive on 2026-11-16,
+  and nobody had noticed.
+  The owner asked what happened to always latest,
+  then chose to turn it on with everything.
+  The timer was enabled at 17:18:42 and the first run started then;
+  it checks every package before it moves anything,
+  and a command of this session waits for its end.
+- That update rewrites the link every session runs as `git` to the toolchain's launcher,
+  which the AppArmor rules did not name.
+  The session had left that out of its question and corrected it with the owner,
+  who chose that the rules follow the launcher.
+  The lines were added and loaded at 17:24,
+  with `gh` shown failing before and working after
+  (`doc/troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md`,
+  "The wrapper link a toolchain install repoints").
+  So the update owns the wrapper's lock row and the link from now on:
+  this session no longer puts the link back,
+  and the passages of this handover that say it does are history.
+- A round's commit reached `main` with no merge.
+  The round that makes the hosted-runner trial made its trial branch from `origin/main`,
+  the branch took `main` as its upstream,
+  and the wrapper's push after a commit goes to a branch's upstream.
+  The workflow file was removed from `main`,
+  the rules every Pi brief carries say how a second branch is made,
+  and the wrapper's side is issue 6677.
+- Issue 6676:
+  the cleanup tool reads a rule head of a dependency file,
+  colon included,
+  as a source,
+  so a tree copied from another always looks abandoned.
+  A dry run would have removed 244 trees on that reason.
+
+#### Started and done between 17:26 and 17:40
+
+Written 2026-11-28T17:35:49-05:00.
+
+- The whole gate on `main` at `3860e76bff` passed,
+  12,787 of 12,787,
+  and is recorded in the gate's troubleshooting file.
+  It is the gate that was owed for the wrapper's `0.6.1-alpha.55`.
+- The owner said which kinds of line break stay unreported:
+  before a parenthesis and before one of 31 listed conjunctions.
+  A break before a code span or a link,
+  and one after a closing bracket,
+  are reported.
+- Merged,
+  both planning files only:
+  the two-forces design with the owner's answers in it (`6261c506ed`)
+  and the crate split's round 4 proposal after its last revision (`2a3834a849`).
+- Taken without asking,
+  each at its document's recommendation and each with the owner's veto open
+  (the decision record of 2026-11-28,
+  "Picks the session took without asking,
+  with the veto open"):
+  the seven questions of the crate split's round 4,
+  and the five states the two-forces answers left open.
+- Merged at 17:41,
+  each after its report was read whole and its added lines were scanned:
+  the wrapper's development profile in form D (`61a964fc70`),
+  the round that ran the removal's arm green on OVHcloud on the merged tree (`64e61470c2`),
+  and the fix for issue 6675 (`2d854eda0c`).
+  The session had first held them until the daily update's run ended,
+  so that its package checks before and after would read one tree.
+  That hold named no failure on record and would have lasted hours,
+  and at 17:41 the update had not yet run its check of the wrapper's crate,
+  so merging then kept that crate's two checks on one tree anyway.
+  A later code merge during the run can show as a break the update did not make:
+  each issue the run opens is read against what merged while it ran.
+  Corrected 2026-11-28T17:42:49-05:00.
+- Four rounds are briefed and wait for the same update to be past its install:
+  the line-break proposal taking the answers,
+  the build of the new class of line-break findings,
+  the build of the crate split's round 4,
+  and the forced act's three waits.
+  A command of this session starts them.
+  The wait prevents a failure on record:
+  an install started during a worktree copy left two worktrees that could never finish on 2026-11-21 (issue 6339).
+- Four Claude Sonnet readers started at about 17:33,
+  each a same-vendor second pass:
+  two on the wrapper's `0.6.1-alpha.55`,
+  one on the linter's `0.5.2-alpha.26`,
+  one on `mpm-shadow`'s `0.2.7-alpha.22`.
+  Their reviews land under `~/temp/agent/`,
+  in folders named for the release and the read.
+- Issues filed from rounds' reports before those expire:
+  6678 (a finished removal leaves its staging folder),
+  6679 (plan step 15's guest arm is red on `main`),
+  6680 (the add route declined one add and said nothing),
+  6681 (an offline pnpm install of a registry dependency fails in a ZFS clone).
+- The daily update's first pass over the tree found about thirty packages whose `lint:types` fails before anything moved,
+  most with `TS2305` on a test that reads the package's built output:
+  the main checkout's builds are stale.
+  A package red before and after is not reported as broken by the update,
+  so a break in any of them would not be seen.
+  The whole list is read when the run ends,
+  and it is not yet an issue.
+
+#### Started and done between 17:40 and 17:50
+
+Written 2026-11-28T17:47:15-05:00.
+
+- `main` at `2d854eda0c`,
+  after the three wrapper merges of 17:41,
+  compiled with both feature sets,
+  and the modules those merges changed passed with the source guard (329 tests).
+- The round that counted the line-break queue ended and merged (`358e1eaac5`).
+  The rule reports 34,365 findings in 274 files,
+  a fifth of the count of 2026-11-07.
+  The fixer,
+  run on copies,
+  leaves one file with findings and changes no rendered text.
+  Its record is `doc/planning/repository-linter-stays-at-zero.md`,
+  "The count on 2026-11-28,
+  and what clears it".
+- The batch that waits for the daily update's install now holds twelve rounds:
+  the line-break proposal taking the answers,
+  the build of the new class,
+  seven rounds that clear the queue folder by folder and change form only,
+  the crate split's round 4,
+  the forced act's three waits,
+  and one on the fifteen findings of the two alpha.54 reads,
+  which had sat unrouted in scratch.
+- The fixer round was told of one more shape:
+  in a plain paragraph the fixer keeps the space that followed a break at the start of the next line.
+  It renders the same,
+  and `AGENTS.md` already holds 1,242 such lines,
+  so the clearing rounds do not wait for it.
 
 #### What this afternoon taught about running the work
 
@@ -1347,53 +1514,62 @@ Unapproved and non-final.
   the units,
   the OVHcloud listing and `git log` are read before anything else.
 
-#### The proposals that wait on the owner
+#### The proposals, and what each waits for
 
-Each had its last revision,
-with no further whole read,
-and its questions go through the question tool,
+Written 2026-11-28T16:57:09-05:00.
+The owner's answers of 2026-11-28 are in
+`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`
+and in `doc/decision/mvm-gains-an-ovhcloud-backend-billed-by-the-second.md`.
+A question that no destructive act and no word of the owner's hangs on is taken at the proposal's recommendation,
+as a pick with the veto open,
+by the owner's standing word for this session;
+the rest go through the question tool,
 at most four a call.
 
 - Flexible instances on OVHcloud:
-  no `d2` size has a flexible twin,
-  and a `d2` size is the cheapest for every ask up to 4 vCPUs and 8 of memory;
-  whether a size named without the suffix is changed to its twin;
-  which size guest rounds name.
-- The two-forces design
-  (`doc/planning/cli-git-zfs-two-forces-holders-own-ancestors-service-manager-and-waits-design.md`):
-  ten questions.
-- The line-break proposal:
-  fourteen decisions,
-  asked as 1,
-  then 2a to 2e,
-  then 4 with 5;
-  3,
-  6,
-  9 and 10 follow under the recommendation,
-  and 7 and 8 can wait.
-- The Dylint driver proposal:
-  eight questions,
-  the eighth asked with the first two;
-  its part on a run that checked nothing is already built by the fix for issue 6667.
+  answered at 16:34.
+  The round that builds it runs.
+- The wrapper's development profile:
+  answered at 16:39.
+  Form D follows as a pick,
+  and its round runs.
+  The cleanup service is switched on once a dry run of its first pass has ended.
+- The two-forces design:
+  answered at 16:51.
+  A round that writes the answers into the design,
+  and the rounds that build the forced act,
+  follow the four fix rounds on issues 6671 to 6675.
 - The hosted-runners proposal:
-  five questions,
-  and two settings adopted with the veto open.
-- The development-profile proposal:
-  five questions,
-  the fifth being whether `cargo-shadow-lean.service`,
-  disabled with no record saying why,
-  is switched on again.
+  nothing asked yet.
+  Its question on the container gate waits for one trial run on a hosted runner,
+  whose round runs
+  (`hosted-runner-trial-of-the-wrappers-container-gate-on-a-branch-of-its-own`).
+  Its question on the advisory window waits too:
+  every run of that profile ends red until `cargo nextest` and `monochromatic-lint` are installed in the job,
+  so a round that installs them comes first and is not started yet.
+  Taken at the recommendation,
+  veto open:
+  no hosted second path for the guest arms,
+  no check becomes required,
+  and the session names each hosted red at its batch check.
+- The line-break proposal:
+  its first decision,
+  whether the owner's hold still governs,
+  and its five yes-or-no kinds of break are for the owner and not yet asked;
+  the rest follow at the recommendation once those are answered.
+- The Dylint driver proposal:
+  its first,
+  second and eighth questions are for the owner and not yet asked.
 - The sizes proposal:
-  the floor is answered;
   three decisions remain,
-  put after the flexible-instance round lands.
+  weighed again once the flexible-instance round lands,
+  because that round changes which machine each option gives.
 - The crate split's round 4:
-  its third gate read,
-  started at 08:28,
-  has not returned.
+  its third gate read came back not ready,
+  and one last revision runs.
 - The section on test binaries built outside the guest:
-  its gate read came back not ready;
-  one last revision is owed before its questions.
+  one last revision runs,
+  with two billed measurements.
 
 #### The machine
 
@@ -1432,20 +1608,47 @@ at most four a call.
 
 ### Rounds running
 
-At 2026-11-28T16:26:39-05:00 these run:
+At 2026-11-28T17:25:41-05:00 these run.
 
-- `mvm-cli-every-ovhcloud-machine-is-a-flexible-instance-and-a-creates-line-says-what-the-size-holds`,
-  started 16:13,
-  with two billed runs in its brief.
-- `zfs-doctor-gathers-the-machines-route-facts-from-the-live-system`,
-  resumed at about 15:59 after a turn cap,
-  with one OVHcloud machine alive.
-- `zfs-removal-switch-runs-green-in-a-guest-and-its-controls-can-fail`,
-  resumed at 16:15 to merge `main` again.
-- A Claude reader on the crate split proposal's third gate read,
-  started at 08:28.
-- The whole gate named under "Started and done between 08:54 and 16:26".
-- The root unit that copies the old NVMe's live files.
+Pi rounds,
+by what each is on:
+
+- OVHcloud sizes:
+  `mvm-cli-every-ovhcloud-machine-is-a-flexible-instance-and-a-creates-line-says-what-the-size-holds`.
+- The ZFS route's removal:
+  `zfs-removal-switch-runs-green-in-a-guest-and-its-controls-can-fail` (resumed),
+  `zfs-forced-removal-goes-past-the-plan-it-was-sent-past-and-reaches-its-destroy-over-a-reused-name`
+  (issues 6671 and 6672),
+  `zfs-handler-finishes-an-unmount-of-a-clone-standing-on-its-staging-folder` (6673),
+  `zfs-slot-cleanliness-reads-the-index-git-writes-at-the-slot` (6674),
+  `zfs-settling-command-answers-about-the-plan-a-refusal-sent-the-person-about` (6675),
+  and `zfs-two-forces-design-takes-the-owners-answers-and-names-what-they-left-open`.
+- Proposals:
+  `crate-split-round-4-proposal-third-revision-one-mechanism-per-option-what-compiled-and-the-merge-red-question`,
+  `test-binaries-built-outside-the-guest-section-last-revision-its-arm-start-its-rented-cost-and-its-stale-passages`,
+  and `hosted-runner-trial-of-the-wrappers-container-gate-on-a-branch-of-its-own`.
+- The wrapper's build:
+  `wrapper-development-profile-takes-form-d-incremental-data-for-its-own-units-only`,
+  which merges only while no wrapper release runs.
+- `cargo-shadow`:
+  `cargo-shadow-lean-takes-a-lead-from-a-dependency-files-sources-and-never-from-a-rule-head` (issue 6676)
+  and `cargo-shadow-alpha-19-read-a-start-that-lost-its-client-says-so-and-the-refusal-says-what-it-left`.
+- The linter:
+  `monochromatic-lint-semantic-line-breaks-what-the-rule-reports-today-and-how-the-queue-is-cleared`
+  and `monochromatic-lint-semantic-line-breaks-fix-the-fixers-three-recorded-defects-with-a-control-each`.
+- The toolchain:
+  `daily-update-a-timer-that-is-off-or-a-lock-that-is-stale-is-said-where-a-person-meets-it`.
+- Records:
+  `systemd-run-expands-dollar-brace-in-the-command-it-is-given-before-the-shell-sees-it`.
+
+Beside them:
+the whole gate on `3860e76bff`;
+the daily update's first run in `toolchain-daily-update.service`;
+and the root unit that copies the old NVMe's live files.
+
+Five OVHcloud machines were alive at 17:12,
+each of a round in this list,
+under the bound of six.
 
 Each Pi round's brief is at `~/temp/agent/pi-runs/<round>-prompt.md`,
 its run under `~/temp/agent/pi-runs/<round>-<number>`,
@@ -2706,6 +2909,9 @@ and `main` may move while it runs
 After every `mise run toolchain:install` in the main checkout the session's `git` link points at the toolchain launcher,
 and it is put back on the build of 2026-11-22
 (last at 2026-11-27T20:35:23-05:00).
+Since 2026-11-28T17:24-05:00 it is not put back:
+the AppArmor rules name the launcher and the daily update owns the link
+("Started and done between 16:26 and 17:26").
 
 Before a release note is written,
 `git merge-base --is-ancestor <merge> <the last release commit>` says what the release before already held.
@@ -3216,8 +3422,11 @@ and pointing them at a newer build takes the fresh review that waits in `doc/han
 whichever tool it names:
 on 2026-11-27 at 01:47 an install of `cargo:monochromatic-lint` did,
 and the coordinator put the link back on the reviewed build about a minute later.
-After any toolchain install in the main checkout,
-read the link (`ls -l .cache/monochromatic-git-policy-cli-bin/`) and put it back if it moved.
+Until 2026-11-28 the rule here was to read the link after any toolchain install in the main checkout
+and put it back if it had moved.
+Since 2026-11-28T17:24-05:00 the rules name the launcher too,
+by the owner's answer,
+and the link is left where an install puts it.
 
 ### Threaded-only test failures
 

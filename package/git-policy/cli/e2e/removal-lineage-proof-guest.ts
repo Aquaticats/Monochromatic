@@ -207,7 +207,12 @@ async function run({ chosen, }: { readonly chosen: GuestFacts; },): Promise<void
   },);
   await startDetachedGuestScript({
     chosen,
-    script: armScript({ name: chosen.name, },),
+    // The arms compare `gethostname()` with the name they are given, and a guest reached over `ssh` answers
+    //  `mvm-<name>`, so the backend's own answer for this name is what the script exports.
+    script: armScript({
+      name: guestBackend()
+        .hostnameOf(chosen.name),
+    },),
     log: 'removal-lineage-arm-shell.log',
     timeoutMilliseconds: ARM_TIMEOUT_MS,
     nameCheck: 'none',

@@ -26,6 +26,11 @@
 
 use crate::worktree_clone_mount_handler::sweep_dataset_reader::DatasetReader;
 use crate::worktree_clone_mount_protocol::dataset_guid::DatasetGuid;
+use crate::worktree_clone_record_settling::settling_refusal::{
+    SettlingStop,
+    TheAbsenceBesideThePlan,
+    ThePlanNobodyCouldRead,
+};
 use crate::worktree_clone_removal_proof_and_plan::removal_head_destroy::{
     CloneAbsence,
     the_clone_absence,
@@ -87,18 +92,71 @@ impl TheClonesPresence {
         );
     }
 
-    /// The sentence a line prints for a stop,
-    /// or nothing for an answer the run goes on from.
-    pub fn stop_sentence(
-        &self
-    ) -> Option<crate::worktree_clone_record_settling::settling_refusal::SettlingStop> {
+    /// What the plan folder holds for this clone,
+    /// in the one difference a sentence about a plan it cannot read needs,
+    /// or nothing for an answer that stops the run before the plan folder.
+    /// Why:
+    ///  A plan nobody can read is a stop at this command's sixth read,
+    ///  and its sentence says whether a removal has a clone left to destroy
+    ///  beside that plan,
+    ///  which is what decides whether the release has a route.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const absence = presence.absenceBesideAPlan(); // 'gone' | 'unprovable' | undefined
+    /// ```
+    pub fn absence_beside_a_plan(&self) -> Option<TheAbsenceBesideThePlan> {
         return match self {
-            TheClonesPresence::Stands { name, guid } => Some(crate::worktree_clone_record_settling::settling_refusal::SettlingStop::TheCloneStillStands { clone: name.clone(), guid: guid.file_name() }),
-            TheClonesPresence::TheNameHoldsAnother { name, guid } => {
-                Some(crate::worktree_clone_record_settling::settling_refusal::SettlingStop::TheNameHoldsAnother { name: name.clone(), guid: guid.file_name() })
+            TheClonesPresence::ProvedGone => Some(TheAbsenceBesideThePlan::Gone),
+            TheClonesPresence::Unprovable {
+                ..
+            } => Some(TheAbsenceBesideThePlan::Unprovable),
+            TheClonesPresence::Stands {
+                ..
             }
-            TheClonesPresence::AnswersElsewhere { found } => Some(crate::worktree_clone_record_settling::settling_refusal::SettlingStop::TheCloneAnswersElsewhere { found: found.clone() }),
-            TheClonesPresence::ProvedGone | TheClonesPresence::Unprovable { .. } => None,
+            | TheClonesPresence::TheNameHoldsAnother {
+                ..
+            }
+            | TheClonesPresence::AnswersElsewhere {
+                ..
+            } => None,
+        };
+    }
+
+    /// The sentence a line prints for a stop,
+    /// or nothing for an answer the run goes on from,
+    /// with the plan beside the clone when one cannot be read.
+    pub fn stop_sentence(
+        &self,
+        plan: Option<ThePlanNobodyCouldRead>,
+    ) -> Option<SettlingStop> {
+        return match self {
+            TheClonesPresence::Stands {
+                name,
+                guid,
+            } => Some(SettlingStop::TheCloneStillStands {
+                clone: name.clone(),
+                guid: guid.file_name(),
+                plan,
+            }),
+            TheClonesPresence::TheNameHoldsAnother {
+                name,
+                guid,
+            } => Some(SettlingStop::TheNameHoldsAnother {
+                name: name.clone(),
+                guid: guid.file_name(),
+                plan,
+            }),
+            TheClonesPresence::AnswersElsewhere {
+                found,
+            } => Some(SettlingStop::TheCloneAnswersElsewhere {
+                found: found.clone(),
+                plan,
+            }),
+            TheClonesPresence::ProvedGone
+            | TheClonesPresence::Unprovable {
+                ..
+            } => None,
         };
     }
 }

@@ -38,6 +38,12 @@ and that changes the split into crates.
   and "other profile settings (split-debuginfo,
   strip,
   codegen-units) should be off-limits too"
+  The owner answered three questions about these words on 2026-11-28:
+  the two `[profile.dev]` lines of 2026-11-13 in the wrapper's manifest stand,
+  this repository's six path crates are not the dependencies the words name,
+  and the compiler's own code generation unit count is not the change they forbid
+  (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
+  "The wrapper's development profile and the cleanup service").
 - "Ignore Win and mac until I say so."
 - "never discard user data";
   "nothing should ever wait forever or indefinitely".
