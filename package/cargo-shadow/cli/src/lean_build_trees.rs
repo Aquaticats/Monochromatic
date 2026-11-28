@@ -381,3 +381,10 @@ pub fn workspace_of(tree: &Path) -> Workspace {
     }
     return Workspace::Unidentified;
 }
+
+/// The tests of what a tree's dependency information names.
+/// `#[path]` keeps its file beside this one and named for what it holds,
+/// so each module declares its own controls and the crate root's list stays a list of subjects.
+#[cfg(test)]
+#[path = "lean_build_trees_tests.rs"]
+mod lean_build_trees_tests;

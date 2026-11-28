@@ -1,0 +1,311 @@
+//! The tests of what a tree's dependency information names:
+//! a lead is a prerequisite of a rule and never the head of one,
+//! the escaping both producers write is read back,
+//! and a file that lists nothing outside the tree,
+//! the registry,
+//! git and the toolchains sends the search on to the next file.
+//! Why:
+//! A dependency-information file holds more than one rule,
+//! and in a tree copied from another tree the later rules' heads name the tree it was copied from.
+//! A lead read from a head named a file no file system holds,
+//! so a live tree looked abandoned and was removed on a reason that was false
+//! (issue 6676).
+
+use std::{
+    fs,
+    path::{
+        Path,
+        PathBuf,
+    },
+};
+
+use crate::lean_build_trees::{
+    LEAD_BYTES,
+    Workspace,
+    workspace_of,
+};
+use crate::lean_test_support::make_tree;
+use crate::test_scratch::scratch;
+
+/// What:
+/// `fn dependency_file(tree: &Path, package: &str) -> PathBuf` makes the `out` directory of one unit of a fixture tree
+/// and answers the dependency-information file it holds the room for.
+/// Why:
+/// The reader finds these files below `<tree>/<profile>/build/<package>/<hash>/out`,
+/// and a fixture needs the same shape.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const dependencyFile = (tree: string, pkg: string): string => { const out = join(tree, 'debug', 'build', pkg, '00000000000000aa', 'out'); mkdirSync(out, { recursive: true }); return join(out, `${pkg}.d`); }
+/// ```
+fn dependency_file(
+    tree: &Path,
+    package: &str,
+) -> PathBuf {
+    let out: PathBuf = tree
+        .join("debug")
+        .join("build")
+        .join(package)
+        .join("00000000000000aa")
+        .join("out");
+    fs::create_dir_all(&out).expect("out directory");
+    // What: `out.join(format!("{package}.d"))` is that directory with the reader's extension appended.
+    // Why: The reader picks the files it reads by the `.d` extension.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return join(out, `${pkg}.d`);
+    // ```
+    return out.join(format!("{package}.d"));
+}
+
+/// What:
+/// `fn written(path: &Path, text: &str)` puts dependency information where the reader looks for it.
+/// Why:
+/// Every control below differs in the text and agrees on where it goes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const written = (path: string, text: string): void => { writeFileSync(path, text); }
+/// ```
+fn written(
+    path: &Path,
+    text: &str,
+) {
+    fs::write(path, text).expect("dependency information");
+}
+
+/// What:
+/// `fn rule(head: &str, prerequisites: &[&str]) -> String` is one rule as both producers write it:
+/// the head,
+/// a colon and one space,
+/// the prerequisites separated by spaces,
+/// and the blank line after the rule.
+/// Why:
+/// The producers' shape is what the reader has to understand;
+/// rustc writes it at `compiler/rustc_interface/src/passes.rs:723-731` of the pinned `nightly-2026-11-16`
+/// (`write_deps_to_file`), and cargo at `src/compiler/output_depinfo.rs:184-188` of `ede6cefea`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const rule = (head: string, prerequisites: string[]): string => `${head}: ${prerequisites.join(' ')}\n\n`;
+/// ```
+fn rule(
+    head: &str,
+    prerequisites: &[&str],
+) -> String {
+    return format!("{head}: {}\n\n", prerequisites.join(" "));
+}
+
+/// What:
+/// `fn empty_rule(head: &str) -> String` is a rule that lists no prerequisite,
+/// which rustc appends for every input file so that `make` does not fail when one is deleted
+/// (`compiler/rustc_interface/src/passes.rs:733-738`, issue rust-lang/rust#28735).
+/// Why:
+/// These are the lines that name a file and list nothing,
+/// and a reader that takes a path from them takes a head.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const emptyRule = (head: string): string => `${head}:\n`;
+/// ```
+fn empty_rule(head: &str) -> String {
+    return format!("{head}:\n");
+}
+
+/// What:
+/// `fn registry_source(root: &Path, name: &str) -> PathBuf` makes the source file of one registry crate that exists on disk
+/// and answers its path,
+/// under the `.cargo/registry` fragment the reader excludes.
+/// Why:
+/// A file that lists only registry sources is the ordinary case,
+/// and the sources exist so that no control passes because they happen to be absent.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const registrySource = (root: string, name: string): string => { const path = join(root, '.cargo', 'registry', 'src', 'index.crates.io-1949cf8c6b5b557f', name, 'src', 'lib.rs'); mkdirSync(dirname(path), { recursive: true }); writeFileSync(path, ''); return path; }
+/// ```
+fn registry_source(
+    root: &Path,
+    name: &str,
+) -> PathBuf {
+    let source: PathBuf = root
+        .join(".cargo")
+        .join("registry")
+        .join("src")
+        .join("index.crates.io-1949cf8c6b5b557f")
+        .join(name)
+        .join("src")
+        .join("lib.rs");
+    fs::create_dir_all(source.parent().expect("source directory")).expect("registry source directory");
+    fs::write(&source, b"").expect("registry source");
+    return source;
+}
+
+/// What:
+/// `fn copied_trees_dependency_file(copied_from: &Path, tree: &Path, registry: &Path) -> String` is the dependency
+/// information a build-script unit holds in a tree copied from another tree.
+/// Why:
+/// It is the exact shape of the file this defect was measured on,
+/// and only that shape shows a head among the tokens the reader takes a path from.
+/// The shape is copied from a real capture on this machine,
+/// `/home/user/.cargo/build/00/01f60d9f1a7537/debug/build/anstream/29efc37809d10bfd/out/anstream-29efc37809d10bfd.d`
+/// (written 2026-11-18 21:47:54 -0500, kept as
+/// `a-copied-trees-build-script-dep-info-captured-2026-11-28.d` in the round's records):
+/// two rules whose heads are the two outputs the unit writes and whose prerequisites are the crate's registry sources,
+/// then one empty rule for each of those sources.
+/// The capture's two tree roots are replaced by `copied_from` and `tree`,
+/// and its registry root by `registry`;
+/// nothing else of it is changed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const copiedTreesDependencyFile = (copiedFrom: string, tree: string, registry: string): string => {
+///   const unit = 'anstream/29efc37809d10bfd';
+///   const depInfo = `${tree}/debug/build/${unit}/out/anstream-29efc37809d10bfd.d`;
+///   const rmeta = `${copiedFrom}/debug/build/${unit}/out/libanstream-29efc37809d10bfd.rmeta`;
+///   return `${rule(depInfo, [registry])}${rule(rmeta, [registry])}${emptyRule(registry)}`;
+/// };
+/// ```
+fn copied_trees_dependency_file(
+    copied_from: &Path,
+    tree: &Path,
+    registry: &Path,
+) -> String {
+    let unit: &str = "anstream/29efc37809d10bfd";
+    let dep_info: String = format!("{}/debug/build/{unit}/out/anstream-29efc37809d10bfd.d", tree.display());
+    let rmeta: String = format!(
+        "{}/debug/build/{unit}/out/libanstream-29efc37809d10bfd.rmeta",
+        copied_from.display()
+    );
+    let source: String = registry.display().to_string();
+    let mut text: String = String::new();
+    text.push_str(&rule(&dep_info, &[&source]));
+    text.push_str(&rule(&rmeta, &[&source]));
+    text.push_str(&empty_rule(&source));
+    return text;
+}
+
+#[test]
+fn a_rule_head_that_names_another_tree_is_no_lead_and_lists_nothing() {
+    let root = scratch();
+    let base: PathBuf = root.path().join("base");
+    let tree: PathBuf = make_tree(&base, "ab/00000000000021", None);
+    let copied_from: PathBuf = root.path().join("3c").join("09badb7405d530");
+    let registry: PathBuf = registry_source(root.path(), "anstream-1.0.0");
+    written(
+        &dependency_file(&tree, "anstream"),
+        &copied_trees_dependency_file(&copied_from, &tree, &registry),
+    );
+    // Every prerequisite of the file is a registry source, so the file names no source a tree can be identified by.
+    // A lead here can only come from a head, and in a copied tree a head names the tree it was copied from.
+    assert_eq!(workspace_of(&tree), Workspace::Unidentified);
+}
+
+#[test]
+fn a_prerequisite_of_a_later_rule_is_the_lead() {
+    let root = scratch();
+    let base: PathBuf = root.path().join("base");
+    let tree: PathBuf = make_tree(&base, "ab/00000000000022", None);
+    let registry: PathBuf = registry_source(root.path(), "alpha-0.1.0");
+    let gone: PathBuf = root.path().join("workspace").join("src").join("lib.rs");
+    let head: String = format!("{}/alpha.d", tree.display());
+    let own_registry: String = registry.display().to_string();
+    let gone_text: String = gone.display().to_string();
+    let mut text: String = String::new();
+    text.push_str(&rule(&head, &[&own_registry]));
+    text.push_str(&rule(
+        &format!("{}/alpha.rmeta", root.path().join("elsewhere").display()),
+        &[&gone_text, &own_registry],
+    ));
+    written(&dependency_file(&tree, "alpha"), &text);
+    // What: `Workspace::Lead(gone)` compares the whole value, so the path that comes back is the one this control wrote.
+    // Why: A lead is the workspace source the file lists, not the output the rule names.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // assert.deepEqual(workspaceOf(tree), { lead: gone });
+    // ```
+    assert_eq!(workspace_of(&tree), Workspace::Lead(gone));
+}
+
+#[test]
+fn a_prerequisite_with_an_escaped_space_names_one_path_that_holds_the_space() {
+    let root = scratch();
+    let base: PathBuf = root.path().join("base");
+    let tree: PathBuf = make_tree(&base, "ab/00000000000023", None);
+    let source: PathBuf = root.path().join("a spaced crate").join("src").join("lib.rs");
+    fs::create_dir_all(source.parent().expect("source directory")).expect("source directory");
+    fs::write(&source, b"").expect("source");
+    // What: `source.display()` is the path with a space in it; `escaped` is that space written the way both producers write
+    // it, a backslash and a space (`passes.rs:572-577`, `output_depinfo.rs:17-21`).
+    // Why: A reader that keeps the backslash answers a path no file system holds, so an existing source would look gone.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const escaped = String(source).replaceAll(' ', '\\ ');
+    // ```
+    let escaped: String = source.display().to_string().replace(' ', "\\ ");
+    let head: String = format!("{}/alpha.d", tree.display());
+    written(&dependency_file(&tree, "alpha"), &rule(&head, &[&escaped]));
+    assert_eq!(workspace_of(&tree), Workspace::Lead(source));
+}
+
+#[test]
+fn a_prerequisite_the_read_cut_in_two_is_no_lead() {
+    let root = scratch();
+    let base: PathBuf = root.path().join("base");
+
+    // One path longer than the read: whatever the read keeps of it is a prefix of a path, not a path.
+    let long: PathBuf = make_tree(&base, "ab/00000000000024", None);
+    written(
+        &dependency_file(&long, "alpha"),
+        &format!("{}/alpha.d: /gone/{}\n", long.display(), "z".repeat(6_000)),
+    );
+    assert_eq!(workspace_of(&long), Workspace::Unidentified);
+
+    // The read ends just after the escape of a space, so the token it leaves ends in the backslash:
+    // what is left of that path is a fragment, and a fragment names nothing.
+    let cut: PathBuf = make_tree(&base, "ab/00000000000025", None);
+    let opening: String = format!("{}/alpha.d: /gone/", cut.display());
+    let filler: usize = LEAD_BYTES - opening.len() - 2;
+    written(
+        &dependency_file(&cut, "alpha"),
+        &format!("{opening}{}\\ rest.rs\n", "a".repeat(filler)),
+    );
+    assert_eq!(workspace_of(&cut), Workspace::Unidentified);
+}
+
+#[test]
+fn a_file_whose_every_prerequisite_is_excluded_sends_the_search_to_the_next_file() {
+    let root = scratch();
+    let base: PathBuf = root.path().join("base");
+    let tree: PathBuf = make_tree(&base, "ab/00000000000026", None);
+    let registry: PathBuf = registry_source(root.path(), "beta-0.2.0");
+    let gone: PathBuf = root.path().join("deleted").join("lib.rs");
+    let registry_text: String = registry.display().to_string();
+    let alpha_head: String = format!("{}/alpha.d", tree.display());
+    let beta_head: String = format!("{}/beta.d", tree.display());
+    // `alpha` is read before `beta`, and alpha lists nothing a workspace can be identified by.
+    written(
+        &dependency_file(&tree, "alpha"),
+        &rule(&alpha_head, &[&registry_text]),
+    );
+    written(
+        &dependency_file(&tree, "beta"),
+        &rule(&beta_head, &[&registry_text, &gone.display().to_string()]),
+    );
+    assert_eq!(workspace_of(&tree), Workspace::Lead(gone));
+}
+
+#[test]
+fn a_tree_whose_rules_list_no_prerequisite_is_unidentified() {
+    let root = scratch();
+    let base: PathBuf = root.path().join("base");
+    let tree: PathBuf = make_tree(&base, "ab/00000000000027", None);
+    let registry: PathBuf = registry_source(root.path(), "gamma-0.3.0");
+    // A file of empty rules only: every line names a file and lists nothing.
+    let text: String = empty_rule(&registry.display().to_string());
+    written(&dependency_file(&tree, "gamma"), &text);
+    assert_eq!(workspace_of(&tree), Workspace::Unidentified);
+}
