@@ -5851,6 +5851,36 @@ What it chose that its brief did not decide:
   a control that reads the bound the shipped call passes by inspecting the source,
   which holds a text and not a behaviour.
 
+Four places where it took a different shape from the read's own suggestion,
+each with its reason:
+
+- L2:
+  the read offered "retry on `WouldBlock` for a bounded time,
+  or one write for line and newline together,
+  or a sentence in `notices.rs` that says it".
+  The first two are both taken,
+  because the measurement of each shows a loss the other does not cure:
+  the retry cures the lost notice on a full pipe,
+  and the one write cures the lost line end.
+- L3:
+  the read offered "one control per site,
+  or one test that scans the crate for `eprintln!` outside an allow-list".
+  The scan is taken with no allow-list at all,
+  which is stricter:
+  the shipped code may call none of the four macros.
+- L4,
+  the sort:
+  the read offered "a control with two kept names whose name order and listing order differ by construction".
+  A file system's listing order is a hash of the name and cannot be constructed,
+  so the construction is a test-only plant of the reading order,
+  compiled out of shipped builds.
+- L4,
+  the name limit:
+  the read offered "a control with the README's literal 160 and 161 and a non-ASCII name".
+  The edge control already has the 160 and 161 edge derived from the file system and a two-byte-character name;
+  what it could not catch was a constant in place of the file system's answer,
+  which needs the planted answer rather than literal numbers.
+
 What it asks the owner:
 nothing.
 Its first choice names the exit-code table as the owner's to hold.
@@ -6420,6 +6450,20 @@ What it chose that its brief did not decide:
   Cost of the way not taken:
   the library's `#[cfg(test)]` fixtures are not compiled into the `native_binary` target,
   and a feature-gated control in the library would make the arm's build depend on `test-only-switches`.
+
+It also went around its brief's own pick of size,
+and says so:
+
+- The run therefore used `b3-8` (2 vCPU,
+  8 GiB):
+  8000 MiB fits the 12000 MiB that were free.
+  That is a deviation from the brief's pick of `b3-16`,
+  taken because the alternative was to hold the round open on another round's schedule.
+  Cost:
+  2 vCPUs instead of 4,
+  so `prepare` and the crate's build are slower (the build took 8m 31s for a release build),
+  and `b3-8` is not a flavour the recipe had been measured on;
+  it worked.
 
 What it asks the owner:
 nothing.
