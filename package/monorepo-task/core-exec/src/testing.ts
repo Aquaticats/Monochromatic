@@ -135,9 +135,14 @@ export {
 } from './daily-update-run.ts';
 export {
   findOnPath,
+  type InstallCommandRunner,
+  installFailureReport,
+  type InstallReport,
+  main,
   renderUnit,
   SERVICE_LIMITS,
   SERVICE_UNIT_NAME,
+  TIMER_ENABLE_COMMAND,
   TIMER_UNIT_NAME,
   UNIT_SOURCE_DIRECTORY,
 } from './daily-update-timer-install-logic.ts';
