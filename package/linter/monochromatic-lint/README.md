@@ -137,14 +137,24 @@ A fix that cannot be mapped back to the host is dropped and its finding is kept.
 A fix may be reported by a finding and still be withheld,
 and the finding stays reported:
 
-- A rustdoc comment inside a fenced listing is quoted source,
-  so a finding there carries no fix.
-  This holds for a Rust listing in Markdown and for a doc example in a Rust file's doc comment,
-  while the Rust file's own doc comments are still broken at their `///` and `//!` markers.
 - A pipe table is only reported.
   `markdown/no-pipe-tables` has no fix.
 - A bare URL whose link text contains a backtick is reported without a fix,
   because the parser read a code span delimiter into the URL.
+
+One construct gets no finding of the line-break rule at all:
+
+- A fenced listing is quoted source,
+  so `markdown/semantic-line-breaks` reports nothing inside one and writes no line there.
+  This holds for a Rust listing in Markdown and for a doc example in a Rust file's doc comment,
+  while the Rust file's own doc comments are still broken at their `///` and `//!` markers.
+  A listing has no whitespace-only repair that keeps the quotation as it stands,
+  so the finding there would be work that no command and no hand edit may do,
+  and a file holding one could never come clean for the rule.
+  The incumbent linter read fenced code as code and reported nothing inside it;
+  `doc/handover/unified-linter-cutover.md` counts the `123` findings
+  that this rule once reported in the fenced listings of `32` Markdown files.
+  A URL that sits in a code span is the parser's code and draws no `markdown/no-bare-urls` finding either.
 
 ## Fix classes
 
@@ -2794,6 +2804,11 @@ a line without its marker is a lazy continuation that a later edit can move out 
 and a reader sees nothing of the marker a renderer does not show.
 One pass writes every break it plans and every join it allows,
 so a second `--fix` changes nothing.
+The rule's own check after a fix is part of that contract:
+a file the fixer has run over reports no finding of this rule,
+and a second run writes the same bytes.
+A break this rule can neither write nor leave as work is one it does not report,
+which is why a fenced listing carries no finding of it (see "What `--fix` leaves alone").
 The fix leaves every word where it is,
 but no line it passes is rewritten only in its whitespace:
 the line a fragment joins to gains that fragment at its start,

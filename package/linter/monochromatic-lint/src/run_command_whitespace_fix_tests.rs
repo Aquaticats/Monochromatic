@@ -160,6 +160,16 @@ fn parse(source: &str) -> MarkdownSource {
         .expect("fixture parses");
 }
 
+/// A URL that sits in a code span is the parser's code, not a bare URL:
+///  wrapping it would put the span's own backticks inside a link.
+#[test]
+fn a_url_inside_a_code_span_is_left_as_it_is() {
+    let source: &str = "The endpoint is `https://example.com/a/b?c=d` and it takes no arguments.\n\nA second span names `https://example.com/` alone.\n";
+    let (fixed, remaining): (String, Vec<String>) = fix_file("a.md", source, REPORTED_RULES);
+    assert_eq!(fixed, source);
+    assert_eq!(remaining, Vec::<String>::new());
+}
+
 /// A bare URL that the parser read together with a code span's closing backtick is not wrapped:
 ///  wrapping `https://x.example/` plus the backtick would move the backtick into the link.
 #[test]
@@ -182,14 +192,37 @@ fn a_pipe_table_is_left_as_it_is() {
 }
 
 /// Doc comments inside a fenced Rust listing in Markdown are quoted source:
-///  breaking their lines adds comment markers to the quotation.
+///  the rule reports nothing there, and no run writes a comment marker into the quotation.
 #[test]
 fn doc_comments_in_a_fenced_listing_in_markdown_are_left_as_written() {
     let source: &str =
-        "Quoted source:\n\n```rust\n/// Adds one. Then returns it.\nfn f() {}\n```\n";
+        "Quoted source:\n\n```rust\n/// Adds one. Then returns it.\npub fn f() {}\n```\n";
     let (fixed, remaining): (String, Vec<String>) = fix_file("a.md", source, EVERY_FIXABLE_RULE);
     assert_eq!(fixed, source);
-    assert_eq!(remaining, ["markdown/semantic-line-breaks"]);
+    assert_eq!(remaining, Vec::<String>::new());
+    // A file the fixer has run over is clean for this rule, and a second run changes nothing.
+    let (again, second): (String, Vec<String>) =
+        fix_file("a.md", fixed.as_str(), EVERY_FIXABLE_RULE);
+    assert_eq!(again, fixed);
+    assert_eq!(second, Vec::<String>::new());
+}
+
+/// A whole file the fixer has run over keeps that state:
+///  no finding of the rule is left, and the second run writes the same bytes.
+#[test]
+fn a_file_the_fixer_has_run_over_reports_no_break_finding_and_does_not_move_again() {
+    let source: &str = "First sentence. Second sentence.\n\n> Quoted first. Quoted second.\n\n```rust\n/// Adds one. Then returns it.\npub fn f() {}\n```\n";
+    let (fixed, remaining): (String, Vec<String>) = fix_file("a.md", source, EVERY_FIXABLE_RULE);
+    assert_ne!(fixed, source, "the prose above holds a break to write");
+    assert_eq!(remaining, Vec::<String>::new());
+    assert!(
+        !fixed.contains("/// Adds one.\n"),
+        "no marker is written into the quotation: {fixed}"
+    );
+    let (again, second): (String, Vec<String>) =
+        fix_file("a.md", fixed.as_str(), EVERY_FIXABLE_RULE);
+    assert_eq!(again, fixed);
+    assert_eq!(second, Vec::<String>::new());
 }
 
 /// A doc example inside a Rust file's doc comment is a listing too,
@@ -197,11 +230,12 @@ fn doc_comments_in_a_fenced_listing_in_markdown_are_left_as_written() {
 #[test]
 fn a_doc_example_in_a_rust_file_is_left_as_written_beside_its_broken_doc_comment() {
     let source: &str = "/// Adds one. Then returns it.\n///\n/// ```rust\n/// /// Inner doc. More words.\n/// fn g() {}\n/// ```\nfn f() {}\n";
-    let (fixed, _): (String, Vec<String>) = fix_file("a.rs", source, EVERY_FIXABLE_RULE);
+    let (fixed, remaining): (String, Vec<String>) = fix_file("a.rs", source, EVERY_FIXABLE_RULE);
     assert_eq!(
         fixed,
         "/// Adds one.\n/// Then returns it.\n///\n/// ```rust\n/// /// Inner doc. More words.\n/// fn g() {}\n/// ```\nfn f() {}\n"
     );
+    assert_eq!(remaining, Vec::<String>::new());
 }
 
 /// A line break inside a blockquote re-emits the marker at the depth the paragraph sits at,
