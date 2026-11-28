@@ -13092,3 +13092,26 @@ worktree_clone_removal_proof_and_plan::removal_start_inputs field TheStartingRem
 #   45aeb84740 test(git-policy-cli): a host control holds the folder a removal's unmount binds
 #   publishes the destruction step's field for that seam, which its caller fills
 worktree_clone_removal_proof_and_plan::removal_destruction field RemovalDestruction::staging
+
+# New code of commit dbca691693, published because the commit's own code is, one reason per name:
+#   dbca691693 fix(git-policy-cli): the settling command answers about the plan a refusal sent a person to
+#   publishes the plan a stop at the pool's answer names, and the fields its sentence prints
+worktree_clone_record_settling::settling_refusal struct ThePlanNobodyCouldRead
+#   dbca691693 fix(git-policy-cli): the settling command answers about the plan a refusal sent a person to
+#   publishes the plan's file, which the sentence names
+worktree_clone_record_settling::settling_refusal field ThePlanNobodyCouldRead::path
+#   dbca691693 fix(git-policy-cli): the settling command answers about the plan a refusal sent a person to
+#   publishes what the plan's own reader said, which the sentence prints
+worktree_clone_record_settling::settling_refusal field ThePlanNobodyCouldRead::said
+#   dbca691693 fix(git-policy-cli): the settling command answers about the plan a refusal sent a person to
+#   publishes the slot the one force that goes past the plan takes
+worktree_clone_record_settling::settling_refusal field ThePlanNobodyCouldRead::slot
+#   dbca691693 fix(git-policy-cli): the settling command answers about the plan a refusal sent a person to
+#   publishes what the pool answered beside the plan, which decides whether the sentence claims a route
+worktree_clone_record_settling::settling_refusal enum TheAbsenceBesideThePlan
+#   dbca691693 fix(git-policy-cli): the settling command answers about the plan a refusal sent a person to
+#   publishes the reading the absence is asked for, which the command's sixth read takes
+worktree_clone_record_settling::settling_absence fn TheClonesPresence::absence_beside_a_plan
+#   dbca691693 fix(git-policy-cli): the settling command answers about the plan a refusal sent a person to
+#   publishes the plan folder's words for a stop at the pool's answer
+worktree_clone_record_settling::settling_standing_records fn an_unreadable_plan_beside_the_clone
