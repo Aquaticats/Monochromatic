@@ -479,7 +479,7 @@ so it is not a finding and this round swept none of it.
 Counted 2026-11-28 with a script over every `doc/**/*.md` file and over `AGENTS.md`,
 prose lines outside fenced blocks whose first column is a space and whose second is not:
 `59,263` in `925` of the `2,813` Markdown files under `doc/`,
-and `1,248` of the `1,998` lines of `AGENTS.md`
+and `1,248` of the `1,997` lines of `AGENTS.md`
 (counted inside fenced blocks as well,
 `doc/` holds `61,145` such lines).
 
