@@ -582,17 +582,23 @@ So `b3-16` is billed 100 GB of storage an hour and `b3-16-flex` 50,
 on the same row and the same address,
 which is what makes the twin's CA$0.179685 against the plain size's CA$0.19135.
 
-The project's own usage read says the same.
+The project's own usage read agrees about the machines it had counted.
 `GET /cloud/project/<project>/usage/current`,
-read on 2026-11-28 while the round's billed machine was on the project,
-groups the local disk by the plan each machine runs:
+a read that creates nothing,
+groups the local disk by the plan each machine runs,
+one line per plan and region,
+and each machine's own quantity on it is its flavor's GB multiplied by the hours
+it ran:
 `b3-8.local-disk-gb` in `BHS5` held one line per `b3-8` machine,
-and each machine's quantity was 50 GiBh for every hour it ran,
-while `d2-2.local-disk-gb` held 25 GiBh for an hour for the machines of that
-size.
-A machine's local storage line is therefore the disk its flavor states,
-which for a twin is its own 50 GB,
-and no line counts the GB of the plain size a twin belongs to.
+50,
+100 or 150 GiBh for one,
+two or three hours of a 50 GB disk,
+and `d2-2.local-disk-gb` held 25 GiB an hour for the machines of that size.
+The round's own twin was made at 22:32 in that hour and the usage the round
+read last updated at 22:00,
+so no line of that read names the twin and the round infers nothing from it:
+what a twin's own quantity is rests on the documented rule above and on the
+project's list giving the twin its plain size's plan code.
 
 [hetzner-deprecated-plans]: https://docs.hetzner.com/cloud/servers/deprecated-plans/
 [hetzner-server-types]: https://docs.hetzner.com/cloud/servers/overview#:~:text=Every%20dedicated%20resources%20instance%20has%20its%20own%20dedicated%20CPU%20resources

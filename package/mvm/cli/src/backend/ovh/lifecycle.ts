@@ -216,17 +216,21 @@ export async function ovhClone({
   };
   await waitForSnapshotReady({ imageId: snapshotId, },);
   /**
+   Size a person named for this clone, or `''` when mvm picks one.
+   */
+  const override = flavorOverride();
+  /**
    Flavor for the clone, in the source's region, where the snapshot lives.
    */
   const flavor = await resolveFlavor({
-    override: flavorOverride(),
+    override,
     overrideOptions: OVH_CLONE_OVERRIDE_OPTIONS,
     region: src.region,
   },);
   rl.info(
     `cloning into ${destination} on ${describeFlavor(flavor,)}${describeTwinClause({
       flavor,
-      named: flavorOverride() !== '',
+      named: override !== '',
     },)}`,
   );
   /**
