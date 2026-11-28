@@ -11,5 +11,5 @@
 
 import { main, } from './daily-update-timer-install-logic.ts';
 
-process.exitCode = await main(process.argv
-  .slice(2,),);
+process.exitCode = await main({ argv: process.argv
+  .slice(2,), },);
