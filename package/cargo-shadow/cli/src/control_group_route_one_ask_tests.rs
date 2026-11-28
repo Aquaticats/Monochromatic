@@ -80,6 +80,7 @@ use crate::control_group::RouteSettings;
 /// import { WhereTheSliceIs, askWhereTheSliceIsOnce, theManagerAnsweredAStart, whatTheManagerReported } from './control_group_route_one_ask'
 /// ```
 use super::{
+    THE_WORDS_OF_A_TRANSPORT_THAT_WENT_AWAY,
     WhereTheSliceIs,
     ask_where_the_slice_is_once,
     the_manager_answered_a_start,
@@ -261,6 +262,9 @@ fn the_question_asks_for_the_slice_s_control_group_and_the_job_queued_on_it() {
 /// The masked slice's words are the container's capture,
 /// and the transport's words are the ones the same read recorded:
 /// the last two are built for the boundary they test and stand for no program's output.
+/// Every phrase the list holds is also read inside a start failure that names the slice,
+/// a sentence built for that boundary and standing for no program's output either,
+/// because a phrase that names no slice is a moment whether or not the list holds it.
 #[test]
 fn the_manager_answered_a_start_tells_its_refusal_from_a_moment_and_from_other_words() {
     // The slice the question names, which every start failure names in its opening.
@@ -291,6 +295,25 @@ fn the_manager_answered_a_start_tells_its_refusal_from_a_moment_and_from_other_w
         ),
         "words of a program that never reached the manager were read as the manager's answer"
     );
+    // What:     `every_phrase` walks the words the list holds, each in a start failure that also names the slice after the verb.
+    // Why:      A phrase that names no slice on its own is a moment either way, so only this shape reaches the list itself: an
+    //           answer that names the slice is the manager's refusal unless one of these phrases is in it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const phrase of THE_WORDS_OF_A_TRANSPORT_THAT_WENT_AWAY) { ... }
+    // ```
+    for phrase in THE_WORDS_OF_A_TRANSPORT_THAT_WENT_AWAY {
+        // The start failure this phrase is read in: the opening every start failure carries, the phrase, and the slice's name in the
+        // hint systemd prints after it. The last part is a stand-in built for this boundary and stands for no program's output.
+        let words: String = format!(
+            "Failed to start {slice}: {phrase} See user logs and 'systemctl --user status {slice}' for details."
+        );
+        assert!(
+            !the_manager_answered_a_start(&words, slice),
+            "the words {phrase:?} in a start failure that names the slice were read as the manager's answer, so a call that lost its reply would be refused"
+        );
+    }
 }
 
 /// The control of the reading of an answer:

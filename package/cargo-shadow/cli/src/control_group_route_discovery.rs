@@ -210,11 +210,18 @@ pub(crate) const STRAGGLER_INTERVAL: Duration = Duration::from_millis(50);
 /// so a slice whose stop is given the manager's default of ninety seconds is refused by this bound rather than waited for,
 /// and the refusal names the program and this bound.
 /// Since 2026-11-28 that refusal stops the call:
-/// a start that spent this bound and left a job on the slice leaves no route,
-/// because a scope made there is refused while the job stands and a scope launcher would wait for that job with no bound of its
-/// own,
-/// so the call stops and changes nothing rather than running the command behind another unit's stop (Medium 1 of the alpha.18
-/// read).
+/// a start that did not succeed and left a job on the slice leaves no route,
+/// because a scope made there is refused while the job stands,
+/// or a scope launcher would wait for that job with no bound of its own,
+/// so the call stops before it runs the command, and changes no lockfile, rather than running it behind another unit's stop
+/// (Medium 1 of the alpha.18 read for a start that spent this bound,
+/// and Medium 1 of the alpha.19 read for one that lost its client before it).
+/// This bound is one program's, not the discovery's:
+/// the refusing path is three program starts (the ask, the start, and the ask after the start),
+/// each with this bound and none of them put again after the refusal,
+/// so a refusal that comes "after the bound" comes after that one program unless the manager stalls,
+/// and then after at most two more (30 s in all;
+/// Low 6 of the alpha.19 read measured 7 of 28 refusals over 11 s).
 pub(crate) const DISCOVERY_BOUND: Duration = Duration::from_secs(10);
 
 /// How often the discovery asks whether `systemctl` has ended.
@@ -393,7 +400,7 @@ pub(crate) const ASKING_AGAIN_PAUSE: Duration = Duration::from_millis(200);
 /// and no control group after a start whose own failure was a transport rather than the manager's answer.
 /// A path reported beside a job queued on the slice is a slice being stopped,
 /// which the start waits out;
-/// where that start spent the bound it was given,
+/// where that start did not succeed,
 /// the job is still there and the path beside it is not the route,
 /// because no wait of this tool ends another unit's stop (see `ask_once`).
 /// The words are the refusal the caller names,
@@ -446,7 +453,8 @@ fn ask_once(settings: &RouteSettings) -> Result<String, FailedAsk> {
     if settings.question.is_none() {
         // What:     `started` is the manager's answer to `systemctl --user start <slice>`, or the reason it failed.
         // Why:      Starting a slice that is inactive is idempotent, and a manager that cannot start it is a missing
-        //           capability.
+        //           capability. The job that start asked for can stand on the slice afterwards whether the program was
+        //           killed at its bound or lost its client first, so a failed start is no promise that the slice is free.
         //
         // In TS you'd write (pseudocode):
         // ```ts
@@ -473,7 +481,9 @@ fn ask_once(settings: &RouteSettings) -> Result<String, FailedAsk> {
             );
             // What:     `spent` says whether that program used the whole bound the ask gave it.
             // Why:      A manager that answered nothing at all is a host without one, and the ask after this is not made to
-            //           find that out twice.
+            //           find that out twice. It is the start's own clock, and it does not say whether the start reached the
+            //           manager: a start that lost its client before the bound leaves a queued job too, so a refusal asked only
+            //           where `spent` is true is spared by no wait (Medium 1 of the alpha.19 read).
             //
             // In TS you'd write (pseudocode):
             // ```ts
@@ -498,23 +508,26 @@ fn ask_once(settings: &RouteSettings) -> Result<String, FailedAsk> {
                 // Why:      A reply lost in flight leaves a slice that was really started, and the path is the whole point of the
                 //           ask: throwing it away ran the call without a control group over a lost reply (measured 2026-11-27 in a
                 //           container's own manager).
-                //           A job beside that path after a start that spent its bound is the stop the start was waiting out, and
-                //           the path is then no route: a scope made there is refused while the job stands, so the call stops with
-                //           the words rather than waiting for another unit's stop (`DISCOVERY_BOUND` names the bound).
+                //           A job beside that path after a start that did not succeed is the stop that start was waiting out,
+                //           or the start's own job still queued, and the path is then no route: a scope made there is refused
+                //           while the job stands, or its launcher waits for the job with no bound of this tool's, so the call
+                //           stops with the words rather than waiting for another unit's stop (`DISCOVERY_BOUND` names the
+                //           bound). What the start's own clock said does not decide this: the same stop and the same job end in
+                //           the same wait whether the start spent its bound or lost its client first.
                 //
                 // In TS you'd write (pseudocode):
                 // ```ts
-                // if (spent && aJobIsQueued) throw { reason, mayBePutAgain: false, stopsTheCall: true }
+                // if (aJobIsQueued) throw { reason, mayBePutAgain: false, stopsTheCall: true }
                 // return path
                 // ```
                 Ok(WhereTheSliceIs::APath {
                     path,
                     a_job_is_queued,
                 }) => {
-                    if spent && a_job_is_queued {
+                    if a_job_is_queued {
                         return Err(FailedAsk {
                             reason: format!(
-                                "{asked_where}, and a job is still queued on {}: a scope made there while that job stands is refused, so no delegated control group can be had until it ends, and this tool does not wait for another unit's stop",
+                                "{asked_where}, and a job is still queued on {}: a scope made there while that job stands is refused, so no delegated control group can be had until it ends, and this tool does not wait for another unit's stop, and the start this call asked for may be queued there too",
                                 settings.slice
                             ),
                             may_be_put_again: false,
@@ -608,10 +621,21 @@ fn ask_once(settings: &RouteSettings) -> Result<String, FailedAsk> {
 /// and a guess at that spelling would refuse routes that are right.
 /// Where it is asked:
 /// after the check for `cgroup.kill`,
-/// because a manager that answers the root group answers `/`,
-/// which names no unit at all,
-/// and that group is the one the records already name as "a manager group without `cgroup.kill`"
-/// (`containment_record_tests`).
+/// because a manager that answers the root group of a host whose root group has no `cgroup.kill` is refused by that check,
+/// with the words the records already give that group ("a manager group without `cgroup.kill`",
+/// `containment_record_tests`),
+/// before this check is reached;
+/// where the root group does have `cgroup.kill`, as a container's own cgroup namespace root does,
+/// that answer reaches this check and is refused here by the name alone,
+/// because `/` names no unit at all (Low 3 of the alpha.19 read).
+/// What it does not decide, and what that costs:
+/// any control group whose last component is the slice's name is accepted,
+/// whatever manager made it and whoever it belongs to,
+/// so a group called `app.slice` that is another manager's would be planned under as if this run had made it
+/// (measured 2026-11-28 against a stand-in over a container's manager:
+/// both `0.1.5-alpha.18` and this branch took a real `/app.slice` made by that container's system manager,
+/// reported the delegated route and left the run's straggler alive,
+/// where the same call on the real route left none).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
