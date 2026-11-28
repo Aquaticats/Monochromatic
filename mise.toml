@@ -742,6 +742,22 @@ execFileSync('node', [join(monorepoRoot, 'package', 'monorepo-task', 'core-exec'
 {{vars.forwarded_arguments_marker}}
 """
 
+# The sentence a session meets when the daily update is broken: the service manager's own answer about the timer, and
+# the toolchain lock's last daily update read from this checkout's history (the lock holds no timestamp of its own).
+# Silent when the timer runs and the lock moved inside the period the timer's own OnCalendar and RandomizedDelaySec
+# allow. The session-start hook (package/claude-code-plugin/session-start-housekeeping) runs this entry directly, so the
+# sentence reaches a session that never asked for it; a person reads the same sentence with `mise run` on this task.
+[tasks."toolchain:update:daily:status"]
+description = "Say whether the daily update timer is enabled and running and whether a daily update moved the toolchain lock inside the timer's own period (silent when both hold)"
+shell = "node --input-type=module-typescript -e"
+usage = 'arg "[args]" var=#true help="Options: --repository <path>"'
+run = """
+{{vars.dispatch_workspace_node}}
+{{vars.parse_usage_args}}
+execFileSync('node', [join(monorepoRoot, 'package', 'monorepo-task', 'core-exec', 'src', 'daily-update-status.ts'), ...parseUsageArgs(usageArgWords())], { stdio: 'inherit' })
+{{vars.forwarded_arguments_marker}}
+"""
+
 [tasks."toolchain:timer:install"]
 description = "Install the daily update's systemd user units from package/monorepo-task/core-exec/systemd into ~/.config/systemd/user and enable the timer only; run it from the main checkout; `-- --no-enable` writes the units and leaves the timer off"
 shell = "node --input-type=module-typescript -e"

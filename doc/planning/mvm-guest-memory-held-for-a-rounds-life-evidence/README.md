@@ -161,12 +161,17 @@ its files are in the section below.
   each artifact's size and sha256 and glibc floor,
   its wall time,
   and the container's own `memory.peak`.
-- `container-build-lock-repeat-2026-11-28T12-47Z.txt`:
+- `container-build-lock-repeat-2026-11-28T12-39Z.txt`:
   the same build,
   image,
   snapshot,
   flags and scope run again on unchanged input,
   which is the container build's run-to-run spread.
+  The whole log:
+  the copy committed before this one stopped at the header of the packages section,
+  so the build's clock lines,
+  its `Finished ... in`,
+  its artifacts and its container memory peak had no committed line.
 - `container-build-forced-act-2026-11-28T12-07Z.txt`:
   the forced act driver's build at `/opt/forced-act`,
   `cargo test --release --lib --no-run --locked -j 1`,
@@ -189,7 +194,12 @@ its files are in the section below.
   which is where its memory and its reporting balloon are written down.
 - `gb-i1-inside-lock-create-and-destroy.log.txt`:
   `mvm`'s own lines for the create and the destroy,
-  whose timestamps give those two durations.
+  whose timestamps give those two durations,
+  and the libvirt listing after the destroy.
+- `gb-i1-inside-lock-arm-direct.log.txt`:
+  the control guest's step that started the arm from the test binary without being given one,
+  which failed,
+  and which the round's own step table lists as `arm-direct`.
 - `gb-i1-inside-lock-guest-memory.log.txt`:
   the guest's own `/proc/meminfo` every five seconds for its whole life.
 - `gb-i1-inside-lock-host-samples.jsonl`:
@@ -244,6 +254,116 @@ because the repository is public.
   `mvm`'s lines for the create and the destroy,
   the project's machines right after the create,
   and the listing after the destroy.
+- `gb-o2-outside-lock-create-and-destroy.txt`:
+  the second outside attempt's own lines,
+  which ran no step of the arm:
+  the listing before its create,
+  the create that reached `ready`,
+  the listing right after it,
+  the destroy run by hand by the guest name,
+  the sampler push refused because the instance was already `DELETING`,
+  and the recipe's destroy refused after that.
+
+## The revision of 2026-11-28T17:00-05:00: the build inside a `b3-8-flex` guest, and an arm started on one
+
+The revision that answered the gate read of 2026-11-28 measured two things on the size guest rounds name now,
+`b3-8-flex` (2 vCPUs,
+8 of memory stated as 8000 MiB,
+whole CA$0.09799 an hour):
+
+- the lock driver's own test target built inside a machine of that size,
+  with that driver's own cargo words,
+  timed by
+  the guest's own log;
+- and this host's container build of the same target,
+  timed by its own log,
+  so the two can be put beside each other.
+
+Each ran once.
+
+- `container-build-lock-b3-8-flex-2026-11-28T16-45Z.txt`:
+  this host's container build of the lock driver's target,
+  the same shape as `container-build-lock-2026-11-28T11-49Z.txt`,
+  from this revision's snapshot,
+  with its clock lines around the compiler,
+  its `Finished ... in`,
+  its artifacts and floors,
+  and its container's own `memory.peak`.
+- `gb-i2-inside-lock-steps.txt`:
+  that machine's steps,
+  each with this host's clock before and after it.
+- `gb-i2-inside-lock-crate-build.log.txt`:
+  the guest's own build step,
+  which holds its `free` before and after its swap file,
+  the clock's two lines around the compiler,
+  the compiler's tail and its `Finished ... in`.
+- `gb-i2-inside-lock-create-and-destroy.txt`:
+  `mvm`'s lines for the create and the destroy,
+  the catalogue read that picked the size,
+  and the listings before the create and after the destroy.
+- `gb-i2-inside-lock-release.log.txt`:
+  what the machine answered about itself:
+  its release,
+  its kernel,
+  its vCPU count and its `MemTotal`.
+
+## The arm started from pushed binaries on `b3-8-flex`
+
+The arm of the same driver the earlier round ran on `d2-4`,
+run once on the size rounds name now,
+by the start this revision's design gives:
+the pushed test binary,
+started directly,
+with the driver's own four variables,
+its own test name as libtest's filter,
+and the driver's own marker checks afterwards.
+
+- `gb-o7-outside-lock-steps.txt`:
+  that machine's steps,
+  each with this host's clock before and after it,
+  including the two pushes,
+  the unpack,
+  the pool and the arm.
+- `gb-o7-outside-lock-create-and-destroy.txt`:
+  `mvm`'s lines for the create and the destroy,
+  and the listings before the create,
+  right after it,
+  and after the destroy.
+- `gb-o7-outside-lock-release.log.txt`:
+  the release,
+  kernel,
+  vCPU count and `MemTotal` the machine answered with.
+- `gb-o7-outside-lock-push-and-place.log.txt`:
+  what the two pushes printed and what the guest held at the crate path after the unpack.
+- `gb-o7-outside-lock-arm-direct.log.txt`:
+  the arm step's whole output:
+  the sha256 of the binary the guest holds at the path (the container's artifact's own),
+  the absence of `cargo` from the step's `PATH`,
+  what the target folder holds,
+  the fifteen `LOCK` lines and the `test result` line.
+- `gb-o7-outside-lock-arm.txt`:
+  the arm's log as the host pulled it back,
+  which is what the drivers' own checks read.
+
+## The two attempts at the outside arm that ran no step of it
+
+Both were the revision of 2026-11-28T17:00-05:00 trying to run the arm on `b3-8-flex`,
+and neither is a reading of
+the route;
+each is kept because it names a bound or a defect that a reader of the section needs.
+
+- `gb-o4-outside-lock-stopped-before-the-arm.txt`:
+  a machine's create,
+  preparation and both pushes,
+  then the round's own unpack step failing because it unpacked the
+  artifacts tarball and not the source tree,
+  and the destroy.
+  It is what a round costs before its arm,
+  and it is a defect of the round's own script.
+- `gb-o5-outside-lock-quota-refusal.txt`:
+  a create OVHcloud refused for the project's memory quota,
+  in its own words,
+  with the listing that showed room before it and the destroy that found nothing.
 
 ## The one guest that lists its own devices
 
@@ -276,6 +396,9 @@ and one file that held no bytes (`mem-second-8g`'s push log) was removed rather 
 The 2026-11-28 copies have their round's own scratch folder path replaced by `<round folder>`
 and its worktree path by `<worktree>`,
 because the repository is public and neither is a fact about a reading;
+the rented machines' addresses by `<address>`
+and their instance identifiers by `<instance id>`,
+for the same reason;
 no reading changed.
 Three hand-written title lines,
 the first line of `step-timings-2026-11-26T03-56Z.txt`,
