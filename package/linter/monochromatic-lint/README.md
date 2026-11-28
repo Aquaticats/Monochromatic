@@ -154,7 +154,11 @@ One construct gets no finding of the line-break rule at all:
   The incumbent linter read fenced code as code and reported nothing inside it;
   `doc/handover/unified-linter-cutover.md` counts the `123` findings
   that this rule once reported in the fenced listings of `32` Markdown files.
-  A URL that sits in a code span is the parser's code and draws no `markdown/no-bare-urls` finding either.
+
+A URL inside a code span is code and not a bare URL,
+so `markdown/no-bare-urls` reports nothing for it either,
+and neither `--fix` nor `--fix-content` wraps one
+(see "Native Markdown rules").
 
 ## Fix classes
 
@@ -2743,6 +2747,14 @@ A probe of `0.5.2-alpha.21` on 2026-11-27 found no `markdown/semantic-line-break
 for a comma inside an inline code span,
 beside two findings for a plain sentence on the next line,
 so a report that the rule broke an inline code span was not reproduced.
+The whole-invocation controls of the reported behaviors are
+`a_url_inside_a_code_span_is_left_as_it_is`,
+`a_url_that_swallowed_a_backtick_is_not_wrapped`,
+`a_pipe_table_is_left_as_it_is` and
+`doc_comments_in_a_fenced_listing_in_markdown_are_left_as_written`
+in `run_command_whitespace_fix_tests.rs`.
+Each runs the flag that could apply its fix,
+so the table control and both URL controls run `--fix-content` too.
 
 The semantic break fix also joins the fragment an old hard wrap cut off,
 and only a fragment a break of the same pass cut:
@@ -2801,8 +2813,8 @@ and that indent draws no finding of its own:
 `AGENTS.md` writes its rule text that way,
 so most of its lines carry it.
 A break inside a block quote is written with the quote markers of the paragraph's own first line,
-so a line broken there begins with its markers and copies no deeper indent,
-so the new line stays in the quotation in the raw text and not only through the laziness
+so a line broken there begins with its markers and copies no deeper indent.
+That keeps the new line in the quotation in the raw text and not only through the laziness
 CommonMark 0.31.2,
 section 5.1,
 rule 2 allows:
