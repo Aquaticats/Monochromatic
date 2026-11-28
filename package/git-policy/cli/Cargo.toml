@@ -223,22 +223,43 @@ opt-level = 3
 [profile.dev.build-override]
 opt-level = 3
 
-# A build tree is what limits how many agents work on this package at once, so development and test builds
-# trade debug detail and incremental data for disk. Measured 2026-11-13 on this package, one clean tree at a
-# time, running the build and the two test compiles an agent of this package runs, under a scope capped at
-# 600% CPU, 12G of memory and IOWeight 1 (the whole table, the method and the backtrace each candidate
-# gives are in doc/development-profile-measurements.md):
+# Development and test builds trade debug detail for disk, and the package table below gives this crate's own units
+# their incremental data back. Measured 2026-11-13 on this package, one clean tree at a time, running the build and
+# the two test compiles an agent of this package runs, under a scope capped at 600% CPU, 12G of memory and
+# IOWeight 1 (the whole table, the method and the backtrace each candidate gives are in
+# doc/development-profile-measurements.md):
 #   Cargo default profile          5885 MiB  build 124.8 s wall, 512.5 s CPU
 #   debug = "line-tables-only"     3516 MiB
 #   debug = false                  2648 MiB  but backtrace frames lose file and line
 #   incremental = false            2885 MiB
 #   both settings below            1562 MiB  build  83.2 s wall, 377.8 s CPU
 # Line tables keep file and line in every backtrace frame, which `debug = false` loses, so they stay.
-# Incremental data was the largest single part (2813 MiB of 5885 MiB): without it a first build is faster,
-# and only the rebuild after an edit loses, 23.5 s for the binary here. The release profile is untouched.
+# Incremental data was the largest single part (2813 MiB of 5885 MiB), so it was the setting to give up while a
+# build tree, and not this machine's memory, was what limited how many agents work here: without it a first build is
+# faster, and only the rebuild after an edit loses, 23.5 s for the binary here. That premise ended when the home
+# moved to the 3.5 TB drive on 2026-11-17 (doc/handover/agents-at-once-on-this-machine.md, "The cap now") and this
+# machine's memory became the limit the records name
+# (doc/troubleshooting/desktop-freezes-while-many-agent-runs-thrash-zram-swap.md). So the owner's answers of
+# 2026-11-28 keep these two lines and buy the data back for this crate's own units only
+# (doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md, "The wrapper's development
+# profile and the cleanup service"). The release profile is untouched.
 [profile.dev]
 debug = "line-tables-only"
 incremental = false
+
+# Form D of doc/planning/cli-git-development-profile-after-the-move-to-the-new-drive.md: this crate's units are
+# incremental under both the development and the test build, and no other crate's are, because a package override
+# reaches one package's own units and the six path crates and every registry crate keep none. It costs 2325 MiB in a
+# round's build folder and a first library test build at 1.24 of the time the same build takes without the data, and
+# it buys a rebuild after an edit at 0.44 to 0.64 of that rebuild's wall and 0.25 to 0.49 of its processor time
+# (every cell and the method are in doc/development-profile-measurements.md under "The recommended form measured on
+# its own, 2026-11-28"). What it cannot reach: a `--release` build, which is what the guests make, and the gate's
+# image, which sets CARGO_INCREMENTAL=0 and CARGO_PROFILE_DEV_DEBUG=0 in its own environment and overrides both
+# tables here (bin/native-test-containerfile.ts). Cargo keys this table by package name, so renaming the package
+# without renaming the line stops the line from applying, and Cargo says so: "profile package spec `...` in profile
+# `dev` did not match any packages".
+[profile.dev.package.monochromatic-git-policy-cli]
+incremental = true
 
 # The native implementation keeps the repository's standalone Cargo ownership convention.
 [workspace]
