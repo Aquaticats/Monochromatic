@@ -468,10 +468,10 @@ fn zfs_removal_force_guest_a_staged_change_arm() {
             shown(plain.as_path()),
         ],
     );
-    let sweeper: std::process::Child = arm.start_the_sweeper();
+    // The refusal is made before the removal files any unmount request, so no sweeper stands beside it; the one force
+    // below files one and waits for the handler's receipt.
     let none: std::process::Output =
         arm.wrapper_git(&["worktree", "remove", shown(arm.place.slot.as_path())]);
-    arm.stop_the_sweeper(sweeper);
     let said: String = Arm::said(&none);
     println!("REMOVAL-FORCE arm=6c staged-no-force said={said}");
     assert_eq!(
@@ -491,12 +491,14 @@ fn zfs_removal_force_guest_a_staged_change_arm() {
     );
     assert!(arm.exists(arm.clone.as_str()), "the clone still stands");
     assert_eq!(arm.plan_entries(), 0, "no plan was written");
+    let sweeper: std::process::Child = arm.start_the_sweeper();
     let one: std::process::Output = arm.wrapper_git(&[
         "worktree",
         "remove",
         "--force",
         shown(arm.place.slot.as_path()),
     ]);
+    arm.stop_the_sweeper(sweeper);
     let removed: String = Arm::said(&one);
     println!("REMOVAL-FORCE arm=6c staged-one-force said={removed}");
     assert_eq!(
