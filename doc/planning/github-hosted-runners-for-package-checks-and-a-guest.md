@@ -1067,7 +1067,8 @@ because the number is whatever the failing step returns and a red suite returns 
 
 `bin/native-gate-container-peaks.ts` followed the gate's log,
 read each container's own `libpod-*.scope` every 500 ms,
-and wrote 3,081 samples across the two roles.
+and printed its own last line,
+`3079 samples of suite, clippy written to /home/runner/work/_temp/container-gate-peaks.jsonl; every container ended`.
 The step "Print the runner after the gate" read their maxima:
 
 ```text
