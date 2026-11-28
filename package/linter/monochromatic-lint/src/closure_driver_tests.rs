@@ -420,7 +420,8 @@ fn facts_that_cannot_be_read_make_the_check_unknown() {
 }
 
 /// The answer the installed `rustup show active-toolchain` gives in a directory whose toolchain file
-/// names a toolchain the machine has not installed, with `RUSTUP_AUTO_INSTALL=0`.
+/// names a toolchain the machine has not installed,
+/// with `RUSTUP_AUTO_INSTALL=0`.
 /// Copied from the capture
 /// `doc/closure-check-a-run-that-checked-nothing-2026-11-28/arm-a-before/active-toolchain.txt`,
 /// line 1.
@@ -428,7 +429,8 @@ const TOOLCHAIN_NOT_INSTALLED: &str = "error: override toolchain 'nightly-2026-1
 
 /// A `rustup` that reports the directory's toolchain as not installed is a missing prerequisite,
 /// which the record gives a skip and the command that fills it.
-/// The stand-in records the variable that keeps it from installing, because a probe that let it install
+/// The stand-in records the variable that keeps it from installing,
+/// because a probe that let it install
 /// would answer as a machine where the toolchain is already there.
 #[test]
 fn a_toolchain_rustup_reports_as_not_installed_is_a_missing_prerequisite() {
@@ -469,7 +471,8 @@ fn a_toolchain_rustup_reports_as_not_installed_is_a_missing_prerequisite() {
     );
 }
 
-/// A `rustup` that cannot be started, or that runs and names no toolchain,
+/// A `rustup` that cannot be started,
+/// or that runs and names no toolchain,
 /// is a machine-wide gap that skips with the repository's own install task.
 #[test]
 fn a_rustup_that_names_no_toolchain_is_a_machine_wide_skip() {
@@ -510,10 +513,12 @@ fn a_rustup_that_names_no_toolchain_is_a_machine_wide_skip() {
 }
 
 /// Every failed answer of `rustup show active-toolchain` that does not say a toolchain is not installed
-/// is a check that could not be made, never a skip:
+/// is a check that could not be made,
+/// never a skip:
 /// the machine is not known to lack anything the library's directory could install,
 /// and the record keeps such a failure at status `2`.
-/// Each sentence quotes the answer, skipping a progress note that stands before the error.
+/// Each sentence quotes the answer,
+/// skipping a progress note that stands before the error.
 #[test]
 fn a_failed_rustup_answer_that_is_not_an_uninstalled_toolchain_is_a_check_that_could_not_be_made() {
     // What: the answers the installed rustup 1.29.3 gives, each captured with a scratch `RUSTUP_HOME`,

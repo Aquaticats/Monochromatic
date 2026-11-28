@@ -515,7 +515,8 @@ const CHECKED: (&str, &str) = (
 );
 
 /// The answer the installed `rustup show active-toolchain` gives in a directory whose toolchain file
-/// names a toolchain the machine has not installed, with `RUSTUP_AUTO_INSTALL=0`.
+/// names a toolchain the machine has not installed,
+/// with `RUSTUP_AUTO_INSTALL=0`.
 /// Copied from the capture
 /// `doc/closure-check-a-run-that-checked-nothing-2026-11-28/arm-a-before/active-toolchain.txt`,
 /// line 1.
@@ -673,7 +674,8 @@ fn a_cargo_dylint_that_printed_no_record_exits_two() {
     assert!(message.contains("could not check my pkg"), "{message}");
 }
 
-/// The control: one record of a finished build is a package the compiler saw,
+/// The control:
+/// one record of a finished build is a package the compiler saw,
 /// and a run without findings stays clean.
 #[test]
 fn a_cargo_dylint_that_printed_a_record_is_a_checked_package() {
@@ -747,7 +749,8 @@ fn a_toolchain_that_is_not_installed_skips_the_package() {
 }
 
 /// A `rustup` answer that does not say a toolchain is not installed is not a skip:
-/// the package runs, and a run that printed no record fails at the package's `Cargo.toml` with status `2`,
+/// the package runs,
+/// and a run that printed no record fails at the package's `Cargo.toml` with status `2`,
 /// quoting `rustup` and offering no install command.
 #[test]
 fn a_rustup_answer_that_names_no_toolchain_exits_two() {

@@ -119,7 +119,9 @@ pub struct DriverGaps {
 /// Why:
 ///  The reason is the `--debug` note and part of a finding's message,
 ///  because a package the check then left unchecked has to name the cause that was already known,
-///  and the two sentences differ: one says the check did not run, the other that it could not be made.
+///  and the two sentences differ:
+///  one says the check did not run,
+///  the other that it could not be made.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -226,7 +228,8 @@ fn dotted(version: (u64, u64, u64)) -> String {
 ///  because no driver can exist for a toolchain this machine has not installed,
 ///  and the record gives a missing prerequisite a skip and not a failure.
 ///  A `rustup` that cannot name the toolchain for any other reason is a check that could not be made,
-///  because nothing on this machine is known to be absent, and the record keeps such failures at status `2`.
+///  because nothing on this machine is known to be absent,
+///  and the record keeps such failures at status `2`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

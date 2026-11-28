@@ -13,8 +13,9 @@ This read changed nothing in the repository and nothing on GitHub.
 
 Note added on 2026-11-28:
 the scripts this read cites by name and line
-(`m8-in-container.sh`, `m16-in-container.sh`, `run-m16.sh`)
-were removed on 2026-11-28,
+(`m8-in-container.sh`,
+`m16-in-container.sh`,
+`run-m16.sh`) were removed on 2026-11-28,
 when the repository's rule that a script is a TypeScript file reached them;
 `git show 3a5f697cae:<path>` and `git show 2c7ae1ca9e:<path>` read the text each line citation refers to,
 and their output stays in the folders beside this file.

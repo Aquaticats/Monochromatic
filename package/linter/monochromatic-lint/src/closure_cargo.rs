@@ -76,8 +76,10 @@ pub const DYLINT_FLAGS: &str = "-W avoidable_closure -W unfulfilled_lint_expecta
 /// `show_active_toolchain`,
 ///  whose 1.28.0 body reads the selection alone),
 ///  and rustup's default branch installs for no `show` at all.
-///  The other spelling of the same choice, `rustup set auto-install disable`,
-///  writes the machine owner's settings file, which this linter never does.
+///  The other spelling of the same choice,
+///  `rustup set auto-install disable`,
+///  writes the machine owner's settings file,
+///  which this linter never does.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

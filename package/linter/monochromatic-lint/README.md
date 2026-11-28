@@ -497,7 +497,8 @@ and its message names the package and the command that fixes the gap:
 
 The linter never fetches,
 and it installs no toolchain.
-Every process the closure check starts through `cargo`, `rustc` or `rustup` carries `RUSTUP_AUTO_INSTALL=0`,
+Every process the closure check starts through `cargo`,
+`rustc` or `rustup` carries `RUSTUP_AUTO_INSTALL=0`,
 which `rustup` 1.28.1 and later read as "do not install the toolchain this directory's file names",
 and every `cargo` run is offline besides.
 Dylint resolves the dependencies of every platform in a lockfile,
@@ -558,7 +559,8 @@ and the packages of those libraries are run,
 because `cargo dylint` finds its driver directory and its own scratch space by itself
 and needs nothing from this probe,
 and because a check that could not be made is not a prerequisite the machine lacks.
-The record keeps such failures at status `2`, and the compiler's own record decides that:
+The record keeps such failures at status `2`,
+and the compiler's own record decides that:
 `cargo dylint` prints a record as soon as it builds anything,
 `{"reason":"build-finished","success":true}` at the least,
 and does so even when every unit was already built,

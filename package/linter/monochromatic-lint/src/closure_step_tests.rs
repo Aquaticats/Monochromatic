@@ -713,7 +713,8 @@ fn a_run_that_printed_no_record_is_a_processing_failure() {
 }
 
 /// The answer the installed `rustup show active-toolchain` gives in a directory whose toolchain file
-/// names a toolchain the machine has not installed, with `RUSTUP_AUTO_INSTALL=0`.
+/// names a toolchain the machine has not installed,
+/// with `RUSTUP_AUTO_INSTALL=0`.
 /// Copied from the capture
 /// `doc/closure-check-a-run-that-checked-nothing-2026-11-28/arm-a-before/active-toolchain.txt`,
 /// line 1.
@@ -750,7 +751,8 @@ fn a_toolchain_that_is_not_installed_skips_the_library() {
 }
 
 /// A `rustup` answer that does not say a toolchain is not installed is not a skip:
-/// the package runs, and a run that printed no record is a failure that quotes `rustup`'s answer,
+/// the package runs,
+/// and a run that printed no record is a failure that quotes `rustup`'s answer,
 /// which is the status the record keeps for a cause that is not a missing prerequisite.
 #[test]
 fn a_rustup_answer_that_names_no_toolchain_and_a_silent_run_is_a_failure() {
@@ -839,7 +841,8 @@ fn a_silent_run_prints_no_checked_note() {
 }
 
 /// A cache directory that is not known is not a missing prerequisite:
-/// the packages are run, and one that prints no record is a failure that names that cause.
+/// the packages are run,
+/// and one that prints no record is a failure that names that cause.
 #[test]
 fn a_missing_cache_directory_and_a_silent_run_is_a_failure() {
     let fixture: Fixture = fixture();

@@ -963,7 +963,8 @@ if it moves to the channel's current `c82ce1563`,
 Answer I returns status 2 here as M12 does.
 M8 does not settle it,
 because it copies a dated install that already holds the components over the floating name
-(`scripts/m8-in-container.sh`, removed on 2026-11-28 and readable with
+(`scripts/m8-in-container.sh`,
+removed on 2026-11-28 and readable with
 `git show 3a5f697cae:package/linter/monochromatic-lint/doc/dylint-driver-proposal-evidence-2026-11-28/scripts/m8-in-container.sh`).
 One container arm would close it:
 a floating channel frozen at `5df8c02af`,

@@ -31,7 +31,9 @@ and their input (the image and the scratch folder the round used) is gone,
 so no TypeScript rewrite could be shown to print the same output.
 They stay readable at
 `git show 7a4081e29b:package/linter/monochromatic-lint/doc/closure-check-a-run-that-checked-nothing-2026-11-28/scripts/run-arms.sh`
-(and `arm.sh`, and `stub-arms.sh`, at the same commit),
+(and `arm.sh`,
+and `stub-arms.sh`,
+at the same commit),
 and the inventory is `doc/evidence-scripts-become-typescript-2026-11-28/README.md`.
 `arm-a-before/` is the release's run and `arm-a-after/` is the fixed binary's run of the same arm,
 each with `run.txt` (the whole arm),
