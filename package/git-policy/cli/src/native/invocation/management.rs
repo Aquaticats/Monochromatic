@@ -16,6 +16,7 @@
 use crate::action::{
     Action,
     ENGINE_FAILURE_EXIT_CODE,
+    action_of_a_finished_command,
     failure,
     with_leading_notice,
 };
@@ -382,7 +383,12 @@ fn run_convert(
     environment: &[(OsString, OsString)],
     real_git: Option<&Path>,
 ) -> Action {
-    return crate::worktree_convert_command::convert_action(arguments, cwd, environment, real_git);
+    return action_of_a_finished_command(crate::worktree_convert_command::convert_action(
+        arguments,
+        cwd,
+        environment,
+        real_git,
+    ));
 }
 
 /// Other platforms have no btrfs subvolumes,
@@ -476,7 +482,7 @@ fn run_migrate(
     arguments: &MigrateArguments,
     cwd: &Path,
 ) -> Action {
-    return migrate_action(arguments, cwd);
+    return action_of_a_finished_command(migrate_action(arguments, cwd));
 }
 
 /// Other platforms have no btrfs subvolumes,
@@ -524,15 +530,19 @@ fn plan_doctor(
     let home: Option<PathBuf> = environment_home(environment);
     // The doctor's report is built on the runtime, so every Git question of it is awaited there instead of
     // entering the runtime per step; this command is still synchronous, so the enter happens once, here.
-    let action: Action = match run_on_runtime(doctor_action_with_section(
-        &context,
-        cwd,
-        home.as_deref(),
-        filesystem_section,
-    )) {
-        Ok(report) => report,
-        Err(refusal) => doctor_failure(format!("the doctor could not ask Git: {refusal}").as_str()),
-    };
+    let action: Action = action_of_a_finished_command(
+        match run_on_runtime(doctor_action_with_section(
+            &context,
+            cwd,
+            home.as_deref(),
+            filesystem_section,
+        )) {
+            Ok(report) => report,
+            Err(refusal) => {
+                doctor_failure(format!("the doctor could not ask Git: {refusal}").as_str())
+            }
+        },
+    );
     let batches_noted: Action = with_earlier_batches_note(
         action,
         git_global_arguments,

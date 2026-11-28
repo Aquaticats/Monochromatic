@@ -12,6 +12,9 @@
 //! Files in this folder,
 //! each using only files listed before it:
 //!
+//! - `a_finished_command.rs`:
+//!   what a command that only finishes hands back:
+//!   the exit status and the bytes of each stream.
 //! - `a_panic_that_ends_one_item.rs`:
 //!   one item's work awaited with a panic in it kept as that item's answer,
 //!   so one item's failure ends that item and not the task that ran the wave.
@@ -518,6 +521,10 @@ pub mod side_by_side_on_the_runtime;
 /// run beside each other on the task that awaits them,
 /// for the items a drain knows only when it runs and whose work is awaited rather than run as a job.
 pub mod side_by_side_on_the_current_task;
+
+/// What a command that only finishes hands back:
+/// the exit status and the bytes of each stream.
+pub mod a_finished_command;
 
 /// One item's work awaited with a panic in it kept as that item's answer,
 /// so one item's failure ends that item and not the task that ran the wave.

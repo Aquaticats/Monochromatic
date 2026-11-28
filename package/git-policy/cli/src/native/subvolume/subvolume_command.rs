@@ -27,10 +27,8 @@
 //! const code = await execute({ platform, args, root, interrupt, say });
 //! ```
 
-use crate::action::{
-    Action,
-    ENGINE_FAILURE_EXIT_CODE,
-};
+use crate::a_finished_command::Finished;
+use crate::action::ENGINE_FAILURE_EXIT_CODE;
 use crate::single_owner_claim::{
     ClaimOutcome,
     OwnerClaim,
@@ -339,38 +337,35 @@ fn run_mode(
 }
 
 /// What:
-///  The action of `git monochromatic-git-policy-cli migrate-to-subvolume`:
+///  The answer of `git monochromatic-git-policy-cli migrate-to-subvolume`:
 /// help,
 /// or the run from the working directory's repository.
 /// Why:
 ///   Progress goes to standard error live;
-/// the action carries only the exit status.
+/// the answer carries the exit status,
+/// and the top level turns it into the action a person's exit is written from.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function planMigrate(args: MigrateArguments, cwd: string): Action;
+/// function planMigrate(args: MigrateArguments, cwd: string): Finished;
 /// ```
 pub fn migrate_action(
     arguments: &MigrateArguments,
     cwd: &Path,
-) -> Action {
+) -> Finished {
     if arguments.help {
-        return Action::Exit {
-            code: 0,
-            stdout: String::from(MIGRATE_HELP),
-            stderr: String::new(),
-        };
+        return Finished::saying(0, MIGRATE_HELP);
     }
     let root: PathBuf = match main_checkout_root(cwd) {
         Ok(found) => found,
         Err(message) => {
-            return Action::Exit {
-                code: REFUSED_EXIT_CODE,
-                stdout: String::new(),
-                stderr: format!(
+            return Finished::explaining(
+                REFUSED_EXIT_CODE,
+                format!(
                     "git monochromatic-git-policy-cli migrate-to-subvolume: refused: {message}\n  What to do: run the command inside the repository whose main checkout you want to convert.\nNothing was changed.\n"
-                ),
-            };
+                )
+                .as_str(),
+            );
         }
     };
     let code: i32 = execute(
@@ -380,11 +375,7 @@ pub fn migrate_action(
         &Interrupt::never(),
         &mut say_on_standard_error,
     );
-    return Action::Exit {
-        code,
-        stdout: String::new(),
-        stderr: String::new(),
-    };
+    return Finished::quietly(code);
 }
 
 /// Command controls stay out of the release executable.

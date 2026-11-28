@@ -10,6 +10,8 @@
 //! // type Action = { kind: 'forward'; ... } | { kind: 'exit'; code: number; stdout: string; stderr: string };
 //! ```
 
+/// What a command that only finishes hands back.
+use crate::a_finished_command::Finished;
 /// `PathBuf` is an owned filesystem path of raw OS bytes.
 use crate::index_writer_forward::CoordinatedForward;
 /// The branches a destination reported,
@@ -343,6 +345,25 @@ pub fn with_leading_notice(
             };
         }
     }
+}
+
+/// What:
+///  Turn what a command that only finishes hands back into the action the top level runs.
+/// Why:
+///   `invocation::exit_report_written::write_exit` is the one place that writes a report,
+///  so every command that only finishes reaches it through this one conversion,
+///  and no caller of such a command builds an exit of its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const actionOfAFinishedCommand = (finished: Finished): Action => ({ kind: 'exitBytes', code: finished.code, stdout: finished.standardOutput, stderr: finished.standardError });
+/// ```
+pub(crate) fn action_of_a_finished_command(finished: Finished) -> Action {
+    return Action::ExitBytes {
+        code: finished.code,
+        stdout: finished.standard_output,
+        stderr: finished.standard_error,
+    };
 }
 
 /// What:
