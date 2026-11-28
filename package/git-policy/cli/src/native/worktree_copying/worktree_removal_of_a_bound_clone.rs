@@ -62,6 +62,12 @@
 //!  "What force does on a ZFS removal,
 //! two refusals without it,
 //! and the foundation pick").
+//!  A clone unmounted from its slot has no worktree to read,
+//!  and the owner's pick of the same day refuses an unforced removal there while
+//!  a removal that resumes its own plan goes on,
+//!  because its first run read the clone while it was mounted
+//!  (that record's "An unforced removal of an unmounted clone refuses,
+//! where no run of the removal read it while it was mounted").
 //!  The clone's mount intent is read through the caller's reader,
 //!  as the pool is,
 //!  so a host control answers it without opening this machine's ZFS device.
@@ -294,6 +300,36 @@ fn unproved_slot_sentence(
 }
 
 /// What:
+///  The sentence one refusal prints where the clone bound to the slot is
+///  unmounted,
+///  so nothing reads whether its worktree holds changes this removal would
+///  destroy.
+/// Why:
+///  Git reads a worktree's changes only where its folder exists,
+///  and it removes the registration of a worktree whose folder is missing
+///  without asking for `--force`
+///  (`builtin/worktree.c:1464` at Git `v2.56.1`),
+///  because for Git the files went with that folder.
+///  Here the files stand on the clone's dataset,
+///  which this removal destroys,
+///  so no reading at all is what a `git worktree remove` would meet with no force
+///  given,
+///  and the refusal names that and the one force that passes it
+///  (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
+///  "An unforced removal of an unmounted clone refuses,
+/// where no run of the removal read it while it was mounted").
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const sentence = anUnmountedClonesSentence('one');
+/// ```
+fn an_unmounted_clones_sentence(slot: &str) -> String {
+    return format!(
+        "`git worktree remove` is refused: the clone bound to the slot `{slot}` is unmounted from its slot, so nothing reads whether its worktree holds modified or untracked files, and this removal destroys the clone and every file in it. Nothing was removed and Git did not run. Ways forward: mount the clone at its slot and run the removal again, which then reads the worktree Git's own removal reads, or run `git worktree remove --force {slot}`, which destroys the clone with whatever its dataset holds: one force passes this refusal."
+    );
+}
+
+/// What:
 ///  The sentence one refusal prints where the worktree at the slot holds
 ///  changes Git would not delete without a force.
 /// Why:
@@ -317,7 +353,7 @@ fn a_dirty_slots_sentence(
     reason: &str,
 ) -> String {
     return format!(
-        "`git worktree remove` is refused: the worktree at the slot `{slot}` holds modified or untracked files ({reason}), and this removal destroys the clone and every file in it. Nothing was removed and Git did not run. Ways forward: commit or discard the changes and run the removal again, or run `git worktree remove --force {slot}`, which is Git's own spelling for deleting a worktree holding changes: one force passes this refusal, and two pass every refusal the removal has."
+        "`git worktree remove` is refused: the worktree at the slot `{slot}` holds modified or untracked files ({reason}), and this removal destroys the clone and every file in it. Nothing was removed and Git did not run. Ways forward: commit or discard the changes and run the removal again, or run `git worktree remove --force {slot}`, which is Git's own spelling for deleting a worktree holding changes: one force passes this refusal."
     );
 }
 
@@ -446,8 +482,18 @@ pub fn the_removal_with(
         return None;
     }
     // Git runs its cleanliness proof only while the command carries no force, and this route answers before Git does, so the
-    //  same reading has to be made here or a removal would destroy a worktree Git would have kept. A clone unmounted from
-    //  its slot holds no worktree to read, and Git's own `file_exists` rule leaves it out there too.
+    //  same reading has to be made here or a removal would destroy a worktree Git would have kept. A clone unmounted from its
+    //  slot holds no worktree to read, and Git's own `file_exists` rule leaves it out there too; for Git the files went with the
+    //  folder, while here they stand on the clone's dataset, so an unforced removal refuses rather than taking unread files with
+    //  it. A removal that resumes its own plan goes on, because its first run read the clone while it was mounted.
+    if !request.force.is_given()
+        && matches!(&at.state, SlotRouteState::KnownUnmountedClone { .. })
+    {
+        return Some(BoundSlotRemovalAnswer {
+            stderr: format!("{}\n", an_unmounted_clones_sentence(slot.as_str())),
+            code: REFUSED_EXIT_CODE,
+        });
+    }
     if !request.force.is_given()
         && matches!(&at.state, SlotRouteState::MountedManagedClone { .. })
         && let BindingReading::Record(record) = &binding

@@ -1204,9 +1204,11 @@ fn the_slots_class_and_the_move_refusal_on_a_real_pool() {
     zfs_ok(sbin.as_str(), &["destroy", "-f", clone.as_str()]);
 
     // What a removal of a slot the arm has just classified a known unmounted clone does: `SPEC.md`'s "Removal of a
-    //  ZFS worktree clone" is one order, `git worktree remove` of such a slot runs it, and that one command destroys the
-    //  clone, its own snapshots, its records and its registration and prints what it destroyed. The scene is this
-    //  step's own, because a removal destroys whatever it runs on and the steps above read the slot the move arms made.
+    //  ZFS worktree clone" is one order, and `git worktree remove` of such a slot runs it. With no force given the
+    //  order refuses, because nothing reads whether the clone's worktree holds files this removal would destroy and
+    //  Git asks for no force where a worktree's folder is missing; with one force it destroys the clone, its own
+    //  snapshots, its records and its registration and prints what it destroyed. The scene is this step's own,
+    //  because a removal destroys whatever it runs on and the steps above read the slot the move arms made.
     let removed: AScene = a_known_unmounted_clone(ASceneToMake {
         checkout: checkout.as_path(),
         pool: pool.as_str(),
@@ -1216,6 +1218,33 @@ fn the_slots_class_and_the_move_refusal_on_a_real_pool() {
         slot_name: SLOT_FOR_THE_FIRST_REMOVAL,
         nonce: NONCE_FOR_THE_FIRST_REMOVAL,
     });
+    let unforced: Output = the_removal_beside_a_sweeper(ARemovalToRun {
+        checkout: checkout.as_path(),
+        arguments: &["worktree", "remove", shown(removed.place.slot.as_path())],
+    });
+    assert_eq!(
+        unforced.status.code(),
+        Some(1),
+        "an unforced removal of an unmounted clone is refused: {}",
+        said_of(&unforced)
+    );
+    assert!(
+        said_of(&unforced).contains("is unmounted from its slot"),
+        "the refusal names what it could not read: {}",
+        said_of(&unforced)
+    );
+    assert!(
+        said_of(&unforced).contains("one force passes this refusal"),
+        "the refusal names the one force that passes it: {}",
+        said_of(&unforced)
+    );
+    assert!(
+        removed.stands_in_the_pool(removed.clone.as_str()),
+        "the refusal destroyed nothing, so the pool still answers for the clone"
+    );
+    println!(
+        "REMOVAL wrapper class=known-unmounted-clone force=none status=refused clone=stands"
+    );
     let removal: Output = the_removal_beside_a_sweeper(ARemovalToRun {
         checkout: checkout.as_path(),
         arguments: &[
@@ -1226,7 +1255,7 @@ fn the_slots_class_and_the_move_refusal_on_a_real_pool() {
         ],
     });
     removed.assert_the_removal_destroyed(&removal);
-    println!("REMOVAL wrapper class=known-unmounted-clone status=removed clone=gone records=gone");
+    println!("REMOVAL wrapper class=known-unmounted-clone force=one status=removed clone=gone records=gone");
 
     // The same behind a shell alias: Git runs the alias's shell at the top of the working tree, and the operand is a
     //  path from there with a `.` step in it, so no registered path ends with it and the removal has to resolve it
