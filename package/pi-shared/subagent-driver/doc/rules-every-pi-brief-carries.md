@@ -77,8 +77,8 @@ Each rule is the project's own requirement.
   and `$$` arrives as `$`:
   pass `--expand-environment=no` to a `--scope` run,
   or give the script as a file,
-  and read a status with `$?`,
-  never with a `${...}`
+  and read a command's status through `$?` or `pipefail`,
+  never through `${PIPESTATUS[0]}`
   (`doc/troubleshooting/systemd-run-expands-dollar-brace-in-the-command-it-is-given.md`).
 - Every deletion path is written literally:
   no variable or substitution in an `rm`,
