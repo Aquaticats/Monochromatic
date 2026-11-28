@@ -231,6 +231,9 @@ export function checkScopeName({
  counters from (`bin/native-check-scope-accounting.ts`) is the path the scope is put in; measured on this host on
  2026-11-27, a scope that named no slice landed in `app.slice`, which is what {@link checkScopeSlice} states.
 
+ `--expand-environment=no` keeps the manager from reading a `${NAME}`, a whole `$NAME` or a `$$` in the program or in
+ any of its arguments, so a check that is given one of them runs the text it was given (`doc/troubleshooting/systemd-run-expands-dollar-brace-in-the-command-it-is-given.md`).
+
  @param name - the scope's name
 
  @param caps - its caps
@@ -261,6 +264,7 @@ export function scopeArguments({
     '--user',
     '--scope',
     '--quiet',
+    '--expand-environment=no',
     `--slice=${checkScopeSlice}`,
     `--unit=${name}`,
     `--property=CPUQuota=${caps.unitCpuQuota}`,

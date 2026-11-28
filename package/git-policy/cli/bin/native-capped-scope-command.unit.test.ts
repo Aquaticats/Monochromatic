@@ -141,6 +141,7 @@ await describe({
           '--user',
           '--scope',
           '--quiet',
+          '--expand-environment=no',
           '--slice=app.slice',
           `--unit=${testScopeName}`,
           '--property=CPUQuota=250%',
@@ -152,6 +153,24 @@ await describe({
           'run',
           'a:b',
         ],);
+      },
+    }),
+    it({
+      name: 'hands a braced name, a whole bare name and a double dollar to the program unchanged, with the expansion switched off in front of them',
+      fn: async () => {
+        /**
+         The three forms `systemd-run` reads as a grammar of its own.
+         */
+        const forms = ['${NAME}', '$NAME', '$$',];
+        const built = scopeArguments({
+          name: testScopeName,
+          caps: defaultCheckScopeCaps,
+          program: '/bin/printf',
+          args: forms,
+        },);
+        expect(built,).toContain('--expand-environment=no',);
+        expect(built.indexOf('--expand-environment=no',),).toBeLessThan(built.indexOf('--',),);
+        expect(built.slice(built.indexOf('--',) + 1,),).toEqual(['/bin/printf', ...forms,],);
       },
     }),
     it({
