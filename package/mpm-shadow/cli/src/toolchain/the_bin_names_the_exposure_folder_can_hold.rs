@@ -44,6 +44,9 @@ use super::scope::Scope;
 /// Imports the purpose text a temporary link's name carries,
 /// from the module that builds that name.
 use super::install_support::TEMPORARY_PURPOSE;
+/// Imports the limit a control planted for its own thread,
+/// which a shipped build never answers.
+use super::a_control_plants_a_name_limit::a_planted_name_limit;
 
 /// What:
 /// The number of bytes the UUID form of a boot identifier takes,
@@ -127,7 +130,7 @@ pub(crate) fn the_bytes_a_temporary_name_adds() -> usize {
 /// ```ts
 /// function theLongestNameTheFolderHolds(folder: string): number | undefined {
 ///   for (let at = folder; ; at = dirname(at)) {
-///     try { const facts = statvfs(at); if (facts.f_namemax > 0) return facts.f_namemax; }
+///     try { const facts = statvfs(at); if (facts.f_namemax > 0) return aPlantedNameLimit() ?? facts.f_namemax; }
 ///     catch { /* ask the directory above it */ }
 ///     if (at === dirname(at)) return undefined;
 ///   }
@@ -139,7 +142,16 @@ fn the_longest_name_the_folder_holds(folder: &Path) -> Option<u64> {
         if let Ok(facts) = statvfs(asking)
             && facts.f_namemax > 0
         {
-            return Some(facts.f_namemax);
+            // What: the answer the file system gave, unless a control planted one in its place.
+            // Why: the plant stands in for a file system whose limit differs from this machine's, so it
+            //  replaces the file system's own answer rather than the question, and a number written in
+            //  place of that answer is what a control has to catch.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // return aPlantedNameLimit() ?? facts.f_namemax;
+            // ```
+            return Some(a_planted_name_limit().unwrap_or(facts.f_namemax));
         }
         asking = asking.parent()?;
     }
