@@ -751,6 +751,177 @@ fn a_start_that_spent_its_bound_leaves_no_route_beside_the_job_it_left_queued() 
     );
 }
 
+/// The control of a start that lost its client before its bound and left the job it queued (Medium 1 of the alpha.19 read):
+/// the stand-in answers the first ask with no control group,
+/// fails the start with the words an in-flight request gives when the manager goes away under it,
+/// and answers the ask after that start with the slice's path and a job queued on it.
+/// The start reached the manager,
+/// so the job it queued is the one the ask after it reports,
+/// and the path beside that job is no more a route than the path beside a spent start's job:
+/// a scope made there waits for that job with no bound of this tool's,
+/// which is the wait the refusal exists to end.
+/// Why it is a control and not a comment:
+/// the refusal is asked where the start did not succeed at all,
+/// so an edit that kept it for a start that spent its bound alone reddens here and nowhere else
+/// (a same-vendor second read of `0.1.5-alpha.19` named that edit,
+/// E1 of Low 4,
+/// 2026-11-28).
+/// The lost reply is the state the asking again was written for,
+/// and its words are the container capture the list of transports holds.
+#[test]
+fn a_start_that_lost_its_client_before_its_bound_leaves_no_route_beside_the_job_it_left_queued() {
+    this_test_needs_a_delegated_scope();
+    let directory = scratch();
+    let log: PathBuf = directory.path().join("calls");
+    let real: String = real_systemctl();
+    let reported: String = the_slice_the_manager_reports(&real);
+    if reported.is_empty() {
+        println!(
+            "{NOT_RUN_PREFIX}{}]: {} has no control group on this host, so a stand-in here cannot report the path a job stands beside",
+            std::thread::current().name().unwrap_or(
+                "a_start_that_lost_its_client_before_its_bound_leaves_no_route_beside_the_job_it_left_queued"
+            ),
+            RouteSettings::default().slice
+        );
+        return;
+    }
+    // What:     `program` is the stand-in: the first ask answers no control group, the start loses its client at once, and the ask
+    //           after it answers the slice's path with a job queued on it.
+    // Why:      That is the state a reexec leaves in the middle of a start: the manager keeps the job the request made, and the
+    //           program's words name a transport rather than answering about the slice.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const program = aProgram(dir, 'systemctl-whose-start-loses-its-client', `...`)
+    // ```
+    let program: PathBuf = a_program(
+        directory.path(),
+        "systemctl-whose-start-loses-its-client",
+        &format!(
+            "#!/bin/sh\nprintf '%s\\n' \"$*\" >> '{log}'\nasked=$(wc --lines < '{log}')\ncase \"$asked\" in\n  1) exit 0 ;;\n  2) echo \"Failed to start app.slice: Transport endpoint is not connected See user logs and 'systemctl --user status app.slice' for details.\" >&2; exit 1 ;;\n  3) printf 'ControlGroup=%s\\nJob=42\\n' '{reported}'; exit 0 ;;\nesac\nexec '{real}' \"$@\"\n",
+            log = log.display(),
+            reported = reported,
+            real = real
+        ),
+    );
+    // The settings of this control, asking through the stand-in under the ordinary bound.
+    let settings: RouteSettings = RouteSettings {
+        systemctl: program.display().to_string(),
+        ..RouteSettings::default()
+    };
+
+    // What:     `refused` is the discovery's refusal, which a path beside the job this start left must be.
+    // Why:      An answer here would be a route the scope launcher waits out.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let refused: GroupUnavailable
+    // try { detectRoute(settings); throw new Error('the path beside the job was taken') } catch (error) { refused = error }
+    // ```
+    let refused = detect_route(&settings)
+        .expect_err("the path beside the job a start that lost its client left is not the route");
+
+    assert!(
+        refused.stops_the_call,
+        "the refusal of a start that lost its client beside its own queued job is not one that stops the call: {refused}"
+    );
+    assert!(
+        refused.to_string().contains("cannot start app.slice")
+            && refused.to_string().contains("Transport endpoint is not connected"),
+        "the refusal does not carry the start's own words: {refused}"
+    );
+    assert!(
+        refused.to_string().contains("job"),
+        "the refusal does not say that a job stands on the slice: {refused}"
+    );
+    let calls: String = fs::read_to_string(&log).expect("the stand-in's log");
+    // The three asks of that answer: where the slice is, the start that lost its client, and the path beside the job.
+    assert_eq!(
+        calls.lines().count(),
+        3,
+        "the discovery asked more than the answer that refused it: {calls:?}"
+    );
+}
+
+/// The control of a start that spent its bound beside no job at all:
+/// the stand-in answers the first ask with no control group,
+/// makes the start spend the bound it is given,
+/// and answers the ask after that start with the slice's path and an empty `Job=` line.
+/// Nothing is queued on the slice,
+/// so there is nothing for a scope launcher to wait for,
+/// and the path is the route.
+/// Why it is a control and not a comment:
+/// no control answered a spent start with a path and no job before 2026-11-28,
+/// so an edit that refused the path of any failed start reddened no test (E2 of Low 4,
+/// a same-vendor second read of `0.1.5-alpha.19`).
+#[test]
+fn a_path_beside_no_job_after_a_start_that_spent_its_bound_is_the_route() {
+    this_test_needs_a_delegated_scope();
+    let directory = scratch();
+    let log: PathBuf = directory.path().join("calls");
+    let real: String = real_systemctl();
+    let reported: String = the_slice_the_manager_reports(&real);
+    if reported.is_empty() {
+        println!(
+            "{NOT_RUN_PREFIX}{}]: {} has no control group on this host, so a stand-in here cannot report the path an empty job line stands beside",
+            std::thread::current().name().unwrap_or(
+                "a_path_beside_no_job_after_a_start_that_spent_its_bound_is_the_route"
+            ),
+            RouteSettings::default().slice
+        );
+        return;
+    }
+    // The bound of this control is short, so the start spends it in a moment.
+    let bound: Duration = Duration::from_millis(300);
+    // What:     `program` is the stand-in: the first ask answers no control group, the start runs until it is killed, and the ask
+    //           after it answers the slice's path and no job.
+    // Why:      A job that ended inside the bound is the one state where a path after a failed start is still a route.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const program = aProgram(dir, 'systemctl-whose-start-spends-the-bound-and-leaves-no-job', `...`)
+    // ```
+    let program: PathBuf = a_program(
+        directory.path(),
+        "systemctl-whose-start-spends-the-bound-and-leaves-no-job",
+        &format!(
+            "#!/bin/sh\nprintf '%s\\n' \"$*\" >> '{log}'\nasked=$(wc --lines < '{log}')\ncase \"$asked\" in\n  1) exit 0 ;;\n  2) exec sleep 600 ;;\n  3) printf 'ControlGroup=%s\\nJob=\\n' '{reported}'; exit 0 ;;\nesac\nexec '{real}' \"$@\"\n",
+            log = log.display(),
+            reported = reported,
+            real = real
+        ),
+    );
+    // The settings of this control, asking through the stand-in under that bound.
+    let settings: RouteSettings = RouteSettings {
+        systemctl: program.display().to_string(),
+        discovery_bound: bound,
+        ..RouteSettings::default()
+    };
+    let wanted: String = settings.slice.clone();
+
+    // What:     `route` is the discovery's answer, which a path beside no job must be.
+    // Why:      A refusal here would refuse a slice nothing stands on.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const route = detectRoute(settings)
+    // ```
+    let route = detect_route(&settings)
+        .expect("a path beside no job, after a start that spent its bound, is the route");
+
+    assert_eq!(
+        route.slice, wanted,
+        "the discovery did not find the slice the settings name"
+    );
+    let calls: String = fs::read_to_string(&log).expect("the stand-in's log");
+    // The three asks of that answer: where the slice is, the start that spent its bound, and the path beside no job.
+    assert_eq!(
+        calls.lines().count(),
+        3,
+        "the discovery asked more than the answer it took as the route: {calls:?}"
+    );
+}
+
 /// The control of a start that spent the bound the ask gave it:
 /// the stand-in answers the first ask with no control group,
 /// runs past the bound the discovery gave it so that only the bound ends it,
@@ -816,6 +987,71 @@ fn a_start_that_spent_its_bound_is_not_put_again() {
     );
 }
 
+/// The control of a start that spent its bound whose ask after it failed at once:
+/// the stand-in answers the first ask with no control group,
+/// runs the start past the bound the discovery gave it,
+/// and fails the ask after that start at once with a transport's words.
+/// The asking must end there rather than be put again,
+/// because the start spent its bound and no second attempt can wait it out any better;
+/// so the whole discovery is three asks,
+/// and the refusal is the start's own words.
+/// Why it is a control and not a comment:
+/// no stand-in made a start spend its bound and the ask after it fail before 2026-11-28,
+/// so an edit that put that question again reddened no test (E7 of Low 4,
+/// a same-vendor second read of `0.1.5-alpha.19`).
+#[test]
+fn a_start_that_spent_its_bound_and_the_ask_after_it_failing_is_not_put_again() {
+    this_test_needs_a_delegated_scope();
+    let directory = scratch();
+    let log: PathBuf = directory.path().join("calls");
+    // What:     `program` is the stand-in: the first ask answers no control group, the start runs until it is killed, and every ask
+    //           after it fails at once.
+    // Why:      The third ask's own failure is what the `!spent &&` of the failed ask's answer turns on.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const program = aProgram(dir, 'systemctl-whose-start-spends-the-bound-and-then-refuses', `...`)
+    // ```
+    let program: PathBuf = a_program(
+        directory.path(),
+        "systemctl-whose-start-spends-the-bound-and-then-refuses",
+        &format!(
+            "#!/bin/sh\nprintf '%s\\n' \"$*\" >> '{log}'\nasked=$(wc --lines < '{log}')\ncase \"$asked\" in\n  1) exit 0 ;;\n  2) exec sleep 600 ;;\nesac\necho 'Failed to get properties: Transport endpoint is not connected' >&2\nexit 1\n",
+            log = log.display()
+        ),
+    );
+    // The bound of this control is short, so a discovery that asked again would be seen in the count.
+    let bound: Duration = Duration::from_millis(300);
+    // The settings of this control, asking through the stand-in under that bound.
+    let settings: RouteSettings = RouteSettings {
+        systemctl: program.display().to_string(),
+        discovery_bound: bound,
+        ..RouteSettings::default()
+    };
+
+    // What:     `refused` is the discovery's failure, which a start that spent its bound must be.
+    // Why:      An answer would mean the start was not the one this control staged.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let refused: GroupUnavailable
+    // try { detectRoute(settings); throw new Error('the start answered') } catch (error) { refused = error }
+    // ```
+    let refused = detect_route(&settings)
+        .expect_err("a start that spent its bound is a missing capability, whatever the ask after it said");
+    assert!(
+        !refused.stops_the_call,
+        "a start that spent its bound beside no job takes the weaker path rather than stopping the call: {refused}"
+    );
+    let calls: String = fs::read_to_string(&log).expect("the stand-in's log");
+    // The three asks of one attempt: where the slice is, the start that spent the bound, and the ask after it.
+    assert_eq!(
+        calls.lines().count(),
+        3,
+        "the question was put again after a start that spent its bound, so the span was spent four more times on one program: {calls:?}"
+    );
+}
+
 /// The control of a path the manager reports beside a job queued on the slice,
 /// after a start that succeeded:
 /// the stand-in answers the first ask with no control group,
@@ -829,9 +1065,14 @@ fn a_start_that_spent_its_bound_is_not_put_again() {
 /// (`doc/the-route-question-that-is-asked-again-when-one-ask-fails.md`,
 /// the Open list).
 /// The refusal that stands beside it
-/// (`a_start_that_spent_its_bound_leaves_no_route_beside_the_job_it_left_queued`)
-/// is asked only where the start spent the bound,
-/// so the two controls hold the two sides of that question.
+/// (`a_start_that_spent_its_bound_leaves_no_route_beside_the_job_it_left_queued`,
+/// and,
+/// for a start that lost its client before its bound,
+/// `a_start_that_lost_its_client_before_its_bound_leaves_no_route_beside_the_job_it_left_queued`)
+/// is asked in the failed-start branch,
+/// so the two controls hold the two sides of that question:
+/// a start that ran answers a path,
+/// and a start that did not succeed beside a job answers a refusal.
 /// Why it is a control and not a comment:
 /// the only control of that final ask before 2026-11-28 got its answer from the real manager with no job,
 /// so an edit that refused a path beside a job there stayed green
@@ -950,6 +1191,70 @@ fn an_answer_about_a_group_that_is_not_the_slice_is_no_route() {
             calls.lines().count(),
             1,
             "{another_group}: the discovery went on asking and starting through an answer that names another group: {calls:?}"
+        );
+    }
+}
+
+/// The control of the reading of a reported group's name:
+/// the name of the unit is the last component of the control group the manager reports,
+/// so an answer that carries it only as the end of a longer component,
+/// or only somewhere on the way,
+/// is an answer about another unit.
+/// Why it is a control and not a comment:
+/// `names_the_slice` was read by one control with two planted answers before 2026-11-28,
+/// so a reading that compared the whole answer for the name,
+/// or took any answer containing it,
+/// stayed green (E5 of Low 4,
+/// a same-vendor second read of `0.1.5-alpha.19`).
+/// The paths are built from the slice the ordinary settings name,
+/// so a change to that name moves them with it.
+#[test]
+fn a_reported_group_is_the_slice_only_where_its_last_component_is_the_slice_s_name() {
+    // The slice the ordinary settings ask about, which is the name a reported group must end with.
+    let slice: String = RouteSettings::default().slice;
+    // What:     `cases` holds one answer of the manager, and whether that answer is the slice's own control group.
+    // Why:      A trailing slash, a component that merely ends with the name, a name that only appears on the way, the root group
+    //           and another unit's group are the shapes the last-component reading has to tell apart,
+    //           and they are laid out together so a reader sees every branch in one place.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const cases: [string, boolean][] = [...]
+    // ```
+    let cases: [(String, bool); 6] = [
+        (
+            format!("/user.slice/user-1000.slice/user@1000.service/{slice}"),
+            true,
+        ),
+        (
+            format!("/user.slice/user-1000.slice/user@1000.service/{slice}/"),
+            true,
+        ),
+        (
+            format!("/user.slice/user-1000.slice/user@1000.service/my-{slice}"),
+            false,
+        ),
+        (
+            format!("/user.slice/user-1000.slice/user@1000.service/{slice}.backup"),
+            false,
+        ),
+        ("/".to_string(), false),
+        ("/system.slice".to_string(), false),
+    ];
+    for (reported, wanted) in cases {
+        // What:     `named` is that answer read by the check under control.
+        // Why:      The whole check is this one comparison, and every caller of it turns on the bool.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const named = namesTheSlice(reported, slice)
+        // ```
+        let named: bool = super::names_the_slice(&reported, &slice);
+        assert_eq!(
+            named, wanted,
+            "the answer {reported:?} was read as {} own control group, where this control expects it {}",
+            if named { "the slice's" } else { "another unit's" },
+            if wanted { "to be" } else { "not to be" }
         );
     }
 }

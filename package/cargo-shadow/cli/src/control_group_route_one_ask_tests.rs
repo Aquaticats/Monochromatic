@@ -80,6 +80,7 @@ use crate::control_group::RouteSettings;
 /// import { WhereTheSliceIs, askWhereTheSliceIsOnce, theManagerAnsweredAStart, whatTheManagerReported } from './control_group_route_one_ask'
 /// ```
 use super::{
+    THE_WORDS_OF_A_TRANSPORT_THAT_WENT_AWAY,
     WhereTheSliceIs,
     ask_where_the_slice_is_once,
     the_manager_answered_a_start,
@@ -261,6 +262,9 @@ fn the_question_asks_for_the_slice_s_control_group_and_the_job_queued_on_it() {
 /// The masked slice's words are the container's capture,
 /// and the transport's words are the ones the same read recorded:
 /// the last two are built for the boundary they test and stand for no program's output.
+/// Every phrase the list holds is also read inside a start failure that names the slice,
+/// a sentence built for that boundary and standing for no program's output either,
+/// because a phrase that names no slice is a moment whether or not the list holds it.
 #[test]
 fn the_manager_answered_a_start_tells_its_refusal_from_a_moment_and_from_other_words() {
     // The slice the question names, which every start failure names in its opening.
@@ -291,6 +295,40 @@ fn the_manager_answered_a_start_tells_its_refusal_from_a_moment_and_from_other_w
         ),
         "words of a program that never reached the manager were read as the manager's answer"
     );
+    // What:     `the_captures` holds the four phrases the list stands for, spelled here rather than read from the list.
+    // Why:      A phrase that names no slice on its own is a moment either way, so only a start failure that names the slice
+    //           reaches the list at all; and a control that walked the list itself could not see the list lose a phrase, which
+    //           is the edit this part holds (`Low 4` of the alpha.19 read, edit E4).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const theCaptures = ['Transport endpoint is not connected', 'Connection reset by peer', 'Connection refused', 'Message recipient disconnected from message bus without replying']
+    // ```
+    let the_captures: [&str; 4] = [
+        // The capture of 2026-11-27: a start in flight in a container whose manager reexecuted under the request.
+        "Transport endpoint is not connected",
+        // The package document's container measurement of the same state.
+        "Connection reset by peer",
+        // The capture of 2026-11-27: a manager reexecuting, read from a client that never reached it.
+        "Connection refused",
+        // The guest's session bus, in the package document.
+        "Message recipient disconnected from message bus without replying",
+    ];
+    for phrase in the_captures {
+        assert!(
+            THE_WORDS_OF_A_TRANSPORT_THAT_WENT_AWAY.contains(&phrase),
+            "the list of a transport's words lost {phrase:?}, so a start whose reply was lost with it would be read as the manager's refusal"
+        );
+        // The start failure this phrase is read in: the opening every start failure carries, the phrase, and the slice's name in the
+        // hint systemd prints after it. This sentence is a stand-in built for this boundary and stands for no program's output.
+        let words: String = format!(
+            "Failed to start {slice}: {phrase} See user logs and 'systemctl --user status {slice}' for details."
+        );
+        assert!(
+            !the_manager_answered_a_start(&words, slice),
+            "the words {phrase:?} in a start failure that names the slice were read as the manager's answer, so a call that lost its reply would be refused"
+        );
+    }
 }
 
 /// The control of the reading of an answer:
