@@ -49,7 +49,7 @@ use crate::worktree_clone_removal_proof_and_plan::removal_origin_step::{
 };
 use crate::worktree_clone_removal_proof_and_plan::removal_records_end::{
     RecordsGone,
-    TheRecordTheBindingMustName,
+    WhichCloneThisRunDestroyed,
     remove_the_removal_records,
 };
 use crate::worktree_clone_removal_proof_and_plan::removal_report::{
@@ -208,17 +208,18 @@ pub(super) fn the_head_present_path(
             ),
         }
     };
-    let settle: SettleAnswer = settle_the_registration(input, &plan)?;
+    let destroyed: WhichCloneThisRunDestroyed = if the_clone_was_proved {
+        WhichCloneThisRunDestroyed::TheRecordsOwn
+    } else {
+        WhichCloneThisRunDestroyed::ThePoolsAnswerUnderTheRecordsName
+    };
+    let settle: SettleAnswer = settle_the_registration(input, &plan, destroyed)?;
     let records: RecordsGone = remove_the_removal_records(
         input.entry.common_dir,
         input.entry.slot,
         &plan,
         forced.the_unreadable_plan.as_deref(),
-        if the_clone_was_proved {
-            TheRecordTheBindingMustName::ThisPlansClone
-        } else {
-            TheRecordTheBindingMustName::TheSlotsRecordWhoseCloneWasNotProved
-        },
+        destroyed,
     )?;
     return Ok(TheRemovalDone {
         slot: String::from(input.entry.slot),

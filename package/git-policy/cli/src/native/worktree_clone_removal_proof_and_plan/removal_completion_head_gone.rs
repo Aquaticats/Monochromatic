@@ -35,7 +35,7 @@ use crate::worktree_clone_removal_proof_and_plan::removal_head_destroy::CloneAbs
 use crate::worktree_clone_removal_proof_and_plan::removal_origin_step::attempt_the_origin_cleanup;
 use crate::worktree_clone_removal_proof_and_plan::removal_records_end::{
     RecordsGone,
-    TheRecordTheBindingMustName,
+    WhichCloneThisRunDestroyed,
     remove_the_removal_records,
 };
 use crate::worktree_clone_removal_proof_and_plan::removal_report::{
@@ -115,13 +115,14 @@ pub(super) fn the_head_gone_path(
     plan.head = HeadWord::Gone;
     publish_the_plan(&folder, &plan)?;
     let origin: OriginCleanupDone = attempt_the_origin_cleanup(input, &plan)?;
-    let settle: SettleAnswer = settle_the_registration(input, &plan)?;
+    let settle: SettleAnswer =
+        settle_the_registration(input, &plan, WhichCloneThisRunDestroyed::TheRecordsOwn)?;
     let records: RecordsGone = remove_the_removal_records(
         input.entry.common_dir,
         input.entry.slot,
         &plan,
         None,
-        TheRecordTheBindingMustName::ThisPlansClone,
+        WhichCloneThisRunDestroyed::TheRecordsOwn,
     )?;
     return Ok(TheRemovalDone {
         slot: String::from(input.entry.slot),

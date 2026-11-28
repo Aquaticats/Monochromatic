@@ -37,7 +37,7 @@ use crate::worktree_clone_removal_proof_and_plan::removal_entry::{
 use crate::worktree_clone_removal_proof_and_plan::removal_fixtures::RemovalFixture;
 use crate::worktree_clone_removal_proof_and_plan::removal_records_end::{
     RecordsGone,
-    TheRecordTheBindingMustName,
+    WhichCloneThisRunDestroyed,
     remove_the_removal_records,
 };
 use crate::worktree_clone_removal_proof_and_plan::removal_stop::RemovalStop;
@@ -90,7 +90,7 @@ fn the_inventories_go_before_the_binding_and_the_plan_after_them() {
         SLOT,
         &plan,
         None,
-        TheRecordTheBindingMustName::ThisPlansClone,
+        WhichCloneThisRunDestroyed::TheRecordsOwn,
     )
     .expect("the records go");
     assert_eq!(
@@ -138,7 +138,7 @@ fn a_binding_of_another_clone_is_left_and_the_plan_with_it() {
         SLOT,
         &plan,
         None,
-        TheRecordTheBindingMustName::ThisPlansClone,
+        WhichCloneThisRunDestroyed::TheRecordsOwn,
     )
     .expect_err("another clone's binding is not this removal's");
     assert!(matches!(stop, RemovalStop::TheRecordsCouldNotGo { .. }));

@@ -64,31 +64,33 @@ pub struct RecordsGone {
 }
 
 /// What:
-///  Which binding record this removal's records' end may remove.
+///  Which clone this run destroyed,
+///  as the records it settles afterwards may tell it.
 /// Why:
-///  A binding that names another clone is a new slot's work rather than this
-///  removal's leftover,
-///  so the ordinary case compares the binding's clone and its five origin fields
-///  with the plan's.
+///  The steps after the head destroy compare the plan with the binding the add
+///  wrote,
+///  and a binding that names another clone is a new slot's work rather than this
+///  removal's leftover.
 ///  A removal that destroyed a clone the pool answered with another GUID cannot
 ///  pass that comparison and must not:
 ///  the plan records the object the pool answered,
 ///  the binding records the one the add wrote,
 ///  and the slot's claim is what proves the binding is still this removal's.
+///  The settle's own proof is built from the clone the binding names in that case,
+///  because the name answers nothing and both GUIDs are absent from the pool.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type TheRecordTheBindingMustName = 'this-plans-clone' | 'the-slots-record-whose-clone-was-not-proved';
+/// type WhichCloneThisRunDestroyed = 'the-records-own' | 'the-pools-answer-under-the-records-name';
 /// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum TheRecordTheBindingMustName {
-    /// The binding must name this plan's clone and origin,
+pub enum WhichCloneThisRunDestroyed {
+    /// The plan names the clone the add recorded,
     /// field for field.
-    ThisPlansClone,
-    /// The binding must name this slot,
-    /// and its clone is the object the add recorded rather than the one the plan
-    /// names.
-    TheSlotsRecordWhoseCloneWasNotProved,
+    TheRecordsOwn,
+    /// The pool answered another GUID under the name the add recorded,
+    /// and this run destroyed that object.
+    ThePoolsAnswerUnderTheRecordsName,
 }
 
 /// What:
@@ -114,7 +116,7 @@ pub fn remove_the_removal_records(
     slot: &str,
     plan: &DestructionPlan,
     the_unreadable_plan: Option<&Path>,
-    the_record_the_binding_must_name: TheRecordTheBindingMustName,
+    which_clone_this_run_destroyed: WhichCloneThisRunDestroyed,
 ) -> Result<RecordsGone, RemovalStop> {
     let home: PathBuf = home_folder(common_dir);
     let binding_path: PathBuf = home.join(binding_name(slot));
@@ -128,7 +130,7 @@ pub fn remove_the_removal_records(
         &record,
         plan,
         binding_path.as_path(),
-        the_record_the_binding_must_name,
+        which_clone_this_run_destroyed,
     )?;
     let mut gone: RecordsGone = RecordsGone {
         files: Vec::new(),
@@ -202,7 +204,7 @@ fn refuse_a_binding_of_another_clone(
     record: &crate::worktree_clone_binding_record::binding_record::BindingRecord,
     plan: &DestructionPlan,
     path: &Path,
-    the_record_the_binding_must_name: TheRecordTheBindingMustName,
+    which_clone_this_run_destroyed: WhichCloneThisRunDestroyed,
 ) -> Result<(), RemovalStop> {
     let slot_pair: (&'static str, String, String) = (
         "slot",
@@ -218,8 +220,8 @@ fn refuse_a_binding_of_another_clone(
             ),
         });
     }
-    if the_record_the_binding_must_name
-        == TheRecordTheBindingMustName::TheSlotsRecordWhoseCloneWasNotProved
+    if which_clone_this_run_destroyed
+        == WhichCloneThisRunDestroyed::ThePoolsAnswerUnderTheRecordsName
     {
         return Ok(());
     }
