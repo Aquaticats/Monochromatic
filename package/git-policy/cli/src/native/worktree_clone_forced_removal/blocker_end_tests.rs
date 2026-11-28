@@ -10,7 +10,7 @@ use crate::worktree_clone_forced_removal::forced_arm_numbers::TimeoutWindow;
 use std::time::Duration;
 
 /// A short window a control runs with,
-/// because the shipped constants hold no value.
+/// because a control must not spend the shipped wait.
 fn a_short_window() -> TimeoutWindow {
     return TimeoutWindow::at(Duration::from_millis(120), Duration::from_millis(10));
 }

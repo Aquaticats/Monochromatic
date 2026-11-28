@@ -102,7 +102,8 @@ The successful configuration notification used `kwriteconfig6 --notify`.
 The configured trigger remains `Super+space`.
 (Note added 2026-11-19T19:12:45-05:00:
 that Flatpak configuration no longer exists.
-The native Fcitx's live trigger keys are `Zenkaku_Hankaku`, `Hangul` and `Super+Super_L`,
+The native Fcitx's live trigger keys are `Zenkaku_Hankaku`,
+`Hangul` and `Super+Super_L`,
 and no live Fcitx hotkey is `Super+space`.)
 
 Tradeoffs:
@@ -232,7 +233,8 @@ and a second launch at every login came from the system autostart entry.
 ### Observed state
 
 - `flatpak list --all` listed no installed refs at all.
-  `flatpak --version` (`1.18.4`) and `flatpak remotes` (`flathub`, system) answered,
+  `flatpak --version` (`1.18.4`) and `flatpak remotes` (`flathub`,
+  system) answered,
   so the empty list was not a broken command.
   `/var/lib/flatpak/app` and `~/.var/app/org.fcitx.Fcitx5` did not exist.
 - The operating system was reinstalled after the 2026-11-04 record.
@@ -261,7 +263,9 @@ and a second launch at every login came from the system autostart entry.
   and the Pinyin `GetConfig` reply contained `ShuangpinProfile=Xiaohe`.
 - `~/.local/share/fcitx5` did not exist.
   A bounded `find` for `user.dict` and `user.history`
-  under `~/.local/share`, `~/.config`, `~/.var` and `~/temp/agent`
+  under `~/.local/share`,
+  `~/.config`,
+  `~/.var` and `~/temp/agent`
   found neither,
   so no earlier Pinyin user dictionary was found at those paths.
 - Plasma Wayland is the only installed session:
@@ -361,7 +365,12 @@ Tradeoffs:
 No inspected session process carried `XMODIFIERS`,
 `GTK_IM_MODULE`,
 `QT_IM_MODULE` or `SDL_IM_MODULE`
-(read from `/proc/<pid>/environ` of `Xwayland`, `plasmashell`, `fcitx5`, `dolphin`, `odytty`, `helium` and `firefox`).
+(read from `/proc/<pid>/environ` of `Xwayland`,
+`plasmashell`,
+`fcitx5`,
+`dolphin`,
+`odytty`,
+`helium` and `firefox`).
 Fcitx's Plasma setup asks for `XMODIFIERS=@im=fcitx` for XWayland applications ([Fcitx Wayland guide][wayland-xmodifiers]),
 and `rg XMODIFIERS` over KWin's `src/` found no code that sets it.
 Typing in an XWayland application was not tested.

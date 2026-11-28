@@ -13,10 +13,14 @@ const STEP_NEAR_TARGET: u32 = 10;
 const RESTORE_STEP: u32 = 5;
 
 /// What
-/// A function whose arguments are integers with explicit units. Rust's `i32`
-/// is signed, while `u32`, `i64` and `usize` offer other sign, width or indexing choices.
+/// A function whose arguments are integers with explicit units.
+/// Rust's `i32` is signed,
+/// while `u32`,
+/// `i64` and `usize` offer other sign,
+/// width or indexing choices.
 /// Why
-/// Signed millidegrees accommodate below-freezing readings. An unsigned percentage
+/// Signed millidegrees accommodate below-freezing readings.
+/// An unsigned percentage
 /// represents a position in the frequency interval and fits within `u32`.
 ///
 /// TypeScript pseudocode

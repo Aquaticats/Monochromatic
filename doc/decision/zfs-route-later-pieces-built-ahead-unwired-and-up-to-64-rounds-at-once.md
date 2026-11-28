@@ -78,7 +78,9 @@ Each provider pool's own limit still bounds the rounds on it
 so the pools open on 2026-11-23 hold fewer than 64 between them.
 The owner set no start rule beside the 64.
 A coordinator later spaced starts three minutes apart behind a memory test it read into the next sentences;
-the owner, 2026-11-26: "I didn't tell you to apply the 3 minutes apart and memory test rules."
+the owner,
+2026-11-26:
+"I didn't tell you to apply the 3 minutes apart and memory test rules."
 Memory is watched as rounds are added:
 the freezes recorded in `doc/troubleshooting/desktop-freezes-while-many-agent-runs-thrash-zram-swap.md` came from memory,
 not from the number of rounds,

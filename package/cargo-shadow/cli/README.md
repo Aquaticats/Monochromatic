@@ -1443,6 +1443,18 @@ Six mechanisms
   no other tree's workspace lies inside it;
   every profile directory yields its build locks;
   and no process uses anything under it.
+  A lead is a prerequisite that a rule of a dependency-information file lists after its colon,
+  never the head of a rule:
+  a tree copied from another tree names the tree it was copied from in its rule heads,
+  and a head is an output the build wrote,
+  not a source anything was built from,
+  so a head read as a lead named a file that never existed and made a live tree look abandoned
+  (issue 6676).
+  The prerequisite is read with the file's own escaping,
+  a backslash and a space being one space in a path,
+  and the reason a tree is kept or removed names the prerequisite and the file it was read from,
+  each quoted,
+  so a space or a colon inside a name cannot be read as the end of it.
   A workspace counts as gone only when its absence is confirmed:
   a path whose metadata cannot be read (a directory this user may not search,
   an I/O error)
@@ -2007,7 +2019,7 @@ In 12 of those 24 the window opened while the discovery was still asking,
 and every one of the twelve exited 0:
 the asking again rode through it.
 The 11 calls that exited 1 met the window after the discovery had answered
-(7 of `0.1.5-alpha.16`'s 12 and 4 of this release's 12,
+(7 of `0.1.5-alpha.16`'s 12 and 4 of `0.1.5-alpha.17`'s 12,
 every one on the delegated route),
 with the scope launcher's
 `Failed to connect to user scope bus via local transport: Connection refused`
@@ -2023,7 +2035,7 @@ The span is spent where an ask fails and a manager may be there that did not ans
 Measured 2026-11-27 in a container with no user manager of its own,
 five rounds of every state,
 with `0.1.5-alpha.16`,
-a byte-identical copy of it and this branch's binary:
+a byte-identical copy of it and the binary of the branch that became `0.1.5-alpha.17`:
 five asks and 0.85 s to 0.88 s a call in each of these states,
 against one ask and about 0.03 s a call where the read finds nothing.
 
@@ -2063,15 +2075,34 @@ or after words that name neither the slice nor a transport,
 is a moment,
 and the whole question is put again inside the same span.
 Two answers are not a route at all.
-A path beside a job queued on the slice after a start that spent `DISCOVERY_BOUND`
-is the stop that start was waiting out:
+A path beside a job queued on the slice,
+after a start that did not succeed,
+is the stop that start was waiting out,
+or the job that start itself left queued:
 a scope made there is refused while the job stands,
-so the call stops with the words instead of waiting for another unit's stop,
-and it starts nothing,
-so it changes no lockfile
+or its launcher waits for that job with no bound of this tool's,
+so the call stops with the words instead of waiting for another unit's stop.
+What the start's own clock said does not decide that:
+the same stop and the same queued job stop the call whether the start spent `DISCOVERY_BOUND`
+or lost its client before it (`Medium 1` of the alpha.19 read).
+The call runs none of the person's command and leaves the lockfiles as it found them,
+which is not the same as asking the manager for nothing:
+the discovery's own `systemctl --user start` may still be queued on the slice,
+and the person's stop it was queued beside is already replaced by it (`Low 1` of the alpha.19 read).
 (measured 2026-11-28 in a container of its own:
-29.375 s to 29.584 s a call on the released `0.1.5-alpha.18` against 10.026 s to 10.036 s on this branch,
+29.375 s to 29.584 s a call on the released `0.1.5-alpha.18` against 10.026 s to 10.036 s on the branch that became `0.1.5-alpha.19`,
 2.93 to 2.95 times).
+The bound is one program's and not the whole discovery's:
+the refusal follows three program starts
+(the ask,
+the start,
+and the ask after the start),
+each with that bound of its own,
+so a refusal comes after the bound,
+or after at most two more when the manager stalls
+(the alpha.19 read measured 7 of its 28 refusals over 11 s,
+the longest 28.02 s;
+`Low 6`).
 And a path whose last component is not the slice's own name is an answer about another unit,
 so it is refused rather than planned under:
 a stand-in answering `/system.slice` or `/init.scope` for `app.slice` gave that release a delegated route
@@ -2098,14 +2129,14 @@ nothing queued on the slice.
 The slice is active afterwards:
 the start's job replaces the person's stop (`replace` is the job mode `systemctl start` uses),
 so a person who stopped the slice for a configuration change finds it running again.
-Measured 2026-11-28 by a same-vendor second read of this release,
+Measured 2026-11-28 by a same-vendor second read of `0.1.5-alpha.18`,
 nine seconds after two such calls an arm:
 the slice was active where `0.1.5-alpha.17` left it inactive.
 Whether a call should do that is in the package document's Open list.
 Measured 2026-11-27 in that container's own manager with a service that ignores SIGTERM holding the stop open,
 three rounds of each arm,
 one call each:
-this branch's binary exited 0 and took the delegated route in 3 of 3 calls,
+the binary of the branch that became `0.1.5-alpha.18` exited 0 and took the delegated route in 3 of 3 calls,
 in 3 asks and 3.8 s to 6.1 s,
 where `0.1.5-alpha.16` did the same in 2 asks and 3.6 s to 5.7 s,
 and the released `0.1.5-alpha.17` and its byte-identical copy exited 1 in the four calls that met the state,
@@ -2129,9 +2160,9 @@ the discovery reads in its own process that nothing on this host could carry an 
 and the first failed ask is that host's whole answer.
 Measured 2026-11-27 in a container with no user manager,
 in both ways of having none,
-nine rounds of this branch's binary beside `0.1.5-alpha.15` and a byte-identical copy of each:
+nine rounds of the binary of the branch that became `0.1.5-alpha.17` beside `0.1.5-alpha.15` and a byte-identical copy of each:
 every call made one ask,
-and this branch's call no longer than the released binary's by more than the rounds themselves vary,
+and that branch's call no longer than the released binary's by more than the rounds themselves vary,
 **1.01 to 1.28 times it per round where neither variable is set (median 1.11)**
 and **0.87 to 1.05 times it where the runtime directory holds no socket (median 1.00)**,
 with a byte-identical copy of each moving by as much (0.83 to 1.43 and 0.87 to 1.15),

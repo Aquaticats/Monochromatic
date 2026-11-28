@@ -54,12 +54,25 @@ and one on branch
 `fix/cargo-shadow-cli-cargo-shadow-alpha-18-read-a-stop-past-the-bound-is-refused-and-a-reported-path-is-checked`,
 which made a start that spent its bound leave no route at all (the call stops with the words rather than waiting for the job
 beside the path) and refused a path the manager reports for a unit of another name,
-and added the controls of both.
+and added the controls of both,
+and one on branch
+`fix/cargo-shadow-cargo-shadow-alpha-19-read-a-start-that-lost-its-client-says-so-and-the-refusal-says-what-it-left`,
+which answered the alpha.19 read on 2026-11-28:
+a path beside a job after a start that did not succeed is no route,
+whatever the start's own clock said;
+the refusal's words say what the call asked of the manager and what it did not run;
+the refusal's reach and its cost in seconds are recorded;
+and the controls the read's six edits would have left green were added.
 Every claim about behaviour here names what it rests on:
 a command a round ran,
 a line of this package,
 or another program's own words.
 What is still open is at the end.
+A release named beside a figure is the release that figure's round became:
+the binary measured was the round's branch before its version bump,
+so the version line differed and nothing else these figures read did.
+Those names are what a person holding a release can follow,
+where the rounds that wrote them said "this branch" and "the branch's binary".
 
 ## What happened
 
@@ -505,7 +518,7 @@ with `std::thread::sleep(ASKING_AGAIN_PAUSE * 3 / 4)` there,
 the span becomes 0.6 s where these records name 0.800 s,
 its margin over the measured 0.588 s falls to about 2 percent,
 and those two controls stay green
-(a same-vendor second read of this release named that edit on 2026-11-27).
+(a same-vendor second read of `0.1.5-alpha.17` named that edit on 2026-11-27).
 It runs wherever the suite runs and needs no container.
 The gap it measures holds the next stand-in's own start and the discovery's work between two programs as well as the sleep,
 so a host that spends a quarter of the pause there can hide the edit.
@@ -581,14 +594,14 @@ nine rounds of all four arms for each of the two ways a host has no manager:
 
 - neither variable set:
   the released binary 38.43 ms median (37.49 ms to 43.11 ms),
-  this branch's 43.78 ms median (38.25 ms to 48.12 ms),
+  `0.1.5-alpha.16`'s 43.78 ms median (38.25 ms to 48.12 ms),
   **one ask per call for all 36 calls**;
   ratio per round 1.01 to 1.28,
   median 1.11;
 - `XDG_RUNTIME_DIR` naming a directory that holds nothing,
   and no bus address:
   the released binary 43.98 ms median (38.20 ms to 44.91 ms),
-  this branch's 40.12 ms median (38.66 ms to 45.24 ms),
+  `0.1.5-alpha.16`'s 40.12 ms median (38.66 ms to 45.24 ms),
   **one ask per call for all 36 calls**;
   ratio per round 0.87 to 1.05,
   median 1.00;
@@ -786,7 +799,7 @@ What the read answers:
 Two runs of five rounds of every state,
 in a rootless container whose own systemd was PID 1 and which had no user manager:
 `0.1.5-alpha.16` beside a byte-identical copy of it before the change of 2026-11-27,
-and the same released binary beside this branch's after it.
+and the same released binary beside `0.1.5-alpha.17`'s after it.
 Every call is `cargo-shadow install --dry-run` in a catalog repository whose lockfile is stale,
 with the package's own stand-in cargo behind it,
 so the figure is the shadow's own work.
@@ -794,7 +807,7 @@ The four figures are the median of five rounds in this order:
 `0.1.5-alpha.16`,
 its copy,
 `0.1.5-alpha.16` again,
-this branch's binary.
+`0.1.5-alpha.17`'s binary.
 
 Five asks a call,
 and the median a call took:
@@ -956,7 +969,7 @@ and refusing a reexec is the worse of the two mistakes.
 
 The recipe is in `## The two controls of the span` above;
 run there 2026-11-27 with this change,
-the test binary built from this branch and copied in,
+the test binary built from `0.1.5-alpha.16`'s branch and copied in,
 as root with a user manager of its own:
 
 ```text
@@ -1025,7 +1038,7 @@ one ask where nothing a transport can be carried over is there,
 and the full five where one is.
 The address beside a runtime directory was added on 2026-11-27,
 because a read that counted the address only where no runtime directory is set stayed green under every other control
-(a same-vendor second read of this release named that edit):
+(a same-vendor second read of `0.1.5-alpha.17` named that edit):
 the only control that set both before it named an address that is not there,
 so one ask was right either way.
 Measured 2026-11-27 on this host:
@@ -1114,7 +1127,7 @@ and the change the alpha.16 read called Low 3's pick stands:
 an ask the manager answered with a refusal of its own ends the asking,
 and a failure to reach the manager is put again.
 
-The same 24 reexecs were run again with this branch's binary,
+The same 24 reexecs were run again with `0.1.5-alpha.17`'s binary,
 after the change that asks where the slice is first,
 12 calls of it and 12 of `0.1.5-alpha.16` alternated:
 
@@ -1154,7 +1167,7 @@ so `show` answers no control group at once and `start` answers
   in the first run:
   5 asks,
   885.1 ms median;
-- this branch's binary:
+- `0.1.5-alpha.17`'s binary:
   **3 asks,
   56.5 ms median,
   the weaker path 5 of 5**,
@@ -1172,7 +1185,7 @@ which is what an answer that is not a path looks like:
   in the first run:
   10 asks,
   895.9 ms median;
-- this branch's binary:
+- `0.1.5-alpha.17`'s binary:
   **3 asks,
   41.8 ms median**,
   and the refusal is `the user manager reports no control group for app.slice`.
@@ -1206,7 +1219,7 @@ and a transport failure would then be read as the manager's answer,
 which would refuse the call.
 The gap is one program start,
 and the window in which a connect is refused was 65 ms to 372 ms long in the containers
-a same-vendor second read of this release measured on 2026-11-27
+a same-vendor second read of `0.1.5-alpha.17` measured on 2026-11-27
 (65 ms to 99 ms with no services loaded,
 88 ms to 96 ms with 20,
 294 ms to 372 ms with 600),
@@ -1233,7 +1246,7 @@ The arms alternate:
 the released `0.1.5-alpha.16`,
 the released `0.1.5-alpha.17`,
 a byte-identical copy of it,
-and the branch's binary.
+and `0.1.5-alpha.18`'s binary.
 A stand-in `systemctl` stages three states and logs every ask:
 a unit load that fails once (a drop-in makes `app.slice` require a unit that is not there,
 the manager refuses the start,
@@ -1260,7 +1273,7 @@ After the change,
 three calls each arm and state,
 36 calls:
 
-- the branch's binary took the delegated route in 9 of 9 calls:
+- `0.1.5-alpha.18`'s binary took the delegated route in 9 of 9 calls:
   6 asks in the first and third states (a moment of
   200 ms,
   then the start again),
@@ -1274,12 +1287,12 @@ The same stand-in aligned to a real reexec of that container's manager,
 with `app.slice` inactive at each call so that the start and the confirming ask are reached,
 16 calls (four arms x two delays x two rounds) in one run:
 `0.1.5-alpha.16` delegated in 4 of 4,
-the branch's binary in 4 of 4,
+`0.1.5-alpha.18`'s binary in 4 of 4,
 `0.1.5-alpha.17` in 3 of 4 and its copy in 3 of 4.
 The call both alpha.17 binaries refused met `start` failing with `Failed to connect to user scope bus via local
 transport: Connection refused` and the ask after it answering nothing,
 which is the shape above;
-the branch's binary in the same state put the question again and delegated.
+`0.1.5-alpha.18`'s binary in the same state put the question again and delegated.
 
 A slice with a stop job queued,
 the second Medium point:
@@ -1299,7 +1312,7 @@ After the change,
 12 calls in the same container,
 11 of them with the state in place at the call (the ground truth
 printed `active/active` with the slice's path):
-the branch's binary exited 0 and delegated in 3 of 3,
+`0.1.5-alpha.18`'s binary exited 0 and delegated in 3 of 3,
 in 3 asks and 3.8 s to 6.1 s;
 `0.1.5-alpha.16` did the same in 3 of 3 (2 asks,
 3.6 s to 5.7 s);
@@ -1331,6 +1344,17 @@ it starts the slice and asks where it is again,
 which is three asks and the stop's own length in the state where a person is stopping the slice,
 and that wait is bounded by `DISCOVERY_BOUND` (10 s),
 so a slice whose stop is given the manager's own ninety-second default is refused by that bound rather than waited for.
+That refusal is asked of any start that did not succeed and left a job on the slice,
+and not of a start that spent the bound alone:
+a start that lost its client before the bound leaves the job it queued too,
+and the scope launcher then waits for that job with no bound of this tool's,
+which is the alpha.19 read's Medium 1
+(measured 2026-11-28 in that read's container:
+29.85 s to 29.97 s a call on `0.1.5-alpha.19`,
+a start that reached the manager,
+queued its job and lost its client at 9.3 s,
+beside a stop of 30 s;
+`0.1.5-alpha.18` waited the same 29.88 s to 29.94 s).
 The way not taken is `--job-mode=replace` on the scope launcher:
 it carries the same call in the same 3.719 s,
 but it makes every call's transaction able to replace a queued job of any
@@ -1355,6 +1379,68 @@ the refusal says it stops the call (`GroupUnavailable::stops_the_call`),
 and `contain` turns it into `RunError::RouteRefused` before anything is started.
 The install step reads those words as a refusal rather than an operational failure,
 so the person's command does not run with `--locked` added and the lockfiles are put back as they were found.
+The alpha.19 read then found a start that does not spend the bound:
+one that reached the manager,
+queued its job and lost its client at 9.3 s,
+beside a stop of 30 s,
+still took the path beside its own queued job as the route,
+and the call waited the stop out in 29.85 s to 29.97 s in 6 of 6 calls of `0.1.5-alpha.19` and of its byte-identical copy,
+which is the same wait `0.1.5-alpha.18` made in 3 of 3.
+That state was a stand-in's,
+and the read staged no real trigger for it.
+So the refusal is asked of a start that did not succeed at all,
+and not of one that spent its bound:
+the condition is the job that stands,
+not the start's clock.
+The control is
+`control_group_route_discovery::asking_again_tests::a_start_that_lost_its_client_before_its_bound_leaves_no_route_beside_the_job_it_left_queued`,
+which stages that start with a stand-in whose start fails at once with the lost-reply words and whose next ask reports the
+path and a job,
+and which reddens under the edit that asks the refusal only where the start spent the bound.
+Two more controls came with it:
+`...::a_path_beside_no_job_after_a_start_that_spent_its_bound_is_the_route`,
+which keeps the other side of the condition (a spent start whose next ask reports a path and no job is still the route),
+and `...::a_start_that_spent_its_bound_and_the_ask_after_it_failing_is_not_put_again`,
+which holds the `!spent` of the answer after a start whose ask after it failed.
+
+### What a refused call does, and what it does not
+
+The refusal stops the call before the person's command runs,
+and it leaves the lockfiles as it found them.
+It does not undo what the discovery asked of the manager.
+That ask is `systemctl --user start app.slice`,
+a `replace`-mode job,
+so the call's own start may still be queued on the slice when the refusal is printed,
+and the job it replaced is the person's stop.
+The alpha.19 read measured that on 28 refused calls:
+`app.slice start waiting` stood in `list-jobs` right after every one of them,
+beside the service's own `stop running`,
+and the slice was active again at the stop plus 3 s in 15 of 15 calls of one state.
+So the refusal's words name the start the call asked for,
+and they do not say "nothing was started" (`Low 1` of that read).
+
+Its reach is wider than `install`'s.
+Every program the process runs goes through the one bounded call that asks for the route,
+so a refusal stops `install`,
+`update` (the same words and the same status 1,
+one more line naming the package being resolved),
+every shadowed cargo command (none of the person's command run),
+the git reads (which read the refusal as an absent lockfile and say nothing),
+`lean`'s own commands (which print it as debug text),
+and `tighten`'s (`file-enforcer`).
+The alpha.19 read measured `update`,
+shadow mode and `install` in a real repository;
+the git reads and `lean` are read from those source lines and were not staged.
+
+Its cost is the person's own stop.
+A stop of 12 s is refused a second or so before it would have ended
+(10.31 s to 11.01 s where `0.1.5-alpha.18` finished the call in 11.87 s to 12.28 s),
+and a refusal that comes "after the bound" comes after one program's bound and not the discovery's:
+the refusing path is three program starts,
+each with `DISCOVERY_BOUND`,
+so a stalled manager puts the refusal after two more.
+The read measured 7 of its 28 refusals over 11 s,
+the longest 28.02 s (`Low 6` of that read).
 
 The state,
 staged once in a rootless container whose own user manager was systemd 262.2
@@ -1364,7 +1450,7 @@ and `systemctl --user stop app.slice --no-block` issued about 0.7 s before each 
 three rounds,
 one call of each arm in every round and the arms alternated within it,
 so three calls an arm,
-the released `0.1.5-alpha.18` (sha256 starting `2cccd94c`) and the branch's binary.
+the released `0.1.5-alpha.18` (sha256 starting `2cccd94c`) and `0.1.5-alpha.19`'s binary.
 Every call met the state (`active` with a job number on the slice at the moment it began).
 
 - `0.1.5-alpha.18`:
@@ -1387,7 +1473,7 @@ The refusal's own words,
 as the branch printed them:
 
 ```text
-no delegated control group can be had now: the user manager cannot start app.slice (systemctl did not answer within 10s), and a job is still queued on app.slice: a scope made there while that job stands is refused, so no delegated control group can be had until it ends, and this tool does not wait for another unit's stop; nothing was started, so this call changed no file
+no delegated control group can be had now: the user manager cannot start app.slice (systemctl did not answer within 10s), and a job is still queued on app.slice: a scope made there while that job stands is refused, so no delegated control group can be had until it ends, and this tool does not wait for another unit's stop, and the start this call asked for may be queued there too; this call ran none of your command and left the lockfiles as it found them
 ```
 
 The lockfiles,
@@ -1427,9 +1513,19 @@ a unit's own control group carries the unit's name,
 so an answer whose last component is not the slice's is an answer about another unit,
 and the run refuses that route instead of planning a scope under it.
 That question comes after the check for `cgroup.kill`,
-so a manager that answers the root group answers `/`,
-which names no unit at all and is the group the records already call
+so on a host whose root group has no `cgroup.kill` a manager that answers the root group is refused by that check,
+with the words the records already give that group,
 "a manager group without `cgroup.kill`".
+Where the root group does have `cgroup.kill`,
+as a container's own cgroup namespace root does,
+the answer reaches this check and is refused here by the name alone,
+because `/` names no unit at all (alpha.19 read's Low 3,
+measured 2026-11-28:
+that read's container had `cgroup.kill` at `/sys/fs/cgroup`,
+so `0.1.5-alpha.19` refused `/` by name there).
+The alpha.18 round's sentence said only that a manager answering the root group answers a `/` the records call
+"a manager group without `cgroup.kill`",
+which is true of this host and was not true of that container.
 What it does not decide is which account's slice the path belongs to,
 because the manager's slice is spelled differently on different hosts
 (`user-1000.slice`,
@@ -1568,7 +1664,7 @@ and the figure above is the run as it was measured then.
 
   - a dependency of `app.slice` that starts slower than `DISCOVERY_BOUND`:
     the weaker path in 9 of 9 calls of each of `0.1.5-alpha.16`,
-    `0.1.5-alpha.17` and this release,
+    `0.1.5-alpha.17` and `0.1.5-alpha.18`,
     after 10.4 s to 10.9 s,
     with the slice active a few seconds later;
   - a `show` that hangs on a busy host:
@@ -1627,7 +1723,7 @@ and the figure above is the run as it was measured then.
 - The repository linter's `rust/max-lines` finding on `src/lib.rs` that this document named
   (305 code lines,
   limit 300) is gone:
-  `src/lib.rs` holds 201 code lines on this branch's base,
+  `src/lib.rs` holds 201 code lines at the base of the branch that became `0.1.5-alpha.17`,
   because a refactor before this round moved the round suites' declarations beside their modules.
   This round put one declaration in it,
   `control_group_route_one_ask`,
@@ -1653,6 +1749,17 @@ and the figure above is the run as it was measured then.
   a guess at that spelling would refuse routes that are right.
   A second manager of another account answering this account's ask is the case it leaves open,
   and no real trigger for that was found.
+  What that check being a name check costs,
+  when the case happens
+  (alpha.19 read's Low 3,
+  measured 2026-11-28 against a stand-in over a container's manager):
+  a real `/app.slice` made by that container's system manager was taken as the route by both `0.1.5-alpha.18` and
+  `0.1.5-alpha.19`,
+  the call reported the delegated route,
+  and the program it started outlived it,
+  where the same call on the real route left none.
+  The positive control is the same call on that container's own `app.slice`,
+  which left no program alive in 4 of 4 calls.
 - Whether a refused route should be read as a weaker path the way a host without a manager is.
   This round made it stop the call,
   because a run that went on would run the person's command behind a stop of unknown length with no containment it could show,
@@ -1660,3 +1767,22 @@ and the figure above is the run as it was measured then.
   The way not taken is the weaker path plus the notice,
   which keeps a build going on a host whose slice is being stopped;
   the cost is that the run then claims no quiescence and a recovery of it waits for `cargo-shadow acknowledge`.
+  Two costs of the way taken,
+  measured by the alpha.19 read on 2026-11-28,
+  are open to veto the same way:
+  the refusal reaches every bounded run of the process and not only `install`
+  (`update`,
+  every shadowed cargo command,
+  the git reads,
+  `lean` and `tighten`;
+  `update_resolve.rs`,
+  `git_base.rs`,
+  `lean_podman_real.rs` and `tighten.rs` name where each of them reads it),
+  and a stop a second longer than the bound is refused a second before it ends
+  (a stop of 12 s:
+  refused in 10.31 s to 11.01 s where `0.1.5-alpha.18` finished the call in 11.87 s to 12.28 s).
+  What would settle it:
+  the same states in a container with a working git,
+  which that read could not build
+  (git refused to create a repository there),
+  for the git reads and `lean`.

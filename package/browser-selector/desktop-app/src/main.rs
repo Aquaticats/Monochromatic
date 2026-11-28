@@ -1,6 +1,8 @@
 //! Presents the chooser for a single URL or local file supplied by the desktop.
 //!
-//! Read `target` for input resolution, `profiles` for browser metadata, and `browsers` for dispatch.
+//! Read `target` for input resolution,
+//! `profiles` for browser metadata,
+//! and `browsers` for dispatch.
 
 /// Discovers browser applications and launches the selected row.
 mod browsers;
@@ -20,7 +22,8 @@ use slint::{
     VecModel,
 };
 
-/// Slint emits implicit returns and shadowing in generated Rust. Keep the exemptions inside
+/// Slint emits implicit returns and shadowing in generated Rust.
+/// Keep the exemptions inside
 /// this module so the maintained source follows the crate lints.
 /// See `doc/troubleshooting/slint-generated-rust-implicit-return.md` for the include boundary.
 #[allow(
@@ -36,8 +39,11 @@ mod slint_generated {
 /// Imports the typed picker window from the bindings compiled from the markup.
 use slint_generated::Picker;
 
-/// What: Shows a Slint picker with callbacks bound to the supplied open request.
-/// Why: Every desktop invocation gives the user a choice, even for a single installed browser.
+/// What:
+/// Shows a Slint picker with callbacks bound to the supplied open request.
+/// Why:
+/// Every desktop invocation gives the user a choice,
+/// even for a single installed browser.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -114,8 +120,10 @@ fn run() -> anyhow::Result<()> {
     return Ok(());
 }
 
-/// What: The operating system starts this function when it runs the selector.
-/// Why: The CLI should report a failure if the picker cannot start at all.
+/// What:
+/// The operating system starts this function when it runs the selector.
+/// Why:
+/// The CLI should report a failure if the picker cannot start at all.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

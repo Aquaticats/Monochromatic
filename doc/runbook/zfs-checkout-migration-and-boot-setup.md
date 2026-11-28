@@ -571,7 +571,8 @@ Still owed:
 - The propagation step is built
   (`package/git-policy/cli/src/native/checkout_propagation/`,
   `SPEC.md`,
-  "The private-propagation step, built and reached by no command"),
+  "The private-propagation step,
+  built and reached by no command"),
   and no command and no root mode reaches it:
   its call at the head of `boot-reconcile` and of the default sweep is plan step 19's wiring,
   which is not built.
@@ -579,10 +580,12 @@ Still owed:
   found it,
   and a checkout replaced by hand comes back shared until a root run calls the step.
   Its kernel half is the arm in a throwaway guest
-  (`propagation_guest_arms_tests.rs`, driven by `package/git-policy/cli/e2e/propagation-step-guest.ts`),
+  (`propagation_guest_arms_tests.rs`,
+  driven by `package/git-policy/cli/e2e/propagation-step-guest.ts`),
   which is also the measurement the accepted design asks of the provisional systemd trigger:
   whether it sees a replacement typed by hand and whether it loops.
-  That measurement's numbers, and whether the trigger stays,
+  That measurement's numbers,
+  and whether the trigger stays,
   are recorded in the round's report and in the commit that carries the arm,
   and neither is a decision of this page.
 - The ZED half of this page:

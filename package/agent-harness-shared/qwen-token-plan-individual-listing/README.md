@@ -112,8 +112,12 @@ newer to older"):
 - A facts row whose kind is not chat never serves:
  the seven media rows exist so the skip rule is data driven.
  An id with no row whose name carries a media marker
- (`image`, `video`, `audio`, `tts`, `asr`, `realtime`)
- is skipped rather than served as chat.
+ (`image`,
+  `video`,
+  `audio`,
+  `tts`,
+  `asr`,
+  `realtime`) is skipped rather than served as chat.
 - An id with no row walks its older siblings
  (same family key,
  nearest older first,
@@ -159,7 +163,13 @@ pi-ai 1.5.2
 `dist/providers/data/qwen-token-plan-individual.json`
 (extracted 2026-11-11),
 every field included
-(`inputLimits`, `cost`, `type`, `api`, `baseUrl`, `provider`, ...).
+(`inputLimits`,
+`cost`,
+`type`,
+`api`,
+`baseUrl`,
+`provider`,
+...).
 Workspace consumers reach it through the `test-fixtures` subpath
 (`@monochromatic-dev/agent-harness-shared-qwen-token-plan-individual-listing/test-fixtures`),
 so the pi plugin can reuse it for full-row equality against its projection.
