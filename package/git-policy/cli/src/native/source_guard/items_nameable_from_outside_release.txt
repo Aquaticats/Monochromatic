@@ -13124,3 +13124,8 @@ worktree_clone_record_settling::settling_absence fn TheClonesPresence::absence_b
 #   dbca691693 fix(git-policy-cli): the settling command answers about the plan a refusal sent a person to
 #   publishes the plan folder's words for a stop at the pool's answer
 worktree_clone_record_settling::settling_standing_records fn an_unreadable_plan_beside_the_clone
+
+# New code of commit 8435949845, published because the commit's own code is, one reason per name:
+#   8435949845 refactor(git-policy-cli): the three commands that only finish hand back `Finished`
+#   publishes what the three commands that only finish hand back, which their `pub` faces return
+foundation::a_finished_command struct Finished
