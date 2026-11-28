@@ -168,7 +168,10 @@ Packages without a parseable GitHub `repository.url` (gitlab-hosted,
 
 ## Catalog-sized range calculations
 
-Report controls, initial state, dropdown changes, and scene bounds share the
+Report controls,
+initial state,
+dropdown changes,
+and scene bounds share the
 linear reducer in `src/script/range-extent.ts`.
 It skips unknown dimension readings without spreading the catalog into function arguments
 or allocating an intermediate values array.
@@ -177,8 +180,13 @@ scene bounds retain `[0, 1]`.
 
 `src/range-extent.unit.test.ts` exercises these boundaries with 262,144 probes,
 including event dispatch through the dropdown listener and its subsequent scene update.
-It also checks empty, unknown, singleton, unordered, and special numeric readings.
-The range suite imports the built `range-verification.mjs` entry, which keeps its browser helpers
+It also checks empty,
+unknown,
+singleton,
+unordered,
+and special numeric readings.
+The range suite imports the built `range-verification.mjs` entry,
+which keeps its browser helpers
 separate from the normal Node entry.
 Run the package build before the unit suite because these tests and tooltip tests consume built exports:
 
