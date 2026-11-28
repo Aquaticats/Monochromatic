@@ -590,15 +590,20 @@ one line per plan and region,
 and each machine's own quantity on it is its flavor's GB multiplied by the hours
 it ran:
 `b3-8.local-disk-gb` in `BHS5` held one line per `b3-8` machine,
-50,
-100 or 150 GiBh for one,
-two or three hours of a 50 GB disk,
-and `d2-2.local-disk-gb` held 25 GiB an hour for the machines of that size.
-The round's own twin was made at 22:32 in that hour and the usage the round
-read last updated at 22:00,
-so no line of that read names the twin and the round infers nothing from it:
-what a twin's own quantity is rests on the documented rule above and on the
-project's list giving the twin its plain size's plan code.
+50 GiBh for one hour of its 50 GB disk,
+100 for two hours and 150 for three,
+and `d2-2.local-disk-gb` held 25 GiBh for an hour of a 25 GB disk.
+A machine mvm made shows the same.
+The round's own `b3-8`,
+made at 22:32 on 2026-11-28 and deleted two minutes
+later,
+was counted in the hour's tally at 23:00 that day with 50 GiBh on
+`b3-8.local-disk-gb`,
+which is its flavor's 50 GB for the hour,
+and one minute of instance time,
+which is the minimum OVHcloud bills.
+So the storage a machine is billed for is the disk its own flavor states,
+and for a flexible twin that is its 50 GB.
 
 [hetzner-deprecated-plans]: https://docs.hetzner.com/cloud/servers/deprecated-plans/
 [hetzner-server-types]: https://docs.hetzner.com/cloud/servers/overview#:~:text=Every%20dedicated%20resources%20instance%20has%20its%20own%20dedicated%20CPU%20resources
