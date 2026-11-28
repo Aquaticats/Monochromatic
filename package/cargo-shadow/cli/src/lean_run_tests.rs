@@ -37,6 +37,7 @@ use crate::lean_run::{
     RUN_ORDER,
     RunContext,
     RunOptions,
+    deadline_note,
     long_pass,
     run_mechanism,
     run_order,
@@ -382,4 +383,13 @@ fn a_resumed_trees_pass_keeps_a_tree_that_holds_a_workspace_recorded_before_its_
         "the live workspace's file is user data and must survive a resumed pass: {:?}",
         resumed.lines
     );
+}
+
+#[test]
+fn a_dry_run_that_passes_its_deadline_claims_no_recorded_place() {
+    // A dry run removes nothing and saves no position (`lean_run.rs`, the `options.dry_run` arm of the save),
+    // so its last line must not say that a place was recorded.
+    let state: PathBuf = PathBuf::from("/state/cargo-shadow");
+    let dry: String = deadline_note(Some(&state));
+    assert!(!dry.contains("lean-progress"), "{dry}");
 }

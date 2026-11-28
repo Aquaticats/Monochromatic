@@ -12,20 +12,49 @@
 //! (issue 6676).
 
 use std::{
+    collections::HashSet,
     fs,
     path::{
         Path,
         PathBuf,
     },
+    time::Duration,
 };
 
 use crate::lean_build_trees::{
     LEAD_BYTES,
+    Tree,
     Workspace,
+    list_trees,
     workspace_of,
 };
-use crate::lean_test_support::make_tree;
+use crate::lean_idle_trees::{
+    IdlePolicy,
+    TreeOutcome,
+    TreeVerdict,
+    collect_idle_trees,
+};
+use crate::lean_identity::Deadline;
+use crate::lean_test_support::{
+    DAY,
+    NOW,
+    age_everything,
+    make_tree,
+    real_environment,
+};
 use crate::test_scratch::scratch;
+
+/// The idle period of these tests for a tree whose workspace is gone.
+const IDLE: i64 = 3 * DAY;
+
+/// The idle period for a tree nothing identifies.
+const UNIDENTIFIED_IDLE: i64 = 10 * DAY;
+
+/// The policy of these tests.
+const POLICY: IdlePolicy = IdlePolicy {
+    idle_seconds: IDLE,
+    unidentified_idle_seconds: UNIDENTIFIED_IDLE,
+};
 
 /// What:
 /// `fn dependency_file(tree: &Path, package: &str) -> PathBuf` makes the `out` directory of one unit of a fixture tree
@@ -73,6 +102,66 @@ fn written(
     text: &str,
 ) {
     fs::write(path, text).expect("dependency information");
+}
+
+/// What:
+/// `fn collected(base: &Path) -> (Vec<TreeOutcome>, Vec<String>)` judges every tree of a fixture base by a dry run,
+/// so nothing is removed,
+/// and answers what it decided and every line it printed.
+/// Why:
+/// The reason a tree is kept or removed is what these controls read;
+/// a dry run is the run whose lines a reader saw when this defect was measured.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const collected = (base: string): { outcomes: TreeOutcome[]; log: string[] } => { const trees = listTrees(base); const log: string[] = []; const collection = collectIdleTrees(trees, [], base, new Set(), POLICY, realEnvironment(), NOW, true, Deadline.after(120), log); return { outcomes: collection.outcomes, log }; }
+/// ```
+fn collected(base: &Path) -> (Vec<TreeOutcome>, Vec<String>) {
+    // What: `list_trees(base)` is the trees the reader finds in the fixture's two-character shard directories.
+    // Why: The collection judges exactly what the run's own listing gives it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const trees: Tree[] = listTrees(base);
+    // ```
+    let trees: Vec<Tree> = list_trees(base);
+    let mut log: Vec<String> = Vec::new();
+    let retired: HashSet<String> = HashSet::new();
+    let collection = collect_idle_trees(
+        &trees,
+        &[],
+        base,
+        &retired,
+        &POLICY,
+        &real_environment(),
+        NOW,
+        true,
+        &Deadline::after(Duration::from_secs(120)),
+        &mut log,
+    );
+    return (collection.outcomes, log);
+}
+
+/// What:
+/// `fn verdict_for<'a>(outcomes: &'a [TreeOutcome], tree: &Path) -> &'a TreeVerdict` is what the collection decided about one
+/// tree.
+/// Why:
+/// A control that found no outcome at all would otherwise pass by reading nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const verdictFor = (outcomes: TreeOutcome[], tree: string): TreeVerdict => { const found = outcomes.find((outcome) => outcome.tree === tree); if (!found) throw new Error(`no outcome for ${tree}`); return found.verdict; }
+/// ```
+fn verdict_for<'a>(
+    outcomes: &'a [TreeOutcome],
+    tree: &Path,
+) -> &'a TreeVerdict {
+    for outcome in outcomes {
+        if outcome.tree == tree {
+            return &outcome.verdict;
+        }
+    }
+    panic!("no outcome for {}", tree.display());
 }
 
 /// What:
@@ -308,4 +397,65 @@ fn a_tree_whose_rules_list_no_prerequisite_is_unidentified() {
     let text: String = empty_rule(&registry.display().to_string());
     written(&dependency_file(&tree, "gamma"), &text);
     assert_eq!(workspace_of(&tree), Workspace::Unidentified);
+}
+
+#[test]
+fn the_line_about_a_gone_prerequisite_shows_both_paths_whole() {
+    let root = scratch();
+    let base: PathBuf = root.path().join("base");
+    let tree: PathBuf = make_tree(&base, "ab/00000000000028", None);
+    // What: `root.path().join("gone: tree")` is a directory whose name holds a colon and a space.
+    // Why: A reader of the line must be able to tell that both characters are inside the name, and the colon in particular
+    // is the one the defect printed with a rule head.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const gone = join(root, 'gone: tree', 'src', 'lib.rs');
+    // ```
+    let gone: PathBuf = root.path().join("gone: tree").join("src").join("lib.rs");
+    let file: PathBuf = dependency_file(&tree, "alpha");
+    let head: String = format!("{}/alpha.d", tree.display());
+    let escaped: String = gone.display().to_string().replace(' ', "\\ ");
+    written(&file, &rule(&head, &[&escaped]));
+    age_everything(&tree, NOW - 60 * DAY);
+    let (outcomes, log) = collected(&base);
+    assert!(
+        matches!(verdict_for(&outcomes, &tree), TreeVerdict::Removed { .. }),
+        "{outcomes:?}"
+    );
+    // The pass says how long reading the recorded workspaces took before it judges anything,
+    // so the line about this tree is the one that begins with the dry run's verb.
+    let lines: Vec<&String> = log
+        .iter()
+        .filter(|line| line.starts_with("would remove tree "))
+        .collect();
+    assert_eq!(lines.len(), 1, "{log:?}");
+    let line: &String = lines[0];
+    // A quoted path is the whole name, so a colon or a space inside it cannot be read as the end of the path.
+    assert!(line.contains(&format!("{gone:?}")), "{line}");
+    // The file the prerequisite was read from, so a reader can check the claim instead of looking for it.
+    assert!(line.contains(&format!("{file:?}")), "{line}");
+}
+
+#[test]
+fn a_prerequisite_that_exists_is_shown_whole_in_the_reason_it_is_kept_for() {
+    let root = scratch();
+    let base: PathBuf = root.path().join("base");
+    let tree: PathBuf = make_tree(&base, "ab/00000000000029", None);
+    let source: PathBuf = root.path().join("a spaced: workspace").join("src").join("lib.rs");
+    fs::create_dir_all(source.parent().expect("source directory")).expect("source directory");
+    fs::write(&source, b"").expect("source");
+    let file: PathBuf = dependency_file(&tree, "alpha");
+    let head: String = format!("{}/alpha.d", tree.display());
+    let escaped: String = source.display().to_string().replace(' ', "\\ ");
+    written(&file, &rule(&head, &[&escaped]));
+    age_everything(&tree, NOW - 60 * DAY);
+    let (outcomes, log) = collected(&base);
+    let why: String = match verdict_for(&outcomes, &tree) {
+        TreeVerdict::Keep(why) => why.clone(),
+        other => panic!("{other:?}"),
+    };
+    assert!(why.contains(&format!("{source:?}")), "{why}");
+    assert!(why.contains(&format!("{file:?}")), "{why}");
+    assert!(log.is_empty(), "{log:?}");
 }
