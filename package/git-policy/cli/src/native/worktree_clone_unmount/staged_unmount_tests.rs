@@ -462,3 +462,113 @@ fn a_leftover_bind_is_unbound_and_finished() {
     );
     assert!(calls.ran(crate::staging_calls::StagingCall::Unmount));
 }
+
+/// What:
+///  A record of another boot with a mount standing on the folder names the boot reader.
+/// Why:
+///  The removal's own sentence prints the receipt's step word and nothing else,
+///  so a step that only said `staging-folder` left a person no way to learn which
+///  reader of the record answered instead,
+///  and the next run's ordinary turn opened the folder by name and refused there
+///  (issue 6673).
+///  A folder with a mount row is a staged state whatever the record says,
+///  so the answer names the reader and the boot it read.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(recoverAStagedUnmount(sweep, slot, 0).step).toBe('staged-record-another-boot');
+/// ```
+#[test]
+fn a_mounted_folder_with_a_record_of_another_boot_names_the_boot_reader() {
+    let (root, cache, pin) = fixture("recover-another-boot");
+    let mut record: StagedFolderRecord =
+        crate::staged_folder_record::read_record_text(&cache, guid())
+            .expect("the record is read")
+            .map(|text| {
+                return crate::staged_folder_record::record_from_text(text.as_str(), guid())
+                    .expect("the record parses");
+            })
+            .expect("the record is there");
+    record.boot = String::from("an-older-boot");
+    write_record(&cache, &record).expect("the older record is written");
+    let calls = RecordingCalls::default();
+    let folder_path: PathBuf = root.join(staging_folder_name(guid()));
+    *calls.table.borrow_mut() = vec![crate::fs_mount_options::MountFacts {
+        mount_id: 51,
+        parent_id: 7,
+        root: PathBuf::from("/"),
+        optional_fields: Vec::new(),
+        mount_point: folder_path,
+        filesystem_type: String::from("zfs"),
+        source: String::from("pool/clones/one"),
+        mount_options: Vec::new(),
+        super_options: Vec::new(),
+    }];
+    let sweep = StagedSweep {
+        cache: &cache,
+        cache_path: root.as_path(),
+        guid: guid(),
+        boot: "this-boot",
+        pin: &pin,
+        calls: &calls,
+    };
+    let outcome =
+        crate::staged_unmount::recover_a_staged_unmount(&sweep, root.join("slot").as_path(), 0);
+    let crate::staged_unmount::RecoveryOutcome::Refused {
+        step,
+        said,
+    } = outcome
+    else {
+        panic!("the recovery names the reader that refused: {outcome:?}");
+    };
+    assert_eq!(step, "staged-record-another-boot", "{said}");
+    assert!(
+        said.contains("an-older-boot"),
+        "the refusal says which boot the record names: {said}"
+    );
+    assert!(!calls.ran(crate::staging_calls::StagingCall::Unmount));
+}
+
+/// What:
+///  The same record with no mount row at the folder leaves the turn as it was.
+/// Why:
+///  A folder nothing stands on is nothing staged,
+///  and the ordinary turn owes it the same read as before the reader's word was
+///  added,
+///  so the refusal above is about a mount standing there and not about the record.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(recoverAStagedUnmount(sweep, slot, 0)).toEqual({ kind: 'not-staged' });
+/// ```
+#[test]
+fn a_record_of_another_boot_with_no_row_is_still_nothing_staged() {
+    let (root, cache, pin) = fixture("recover-another-boot-nothing-staged");
+    let mut record: StagedFolderRecord =
+        crate::staged_folder_record::read_record_text(&cache, guid())
+            .expect("the record is read")
+            .map(|text| {
+                return crate::staged_folder_record::record_from_text(text.as_str(), guid())
+                    .expect("the record parses");
+            })
+            .expect("the record is there");
+    record.boot = String::from("an-older-boot");
+    write_record(&cache, &record).expect("the older record is written");
+    let calls = RecordingCalls::default();
+    let sweep = StagedSweep {
+        cache: &cache,
+        cache_path: root.as_path(),
+        guid: guid(),
+        boot: "this-boot",
+        pin: &pin,
+        calls: &calls,
+    };
+    let outcome =
+        crate::staged_unmount::recover_a_staged_unmount(&sweep, root.join("slot").as_path(), 0);
+    assert_eq!(
+        outcome,
+        crate::staged_unmount::RecoveryOutcome::NotStaged,
+        "{outcome:?}"
+    );
+    assert!(!calls.ran(crate::staging_calls::StagingCall::Unmount));
+}

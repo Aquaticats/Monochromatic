@@ -137,6 +137,7 @@ pub fn finish_a_staged_unmount(sweep: &StagedSweep<'_>) -> SweepOutcome {
         } => (record, folder),
         RecordReading::Void {
             why,
+            ..
         } => {
             return SweepOutcome::NotCurrent {
                 reading: String::from("void"),

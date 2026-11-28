@@ -12043,9 +12043,12 @@ worktree_clone_unmount::staged_folder_record_text fn record_from_text
 worktree_clone_unmount::staged_folder_record_text struct StagedFolderRecord
 worktree_clone_unmount::staged_record_reading enum BindingDecision
 worktree_clone_unmount::staged_record_reading enum RecordReading
+worktree_clone_unmount::staged_record_reading enum StagedRecordReader
 worktree_clone_unmount::staged_record_reading fn BindingDecision::of
 worktree_clone_unmount::staged_record_reading fn BindingDecision::word
+worktree_clone_unmount::staged_record_reading fn RecordReading::step_word
 worktree_clone_unmount::staged_record_reading fn RecordReading::word
+worktree_clone_unmount::staged_record_reading fn StagedRecordReader::step_word
 worktree_clone_unmount::staged_record_reading fn read_staged_record
 worktree_clone_unmount::staged_unmount enum SweepOutcome
 worktree_clone_unmount::staged_unmount fn SweepOutcome::word
