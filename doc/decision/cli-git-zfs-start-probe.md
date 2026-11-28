@@ -456,7 +456,8 @@ the design's skip paragraph and their control.
 The section stated on 2026-11-26T00:05-05:00 that the build waited for the crate
 split's window in `doc/planning/cli-git-source-layout.md`;
 that window is open,
-and the skip, its line and `doctor`'s report were built on the branch
+and the skip,
+its line and `doctor`'s report were built on the branch
 `feat/git-policy-cli-ubuntu-setgroups-skip-and-doctor-line`
 (`package/git-policy/cli/src/native/account_companion/companion_steps.rs`,
 `package/git-policy/cli/src/native/group_drop_report/`).
