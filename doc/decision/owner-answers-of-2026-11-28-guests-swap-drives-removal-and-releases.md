@@ -993,3 +993,103 @@ the update owns the link,
 which was that question's third option,
 with the rule change that removes the fault the option was ranked last for.
 The old build's two lines stay until the owner says otherwise.
+
+## Which kinds of line break may stay unreported
+
+Asked through the question tool at about 2026-11-28T17:27-05:00 as one question with several answers,
+and answered within a minute.
+Recorded 2026-11-28T17:27:14-05:00.
+These are decisions 2a,
+2b,
+2c and 2e of
+`doc/planning/monochromatic-lint-a-line-break-at-no-semantic-boundary-is-or-is-not-a-finding.md`.
+The question asked the owner to select every kind that may stay unreported,
+and said a kind left out is reported.
+The owner selected two.
+
+Permitted,
+so never reported by the new class:
+
+> Before a parenthesis (Recommended):
+> 37,033 breaks.
+> Example,
+> from a skill file:
+> "because the user may delegate the enumeration to a cheaper model of their choosing" /
+> "(not necessarily Haiku)".
+> Permitting it:
+> such a break is never reported,
+> and authors may keep putting a parenthetical on its own line.
+
+> Before a listed conjunction (Recommended):
+> 19,749 breaks.
+> Example:
+> "user-configurable properties" /
+> "where the fallback represents the default user choice."
+> The list is 31 fixed words,
+> not a grammar:
+> and,
+> but,
+> or,
+> nor,
+> yet,
+> so,
+> for,
+> because,
+> although,
+> though,
+> while,
+> when,
+> where,
+> which,
+> who,
+> whom,
+> whose,
+> that,
+> if,
+> unless,
+> until,
+> since,
+> as,
+> before,
+> after,
+> whether,
+> than,
+> then,
+> plus,
+> versus,
+> via.
+> Permitting it:
+> a break before any of them is never reported.
+> Gives up:
+> `that`,
+> `as`,
+> `for`,
+> `than` and `via` pass as boundaries too.
+
+Not selected,
+so reported:
+a break whose next line opens a code span,
+emphasis,
+a link or an image (decision 2a),
+and a break whose line ends in a closing bracket or a quote (decision 2e).
+
+### What the question said the session takes without asking
+
+Stated in the question's text,
+and answered without a veto:
+
+- A break after a dash is reported (decision 2d),
+  because `AGENTS.md` forbids the dash in prose.
+- The class gets a rule id of its own (decision 9) and starts at `warn` (decision 10).
+- It reports only a break that joining the two lines can repair within the line bound
+  (decision 4,
+  the predicate the proposal calls `B`).
+- A fix that joins them ships one release after the report (decisions 5 and 6),
+  outside the format task (decision 7).
+
+Not stated in the question,
+and the session's picks with the veto open:
+the join keeps the host line's bound (decision 3,
+already released),
+and the first repair covers the whole tree in one round (decision 8).
+All of these are unapproved and non-final beyond what the question's text said.
