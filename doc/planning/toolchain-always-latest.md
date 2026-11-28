@@ -18,7 +18,9 @@ the last daily update that moved the toolchain lock is `8b6e9c6a33`,
 the units were written into this account's unit folder at 2026-11-17T12:32:28-05:00 and never enabled,
 and the timer was enabled again at 2026-11-28T17:18:42-05:00,
 when a first run also started.
-Its result was not known when this line was written.
+Its result was not known when this line was written;
+that run then landed `80bb7b1403` at 2026-11-28T18:02:21-05:00 as a daily update of the repository toolchain lock,
+and the new sentence is silent when it is read after that commit.
 The cause is recorded as far as it is known in section "The twelve days the timer was off".
 Since this round a session start says a disabled timer or a lock older than the timer allows
 (section "Saying it where a person meets it"),
