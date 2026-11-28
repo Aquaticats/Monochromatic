@@ -26,8 +26,11 @@ Each decision opens with its status line,
 and the first screen says the same of each.
 The answers withdrew this design's one exception among holders,
 a task of a system unit,
-and every passage that leaned on it is rewritten in "The ten decisions" and
-"Every refusal that survives two forces".
+and every passage that leaned on it is rewritten:
+the first screen,
+the table of holder classes,
+the list of refusals that survive two forces,
+and the question that asked it.
 What the answers' own texts left open is in
 "What the answers did not decide",
 as open,
@@ -2412,6 +2415,378 @@ so the wait is a bound on a service's own cleanup and not on the
 manager's answer;
 A is the only arm that neither doubles the cut-short rate (B) nor pays three
 extra seconds for a service that is not stopping (C).
+
+## What the answers did not decide
+
+An answer covers the text of its own option and no more.
+Five states stand outside those texts:
+two that the detach's own text names and leaves open,
+and three that "End it too" says nothing of.
+Each is stated here as **open**,
+with every way it could work,
+what that way stores or changes for good,
+what it gives up,
+and the way this design would pick and why.
+None of them is decided in the body of this design:
+the coordinating session adopts one or asks the owner.
+A way named here is a proposal and nothing more.
+
+### Whether a failure in the detached child is printed by the next command
+
+The detach's text says the removal's own lines are in the receipt and the plan,
+"not on the dead terminal",
+and names this as one of the two things it leaves open.
+What is already there to read:
+the child files a receipt whose outcome is one of the receipt's own words and,
+for a refusal or a failed step,
+names the step that failed (`forced_receipt.rs`);
+the holders the act ended are the handler's journal alone;
+and the plan written before the fork holds every name the act settled.
+What is not there is any reader:
+the parent is gone,
+the wrapper that would have waited on the receipt is gone with it,
+and no command reads a receipt after the fact.
+
+- **Way A:
+nothing beyond the receipt and the plan.**
+  How it works:
+  the child files what it came to and the plan stands,
+  and a person reads both with the settle and cancel commands that already read them.
+  What it stores:
+  nothing new;
+  both files are written by any act today.
+  What it gives up:
+  a failure is only where a person who was told to look for it looks,
+  so a person who never returns to that slot never learns that the flag failed,
+  and the answer's cost ("the terminal output and the exit status") becomes
+  the loss of the answer itself.
+- **Way B:
+the next command that reads the slot prints one line of the receipt.**
+  How it works:
+  the removal's own entry already reads the slot's plan
+  (`removal_resume.rs`,
+  `plan_reading.rs`),
+  so one more read of the receipts folder under the plan's `cloneGuid` and `run` nonce
+  yields one line naming the slot and the failed step,
+  printed before the command does anything else.
+  It is printed again on every command until the plan is settled,
+  which needs no state to know.
+  What it stores:
+  nothing;
+  the receipt is the authority and no marker records that a line was printed.
+  What it gives up:
+  a line on a command that is not about the removal,
+  because an add of that slot reads the same plan,
+  and one file open on every such command where no receipt stands.
+- **Way C:
+the next command refuses while an unsettled plan stands.**
+  How it works:
+  the same read,
+  and a refusal that names the plan and the settling command,
+  as the unreadable-plan refusal already does.
+  What it stores:
+  nothing.
+  What it gives up:
+  a slot a person cannot use until the plan is settled,
+  even where the act finished and only the receipt went unread,
+  which turns a report into a stop the answer's text did not ask for.
+
+**The way this design would pick:
+B.**
+A leaves the record where only a person already suspicious of it looks,
+and the answer sold exactly that record as the substitute for the terminal.
+C spends the slot's usability on a message.
+B costs one read on a path that already opens a file and one line that cannot be stale,
+and it reaches a person on the way back into the slot,
+which is where a failure matters.
+
+### How long a plan stands when the act never finishes
+
+The detach's text leaves this open in its own words.
+What a plan holds that is tied to one boot:
+an unmount nonce and a mount id (`unmountMountId`),
+and a start moment;
+a mount id names no mount after a reboot,
+which is the fact that decides between a clock and a boundary.
+What the next removal of that slot does already:
+it re-proves the clone it is about to destroy,
+by the record's GUID against the pool and by the lineage proof
+(`removal_entry_facts.rs`,
+`lineage_proof.rs`).
+
+- **Way A:
+no bound at all.**
+  How it works:
+  the plan stands until a person settles it or a later removal of the same slot finishes from it.
+  What it stores:
+  nothing.
+  What it gives up:
+  a plan keeps offering to act after every part of it that names the machine is gone,
+  so a command may resume an act whose mount id and pids now name other things.
+- **Way B:
+a bound in time from the plan's own start moment.**
+  How it works:
+  a plan older than the bound is named and not resumed.
+  What it stores:
+  one number,
+  and the plan already carries the moment.
+  What it gives up:
+  the number itself,
+  because what makes a plan unresumable is what a reboot or another command changed and not
+  how long the clock ran;
+  a plan interrupted over lunch would be refused while one interrupted overnight would not.
+- **Way C:
+a bound by the boot.**
+  How it works:
+  the plan gains the boot id the receipt already carries (`forced_receipt.rs`,
+  whose boot id is read from `BOOT_ID_PATH`),
+  and a plan from another boot is named with the settling command rather than resumed.
+  What it stores:
+  one key in the plan's header,
+  which is a fixed list of eighteen keys today (`plan_words.rs`,
+  `PLAN_KEYS_IN_ORDER`),
+  so the grammar's version moves and a reader refuses an older plan by its version line
+  instead of misreading it.
+  What it gives up:
+  an act interrupted by a reboot cannot be finished by any command,
+  and every reader of a plan learns one more key.
+- **Way D:
+nothing new,
+because the proof is the authority.**
+  How it works:
+  the plan's timed and process facts are read as hints,
+  and the re-proof that already runs decides whether anything is destroyed.
+  What it stores:
+  nothing.
+  What it gives up:
+  the proof answers whether the clone is the record's and not whether a mount id recorded
+  before a reboot names the same mount,
+  so a design that leans on it here is claiming a read the proof does not make.
+
+**The way this design would pick:
+C,
+with D's rule written beside it.**
+A plan stands across every command of one boot with no time bound,
+because each of those commands re-proves the clone before it destroys,
+and a plan from another boot is named rather than resumed.
+The boot is the boundary that names exactly the facts a reboot destroys;
+a clock would refuse plans for a reason unrelated to what is false in them,
+and D alone leaves a mount id read as if it still meant something.
+
+### A unit that restarts its process and holds the next clone
+
+"End it too" says what a person sees:
+the clone is gone and the service has lost a process,
+"or restarts if its unit says so and then may hold nothing or hold the next clone".
+It does not say what the act does about the second half.
+Measured this round:
+a unit whose main task was killed outside its manager came back inside two seconds with a new
+main task that held the clone again (`keep/arm-unit-stops.log`).
+Question 4 leaves the same point open for the person's own units,
+where the fallback is a manager stop.
+
+- **Way A:
+nothing beyond the answer's words.**
+  How it works:
+  the act ends the task and its report says the unit may restart.
+  What it stores:
+  nothing.
+  What it gives up:
+  the clone may be held again before the act's destroy,
+  which then answers `dataset is busy`,
+  so the removal stops after it has already ended a process.
+- **Way B:
+one read after the last signal,
+reported and not acted on.**
+  How it works:
+  the act asks the manager once whether the holder's unit is active again and says so in the
+  receipt and the report,
+  ending nothing further.
+  What it stores:
+  one word in the act's answer beside the outcome it already files.
+  What it gives up:
+  nothing is prevented;
+  what a person gains is the reason their removal stopped.
+- **Way C:
+the system manager asked to stop the unit,
+as decision 4 does for the person's own.**
+  How it works:
+  `StopUnit` over the system manager,
+  so the unit's own `ExecStop` runs and its restart policy is the manager's to apply.
+  What it stores:
+  nothing the act does not already write.
+  What it gives up:
+  the answer's own sentence,
+  which ends "the system unit's process the way it ends another account's",
+  and a stop through the manager is another act that ends the unit's work rather than one process;
+  it also puts a machine-wide unit's life behind the flag rather than one of its tasks.
+- **Way D:
+a bounded loop that ends each new holder.**
+  How it works:
+  the act reads the holders again after a kill and ends the ones that came back,
+  until the act's own give-up window closes.
+  What it stores:
+  nothing.
+  What it gives up:
+  a unit that restarts every second is fought until the window closes,
+  and the bound borrowed for this is a wait nobody measured for this purpose.
+
+**The way this design would pick:
+B.**
+A leaves a person with the pool's `dataset is busy` and no reason for it.
+C and D both do more than the answer's text says,
+one by ending a unit through its manager and one by ending an unknown number of processes,
+and the text already accepts the restart as part of what the flag costs.
+B makes that accepted sentence observable for one read and one word.
+
+### A unit the root handler itself runs under
+
+The act's root work is a service of root's manager,
+and the act's receipt is filed into a root-owned folder by that side
+(`forced_receipt.rs`).
+Decision 6's never-end set is the tasks of the requester's own control group,
+which spares the manager and anything above the requester's unit;
+the handler's unit is none of those when a person in a terminal asks,
+so under "End it too" its tasks are endable like any other system unit's.
+That is the state the answer says nothing of:
+a task of the unit that files the act's own receipt holds the clone.
+
+- **Way A:
+end it too,
+like any other system unit's task.**
+  How it works:
+the same pin and the same wait as decision 1's.
+  What it stores:
+  nothing.
+  What it gives up:
+  the receipt,
+  which is the one record the detach's answer keeps for a terminal that is gone,
+  if the task that files it is the one that held the clone.
+- **Way B:
+the act's own recorder is excluded by process identity.**
+  How it works:
+the child records the process number and start time of the task that files the receipt in the
+request,
+and the matcher never ends that one,
+by the rule the preflight already uses to name the caller and its ancestors.
+  What it stores:
+  nothing new;
+  the identity travels in the request the act already writes.
+  What it gives up:
+  one more exclusion beside the never-end set,
+  and a holder that happens to be the recorder itself is not ended.
+- **Way C:
+refuse where the holder's unit is the handler's own.**
+  How it works:
+the control-group read names the unit,
+and the act refuses with a sentence naming it.
+  What it stores:
+  nothing.
+  What it gives up:
+  a removal that the handler's own work blocks stops,
+  which is a new refusal the answer's text did not name.
+- **Way D:
+file the receipt from a task the act starts for it.**
+  How it works:
+a short-lived helper whose only work is the filing,
+so no holder can be the filer.
+  What it stores:
+  nothing.
+  What it gives up:
+  the receipts folder gains a second kind of writer,
+  and what makes a receipt trustworthy stops being the handler's own identity.
+
+**The way this design would pick:
+B.**
+It keeps the answer's mechanism whole,
+because every other task of that unit stays endable,
+including the one that holds the clone,
+and it costs one field in a request that already carries the caller's identity.
+A risks the only record;
+C stops a removal for a reason nobody decided;
+D changes who writes the receipts.
+
+### The first process of the machine
+
+"End it too" says nothing of pid 1.
+This design's own rule keeps it,
+"the manager,
+pid 1 and anything above the requester's own unit are never ended by any count".
+What the answer changed about it is nothing:
+pid 1's control group is `/init.scope`,
+so the `system.slice` read the withdrawn option would have added never covered it either,
+and no way exists to take a mount reference or a descriptor out of another process from outside,
+so nothing but ending the process frees a copy pid 1 holds.
+
+- **Way A:
+keep pid 1 in the never-end set,
+and refuse there by name.**
+  How it works:
+  the preflight names the holder as the first process and the removal stops,
+  with a sentence saying why no force count ends it.
+  What it stores:
+  nothing.
+  What it gives up:
+  the removal cannot finish in that state,
+  which is the one place the answer's "everything" meets a process whose end is the machine.
+- **Way B:
+end it too.**
+  How it works:
+the same pin and the same wait.
+  What it stores:
+  nothing.
+  What it gives up:
+  the machine.
+  No record of this project authorises it,
+  and a state that needs it is a broken machine rather than a held clone.
+- **Way C:
+no exception in the preflight at all.**
+  How it works:
+the first process is classified like any other task and the act sends `SIGTERM`.
+  What it stores:
+  nothing.
+  What it gives up:
+  the difference between ending a service and ending the machine,
+  which disappears exactly where the two are one process.
+- **Way D:
+no name,
+and the pool's word instead.**
+  How it works:
+nothing ends pid 1 and the destroy answers `dataset is busy`,
+which is what a person reads.
+  What it stores:
+  nothing.
+  What it gives up:
+  the name of the holder,
+  so a person reads why the clone is busy without reading what holds it.
+
+**The way this design would pick:
+A.**
+It is the one place where the answer's premise,
+that a typed flag may stop a machine-wide service,
+meets its limit,
+that a typed flag may not stop the machine,
+and A says so in a sentence where D hides it and B is not a way at all.
+
+### Points the answers did not close, already stated beside their decisions
+
+These are not new gaps.
+The answer did not touch them and each stands where its decision put it:
+
+- question 4's fallback:
+  whether it waits one `T_stop` for a `Restart=` unit to come back before ending its tasks;
+- question 6's two:
+  whether a unit name that no longer exists refuses,
+  and whether a run's own unit should be the set rather than the command;
+- questions 8 to 10's one question each:
+  whether a wait is one budget for the whole act or one per holder,
+  whether a window is four periods or a fixed duration,
+  and whether a unit still active at `T_stop` is asked again before its tasks are ended;
+- question 7's:
+  whether any of the eleven refusals should be lifted later,
+  which the answer leaves open for good;
+- question 1's:
+  whether the line naming an ended task carries the task's command line.
 
 ## What the gate read got wrong
 
