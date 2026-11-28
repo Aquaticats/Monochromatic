@@ -2933,7 +2933,7 @@ because:
 
 Every figure here is a row of the survey's `output.txt` or a sum or a difference of two of its rows.
 The script that does the arithmetic is
-`figures-the-proposal-derives/figures-for-each-kinds-answer.py`,
+`figures-the-proposal-derives/figures-for-each-kinds-answer.ts`,
 whose second answer set is exactly the answered kinds,
 named there "permit the conjunction and parenthesis kinds".
 This revision reran it over `output.txt`,
@@ -3476,7 +3476,7 @@ and why:
   in a container,
   or against a network service.
 - The revision that wrote the answers into this page ran one command of evidence:
-  `figures-for-each-kinds-answer.py` over `output.txt`,
+  `figures-for-each-kinds-answer.ts` over `output.txt`,
   whose output is unchanged from the kept one.
 
 ## Figures, and where each command and its output are kept
