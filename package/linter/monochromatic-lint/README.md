@@ -2795,7 +2795,13 @@ so two breaks on one line leave one fragment joined and the other alone on its l
 A line the fix writes takes the indent the paragraph's first continuation line carries,
 so the lines of one paragraph are written at one depth,
 which is what a Rust doc comment keeps when its old lines were written one space deeper.
+A paragraph whose first continuation line is indented by one space therefore gets inserted lines
+that begin with one space before their first word,
+and the rule reports nothing for that indent:
+`AGENTS.md` writes its rule text that way,
+so most of its lines carry it.
 A break inside a block quote is written with the quote markers of the paragraph's own first line,
+so a line broken there begins with its markers and copies no deeper indent,
 so the new line stays in the quotation in the raw text and not only through the laziness
 CommonMark 0.31.2,
 section 5.1,

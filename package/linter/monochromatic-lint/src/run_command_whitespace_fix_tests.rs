@@ -145,10 +145,21 @@ fn fix_file(
     source: &str,
     configuration: &str,
 ) -> (String, Vec<String>) {
+    return fix_file_with(filename, source, configuration, &["--fix"]);
+}
+
+/// Run one fix flag over one file of a disposable tree:
+///  `--fix` applies the whitespace fixes and `--fix-content` the content fixes too.
+fn fix_file_with(
+    filename: &str,
+    source: &str,
+    configuration: &str,
+    flags: &[&str],
+) -> (String, Vec<String>) {
     let fixture: Fixture = Fixture::new();
     write(&fixture.path, CONFIG_FILE, configuration);
     write(&fixture.path, filename, source);
-    let output: RunOutput = run(&fixture.path, &["--fix"], "");
+    let output: RunOutput = run(&fixture.path, flags, "");
     assert_ne!(output.exit_code, 2, "{}", output.stderr);
     return (read(&fixture.path, filename), codes(output.stdout.as_str()));
 }
@@ -165,30 +176,41 @@ fn parse(source: &str) -> MarkdownSource {
 #[test]
 fn a_url_inside_a_code_span_is_left_as_it_is() {
     let source: &str = "The endpoint is `https://example.com/a/b?c=d` and it takes no arguments.\n\nA second span names `https://example.com/` alone.\n";
-    let (fixed, remaining): (String, Vec<String>) = fix_file("a.md", source, REPORTED_RULES);
-    assert_eq!(fixed, source);
-    assert_eq!(remaining, Vec::<String>::new());
+    for flag in ["--fix", "--fix-content"] {
+        let (fixed, remaining): (String, Vec<String>) =
+            fix_file_with("a.md", source, REPORTED_RULES, &[flag]);
+        assert_eq!(fixed, source, "{flag}");
+        assert_eq!(remaining, Vec::<String>::new(), "{flag}");
+    }
 }
 
 /// A bare URL that the parser read together with a code span's closing backtick is not wrapped:
 ///  wrapping `https://x.example/` plus the backtick would move the backtick into the link.
+///  Both flags are run, because only `--fix-content` applies a content fix.
 #[test]
 fn a_url_that_swallowed_a_backtick_is_not_wrapped() {
     let source: &str = "- `curl 'a/\n- b'`, see `<script>` tags.\n  All except `https://x.example/` (DNS\n  failure).\n";
-    let (fixed, remaining): (String, Vec<String>) = fix_file("a.md", source, REPORTED_RULES);
-    assert_eq!(fixed, source);
-    assert!(!fixed.contains("`<https"), "{fixed}");
-    assert_eq!(remaining, ["markdown/no-bare-urls"]);
+    for flag in ["--fix", "--fix-content"] {
+        let (fixed, remaining): (String, Vec<String>) =
+            fix_file_with("a.md", source, REPORTED_RULES, &[flag]);
+        assert_eq!(fixed, source, "{flag}");
+        assert!(!fixed.contains("`<https"), "{flag}: {fixed}");
+        assert_eq!(remaining, ["markdown/no-bare-urls"], "{flag}");
+    }
 }
 
 /// A pipe table is reported and left as it is:
 ///  the HTML table broke backticks in cells and the repository forbids tables of either kind.
+///  Both flags are run, because a table rewrite would be a content fix.
 #[test]
 fn a_pipe_table_is_left_as_it_is() {
     let source: &str = "| Name | Code |\n| - | - |\n| one | `a\\|b` |\n";
-    let (fixed, remaining): (String, Vec<String>) = fix_file("a.md", source, REPORTED_RULES);
-    assert_eq!(fixed, source);
-    assert_eq!(remaining, ["markdown/no-pipe-tables"]);
+    for flag in ["--fix", "--fix-content"] {
+        let (fixed, remaining): (String, Vec<String>) =
+            fix_file_with("a.md", source, REPORTED_RULES, &[flag]);
+        assert_eq!(fixed, source, "{flag}");
+        assert_eq!(remaining, ["markdown/no-pipe-tables"], "{flag}");
+    }
 }
 
 /// Doc comments inside a fenced Rust listing in Markdown are quoted source:
