@@ -117,8 +117,10 @@ fn a_controls_window_counts_whole_periods() {
     assert_eq!(window.termination(), Duration::from_millis(120));
     assert_eq!(window.heartbeat(), period);
     assert_eq!(window.give_up(), period * GIVE_UP_HEARTBEATS);
+    // The window is longer than one period, which a multiple of one would not be,
+    // and the comparison is the window's own rather than the constant's.
     assert!(
-        GIVE_UP_HEARTBEATS > 1,
+        window.give_up() > period,
         "a window of one period would read a single late publish as death"
     );
 }
