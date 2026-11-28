@@ -172,9 +172,9 @@ fn verdict_for<'a>(
 /// and the blank line after the rule.
 /// Why:
 /// The producers' shape is what the reader has to understand;
-/// rustc writes it at `compiler/rustc_interface/src/passes.rs:723-731` of the pinned `nightly-2026-11-16`
+/// rustc writes it at `compiler/rustc_interface/src/passes.rs:724-732` of the pinned `nightly-2026-11-28`
 /// (`write_deps_to_file`),
-/// and cargo at `src/compiler/output_depinfo.rs:184-188` of `ede6cefea`.
+/// and cargo at `src/compiler/output_depinfo.rs:183-187` of `ae8f06eb4`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -190,7 +190,7 @@ fn rule(
 /// What:
 /// `fn empty_rule(head: &str) -> String` is a rule that lists no prerequisite,
 /// which rustc appends for every input file so that `make` does not fail when one is deleted
-/// (`compiler/rustc_interface/src/passes.rs:733-738`,
+/// (`compiler/rustc_interface/src/passes.rs:734-739`,
 /// issue rust-lang/rust#28735).
 /// Why:
 /// These are the lines that name a file and list nothing,
@@ -337,7 +337,7 @@ fn a_prerequisite_with_an_escaped_space_names_one_path_that_holds_the_space() {
     fs::create_dir_all(source.parent().expect("source directory")).expect("source directory");
     fs::write(&source, b"").expect("source");
     // What: `source.display()` is the path with a space in it; `escaped` is that space written the way both producers write
-    // it, a backslash and a space (`passes.rs:572-577`, `output_depinfo.rs:17-21`).
+    // it, a backslash and a space (`passes.rs:573-577`, `output_depinfo.rs:16-20`).
     // Why: A reader that keeps the backslash answers a path no file system holds, so an existing source would look gone.
     //
     // In TS you'd write (pseudocode):
@@ -451,7 +451,9 @@ fn the_line_about_a_gone_prerequisite_shows_both_paths_whole() {
     // so the line about this tree is the one that begins with the dry run's verb.
     let lines: Vec<&String> = log
         .iter()
-        .filter(|line| line.starts_with("would remove tree "))
+        .filter(|line| {
+            return line.starts_with("would remove tree ");
+        })
         .collect();
     assert_eq!(lines.len(), 1, "{log:?}");
     let line: &String = lines[0];
@@ -483,7 +485,9 @@ fn a_prerequisite_that_exists_is_shown_whole_in_the_reason_it_is_kept_for() {
     assert!(why.contains(&format!("{file:?}")), "{why}");
     // A kept tree prints no line of its own: the pass says how long reading took and moves on.
     assert!(
-        log.iter().all(|line| !line.starts_with("would remove tree ")),
+        log.iter().all(|line| {
+            return !line.starts_with("would remove tree ");
+        }),
         "{log:?}"
     );
 }
