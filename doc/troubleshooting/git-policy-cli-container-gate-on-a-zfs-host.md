@@ -4252,7 +4252,8 @@ It is the whole gate the correction under the entry for `288f750187` says was ow
 the tree holds the wrapper's `0.6.1-alpha.55` release commit (`4c12613fd1`),
 the corrected control (`8315d6d616`)
 and the round that gathers the machine's route facts for `doctor` (`418a5f0dc2`).
-So the release was dispatched 37 minutes before a whole gate had passed on what it carries,
+So the release was dispatched at 16:59:34,
+34 minutes before a whole gate had passed on what it carries,
 and the gate then passed.
 Between the release commit and `3860e76bff` nothing under `package/git-policy/cli` changed.
 
