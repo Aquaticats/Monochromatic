@@ -894,15 +894,19 @@ and each would read one in an argument it passed.
 The five blocks that hand `systemd-run` a dollar,
 and what happens to it:
 
-- `doc/handover/pi-auto-mode-frontier-2026-10-18.md:8490` passes `--expand-environment=no` and then a single-quoted `bash -c 'cd -- "$HOME/Monochromatic" && git status --short'`.
+- `doc/handover/pi-auto-mode-frontier-2026-10-18.md:8498` passes `--expand-environment=no` and then a single-quoted `bash -c 'cd -- "$HOME/Monochromatic" && git status --short'`.
   The switch is what makes it correct,
   and this record of 2026-10-18 is the earliest place in the repository that names the problem.
-- `doc/troubleshooting/systemd-scope-adopting-an-exiting-pid-stays-running-empty.md:660` runs a single-quoted script holding `$!`,
-  `$(...)` and `"$PARENT"`.
-  All three are outside the grammar this record measured (`$!` and `$(...)` are left alone,
+- `doc/troubleshooting/systemd-scope-adopting-an-exiting-pid-stays-running-empty.md:632` opens a shell fence holding `$!`,
+  `$(...)` and `"$PARENT"`,
+  and its one `systemd-run` call sits at line 660 and runs `sleep 4`.
+  All three forms are outside the grammar this record measured (`$!` and `$(...)` are left alone,
   and `"$PARENT"` is a bare name inside a word),
-  so it is correct by that rule rather than by the switch.
-- `doc/troubleshooting/ydotool-user-unit-starts-before-uinput-access.md:419` builds `/bin/sh -c "test -e '$flag' || ..."` in double quotes,
+  and the `systemd-run` call there carries no dollar at all,
+  so nothing in the fence is at risk.
+  What the fence shows is why the scan counts blocks rather than invocations:
+  a dollar beside a `systemd-run` line is not the same thing as a dollar in its argument vector.
+- `doc/troubleshooting/ydotool-user-unit-starts-before-uinput-access.md:427` builds `/bin/sh -c "test -e '$flag' || ..."` in double quotes,
   so the caller's shell expands `$flag` and `systemd-run` receives the path.
   What keeps it correct is the caller's quoting;
   the same line inside the single quotes used elsewhere in that fence would break.
