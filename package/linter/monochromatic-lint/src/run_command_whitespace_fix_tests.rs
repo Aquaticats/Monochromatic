@@ -171,7 +171,8 @@ fn parse(source: &str) -> MarkdownSource {
         .expect("fixture parses");
 }
 
-/// A URL that sits in a code span is the parser's code, not a bare URL:
+/// A URL that sits in a code span is the parser's code,
+///  not a bare URL:
 ///  wrapping it would put the span's own backticks inside a link.
 #[test]
 fn a_url_inside_a_code_span_is_left_as_it_is() {
@@ -186,7 +187,8 @@ fn a_url_inside_a_code_span_is_left_as_it_is() {
 
 /// A bare URL that the parser read together with a code span's closing backtick is not wrapped:
 ///  wrapping `https://x.example/` plus the backtick would move the backtick into the link.
-///  Both flags are run, because only `--fix-content` applies a content fix.
+///  Both flags are run,
+///  because only `--fix-content` applies a content fix.
 #[test]
 fn a_url_that_swallowed_a_backtick_is_not_wrapped() {
     let source: &str = "- `curl 'a/\n- b'`, see `<script>` tags.\n  All except `https://x.example/` (DNS\n  failure).\n";
@@ -201,7 +203,8 @@ fn a_url_that_swallowed_a_backtick_is_not_wrapped() {
 
 /// A pipe table is reported and left as it is:
 ///  the HTML table broke backticks in cells and the repository forbids tables of either kind.
-///  Both flags are run, because a table rewrite would be a content fix.
+///  Both flags are run,
+///  because a table rewrite would be a content fix.
 #[test]
 fn a_pipe_table_is_left_as_it_is() {
     let source: &str = "| Name | Code |\n| - | - |\n| one | `a\\|b` |\n";
@@ -214,7 +217,8 @@ fn a_pipe_table_is_left_as_it_is() {
 }
 
 /// Doc comments inside a fenced Rust listing in Markdown are quoted source:
-///  the rule reports nothing there, and no run writes a comment marker into the quotation.
+///  the rule reports nothing there,
+///  and no run writes a comment marker into the quotation.
 #[test]
 fn doc_comments_in_a_fenced_listing_in_markdown_are_left_as_written() {
     let source: &str =
@@ -230,7 +234,8 @@ fn doc_comments_in_a_fenced_listing_in_markdown_are_left_as_written() {
 }
 
 /// A whole file the fixer has run over keeps that state:
-///  no finding of the rule is left, and the second run writes the same bytes.
+///  no finding of the rule is left,
+///  and the second run writes the same bytes.
 #[test]
 fn a_file_the_fixer_has_run_over_reports_no_break_finding_and_does_not_move_again() {
     let source: &str = "First sentence. Second sentence.\n\n> Quoted first. Quoted second.\n\n```rust\n/// Adds one. Then returns it.\npub fn f() {}\n```\n";

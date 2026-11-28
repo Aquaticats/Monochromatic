@@ -137,6 +137,51 @@ and these behaviors showed up in the files it was refused for:
 These belong in the linter package,
 and are listed in the report of the branch that fixed the findings.
 
+### What became of the three behaviors
+
+Status:
+written 2026-11-28 by the round that built a control for each of the three behaviors;
+unapproved and non-final,
+and the owner declares completion.
+
+The passage above says where they belong and does not say whether they were closed.
+All three are closed in the linter's own source,
+each with a whole-invocation control that was committed red before its fix:
+`e8fc88dd65` at 2026-11-07T14:59:24-05:00,
+`package/linter/monochromatic-lint/src/run_command_whitespace_fix_tests.rs`.
+
+- The `///` doc comments inside fenced Rust listings:
+  `1aea3c84d2` (2026-11-07T15:09:21-05:00) withholds the line-break fix there,
+  so no comment marker is written into a quotation,
+  and `cd9ead3f3c` (2026-11-28T17:47:11-05:00) reports no finding of the rule there either,
+  so a file holding a listing comes clean and a second run writes the same bytes.
+- The URL that sits inside a code span:
+  `eae8b994b7` (2026-11-07T15:09:20-05:00) offers no wrap when the link text holds a backtick,
+  and a URL the parser read as a code span is no link at all,
+  so neither `--fix` nor `--fix-content` wraps one.
+- The pipe table:
+  `32cf800a91` (2026-11-07T15:09:21-05:00) removed the HTML rewrite,
+  and `markdown/no-pipe-tables` reports without a fix.
+
+A fourth behavior of the same round,
+a blockquote line break that added a `>` token,
+is closed by `1507b0a483` (2026-11-07T15:09:21-05:00).
+
+The rendered-text question was measured again on 2026-11-28,
+on copies of the `3,605` files under `doc/`
+and with the built `0.5.2-alpha.26`:
+`monochromatic-lint --fix` changed `189` of them,
+and `pandoc --from=gfm --to=html5` rendered all `189` identically before and after,
+as did `pandoc --from=gfm --to=plain`;
+a second `--fix` over the fixed copy changed no byte.
+`--fix-content` over a fresh copy changed the same `189` files,
+and rendered `6` of them differently in HTML and `4` in plain text,
+all from two content fixes of other rules:
+`markdown/commands-show-output` deleting a prompt `$ ` from four prompt-only console blocks,
+and `markdown/fenced-code-language` adding a language word to two fences.
+Plain `--fix` applies neither,
+which is the class split this page's option B asked for.
+
 ## Options
 
 Each option is a separate choice,
@@ -290,6 +335,8 @@ and C closes the Rust,
 workflow and bypass gaps.
 Option B becomes worth reconsidering after the linter stops changing quoted rustdoc,
 code spans and pipe tables.
+On 2026-11-28 it has stopped;
+the commits and the measurement are under "What became of the three behaviors".
 
 ## Open questions for the owner
 
