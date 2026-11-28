@@ -9330,7 +9330,8 @@ and a refusal before the turn builds its request file a `cancelled` receipt whos
 which is the outcome
 `ReceiptOutcome::Cancelled` records
 (`clone_mount_receipt.rs`,
-"The unmount stopped short and the clone was put back at its slot, or the turn refused before it moved anything.").
+"The unmount stopped short and the clone was put back at its slot,
+or the turn refused before it moved anything.").
 The one `cancelled` receipt that names a mount is the busy reattach's,
 which reports the clone's own identity at the slot it was put back to;
 a turn that moved nothing carries `none` in every mount field,

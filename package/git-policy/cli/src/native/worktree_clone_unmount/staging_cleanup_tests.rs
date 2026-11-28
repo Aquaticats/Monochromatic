@@ -219,7 +219,8 @@ fn a_folder_without_a_claim_is_kept() {
 #[test]
 fn a_folder_whose_owner_lives_is_kept() {
     let fixture = fixture("cleanup-owner-live");
-    // The test process owns the claim, so its token names a live owner.
+    // The test process owns the claim,
+    // so its token names a live owner.
     let owner =
         crate::worktree_copy_owner::current_copy_owner().expect("this process's owner token");
     let no_mounts = || return Vec::new();
@@ -240,7 +241,8 @@ fn a_folder_whose_owner_lives_is_kept() {
 ///  The removal makes the folder before it asks the handler to bind it,
 ///  and an interrupted removal of the same clone leaves the folder standing,
 ///  so a run that meets its own folder goes on with it rather than refusing
-///  (issue 6669's second cause, and the state issue 6673's arm makes).
+///  (issue 6669's second cause,
+/// and the state issue 6673's arm makes).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

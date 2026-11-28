@@ -37,10 +37,10 @@ pub use super::staged_unmount_held::{
 };
 
 /// The finish of an interrupted unmount and the answer it leaves.
-pub use super::staged_unmount_recovery::{
+pub use super::staged_unmount_recovery::recover_a_staged_unmount;
+pub use super::staged_unmount_recovery_outcome::{
     RecoveryOutcome,
     StagedSweep,
-    recover_a_staged_unmount,
 };
 
 /// What:
