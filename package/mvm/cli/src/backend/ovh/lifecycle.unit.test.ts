@@ -1304,7 +1304,7 @@ await describe({
         // The twin's own hour, which counts its 50 GB rather than the plain
         // size's 100: the plain size's 0.191353 is never printed.
         expect(printed,).toContain('0.179685 CAD per hour',);
-        expect(printed,).not.toContain('0.191353',);
+        expect(printed,).not.toContain('0.19135',);
       },
     },),
     it({
