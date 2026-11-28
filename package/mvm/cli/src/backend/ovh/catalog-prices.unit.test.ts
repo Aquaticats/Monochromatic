@@ -400,7 +400,7 @@ await describe({
               return hour;
             }
             // 16370000 + 432000 + 23330 for the 100 GB of a Gen 3 size.
-            expect(planHourOf({ hour: hourOf('b3-16.consumption',), storageGb: 100, },),).toBeCloseTo(0.191353,);
+            expect(planHourOf({ hour: hourOf('b3-16.consumption',), storageGb: 100, },),).toBeCloseTo(0.19135, 5);
             // 7320000 + 432000 + 23330 for 50 GB.
             expect(planHourOf({ hour: hourOf('c3-4.consumption',), storageGb: 50, },),).toBeCloseTo(0.089185,);
             // 10610000 + 432000 + 23330 for 50 GB.
@@ -428,8 +428,8 @@ await describe({
               throw new Error('the answer must price b3-16.consumption',);
             }
             // The plain size's 100 GB, and the twin's 50, from one plan code.
-            expect(planHourOf({ hour, storageGb: 100, },),).toBeCloseTo(0.191353,);
-            expect(planHourOf({ hour, storageGb: 50, },),).toBeCloseTo(0.179685,);
+            expect(planHourOf({ hour, storageGb: 100, },),).toBeCloseTo(0.19135, 5);
+            expect(planHourOf({ hour, storageGb: 50, },),).toBeCloseTo(0.179685, 6);
           },
         },),
         it({

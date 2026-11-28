@@ -726,7 +726,7 @@ await describe({
           throw new Error('expected one size that fits',);
         }
         expect(hourlyPriceFor({ flavor: winner, priceChoice: PRICED_CHOICE }))
-          .toBeCloseTo(0.179685);
+          .toBeCloseTo(0.179685, 6);
       },
     }),
     it({
@@ -848,12 +848,13 @@ await describe({
         if ((plain === undefined) || (twin === undefined)) {
           throw new Error('the fixture must carry b3-16 and its twin',);
         }
-        // 0.1637 row + 0.00432 address + 100 GB at 0.0002333 = 0.191353.
+        // 0.1637 row + 0.00432 address + 100 GB at 0.0002333 = 0.191353,
+        // which the walk prints as 0.19135.
         expect(hourlyPriceFor({ flavor: plain, priceChoice: PRICED_CHOICE }))
-          .toBeCloseTo(0.191353);
+          .toBeCloseTo(0.19135, 5);
         // The same row and address with 50 GB = 0.179685.
         expect(hourlyPriceFor({ flavor: twin, priceChoice: PRICED_CHOICE }))
-          .toBeCloseTo(0.179685);
+          .toBeCloseTo(0.179685, 6);
       },
     }),
     it({
@@ -1052,8 +1053,8 @@ await describe({
         if (hour === undefined) {
           throw new Error('the fixture catalogue must price b3-16',);
         }
-        expect(planHourOf({ hour, storageGb: 100 })).toBeCloseTo(0.191353);
-        expect(planHourOf({ hour, storageGb: 50 })).toBeCloseTo(0.179685);
+        expect(planHourOf({ hour, storageGb: 100 })).toBeCloseTo(0.19135, 5);
+        expect(planHourOf({ hour, storageGb: 50 })).toBeCloseTo(0.179685, 6);
       },
     }),
 
