@@ -1133,8 +1133,9 @@ and the run's own beside it:
   four CPUs each,
   this host an `AMD Ryzen 9 7950X` with 32 threads;
 - the CPU level the base image needs:
-  both machine kinds report `x86-64-v4 (supported, searched)` where AVX-512 is present and the run without AVX-512 got `cachyos-v3`,
-  where this host reports `x86-64-v4`;
+  the machine with AVX-512 reported `x86-64-v4 (supported, searched)` and ran `cachyos-v4`,
+  the machine without it reported `x86-64-v4` alone and ran `cachyos-v3`,
+  and this host reports `x86-64-v4 (supported, searched)`;
 - `MemAvailable` at job start:
   the runner 14,888 MiB,
   against the four first-trial runs' 15,159,
@@ -1183,8 +1184,9 @@ and the run's own beside it:
   one on two tests and one on one.
 - The gate's length on a green run:
   both were red and both ended at the suite's summary.
-- The image build's own peak memory,
-  and the disk the gate leaves when its containers write as they do on this host.
+- The image build's own peak memory.
+- The disk the containers write beside their images,
+  which this run did not press.
 - Anything about a second machine at once:
   the two runs that ran the suite went one after the other,
   so the `MemAvailable` figures are one job's on an otherwise idle runner.
@@ -1198,7 +1200,7 @@ and the run's own beside it:
 A push to `trial/hosted-runner-container-gate-2026-11-28` starts no workflow of `main`:
 every `push` trigger in the repository names `branches: ['main']`,
 which a parse of every file under `.github/workflows/` with `python3` and `yaml.safe_load` prints file by file.
-The three pushes therefore started only the trial's own workflow,
+The six pushes therefore started only the trial's own workflow,
 whose runs are the six above.
 
 The trial's first commit reached `main` by accident,
