@@ -1261,7 +1261,10 @@ Unapproved and non-final.
   holds the sentence,
   the project's size list read after it,
   what that list corrects in the earlier text,
-  and three picks open to the owner's veto.
+  and the owner's three answers of 16:34 on what the sentence left open:
+  a size with no flexible twin is taken as it is,
+  a size a person names is kept as named,
+  and guest rounds name `b3-8-flex`.
   The round `mvm-cli-every-ovhcloud-machine-is-a-flexible-instance-and-a-creates-line-says-what-the-size-holds` builds it,
   with the memory answer.
 - Merged,
@@ -1303,20 +1306,29 @@ Unapproved and non-final.
   filed as issues 6671 to 6675.
   No arm has run on the merged tree.
 - `main` compiled with both feature sets and its source guard module passed at `9b775dd36c`.
-  One whole gate started at 16:23:21 on `288f750187`:
-  unit `gpc-gate-wrapper-next-alpha-on-288f750187-20261128T162321-0500.service`,
-  log `~/temp/agent/gate/gpc-gate-wrapper-next-alpha-on-288f750187-20261128T162321-0500.log`.
-  The wrapper's 0.6.1-alpha.55 follows its verdict.
-  Its note may claim what a guest showed,
+  One whole gate ran on `288f750187` from 16:23:21 to 16:46:54 and ended red on one test of 12,738:
+  `discard::a_finding_carries_its_hint_beside_an_unchanged_message`,
+  which asserted the opening words of a hint that the guards-and-sentences round had reworded on purpose.
+  Its log is `~/temp/agent/gate/gpc-gate-wrapper-next-alpha-on-288f750187-20261128T162321-0500.log`.
+  The control now holds the hint as its own field and the command it names,
+  and passed on that tree.
+  The wrapper's 0.6.1-alpha.55 follows the merge of that fix and a compile check of `main`,
+  with no second whole gate.
+  Its note claims what a guest showed,
   an unforced removal of a proved clone finishing on a real pool,
-  and nothing about the forced paths.
+  and says the forced paths still fail.
 - The linter's 0.5.2-alpha.26 was dispatched at 16:22:19 and refused its own version commit:
   the line-break proposal's merge had changed two files under the linter's crate folder while the release ran.
-  It was dispatched again after the Dylint proposal's merge,
-  and `mpm-shadow`'s 0.2.7-alpha.22 follows it.
+  Dispatched again after the Dylint proposal's merge,
+  it was published at 16:36.
+  `mpm-shadow`'s 0.2.7-alpha.22 was published at 16:44,
+  after a first try that this session's own script refused for a note three characters over the limit.
+  Neither is locked or installed yet,
+  and neither has had its second pass.
 - Guest rounds name `b3-8-flex` from now,
-  a pick with the veto open,
-  recorded in the same section of the OVHcloud record.
+  by the owner's answer in the same section of the OVHcloud record.
+  The round building the flexible-instance rule was handed the three answers through its inbox at 16:35:28,
+  since its brief had told it to change a named size to its twin.
 
 #### What this afternoon taught about running the work
 
@@ -1347,53 +1359,62 @@ Unapproved and non-final.
   the units,
   the OVHcloud listing and `git log` are read before anything else.
 
-#### The proposals that wait on the owner
+#### The proposals, and what each waits for
 
-Each had its last revision,
-with no further whole read,
-and its questions go through the question tool,
+Written 2026-11-28T16:57:09-05:00.
+The owner's answers of 2026-11-28 are in
+`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`
+and in `doc/decision/mvm-gains-an-ovhcloud-backend-billed-by-the-second.md`.
+A question that no destructive act and no word of the owner's hangs on is taken at the proposal's recommendation,
+as a pick with the veto open,
+by the owner's standing word for this session;
+the rest go through the question tool,
 at most four a call.
 
 - Flexible instances on OVHcloud:
-  no `d2` size has a flexible twin,
-  and a `d2` size is the cheapest for every ask up to 4 vCPUs and 8 of memory;
-  whether a size named without the suffix is changed to its twin;
-  which size guest rounds name.
-- The two-forces design
-  (`doc/planning/cli-git-zfs-two-forces-holders-own-ancestors-service-manager-and-waits-design.md`):
-  ten questions.
-- The line-break proposal:
-  fourteen decisions,
-  asked as 1,
-  then 2a to 2e,
-  then 4 with 5;
-  3,
-  6,
-  9 and 10 follow under the recommendation,
-  and 7 and 8 can wait.
-- The Dylint driver proposal:
-  eight questions,
-  the eighth asked with the first two;
-  its part on a run that checked nothing is already built by the fix for issue 6667.
+  answered at 16:34.
+  The round that builds it runs.
+- The wrapper's development profile:
+  answered at 16:39.
+  Form D follows as a pick,
+  and its round runs.
+  The cleanup service is switched on once a dry run of its first pass has ended.
+- The two-forces design:
+  answered at 16:51.
+  A round that writes the answers into the design,
+  and the rounds that build the forced act,
+  follow the four fix rounds on issues 6671 to 6675.
 - The hosted-runners proposal:
-  five questions,
-  and two settings adopted with the veto open.
-- The development-profile proposal:
-  five questions,
-  the fifth being whether `cargo-shadow-lean.service`,
-  disabled with no record saying why,
-  is switched on again.
+  nothing asked yet.
+  Its question on the container gate waits for one trial run on a hosted runner,
+  whose round runs
+  (`hosted-runner-trial-of-the-wrappers-container-gate-on-a-branch-of-its-own`).
+  Its question on the advisory window waits too:
+  every run of that profile ends red until `cargo nextest` and `monochromatic-lint` are installed in the job,
+  so a round that installs them comes first and is not started yet.
+  Taken at the recommendation,
+  veto open:
+  no hosted second path for the guest arms,
+  no check becomes required,
+  and the session names each hosted red at its batch check.
+- The line-break proposal:
+  its first decision,
+  whether the owner's hold still governs,
+  and its five yes-or-no kinds of break are for the owner and not yet asked;
+  the rest follow at the recommendation once those are answered.
+- The Dylint driver proposal:
+  its first,
+  second and eighth questions are for the owner and not yet asked.
 - The sizes proposal:
-  the floor is answered;
   three decisions remain,
-  put after the flexible-instance round lands.
+  weighed again once the flexible-instance round lands,
+  because that round changes which machine each option gives.
 - The crate split's round 4:
-  its third gate read,
-  started at 08:28,
-  has not returned.
+  its third gate read came back not ready,
+  and one last revision runs.
 - The section on test binaries built outside the guest:
-  its gate read came back not ready;
-  one last revision is owed before its questions.
+  one last revision runs,
+  with two billed measurements.
 
 #### The machine
 

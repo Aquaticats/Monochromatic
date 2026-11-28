@@ -598,43 +598,78 @@ and the plain size where both hold 50 GB.
 That is read from the code and the list,
 not from a run.
 
-### What the sentence does not decide
+### What the sentence did not decide, and the owner's answers
 
-- A size with no flexible twin.
-  The cheapest size for every ask up to 4 vCPUs and 8 of memory is a `d2` size,
-  and no `d2` size has a twin,
-  so under "the cheapest that fits" the common machine cannot be a flexible instance.
-- Whether a size a person names outright without the suffix is changed to its twin,
-  which gives it 50 GB of disk where the named size may state more.
-- By which price a twin is ranked and printed:
-  whether its storage is billed for its own 50 GB or for its plan's GB is not read.
+Three things the sentence left open were put to the owner through the question tool at 2026-11-28T16:35 and answered within the minute.
+Recorded 2026-11-28T16:35:15-05:00.
 
-### The coordinating session's picks, open to the owner's veto
+#### A size with no flexible twin
 
-Unapproved and non-final;
-each is put to the owner.
+No `d2` size has a twin,
+and under "the cheapest that fits" a `d2` size is the cheapest for every ask up to 4 vCPUs and 8 of memory.
+The owner chose "Take it as it is (Recommended)":
 
-- A size with no twin is taken as it is,
-  and the line a create prints says so.
-  This keeps the owner's "cheapest that fits".
-  The way not taken leaves every `d2` size out,
-  which makes the cheapest machine for 2 vCPUs and 4 of memory a `c3-4-flex` in place of a `d2-4`.
-- Every other machine is the twin:
-  an ask with numbers,
-  a create without numbers,
-  a clone,
-  and a size named without the suffix.
-- Guest rounds name `b3-8-flex` from now,
-  in place of `b3-16`.
-  Three things carry that:
-  the owner's sentence;
-  the timing page `doc/planning/ovhcloud-d2-8-timed-against-b3-8-on-the-wrappers-guest-build.md`,
-  on which `b3-8` built the wrapper in every round with at least 4,654 MiB of memory unused;
-  and the project's memory quota of 44000 MiB,
-  which held two rounds of 2026-11-28 waiting more than an hour each for room,
-  while other rounds' machines,
-  two of them of 16000 MiB,
-  filled it.
-  What it gives up:
-  two of the four cores,
-  and half the disk the forced-removal arms have run on.
+> How:
+> mvm makes the flexible twin of every size that has one;
+> a size with none (every d2 size) stays a candidate and is made as it is,
+> and the line a create prints says the size has no flexible option.
+> Example:
+> `--vcpus 2 --memory 4` makes `d2-4` at about CA$0.037 an hour,
+> not flexible;
+> `--vcpus 4 --memory 16` makes `b3-16-flex`.
+> Gives up:
+> the cheapest machines are not flexible,
+> so "always" holds only where OVHcloud offers the box.
+
+The option not chosen left every size without a twin out of the candidates.
+
+#### A size a person names outright
+
+The session recommended changing a named plain size to its twin.
+The owner chose "Keep what was named":
+
+> How:
+> a named size is made exactly as typed;
+> only the sizes mvm picks itself become flexible.
+> Gives up:
+> "always" has an exception anyone can type,
+> and guest rounds are flexible only because their briefs name a `-flex` size.
+
+So `MVM_OVH_FLAVOR=b3-16` and `--server-type b3-16` make a plain `b3-16`.
+The sizes `mvm` picks itself are an ask with numbers,
+a create without numbers,
+and a clone that names no size.
+
+#### The size guest rounds name
+
+The owner chose "b3-8-flex (Recommended)":
+
+> How:
+> every guest round's brief names `b3-8-flex`:
+> 2 vCPUs,
+> 8000 MiB,
+> 50 GB of disk,
+> about CA$0.098 an hour;
+> five fit inside the quota at once.
+> A round whose arm does not fit says so and takes the next flexible size up.
+> Gives up:
+> half the cores,
+> so each build takes longer than on four,
+> and the forced-removal arms have only ever run on 100 GB of disk.
+
+Guest rounds name `b3-8-flex` from now,
+in place of `b3-16`.
+What the question stated beside it:
+the timing page `doc/planning/ovhcloud-d2-8-timed-against-b3-8-on-the-wrappers-guest-build.md`,
+on which `b3-8` built the wrapper in every round with at least 4,654 MiB of memory unused;
+and the project's memory quota of 44000 MiB,
+which held two rounds of 2026-11-28 waiting more than an hour each for room,
+while other rounds' machines,
+two of them of 16000 MiB,
+filled it.
+
+#### Still not read
+
+By which price a twin is ranked and printed:
+whether its storage is billed for its own 50 GB or for its plan's GB is not read.
+The round that builds these answers reads it.
