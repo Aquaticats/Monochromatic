@@ -784,7 +784,8 @@ fn a_line_is_never_written_without_its_line_end() {
 /// which corrupts two lines where one was refused.
 /// `report_line_on` had this control and `say_on` had none,
 /// so replacing its one write with a write of the line and a write of its end stayed green.
-/// The two arms are one pipe state apart, by one byte of room:
+/// The two arms are one pipe state apart,
+/// by one byte of room:
 /// the room for the line alone shows that neither the line nor its end goes in,
 /// and the room for both shows that this writer does deliver them together,
 /// so the first arm cannot be passed by a writer that writes nothing at all.
@@ -950,7 +951,8 @@ struct AStreamThatTakesNothingAndSaysNotNow {
     /// What:
     /// how many writes this stream has answered "not now".
     /// Why:
-    /// every attempt is one of them, so the count is the number of attempts.
+    /// every attempt is one of them,
+    /// so the count is the number of attempts.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -964,7 +966,8 @@ impl Write for AStreamThatTakesNothingAndSaysNotNow {
     /// What:
     /// counts the attempt and answers "not now".
     /// Why:
-    /// this is a reader that never makes room, which is the state the bound exists for.
+    /// this is a reader that never makes room,
+    /// which is the state the bound exists for.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -996,12 +999,12 @@ impl Write for AStreamThatTakesNothingAndSaysNotNow {
 /// What:
 /// A stream that has run out the bound once costs the command the bound and no more.
 /// Why:
-/// The constant promises that "a reader that stops altogether costs the command this 1 s and no
-/// more",
+/// The constant promises that "a reader that stops altogether costs the command this 1 s and no more",
 /// and the writer counted the bound from each call's own first refusal,
 /// so twelve report lines against a stream nobody reads cost twelve waits:
 /// the released `0.2.7-alpha.22` took 2.0 s for two lines and 6.1 s for six on this machine.
-/// The expectation here is the constant and the number of lines, never a typed duration.
+/// The expectation here is the constant and the number of lines,
+/// never a typed duration.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -1109,7 +1112,8 @@ fn a_stream_that_ran_out_the_bound_once_costs_the_bound_and_no_more() {
 /// The wait for room pauses between its attempts.
 /// Why:
 /// A retry that spun would keep a whole processor for the bound and no control would have said so:
-/// the bound's own control reads the time the call took, and a spin takes exactly the same time.
+/// the bound's own control reads the time the call took,
+/// and a spin takes exactly the same time.
 /// The count of attempts is what separates them:
 /// a wait that pauses makes about one attempt per pause,
 /// while a spin makes one per system call,
@@ -1276,7 +1280,8 @@ fn every_error_kind_a_stream_answers_returns_without_ending_the_process() {
 /// What:
 /// A stream that takes none of the words and answers nothing.
 /// Why:
-/// `Write::write` may answer `Ok(0)`, which says the stream took nothing without naming an error,
+/// `Write::write` may answer `Ok(0)`,
+/// which says the stream took nothing without naming an error,
 /// and the writer has to leave those bytes to its caller rather than retry for ever.
 /// This stand-in is not a real stream and no claim about a real one rests on it.
 ///
@@ -1322,8 +1327,8 @@ impl Write for AStreamThatTakesNothingAndAnswersNothing {
 /// What:
 /// A stream that takes no bytes and answers nothing is a loss the caller can be told about.
 /// Why:
-/// `Write::write` may answer `Ok(0)`, which says the stream took none of the words without naming an
-/// error,
+/// `Write::write` may answer `Ok(0)`,
+/// which says the stream took none of the words without naming an error,
 /// and the writer leaves those bytes to its caller rather than retrying for ever.
 /// No control reached that answer before,
 /// so a writer that treated it as success left a caller with a short file and no word.
@@ -1397,7 +1402,9 @@ fn the_line_about_a_report_that_did_not_arrive_names_the_report_and_the_streams_
         &TheWordsAStreamLeftBehind {
             taken: 0,
             of: 76,
-            why: TheReasonAStreamTookNoMoreWords::Refused(std::io::Error::from_raw_os_error(28)),
+            why: TheReasonAStreamTookNoMoreWords::Refused {
+                error: std::io::Error::from_raw_os_error(28),
+            },
         },
     );
     assert!(
@@ -1833,11 +1840,9 @@ fn source_files_under(
 /// so no source file calls one of the print macros,
 /// and no source file but `notices` names the process's two streams at all.
 /// Why:
-/// The second-pass read of `0.2.7-alpha.21` found that ten of the eleven notice sites had no control at
-/// all:
+/// The second-pass read of `0.2.7-alpha.21` found that ten of the eleven notice sites had no control at all:
 /// putting one back to `eprintln!` left every test green,
-/// and the defect of `0.2.7-alpha.20`
-/// would come back site by site.
+/// and the defect of `0.2.7-alpha.20` would come back site by site.
 /// This one control covers every site of the crate,
 /// present and future:
 /// any `print!`,
@@ -1850,8 +1855,8 @@ fn source_files_under(
 /// A mention in a comment is not a call,
 /// so the control reads each line up to its own `//`,
 /// which also means a line whose string holds `//` before a call hides that call:
-/// that is this control's limit, and it is why the binary-level controls of the streams exist beside it
-/// (`tests/the_report_on_standard_output.rs`).
+/// that is this control's limit,
+/// and it is why the binary-level controls of the streams exist beside it (`tests/the_report_on_standard_output.rs`).
 #[test]
 fn every_word_this_crate_says_leaves_through_this_module() {
     // What: the crate's own folder, which cargo pasted in at compile time.

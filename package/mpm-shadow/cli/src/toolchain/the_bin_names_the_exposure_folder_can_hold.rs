@@ -115,12 +115,12 @@ pub(crate) fn the_bytes_a_temporary_name_adds() -> usize {
 
 /// What:
 /// What the kernel says about the file system that holds one path,
-/// narrowed to the one fact this check reads: the longest name the file system holds.
+/// narrowed to the one fact this check reads:
+/// the longest name the file system holds.
 /// Why:
-/// The check asks one question of the file system, and a control has to be able to answer it in place of
-/// the kernel to show the answer really comes from there;
-/// keeping the answer in one named fact is what makes a number written beside it a mistake a control can
-/// see.
+/// The check asks one question of the file system,
+/// and a control has to be able to answer it in place of the kernel to show the answer really comes from there;
+/// keeping the answer in one named fact is what makes a number written beside it a mistake a control can see.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -128,10 +128,11 @@ pub(crate) fn the_bytes_a_temporary_name_adds() -> usize {
 /// ```
 struct TheFactsTheFileSystemGives {
     /// What:
-    /// the longest name the file system holds, in bytes.
+    /// the longest name the file system holds,
+    /// in bytes.
     /// Why:
-    /// It is the limit the check compares a declared bin against, once the temporary name's reserve is
-    /// taken off.
+    /// It is the limit the check compares a declared bin against,
+    /// once the temporary name's reserve is taken off.
     longest_name: u64,
 }
 
@@ -144,8 +145,9 @@ struct TheFactsTheFileSystemGives {
 /// not a constant:
 /// eCryptfs holds 143 bytes where ext4 holds 255,
 /// so the question is put to the file system itself.
-/// The plant stands in for the kernel's answer here, where the kernel is asked, and the caller below
-/// reads `longest_name` with no fallback of its own:
+/// The plant stands in for the kernel's answer here,
+/// where the kernel is asked,
+/// and the caller below reads `longest_name` with no fallback of its own:
 /// a number written where that read happens used to stand in for the answer and no control saw it,
 /// because the plant was `unwrap_or`-ed over the same read.
 ///

@@ -392,7 +392,8 @@ fn a_prune_that_deleted_the_stale_crates_keeps_its_own_status_when_its_report_is
 /// An `install <request>` whose two report lines were refused still reaches its lock check,
 /// and its plan entry is written.
 /// Why:
-/// This is the release note's first claim, at the boundary a caller meets it:
+/// This is the release note's first claim,
+/// at the boundary a caller meets it:
 /// `install` prints the entries it added between the plan write and the sync,
 /// so a report the stream refuses must not end the command in that gap.
 /// The arm holds three things at once:
@@ -486,7 +487,8 @@ fn seconds_of_prune_on_a_pipe_nobody_reads(stale_crates: usize) -> f64 {
 }
 
 /// What:
-/// A stream nobody reads costs a command the wait once, however many lines it prints.
+/// A stream nobody reads costs a command the wait once,
+/// however many lines it prints.
 /// Why:
 /// The constant promises that "a reader that stops altogether costs the command this 1 s and no more",
 /// and the released `0.2.7-alpha.22` counted the wait from each call's own first refusal,

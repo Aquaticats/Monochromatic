@@ -25,8 +25,8 @@
 //! and `every_word_this_crate_says_leaves_through_this_module` is the control of that.
 //!
 //! A report that did not reach standard output whole is the one loss this module can still name:
-//! when standard error works, one line there says which report did not arrive and what the stream
-//! answered,
+//! when standard error works,
+//! one line there says which report did not arrive and what the stream answered,
 //! so a caller is not left with an empty file and no word at all.
 //!
 //! In TS you'd write (pseudocode):
@@ -146,36 +146,50 @@ const THE_LONGEST_PAUSE_BETWEEN_TWO_ATTEMPTS: Duration = Duration::from_millis(2
 /// Whether a stream has already run out the wait for room during this command.
 /// Why:
 /// The bound exists so a reader that stopped reading cannot hold a command that has finished its work,
-/// and a bound counted afresh by every write costs a command one wait for every line it says: twelve
-/// report lines against a stream nobody reads cost twelve waits, not the one the constant promises.
-/// One stream keeps one answer: the write that runs out the bound remembers it, and every later write
-/// to that stream makes one attempt and drops.
-/// A flag rather than a field on each call because the two real streams belong to the process, and
-/// every module that says a line reaches them through the free functions below.
+/// and a bound counted afresh by every write costs a command one wait for every line it says:
+/// twelve report lines against a stream nobody reads cost twelve waits,
+/// not the one the constant promises.
+/// One stream keeps one answer:
+/// the write that runs out the bound remembers it,
+/// and every later write to that stream makes one attempt and drops.
+/// A flag rather than a field on each call because the two real streams belong to the process,
+/// and every module that says a line reaches them through the free functions below.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// class TheBoundAStreamRanOut { ran_out = false; }
 /// ```
-pub(crate) struct TheBoundAStreamRanOut(AtomicBool);
+pub(crate) struct TheBoundAStreamRanOut {
+    /// What:
+    /// whether a write to this stream has already run out the bound.
+    /// Why:
+    /// It is the whole memory:
+    /// one flag for one stream for the whole command.
+    ran_out: AtomicBool,
+}
 
 /// What:
-/// The two things a writer may do with this stream's memory: ask it, and set it.
+/// The two things a writer may do with this stream's memory:
+/// ask it,
+/// and set it.
 /// Why:
-/// Both actions are trivial halves of one fact, and keeping them together is what lets the memory be
-/// shared by callers that hold no reference to each other.
+/// Both actions are trivial halves of one fact,
+/// and keeping them together is what lets the memory be shared by callers that hold no reference to each other.
 impl TheBoundAStreamRanOut {
     /// What:
     /// A stream no write has yet run out the bound on.
     /// Why:
-    /// The two real streams start here, and a control's own stream starts here too.
+    /// The two real streams start here,
+    /// and a control's own stream starts here too.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// const ranOut = new TheBoundAStreamRanOut();
     /// ```
     pub(crate) const fn not_yet() -> TheBoundAStreamRanOut {
-        return TheBoundAStreamRanOut(AtomicBool::new(false));
+        return TheBoundAStreamRanOut {
+            ran_out: AtomicBool::new(false),
+        };
     }
 
     /// What:
@@ -188,7 +202,7 @@ impl TheBoundAStreamRanOut {
     /// hasRunOut(): boolean { return this.ranOut; }
     /// ```
     fn has_run_out(&self) -> bool {
-        return self.0.load(Ordering::Relaxed);
+        return self.ran_out.load(Ordering::Relaxed);
     }
 
     /// What:
@@ -201,12 +215,13 @@ impl TheBoundAStreamRanOut {
     /// remember(): void { this.ranOut = true; }
     /// ```
     fn remember(&self) {
-        self.0.store(true, Ordering::Relaxed);
+        self.ran_out.store(true, Ordering::Relaxed);
     }
 }
 
 /// What:
-/// The wait standard error's writes share, for the whole command.
+/// The wait standard error's writes share,
+/// for the whole command.
 /// Why:
 /// A notice is dropped when this stream stops taking bytes,
 /// and the lines it carries are the ones a caller most needs on a terminal that stopped reading,
@@ -219,7 +234,8 @@ impl TheBoundAStreamRanOut {
 static STANDARD_ERROR_RAN_OUT: TheBoundAStreamRanOut = TheBoundAStreamRanOut::not_yet();
 
 /// What:
-/// The wait standard output's writes share, for the whole command.
+/// The wait standard output's writes share,
+/// for the whole command.
 /// Why:
 /// A report is the product of a command and a command may print many lines,
 /// so a stream nobody reads has to cost one wait rather than one per line.
@@ -242,10 +258,17 @@ static STANDARD_OUTPUT_RAN_OUT: TheBoundAStreamRanOut = TheBoundAStreamRanOut::n
 /// type TheReasonAStreamTookNoMoreWords = { kind: 'refused', error: Error } | { kind: 'ran-out-the-bound' } | { kind: 'took-nothing' };
 /// ```
 pub(crate) enum TheReasonAStreamTookNoMoreWords {
-    /// The stream answered an error no wait cures: a full disk,
+    /// The stream answered an error no wait cures,
+    /// such as a full disk,
     /// a departed reader,
-    /// a closed descriptor.
-    Refused(std::io::Error),
+    /// or a closed descriptor.
+    Refused {
+        /// What:
+        /// the error the stream answered.
+        /// Why:
+        /// the line standard error says for a lost report names it.
+        error: std::io::Error,
+    },
     /// The stream took what it took and then answered "not now" for the whole bound.
     RanOutTheBound,
     /// The stream took none of the words and answered nothing at all.
@@ -253,7 +276,8 @@ pub(crate) enum TheReasonAStreamTookNoMoreWords {
 }
 
 /// What:
-/// The words of one write that a stream did not take, and why it stopped taking them.
+/// The words of one write that a stream did not take,
+/// and why it stopped taking them.
 /// Why:
 /// A line about the loss says how much arrived and what the stream answered,
 /// which is the whole of what a caller can be told about a report it did not receive.
@@ -276,15 +300,16 @@ pub(crate) struct TheWordsAStreamLeftBehind {
     /// What:
     /// why the stream took no more of them.
     /// Why:
-    /// The loss line names this, and a caller has one more place to look when it says "refused".
+    /// The loss line names this,
+    /// and a caller has one more place to look when it says "refused".
     pub(crate) why: TheReasonAStreamTookNoMoreWords,
 }
 
 /// What:
 /// Whether the words of a report reached standard output whole.
 /// Why:
-/// A verb whose only product is the text it prints has to end non-zero when that text did not
-/// arrive, the way a file tool ends on a write error;
+/// A verb whose only product is the text it prints has to end non-zero when that text did not arrive,
+/// the way a file tool ends on a write error;
 /// the verbs that did work beyond printing keep the status their work gave them instead,
 /// so this answer is what tells the two apart.
 ///
@@ -296,14 +321,16 @@ pub(crate) struct TheWordsAStreamLeftBehind {
 pub enum TheReportReachedTheStream {
     /// Every word went.
     Whole,
-    /// The stream refused the words, or took some and then took no more.
+    /// The stream refused the words,
+    /// or took some and then took no more.
     NotWhole,
 }
 
 /// What:
 /// What a verb does with the answer the report gave.
 /// Why:
-/// One rule covers every verb, so no verb decides the question twice:
+/// One rule covers every verb,
+/// so no verb decides the question twice:
 /// a verb whose whole result is the text it prints ends on the report's fate,
 /// and a verb that changed something keeps the status its work gave it.
 impl TheReportReachedTheStream {
@@ -316,7 +343,8 @@ impl TheReportReachedTheStream {
     /// `list`,
     /// `outdated` and a `prune --toolchain` dry run print the whole of their result,
     /// so a caller that received none of it has nothing and must not read a 0;
-    /// a verb that changed a plan, a lock or a folder has a result of its own and keeps that status.
+    /// a verb that changed a plan,
+    /// a lock or a folder has a result of its own and keeps that status.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -578,7 +606,8 @@ fn write_a_report(
 /// `fn the_line_about_a_report_the_stream_did_not_take(what: &str, left_behind: &TheWordsAStreamLeftBehind)
 /// -> String` builds the one line standard error carries for a report that did not arrive whole.
 /// Why:
-/// The line has to say which report was lost, how much of it arrived and what the stream answered,
+/// The line has to say which report was lost,
+/// how much of it arrived and what the stream answered,
 /// because those are the three things a caller cannot otherwise learn about the write.
 ///
 /// In TS you'd write (pseudocode):
@@ -598,7 +627,9 @@ fn the_line_about_a_report_the_stream_did_not_take(
     // const why = left.why.kind === 'refused' ? `the stream answered ${left.why.error}` : ...;
     // ```
     let why: String = match &left_behind.why {
-        TheReasonAStreamTookNoMoreWords::Refused(error) => format!("the stream answered {error}"),
+        TheReasonAStreamTookNoMoreWords::Refused {
+            error,
+        } => format!("the stream answered {error}"),
         TheReasonAStreamTookNoMoreWords::RanOutTheBound => format!(
             "the stream took nothing more for {} s",
             A_WAIT_FOR_A_STREAM_TO_TAKE_THE_BYTES.as_secs()
@@ -788,7 +819,9 @@ pub(crate) fn write_the_words(
                 return Some(TheWordsAStreamLeftBehind {
                     taken: written,
                     of: words.len(),
-                    why: TheReasonAStreamTookNoMoreWords::Refused(error),
+                    why: TheReasonAStreamTookNoMoreWords::Refused {
+                        error,
+                    },
                 });
             }
         }
