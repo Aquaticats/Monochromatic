@@ -37,10 +37,7 @@
 use crate::subvolume_command::REFUSED_EXIT_CODE;
 use crate::worktree_clone_mount_handler::sweep_dataset_reader::ZfsDatasetReader;
 use crate::worktree_clone_removal_proof_and_plan::fresh_holder_scan::TheLiveHolderScan;
-use crate::worktree_clone_removal_proof_and_plan::removal_clock::{
-    RemovalClock,
-    TheLiveClock,
-};
+use crate::worktree_clone_removal_proof_and_plan::removal_clock::TheLiveClock;
 use crate::worktree_clone_removal_proof_and_plan::removal_completion::complete_the_removal;
 use crate::worktree_clone_removal_proof_and_plan::removal_completion_inputs::RemovalCompletion;
 use crate::worktree_clone_removal_proof_and_plan::removal_entry::RemovalEntry;
@@ -48,8 +45,9 @@ use crate::worktree_clone_removal_proof_and_plan::removal_force::RemovalForce;
 use crate::worktree_clone_removal_proof_and_plan::removal_identities::read_the_recorded_binding;
 use crate::worktree_clone_removal_proof_and_plan::removal_reads::LiveRemovalReads;
 use crate::worktree_clone_removal_proof_and_plan::removal_settle::TheLiveSettle;
+use crate::worktree_clone_removal_proof_and_plan::removal_staging_folder::LiveRemovalStagingFolder;
+use crate::worktree_clone_removal_proof_and_plan::started_moment::now_with_offset;
 use crate::worktree_clone_removal_proof_and_plan::the_self_cancelling_seam::TheRemovalCancelling;
-use crate::worktree_clone_removal_proof_and_plan::the_staging_folder_before_the_unmount::LiveUnmountWithTheStagingFolder;
 use crate::worktree_clone_removal_proof_and_plan::unmount_request::LiveRemovalUnmount;
 use crate::worktree_clone_snapshot_batch::request_budget::the_removals_request_budget;
 use monochromatic_zfs_request_to_openzfs_kernel_device::ZfsDevice;
@@ -92,6 +90,32 @@ impl TheRemovalAnswer {
 }
 
 /// What:
+///  The one moment this command's own records carry,
+///  which is the moment the plan's `started=` field and the origin cleanup
+///  record's `startedAt` field both name.
+/// Why:
+///  The origin cleanup record's reader accepts one spelling of a moment,
+///  the design's own whole second with the machine's offset
+///  (`doc/planning/cli-git-zfs-origin-cleanup-record-design.md`,
+///  "`startedAt` is when the writing command first wrote the record",
+///  whose example reads `2026-11-22T18:28:41-05:00`),
+///  and the plan's `started=` field writes the same one
+///  (`started_moment.rs`).
+///  So the clock is read through one function that the control of this file
+///  calls the same way the command does,
+///  and a change of the clock is caught there rather than in a guest.
+///  It is read once per run,
+///  so one run's records agree with each other.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const now = nowWithOffset();
+/// ```
+fn the_moment_the_records_carry() -> String {
+    return now_with_offset();
+}
+
+/// What:
 ///  The whole removal of one slot a whole managed clone is bound to,
 ///  over the live seams of this machine.
 /// Why:
@@ -127,9 +151,6 @@ pub fn complete_the_bound_clones_removal(
             Ok(unmount) => unmount,
             Err(stop) => return TheRemovalAnswer::stopped(stop.message()),
         };
-    // The handler binds a folder under the account's `.cache`, and the wrapper is what makes it: the design puts the
-    //  creation after the pin check and before the request, and the handler refuses to make one itself.
-    let prepared_unmount = LiveUnmountWithTheStagingFolder::over(unmount, recorded.clone_guid);
     let reads = match LiveRemovalReads::open() {
         Ok(reads) => reads,
         Err(reason) => {
@@ -154,13 +175,13 @@ pub fn complete_the_bound_clones_removal(
             ));
         }
     };
-    // The moment the records carry is read once, so one run's plan lines agree with each other, and it is
-    //  the stamp the origin cleanup record's `startedAt` field accepts: ISO 8601 seconds with an offset.
-    let now: String = TheLiveClock.started();
+    // The moment the records carry is read once, so one run's plan lines agree with each other.
+    let now: String = the_moment_the_records_carry();
     let input: RemovalCompletion<'_> = RemovalCompletion {
         entry: &entry,
         reads: &reads,
-        unmount: &prepared_unmount,
+        unmount: &unmount,
+        staging: &LiveRemovalStagingFolder,
         clock: &TheLiveClock,
         check: &check,
         probe: &check,
@@ -181,3 +202,8 @@ pub fn complete_the_bound_clones_removal(
         Err(stop) => TheRemovalAnswer::stopped(stop.message()),
     };
 }
+
+/// Controls stay out of the release executable.
+#[cfg(test)]
+#[path = "removal_command_path_tests.rs"]
+mod tests;

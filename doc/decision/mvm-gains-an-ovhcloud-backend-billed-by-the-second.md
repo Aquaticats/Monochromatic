@@ -535,9 +535,106 @@ An ask of 8 GiB is 8192 MiB,
 and a size listed with 8 holds 8000 MiB.
 Whether a floor is strict and takes the next size up,
 or means the size the provider calls by that number,
-is a choice for the owner;
-it is the sixth decision of `doc/planning/mvm-create-takes-vcpus-and-memory-and-picks-a-size.md`.
+was the owner's choice,
+and the owner chose the provider's label with the size's true amount printed:
+`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
+"A typed memory number on a cloud:
+the provider's label,
+printed truly".
 
 The same merge makes the one-shot `run` hand the asked numbers to its create on every backend,
 refuses either number beside a clone on every path,
 and corrects the help's words to the rule that is built.
+
+## Every OVHcloud machine is a flexible instance, 2026-11-28
+
+Recorded 2026-11-28T16:02:42-05:00.
+The owner typed,
+while the coordinating session was merging rounds:
+
+> For OVH,
+> "flexible instance" should always be checked.
+
+The words name an option ticked when a machine is made.
+In OVHcloud's API the same choice is the size's twin whose name ends `-flex`.
+
+### What the project's size list answers, read 2026-11-28T16:12:28-05:00
+
+One read of the project's size list for the region `mvm` creates in,
+a read that makes nothing,
+by a script kept in scratch;
+only public size names and numbers were printed.
+
+- The list holds 182 sizes,
+  94 of them for Linux,
+  38 of those named `-flex`.
+- Every size of the families `b2`,
+  `b3`,
+  `c2`,
+  `c3`,
+  `r2` and `r3` has a twin.
+  No size of `d2`,
+  `i1`,
+  `t1` or `t2` has one.
+- Every twin states 50 GB of disk,
+  where its plain size states 50 to 400 GB.
+- Every twin carries its plain size's hourly plan code,
+  for example `b3-16.consumption` for `b3-16-flex`.
+- Every twin was in stock.
+
+### What that corrects
+
+"The size taken among those that fit,
+2026-11-28" records that the `-flex` twins have no published price and are never picked.
+That is wrong for this region.
+A twin is priced through its plain size's plan code,
+so it is a candidate,
+at its plain size's whole hour.
+`package/mvm/cli/src/backend/ovh/flavors.ts`,
+`orderFlavors`,
+breaks a tie on price by the smaller disk and then puts the plain size first.
+So as built at `88f152d8a9` a sized ask takes the twin where the plain size's disk is larger than 50 GB,
+and the plain size where both hold 50 GB.
+That is read from the code and the list,
+not from a run.
+
+### What the sentence does not decide
+
+- A size with no flexible twin.
+  The cheapest size for every ask up to 4 vCPUs and 8 of memory is a `d2` size,
+  and no `d2` size has a twin,
+  so under "the cheapest that fits" the common machine cannot be a flexible instance.
+- Whether a size a person names outright without the suffix is changed to its twin,
+  which gives it 50 GB of disk where the named size may state more.
+- By which price a twin is ranked and printed:
+  whether its storage is billed for its own 50 GB or for its plan's GB is not read.
+
+### The coordinating session's picks, open to the owner's veto
+
+Unapproved and non-final;
+each is put to the owner.
+
+- A size with no twin is taken as it is,
+  and the line a create prints says so.
+  This keeps the owner's "cheapest that fits".
+  The way not taken leaves every `d2` size out,
+  which makes the cheapest machine for 2 vCPUs and 4 of memory a `c3-4-flex` in place of a `d2-4`.
+- Every other machine is the twin:
+  an ask with numbers,
+  a create without numbers,
+  a clone,
+  and a size named without the suffix.
+- Guest rounds name `b3-8-flex` from now,
+  in place of `b3-16`.
+  Three things carry that:
+  the owner's sentence;
+  the timing page `doc/planning/ovhcloud-d2-8-timed-against-b3-8-on-the-wrappers-guest-build.md`,
+  on which `b3-8` built the wrapper in every round with at least 4,654 MiB of memory unused;
+  and the project's memory quota of 44000 MiB,
+  which held two rounds of 2026-11-28 waiting more than an hour each for room,
+  while other rounds' machines,
+  two of them of 16000 MiB,
+  filled it.
+  What it gives up:
+  two of the four cores,
+  and half the disk the forced-removal arms have run on.

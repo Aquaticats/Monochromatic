@@ -117,16 +117,15 @@
 //!   the lines a finished removal prints.
 //! - `unmount_request.rs`:
 //!   the removal intent and the verified answer.
-//! - `the_staging_folder_before_the_unmount.rs`:
-//!   the staging folder the handler binds,
-//!   made by the wrapper after the
-//!   `user-cache` pin proves the cache dataset stands.
 //! - `removal_clock.rs`:
 //!   the three process facts a removal's plan records.
 //! - `removal_entry_facts.rs`:
 //!   the loss a standing plan records,
 //!   the plan fields the first write carries,
 //!   and the answer to a plan that names another clone.
+//! - `removal_staging_folder.rs`:
+//!   the folder a removal's unmount binds,
+//!   made by the wrapper before it asks the handler for anything.
 //! - `removal_entry.rs`:
 //!   the one order a removal's proof,
 //!   intent,
@@ -229,13 +228,13 @@ pub mod removal_settle;
 pub mod removal_settle_step;
 pub mod removal_slot_claim;
 pub mod removal_snapshot_settlement;
+pub mod removal_staging_folder;
 pub mod removal_start_inputs;
 pub mod removal_stop;
 pub mod removal_stop_sentences;
 pub mod started_moment;
 pub mod the_lock_a_removal_refuses;
 pub mod the_self_cancelling_seam;
-pub mod the_staging_folder_before_the_unmount;
 pub mod unmount_request;
 
 pub use bookmark_rule::{
