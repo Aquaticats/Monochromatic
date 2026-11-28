@@ -22,7 +22,9 @@
 //!  and a driver counts as current unless its `-V` fails or reports a version below `cargo-dylint`'s.
 //!  A driver that is not current is acceptable when `cargo metadata --offline` resolves the same throwaway crate.
 //!  A toolchain the library's own directory selects but this machine has not installed is a missing prerequisite,
-//!  so its packages are skipped with the command that installs it.
+//!  so its packages are skipped with the command that installs it,
+//!  and any other failed answer of `rustup` is a check that could not be made,
+//!  which keeps the packages in the run and fails a package the run then leaves unchecked.
 //!  The facts that are read here and the reads themselves live in `closure_driver_probe`,
 //!  and this module turns them into one verdict per library.
 //!  Doc:
@@ -220,9 +222,11 @@ fn dotted(version: (u64, u64, u64)) -> String {
 ///  `library_name` is how the caller shows the library directory,
 ///  and `warm` is the command that fills the caches;
 ///  both are quoted in the reason.
-///  A `rustup` that cannot name the directory's toolchain is a missing prerequisite,
+///  A `rustup` that reports the directory's toolchain as not installed is a missing prerequisite,
 ///  because no driver can exist for a toolchain this machine has not installed,
 ///  and the record gives a missing prerequisite a skip and not a failure.
+///  A `rustup` that cannot name the toolchain for any other reason is a check that could not be made,
+///  because nothing on this machine is known to be absent, and the record keeps such failures at status `2`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -251,6 +255,11 @@ pub fn driver_state(
         Err(ToolchainGap::NotInstalled(reason)) => {
             return DriverState::Missing(format!(
                 "the toolchain selected in the library {library_name} is not installed, so no package of that library can be checked: {reason}. Run `rustup toolchain install` in {library_name}, which installs the toolchain its own toolchain file names and is needed again after each change to that file, or point that file at an installed toolchain"
+            ));
+        }
+        Err(ToolchainGap::Unreadable(reason)) => {
+            return DriverState::Unknown(format!(
+                "the toolchain active in the library {library_name} cannot be read: {reason}"
             ));
         }
     };
@@ -334,8 +343,6 @@ fn packages_using(
 ///  so a repository of many packages with one library is checked once.
 ///  A `cargo-dylint` version that cannot be read is noted and the run proceeds.
 ///  A library whose driver check could not be made keeps its packages in the run and records the reason,
-///  which is both the `--debug` note and what a package that printed no record reports.
-///  A library whose check could not be made keeps its packages in the run and records the reason,
 ///  which is both the `--debug` note and what a package that printed no record reports.
 ///
 /// In TS you'd write (pseudocode):

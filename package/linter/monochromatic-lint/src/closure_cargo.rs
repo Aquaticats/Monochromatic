@@ -7,7 +7,8 @@
 //!  so the only inputs from outside are the paths of the package and the library
 //!  and the `cargo` program that the machine owner selects through an environment variable.
 //!  Nothing here fetches:
-//!  the dependency probe runs offline and a cold cache skips the package.
+//!  the dependency probe runs offline and a cold cache skips the package,
+//!  and no process is allowed to install a toolchain a directory's file names.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -62,6 +63,29 @@ pub const CARGO_VARIABLE: &str = "MONOCHROMATIC_LINT_CARGO";
 pub const DYLINT_FLAGS: &str = "-W avoidable_closure -W unfulfilled_lint_expectations";
 
 /// What:
+///  The variable that keeps `rustup` from installing the toolchain a directory's file names.
+/// Why:
+///  `rustup` 1.28.1 and later install a missing active toolchain before answering,
+///  for `show` and for every program a proxy starts (`CHANGELOG.md`,
+///  1.28.1),
+///  so every process this check starts carries `0` in this variable:
+///  a toolchain the machine lacks is then a state the linter reports,
+///  never a download it starts.
+///  rustup 1.28.0 and older ignore the variable because they never install from `show`
+///  (`src/cli/rustup_mode.rs`,
+/// `show_active_toolchain`,
+///  whose 1.28.0 body reads the selection alone),
+///  and rustup's default branch installs for no `show` at all.
+///  The other spelling of the same choice, `rustup set auto-install disable`,
+///  writes the machine owner's settings file, which this linter never does.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const RUSTUP_INSTALLS_NOTHING = 'RUSTUP_AUTO_INSTALL';
+/// ```
+pub const RUSTUP_INSTALLS_NOTHING: &str = "RUSTUP_AUTO_INSTALL";
+
+/// What:
 ///  The result of one finished `cargo dylint` run.
 /// Why:
 ///  The caller reads the machine-readable records from standard output
@@ -75,8 +99,9 @@ pub const DYLINT_FLAGS: &str = "-W avoidable_closure -W unfulfilled_lint_expecta
 pub struct DylintRun {
     /// Whether the process exited with status zero.
     pub success: bool,
-    /// The exit status as text,
-    ///  for the failure message.
+    /// The exit status as a number,
+    ///  for the failure message,
+    ///  or the status's own description when a signal ended the process.
     pub status: String,
     /// Standard output:
     ///  cargo's JSON records.
@@ -191,6 +216,7 @@ impl ProbeFailure {
 pub fn dylint_probe(cargo: &Path) -> Result<String, ProbeFailure> {
     let output = match Command::new(cargo)
         .args(["dylint", "--version"])
+        .env(RUSTUP_INSTALLS_NOTHING, "0")
         .stdin(Stdio::null())
         .output()
     {
@@ -294,6 +320,7 @@ pub fn rustc_dev_missing(cargo: &Path) -> Option<String> {
     }
     let output = match Command::new("rustc")
         .args(["--print", "sysroot"])
+        .env(RUSTUP_INSTALLS_NOTHING, "0")
         .stdin(Stdio::null())
         .output()
     {
@@ -331,6 +358,7 @@ pub fn dependencies_missing(
             "--manifest-path",
         ])
         .arg(manifest)
+        .env(RUSTUP_INSTALLS_NOTHING, "0")
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .output()
@@ -398,6 +426,7 @@ pub fn run_dylint(
         .args(["--", "--locked", "--message-format", "json"])
         .args(setup.arguments.as_slice())
         .env("CARGO_NET_OFFLINE", "true")
+        .env(RUSTUP_INSTALLS_NOTHING, "0")
         .env("DYLINT_RUSTFLAGS", DYLINT_FLAGS)
         .stdin(Stdio::null());
     for (name, value) in &setup.environment {
@@ -407,9 +436,20 @@ pub fn run_dylint(
         Ok(done) => done,
         Err(error) => return Err(format!("cargo dylint does not start: {error}")),
     };
+    // What: the exit status as the number a shell reports, or the status's own description when a signal ended it.
+    // Why: the messages that quote it read `exited with 101`, not `exited with exit status: 101`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const status = String(output.status ?? output.statusText);
+    // ```
+    let status: String = match output.status.code() {
+        Some(code) => code.to_string(),
+        None => output.status.to_string(),
+    };
     return Ok(DylintRun {
         success: output.status.success(),
-        status: output.status.to_string(),
+        status,
         stdout: output.stdout,
         stderr: String::from_utf8_lossy(&output.stderr).into_owned(),
     });

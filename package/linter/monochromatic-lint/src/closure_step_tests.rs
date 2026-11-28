@@ -712,19 +712,23 @@ fn a_run_that_printed_no_record_is_a_processing_failure() {
     assert_eq!(kinds(&stub), vec!["dylint-version", "metadata", "dylint"]);
 }
 
+/// The answer the installed `rustup show active-toolchain` gives in a directory whose toolchain file
+/// names a toolchain the machine has not installed, with `RUSTUP_AUTO_INSTALL=0`.
+/// Copied from the capture
+/// `doc/closure-check-a-run-that-checked-nothing-2026-11-28/arm-a-before/active-toolchain.txt`,
+/// line 1.
+const TOOLCHAIN_NOT_INSTALLED: &str = "error: override toolchain 'nightly-2026-11-21-x86_64-unknown-linux-gnu' is not installed: the toolchain file at '/work/repo/lint-closure/rust-toolchain.toml' specifies an uninstalled toolchain\n";
+
 /// The toolchain a library's own directory selects but this machine lacks is a missing prerequisite,
 /// so the packages of that library are skipped with the command that installs it,
 /// and `cargo dylint` never runs.
 #[test]
-fn a_toolchain_that_cannot_be_read_skips_the_library() {
+fn a_toolchain_that_is_not_installed_skips_the_library() {
     let fixture: Fixture = fixture();
     let stub = scenario(&[VERSIONED, CHECKED]);
     let refused = scenario(&[
         ("show.status", "1"),
-        (
-            "show.stderr",
-            "error: override toolchain `nightly-fixture` is not installed\n",
-        ),
+        ("show.stderr", TOOLCHAIN_NOT_INSTALLED),
     ]);
     let outcome = run_at(&fixture, &stub, &driver_site(&stub, &refused));
     assert!(outcome.findings.is_empty(), "{:?}", outcome.findings);
@@ -738,7 +742,100 @@ fn a_toolchain_that_cannot_be_read_skips_the_library() {
         message.contains("`rustup toolchain install` in lib"),
         "{message}"
     );
+    assert!(
+        message.contains("specifies an uninstalled toolchain"),
+        "rustup's own words are quoted: {message}"
+    );
     assert_eq!(kinds(&stub), vec!["dylint-version"]);
+}
+
+/// A `rustup` answer that does not say a toolchain is not installed is not a skip:
+/// the package runs, and a run that printed no record is a failure that quotes `rustup`'s answer,
+/// which is the status the record keeps for a cause that is not a missing prerequisite.
+#[test]
+fn a_rustup_answer_that_names_no_toolchain_and_a_silent_run_is_a_failure() {
+    let fixture: Fixture = fixture();
+    let stub = scenario(&[VERSIONED]);
+    let failed = scenario(&[
+        ("show.status", "1"),
+        ("show.stderr", "error: no active toolchain\n"),
+    ]);
+    let outcome = run_at(&fixture, &stub, &driver_site(&stub, &failed));
+    assert!(outcome.skips.is_empty(), "{:?}", outcome.skips);
+    assert_eq!(outcome.findings.len(), 1, "{:?}", outcome.findings);
+    let finding = &outcome.findings[0];
+    assert_eq!(
+        (finding.code.as_str(), finding.filename.as_str()),
+        (PROCESSING_FAILURE, "my pkg/Cargo.toml")
+    );
+    assert!(
+        finding.message.contains("error: no active toolchain"),
+        "{}",
+        finding.message
+    );
+    assert!(
+        !finding.message.contains("`rustup toolchain install`"),
+        "a cause that is not an uninstalled toolchain offers no install command: {}",
+        finding.message
+    );
+    assert_eq!(kinds(&stub), vec!["dylint-version", "metadata", "dylint"]);
+}
+
+/// An unreadable `cargo dylint --version` fails a package the run then leaves unchecked,
+/// and the failure names that cause.
+#[test]
+fn a_run_that_printed_nothing_names_the_driver_check() {
+    let fixture: Fixture = fixture();
+    let stub = scenario(&[]);
+    let rustup = toolchain_stub();
+    let outcome = run_at(&fixture, &stub, &driver_site(&stub, &rustup));
+    assert!(outcome.skips.is_empty(), "{:?}", outcome.skips);
+    assert_eq!(outcome.findings.len(), 1, "{:?}", outcome.findings);
+    let message: &String = &outcome.findings[0].message;
+    assert!(
+        message.contains("The Dylint driver check could not be made: `cargo dylint --version` printed no readable version"),
+        "{message}"
+    );
+    assert!(
+        outcome
+            .notes
+            .iter()
+            .any(|note| return note.contains("printed no readable version")),
+        "{:?}",
+        outcome.notes
+    );
+}
+
+/// A package whose run printed no record is not a package that was checked:
+/// the `--debug` note about the check is written only for a run that reached the compiler.
+#[test]
+fn a_silent_run_prints_no_checked_note() {
+    let silent: Fixture = fixture();
+    let stub = scenario(&[VERSIONED]);
+    install_driver(&stub, "dylint-driver 6.3.0\n");
+    let rustup = toolchain_stub();
+    let outcome = run_at(&silent, &stub, &driver_site(&stub, &rustup));
+    assert_eq!(outcome.findings.len(), 1, "{:?}", outcome.findings);
+    assert!(
+        !outcome
+            .notes
+            .iter()
+            .any(|note| return note.contains("checked my pkg")),
+        "nothing was checked, so no note may say it was: {:?}",
+        outcome.notes
+    );
+    let checked: Fixture = fixture();
+    let reaching = scenario(&[VERSIONED, CHECKED]);
+    install_driver(&reaching, "dylint-driver 6.3.0\n");
+    let control = run_at(&checked, &reaching, &driver_site(&reaching, &rustup));
+    assert!(
+        control
+            .notes
+            .iter()
+            .any(|note| return note.contains("checked my pkg: 0 report(s)")),
+        "the control reaches the compiler and keeps its note: {:?}",
+        control.notes
+    );
 }
 
 /// A cache directory that is not known is not a missing prerequisite:

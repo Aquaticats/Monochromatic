@@ -196,7 +196,9 @@ fn a_current_driver_is_ready_without_resolving_anything() {
     );
     assert_eq!(
         machine.rustup.calls(),
-        vec![String::from("show|show active-toolchain|")]
+        vec![String::from(
+            "show|show active-toolchain| RUSTUP_AUTO_INSTALL=0"
+        )]
     );
 }
 
@@ -417,19 +419,23 @@ fn facts_that_cannot_be_read_make_the_check_unknown() {
     assert!(no_cargo.contains("cargo does not run"), "{no_cargo}");
 }
 
-/// A `rustup` that cannot name the directory's toolchain is a missing prerequisite,
-/// which the record gives a skip and the command that fills it:
-/// a selection it refuses is installed in the library's own directory,
-/// and a `rustup` that cannot answer is installed with the repository's toolchain task.
+/// The answer the installed `rustup show active-toolchain` gives in a directory whose toolchain file
+/// names a toolchain the machine has not installed, with `RUSTUP_AUTO_INSTALL=0`.
+/// Copied from the capture
+/// `doc/closure-check-a-run-that-checked-nothing-2026-11-28/arm-a-before/active-toolchain.txt`,
+/// line 1.
+const TOOLCHAIN_NOT_INSTALLED: &str = "error: override toolchain 'nightly-2026-11-21-x86_64-unknown-linux-gnu' is not installed: the toolchain file at '/work/repo/lint-closure/rust-toolchain.toml' specifies an uninstalled toolchain\n";
+
+/// A `rustup` that reports the directory's toolchain as not installed is a missing prerequisite,
+/// which the record gives a skip and the command that fills it.
+/// The stand-in records the variable that keeps it from installing, because a probe that let it install
+/// would answer as a machine where the toolchain is already there.
 #[test]
-fn a_toolchain_that_cannot_be_read_is_a_missing_prerequisite() {
+fn a_toolchain_rustup_reports_as_not_installed_is_a_missing_prerequisite() {
     let machine: Machine = Machine::new(&COLD);
     let refused: Scenario = scenario(&[
         ("show.status", "1"),
-        (
-            "show.stderr",
-            "error: override toolchain 'nightly-fixture-toolchain' is not installed: the toolchain file at 'lib-fixture/rust-toolchain.toml' specifies an uninstalled toolchain\n",
-        ),
+        ("show.stderr", TOOLCHAIN_NOT_INSTALLED),
     ]);
     let refused_site: DriverSite = DriverSite {
         rustup: refused.cargo.clone(),
@@ -454,6 +460,20 @@ fn a_toolchain_that_cannot_be_read_is_a_missing_prerequisite() {
         "{uninstalled}"
     );
     assert!(machine.cargo.calls().is_empty());
+    assert_eq!(
+        refused.calls(),
+        vec![String::from(
+            "show|show active-toolchain| RUSTUP_AUTO_INSTALL=0"
+        )],
+        "the probe tells rustup not to install the toolchain it names"
+    );
+}
+
+/// A `rustup` that cannot be started, or that runs and names no toolchain,
+/// is a machine-wide gap that skips with the repository's own install task.
+#[test]
+fn a_rustup_that_names_no_toolchain_is_a_machine_wide_skip() {
+    let machine: Machine = Machine::new(&COLD);
     let silent: Scenario = scenario(&[]);
     let silent_site: DriverSite = DriverSite {
         rustup: silent.cargo.clone(),
@@ -489,12 +509,82 @@ fn a_toolchain_that_cannot_be_read_is_a_missing_prerequisite() {
     assert!(missing.contains("mise run toolchain:install"), "{missing}");
 }
 
-/// A version line that is not readable is a note and no check runs.
+/// Every failed answer of `rustup show active-toolchain` that does not say a toolchain is not installed
+/// is a check that could not be made, never a skip:
+/// the machine is not known to lack anything the library's directory could install,
+/// and the record keeps such a failure at status `2`.
+/// Each sentence quotes the answer, skipping a progress note that stands before the error.
 #[test]
-fn an_unreadable_cargo_dylint_version_is_a_note() {
+fn a_failed_rustup_answer_that_is_not_an_uninstalled_toolchain_is_a_check_that_could_not_be_made() {
+    // What: the answers the installed rustup 1.29.3 gives, each captured with a scratch `RUSTUP_HOME`,
+    // `RUSTUP_AUTO_INSTALL=0` and an unreachable network, beside what the sentence must quote.
+    // Why: the three causes want the same state and their own words, and one of them prints a progress note first.
+    let cases: [(&str, &str, &str); 4] = [
+        // No toolchain file and no default toolchain.
+        (
+            "1",
+            "error: no active toolchain\n",
+            "error: no active toolchain",
+        ),
+        // A toolchain file that cannot be parsed as one; the rest of rustup's report is not quoted.
+        (
+            "1",
+            "error: could not parse override file: '/work/repo/pkg/rust-toolchain.toml': error parsing override file: TOML parse error at line 2, column 12\n  |\n2 | channel = \"\n  |            ^\ninvalid basic string, expected `\"`\n",
+            "could not parse override file",
+        ),
+        // `rustup` allowed to install, and the network unreachable: the error comes after a progress note.
+        (
+            "1",
+            "info: syncing channel updates for nightly-2026-11-21-x86_64-unknown-linux-gnu\nerror: could not download file from 'https://static.rust-lang.org/dist/2026-11-21/channel-rust-nightly.toml.sha256': error downloading file\n",
+            "error: could not download file",
+        ),
+        // A failure with nothing on standard error: a stand-in, because rustup 1.29.3 always says why.
+        ("1", "", "printed nothing on standard error"),
+    ];
+    for (status, answer, quoted) in cases {
+        let machine: Machine = Machine::new(&COLD);
+        let failed: Scenario = scenario(&[("show.status", status), ("show.stderr", answer)]);
+        let site: DriverSite = DriverSite {
+            rustup: failed.cargo.clone(),
+            ..machine.site()
+        };
+        let DriverState::Unknown(reason) = driver_state(
+            &machine.cargo.cargo,
+            &site,
+            &machine.library.path,
+            LIBRARY_NAME,
+            NEEDED,
+            "WARM",
+        ) else {
+            panic!("{answer} is a check that could not be made, not a skip");
+        };
+        assert!(reason.contains(quoted), "{quoted} missing in {reason}");
+        assert!(
+            !reason.contains("is not installed") && !reason.contains("rustup toolchain install"),
+            "a cause that is not an uninstalled toolchain must not offer to install one: {reason}"
+        );
+        if answer.contains("info:") {
+            assert!(
+                reason.contains("error:"),
+                "the error line is quoted: {reason}"
+            );
+            assert!(
+                !reason.contains("info: syncing channel updates"),
+                "a progress note is not what rustup said about the cause: {reason}"
+            );
+        }
+        assert!(machine.cargo.calls().is_empty());
+    }
+}
+
+/// A version line that is not readable is a note and no check runs,
+/// and every library is recorded as a check that could not be made,
+/// so a package the run then leaves unchecked names that cause.
+#[test]
+fn an_unreadable_cargo_dylint_version_is_a_note_and_a_recorded_cause() {
     let machine: Machine = Machine::new(&COLD);
     let found = driver_gaps(
-        &[machine.package("a", "lib")],
+        &[machine.package("a", "lib"), machine.package("b", "lib")],
         &machine.cargo.cargo,
         &machine.site(),
         "\n",
@@ -506,6 +596,15 @@ fn an_unreadable_cargo_dylint_version_is_a_note() {
         found.notes[0].contains("printed no readable version"),
         "{:?}",
         found.notes
+    );
+    assert_eq!(found.unknown.len(), 1, "one library, one recorded cause");
+    assert_eq!(found.unknown[0].library, machine.library.path.join("lib"));
+    assert!(
+        found.unknown[0]
+            .reason
+            .contains("printed no readable version"),
+        "{}",
+        found.unknown[0].reason
     );
     assert!(machine.rustup.calls().is_empty());
 }

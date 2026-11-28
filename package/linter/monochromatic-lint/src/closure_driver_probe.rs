@@ -12,16 +12,22 @@
 //!  Every fact here is a record or one command's output,
 //!  which is what lets the controls pass their own machine
 //!  and change no process-wide variable.
+//!  No command here installs anything:
+//!  `rustup` is told not to install a toolchain its selection names,
+//!  so a library whose toolchain is absent is a state this check reports
+//!  and never a download it starts.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! type DriverSite = { rustup: Path; drivers: Path | undefined; scratch: Path | undefined };
 //! function driverSiteFromEnvironment(): DriverSite;
-//! function activeToolchain(rustup: Path, directory: Path): string; // throws string
+//! function activeToolchain(rustup: Path, directory: Path): string; // throws ToolchainGap
 //! function driverVersion(driver: Path): [number, number, number] | undefined;
 //! function driverUnresolved(cargo: Path, scratch: Path, version: string): string | undefined; // throws string
 //! ```
 
+/// Import the variable that keeps `rustup` from installing a toolchain.
+use crate::closure_cargo::RUSTUP_INSTALLS_NOTHING;
 /// Import native paths for the directories and programs the facts name.
 use std::path::{
     Path,
@@ -151,14 +157,18 @@ pub fn parse_version(line: &str) -> Option<(u64, u64, u64)> {
 /// What:
 ///  Why `rustup` could not name the toolchain active in a library directory.
 /// Why:
-///  The two causes want two different commands:
+///  Three causes want three different answers:
 ///  a `rustup` that cannot answer is installed with the repository's toolchain task,
-///  and a selection it refuses is a toolchain this machine has not installed,
-///  which the library's own directory installs.
+///  a selection it reports as not installed is a toolchain the library's own directory installs,
+///  and every other failed answer names no cause the machine can be told to fill,
+///  so it stays a check that could not be made and never a skip.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type ToolchainGap = { kind: 'no-rustup'; reason: string } | { kind: 'not-installed'; reason: string };
+/// type ToolchainGap =
+///   | { kind: 'no-rustup'; reason: string }
+///   | { kind: 'not-installed'; reason: string }
+///   | { kind: 'unreadable'; reason: string };
 /// ```
 #[derive(Debug, Eq, PartialEq)]
 pub(crate) enum ToolchainGap {
@@ -168,9 +178,15 @@ pub(crate) enum ToolchainGap {
         /// What `rustup` answered.
         String,
     ),
-    /// `rustup` refused the selection of the directory,
-    ///  which is what a toolchain file naming an uninstalled toolchain gives.
+    /// `rustup` answered that the toolchain its selection names is not installed,
+    ///  which is what a toolchain file naming an absent toolchain gives.
     NotInstalled(
+        /// What `rustup` answered.
+        String,
+    ),
+    /// `rustup` failed without saying that a toolchain is not installed,
+    ///  so the toolchain of the directory is unknown.
+    Unreadable(
         /// What `rustup` answered.
         String,
     ),
@@ -181,10 +197,16 @@ pub(crate) enum ToolchainGap {
 /// Why:
 ///  That word names the driver directory.
 ///  The environment is cleaned as `cargo-dylint` cleans it,
-///  because an inherited `RUSTUP_TOOLCHAIN` is not what it asks.
-///  A `rustup` that refuses the directory's selection says why on standard error,
-///  and that line is quoted,
-///  because it names the file that selects the toolchain.
+///  because an inherited `RUSTUP_TOOLCHAIN` is not what it asks,
+///  and `RUSTUP_AUTO_INSTALL` is set to `0`,
+///  because without it `rustup` 1.28.1 and later install the toolchain the directory's file names
+///  (`src/config.rs`,
+/// `should_auto_install`,
+///  at 1.29.3)
+///  before answering,
+///  which this linter must never do.
+///  The last line of a failed answer that names the cause is quoted,
+///  so a progress note before the error is not shown as what `rustup` said.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -200,6 +222,7 @@ pub(crate) fn active_toolchain(
         .env_remove("RUSTUP_TOOLCHAIN")
         .env_remove("CARGO")
         .env_remove("RUSTC")
+        .env(RUSTUP_INSTALLS_NOTHING, "0")
         .stdin(Stdio::null())
         .output()
     {
@@ -212,21 +235,22 @@ pub(crate) fn active_toolchain(
         }
     };
     if !output.status.success() {
-        let said: String = String::from_utf8_lossy(&output.stderr)
-            .lines()
-            .next()
-            .unwrap_or("")
-            .trim()
-            .to_string();
-        let detail: String = if said.is_empty() {
-            String::new()
+        let said: String = quote_answer(String::from_utf8_lossy(&output.stderr).as_ref());
+        let refusal: String = if said.is_empty() {
+            format!(
+                "`rustup show active-toolchain` failed ({}) and printed nothing on standard error",
+                output.status
+            )
         } else {
-            format!(": {said}")
+            format!(
+                "`rustup show active-toolchain` failed ({}): {said}",
+                output.status
+            )
         };
-        return Err(ToolchainGap::NotInstalled(format!(
-            "`rustup show active-toolchain` failed ({}){detail}",
-            output.status
-        )));
+        if answer_reports_an_uninstalled_toolchain(said.as_str()) {
+            return Err(ToolchainGap::NotInstalled(refusal));
+        }
+        return Err(ToolchainGap::Unreadable(refusal));
     }
     return match String::from_utf8_lossy(&output.stdout)
         .split_ascii_whitespace()
@@ -237,6 +261,69 @@ pub(crate) fn active_toolchain(
             "`rustup show active-toolchain` printed no toolchain",
         ))),
     };
+}
+
+/// What:
+///  The line of `rustup`'s standard error that names why it failed.
+/// Why:
+///  `rustup` prints progress notes such as `info: syncing channel updates for ...` before its error,
+///  so the first line is not the cause;
+///  the first `error` line is,
+///  and the fallback is the first line that is not empty.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function quoteAnswer(stderr: string): string;
+/// ```
+fn quote_answer(stderr: &str) -> String {
+    let mut first: Option<&str> = None;
+    for line in stderr.lines() {
+        let trimmed: &str = line.trim();
+        if trimmed.is_empty() {
+            continue;
+        }
+        if trimmed.starts_with("error") {
+            return trimmed.to_string();
+        }
+        if first.is_none() {
+            first = Some(trimmed);
+        }
+    }
+    // What: the first line that was not empty, or no text at all.
+    // Why: a `rustup` that failed silently has nothing to quote, and the caller says so.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return first ?? '';
+    // ```
+    return match first {
+        Some(line) => line.to_string(),
+        None => String::new(),
+    };
+}
+
+/// What:
+///  Whether `rustup`'s own words say that the toolchain its selection names is not installed.
+/// Why:
+///  That is the one failed answer a library's own directory fills with `rustup toolchain install`;
+///  every other failure is a check that could not be made.
+///  The phrases are rustup 1.27.1 to 1.29.3's own:
+///  `toolchain '<name>' is not installed` (`src/errors.rs`,
+/// `ToolchainNotInstalled`),
+///  and `override toolchain '<name>' is not installed: ... specifies an uninstalled toolchain`
+///  or `the default toolchain does not describe an installed toolchain`
+///  (`src/toolchain.rs`,
+/// `with_source`,
+///  whose message a failed `show active-toolchain` carries).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function answerReportsAnUninstalledToolchain(answer: string): boolean;
+/// ```
+fn answer_reports_an_uninstalled_toolchain(answer: &str) -> bool {
+    return answer.contains("is not installed")
+        || answer.contains("specifies an uninstalled toolchain")
+        || answer.contains("does not describe an installed toolchain");
 }
 
 /// What:
@@ -361,6 +448,7 @@ fn resolve_probe(
         .arg(package.join("Cargo.toml"))
         .current_dir(package)
         .env_remove("RUSTUP_TOOLCHAIN")
+        .env(RUSTUP_INSTALLS_NOTHING, "0")
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .output()
