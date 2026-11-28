@@ -7417,6 +7417,18 @@ mise run //package/git-policy/cli:native:install -- --dry-run <version>
 - `native:check` type-checks every target.
   `native:clippy` lints every target with warnings denied.
   `native:build` writes the debug executable to `package/git-policy/cli/target/debug/monochromatic-git-policy-cli`.
+- A development or test build writes incremental data for this crate's own units and for no other crate's,
+  which is what makes the rebuild after an edit cheap:
+  `[profile.dev.package.monochromatic-git-policy-cli] incremental = true` sits beside
+  `[profile.dev] incremental = false` in `Cargo.toml`,
+  which is form D of the proposal
+  `doc/planning/cli-git-development-profile-after-the-move-to-the-new-drive.md`,
+  taken as its pick with the owner's veto open
+  (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
+  "The wrapper's development profile and the cleanup service").
+  The six repository path crates and every registry crate keep none,
+  and the gate's image and the guests' release builds set their own settings,
+  so neither of those is reached by these two tables.
 - This package has no `rustfmt` check,
   unlike the Rust packages that carry a `lint:rustfmt` task,
   and its sources are not laid out as `cargo fmt` would write them:

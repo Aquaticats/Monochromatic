@@ -672,6 +672,17 @@ and no container ran.
 
 ## The setting this package now uses
 
+Since 2026-11-28 this package's development and test profile is form D of
+`doc/planning/cli-git-development-profile-after-the-move-to-the-new-drive.md`:
+the two lines below plus `[profile.dev.package.monochromatic-git-policy-cli] incremental = true`,
+which writes incremental data for this crate's own units and for no other crate,
+taken as that file's pick with the owner's veto open from his answers of 2026-11-28
+(recorded in
+`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
+"The wrapper's development profile and the cleanup service"),
+so every figure in this section is the two lines alone as measured on 2026-11-13,
+and the form's own figures are under "The recommended form measured on its own, 2026-11-28".
+
 ```toml
 [profile.dev]
 debug = "line-tables-only"
