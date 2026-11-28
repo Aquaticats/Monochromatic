@@ -158,49 +158,59 @@ or the smallest numbers when no hourly price can be read.
 ### What the memory number comes to inside the guest
 
 `--memory 4` asks for at least four gibibytes.
-The libvirt backend defines a domain with `4096` MiB for it,
-and the Hetzner and OVHcloud catalogues publish one number per size,
-which mvm compares against the ask as gibibytes.
+The libvirt backend defines a domain with `4096` MiB for it.
+The Hetzner and OVHcloud catalogues publish one number per size instead,
+and the two backends compare the ask against that number:
+a size listed with 4 meets `--memory 4`.
 
-A guest's own total is below what its machine was given,
-because the guest kernel keeps part of it,
-and mvm cannot see that part.
-A billed run on 2026-11-28 asked OVHcloud for two vCPUs and 4 GiB and printed:
+On OVHcloud the listed number counts thousands of mebibytes,
+not gibibytes.
+Two billed runs on 2026-11-28 asked for two vCPUs and 4 GiB and took the size
+`d2-4`.
+Inside the guest the firmware's memory device read `Size: 4000 MB`,
+the kernel's boot line read `Memory: 2901048K/4095460K available`,
+and the run's own total read `MemTotal:        3906276 kB`,
+which is 3815 MiB.
+So a size listed with 4 holds 4000 MiB,
+which is 3.91 GiB,
+and neither 4 GiB nor 4 GB counted in thousands.
+OVHcloud's own guide to the OpenStack client prints the same `4000` in that
+size's RAM column.
+One size was measured that day,
+and the rule this section states is that measurement's.
+
+The line a create prints says both numbers.
+The figure OVHcloud lists stays,
+because it is the number the ask is compared
+with,
+and what the size holds is printed beside it:
 
 ```text
-size at least 2 vCPUs and at least 4 GiB of memory fits d2-4 (2 vCPUs, 4 GiB of memory, 50 GB of disk), 0.033 CAD per hour
+size at least 2 vCPUs and at least 4 GiB of memory fits d2-4 (2 vCPUs, 4000 MiB (3.91 GiB) of memory, which OVHcloud lists as 4 GiB, 50 GB of disk), 0.03732 CAD per hour counting the instance, its public IPv4 address and its local storage, excluding tax
 ```
 
-That figure was the instance row alone,
-which is the defect issue 6666 filed;
-since the fix in commit `d46e11bcf2` the same create prints the same line with
-`0.03732` in place of `0.033` and `counting the instance, its public IPv4
-address and its local storage, excluding tax` after it
-(see [What the printed price counts](#what-the-printed-price-counts)).
+The guest's own total is below the 4000 MiB the size holds,
+because the guest kernel keeps part of it,
+and mvm cannot see that part:
+`d2-4` reported 3815 MiB,
+about 185 MiB below the 4000 MiB it holds,
+which leaves the guest 281 MiB short of the 4 GiB that was asked for and
+printed.
+So the three numbers say this:
+`--memory 4` takes a size OVHcloud lists with 4,
+whose machine holds 4000 MiB,
+whose guest reports about 3815 MiB.
+A person budgeting memory for a command reads the `MiB (GiB)` figure in the
+line,
+and someone who needs a full 8 GiB of guest memory asks for 9.
 
-The command it ran printed `MemTotal:        3906272 kB` and `2`.
-3,906,272 kB is 4,000,022,528 bytes,
-which is 4.000 GB,
-or 3.725 GiB.
-
-So the two numbers say this:
-the size whose catalogue number is 4 gave a guest reporting 3.725 GiB of memory,
-which is 281 MiB,
-or 7.4 percent,
-below the 4 GiB that was asked for and printed.
-The catalogue's number therefore does not count the guest's gibibytes:
-reading it as one,
-as the floor rule does today,
-overstates every size by that share at this size.
-A `--memory 4` on OVHcloud ends on a guest with about 3.73 GiB,
-and a person budgeting memory for a command subtracts roughly seven percent
-from the catalogue's number to read what the guest will report.
-The reservation that makes the difference grows with the guest,
-and is not something mvm reads:
-OVHcloud's schema describes `ram` as gibibytes while its price page prints
-GB,
-and the guest's own total is the only number of the three that a command runs
-against.
+Hetzner's own API reference states a server type's memory in GB
+("Memory a Server of this type will have in GB.",
+`https://docs.hetzner.cloud/#server-types`,
+read on 2026-11-28),
+not as a number of mebibytes,
+so the Hetzner line keeps quoting the catalogue's number and unit as published
+and the `MiB (GiB)` wording this section states is OVHcloud's alone.
 
 ### On the libvirt backend
 
@@ -279,12 +289,53 @@ so the type it prints is not one from that table.
 
 ### On the ovh backend
 
+Every machine mvm picks for itself is OVHcloud's **flexible instance**.
+The owner typed "For OVH,
+'flexible instance' should always be checked" on
+2026-11-28,
+and answered the three things that sentence left open the same day
+(`doc/decision/mvm-gains-an-ovhcloud-backend-billed-by-the-second.md`,
+"Every OVHcloud machine is a flexible instance"):
+
+- a size with no flexible twin,
+  which is every `d2` size,
+  stays a candidate and
+  is made as it is,
+  and the line a create prints says the size has no flexible option;
+- a size a person names outright is made exactly as typed,
+  with the suffix or without it,
+  so `--server-type b3-16` and `MVM_OVH_FLAVOR=b3-16` make a plain `b3-16`;
+- the sizes mvm picks itself are an ask with numbers,
+  a create without numbers,
+  and a clone that names no size.
+
+A flexible twin is OVHcloud's own variation of a size:
+"Flexible instance (available for eligible models only):
+single 50 GB disk,
+allows resizing to higher or lower models"
+([create a Public Cloud instance][ovh-getting-started],
+step 4.9).
+It gives up the disk a classic model of the same size carries:
+`b3-16` states 100 GB and `b3-16-flex` states 50.
+It also cannot be turned back into a classic instance
+("If you are editing a flex instance,
+you cannot revert to a classic instance
+via the OVHcloud Console.",
+[resize an instance][ovh-flex]),
+and switching to one is not offered in that console at all,
+only through the OpenStack CLI.
+mvm never resizes a machine,
+it destroys and remakes one,
+so the resizing a twin allows is unused;
+what mvm uses is the 50 GB disk and the owner's sentence.
+
 A create that names no number takes the smallest in-stock flavor of a family
 OVHcloud sells as general-purpose Linux machines,
 by vCPUs,
 then memory,
 then disk,
-then the name.
+then the name,
+and makes its flexible twin.
 Those are the same families the sized walk keeps,
 so a GPU,
 storage-shaped,
@@ -316,15 +367,30 @@ made once per create.
 A size the catalogue publishes no hourly price for is never picked,
 so a flavor whose `planCodes.hourly` the answer does not price is not a candidate
 even when it would fit.
-No plan code in the answer carries `flex` at all
+No plan code in that answer carries `flex` at all
 (none of the 2679 Canadian,
 2683 French and 626 American addons of 2026-11-28
 does),
-so a `-flex` twin is a candidate only when OVHcloud's own flavor list answers its
-plain twin's plan code for it,
-which this build has not read;
-where the list answers a `-flex` code,
-the answer prices nothing and the size is left out.
+because a twin carries its plain size's hourly plan code:
+the project's own `BHS5` flavor list of 2026-11-28 answers
+`b3-16.consumption` for `b3-16-flex`,
+beside 50 GB of disk where `b3-16` states
+100.
+So a twin is priced through that code,
+and its hour counts its own 50 GB rather than the plain size's amount.
+
+A size whose twin OVHcloud lists and has none of in stock is refused rather than
+made without its twin:
+the walk leaves that pair out and the refusal names the twin,
+so a machine mvm picks is never the plain size of a family that has a twin.
+A create that names no number and lands on such a size refuses and names the
+twin too.
+
+The line a create prints names the twin and says which size it was flexed from
+(`, the flexible twin of b3-16`),
+or says that the size has no flexible twin and is taken as it is.
+A size a person named gets no such clause,
+because nothing about it was changed.
 
 #### What the printed price counts
 
@@ -357,6 +423,20 @@ and `d2-8` CA$0.06392
 the address,
 and its 50 GB on the zero-priced line),
 and those are the price page's own figures for those sizes.
+
+The GB of that third line is the machine's own,
+never its plan's.
+`b3-16-flex` carries `b3-16.consumption` and 50 GB,
+so its hour is the same row and address with 50 GB of storage,
+CA$0.179685,
+and that is the figure a create prints for it.
+OVHcloud bills the local disk the instance carries,
+so a twin's 50 GB is the whole local line its name states:
+"choose a flex instance that only includes 50 GB of local disk"
+([the end of all-inclusive pricing][ovh-pricing],
+read on 2026-11-28).
+The project's usage read for a run is in
+[What a flexible instance's storage costs](#what-a-flexible-instances-storage-costs).
 The seven sizes this was checked against that day,
 `d2-2`,
 `d2-8`,
@@ -391,14 +471,13 @@ the order falls back to the numbers alone:
 vCPUs,
 then memory,
 then disk,
-then the plain size before its `-flex` twin,
-then the name.
+then the twin's name.
 That covers a refused call and an answer carrying no price for the address line,
 which every machine carries.
 The command says which order it used:
 
 ```text
-size at least 2 vCPUs fits d2-4 (2 vCPUs, 4 GiB of memory, 50 GB of disk), 0.03732 CAD per hour counting the instance, its public IPv4 address and its local storage, excluding tax
+size at least 2 vCPUs fits d2-4 (2 vCPUs, 4000 MiB (3.91 GiB) of memory, which OVHcloud lists as 4 GiB, 50 GB of disk), 0.03732 CAD per hour counting the instance, its public IPv4 address and its local storage, excluding tax
 ```
 
 That line is printed before anything is created.
@@ -468,28 +547,58 @@ never what a person names:
 GPU or any other family,
 as before.
 
-In the fallback order,
-a size equal to its `-flex` twin in vCPUs,
-memory and disk is ordered with the plain one first.
-OVHcloud documents flex instances as the ones whose local disk stays at 50 GB so
-the size can be resized up and down
+A size equal to its `-flex` twin in vCPUs,
+memory and disk keeps the plain one first in a listing that carries both,
+so a list of sizes reads in one fixed order.
+The walk makes one machine per plain size and never both,
+so that step never decides which machine a create takes.
+What it takes is the twin,
+because the owner asked for it on 2026-11-28,
+and a twin's own docs say it cannot be turned back into a classic instance
 ([resize an instance][ovh-flex]).
 mvm never resizes a machine,
 it destroys and remakes one,
-so the flex benefit is unused;
-and the same guide says a flex instance cannot be turned back into a classic
-one,
-a door mvm has no reason to walk through for a machine whose life is one
-command.
+so the resizing a twin allows is unused;
+its 50 GB disk,
+which is what it gives up against a classic size,
+is the whole reason a twin's printed hour is a different figure.
 
 `mvm list` shows the vCPUs and memory of each instance,
 read from its own region's flavor list.
 One flavor list is read per region in play,
 never one per instance.
 
+#### What a flexible instance's storage costs
+
+OVHcloud bills a machine's local disk as a line of its own,
+by the GB and by the hour,
+and the GB it bills is the disk the instance carries:
+a flex instance "only includes 50 GB of local disk"
+([the end of all-inclusive pricing][ovh-pricing],
+read on 2026-11-28),
+where a classic model of the same size may carry 100,
+200 or 400.
+So `b3-16` is billed 100 GB of storage an hour and `b3-16-flex` 50,
+on the same row and the same address,
+which is what makes the twin's CA$0.179685 against the plain size's CA$0.19135.
+
+The project's own usage read says the same.
+`GET /cloud/project/<project>/usage/current`,
+read on 2026-11-28 while the round's billed machine was on the project,
+groups the local disk by the plan each machine runs:
+`b3-8.local-disk-gb` in `BHS5` held one line per `b3-8` machine,
+and each machine's quantity was 50 GiBh for every hour it ran,
+while `d2-2.local-disk-gb` held 25 GiBh for an hour for the machines of that
+size.
+A machine's local storage line is therefore the disk its flavor states,
+which for a twin is its own 50 GB,
+and no line counts the GB of the plain size a twin belongs to.
+
 [hetzner-deprecated-plans]: https://docs.hetzner.com/cloud/servers/deprecated-plans/
 [hetzner-server-types]: https://docs.hetzner.com/cloud/servers/overview#:~:text=Every%20dedicated%20resources%20instance%20has%20its%20own%20dedicated%20CPU%20resources
 [ovh-flex]: https://docs.ovhcloud.com/en/guides/public-cloud/compute/resize-instance-manager#:~:text=Flex%20instances%20allow%20resizing%20to%20higher%20or%20lower%20models
+[ovh-getting-started]: https://docs.ovhcloud.com/en/guides/public-cloud/compute/getting-started#:~:text=single%2050%20GB%20disk%2C%20allows%20resizing%20to%20higher%20or%20lower%20models
+[ovh-pricing]: https://us.ovhcloud.com/resources/blog/public-cloud-the-end-of-all-inclusive-pricing/#:~:text=choose%20a%20flex%20instance%20that%20only%20includes%2050%20GB%20of%20local%20disk
 
 ## What the `mvm` command runs
 
@@ -1205,7 +1314,8 @@ as `MVM_VIRSH_COMMAND` does for libvirt.
 
 ```sh
 # Create an instance (defaults: the project's Canadian regions, the smallest
-# flavor in stock there, the newest plain Ubuntu image that flavor boots)
+# flavor in stock there and its flexible twin, the newest plain Ubuntu image that
+# flavor boots)
 mise run //package/mvm/cli:run -- --backend ovh create dev-01
 
 # Pick a flavor and a region series (the first region with stock wins)
@@ -1276,7 +1386,8 @@ ambiguous.
 - **Flavors,
    not server types**:
    `--server-type` takes an OVHcloud flavor name or identifier and
-  `MVM_OVH_FLAVOR` sets it for a run;
+  `MVM_OVH_FLAVOR` sets it for a run,
+   and a size named that way is made exactly as typed;
    without it and without a floor the smallest in-stock flavor of a kept family
   is used,
   by virtual CPUs and then memory,
@@ -1285,6 +1396,8 @@ ambiguous.
    `--vcpus` or `--memory` replaces that walk with the size rule,
   which keeps the same families;
   see [Choosing a machine's size](#on-the-ovh-backend).
+   Every size the backend picks that way is made as its flexible twin,
+   or as it is when OVHcloud lists no twin for it.
    A region with no size that fits is skipped before anything is created,
   and the next region is asked for the same floors.
 - **The login account is the image's own,
