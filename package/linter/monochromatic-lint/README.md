@@ -2797,7 +2797,7 @@ so the lines of one paragraph are written at one depth,
 which is what a Rust doc comment keeps when its old lines were written one space deeper.
 A paragraph whose first continuation line is indented by one space therefore gets inserted lines
 that begin with one space before their first word,
-and the rule reports nothing for that indent:
+and that indent draws no finding of its own:
 `AGENTS.md` writes its rule text that way,
 so most of its lines carry it.
 A break inside a block quote is written with the quote markers of the paragraph's own first line,
