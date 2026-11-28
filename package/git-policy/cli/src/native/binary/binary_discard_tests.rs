@@ -575,13 +575,12 @@ fn a_finding_carries_its_hint_beside_an_unchanged_message() {
     );
     let text: String = String::from_utf8_lossy(raw.stdout.as_slice()).into_owned();
     assert!(
-        text.contains("\"message\":\"Non-empty text file must end with exactly one LF byte.\",\"hint\":\"Hint: to correct the ending now, run `git monochromatic-git-policy-cli fix -- <path>`"),
-        "{text}"
+        text.contains("\"message\":\"Non-empty text file must end with exactly one LF byte.\",\"hint\":\"Hint: "),
+        "the hint is a field of its own, straight after the incumbent's message: {text}"
     );
     assert!(
-        text.contains("git monochromatic-git-policy-cli fix -- <path>")
-            || text.contains("exactly one newline"),
-        "{text}"
+        text.contains("run `git monochromatic-git-policy-cli fix -- <path>`"),
+        "the hint names the command that corrects the ending: {text}"
     );
     remove(&fixture);
 }

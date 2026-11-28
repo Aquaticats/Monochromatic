@@ -964,6 +964,11 @@ Each check takes its facts as a value and answers a pass,
 a finding that names the failing field or path component,
 or unknown with the reason it could not read the proof;
 the facts themselves are a wiring run's to gather once from the live system.
+The gather of everything true of the machine and not of one clone is built in `src/native/machine_route_facts/`,
+one entry that no command reaches yet:
+each read takes a path the gather names or one seam a control scripts,
+a read the machine refuses answers the checks it feeds unknown with that read's own words,
+and each managed clone's removal facts are a later round's.
 Four of these answer from facts that exist today:
 the boot setup's line reads the gate,
 the files beside it and the datasets measured under the checkout,

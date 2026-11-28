@@ -535,3 +535,213 @@ which for the same ask takes `b3-16` at CA$0.19135 an hour.
 The measurement behind the question is in
 `doc/decision/mvm-gains-an-ovhcloud-backend-billed-by-the-second.md`,
 "What a size's memory number comes to inside the guest".
+
+## The wrapper's development profile and the cleanup service
+
+Asked through the question tool at 2026-11-28T16:37-05:00 and answered before 16:39:08.
+Recorded 2026-11-28T16:41:08-05:00.
+The proposal behind the four questions is `doc/planning/cli-git-development-profile-after-the-move-to-the-new-drive.md`,
+"Questions for the owner".
+Each question quoted the owner's words of 2026-11-04,
+"(debuginfo level,
+incremental off for dependencies - no messing with these."
+and "other profile settings (split-debuginfo,
+strip,
+codegen-units) should be off-limits too",
+and said that the wrapper's manifest held no `[profile.dev]` section that day.
+
+### The two profile lines of 2026-11-13 stand
+
+The lines are `debug = "line-tables-only"` and `incremental = false` in `package/git-policy/cli/Cargo.toml`,
+added while the owner was away.
+The owner chose "The two lines stand (Recommended)":
+
+> How:
+> nothing changes in the manifest.
+> Your words on the debuginfo level are read as bounding the planning pass they were written for,
+> and line-tables-only is recorded as this crate's own choice.
+> A build folder stays about 1.6 GiB and a build about 83 s (figures of 2026-11-13,
+> on the old drive).
+
+### The six path crates are not the "dependencies" of those words
+
+The owner chose "They do not count (Recommended)":
+
+> How:
+> the clause is read as about third-party crates,
+> which Cargo already keeps non-incremental,
+> so it constrains nothing in this crate's manifest.
+> The form I would then take keeps incremental data for the wrapper's own code only and leaves the six as they are anyway.
+
+The six are `forbidden-regex`,
+`monochromatic-jsonc-edit`,
+`monochromatic-zfs-request-to-openzfs-kernel-device`,
+`monochromatic-catalog-specifier`,
+`monochromatic-lint` and `forbidden-strings`.
+
+### The compiler's own 256 code generation units are not the change those words forbid
+
+The owner chose "It does not count (Recommended)":
+
+> How:
+> your words are read as about manifest settings;
+> the manifest still names no count,
+> and the compiler's default follows incremental compilation.
+> This is what the measured builds did:
+> a rebuild at 0.44 to 0.64 of today's time and 0.66 to 0.77 of the compiler's peak memory.
+
+A manifest line that named a count would need its own answer.
+
+### The form, which is the session's pick with the veto open
+
+The proposal's fourth question,
+which of six forms the profile takes,
+was not put as a question of its own.
+With the three answers above its ranking gives form D:
+`[profile.dev.package.monochromatic-git-policy-cli] incremental = true` beside `[profile.dev] incremental = false`,
+which writes incremental data for this crate's own units and for no other crate.
+The owner read that form named in the option he chose for the six path crates.
+What it costs,
+by the proposal's measurements:
+2,325 MiB more in a round's build folder,
+and a first library test build at 1.24 of today's time in an empty build folder.
+Unapproved and non-final until the owner says otherwise.
+
+### The cleanup service is switched on as installed
+
+The owner wrote on 2026-11-11 "Make the cleanups a systemd service that runs continuously."
+`cargo-shadow-lean.service` was installed and switched off,
+with no record saying who switched it off or why.
+The owner chose "Switch it on as installed (Recommended)":
+
+> How:
+> I enable and start the unit.
+> Its first pass starts at once and deletes every build folder whose worktree is gone and which has been idle seven days;
+> a pass then runs every 60 s under the unit's own caps.
+
+The question named build folders only.
+The unit's passes run five mechanisms,
+which the owner chose on 2026-11-07
+(`doc/planning/lean-build-dirs.md`,
+"Owner decision and what was built"):
+idle trees of the build base,
+units built by an older compiler and the size caps,
+run records,
+dated nightly toolchains no checkout pins,
+and container images and volumes that no container uses and no current source names.
+A dry run was started before the unit,
+so that what a first pass removes is read before anything is removed;
+its first results are 318 container images of 693 that would go,
+most of them unnamed layers and the named ones this repository's gate images older than seven days,
+no run record and no toolchain.
+
+## How two forces end holders, and how the removal survives ending its own session
+
+Asked through the question tool at about 2026-11-28T16:47-05:00 and answered before 16:51:14.
+Recorded 2026-11-28T16:52:31-05:00.
+"What force does on a ZFS removal" in this record left two things to come back as a design:
+how a command that ends its own ancestors still finishes,
+and by what act two forces get past other processes that hold the clone.
+The design is `doc/planning/cli-git-zfs-two-forces-holders-own-ancestors-service-manager-and-waits-design.md`,
+whose ten decisions are under "The questions for the owner".
+Three were put as questions;
+four were stated in a question's text as taken from the owner's words;
+three values were not asked.
+
+### The removal detaches itself before it ends its own session
+
+The design's fifth decision.
+The owner chose "Detach first (Recommended)":
+
+> How:
+> after writing the destruction plan the wrapper forks;
+> the child starts its own session,
+> changes to a directory outside the clone,
+> ignores SIGHUP,
+> records itself as the requester and makes the act;
+> the parent exits.
+> What you see:
+> the shell dies,
+> the clone is gone,
+> and the removal's own lines are in its receipt and plan,
+> not on the dead terminal.
+> Gives up:
+> the terminal output and the exit status.
+> Leaves open:
+> whether a failure in the detached child is also printed by the next command,
+> and how long a plan stands when the act never finishes.
+
+### Two forces end a process of a system unit too
+
+The design's second decision made one exception among holders:
+a process of a system unit refuses by name.
+The session recommended keeping that exception.
+The owner chose "End it too":
+
+> How:
+> the root handler ends the system unit's process the way it ends another account's (SIGTERM,
+> 2 seconds,
+> SIGKILL).
+> What you see:
+> the clone is gone and the service has lost a process,
+> or restarts if its unit says so and then may hold nothing or hold the next clone.
+> Gives up:
+> a typed flag in one checkout can take down a machine-wide service,
+> and the act cannot see what depends on it.
+
+So the design's refusal for a task of a system unit is withdrawn,
+and its list of refusals that survive two forces loses that entry.
+
+### What the question stated as taken from "Two force does everything."
+
+The second question's text said these are built unless the owner vetoes,
+and the owner answered the question without a veto:
+
+- a process of another account that holds the clone is ended through the installed root handler,
+  with `SIGTERM`,
+  a wait and `SIGKILL`;
+- the processes of a locked mount namespace that is not the person's own service are ended,
+  which frees the copy;
+- a holder that is a service of the person's own user manager is stopped through that manager first,
+  and its processes are ended only where the stop fails or the service comes back;
+- a removal the service manager started is accepted when its control group names its unit.
+
+These are the design's first,
+third,
+fourth and sixth decisions,
+each at its recommended option.
+Unapproved and non-final beyond what that text said.
+
+### Three guards stay under two forces
+
+The design's seventh decision.
+The owner chose "Keep all three (Recommended)":
+
+> How:
+> two forces pass a person's lock,
+> an unreadable plan whose clone still stands,
+> an unprovable clone,
+> a changed worktree and every endable holder,
+> and still refuse at these three.
+> Each refusal names itself and its reason.
+
+The three:
+a destruction plan that cannot be read while the pool no longer has the clone;
+the four proof checks the forced removal still runs
+(history transferred to another clone,
+a hit on the origin side,
+the deferred-origin checks,
+the holder scans);
+and a command whose control group names no unit when the service manager started it.
+The question also listed eight states the act cannot read or cannot finish,
+which stay refusals because force has nothing to pass there.
+
+### The three waits, which are the session's picks with the veto open
+
+Not asked.
+The design's eighth to tenth decisions carry step 22's proposals:
+2000 ms between `SIGTERM` and `SIGKILL`,
+a handler heartbeat of 1000 ms with a window of 4000 ms,
+and 2000 ms for a locked unit's stop.
+The design states what contradicts the window past about 205 clones.
+Unapproved and non-final until the owner says otherwise.
