@@ -5843,8 +5843,12 @@ and the slot's per-slot claim is its first step and its last:
 4. The bookmark rule `A: Live or planned`:
    a bookmark passes when a live passing snapshot of the clone or a line of a standing plan
    carries its GUID and group,
-   and every other bookmark refuses the whole removal and is named.
-   Nothing in this route destroys a bookmark.
+   and every other bookmark refuses the whole removal and is named,
+   while the command carries no force.
+   One force and two forces waive this rule,
+   so a forced removal destroys such a bookmark with the clone and names it in its report;
+   no answer and no other record states that pass,
+   and the force section below says what else the count changes.
 5. The folder the handler's unmount binds,
    made here before anything is asked:
    `<the pinned account's .cache>/monochromatic-git-policy-cli-staging-<guid>`,
@@ -5920,14 +5924,18 @@ and the slot's per-slot claim is its first step and its last:
 11. The origin cleanup record,
    published before step 8's first request and read again by step 12,
    so a removal whose record cannot be written destroys nothing.
-   The moment that record carries,
-   and the moment the plan's header carries,
-   are read once per run as
+   The moment that record carries is read once per command,
+   and the moment the plan's header carries is read again when the plan's facts
+   are made after the unmount,
+   both as
    `worktree_clone_removal_proof_and_plan::started_moment::now_with_offset`
    writes it:
    an ISO 8601 whole second with this machine's own UTC offset,
    which is the one spelling both readers accept,
    so a removal never hands a record a moment its own reader refuses.
+   The two moments are the same spelling and not the same read,
+   so they may name seconds a few apart
+   (the alpha.55 read's L2).
    A record the reader refuses stops the removal before its first destroy,
    and the sentence names the record's file and the field that refused,
    in the reader's own words.
@@ -6014,25 +6022,54 @@ The owner answered on 2026-11-28 that two forces pass every refusal this removal
 ("Two force does everything.
 One force - you pick.",
 `doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`),
-so:
+and the answers of the same day keep three refusals under two forces
+and decide that force ends the holders a clone has.
+What this tree does today,
+count by count,
+and where it differs from that record
+(the issues are the project's own record of the difference,
+and `README.md`'s passage says the same in a person's words):
 
 - Two forces delete a person's lock file and then run the removal,
-  go past a destruction plan that cannot be read
-  (proving the clone by the record's GUID against the pool,
-  destroying the clone and its snapshots from the pool's own list,
-  and removing that plan file with the run's records),
-  take a clone off the staging folder and destroy it,
-  and destroy the dataset the slot's record names even when the pool's answer does not match the record,
-  reporting the dataset destroyed and both GUIDs,
-  because nothing can prove afterwards which clone it was.
-- One force goes past a destruction plan that cannot be read,
-  past a clone an earlier unmount left on the staging folder where the record's GUID proves it,
-  and past Git's own cleanliness refusal,
-  and it refuses a person's lock and a clone the wrapper cannot prove,
+  and every stop after that deletion names the lock it left gone,
+  because the report that names it is written only by a removal that finishes;
+  they replace a lineage proof that failed with the pool's own answer,
+  and destroy the dataset the slot's record names even when the pool's answer does not match the record.
+  They also go past a destruction plan that cannot be read and a clone an earlier unmount left on the staging folder,
+  which is the same pass one force makes.
+  The lock is the only one of those that finishes in this release:
+  issue 6671 records that the forced start re-reads the plan it was sent past and stops there,
+  issue 6672 records that a clone whose name was reused waits out an unmount that never comes,
+  and issue 6673 records that the handler does not finish an unmount of a clone standing on its staging folder.
+  The live proof two forces use reads no transferred history and no origin-side hit,
+  so a clone whose identity differs goes with the snapshots it inherited,
+  where that record's "the four proof checks the forced removal still runs" says they refuse.
+- One force goes past Git's own cleanliness refusal,
+  past a destruction plan that cannot be read,
+  and past a clone an earlier unmount left on the staging folder where the record's GUID proves it;
+  issues 6671 and 6673 record that this release stops at those two passes.
+  It refuses a person's lock and a clone the wrapper cannot prove,
   each naming two forces,
   the lock's sentence naming `git worktree unlock <slot>` as well.
-- No force refuses each of those four and Git's cleanliness refusal,
-  and the two the owner's answers of 2026-11-28 name print the command each way forward uses.
+  It also waives the rule that refuses a removal leaving a bookmark no snapshot explains,
+  which no answer and no other record states.
+- No force refuses Git's cleanliness refusal and the two states the answers added,
+  and it refuses the removal of a clone unmounted from its slot,
+  because nothing reads whether that clone's worktree holds changes;
+  that refusal names the one force that passes it,
+  and a removal that resumes its own plan goes on,
+  because its first run read the clone while it was mounted.
+- Every other refusal of this removal refuses at every count:
+  the three of 2026-11-26,
+  which are a mount no record names,
+  a record of another path,
+  and a mount table nobody could read,
+  a record that cannot be read,
+  the slot's claim,
+  every read of the pool,
+  an unreadable plan whose clone the pool no longer has,
+  the deferred-origin checks and the holder scans,
+  the settle and the removal's own records.
 
 No spelling makes the wrapper end a holder,
 lock another session or force a mount:
@@ -6230,6 +6267,7 @@ the resumed path whose clone is already gone included:
 that path publishes the plan's own lines and destroys the origin snapshot,
 so a person's lock refuses it before either.
 Two forces delete the lock file and then run the removal,
+and every stop after that deletion names the lock it left gone,
 as the force section above states.
 
 What this release does not do:
@@ -8785,7 +8823,8 @@ The pass does five things in the design's order
   A boot whose record published no readiness,
   or published a pool or a checkout that was not ready,
   unmounts nothing and answers why.
-- It proves each mount before any kernel call:
+- It takes the slot's per-slot claim first,
+  under the claim and before any kernel call it proves the mount:
   the `.claude/worktrees` identity now is the one the route recorded,
   a fresh walk reaches the mount the descriptor the walk opened is on,
   the descriptor's device and inode are that walk's,
@@ -8795,8 +8834,8 @@ The pass does five things in the design's order
   `zfs` as its filesystem,
   `/` as its root,
   the slot as its mount point and the slot's folder's mount as its parent.
-  It then takes the slot's per-slot claim,
-  leaving a slot another handler holds to that handler.
+  A slot another handler already holds is therefore never proved here:
+  it is left to that handler and its line says so.
 - It unmounts from the held descriptor with no force and no lazy detach.
   A mount the kernel answers `EBUSY` for stays exactly as it was,
   and the all-namespace holder scan names the namespaces that hold it,
@@ -8805,7 +8844,7 @@ The pass does five things in the design's order
   because it answered no request.
 
 The pass's answer is a summary line and one line per mount it reached,
-beginning `unmounted`,
+each beginning with the prefix `shutdown-unmount: ` and then `unmounted`,
 `held` or `left`,
 so an operator reads each mount rather than a total,
 and one mount that refused never stops the mounts after it.
@@ -8847,10 +8886,14 @@ before.
   `mount_setattr(2)` with `AT_EMPTY_PATH`,
   no path fallback and no `AT_RECURSIVE`.
 - Before it touches anything it proves which instance it read:
-  the point is the checkout path,
-  the type is `zfs`,
+  the point is the checkout path and the type is `zfs`,
+  always;
   the source is the resolved checkout dataset,
+  when the kernel reports a source;
   the instance has a namespace,
+  when the kernel reports namespace identifiers
+  (`mount_descriptor_read.rs`'s `STATMOUNT_MNT_NS_ID`),
+  and nothing stands in for that check on a kernel that reports none;
   and the mount table's row found by the reused number describes the same mount.
 - A set is proved by a second read of the same unique number with no peer group
   and no master,
@@ -8883,6 +8926,7 @@ and one that is not the checkout's,
 each driven through the step as root,
 beside the measurement of the provisional systemd trigger the accepted design
 asks for.
+
 #### The event filter and the merge device, built and reached by no command
 
 Plan step 19's lost-event triggers have a handler side that lives in two folders,
@@ -9367,6 +9411,18 @@ and neither deletes a folder.
 
 The wrapper creates the folder with mode `0700` only after the `user-cache` pin check,
 and it makes no second folder while one stands for the same GUID.
+The pin that check reads is root's record at
+`/var/lib/monochromatic-git-policy-cli/user-cache-pin`:
+one JSON object whose `version` is `v1`,
+whose `kind` is `user-cache-pin`,
+whose `source` is the dataset's own name,
+and whose `root-inode` and `device` are the mount's two numbers,
+at mode `0644`.
+No release ships the setup that writes it
+(plan step 19,
+and `zfs-root --help` says the same of the setup it names),
+so a removal on a pool stops at the folder step with that refusal until one does;
+a person who needs one writes the file by hand as root before the removal.
 `worktree_clone_removal_proof_and_plan::removal_staging_folder` is that creation's
 seam,
 and the removal's own step 5 is its one release caller:
@@ -9377,7 +9433,10 @@ This release's removal does not remove the folder after a clear receipt:
 that cleanup needs the staging claim beside the folder,
 which no release code writes yet,
 so an empty `0700` folder per removed clone stays under the account's `.cache`,
-and `doctor` prints what stands there.
+and no command of this release prints what stands there:
+`doctor` reaches none of the route's checks yet,
+so the folder is one per removed clone that nothing lists
+(issue 6678).
 A removal that cancels itself reads the same cleanup,
 finds no claim,
 and keeps the folder,

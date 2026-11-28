@@ -259,10 +259,10 @@ fn repair_of(
             "Read this process's mount table again, and the mount at the slot, so the slot's state can be proved; then run the removal again.",
         ),
         ProofStoppedBy::ADestructionPlanThatCannotBeRead => format!(
-            "The plan's file is named above. `git monochromatic-git-policy-cli settle-worktree-clone-record {slot} --confirm-removal-of {slot} --confirm-clone-guid <the last four decimal digits of the clone GUID the record holds>` is the command for a slot whose records must be settled, and it prints the plan it finds without acting on one it cannot read. One force also goes through this plan: `git worktree remove --force {slot}` proves the clone by the record's GUID against the pool, destroys the clone and its snapshots from the pool's own list, and deletes the plan file."
+            "The plan's file is named above. `git monochromatic-git-policy-cli settle-worktree-clone-record {slot} --confirm-removal-of {slot} --confirm-clone-guid <the last four decimal digits of the clone GUID the record holds>` is the command for a slot whose records must be settled, and it prints the plan it finds without acting on one it cannot read. One force is this route's way through such a plan: `git worktree remove --force {slot}` proves the clone by the record's GUID against the pool, destroys the clone and its snapshots from the pool's own list, and deletes the plan file. Issue 6671 records that this release's forced start stops at the same plan instead."
         ),
         ProofStoppedBy::ACloneAtTheStagingFolder => format!(
-            "`git monochromatic-git-policy-cli cancel-worktree-removal {slot}` puts the clone back at its slot from the staging folder, and `git worktree remove --force {slot}` unmounts it there and destroys it once the record's GUID proves the clone."
+            "`git monochromatic-git-policy-cli cancel-worktree-removal {slot}` puts the clone back at its slot from the staging folder, and `git worktree remove --force {slot}` is this route's way through a clone standing there: it unmounts the clone and destroys it once the record's GUID proves it. Issue 6673 records that this release's handler does not finish that unmount."
         ),
         ProofStoppedBy::AnotherReading => {
             String::from("Read what the reason names, then run the removal again.")
@@ -486,8 +486,7 @@ pub fn the_removal_with(
     //  slot holds no worktree to read, and Git's own `file_exists` rule leaves it out there too; for Git the files went with the
     //  folder, while here they stand on the clone's dataset, so an unforced removal refuses rather than taking unread files with
     //  it. A removal that resumes its own plan goes on, because its first run read the clone while it was mounted.
-    if !request.force.is_given()
-        && matches!(&at.state, SlotRouteState::KnownUnmountedClone { .. })
+    if !request.force.is_given() && matches!(&at.state, SlotRouteState::KnownUnmountedClone { .. })
     {
         return Some(BoundSlotRemovalAnswer {
             stderr: format!("{}\n", an_unmounted_clones_sentence(slot.as_str())),
