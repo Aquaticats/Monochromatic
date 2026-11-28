@@ -71,12 +71,13 @@ const LEAD_BYTES: usize = 4_096;
 /// Both producers write a rule as its head,
 /// that pair,
 /// then the prerequisites separated by spaces:
-/// rustc in `compiler/rustc_interface/src/passes.rs:723-731` of the pinned `nightly-2026-11-16`,
-/// cargo in `src/compiler/output_depinfo.rs:184-188` of `ede6cefea`.
+/// rustc in `compiler/rustc_interface/src/passes.rs:724-732` of the pinned `nightly-2026-11-28`
+/// (rustc `c82ce1563`),
+/// cargo in `src/compiler/output_depinfo.rs:183-187` of `ae8f06eb4`.
 /// A line without the pair lists no prerequisite:
 /// it is a head alone,
 /// which rustc appends for every input file
-/// so that `make` does not fail when one is deleted (`passes.rs:733-738`,
+/// so that `make` does not fail when one is deleted (`passes.rs:734-739`,
 /// issue rust-lang/rust#28735).
 ///
 /// In TS you'd write (pseudocode):
@@ -316,8 +317,8 @@ pub fn last_activity(
 /// Why:
 /// A space inside a path is written as a backslash and a space,
 /// and nothing else is escaped
-/// (rustc `compiler/rustc_interface/src/passes.rs:572-576`,
-/// cargo `src/compiler/output_depinfo.rs:17-21`),
+/// (rustc `compiler/rustc_interface/src/passes.rs:573-577`,
+/// cargo `src/compiler/output_depinfo.rs:16-20`),
 /// so a token that ends in a backslash is half a path and the space it escaped is the cut between two tokens.
 /// Cargo's own reader of these files joins such a token to the next one with a space in between
 /// (`src/compiler/fingerprint/dep_info.rs:416-427`),
@@ -389,8 +390,8 @@ fn unescaped_paths(listed: &str) -> Vec<String> {
 /// so a head read as a lead names a file that does not exist and makes a live tree look abandoned.
 /// A comment line lists nothing:
 /// rustc writes `# env-dep:` and `# checksum:` lines after the rules
-/// (`passes.rs:740-758`,
-/// `passes.rs:760-771`) and makes no rule of them.
+/// (`passes.rs:741-759`,
+/// `passes.rs:761-771`) and makes no rule of them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
