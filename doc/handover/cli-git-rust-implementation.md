@@ -1781,8 +1781,10 @@ At 2026-11-28T18:50:08-05:00 these Pi rounds run:
 Beside them:
 a Claude Sonnet gate read of the section on building test binaries outside the guest.
 The daily update's timer fires next at 2026-11-29T00:26:04-05:00.
-The root unit that copied the old NVMe's live files has ended;
-its log is to be read and recorded.
+The root unit that copies the old NVMe's live files still runs:
+its copy of `var` ended with status 0 at 2026-11-28T16:15:51-05:00 and its copy of `home` began then.
+An earlier line of this file said it had ended;
+that came from asking the account's service manager about a unit the system's manager runs.
 
 Each Pi round's brief is at `~/temp/agent/pi-runs/<round>-prompt.md`,
 its run under `~/temp/agent/pi-runs/<round>-<number>`,
