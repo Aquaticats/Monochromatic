@@ -1389,6 +1389,65 @@ each with its option's text.
   so a tree copied from another always looks abandoned.
   A dry run would have removed 244 trees on that reason.
 
+#### Started and done between 17:26 and 17:40
+
+Written 2026-11-28T17:35:49-05:00.
+
+- The whole gate on `main` at `3860e76bff` passed,
+  12,787 of 12,787,
+  and is recorded in the gate's troubleshooting file.
+  It is the gate that was owed for the wrapper's `0.6.1-alpha.55`.
+- The owner said which kinds of line break stay unreported:
+  before a parenthesis and before one of 31 listed conjunctions.
+  A break before a code span or a link,
+  and one after a closing bracket,
+  are reported.
+- Merged,
+  both planning files only:
+  the two-forces design with the owner's answers in it (`6261c506ed`)
+  and the crate split's round 4 proposal after its last revision (`2a3834a849`).
+- Taken without asking,
+  each at its document's recommendation and each with the owner's veto open
+  (the decision record of 2026-11-28,
+  "Picks the session took without asking,
+  with the veto open"):
+  the seven questions of the crate split's round 4,
+  and the five states the two-forces answers left open.
+- Read whole and waiting to merge:
+  the round that ran the removal's arm green on OVHcloud on the merged tree,
+  and the round that gives the wrapper's development profile form D.
+  Both change the wrapper's crate,
+  and code merges wait for the daily update's first run to end,
+  because it checks every package before and after it moves the locks,
+  on one tree.
+- Four rounds are briefed and wait for the same update to be past its install:
+  the line-break proposal taking the answers,
+  the build of the new class of line-break findings,
+  the build of the crate split's round 4,
+  and the forced act's three waits.
+  A command of this session starts them.
+  The wait prevents a failure on record:
+  an install started during a worktree copy left two worktrees that could never finish on 2026-11-21 (issue 6339).
+- Four Claude Sonnet readers started at about 17:33,
+  each a same-vendor second pass:
+  two on the wrapper's `0.6.1-alpha.55`,
+  one on the linter's `0.5.2-alpha.26`,
+  one on `mpm-shadow`'s `0.2.7-alpha.22`.
+  Their reviews land under `~/temp/agent/`,
+  in folders named for the release and the read.
+- Issues filed from rounds' reports before those expire:
+  6678 (a finished removal leaves its staging folder),
+  6679 (plan step 15's guest arm is red on `main`),
+  6680 (the add route declined one add and said nothing),
+  6681 (an offline pnpm install of a registry dependency fails in a ZFS clone).
+- The daily update's first pass over the tree found about thirty packages whose `lint:types` fails before anything moved,
+  most with `TS2305` on a test that reads the package's built output:
+  the main checkout's builds are stale.
+  A package red before and after is not reported as broken by the update,
+  so a break in any of them would not be seen.
+  The whole list is read when the run ends,
+  and it is not yet an issue.
+
 #### What this afternoon taught about running the work
 
 - While a crate's release runs,
