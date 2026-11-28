@@ -6360,7 +6360,7 @@ What it leaves for a later round or the coordinating session:
 - `e2e/step-19-guest-arms/boot.ts` and `e2e/step-22-arms/holder-scan-arm.ts` still export `chosen.name` into their arms' own guest words (`CLI_GIT_ZFS_STEP19_GUEST`,
   `CLI_GIT_ZFS_SCAN_GUEST`)
 
-The third item's next sentence is cut off at the start of its second sentence in the report's file,
+The third item's second sentence is cut off at its start in the report's file,
 so what follows the two files it names is written nowhere.
 
 Kept files a file in this repository cites by path:
