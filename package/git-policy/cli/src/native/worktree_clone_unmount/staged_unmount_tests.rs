@@ -725,7 +725,10 @@ fn a_moved_clones_mount_is_taken_even_when_its_number_is_the_lower_one() {
         calls.open_by_name.borrow_mut().push_back(Ok(opened));
     }
     // The cache's row, then what the name lands on before each call and after the last one.
-    calls.mount_ids.borrow_mut().extend([7, 310, 7, 310, 322, 7, 7, 7]);
+    calls
+        .mount_ids
+        .borrow_mut()
+        .extend([7, 310, 7, 310, 322, 7, 7, 7]);
     let outcome = crate::staged_unmount::recover_a_staged_unmount(
         &sweep_of(root.as_path(), &cache, &pin, &calls),
         root.join("slot").as_path(),
