@@ -72,9 +72,16 @@ pub(super) fn update_verbs(
         &names,
     ) {
         Ok(update_report) => {
-            crate::notices::report(&format_update_report(&update_report, check));
+            let reached = crate::notices::report(&format_update_report(&update_report, check));
             warn_older_locks(name, scope);
-            i32::from(update_report.has_failures() || (check && update_report.has_movement()))
+            let status_of_the_work: i32 =
+                i32::from(update_report.has_failures() || (check && update_report.has_movement()));
+            // `update` wrote the lock, so its status is the work's own whatever the report met;
+            // `outdated` writes nothing and the report is the whole of what it has to say.
+            if check {
+                return reached.the_status_when_the_report_is_the_only_product(status_of_the_work);
+            }
+            return status_of_the_work;
         }
         Err(error) => report(&error),
     };

@@ -70,3 +70,19 @@ pub const NOT_FOUND_EXIT_CODE: i32 = 127;
 
 /// The offset a shell adds to a signal number to report death by that signal (`128 + 15` for SIGTERM).
 pub const SIGNAL_EXIT_CODE_OFFSET: i32 = 128;
+
+/// What:
+/// The status a verb ends with when the only product it had, the report on standard output, did not
+/// reach that stream whole.
+/// Why:
+/// A verb whose whole result is the text it prints has nothing else to give a caller,
+/// so a lost report is a failed command, which is what a file tool answers to a write error;
+/// 1 is the status this program already uses for a failure,
+/// and the line the writer puts on standard error names the loss,
+/// so a script can tell it from a drift answer by reading that line.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_REPORT_WAS_LOST_EXIT_CODE = 1;
+/// ```
+pub const THE_REPORT_WAS_LOST_EXIT_CODE: i32 = 1;
