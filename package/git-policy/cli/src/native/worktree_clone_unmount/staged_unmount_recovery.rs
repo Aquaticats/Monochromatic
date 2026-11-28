@@ -2,6 +2,7 @@
 //!  The finish of an interrupted unmount from the record's handle:
 //!  the four states a killed removal leaves,
 //!  the reading of a current record,
+//!  the mount the folder's own name lands on,
 //!  and the call each state takes.
 //! Why:
 //!  The decision lets a later sweep finish an interrupted unmount from the
@@ -27,17 +28,29 @@ use super::staged_unmount_held::{
     HeldUnmount,
     unmount_the_staged_mount,
 };
-use super::staging_calls::StagingCalls;
+use super::staging_calls::{
+    StagingCallRefusal,
+    StagingCalls,
+};
 use super::user_cache_pin::{
     UserCachePin,
     check_live_pin,
 };
 use crate::diagnostic_log::debug;
+use crate::fs_mount_options::MountFacts;
 use crate::worktree_clone_mount_protocol::DatasetGuid;
+use std::ffi::OsStr;
 use std::path::Path;
 
 /// Module tag for diagnostics.
 const TAG: &str = "recoverAStagedUnmount";
+
+/// The step a mount that stays after a call names,
+/// which is the transition check every unmount in this route makes.
+const POST_CALL_CHECK_STEP: &str = "post-call-check";
+
+/// The step a mount that is neither the clone nor the cache's bind names.
+const PRE_CALL_CHECK_STEP: &str = "pre-call-check";
 
 /// What:
 ///  The words a reading answers with,
@@ -65,6 +78,111 @@ fn reading_words(reading: &RecordReading) -> String {
         } => format!(
             "current for dataset `{}` with the folder component `{}`",
             record.dataset, record.component
+        ),
+    };
+}
+
+/// One mount in words,
+/// as the handler's log and a refusal say it.
+fn mount_words(facts: &MountFacts) -> String {
+    return format!(
+        "mount {} with source `{}` and root `{}`",
+        facts.mount_id,
+        facts.source,
+        facts.root.display()
+    );
+}
+
+/// What:
+///  The mount the folder's own name lands on,
+///  or nothing when that name resolves into the account's cache itself.
+/// Why:
+///  A mount keeps its number when it is moved,
+///  and the kernel hands out the lowest free number,
+///  so the largest number at a path is not the mount on top:
+///  in the state this recovery exists for a clone moved onto the bind carries
+///  the number it was given at its slot,
+///  and a table read ordered by number answered the bind while the clone stood
+///  on it (issue 6673, guest arm 1).
+///  The kernel's own resolution is the answer this route's two unmount calls
+///  also take,
+///  so one read decides the branch and the calls act on the same mount.
+///  The descriptor is dropped at once:
+///  a descriptor on the clone's mount holds it busy.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const top = theMountAtTheName(calls, cache, 'monochromatic-git-policy-cli-staging-808');
+/// ```
+fn the_mount_at_the_name(
+    calls: &dyn StagingCalls,
+    cache: &std::fs::File,
+    name: &str,
+) -> Result<Option<MountFacts>, StagingCallRefusal> {
+    let held: std::fs::File = calls.open_by_name(cache, OsStr::new(name))?;
+    let mount_id: u64 = calls.mount_id(&held)?;
+    let cache_id: u64 = calls.mount_id(cache)?;
+    let facts: Option<MountFacts> = if mount_id == cache_id {
+        None
+    } else {
+        Some(calls.mount_facts(mount_id)?)
+    };
+    drop(held);
+    return Ok(facts);
+}
+
+/// What:
+///  The answer a record this boot cannot act on leaves,
+///  which refuses when something stands on the folder and says nothing when nothing does.
+/// Why:
+///  The design finishes a staged unmount only from a current record,
+///  and a mount standing on the folder is a staged state whatever the record says,
+///  so the next turn's own read of the folder by name would refuse there with the
+///  folder's step and never name the reader that answered instead.
+///  A refusal here carries the reader's own step word,
+///  which is what the receipt a person reads names,
+///  and a folder nothing stands on is nothing staged and leaves the turn as it was.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const outcome = nothingToFinish(reading, folderPath, sweep);
+/// ```
+fn nothing_to_finish(
+    reading: &RecordReading,
+    folder_path: &Path,
+    sweep: &StagedSweep<'_>,
+    name: &str,
+) -> RecoveryOutcome {
+    let top: Option<MountFacts> = match the_mount_at_the_name(sweep.calls, sweep.cache, name) {
+        Ok(top) => top,
+        Err(refusal) => {
+            return RecoveryOutcome::Refused {
+                step: String::from(refusal.call.word()),
+                said: refusal.message(
+                    "the staged-folder recovery could not read the mount the folder's name lands on",
+                ),
+            };
+        }
+    };
+    let Some(top) = top else {
+        debug(
+            TAG,
+            format!(
+                "the staged-folder record of `{}` reads `{}` and nothing stands on the folder, so the recovery finishes nothing and the turn reads the folder by name",
+                folder_path.display(),
+                reading_words(reading)
+            )
+            .as_str(),
+        );
+        return RecoveryOutcome::NotStaged;
+    };
+    return RecoveryOutcome::Refused {
+        step: String::from(reading.step_word()),
+        said: format!(
+            "the staged-folder record of `{}` reads `{}` and {} stands on that folder. The recovery finishes a staged unmount only from a current record, so nothing was unmounted and anything holding that mount is still there",
+            folder_path.display(),
+            reading_words(reading),
+            mount_words(&top)
         ),
     };
 }
@@ -103,7 +221,7 @@ pub struct StagedSweep<'a> {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type RecoveryOutcome = { kind: 'finished'; mountId } | { kind: 'bind-removed' } | { kind: 'not-staged'; why } | { kind: 'refused'; step; said };
+/// type RecoveryOutcome = { kind: 'finished'; mountId } | { kind: 'bind-removed' } | { kind: 'not-staged' } | { kind: 'refused'; step; said };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum RecoveryOutcome {
@@ -129,71 +247,161 @@ pub enum RecoveryOutcome {
     },
 }
 
-/// One topmost row at the folder path.
-fn topmost_row(
-    table: &[crate::fs_mount_options::MountFacts],
-    path: &Path,
-) -> Option<crate::fs_mount_options::MountFacts> {
-    return table
-        .iter()
-        .filter(|facts| return facts.mount_point == path)
-        .max_by_key(|facts| return facts.mount_id)
-        .cloned();
-}
-
 /// What:
-///  The answer a record this boot cannot act on leaves,
-///  which refuses when something stands on the folder and says nothing when nothing does.
+///  Whether nothing stands on the folder any more,
+///  which is what every `Finished` and `BindRemoved` answer owes.
 /// Why:
-///  The design finishes a staged unmount only from a current record,
-///  and a mount standing on the folder is a staged state whatever the record says,
-///  so the next turn's own read of the folder by name would refuse there with the
-///  folder's step and never name the reader that answered instead.
-///  A refusal here carries the reader's own step word,
-///  which is what the receipt a person reads names,
-///  and a folder no row names is nothing staged and leaves the turn as it was.
+///  An answer that says the clone and the bind are gone lets the next turn
+///  open the folder by name and bind it again,
+///  and a mount that stayed there is opened across nothing and refuses `EXDEV`
+///  at the folder's own step,
+///  which is the receipt issue 6673 is about.
+///  So the same kernel read that chose the branch is made again after the call,
+///  and a mount that stayed is named.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const outcome = nothingToFinish(reading, folderPath, calls);
+/// const nothingLeft = proveNothingStands(sweep, name);
 /// ```
-fn nothing_to_finish(
-    reading: &RecordReading,
-    folder_path: &Path,
-    calls: &dyn StagingCalls,
+fn prove_nothing_stands(
+    sweep: &StagedSweep<'_>,
+    name: &str,
+) -> Result<(), RecoveryOutcome> {
+    return match the_mount_at_the_name(sweep.calls, sweep.cache, name) {
+        Ok(None) => Ok(()),
+        Ok(Some(left)) => Err(RecoveryOutcome::Refused {
+            step: String::from(POST_CALL_CHECK_STEP),
+            said: format!(
+                "the unmount returned and {} still stands on the staging folder, so the clone is not proved absent",
+                mount_words(&left)
+            ),
+        }),
+        Err(refusal) => Err(RecoveryOutcome::Refused {
+            step: String::from(refusal.call.word()),
+            said: refusal.message("the unmount's transition check could not read the folder"),
+        }),
+    };
+}
+
+/// What:
+///  The clone's own mount taken down there and then the bind,
+///  with the transition proved before the answer.
+/// Why:
+///  The pair's calls are `unmount_the_staged_mount`'s,
+///  and the proof that nothing is left is this file's,
+///  so a mount the account stacked in the gap is refused rather than reported as
+///  finished.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const finished = unmountTheCloneThere(sweep, record, folder);
+/// ```
+fn unmount_the_clone_there(
+    sweep: &StagedSweep<'_>,
+    record: &super::staged_folder_record::StagedFolderRecord,
+    folder: &std::fs::File,
 ) -> RecoveryOutcome {
-    let table = match calls.mount_table() {
+    let outcome: HeldOutcome = unmount_the_staged_mount(&HeldUnmount {
+        cache: sweep.cache,
+        folder,
+        name: record.component.as_str(),
+        clone_source: record.dataset.as_str(),
+        calls: sweep.calls,
+    });
+    let (clone_mount, bind_mount): (u64, u64) = match outcome {
+        HeldOutcome::Unmounted {
+            clone_mount,
+            bind_mount,
+        } => (clone_mount, bind_mount),
+        HeldOutcome::Retained {
+            step,
+            said,
+            ..
+        } => {
+            return RecoveryOutcome::Refused {
+                step,
+                said,
+            };
+        }
+    };
+    debug(
+        TAG,
+        format!(
+            "the staged unmount took mount {clone_mount} and the bind {bind_mount} down; this is `{}`",
+            record.dataset
+        )
+        .as_str(),
+    );
+    return match prove_nothing_stands(sweep, record.component.as_str()) {
+        Ok(()) => RecoveryOutcome::Finished {
+            mount_id: clone_mount,
+        },
+        Err(refused) => refused,
+    };
+}
+
+/// What:
+///  The bind left over the folder unbound,
+///  with the folder proved empty before the answer.
+/// Why:
+///  An interrupted removal that had already put its clone back leaves the bind
+///  standing over a folder nothing is mounted in,
+///  and the next turn binds that folder again,
+///  so the leftover is taken down and the empty folder is what the turn then
+///  binds.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const removed = unbindTheLeftover(sweep, record, folder, slot);
+/// ```
+fn unbind_the_leftover(
+    sweep: &StagedSweep<'_>,
+    record: &super::staged_folder_record::StagedFolderRecord,
+    folder: &std::fs::File,
+    slot: &Path,
+    clone_mount_id: u64,
+) -> RecoveryOutcome {
+    if let Err(refusal) = sweep.calls.unmount_top(folder) {
+        return RecoveryOutcome::Refused {
+            step: String::from(refusal.call.word()),
+            said: refusal.message("the leftover bind could not be unbound"),
+        };
+    }
+    if let Err(refused) = prove_nothing_stands(sweep, record.component.as_str()) {
+        return refused;
+    }
+    let table: Vec<MountFacts> = match sweep.calls.mount_table() {
         Ok(table) => table,
         Err(refusal) => {
             return RecoveryOutcome::Refused {
                 step: String::from(refusal.call.word()),
-                said: refusal.message(
-                    "the staged-folder recovery could not read this process's mount table",
-                ),
+                said: refusal.message("the recovery could not read this process's mount table"),
             };
         }
     };
-    let Some(top) = topmost_row(table.as_slice(), folder_path) else {
-        debug(
-            TAG,
-            format!(
-                "the staged-folder record of `{}` reads `{}` and no row of this process's mount table names the folder, so the recovery finishes nothing and the turn reads the folder by name",
-                folder_path.display(),
-                reading_words(reading)
-            )
-            .as_str(),
-        );
-        return RecoveryOutcome::NotStaged;
-    };
-    return RecoveryOutcome::Refused {
-        step: String::from(reading.step_word()),
-        said: format!(
-            "the staged-folder record of `{}` reads `{}` and mount {} with source `{}` stands on that folder. The recovery finishes a staged unmount only from a current record, so nothing was unmounted and anything holding that mount is still there",
-            folder_path.display(),
-            reading_words(reading),
-            top.mount_id,
-            top.source
-        ),
+    let slot_source: Option<String> = table
+        .iter()
+        .find(|facts| return facts.mount_point == slot)
+        .map(|facts| return facts.source.clone());
+    debug(
+        TAG,
+        format!(
+            "the bind over `{}` is gone; the slot `{}` reports {}",
+            record.component,
+            slot.display(),
+            match slot_source.as_deref() {
+                Some(source) => format!("source `{source}`"),
+                None => String::from("no mount"),
+            }
+        )
+        .as_str(),
+    );
+    return if slot_source.as_deref() == Some(record.dataset.as_str()) {
+        RecoveryOutcome::BindRemoved
+    } else {
+        RecoveryOutcome::Finished {
+            mount_id: clone_mount_id,
+        }
     };
 }
 
@@ -251,7 +459,8 @@ pub fn recover_a_staged_unmount(
             ..
         }
         | RecordReading::Absent => {
-            return nothing_to_finish(&reading, folder_path.as_path(), sweep.calls);
+            let name: String = super::staging_folder_name::staging_folder_name(sweep.guid);
+            return nothing_to_finish(&reading, folder_path.as_path(), sweep, name.as_str());
         }
         RecordReading::Refused {
             step,
@@ -269,16 +478,7 @@ pub fn recover_a_staged_unmount(
             said: pin.message(),
         };
     }
-    let table = match sweep.calls.mount_table() {
-        Ok(table) => table,
-        Err(refusal) => {
-            return RecoveryOutcome::Refused {
-                step: String::from(refusal.call.word()),
-                said: refusal.message("the recovery could not read the mount table"),
-            };
-        }
-    };
-    let cache_facts = match sweep
+    let cache_facts: MountFacts = match sweep
         .calls
         .mount_facts(sweep.calls.mount_id(sweep.cache).unwrap_or(0))
     {
@@ -290,11 +490,23 @@ pub fn recover_a_staged_unmount(
             };
         }
     };
-    let Some(top) = topmost_row(table.as_slice(), folder_path.as_path()) else {
+    let top: Option<MountFacts> =
+        match the_mount_at_the_name(sweep.calls, sweep.cache, record.component.as_str()) {
+            Ok(top) => top,
+            Err(refusal) => {
+                return RecoveryOutcome::Refused {
+                    step: String::from(refusal.call.word()),
+                    said: refusal.message(
+                        "the recovery could not read the mount the folder's name lands on",
+                    ),
+                };
+            }
+        };
+    let Some(top) = top else {
         debug(
             TAG,
             format!(
-                "no row of this process's mount table names `{}`, so nothing stands on the staging folder",
+                "nothing stands on `{}`, so the clone and its bind are already gone",
                 folder_path.display()
             )
             .as_str(),
@@ -306,62 +518,26 @@ pub fn recover_a_staged_unmount(
     debug(
         TAG,
         format!(
-            "the topmost mount at `{}` is {} with source `{}` and root `{}`",
+            "the folder's name `{}` lands on {}",
             folder_path.display(),
-            top.mount_id,
-            top.source,
-            top.root.display()
+            mount_words(&top)
         )
         .as_str(),
     );
     if top.source == record.dataset && top.root == Path::new("/") {
-        return match unmount_the_staged_mount(&HeldUnmount {
-            cache: sweep.cache,
-            folder: &folder,
-            name: record.component.as_str(),
-            clone_source: record.dataset.as_str(),
-            calls: sweep.calls,
-        }) {
-            HeldOutcome::Unmounted {
-                ..
-            } => RecoveryOutcome::Finished {
-                mount_id: top.mount_id,
-            },
-            HeldOutcome::Retained {
-                step,
-                said,
-                ..
-            } => RecoveryOutcome::Refused {
-                step,
-                said,
-            },
-        };
+        return unmount_the_clone_there(sweep, &record, &folder);
     }
     if top.source == cache_facts.source && top.root != Path::new("/") {
-        let slot_source = table
-            .iter()
-            .find(|facts| return facts.mount_point == slot)
-            .map(|facts| return facts.source.clone());
-        let clone_at_slot: bool = slot_source.as_deref() == Some(record.dataset.as_str());
-        if let Err(refusal) = sweep.calls.unmount_top(&folder) {
-            return RecoveryOutcome::Refused {
-                step: String::from(refusal.call.word()),
-                said: refusal.message("the leftover bind could not be unbound"),
-            };
-        }
-        return if clone_at_slot {
-            RecoveryOutcome::BindRemoved
-        } else {
-            RecoveryOutcome::Finished {
-                mount_id: clone_mount_id,
-            }
-        };
+        return unbind_the_leftover(sweep, &record, &folder, slot, clone_mount_id);
     }
     return RecoveryOutcome::Refused {
-        step: String::from("pre-call-check"),
+        step: String::from(PRE_CALL_CHECK_STEP),
         said: format!(
-            "the topmost mount at the staging folder is {} with source `{}`, which is neither the clone `{}` nor the cache bind `{}`",
-            top.mount_id, top.source, record.dataset, cache_facts.source
+            "the folder's name `{}` lands on {}, which is neither the clone `{}` nor the cache bind `{}`, so nothing was unmounted",
+            folder_path.display(),
+            mount_words(&top),
+            record.dataset,
+            cache_facts.source
         ),
     };
 }

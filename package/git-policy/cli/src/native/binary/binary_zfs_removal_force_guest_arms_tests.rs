@@ -142,6 +142,11 @@ fn zfs_removal_force_guest_the_staging_folder_arm() {
         1,
         "the clone stands on the staging folder and nowhere else: {rows:?}"
     );
+    // The two rows the handler's own branch choice reads, printed before the wrapper runs: a mount keeps its number when
+    // it is moved, so a table read that ordered the folder's rows by number is what the receipt alone cannot show.
+    for line in rows_at(&[staging.as_path(), arm.place.slot.as_path()]) {
+        println!("REMOVAL-FORCE arm=1 before={line}");
+    }
     // What the pool answers a destroy of a mounted dataset, measured on a throwaway dataset of this arm's own pool and
     // printed rather than asserted: this guest's OpenZFS discards a `mountpoint=legacy` mount when the dataset goes, and
     // a reading of this kernel is not a sentence this release promises.
@@ -183,6 +188,16 @@ fn zfs_removal_force_guest_the_staging_folder_arm() {
     ]);
     arm.stop_the_sweeper(sweeper);
     let said: String = Arm::said(&removed);
+    // The wrapper's own sentence and the handler's own lines are printed before the assertion: a refusal's words are the
+    // handler's, the wrapper prints only the outcome it read, and the lines say which reader of the staged record
+    // refused.
+    println!("REMOVAL-FORCE arm=1 said={said}");
+    for line in handler_lines(arm.pool.as_str()) {
+        println!("REMOVAL-FORCE arm=1 handler={line}");
+    }
+    for line in rows_at(&[staging.as_path(), arm.place.slot.as_path()]) {
+        println!("REMOVAL-FORCE arm=1 after={line}");
+    }
     // The handler's own receipt is printed before the assertion: a refusal's words are the handler's and the wrapper
     // prints only the outcome it read.
     println!(
@@ -511,6 +526,67 @@ fn the_staging_folder(
     )
     .expect("the staging folder holds the design's mode");
     return (staging, cache);
+}
+
+/// The lines of one arm's handler log that say what the handler's own turn did about the staged folder,
+/// which is the one answer a receipt's outcome word cannot carry.
+///
+/// Why:
+///  The sweeper writes every line the handler says into the guest's shared folder,
+///  and a run that reads only the receipt's outcome word cannot tell which reader of the staged record refused.
+///  Only the lines a person needs are printed,
+///  so an arm's log stays a page.
+fn handler_lines(pool: &str) -> Vec<String> {
+    let path: String = super::zfs_removal_force_guest_pool::the_sweeper_log(pool);
+    let text: String = match std::fs::read_to_string(path.as_str()) {
+        Ok(text) => text,
+        Err(error) => return vec![format!("{path} could not be read: {error}")],
+    };
+    return text
+        .lines()
+        .filter(|line| {
+            let lower: String = line.to_lowercase();
+            return lower.contains("stag") || lower.contains("unmount");
+        })
+        .map(String::from)
+        .collect();
+}
+
+/// What:
+///  Every row of this process's mount table whose mount point is one of these paths,
+///  as its number,
+///  its parent's number,
+///  its root and its source.
+/// Why:
+///  The handler chooses what to unmount from the mount a lookup of the folder's name lands on,
+///  and a mount keeps the number it was given when it is moved,
+///  so the numbers and the parent links are the facts a receipt cannot carry.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const rows = rowsAt([staging, slot]);
+/// ```
+fn rows_at(paths: &[&Path]) -> Vec<String> {
+    let Ok(text): Result<String, std::io::Error> = std::fs::read_to_string("/proc/self/mountinfo")
+    else {
+        return vec![String::from("this process's mount table could not be read")];
+    };
+    let mut rows: Vec<String> = Vec::new();
+    for line in text.lines() {
+        let fields: Vec<&str> = line.split_whitespace().collect();
+        if fields.len() < 11 {
+            continue;
+        }
+        let point: PathBuf = PathBuf::from(fields[4]);
+        if !paths.iter().any(|path| return *path == point.as_path()) {
+            continue;
+        }
+        rows.push(format!(
+            "id {} parent {} root {} point {} source {}",
+            fields[0], fields[1], fields[3], fields[4], fields[10]
+        ));
+    }
+    return rows;
 }
 
 /// The one mount row whose mount point is this folder,
