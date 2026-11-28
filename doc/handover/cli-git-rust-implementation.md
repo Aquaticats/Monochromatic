@@ -1312,8 +1312,10 @@ Unapproved and non-final.
   Its log is `~/temp/agent/gate/gpc-gate-wrapper-next-alpha-on-288f750187-20261128T162321-0500.log`.
   The control now holds the hint as its own field and the command it names,
   and passed on that tree.
-  The wrapper's 0.6.1-alpha.55 follows the merge of that fix and a compile check of `main`,
-  with no second whole gate.
+  The wrapper's 0.6.1-alpha.55 was dispatched at 16:59:34 from `main` after that fix (`8315d6d616`)
+  and the round that gathers the machine's route facts for `doctor` (`418a5f0dc2`) had merged.
+  Only a compile check with both feature sets and four test modules ran on that tree first,
+  so one whole gate on the release's commit is owed for the batch since `288f750187`.
   Its note claims what a guest showed,
   an unforced removal of a proved clone finishing on a real pool,
   and says the forced paths still fail.
