@@ -6445,7 +6445,8 @@ and a state that prevents the command exits `1`.
   so the listing's words are printed as the evidence the person confirms.
 - A refusal about a destruction plan that cannot be read names this command,
   and a pool's answer stops the run before its sixth read reaches the plan,
-  so the answer at that stop names the plan as well as the clone
+  so the answer at that stop names the plan as well as the clone,
+  and says which of the design's reads the run stopped before
   (issue 6675,
   `doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
   "A destruction plan that cannot be read").
@@ -6454,7 +6455,9 @@ and a state that prevents the command exits `1`.
   so its absence is not proved and nothing was settled;
   the destruction plan at `<plan file>` names this clone and cannot be read (`<what the plan's reader said>`),
   which is the plan a refusal sent you here about,
-  and this run stopped at the clone before it read that plan.
+  and this run stopped at the clone before its sixth read,
+  the one that decides whether the records may be settled,
+  reached that plan.
   Nothing was changed.
   Ways forward:
   `git worktree remove --force <slot>` goes past the plan:
@@ -6468,17 +6471,17 @@ and a state that prevents the command exits `1`.
   so nothing was settled.
   Nothing was changed.
   That file may hold the only record of what an earlier run destroyed,
-  and no command of this wrapper acts on a plan it cannot read.
-  Ways forward:
-  the pool answers for no clone the record names,
-  so a removal refuses this same plan with one force and with two,
-  and this command is that refusal;
+  and no command of this wrapper settles from a plan it cannot read.
+  A forced removal deletes such a plan unread,
+  but it proves the clone by the record's GUID against the pool first,
+  and the pool answers neither the recorded name nor its GUID here,
+  so one force and two forces refuse this same plan and this command is that refusal:
   this release has no route through this state.
   What a person does then:
-  keep the plan's file,
-  whose own words are the record of what the destruction took,
-  and read it;
-  whether that file may go is a person's decision rather than a command's,
+  keep the plan's file and read it,
+  because it may be the only record of what the destruction took;
+  nothing of this wrapper removes it while no clone answers for the record,
+  and whether it may go is a person's decision rather than a command's,
   and the slot keeps refusing the next add while it stands."
   A pool listing that refused and left the absence unproved has no such route to
   report,
@@ -6487,14 +6490,14 @@ and a state that prevents the command exits `1`.
   so nothing was settled.
   Nothing was changed.
   That file may hold the only record of what an earlier run destroyed,
-  and no command of this wrapper acts on a plan it cannot read.
+  and no command of this wrapper settles from a plan it cannot read.
   The pool could not prove the recorded clone's absence either,
-  so this run cannot say whether a removal would still find a clone to destroy beside this plan.
+  so this run cannot say whether a forced removal would find a clone to prove beside this plan.
   Ways forward:
   read the pool's own answer for the clone's name and the plan's file,
   which are the two reads that failed;
   keep the plan's file,
-  whose own words are the record of what the destruction took."
+  which may be the only record of what the destruction took."
   The state with the clone gone and the plan unreadable is the one state among
   these three that no command of this release leaves,
   and the project chose that refusal with the owner's veto open.

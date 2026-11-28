@@ -2794,7 +2794,9 @@ with the clone still in the pool it reads
 so its absence is not proved and nothing was settled;
 the destruction plan at `<plan file>` names this clone and cannot be read (`<what the plan's reader said>`),
 which is the plan a refusal sent you here about,
-and this run stopped at the clone before it read that plan.
+and this run stopped at the clone before its sixth read,
+the one that decides whether the records may be settled,
+reached that plan.
 Nothing was changed.
 Ways forward:
 `git worktree remove --force <slot>` goes past the plan:
@@ -2808,17 +2810,17 @@ With the clone gone it reads
 so nothing was settled.
 Nothing was changed.
 That file may hold the only record of what an earlier run destroyed,
-and no command of this wrapper acts on a plan it cannot read.
-Ways forward:
-the pool answers for no clone the record names,
-so a removal refuses this same plan with one force and with two,
-and this command is that refusal;
+and no command of this wrapper settles from a plan it cannot read.
+A forced removal deletes such a plan unread,
+but it proves the clone by the record's GUID against the pool first,
+and the pool answers neither the recorded name nor its GUID here,
+so one force and two forces refuse this same plan and this command is that refusal:
 this release has no route through this state.
 What a person does then:
-keep the plan's file,
-whose own words are the record of what the destruction took,
-and read it;
-whether that file may go is a person's decision rather than a command's,
+keep the plan's file and read it,
+because it may be the only record of what the destruction took;
+nothing of this wrapper removes it while no clone answers for the record,
+and whether it may go is a person's decision rather than a command's,
 and the slot keeps refusing the next add while it stands."
 That second state is the one state among them that no command of this release
 leaves,

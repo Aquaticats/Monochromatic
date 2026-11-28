@@ -203,7 +203,10 @@ fn only_a_proved_absence_says_the_release_has_no_route() {
         absence: TheAbsenceBesideThePlan::Gone,
     }
     .sentence();
-    assert!(gone.contains("one force and with two"), "{gone}");
+    assert!(
+        gone.contains("one force and two forces refuse this same plan"),
+        "{gone}"
+    );
     assert!(gone.contains("no route through this state"), "{gone}");
     assert!(gone.contains("keep the plan's file"), "{gone}");
     // The sentence of a plan met with the pool's listing refused.

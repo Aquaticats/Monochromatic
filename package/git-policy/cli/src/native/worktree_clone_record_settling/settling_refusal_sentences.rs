@@ -73,11 +73,11 @@ fn the_plan_nobody_could_read_stop_sentence(
 ) -> String {
     return match absence {
         TheAbsenceBesideThePlan::Gone => format!(
-            "the destruction plan {} names this clone and cannot be read ({said}), so nothing was settled. Nothing was changed. That file may hold the only record of what an earlier run destroyed, and no command of this wrapper acts on a plan it cannot read. Ways forward: the pool answers for no clone the record names, so a removal refuses this same plan with one force and with two, and this command is that refusal; this release has no route through this state. What a person does then: keep the plan's file, whose own words are the record of what the destruction took, and read it; whether that file may go is a person's decision rather than a command's, and the slot keeps refusing the next add while it stands.",
+            "the destruction plan {} names this clone and cannot be read ({said}), so nothing was settled. Nothing was changed. That file may hold the only record of what an earlier run destroyed, and no command of this wrapper settles from a plan it cannot read. A forced removal deletes such a plan unread, but it proves the clone by the record's GUID against the pool first, and the pool answers neither the recorded name nor its GUID here, so one force and two forces refuse this same plan and this command is that refusal: this release has no route through this state. What a person does then: keep the plan's file and read it, because it may be the only record of what the destruction took; nothing of this wrapper removes it while no clone answers for the record, and whether it may go is a person's decision rather than a command's, and the slot keeps refusing the next add while it stands.",
             path.display()
         ),
         TheAbsenceBesideThePlan::Unprovable => format!(
-            "the destruction plan {} names this clone and cannot be read ({said}), so nothing was settled. Nothing was changed. That file may hold the only record of what an earlier run destroyed, and no command of this wrapper acts on a plan it cannot read. The pool could not prove the recorded clone's absence either, so this run cannot say whether a removal would still find a clone to destroy beside this plan. Ways forward: read the pool's own answer for the clone's name and the plan's file, which are the two reads that failed; keep the plan's file, whose own words are the record of what the destruction took.",
+            "the destruction plan {} names this clone and cannot be read ({said}), so nothing was settled. Nothing was changed. That file may hold the only record of what an earlier run destroyed, and no command of this wrapper settles from a plan it cannot read. The pool could not prove the recorded clone's absence either, so this run cannot say whether a forced removal would find a clone to prove beside this plan. Ways forward: read the pool's own answer for the clone's name and the plan's file, which are the two reads that failed; keep the plan's file, which may be the only record of what the destruction took.",
             path.display()
         ),
     };
@@ -173,7 +173,7 @@ impl SettlingStop {
                 guid,
                 plan: Some(plan),
             } => format!(
-                "the clone `{clone}` answers the pool with GUID `{guid}`, so its absence is not proved and nothing was settled; {}, which is the plan a refusal sent you here about, and this run stopped at the clone before it read that plan. Nothing was changed. Ways forward: `git worktree remove --force {}` goes past the plan: it proves the clone by the record's GUID against the pool, destroys the clone and its snapshots from the pool's own list, and deletes the plan's file with the slot's records; the same command without force meets the plan's own refusal, and this command settles nothing while the clone stands.",
+                "the clone `{clone}` answers the pool with GUID `{guid}`, so its absence is not proved and nothing was settled; {}, which is the plan a refusal sent you here about, and this run stopped at the clone before its sixth read, the one that decides whether the records may be settled, reached that plan. Nothing was changed. Ways forward: `git worktree remove --force {}` goes past the plan: it proves the clone by the record's GUID against the pool, destroys the clone and its snapshots from the pool's own list, and deletes the plan's file with the slot's records; the same command without force meets the plan's own refusal, and this command settles nothing while the clone stands.",
                 the_plan_nobody_could_read(plan),
                 plan.slot
             ),
@@ -191,7 +191,7 @@ impl SettlingStop {
                     None => String::from("."),
                 };
                 format!(
-                    "the recorded name `{name}` answers the pool with GUID `{guid}`, which is not the clone this record names, so the name was reused and the recorded clone's absence is unproved{beside}. Nothing was settled and nothing was changed. Ways forward: inspect `{name}`; a reused name is a refusal by design, because a live dataset holds the name the recorded clone had, and no command of this wrapper acts on a plan it cannot read."
+                    "the recorded name `{name}` answers the pool with GUID `{guid}`, which is not the clone this record names, so the name was reused and the recorded clone's absence is unproved{beside}. Nothing was settled and nothing was changed. Ways forward: inspect `{name}`; a reused name is a refusal by design, because a live dataset holds the name the recorded clone had, and no command of this wrapper settles from a plan it cannot read."
                 )
             }
             SettlingStop::TheCloneAnswersElsewhere {
@@ -207,7 +207,7 @@ impl SettlingStop {
                     None => String::from("."),
                 };
                 format!(
-                    "the clone's recorded GUID answers the pool at `{found}` rather than at its recorded name, so the clone stands under another name and nothing proves it gone{beside}. Nothing was settled and nothing was changed. Ways forward: inspect `{found}`; a clone renamed under the pinned parent is the same clone, no command of this wrapper settles a slot whose clone still stands, and none acts on a plan it cannot read."
+                    "the clone's recorded GUID answers the pool at `{found}` rather than at its recorded name, so the clone stands under another name and nothing proves it gone{beside}. Nothing was settled and nothing was changed. Ways forward: inspect `{found}`; a clone renamed under the pinned parent is the same clone, no command of this wrapper settles a slot whose clone still stands, and none settles from a plan it cannot read."
                 )
             }
             SettlingStop::AMountAtTheSlot {
