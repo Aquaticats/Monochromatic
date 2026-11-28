@@ -205,7 +205,7 @@ pub(crate) enum ToolchainGap {
 ///  at 1.29.3)
 ///  before answering,
 ///  which this linter must never do.
-///  The last line of a failed answer that names the cause is quoted,
+///  The first `error` line of a failed answer is quoted,
 ///  so a progress note before the error is not shown as what `rustup` said.
 ///
 /// In TS you'd write (pseudocode):
