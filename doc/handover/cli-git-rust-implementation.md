@@ -1413,13 +1413,19 @@ Written 2026-11-28T17:35:49-05:00.
   with the veto open"):
   the seven questions of the crate split's round 4,
   and the five states the two-forces answers left open.
-- Read whole and waiting to merge:
-  the round that ran the removal's arm green on OVHcloud on the merged tree,
-  and the round that gives the wrapper's development profile form D.
-  Both change the wrapper's crate,
-  and code merges wait for the daily update's first run to end,
-  because it checks every package before and after it moves the locks,
-  on one tree.
+- Merged at 17:41,
+  each after its report was read whole and its added lines were scanned:
+  the wrapper's development profile in form D (`61a964fc70`),
+  the round that ran the removal's arm green on OVHcloud on the merged tree (`64e61470c2`),
+  and the fix for issue 6675 (`2d854eda0c`).
+  The session had first held them until the daily update's run ended,
+  so that its package checks before and after would read one tree.
+  That hold named no failure on record and would have lasted hours,
+  and at 17:41 the update had not yet run its check of the wrapper's crate,
+  so merging then kept that crate's two checks on one tree anyway.
+  A later code merge during the run can show as a break the update did not make:
+  each issue the run opens is read against what merged while it ran.
+  Corrected 2026-11-28T17:42:49-05:00.
 - Four rounds are briefed and wait for the same update to be past its install:
   the line-break proposal taking the answers,
   the build of the new class of line-break findings,
