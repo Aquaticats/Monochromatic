@@ -1305,6 +1305,36 @@ mod zfs_lost_event_triggers_guest;
 #[path = "binary_zfs_step_22_measurement_guest_tests.rs"]
 mod zfs_step_22_measurement;
 
+#[path = "binary_zfs_step_21_dependency_fixtures.rs"]
+mod zfs_step_21_dependency_fixtures;
+#[path = "binary_zfs_step_21_guest_tests.rs"]
+mod zfs_step_21_guest;
+#[path = "binary_zfs_step_21_guest_fixture.rs"]
+mod zfs_step_21_guest_fixture;
+/// Plan step 21's guest arms,
+/// in one throwaway guest:
+/// the layout their adds work on,
+/// the pnpm and Cargo preparation each beside a control on the checkout's own dataset,
+/// the mise launcher repair,
+/// the watch rebinding after a clone's fill,
+/// and the queued repair beside the inline one.
+#[path = "binary_zfs_step_21_guest_layout.rs"]
+mod zfs_step_21_guest_layout;
+#[path = "binary_zfs_step_21_guest_repository.rs"]
+mod zfs_step_21_guest_repository;
+#[path = "binary_zfs_step_21_launcher_arm.rs"]
+mod zfs_step_21_launcher_arm;
+#[path = "binary_zfs_step_21_pnpm_and_cargo_arms.rs"]
+mod zfs_step_21_pnpm_and_cargo_arms;
+#[path = "binary_zfs_step_21_queued_arm.rs"]
+mod zfs_step_21_queued_arm;
+#[path = "binary_zfs_step_21_queued_service.rs"]
+mod zfs_step_21_queued_service;
+#[path = "binary_zfs_step_21_repair_readings.rs"]
+mod zfs_step_21_repair_readings;
+#[path = "binary_zfs_step_21_watch_arm.rs"]
+mod zfs_step_21_watch_arm;
+
 /// Plan step 22's sweep cost past 64 clones in the throwaway guest:
 /// the spread on unchanged input first,
 /// then every count beside the record's own largest one in the same round.
@@ -1377,6 +1407,11 @@ mod zfs_sanoid_coverage_guest;
 #[path = "binary_zfs_slot_state_guest_fixture.rs"]
 mod zfs_slot_state_guest_fixture;
 
+/// The origin-side inventory the add records for one slot,
+/// read from the throwaway guest's own pool.
+#[path = "binary_zfs_origin_inventory_guest_fixture.rs"]
+mod zfs_origin_inventory_guest_fixture;
+
 /// Plan step 12's arms:
 /// one real clone's mounted and unmounted class,
 /// a pending add and
@@ -1401,3 +1436,45 @@ mod zfs_grammar_commands_guest;
 /// and a same-name replacement clone refused on its GUID.
 #[path = "binary_zfs_removal_refusal_guest_tests.rs"]
 mod zfs_removal_refusal_guest;
+
+/// The forced removal's guest arms' own fixture:
+/// one pool,
+/// one real registration and one real clone,
+/// the records an add writes,
+/// and the two children an arm drives.
+#[path = "binary_zfs_removal_force_guest_fixture.rs"]
+mod zfs_removal_force_guest_fixture;
+
+/// What the forced removal's arms' own pool and handler answer,
+/// and the sweeper a forced removal waits beside.
+#[path = "binary_zfs_removal_force_guest_pool.rs"]
+mod zfs_removal_force_guest_pool;
+
+/// The built wrapper started the way a person's shell starts it.
+#[path = "binary_zfs_removal_force_guest_wrapper.rs"]
+mod zfs_removal_force_guest_wrapper;
+
+/// The records an add leaves beside one slot,
+/// and the two records an arm plants.
+#[path = "binary_zfs_removal_force_guest_records.rs"]
+mod zfs_removal_force_guest_records;
+
+/// The forced removal's arms on a real pool and a real mount:
+/// a clone an interrupted removal left on the staging folder,
+/// the forced run's live proof and its snapshot batch,
+/// and a clone the wrapper cannot prove.
+#[path = "binary_zfs_removal_force_guest_arms_tests.rs"]
+mod zfs_removal_force_guest_arms;
+
+/// The forced removal's arms whose subject is a destruction plan that cannot be
+/// read:
+/// the settling command beside the removal with no force,
+/// one force and two.
+#[path = "binary_zfs_removal_force_guest_plan_tests.rs"]
+mod zfs_removal_force_guest_plan;
+
+/// The forced removal's arms whose subject is what a person left on the slot:
+/// a lock Git wrote,
+/// and a worktree holding a change.
+#[path = "binary_zfs_removal_force_guest_lock_and_changes_tests.rs"]
+mod zfs_removal_force_guest_lock_and_changes;

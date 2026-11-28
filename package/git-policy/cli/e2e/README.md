@@ -1640,6 +1640,84 @@ node e2e/forced-act-guest.ts all --name <guest> --log-dir <dir>
 node e2e/forced-act-guest.ts arm --name <guest> --log-dir <dir>
 ```
 
+## The forced removal's guest arms
+
+`removal-force-guest.ts` runs the force gradation the owner answered on 2026-11-28
+(`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
+"What force does on a ZFS removal,
+two refusals without it,
+and the foundation pick")
+against a real pool in a guest of the same recipe,
+where every one of these steps is a mount,
+a destroy or a `/dev/zfs` request
+(arms in `src/native/binary/binary_zfs_removal_force_guest_*`,
+fixture in `binary_zfs_removal_force_guest_fixture.rs`).
+Each arm makes its own pool from a file,
+its own checkout with one real registration,
+one real clone that wants its mount,
+and the binding and origin-side records an add writes,
+so a refusal is visible in the pool's own lists and in the records that stand beside it.
+The arms:
+
+- `1`,
+a clone an interrupted removal left mounted on its staging folder:
+the pool refuses to destroy it there,
+one force unmounts it there and then destroys it,
+and the handler's own receipt is the answer the forced run verified;
+- `2`,
+the forced run's live proof and its snapshot batch:
+the names the pool lists are the names the report records as destroyed,
+in the pool's order,
+and the head goes after them;
+- `3`,
+a clone the wrapper cannot prove,
+because the name the add's record holds answers another GUID:
+no force and one force refuse it,
+two forces destroy it,
+and the report names the record's GUID and the pool's;
+- `4a`,
+  `4b`,
+  `4c`,
+a destruction plan whose file cannot be read:
+the settling command beside the removal with no force,
+  with one force and with two,
+each read against the plan's bytes and the pool's lists;
+- `4d`,
+the state the building round chose to refuse,
+where the plan cannot be read and the clone is gone:
+one force and two alike refuse,
+and the settling command refuses the same plan,
+so a person has no route through this release;
+- `5`,
+a person's lock,
+which the arm lets Git write so the file,
+  the words and the mode `0644` are Git's own:
+no force and one force refuse it naming `git worktree unlock` and two forces,
+and two forces delete the lock and remove the worktree;
+- `6a`,
+  `6b`,
+  `6c`,
+a worktree at the bound slot holding a modified file,
+  an untracked file and a staged
+change,
+which is the building round's own reading of Git's cleanliness rule with the owner's veto
+open:
+refused without force as Git's own removal refuses it and removed with one.
+
+```sh
+# package/git-policy/cli: one guest for every arm, or one arm against a guest whose build stands
+node e2e/removal-force-guest.ts all --name <guest> --log-dir <dir>
+node e2e/removal-force-guest.ts arm --name <guest> --log-dir <dir> --arms 4a
+```
+
+`--fresh` throws the guest's built tree away before building,
+which a first build needs and a rebuild of a planted change does not,
+so a run that plants one file costs a rebuild of the crate and not of every dependency.
+`--arms` selects arms by the names above,
+and the driver fails a run whose pulled `removal-force-arm.log` lacks the line a selected
+arm promises or holds a `SKIPPED` line,
+so an arm that returned without running fails the run instead of reporting a green suite.
+
 ## Guest work that runs longer than the agent's safe length
 
 A guest command of a driver's step runs in a process group of its own,
@@ -1856,12 +1934,48 @@ clone a person destroyed outside the wrapper,
 and the cancel word's reversal of a removal a kill left,
 which the shipped handler answers on its own sweep while the wrapper waits for
 the receipt.
+
+Every arm's fixture is the add's own state rather than a hand-written one:
+the binding record of a filled slot,
+the origin-side inventory read from the guest's pool
+(`binary_zfs_origin_inventory_guest_fixture.rs`),
+the clone's copied administration exchanged for the registration pointer
+(`git-administered-copy` beside it),
+and the clone's own `unmount` request,
+which the killed removal's arm writes where the real unmount writes it before
+it waits for the receipt.
+A command that reads the slot's pointer meets a directory until that exchange
+runs,
+and a removal's entry has nothing to prove its lineage against until the
+inventory is published.
+The driver runs the three arms in one guest,
+so an arm takes down the clone an earlier arm left mounted before it rebuilds
+the layout,
+because a mount holds the dataset the rebuild destroys.
+
+The cancel word's two refusals are told apart by what the slot holds:
+a slot whose records hold no plan,
+no staged record and no `unmount` request is refused with exit `2` as not being
+removed,
+and a slot name no folder answers is a damaged `.git` pointer at exit `1`
+(`src/native/worktree_clone_removal_cancel/the_proof_reads.rs`,
+`read_the_records`),
+so an arm about a slot no removal has touched names a slot the fixture built.
+
 A run passes only when the pulled `grammar-commands-arm.log` carries every
 `GRAMMAR` line and no `SKIPPED` line.
 
+Each arm compares `/etc/hostname` to `CLI_GIT_ZFS_GRAMMAR_GUEST` itself,
+before it builds anything,
+so the driver exports the hostname form the backend answers on
+(`bin/mvm-guest-backend.ts`,
+`hostnameOf`),
+which is the run's name on a libvirt guest and `mvm-<name>` on an OVHcloud
+instance.
+
 ```sh
 # package/git-policy/cli: one throwaway guest for all three arms
-node e2e/cancel-and-settle-commands-guest.ts all --name <guest> --log-dir <dir>
+MVM_BACKEND=ovh MVM_OVH_FLAVOR=b3-16 mise run //package/git-policy/cli:e2e:cancel-and-settle-commands -- all --name <guest> --log-dir <dir>
 ```
 
 ## The step 22 measurement driver
@@ -1905,6 +2019,57 @@ so a round that needs the numbers again runs it by hand.
 node e2e/zfs-step-22-measurements-guest.ts all --name <guest> --log-dir <dir>
 ```
 
+## The step 21 guest arms
+
+`zfs-step-21-guest.ts` runs plan step 21's guest half in a guest of the same
+recipe:
+the pnpm offline frozen-lockfile install after an add beside the same install on
+the checkout's own dataset,
+the Cargo clean with its lock recovered across file systems,
+the mise launcher repair,
+the watch rebinding after a clone's fill,
+and the queued repair beside the inline one
+(`doc/planning/cli-git-zfs-worktree-implementation-plan.md`,
+step 21).
+Its steps are in `e2e/step-21-arms/`:
+the Node tooling the pnpm arm starts,
+the crate's test build,
+the file-backed pool,
+and the arms themselves,
+which are the one test
+`binary_zfs_step_21_guest_tests.rs` holds,
+reached through the crate's own guest-arm files beside it.
+No task runs this driver,
+so a round that needs these arms runs it by hand.
+
+The arms add worktrees on the step 19 design's layout,
+which the guest makes rather than finds because the owner's migration has not
+run,
+and each arm clears the slot it made,
+so one guest serves the whole run.
+Each measured arm alternates its order with its control inside the same round,
+and the pulled log carries one `STEP21` line per thing an arm did,
+the readings of each side,
+and the ratio of the two,
+so a run that reported an arm without performing it fails the marker check.
+
+`create` and `prepare` are the recipe's own steps;
+`tools` installs the distribution's `nodejs` and `npm` and the `pnpm` the repair
+starts;
+`build` pushes this checkout and builds the test target;
+`run` lays the pool and runs the arms;
+`destroy` takes the guest away.
+`all` runs them in that order and destroys the guest even when a step refused.
+
+```sh
+# package/git-policy/cli: one throwaway guest, step by step
+node e2e/zfs-step-21-guest.ts create --name <guest> --log-dir <dir>
+node e2e/zfs-step-21-guest.ts prepare --name <guest> --log-dir <dir>
+node e2e/zfs-step-21-guest.ts tools --name <guest> --log-dir <dir>
+node e2e/zfs-step-21-guest.ts build --name <guest> --log-dir <dir>
+node e2e/zfs-step-21-guest.ts run --name <guest> --log-dir <dir>
+node e2e/zfs-step-21-guest.ts destroy --name <guest> --log-dir <dir>
+```
 ## The lost-event triggers' guest cases
 
 `lost-event-triggers-guest.ts` runs plan step 19's lost-event cases in a guest
