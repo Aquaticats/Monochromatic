@@ -525,7 +525,8 @@ fn the_route_cache_does_not_make_a_caller_wait_for_a_discovery_in_flight() {
 /// and no control carried a refusal with `stops_the_call` into it,
 /// so an answer stored without that flag stayed green:
 /// the first run of the process was refused and a later run took the weaker path
-/// (E6 of Low 4, a same-vendor second read of `0.1.5-alpha.19`).
+/// (E6 of Low 4,
+/// a same-vendor second read of `0.1.5-alpha.19`).
 #[test]
 fn the_route_cache_keeps_a_refusal_that_stops_the_call() {
     static CACHE: RouteCache = RouteCache::new();

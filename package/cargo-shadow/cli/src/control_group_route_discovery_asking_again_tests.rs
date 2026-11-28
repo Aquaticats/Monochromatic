@@ -763,7 +763,9 @@ fn a_start_that_spent_its_bound_leaves_no_route_beside_the_job_it_left_queued() 
 /// Why it is a control and not a comment:
 /// the refusal is asked where the start did not succeed at all,
 /// so an edit that kept it for a start that spent its bound alone reddens here and nowhere else
-/// (a same-vendor second read of `0.1.5-alpha.19` named that edit, E1 of Low 4, 2026-11-28).
+/// (a same-vendor second read of `0.1.5-alpha.19` named that edit,
+/// E1 of Low 4,
+/// 2026-11-28).
 /// The lost reply is the state the asking again was written for,
 /// and its words are the container capture the list of transports holds.
 #[test]
@@ -845,7 +847,9 @@ fn a_start_that_lost_its_client_before_its_bound_leaves_no_route_beside_the_job_
 /// the stand-in answers the first ask with no control group,
 /// makes the start spend the bound it is given,
 /// and answers the ask after that start with the slice's path and an empty `Job=` line.
-/// Nothing is queued on the slice, so there is nothing for a scope launcher to wait for and the path is the route.
+/// Nothing is queued on the slice,
+/// so there is nothing for a scope launcher to wait for,
+/// and the path is the route.
 /// Why it is a control and not a comment:
 /// no control answered a spent start with a path and no job before 2026-11-28,
 /// so an edit that refused the path of any failed start reddened no test (E2 of Low 4,
@@ -989,7 +993,8 @@ fn a_start_that_spent_its_bound_is_not_put_again() {
 /// and fails the ask after that start at once with a transport's words.
 /// The asking must end there rather than be put again,
 /// because the start spent its bound and no second attempt can wait it out any better;
-/// so the whole discovery is three asks, and the refusal is the start's own words.
+/// so the whole discovery is three asks,
+/// and the refusal is the start's own words.
 /// Why it is a control and not a comment:
 /// no stand-in made a start spend its bound and the ask after it fail before 2026-11-28,
 /// so an edit that put that question again reddened no test (E7 of Low 4,
@@ -1061,11 +1066,13 @@ fn a_start_that_spent_its_bound_and_the_ask_after_it_failing_is_not_put_again() 
 /// the Open list).
 /// The refusal that stands beside it
 /// (`a_start_that_spent_its_bound_leaves_no_route_beside_the_job_it_left_queued`,
-/// and, for a start that lost its client before its bound,
+/// and,
+/// for a start that lost its client before its bound,
 /// `a_start_that_lost_its_client_before_its_bound_leaves_no_route_beside_the_job_it_left_queued`)
 /// is asked in the failed-start branch,
 /// so the two controls hold the two sides of that question:
-/// a start that ran answers a path, and a start that did not succeed beside a job answers a refusal.
+/// a start that ran answers a path,
+/// and a start that did not succeed beside a job answers a refusal.
 /// Why it is a control and not a comment:
 /// the only control of that final ask before 2026-11-28 got its answer from the real manager with no job,
 /// so an edit that refused a path beside a job there stayed green

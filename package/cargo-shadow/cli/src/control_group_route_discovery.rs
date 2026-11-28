@@ -213,11 +213,17 @@ pub(crate) const STRAGGLER_INTERVAL: Duration = Duration::from_millis(50);
 /// a start that did not succeed and left a job on the slice leaves no route,
 /// because a scope made there is refused while the job stands,
 /// or a scope launcher would wait for that job with no bound of its own,
-/// so the call stops before it runs the command, and changes no lockfile, rather than running it behind another unit's stop
+/// so the call stops before it runs the command,
+/// and changes no lockfile,
+/// rather than running it behind another unit's stop
 /// (Medium 1 of the alpha.18 read for a start that spent this bound,
 /// and Medium 1 of the alpha.19 read for one that lost its client before it).
-/// This bound is one program's, not the discovery's:
-/// the refusing path is three program starts (the ask, the start, and the ask after the start),
+/// This bound is one program's,
+/// not the discovery's:
+/// the refusing path is three program starts
+/// (the ask,
+/// the start,
+/// and the ask after the start),
 /// each with this bound and none of them put again after the refusal,
 /// so a refusal that comes "after the bound" comes after that one program unless the manager stalls,
 /// and then after at most two more (30 s in all;
@@ -625,10 +631,12 @@ fn ask_once(settings: &RouteSettings) -> Result<String, FailedAsk> {
 /// with the words the records already give that group ("a manager group without `cgroup.kill`",
 /// `containment_record_tests`),
 /// before this check is reached;
-/// where the root group does have `cgroup.kill`, as a container's own cgroup namespace root does,
+/// where the root group does have `cgroup.kill`,
+/// as a container's own cgroup namespace root does,
 /// that answer reaches this check and is refused here by the name alone,
 /// because `/` names no unit at all (Low 3 of the alpha.19 read).
-/// What it does not decide, and what that costs:
+/// What it does not decide,
+/// and what that costs:
 /// any control group whose last component is the slice's name is accepted,
 /// whatever manager made it and whoever it belongs to,
 /// so a group called `app.slice` that is another manager's would be planned under as if this run had made it
