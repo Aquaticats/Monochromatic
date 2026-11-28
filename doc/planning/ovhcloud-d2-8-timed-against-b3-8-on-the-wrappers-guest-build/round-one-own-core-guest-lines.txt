@@ -1,0 +1,27 @@
+# The guest's own lines in round one, on the own-core size.
+# What the image and kernel answered, before the recipe's prepare was trusted:
+6.8.0-136-generic
+# What the guest reports about itself, after prepare and before the build:
+2
+MemTotal:        7937928 kB
+MemAvailable:    7447832 kB
+model name	: AMD EPYC-Milan Processor
+cpu  93762 203 21819 63810 332 0 39 22 0 0
+# The memory the driver's build step printed, before its swap file and after it, and the disk it saw:
+               total        used        free      shared  buff/cache   available
+Swap:              0           0           0
+               total        used        free      shared  buff/cache   available
+Swap:        6291452           0     6291452
+# The build's own reported time:
+    Finished `release` profile [optimized] target(s) in 14m 03s
+# The build's window on the guest's clock, from the birth and the last write of its log:
+build-log-birth=1795882268 build-log-mtime=1795883111
+# The arm's own reported time:
+     Summary [   0.522s] 1 test run: 1 passed, 1384 skipped
+# The guest's own /proc/stat cpu line after the run, and the figures the series beside this file gives:
+cpu  181261 203 26205 154958 349 0 52 33 0 0
+# What the build window holds, from the sampler series beside this file and the build log own birth and last write.
+build 843 s of the guest own wall clock
+steal 0.01 % of the guest cpu time across that window
+busy 1.07 cores of the guest own cpu time across that window
+lowest MemAvailable 4654 MiB inside that window
