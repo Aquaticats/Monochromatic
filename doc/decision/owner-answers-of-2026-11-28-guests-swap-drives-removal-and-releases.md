@@ -1173,3 +1173,45 @@ The design also lists eleven refusals that survive two forces:
 the three guards the owner kept,
 and eight states the same question named as ones the act cannot read or cannot finish.
 The eight are covered by the question's text and by nothing more.
+
+### An unforced removal of an unmounted clone refuses, where no run of the removal read it while it was mounted
+
+Recorded 2026-11-28T17:58:07-05:00.
+A pick of the session's,
+unapproved,
+with the owner's veto open,
+like the others of this section.
+
+Two same-vendor second-pass reads found the same thing,
+the read of the wrapper's `0.6.1-alpha.54` as its third Medium
+and the read of `0.6.1-alpha.55` as its first:
+`git worktree remove` without force reads whether a worktree holds modified or untracked files only for a clone that is mounted
+(`package/git-policy/cli/src/native/worktree_copying/worktree_removal_of_a_bound_clone.rs`,
+the condition on `SlotRouteState::MountedManagedClone`),
+and for an unmounted clone it goes straight to the order that destroys the dataset.
+The comment beside the condition gives Git's reason:
+Git removes the registration of a worktree whose folder is missing without asking for force.
+For Git that loses nothing,
+because the files went with the folder.
+Here the files are on the clone's dataset,
+which the removal destroys,
+so uncommitted work in an unmounted clone goes with no force given.
+Since the fix for issue 6669 the destroy finishes on a real pool,
+so the path can be reached.
+No record was found that decides it.
+
+The pick:
+an unforced removal refuses where the clone is unmounted and no earlier run of this same removal read its cleanliness while it was mounted,
+and its sentence names what could not be read and the one force that passes it.
+A removal that resumes its own plan goes on,
+because its first run read the clone before it unmounted it.
+
+The ways not taken:
+keep it as it is,
+which can destroy work nobody forced;
+and mount the clone somewhere private to read it,
+which is a mount the design gives the removal no place for.
+What the pick gives up:
+a person who knows the clone is clean now types a force,
+where Git itself asks for none when a folder is missing.
+The guest arm that asserts such a removal finishes is changed with it.

@@ -1454,6 +1454,37 @@ Written 2026-11-28T17:35:49-05:00.
   The whole list is read when the run ends,
   and it is not yet an issue.
 
+#### Started and done between 17:40 and 17:50
+
+Written 2026-11-28T17:47:15-05:00.
+
+- `main` at `2d854eda0c`,
+  after the three wrapper merges of 17:41,
+  compiled with both feature sets,
+  and the modules those merges changed passed with the source guard (329 tests).
+- The round that counted the line-break queue ended and merged (`358e1eaac5`).
+  The rule reports 34,365 findings in 274 files,
+  a fifth of the count of 2026-11-07.
+  The fixer,
+  run on copies,
+  leaves one file with findings and changes no rendered text.
+  Its record is `doc/planning/repository-linter-stays-at-zero.md`,
+  "The count on 2026-11-28,
+  and what clears it".
+- The batch that waits for the daily update's install now holds twelve rounds:
+  the line-break proposal taking the answers,
+  the build of the new class,
+  seven rounds that clear the queue folder by folder and change form only,
+  the crate split's round 4,
+  the forced act's three waits,
+  and one on the fifteen findings of the two alpha.54 reads,
+  which had sat unrouted in scratch.
+- The fixer round was told of one more shape:
+  in a plain paragraph the fixer keeps the space that followed a break at the start of the next line.
+  It renders the same,
+  and `AGENTS.md` already holds 1,242 such lines,
+  so the clearing rounds do not wait for it.
+
 #### What this afternoon taught about running the work
 
 - While a crate's release runs,
