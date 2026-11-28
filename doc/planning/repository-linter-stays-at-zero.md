@@ -219,6 +219,18 @@ and neither changed,
 and no file in the tree holds a pipe table,
 because `markdown/no-pipe-tables` reports nothing in the same run.
 That is a fact about this population and not a repair of the defects.
+2026-11-28,
+after the `0.5.2-alpha.25` run above:
+the three defects were repaired before that run was made,
+by `1aea3c84d2`,
+`eae8b994b7` and `32cf800a91` (2026-11-07),
+so the run found no shape they damage for the reason those guards exist,
+not only because this population is free of such shapes;
+"What became of the three behaviors" below names each commit and its control.
+The `64` findings are the one thing that closure left:
+the rule reported them and could not fix them,
+and `cd9ead3f3c` (2026-11-28T17:47:11-05:00) reports none of them,
+so `--fix` leaves that file with no finding of the rule at all.
 
 The price is size:
 the 274 files hold 206,847 lines before the fix and 239,450 after,
@@ -444,19 +456,32 @@ a blockquote line break that added a `>` token,
 is closed by `1507b0a483` (2026-11-07T15:09:21-05:00).
 
 The rendered-text question was measured again on 2026-11-28,
-on copies of the `3,605` files under `doc/`
+on copies of the `3,638` files under `doc/`
+of the tree merged with `origin/main` at `1f2803e94d`,
 and with the built `0.5.2-alpha.26`:
-`monochromatic-lint --fix` changed `189` of them,
-and `pandoc --from=gfm --to=html5` rendered all `189` identically before and after,
+`monochromatic-lint --fix` changed `188` of them,
+and `pandoc --from=gfm --to=html5` rendered all `188` identically before and after,
 as did `pandoc --from=gfm --to=plain`;
-a second `--fix` over the fixed copy changed no byte.
-`--fix-content` over a fresh copy changed the same `189` files,
+a second `--fix` over the fixed copy changed no byte and left no finding of the rule.
+`--fix-content` over a fresh copy changed the same `188` files,
 and rendered `6` of them differently in HTML and `4` in plain text,
 all from two content fixes of other rules:
 `markdown/commands-show-output` deleting a prompt `$ ` from four prompt-only console blocks,
 and `markdown/fenced-code-language` adding a language word to two fences.
 Plain `--fix` applies neither,
 which is the class split this page's option B asked for.
+
+The inserted line's indent is the paragraph's own,
+as the package README says:
+a paragraph whose first continuation line is indented by one space gets lines that begin with one space,
+and the rule accepts that shape,
+so it is not a finding and this round swept none of it.
+Counted 2026-11-28 with a script over every `doc/**/*.md` file and over `AGENTS.md`,
+prose lines outside fenced blocks whose first column is a space and whose second is not:
+`59,263` in `925` of the `2,813` Markdown files under `doc/`,
+and `1,248` of the `1,998` lines of `AGENTS.md`
+(counted inside fenced blocks as well,
+`doc/` holds `61,145` such lines).
 
 ## Options
 
