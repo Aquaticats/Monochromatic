@@ -241,7 +241,7 @@ fn a_reused_names_removal_makes_the_folder_the_handler_opens() {
         common_dir: fixture_at.common(),
         slot: SLOT,
     };
-    let entered: Result<EnteredRemoval, RemovalStop> =
+    let the_start: Result<EnteredRemoval, RemovalStop> =
         enter_the_removal_with_force(&EnteringTheRemoval {
             entry: &at,
             reads: &pool,
@@ -270,7 +270,7 @@ fn a_reused_names_removal_makes_the_folder_the_handler_opens() {
         .is_err(),
         "nothing was made for the record's GUID, which no handler opens over a reused name"
     );
-    let entered: EnteredRemoval = entered.unwrap_or_else(|stop| {
+    let entered: EnteredRemoval = the_start.unwrap_or_else(|stop| {
         panic!(
             "two forces over a reused name reach the destroy, and this run stopped instead: {}",
             stop.message()
