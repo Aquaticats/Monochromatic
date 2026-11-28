@@ -745,3 +745,44 @@ a handler heartbeat of 1000 ms with a window of 4000 ms,
 and 2000 ms for a locked unit's stop.
 The design states what contradicts the window past about 205 clones.
 Unapproved and non-final until the owner says otherwise.
+
+## The cleanup service is not switched on yet, and why
+
+Recorded 2026-11-28T17:05:11-05:00.
+Unapproved and non-final:
+the owner's answer was to switch `cargo-shadow-lean.service` on as installed,
+and this section says why the session has not done so and what it did instead.
+The owner has not been asked about the delay yet.
+
+A dry run of one pass came first,
+`cargo-shadow lean run --dry-run --deadline-minutes 20` with the installed `0.1.5-alpha.19`,
+capped as the unit is.
+It ended at its deadline after judging 2,025 of 16,403 trees.
+It would remove 281 trees (235.85 GiB by disk blocks) and 318 of 673 container images,
+no run record and no toolchain.
+
+Of the 281 trees,
+244 (219.1 GiB) would go on a reason that is false.
+Where a tree has no ledger,
+the tool takes a lead to its workspace from a dependency-information file,
+and it reads the head of the file's second rule,
+trailing colon included,
+as a source path.
+No file has that name,
+so the tree is judged to have lost its source and goes after 7 days idle.
+With no lead it would wait 21 days;
+with a true lead to a workspace that exists it would be kept.
+Of the 47 distinct leads the run printed,
+10 name a file that exists once the colon is taken off.
+The source and one tree's dependency file were read by hand,
+and the defect is issue 6676.
+
+What a wrong removal costs is a rebuild,
+of a tree nothing has touched for a week.
+What waiting costs is disk:
+the build base's file system had 1,620 GiB free when the dry run ended.
+So the session holds the service until the fix is released and installed,
+runs the dry run again,
+and switches the service on then.
+The fix round is
+`cargo-shadow-lean-takes-a-lead-from-a-dependency-files-sources-and-never-from-a-rule-head`.
