@@ -49,6 +49,7 @@ use crate::worktree_clean_tree_walk::{
     tree_differs_from_index_by_content,
     tree_refusal,
 };
+use std::collections::HashSet;
 use std::path::{
     Path,
     PathBuf,
@@ -79,7 +80,7 @@ pub(crate) fn index_differs_from_tree(
         // ```ts
         // const committed = new Set(tree.map(function path(entry) { return entry.path; }));
         // ```
-        let committed: std::collections::HashSet<&[u8]> = tree
+        let committed: HashSet<&[u8]> = tree
             .iter()
             .map(|entry| return entry.path.as_slice())
             .collect();
@@ -104,7 +105,7 @@ pub(crate) fn index_differs_from_tree(
                 ),
             ));
         }
-        let staged_paths: std::collections::HashSet<&[u8]> = index
+        let staged_paths: HashSet<&[u8]> = index
             .iter()
             .map(|entry| return entry.path.as_slice())
             .collect();
