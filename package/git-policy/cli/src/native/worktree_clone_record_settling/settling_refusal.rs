@@ -29,6 +29,55 @@ use std::path::PathBuf;
 mod settling_refusal_sentences;
 
 /// What:
+///  A destruction plan that names this clone and cannot be read,
+///  with the slot a person types.
+/// Why:
+///  A refusal about such a plan sends a person to this command,
+///  so this command's own stop must name the plan's file,
+///  what the plan's reader said,
+///  and the slot the one command that goes past the plan takes;
+///  the plan folder is this command's sixth read,
+///  so a stop at the pool's answer needs these words passed to it
+///  (issue 6675).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type ThePlanNobodyCouldRead = { path: string; said: string; slot: string };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct ThePlanNobodyCouldRead {
+    /// The plan's file.
+    pub path: PathBuf,
+    /// What the plan's own reader said about it.
+    pub said: String,
+    /// The slot's name,
+    /// which the removal that goes past the plan takes.
+    pub slot: String,
+}
+
+/// What:
+///  What the pool answered about the clone whose plan cannot be read,
+///  in the one difference a sentence needs.
+/// Why:
+///  With no clone of the record left in the pool,
+///  a removal refuses that plan at every count of force,
+///  and with the pool's listing refused nothing of the sort is proved here,
+///  so a sentence that says the release has no route must say which it read.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type TheAbsenceBesideThePlan = 'gone' | 'unprovable';
+/// ```
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum TheAbsenceBesideThePlan {
+    /// No child of the pinned parent carries the record's name or its GUID.
+    Gone,
+    /// The pool refused the listing,
+    /// or answered it only in part.
+    Unprovable,
+}
+
+/// What:
 ///  Why one settling command stopped,
 ///  with the values its sentence names.
 /// Why:
@@ -128,6 +177,9 @@ pub enum SettlingStop {
         clone: String,
         /// Its GUID.
         guid: String,
+        /// The plan that names it and cannot be read,
+        /// when one stands.
+        plan: Option<ThePlanNobodyCouldRead>,
     },
     /// The recorded name holds an object whose GUID is not the recorded clone's.
     TheNameHoldsAnother {
@@ -135,11 +187,17 @@ pub enum SettlingStop {
         name: String,
         /// The GUID it answered with.
         guid: String,
+        /// The plan that names the recorded clone and cannot be read,
+        /// when one stands.
+        plan: Option<ThePlanNobodyCouldRead>,
     },
     /// Another name under the pinned parent carries the recorded clone's GUID.
     TheCloneAnswersElsewhere {
         /// The dataset that carries it.
         found: String,
+        /// The plan that names the recorded clone and cannot be read,
+        /// when one stands.
+        plan: Option<ThePlanNobodyCouldRead>,
     },
     /// A mount stands at the slot.
     AMountAtTheSlot {
@@ -199,6 +257,8 @@ pub enum SettlingStop {
         path: PathBuf,
         /// What its reader said.
         said: String,
+        /// What the pool answered about the clone beside it.
+        absence: TheAbsenceBesideThePlan,
     },
     /// A plan naming this clone records its head as gone,
     /// which is the finish pass's case.

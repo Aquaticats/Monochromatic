@@ -1,0 +1,14 @@
+files examined: 274
+files whose prose word stream is unchanged by the fix: 264
+files whose prose word stream differs: 10
+
+doc/audit/tech-recursive-file-watcher-for-garage-bisync-vet-2026-11-25-5b780144.md
+doc/audit/tech-recursive-file-watcher-for-garage-bisync-vet-2026-11-25-5b780144.targeted-evidence/modd.md
+doc/audit/tech-recursive-file-watcher-for-garage-bisync-vet-2026-11-25-5b780144.targeted-evidence/watchexec.md
+doc/planning/claude-code-bash-caller-timeout-cap.md
+doc/planning/cli-git-zfs-checkout-boot-mount-provider-and-ordering-design.md
+doc/planning/cli-git-zfs-root-modes-in-the-one-wrapper-executable-design.md
+doc/planning/cli-git-zfs-runtime-layout-checker-design.md
+doc/planning/cli-git-zfs-staging-under-cache-design.md
+doc/planning/cli-git-zfs-start-probe-design.md
+doc/planning/cli-git-zfs-worktree.md

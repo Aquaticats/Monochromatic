@@ -11,7 +11,8 @@ The checkout migration of plan steps 12,
 (`cli-git-zfs-step-10-reach-plan-text-grants-and-migration-timing.md`,
 "Who runs the checkout migration").
 Every other change the route makes to this machine was kept for the owner
-by the designs' own wording ("the owner's act on the owner's authorisation, never a step's"),
+by the designs' own wording ("the owner's act on the owner's authorisation,
+never a step's"),
 and no recorded failure stood behind that wording.
 The owner asked why those steps were theirs when the agent could do them.
 
@@ -23,7 +24,8 @@ the ZED hook in `/etc/zfs/zed.d`,
 the immutable flag on the root-mode entry,
 `sanoid.conf`,
 and the snapshot properties on other datasets.
-The owner answered "You apply, logged (Recommended)".
+The owner answered "You apply,
+logged (Recommended)".
 
 So the agent runs each with sudo once its step is wired and proven in a guest,
 and records the exact command,
@@ -49,7 +51,8 @@ the measurement creates and destroys only worktree datasets the route itself mad
 The migration runs while no process has the checkout open,
 which means every Claude Code and Pi session is stopped,
 and the boot units' last control needs this machine rebooted.
-The owner answered "You pick, I prepare (Recommended)".
+The owner answered "You pick,
+I prepare (Recommended)".
 
 So before each,
 the agent commits and pushes everything,

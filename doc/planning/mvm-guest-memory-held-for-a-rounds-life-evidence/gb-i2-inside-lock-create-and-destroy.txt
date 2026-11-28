@@ -1,0 +1,31 @@
+# mvm's own lines for the create and the destroy of the b3-8-flex machine this revision built inside, the listings
+# around them, and the size the catalogue answered. The address is replaced by <address> and the instance identifier
+# by <instance id>.
+
+# the listing before the create, and the count it gave
+zfs-f1-second-merge      active  (2 vCPUs, 8 GiB)
+zfs-r3-doctor-facts      active  (4 vCPUs, 16 GiB)
+
+# the create: the catalogue the prices were read from, the size it took, BUILD, running, ready
+[info] [2026-11-28T21:36:28.353Z] [mvm] [ovhCreate] read the whole hourly price of 189 sizes in CAD from OVHcloud's public catalogue
+[info] [2026-11-28T21:36:28.984Z] [mvm] [ovhCreate] creating mvm-gb-i2 (flavor b3-8-flex with 2 vCPUs, 8 GiB of memory and 50 GB of disk, image Ubuntu 24.04) in BHS5
+[info] [2026-11-28T21:36:34.056Z] [mvm] [waitUntilRunning] instance gb-i2 is BUILD
+[info] [2026-11-28T21:37:17.756Z] [mvm] [ovhCreate] instance gb-i2 is running at <address>; waiting for SSH as ubuntu
+[info] [2026-11-28T21:37:39.072Z] [mvm] [ovhCreate] VM gb-i2 is ready at <address> as ubuntu. Connect with: mvm --backend ovh shell gb-i2
+
+# the project's machines right after the create
+gb-i2                    active  (2 vCPUs, 8 GiB)
+zfs-f1-second-merge      active  (2 vCPUs, 8 GiB)
+rf-handler-arm1          active  (2 vCPUs, 8 GiB)
+
+# the destroy
+[info] [2026-11-28T22:06:21.157Z] [mvm] [ovhDestroy] destroying gb-i2 (id <instance id>)
+[info] [2026-11-28T22:06:21.465Z] [mvm] [ovhDestroy] OVHcloud accepted the delete of gb-i2; waiting for the project's listing to let it go
+[info] [2026-11-28T22:06:25.597Z] [mvm] [waitUntilDeleted] instance gb-i2 is DELETING
+[info] [2026-11-28T22:06:36.959Z] [mvm] [ovhDestroy] VM gb-i2 destroyed and gone from the project's listing
+
+# the listing after the destroy, which names none of this round's machines
+zfs-f1-second-merge      active  (2 vCPUs, 8 GiB)
+rf-handler-arm1          active  (2 vCPUs, 8 GiB)
+rf-plan-1                active  (2 vCPUs, 8 GiB)
+rf-index-staged          active  (2 vCPUs, 8 GiB)
