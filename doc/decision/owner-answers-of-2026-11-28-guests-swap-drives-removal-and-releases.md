@@ -890,3 +890,51 @@ so the lock's name and the newest nightly are one compiler,
 and the three ways the question offered do not differ in which compiler they give.
 Turning the update back on is put to the owner as its own question,
 because it also moves the wrapper every session runs as `git`.
+
+## The daily update is turned back on, everything, at once
+
+Asked through the question tool at about 2026-11-28T17:18-05:00 and answered within a minute.
+Recorded 2026-11-28T17:19:03-05:00.
+The question told the owner what the session had found about the stopped daily update,
+that turning it on moves the Rust nightly,
+every tool row,
+the pnpm and Cargo locks and the wrapper every session runs as `git`
+(lock row `0.6.1-alpha.44`,
+sessions on a build of `main` from 2026-11-22,
+newest `0.6.1-alpha.55` with its whole gate still running and its second read not run),
+and that Dylint 6.4.0 does not build on today's nightly.
+The owner chose "On now,
+everything (Recommended)":
+
+> How:
+> I enable the timer (the installed units match the repository's,
+> so no reload) and start the update once now through its own unit
+> (capped at 2 CPUs and 8 GiB,
+> up to 4 hours),
+> so today's result is read today.
+> It checks every package before and after,
+> commits what moved,
+> and opens a fix-forward issue for each package the new nightly breaks.
+> Every session's `git` becomes alpha.55.
+> Gives up:
+> sessions move to a wrapper whose gate result is not in yet.
+> Undo:
+> one link back to the 2026-11-22 build.
+> Afterwards a round makes a disabled timer or a stale lock visible.
+
+Done at 2026-11-28T17:18:42-05:00:
+`systemctl --user enable --no-reload toolchain-daily-update.timer`,
+a start of the timer (its next run is 2026-11-29T00:26:04-05:00),
+and a start of `toolchain-daily-update.service`.
+
+What this ends:
+the session's own caution that the wrapper's lock row stays at `0.6.1-alpha.44`
+and that the session's `git` link is put back after an install.
+The update owns both now.
+
+What follows from the owner's words of 2026-11-07 for the Dylint proposal,
+taken without a further question:
+the rule library's compiler is the lock's,
+which is the newest nightly once the update runs daily;
+while Dylint cannot build on it the closure rule waits,
+as "Wait for Dylint" says.
