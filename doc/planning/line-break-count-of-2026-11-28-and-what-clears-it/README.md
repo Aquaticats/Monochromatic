@@ -118,7 +118,11 @@ run as `node <script> <arguments>`;
 They sit beside their output as the scripts of
 `doc/planning/monochromatic-lint-a-line-break-at-no-semantic-boundary-is-or-is-not-a-finding.md`
 do,
-and no task in this repository lints a `.ts` file under `doc/`.
+which is where this repository keeps 119 `.ts` scripts beside their evidence.
+The Markdown linter that judges the two `.md` files here reads no TypeScript at all
+(`package/linter/monochromatic-lint/src/run_paths.rs`).
+Neither Oxlint nor dprint was run over these scripts,
+because no task in this repository takes a path under `doc/`.
 
 ## What these figures are, and are not
 
