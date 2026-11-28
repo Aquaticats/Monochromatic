@@ -38,6 +38,7 @@ import {
   hourlyPriceOf,
   NO_PRICE,
   PRICE_UNITS_PER_CURRENCY_UNIT,
+  planHourOf,
   priceIndexOf,
   subsidiaryOf,
 } from '../../../dist/final/node/index.mjs';
@@ -385,20 +386,50 @@ await describe({
       name: priceIndexOf.name,
       children: [
         it({
-          name: 'maps an instance plan code to its whole hour: the row, the address line and its own GB of storage',
+          name: 'maps an instance plan code to its hour in the three lines OVHcloud bills, which sum to the page\'s figure',
           fn: async () => {
             const index = priceIndexOf({ catalog: WHOLE_HOUR, },);
+            /**
+             One plan's lines, or a failure naming the plan when the answer omitted it.
+             */
+            function hourOf(planCode: string,) {
+              const hour = index.prices.get(planCode,);
+              if (hour === undefined) {
+                throw new Error(`the answer must price ${planCode}`,);
+              }
+              return hour;
+            }
             // 16370000 + 432000 + 23330 for the 100 GB of a Gen 3 size.
-            expect(index.prices.get('b3-16.consumption',),).toBeCloseTo(0.19135,);
+            expect(planHourOf({ hour: hourOf('b3-16.consumption',), storageGb: 100, },),).toBeCloseTo(0.191353,);
             // 7320000 + 432000 + 23330 for 50 GB.
-            expect(index.prices.get('c3-4.consumption',),).toBeCloseTo(0.089185,);
+            expect(planHourOf({ hour: hourOf('c3-4.consumption',), storageGb: 50, },),).toBeCloseTo(0.089185,);
             // 10610000 + 432000 + 23330 for 50 GB.
-            expect(index.prices.get('r3-16.consumption',),).toBeCloseTo(0.122085,);
+            expect(planHourOf({ hour: hourOf('r3-16.consumption',), storageGb: 50, },),).toBeCloseTo(0.122085,);
             // 11350000 + 432000, its storage line priced at zero.
-            expect(index.prices.get('b2-7.consumption',),).toBeCloseTo(0.11782,);
+            expect(planHourOf({ hour: hourOf('b2-7.consumption',), storageGb: 50, },),).toBeCloseTo(0.11782,);
             // 1670000 + 432000.
-            expect(index.prices.get('d2-2.consumption',),).toBeCloseTo(0.02102,);
+            expect(planHourOf({ hour: hourOf('d2-2.consumption',), storageGb: 25, },),).toBeCloseTo(0.02102,);
+            // The row and the address are the plan's own; the GB is the machine's.
+            expect(hourOf('b3-16.consumption',).addressUnits,).toBe(432_000,);
+            expect(hourOf('b3-16.consumption',).instanceRowUnits,).toBe(16_370_000,);
+            expect(hourOf('b3-16.consumption',).storageUnitsPerGb,).toBe(23_330,);
             expect(index.currency,).toBe('CAD',);
+          },
+        },),
+        it({
+          name: 'prices a flexible twin by its own 50 GB, through the plain size\'s plan code',
+          fn: async () => {
+            const index = priceIndexOf({ catalog: WHOLE_HOUR, },);
+            /**
+             The b3-16 plan's lines, which its twin carries too.
+             */
+            const hour = index.prices.get('b3-16.consumption',);
+            if (hour === undefined) {
+              throw new Error('the answer must price b3-16.consumption',);
+            }
+            // The plain size's 100 GB, and the twin's 50, from one plan code.
+            expect(planHourOf({ hour, storageGb: 100, },),).toBeCloseTo(0.191353,);
+            expect(planHourOf({ hour, storageGb: 50, },),).toBeCloseTo(0.179685,);
           },
         },),
         it({
@@ -422,7 +453,14 @@ await describe({
             },);
             expect(index.prices.has('b3-16.consumption',),).toBe(false,);
             expect(index.prices.has('c3-4.consumption',),).toBe(false,);
-            expect(index.prices.get('b2-7.consumption',),).toBeCloseTo(0.11782,);
+            /**
+             The b2-7 plan, whose storage line the answer still prices at zero.
+             */
+            const hour = index.prices.get('b2-7.consumption',);
+            if (hour === undefined) {
+              throw new Error('the answer must price b2-7.consumption',);
+            }
+            expect(planHourOf({ hour, storageGb: 50, },),).toBeCloseTo(0.11782,);
           },
         },),
         it({

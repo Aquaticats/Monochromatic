@@ -46,6 +46,7 @@ import {
   routedAnswers as routed,
   sshCalls,
   sshKeyAnswer,
+  withEnv,
 } from './fixture.ovh-api-stand-in.ts';
 
 //region Stand-in answers
@@ -1223,6 +1224,269 @@ await describe({
         },],);
       },
     },),
+
+    //region The line a create prints
+
+    it({
+      name: 'a sized create prints the flexible twin it made, what that size holds, and the hour the twin is billed',
+      fn: async ctx => {
+        await using _env = await installEnv();
+        using standIn = installStandIn(routed({
+          ...createRoutes(),
+          [`GET ${cloudPath('/flavor',)}?region=bhs5`]: [jsonAnswer([
+            flavorAnswer({
+              disk: 100,
+              hourlyPlanCode: 'b3-16.consumption',
+              id: 'b3-16',
+              ram: 16,
+              vcpus: 4,
+            },),
+            flavorAnswer({
+              disk: 50,
+              hourlyPlanCode: 'b3-16.consumption',
+              id: 'b3-16-flex',
+              ram: 16,
+              vcpus: 4,
+            },),
+          ],),],
+          // The live CA rows of 2026-11-28, so the plain size's hour is 0.191353
+          // and its twin's, on 50 GB, is 0.179685.
+          'GET /v1/order/catalog/public/cloud?ovhSubsidiary=CA': [jsonAnswer(priceCatalog([
+            ADDRESS_ADDON,
+            GEN3_STORAGE_ADDON,
+            planAddon({
+              diskGb: 100,
+              planCode: 'b3-16.consumption',
+              rowPrice: 16_370_000,
+              storagePlanCode: 'instance.local-storage-gen3-gb.hour.consumption',
+            },),
+          ],),),],
+        },),);
+        /**
+         Everything the create printed while it chose and made the machine.
+         */
+        const info = ctx.sinon.stub(console, 'info',);
+        info.returns(undefined,);
+        await ovhCreate({
+          memoryGiB: 16,
+          name: 'dev',
+          vcpus: 4,
+        },);
+        /**
+         The body the create sent, whose flavor is the machine actually made.
+         */
+        const [created,] = matching({
+          calls: standIn.calls,
+          method: 'POST',
+          path: cloudPath('/instance',),
+        },);
+        if (created === undefined) {
+          throw new Error('expected one create call',);
+        }
+        expect((created.body as { readonly flavorId: string; }).flavorId,).toBe('b3-16-flex',);
+        // Positive control: the capture can show a line, so a missing figure
+        // below means the create did not print it, not a blind probe.
+        console.info('capture-probe',);
+        /**
+         Every line the create printed, as one text.
+         */
+        const printed = info.args
+          .map(function asText(args,) {
+            return args.map(String,)
+              .join(' ',);
+          },)
+          .join('\n',);
+        expect(printed,).toContain('capture-probe',);
+        expect(printed,).toContain(', the flexible twin of b3-16',);
+        expect(printed,).toContain(
+          'b3-16-flex (4 vCPUs, 16000 MiB (15.63 GiB) of memory, which OVHcloud lists as 16 GiB, 50 GB of disk)',
+        );
+        // The twin's own hour, which counts its 50 GB rather than the plain
+        // size's 100: the plain size's 0.191353 is never printed.
+        expect(printed,).toContain('0.179685 CAD per hour',);
+        expect(printed,).not.toContain('0.191353',);
+      },
+    },),
+    it({
+      name: 'a create that names no number says on its line that the size OVHcloud lists no twin for is taken as it is',
+      fn: async ctx => {
+        await using _env = await installEnv();
+        using _standIn = installStandIn(routed(createRoutes(),),);
+        /**
+         Everything the create printed while it chose and made the machine.
+         */
+        const info = ctx.sinon.stub(console, 'info',);
+        info.returns(undefined,);
+        await ovhCreate({ name: 'dev', },);
+        console.info('capture-probe',);
+        /**
+         Every line the create printed, as one text.
+         */
+        const printed = info.args
+          .map(function asText(args,) {
+            return args.map(String,)
+              .join(' ',);
+          },)
+          .join('\n',);
+        expect(printed,).toContain('capture-probe',);
+        expect(printed,).toContain(
+          'flavor d2-2 with 1 vCPUs, 2000 MiB (1.95 GiB) of memory, which OVHcloud lists as 2 GiB, 20 GB of disk',
+        );
+        expect(printed,).toContain(
+          ', and OVHcloud lists no flexible twin for it, so it is taken as it is',
+        );
+        expect(printed,).not.toContain(', the flexible twin of',);
+      },
+    },),
+    it({
+      name: 'a create that names a plain size makes it as typed and says nothing about a twin',
+      fn: async ctx => {
+        await using _env = await installEnv();
+        using _env2 = withEnv({
+          name: 'MVM_OVH_FLAVOR',
+          value: 'b3-16',
+        },);
+        using standIn = installStandIn(routed({
+          ...createRoutes(),
+          [`GET ${cloudPath('/flavor',)}?region=bhs5`]: [jsonAnswer([
+            flavorAnswer({
+              disk: 100,
+              hourlyPlanCode: 'b3-16.consumption',
+              id: 'b3-16',
+              ram: 16,
+              vcpus: 4,
+            },),
+            flavorAnswer({
+              disk: 50,
+              hourlyPlanCode: 'b3-16.consumption',
+              id: 'b3-16-flex',
+              ram: 16,
+              vcpus: 4,
+            },),
+          ],),],
+        },),);
+        /**
+         Everything the create printed while it chose and made the machine.
+         */
+        const info = ctx.sinon.stub(console, 'info',);
+        info.returns(undefined,);
+        await ovhCreate({ name: 'dev', },);
+        /**
+         The body the create sent, whose flavor is the machine actually made.
+         */
+        const [created,] = matching({
+          calls: standIn.calls,
+          method: 'POST',
+          path: cloudPath('/instance',),
+        },);
+        if (created === undefined) {
+          throw new Error('expected one create call',);
+        }
+        expect((created.body as { readonly flavorId: string; }).flavorId,).toBe('b3-16',);
+        /**
+         Every line the create printed, as one text.
+         */
+        const printed = info.args
+          .map(function asText(args,) {
+            return args.map(String,)
+              .join(' ',);
+          },)
+          .join('\n',);
+        expect(printed,).toContain('flavor b3-16 with 4 vCPUs, 16000 MiB (15.63 GiB) of memory',);
+        expect(printed,).not.toContain('the flexible twin of');
+        expect(printed,).not.toContain('lists no flexible twin');
+      },
+    },),
+    it({
+      name: 'a create that names a twin makes that twin',
+      fn: async ctx => {
+        await using _env = await installEnv();
+        using _env2 = withEnv({
+          name: 'MVM_OVH_FLAVOR',
+          value: 'b3-16-flex',
+        },);
+        using standIn = installStandIn(routed({
+          ...createRoutes(),
+          [`GET ${cloudPath('/flavor',)}?region=bhs5`]: [jsonAnswer([
+            flavorAnswer({
+              disk: 100,
+              hourlyPlanCode: 'b3-16.consumption',
+              id: 'b3-16',
+              ram: 16,
+              vcpus: 4,
+            },),
+            flavorAnswer({
+              disk: 50,
+              hourlyPlanCode: 'b3-16.consumption',
+              id: 'b3-16-flex',
+              ram: 16,
+              vcpus: 4,
+            },),
+          ],),],
+        },),);
+        /**
+         Everything the create printed while it chose and made the machine.
+         */
+        const info = ctx.sinon.stub(console, 'info',);
+        info.returns(undefined,);
+        await ovhCreate({ name: 'dev', },);
+        /**
+         The body the create sent, whose flavor is the machine actually made.
+         */
+        const [created,] = matching({
+          calls: standIn.calls,
+          method: 'POST',
+          path: cloudPath('/instance',),
+        },);
+        if (created === undefined) {
+          throw new Error('expected one create call',);
+        }
+        expect((created.body as { readonly flavorId: string; }).flavorId,).toBe('b3-16-flex',);
+        /**
+         Every line the create printed, as one text.
+         */
+        const printed = info.args
+          .map(function asText(args,) {
+            return args.map(String,)
+              .join(' ',);
+          },)
+          .join('\n',);
+        expect(printed,).toContain('flavor b3-16-flex with 4 vCPUs, 16000 MiB (15.63 GiB) of memory',);
+      },
+    },),
+    it({
+      name: 'a clone names the size it made and says whether that size is a twin',
+      fn: async ctx => {
+        await using _env = await installEnv();
+        using _standIn = installStandIn(routed(cloneRoutes(),),);
+        /**
+         Everything the clone printed while it made the machine.
+         */
+        const info = ctx.sinon.stub(console, 'info',);
+        info.returns(undefined,);
+        await ovhClone({
+          destination: 'dev-2',
+          source: 'dev',
+        },);
+        console.info('capture-probe',);
+        /**
+         Every line the clone printed, as one text.
+         */
+        const printed = info.args
+          .map(function asText(args,) {
+            return args.map(String,)
+              .join(' ',);
+          },)
+          .join('\n',);
+        expect(printed,).toContain('capture-probe',);
+        expect(printed,).toContain('cloning into dev-2 on d2-2 (');
+        expect(printed,).toContain(
+          ', and OVHcloud lists no flexible twin for it, so it is taken as it is',
+        );
+      },
+    },),
+
+    //endregion The line a create prints
 
     //endregion Listing
   ],

@@ -6,9 +6,17 @@
  `MVM_OVH_FLAVOR` wins by identifier or by name even when it names such a family,
  and a region with nothing in stock says so with the error a create walks past.
 
+ Every size mvm picks itself is made as OVHcloud's flexible instance, so the
+ tests below also hold the twin rule of 2026-11-28: the size taken is the flexible
+ twin OVHcloud lists for it, a size with no twin is made as it is, a size a person
+ names outright is made exactly as named, and a twin the region has run out of is
+ never replaced by its plain size.
+
  Flavor bodies here are stand-ins written by hand from OVHcloud's schema
- (`cloud.flavor.Flavor`), never a recording, so nothing in this file claims what
- OVHcloud really offers in a region.
+ (`cloud.flavor.Flavor`) and from the project's own flavor list of 2026-11-28,
+ never a recording, so nothing in this file claims what OVHcloud really offers in
+ a region. The plan codes and row prices of the catalogue stand-in are the live
+ CA answer's own numbers.
 
  @module
  */
@@ -20,12 +28,16 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import {
+  describeFlavor,
+  describeTwinClause,
   flavorsThatFit,
   hourlyPriceFor,
   NoFlavorInStockError,
   NO_PRICE,
   NoSizeFitsError,
   orderFlavors,
+  planHourOf,
+  priceIndexOf,
   resolveFlavor,
   resolveFlavorsThatFit,
   selectFlavor,
@@ -135,66 +147,162 @@ const REAL_SHAPED = [
 //region Price fixtures
 
 /**
- The whole hourly prices the price read builds from the live catalogue of
- 2026-11-28, in Canadian dollars per hour: an instance row, the public IPv4
- address line every machine carries, and the size's own GB of local storage at
- the rate its family names. The two that make the order matter are `b2-7` at
- 0.11782 and `d2-8` at 0.06392, which has more vCPUs and more memory for less
- money.
+ One instance plan of the live CA catalogue of 2026-11-28, carrying only the
+ fields the price read uses: its own hourly row, the family naming the addon that
+ bills its storage, and the disks its technical blob states.
+ 
+ @param diskGb - GB the plan's own body states
+ 
+ @param planCode - the plan's own hourly code
+ 
+ @param rowPrice - its row, in the catalogue's units of 1/100000000 of a currency unit
+ 
+ @param storagePlanCode - the addon its `local-storage` family names
  */
-const PRICES = new Map([
-  ['b2-7.consumption', 0.11782,],
-  ['c3-4.consumption', 0.089185,],
-  ['d2-2.consumption', 0.02102,],
-  ['d2-4.consumption', 0.03732,],
-  ['d2-8.consumption', 0.06392,],
-],);
+function planAddon({
+  diskGb,
+  planCode,
+  rowPrice,
+  storagePlanCode,
+}: {
+  readonly diskGb: number;
+  readonly planCode: string;
+  readonly rowPrice: number;
+  readonly storagePlanCode: string;
+},) {
+  return {
+    addonFamilies: [{ addons: [storagePlanCode,], name: 'local-storage', },],
+    blobs: { technical: { storage: { disks: [{ capacity: diskGb, number: 1, },], }, }, },
+    planCode,
+    pricings: [{ interval: 1, intervalUnit: 'hour', price: rowPrice, type: 'consumption', },],
+    product: 'publiccloud-instance',
+  };
+}
 
 /**
- Sizes priced by the live catalogue, named the way the region names them.
+ The three side lines of that answer: the public IPv4 address, the Gen 3 storage
+ line at 23330 per GB-hour, and the zero-priced line the earlier ranges name.
  */
-const PRICED = [
-  flavorAnswer({
-    disk: 25,
-    hourlyPlanCode: 'd2-2.consumption',
-    id: 'd2-2',
-    ram: 2,
-    vcpus: 1,
-  },),
-  flavorAnswer({
-    disk: 50,
-    hourlyPlanCode: 'd2-4.consumption',
-    id: 'd2-4',
-    ram: 4,
-    vcpus: 2,
-  },),
-  flavorAnswer({
-    disk: 50,
-    hourlyPlanCode: 'c3-4.consumption',
-    id: 'c3-4',
-    ram: 4,
-    vcpus: 2,
-  },),
-  flavorAnswer({
-    disk: 50,
-    hourlyPlanCode: 'b2-7.consumption',
-    id: 'b2-7',
-    ram: 7,
-    vcpus: 2,
-  },),
-  flavorAnswer({
-    disk: 50,
-    hourlyPlanCode: 'd2-8.consumption',
-    id: 'd2-8',
-    ram: 8,
-    vcpus: 4,
-  },),
-  flavorAnswer({
-    disk: 50,
-    id: 'c3-4-flex',
-    ram: 4,
-    vcpus: 2,
-  },),
+const SIDE_LINES = [
+  {
+    blobs: { commercial: { price: { interval: 'PT1H', }, }, },
+    planCode: 'publicip.ip.hour.consumption',
+    pricings: [{ interval: 0, intervalUnit: 'none', price: 432_000, type: 'consumption', },],
+    product: 'publiccloud-publicip-ip',
+  },
+  {
+    planCode: 'instance.local-storage-gen3-gb.hour.consumption',
+    pricings: [{ interval: 1, intervalUnit: 'hour', price: 23_330, type: 'consumption', },],
+    product: 'publiccloud-local-storage-gen3-gb',
+  },
+  {
+    planCode: 'instance.local-storage-free-gb.hour.consumption',
+    pricings: [{ interval: 1, intervalUnit: 'hour', price: 0, type: 'consumption', },],
+    product: 'publiccloud-local-storage-free-gb',
+  },
+] as const;
+
+/**
+ The catalogue of the sizes below, priced by the live CA answer's own rows.
+ 
+ What makes the order matter is `b2-7` at 0.11782 against `d2-8` at 0.06392,
+ which has more vCPUs and more memory for less money; and `b3-16` at 0.191353
+ against its twin's 0.179685, which is the same row and address with 50 GB of
+ storage in place of 100.
+ */
+const LIVE_CATALOG = {
+  addons: [
+    ...SIDE_LINES,
+    planAddon({
+      diskGb: 25,
+      planCode: 'd2-2.consumption',
+      rowPrice: 1_670_000,
+      storagePlanCode: 'instance.local-storage-free-gb.hour.consumption',
+    },),
+    planAddon({
+      diskGb: 50,
+      planCode: 'd2-4.consumption',
+      rowPrice: 3_300_000,
+      storagePlanCode: 'instance.local-storage-free-gb.hour.consumption',
+    },),
+    planAddon({
+      diskGb: 50,
+      planCode: 'd2-8.consumption',
+      rowPrice: 5_960_000,
+      storagePlanCode: 'instance.local-storage-free-gb.hour.consumption',
+    },),
+    planAddon({
+      diskGb: 50,
+      planCode: 'c3-4.consumption',
+      rowPrice: 7_320_000,
+      storagePlanCode: 'instance.local-storage-gen3-gb.hour.consumption',
+    },),
+    planAddon({
+      diskGb: 100,
+      planCode: 'c3-8.consumption',
+      rowPrice: 14_610_000,
+      storagePlanCode: 'instance.local-storage-gen3-gb.hour.consumption',
+    },),
+    planAddon({
+      diskGb: 50,
+      planCode: 'b3-8.consumption',
+      rowPrice: 8_200_000,
+      storagePlanCode: 'instance.local-storage-gen3-gb.hour.consumption',
+    },),
+    planAddon({
+      diskGb: 100,
+      planCode: 'b3-16.consumption',
+      rowPrice: 16_370_000,
+      storagePlanCode: 'instance.local-storage-gen3-gb.hour.consumption',
+    },),
+    planAddon({
+      diskGb: 50,
+      planCode: 'r3-16.consumption',
+      rowPrice: 10_610_000,
+      storagePlanCode: 'instance.local-storage-gen3-gb.hour.consumption',
+    },),
+    planAddon({
+      diskGb: 50,
+      planCode: 'b2-7.consumption',
+      rowPrice: 11_350_000,
+      storagePlanCode: 'instance.local-storage-free-gb.hour.consumption',
+    },),
+  ],
+  locale: { currencyCode: 'CAD', },
+} as const;
+
+/**
+ Sizes shaped like the project's own BHS5 list of 2026-11-28: every `b3`, `c3`
+ and `r3` size beside its flexible twin, each twin carrying its plain size's
+ hourly plan code and 50 GB of disk, and the GPU and storage shaped families the
+ walk leaves out.
+ */
+const TWINS = [
+  flavorAnswer({ disk: 50, hourlyPlanCode: 'c3-4.consumption', id: 'c3-4', ram: 4, vcpus: 2 }),
+  flavorAnswer({ disk: 50, hourlyPlanCode: 'c3-4.consumption', id: 'c3-4-flex', ram: 4, vcpus: 2 }),
+  flavorAnswer({ disk: 100, hourlyPlanCode: 'c3-8.consumption', id: 'c3-8', ram: 8, vcpus: 4 }),
+  flavorAnswer({ disk: 50, hourlyPlanCode: 'c3-8.consumption', id: 'c3-8-flex', ram: 8, vcpus: 4 }),
+  flavorAnswer({ disk: 50, hourlyPlanCode: 'b3-8.consumption', id: 'b3-8', ram: 8, vcpus: 2 }),
+  flavorAnswer({ disk: 50, hourlyPlanCode: 'b3-8.consumption', id: 'b3-8-flex', ram: 8, vcpus: 2 }),
+  flavorAnswer({ disk: 100, hourlyPlanCode: 'b3-16.consumption', id: 'b3-16', ram: 16, vcpus: 4 }),
+  flavorAnswer({ disk: 50, hourlyPlanCode: 'b3-16.consumption', id: 'b3-16-flex', ram: 16, vcpus: 4 }),
+  flavorAnswer({ disk: 50, hourlyPlanCode: 'r3-16.consumption', id: 'r3-16', ram: 16, vcpus: 2 }),
+  flavorAnswer({ disk: 50, hourlyPlanCode: 'r3-16.consumption', id: 'r3-16-flex', ram: 16, vcpus: 2 }),
+  flavorAnswer({ disk: 50, hourlyPlanCode: 'b2-7.consumption', id: 'b2-7', ram: 7, vcpus: 2 }),
+  flavorAnswer({ disk: 50, hourlyPlanCode: 'b2-7.consumption', id: 'b2-7-flex', ram: 7, vcpus: 2 }),
+  flavorAnswer({ disk: 400, id: 't1-45', ram: 45, vcpus: 8 }),
+  flavorAnswer({ disk: 400, id: 'i1-45', ram: 45, vcpus: 8 }),
+] as const satisfies readonly OvhFlavor[];
+
+/**
+ The same list with the `d2` sizes the live region also holds, none of which has
+ a twin.
+ */
+const TWINS_WITH_D2 = [
+  flavorAnswer({ disk: 25, hourlyPlanCode: 'd2-2.consumption', id: 'd2-2', ram: 2, vcpus: 1 }),
+  flavorAnswer({ disk: 50, hourlyPlanCode: 'd2-4.consumption', id: 'd2-4', ram: 4, vcpus: 2 }),
+  flavorAnswer({ disk: 50, hourlyPlanCode: 'd2-8.consumption', id: 'd2-8', ram: 8, vcpus: 4 }),
+  ...TWINS,
 ] as const satisfies readonly OvhFlavor[];
 
 /**
@@ -203,7 +311,8 @@ const PRICED = [
 const PRICED_CHOICE = {
   currency: 'CAD',
   kind: 'priced',
-  prices: PRICES,
+  prices: priceIndexOf({ catalog: LIVE_CATALOG, },)
+    .prices,
 } as const;
 
 //endregion Price fixtures
@@ -500,7 +609,7 @@ await describe({
           fit.flavors.map(function flavorId(flavor) {
             return flavor.id;
           }),
-        ).toEqual(['c3-4', 'c3-4-flex', 'b2-7', 'b2-7-flex', 'b3-8']);
+        ).toEqual(['c3-4-flex', 'b2-7-flex', 'b3-8']);
         expect(fit.leftOut).toBe(3);
         expect(
           matching({
@@ -521,7 +630,7 @@ await describe({
           region: 'bhs5',
           request: { vcpus: ASKED_VCPUS },
         });
-        expect(fit.flavors[0]?.id).toBe('c3-4');
+        expect(fit.flavors[0]?.id).toBe('c3-4-flex');
         expect(standIn.calls.length).toBeGreaterThan(0);
       },
     }),
@@ -597,34 +706,41 @@ await describe({
     //region The order among the sizes that fit
 
     it({
-      name: 'takes the cheapest size that fits, not the smallest numbers, when the prices were read',
+      name: 'takes the cheapest machine that fits, pricing each flexible twin by the hour it is billed',
       fn: async () => {
         const fit = flavorsThatFit({
-          flavors: PRICED,
+          flavors: TWINS_WITH_D2,
           priceChoice: PRICED_CHOICE,
-          request: { memoryGiB: 6, vcpus: 2 },
+          request: { memoryGiB: 16, vcpus: 4 },
         });
-        // b2-7 (2 vCPUs, 7 GiB) fits and costs 0.11782 for its whole hour;
-        // d2-8 (4 vCPUs, 8 GiB) fits and costs 0.06392, so the larger machine
-        // is the one taken.
-        expect(fit.flavors[0]?.id).toBe('d2-8');
+        // No d2 size meets 16 GiB, so b3-16 (4 vCPUs, 16 GiB, 100 GB) and its
+        // twin are what fits. The twin carries the same plan code and 50 GB, so
+        // its hour is the same row and address with half the storage.
+        expect(fit.flavors[0]?.id).toBe('b3-16-flex');
         expect(fit.order).toBe('price');
         /**
-         The winner itself, whose price the report below is about.
+         The winner itself, whose price the assertion below is about.
          */
         const [winner,] = fit.flavors;
         if (winner === undefined) {
           throw new Error('expected one size that fits',);
         }
         expect(hourlyPriceFor({ flavor: winner, priceChoice: PRICED_CHOICE }))
-          .toBeCloseTo(0.06392);
+          .toBeCloseTo(0.179685);
       },
     }),
     it({
-      name: 'never takes a size the catalogue publishes no hourly price for',
+      name: 'never takes a size the catalogue publishes no hourly price for, and never its twin either',
       fn: async () => {
+        /**
+         A size and its twin whose bodies carry no hourly plan code at all.
+         */
+        const unpriced = [
+          flavorAnswer({ disk: 50, id: 'c3-4', ram: 4, vcpus: 2 }),
+          flavorAnswer({ disk: 50, id: 'c3-4-flex', ram: 4, vcpus: 2 }),
+        ] as const satisfies readonly OvhFlavor[];
         const fit = flavorsThatFit({
-          flavors: PRICED,
+          flavors: unpriced,
           priceChoice: PRICED_CHOICE,
           request: { vcpus: 2 },
         });
@@ -632,19 +748,21 @@ await describe({
           fit.flavors.map(function flavorId(flavor) {
             return flavor.id;
           }),
-        ).not.toContain('c3-4-flex');
+        ).toEqual([]);
       },
     }),
     it({
       name: 'orders by the numbers alone and says so when no price could be read',
       fn: async () => {
         const fit = flavorsThatFit({
-          flavors: PRICED,
+          flavors: TWINS_WITH_D2,
           priceChoice: { kind: 'unpriced' },
           request: { memoryGiB: 6, vcpus: 2 },
         });
         expect(fit.order).toBe('size-numbers');
-        expect(fit.flavors[0]?.id).toBe('b2-7');
+        // By the numbers the smallest machine above the floors is b2-7's twin:
+        // 2 vCPUs, 7 GiB, 50 GB, and no plain size stands beside it.
+        expect(fit.flavors[0]?.id).toBe('b2-7-flex');
         /**
          The fallback's own winner, which carries no price to report.
          */
@@ -691,5 +809,254 @@ await describe({
     }),
 
     //endregion The order among the sizes that fit
+
+    //region The flexible twin
+
+    it({
+      name: 'makes the flexible twin of a size that has one, so a sized ask never takes the plain size beside it',
+      fn: async () => {
+        const fit = flavorsThatFit({
+          flavors: TWINS,
+          priceChoice: PRICED_CHOICE,
+          request: { memoryGiB: 4, vcpus: 2 },
+        });
+        // c3-4 and c3-4-flex have the same numbers, the same plan code and the
+        // same 50 GB, so the twin is the one machine this size becomes.
+        expect(fit.flavors[0]?.id).toBe('c3-4-flex');
+        expect(
+          fit.flavors.map(function flavorId(flavor) {
+            return flavor.id;
+          }),
+        ).not.toContain('c3-4');
+      },
+    }),
+    it({
+      name: 'prices a twin by its own 50 GB rather than by the GB its plain size carries',
+      fn: async () => {
+        /**
+         The plain size, whose body states 100 GB.
+         */
+        const [plain,] = TWINS.filter(function namedB3_16(flavor) {
+          return flavor.id === 'b3-16';
+        });
+        /**
+         Its twin, which states 50.
+         */
+        const [twin,] = TWINS.filter(function namedB3_16Flex(flavor) {
+          return flavor.id === 'b3-16-flex';
+        });
+        if ((plain === undefined) || (twin === undefined)) {
+          throw new Error('the fixture must carry b3-16 and its twin',);
+        }
+        // 0.1637 row + 0.00432 address + 100 GB at 0.0002333 = 0.191353.
+        expect(hourlyPriceFor({ flavor: plain, priceChoice: PRICED_CHOICE }))
+          .toBeCloseTo(0.191353);
+        // The same row and address with 50 GB = 0.179685.
+        expect(hourlyPriceFor({ flavor: twin, priceChoice: PRICED_CHOICE }))
+          .toBeCloseTo(0.179685);
+      },
+    }),
+    it({
+      name: 'makes a size OVHcloud lists no twin for as it is, so the cheapest d2 size stays a candidate',
+      fn: async () => {
+        const fit = flavorsThatFit({
+          flavors: TWINS_WITH_D2,
+          priceChoice: PRICED_CHOICE,
+          request: { memoryGiB: 4, vcpus: 2 },
+        });
+        expect(fit.flavors[0]?.id).toBe('d2-4');
+        expect(fit.twinsOutOfStock).toEqual([]);
+      },
+    }),
+    it({
+      name: 'takes the flexible twin of the smallest kept size for a create that names no number',
+      fn: async () => {
+        await using _env = await installEnv();
+        using standIn = installStandIn(() => jsonAnswer(TWINS),);
+        const chosen = await resolveFlavor({ region: 'bhs5', },);
+        expect(chosen.id).toBe('c3-4-flex');
+        expect(standIn.calls.length).toBeGreaterThan(0);
+      },
+    }),
+    it({
+      name: 'makes the size itself when a create that names no number lands on a size with no twin',
+      fn: async () => {
+        await using _env = await installEnv();
+        using standIn = installStandIn(() => jsonAnswer(TWINS_WITH_D2),);
+        const chosen = await resolveFlavor({ region: 'bhs5', },);
+        expect(chosen.id).toBe('d2-2');
+        expect(standIn.calls.length).toBeGreaterThan(0);
+      },
+    }),
+    it({
+      name: 'makes a size a person names outright exactly as named, with the suffix or without it',
+      fn: async () => {
+        expect(
+          selectFlavor({
+            flavors: TWINS,
+            override: 'c3-4',
+            region: 'bhs5',
+          },).id,
+        ).toBe('c3-4');
+        expect(
+          selectFlavor({
+            flavors: TWINS,
+            override: 'c3-4-flex',
+            region: 'bhs5',
+          },).id,
+        ).toBe('c3-4-flex');
+      },
+    }),
+    it({
+      name: 'leaves a size whose twin is out of stock out of the walk instead of taking its plain size',
+      fn: async () => {
+        /**
+         One family whose twin is not in stock.
+         */
+        const twinOutOfStock = [
+          flavorAnswer({ disk: 50, hourlyPlanCode: 'c3-4.consumption', id: 'c3-4', ram: 4, vcpus: 2 }),
+          flavorAnswer({
+            available: false,
+            disk: 50,
+            hourlyPlanCode: 'c3-4.consumption',
+            id: 'c3-4-flex',
+            ram: 4,
+            vcpus: 2,
+          }),
+        ] as const satisfies readonly OvhFlavor[];
+        const fit = flavorsThatFit({
+          flavors: twinOutOfStock,
+          priceChoice: PRICED_CHOICE,
+          request: { memoryGiB: 4, vcpus: 2 },
+        });
+        expect(fit.flavors).toEqual([]);
+        expect(
+          fit.twinsOutOfStock.map(function twinName(flavor) {
+            return flavor.name;
+          }),
+        ).toEqual(['c3-4-flex']);
+      },
+    }),
+    it({
+      name: 'refuses, naming the twin out of stock, when the only size that fits has none in stock',
+      fn: async () => {
+        await using _env = await installEnv();
+        using standIn = installStandIn(() => jsonAnswer([
+          flavorAnswer({ disk: 50, hourlyPlanCode: 'c3-4.consumption', id: 'c3-4', ram: 4, vcpus: 2 }),
+          flavorAnswer({
+            available: false,
+            disk: 50,
+            hourlyPlanCode: 'c3-4.consumption',
+            id: 'c3-4-flex',
+            ram: 4,
+            vcpus: 2,
+          }),
+        ]),);
+        const error = await errorFrom({
+          run: async function choose() {
+            await resolveFlavorsThatFit({
+              priceChoice: PRICED_CHOICE,
+              region: 'bhs5',
+              request: { memoryGiB: 4, vcpus: 2 },
+            });
+          },
+        });
+        expect(error).toBeInstanceOf(NoSizeFitsError);
+        expect((error as Error).message).toContain('c3-4-flex');
+        expect((error as Error).message).toContain('is out of stock');
+        expect((error as Error).message).toContain('c3-4'); // the plain size is what it declined
+        expect(standIn.calls.length).toBeGreaterThan(0);
+      },
+    }),
+    it({
+      name: 'refuses a create that names no number when the smallest kept size twin is out of stock',
+      fn: async () => {
+        await using _env = await installEnv();
+        using standIn = installStandIn(() => jsonAnswer([
+          flavorAnswer({ disk: 50, hourlyPlanCode: 'c3-4.consumption', id: 'c3-4', ram: 4, vcpus: 2 }),
+          flavorAnswer({
+            available: false,
+            disk: 50,
+            hourlyPlanCode: 'c3-4.consumption',
+            id: 'c3-4-flex',
+            ram: 4,
+            vcpus: 2,
+          }),
+        ]),);
+        const error = await errorFrom({
+          run: async function read() {
+            await resolveFlavor({ region: 'bhs5', },);
+          },
+        });
+        expect((error as Error).message).toContain('c3-4-flex');
+        expect((error as Error).message).toContain('out of stock');
+        expect((error as Error).message).toContain('no plain size in place of a twin');
+        expect(standIn.calls.length).toBeGreaterThan(0);
+      },
+    }),
+    it({
+      name: 'states the memory a size holds, in mebibytes and gibibytes, beside the number OVHcloud lists',
+      fn: async () => {
+        /**
+         A size the live list gives 2 vCPUs, 8 GiB and 50 GB.
+         */
+        const [size,] = TWINS.filter(function namedB3_8(flavor) {
+          return flavor.id === 'b3-8';
+        });
+        if (size === undefined) {
+          throw new Error('the fixture must carry b3-8',);
+        }
+        expect(describeFlavor(size)).toBe(
+          'b3-8 (2 vCPUs, 8000 MiB (7.81 GiB) of memory, which OVHcloud lists as 8 GiB, 50 GB of disk)',
+        );
+      },
+    }),
+    it({
+      name: 'states on the line whether the machine is a twin, has no twin, or was named as typed',
+      fn: async () => {
+        /**
+         A size with a twin.
+         */
+        const [plain,] = TWINS.filter(function namedC3_4(flavor) {
+          return flavor.id === 'c3-4';
+        });
+        /**
+         A size with none.
+         */
+        const [noTwin,] = TWINS_WITH_D2.filter(function namedD2_4(flavor) {
+          return flavor.id === 'd2-4';
+        });
+        /**
+         The twin itself.
+         */
+        const [twin,] = TWINS.filter(function namedC3_4Flex(flavor) {
+          return flavor.id === 'c3-4-flex';
+        });
+        if ((plain === undefined) || (noTwin === undefined) || (twin === undefined)) {
+          throw new Error('the fixtures must carry c3-4, c3-4-flex and d2-4',);
+        }
+        expect(describeTwinClause({ flavor: twin, named: false }))
+          .toBe(', the flexible twin of c3-4');
+        expect(describeTwinClause({ flavor: noTwin, named: false }))
+          .toBe(', and OVHcloud lists no flexible twin for it, so it is taken as it is');
+        expect(describeTwinClause({ flavor: plain, named: true })).toBe('');
+      },
+    }),
+    it({
+      name: 'sums a plan hour at the GB its own machine carries',
+      fn: async () => {
+        /**
+         The three lines one hour of b3-16's plan is billed by.
+         */
+        const hour = PRICED_CHOICE.prices.get('b3-16.consumption',);
+        if (hour === undefined) {
+          throw new Error('the fixture catalogue must price b3-16',);
+        }
+        expect(planHourOf({ hour, storageGb: 100 })).toBeCloseTo(0.191353);
+        expect(planHourOf({ hour, storageGb: 50 })).toBeCloseTo(0.179685);
+      },
+    }),
+
+    //endregion The flexible twin
   ],
 },);

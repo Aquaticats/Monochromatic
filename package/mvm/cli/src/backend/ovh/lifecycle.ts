@@ -41,6 +41,8 @@ import {
 import { safeDeleteSnapshot, } from './discarding.ts';
 import {
   OVH_CLONE_OVERRIDE_OPTIONS,
+  describeFlavor,
+  describeTwinClause,
   resolveFlavor,
 } from './flavors.ts';
 import {
@@ -221,6 +223,12 @@ export async function ovhClone({
     overrideOptions: OVH_CLONE_OVERRIDE_OPTIONS,
     region: src.region,
   },);
+  rl.info(
+    `cloning into ${destination} on ${describeFlavor(flavor,)}${describeTwinClause({
+      flavor,
+      named: flavorOverride() !== '',
+    },)}`,
+  );
   /**
    The new instance, booted from the snapshot in the source's own region.
    */
