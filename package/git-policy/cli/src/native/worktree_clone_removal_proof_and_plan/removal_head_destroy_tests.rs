@@ -29,6 +29,7 @@ use crate::worktree_clone_removal_proof_and_plan::plan_words::{
     HeadWord,
     SnapshotOutcome,
 };
+use crate::worktree_clone_removal_proof_and_plan::removal_completion_fixtures::AStagingFolderAControlAnswers;
 use crate::worktree_clone_removal_proof_and_plan::removal_completion_fixtures::{
     ADoneUnmount,
     EpochProbe,
@@ -115,6 +116,7 @@ fn an_entered(
         pool,
         &unmount,
         &ScriptedClock,
+        &AStagingFolderAControlAnswers::making_nothing(),
     )
     .expect("the entry runs over the healthy pool");
     let folder: PlanFolder =

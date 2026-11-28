@@ -123,6 +123,9 @@
 //!   the loss a standing plan records,
 //!   the plan fields the first write carries,
 //!   and the answer to a plan that names another clone.
+//! - `removal_staging_folder.rs`:
+//!   the folder a removal's unmount binds,
+//!   made by the wrapper before it asks the handler for anything.
 //! - `removal_entry.rs`:
 //!   the one order a removal's proof,
 //!   intent,
@@ -225,6 +228,7 @@ pub mod removal_settle;
 pub mod removal_settle_step;
 pub mod removal_slot_claim;
 pub mod removal_snapshot_settlement;
+pub mod removal_staging_folder;
 pub mod removal_start_inputs;
 pub mod removal_stop;
 pub mod removal_stop_sentences;
