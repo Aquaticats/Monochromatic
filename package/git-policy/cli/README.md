@@ -2791,11 +2791,11 @@ A refusal about a destruction plan that cannot be read names this command,
 so the command's own answer names that plan too:
 with the clone still in the pool it reads
 "the clone `<dataset>` answers the pool with GUID `<guid>`,
-so its absence is not proved and nothing was settled.
-Nothing was changed.
+so its absence is not proved and nothing was settled;
 the destruction plan at `<plan file>` names this clone and cannot be read (`<what the plan's reader said>`),
 which is the plan a refusal sent you here about,
 and this run stopped at the clone before it read that plan.
+Nothing was changed.
 Ways forward:
 `git worktree remove --force <slot>` goes past the plan:
 it proves the clone by the record's GUID against the pool,

@@ -173,7 +173,7 @@ impl SettlingStop {
                 guid,
                 plan: Some(plan),
             } => format!(
-                "the clone `{clone}` answers the pool with GUID `{guid}`, so its absence is not proved and nothing was settled. Nothing was changed. {}, which is the plan a refusal sent you here about, and this run stopped at the clone before it read that plan. Ways forward: `git worktree remove --force {}` goes past the plan: it proves the clone by the record's GUID against the pool, destroys the clone and its snapshots from the pool's own list, and deletes the plan's file with the slot's records; the same command without force meets the plan's own refusal, and this command settles nothing while the clone stands.",
+                "the clone `{clone}` answers the pool with GUID `{guid}`, so its absence is not proved and nothing was settled; {}, which is the plan a refusal sent you here about, and this run stopped at the clone before it read that plan. Nothing was changed. Ways forward: `git worktree remove --force {}` goes past the plan: it proves the clone by the record's GUID against the pool, destroys the clone and its snapshots from the pool's own list, and deletes the plan's file with the slot's records; the same command without force meets the plan's own refusal, and this command settles nothing while the clone stands.",
                 the_plan_nobody_could_read(plan),
                 plan.slot
             ),
@@ -185,13 +185,13 @@ impl SettlingStop {
                 // The clause a plan nobody can read adds, which names the file a refusal sent the person about.
                 let beside: String = match plan {
                     Some(nobody) => format!(
-                        " {}, which is the plan a refusal sent you here about.",
+                        "; {}, which is the plan a refusal sent you here about",
                         the_plan_nobody_could_read(nobody)
                     ),
-                    None => String::new(),
+                    None => String::from("."),
                 };
                 format!(
-                    "the recorded name `{name}` answers the pool with GUID `{guid}`, which is not the clone this record names, so the name was reused and the recorded clone's absence is unproved. Nothing was settled and nothing was changed.{beside} Ways forward: inspect `{name}`; a reused name is a refusal by design, because a live dataset holds the name the recorded clone had, and no command of this wrapper acts on a plan it cannot read."
+                    "the recorded name `{name}` answers the pool with GUID `{guid}`, which is not the clone this record names, so the name was reused and the recorded clone's absence is unproved{beside}. Nothing was settled and nothing was changed. Ways forward: inspect `{name}`; a reused name is a refusal by design, because a live dataset holds the name the recorded clone had, and no command of this wrapper acts on a plan it cannot read."
                 )
             }
             SettlingStop::TheCloneAnswersElsewhere {
@@ -201,13 +201,13 @@ impl SettlingStop {
                 // The same clause, for the clone that answers the pool under another name.
                 let beside: String = match plan {
                     Some(nobody) => format!(
-                        " {}, which is the plan a refusal sent you here about.",
+                        "; {}, which is the plan a refusal sent you here about",
                         the_plan_nobody_could_read(nobody)
                     ),
-                    None => String::new(),
+                    None => String::from("."),
                 };
                 format!(
-                    "the clone's recorded GUID answers the pool at `{found}` rather than at its recorded name, so the clone stands under another name and nothing proves it gone. Nothing was settled and nothing was changed.{beside} Ways forward: inspect `{found}`; a clone renamed under the pinned parent is the same clone, no command of this wrapper settles a slot whose clone still stands, and none acts on a plan it cannot read."
+                    "the clone's recorded GUID answers the pool at `{found}` rather than at its recorded name, so the clone stands under another name and nothing proves it gone{beside}. Nothing was settled and nothing was changed. Ways forward: inspect `{found}`; a clone renamed under the pinned parent is the same clone, no command of this wrapper settles a slot whose clone still stands, and none acts on a plan it cannot read."
                 )
             }
             SettlingStop::AMountAtTheSlot {

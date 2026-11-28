@@ -6451,11 +6451,11 @@ and a state that prevents the command exits `1`.
   "A destruction plan that cannot be read").
   With the clone still in the pool the answer is printed as
   "the clone `<dataset>` answers the pool with GUID `<guid>`,
-  so its absence is not proved and nothing was settled.
-  Nothing was changed.
+  so its absence is not proved and nothing was settled;
   the destruction plan at `<plan file>` names this clone and cannot be read (`<what the plan's reader said>`),
   which is the plan a refusal sent you here about,
   and this run stopped at the clone before it read that plan.
+  Nothing was changed.
   Ways forward:
   `git worktree remove --force <slot>` goes past the plan:
   it proves the clone by the record's GUID against the pool,
@@ -6498,23 +6498,6 @@ and a state that prevents the command exits `1`.
   The state with the clone gone and the plan unreadable is the one state among
   these three that no command of this release leaves,
   and the project chose that refusal with the owner's veto open.
-- With no checkout begun it writes a lost lock again,
-  runs step 10's recipe over the registration,
-  prints the lost names of a standing plan and removes it,
-  then removes the two inventories,
-  then the binding,
-  and releases the claim last.
-- With a checkout begun it removes the plan and the three records,
-  leaves the registration,
-  the pointer and the person's files,
-  writes no lock,
-  and names `git worktree remove <slot>`.
-- It prints the record it confirmed,
-  the slot's entries,
-  the pool's answer,
-  the cleanup record and the plan it found,
-  the exact removals in order,
-  and one sentence that afterwards the wrapper can no longer prove which clone the slot held.
 
 ### The removal guard leaves out the command's own chain of parents (2026-11-14, answered by 18:19-05:00)
 
