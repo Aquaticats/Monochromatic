@@ -1,0 +1,6 @@
+# The lock driver's steps in round three, on the own-core size, as this host's clock recorded them.
+# The driver's own logs of these steps are not committed; each line here is the step's own start and end.
+create   start 2026-11-28T13:31:25-05:00  end 2026-11-28T13:32:50-05:00  85.0 s  status 0
+prepare  start 2026-11-28T13:34:03-05:00  end 2026-11-28T13:46:44-05:00  761.1 s  status 0
+run      start 2026-11-28T13:56:14-05:00  end 2026-11-28T14:13:32-05:00  1038.4 s  status 0
+destroy  start 2026-11-28T15:15:55-05:00  end 2026-11-28T15:16:27-05:00  32.3 s  status 0
