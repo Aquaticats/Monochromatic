@@ -114,24 +114,96 @@ pub(crate) fn the_bytes_a_temporary_name_adds() -> usize {
 }
 
 /// What:
-/// The longest name the file system holding `folder` accepts,
-/// asked of the file system with `statvfs`,
-/// or nothing when no directory from `folder` up to the root could be asked.
+/// What the kernel says about the file system that holds one path,
+/// narrowed to the one fact this check reads: the longest name the file system holds.
+/// Why:
+/// The check asks one question of the file system, and a control has to be able to answer it in place of
+/// the kernel to show the answer really comes from there;
+/// keeping the answer in one named fact is what makes a number written beside it a mistake a control can
+/// see.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// interface TheFactsTheFileSystemGives { longestName: number }
+/// ```
+struct TheFactsTheFileSystemGives {
+    /// What:
+    /// the longest name the file system holds, in bytes.
+    /// Why:
+    /// It is the limit the check compares a declared bin against, once the temporary name's reserve is
+    /// taken off.
+    longest_name: u64,
+}
+
+/// What:
+/// The facts the file system holding `asking` gives,
+/// or the ones a control planted for its own thread in a test build,
+/// or nothing when no file system answered.
 /// Why:
 /// The limit is a property of the file system the link is written on,
 /// not a constant:
 /// eCryptfs holds 143 bytes where ext4 holds 255,
 /// so the question is put to the file system itself.
+/// The plant stands in for the kernel's answer here, where the kernel is asked, and the caller below
+/// reads `longest_name` with no fallback of its own:
+/// a number written where that read happens used to stand in for the answer and no control saw it,
+/// because the plant was `unwrap_or`-ed over the same read.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theFactsTheFileSystemGives(asking: string): TheFactsTheFileSystemGives | undefined {
+///   const planted = aPlantedNameLimit();
+///   if (planted !== undefined) return { longestName: planted };
+///   try { return { longestName: statvfs(asking).f_namemax }; } catch { return undefined; }
+/// }
+/// ```
+fn the_facts_the_file_system_gives(asking: &Path) -> Option<TheFactsTheFileSystemGives> {
+    // What: the answer a control planted, which stands in for the kernel's own.
+    // Why: a shipped build answers nothing here, and then the kernel is asked.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const planted = aPlantedNameLimit();
+    // ```
+    let planted: Option<u64> = a_planted_name_limit();
+    if let Some(longest_name) = planted {
+        return Some(TheFactsTheFileSystemGives {
+            longest_name,
+        });
+    }
+    // What: what the kernel answers for this directory.
+    // Why: the question is put to the file system itself, and a file system that cannot be asked answers
+    //  nothing rather than a number.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const facts = statvfs(asking);
+    // ```
+    let Ok(facts) = statvfs(asking) else {
+        return None;
+    };
+    return Some(TheFactsTheFileSystemGives {
+        longest_name: facts.f_namemax,
+    });
+}
+
+/// What:
+/// The longest name the file system holding `folder` accepts,
+/// asked of the file system with `statvfs`,
+/// or nothing when no directory from `folder` up to the root could be asked.
+/// Why:
 /// The exposure folder need not exist yet (a scope's first `install` makes it),
 /// so the nearest directory above it that does exist answers for it,
 /// which is the same file system unless a mount sits exactly there.
+/// A file system that answers zero names holds nothing this check can judge,
+/// so the question moves to the directory above it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function theLongestNameTheFolderHolds(folder: string): number | undefined {
 ///   for (let at = folder; ; at = dirname(at)) {
-///     try { const facts = statvfs(at); if (facts.f_namemax > 0) return aPlantedNameLimit() ?? facts.f_namemax; }
-///     catch { /* ask the directory above it */ }
+///     const facts = theFactsTheFileSystemGives(at);
+///     if (facts && facts.longestName > 0) return facts.longestName;
 ///     if (at === dirname(at)) return undefined;
 ///   }
 /// }
@@ -139,19 +211,10 @@ pub(crate) fn the_bytes_a_temporary_name_adds() -> usize {
 fn the_longest_name_the_folder_holds(folder: &Path) -> Option<u64> {
     let mut asking: &Path = folder;
     loop {
-        if let Ok(facts) = statvfs(asking)
-            && facts.f_namemax > 0
+        if let Some(facts) = the_facts_the_file_system_gives(asking)
+            && facts.longest_name > 0
         {
-            // What: the answer the file system gave, unless a control planted one in its place.
-            // Why: the plant stands in for a file system whose limit differs from this machine's, so it
-            //  replaces the file system's own answer rather than the question, and a number written in
-            //  place of that answer is what a control has to catch.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // return aPlantedNameLimit() ?? facts.f_namemax;
-            // ```
-            return Some(a_planted_name_limit().unwrap_or(facts.f_namemax));
+            return Some(facts.longest_name);
         }
         asking = asking.parent()?;
     }
