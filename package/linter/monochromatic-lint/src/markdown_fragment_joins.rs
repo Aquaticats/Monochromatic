@@ -16,8 +16,13 @@
 ///  so a join never moves a line whose text opens a block into the middle of prose.
 use crate::markdown_block_start::starts_block_construct;
 /// Import the rule's own break-point ending test,
-///  so a fragment the rule wants to end a line stays where it is.
-use crate::markdown_break_points::ends_at_break_point;
+///  so a fragment the rule wants to end a line stays where it is,
+///  with the character sets that settle it without the tree.
+use crate::markdown_break_points::{
+    closing,
+    ends_at_break_point,
+    is_break_point,
+};
 /// Import the paragraph line-ending lookup every fragment starts from.
 use crate::markdown_prose_context::line_ending;
 /// Import the parsed document that answers where the rule's own break lands.
@@ -150,6 +155,57 @@ pub(crate) fn fragment_joins(
 }
 
 /// What:
+///  The characters whose emphasis or strike-through delimiter can end a break position,
+///  which the tree alone says closes something.
+/// Why:
+///  A line ending in one of the three may have the rule's own break land past it,
+///  so only the parsed tree answers those.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const EMPHASIS_DELIMITERS = ['*', '_', '~'];
+/// ```
+const EMPHASIS_DELIMITERS: [char; 3] = ['*', '_', '~'];
+
+/// What:
+///  Whether the rule's own break lands at the end of this stretch,
+///  answered from the last character where that character settles it,
+///  and by the parsed tree otherwise.
+/// Why:
+///  Asking the tree walks every text node of the paragraph and its ancestors,
+///  which is most of what a run over the tree spends on this rule,
+///  while a line whose last character is a break point ends at one
+///  and a line whose last character closes nothing there cannot.
+///  So the tree is asked only where a closer or an emphasis delimiter ends the line,
+///  and the answer is the same one the tree gives.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function breakLandsAtTheEnd(context, paragraph, start, end): boolean;
+/// ```
+fn break_lands_at_the_end(
+    context: &MarkdownSource,
+    paragraph: u32,
+    start: usize,
+    end: usize,
+) -> bool {
+    let text: &str = &context.source[start..end];
+    let Some(last): Option<char> = text.chars().next_back() else {
+        return false;
+    };
+    // A line that ends at a break point is where the rule wants it to end.
+    if is_break_point(last) {
+        return true;
+    }
+    // The rule's break position moves only past closers and the delimiter of an emphasis it closes,
+    //  so the last character settles the question for every other line.
+    if !closing(last) && !EMPHASIS_DELIMITERS.contains(&last) {
+        return false;
+    }
+    return ends_at_break_point(context, paragraph, start, end);
+}
+
+/// What:
 ///  A join the shipped guards allow,
 ///  with the number of words the fragment holds.
 /// Why:
@@ -217,8 +273,9 @@ pub(crate) fn join_offered_by_guards(
     let text_to: usize = fragment + written.len();
     // A fragment the rule's own break lands at is where that break wants the line to end,
     //  so joining it would have the rule break the line again on the next pass;
-    //  the parsed tree, not a run of delimiters that look like closers, answers whether it does.
-    if ends_at_break_point(context, paragraph, text_from, text_to) {
+    //  the parsed tree, not a run of delimiters that look like closers, answers whether it does,
+    //  and the last character settles most lines before the tree is asked.
+    if break_lands_at_the_end(context, paragraph, text_from, text_to) {
         return None;
     }
     let next: usize = ending + ending_length;

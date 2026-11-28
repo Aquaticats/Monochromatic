@@ -96,10 +96,19 @@ fn opens_permitted_word(text: &str) -> bool {
     };
     // Punctuation a sentence puts before a word is not part of the word;
     //  a hyphen is kept, so a hyphenated compound stays its own token.
-    let word: String = first
-        .trim_matches(|character: char| return !character.is_alphanumeric() && character != '-')
-        .to_lowercase();
-    return PERMITTED_WORDS.contains(&word.as_str());
+    let word: &str = first
+        .trim_matches(|character: char| return !character.is_alphanumeric() && character != '-');
+    if word.is_ascii() {
+        for permitted in PERMITTED_WORDS {
+            if permitted.eq_ignore_ascii_case(word) {
+                return true;
+            }
+        }
+        return false;
+    }
+    // A word outside ASCII takes the lowering the survey compared with,
+    //  which no listed word spells.
+    return PERMITTED_WORDS.contains(&word.to_lowercase().as_str());
 }
 
 /// What:

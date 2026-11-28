@@ -51,14 +51,34 @@ fn abbreviation_at(
     return false;
 }
 
-/// Closing prose delimiters move the break past the completed quote or bracket.
-fn closing(character: char) -> bool {
+/// What:
+///  Whether a character closes a bracket or a quote,
+///  which moves a break past a completed quotation.
+/// Why:
+///  One set decides both where the rule breaks
+///  and whether a line reads as ending at a boundary of its own,
+///  so a caller outside this module reads this set instead of a copy of it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function closing(character: string): boolean;
+/// ```
+pub(crate) fn closing(character: char) -> bool {
     return ['"', '\'', ')', ']', '}', '”', '’', '»', '›'].contains(&character);
 }
 
-/// The punctuation characters this rule breaks after,
+/// What:
+///  Whether a character is one this rule breaks after,
 ///  which is the same list a fragment join must leave ending its line.
-fn is_break_point(character: char) -> bool {
+/// Why:
+///  A reader of a line's last character needs the rule's own set,
+///  and a second copy of the six characters would drift from this one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function isBreakPoint(character: string): boolean;
+/// ```
+pub(crate) fn is_break_point(character: char) -> bool {
     return [',', '.', ';', ':', '?', '!'].contains(&character);
 }
 
