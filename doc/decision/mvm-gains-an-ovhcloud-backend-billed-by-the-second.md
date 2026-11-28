@@ -535,8 +535,12 @@ An ask of 8 GiB is 8192 MiB,
 and a size listed with 8 holds 8000 MiB.
 Whether a floor is strict and takes the next size up,
 or means the size the provider calls by that number,
-is a choice for the owner;
-it is the sixth decision of `doc/planning/mvm-create-takes-vcpus-and-memory-and-picks-a-size.md`.
+was the owner's choice,
+and the owner chose the provider's label with the size's true amount printed:
+`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
+"A typed memory number on a cloud:
+the provider's label,
+printed truly".
 
 The same merge makes the one-shot `run` hand the asked numbers to its create on every backend,
 refuses either number beside a clone on every path,

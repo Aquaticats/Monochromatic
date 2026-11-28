@@ -464,3 +464,74 @@ and the wrapper's alphas go out unasked as before
 item 4.9).
 The rounds that make the removal's guest test pass and show its controls able to fail run as ordinary work,
 and hold no release.
+
+## Which of the old NVMe's data moves, and what a typed memory number means
+
+Recorded 2026-11-28T15:59:06-05:00.
+Both were asked through the question tool after 2026-11-28T09:05:50-05:00
+and answered before 15:57:47.
+
+### The old NVMe's data: live files only
+
+The question said the old drive holds one Btrfs file system with three live trees (root,
+var,
+home) and 27 read-only snapshots of home,
+that the 860 drive had 1.8 TiB free,
+and that formatting the old drive later destroys whatever was not moved.
+Three options were offered:
+everything with its history (recommended),
+live files only,
+and home only with its history.
+The owner chose "Live files only",
+whose text was:
+
+- how:
+  "the old drive is mounted read-only and rsync copies root,
+  var and home as they stand today into three folders on the 860";
+- what it stores for good:
+  "one copy of today's files";
+- what it gives up:
+  "the 27 snapshots of home are not copied and are gone when the old drive is formatted";
+- how it is checked:
+  "a second rsync pass that compares checksums".
+
+One fact was not in the question,
+because its measurement ended while the question stood open:
+live home holds about 6 GiB,
+and the old home's contents,
+about 1.3 TiB as of the snapshot of 2026-11-16T20:00,
+exist on that drive only inside the snapshots.
+The trees the answer covers measure 25.57 GiB (root),
+96.52 GiB (var) and about 6 GiB (home).
+So the answer stands for the copy,
+and no partition of the old drive is formatted before the owner is asked again with that fact.
+
+### A typed memory number on a cloud: the provider's label, printed truly
+
+The question said a size OVHcloud lists with 4 holds 4000 MiB,
+that `mvm` compares the typed number straight to the listed one and prints it as GiB,
+and asked which size `--memory 8` should take.
+Two options were offered.
+The owner chose "Provider's label,
+printed truly (Recommended)",
+whose text was:
+
+- how:
+  "--memory 8 takes the cheapest size listed with 8 or more,
+  as built today,
+  and the line a create prints is changed to say what the size really holds,
+  for example '8000 MiB (7.81 GiB)'";
+- example:
+  "--vcpus 4 --memory 8 takes d2-8 at CA$0.06392 an hour";
+- what it gives up:
+  "the guest holds 2.3 percent less than the number typed;
+  someone who needs a full 8 GiB types 9 and gets the next size";
+- still open after a yes:
+  "the same wording for Hetzner,
+  which lists memory in GB too".
+
+The option not chosen made the number a strict floor in GiB,
+which for the same ask takes `b3-16` at CA$0.19135 an hour.
+The measurement behind the question is in
+`doc/decision/mvm-gains-an-ovhcloud-backend-billed-by-the-second.md`,
+"What a size's memory number comes to inside the guest".
