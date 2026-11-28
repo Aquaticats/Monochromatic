@@ -73,6 +73,13 @@ Each rule is the project's own requirement.
   (`doc/troubleshooting/desktop-freezes-while-many-agent-runs-thrash-zram-swap.md`,
   "Swap capacity was never short;
   the writeback to disk was capped").
+- A shell script handed to `systemd-run` loses every `${NAME}` before the shell reads it,
+  and `$$` arrives as `$`:
+  pass `--expand-environment=no` to a `--scope` run,
+  or give the script as a file,
+  and read a status with `$?`,
+  never with a `${...}`
+  (`doc/troubleshooting/systemd-run-expands-dollar-brace-in-the-command-it-is-given.md`).
 - Every deletion path is written literally:
   no variable or substitution in an `rm`,
   `rmdir`,
