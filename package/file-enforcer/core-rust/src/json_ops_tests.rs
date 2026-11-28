@@ -197,7 +197,9 @@ fn a_list_matches_element_by_element() {
 const MEMORY_CHILD_VARIABLE: &str = "FILE_ENFORCER_JSON_MEMORY_CHILD";
 
 /// What:
-///  The ceiling, in KiB, that parsing the review's deep shape may add to one process's peak resident size.
+///  The ceiling,
+///  in KiB,
+///  that parsing the review's deep shape may add to one process's peak resident size.
 /// Why:
 ///  The release pass measured 181404 kB of peak resident size for a 15 KB manifest of 511 nested arrays,
 ///  because every node held its own comparable copy of its whole subtree;
@@ -212,7 +214,8 @@ const MEMORY_CHILD_VARIABLE: &str = "FILE_ENFORCER_JSON_MEMORY_CHILD";
 const DEEP_PARSE_PEAK_KIB: u64 = 16384;
 
 /// What:
-///  The peak resident size of this process in KiB, as the kernel records it (`VmHWM`).
+///  The peak resident size of this process in KiB,
+///  as the kernel records it (`VmHWM`).
 /// Why:
 ///  The OS value needs no allocator hook and is what the release pass reported.
 ///
@@ -236,7 +239,9 @@ fn peak_resident_kib() -> Option<u64> {
 }
 
 /// What:
-///  The review's deep shape: 511 nested arrays holding 3000 integers, inside a manifest that also owns a
+///  The review's deep shape:
+///  511 nested arrays holding 3000 integers,
+///  inside a manifest that also owns a
 ///  repository object.
 /// Why:
 ///  It is the document whose parse took the release pass's server to 181404 kB.
@@ -256,10 +261,14 @@ fn deep_document() -> String {
 }
 
 /// What:
-///  What the `json-keys` kind does with the deep document: build the text, parse it, and resolve each path an
+///  What the `json-keys` kind does with the deep document:
+///  build the text,
+///  parse it,
+///  and resolve each path an
 ///  edit asks about.
 /// Why:
-///  The measurement must cover the work the rule does, not a bare parse.
+///  The measurement must cover the work the rule does,
+///  not a bare parse.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

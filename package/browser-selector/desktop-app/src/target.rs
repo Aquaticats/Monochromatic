@@ -1,13 +1,16 @@
 //! Resolves the command-line input as either a web URL or a local file.
 
-/// Imports native command-line strings, which can hold paths that UTF-8 cannot represent.
+/// Imports native command-line strings,
+/// which can hold paths that UTF-8 cannot represent.
 use std::ffi::OsStr;
 
 /// Imports GIO's file methods to turn native paths into escaped file URLs.
 use gio::prelude::FileExt;
 
-/// What: Owns the URI and the name shown in the picker.
-/// Why: Browsers need a URI and the picker can show a decoded local path.
+/// What:
+/// Owns the URI and the name shown in the picker.
+/// Why:
+/// Browsers need a URI and the picker can show a decoded local path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -16,12 +19,15 @@ use gio::prelude::FileExt;
 pub(crate) struct Target {
     /// URI sent to the application selected by the user.
     pub(crate) uri: String,
-    /// URL as supplied, or a readable local path.
+    /// URL as supplied,
+    /// or a readable local path.
     pub(crate) display: String,
 }
 
-/// What: Parses an argument borrowed from the command line.
-/// Why: Browser dispatch needs a validated web URL or an existing native file URI.
+/// What:
+/// Parses an argument borrowed from the command line.
+/// Why:
+/// Browser dispatch needs a validated web URL or an existing native file URI.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

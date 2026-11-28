@@ -1,6 +1,8 @@
 //! Reads the profile metadata used by the supported native browser launchers.
 
-/// Imports the file, path, and native argument types used by browser profile stores.
+/// Imports the file,
+/// path,
+/// and native argument types used by browser profile stores.
 use std::{
     collections::BTreeMap,
     env,
@@ -26,8 +28,10 @@ use rusqlite::{
     OpenFlags,
 };
 
-/// What: Describes a named profile's browser arguments before adding the target.
-/// Why: The picker binds a visible name to exact arguments without a shell command.
+/// What:
+/// Describes a named profile's browser arguments before adding the target.
+/// Why:
+/// The picker binds a visible name to exact arguments without a shell command.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -42,8 +46,10 @@ pub(crate) struct Profile {
     pub(crate) arguments: Vec<OsString>,
 }
 
-/// What: Holds a Firefox profile plus the browser installation last observed using it.
-/// Why: Native Firefox variants can share a profile catalog while running separate instances.
+/// What:
+/// Holds a Firefox profile plus the browser installation last observed using it.
+/// Why:
+/// Native Firefox variants can share a profile catalog while running separate instances.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -58,8 +64,13 @@ pub(crate) struct FirefoxProfile {
     platform: Option<PathBuf>,
 }
 
-/// What: Identifies the installation that last opened a profile, if recorded.
-/// Why: Reading `compatibility.ini` avoids confusing ESR, Developer Edition, and release Firefox.
+/// What:
+/// Identifies the installation that last opened a profile,
+/// if recorded.
+/// Why:
+/// Reading `compatibility.ini` avoids confusing ESR,
+/// Developer Edition,
+/// and release Firefox.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -78,8 +89,10 @@ fn last_platform(profile: &Path) -> Option<PathBuf> {
     return Some(canonical);
 }
 
-/// What: Reads profile names and paths from a Firefox Selectable Profiles database.
-/// Why: The toolkit profile entry only represents one member of that group.
+/// What:
+/// Reads profile names and paths from a Firefox Selectable Profiles database.
+/// Why:
+/// The toolkit profile entry only represents one member of that group.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -94,8 +107,10 @@ fn group_profiles(path: &Path) -> rusqlite::Result<Vec<(String, String)>> {
     return rows.collect();
 }
 
-/// What: Resolves an existing profile directory from a path relative to Firefox's data root.
-/// Why: Canonical paths deduplicate the toolkit and SQLite entries for a group member.
+/// What:
+/// Resolves an existing profile directory from a path relative to Firefox's data root.
+/// Why:
+/// Canonical paths deduplicate the toolkit and SQLite entries for a group member.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -116,8 +131,10 @@ fn profile_directory(
     return None;
 }
 
-/// What: Tests whether a stored name identifies a single native path component.
-/// Why: Group identifiers and Chromium directory keys are names within a known directory.
+/// What:
+/// Tests whether a stored name identifies a single native path component.
+/// Why:
+/// Group identifiers and Chromium directory keys are names within a known directory.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -131,8 +148,10 @@ fn single_component(name: &str) -> bool {
         && parts.next().is_none();
 }
 
-/// What: Reads a Firefox profile catalog and overlays its Selectable Profiles names and paths.
-/// Why: The picker needs current profiles from either storage format without duplicate paths.
+/// What:
+/// Reads a Firefox profile catalog and overlays its Selectable Profiles names and paths.
+/// Why:
+/// The picker needs current profiles from either storage format without duplicate paths.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -223,8 +242,10 @@ pub(crate) fn firefox_profiles_at(root: &Path) -> Vec<FirefoxProfile> {
     return profiles.into_values().collect();
 }
 
-/// What: Reads the native Firefox catalogs from the existing application-data locations.
-/// Why: Older Firefox catalogs can stay under the home directory after newer versions start using XDG.
+/// What:
+/// Reads the native Firefox catalogs from the existing application-data locations.
+/// Why:
+/// Older Firefox catalogs can stay under the home directory after newer versions start using XDG.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -245,8 +266,11 @@ pub(crate) fn firefox_profiles() -> Vec<FirefoxProfile> {
     return profiles;
 }
 
-/// What: Builds Firefox profile arguments for one installed browser executable.
-/// Why: Firefox remotes by both profile path and channel, and channels can have incompatible versions.
+/// What:
+/// Builds Firefox profile arguments for one installed browser executable.
+/// Why:
+/// Firefox remotes by both profile path and channel,
+/// and channels can have incompatible versions.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -284,8 +308,10 @@ pub(crate) fn profiles_for_firefox(
     return selected;
 }
 
-/// What: Finds Helium's native data root using Chromium's environment overrides.
-/// Why: The launch command must identify the same user-data root as the profile inventory.
+/// What:
+/// Finds Helium's native data root using Chromium's environment overrides.
+/// Why:
+/// The launch command must identify the same user-data root as the profile inventory.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -305,8 +331,10 @@ pub(crate) fn helium_root() -> PathBuf {
     return glib::user_config_dir().join("net.imput.helium");
 }
 
-/// What: Reads display names and directory keys from Helium's `Local State` file.
-/// Why: Passing a name in place of the directory key can create a new Chromium profile.
+/// What:
+/// Reads display names and directory keys from Helium's `Local State` file.
+/// Why:
+/// Passing a name in place of the directory key can create a new Chromium profile.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
