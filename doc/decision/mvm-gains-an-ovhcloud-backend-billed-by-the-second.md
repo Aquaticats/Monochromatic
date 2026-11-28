@@ -631,7 +631,10 @@ each is put to the owner.
   the timing page `doc/planning/ovhcloud-d2-8-timed-against-b3-8-on-the-wrappers-guest-build.md`,
   on which `b3-8` built the wrapper in every round with at least 4,654 MiB of memory unused;
   and the project's memory quota of 44000 MiB,
-  which held two rounds of 2026-11-28 waiting more than an hour each for room at `b3-16`.
+  which held two rounds of 2026-11-28 waiting more than an hour each for room,
+  while other rounds' machines,
+  two of them of 16000 MiB,
+  filled it.
   What it gives up:
   two of the four cores,
   and half the disk the forced-removal arms have run on.
