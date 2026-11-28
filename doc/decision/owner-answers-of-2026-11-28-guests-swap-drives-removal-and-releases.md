@@ -1474,3 +1474,37 @@ The folder the failed build had left was removed.
 The removed lines are kept in the session's scratch,
 which expires,
 and they are also in the drive copy of the old plan.
+
+## The line-break class: seven things the answers left open, taken with the veto open
+
+Recorded 2026-11-28T18:54:11-05:00.
+Picks of the session's,
+unapproved,
+each with the owner's veto open.
+The proposal,
+`doc/planning/monochromatic-lint-a-line-break-at-no-semantic-boundary-is-or-is-not-a-finding.md`,
+took the owner's answers on 2026-11-28 and named seven things those answers did not decide,
+each with its ways and the way its round would take.
+The session takes each as the proposal's round proposed it:
+
+- The class's rule is named `markdown/semantic-line-breaks-at-no-boundary`.
+  The way not taken is a shorter name without the older rule's name inside it,
+  which costs a reader of the rule list the sight of the two rules side by side.
+- The block of the configuration that turns the older rule off for the notices file turns the class off there too.
+  The way not taken is a block of its own,
+  which costs a second place to keep in step for one file.
+- A finding says the break is at no semantic boundary and that joining repairs it.
+  The ways not taken promise a command the first release does not yet have,
+  or carry the listed words into every finding.
+- A finding sits at the break,
+  as a span of no length,
+  which is the older rule's own shape.
+- A break that is of a reported kind and of a permitted kind at once is reported.
+  The way not taken lets a permitted kind silence a reported one.
+- The listed conjunctions live in one constant,
+  with a test that pins it and the package's record beside it.
+  The way not taken is a data file,
+  which costs a second thing to ship and to read at start.
+- One finding is printed for each break.
+  The round that builds the class measures the size of a whole run's output first,
+  and a cap or one finding for each file comes back as a question if that size is not usable.
