@@ -483,6 +483,87 @@ and `1,248` of the `1,997` lines of `AGENTS.md`
 (counted inside fenced blocks as well,
 `doc/` holds `61,145` such lines).
 
+### What the rounds of 2026-11-28 cleared
+
+Written 2026-11-28T18:50:08-05:00 by the coordinating session,
+from the reports of the rounds,
+each read whole before its branch was merged.
+Unapproved and non-final.
+The rounds' scratch folders expire;
+the figures here and in each merge's commits are what stays.
+
+Each round ran `--fix` by path on the files no open branch changes,
+and checked every file four ways:
+the rule reports nothing,
+no other rule reports more,
+the file renders byte for byte as before,
+and its words are the same in the same order.
+No file failed a check and none was restored.
+
+- `doc/decision`:
+  23 files,
+  437 findings,
+  merged as `bb6c66e5a9`.
+  Three files an open branch changes are left,
+  with 15 findings.
+- `doc/audit`:
+  10 files,
+  7,479 findings,
+  merged as `eef051cf0b`.
+  Nothing is left.
+- `doc/planning`:
+  33 files,
+  18,605 findings,
+  merged as `eb63177459`.
+  Twelve files are left with 876 findings:
+  ten an open branch changes,
+  the quoted Rust listing of the root modes design,
+  and one a round beside it was editing.
+  The fixer added 164 quotation markers in six files;
+  rendering did not change.
+- `doc/research`,
+  `doc/handover` and `doc/runbook`:
+  11 files,
+  312 findings,
+  merged as `4bc5a13a58`.
+  Two files an open branch changes are left,
+  with 4 findings.
+- `doc/troubleshooting`:
+  61 files,
+  2,324 findings,
+  merged as `b844837a72`.
+  Eleven files an open branch changes are left,
+  with 134 findings.
+- The Markdown files of packages:
+  26 files,
+  772 findings,
+  merged as `60c5f6e564`.
+  Ten files an open branch changes are left,
+  with 45 findings,
+  and `package/monorepo-task/core-exec/README.md` with one.
+- The Rust doc comments of packages:
+  22 files,
+  153 findings,
+  merged as `106838562e`.
+  The four files of `package/git-policy/cli.fuzz` are left,
+  with 14 findings,
+  because that crate does not compile on `main`.
+- The linter's own package is left to its rounds:
+  3,114 findings in 42 files,
+  344 of them in Rust files.
+
+The fixer's round merged as `c7f2eda61b`:
+the rule now reports nothing inside a fenced listing,
+which takes the root modes design's findings away without a fix.
+That is the round's pick,
+with the owner's veto open.
+
+Still unanswered,
+and raised by every one of these rounds:
+whether one clause on a line,
+which is where the fixer breaks,
+is the house style.
+
 ## Options
 
 Each option is a separate choice,
