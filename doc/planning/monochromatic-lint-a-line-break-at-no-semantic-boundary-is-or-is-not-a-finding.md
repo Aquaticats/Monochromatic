@@ -1397,6 +1397,19 @@ and neither is the owner's word:
   a new removal fix included,
   has to be shown clear of them,
   and this proposal does not claim they are fixed.
+  2026-11-28:
+  all three are closed,
+  by `1aea3c84d2`,
+  `eae8b994b7` and `32cf800a91`,
+  each with a whole-invocation control in
+  `package/linter/monochromatic-lint/src/run_command_whitespace_fix_tests.rs`,
+  and a fourth behavior of that round,
+  a blockquote break that added a `>` token,
+  by `1507b0a483`;
+  `doc/planning/repository-linter-stays-at-zero.md`,
+  "What became of the three behaviors",
+  names each one and the measured run over copies of `doc/`
+  that found no rendered change under plain `--fix`.
 
 `doc/handover/cli-git-rust-implementation.md` counts the `4,062` sweep,
 at line 2749 of that file at the survey commit,
