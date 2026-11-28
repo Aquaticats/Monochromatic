@@ -1242,21 +1242,158 @@ Unapproved and non-final.
   name the stack of every reading,
   and examine a wrapper that detaches itself before it ends its own ancestors.
 
-#### The line-break proposal
+#### Started and done between 08:54 and 16:26
 
-Its revision merged as `5bb8813b28` at 2026-11-28T02:05:36-05:00.
-The second gate read,
-by a same-vendor reader,
-found two High findings and says the proposal is not ready for the owner:
-two of the ranking's reasons count another population or unit than the option they judge,
-and the repair option rests on a route that reached 90 of 548 lines,
-on a tree `main` has since left.
-A round revises it,
-started at 03:06:29,
-and runs the survey again at its own commit
-(`docs/planning-line-break-proposal-revised-against-its-second-gate-read-with-its-survey-run-again`).
-A third gate read follows it,
-and the owner is asked after a read that finds it ready.
+- The question put at about 09:06 stood open until 15:57:47.
+  No round was read or merged in that time,
+  and all twenty rounds then running ended idle with a report.
+- The owner's two answers,
+  recorded in `doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`:
+  the old NVMe's data moves as "Live files only",
+  and a typed memory number on a cloud is "Provider's label,
+  printed truly".
+- The owner typed at about 16:02:
+  "For OVH,
+  \"flexible instance\" should always be checked."
+  `doc/decision/mvm-gains-an-ovhcloud-backend-billed-by-the-second.md`,
+  "Every OVHcloud machine is a flexible instance,
+  2026-11-28",
+  holds the sentence,
+  the project's size list read after it,
+  what that list corrects in the earlier text,
+  and three picks open to the owner's veto.
+  The round `mvm-cli-every-ovhcloud-machine-is-a-flexible-instance-and-a-creates-line-says-what-the-size-holds` builds it,
+  with the memory answer.
+- Merged,
+  each after its report was read whole:
+  the fix for issue 6669 (`13a2ea4b95`),
+  the forced-removal guest arms (`716581c690`),
+  the shared-core timing page (`e2e7f72a42`),
+  the `mvm` shim fix for issue 6668 (`d3aafdf586`),
+  the whole-hour price for issue 6666 (`e2c95d5529`),
+  the family rule on a create without numbers for issue 6670 (`5a8ef429e1`),
+  the sizes proposal's last revision (`88f152d8a9`),
+  step 21's guest arms (`75ef5f7304`),
+  the slot whose folder is gone (`d8975442fe`),
+  the grammar commands' guest arms (`22ed9fbee4`),
+  the guards and sentences of the alpha.53 reads (`2fb474e414`),
+  the two-forces design's revision (`0d8230bed6`),
+  the linter's spaced-folder round (`9b775dd36c`),
+  the linter's fix for issue 6667 (`b7520ed980`),
+  the `mpm-shadow` alpha.21 read's fixes (`255dfc9997`),
+  and the last revisions of the line-break (`288f750187`),
+  hosted-runners (`774f189ba4`) and development-profile (`e72dea4ac8`) proposals.
+  The Dylint proposal's last revision merges before the linter's release is dispatched again.
+- Three branches no longer merged cleanly once the fix for issue 6669 was on `main`.
+  Two met `main` only in `package/git-policy/cli/doc/release-pass-findings-2026-11-27.md`,
+  where each side had added a section,
+  and both sections were kept.
+  The grammar commands' branch met it in one call that had gained an argument;
+  its merge of `main` compiled with both feature sets before it was pushed.
+- The removal-switch round's branch carries its own shape of the same three fixes.
+  Its session was resumed at 16:15 to merge `main` again,
+  keep `main`'s shape,
+  and run its arm once more on OVHcloud.
+- What the forced-removal arms showed in a guest,
+  on a tree where the two causes of issue 6669 stood as plants:
+  the refusals,
+  a person's lock,
+  and a modified or untracked file behave as the records say;
+  five things do not,
+  filed as issues 6671 to 6675.
+  No arm has run on the merged tree.
+- `main` compiled with both feature sets and its source guard module passed at `9b775dd36c`.
+  One whole gate started at 16:23:21 on `288f750187`:
+  unit `gpc-gate-wrapper-next-alpha-on-288f750187-20261128T162321-0500.service`,
+  log `~/temp/agent/gate/gpc-gate-wrapper-next-alpha-on-288f750187-20261128T162321-0500.log`.
+  The wrapper's 0.6.1-alpha.55 follows its verdict.
+  Its note may claim what a guest showed,
+  an unforced removal of a proved clone finishing on a real pool,
+  and nothing about the forced paths.
+- The linter's 0.5.2-alpha.26 was dispatched at 16:22:19 and refused its own version commit:
+  the line-break proposal's merge had changed two files under the linter's crate folder while the release ran.
+  It was dispatched again after the Dylint proposal's merge,
+  and `mpm-shadow`'s 0.2.7-alpha.22 follows it.
+- Guest rounds name `b3-8-flex` from now,
+  a pick with the veto open,
+  recorded in the same section of the OVHcloud record.
+
+#### What this afternoon taught about running the work
+
+- While a crate's release runs,
+  no merge touches that crate's folder,
+  its lock folders or its path dependencies.
+  The release's version commit is refused when `main` moved in one of them,
+  and nothing is published
+  (`.github/workflows/crate-release.yml`,
+  its opening comment).
+  A proposal's branch can hold evidence files inside a crate's `doc/` folder,
+  so the file list is read before such a merge.
+- `systemd-run` replaces `${...}` in the command it is given before the shell sees it,
+  so an inline script under it spells no such expansion:
+  it sets `pipefail` and reads `$?`.
+  One compile check printed empty exit codes for this reason before it was seen.
+- This repository records conflict resolutions and applies them again,
+  so a branch `git merge-tree` reports as conflicting can merge without stopping.
+  The merged file is read before it is pushed.
+- A round's worktree can be gone when the round has ended;
+  a merge of `main` into its branch is made in a fresh detached worktree.
+- A question to the owner stops every read and merge until it is answered.
+  Before one is put,
+  every run that can go on alone is started,
+  and after one,
+  the clock,
+  the ended rounds,
+  the units,
+  the OVHcloud listing and `git log` are read before anything else.
+
+#### The proposals that wait on the owner
+
+Each had its last revision,
+with no further whole read,
+and its questions go through the question tool,
+at most four a call.
+
+- Flexible instances on OVHcloud:
+  no `d2` size has a flexible twin,
+  and a `d2` size is the cheapest for every ask up to 4 vCPUs and 8 of memory;
+  whether a size named without the suffix is changed to its twin;
+  which size guest rounds name.
+- The two-forces design
+  (`doc/planning/cli-git-zfs-two-forces-holders-own-ancestors-service-manager-and-waits-design.md`):
+  ten questions.
+- The line-break proposal:
+  fourteen decisions,
+  asked as 1,
+  then 2a to 2e,
+  then 4 with 5;
+  3,
+  6,
+  9 and 10 follow under the recommendation,
+  and 7 and 8 can wait.
+- The Dylint driver proposal:
+  eight questions,
+  the eighth asked with the first two;
+  its part on a run that checked nothing is already built by the fix for issue 6667.
+- The hosted-runners proposal:
+  five questions,
+  and two settings adopted with the veto open.
+- The development-profile proposal:
+  five questions,
+  the fifth being whether `cargo-shadow-lean.service`,
+  disabled with no record saying why,
+  is switched on again.
+- The sizes proposal:
+  the floor is answered;
+  three decisions remain,
+  put after the flexible-instance round lands.
+- The crate split's round 4:
+  its third gate read,
+  started at 08:28,
+  has not returned.
+- The section on test binaries built outside the guest:
+  its gate read came back not ready;
+  one last revision is owed before its questions.
 
 #### The machine
 
@@ -1273,176 +1410,48 @@ and the owner is asked after a read that finds it ready.
   worked at 01:57:08 and 01:57:22.
   The drive's file system holds about 1.84 TB and has between 1.77 and 1.94 TB free.
 - The swap partition:
-  a root unit,
-  `old-nvme-btrfs-shrinks-by-128-gib-for-a-plain-swap-partition-2026-11-28`,
-  balanced the old NVMe's file system from 01:40:55 to 02:07:20,
-  and has been shrinking device 1 by 128 GiB since.
-  Its log is `~/temp/agent/old-nvme-shrink-for-a-plain-swap-partition-2026-11-28/keep/shrink.log`.
-  After it:
-  the partition table,
-  the mappings,
-  the crypttab and fstab lines,
-  and the record beside the writeback partition's in
-  `doc/troubleshooting/desktop-freezes-while-many-agent-runs-thrash-zram-swap.md`.
-- The old NVMe's data,
-  about 1.33 TB,
-  moves to the 860 drive after that,
-  and no partition is formatted before the owner is asked.
+  the old NVMe's file system was shrunk by 128 GiB
+  (the root unit ended at 2026-11-28T03:36:53-05:00 with `DONE`),
+  and its eighth partition is a 128 GiB swap device under a fresh key at each boot,
+  in use at priority 10 beside zram.
+  The steps are in `doc/troubleshooting/desktop-freezes-while-many-agent-runs-thrash-zram-swap.md`.
+- The old NVMe's data:
+  the owner answered "Live files only" on 2026-11-28
+  (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`).
+  The root unit `old-nvme-live-files-copy-to-the-860-2026-11-28` started at 16:00:31,
+  with the old drive mounted read-only inside a private mount namespace,
+  and copies the live root,
+  `var` and home trees to `/var/mnt/encrypted/old-nvme-live-files-2026-11-28/`.
+  Root and `var` ended with rsync status 0 by 16:15:51;
+  home and the checksum passes follow,
+  and its log ends with `DONE with status` and a number.
+  Its log is `~/temp/agent/old-nvme-data-moves-to-the-860-drive-2026-11-28/keep/copy.log`.
+  The old home's 1.3 TiB lives only in its snapshots,
+  which this copy does not take,
+  so no partition of the old NVMe is formatted before the owner is asked again with that fact.
 
 ### Rounds running
 
-At 2026-11-27T23:23:34-05:00 these 18 rounds are live,
-counted from the process list.
-Each runs on Pi's virtual writer,
-with its brief at `~/temp/agent/pi-runs/<round>-prompt.md`,
-its run under `~/temp/agent/pi-runs/<round>-1`,
-its worktree `.claude/worktrees/pi-<round>`
-and its report at `~/temp/agent/<round>-scratch/keep/report.md`.
-The time after each name is that of its first feed line.
+At 2026-11-28T16:26:39-05:00 these run:
 
-Guest rounds:
-
-- `issue-6615-the-adoption-drivers-holder-scan-arm-runs-twice-in-one-guest-and-its-snapdir-pattern-means-a-dot`,
-  2026-11-27T20:00:25-05:00;
-
-For the wrapper:
-
-- `issue-6642-the-wrappers-doc-comments-lose-the-lone-words-the-old-fix-left`,
-  2026-11-27T22:18:36-05:00:
-  issue 6642's last ask:
-  the lone words the old fix left in the wrapper's doc comments,
-  and one doc fence closed;
-
-For what the read of `cargo-shadow`'s `0.1.5-alpha.17` found
-("What `cargo-shadow`'s alpha.16 round did,
-and its alpha.17";
-issue 6645):
-
-- `cargo-shadow-alpha-17-release-pass-a-start-that-heals-and-a-queued-stop-keep-the-delegated-route`,
-  2026-11-27T21:37:37-05:00:
-  the two Medium points and the control that holds them;
-
-For the linter's two proposals,
-each revised against its gate review before it is put to the owner
-("What the gate reviews of the linter's two proposals found"):
-
-- `line-break-proposal-revised-against-its-gate-review-with-its-survey-kept`,
-  2026-11-27T23:00:54-05:00:
-  records and a survey that can be run again;
-  no rule and no fix;
-
-For the ZFS route
-("The ZFS worktree route"),
-from the list `batch-of-2026-11-27-the-fourteen-zfs-route-rounds`,
-briefed from a digest of what is left with every quoted record line checked against its file:
-
-- `zfs-removal-command-path-runs-the-whole-removal-with-force-still-refused`,
-  2026-11-27T21:12:04-05:00:
-  the switch itself:
-  `git worktree remove` of a bound clone runs the whole removal,
-  the cut test goes,
-  and the request budget gets its constant;
-- `zfs-management-grammar-admits-the-cancel-and-settle-commands`,
-  2026-11-27T21:12:07-05:00:
-  merged before the switch,
-  whose sentences name the cancel word;
+- `mvm-cli-every-ovhcloud-machine-is-a-flexible-instance-and-a-creates-line-says-what-the-size-holds`,
+  started 16:13,
+  with two billed runs in its brief.
 - `zfs-doctor-gathers-the-machines-route-facts-from-the-live-system`,
-  2026-11-27T21:13:06-05:00;
-- `zfs-doctor-gathers-each-managed-clones-facts-from-the-live-system`,
-  2026-11-27T21:13:15-05:00;
-- `zfs-doctor-checks-that-steps-19-and-20-owe-and-the-cancel-commands-line`,
-  2026-11-27T21:13:20-05:00;
-- `zfs-private-propagation-step-built-ahead-unwired`,
-  2026-11-27T21:13:38-05:00:
-  the step and its guest arm,
-  with no call from a root mode;
-- `zfs-shutdown-unmount-body-built-ahead-unwired`,
-  2026-11-27T21:13:44-05:00:
-  the body and its guest arm,
-  with the mode still refusing;
-- `zfs-lost-event-triggers-wrapper-side-built-with-the-nudge-off`,
-  2026-11-27T21:14:03-05:00;
-- `zfs-lost-event-triggers-handler-side-built-ahead-unwired`,
-  2026-11-27T21:14:23-05:00:
-  the event filter and the merge device,
-  with no call from the sweep;
-- `zfs-forced-arm-ends-a-holder-in-a-taskless-mount-namespace`,
-  2026-11-27T21:14:41-05:00:
-  in a guest made from plan step 23's template,
-  whose kernel has `listns`;
-  steered once,
-  at 2026-11-27T21:20:23-05:00,
-  to read which module that guest runs after its prepare;
-- `zfs-forced-arm-stops-a-locked-holders-own-user-unit`,
-  2026-11-27T21:15:02-05:00;
-- `zfs-step-19-written-guest-arms-and-the-reboot-arms-run`,
-  2026-11-27T21:15:26-05:00;
-- `zfs-step-21-guest-arms-for-dependency-repair-and-watches`,
-  2026-11-27T21:15:44-05:00;
-- `zfs-step-22-guest-half-gaps-pinned-output-and-a-parent-above-64-clones`,
-  2026-11-27T21:16:02-05:00;
+  resumed at about 15:59 after a turn cap,
+  with one OVHcloud machine alive.
+- `zfs-removal-switch-runs-green-in-a-guest-and-its-controls-can-fail`,
+  resumed at 16:15 to merge `main` again.
+- A Claude reader on the crate split proposal's third gate read,
+  started at 08:28.
+- The whole gate named under "Started and done between 08:54 and 16:26".
+- The root unit that copies the old NVMe's live files.
 
-Every round live at 2026-11-27T22:54:05-05:00 got one note in its inbox:
-the machine had run out of memory ("Memory"),
-a build ended by signal 9 or in a scope whose result is `oom-kill` was ended by the machine and is run again,
-and,
-as the coordinating session's suggestion and no rule,
-one reading of `/proc/meminfo` before a build that compiles the wrapper.
-The note is `~/temp/agent/memory-exhausted-on-the-night-of-2026-11-27/keep/note-sent-to-the-live-rounds.md`,
-scratch that expires a day after its last change.
-A report that says a build was killed is read against the host's log for that minute.
-
-All four rounds on this file's history are merged:
-part B alone (`4d2fae7e63`),
-parts A and C joined in one tree (`c8545f91b8`),
-and part D joined with `main` (`00740b0320`),
-each join because the parts added to the same package records
-(the linter's README in both).
-Each conflict kept both sides,
-after the figures were read in this file as it stood before the cuts (`4bbd9168dc`).
-The file went from 4,465 lines to 2,561,
-the coordinating session's own additions of the night included.
-The coordinator read no ledger whole.
-Left by the merged parts for one read of this file:
-the paragraph on issue 6638's round inside "Rounds that ended,
-and what each left" is landed work no ledger named,
-and passages elsewhere still point at that section for events the cuts removed.
-Part D's run ended with the driver's reason `pi-not-stopped`,
-"Pi was still running 5000 ms after SIGKILL",
-after the round had settled with its work pushed;
-no process of it was left.
-
-A branch that took `main` in before another merge changed its package is checked on the tree that holds both,
-in a detached worktree of the coordinating session's own under `.claude/worktrees/`,
-and pushed from that worktree's root:
-the wrapper refuses a push typed below it,
-which a check's own log shows and its summary line may not.
-A round's worktree is gone once its run ends,
-and the local branch it leaves stands at the round's tip,
-so a branch pushed again after such a check is merged from `origin`'s ref.
-Branches of one package that end together are joined in one such worktree and merged as one branch.
-
-Two Claude Sonnet agents of the coordinating session run beside the rounds,
-each a same-vendor pass and none independent:
-the second pass of the linter's `0.5.2-alpha.24`
-and the second pass of `mpm-shadow`'s `0.2.7-alpha.19`.
-
-When a round ends:
-its report is read whole,
-its branch merged as "Next" says,
-its issue closed by hand,
-and what its merge frees is started.
-The wrapper's gate has to run again ("What the wrapper's alpha.51 reads found");
-after a green one come the install proof over alpha.51,
-`0.6.1-alpha.52` and its two second passes.
-After `cargo-shadow`'s second round:
-`0.1.5-alpha.18`.
-The ZFS rounds all add lines to `src/native/lib.rs`,
-the list of published names,
-`SPEC.md`,
-the README and the reach control,
-so each is checked on the tree that holds the ones merged before it,
-and the management grammar's round merges before the removal's switch.
+Each Pi round's brief is at `~/temp/agent/pi-runs/<round>-prompt.md`,
+its run under `~/temp/agent/pi-runs/<round>-<number>`,
+and its report at `~/temp/agent/<round>-scratch/keep/report.md`.
+A round that ended has `summary.json` in its run folder,
+whose `endReason` is `idle` when it ended on its own.
 
 ### How work is run side by side
 
