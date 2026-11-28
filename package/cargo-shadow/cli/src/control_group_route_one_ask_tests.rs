@@ -295,17 +295,32 @@ fn the_manager_answered_a_start_tells_its_refusal_from_a_moment_and_from_other_w
         ),
         "words of a program that never reached the manager were read as the manager's answer"
     );
-    // What:     `every_phrase` walks the words the list holds, each in a start failure that also names the slice after the verb.
-    // Why:      A phrase that names no slice on its own is a moment either way, so only this shape reaches the list itself: an
-    //           answer that names the slice is the manager's refusal unless one of these phrases is in it.
+    // What:     `the_captures` holds the four phrases the list stands for, spelled here rather than read from the list.
+    // Why:      A phrase that names no slice on its own is a moment either way, so only a start failure that names the slice
+    //           reaches the list at all; and a control that walked the list itself could not see the list lose a phrase, which
+    //           is the edit this part holds (`Low 4` of the alpha.19 read, edit E4).
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // for (const phrase of THE_WORDS_OF_A_TRANSPORT_THAT_WENT_AWAY) { ... }
+    // const theCaptures = ['Transport endpoint is not connected', 'Connection reset by peer', 'Connection refused', 'Message recipient disconnected from message bus without replying']
     // ```
-    for phrase in THE_WORDS_OF_A_TRANSPORT_THAT_WENT_AWAY {
+    let the_captures: [&str; 4] = [
+        // The capture of 2026-11-27: a start in flight in a container whose manager reexecuted under the request.
+        "Transport endpoint is not connected",
+        // The package document's container measurement of the same state.
+        "Connection reset by peer",
+        // The capture of 2026-11-27: a manager reexecuting, read from a client that never reached it.
+        "Connection refused",
+        // The guest's session bus, in the package document.
+        "Message recipient disconnected from message bus without replying",
+    ];
+    for phrase in the_captures {
+        assert!(
+            THE_WORDS_OF_A_TRANSPORT_THAT_WENT_AWAY.contains(&phrase),
+            "the list of a transport's words lost {phrase:?}, so a start whose reply was lost with it would be read as the manager's refusal"
+        );
         // The start failure this phrase is read in: the opening every start failure carries, the phrase, and the slice's name in the
-        // hint systemd prints after it. The last part is a stand-in built for this boundary and stands for no program's output.
+        // hint systemd prints after it. This sentence is a stand-in built for this boundary and stands for no program's output.
         let words: String = format!(
             "Failed to start {slice}: {phrase} See user logs and 'systemctl --user status {slice}' for details."
         );
