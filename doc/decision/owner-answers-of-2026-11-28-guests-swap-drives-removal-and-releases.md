@@ -786,3 +786,107 @@ runs the dry run again,
 and switches the service on then.
 The fix round is
 `cargo-shadow-lean-takes-a-lead-from-a-dependency-files-sources-and-never-from-a-rule-head`.
+
+## The cleanup service waits for its fix, the line-break hold is lifted, and a question back on the lint compiler
+
+Asked through the question tool at about 2026-11-28T17:13-05:00 and answered by 17:15.
+Recorded 2026-11-28T17:17:20-05:00.
+
+### The cleanup service waits for the fix of issue 6676
+
+The owner chose "Wait for the fix (Recommended)":
+
+> How:
+> the unit stays disabled.
+> When the fix is merged,
+> cargo-shadow 0.1.5-alpha.20 is released and installed,
+> I run the dry run again,
+> compare it with today's,
+> then enable and start the unit with all five cleanups.
+> Gives up:
+> nothing is cleaned until then.
+> Leaves open:
+> nothing;
+> the unit runs as installed afterwards.
+
+The question named the five cleanups the unit runs
+(idle build trees,
+old-compiler build units and size caps,
+verification run records,
+dated toolchains nothing pins,
+unused Podman images and volumes)
+and the dry run's totals,
+so this answer covers the unit as a whole,
+where the earlier question had named build folders only.
+
+### The hold on the semantic line break findings is lifted
+
+The question quoted the owner's words of 2026-11-04 and 2026-11-05,
+"Put the semantic line break findings on hold.
+They aren't the most serious issues right now.",
+and asked whether the hold still governs.
+The session recommended that it govern today's findings only.
+The owner chose "Lifted":
+
+> How:
+> today's findings become work again at `error`,
+> and the new class may be built too.
+> The queue is of unknown size (171,262 at the last count).
+> `--fix` clears it,
+> but its output is checked file by file:
+> its recorded defects break `///` comments inside fenced Rust listings,
+> wrap a URL inside a code span and turn a pipe table into an HTML table.
+> Gives up:
+> your order of 2026-11-04 that these wait.
+
+This is decision 1 of
+`doc/planning/monochromatic-lint-a-line-break-at-no-semantic-boundary-is-or-is-not-a-finding.md`,
+at its third option.
+Its decisions 2a to 10 are not answered by it.
+
+### The lint compiler: the owner asked a question back
+
+The question offered three ways for the Dylint rule library to find its compiler,
+each starting from a lock that names `nightly-2026-11-16`.
+The owner did not choose one and wrote:
+
+> What happened to "always latest rust nightly everything"?
+
+So the question's premise was the thing to answer.
+What the session then read on this machine,
+between 17:15 and 17:18:
+
+- `toolchain-daily-update.timer` is `disabled`,
+  and no link to it stands under the account's `timers.target.wants`.
+- The root file system of this installation was made at 2026-11-16T20:29:37-05:00,
+  the move to the new drive.
+- The last commit of the daily update is `9a07b4be11`,
+  2026-11-16T00:16:50-05:00,
+  hours before that.
+- The two unit files in the account's unit folder were written at 2026-11-17T12:32:28-05:00.
+- Nothing in the repository checks that the timer is enabled or that the lock is recent.
+
+So the daily update has not run since the move,
+the lock's Rust nightly is twelve days old,
+and no decision made it so.
+Why the units were written and the timer left off is not recorded.
+One lead,
+not shown:
+`doc/troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md` records
+`systemd-analyze --user verify` of these two units failing under AppArmor on this installation
+until a rule was added,
+and the install task verifies before it enables.
+
+The owner's words on this are in `doc/planning/toolchain-always-latest.md`,
+recorded 2026-11-07:
+"Rust nightly should always be latest.",
+"Move anyway,
+fix forward",
+"Make the plan file always track latest and set up a systemd cronjob to update EVERYTHING (not just rust) daily."
+and "Wait for Dylint".
+With the update running,
+the lock names the newest nightly every day,
+so the lock's name and the newest nightly are one compiler,
+and the three ways the question offered do not differ in which compiler they give.
+Turning the update back on is put to the owner as its own question,
+because it also moves the wrapper every session runs as `git`.

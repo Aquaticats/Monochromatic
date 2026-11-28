@@ -458,6 +458,16 @@ and commit often:
 a failing test may be committed before its fix.
 Do not merge into `main`;
 the coordinating agent merges the branch after the run ends.
+A task that needs a second branch makes it with `git switch --create <name> --no-track <start>`.
+A branch made from `origin/main` without `--no-track` takes `main` as its upstream,
+and this repository's push after a commit goes to a branch's upstream
+(`package/git-policy/cli/README.md`:
+"A branch with an upstream is pushed to it"),
+so its first commit lands on `main` with no merge.
+A round of 2026-11-28 put a workflow file on `main` that way,
+at `55acf10414`.
+Before the first commit on any branch other than the one the worktree came with,
+`git rev-parse --abbrev-ref @{upstream}` either fails or names that same branch on the remote.
 Quote each new test's failing output in the report.
 
 ## The final report
