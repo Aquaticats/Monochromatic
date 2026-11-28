@@ -392,7 +392,7 @@ pub fn make_staging_folder(
     let made: std::io::Result<bool> =
         crate::fs_beneath::make_directory_at(cache, name.as_os_str(), 0o700);
     return match made {
-        Ok(made) => Ok(made),
+        Ok(made_now) => Ok(made_now),
         Err(error) => match crate::fs_beneath::a_directory_stands_at(cache, name.as_os_str()) {
             Ok(true) => Ok(false),
             Ok(false) | Err(_) => Err(format!(

@@ -164,7 +164,7 @@ fn nothing_to_finish(
             };
         }
     };
-    let Some(top) = top else {
+    let Some(facts) = top else {
         debug(
             TAG,
             format!(
@@ -182,7 +182,7 @@ fn nothing_to_finish(
             "the staged-folder record of `{}` reads `{}` and {} stands on that folder. The recovery finishes a staged unmount only from a current record, so nothing was unmounted and anything holding that mount is still there",
             folder_path.display(),
             reading_words(reading),
-            mount_words(&top)
+            mount_words(&facts)
         ),
     };
 }
@@ -502,7 +502,7 @@ pub fn recover_a_staged_unmount(
                 };
             }
         };
-    let Some(top) = top else {
+    let Some(standing) = top else {
         debug(
             TAG,
             format!(
@@ -520,14 +520,14 @@ pub fn recover_a_staged_unmount(
         format!(
             "the folder's name `{}` lands on {}",
             folder_path.display(),
-            mount_words(&top)
+            mount_words(&standing)
         )
         .as_str(),
     );
-    if top.source == record.dataset && top.root == Path::new("/") {
+    if standing.source == record.dataset && standing.root == Path::new("/") {
         return unmount_the_clone_there(sweep, &record, &folder);
     }
-    if top.source == cache_facts.source && top.root != Path::new("/") {
+    if standing.source == cache_facts.source && standing.root != Path::new("/") {
         return unbind_the_leftover(sweep, &record, &folder, slot, clone_mount_id);
     }
     return RecoveryOutcome::Refused {
@@ -535,7 +535,7 @@ pub fn recover_a_staged_unmount(
         said: format!(
             "the folder's name `{}` lands on {}, which is neither the clone `{}` nor the cache bind `{}`, so nothing was unmounted",
             folder_path.display(),
-            mount_words(&top),
+            mount_words(&standing),
             record.dataset,
             cache_facts.source
         ),

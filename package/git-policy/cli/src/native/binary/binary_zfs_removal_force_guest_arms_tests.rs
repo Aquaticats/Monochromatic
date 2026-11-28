@@ -88,6 +88,18 @@ fn zfs_removal_force_guest_the_staging_folder_arm() {
     }
     let arm: Arm = Arm::make(1);
     arm.attach_at_the_slot();
+    // A removal writes its `unmount` intent on the clone before it asks the handler for anything, and an interrupted
+    // one leaves that intent standing. The add's own `mount` request is what the fixture sets, and a sweep's turn reads
+    // it as a request to attach, so leaving it there would have the sweeper put the clone back at its slot between this
+    // arm's unmount and the removal's own later reads.
+    zfs_ok(
+        arm.sbin.as_str(),
+        &[
+            "set",
+            format!("{DESIRED_STATE}=v1:{NONCE}:unmount").as_str(),
+            arm.clone.as_str(),
+        ],
+    );
     arm.snapshot(format!("{OWN_SNAPSHOT_PREFIX}a").as_str());
     let name: String = staging_folder_name(arm.clone_guid);
     let (staging, cache): (PathBuf, std::fs::File) = the_staging_folder(&arm, name.as_str());
@@ -144,7 +156,10 @@ fn zfs_removal_force_guest_the_staging_folder_arm() {
     );
     // The two rows the handler's own branch choice reads, printed before the wrapper runs: a mount keeps its number when
     // it is moved, so a table read that ordered the folder's rows by number is what the receipt alone cannot show.
-    for line in rows_at(&[staging.as_path(), arm.place.slot.as_path()]) {
+    for line in rows_at(
+        &[staging.as_path(), arm.place.slot.as_path()],
+        &[arm.clone.as_str(), format!("{}/cache", arm.pool).as_str()],
+    ) {
         println!("REMOVAL-FORCE arm=1 before={line}");
     }
     // What the pool answers a destroy of a mounted dataset, measured on a throwaway dataset of this arm's own pool and
@@ -195,7 +210,10 @@ fn zfs_removal_force_guest_the_staging_folder_arm() {
     for line in handler_lines(arm.pool.as_str()) {
         println!("REMOVAL-FORCE arm=1 handler={line}");
     }
-    for line in rows_at(&[staging.as_path(), arm.place.slot.as_path()]) {
+    for line in rows_at(
+        &[staging.as_path(), arm.place.slot.as_path()],
+        &[arm.clone.as_str(), format!("{}/cache", arm.pool).as_str()],
+    ) {
         println!("REMOVAL-FORCE arm=1 after={line}");
     }
     // The handler's own receipt is printed before the assertion: a refusal's words are the handler's and the wrapper
@@ -209,10 +227,10 @@ fn zfs_removal_force_guest_the_staging_folder_arm() {
         Some(0),
         "one force unmounts the clone there and destroys it: {said}"
     );
+    // The report names the slot, not the path it stands at, which is the word a person types.
     assert!(
         said.contains(&format!(
-            "the ZFS worktree clone at `{}` (dataset `{}`) is destroyed",
-            shown(arm.place.slot.as_path()),
+            "the ZFS worktree clone at `{SLOT}` (dataset `{}`) is destroyed",
             arm.clone
         )),
         "the loss is printed in the same invocation: {said}"
@@ -553,20 +571,26 @@ fn handler_lines(pool: &str) -> Vec<String> {
 }
 
 /// What:
-///  Every row of this process's mount table whose mount point is one of these paths,
+///  Every row of this process's mount table whose mount point is one of these paths or whose source is one of these
+///  datasets,
 ///  as its number,
 ///  its parent's number,
 ///  its root and its source.
 /// Why:
 ///  The handler chooses what to unmount from the mount a lookup of the folder's name lands on,
-///  and a mount keeps the number it was given when it is moved,
-///  so the numbers and the parent links are the facts a receipt cannot carry.
+///  a mount keeps the number it was given when it is moved,
+///  and a mount attached at its parent's root prints its mount point as `/` rather than as the path under it,
+///  so the numbers,
+///  the parent links and the sources are the facts a receipt cannot carry.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const rows = rowsAt([staging, slot]);
+/// const rows = rowsAt([staging, slot], [clone, 'pool/cache']);
 /// ```
-fn rows_at(paths: &[&Path]) -> Vec<String> {
+fn rows_at(
+    paths: &[&Path],
+    sources: &[&str],
+) -> Vec<String> {
     let Ok(text): Result<String, std::io::Error> = std::fs::read_to_string("/proc/self/mountinfo")
     else {
         return vec![String::from("this process's mount table could not be read")];
@@ -574,16 +598,27 @@ fn rows_at(paths: &[&Path]) -> Vec<String> {
     let mut rows: Vec<String> = Vec::new();
     for line in text.lines() {
         let fields: Vec<&str> = line.split_whitespace().collect();
-        if fields.len() < 11 {
+        // The optional fields come before the separator, so the filesystem type and the source stand after it.
+        let Some(separator) = fields.iter().position(|field| return *field == "-") else {
+            continue;
+        };
+        if fields.len() <= separator + 2 {
             continue;
         }
         let point: PathBuf = PathBuf::from(fields[4]);
-        if !paths.iter().any(|path| return *path == point.as_path()) {
+        let named_here: bool = paths.iter().any(|path| return *path == point.as_path());
+        let named_source: bool = sources.contains(&fields[separator + 2]);
+        if !named_here && !named_source {
             continue;
         }
         rows.push(format!(
-            "id {} parent {} root {} point {} source {}",
-            fields[0], fields[1], fields[3], fields[4], fields[10]
+            "id {} parent {} root {} point {} type {} source {}",
+            fields[0],
+            fields[1],
+            fields[3],
+            fields[4],
+            fields[separator + 1],
+            fields[separator + 2]
         ));
     }
     return rows;
