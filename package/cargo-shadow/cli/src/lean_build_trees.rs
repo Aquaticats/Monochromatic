@@ -9,8 +9,11 @@
 //! and each of those facts comes from here.
 //! A tree has a ledger file when the shadow keyed it (`lean_keyed_folder.rs`).
 //! A tree from before that has none,
-//! so a lead is read from the first dependency-info file that names a source outside the registry,
+//! so a lead is read from the first prerequisite a rule of a dependency-information file lists
+//! that names a source outside the tree,
+//! the registry,
 //! git and toolchain directories:
+//! a rule's head names an output the build wrote and never a source a tree was built from,
 //! a lead is not ownership,
 //! and such a tree is judged on idleness as well.
 //!
@@ -60,6 +63,22 @@ const LEAD_FILES: usize = 300;
 
 /// How many bytes of a dependency-info file are read.
 const LEAD_BYTES: usize = 4_096;
+
+/// What:
+/// `const RULE_HEAD_AND_PREREQUISITES: &str = ": "` is what stands between a rule's head and the paths it lists:
+/// a colon and one space.
+/// Why:
+/// Both producers write a rule as its head, that pair, then the prerequisites separated by spaces:
+/// rustc in `compiler/rustc_interface/src/passes.rs:723-731` of the pinned `nightly-2026-11-16`,
+/// cargo in `src/compiler/output_depinfo.rs:184-188` of `ede6cefea`.
+/// A line without the pair lists no prerequisite: it is a head alone, which rustc appends for every input file
+/// so that `make` does not fail when one is deleted (`passes.rs:733-738`, issue rust-lang/rust#28735).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const RULE_HEAD_AND_PREREQUISITES = ': ';
+/// ```
+const RULE_HEAD_AND_PREREQUISITES: &str = ": ";
 
 /// Path fragments of sources that are not a workspace.
 const NOT_A_WORKSPACE: [&str; 5] = [
@@ -284,7 +303,124 @@ pub fn last_activity(
 }
 
 /// What:
-/// `fn lead_in(tree: &Path, dependency_file: &Path) -> Option<PathBuf>` is the first source path a dependency-info file names
+/// `fn unescaped_paths(listed: &str) -> Vec<String>` is the paths a rule lists after its colon,
+/// with the escape both producers write undone.
+/// Why:
+/// A space inside a path is written as a backslash and a space, and nothing else is escaped
+/// (rustc `compiler/rustc_interface/src/passes.rs:572-576`, cargo `src/compiler/output_depinfo.rs:17-21`),
+/// so a token that ends in a backslash is half a path and the space it escaped is the cut between two tokens.
+/// Cargo's own reader of these files joins such a token to the next one with a space in between
+/// (`src/compiler/fingerprint/dep_info.rs:416-427`),
+/// and a path read without that join names no file any file system holds.
+/// A token whose trailing backslash has nothing after it is what a read that stopped inside a path leaves,
+/// so it is dropped rather than answered as a path with a backslash on its end.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function unescapedPaths(listed: string): string[]
+/// ```
+fn unescaped_paths(listed: &str) -> Vec<String> {
+    // What: `listed.split_whitespace()` is the rule's text cut at every run of spaces, tabs and newlines.
+    // Why: The producers separate prerequisites with one space, and a cut at a space is the only splitting they need.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const tokens: string[] = listed.split(/\s+/).filter((token) => token.length > 0);
+    // ```
+    let tokens: Vec<&str> = listed.split_whitespace().collect();
+    let mut paths: Vec<String> = Vec::new();
+    let mut index: usize = 0;
+    while index < tokens.len() {
+        let mut path: String = String::new();
+        // Whether the path is whole: a token that ends in the escape names half a path.
+        let mut whole: bool = false;
+        while index < tokens.len() {
+            let token: &str = tokens[index];
+            index += 1;
+            match token.strip_suffix('\\') {
+                Some(before) => {
+                    path.push_str(before);
+                    // What: `index == tokens.len()` means nothing follows the escape.
+                    // Why: The read stopped inside this path, so the rest of it is not here and the fragment names nothing.
+                    //
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // if (index === tokens.length) break;
+                    // ```
+                    if index == tokens.len() {
+                        break;
+                    }
+                    path.push(' ');
+                }
+                None => {
+                    path.push_str(token);
+                    whole = true;
+                    break;
+                }
+            }
+        }
+        if !whole {
+            return paths;
+        }
+        paths.push(path);
+    }
+    return paths;
+}
+
+/// What:
+/// `fn prerequisites_of(line: &str) -> Vec<String>` is the paths one line of a dependency-information file lists
+/// after its rule's colon,
+/// with their escaping undone.
+/// Why:
+/// A lead is a prerequisite of a rule and never a rule's head.
+/// A tree copied from another tree names the tree it was copied from in its rule heads,
+/// and a head is an output the build wrote, never a source anything was built from,
+/// so a head read as a lead names a file that does not exist and makes a live tree look abandoned.
+/// A comment line lists nothing:
+/// rustc writes `# env-dep:` and `# checksum:` lines after the rules
+/// (`passes.rs:740-758`, `passes.rs:760-771`) and makes no rule of them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function prerequisitesOf(line: string): string[]
+/// ```
+fn prerequisites_of(line: &str) -> Vec<String> {
+    // What: `line.trim_start().starts_with('#')` asks whether the line is one of rustc's comments.
+    // Why: A comment is not a rule, whatever its text holds after a colon.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (line.trimStart().startsWith('#')) return [];
+    // ```
+    if line.trim_start().starts_with('#') {
+        return Vec::new();
+    }
+    // What: `line.find(RULE_HEAD_AND_PREREQUISITES)` is the byte index of the colon and space that end a head,
+    // and `None` means the line names a head and lists nothing.
+    // Why: Only the text after that pair is a prerequisite.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const separator = line.indexOf(RULE_HEAD_AND_PREREQUISITES);
+    // ```
+    let Some(separator) = line.find(RULE_HEAD_AND_PREREQUISITES) else {
+        return Vec::new();
+    };
+    // What: `&line[separator + RULE_HEAD_AND_PREREQUISITES.len()..]` is the rule's text after the pair; both bytes are ASCII,
+    // so the index falls on a character boundary.
+    // Why: That is the only part of the line a prerequisite can be in.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const listed = line.slice(separator + RULE_HEAD_AND_PREREQUISITES.length);
+    // ```
+    let listed: &str = &line[separator + RULE_HEAD_AND_PREREQUISITES.len()..];
+    return unescaped_paths(listed);
+}
+
+/// What:
+/// `fn lead_in(tree: &Path, dependency_file: &Path) -> Option<PathBuf>` is the first prerequisite a rule of a
+/// dependency-info file lists
 /// outside the tree,
 /// the registry,
 /// git and the toolchains.
@@ -317,20 +453,30 @@ fn lead_in(
     } else {
         &read
     };
-    for token in text.split_whitespace().skip(1) {
-        if !token.starts_with('/') || Path::new(token).starts_with(tree) {
-            continue;
-        }
-        let mut excluded: bool = false;
-        for fragment in NOT_A_WORKSPACE {
-            if token.contains(fragment) {
-                excluded = true;
+    // What: `text.lines()` walks the file one rule at a time, because a rule is a line.
+    // Why: A head is the text before a rule's colon, so a reader that walks lines never meets a head among the paths it
+    // considers.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const line of text.split('\n')) {
+    // ```
+    for line in text.lines() {
+        for path in prerequisites_of(line) {
+            if !path.starts_with('/') || Path::new(&path).starts_with(tree) {
+                continue;
             }
+            let mut excluded: bool = false;
+            for fragment in NOT_A_WORKSPACE {
+                if path.contains(fragment) {
+                    excluded = true;
+                }
+            }
+            if excluded {
+                continue;
+            }
+            return Some(PathBuf::from(path));
         }
-        if excluded {
-            continue;
-        }
-        return Some(PathBuf::from(token));
     }
     return None;
 }
