@@ -51,10 +51,10 @@ and two are picks with the veto open.
 The record is
 `doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`:
 the owner's two answers were recorded at 2026-11-28T17:17:20-05:00 and 17:27:14-05:00,
-and the session's picks at 2026-11-28T17:30:43-05:00.
-Each pick sits under the owner's standing word that record quotes,
-and each is unapproved and non-final,
-with the owner's veto of any one open.
+and the two picks with the veto open are named in the second answer's own section,
+with the record's own note that they are unapproved and non-final beyond the question's text.
+Each pick is the coordinating session's and not the owner's,
+and the owner's veto of any one stands open.
 
 The fourteen questions as they now stand:
 
@@ -1550,7 +1550,7 @@ The `>` markers are the record's own blockquote kept in the copy.
 
 The record's own sentence after it,
 at
-`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md:844`:
+`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md:842`:
 
 ```text
 This is decision 1 of
