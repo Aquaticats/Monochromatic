@@ -166,17 +166,25 @@ impl Arm {
 
     /// What:
     ///  Every snapshot the pool lists under this arm's clone,
-    ///  in the pool's own order and without the dataset's name.
+    ///  in the pool's own order and without the dataset's name,
+    ///  and nothing when the pool no longer answers for the clone at all.
     /// Why:
     ///  The report a removal prints is compared with the pool's list and not
     ///  with a list the arm wrote,
     ///  so the arm holds the answer the pool gave at that moment.
+    ///  An arm that reads the list after its clone was destroyed asks about a
+    ///  dataset the pool does not hold,
+    ///  and a dataset that is gone holds no snapshot:
+    ///  the reading is the empty list and not a refusal of `zfs list`.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// arm.the_snapshots(); // ['arm-own-a', 'arm-own-b']
+    /// arm.the_snapshots(); // ['arm-own-a', 'arm-own-b'], or [] once the clone is gone
     /// ```
     pub(super) fn the_snapshots(&self) -> Vec<String> {
+        if !self.exists(self.clone.as_str()) {
+            return Vec::new();
+        }
         let (ok, listed, error): (bool, String, String) = zfs(
             self.sbin.as_str(),
             "zfs",

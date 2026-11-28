@@ -49,6 +49,7 @@ use crate::worktree_clone_removal_proof_and_plan::removal_origin_step::{
 };
 use crate::worktree_clone_removal_proof_and_plan::removal_records_end::{
     RecordsGone,
+    TheRecordTheBindingMustName,
     remove_the_removal_records,
 };
 use crate::worktree_clone_removal_proof_and_plan::removal_report::{
@@ -102,7 +103,20 @@ pub(super) fn the_head_present_path(
     let plan_path: PathBuf = entered.plan_path;
     let pool: String = entered.pool;
     // The record is published before the first destroy, and the attempt after the head reads it again.
-    publish_the_origin_record(input, &plan)?;
+    //
+    // What: a run that destroyed a clone it could not prove publishes no origin cleanup record.
+    // Why: that cleanup destroys the checkout's snapshot the clone was made from on the add's word, and a clone the
+    //  pool answered with another GUID is not the one that word is about, so this run leaves both snapshots and says so
+    //  (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`, "How far force reaches").
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (forced.answeredGuid === undefined) publishTheOriginRecord(input, plan);
+    // ```
+    let the_clone_was_proved: bool = forced.answered_guid.is_none();
+    if the_clone_was_proved {
+        publish_the_origin_record(input, &plan)?;
+    }
     let mut requests: Vec<BatchOutcome> = Vec::new();
     let mut residual: usize = 0;
     // One pass settles what the pool holds, amends the plan with own history it does not name, and
@@ -185,13 +199,26 @@ pub(super) fn the_head_present_path(
             names: the_states_of(&plan, left.as_slice()),
         });
     }
-    let origin: OriginCleanupDone = attempt_the_origin_cleanup(input, &plan)?;
+    let origin: OriginCleanupDone = if the_clone_was_proved {
+        attempt_the_origin_cleanup(input, &plan)?
+    } else {
+        OriginCleanupDone::NoRecord {
+            said: String::from(
+                "this run destroyed a clone the pool answered with another GUID than the add's record holds, so it did not attempt the origin cleanup: the snapshot this clone was made from is not the add's own, and nothing proves the add's snapshot belongs to it. Both snapshots stand on the checkout, and a person decides about them",
+            ),
+        }
+    };
     let settle: SettleAnswer = settle_the_registration(input, &plan)?;
     let records: RecordsGone = remove_the_removal_records(
         input.entry.common_dir,
         input.entry.slot,
         &plan,
         forced.the_unreadable_plan.as_deref(),
+        if the_clone_was_proved {
+            TheRecordTheBindingMustName::ThisPlansClone
+        } else {
+            TheRecordTheBindingMustName::TheSlotsRecordWhoseCloneWasNotProved
+        },
     )?;
     return Ok(TheRemovalDone {
         slot: String::from(input.entry.slot),

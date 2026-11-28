@@ -37,6 +37,7 @@ use crate::worktree_clone_removal_proof_and_plan::removal_entry::{
 use crate::worktree_clone_removal_proof_and_plan::removal_fixtures::RemovalFixture;
 use crate::worktree_clone_removal_proof_and_plan::removal_records_end::{
     RecordsGone,
+    TheRecordTheBindingMustName,
     remove_the_removal_records,
 };
 use crate::worktree_clone_removal_proof_and_plan::removal_stop::RemovalStop;
@@ -84,8 +85,14 @@ fn stands(path: &std::path::Path) -> bool {
 fn the_inventories_go_before_the_binding_and_the_plan_after_them() {
     let (fixture, plan) = a_fixture("records-end-healthy");
     let home: PathBuf = home_folder(fixture.common());
-    let gone: RecordsGone =
-        remove_the_removal_records(fixture.common(), SLOT, &plan, None).expect("the records go");
+    let gone: RecordsGone = remove_the_removal_records(
+        fixture.common(),
+        SLOT,
+        &plan,
+        None,
+        TheRecordTheBindingMustName::ThisPlansClone,
+    )
+    .expect("the records go");
     assert_eq!(
         gone.files,
         vec![
@@ -126,8 +133,14 @@ fn a_binding_of_another_clone_is_left_and_the_plan_with_it() {
         "cloneGuid=1",
     );
     std::fs::write(binding.as_path(), changed).expect("the binding names another clone");
-    let stop: RemovalStop = remove_the_removal_records(fixture.common(), SLOT, &plan, None)
-        .expect_err("another clone's binding is not this removal's");
+    let stop: RemovalStop = remove_the_removal_records(
+        fixture.common(),
+        SLOT,
+        &plan,
+        None,
+        TheRecordTheBindingMustName::ThisPlansClone,
+    )
+    .expect_err("another clone's binding is not this removal's");
     assert!(matches!(stop, RemovalStop::TheRecordsCouldNotGo { .. }));
     assert!(stands(binding.as_path()), "the binding stands");
     assert!(

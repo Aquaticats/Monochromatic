@@ -193,7 +193,8 @@ pub struct ExpectedUnmount {
 ///  so the removal's verification is the only behavior this module adds to the mount route.
 ///  The dataset the answer is filed under is the one the handler verified in the pool,
 ///  which is the pool's answer for the name the add's record holds,
-///  and never the record's own GUID: a name that was reused makes the two differ,
+///  and never the record's own GUID:
+///  a name that was reused makes the two differ,
 ///  and the handler opens its staging folder and files its receipt from the pool's.
 ///
 /// In TS you'd write (pseudocode):

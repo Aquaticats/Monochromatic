@@ -255,6 +255,7 @@ fn a_removal_reaches_its_unmount_with_the_folder_the_release_makes() {
         NOW,
         &staging,
         &unmount,
+        crate::worktree_clone_removal_proof_and_plan::removal_force::RemovalForce::none(),
     )
     .expect("a removal whose folder stands at its unmount finishes");
     assert_eq!(
@@ -426,6 +427,7 @@ fn a_resumed_removal_makes_the_folder_its_unmount_binds() {
         NOW,
         &staging,
         &unmount,
+        crate::worktree_clone_removal_proof_and_plan::removal_force::RemovalForce::none(),
     )
     .expect("a resumed removal whose folder stands at its unmount finishes");
     assert_eq!(
@@ -498,6 +500,7 @@ fn a_refused_proof_makes_no_folder() {
         NOW,
         &staging,
         &unmount,
+        crate::worktree_clone_removal_proof_and_plan::removal_force::RemovalForce::none(),
     )
     .expect_err("a clone the pool answers with another GUID is refused");
     assert!(

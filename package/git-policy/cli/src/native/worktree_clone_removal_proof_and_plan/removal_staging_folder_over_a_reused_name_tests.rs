@@ -23,14 +23,26 @@
 //! ```
 
 use crate::testing::test_support::fixture;
+use crate::worktree_clone_binding_record::registration_home::binding_name;
 use crate::worktree_clone_mount_protocol::clone_mount_intent::MountIntent;
 use crate::worktree_clone_mount_protocol::clone_mount_receipt::ReceiptOutcome;
 use crate::worktree_clone_mount_protocol::dataset_guid::DatasetGuid;
+use crate::worktree_clone_removal_proof_and_plan::plan_words::HeadWord;
 use crate::worktree_clone_removal_proof_and_plan::removal_completion_fixtures::{
+    ClearingDevice,
+    EpochProbe,
     LivePool,
+    NOW,
     ORIGIN_OWN_NAME,
     ScriptedClock,
+    ScriptedHead,
+    ScriptedHolders,
+    ScriptedSettle,
+    TheCompletion,
+    a_clear_scan,
     a_fixture,
+    complete_with,
+    the_budget,
     the_origin_full_name,
 };
 use crate::worktree_clone_removal_proof_and_plan::removal_entry::{
@@ -42,6 +54,10 @@ use crate::worktree_clone_removal_proof_and_plan::removal_entry::{
 use crate::worktree_clone_removal_proof_and_plan::removal_fixtures::{
     CLONE,
     CLONE_CREATETXG,
+    ORIGIN_CREATETXG,
+    ORIGIN_DATASET,
+    ORIGIN_DATASET_GUID,
+    ORIGIN_SNAPSHOT_GUID,
     RemovalFixture,
     SLOT,
     guid,
@@ -49,6 +65,7 @@ use crate::worktree_clone_removal_proof_and_plan::removal_fixtures::{
 };
 use crate::worktree_clone_removal_proof_and_plan::removal_force::RemovalForce;
 use crate::worktree_clone_removal_proof_and_plan::removal_forced_acts::ForcedActs;
+use crate::worktree_clone_removal_proof_and_plan::removal_reads::RemovalPoolReads;
 use crate::worktree_clone_removal_proof_and_plan::removal_staging_folder::RemovalStagingFolder;
 use crate::worktree_clone_removal_proof_and_plan::removal_stop::RemovalStop;
 use crate::worktree_clone_removal_proof_and_plan::unmount_request::{
@@ -58,11 +75,21 @@ use crate::worktree_clone_removal_proof_and_plan::unmount_request::{
 use crate::worktree_clone_unmount::staging_cleanup::create_the_staging_folder;
 use crate::worktree_clone_unmount::staging_folder_name::staging_folder_name;
 use crate::worktree_clone_unmount::user_cache_pin::UserCachePin;
+use crate::worktree_removal_deferred_origin_check::fixtures::{
+    Answer,
+    Pool,
+    origin_properties,
+};
+use crate::worktree_removal_deferred_origin_check::origin_mark::MARK_OFF;
 use monochromatic_zfs_request_to_openzfs_kernel_device::DatasetIdentity;
 use monochromatic_zfs_request_to_openzfs_kernel_device::NvList;
-use std::cell::RefCell;
+use std::cell::{
+    Cell,
+    RefCell,
+};
 use std::os::unix::fs::MetadataExt;
 use std::path::PathBuf;
+use std::rc::Rc;
 
 /// The GUID the pool answers under the name this fixture's record holds,
 /// which is another object than the add recorded and nothing of this
@@ -289,5 +316,171 @@ fn a_reused_names_removal_makes_the_folder_the_handler_opens() {
             .unwrap_or_default()
             .as_str(),
         "the answer the handler filed under the pool's GUID is the one this removal verified"
+    );
+}
+
+/// What:
+///  Two forces over a reused name reach the destroy:
+///  the clone the pool answered is destroyed,
+///  its own snapshots go with it,
+///  the removal's records go,
+///  and the checkout's snapshot the cleanup would have destroyed is left
+///  standing with a line saying why.
+/// Why:
+///  The owner answered on 2026-11-28 that two forces destroy the dataset the
+///  record names even when the pool's answer does not match it,
+///  and the guest arm of that state stopped at its unmount before this round.
+///  The claims are read from the removal's own report and from the fixture's
+///  records,
+///  not from the sentences the steps print about themselves.
+#[test]
+fn a_reused_names_removal_with_two_forces_reaches_its_destroy() {
+    let fixture_at: RemovalFixture = a_fixture("a-reused-name-reaches-its-destroy");
+    let recorded_guid: DatasetGuid = fixture_at.recorded().clone_guid;
+    let the_pools_guid: DatasetGuid = guid(THE_GUID_UNDER_A_REUSED_NAME);
+    let origin: String = the_origin_full_name();
+    let mut pool: LivePool = LivePool::healthy(ORIGIN_OWN_NAME);
+    for listed in pool.identities.iter_mut() {
+        if listed.0 == CLONE {
+            listed.1 = DatasetIdentity {
+                stats: the_stats(
+                    THE_GUID_UNDER_A_REUSED_NAME,
+                    false,
+                    CLONE_CREATETXG,
+                    0,
+                    origin.as_str(),
+                ),
+                properties: NvList::new(),
+            };
+        }
+    }
+    // The checks read the pool again before every destroy, so they answer the object the pool answered.
+    let check: Pool = Pool::new(vec![
+        (
+            CLONE,
+            Answer::of(
+                the_stats(
+                    THE_GUID_UNDER_A_REUSED_NAME,
+                    false,
+                    CLONE_CREATETXG,
+                    0,
+                    origin.as_str(),
+                ),
+                NvList::new(),
+            ),
+        ),
+        (
+            ORIGIN_DATASET,
+            Answer::of(
+                the_stats(ORIGIN_DATASET_GUID, false, 2, 1, ""),
+                NvList::new(),
+            ),
+        ),
+        (
+            origin.as_str(),
+            Answer::of(
+                the_stats(ORIGIN_SNAPSHOT_GUID, true, ORIGIN_CREATETXG, 0, ""),
+                origin_properties(Some(MARK_OFF), Some(0)),
+            ),
+        ),
+    ]);
+    let hidden: Rc<Cell<bool>> = Rc::new(Cell::new(false));
+    let probe: EpochProbe = EpochProbe {
+        pool: check,
+        hidden: Rc::clone(&hidden),
+    };
+    let device: ClearingDevice = ClearingDevice::over(&pool);
+    let head: ScriptedHead =
+        ScriptedHead::succeeding(fixture_at.plan_folder(), the_pools_guid, Rc::clone(&hidden));
+    let holders: ScriptedHolders = ScriptedHolders::always(a_clear_scan());
+    let settle: ScriptedSettle = ScriptedSettle::succeeding();
+    let home: PathBuf = fixture("a-reused-name-reaches-its-destroy-home");
+    let cache_path: PathBuf = home.join(".cache");
+    std::fs::create_dir_all(cache_path.as_path()).expect("the fixture cache is made");
+    let cache: std::fs::File =
+        std::fs::File::open(cache_path.as_path()).expect("the fixture cache opens");
+    let staging: AStagingFolderThatRecordsItsName = AStagingFolderThatRecordsItsName {
+        home: home.clone(),
+        pin: the_fixture_pin(&cache),
+        asked: RefCell::new(Vec::new()),
+    };
+    let unmount: AnUnmountThatOpensThePoolsFolder = AnUnmountThatOpensThePoolsFolder {
+        cache: cache_path,
+        the_pools_guid,
+        seen: RefCell::new(None),
+        answered_nonce: RefCell::new(None),
+    };
+    // What: every snapshot the pool lists under the clone before the run, ordered by name.
+    // Why: the device the batch sends to empties the pool's list, so the reading is taken before the removal and the
+    //  control compares what the report says went with what the pool held.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const listed = pool.snapshotsOf(CLONE).map(fullName).sort();
+    // ```
+    let mut listed: Vec<String> = pool
+        .snapshots_of(CLONE, the_pools_guid)
+        .expect("the pool's own list reads")
+        .iter()
+        .map(|object| return object.full_name())
+        .collect();
+    listed.sort();
+    let done = complete_with(
+        &TheCompletion {
+            fixture: &fixture_at,
+            pool: &pool,
+            check: &probe,
+            probe: &probe,
+            device: &device,
+            head: &head,
+            holders: &holders,
+            settle: &settle,
+            cancelling: None,
+            budget: the_budget(),
+        },
+        NOW,
+        &staging,
+        &unmount,
+        RemovalForce::of_count(2),
+    )
+    .expect("two forces over a reused name reach the destroy");
+    assert_eq!(
+        done.dataset,
+        String::from(CLONE),
+        "the report names the dataset the record's name holds"
+    );
+    assert_eq!(
+        done.destroyed, listed,
+        "the batch records every snapshot the pool listed, ordered by name"
+    );
+    assert_eq!(done.head, HeadWord::Gone, "the head went after the batch");
+    assert!(
+        done.records.plan_removed,
+        "the plan this run wrote is removed"
+    );
+    assert!(
+        !crate::worktree_clone_binding_record::registration_home::home_folder(fixture_at.common())
+            .join(binding_name(SLOT))
+            .exists(),
+        "the binding went, because the slot's claim proved it this removal's"
+    );
+    match &done.origin {
+        crate::worktree_clone_removal_proof_and_plan::removal_report::OriginCleanupDone::NoRecord {
+            said,
+        } => assert!(
+            said.contains("destroyed a clone the pool answered with another GUID"),
+            "the report says why the origin cleanup was not attempted: {said}"
+        ),
+        other => panic!("a clone the wrapper could not prove attempts no origin cleanup, not {other:?}"),
+    }
+    assert_eq!(
+        done.forced.recorded_guid.as_deref(),
+        Some(recorded_guid.file_name().as_str()),
+        "the report names the GUID the record held"
+    );
+    assert_eq!(
+        done.forced.answered_guid.as_deref(),
+        Some(the_pools_guid.file_name().as_str()),
+        "the report names the GUID the pool answered"
     );
 }

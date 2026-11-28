@@ -64,6 +64,34 @@ pub struct RecordsGone {
 }
 
 /// What:
+///  Which binding record this removal's records' end may remove.
+/// Why:
+///  A binding that names another clone is a new slot's work rather than this
+///  removal's leftover,
+///  so the ordinary case compares the binding's clone and its five origin fields
+///  with the plan's.
+///  A removal that destroyed a clone the pool answered with another GUID cannot
+///  pass that comparison and must not:
+///  the plan records the object the pool answered,
+///  the binding records the one the add wrote,
+///  and the slot's claim is what proves the binding is still this removal's.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type TheRecordTheBindingMustName = 'this-plans-clone' | 'the-slots-record-whose-clone-was-not-proved';
+/// ```
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum TheRecordTheBindingMustName {
+    /// The binding must name this plan's clone and origin,
+    /// field for field.
+    ThisPlansClone,
+    /// The binding must name this slot,
+    /// and its clone is the object the add recorded rather than the one the plan
+    /// names.
+    TheSlotsRecordWhoseCloneWasNotProved,
+}
+
+/// What:
 ///  The removal's records removed under the plan's own condition:
 ///  the binding names this clone and this slot,
 ///  and its five origin fields equal the plan's.
@@ -79,13 +107,14 @@ pub struct RecordsGone {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const gone = removeTheRemovalRecords(commonDir, slot, plan);
+/// const gone = removeTheRemovalRecords(commonDir, slot, plan, theUnreadablePlan, theRecordTheBindingMustName);
 /// ```
 pub fn remove_the_removal_records(
     common_dir: &Path,
     slot: &str,
     plan: &DestructionPlan,
     the_unreadable_plan: Option<&Path>,
+    the_record_the_binding_must_name: TheRecordTheBindingMustName,
 ) -> Result<RecordsGone, RemovalStop> {
     let home: PathBuf = home_folder(common_dir);
     let binding_path: PathBuf = home.join(binding_name(slot));
@@ -95,7 +124,12 @@ pub fn remove_the_removal_records(
             said: format!("{refusal:?}"),
         };
     })?;
-    refuse_a_binding_of_another_clone(&record, plan, binding_path.as_path())?;
+    refuse_a_binding_of_another_clone(
+        &record,
+        plan,
+        binding_path.as_path(),
+        the_record_the_binding_must_name,
+    )?;
     let mut gone: RecordsGone = RecordsGone {
         files: Vec::new(),
         plan_removed: false,
@@ -147,47 +181,60 @@ pub fn remove_the_removal_records(
 
 /// What:
 ///  Whether the binding that stands names this plan's clone and slot,
-///  with the plan's five origin fields.
+///  with the plan's five origin fields,
+///  or only this slot when the clone was destroyed without a proof.
 /// Why:
 ///  A binding that names another clone is a new slot's,
 ///  and the plan's own condition refuses to remove it or itself in that state.
+///  A removal whose clone the pool answered with another GUID knows the binding's
+///  clone fields cannot match,
+///  so it requires the slot's own path and nothing else;
+///  the plan's line about the GUIDs is what tells a person which object went.
 ///
 /// # Throws
 /// The field in which the two records disagree.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// refuseABindingOfAnotherClone(read, plan, path);
+/// refuseABindingOfAnotherClone(read, plan, path, theRecordTheBindingMustName);
 /// ```
 fn refuse_a_binding_of_another_clone(
     record: &crate::worktree_clone_binding_record::binding_record::BindingRecord,
     plan: &DestructionPlan,
     path: &Path,
+    the_record_the_binding_must_name: TheRecordTheBindingMustName,
 ) -> Result<(), RemovalStop> {
-    let pairs: [(&'static str, String, String); 2] = [
-        (
-            "cloneGuid",
-            record
-                .clone_guid
-                .map(|guid| return guid.file_name())
-                .unwrap_or_default(),
-            plan.facts.clone_guid.file_name(),
-        ),
-        (
-            "slot",
-            path_as_hexadecimal(record.slot_path().unwrap_or_default().as_path()),
-            path_as_hexadecimal(plan.facts.target.as_path()),
-        ),
-    ];
-    for (field, binding_value, plan_value) in pairs {
-        if binding_value != plan_value {
-            return Err(RemovalStop::TheRecordsCouldNotGo {
-                path: path.to_path_buf(),
-                said: format!(
-                    "the binding's `{field}` is `{binding_value}` and the plan's is `{plan_value}`"
-                ),
-            });
-        }
+    let slot_pair: (&'static str, String, String) = (
+        "slot",
+        path_as_hexadecimal(record.slot_path().unwrap_or_default().as_path()),
+        path_as_hexadecimal(plan.facts.target.as_path()),
+    );
+    if slot_pair.1 != slot_pair.2 {
+        return Err(RemovalStop::TheRecordsCouldNotGo {
+            path: path.to_path_buf(),
+            said: format!(
+                "the binding's `{}` is `{}` and the plan's is `{}`",
+                slot_pair.0, slot_pair.1, slot_pair.2
+            ),
+        });
+    }
+    if the_record_the_binding_must_name
+        == TheRecordTheBindingMustName::TheSlotsRecordWhoseCloneWasNotProved
+    {
+        return Ok(());
+    }
+    let binding_guid: String = record
+        .clone_guid
+        .map(|guid| return guid.file_name())
+        .unwrap_or_default();
+    let plan_guid: String = plan.facts.clone_guid.file_name();
+    if binding_guid != plan_guid {
+        return Err(RemovalStop::TheRecordsCouldNotGo {
+            path: path.to_path_buf(),
+            said: format!(
+                "the binding's `cloneGuid` is `{binding_guid}` and the plan's is `{plan_guid}`"
+            ),
+        });
     }
     let origins: [(&'static str, Option<String>, String); 5] = [
         (
