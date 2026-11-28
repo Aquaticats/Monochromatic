@@ -168,6 +168,7 @@ impl RemovalUnmount for ScriptedUnmount {
     fn request_the_unmount(
         &self,
         intent: &crate::worktree_clone_mount_protocol::clone_mount_intent::MountIntent,
+        the_pools_answer: crate::worktree_clone_mount_protocol::dataset_guid::DatasetGuid,
     ) -> Result<UnmountAnswer, RemovalStop> {
         self.asked.borrow_mut().push(intent.operation);
         if let Some(step) = &self.refuse {
@@ -185,7 +186,7 @@ impl RemovalUnmount for ScriptedUnmount {
                 .expect("another registration takes its name");
         }
         return Ok(UnmountAnswer {
-            dataset: guid(CLONE_GUID),
+            dataset: the_pools_answer,
             operation: intent.operation,
             nonce: intent.nonce.clone(),
             outcome: ReceiptOutcome::Done,

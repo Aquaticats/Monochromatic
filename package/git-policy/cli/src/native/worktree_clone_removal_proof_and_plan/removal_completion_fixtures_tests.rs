@@ -132,11 +132,17 @@ impl RemovalClock for ScriptedClock {
     }
 }
 
-/// The unmount answer a control gives:
-/// the intent's own nonce and the clone's GUID.
+/// What:
+///  The unmount answer a control gives:
+///  the intent's own nonce and the GUID the control states.
+/// Why:
+///  The control's own subject is another step,
+///  so it answers a GUID it names and the removal verifies the answer against
+///  the GUID it named itself;
+///  the control that asserts which GUID a removal names is
+///  `removal_staging_folder_over_a_reused_name_tests`.
 pub struct ADoneUnmount {
-    /// The clone's GUID,
-    /// whose answer this receipt carries.
+    /// The GUID the answer carries.
     pub clone_guid: DatasetGuid,
 }
 
@@ -144,6 +150,7 @@ impl RemovalUnmount for ADoneUnmount {
     fn request_the_unmount(
         &self,
         intent: &MountIntent,
+        _the_pools_answer: DatasetGuid,
     ) -> Result<UnmountAnswer, RemovalStop> {
         return Ok(UnmountAnswer {
             dataset: self.clone_guid,

@@ -123,7 +123,8 @@ impl RemovalStagingFolder for AStagingFolderOfAFixtureCache {
 
 /// What:
 ///  The unmount answer a control gives,
-///  which reads the folder the order should have made before it asked.
+///  which reads the folder the handler would have opened before it asked,
+///  named by the GUID the removal itself names.
 /// Why:
 ///  The claim is about the moment of the request:
 ///  the handler opens that folder first,
@@ -131,12 +132,9 @@ impl RemovalStagingFolder for AStagingFolderOfAFixtureCache {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const unmount = { seen: undefined, requestTheUnmount(intent) { this.seen = modeOf(folder); return done(intent); } };
+/// const unmount = { seen: undefined, requestTheUnmount(intent, cloneGuid) { this.seen = modeOf(folderOf(cloneGuid)); return done(intent); } };
 /// ```
 struct AnUnmountThatReadsTheFolder {
-    /// The clone's GUID,
-    /// which the folder's name derives from.
-    clone_guid: DatasetGuid,
     /// The account's home the control states.
     home: PathBuf,
     /// The folder's mode at the moment the unmount was asked for,
@@ -148,17 +146,18 @@ impl RemovalUnmount for AnUnmountThatReadsTheFolder {
     fn request_the_unmount(
         &self,
         intent: &MountIntent,
+        the_pools_answer: DatasetGuid,
     ) -> Result<UnmountAnswer, RemovalStop> {
         let folder: PathBuf = self
             .home
             .join(".cache")
-            .join(staging_folder_name(self.clone_guid));
+            .join(staging_folder_name(the_pools_answer));
         let mode: Option<u32> = std::fs::metadata(folder.as_path())
             .ok()
             .map(|facts| return facts.mode() & 0o7777);
         *self.seen.borrow_mut() = mode;
         return Ok(UnmountAnswer {
-            dataset: self.clone_guid,
+            dataset: the_pools_answer,
             operation: intent.operation,
             nonce: intent.nonce.clone(),
             outcome: ReceiptOutcome::Done,
@@ -228,7 +227,6 @@ fn a_removal_reaches_its_unmount_with_the_folder_the_release_makes() {
         asked: Cell::new(0),
     };
     let unmount: AnUnmountThatReadsTheFolder = AnUnmountThatReadsTheFolder {
-        clone_guid,
         home: home.clone(),
         seen: RefCell::new(None),
     };
@@ -412,7 +410,6 @@ fn a_resumed_removal_makes_the_folder_its_unmount_binds() {
         asked: Cell::new(0),
     };
     let unmount: AnUnmountThatReadsTheFolder = AnUnmountThatReadsTheFolder {
-        clone_guid,
         home,
         seen: RefCell::new(None),
     };
@@ -485,7 +482,6 @@ fn a_refused_proof_makes_no_folder() {
         asked: Cell::new(0),
     };
     let unmount: AnUnmountThatReadsTheFolder = AnUnmountThatReadsTheFolder {
-        clone_guid,
         home: home.clone(),
         seen: RefCell::new(None),
     };

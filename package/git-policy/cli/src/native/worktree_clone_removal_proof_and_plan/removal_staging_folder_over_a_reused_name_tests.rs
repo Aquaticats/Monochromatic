@@ -132,6 +132,7 @@ impl RemovalUnmount for AnUnmountThatOpensThePoolsFolder {
     fn request_the_unmount(
         &self,
         intent: &MountIntent,
+        the_pools_answer: DatasetGuid,
     ) -> Result<UnmountAnswer, RemovalStop> {
         let folder: PathBuf = self.cache.join(staging_folder_name(self.the_pools_guid));
         let mode: Option<u32> = std::fs::metadata(folder.as_path())
@@ -139,6 +140,10 @@ impl RemovalUnmount for AnUnmountThatOpensThePoolsFolder {
             .map(|facts| return facts.mode() & 0o7777);
         *self.seen.borrow_mut() = mode;
         *self.answered_nonce.borrow_mut() = Some(String::from(intent.nonce.as_str()));
+        assert_eq!(
+            the_pools_answer, self.the_pools_guid,
+            "the removal names the GUID the handler files its answer under, which is the pool's"
+        );
         return Ok(UnmountAnswer {
             dataset: self.the_pools_guid,
             operation: intent.operation,

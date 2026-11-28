@@ -191,13 +191,18 @@ pub struct ExpectedUnmount {
 ///  A control answers this seam,
 ///  and the release answers it with step 7's writer and wait,
 ///  so the removal's verification is the only behavior this module adds to the mount route.
+///  The dataset the answer is filed under is the one the handler verified in the pool,
+///  which is the pool's answer for the name the add's record holds,
+///  and never the record's own GUID: a name that was reused makes the two differ,
+///  and the handler opens its staging folder and files its receipt from the pool's.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// interface RemovalUnmount { requestTheUnmount(intent: MountIntent): Answer }
+/// interface RemovalUnmount { requestTheUnmount(intent: MountIntent, thePoolsAnswer: DatasetGuid): Answer }
 /// ```
 pub trait RemovalUnmount {
-    /// File the `unmount` intent on the clone and wait for its receipt.
+    /// File the `unmount` intent on the clone and wait for its receipt,
+    /// which is filed under the GUID the handler will name.
     ///
     /// # Throws
     ///
@@ -207,6 +212,7 @@ pub trait RemovalUnmount {
     fn request_the_unmount(
         &self,
         intent: &MountIntent,
+        the_pools_answer: DatasetGuid,
     ) -> Result<UnmountAnswer, RemovalStop>;
 }
 
@@ -219,14 +225,15 @@ pub trait RemovalUnmount {
 ///  and a deadline is not cancellation:
 ///  the durable request stays on the clone,
 ///  which the refusal's sentence says.
+///  The receipt is filed by the handler under the GUID the pool answered,
+///  so that is the file this wait reads and the removal names it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const answer = LiveRemovalUnmount.open(clone, guid)?.requestTheUnmount(intent);
+/// const answer = LiveRemovalUnmount.open(clone)?.requestTheUnmount(intent, thePoolsAnswer);
 /// ```
 pub struct LiveRemovalUnmount {
     clone: String,
-    clone_guid: DatasetGuid,
     boot: String,
     deadline: Duration,
 }
@@ -242,10 +249,7 @@ impl LiveRemovalUnmount {
     /// # Throws
     /// The boot identifier cannot be read,
     /// so no receipt could be matched.
-    pub fn open(
-        clone: &str,
-        clone_guid: DatasetGuid,
-    ) -> Result<LiveRemovalUnmount, RemovalStop> {
+    pub fn open(clone: &str) -> Result<LiveRemovalUnmount, RemovalStop> {
         let boot: String = std::fs::read_to_string(BOOT_ID_PATH)
             .map(|text| return text.trim().to_string())
             .map_err(|error| {
@@ -256,7 +260,6 @@ impl LiveRemovalUnmount {
             })?;
         return Ok(LiveRemovalUnmount {
             clone: String::from(clone),
-            clone_guid,
             boot,
             deadline: PROVISIONAL_MOUNT_REQUEST_DEADLINE,
         });
@@ -277,6 +280,7 @@ impl RemovalUnmount for LiveRemovalUnmount {
     fn request_the_unmount(
         &self,
         intent: &MountIntent,
+        the_pools_answer: DatasetGuid,
     ) -> Result<UnmountAnswer, RemovalStop> {
         let writer: CloneIntentWriter = CloneIntentWriter::open(&LiveGate, self.clone.as_str())
             .map_err(|refusal| {
@@ -293,7 +297,7 @@ impl RemovalUnmount for LiveRemovalUnmount {
         })?;
         let folder: ReceiptsFolder = ReceiptsFolder::live();
         let request: MountRequest = MountRequest {
-            dataset: self.clone_guid,
+            dataset: the_pools_answer,
             operation: intent.operation,
             nonce: intent.nonce.clone(),
             boot: self.boot.clone(),
