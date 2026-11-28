@@ -91,8 +91,8 @@ with where each now stands:
    its processes are ended,
    which frees the copy with the namespace.
    No unmount reaches a locked copy,
-   and this is the record of 2026-11-22's
-   "never fall back to ending every task" that the change amends.
+   and this amends the record of 2026-11-22's sentence that a forced removal
+   never falls back to ending every task of the namespace.
    The record's words also close the point this design left open,
    whether a locked namespace of another account refuses:
    "a locked mount namespace that is not the person's own service" is ended.
@@ -2727,9 +2727,9 @@ D changes who writes the receipts.
 ### The first process of the machine
 
 "End it too" says nothing of pid 1.
-This design's own rule keeps it,
-"the manager,
-pid 1 and anything above the requester's own unit are never ended by any count".
+This design's own rule keeps it:
+the manager,
+pid 1 and anything above the requester's own unit are never ended by any count.
 What the answer changed about it is nothing:
 pid 1's control group is `/init.scope`,
 so the `system.slice` read the withdrawn option would have added never covered it either,
