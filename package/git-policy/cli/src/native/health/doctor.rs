@@ -34,7 +34,7 @@
 /// What a command that only finishes hands back.
 use crate::a_finished_command::Finished;
 /// The status of a wrapper failure that is not a finding.
-use crate::action::ENGINE_FAILURE_EXIT_CODE;
+use crate::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE;
 /// How the checkout the section describes is laid out.
 use crate::checkout_layout::CheckoutLayout;
 /// Configured external hooks and the retired `hooks` key.

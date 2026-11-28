@@ -15,6 +15,9 @@
 //! - `a_finished_command.rs`:
 //!   what a command that only finishes hands back:
 //!   the exit status and the bytes of each stream.
+//! - `an_engine_failure_exit_code.rs`:
+//!   the status a usage,
+//!   configuration or wrapper failure ends with.
 //! - `a_panic_that_ends_one_item.rs`:
 //!   one item's work awaited with a panic in it kept as that item's answer,
 //!   so one item's failure ends that item and not the task that ran the wave.
@@ -525,6 +528,10 @@ pub mod side_by_side_on_the_current_task;
 /// What a command that only finishes hands back:
 /// the exit status and the bytes of each stream.
 pub mod a_finished_command;
+
+/// The status a usage,
+/// configuration or wrapper failure ends with.
+pub mod an_engine_failure_exit_code;
 
 /// One item's work awaited with a panic in it kept as that item's answer,
 /// so one item's failure ends that item and not the task that ran the wave.

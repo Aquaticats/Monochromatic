@@ -17,9 +17,9 @@
 /// Import the sibling modules the decision combines.
 use crate::action::{
     Action,
-    ENGINE_FAILURE_EXIT_CODE,
     failure_after,
 };
+use crate::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE;
 use crate::forwarded_command::{
     ResolvedCommand,
     Route,

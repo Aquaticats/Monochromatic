@@ -135,7 +135,7 @@ pub(super) fn run_settled(
         Err(failure) => {
             return ForwardedRun::Failed {
                 stderr: format!("{}\n", failure.0),
-                code: crate::action::ENGINE_FAILURE_EXIT_CODE,
+                code: crate::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE,
             };
         }
     }

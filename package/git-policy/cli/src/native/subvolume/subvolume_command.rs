@@ -28,7 +28,7 @@
 //! ```
 
 use crate::a_finished_command::Finished;
-use crate::action::ENGINE_FAILURE_EXIT_CODE;
+use crate::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE;
 use crate::single_owner_claim::{
     ClaimOutcome,
     OwnerClaim,

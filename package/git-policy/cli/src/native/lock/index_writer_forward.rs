@@ -431,7 +431,7 @@ fn failed_with(
 ) -> CoordinatedRun {
     return CoordinatedRun::Failed {
         stderr: render_engine_failure(0, code, message),
-        code: crate::action::ENGINE_FAILURE_EXIT_CODE,
+        code: crate::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE,
     };
 }
 

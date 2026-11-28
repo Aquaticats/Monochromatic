@@ -441,7 +441,7 @@ fn remove_by_subvolume(
         RemoveOutcome::Incomplete(report) => {
             return Some(ForwardedRun::Failed {
                 stderr: format!("{report}\n"),
-                code: crate::action::ENGINE_FAILURE_EXIT_CODE,
+                code: crate::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE,
             });
         }
         RemoveOutcome::Refused(report) => {

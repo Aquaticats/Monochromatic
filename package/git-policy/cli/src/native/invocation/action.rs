@@ -32,21 +32,6 @@ use std::ffi::OsString;
 use std::path::PathBuf;
 
 /// What:
-///  Exit code for a usage,
-///  configuration or wrapper failure that kept Git from running.
-///       `i32` is a signed 32-bit integer,
-///  the type of process exit codes.
-/// Why:
-///   The wrapper's contract reserves 2 for these,
-///  distinct from 1 for policy findings.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const ENGINE_FAILURE_EXIT_CODE = 2;
-/// ```
-pub const ENGINE_FAILURE_EXIT_CODE: i32 = 2;
-
-/// What:
 ///  Exit code for a command a policy refused.
 /// Why:
 ///   The wrapper's contract reserves 1 for a policy finding and 2 for a wrapper failure;
@@ -390,7 +375,7 @@ pub(crate) fn failure_after(
     message: &str,
 ) -> Action {
     return Action::Exit {
-        code: ENGINE_FAILURE_EXIT_CODE,
+        code: crate::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE,
         // `String::new()` is empty owned text: nothing goes to standard output.
         stdout: String::new(),
         // `format!` builds the owned, line-terminated text.

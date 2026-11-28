@@ -26,9 +26,9 @@
 
 use crate::action::{
     Action,
-    ENGINE_FAILURE_EXIT_CODE,
     failure,
 };
+use crate::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE;
 use crate::child_environment::child_environment_overlay;
 use crate::kept_reference_limits::limits_from_the_environment;
 use crate::kept_reference_listing::{

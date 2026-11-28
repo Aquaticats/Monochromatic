@@ -2180,6 +2180,7 @@ dependent_version::policy_dependent_version_commit fn committed_correction
 dependent_version::policy_dependent_version_commit fn left_behind
 dependent_version::policy_dependent_version_commit fn note_of
 dependent_version::policy_dependent_version_commit fn noted
+foundation::an_engine_failure_exit_code const ENGINE_FAILURE_EXIT_CODE
 foundation::a_private_scratch_folder_and_the_stale_entries_a_sweep_removes const SCRATCH_STALE_AFTER
 foundation::a_private_scratch_folder_and_the_stale_entries_a_sweep_removes fn sweep_stale
 foundation::a_record_made_durable_with_a_sync fn sync_directory
@@ -3275,7 +3276,6 @@ index::index_untracked struct Untracked
 index::index_untracked struct UntrackedDir
 index::index_untracked_io fn read_untracked
 index::index_untracked_io fn write_untracked
-invocation::action const ENGINE_FAILURE_EXIT_CODE
 invocation::action const REJECTED_EXIT_CODE
 invocation::action enum Action
 invocation::action field PushForward::arguments

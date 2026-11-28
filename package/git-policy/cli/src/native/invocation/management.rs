@@ -15,11 +15,11 @@
 
 use crate::action::{
     Action,
-    ENGINE_FAILURE_EXIT_CODE,
     action_of_a_finished_command,
     failure,
     with_leading_notice,
 };
+use crate::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE;
 use crate::child_environment::{
     child_environment_overlay,
     environment_home,
