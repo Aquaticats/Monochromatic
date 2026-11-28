@@ -1,0 +1,45 @@
+files examined: 212
+files holding a /// or //! line inside a fenced block: 2
+  doc/planning/cli-git-zfs-root-modes-in-the-one-wrapper-executable-design.md
+  doc/planning/propagating-pattern-owners.md
+files holding a URL inside a code span: 38
+  doc/audit/qwen-token-plan-individual-model-facts-2026-11-11.md
+  doc/audit/tech-recursive-file-watcher-for-garage-bisync-vet-2026-11-25-5b780144.md
+  doc/audit/tech-recursive-file-watcher-for-garage-bisync-vet-2026-11-25-5b780144.targeted-evidence/directory-watcher.md
+  doc/audit/tech-recursive-file-watcher-for-garage-bisync-vet-2026-11-25-5b780144.targeted-evidence/directory-watcher-runtime-validation.md
+  doc/audit/tech-recursive-file-watcher-for-garage-bisync-vet-2026-11-25-5b780144.targeted-evidence/modd.md
+  doc/audit/tech-recursive-file-watcher-for-garage-bisync-vet-2026-11-25-5b780144.targeted-evidence/onchange.md
+  doc/audit/tech-recursive-file-watcher-for-garage-bisync-vet-2026-11-25-5b780144.targeted-evidence/watchexec.md
+  doc/audit/tech-recursive-file-watcher-for-garage-bisync-vet-2026-11-25-5b780144.targeted-evidence/watchman.md
+  doc/audit/tech-rust-crate-for-openzfs-vet-2026-11-18-discovery-records.md
+  doc/audit/tech-rust-crate-for-openzfs-vet-2026-11-18.md
+  doc/handover/cachyos-base-distro.md
+  doc/handover/garage-file-sync.md
+  doc/planning/cli-git-zfs-runtime-layout-checker-design.md
+  doc/planning/crates-io-footprint.md
+  doc/planning/git-policy-cli-btrfs-transaction-waits.md
+  doc/planning/neuralwatt-pi-plugin.md
+  doc/planning/qwen-token-plan-individual-provider.md
+  doc/troubleshooting/browser-selector-install-shell-command-missing.md
+  doc/troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md
+  doc/troubleshooting/cachyos-image-package-and-tool-differences.md
+  doc/troubleshooting/cargo-binstall-maki.md
+  doc/troubleshooting/fastmail-helium-plasma-defaults.md
+  doc/troubleshooting/opensnitch-1-7-2-system-firewall-quirks.md
+  doc/troubleshooting/rclone-bisync-aborts-on-a-name-the-local-disk-refuses.md
+  doc/troubleshooting/rclone-bisync-use-server-modtime-phantom-conflicts.md
+  doc/troubleshooting/shelly-browsers-bin-package-root-check.md
+  doc/troubleshooting/slint-lsp-experimental-features.md
+  doc/troubleshooting/via-webhid-hidraw-uaccess.md
+  package/agent-harness-shared/qwen-token-plan-individual-listing/README.md
+  package/dependency-catalog/cli-cube/README.md
+  package/dsh-plugin/neuralwatt/README.md
+  package/dsh-plugin/qwen-token-plan-individual/README.md
+  package/kv-store/core/DECISION.fs-backend.md
+  package/linter/monochromatic-lint/doc/dylint-driver-proposal-evidence-2026-11-28/gate-read-third-2026-11-28/probes/own-findings-written-before-reading-the-earlier-reads.md
+  package/linter/monochromatic-lint/doc/dylint-driver-proposal-evidence-2026-11-28/gate-read-third-2026-11-28/review.md
+  package/monorepo-task/core-exec/README.md
+  package/pi-plugin/rate-limit-fallback/doc/hybrid-native-virtual-model-prototype.md
+  package/pi-plugin/rate-limit-fallback/doc/quota-read-latency.md
+pipe-table separator rows: 0
+HEAD: c20340be962cd9bee011f0dc8f89248e37fce2af

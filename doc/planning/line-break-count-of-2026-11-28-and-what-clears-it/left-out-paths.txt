@@ -1,0 +1,77 @@
+What the whole-repository run did not walk, at commit c20340be962cd9bee011f0dc8f89248e37fce2af.
+
+Sources: .gitignore, which the linter honours, and the ignored-trees section of monochromatic-lint.config.jsonc.
+
+Git-ignored paths, by top folder, all extensions:
+    28110 package
+     4289 package-paused
+     1163 .cache
+     1010 .slopo.local.dir
+       96 node_modules
+       53 doc
+       18 .claude
+       15 .rumdl_cache
+       13 .factory
+        4 .idea
+        3 package-deprecated
+        3 .crush
+        3 .commandcode
+        2 .serena
+        2 .pi
+        2 .mise
+        2 .fallow
+        2 data
+        2 .config
+        1 .zshrc
+        1 .zprofile
+        1 .vscode
+        1 .ripgreprc
+        1 resharp-merged-issue.local.md
+        1 pr-sentinel-no-match-findall.local.md
+        1 pr-reg1-zerowidth-dedup.local.md
+        1 .profile
+        1 pr-bug7-ascii-negated-perl-class.local.md
+        1 .nvimlog
+        1 mise.local.toml
+        1 .kopiaignore
+        1 .gitmodules
+        1 .gitconfig
+        1 forbidden-strings.append.local.txt
+        1 .env.local.json
+        1 copilot-replies.local.md
+        1 code-quality.issue.merged.local.md
+        1 .browserslistrc.resolved.local.json
+        1 .bashrc
+        1 .bash_profile
+        1 architectural-bugs.issue.merged.local.md
+        1 aqtinstall.log
+
+Git-ignored paths whose name ends .md, .mdx or .rs: 1119
+
+Those, bucketed:
+   1009   .slopo.local.dir, a tool scratch folder
+     43   other: package
+     24   other: doc
+     13   .factory, the skills copies
+     13   .claude, the skills copies
+      8   .cache
+      2   other: .commandcode
+      1   other: resharp-merged-issue.local.md
+      1   other: pr-sentinel-no-match-findall.local.md
+      1   other: pr-reg1-zerowidth-dedup.local.md
+      1   other: pr-bug7-ascii-negated-perl-class.local.md
+      1   other: copilot-replies.local.md
+      1   other: code-quality.issue.merged.local.md
+      1   other: architectural-bugs.issue.merged.local.md
+
+Tracked paths per extension, as the index holds them:
+  \.md$    3574
+  \.mdx$   36
+  \.rs$    7136
+  \.ts$    11212
+
+Tracked paths under the config ignored-trees, by extension:
+  package-paused:      49
+  package-deprecated:  2
+  .out-of-scope:       11
+  the fuzz seeds:      4
