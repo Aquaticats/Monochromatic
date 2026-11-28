@@ -358,6 +358,11 @@ mod observe_tests;
 #[cfg(test)]
 mod install_tests;
 
+/// The unit tests of a build from a Git source:
+/// what a failed build leaves and what `list` reads of it.
+#[cfg(test)]
+mod cargo_git_tests;
+
 /// The unit tests of the Rust component and target reconciler.
 #[cfg(test)]
 mod install_rust_android_tests;
