@@ -189,7 +189,9 @@ fn every_refusal_the_attempt_builds_is_the_stop_that_says_the_clone_went() {
         .expect("the attempt's own function stands in this file")
         .1;
     assert_eq!(
-        attempt.matches("a_refused_record_after_the_destroy(").count(),
+        attempt
+            .matches("a_refused_record_after_the_destroy(")
+            .count(),
         3,
         "every refusal the attempt builds is the after-the-destroy stop: {attempt}"
     );

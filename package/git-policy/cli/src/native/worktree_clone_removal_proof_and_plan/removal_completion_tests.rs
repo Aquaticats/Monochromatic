@@ -47,16 +47,17 @@ use crate::worktree_clone_removal_proof_and_plan::plan_words::{
     HeadWord,
     SnapshotOutcome,
 };
+use crate::worktree_clone_removal_proof_and_plan::removal_completion::complete_the_removal;
 use crate::worktree_clone_removal_proof_and_plan::removal_completion_fixtures::{
     ADoneUnmount,
     AStagingFolderAControlAnswers,
     ClearingDevice,
-    NOW,
-    ScriptedClock,
     EpochProbe,
     LivePool,
     MarkedAfterTheBatch,
+    NOW,
     ORIGIN_OWN_NAME,
+    ScriptedClock,
     ScriptedHead,
     ScriptedHolders,
     ScriptedSettle,
@@ -73,6 +74,8 @@ use crate::worktree_clone_removal_proof_and_plan::removal_completion_fixtures::{
     the_checks_pool_of,
     the_origin_full_name,
 };
+use crate::worktree_clone_removal_proof_and_plan::removal_completion_inputs::RemovalCompletion;
+use crate::worktree_clone_removal_proof_and_plan::removal_entry::RemovalEntry;
 use crate::worktree_clone_removal_proof_and_plan::removal_fixtures::{
     CLONE,
     ORIGIN_SNAPSHOT_GUID,
@@ -84,9 +87,6 @@ use crate::worktree_clone_removal_proof_and_plan::removal_fixtures::{
     SANOID_GUID,
     SANOID_SNAPSHOT,
 };
-use crate::worktree_clone_removal_proof_and_plan::removal_completion::complete_the_removal;
-use crate::worktree_clone_removal_proof_and_plan::removal_completion_inputs::RemovalCompletion;
-use crate::worktree_clone_removal_proof_and_plan::removal_entry::RemovalEntry;
 use crate::worktree_clone_removal_proof_and_plan::removal_force::RemovalForce;
 use crate::worktree_clone_removal_proof_and_plan::removal_report::OriginCleanupDone;
 use crate::worktree_clone_removal_proof_and_plan::removal_settle::TheLiveSettle;
@@ -1164,9 +1164,8 @@ fn a_stop_after_two_forces_deleted_a_persons_lock_says_the_lock_is_gone() {
     let holders: ScriptedHolders = ScriptedHolders::always(a_clear_scan());
     let locked: PathBuf = fixture.registration.join("locked");
     std::fs::write(locked.as_path(), PERSON_LOCK_WORDS).expect("the person's lock");
-    let refusing: ScriptedSettle = ScriptedSettle::refusing(String::from(
-        "the registration's words are another add's",
-    ));
+    let refusing: ScriptedSettle =
+        ScriptedSettle::refusing(String::from("the registration's words are another add's"));
     let recorded = fixture.recorded();
     let at: RemovalEntry<'_> = RemovalEntry {
         common_dir: fixture.common(),

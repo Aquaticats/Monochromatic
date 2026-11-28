@@ -1658,9 +1658,7 @@ fn an_unmounted_clone_refuses_without_force_and_one_force_passes() {
         refusal.stderr
     );
     assert!(
-        refusal
-            .stderr
-            .contains("git worktree remove --force"),
+        refusal.stderr.contains("git worktree remove --force"),
         "the sentence names the one force that passes it: {}",
         refusal.stderr
     );

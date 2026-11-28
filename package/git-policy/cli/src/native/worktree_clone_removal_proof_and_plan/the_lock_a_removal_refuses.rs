@@ -169,11 +169,9 @@ pub(super) fn the_lock_two_forces_delete(
             cause: foreign.cause,
         });
     }
-    return Ok(Some(
-        foreign
-            .registration
-            .join(crate::worktree_clone_removal_proof_and_plan::removal_forced_acts::THE_LOCKS_FILE),
-    ));
+    return Ok(Some(foreign.registration.join(
+        crate::worktree_clone_removal_proof_and_plan::removal_forced_acts::THE_LOCKS_FILE,
+    )));
 }
 
 /// What:

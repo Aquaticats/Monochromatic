@@ -1242,9 +1242,7 @@ fn the_slots_class_and_the_move_refusal_on_a_real_pool() {
         removed.stands_in_the_pool(removed.clone.as_str()),
         "the refusal destroyed nothing, so the pool still answers for the clone"
     );
-    println!(
-        "REMOVAL wrapper class=known-unmounted-clone force=none status=refused clone=stands"
-    );
+    println!("REMOVAL wrapper class=known-unmounted-clone force=none status=refused clone=stands");
     let removal: Output = the_removal_beside_a_sweeper(ARemovalToRun {
         checkout: checkout.as_path(),
         arguments: &[
@@ -1255,7 +1253,9 @@ fn the_slots_class_and_the_move_refusal_on_a_real_pool() {
         ],
     });
     removed.assert_the_removal_destroyed(&removal);
-    println!("REMOVAL wrapper class=known-unmounted-clone force=one status=removed clone=gone records=gone");
+    println!(
+        "REMOVAL wrapper class=known-unmounted-clone force=one status=removed clone=gone records=gone"
+    );
 
     // The same behind a shell alias: Git runs the alias's shell at the top of the working tree, and the operand is a
     //  path from there with a `.` step in it, so no registered path ends with it and the removal has to resolve it

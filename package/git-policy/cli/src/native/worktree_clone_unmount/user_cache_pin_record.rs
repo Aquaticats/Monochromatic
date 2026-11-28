@@ -338,3 +338,8 @@ pub fn write_pin(
         };
     });
 }
+
+/// Controls stay out of the release executable.
+#[cfg(test)]
+#[path = "user_cache_pin_record_tests.rs"]
+mod tests;
