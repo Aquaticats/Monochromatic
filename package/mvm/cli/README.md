@@ -395,6 +395,60 @@ The ways weighed,
 their costs and the measurements:
 [`doc/what-the-mvm-command-runs.md`](doc/what-the-mvm-command-runs.md).
 
+### Running `mvm` while this package builds
+
+The build never deletes the launcher in order to write it again.
+It writes the whole output into `dist/final/.node.building` and renames each file into
+`dist/final/node`,
+the launcher and the other entry chunks last
+(`@monochromatic-dev/config-rolldown`,
+`atomic-output-dir.ts`).
+So at every instant of a build the path a shim names holds one whole file:
+what the previous build left,
+or what this build just put there.
+
+What a person running `mvm` in a checkout can rely on,
+while `mise run //package/mvm/cli:build` or `:test:unit` runs beside them:
+
+- A command that starts keeps running:
+  the launcher imports `src/cli.ts`,
+  so it reads the source the same way `mise run //package/mvm/cli:run` does,
+  and a build of the output folder does not touch that source.
+- A command that starts just as the launch file is replaced runs the previous build's
+  launcher or this build's,
+  never a missing or half-written file.
+  The two are the same bytes unless the launcher's own text changed.
+- A build that fails before it renames anything leaves the previous build's output in place.
+  Its staged files stay in `dist/final/.node.building`
+  until the next build of this package clears them;
+  `dist/` is not tracked,
+  so nothing of that reaches a commit.
+
+The window this closed,
+its measurement and what is still open:
+[`doc/troubleshooting/mvm-cli-a-build-never-leaves-its-command-file-absent.md`](../../../doc/troubleshooting/mvm-cli-a-build-never-leaves-its-command-file-absent.md).
+
+### Refreshing an older checkout's shim
+
+A shim written before this package's `bin` named the source still names
+`dist/final/node/cli.mjs`.
+`pnpm install` in that checkout is what rewrites it,
+along with every shim under the workspace's `node_modules/.bin`,
+the links into each package's dependency folder,
+and the install state the lockfile records.
+That rests on two shims read on 2026-11-28,
+not on a run of the install:
+this round's worktree,
+whose `node_modules` was linked when the worktree was made that day,
+has a `mvm` shim naming `src/cli.ts`,
+while the main checkout's,
+written 2026-11-17,
+names the built file.
+After such an install,
+`node_modules/.bin/mvm` runs `src/cli.ts` directly and that shim no longer reads the launcher;
+the file stays because a build writes it,
+and because a checkout whose install is older than this manifest may still name it.
+
 ## Host tools
 
 The libvirt backend runs two host commands,
