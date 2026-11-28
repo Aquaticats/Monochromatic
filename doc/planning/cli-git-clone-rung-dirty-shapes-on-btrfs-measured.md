@@ -19,7 +19,9 @@ and changed no wrapper code
 and wrote no decision record (`doc/decision/` and `doc/handover/` untouched).
 It answers the measurement that answer owes
 (`doc/decision/cli-git-clone-rung-four-answers-after-the-alpha-45-release-pass.md`,
-"The dirty-tree limit on Btrfs (D2)", answered "Yes, after one Btrfs round (Recommended)").
+"The dirty-tree limit on Btrfs (D2)",
+answered "Yes,
+after one Btrfs round (Recommended)").
 
 The branch is `docs/planning-cli-git-clone-rung-dirty-shapes-on-btrfs`,
 made from `main` and merged with it at `6092eaf5be`
@@ -28,7 +30,8 @@ and the guest built the wrapper from that merge's source.
 
 ## The question
 
-The owner's answer, as recorded:
+The owner's answer,
+as recorded:
 
 > one guest round measures the dirty shapes on Btrfs,
 > and the limit is dropped there if the clone is no slower than Git's checkout in that round;
@@ -60,7 +63,8 @@ added the shape the alpha.45 release pass found costly on ZFS,
 twenty random files of 8 MB with one untracked file,
 and added that tree's clean twin,
 because the clean rule on Btrfs has no size edge and is what the owner's other answer
-("Judge it as clean (Recommended)", D1) would give that source once it is built.
+("Judge it as clean (Recommended)",
+D1) would give that source once it is built.
 
 ## The shapes
 
@@ -71,20 +75,26 @@ because the clean rule on Btrfs has no size edge and is what the owner's other a
   the `filter=lfs` lines of `.gitattributes` are removed before it is staged,
   so every byte is a byte the clone copies and the tree sits 5,946,509 bytes above the limit.
 - 10,000 files of 2,600 bytes in ten flat directories plus a 28-byte anchor,
-  26,000,028 bytes, three rewritten and three untracked (`small:2600:dirty`).
+  26,000,028 bytes,
+  three rewritten and three untracked (`small:2600:dirty`).
 - 10,000 files of 26,000 bytes plus the same anchor,
-  260,000,028 bytes, three rewritten and three untracked (`small:26000:dirty`).
-- 20 random files of 8,000,000 bytes, 160,000,000 bytes,
+  260,000,028 bytes,
+  three rewritten and three untracked (`small:26000:dirty`).
+- 20 random files of 8,000,000 bytes,
+  160,000,000 bytes,
   with one file nobody tracks and no tracked change (`soak`).
 - the same 20 files with no untracked file (`soak:20:8000000:clean`).
 
 The three tracked rewrites are the same generator the ZFS round used:
-the first, the middle and the last third of the tree's text files,
+the first,
+the middle and the last third of the tree's text files,
 each with a line appended.
-The untracked files are `untracked-one.txt`, `untracked-two.txt` and `notes/untracked-three.txt`,
+The untracked files are `untracked-one.txt`,
+`untracked-two.txt` and `notes/untracked-three.txt`,
 or `untracked-one.txt` alone on the soak shape.
 The state is held fixed over all rounds of a shape,
-followed by `sync --file-system`, 1.7 s and `git update-index --really-refresh`,
+followed by `sync --file-system`,
+1.7 s and `git update-index --really-refresh`,
 and a run whose source shows any other number of changed paths stops before its first round.
 
 ## Method
@@ -113,7 +123,8 @@ no shape's rounds spanned two guests.
 
 ### The file system
 
-A 12 GiB file on the guest's own disk, `/root/dirty-shapes-btrfs.img`,
+A 12 GiB file on the guest's own disk,
+`/root/dirty-shapes-btrfs.img`,
 formatted with `mkfs.btrfs` and mounted with `mount --options loop` at `/mnt/dirty-shapes`:
 
 - the mount reads `rw,relatime,discard=async,space_cache=v2,subvolid=5,subvol=/`;
@@ -130,7 +141,8 @@ formatted with `mkfs.btrfs` and mounted with `mount --options loop` at `/mnt/dir
 Both binaries are release builds of the merge commit's source,
 made in the guest with `cargo build --release --locked --jobs 4 --bin monochromatic-git-policy-cli`:
 
-- the shipped wrapper, `main` at the merge with no file changed,
+- the shipped wrapper,
+  `main` at the merge with no file changed,
   sha256 `94b5b8721099c50c474edceab3171ef9275774176c5b732c1d33bad756a70976`;
 - a measurement copy whose only difference is the one constant,
   `THE_FEWEST_TRACKED_BYTES_THAT_KEEP_THE_CLONE_RUNG` set from `762_000_000` to `0`,
@@ -149,13 +161,19 @@ Every other line of the crate is the merge commit's.
 
 The four arms of every round:
 
-- `wrapper`: the shipped wrapper, an add through the ladder as a person runs it.
+- `wrapper`:
+  the shipped wrapper,
+  an add through the ladder as a person runs it.
   It clones the shapes above the limit and takes Git's own checkout on the shapes below it,
   which the add's own record names.
-- `clone`: the measurement copy, so the clone rung runs on every shape the limit would decline.
-- `clone-control`: the same bytes as `clone` under another name,
+- `clone`:
+  the measurement copy,
+  so the clone rung runs on every shape the limit would decline.
+- `clone-control`:
+  the same bytes as `clone` under another name,
   the identical-binary control the ZFS round used.
-- `plain`: the guest's own `/usr/bin/git`,
+- `plain`:
+  the guest's own `/usr/bin/git`,
   the same words (`git worktree add --quiet -b <branch> <destination>`)
   through a PATH that holds no wrapper.
 
@@ -163,7 +181,10 @@ The ZFS round's `plain` arm was `main`'s own binary under `--no-optional-locks`,
 a form the ladder does not read.
 This round used the guest's Git instead,
 because the passthrough costs about 4 ms on this host
-(6.0 ms against 2.2 ms for `git version`, 20 runs each, host, 2026-11-24),
+(6.0 ms against 2.2 ms for `git version`,
+20 runs each,
+host,
+2026-11-24),
 which would flatter the clone on the tens-of-milliseconds shapes.
 The difference is named here so a reader comparing the two rounds does not read it as the same arm.
 
@@ -199,7 +220,8 @@ and each wrapper arm's add record names the route its arm should take:
 `a partial clone` for the clone arm and the shipped wrapper on the trees above the limit,
 `Git's checkout` for the shipped wrapper on the trees below it,
 and `clones` for the clean twin's whole rung.
-The Git arm writes no record, so its route is unrecorded by design.
+The Git arm writes no record,
+so its route is unrecorded by design.
 
 ### Records
 
@@ -209,9 +231,16 @@ beside this round's own folder
 deleted on 2026-11-27;
 what this record uses from it is stated here):
 
-- `measure-btrfs-<shape>-<timestamp>.json`, each counted round's arm, position, wall time, route,
-  total, steps and verification, for the five shapes and the two reruns;
-- `log-<shape>.txt`, the harness's own console output for each run,
+- `measure-btrfs-<shape>-<timestamp>.json`,
+  each counted round's arm,
+  position,
+  wall time,
+  route,
+  total,
+  steps and verification,
+  for the five shapes and the two reruns;
+- `log-<shape>.txt`,
+  the harness's own console output for each run,
   including its summary lines and the file system's facts.
 
 The instruments themselves are kept so the round can be repeated
@@ -223,8 +252,12 @@ not kept):
 `keep/pool.ts` and `keep/analyze.ts` (the figures below).
 
 Elsewhere in the round folder's `keep/`:
-`guest-drive.ts`'s step logs (`guest-prepare.log`, `guest-node.log`, `guest-btrfs.log`,
-`guest-build.log`, `guest-run-<shape>.log`, `mvm-destroy.log`),
+`guest-drive.ts`'s step logs (`guest-prepare.log`,
+`guest-node.log`,
+`guest-btrfs.log`,
+`guest-build.log`,
+`guest-run-<shape>.log`,
+`mvm-destroy.log`),
 `host-load.log`,
 and `state-so-far.md`
 (scratch,
@@ -239,7 +272,8 @@ and the count of rounds at or below 1.0.
 
 ### This repository's tree, three changed paths (`usual`)
 
-24,973 tracked paths, 767,946,509 bytes,
+24,973 tracked paths,
+767,946,509 bytes,
 16 counted rounds from two runs (8 each):
 
 - `clone` 2,672 ms,
@@ -247,7 +281,8 @@ and the count of rounds at or below 1.0.
   at or below 1.0 in 16 of 16 rounds,
   route `a partial clone` in every round;
 - the shipped `wrapper` 2,581 ms,
-  **0.41** (0.34 to 0.63), at or below 1.0 in 16 of 16,
+  **0.41** (0.34 to 0.63),
+  at or below 1.0 in 16 of 16,
   route `a partial clone` in every round,
   so the clone above the limit is as quick as the measurement copy;
 - its identical control 2,277 ms,
@@ -280,11 +315,13 @@ on this tree:
 `partRead` 43.6 ms and 46.3 ms,
 against Git's own checkout's whole 5,716 ms.
 The first number of each pair is the shipped wrapper's lane and the second the clone copy's,
-both from the same harness record, which holds the steps per arm.
+both from the same harness record,
+which holds the steps per arm.
 
 ### 10,001 files of 2,600 bytes, three changed paths (`small:2600:dirty`)
 
-26,000,028 bytes, 16 counted rounds from two runs:
+26,000,028 bytes,
+16 counted rounds from two runs:
 
 - `clone` 661 ms,
   **0.73 of Git's own checkout** (0.60 to 1.13),
@@ -296,7 +333,8 @@ both from the same harness record, which holds the steps per arm.
   route `Git's checkout` in every round,
   the source check and then Git's own checkout;
 - its identical control 692 ms,
-  0.76 (0.52 to 1.00), 15 of 16;
+  0.76 (0.52 to 1.00),
+  15 of 16;
 - Git's own checkout 889 ms.
 
 The identical pair's median is 1.01 (0.86 to 1.26).
@@ -310,7 +348,8 @@ inside the identical pair's own 0.86 to 1.26 spread.
 
 ### 10,001 files of 26,000 bytes, three changed paths (`small:26000:dirty`)
 
-260,000,028 bytes, 8 counted rounds:
+260,000,028 bytes,
+8 counted rounds:
 
 - `clone` 614 ms,
   **0.55 of Git's own checkout** (0.49 to 0.98),
@@ -321,7 +360,8 @@ inside the identical pair's own 0.86 to 1.26 spread.
   at or below 1.0 in 4 of 8,
   route `Git's checkout` in every round;
 - its identical control 652 ms,
-  0.56 (0.47 to 0.82), 8 of 8;
+  0.56 (0.47 to 0.82),
+  8 of 8;
 - Git's own checkout 1,106 ms.
 
 The identical pair's median is 0.97 (0.58 to 1.49).
@@ -330,7 +370,9 @@ on Btrfs at 0.55.
 
 ### Twenty files of 8,000,000 bytes with one untracked file (`soak`)
 
-160,000,000 bytes, no tracked change, 12 counted rounds:
+160,000,000 bytes,
+no tracked change,
+12 counted rounds:
 
 - `clone` 170 ms,
   **0.54 of Git's own checkout** (0.34 to 0.96),
@@ -343,7 +385,8 @@ on Btrfs at 0.55.
   route `Git's checkout` in every round,
   the source check and then Git's own checkout;
 - its identical control 145 ms,
-  0.51 (0.33 to 0.89), 12 of 12;
+  0.51 (0.33 to 0.89),
+  12 of 12;
 - Git's own checkout 286 ms.
 
 The identical pair's median is 0.94 (0.59 to 1.76).
@@ -359,7 +402,9 @@ and the clone is 170 ms.
 
 ### The same 20 files, clean (`soak:20:8000000:clean`)
 
-160,000,000 bytes, no change of any kind, 8 counted rounds:
+160,000,000 bytes,
+no change of any kind,
+8 counted rounds:
 
 - the shipped `wrapper` 47 ms,
   **0.24 of Git's own checkout** (0.19 to 0.28),
@@ -385,16 +430,21 @@ For every shape this round measured,
 yes:
 
 - this repository's tree,
-  0.41 of Git's own checkout (0.32 to 0.70), 16 of 16 rounds at or below;
+  0.41 of Git's own checkout (0.32 to 0.70),
+  16 of 16 rounds at or below;
 - 10,001 files of 26,000 bytes,
-  0.55 (0.49 to 0.98), 8 of 8;
+  0.55 (0.49 to 0.98),
+  8 of 8;
 - 10,001 files of 2,600 bytes,
-  0.73 (0.60 to 1.13), 14 of 16,
+  0.73 (0.60 to 1.13),
+  14 of 16,
   and the two rounds above 1.0 lie inside the identical pair's own 0.86 to 1.26 spread;
 - 20 files of 8,000,000 bytes with one untracked file,
-  0.54 (0.34 to 0.96), 12 of 12 as the rung's dirty path;
+  0.54 (0.34 to 0.96),
+  12 of 12 as the rung's dirty path;
 - the same 20 files clean,
-  0.24 (0.19 to 0.28), 8 of 8 as the whole rung's snapshot.
+  0.24 (0.19 to 0.28),
+  8 of 8 as the whole rung's snapshot.
 
 So the record's condition for dropping the limit on Btrfs
 ("the clone is no slower than Git's checkout in that round")
@@ -440,14 +490,18 @@ and the declines themselves pay the source check on top.
 ## What this round does not measure
 
 - The `many:<N>` changed-path shapes.
-  They belong to the changed-file cut, which this round left as it is,
+  They belong to the changed-file cut,
+  which this round left as it is,
   and they were not run.
 - A source whose `filter=lfs` lines are present.
-  The fixture removes them, as the pin's fixture did,
+  The fixture removes them,
+  as the pin's fixture did,
   so every byte of the tree is a byte the clone copies.
   This repository as a person has it records 767.9 MB of tracked files with 244 MB behind `filter=lfs`,
-  so its cloneable share is about 526.6 MB, below the limit.
-  The owner's other answer (D3, "Sum only what it clones (Recommended)") is not built in `main`,
+  so its cloneable share is about 526.6 MB,
+  below the limit.
+  The owner's other answer (D3,
+  "Sum only what it clones (Recommended)") is not built in `main`,
   and the round that builds it changes which of these trees a dirty checkout of this repository lands on.
 - A dirty tree between 260,000,028 and 767,946,509 bytes,
   or below 26,000,028 bytes.
@@ -458,7 +512,8 @@ and the declines themselves pay the source check on top.
 - The same shapes on ZFS in this round's arms.
   The ZFS figures quoted here are the earlier round's,
   with its wrapper-passthrough Git arm,
-  and they are context for the Btrfs ratios, not a control of them.
+  and they are context for the Btrfs ratios,
+  not a control of them.
 
 The round's own noise floor has two parts.
 The identical pair's per-round spread says how far one round's ratio can move between two identical builds:
@@ -469,9 +524,13 @@ The identical pair's per-round spread says how far one round's ratio can move be
 and 0.61 to 1.14 on the clean twin.
 The pair's own medians say how little that movement shifts a median:
 0.94 to 1.01 on every shape without the stall.
-So the clone's medians (0.24 on the clean twin, 0.41, 0.54, 0.55 and 0.73) are below parity by more than
+So the clone's medians (0.24 on the clean twin,
+0.41,
+0.54,
+0.55 and 0.73) are below parity by more than
 the medians' own agreement,
-while a single round can still read above 1.0, as two of the 26 MB tree's sixteen do.
+while a single round can still read above 1.0,
+as two of the 26 MB tree's sixteen do.
 
 ## What this leaves owed
 
@@ -479,10 +538,12 @@ while a single round can still read above 1.0, as two of the 26 MB tree's sixtee
   given that the record's condition holds on every shape measured.
   The drop and the decision record are the next round's,
   not this one's.
-- The D1, D3 and D4 answers are recorded in
+- The D1,
+  D3 and D4 answers are recorded in
   `doc/decision/cli-git-clone-rung-four-answers-after-the-alpha-45-release-pass.md`
   and not built in `main` at the merge.
   The untracked-only shape's 0.54 and its clean twin's 0.24 are the figures the D1 build will meet;
   D3's sum changes which trees the limit declines.
-- A second Btrfs configuration (compression, a subvolume layout other than the default,
+- A second Btrfs configuration (compression,
+  a subvolume layout other than the default,
   a file system on a real device) if the owner wants the edge pinned tighter than one guest's.

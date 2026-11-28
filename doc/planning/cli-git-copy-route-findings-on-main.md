@@ -1173,11 +1173,16 @@ Branch triaged:
 nineteen commits not in `main`,
 still unmerged and **not** deleted by this pass,
 because the coordinator deletes it once this lands.
-Owner's decision (question tool, 2026-11-10),
+Owner's decision (question tool,
+2026-11-10),
 verbatim:
-"Triage, then delete (Recommended)",
+"Triage,
+then delete (Recommended)",
 whose option text is
-"An agent checks each finding against today's main, fixes what still holds, records the rest, and the branch goes once that is done."
+"An agent checks each finding against today's main,
+fixes what still holds,
+records the rest,
+and the branch goes once that is done."
 What this pass did:
 read the three reviews and the reconciliation in full,
 checked every finding and every fix against today's code,
@@ -1210,7 +1215,8 @@ and most of what the branch's reviews asked for now exists in `main`'s own desig
   (`reserve_destination`,
   `worktree/worktree_subvolume.rs:197`;
   `d403a70a5e`).
-- The registration Git made is bound when Git returns, carried beside the staged payload,
+- The registration Git made is bound when Git returns,
+  carried beside the staged payload,
   and checked before staging and again before the first entry is written
   (`find_created_worktree`,
   `worktree_copying/worktree_copy_registry.rs:322`;
@@ -1222,11 +1228,12 @@ and most of what the branch's reviews asked for now exists in `main`'s own desig
 - A worktree a copy could not finish keeps a durable record that every later command names
   (`worktree_copying/worktree_copy_unfilled_record.rs:271`;
   `84de1c4bcf`).
-- A temporary carries the token of the process writing it, and only a dead writer's is removed
+- A temporary carries the token of the process writing it,
+  and only a dead writer's is removed
   (`worktree_copy_journal.rs:226`,
   `worktree_copy_stage_claim_reaping.rs:316`).
-- A journal that vanished between the listing and the read is skipped, not reported
-  (`worktree_copy_journal.rs:479`).
+- A journal that vanished between the listing and the read is skipped,
+  not reported (`worktree_copy_journal.rs:479`).
 - No lock stands on the copy path at all:
   `rg 'flock|lockf|fcntl|RwLock|Condvar'` over `worktree_copying/` finds the notice stream's
   in-process `Mutex` and nothing else.
@@ -1262,7 +1269,8 @@ so the same-host and other-namespace cases are handled;
 only the cross-host case is not.
 Whether a repository shared by two hosts is supported is an owner question,
 and no copy module mentions a shared or network filesystem.
-This pass did not fix it: the fix is a host identity in every owner token,
+This pass did not fix it:
+the fix is a host identity in every owner token,
 which changes the record format,
 and it is meaningless until the owner says such a deployment is supported.
 
@@ -1294,7 +1302,8 @@ Controls:
 Finding 4,
 a destination being copied becomes another creator's incomplete source:
 **closed for a copy that runs or was interrupted;
-the same consequence survived for a copy that ended unfilled, and is fixed in this pass.**
+the same consequence survived for a copy that ended unfilled,
+and is fixed in this pass.**
 `source_is_still_being_filled` reads the claims and then the journals,
 answers for a live owner and for a dead one,
 and the copy then stages nothing and says why
@@ -1307,7 +1316,9 @@ could still be another add's source.
 The next section records the reproduction and the fix.
 
 Finding 5,
-checkout readiness from `--lock`, translated text, or a sentinel reason:
+checkout readiness from `--lock`,
+translated text,
+or a sentinel reason:
 **absent.**
 No copy code reads a lock file or its text;
 `rg 'initializing'` over `src/` finds nothing.
@@ -1320,7 +1331,8 @@ Finding 6,
 completion forgotten if the process dies after journal cleanup and before the marker:
 **cannot occur.**
 There is no marker and no path copies a destination twice.
-The order is: install,
+The order is:
+install,
 forget the unfilled record,
 write `Complete`,
 then remove the journal and stage
@@ -1358,7 +1370,8 @@ a legitimate `journal-*` administrative id loses its marker,
 and an adoption key can collide with one:
 **absent.**
 There is no marker and no adoption-key namespace;
-journals, claims and records are named by a random identifier and the owner token.
+journals,
+claims and records are named by a random identifier and the owner token.
 
 Finding 10,
 unsupported hard links fail the feature,
@@ -1373,7 +1386,8 @@ A copy that fails leaves a durable record that names the worktree and the two co
 and nothing retries it automatically:
 the line says so
 (`worktree_copy_unfilled_record.rs:418`),
-which is a deliberate choice, not a gap.
+which is a deliberate choice,
+not a gap.
 
 A remaining journal-listing race the review asked to verify:
 **closed.**
@@ -1432,8 +1446,8 @@ and the source-readiness check is the fence.
 Finding 5,
 a terminal failure becomes success after a restart:
 **absent.**
-The failure is the creating command's own exit status, 2
-(`worktree_copy.rs:249`),
+The failure is the creating command's own exit status,
+2 (`worktree_copy.rs:249`),
 and a worktree it could not fill keeps a record that every later command names.
 
 Findings 6 to 9,
@@ -1442,7 +1456,9 @@ a temporary deleted by age,
 the added-path parser skipping a clustered `-fb`,
 and a pending-only wake that does not upgrade an older service:
 **absent or closed.**
-There is no service, and therefore no drain, no wake and no version skew.
+There is no service,
+and therefore no drain,
+no wake and no version skew.
 Temporaries carry their writer's token (finding 8 of the first review above).
 The destination is read by one option table compared against `git worktree add -h`
 (`the_option_table_matches_what_git_prints_for_dash_h`,
@@ -1480,7 +1496,9 @@ Nothing is written into the worktree by the command that reads it.
 Finding 1,
 the service key no longer matches the state it serializes:
 **absent.**
-No copy service, no service key, no per-worktree copy state.
+No copy service,
+no service key,
+no per-worktree copy state.
 
 Finding 2,
 an intent lets the copy run before Git returned:
@@ -1496,13 +1514,15 @@ intents expire after an hour,
 or a returned intent is removed after skipping its own locked destination:
 **absent.**
 No copy record is deleted by age.
-A dead owner's item is settled, a live owner's is left whole,
+A dead owner's item is settled,
+a live owner's is left whole,
 and an item of another PID namespace past the patience refuses the command.
 
 Finding 4,
 giving up is reset by an unreturned intent:
 **absent.**
-There is no try counter, no given-up record and nothing that republishes a request.
+There is no try counter,
+no given-up record and nothing that republishes a request.
 
 Finding 5,
 background failures and terminal-failure crash windows are silent:
@@ -1542,7 +1562,8 @@ a temporary is removed only when its writer is dead.
 Finding 10,
 a concurrent legacy-empty-token repair can unlink a valid winner:
 **absent.**
-There is no repair path: the registration owner and the stage binding are each one exclusive publication.
+There is no repair path:
+the registration owner and the stage binding are each one exclusive publication.
 
 The retry issue the review added,
 where a cached outcome stops a later message from retrying:
@@ -1552,7 +1573,8 @@ There is no cached outcome.
 The unsynchronised intent and returned mark,
 for process death and for power loss:
 **closed.**
-The claim, the destination record and the journal are each an atomic write flushed to disk
+The claim,
+the destination record and the journal are each an atomic write flushed to disk
 (`write_atomic`,
 `worktree_copy_journal.rs:236`).
 The one unsynchronised write is the completion marker,
@@ -1563,26 +1585,37 @@ and losing it leaves a record that the next command settles by proof rather than
 Each of them now has an answer in `main`,
 so the branch carries no mechanism `main` lacks:
 
-- `review-wtc` finding 1, expired claims bypass holder detection:
-  `main` has no age rule, so there is nothing to port.
-- `review-wtc` finding 2, `/proc` absence as evidence of death:
+- `review-wtc` finding 1,
+  expired claims bypass holder detection:
+  `main` has no age rule,
+  so there is nothing to port.
+- `review-wtc` finding 2,
+  `/proc` absence as evidence of death:
   open for a repository two hosts share,
   and it needs the owner's answer on whether that is a deployment to support
-  (first review, finding 2 above).
-- `review-wtc` finding 5, readiness from lock text:
+  (first review,
+  finding 2 above).
+- `review-wtc` finding 5,
+  readiness from lock text:
   `main` reads no lock text.
-- `review-wtc/v2` finding 1, a durable record before Git:
+- `review-wtc/v2` finding 1,
+  a durable record before Git:
   `main` writes the destination record before real Git runs,
   which is the same job by a different mechanism.
-- `review-wtc/v2` finding 2, one copy writer:
-  `main`'s copy runs in the creating command, so there is no second writer to exclude.
-- `review-wtc/v2` finding 3, a registration token:
+- `review-wtc/v2` finding 2,
+  one copy writer:
+  `main`'s copy runs in the creating command,
+  so there is no second writer to exclude.
+- `review-wtc/v2` finding 3,
+  a registration token:
   `main` binds the registration by the destination's directory identity.
-- `review-wtc/v2` finding 4, dependency ordering:
+- `review-wtc/v2` finding 4,
+  dependency ordering:
   `main` copies only into the destination its own command made,
   so no order between worktrees is needed,
   and the source-readiness check covers the case that order was for.
-- `review-wtc/v2` finding 5, durable terminal records:
+- `review-wtc/v2` finding 5,
+  durable terminal records:
   `main` reports a failed copy through the command's exit status and keeps a record that every later
   command names.
 
@@ -1647,7 +1680,8 @@ was still another add's copy source,
 although the wrapper itself had written a record saying it holds less than its source ignores.
 `source_is_still_being_filled` read the claims and the journals and stopped there
 (`worktree_copy_source_still_being_filled.rs:96`),
-and a finished copy leaves neither a claim nor a journal, only its `.unfilled` record
+and a finished copy leaves neither a claim nor a journal,
+only its `.unfilled` record
 (`worktree_copy_unfilled_record.rs:271`).
 
 The consequence is the reviewed one:
@@ -1656,7 +1690,8 @@ the copy reports success,
 and nothing says the new worktree is missing what the original source holds.
 Script:
 `probe-unfilled-source.ts`.
-The first add fills nothing, because the source's ignored `zzz/` cannot be installed over the
+The first add fills nothing,
+because the source's ignored `zzz/` cannot be installed over the
 checkout's tracked file of that name:
 
 ```text
@@ -1667,7 +1702,9 @@ dest has zzz/data.txt: false
 record files after the first add: ["v1/3bdcc03f-16fd-4fe5-a3b0-5eea6bf1b459.unfilled"]
 ```
 
-The second add, made from that unfilled worktree, then copied from it and said it succeeded:
+The second add,
+made from that unfilled worktree,
+then copied from it and said it succeeded:
 
 ```text
 second add exit: 0
@@ -1709,8 +1746,10 @@ written before the change and shown red without it:
 - `a_source_a_copy_ended_unfilled_is_not_staged_from`
   (`worktree_copy_source_still_being_filled_tests.rs`),
   which failed with
-  "left: None, right: Some(LeftUnfilled)"
-  when the record read was removed again,
+  "left:
+  None,
+  right:
+  Some(LeftUnfilled)" when the record read was removed again,
   and passes with it;
 - `the_notice_of_a_source_a_copy_ended_in_names_the_route_that_settles_it`,
   which pins the sentence;
@@ -1730,7 +1769,8 @@ The only kernel lock left anywhere on a worktree path is the probe that retires 
 conversion lock an older release left
 (`legacy_lock_is_held`,
 `worktree/worktree_convert_journal.rs:524`),
-and that belongs to the subvolume conversion, not to the copy:
+and that belongs to the subvolume conversion,
+not to the copy:
 it is taken to prove the old lock is free before removing its name.
 The conversion route has its own reviews and its own audits
 (`review-subvol/core`,
@@ -1744,10 +1784,14 @@ No lock-based copy module is left that a review has not covered.
 ### What this triage could not determine
 
 - Whether a repository on a filesystem shared by two hosts is supported.
-  If it is, the owner evidence is not sound across hosts
-  (first review, finding 2 above),
+  If it is,
+  the owner evidence is not sound across hosts
+  (first review,
+  finding 2 above),
   and that needs an owner decision before any code.
-- Whether the creating path, under live concurrency, can still fill a foreign registration.
+- Whether the creating path,
+  under live concurrency,
+  can still fill a foreign registration.
   The recovery path and the replacement path are controlled;
   a live two-command race was not attempted,
   and the SPEC's two microsecond windows are unexercised.
@@ -1759,7 +1803,9 @@ No lock-based copy module is left that a review has not covered.
   so the probe's failed destination holds none of the source's ignored files;
   a failure in the middle of an installation (a full disk) was not produced.
 - Whether the branch still compiles against this `main`.
-  It was read, not built: its nineteen commits replace the in-process copy with the service,
+  It was read,
+  not built:
+  its nineteen commits replace the in-process copy with the service,
   and the verdicts above make a build pointless.
 
 ### What to do next

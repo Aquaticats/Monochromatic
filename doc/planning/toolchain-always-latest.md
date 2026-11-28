@@ -21,6 +21,16 @@ when a first run also started.
 Its result was not known when this line was written;
 that run then landed `80bb7b1403` at 2026-11-28T18:02:21-05:00 as a daily update of the repository toolchain lock,
 and the new sentence is silent when it is read after that commit.
+Corrected 2026-11-28T18:27:27-05:00 by the coordinating session:
+that first run did not end well.
+After its repository group landed it failed at 2026-11-28T18:02:23-05:00 in the machine-wide group,
+on a machine-wide lock that this installation did not hold,
+so the dependency lock groups and the checks after the update never ran and no fix-forward issue was opened.
+The new sentence reads the timer and the lock's age only,
+so it reads such a run as healthy;
+that gap is open.
+The machine-wide plan and lock were restored at 2026-11-28T18:12:04-05:00 on the owner's answer
+(`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`).
 The cause is recorded as far as it is known in section "The twelve days the timer was off".
 Since this round a session start says a disabled timer or a lock older than the timer allows
 (section "Saying it where a person meets it"),

@@ -468,14 +468,20 @@ after a parse error.
 ## Literal deletion path guard
 
 `findLiteralRmPaths` reports the deletion commands whose targets are not written
-out, which this repository bans:
-a path spelled through a variable, a substitution, or an arithmetic expression
+out,
+which this repository bans:
+a path spelled through a variable,
+a substitution,
+or an arithmetic expression
 can widen when that value is unset or empty,
 while the command text still looks narrow.
 The rule is about spelling rather than effect,
 so `rm --recursive /home/user/temp/agent/scratch` names one path and stays allowed.
 
-The rule covers `rm`, `rmdir`, `unlink`, `shred` and `find -delete`
+The rule covers `rm`,
+`rmdir`,
+`unlink`,
+`shred` and `find -delete`
 by the owner's decision in
 [`doc/decision/literal-rm-guard-in-claude-code-and-pi.md`][the-record].
 The readers keep the branch's `rm` names;
@@ -484,18 +490,46 @@ each program is a predicate of its own inside them.
 Each finding carries the command line as written,
 the word that broke the rule,
 which check fired and why,
-and, for a script file, the file and the line its command starts on.
+and,
+for a script file,
+the file and the line its command starts on.
 
 ### What counts as a deletion
 
-For `rm`, `rmdir`, `unlink` and `shred` the program word is the program,
-a path ending in it (`/usr/bin/rmdir`, `./unlink`), or a backslash-escaped spelling
-(`\rm`), or any of those behind a program wrapper the analyzer already strips
-(`sudo`, `doas`, `env`, `command`, `builtin`, `exec`, `nohup`, `setsid`, `time`,
-`nice`, `ionice`, `stdbuf`, `timeout`, `flock`, `systemd-run`, `taskset`, `chrt`, `busybox`).
+For `rm`,
+`rmdir`,
+`unlink` and `shred` the program word is the program,
+a path ending in it (`/usr/bin/rmdir`,
+`./unlink`),
+or a backslash-escaped spelling
+(`\rm`),
+or any of those behind a program wrapper the analyzer already strips
+(`sudo`,
+`doas`,
+`env`,
+`command`,
+`builtin`,
+`exec`,
+`nohup`,
+`setsid`,
+`time`,
+`nice`,
+`ionice`,
+`stdbuf`,
+`timeout`,
+`flock`,
+`systemd-run`,
+`taskset`,
+`chrt`,
+`busybox`).
 A different program that takes one of them as a subcommand is not that program:
-`git rm`, `podman rm`, `docker rm`, `npm rm`, `pnpm rm` and `cargo rm`
-name their own program word, so they stay allowed.
+`git rm`,
+`podman rm`,
+`docker rm`,
+`npm rm`,
+`pnpm rm` and `cargo rm`
+name their own program word,
+so they stay allowed.
 
 `find -delete` is a finding whatever its starting points spell,
 because the paths that action deletes are never written in the command:
@@ -503,55 +537,73 @@ because the paths that action deletes are never written in the command:
 
 ### What makes a target unacceptable
 
-Three checks fire, and each finding names the one that did.
+Three checks fire,
+and each finding names the one that did.
 
 A target the shell computes is a finding:
-a parameter expansion (`$d`, `"${d}"`, `"$HOME/temp"`),
+a parameter expansion (`$d`,
+`"${d}"`,
+`"$HOME/temp"`),
 a command substitution (`"$(dirname "$0")/build"`),
 a backtick substitution (`` `pwd`/scratch ``),
 or an arithmetic expansion (`$((1 + 1))`),
 read from the operand's source spelling rather than its parsed value.
-Single quotes make a word literal, so `rm -rf '$d'` is allowed.
+Single quotes make a word literal,
+so `rm -rf '$d'` is allowed.
 
 A target that collapsed to a broader path is a finding whatever it spells:
 `/`,
 the account's home folder itself,
-a top-level folder (one segment under `/`, such as `/home`, `/usr` or `/tmp`),
+a top-level folder (one segment under `/`,
+such as `/home`,
+`/usr` or `/tmp`),
 a path holding `//`,
 and a path with a segment `undefined` or `null`.
-The home folder is the caller's, injected as `homeFolder` and defaulting to this
+The home folder is the caller's,
+injected as `homeFolder` and defaulting to this
 process's home,
 never a username written into this package.
-Literal paths below those shapes stay allowed, so
-`rm --recursive /home/user/temp/agent/scratch` and `rmdir -p /home/user/temp/agent/x/y` pass.
+Literal paths below those shapes stay allowed,
+so `rm --recursive /home/user/temp/agent/scratch` and `rmdir -p /home/user/temp/agent/x/y` pass.
 
 A deletion whose paths come from outside the command text is a finding whatever its
 operands spell:
 one that `xargs` runs (`tr ' ' '\n' | xargs rm -rf`),
-and one that `find -exec`, `-execdir`, `-ok` or `-okdir` runs.
+and one that `find -exec`,
+`-execdir`,
+`-ok` or `-okdir` runs.
 
 ### Sources read
 
 The read follows every source the analyzer already reaches:
-a shell `-c` string, the source `eval` or `ssh` joins, a function body,
-the command lines `find` runs, and a command the parser rejected (read from its
-raw words, because the visible text is the only evidence it carries).
+a shell `-c` string,
+the source `eval` or `ssh` joins,
+a function body,
+the command lines `find` runs,
+and a command the parser rejected (read from its
+raw words,
+because the visible text is the only evidence it carries).
 
 One shell-source form is read here that no other guard reads:
-every here-document body, whichever program the redirect feeds,
+every here-document body,
+whichever program the redirect feeds,
 because a shell may read that body as a script (`bash <<'EOF'`,
 `{ cat <<EOF; } > script.sh`).
 A body read for its text is read with its delimiter's quoting ignored,
 since a quoted delimiter still hands the shell the same script characters.
 
 `findLiteralRmPathsInCommand` also reads the script files a Bash command runs
-from disk, relative to that call's working directory:
-a shell with a file operand (`bash deploy.sh`, `busybox sh deploy.sh`),
+from disk,
+relative to that call's working directory:
+a shell with a file operand (`bash deploy.sh`,
+`busybox sh deploy.sh`),
 `source` or `.` with a file,
 and a command word carrying a path separator whose file starts with a shell shebang
 (`./cleanup` with `#!/bin/bash`).
-It follows the command's own words only, so a script that runs another script is
-not followed, and a file that cannot be read gives no finding and logs at debug level.
+It follows the command's own words only,
+so a script that runs another script is
+not followed,
+and a file that cannot be read gives no finding and logs at debug level.
 
 ### A command the parser rejects
 
@@ -562,11 +614,14 @@ so a single-quoted expansion inside such a command is refused too.
 
 ### What stays undetected
 
-A deletion an interpreter performs (`python3 -c`, `node -e`) is not read either,
+A deletion an interpreter performs (`python3 -c`,
+`node -e`) is not read either,
 nor one a script builds and runs (`sh script.sh` where `script.sh` holds `rm -rf "$d"`
-is read only when the command names that file, and a script it runs in turn is not).
+is read only when the command names that file,
+and a script it runs in turn is not).
 
-A deletion whose program word is itself computed (`"$RM" -rf x`, `$TOOL -rf x`) is not read,
+A deletion whose program word is itself computed (`"$RM" -rf x`,
+`$TOOL -rf x`) is not read,
 because the program word names no known program in the command text.
 A shell script read from standard input (`printf '%s' 'rm -rf "$d"' | bash`) is not followed.
 

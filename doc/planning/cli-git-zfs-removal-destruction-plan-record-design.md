@@ -1978,7 +1978,8 @@ a record's word alone settles nothing.
   `git monochromatic-git-policy-cli settle-worktree-clone-record <slot>`
   (the same record's "A destruction plan that cannot be read").
   So the rule above holds for every reader and every removal that carries no
-  force, and not for a forced one.
+  force,
+  and not for a forced one.
 - An oversized record:
   a file larger than `10,130 + 361 * declared count`,
   or one that ends before the lines it declares.
