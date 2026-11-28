@@ -5,7 +5,9 @@ Tool-call guardrails for pi.
 The extension blocks misleading `bun test` Bash tool calls,
  refuses Bash tool calls that run a mutating Git subcommand through a path to a
  real Git binary,
- refuses Bash, `write`, `edit` and `codemode` calls that delete a path the shell
+ refuses Bash,
+ `write`,
+ `edit` and `codemode` calls that delete a path the shell
  computes instead of spelling it,
  and refuses `edit` or `write` calls for protected paths matched with
  `.gitignore` semantics.
@@ -127,7 +129,9 @@ and what the rule covers is the owner's decision in
 `find -delete`,
 plus targets that collapsed to a broader path,
 with globs and `~` left allowed.
-a path spelled through a variable, a substitution, or an arithmetic expression
+a path spelled through a variable,
+a substitution,
+or an arithmetic expression
 can widen when that value is unset or empty,
 while the command text still looks narrow.
 The shared
@@ -137,10 +141,17 @@ and its README lists every form it reads and every form it does not.
 
 #### The Bash surface
 
-A `bash` call is refused when it would run such a deletion with `rm`, `rmdir`,
+A `bash` call is refused when it would run such a deletion with `rm`,
+`rmdir`,
 `unlink` or `shred`,
-including one behind a program wrapper (`sudo`, `env`, `timeout`, `systemd-run`,
-`flock`, `nice`, `command`, `xargs`),
+including one behind a program wrapper (`sudo`,
+`env`,
+`timeout`,
+`systemd-run`,
+`flock`,
+`nice`,
+`command`,
+`xargs`),
 one written in a here-document body,
 one inside a `bash -c` string or an `eval` or `ssh` command line,
 one inside a function body,
@@ -152,14 +163,21 @@ a top-level folder,
 a path holding `//`,
 or a path with a segment `undefined` or `null`,
 and one inside a script file the command hands a shell
-(`bash deploy.sh`, `source env.sh`, `./cleanup` with a shell shebang),
+(`bash deploy.sh`,
+`source env.sh`,
+`./cleanup` with a shell shebang),
 read from disk relative to the session's working directory.
 
 #### The `write` and `edit` surface
 
 A `write` or `edit` call is refused when the file it would leave on disk is a shell
 script holding a deletion the file does not hold now.
-A script is recognized by `.sh`, `.bash`, `.zsh`, `.ksh`, `.dash`, or `.bats`,
+A script is recognized by `.sh`,
+`.bash`,
+`.zsh`,
+`.ksh`,
+`.dash`,
+or `.bats`,
 or by a first line that asks for a shell.
 The whole resulting file is judged,
 so two edits cannot split one violation between them,
@@ -174,7 +192,10 @@ and Pi dispatches the `codemode` call itself through `tool_call`,
 with its input `{ code }`,
 so this extension reads the script before any of it runs.
 A script is refused when it builds a deletion command at run time,
-for `rm`, `rmdir`, `unlink`, `shred` and `find -delete` alike:
+for `rm`,
+`rmdir`,
+`unlink`,
+`shred` and `find -delete` alike:
 
 - a template literal holding a `${` substitution whose literal text puts `rm` in
   command position,
@@ -192,13 +213,15 @@ That was measured through a real Pi session on 2026-11-24:
 
 What stays undetected on this surface:
 a command the script assembles from values no literal spells (a file's text through
-`tools.read`, a stored value through `load`) is not read by the script guard,
+`tools.read`,
+a stored value through `load`) is not read by the script guard,
 a literal that puts `sh` or another shell in command position
 (`` `sh -c \`rm -rf ${d}\`` ``) names no deletion program of its own,
 and a regular expression in the script is read as arithmetic rather than skipped,
 so a quote inside one can hide a literal after it.
 A collapsed target inside a fully literal command is refused by the nested `bash`
-call rather than here, which is the same answer.
+call rather than here,
+which is the same answer.
 
 #### Globs and the home-folder tilde stay allowed
 
@@ -313,7 +336,8 @@ mise run //package/pi-plugin/guardrail:verify:pi-runtime
  and shows a nested `bash` call refused inside a script that reads its command
  from a file.
  A recorder extension beside the guardrail logs every dispatched `tool_call`,
- and the run prints them, which is how the codemode answer above was measured.
+ and the run prints them,
+ which is how the codemode answer above was measured.
  The session asks its Bash tool to run `/usr/bin/git commit`,
  which is refused with the remedy text,
  and then `/usr/bin/git status`,
