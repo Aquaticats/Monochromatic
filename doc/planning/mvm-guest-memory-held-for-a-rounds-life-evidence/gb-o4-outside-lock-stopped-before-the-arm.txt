@@ -1,0 +1,46 @@
+# The outside arm's run that stopped before its arm, 2026-11-28T22:17-05:00
+#
+# Guest gb-o4 ran a b3-8-flex machine's create, preparation and both pushes, and then the round's own unpack
+# step failed: it unpacked the artifacts tarball but not the source tree, so tar found no crate path. The
+# round destroyed the machine, and the arm never ran. It is kept as what a round costs before its arm, and
+# as the defect of this round's own script. The address and the instance identifier are replaced.
+
+# the listing before the create
+rf-plan-1                active  (2 vCPUs, 8 GiB)
+rf-handler-arm1          active  (2 vCPUs, 8 GiB)
+rf-settle-6675           active  (2 vCPUs, 8 GiB)
+rf-index-staged          active  (2 vCPUs, 8 GiB)
+
+# the create: the size, BUILD, running, ready
+[info] [2026-11-28T22:17:55.544Z] [mvm] [ovhCreate] read the whole hourly price of 189 sizes in CAD from OVHcloud's public catalogue
+[info] [2026-11-28T22:17:56.285Z] [mvm] [ovhCreate] creating mvm-gb-o4 (flavor b3-8-flex with 2 vCPUs, 8 GiB of memory and 50 GB of disk, image Ubuntu 24.04) in BHS5
+[info] [2026-11-28T22:18:02.109Z] [mvm] [waitUntilRunning] instance gb-o4 is BUILD
+[info] [2026-11-28T22:18:42.628Z] [mvm] [ovhCreate] instance gb-o4 is running at <address>; waiting for SSH as ubuntu
+[info] [2026-11-28T22:18:55.000Z] [mvm] [ovhCreate] VM gb-o4 is ready at <address> as ubuntu. Connect with: mvm --backend ovh shell gb-o4
+
+# the project's machines right after the create
+gb-o4                    active  (2 vCPUs, 8 GiB)
+rf-plan-1                active  (2 vCPUs, 8 GiB)
+rf-settle-6675           active  (2 vCPUs, 8 GiB)
+rf-index-staged          active  (2 vCPUs, 8 GiB)
+rf-handler-arm1          active  (2 vCPUs, 8 GiB)
+
+# the source tree and the artifacts tarball, both pushed
+pushed <round folder>/logs/gb-o4/subject.tar.gz -> /mnt/shared/subject.tar.gz in VM gb-o4
+pushed <round folder>/build-b3-8-flex/artifacts.tar.gz -> /mnt/shared/artifacts.tar.gz in VM gb-o4
+
+# the step that failed, and what the guest answered
+tar: /opt/git-policy-cli-lock: Cannot open: No such file or directory
+tar: Error is not recoverable: exiting now
+
+# the destroy
+[info] [2026-11-28T22:31:10.242Z] [mvm] [ovhDestroy] destroying gb-o4 (id <instance id>)
+[info] [2026-11-28T22:31:10.546Z] [mvm] [ovhDestroy] OVHcloud accepted the delete of gb-o4; waiting for the project's listing to let it go
+[info] [2026-11-28T22:31:16.614Z] [mvm] [waitUntilDeleted] instance gb-o4 is DELETING
+[info] [2026-11-28T22:31:30.324Z] [mvm] [ovhDestroy] VM gb-o4 destroyed and gone from the project's listing
+
+# the listing after the destroy, which names none of this round's machines
+rf-handler-arm1          active  (2 vCPUs, 8 GiB)
+rf-settle-6675           active  (2 vCPUs, 8 GiB)
+rf-plan-1                active  (2 vCPUs, 8 GiB)
+rf-index-staged          active  (2 vCPUs, 8 GiB)
