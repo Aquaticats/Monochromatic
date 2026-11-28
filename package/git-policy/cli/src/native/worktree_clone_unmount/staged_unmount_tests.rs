@@ -650,3 +650,93 @@ fn a_record_of_another_boot_with_nothing_standing_is_still_nothing_staged() {
     );
     assert!(!calls.ran(crate::staging_calls::StagingCall::Unmount));
 }
+
+/// What:
+///  A clone standing on the folder is unmounted there whatever number its own mount carries.
+/// Why:
+///  A moved mount keeps the number it was given,
+///  so the clone's number can be lower than the bind's:
+///  guest arm 1 measured `id 310 parent 322` for the clone over
+///  `id 322 parent 72` for the bind,
+///  and a read that ordered the folder's rows by number answered the bind while
+///  the clone stood on it.
+///  The turn then reported a mount number the clone never had,
+///  and nothing proved the folder empty (issue 6673).
+///  The branch is decided by the mount the kernel lands on,
+///  which is the same read the two unmount calls make.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(recoverAStagedUnmount(sweep, slot, 41)).toEqual({ kind: 'finished', mountId: 310 });
+/// ```
+#[test]
+fn a_moved_clones_mount_is_taken_even_when_its_number_is_the_lower_one() {
+    let (root, cache, _pin) = fixture("recover-moved-clone");
+    let pin = the_fixture_pin(&cache);
+    let calls = RecordingCalls::default();
+    let folder_path: PathBuf = root.join(staging_folder_name(guid()));
+    let held = std::fs::File::open(folder_path.as_path()).expect("the staged folder opens");
+    *calls.open_handle.borrow_mut() = Some(Ok(held));
+    let cache_row = crate::user_cache_pin::cache_mount_facts(&cache).expect("the cache row reads");
+    let cache_source: String = cache_row.source.clone();
+    calls.facts_by_id.borrow_mut().push((7, cache_row));
+    // The two rows guest arm 1 printed: the clone stands on the bind, and the bind was made after the clone was
+    // mounted at its slot, so the clone's number is the lower of the two.
+    calls.facts_by_id.borrow_mut().push((
+        322,
+        row(
+            322,
+            7,
+            folder_path.as_path(),
+            folder_path.as_path(),
+            cache_source.as_str(),
+        ),
+    ));
+    calls.facts_by_id.borrow_mut().push((
+        310,
+        row(
+            310,
+            322,
+            std::path::Path::new("/"),
+            folder_path.as_path(),
+            "pool/clones/one",
+        ),
+    ));
+    calls.table.borrow_mut().extend([
+        row(
+            322,
+            7,
+            folder_path.as_path(),
+            folder_path.as_path(),
+            cache_source.as_str(),
+        ),
+        row(
+            310,
+            322,
+            std::path::Path::new("/"),
+            folder_path.as_path(),
+            "pool/clones/one",
+        ),
+    ]);
+    // Every step that opens the folder by name takes a descriptor of it: the branch's read, the pair's three
+    // topmost reads, and the transition check's own read.
+    for _step in 0..5 {
+        let opened = std::fs::File::open(root.as_path()).expect("the fixture cache opens");
+        calls.open_by_name.borrow_mut().push_back(Ok(opened));
+    }
+    // The cache's row, then what the name lands on before each call and after the last one.
+    calls.mount_ids.borrow_mut().extend([7, 310, 7, 310, 322, 7, 7, 7]);
+    let outcome = crate::staged_unmount::recover_a_staged_unmount(
+        &sweep_of(root.as_path(), &cache, &pin, &calls),
+        root.join("slot").as_path(),
+        41,
+    );
+    assert_eq!(
+        outcome,
+        crate::staged_unmount::RecoveryOutcome::Finished {
+            mount_id: 310
+        },
+        "the clone's own mount number is the answer, not the slot's: {outcome:?}"
+    );
+    assert!(calls.ran(crate::staging_calls::StagingCall::Unmount));
+}
