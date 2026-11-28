@@ -16,11 +16,11 @@
 //!  (`doc/planning/cli-git-zfs-forced-removal-holders-ended-and-caller-spared-design.md`,
 //!  "The locked holder,
 //!  and the unit the wrapper may stop").
-//!  The wait itself has no value in this build,
-//!  so the release cannot stop anything:
-//!  `the_stop_wait` refuses,
-//!  and the value a run uses is the harness's own
-//!  (`forced_arm_numbers.rs`).
+//!  The wait's value is the release's own now
+//!  (`forced_arm_numbers.rs`),
+//!  and no caller passes it here,
+//!  so the release still stops nothing
+//!  and the value a run uses is the harness's own.
 //!  The wait's verdict is a plain function of three reads,
 //!  which is how each of the three answers is shown without a manager.
 //!

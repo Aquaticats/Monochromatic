@@ -1,14 +1,17 @@
 # The commit index span control counts steps other parallel tests noted
 
 `package/git-policy/cli/src/native/commit/prepare_work_spans.rs` keeps one `static` ledger for the whole process:
-every preparation notes its named steps into it, and every timing record empties it.
-`cargo test --lib` runs the crate's tests as threads of one process, so the steps one test's preparation notes
+every preparation notes its named steps into it,
+and every timing record empties it.
+`cargo test --lib` runs the crate's tests as threads of one process,
+so the steps one test's preparation notes
 land in another test's drain.
 
 ## Symptom
 
 `commit::commit_index::tests::every_selection_mode_states_its_one_read_and_its_seed_walk` failed once in a
-threaded module run and passed alone (issue 6507), and the same control failed in both threaded runs of its own
+threaded module run and passed alone (issue 6507),
+and the same control failed in both threaded runs of its own
 filter on 2026-11-26:
 
 ```console
@@ -23,18 +26,23 @@ $ cargo test --locked --offline --lib --features test-only-switches -- --exact c
 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 10678 filtered out; finished in 0.02s
 ```
 
-A run of the `index::` filter the issue named answered `ok. 230 passed; 0 failed` twice on the same build, so
-the failure is a race and not every run shows it.
+A run of the `index::` filter the issue named answered `ok. 230 passed; 0 failed` twice on the same build,
+so the failure is a race and not every run shows it.
 
 ## Root cause
 
-The control drains the ledger before and after one `initialize` and counts the `index read`, `index seed` and
-`index copy` steps it finds (`commit_index_tests.rs:255,257`). Every other test that runs a commit preparation
-notes the same names into the same ledger while this control is between its two drains, so a second `index read`
-appears in the set the control counts, and a test that finishes a timing record empties the set before the
+The control drains the ledger before and after one `initialize` and counts the `index read`,
+`index seed` and
+`index copy` steps it finds (`commit_index_tests.rs:255,257`).
+Every other test that runs a commit preparation
+notes the same names into the same ledger while this control is between its two drains,
+so a second `index read`
+appears in the set the control counts,
+and a test that finishes a timing record empties the set before the
 control reads it at all.
 
-The one process holds the effect even without threads, which is what makes it measurable:
+The one process holds the effect even without threads,
+which is what makes it measurable:
 
 ```console
 $ cargo test --locked --offline --lib --features test-only-switches -- --test-threads=1 \
@@ -44,8 +52,10 @@ test result: FAILED. 5 passed; 1 failed
 ```
 
 There `a_step_of_no_measurable_time_is_stated_as_one_call` read five steps of the preparation the other test ran
-before it. The same shape failed `the_record_states_the_preparations_own_work_by_name` with four steps of that
-neighbour in its record, where the control expects only the two it noted itself.
+before it.
+The same shape failed `the_record_states_the_preparations_own_work_by_name` with four steps of that
+neighbour in its record,
+where the control expects only the two it noted itself.
 
 ## The controls this cause reached
 
@@ -54,26 +64,40 @@ neighbour in its record, where the control expects only the two it noted itself.
 - `commit::prepare_work_spans::tests::runs_under_one_name_are_added_to_one_entry_in_the_order_first_noted`,
   `commit::prepare_work_spans::tests::a_step_of_no_measurable_time_is_stated_as_one_call` and
   `commit::prepare_work_spans::tests::names_after_the_bound_are_counted_and_not_kept`
-  (`commit/prepare_work_spans_tests.rs`), which assert an empty ledger, one step, and a bounded list.
+  (`commit/prepare_work_spans_tests.rs`),
+  which assert an empty ledger,
+  one step,
+  and a bounded list.
 - `commit::commit_timing::tests::the_record_states_the_preparations_own_work_by_name`
-  (`commit/commit_timing_tests.rs`), which writes the steps a `Timing::finish` drained into its record.
+  (`commit/commit_timing_tests.rs`),
+  which writes the steps a `Timing::finish` drained into its record.
 
 Seven further controls of `commit_timing_tests.rs` call `finish` and so empty the ledger without asserting any
-step; they are harmless to themselves and are left where they are, because a control that owns its process can
+step;
+they are harmless to themselves and are left where they are,
+because a control that owns its process can
 no longer lose its steps to them.
 
 ## The fix
 
 Each of the five controls runs its body in a child of the test binary
-(`testing/process_wide_state_child_test_support.rs`), the same answer issues 6487, 6492, 6495 and 6498 gave for
-the process's blocking room, its durability switch and its sync counts. The child's ledger holds nothing but what
+(`testing/process_wide_state_child_test_support.rs`),
+the same answer issues 6487,
+6492,
+6495 and 6498 gave for
+the process's blocking room,
+its durability switch and its sync counts.
+The child's ledger holds nothing but what
 that control noted.
 
-`source_guard/no_control_reads_the_preparation_steps_in_the_run_tests.rs` keeps the cause from coming back: a
-control of a test-only source that names the ledger (`drain_spans(`, `note_span(`, `prepare_work_spans::` or
-`prepareSpans`) in code and does not start a child of its own is a finding. With one control's child starter
-taken out, it answered
-`commit/prepare_work_spans_tests.rs:80 (a_step_of_no_measurable_time_is_stated_as_one_call)`.
+`source_guard/no_control_reads_the_preparation_steps_in_the_run_tests.rs` keeps the cause from coming back:
+a control of a test-only source that names the ledger (`drain_spans(`,
+`note_span(`,
+`prepare_work_spans::` or
+`prepareSpans`) in code and does not start a child of its own is a finding.
+With one control's child starter
+taken out,
+it answered `commit/prepare_work_spans_tests.rs:80 (a_step_of_no_measurable_time_is_stated_as_one_call)`.
 
 ## The other four ledgers, and the window a notice reads (issue 6509)
 
@@ -82,27 +106,37 @@ and each is one list for the whole process:
 `commit/commit_index_builds.rs` (how each build of the private index was made),
 `commit/commit_prepare_part_durations.rs` and `commit/commit_build_part_durations.rs` (the stretches of a
 preparation and of a build),
-and `transaction/transaction_step_durations.rs` (the Git steps a stretch takes out of itself, which
-`step_time_between` reads while the stretch is still open).
+and `transaction/transaction_step_durations.rs` (the Git steps a stretch takes out of itself,
+which `step_time_between` reads while the stretch is still open).
 Two threaded runs of `commit::` on 2026-11-26 answered `test result: FAILED. 464 passed; 10 failed` both
 times,
 with a varying membership among these controls:
 
-- `commit::commit_index_builds::tests`: five controls read another test's builds, and one read an empty list
-  because another control's timing record had taken its build (`left: []`, `right: [IndexBuild { kind: First,
+- `commit::commit_index_builds::tests`:
+  five controls read another test's builds,
+  and one read an empty list
+  because another control's timing record had taken its build (`left: []`,
+  `right: [IndexBuild { kind: First,
   stat_data_kept: true }]`).
-- `commit::commit_prepare_part_durations::tests` and `commit::commit_build_part_durations::tests`: the
-  stretch lists, and the step ledger, so a neighbour's step was taken out of the stretch under test
-  (`PreparePart { name: "policies", took: 3.079988ms, children: 0ns }`, where the control's own step of
-  500 ms should have been found, and `children: 1.465874ms` in a stretch that held no step of its own).
-- `commit::commit_preparation::tests`: two controls asserted that this process has no descendant left, and
-  every other test's Git child is a descendant of the same process (`a process was left below the command`).
+- `commit::commit_prepare_part_durations::tests` and `commit::commit_build_part_durations::tests`:
+  the stretch lists,
+  and the step ledger,
+  so a neighbour's step was taken out of the stretch under test
+  (`PreparePart { name: "policies", took: 3.079988ms, children: 0ns }`,
+  where the control's own step of
+  500 ms should have been found,
+  and `children: 1.465874ms` in a stretch that held no step of its own).
+- `commit::commit_preparation::tests`:
+  two controls asserted that this process has no descendant left,
+  and every other test's Git child is a descendant of the same process (`a process was left below the command`).
 - `commit::native_commit_waiting_notice::tests::the_notice_reports_the_programs_that_ran_below_the_step`,
-  which is not a ledger: the control read both control windows (`commit/scratch_step_look_below_control_window.rs`
-  and `commit/native_commit_waiting_notice_control_window.rs`) without taking either, and
-  `commit_preparation_tests.rs`'s `a_scratch_commit_whose_ceiling_look_failed_lands_when_the_step_ends`
+  which is not a ledger:
+  the control read both control windows (`commit/scratch_step_look_below_control_window.rs`
+  and `commit/native_commit_waiting_notice_control_window.rs`) without taking either,
+  and `commit_preparation_tests.rs`'s `a_scratch_commit_whose_ceiling_look_failed_lands_when_the_step_ends`
   planted six looks that cannot be made while this control's notice looked.
-  A blind look clears the look before it, so 1.2 s of watching credited one 250 ms interval
+  A blind look clears the look before it,
+  so 1.2 s of watching credited one 250 ms interval
   (`looks: 5, looks_found: 3, blind_looks: 0, below: [SeenProgram { name: "sleep", seen: 250.130234ms }]`).
 
 Three of the four ledger modules were red in a threaded run of themselves
@@ -129,8 +163,9 @@ as the five controls of the preparation-span ledger do (`testing/process_wide_st
 For `transaction/transaction_step_durations_tests.rs` and `repo_read/git_metadata_tests.rs` that is the step
 ledger they read and write.
 
-`source_guard/no_control_reads_the_commit_ledgers_in_the_run_tests.rs` keeps the cause from coming back, with
-one requirement per ledger: a control of a test-only source that names `drain_index_builds(`,
+`source_guard/no_control_reads_the_commit_ledgers_in_the_run_tests.rs` keeps the cause from coming back,
+with one requirement per ledger:
+a control of a test-only source that names `drain_index_builds(`,
 `note_index_build(`,
 `commit_index_builds::`,
 `drain_prepare_parts(`,
@@ -141,22 +176,29 @@ one requirement per ledger: a control of a test-only source that names `drain_in
 `note_step(` in code and does not start a child of its own is a finding,
 and each requirement names the files that must still read it,
 so a scan that found no reader fails instead of passing every tree.
-With one control's child starter taken out, it answered
-`commit/commit_prepare_part_durations_tests.rs:177 (a_name_with_delimiters_stays_one_member)`.
+With one control's child starter taken out,
+it answered `commit/commit_prepare_part_durations_tests.rs:177 (a_name_with_delimiters_stays_one_member)`.
 
 The two causes of that run that are no ledger have their own answers:
 
-- the two `commit::commit_preparation::tests` controls assert the state of this process's descendants, so
-  they own a process (`started_within_a_child_of_its_own` at the time; `run_the_body_in_a_child_of_its_own`
-  since issue 6503 moved the body into the child), whose only descendants are their own;
+- the two `commit::commit_preparation::tests` controls assert the state of this process's descendants,
+  so they own a process (`started_within_a_child_of_its_own` at the time;
+  `run_the_body_in_a_child_of_its_own`
+  since issue 6503 moved the body into the child),
+  whose only descendants are their own;
 - every control of `native_commit_waiting_notice_tests.rs` that steps a notice takes the two windows before
-  it starts (`take_the_windows_a_notice_control_reads`, which states the one order that cannot deadlock a
-  threaded run), and `source_guard/notice_controls_take_their_window_tests.rs` refuses a control that names
+  it starts (`take_the_windows_a_notice_control_reads`,
+  which states the one order that cannot deadlock a
+  threaded run),
+  and `source_guard/notice_controls_take_their_window_tests.rs` refuses a control that names
   `step_started(` without taking a window or owning a child.
-  With the helper's call taken out of that control, it answered
+  With the helper's call taken out of that control,
+  it answered
   `commit/native_commit_waiting_notice_tests.rs:331 (the_notice_reports_the_programs_that_ran_below_the_step)`.
 
-All three guards share one scan, `source_guard/process_wide_fact_readers_tests.rs`, and issue 6507's guard for
+All three guards share one scan,
+`source_guard/process_wide_fact_readers_tests.rs`,
+and issue 6507's guard for
 the preparation's steps uses it too,
 so the next ledger of this shape writes a table and no new scanner.
 
@@ -248,17 +290,26 @@ and `source_guard/no_control_reads_the_commit_ledgers` `ok. 3 passed; 0 failed`.
 
 `commit::commit_index::tests::interactive_selection_succeeds_without_changes` runs `git add --interactive`,
 which reads the standard input the test run inherits and printed its `What now>` prompt once without ever
-ending, so the run's own watchdog aborted the whole module run after 120 s with 229 tests passed and no
-`test result` line. That is a second defect: the control needs a process whose standard input is not the run's,
-which the same child helper gives. It is recorded here because it hid the counts above.
+ending,
+so the run's own watchdog aborted the whole module run after 120 s with 229 tests passed and no
+`test result` line.
+That is a second defect:
+the control needs a process whose standard input is not the run's,
+which the same child helper gives.
+It is recorded here because it hid the counts above.
 Issue 6510 fixed it by running both selection controls' bodies in that child,
 and `doc/troubleshooting/git-policy-cli-interactive-selection-control-reads-the-run-terminal.md`
 carries the measurements and the guard.
 
-The child that hang left behind is worth its own line: the watchdog aborted the test process, and the
-`git add --interactive` it had started kept the run's output pipe open, so the capped scope around the run stayed
-alive for 21 minutes after the abort and was stopped by hand. A control whose body runs in a child of the test
-binary ends with that child (`spawn_owned`), which is the other half of why the controls above run there.
+The child that hang left behind is worth its own line:
+the watchdog aborted the test process,
+and the
+`git add --interactive` it had started kept the run's output pipe open,
+so the capped scope around the run stayed
+alive for 21 minutes after the abort and was stopped by hand.
+A control whose body runs in a child of the test
+binary ends with that child (`spawn_owned`),
+which is the other half of why the controls above run there.
 
 The other five files of the same run are fixed;
 this page keeps their counts and causes in the sections above.
@@ -274,8 +325,10 @@ the two parts tests above are the sites that failed in the whole `commit::` filt
 ## The waiting-notice control's credit lost a look to a slow host (issue 6592)
 
 `commit::native_commit_waiting_notice::tests::the_notice_reports_the_programs_that_ran_below_the_step` failed
-once, in the second gate of 2026-11-27 (`gpc-gate-issue-6562-clippy-bound-2-20261127T055625-0500`, tree
-`2a3bf031f8`, `12096 tests, 1 failed`):
+once,
+in the second gate of 2026-11-27 (`gpc-gate-issue-6562-clippy-bound-2-20261127T055625-0500`,
+tree `2a3bf031f8`,
+`12096 tests, 1 failed`):
 
 ```text
 the sleep ran while the notice looked: ScratchStepFacts { ceiling: Some(120s), armed: true, stopped_after: None,
@@ -285,47 +338,82 @@ below_unlisted: false, below_unended: 0, blind_looks: 0, blocked_looks: 0 }
 ```
 
 This is not the cause above.
-The control takes both windows, as issue 6509's fix makes it, `blind_looks` was zero and `below_unlisted` was
-false, so no other control's plant and no other test's spans are in these figures:
+The control takes both windows,
+as issue 6509's fix makes it,
+`blind_looks` was zero and `below_unlisted` was
+false,
+so no other control's plant and no other test's spans are in these figures:
 the credited time is computed by `credit_between_looks` from this notice's own look times.
 
 639.46873 ms is two intervals of 319.734365 ms.
-The notice waits `LOOK_INTERVAL`, 250 ms, between two looks, so every interval that run proved was 69.7 ms longer
-than the least one: its thread woke late on a host whose load average stood between 48 and 96.
-The control slept a fixed 1,200 ms and asserted 750 ms, which is three intervals of `LOOK_INTERVAL`, and that is
+The notice waits `LOOK_INTERVAL`,
+250 ms,
+between two looks,
+so every interval that run proved was 69.7 ms longer
+than the least one:
+its thread woke late on a host whose load average stood between 48 and 96.
+The control slept a fixed 1,200 ms and asserted 750 ms,
+which is three intervals of `LOOK_INTERVAL`,
+and that is
 what a 1,200 ms window proves only while five looks fall in it with the first one missing.
-A notice starts before the step's number is published, so its first look usually finds nothing, and a program is
+A notice starts before the step's number is published,
+so its first look usually finds nothing,
+and a program is
 credited only with the interval between two looks that both found it:
-the loaded run's window held four looks, three of them finding the step, so the record proved two intervals and
+the loaded run's window held four looks,
+three of them finding the step,
+so the record proved two intervals and
 the first finding look credited nothing.
 
-Measured on 2026-11-27 by planting the stretch load added (`a_look_of_this_step_waits`, which names the step),
+Measured on 2026-11-27 by planting the stretch load added (`a_look_of_this_step_waits`,
+which names the step),
 three runs of that body answered `0 passed; 1 failed` at 640.675664 ms and 640.578796 ms credited
-(`looks: 4, looks_found: 3`) and `1 passed` once, because whether the first look comes before the publish is a
+(`looks: 4, looks_found: 3`) and `1 passed` once,
+because whether the first look comes before the publish is a
 race the stretch does not decide.
 
-The control rests on the looks now (`until_looks_find_the_step`), derives its bound from the record's own `looks`
-and `looks_found`, watches a `sleep` only the control ends, and plants a stretch inside the 350 to 500 ms band
+The control rests on the looks now (`until_looks_find_the_step`),
+derives its bound from the record's own `looks`
+and `looks_found`,
+watches a `sleep` only the control ends,
+and plants a stretch inside the 350 to 500 ms band
 where both orders of that race lose the look
-(`commit/native_commit_waiting_notice_control_window.rs`, `commit/native_commit_waiting_notice_tests.rs`).
-Measured with that stretch planted: `ok. 1 passed; 0 failed`, `looks: 6, looks_found: 5`, 2.800999468 s credited
+(`commit/native_commit_waiting_notice_control_window.rs`,
+`commit/native_commit_waiting_notice_tests.rs`).
+Measured with that stretch planted:
+`ok. 1 passed; 0 failed`,
+`looks: 6, looks_found: 5`,
+2.800999468 s credited
 of 3.506208296 s watched.
 
 ### The module's other controls that rest on the same thing
 
-- `a_step_is_still_stopped_after_a_look_that_could_not_be_made`: on `until_a_look_finds_the_step`, which is
-  `until_looks_find_the_step(1, ..)` now, and on the look window it takes.
-- `a_notice_whose_sink_stopped_reading_does_not_hold_the_commit`: on one look interval passing between two looks
-  before `finish`, and it asserts `looks_found: 0` because no step is published.
+- `a_step_is_still_stopped_after_a_look_that_could_not_be_made`:
+  on `until_a_look_finds_the_step`,
+  which is `until_looks_find_the_step(1, ..)` now,
+  and on the look window it takes.
+- `a_notice_whose_sink_stopped_reading_does_not_hold_the_commit`:
+  on one look interval passing between two looks
+  before `finish`,
+  and it asserts `looks_found: 0` because no step is published.
 - `the_ceiling_stands_aside_for_a_step_the_kernel_holds` and `the_ceiling_that_stood_aside_prints_no_line_of_its_own`:
-  on a look arriving within five times `A_CEILING_A_STEP_OUTLASTS`, so on the look cadence, beside the stall bound
+  on a look arriving within five times `A_CEILING_A_STEP_OUTLASTS`,
+  so on the look cadence,
+  beside the stall bound
   they plant.
-- `a_step_that_ends_at_once_prints_nothing_and_a_long_one_prints_again`: on the loop turning each cadence into a
-  line, so on its pause being no longer than that cadence.
+- `a_step_that_ends_at_once_prints_nothing_and_a_long_one_prints_again`:
+  on the loop turning each cadence into a
+  line,
+  so on its pause being no longer than that cadence.
 - `the_same_program_must_be_seen_at_both_looks_to_be_credited`,
   `a_program_that_takes_another_place_between_looks_is_credited_only_from_its_own` and
-  `a_program_seen_once_is_kept_with_a_zero_lower_bound`: on `credit_between_looks` given a stated interval, and on
-  no schedule at all.
-- `commit/commit_preparation_tests.rs`'s five controls that take this window: on the ceiling and stall plants, which
-  `take_the_window` resets, and on a look finding the step. The stretch a control plants is reset the same way, and
-  none of them states one.
+  `a_program_seen_once_is_kept_with_a_zero_lower_bound`:
+  on `credit_between_looks` given a stated interval,
+  and on no schedule at all.
+- `commit/commit_preparation_tests.rs`'s five controls that take this window:
+  on the ceiling and stall plants,
+  which
+  `take_the_window` resets,
+  and on a look finding the step.
+  The stretch a control plants is reset the same way,
+  and none of them states one.

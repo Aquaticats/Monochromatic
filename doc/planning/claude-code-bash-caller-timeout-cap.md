@@ -18,7 +18,8 @@ A Claude Sonnet gate review of that first version returned at 2026-11-27T12:44:4
 The owner on 2026-11-27:
 
 > Our bash-output-filter is supposed to auto background Bash calls whenever they run in front in the main session
-> for longer than 1min, but in practice a lot of the calls are like:
+> for longer than 1min,
+> but in practice a lot of the calls are like:
 
 ```text
 Running… (3m 36s · timeout 58m)
@@ -30,7 +31,9 @@ Async hook PostToolUse completed, Async hook PreToolUse completed
 
 and then:
 
-> Sorry, I typoed in my initial message this session. minute -> second.
+> Sorry,
+> I typoed in my initial message this session.
+> minute -> second.
 
 ## Why calls still wait
 

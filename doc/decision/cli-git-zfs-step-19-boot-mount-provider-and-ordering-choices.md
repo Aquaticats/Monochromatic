@@ -1,6 +1,8 @@
 # Step 19's boot mount provider and ordering: the owner's answers
 
-Status: accepted by the owner on 2026-11-24T08:20:00-05:00, through the question tool.
+Status:
+accepted by the owner on 2026-11-24T08:20:00-05:00,
+through the question tool.
 The design these answers settle is
 `doc/planning/cli-git-zfs-checkout-boot-mount-provider-and-ordering-design.md`,
 fourth revision merged as `ba7ade182a`.
@@ -25,14 +27,18 @@ whose logs the design names.
 The owner was asked to pick each standing answer to accept,
 and picked all four:
 
-- "V1: zfs-mount.service is the provider".
+- "V1:
+  zfs-mount.service is the provider".
   The boot gate requires and starts after `zfs-mount.service`,
   the unit that runs `zfs mount -a` on this machine.
-- "V3: RequiresMountsFor=<checkout>".
+- "V3:
+  RequiresMountsFor=<checkout>".
   The gate carries `RequiresMountsFor=/home/user/Monochromatic`.
-- "V5: the gate makes the checkout private first".
+- "V5:
+  the gate makes the checkout private first".
   The gate's first act makes the checkout's mount private.
-- "V7: doctor prints the whole boot setup".
+- "V7:
+  doctor prints the whole boot setup".
   `doctor` prints the provider,
   whether a key unit exists and matches the unit's key lines,
   every dataset under the checkout not set `canmount=noauto`,
@@ -56,7 +62,9 @@ are amended by this answer.
 ### V4 and V9, nested datasets under the checkout
 
 Answer:
-"noauto, zfs-mount unit now, mode later (Recommended)".
+"noauto,
+zfs-mount unit now,
+mode later (Recommended)".
 On this machine the nested dataset is `zpcachyos/nosnap/vm-builder-output`,
 mounted at `/home/user/Monochromatic/package/vm-builder/cli/output`.
 It is set to `canmount=noauto`,
@@ -84,7 +92,9 @@ and the consumers.
 
 Where the time bounds come from.
 Answer:
-"5 min start, 1 min stop, then measured (Recommended)".
+"5 min start,
+1 min stop,
+then measured (Recommended)".
 The units ship `TimeoutStartSec=5min` and `TimeoutStopSec=1min` as the owner's decision,
 replaced by measured ceilings when plan step 22 measures the workload.
 
@@ -93,7 +103,8 @@ replaced by measured ceilings when plan step 22 measures the workload.
 ZED is disabled on this machine,
 so nothing waits on this answer until ZED is enabled.
 The owner was reminded of the earlier answer,
-"No, please do rules for everything instead of a dedicated profile that agents would have to remember to use",
+"No,
+please do rules for everything instead of a dedicated profile that agents would have to remember to use",
 and told that a `px` profile ZED enters by itself asks nothing of agents.
 Answer:
 "Rules in local/zed".

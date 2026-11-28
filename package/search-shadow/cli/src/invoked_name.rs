@@ -22,7 +22,10 @@ use std::ffi::OsString;
 
 /// Imports `Path`,
 /// the borrowed read-only path type
-/// (its siblings are `PathBuf`, the owned one, and `&str`, which is text without path rules).
+/// (its siblings are `PathBuf`,
+/// the owned one,
+/// and `&str`,
+/// which is text without path rules).
 use std::path::Path;
 
 /// What:

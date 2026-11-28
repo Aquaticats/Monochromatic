@@ -94,18 +94,23 @@ Unprofiled development processes remain a residual risk.
   The custom profile uses the real `net.imput.helium` configuration and cache scopes.
   No
   `/home/user/temp` browser grant was added.
-- On 2026-11-25, `/etc/apparmor.d/local/helium` gained read-only access to
+- On 2026-11-25,
+  `/etc/apparmor.d/local/helium` gained read-only access to
   `owner @{tmp}/Spectacle.@{rand6}/{,**}` for dragged screenshots.
   The exact confined PNG read changed from `Permission denied` to the independent SHA-256 match.
-  The owner's real drag retry remains open; see
-  `doc/troubleshooting/spectacle-screenshot-drag-helium-tempfile.md`.
-- Later on 2026-11-25, the owner explicitly approved read-only Helium access to all of
-  `~/Plain`, including its KeePassXC databases, for Dolphin file drags.
+  The owner's real drag retry remains open;
+  see `doc/troubleshooting/spectacle-screenshot-drag-helium-tempfile.md`.
+- Later on 2026-11-25,
+  the owner explicitly approved read-only Helium access to all of
+  `~/Plain`,
+  including its KeePassXC databases,
+  for Dolphin file drags.
   `/etc/apparmor.d/local/helium` grants only `owner @{HOME}/Plain/{,**} r`.
   The exact confined Markdown read changed from `Permission denied` to the independent SHA-256
-  match, while `.bash_profile` remained denied.
-  The owner's real Dolphin-to-Helium drag then succeeded. See
-  `doc/troubleshooting/dolphin-file-drag-helium-plain-read.md`.
+  match,
+  while `.bash_profile` remained denied.
+  The owner's real Dolphin-to-Helium drag then succeeded.
+  See `doc/troubleshooting/dolphin-file-drag-helium-plain-read.md`.
 - `/etc/apparmor.d/abstractions/app/chromium_crashpad_handler.d` audits the pre-existing
   crash-report path and permissions without adding a path or permission.
 - `/etc/apparmor.d/local/keepassxc` grants recursive directory-only `owner @{HOME}/**/ r` for the
@@ -118,17 +123,23 @@ Unprofiled development processes remain a residual risk.
   and the two observed udev metadata files.
   This exposes directory
   metadata without granting unrelated file contents.
-  On 2026-11-25, the selected database rule gained Qt's exact
+  On 2026-11-25,
+  the selected database rule gained Qt's exact
   `main.kdbx* -> #@{int}` atomic-save relationship and `#@{int}` read/write access.
   The confined create-write-rename-readback fixture passed without modifying the real database.
-  Three subsequent real KeePassXC atomic saves then completed successful open, link, and rename
-  syscalls with no new denial. See
-  `doc/troubleshooting/keepassxc-database-atomic-save-tempfile.md`.
-- On 2026-11-24, the same local KeePassXC rule gained `k` on its existing state-file paths after
+  Three subsequent real KeePassXC atomic saves then completed successful open,
+  link,
+  and rename syscalls with no new denial.
+  See `doc/troubleshooting/keepassxc-database-atomic-save-tempfile.md`.
+- On 2026-11-24,
+  the same local KeePassXC rule gained `k` on its existing state-file paths after
   Qt 6.12.0's `QLockFile` blocked the GUI during Helium native messaging.
   The exact `KeePassXCrc.lock` fallback received the same narrow permission.
-  Thirty-four empty, unheld stale lock artifacts were removed after descriptor checks.
-  The GUI returned to `ppoll`, both native socket queues drained, and no `.rmlock` chain returned.
+  Thirty-four empty,
+  unheld stale lock artifacts were removed after descriptor checks.
+  The GUI returned to `ppoll`,
+  both native socket queues drained,
+  and no `.rmlock` chain returned.
   See `doc/troubleshooting/keepassxc-state-lock-native-messaging-stall.md`.
 - `/etc/apparmor.d/local/setpci` grants only `capability sys_admin`,
   which the kernel requires for
@@ -190,55 +201,80 @@ Unprofiled development processes remain a residual risk.
   gate and helpers under enforcement".
   The kernel audit backlog stays at 64 and still drops
   records in bursts.
-- On 2026-11-26, IVPN Desktop 3.15.15 gained `/etc/apparmor.d/local/openvpn`
-  (its configuration, key files and a child profile for its DNS scripts)
+- On 2026-11-26,
+  IVPN Desktop 3.15.15 gained `/etc/apparmor.d/local/openvpn`
+  (its configuration,
+  key files and a child profile for its DNS scripts)
   and three custom profiles:
   `ivpn` enforcing,
   `ivpn-ui` as a named `flags=(unconfined)` Electron profile,
-  and `ivpn-service`, enforcing since the owner's WireGuard and OpenVPN connect runs
+  and `ivpn-service`,
+  enforcing since the owner's WireGuard and OpenVPN connect runs
   (its built-in firewall ran under it only in namespace probes).
-  `local/ip`, `ps`, `nft`, `resolvectl`, `sysctl` and `sync` allow `network netlink dgram`,
+  `local/ip`,
+  `ps`,
+  `nft`,
+  `resolvectl`,
+  `sysctl` and `sync` allow `network netlink dgram`,
   the socket the IVPN daemon leaks into its children;
   `local/firefox` and a new `local/firefox-crashreporter` cover Firefox ESR in `/opt/firefox-esr`;
   `local/aa-install` reads `cpu.max` under the user manager's `app.slice`.
-  On the owner's "Grant tor", `local/torbrowser-tor` runs `lyrebird` in its own enforcing child profile
+  On the owner's "Grant tor",
+  `local/torbrowser-tor` runs `lyrebird` in its own enforcing child profile
   (`priority=1` over the stock pluggable-transport rule) with sockets and name lookups,
   and accepts the browser's stop signals;
   `local/torbrowser` may lock its shader cache and create its PulseAudio folder.
   Snowflake connected afterwards (`check.torproject.org` reported `IsTor: true`).
   The same change went upstream as apparmor.d issue #1328 and pull request #1329 (filed 2026-11-26T08:09:10Z).
-  Open: once an installed apparmor.d build has the fix
-  (test: `rg 'profile pluggable-transports' /etc/apparmor.d/torbrowser-tor` prints a line),
-  remove the `lyrebird` child, its `priority=1` rule and the signal rule from `local/torbrowser-tor`,
-  reload, and recheck Snowflake.
-  Until then nothing breaks: the local `priority=1` rule keeps sending `lyrebird` to the local child.
-  No watcher runs: the owner chose GitHub's own notification of the merge as the signal (2026-11-26T08:14:00-05:00).
+  Open:
+  once an installed apparmor.d build has the fix
+  (test:
+  `rg 'profile pluggable-transports' /etc/apparmor.d/torbrowser-tor` prints a line),
+  remove the `lyrebird` child,
+  its `priority=1` rule and the signal rule from `local/torbrowser-tor`,
+  reload,
+  and recheck Snowflake.
+  Until then nothing breaks:
+  the local `priority=1` rule keeps sending `lyrebird` to the local child.
+  No watcher runs:
+  the owner chose GitHub's own notification of the merge as the signal (2026-11-26T08:14:00-05:00).
   `local/apparmor_parser` gained DAC capabilities and read access to `~/temp/agent` for drafts.
-  See `doc/troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md`, "Thirteenth batch".
-- Separately on 2026-11-26, an AppArmor test-created `~/.mozilla/firefox` directory made all three
+  See `doc/troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md`,
+  "Thirteenth batch".
+- Separately on 2026-11-26,
+  an AppArmor test-created `~/.mozilla/firefox` directory made all three
   Firefox channels select fresh legacy profiles after restart.
   Their real XDG profiles under `~/.config/mozilla/firefox` were intact.
-  The test/new directory was preserved under a backup name, the original index hashes stayed equal,
+  The test/new directory was preserved under a backup name,
+  the original index hashes stayed equal,
   and the owner confirmed all three channels were back.
-  This was not an AVC and required no policy or cache change; see
-  `doc/troubleshooting/firefox-xdg-profiles-legacy-test-directory.md`.
+  This was not an AVC and required no policy or cache change;
+  see `doc/troubleshooting/firefox-xdg-profiles-legacy-test-directory.md`.
 - Firefox Backup in both channels then failed on `rename_dest` and `unlink` in
   `~/Documents/Restore Firefox`.
   `/etc/apparmor.d/local/firefox` now grants `rwl` only to `FirefoxBackup_*` there,
   with directory metadata access.
-  The confined rename-readback-delete probe passed, an unrelated filename remained denied,
+  The confined rename-readback-delete probe passed,
+  an unrelated filename remained denied,
   and the owner completed real backups in regular Firefox and ESR.
   See `doc/troubleshooting/firefox-backup-documents-archive-replacement.md`.
-- On 2026-11-26, `update-desktop-database` was denied GLib's six-character temporary files in the
+- On 2026-11-26,
+  `update-desktop-database` was denied GLib's six-character temporary files in the
   user applications directory.
   `/etc/apparmor.d/local/update-desktop-database` now covers the exact `mimeinfo.cache` and
   `intent.cache` destination/temporary shapes.
-  The real update exits 0, both caches were replaced, and `palemoon.desktop` is registered.
+  The real update exits 0,
+  both caches were replaced,
+  and `palemoon.desktop` is registered.
   See `doc/troubleshooting/update-desktop-database-user-cache-tempfiles.md`.
-- Later on 2026-11-26, `/etc/apparmor.d/local/systemd-tmpfiles` gained recursive `rw` access only
-  beneath `/home/user/temp`, the configured tmpfiles cleanup root.
+- Later on 2026-11-26,
+  `/etc/apparmor.d/local/systemd-tmpfiles` gained recursive `rw` access only
+  beneath `/home/user/temp`,
+  the configured tmpfiles cleanup root.
   The real dry-run traversed nested directories with zero permission errors in its collected partial
-  output. The owner asked to stop the long run, so complete traversal is not claimed.
+  output.
+  The owner asked to stop the long run,
+  so complete traversal is not claimed.
   No non-dry cleanup ran.
   The same local profile now also permits the user-owned `.cargo/build` tree.
   Its exact directory-read probe passes after failing before the rule.
@@ -246,12 +282,18 @@ Unprofiled development processes remain a residual risk.
   the system copy is removed and create-only user dry-runs pass.
   The old user-service failure remains recorded for the next scheduled timer.
   See `doc/troubleshooting/systemd-tmpfiles-home-temp-recursive-clean.md`.
-- On 2026-11-27, VIA could enumerate the 1upsuper16v3 keyboard but not initialize it.
-  The boundary was root-owned mode-0600 hidraw nodes without a user ACL, not AppArmor or firmware.
+- On 2026-11-27,
+  VIA could enumerate the 1upsuper16v3 keyboard but not initialize it.
+  The boundary was root-owned mode-0600 hidraw nodes without a user ACL,
+  not AppArmor or firmware.
   `/etc/udev/rules.d/50-qmk-1upsuper16v3.rules` grants `uaccess` only to `6f75:5610`.
-  All three interfaces now open as the user and under enforcing Helium, and the owner confirmed VIA
-  works. No AppArmor cache change was needed. See `doc/troubleshooting/via-webhid-hidraw-uaccess.md`.
-- Later on 2026-11-27, Helium crashed with `ud2` on Best Buy's geolocation **Never allow** action.
+  All three interfaces now open as the user and under enforcing Helium,
+  and the owner confirmed VIA
+  works.
+  No AppArmor cache change was needed.
+  See `doc/troubleshooting/via-webhid-hidraw-uaccess.md`.
+- Later on 2026-11-27,
+  Helium crashed with `ud2` on Best Buy's geolocation **Never allow** action.
   Chromium's already-landed `c00e3e4c171cabbd92ebcf0c91ba9b19b8a35096` fix identifies the
   embedded-prompt re-creation bug.
   `--disable-features=GeolocationElement` avoids that path until Helium includes it;
@@ -518,6 +560,7 @@ and fresh profile-sync-daemon mount operations remain explicitly unexercised.
 Unprofiled development and repo processes remain unconfined by design and are disclosed in the
 inventory rather than misreported as universally enforcing.
 IVPN's built-in firewall has not run under the enforcing `ivpn-service` profile on the host,
-only in namespace probes; the owner does not use it.
+only in namespace probes;
+the owner does not use it.
 
 This handover is not final and not owner-approved.

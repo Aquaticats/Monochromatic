@@ -26,13 +26,15 @@ guest:  md5sum /root/subject.tar.gz
 ## Root cause
 
 `mvm push` routes a file through the VM's shared directory whenever the VM has one
-(`package/mvm/cli/src/file-transfer.ts`, module doc and `pushFile`).
+(`package/mvm/cli/src/file-transfer.ts`,
+module doc and `pushFile`).
 The guest sees the file at `<shared mount>/<basename of the host path>`,
 which is `/mnt/shared/<basename>` for a Linux guest
 (`GUEST_MOUNT_POINT` in `package/mvm/cli/src/config.ts:63` is `/mnt/shared`;
 the guest's cloud-init mounts the virtiofs share there,
 `package/mvm/cli/src/cloud-init.ts`).
-The `guestPath` argument selects only the file name, and `pushFile` returns the
+The `guestPath` argument selects only the file name,
+and `pushFile` returns the
 path the guest can read:
 
 ```ts
@@ -66,7 +68,8 @@ the two hashes are from one run's logs in
 deleted on 2026-11-27;
 what this record uses from it is stated here).
 The corrected driver's run is recorded in the same round's report;
-the line above describes the cause, and that run is its test.
+the line above describes the cause,
+and that run is its test.
 
 ## The guest's read of a pushed file can be one run behind
 
@@ -95,7 +98,8 @@ and the guest's view of a file the host replaces at the same path is not refresh
 host's write.
 Every run of a guest driver pushes its archive to the same name,
 so a copy taken at once can be the previous run's bytes.
-`mvm push` returning says the host wrote its own file, not that the guest reads it.
+`mvm push` returning says the host wrote its own file,
+not that the guest reads it.
 
 ### The rule
 
@@ -103,7 +107,9 @@ A guest script that reads a pushed file waits for something pushed **after** it 
 the bytes it copied:
 
 - the driver computes the archive's SHA-256 and pushes it as a stamp,
-- the guest waits, with a bound, until the stamp's text holds that digest,
+- the guest waits,
+  with a bound,
+  until the stamp's text holds that digest,
 - the guest copies the archive and runs `sha256sum --check --strict` against the digest before it
   unpacks anything.
 
@@ -115,7 +121,8 @@ and a driver whose input never changes needs none of this.
 
 The other direction is unaffected:
 a log the guest writes into the shared directory is read by the host from the host's own file
-system, so `mvm pull` and a direct read of the host path see it.
+system,
+so `mvm pull` and a direct read of the host path see it.
 
 ### Verification
 

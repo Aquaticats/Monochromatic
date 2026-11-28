@@ -390,8 +390,8 @@ pub(crate) fn the_locked_holders_unit_phase(fixture: &Fixture) -> String {
             "gone"
         },
     ));
-    // The release's own wait has no value, so a stop cannot be armed from it yet: the phase says so and then hands
-    // the harness's own wait, which ships by nothing.
+    // The release's own wait has a value and no caller arms a stop from it, so the phase reports that value and then
+    // hands the harness's own wait, which ships by nothing.
     let refused_wait: String = match the_stop_wait() {
         Ok(_value) => String::from("a-value"),
         Err(refusal) => format!("refused:{}", refusal.constant()),

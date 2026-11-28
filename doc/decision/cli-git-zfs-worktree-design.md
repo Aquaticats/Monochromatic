@@ -83,18 +83,22 @@ and most of those parts as open items;
 this record does not copy them.
 
 State on 2026-11-25T19:20-05:00:
-the deferred-destroy refusal is shown, by plan step 15's guest arm on a file-backed pool
-(merged as `00ade823e5`: a marked origin refused at the early look with nothing written,
+the deferred-destroy refusal is shown,
+by plan step 15's guest arm on a file-backed pool
+(merged as `00ade823e5`:
+a marked origin refused at the early look with nothing written,
 at the check before the first snapshot delete with nothing sent,
 and at the check before the head destroy with the batch's snapshots named),
 so that sentence no longer waits on a measurement;
 forcing the removal of a held clone is measured for the holder kinds a guest could show
-(the forced arm round's guest arm, an extension of VM items 15 and 4,
+(the forced arm round's guest arm,
+an extension of VM items 15 and 4,
 `~/temp/agent/zfs-step-17-forced-removal-arm-2026-11-25/keep/results-forced-arm.md`
 (scratch,
 deleted on 2026-11-27;
 what this record uses from it is stated here)),
-and the kinds it could not show are refused, under the plan's "once the owed measurement shows it works";
+and the kinds it could not show are refused,
+under the plan's "once the owed measurement shows it works";
 that guest ran Ubuntu 24.04.5 on kernel `6.8.0-147-generic`
 with `zfs-2.2.2-0ubuntu9.5` on a 2 GiB file-backed pool.
 It ended a path holder by `SIGTERM` then `SIGKILL`,

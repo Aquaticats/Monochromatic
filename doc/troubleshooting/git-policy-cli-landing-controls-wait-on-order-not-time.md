@@ -140,7 +140,8 @@ when it was killed.
 
 ## The count a threaded run read from another control
 
-A run of `cargo test --locked --offline --lib lock::` on this host, at its default threads,
+A run of `cargo test --locked --offline --lib lock::` on this host,
+at its default threads,
 failed
 `service_index_lock::tests::a_wait_ends_when_the_foreign_holder_lets_go_and_does_not_wake_itself`
 in three runs of three,
@@ -156,17 +157,22 @@ on whatever thread the waiting test runs.
 `cargo test` runs a module's tests as threads of one process,
 so any other test's wait that ended at its timer inside this control's 400 ms hold moved the same count:
 10 in the run that first showed it,
-and 9, 12 and 15 in the three runs kept for this record.
+and 9,
+12 and 15 in the three runs kept for this record.
 
-Measured, rather than argued:
+Measured,
+rather than argued:
 
-- this control alone, three runs, passed with the count unchanged;
+- this control alone,
+  three runs,
+  passed with the count unchanged;
 - this control beside `a_wait_on_a_watch_whose_directory_is_removed_returns_at_once_and_reports_it`,
   whose first step is a 50 ms wait on a quiet watch and so a timer wake and nothing else,
   failed in three runs of three with the count moved `0` to `1`;
 - the same pair after the change passed in three runs of three.
 
-The count is per thread now, as `live_watches_on_this_thread` in the same file and
+The count is per thread now,
+as `live_watches_on_this_thread` in the same file and
 `service_index_attempts.rs`'s `WAITS_CHOSEN` already were,
 and the wait runs on the thread that asks for the lock
 (`service_index_attempts.rs` waits with `active.wait(next_wake, lock_name)`),
@@ -207,8 +213,8 @@ because the window decided the verdict:
   the control fails in 0.033 s with `an unheld claim keeps its name`.
 - the same file said a dropped renewal renames nothing after a fifty millisecond sleep;
   the task counts its own end (`TASKS_ENDED`;
-  the count of that renewal's own task since issue 6526, 2026-11-27)
-  and the drop's own report,
+  the count of that renewal's own task since issue 6526,
+  2026-11-27) and the drop's own report,
   read through the service log capture,
   says whether it waited for the task or only for its ceiling.
   Planted a drop that never tells the task to stop:
@@ -256,7 +262,8 @@ because the window decided the verdict:
   for test builds
   (`WAKES_BY_THE_TIMER`,
   named `WAKES_BY_THE_TIMER_ON_THIS_THREAD` since 2026-11-25,
-  because the count is the thread's now: see "The count a threaded run read from another control" below),
+  because the count is the thread's now:
+  see "The count a threaded run read from another control" below),
   and the control reads that count.
   Planted a watch on a directory nothing happens in,
   so only the timer can end the wait:

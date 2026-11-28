@@ -91,8 +91,13 @@ pub enum RunError {
     },
     /// The route to a delegated control group was asked for and answered a path no scope can be made under while a job stands
     /// on the slice:
-    /// nothing was started,
-    /// and the call stops rather than waiting for another unit's stop.
+    /// the call stops rather than waiting for another unit's stop,
+    /// before it runs the command it was asked to check,
+    /// so no lockfile is changed.
+    /// What it does not say:
+    /// that nothing was asked of the manager.
+    /// The discovery's own `systemctl --user start <slice>` was asked before this refusal,
+    /// and the job it queued can still stand on the slice (`Low 1` of the alpha.19 read).
     RouteRefused {
         /// Why the route was refused,
         /// in the discovery's own words.
@@ -163,7 +168,7 @@ impl std::fmt::Display for RunError {
                 reason,
             } => write!(
                 formatter,
-                "{ROUTE_REFUSED_OPENING}{reason}; nothing was started, so this call changed no file"
+                "{ROUTE_REFUSED_OPENING}{reason}; this call ran none of your command and left the lockfiles as it found them"
             ),
         };
     }

@@ -1,6 +1,8 @@
 # Claude Code and Pi refuse deletions whose paths are not written literally
 
-Status: accepted by the owner on 2026-11-24T06:40:00-05:00, through the question tool.
+Status:
+accepted by the owner on 2026-11-24T06:40:00-05:00,
+through the question tool.
 This record holds what the owner decided;
 how the guard reads commands is in the packages' own READMEs
 (`package/agent-harness-shared/shell-command-analyzer/README.md`,
@@ -22,7 +24,8 @@ and added that both Pi and Claude Code have a code mode.
 
 The rule,
 as `AGENTS.md` states it:
-"`rm` commands as issued never contain environment variables (`$HOME`, `${DIR}`):
+"`rm` commands as issued never contain environment variables (`$HOME`,
+`${DIR}`):
 write every path literally,
 because an unset or empty variable widens what gets deleted."
 
@@ -66,7 +69,11 @@ Answer:
 
 Asked which other deleting commands the literal-path rule holds.
 Answer:
-"rm, rmdir, unlink, shred, find -delete (Recommended)".
+"rm,
+rmdir,
+unlink,
+shred,
+find -delete (Recommended)".
 
 ### Targets an empty value collapses to
 

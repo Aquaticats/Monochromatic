@@ -1485,6 +1485,162 @@ Written 2026-11-28T17:47:15-05:00.
   and `AGENTS.md` already holds 1,242 such lines,
   so the clearing rounds do not wait for it.
 
+#### Started and done between 17:50 and 18:30
+
+Written 2026-11-28T18:27:27-05:00.
+
+- Four same-vendor second passes reported and were read whole:
+  the wrapper's `0.6.1-alpha.55` twice (what a person meets;
+  the merges that claim no change),
+  the linter's `0.5.2-alpha.26`,
+  and `mpm-shadow`'s `0.2.7-alpha.22`.
+  None holds a High.
+  Their findings went into three rounds,
+  each counting a defect once where two reads saw it:
+  `wrapper-alpha-54-and-55-reads-each-finding-is-fixed-shown-fixed-or-handed-to-the-round-that-owns-it`,
+  `monochromatic-lint-alpha-26-read-a-rustup-that-failed-is-not-a-toolchain-that-is-missing-and-the-probe-installs-nothing`,
+  and `mpm-shadow-alpha-22-read-a-stuck-stream-costs-one-wait-and-a-report-nobody-received-is-said-and-ends-non-zero`.
+  The reviews are in scratch and expire;
+  each brief tells its round to restate what it relies on.
+- One pick was recorded with the veto open:
+  an unforced removal of an unmounted clone refuses where no run of the removal read it while it was mounted.
+  A comment on the wrapper's release commit `4c12613fd1` corrects what its note overclaimed.
+- The daily update's first run failed at 18:02:23,
+  after its repository group had landed `80bb7b1403`
+  (26 tools installed,
+  the Rust nightly moved to the day's).
+  The cause,
+  what was restored and what the owner answered are in
+  `doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
+  under the machine-wide toolchain plan.
+  The run's whole journal is kept in scratch and expires.
+  Its checks before the update counted 224 passed,
+  41 failed and one timed out,
+  of 266.
+- The machine-wide plan and lock were restored at 18:12:04.
+  AppArmor lines for the machine-wide launcher of the wrapper were added at 18:20:59.
+  The update and install run in the user unit `machine-wide-toolchain-first-converge-2026-11-28`,
+  whose log is in the scratch folder `machine-wide-toolchain-plan-restored-from-the-old-drive-copy-2026-11-28`.
+  Owed after it ends:
+  the proof of `gh` and a throwaway repository through `~/.local/bin/git`,
+  the kernel log,
+  the fish file that appends the tools' folder to the end of `PATH`,
+  and the AppArmor record.
+- Merged,
+  each after its report was read whole:
+  `5604683bac` (the daily update says when its timer is off or its lock is stale),
+  `bb6c66e5a9` (the line-break findings cleared in `doc/decision`),
+  `035f83bbfd` (the `cargo-shadow` alpha.19 read's findings),
+  `af6127f1bc` (the record of `systemd-run` expanding its command).
+- Landed as one commit and not as a merge,
+  `cdcee49472`:
+  the last revision of the section on building test binaries outside the guest.
+  Three lines of its evidence files held the names of two other rented machines and a service manager invocation
+  identifier;
+  they are masked,
+  and no commit of that branch is an ancestor of `main`.
+- Two batches started once the daily update's install was past:
+  twelve rounds at 18:02:47 and three at 18:10:53.
+- A correction to the list this file held at 17:25:
+  the rounds on the `cargo-shadow` alpha.19 read and on `systemd-run` had ended at 17:29 and 17:28,
+  and were read only at 18:22.
+  The waiter for "the next round to end" looks for a summary newer than its own start,
+  so it does not see a round that ended before it was started.
+  Listing every summary by its time,
+  against the rounds already read,
+  does.
+
+Owed from this window,
+beside what the tasks hold:
+
+- a round that makes the daily update's sentence also read the service's last result;
+- a round that passes `--expand-environment=no` at the ten places that hand `systemd-run` a command and build no dollar
+  today (the record's "Where the repository is exposed");
+- the questions of the section on building outside the guest,
+  for the owner;
+- `cargo-shadow`'s next alpha once the round on issue 6676 has merged too;
+- the build of `package/claude-code-plugin/session-start-housekeeping` in the main checkout,
+  so the installed hook runs the merged bundle.
+
+#### Started and done between 18:30 and 18:55
+
+Written 2026-11-28T18:50:08-05:00.
+
+- The machine-wide toolchain is restored,
+  with what was done under each of the owner's answers in
+  `doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`:
+  62 tools in sync after the owner's "Remove `below`.",
+  the account's `git` link made and proved,
+  the tools' folder last on `PATH` in fish.
+  Open from it:
+  `copilot` and `yt-dlp` now stand ahead of the system's programs of those names,
+  which the owner has not been asked about.
+- AppArmor:
+  three appends to the `git` and `gh` profiles' local files,
+  recorded in `doc/troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md`.
+  The session's two earlier readings for denials used the kernel log and proved nothing;
+  the record and `AGENTS.md` rule `AAQ` say where a denial is.
+- Issue 6682 was filed and a round started on it:
+  a build that failed left a folder a later install and `list` took for an installed tool.
+- `cargo-shadow` `0.1.5-alpha.20` is published
+  (the alpha.19 read's fixes,
+  merged as `035f83bbfd`,
+  and the fix for issue 6676,
+  merged as `43456971c7`).
+  The repository lock was moved to it by name and it was installed,
+  ahead of the daily update.
+  Owed:
+  one dry run of the released program,
+  set beside the lean round's figures
+  (the released alpha.19 would remove 324 trees,
+  the fixed tree 84),
+  and then the cleanup service is switched on.
+- Merged,
+  each after its report was read whole:
+  `949bc9d7c9` (issue 6674:
+  the release's rule stands,
+  the guest fixture and one arm were wrong),
+  `72f6fb08b5` (the line-break proposal takes the answers),
+  `c7f2eda61b` (the fixer's round),
+  `e151e12464` (the forced act's three waits),
+  `6ab3fe6976` (the hosted-runner trial's record),
+  and the seven line-break clearing merges listed in
+  `doc/planning/repository-linter-stays-at-zero.md`,
+  "What the rounds of 2026-11-28 cleared".
+- Three files of the packages' Markdown round stood modified and uncommitted in the main checkout since 2026-11-10 and
+  2026-11-27.
+  Each was byte for byte what the round's branch holds,
+  so they were committed as they stood (`91f2cc2300`) and the branch merged over them.
+  `doc/troubleshooting/bash-c-started-by-node-reads-bashrc.md` still stands modified there;
+  an open branch holds that file.
+- `main` at `106838562e` compiles with both feature sets and passes its format check;
+  the modules the evening's wrapper merges changed were run,
+  and their result is in the task list's entry on the forced-removal findings.
+- `AGENTS.md` gained two rules,
+  `RNX` and `AAQ`,
+  both picks with the veto open (`75cdd3e9b9`).
+- Three more rounds started at 18:39:49:
+  on issue 6682,
+  on the daily update's sentence reading the service's last result,
+  and on every place that hands `systemd-run` a command.
+- A Claude Sonnet gate read of the revised section on building test binaries outside the guest was started;
+  the section's questions go to the owner after it is read.
+
+Found and not yet filed or routed:
+
+- `package/git-policy/cli.fuzz` does not compile on `main`:
+  two initialisers lack a field the wrapper has since added.
+- On a hosted runner one wrapper test ends at the wrapper's own 120-second bound in both runs that ran the suite,
+  and another raced Git's maintenance lock once.
+- The driver left a finished round's worktree in place because a record of its own could not be written
+  (`File exists`).
+- `package/linter/monochromatic-lint-closure` does not build under the day's nightly;
+  the owner's "Wait for Dylint" covers it,
+  and the Dylint proposal's answers are still to be taken.
+- The two-forces design says step 22 measured no stop of a unit;
+  its record holds one,
+  of a transient unit.
+
 #### What this afternoon taught about running the work
 
 - While a crate's release runs,
@@ -1608,53 +1764,33 @@ at most four a call.
 
 ### Rounds running
 
-At 2026-11-28T17:25:41-05:00 these run.
+At 2026-11-28T18:50:08-05:00 these Pi rounds run:
 
-Pi rounds,
-by what each is on:
-
-- OVHcloud sizes:
-  `mvm-cli-every-ovhcloud-machine-is-a-flexible-instance-and-a-creates-line-says-what-the-size-holds`.
-- The ZFS route's removal:
-  `zfs-removal-switch-runs-green-in-a-guest-and-its-controls-can-fail` (resumed),
-  `zfs-forced-removal-goes-past-the-plan-it-was-sent-past-and-reaches-its-destroy-over-a-reused-name`
-  (issues 6671 and 6672),
-  `zfs-handler-finishes-an-unmount-of-a-clone-standing-on-its-staging-folder` (6673),
-  `zfs-slot-cleanliness-reads-the-index-git-writes-at-the-slot` (6674),
-  `zfs-settling-command-answers-about-the-plan-a-refusal-sent-the-person-about` (6675),
-  and `zfs-two-forces-design-takes-the-owners-answers-and-names-what-they-left-open`.
-- Proposals:
-  `crate-split-round-4-proposal-third-revision-one-mechanism-per-option-what-compiled-and-the-merge-red-question`,
-  `test-binaries-built-outside-the-guest-section-last-revision-its-arm-start-its-rented-cost-and-its-stale-passages`,
-  and `hosted-runner-trial-of-the-wrappers-container-gate-on-a-branch-of-its-own`.
-- The wrapper's build:
-  `wrapper-development-profile-takes-form-d-incremental-data-for-its-own-units-only`,
-  which merges only while no wrapper release runs.
-- `cargo-shadow`:
-  `cargo-shadow-lean-takes-a-lead-from-a-dependency-files-sources-and-never-from-a-rule-head` (issue 6676)
-  and `cargo-shadow-alpha-19-read-a-start-that-lost-its-client-says-so-and-the-refusal-says-what-it-left`.
-- The linter:
-  `monochromatic-lint-semantic-line-breaks-what-the-rule-reports-today-and-how-the-queue-is-cleared`
-  and `monochromatic-lint-semantic-line-breaks-fix-the-fixers-three-recorded-defects-with-a-control-each`.
-- The toolchain:
-  `daily-update-a-timer-that-is-off-or-a-lock-that-is-stale-is-said-where-a-person-meets-it`.
-- Records:
-  `systemd-run-expands-dollar-brace-in-the-command-it-is-given-before-the-shell-sees-it`.
+- `crate-split-round-4-the-changed-signatures-are-built-as-the-proposals-recommended-options-state`
+- `daily-update-a-machine-with-no-global-lock-and-a-group-that-throws-do-not-end-the-run`
+- `daily-update-status-says-when-the-last-run-of-the-service-failed`
+- `monochromatic-lint-a-line-break-at-no-boundary-is-reported-as-a-class-of-its-own-at-warn`
+- `monochromatic-lint-alpha-26-read-a-rustup-that-failed-is-not-a-toolchain-that-is-missing-and-the-probe-installs-nothing`
+- `mpm-shadow-a-build-that-failed-leaves-nothing-a-later-run-takes-for-an-installed-tool`
+- `mpm-shadow-alpha-22-read-a-stuck-stream-costs-one-wait-and-a-report-nobody-received-is-said-and-ends-non-zero`
+- `mvm-cli-every-ovhcloud-machine-is-a-flexible-instance-and-a-creates-line-says-what-the-size-holds`
+- `systemd-run-call-sites-turn-the-expansion-off-so-a-dollar-in-an-argument-reaches-the-program`
+- `wrapper-alpha-54-and-55-reads-each-finding-is-fixed-shown-fixed-or-handed-to-the-round-that-owns-it`
+- `zfs-forced-removal-goes-past-the-plan-it-was-sent-past-and-reaches-its-destroy-over-a-reused-name`
 
 Beside them:
-the whole gate on `3860e76bff`;
-the daily update's first run in `toolchain-daily-update.service`;
-and the root unit that copies the old NVMe's live files.
-
-Five OVHcloud machines were alive at 17:12,
-each of a round in this list,
-under the bound of six.
+a Claude Sonnet gate read of the section on building test binaries outside the guest.
+The daily update's timer fires next at 2026-11-29T00:26:04-05:00.
+The root unit that copied the old NVMe's live files has ended;
+its log is to be read and recorded.
 
 Each Pi round's brief is at `~/temp/agent/pi-runs/<round>-prompt.md`,
 its run under `~/temp/agent/pi-runs/<round>-<number>`,
 and its report at `~/temp/agent/<round>-scratch/keep/report.md`.
 A round that ended has `summary.json` in its run folder,
 whose `endReason` is `idle` when it ended on its own.
+A round that ended is found by listing every summary by its time,
+not by waiting for the next one.
 
 ### How work is run side by side
 
