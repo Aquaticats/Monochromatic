@@ -81,7 +81,10 @@ pub struct AttributeProbe<'a> {
 /// function configuredAttributeTree(probe: AttributeProbe): string | null | undefined;
 /// ```
 async fn configured_attribute_tree(probe: &AttributeProbe<'_>) -> Option<Option<String>> {
-    let scope: ScopeEnvironment = ScopeEnvironment::from_variables(probe.variables);
+    let scope: ScopeEnvironment = ScopeEnvironment::from_variables(
+        probe.variables,
+        crate::git_system_config::system_default_for(probe.variables),
+    );
     let listed = match read_layout_after_success_with(probe.directory, probe.variables, &scope) {
         Some(layout) => list_config(
             layout.common_dir.as_path(),

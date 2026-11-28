@@ -222,6 +222,31 @@ pub fn system_config_for(variables: &[(OsString, OsString)]) -> Option<PathBuf> 
 }
 
 /// What:
+///  The system configuration path the callers of a reader learn before they build its scope,
+///  or nothing when the environment says no such file is read.
+/// Why:
+///   The gate decides whether a real Git starts at all,
+///  so it sits here,
+///  beside the ask,
+///  and not at each of the ten callers:
+///  a caller that cannot ask passes `None` without a start.
+///  A reader never asks this itself;
+///  it is handed the answer
+///  (`doc/planning/cli-git-crate-split-round-4-the-five-changed-signatures.md`,
+///  question 3).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const path = readsTheCompiledInSystemFile(env) ? systemConfigFor(env) : undefined;
+/// ```
+pub fn system_default_for(variables: &[(OsString, OsString)]) -> Option<PathBuf> {
+    if !crate::repo_read_config_scan::reads_the_compiled_in_system_file(variables) {
+        return None;
+    }
+    return system_config_for(variables);
+}
+
+/// What:
 ///  The system attributes path the Git a child would run reads,
 /// learned from the forward-target variable.
 /// Why:

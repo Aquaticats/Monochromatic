@@ -90,7 +90,10 @@ impl ConversionEnvironment {
             None
         };
         return ConversionEnvironment {
-            scope: ScopeEnvironment::from_variables(variables),
+            scope: ScopeEnvironment::from_variables(
+                variables,
+                crate::git_system_config::system_default_for(variables),
+            ),
             system_attributes: system_attributes_from(variables),
             alternate_attribute_source: selected,
             variables: variables.to_vec(),

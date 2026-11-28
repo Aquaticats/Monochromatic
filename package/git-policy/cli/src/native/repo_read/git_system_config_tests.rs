@@ -270,7 +270,17 @@ fn the_scope_reads_the_file_the_git_names() {
                 ),
                 (OsString::from("HOME"), root.join("home").into_os_string()),
             ];
-            let scope = ScopeEnvironment::from_variables(variables.as_slice());
+            // What: the scope a caller builds, which learns the path before it hands it over.
+            // Why:  a reader that asked would start the Git this control counts.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const scope = ScopeEnvironment.fromVariables(variables, systemDefaultFor(variables));
+            // ```
+            let scope = ScopeEnvironment::from_variables(
+                variables.as_slice(),
+                crate::git_system_config::system_default_for(variables.as_slice()),
+            );
             assert_eq!(scope.system_default, Some(printed_by_git()));
             assert!(!scope.unresolvable);
             assert_eq!(
@@ -280,22 +290,136 @@ fn the_scope_reads_the_file_the_git_names() {
                 Some(("system", printed_by_git()))
             );
             // Without the target the path is unknown, and the scope says so instead of assuming `/etc/gitconfig`.
-            let unknown = ScopeEnvironment::from_variables(&[(
-                OsString::from("HOME"),
-                root.join("home").into_os_string(),
-            )]);
+            // What: the same scope where nothing names a Git, so nothing learns a path.
+            // Why:  the gate in the asker refuses before it asks, and the scope says it cannot settle the file.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const unknown = ScopeEnvironment.fromVariables([['HOME', home]], systemDefaultFor([['HOME', home]]));
+            // ```
+            let unknown_variables: Vec<(OsString, OsString)> =
+                vec![(OsString::from("HOME"), root.join("home").into_os_string())];
+            let unknown = ScopeEnvironment::from_variables(
+                unknown_variables.as_slice(),
+                crate::git_system_config::system_default_for(unknown_variables.as_slice()),
+            );
             assert!(unknown.unresolvable);
             // With the system file removed or replaced, nothing needs to be learned.
-            let removed = ScopeEnvironment::from_variables(&[(
-                OsString::from("GIT_CONFIG_NOSYSTEM"),
-                OsString::from("1"),
-            )]);
+            // What: the scope where `GIT_CONFIG_NOSYSTEM` says no system file is read.
+            // Why:  the asker's gate closes, so a caller learns nothing and the scope is still resolvable.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const removed = ScopeEnvironment.fromVariables([['GIT_CONFIG_NOSYSTEM', '1']], systemDefaultFor([...]));
+            // ```
+            let removed_variables: Vec<(OsString, OsString)> =
+                vec![(OsString::from("GIT_CONFIG_NOSYSTEM"), OsString::from("1"))];
+            let removed = ScopeEnvironment::from_variables(
+                removed_variables.as_slice(),
+                crate::git_system_config::system_default_for(removed_variables.as_slice()),
+            );
             assert!(!removed.unresolvable);
-            let replaced = ScopeEnvironment::from_variables(&[(
+            // What: the scope where `GIT_CONFIG_SYSTEM` replaces the compiled-in file.
+            // Why:  the asker's gate closes here too, and the scope is resolvable from the variables alone.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const replaced = ScopeEnvironment.fromVariables([['GIT_CONFIG_SYSTEM', '/replaced']], systemDefaultFor([...]));
+            // ```
+            let replaced_variables: Vec<(OsString, OsString)> = vec![(
                 OsString::from("GIT_CONFIG_SYSTEM"),
                 OsString::from("/replaced"),
-            )]);
+            )];
+            let replaced = ScopeEnvironment::from_variables(
+                replaced_variables.as_slice(),
+                crate::git_system_config::system_default_for(replaced_variables.as_slice()),
+            );
             assert!(!replaced.unresolvable);
+            remove(root.as_path());
+        },
+    );
+}
+
+/// What:
+///  A reader that is handed nothing starts no Git,
+///  even where the variables name one,
+///  and the caller that learns the path does start it.
+/// Why:
+///  This is the whole delivery of the call change:
+///  the scope reader stops starting Git,
+///  so a scope built with nothing is unresolvable without a child of any kind.
+///  The cache place is the proof:
+///  a start stores the answer it learned there,
+///  and the fixture gives a cache directory of its own that nothing else writes in.
+///  A reader that asked would leave the entry the second half of the control reads.
+///  The body runs in a child of its own because it copies the host's Git,
+///  and a copy opened for writing by this process can be refused `ETXTBSY` by another
+///  thread's fork in a threaded run (issues 6517 and 6541).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const scope = ScopeEnvironment.fromVariables(variables, undefined);
+/// expect(cacheIsEmpty(cache)); expect(scope.unresolvable).toBe(true);
+/// expect(systemDefaultFor(variables)).toEqual(printedByGit()); expect(cacheIsEmpty(cache)).toBe(false);
+/// ```
+#[test]
+fn the_reader_that_is_handed_nothing_starts_no_git() {
+    run_the_body_in_a_child_of_its_own(
+        module_path!(),
+        "the_reader_that_is_handed_nothing_starts_no_git",
+        || {
+            let root = fixture("system-config-reader-starts-nothing");
+            let git_copy = copy_git(root.as_path(), "git");
+            let cache: PathBuf = root.join("cache");
+            let variables: Vec<(OsString, OsString)> = vec![
+                (
+                    OsString::from(FORWARD_TARGET_VARIABLE),
+                    git_copy.clone().into_os_string(),
+                ),
+                (
+                    OsString::from("XDG_CACHE_HOME"),
+                    cache.clone().into_os_string(),
+                ),
+                (OsString::from("HOME"), root.join("home").into_os_string()),
+            ];
+            // What: the scope a reader builds from the variables alone.
+            // Why:  no caller learned a path here, so the reader must ask nothing.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const scope = ScopeEnvironment.fromVariables(variables, undefined);
+            // ```
+            let scope = ScopeEnvironment::from_variables(variables.as_slice(), None);
+            assert!(scope.system_default.is_none());
+            assert!(
+                scope.unresolvable,
+                "a scope whose system file nothing learned cannot be settled"
+            );
+            assert!(
+                !cache.exists()
+                    || std::fs::read_dir(cache.as_path())
+                        .expect("the cache folder")
+                        .next()
+                        .is_none(),
+                "the reader started the Git the variables name"
+            );
+            // What: what a caller learns before it builds the same scope.
+            // Why:  the ask stores its answer in the cache, which is what the line above proves did not happen.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const learned = systemDefaultFor(variables);
+            // ```
+            let learned: Option<PathBuf> =
+                crate::git_system_config::system_default_for(variables.as_slice());
+            assert_eq!(learned, Some(printed_by_git()));
+            assert!(
+                std::fs::read_dir(cache.as_path())
+                    .expect("the cache folder")
+                    .next()
+                    .is_some(),
+                "the caller's ask left no answer in the cache place"
+            );
             remove(root.as_path());
         },
     );

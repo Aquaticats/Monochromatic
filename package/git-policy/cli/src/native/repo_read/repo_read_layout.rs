@@ -259,11 +259,7 @@ pub fn read_layout(
         return None;
     }
     let start: PathBuf = start_directory(global_prefix)?;
-    return walk_up(
-        start.as_path(),
-        &ScopeEnvironment::from_variables(variables.as_slice()),
-        true,
-    );
+    return walk_up(start.as_path(), &scope_of(variables.as_slice()), true);
 }
 
 /// What:
@@ -307,7 +303,7 @@ pub fn read_layout_in(
     return read_layout_with(
         directory,
         variables.as_slice(),
-        &ScopeEnvironment::from_variables(variables.as_slice()),
+        &scope_of(variables.as_slice()),
     );
 }
 
@@ -350,7 +346,7 @@ pub fn read_layout_after_success(
     }
     return walk_up(
         std::fs::canonicalize(directory).ok()?.as_path(),
-        &ScopeEnvironment::from_variables(variables.as_slice()),
+        &scope_of(variables.as_slice()),
         false,
     );
 }
@@ -406,10 +402,29 @@ pub fn read_layout_after_success_for(
         return None;
     }
     let start: PathBuf = start_directory(global_prefix)?;
-    return walk_up(
-        start.as_path(),
-        &ScopeEnvironment::from_variables(variables.as_slice()),
-        false,
+    return walk_up(start.as_path(), &scope_of(variables.as_slice()), false);
+}
+
+/// What:
+///  The configuration scope facts of one environment,
+///  with the system file's path learned from the Git those variables name.
+/// Why:
+///   Every reader of this file builds the scope the same way,
+///  and the ask has to happen before the scope is built:
+///  a scope reader that asked would start Git,
+///  which is what the call change removes.
+///  The caller's gate is the ask's own gate,
+///  so an environment that reads no system file
+///  starts no Git here either.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const scope = scopeOf(variables); // systemDefaultFor(variables) inside
+/// ```
+fn scope_of(variables: &[(OsString, OsString)]) -> ScopeEnvironment {
+    return ScopeEnvironment::from_variables(
+        variables,
+        crate::git_system_config::system_default_for(variables),
     );
 }
 
