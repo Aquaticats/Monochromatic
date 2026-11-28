@@ -75,7 +75,8 @@ use crate::shadow_identity::{
 /// so there is no later line to run.
 /// If we ever get a return value,
 /// either the start check refused the program
-/// (a shadow, or a file the system would not open)
+/// (a shadow,
+/// or a file the system would not open)
 /// or the swap failed,
 /// and the error says which:
 /// a program that is gone keeps the system's `NotFound`,
