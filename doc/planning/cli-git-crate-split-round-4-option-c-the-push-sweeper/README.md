@@ -45,7 +45,7 @@ The compiler:
 `cargo check --locked --offline --all-targets` in `package/git-policy/cli`,
 whose output is in `cargo-check.txt`,
 and whose last line reads
-`Finished \`dev\` profile [unoptimized + debuginfo] target(s) in 31.66s`,
+``Finished `dev` profile [unoptimized + debuginfo] target(s) in 31.66s``,
 with no warning.
 
 The linter:
