@@ -135,9 +135,14 @@ export {
 } from './daily-update-run.ts';
 export {
   findOnPath,
+  type InstallCommandRunner,
+  installFailureReport,
+  type InstallReport,
+  main,
   renderUnit,
   SERVICE_LIMITS,
   SERVICE_UNIT_NAME,
+  TIMER_ENABLE_COMMAND,
   TIMER_UNIT_NAME,
   UNIT_SOURCE_DIRECTORY,
 } from './daily-update-timer-install-logic.ts';
@@ -198,3 +203,40 @@ export type {
 } from './daily-update-package-check-types.ts';
 export { LISTED_ISSUE_LINES, } from './daily-update-check-after-update.ts';
 export { notifierEnvironment, } from './daily-update-effects.ts';
+export {
+  calendarSpecsOf,
+  firstLine,
+  isAllDigits,
+  lastUpdateFrom,
+  microsecondsOfTimespan,
+  periodMicrosecondsFrom,
+  periodOfCalendarSpec,
+  timerAnswerFrom,
+} from './daily-update-state-answers.ts';
+export { mainCheckoutOf, } from './daily-update-state-checkout.ts';
+export {
+  dailyUpdateNotice,
+  humanDuration,
+} from './daily-update-state-notice.ts';
+export { readDailyUpdateState, } from './daily-update-state-reads.ts';
+export {
+  type DailyUpdateState,
+  type DelayRead,
+  HOURS_PER_DAY,
+  INSTALL_COMMAND,
+  type LastUpdate,
+  MICROSECONDS_PER_MINUTE,
+  MINUTES_PER_HOUR,
+  type ProgramAnswer,
+  type ProgramRunner,
+  READ_TIMEOUT_MS,
+  SERVICE_UNIT,
+  type TimerAnswer,
+  type TimerRead,
+  type TimerSchedule,
+  type TimerState,
+  TIMER_PROPERTIES,
+  TIMER_UNIT,
+  TOOLCHAIN_LOCK_FILE,
+  TOOLCHAIN_UPDATE_SUBJECT,
+} from './daily-update-state.ts';
