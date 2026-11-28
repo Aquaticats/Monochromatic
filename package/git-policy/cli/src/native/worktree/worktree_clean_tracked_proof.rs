@@ -70,6 +70,72 @@ pub(crate) fn index_differs_from_tree(
     tree: &[FlatEntry],
 ) -> Option<CleanRefusal> {
     if index.len() != tree.len() {
+        // What:     A `HashSet` is an unordered collection of unique values that answers "is this one in it" without
+        //           walking the whole list.
+        // Why:      The first path only one of the two lists names is what a person reads, and a search of the tree for
+        //           each of the index's paths would be one loop inside another.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const committed = new Set(tree.map(function path(entry) { return entry.path; }));
+        // ```
+        let committed: std::collections::HashSet<&[u8]> = tree
+            .iter()
+            .map(|entry| return entry.path.as_slice())
+            .collect();
+        for staged in index {
+            if committed.contains(staged.path.as_slice()) {
+                continue;
+            }
+            // What:     `Some(CleanRefusal::new(..))` is the present variant of `Option`, holding this path's refusal as
+            //           the tail expression of the arm, so it is the return value.
+            // Why:      A file the index holds and the commit does not is a staged addition, and a person must read its
+            //           name instead of a count of files.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // return refusal(`${path} is staged as added`);
+            // ```
+            return Some(CleanRefusal::new(
+                CleanRefusalKind::StagedChange,
+                format!(
+                    "{} is staged as added",
+                    String::from_utf8_lossy(&staged.path)
+                ),
+            ));
+        }
+        let staged_paths: std::collections::HashSet<&[u8]> = index
+            .iter()
+            .map(|entry| return entry.path.as_slice())
+            .collect();
+        for committed_entry in tree {
+            if staged_paths.contains(committed_entry.path.as_slice()) {
+                continue;
+            }
+            // What:     The same `Some(..)` answer for the other direction: a file the commit holds and the index does
+            //           not.
+            // Why:      A staged deletion is the change this arm names, and the counts alone named no path.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // return refusal(`${path} is staged as deleted`);
+            // ```
+            return Some(CleanRefusal::new(
+                CleanRefusalKind::StagedChange,
+                format!(
+                    "{} is staged as deleted",
+                    String::from_utf8_lossy(&committed_entry.path)
+                ),
+            ));
+        }
+        // What:     `return Some(..)` with the count sentence is this function's last answer: the counts differ and no
+        //           path tells the two lists apart, which only a proof of an inconsistent pair reaches.
+        // Why:      The caller still refuses, and its words say what it does know.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return refusal('the index and the tree of HEAD hold different numbers of files');
+        // ```
         return Some(CleanRefusal::new(
             CleanRefusalKind::StagedChange,
             "the index and the tree of HEAD hold different numbers of files",

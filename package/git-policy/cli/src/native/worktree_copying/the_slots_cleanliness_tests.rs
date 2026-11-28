@@ -13,6 +13,7 @@ use crate::test_support::{
     fixture,
     git,
     git_context,
+    git_output,
     remove,
 };
 use std::path::PathBuf;
@@ -35,7 +36,9 @@ fn a_repository_and_its_worktree(name: &str) -> (PathBuf, PathBuf, PathBuf) {
     std::fs::create_dir_all(repository.as_path()).expect("the repository folder");
     git(repository.as_path(), &["init", "--quiet"]);
     std::fs::write(repository.join("a.txt"), b"one\n").expect("the tracked file writes");
-    git(repository.as_path(), &["add", "a.txt"]);
+    std::fs::write(repository.join("b.txt"), b"gone soon\n")
+        .expect("the second tracked file writes");
+    git(repository.as_path(), &["add", "a.txt", "b.txt"]);
     git(repository.as_path(), &["commit", "--quiet", "-m", "one"]);
     let worktree: PathBuf = root.join("worktree");
     git(
@@ -63,6 +66,116 @@ pub(super) fn the_places<'a>(
         registration,
         common_dir,
     };
+}
+
+/// What:
+///  Each change the arms put at a slot is refused by this reading and by stock
+///  Git's own removal of a plain worktree of the same repository:
+///  a staged modification,
+///  a staged deletion,
+///  a modified file,
+///  and an untracked file.
+/// Why:
+///  The reading has to be Git's own rule, and issue 6674 recorded the opposite
+///  for the staged cases on a reading of Git's source that no release from
+///  `v2.35.0` to `v2.56.1` holds:
+///  `check_clean_worktree` runs `git status --porcelain
+///  --ignore-submodules=none` at the worktree (`builtin/worktree.c:1390` at Git
+///  `v2.56.1`),
+///  and that listing holds a staged change.
+///  So the premise is taken from a real invocation here,
+///  beside the reading it decides,
+///  and a future Git that deletes such a worktree fails this control before an
+///  arm reports the wrapper as the one that changed its mind.
+#[test]
+fn each_change_gits_own_removal_refuses_is_not_clean() {
+    for case in [
+        "staged-modification",
+        "staged-deletion",
+        "modified",
+        "untracked",
+    ] {
+        let (root, worktree, registration) = a_repository_and_its_worktree(case);
+        let repository: PathBuf = root.join("repo");
+        let common: PathBuf = repository.join(".git");
+        // A plain worktree of the same repository, changed the same way: stock Git's own removal runs on that one,
+        // because a clone at a slot is never handed to it.
+        let plain: PathBuf = root.join("plain");
+        git(
+            repository.as_path(),
+            &[
+                "worktree",
+                "add",
+                "--quiet",
+                "--detach",
+                plain.to_str().expect("the fixture path is text"),
+            ],
+        );
+        for changed in [&worktree, &plain] {
+            let slot: PathBuf = changed.clone();
+            match case {
+                "staged-modification" => {
+                    std::fs::write(slot.join("a.txt"), b"staged\n").expect("the edit writes");
+                    git(slot.as_path(), &["add", "a.txt"]);
+                }
+                "staged-deletion" => {
+                    git(slot.as_path(), &["rm", "--quiet", "b.txt"]);
+                }
+                "modified" => {
+                    std::fs::write(slot.join("a.txt"), b"changed\n").expect("the edit writes");
+                }
+                _ => {
+                    std::fs::write(slot.join("new.txt"), b"new\n").expect("the file writes");
+                }
+            }
+        }
+        let removed: std::process::Output = git_output(
+            repository.as_path(),
+            &[
+                "worktree",
+                "remove",
+                plain.to_str().expect("the fixture path is text"),
+            ],
+        );
+        assert_eq!(
+            removed.status.code(),
+            Some(128),
+            "stock Git's own removal refuses a worktree with a {case}: {:?}",
+            String::from_utf8_lossy(removed.stderr.as_slice())
+        );
+        let context: crate::transaction_git::GitContext = git_context();
+        let reading = TheLiveCleanliness {
+            context: &context,
+        };
+        let refused: String = reading
+            .the_slot_is_clean(&the_places(
+                worktree.as_path(),
+                registration.as_path(),
+                common.as_path(),
+            ))
+            .expect_err("the reading refuses what Git's own removal refuses");
+        let named: &str = match case {
+            "staged-deletion" => "b.txt",
+            "untracked" => "new.txt",
+            _ => "a.txt",
+        };
+        assert!(
+            refused.contains(named),
+            "the refusal names the change a person left ({case}): {refused}"
+        );
+        // Two plain worktrees hold the state, so the removal that refused one leaves the other for the fixture's own
+        // cleanup, which needs the force it names.
+        git(
+            repository.as_path(),
+            &[
+                "worktree",
+                "remove",
+                "--force",
+                plain.to_str().expect("the fixture path is text"),
+            ],
+        );
+        remove(root.as_path());
+    }
 }
 
 /// What:
