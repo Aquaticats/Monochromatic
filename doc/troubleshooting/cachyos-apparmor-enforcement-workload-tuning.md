@@ -1829,6 +1829,24 @@ Tradeoff of the read rules:
 which is what a `--user` verify is for;
 it gains no write there.
 
+### The install that left the timer off
+
+A verify that fails stops `mise run toolchain:timer:install` after it has written both units,
+so the timer stays off while the files are in place
+(recorded in `doc/planning/toolchain-always-latest.md`,
+"The twelve days the timer was off").
+On 2026-11-17 this happened before the rules above existed,
+and the install said nothing about the written units or the disabled timer.
+Since 2026-11-28 the install writes one report naming the unit folder,
+the step that failed,
+the timer that is not enabled,
+and the command that finishes,
+and a session start says a disabled timer or a stale toolchain lock
+(`doc/planning/toolchain-always-latest.md`,
+"Saying it where a person meets it").
+The rule above is still what a verify needs on this installation:
+without it the install fails at the verification and reports the failure.
+
 ### What would show the proposal right
 
 After the line is appended and
