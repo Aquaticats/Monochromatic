@@ -29,11 +29,11 @@
 //!  by the evidence the probe rounds recorded for that kind of holder
 //!  (`holder_endings.rs`),
 //!  and by the constant that sizes its wait,
-//!  which ships with no value (`forced_arm_numbers.rs`).
+//!  which is set (`forced_arm_numbers.rs`).
 //!  A kind the evidence does not show keeps the ending the decision gives it,
 //!  and its row names the arm still owed;
 //!  no command reaches this folder,
-//!  and the waits the act needs ship with no value.
+//!  so nothing ends a holder.
 //!
 //! Files in this folder,
 //! each using only files listed before it:
@@ -42,8 +42,8 @@
 //!   every word this arm writes or answers,
 //!   the property names and the reserved file and directory suffixes.
 //! - `forced_arm_numbers.rs`:
-//!   the waits and the heartbeat this arm would need,
-//!   each a constant with no value until the owner decides one or step 22's measurement sizes it.
+//!   the waits and the heartbeat this arm runs with,
+//!   each a constant with the record its value rests on beside it.
 //! - `process_session_record.rs`:
 //!   one process record as the kernel prints it,
 //!   the fields the caller's chain and the protected set are read from,
@@ -162,7 +162,7 @@
 pub mod forced_removal_words;
 
 /// The waits and the heartbeat,
-/// each a constant with no value.
+/// each a constant with the record its value rests on beside it.
 pub mod forced_arm_numbers;
 
 /// One process record and what a read failure proves.
