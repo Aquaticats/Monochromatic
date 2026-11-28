@@ -24,6 +24,15 @@ The fixture package beside it holds one closure the rule reports and one it leav
 `scripts/run-arms.sh` and `scripts/arm.sh` ran one container per arm,
 from the image that `Containerfile` builds,
 with the fixture and the linter copied in and nothing of the account mounted.
+Those three scripts were bash files;
+a round on 2026-11-28 removed them,
+because the repository's rule is that a script is a `.ts` file,
+and their input (the image and the scratch folder the round used) is gone,
+so no TypeScript rewrite could be shown to print the same output.
+They stay readable at
+`git show 7a4081e29b:package/linter/monochromatic-lint/doc/closure-check-a-run-that-checked-nothing-2026-11-28/scripts/run-arms.sh`
+(and `arm.sh`, and `stub-arms.sh`, at the same commit),
+and the inventory is `doc/evidence-scripts-become-typescript-2026-11-28/README.md`.
 `arm-a-before/` is the release's run and `arm-a-after/` is the fixed binary's run of the same arm,
 each with `run.txt` (the whole arm),
 the exact `cargo dylint` command's status,
@@ -107,16 +116,20 @@ and the stand-in that the package's tests use for a checked run is copied from t
 
 ## Running it again
 
+The three scripts below were removed on 2026-11-28 (see the paragraph above):
+the commands they ran are at `7a4081e29b`,
+and nothing here runs them today.
+
 ```sh
 # build the image (needs the network) and remove it afterwards by the name it prints
 podman build --tag localhost/monochromatic-lint-closure-issue-6667-20261128 --file Containerfile .
 
 # one arm per container, with the linter given as the second word
-bash scripts/run-arms.sh <label> <linter binary> arm-a arm-no-driver-dir
+# bash scripts/run-arms.sh <label> <linter binary> arm-a arm-no-driver-dir
 
 # the stub-cargo states, which need no container
-bash scripts/stub-arms.sh <label> <linter binary> probe-fails
-bash scripts/stub-arms.sh <label> <linter binary> checked
+# bash scripts/stub-arms.sh <label> <linter binary> probe-fails
+# bash scripts/stub-arms.sh <label> <linter binary> checked
 
 podman rmi localhost/monochromatic-lint-closure-issue-6667-20261128
 ```

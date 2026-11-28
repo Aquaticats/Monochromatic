@@ -676,7 +676,7 @@ each is shown by a real break at the survey commit,
 and each example is the kind it is shown for.
 The quoted text is the file's own,
 read by
-`figures-the-proposal-derives/the-examples-checked-against-their-files.py`,
+`figures-the-proposal-derives/the-examples-checked-against-their-files.ts`,
 whose output is `the-examples-checked-against-their-files.output.txt` beside it,
 so it is not retyped here.
 
@@ -1142,7 +1142,7 @@ and it does not clear every finding:
   every line of such a clause holds one or two words and ends at no boundary,
   so every line is a finding of both.
   Counted over the `163` Markdown files of `doc/audit` at the survey commit by
-  `figures-the-proposal-derives/forced-clauses-a-rewrap-cannot-clear.py`:
+  `figures-the-proposal-derives/forced-clauses-a-rewrap-cannot-clear.ts`:
   `8,234` clauses of two or more lines,
   `2,331` of them forced,
   `21` forced clauses of three words or fewer,
@@ -1407,7 +1407,7 @@ a break before `and` or before `(` is not its work.
 The two classes the walker finds most of are exactly those two.
 
 A line walker over that file at the survey commit,
-kept as `figures-the-proposal-derives/the-rule-files-prose-walked.py`
+kept as `figures-the-proposal-derives/the-rule-files-prose-walked.ts`
 with its output beside it,
 finds `1,030` breaks inside paragraphs and `21` at no boundary:
 `13` before a conjunction,
@@ -1551,7 +1551,7 @@ and narrows what the class can tell an author about.
 The counts each answer takes out of each predicate,
 from `output.txt`'s per-class rows,
 recomputed by
-`figures-the-proposal-derives/figures-for-each-kinds-answer.py`:
+`figures-the-proposal-derives/figures-for-each-kinds-answer.ts`:
 
 ```text
 kind              A          B          D         F1         F2
@@ -1973,7 +1973,7 @@ said here rather than in a note:
 
 The ranking,
 under "no" to all five kinds and under the recommended set,
-from `figures-for-each-kinds-answer.py`:
+from `figures-for-each-kinds-answer.ts`:
 
 ```text
                             no to all five kinds        the recommended set
@@ -2666,22 +2666,22 @@ or in `figures-the-proposal-derives/` beside it:
 - The per-kind table,
   the two predicates' counts under each kinds answer,
   the clears and the coverage figures:
-  `figures-the-proposal-derives/figures-for-each-kinds-answer.py`
+  `figures-the-proposal-derives/figures-for-each-kinds-answer.ts`
   and `figures-for-each-kinds-answer.output.txt`.
 - The rule file's `1,030` breaks and its `21`,
   with their classes:
-  `figures-the-proposal-derives/the-rule-files-prose-walked.py`
+  `figures-the-proposal-derives/the-rule-files-prose-walked.ts`
   and `the-rule-files-prose-walked.output.txt`.
 - Each example's class,
   clause width,
   forced flag and word counts,
   and the quoted text as the file holds it:
-  `figures-the-proposal-derives/the-examples-checked-against-their-files.py`
+  `figures-the-proposal-derives/the-examples-checked-against-their-files.ts`
   and `the-examples-checked-against-their-files.output.txt`.
 - The `8,234` clauses,
   the `2,331` forced ones,
   the `21` and the `1`:
-  `figures-the-proposal-derives/forced-clauses-a-rewrap-cannot-clear.py`
+  `figures-the-proposal-derives/forced-clauses-a-rewrap-cannot-clear.ts`
   and `forced-clauses-a-rewrap-cannot-clear.output.txt`.
 - A finding as the installed binary prints it,
   with the fixed text:

@@ -11,6 +11,15 @@ Every `:NNN` below is a line of that file unless a path says otherwise.
 `HEAD` moved to `6ce456d382` while I read (`keep/probe-01-pinned-commit-and-head.txt`); every read here is of `88980bc4bb`.
 This read changed nothing in the repository and nothing on GitHub.
 
+Note added on 2026-11-28:
+the scripts this read cites by name and line
+(`m8-in-container.sh`, `m16-in-container.sh`, `run-m16.sh`)
+were removed on 2026-11-28,
+when the repository's rule that a script is a TypeScript file reached them;
+`git show 3a5f697cae:<path>` and `git show 2c7ae1ca9e:<path>` read the text each line citation refers to,
+and their output stays in the folders beside this file.
+The inventory is `../evidence-scripts-become-typescript-2026-11-28/README.md`.
+
 ## Counts
 
 - High: 1.
