@@ -155,9 +155,9 @@ and section 8 asks nothing.
     it is the only carrier the folder rule can see,
     and the compiler refuses every release initializer that spells its fields.
     Measured:
-    `GitContext` has 63 initializers (22 in release code,
+    the compiler refuses 63 initializers (22 in release code,
     41 in controls),
-    and 19 release sites inherit the record by `..` with no error to mark them,
+    and 19 more release sites inherit the record by `..` with no error to mark them,
     which is what a yes still has to answer by hand.
     A yes leaves undecided:
     how the service's after-commit handlers are kept off a landing's answer.
