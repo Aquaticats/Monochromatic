@@ -634,3 +634,155 @@ so that what a first pass removes is read before anything is removed;
 its first results are 318 container images of 693 that would go,
 most of them unnamed layers and the named ones this repository's gate images older than seven days,
 no run record and no toolchain.
+
+## How two forces end holders, and how the removal survives ending its own session
+
+Asked through the question tool at about 2026-11-28T16:47-05:00 and answered before 16:51:14.
+Recorded 2026-11-28T16:52:31-05:00.
+"What force does on a ZFS removal" in this record left two things to come back as a design:
+how a command that ends its own ancestors still finishes,
+and by what act two forces get past other processes that hold the clone.
+The design is `doc/planning/cli-git-zfs-two-forces-holders-own-ancestors-service-manager-and-waits-design.md`,
+whose ten decisions are under "The questions for the owner".
+Three were put as questions;
+four were stated in a question's text as taken from the owner's words;
+three values were not asked.
+
+### The removal detaches itself before it ends its own session
+
+The design's fifth decision.
+The owner chose "Detach first (Recommended)":
+
+> How:
+> after writing the destruction plan the wrapper forks;
+> the child starts its own session,
+> changes to a directory outside the clone,
+> ignores SIGHUP,
+> records itself as the requester and makes the act;
+> the parent exits.
+> What you see:
+> the shell dies,
+> the clone is gone,
+> and the removal's own lines are in its receipt and plan,
+> not on the dead terminal.
+> Gives up:
+> the terminal output and the exit status.
+> Leaves open:
+> whether a failure in the detached child is also printed by the next command,
+> and how long a plan stands when the act never finishes.
+
+### Two forces end a process of a system unit too
+
+The design's second decision made one exception among holders:
+a process of a system unit refuses by name.
+The session recommended keeping that exception.
+The owner chose "End it too":
+
+> How:
+> the root handler ends the system unit's process the way it ends another account's (SIGTERM,
+> 2 seconds,
+> SIGKILL).
+> What you see:
+> the clone is gone and the service has lost a process,
+> or restarts if its unit says so and then may hold nothing or hold the next clone.
+> Gives up:
+> a typed flag in one checkout can take down a machine-wide service,
+> and the act cannot see what depends on it.
+
+So the design's refusal for a task of a system unit is withdrawn,
+and its list of refusals that survive two forces loses that entry.
+
+### What the question stated as taken from "Two force does everything."
+
+The second question's text said these are built unless the owner vetoes,
+and the owner answered the question without a veto:
+
+- a process of another account that holds the clone is ended through the installed root handler,
+  with `SIGTERM`,
+  a wait and `SIGKILL`;
+- the processes of a locked mount namespace that is not the person's own service are ended,
+  which frees the copy;
+- a holder that is a service of the person's own user manager is stopped through that manager first,
+  and its processes are ended only where the stop fails or the service comes back;
+- a removal the service manager started is accepted when its control group names its unit.
+
+These are the design's first,
+third,
+fourth and sixth decisions,
+each at its recommended option.
+Unapproved and non-final beyond what that text said.
+
+### Three guards stay under two forces
+
+The design's seventh decision.
+The owner chose "Keep all three (Recommended)":
+
+> How:
+> two forces pass a person's lock,
+> an unreadable plan whose clone still stands,
+> an unprovable clone,
+> a changed worktree and every endable holder,
+> and still refuse at these three.
+> Each refusal names itself and its reason.
+
+The three:
+a destruction plan that cannot be read while the pool no longer has the clone;
+the four proof checks the forced removal still runs
+(history transferred to another clone,
+a hit on the origin side,
+the deferred-origin checks,
+the holder scans);
+and a command whose control group names no unit when the service manager started it.
+The question also listed eight states the act cannot read or cannot finish,
+which stay refusals because force has nothing to pass there.
+
+### The three waits, which are the session's picks with the veto open
+
+Not asked.
+The design's eighth to tenth decisions carry step 22's proposals:
+2000 ms between `SIGTERM` and `SIGKILL`,
+a handler heartbeat of 1000 ms with a window of 4000 ms,
+and 2000 ms for a locked unit's stop.
+The design states what contradicts the window past about 205 clones.
+Unapproved and non-final until the owner says otherwise.
+
+## The cleanup service is not switched on yet, and why
+
+Recorded 2026-11-28T17:05:11-05:00.
+Unapproved and non-final:
+the owner's answer was to switch `cargo-shadow-lean.service` on as installed,
+and this section says why the session has not done so and what it did instead.
+The owner has not been asked about the delay yet.
+
+A dry run of one pass came first,
+`cargo-shadow lean run --dry-run --deadline-minutes 20` with the installed `0.1.5-alpha.19`,
+capped as the unit is.
+It ended at its deadline after judging 2,025 of 16,403 trees.
+It would remove 281 trees (235.85 GiB by disk blocks) and 318 of 673 container images,
+no run record and no toolchain.
+
+Of the 281 trees,
+244 (219.1 GiB) would go on a reason that is false.
+Where a tree has no ledger,
+the tool takes a lead to its workspace from a dependency-information file,
+and it reads the head of the file's second rule,
+trailing colon included,
+as a source path.
+No file has that name,
+so the tree is judged to have lost its source and goes after 7 days idle.
+With no lead it would wait 21 days;
+with a true lead to a workspace that exists it would be kept.
+Of the 47 distinct leads the run printed,
+10 name a file that exists once the colon is taken off.
+The source and one tree's dependency file were read by hand,
+and the defect is issue 6676.
+
+What a wrong removal costs is a rebuild,
+of a tree nothing has touched for a week.
+What waiting costs is disk:
+the build base's file system had 1,620 GiB free when the dry run ended.
+So the session holds the service until the fix is released and installed,
+runs the dry run again,
+and switches the service on then.
+The fix round is
+`cargo-shadow-lean-takes-a-lead-from-a-dependency-files-sources-and-never-from-a-rule-head`.

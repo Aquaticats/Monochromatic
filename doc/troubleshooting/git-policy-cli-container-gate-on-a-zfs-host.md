@@ -4168,3 +4168,71 @@ The verdict task needs the unit,
 the log's path and a deadline:
 `mise run //package/git-policy/cli:native:gate:verdict -- --unit <unit>.service <log path> <seconds>`.
 Run without them it prints its usage and exits 1.
+
+### The gate on `288f750187`, read 2026-11-28T16:59:00-05:00
+
+Unapproved and non-final.
+One whole gate on `main` at `288f750187`,
+started at 2026-11-28T16:23:21-05:00 through `mise run //package/git-policy/cli:native:gate:main-tip`,
+in the unit `gpc-gate-wrapper-next-alpha-on-288f750187-20261128T162321-0500`.
+Its own lines:
+`Summary [ 973.145s] 12738 tests run: 12737 passed (6 slow), 1 failed, 52 skipped`
+and `gate-exit-status=1`.
+
+The batch it covers:
+the fix for issue 6669 (`13a2ea4b95`),
+the forced-removal guest arms (`716581c690`),
+step 21's guest arms (`75ef5f7304`),
+the slot whose folder is gone (`d8975442fe`),
+the grammar commands' guest arms (`22ed9fbee4`),
+and the guards and sentences of the alpha.53 reads (`2fb474e414`).
+
+The one failure is
+`native_binary discard::a_finding_carries_its_hint_beside_an_unchanged_message`.
+Its panic prints the finding the wrapper wrote:
+the message is the incumbent's,
+and the hint begins "Hint:
+this check staged nothing,
+so to correct the ending now,",
+which is the direct check's sentence since `2fb474e414`.
+The control asserted the hint's former opening words.
+So the product did what its record says and the control was stale:
+the round that reworded the hint ran the final-newline hint module and not the discard module,
+and nothing but a whole gate runs both.
+
+The control's own doc says what it holds,
+a hint in a field of its own beside an unchanged message.
+It now asserts that and the command the hint names,
+and no longer the hint's opening words (`87c3a32903`,
+merged as `8315d6d616`).
+It passed on that tree,
+and `main` at `418a5f0dc2` compiled with both feature sets afterwards.
+No second whole gate ran before the wrapper's `0.6.1-alpha.55` was dispatched:
+the correction changes one test file and no release code.
+
+#### Correction: what the wrapper's `0.6.1-alpha.55` carries that no whole gate ran
+
+Written 2026-11-28T17:10:14-05:00.
+The last sentence of the entry for `288f750187` says too little.
+Two merges came after that gate and are in the release,
+not one:
+the corrected control (`8315d6d616`),
+and the round that gathers the machine's route facts for `doctor` (`418a5f0dc2`),
+which brings 58 files,
+a new release module and two functions of the add route made visible to the crate.
+No command reaches the new module.
+
+What ran on `main` at `418a5f0dc2` before the release was dispatched:
+`cargo fmt --check`,
+`cargo check --locked --offline --all-targets` with and without `--features test-only-switches`,
+the library's `source_guard` and `machine_route_facts` modules (286 passed),
+and two modules of the binary target,
+the discard control and the final-newline hint steps (7 passed).
+What did not run:
+Clippy,
+and the rest of both test targets.
+The round's own report names a Clippy run with and without the feature on its branch,
+before its last merge of `main`.
+
+One whole gate on the release's commit covers the batch since `288f750187`,
+and its result is recorded under a heading of its own.
