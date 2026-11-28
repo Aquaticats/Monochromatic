@@ -1,0 +1,3 @@
+Running as unit: run-p1793520-i106566815.scope; invocation ID: 6b8239b659d24e0a93626ee7252ea512
+    Checking monochromatic-git-policy-cli v0.6.1-alpha.54 (/home/user/Monochromatic/.claude/worktrees/pi-crate-split-round-4-proposal-third-revision-one-mechanism-per-option-what-compiled-and-the-merge-red-question/package/git-policy/cli)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 31.66s
