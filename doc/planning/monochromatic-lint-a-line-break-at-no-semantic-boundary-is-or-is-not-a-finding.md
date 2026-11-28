@@ -4,7 +4,16 @@ Status:
 this page is unapproved and non-final.
 It was written 2026-11-27 by the round that fixed issue 6642,
 revised 2026-11-28T08:09:21-05:00 by the round that answered the fourth gate read,
-and revised 2026-11-28T08:53:28-05:00 by the round that answered the fifth.
+revised 2026-11-28T08:53:28-05:00 by the round that answered the fifth,
+and revised 2026-11-28T18:17:12-05:00 by the round that wrote the owner's answers of 2026-11-28 in.
+The fourteen decisions now stand as answered by the owner,
+taken as stated in a question's text,
+or picked with the veto open,
+and each decision's own section says which,
+with the record's own words quoted beside it.
+Five are answered by the owner,
+seven are taken as stated in a question's text,
+and two are picks with the veto open.
 Nothing here is built,
 the rule reports exactly what it reported before,
 and the owner declares completion.
@@ -15,73 +24,127 @@ What each read found and what answered it are under "The reads this page has had
 after the decisions:
 a page the owner reads is for the decisions and not for the history of its own drafts.
 
-## What is asked
+## What was asked, and what was answered
 
 Fourteen decisions,
 not one.
 Five of them are about the kinds,
 so they are numbered 2a to 2e.
-They are listed in the order this page takes them,
-and each needs only answers that come before it,
-except that decision 4 and decision 5 are one answer in two parts and are asked together.
+They were put in the order this page takes them,
+each after the answers it needs,
+except that decision 4 and decision 5 are one answer in two parts and were asked together.
+
+Every one of the fourteen now stands as one of three things,
+and each decision's own section repeats which:
+
+- answered by the owner,
+  with the record's path and the option's own text quoted,
+- taken as stated in a question's text,
+  unapproved beyond that text,
+- a pick with the veto open,
+  taken by the coordinating session and not by the owner.
+
+Five are answered by the owner,
+seven are taken as stated in a question's text,
+and two are picks with the veto open.
+
+The record is
+`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`:
+the owner's two answers were recorded at 2026-11-28T17:17:20-05:00 and 17:27:14-05:00,
+and the two picks with the veto open are named in the second answer's own section,
+with the record's own note that they are unapproved and non-final beyond the question's text.
+Each pick is the coordinating session's and not the owner's,
+and the owner's veto of any one stands open.
+
+The fourteen questions as they now stand:
 
 - Decision 1,
   the hold:
-  still governs,
-  governs today's findings only,
-  or lifted.
-- Decision 2a:
-  may a break whose next line opens a code span,
+  answered by the owner at its third option:
+  "It is lifted".
+  Today's findings are work again at `error`,
+  and the class may be built.
+- Decision 2a,
+  a break whose next line opens a code span,
   an emphasis span,
-  a link or an image go unreported.
-  `25,355` breaks of the class are of this kind.
-- Decision 2b:
-  may a break whose next line opens a parenthesis go unreported.
-  `37,033` breaks of the class are of this kind.
-- Decision 2c:
-  may a break whose next line opens one of 31 listed conjunctions or subordinators go unreported.
-  `19,749` breaks of the class are of this kind.
-- Decision 2d:
-  may a break whose line before it ends in a dash go unreported.
-  `20` breaks of the class are of this kind.
-- Decision 2e:
-  may a break whose line ends in a closing bracket or quote go unreported.
-  `9,603` breaks of the class are of this kind,
-  and their split among the five predicates is not counted.
+  a link or an image,
+  which holds `25,355` breaks of the class:
+  answered by the owner,
+  not selected,
+  so such a break stays reported.
+- Decision 2b,
+  a break whose next line opens a parenthesis,
+  which holds `37,033` breaks:
+  answered by the owner,
+  selected,
+  so such a break is never reported.
+- Decision 2c,
+  a break whose next line opens one of 31 listed conjunctions or subordinators,
+  which holds `19,749` breaks:
+  answered by the owner,
+  selected,
+  so such a break is never reported.
+- Decision 2d,
+  a break whose line before it ends in a dash,
+  which holds `20` breaks:
+  taken as stated in the question's text,
+  so such a break is reported.
+- Decision 2e,
+  a break whose line ends in a closing bracket or quote,
+  which holds `9,603` breaks whose split among the kinds is not counted:
+  answered by the owner,
+  not selected,
+  so such a break is reported.
 - Decision 3,
   the bound a join uses:
-  the host line's,
-  the line the rule sees,
-  or none.
+  a pick with the veto open,
+  the host line's bound,
+  which the tree already carries.
 - Decision 4,
-  which of five predicates reports the class.
+  which of five predicates reports the class:
+  taken as stated in the question's text,
+  predicate `B`.
 - Decision 5,
-  what mechanism repairs the breaks already in the tree.
+  what mechanism repairs the breaks already in the tree:
+  taken as stated in the question's text,
+  a removal fix built on the shipped join's guards.
 - Decision 6,
-  which release first reports the class.
+  which release first reports the class:
+  taken as stated in the question's text,
+  now,
+  with the fix one release later.
 - Decision 7,
-  whether a repair fix would run under the repository's format task.
+  whether a repair fix runs under the repository's format task:
+  taken as stated in the question's text,
+  no.
 - Decision 8,
-  which files the first repair round covers,
-  if it would not.
+  which files the first repair round covers:
+  a pick with the veto open,
+  the whole tree in one round.
 - Decision 9,
-  whether the class has a rule id of its own or shares the existing one.
+  whether the class has a rule id of its own or shares the existing one:
+  taken as stated in the question's text,
+  a rule id of its own.
 - Decision 10,
-  at which severity the class first reports.
+  at which severity the class first reports:
+  taken as stated in the question's text,
+  `warn`.
 
-Which to answer first:
-decision 1,
+The order they now stand in is that one:
+decision 1 first,
 then 2a to 2e,
 then 4 with 5.
-What follows from those under the recommendation below:
-decision 3,
-decision 6,
-decision 9 and decision 10.
-Decision 3 is adopted already,
-so only a veto of it needs work.
-What can wait without holding anything:
-decision 7 and decision 8,
-which gate the first repair round and not the class's first report.
+What the answers leave for a builder is under "What the answers did not decide",
+in seven items:
+the rule id's name,
+whether the notices-file block covers the class,
+the message's words,
+where a finding sits,
+a break of two kinds at once,
+where the list of 31 words lives,
+and what `warn` does to a run's exit status and its output size.
+The counts the answers give are under "The counts under the answers",
+and the rounds that build the class are under "The rounds that build the class".
 
 What the words mean,
 one clause each before it is used.
@@ -136,78 +199,75 @@ alone or combined:
 - `[read]` is a sentence of a record or a rule,
   quoted with its path.
 - `[inferred]` is a claim no measurement here settles,
-  including a step from a measured premise to the recommendation.
+  including a step from a measured premise to an answer or a recommendation this page makes.
 
-The recommendation,
-as the set it is,
-with what each item rests on:
+The answers,
+as the set they are,
+with where each comes from:
 
 - Decision 1:
-  the hold governs today's findings only,
-  and not a new class.
-  `[read; inferred: that the hold's words leave a new class out]`
+  the hold is lifted,
+  answered by the owner on 2026-11-28,
+  and the queue and the fixer's recorded defects are the third option's own words.
 - Decision 2a:
   a no;
-  the break before a span stays reported.
-  `[measured counts, read rule text]`
+  the break before a span stays reported,
+  from the owner's not selecting the kind.
 - Decision 2b:
   a yes;
-  a break before a parenthetical goes unreported.
-  `[measured counts; inferred: the step from the rule file's own wrapping]`
+  a break before a parenthetical goes unreported,
+  from the owner's selecting the kind.
 - Decision 2c:
   a yes;
-  a break before a listed conjunction goes unreported.
-  `[measured counts; inferred: the step from the rule file's own wrapping]`
+  a break before a listed conjunction goes unreported,
+  from the owner's selecting the kind.
 - Decision 2d:
   a no;
-  a break after a dash stays reported.
-  `[read rule text, measured count]`
+  a break after a dash stays reported,
+  from the question's text.
 - Decision 2e:
   a no;
-  a closer-ended break stays reported.
-  `[measured counts; inferred: the share a yes removes]`
+  a closer-ended break stays reported,
+  from the owner's not selecting the kind.
 - Decision 3:
   keep the host line's bound,
-  and no veto.
-  `[measured widths, read rule text]`
+  a pick with the veto open,
+  already released.
 - Decision 4:
   the joinable break,
-  `B`.
-  `[measured counts, inferred: the fix model]`
+  `B`,
+  from the question's text.
 - Decision 5:
-  a removal fix built on the shipped join's guards.
-  `[inferred: the fix is a model]`
+  a removal fix built on the shipped join's guards,
+  from the question's text.
 - Decision 6:
   report first,
-  and ship the fix in a later release.
-  `[inferred]`
+  and ship the fix one release later,
+  from the question's text.
 - Decision 7:
   no;
-  keep the fix out of the format task.
-  `[read]`
+  keep the fix out of the format task,
+  from the question's text.
 - Decision 8:
   the whole tree,
-  in one round.
-  `[measured counts at "no" to all five kinds]`
+  in one round,
+  a pick with the veto open.
 - Decision 9:
-  a rule id of its own.
-  `[read configuration]`
+  a rule id of its own,
+  from the question's text.
 - Decision 10:
-  `warn` first.
-  `[measured exit statuses; inferred: `warn` first]`
+  `warn` first,
+  from the question's text.
 
-What a yes to the whole set would do,
+What the answered set does,
 in one sentence:
-the rule would gain a second code at `warn`.
-It would report at most the `124,259` breaks a join's guards allow,
-because the printed count is the virtual line's bound's,
-and the host line's bound the recommendation keeps gives lower ones.
-It would report them in at most `8,185` files,
-which is the file count under "no" to all five kinds,
-and the count under the recommended set is not counted.
-It would report nothing for at least the `29,166` breaks those guards refuse.
-A removal fix would be built for it outside the format task,
-and the first round would run that fix over the whole tree in one round.
+the rule gains a second code at `warn`,
+which reports `124,259` breaks at the survey commit under predicate `B`,
+with the parenthesis and conjunction kinds permitted and the span,
+closer and dash kinds reported,
+reports nothing for a permitted parenthesis or listed conjunction,
+leaves the removal fix for those breaks to a later release and outside the format task,
+and has that fix run over the whole tree in one round.
 
 The one fact that frames all fourteen is that the rule reports nothing for any of these
 breaks today.
@@ -217,10 +277,18 @@ and a yes adds findings to text that passes today.
 Every one of them is in the count the survey measured,
 and no command in the tree clears one.
 
-What the owner may skip:
-if decision 1 answers that the hold still governs this rule,
-then decisions 2a to 10 cannot take effect,
-and the rest of this page is a plan for later.
+What the lifted answer changes:
+decisions 2a to 10 take effect,
+so the rest of this page is a plan a round can build from.
+Today's findings are work again at `error`,
+and their queue is a second population this page does not count:
+a run of `0.5.2-alpha.25` over a worktree of `main` at `c20340be96`
+reported `34,365` findings of the existing rule in `274` files,
+and the rounds that clear them are the steps of
+`doc/planning/repository-linter-stays-at-zero.md`.
+The class's `210,207` breaks sit in paragraphs that rule reports nothing for,
+so no finding of the class exists,
+and the answers add findings to text that passes.
 
 What is already adopted,
 and is decided here only as a veto:
@@ -246,7 +314,9 @@ and the sentence that uses it says which:
   the `2,945`,
   the `29,166`,
   the `162,236`,
+  the `124,259` and the other counts under the answers,
   the Rust doc shares from `14.80` to `22.52` percent and the `92.5` percent are that kind.
+  "The counts under the answers" names the script that makes the answered counts.
 
 The counts are the survey commit's,
 `bc5b4ca2ba`,
@@ -825,7 +895,7 @@ in clauses where it reports clauses and in breaks where it reports breaks.
 Every predicate takes decision 2's answers as a filter:
 a kind the owner permits leaves every predicate.
 So each predicate has two counts below,
-under "no" to all five kinds and under the recommended set
+under "no" to all five kinds and under the answered set
 (2b and 2c answered yes,
 the other three no),
 and the per-kind table in decision 2 gives every other set.
@@ -842,7 +912,7 @@ whose report is `figures-the-proposal-derives/the-example-paragraphs-carry-no-fi
 ### Report every break at no boundary (`A`)
 
 `210,207` findings in `8,721` files,
-or `153,425` under the recommended set,
+or `153,425` under the answered set,
 whose file count is not counted.
 
 Reports,
@@ -886,7 +956,7 @@ and that `A` at `error` can never reach zero.
 ### Report only a break a removal can join (`B`)
 
 `162,707` findings in `8,185` files,
-or `124,259` under the recommended set,
+or `124,259` under the answered set,
 whose file count is not counted:
 every `A` break whose two lines the shipped join's guards allow,
 with the one guard the survey lifts stated below.
@@ -940,7 +1010,7 @@ and no emphasis ending,
 in a paragraph the rule reports nothing for.
 `144,863` findings in `8,085` files,
 covering `148,203` breaks,
-or `111,457` under the recommended set.
+or `111,457` under the answered set.
 The `47,811` forced clauses are not reported,
 and neither are the `3,045` breaks that sit in unforced clauses this predicate leaves out
 for an emphasis ending (`210,207 - 58,959 - 148,203 = 3,045`).
@@ -964,7 +1034,7 @@ A yes here leaves both undecided.
 ### Report a break that leaves a one-or-two-word next line (`F1`)
 
 `73,414` findings in `7,072` files,
-or `52,338` under the recommended set,
+or `52,338` under the answered set,
 of which `62,521` are removable,
 and `14,694` sit in a clause that reaches `120`.
 
@@ -987,7 +1057,7 @@ which "What clears a finding" counts.
 
 The class issue 6642 names.
 `39,485` findings in `4,728` files,
-or `33,883` under the recommended set,
+or `33,883` under the answered set,
 of which `36,540` are removable.
 `1,163` are emphasis endings and are excluded first,
 which leaves `38,322` durable findings in `4,700` files,
@@ -1129,7 +1199,7 @@ and it does not clear every finding:
 - `B`:
   every finding is one the modeled join clears,
   so `162,707` of `162,707` under "no" to all five kinds,
-  and `124,259` of `124,259` under the recommended set.
+  and `124,259` of `124,259` under the answered set.
   That is by construction and not a measurement of a shipped command.
 - `D`:
   a rewrap that puts the clause on one line clears it,
@@ -1168,14 +1238,18 @@ at lines 14 and 16 of the rerun commit:
 - A repository-wide run at `136a40fe69` (2026-11-07T11:36:20-05:00) reported `174,916` findings,
   of which this rule made up `171,262`.
 
-That is the last recorded count of the rule's own findings.
-No later record counts them,
-and this proposal does not run the linter over the repository,
-so **how many findings the rule reports today is not known.**
-It is below `171,262`,
-because the run is before every sweep listed next,
-but by how much is not measured.
-The `210,207` breaks this proposal is about are not among them:
+That was the last recorded count of the rule's own findings until 2026-11-28,
+and a later round measured it.
+`0.5.2-alpha.25` over a worktree of `main` at `c20340be96`,
+started 2026-11-28T17:24:06-05:00,
+reported `34,365` findings of the rule in `274` files,
+every one at `error`,
+and the whole run and its counts are in
+`doc/planning/repository-linter-stays-at-zero.md` and
+`doc/planning/line-break-count-of-2026-11-28-and-what-clears-it/`.
+So how many findings the rule reports today is known to that round's own measurement;
+this page still does not run the linter over the repository.
+The `210,207` breaks this page is about are not among those findings:
 they sit in paragraphs the rule reports nothing for.
 
 The same record quotes the owner's words,
@@ -1193,6 +1267,9 @@ The words were spoken on 2026-11-04 and 2026-11-05,
 as the old handover says where it holds them
 (`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`,
 "Owner words the dropped state subsections held").
+The hold those words imposed was lifted on 2026-11-28 at 17:15-05:00,
+by the answer decision 1 quotes,
+and no later record has renewed it.
 
 The commits the records name for this rule's fix,
 with each one's own date:
@@ -1274,8 +1351,10 @@ The list is what the records name,
 not every commit that changed a wrap:
 a subject search with the regex in `figures-the-proposal-derives/the-sweeps-and-the-hold-in-the-records.txt`
 finds `325` commits since 2026-11-05 whose subject names line breaks,
-which is a search and not a count of sweeps,
-so whether each of those was a sweep the hold covers is the owner's to say.
+which is a search and not a count of sweeps.
+Whether each of those was a sweep within the hold of 2026-11-04 is now moot:
+the owner lifted that hold on 2026-11-28,
+so no later wrap is within it or outside it.
 The search also returns commits whose subject names a line break for another reason,
 and those are not in the list:
 `b75b3755ea` (a package passing its own gates),
@@ -1336,12 +1415,14 @@ and their passages are kept beside the survey in
 `figures-the-survey-does-not-count/`.
 
 What still stands:
-the hold is the last recorded owner instruction about this rule,
-and no later record lifts it or renews it.
-The rule is still at `error` severity in `monochromatic-lint.config.jsonc`
+the hold was the last recorded owner instruction about this rule until 2026-11-28,
+when the owner lifted it,
+and the rule stays at `error` severity in `monochromatic-lint.config.jsonc`
 (lines 258 to 260),
-and the fixer's earlier rewrite of rendered text remains the reason
-a blind sweep of quoted records is not safe.
+so today's findings are work again at that severity.
+The fixer's earlier rewrite of rendered text remains the reason
+a blind sweep of quoted records is not safe,
+and its three recorded defects stand until the round that is in the fixer closes them.
 
 ### What runs the linter, and at which severity
 
@@ -1444,19 +1525,59 @@ and the edit is the owner's to make or not.
 
 ### 1. Does the hold still govern this rule
 
-What it counts.
-The hold is on working this rule's findings,
-and the rule reports them today whether or not it stands:
-the rule is at `error`,
-so lifting the hold changes who may clear findings and not what the rule reports.
-The count it holds back is the rule's own findings,
-last recorded as `171,262` at `136a40fe69`,
-before the sweeps listed under "What the records say".
-How many there are today is not known,
-and the `210,207` breaks this proposal is about are not among them.
-Decision 1 gates every other decision.
+**The answer is that it is lifted.**
+The owner chose the third option on 2026-11-28,
+recorded in
+`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md:822`
+under "The hold on the semantic line break findings is lifted",
+recorded 2026-11-28T17:17:20-05:00.
+The option's own text:
 
-The options:
+```text
+> How:
+> today's findings become work again at `error`,
+> and the new class may be built too.
+> The queue is of unknown size (171,262 at the last count).
+> `--fix` clears it,
+> but its output is checked file by file:
+> its recorded defects break `///` comments inside fenced Rust listings,
+> wrap a URL inside a code span and turn a pipe table into an HTML table.
+> Gives up:
+> your order of 2026-11-04 that these wait.
+```
+
+The `>` markers are the record's own blockquote kept in the copy.
+
+The record's own sentence after it,
+at
+`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md:842`:
+
+```text
+This is decision 1 of
+`doc/planning/monochromatic-lint-a-line-break-at-no-semantic-boundary-is-or-is-not-a-finding.md`,
+at its third option.
+Its decisions 2a to 10 are not answered by it.
+```
+
+What it counted before the answer.
+The hold was on working this rule's findings,
+and the rule reported them while it stood:
+the rule is at `error`,
+so the hold changed who may clear findings and not what the rule reports.
+The queue it held back is the rule's own findings.
+The last count before the answer was `171,262` at `136a40fe69`,
+and a later run measured the queue at the tip:
+`0.5.2-alpha.25` over a worktree of `main` at `c20340be96`,
+started 2026-11-28T17:24:06-05:00,
+reported `34,365` findings of the rule in `274` files,
+every one at `error`
+(`doc/planning/repository-linter-stays-at-zero.md`).
+The `210,207` breaks this page is about are not among them:
+they sit in paragraphs the rule reports nothing for.
+Decision 1 gated every other decision,
+and the answer opens all of them.
+
+The options the owner chose among:
 
 #### It still governs this rule
 Nothing of this proposal ships:
@@ -1516,10 +1637,15 @@ The class's breaks are a different population,
 and no command clears one of those:
 they sit in paragraphs the rule reports nothing for,
 and no fix joins a line that was already alone.
-A yes here leaves undecided how many findings stand today (no run of the whole repository is recorded),
+A yes here left undecided how many findings stand today,
 and whether the sweeps count as having pre-empted the hold.
+The answer settles both:
+the counting round measured the count,
+and a sweep is no longer within or outside a hold the owner lifted.
 
-Ranking:
+#### Where the ranking this page put stands
+
+The ranking was:
 the second > the first > the third,
 because:
 
@@ -1531,7 +1657,69 @@ because:
   so clearing it means checking each changed file's rendered text,
   and the first keeps that queue where the owner put it.
 
+The owner chose the third,
+so the first reason is spent:
+the third also lets decisions 2a to 10 take effect,
+which was the second's whole advantage over the first.
+The second reason is not spent;
+it is the cost the answer accepts,
+and it is the third option's own words:
+the queue,
+the fixer's three recorded defects,
+and the rendered-text change of `58` of `498` files.
+What follows for this page:
+the queue is the existing rule's,
+the rounds of `doc/planning/repository-linter-stays-at-zero.md` clear it,
+and the class the rest of this page decides is a second population.
+
+#### The queue, and the two rounds on it
+
+Two rounds were on the queue when this revision was written,
+and neither is this page's work:
+
+- `monochromatic-lint-semantic-line-breaks-what-the-rule-reports-today-and-how-the-queue-is-cleared`
+  counted the findings and measured what `--fix` does to copies of every reported file.
+  It merged at `c8cfaadc0d` (2026-11-28T17:42:01-05:00,
+  merge `358e1eaac5`),
+  and its records are `doc/planning/repository-linter-stays-at-zero.md` and
+  `doc/planning/line-break-count-of-2026-11-28-and-what-clears-it/`.
+  Its run reported the `34,365` findings this decision names,
+  its `--fix` runs left `273` of the `274` copies with no finding,
+  they changed no rendered text,
+  and they added about one line per finding cleared.
+- `monochromatic-lint-semantic-line-breaks-fix-the-fixers-three-recorded-defects-with-a-control-each`
+  is in the fixer's own code now,
+  named in the handover's list of rounds running at 2026-11-28T17:25:41-05:00.
+  It finds each recorded defect's own words,
+  builds a control for each and fixes what stands,
+  and reads what the earlier rendered-text changes were.
+  Its subject is the fixer and not the class.
+
+So this page repeats neither round:
+it does not count the rule's findings,
+and it does not diagnose or repair the fixer.
+Its own queue is the class's.
+The rounds that clear the existing rule's queue are the seven steps of
+"The order that clears them" in that record,
+and this page plans none of them again.
+
 ### 2. Which kinds does MD1 permit
+
+**Two of the five kinds are permitted.**
+The question asked the owner to select every kind that may stay unreported,
+and the owner selected the parenthesis kind and the listed-conjunction kind,
+recorded at
+`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md:997`
+under "Which kinds of line break may stay unreported",
+recorded 2026-11-28T17:27:14-05:00.
+A kind left out is reported,
+so the span kind,
+the dash kind and the closer-ended kind are reported.
+The two selected options' own text is quoted at 2b and 2c,
+and the record's sentence about the kinds it did not select is quoted at 2a.
+Thirteen of the fourteen answers this page now carries are the option the page recommended;
+decision 1's is the third option,
+where the page ranked the second over it.
 
 Five yes-or-no decisions,
 one per kind,
@@ -1580,6 +1768,25 @@ and nothing more.
 
 ### 2a. May a break whose next line opens a code span, an emphasis span, a link or an image go unreported
 
+**The answer is a no.**
+The owner did not select this kind,
+and the record's own words at
+`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md:1069`:
+
+```text
+Not selected,
+so reported:
+a break whose next line opens a code span,
+emphasis,
+a link or an image (decision 2a),
+and a break whose line ends in a closing bracket or a quote (decision 2e).
+```
+
+So a break before a code span,
+an emphasis span,
+a link or an image is reported,
+and the option the page recommended is the one the answer takes.
+
 `25,355` breaks in `A`,
 `17,512` in `B`,
 `14,769` in `D`,
@@ -1614,7 +1821,7 @@ What it gives up:
 A yes here leaves undecided nothing about this kind,
 and leaves MD1 as it is.
 
-#### Recommendation
+#### What the page recommended, which the answer takes
 The recommendation is no.
 The repository's own rule file breaks before a span `0` times,
 in `1,030` breaks,
@@ -1626,6 +1833,26 @@ if the owner's own prose ever does it,
 the finding is one the owner would want.
 
 ### 2b. May a break whose next line opens a parenthesis go unreported
+
+**The answer is a yes.**
+The owner selected this kind,
+and the option's own text at
+`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md:1013`:
+
+```text
+> Before a parenthesis (Recommended):
+> 37,033 breaks.
+> Example,
+> from a skill file:
+> "because the user may delegate the enumeration to a cheaper model of their choosing" /
+> "(not necessarily Haiku)".
+> Permitting it:
+> such a break is never reported,
+> and authors may keep putting a parenthetical on its own line.
+```
+
+So a break before a parenthesis is never reported,
+and the answer edits no rule text.
 
 `37,033` breaks in `A`,
 `26,056` in `B`,
@@ -1656,7 +1883,7 @@ What it gives up:
 A yes here leaves undecided nothing about this kind,
 and leaves MD1 as it is.
 
-#### Recommendation
+#### What the page recommended, which the answer takes
 The recommendation is yes.
 The rule file breaks before a parenthesis `7` times of the `21` breaks at no boundary,
 and the fixer could not have written those,
@@ -1665,6 +1892,63 @@ So the file's own wrapping uses the shape,
 and a class that reports it would report the repository's own rule text.
 
 ### 2c. May a break whose next line opens one of 31 listed conjunctions go unreported
+
+**The answer is a yes.**
+The owner selected this kind,
+and the option's own text at
+`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md:1023`:
+
+```text
+> Before a listed conjunction (Recommended):
+> 19,749 breaks.
+> Example:
+> "user-configurable properties" /
+> "where the fallback represents the default user choice."
+> The list is 31 fixed words,
+> not a grammar:
+> and,
+> but,
+> or,
+> nor,
+> yet,
+> so,
+> for,
+> because,
+> although,
+> though,
+> while,
+> when,
+> where,
+> which,
+> who,
+> whom,
+> whose,
+> that,
+> if,
+> unless,
+> until,
+> since,
+> as,
+> before,
+> after,
+> whether,
+> than,
+> then,
+> plus,
+> versus,
+> via.
+> Permitting it:
+> a break before any of them is never reported.
+> Gives up:
+> `that`,
+> `as`,
+> `for`,
+> `than` and `via` pass as boundaries too.
+```
+
+So a break before any of those 31 words is never reported,
+and where the linter keeps its copy of the list is under
+"What the answers did not decide".
 
 `19,749` breaks in `A`,
 `12,392` in `B`,
@@ -1702,7 +1986,7 @@ What it gives up:
 A yes here leaves undecided nothing about this kind,
 and leaves MD1 as it is.
 
-#### Recommendation
+#### What the page recommended, which the answer takes
 The recommendation is yes.
 `13` of the rule file's `21` no-boundary breaks are before a conjunction,
 the largest shape it uses,
@@ -1715,6 +1999,20 @@ and an owner who wants a shorter list is asking a different question,
 which this decision does not offer.
 
 ### 2d. May a break whose line before it ends in a dash go unreported
+
+**The answer is a no taken as stated in the question's text.**
+The question's text said,
+at
+`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md:1076`:
+
+```text
+- A break after a dash is reported (decision 2d),
+  because `AGENTS.md` forbids the dash in prose.
+```
+
+The owner answered without a veto,
+so a break after a dash is reported,
+and the answer is unapproved beyond that text.
 
 `20` breaks in `A`,
 `17` in `B`,
@@ -1747,7 +2045,7 @@ which is the smallest kind by two orders of magnitude.
 A yes here leaves undecided nothing about this kind,
 and leaves MD1 as it is.
 
-#### Recommendation
+#### What the page recommended, which the answer takes
 The recommendation is no.
 The rule file ends no line in a dash anywhere,
 and WR2 forbids the character in prose.
@@ -1755,6 +2053,12 @@ A yes would hide findings about a construction the repository has already ruled 
 for `20` breaks.
 
 ### 2e. May a break whose line ends in a closing bracket or quote go unreported
+
+**The answer is a no.**
+The owner did not select this kind,
+and the record puts it with the span kind in the sentence quoted at 2a.
+So a break whose line ends in a closing bracket or a quote is reported,
+and the share a yes would have taken stays uncounted.
 
 `9,603` breaks in the quiet population,
 and the per-predicate count is not counted:
@@ -1786,7 +2090,7 @@ What it gives up:
 A yes here leaves undecided nothing about this kind,
 and leaves MD1 as it is.
 
-#### Recommendation
+#### What the page recommended, which the answer takes
 The recommendation is no.
 and the reason is that nothing measured here separates a closer that closes a parenthetical
 from one that closes a sentence fragment,
@@ -1795,6 +2099,25 @@ An owner who wants it counted needs a rerun that prints the joint table,
 which this proposal does not offer.
 
 ### 3. Which bound does a join use
+
+**What it is now is a pick with the veto open.**
+The question's text did not state it,
+and the record's own words at
+`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md:1090`:
+
+```text
+Not stated in the question,
+and the session's picks with the veto open:
+the join keeps the host line's bound (decision 3,
+already released),
+and the first repair covers the whole tree in one round (decision 8).
+All of these are unapproved and non-final beyond what the question's text said.
+```
+
+So the join keeps the host line's bound,
+which `0.5.2-alpha.25` already releases,
+and the owner's veto of the pick stands open.
+This is the option the page ranked first.
 
 What earlier answers fixed:
 nothing;
@@ -1911,13 +2234,29 @@ bounded above by each predicate's Rust doc share that decision 3 lists.
 
 ### 4. Which predicate reports
 
+**What it is now is taken as stated in the question's text.**
+At
+`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md:1084`:
+
+```text
+- It reports only a break that joining the two lines can repair within the line bound
+  (decision 4,
+  the predicate the proposal calls `B`).
+```
+
+The owner answered without a veto,
+so predicate `B` reports the class,
+and what the answer leaves open is under "What the answers did not decide".
+The counts under it are under "The counts under the answers".
+This is the option the page ranked first.
+
 What earlier answers fixed:
 decision 2's five answers take their rows out of every predicate,
 so the counts below are printed under two sets and the per-kind table gives every other.
 Decision 3's answer changes the removable counts this decision ranks on,
 and this round did not measure their exact size under either answer:
 the printed counts are the virtual line's (`0.5.2-alpha.24`),
-so the recommended keep reads each as an upper bound that falls by up to its Rust doc share
+so the kept host bound reads each as an upper bound that falls by up to its Rust doc share
 (between `14.80` and `22.52` percent),
 and a veto to the virtual line reads them as printed.
 That moves rows and not the order.
@@ -1972,11 +2311,11 @@ said here rather than in a note:
   and this round did not make it.
 
 The ranking,
-under "no" to all five kinds and under the recommended set,
+under "no" to all five kinds and under the answered set,
 from `figures-for-each-kinds-answer.py`:
 
 ```text
-                            no to all five kinds        the recommended set
+                            no to all five kinds        the answered set
                             cleared   of which no join    cleared   findings
 B every joinable break      162,707        0             124,259   124,259
 A every break               162,707   47,500             124,259   153,425
@@ -1986,7 +2325,7 @@ D unforced clause                 0  144,863                   0   111,457
 nothing                           0        0                   0         0
 ```
 
-`F1`'s and `F2`'s figures under the recommended set are their permit-none joinable totals
+`F1`'s and `F2`'s figures under the answered set are their permit-none joinable totals
 less the joins the permitted kinds' own rows remove,
 which is the best bound the rows give;
 the exact split of a shape predicate's joinable findings among the classes is not printed.
@@ -2001,7 +2340,7 @@ the same order under both kinds answers,
 because:
 
 - `B` over `A`:
-  both clear `124,259` findings under the recommended set,
+  both clear `124,259` findings under the answered set,
   and `A` also reports `29,166` findings (`47,500` under "no" to all five kinds)
   that no join's guards allow,
   each of which stays until a person rewraps the line or edits words.
@@ -2014,7 +2353,7 @@ because:
   and `F2`'s cost is that it covers `28,731` ordinary breaks against `F1`'s `39,464`
   while it reports the shape issue 6642 names
   and its ordinary share is higher
-  (`84.79` against `75.40` under the recommended set).
+  (`84.79` against `75.40` under the answered set).
 - `F2` over `D`:
   `F2` clears at least `30,938` findings and no command clears a `D` finding,
   because joining a clause is an operation that does not exist and is not designed;
@@ -2040,11 +2379,11 @@ which ranks
 `B` (`0`) > `F2` (`2,945`) > `F1` (`10,893`) > `A` (`47,500`) > `D` (`144,863`)
 at "no" to all five kinds,
 and `B` (`0`) > `F2` (`2,945`) > `F1` (`10,893`) > `A` (`29,166`) > `D` (`111,457`)
-under the recommended set.
+under the answered set.
 So first place does not move under any set of kinds or any answer to decision 5,
 and the places below it are decision 5's to fix.
 
-#### Recommendation
+#### What the page recommended, which the answer takes
 The recommendation is `B`,
 with what it leaves undecided:
 the exact guards of the removal fix it needs (decision 5),
@@ -2063,10 +2402,27 @@ and `D` moves from `66.71` to `86.70` percent ordinary against `B`'s `65.57` to 
 a difference inside the shift the tip's emphasis change can make (`D` has no durable row,
 and `B`'s ordinary share at the tip is at most `66.80` percent at permit none).
 That is why the criterion is not the ordinary share:
-under the recommended set it separates nothing,
+under the answered set it separates nothing,
 and this decision would have no basis.
 
 ### 5. What mechanism repairs the breaks already in the tree
+
+**What it is now is taken as stated in the question's text.**
+At
+`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md:1087`:
+
+```text
+- A fix that joins them ships one release after the report (decisions 5 and 6),
+  outside the format task (decision 7).
+```
+
+The owner answered without a veto,
+so the mechanism is a removal fix,
+the removal fix is the one that joins the two lines of a break,
+and the answer names no other option.
+Whether the revert-and-fix route is also run is not decided by that text,
+and neither are the fix's guards' exact widths.
+This is the option the page ranked first.
 
 What earlier answers fixed:
 decision 4 picks the predicate,
@@ -2074,7 +2430,7 @@ and a clause predicate needs a fix that joins a whole clause,
 which does not exist and is not designed.
 Decision 3 decides whether the removable counts this decision's ranking reads
 are the printed ones (under a veto to the virtual line)
-or upper bounds (under the keep the recommendation gives).
+or upper bounds (under the keep decision 3 picks).
 
 The tree holds `210,207` quiet breaks at no boundary,
 of which `162,707` are joinable by the shipped join's guards.
@@ -2170,6 +2526,13 @@ and the fourth read's `M3` is why that is said here.
 
 ### 6. Which release first reports the class
 
+**What it is now is taken as stated in the question's text.**
+The question's sentence at decision 5 covers this decision:
+the class reports now and the fix ships one release after the report.
+The owner answered without a veto,
+and the answer is unapproved beyond that text.
+This is the option the page ranked first.
+
 What earlier answers fixed:
 decision 5 says whether a fix will exist,
 and this decision says whether the class waits for it.
@@ -2213,6 +2576,18 @@ because:
   and the second delivers nothing until a fix that does not exist is designed.
 
 ### 7. Whether a repair fix would run under the repository's format task
+
+**What it is now is taken as stated in the question's text.**
+The question's sentence at decision 5 names this decision:
+the fix ships "outside the format task".
+The owner answered without a veto,
+the repair fix must therefore not be applied by `mise run format`,
+and the mechanism the linter already holds for that is a fix class plain `--fix` does not apply
+(`FixClass::Content`,
+`package/linter/monochromatic-lint/src/edits.rs`).
+A round then applies the fix with `--fix-content` to the paths it names,
+which is a task of its own.
+This is the option the page ranked first.
 
 What earlier answers fixed:
 decision 5 says whether a fix will exist at all.
@@ -2274,13 +2649,23 @@ because:
 
 ### 8. Which files the first repair round covers
 
+**What it is now is a pick with the veto open.**
+The record's words at
+`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md:1090`
+quoted at decision 3 name it:
+"the first repair covers the whole tree in one round (decision 8)".
+The owner did not answer it,
+the pick is the coordinating session's,
+and the owner's veto stands open.
+This is the option the page ranked first.
+
 What earlier answers fixed:
 decision 7 says whether this is the owner's to answer at all,
 and decision 5 says whether there is a fix.
 The counts below are in the unit of whichever predicate decision 4 picked,
 and they are the counts under "no" to all five kinds,
 because `output.txt`'s family rows are per predicate and not per class:
-under the recommended set they fall by the rows decision 2 gives,
+under the answered set they fall by the rows decision 2 gives,
 and the per-family split of those rows is not printed.
 
 The options:
@@ -2386,10 +2771,28 @@ by comparing it with its old text once whitespace and comment markers are taken 
 
 ### 9. Whether the class has a rule id of its own
 
+**What it is now is taken as stated in the question's text.**
+At
+`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md:1083`:
+
+```text
+- The class gets a rule id of its own (decision 9) and starts at `warn` (decision 10).
+```
+
+The owner answered without a veto,
+so the class has a code of its own.
+Its name is not in that text,
+and neither is whether the notices-file block covers it;
+both are under "What the answers did not decide".
+This is the option the page ranked first.
+
 What earlier answers fixed:
-decision 1's second option presupposes this decision's first answer,
-because a class that shares the existing id cannot be told from the findings the hold was spoken about,
-and decision 4 decides what a second code would report.
+decision 1's answer lifts the hold,
+so today's findings are work again at `error` and keep that severity.
+It is a second code that lets the class report at a severity of its own while they keep theirs.
+Decision 4 decides what a second code would report.
+With the shared id,
+decision 10's `warn` would put the class at `error` with today's findings.
 This decision and decision 10 fix each other in one direction:
 a shared id fixes the severity.
 
@@ -2441,6 +2844,16 @@ because:
 
 ### 10. At which severity the class first reports
 
+**What it is now is taken as stated in the question's text.**
+The question's sentence at decision 9 names this decision:
+the class "starts at `warn`".
+The owner answered without a veto,
+so the class first reports at `warn`,
+which the exit statuses that section measures show as `0`,
+and the answer is unapproved beyond that text.
+What that leaves open for a run's output is under "What the answers did not decide".
+This is the option the page ranked first under decision 6's answer.
+
 What earlier answers fixed:
 decision 9 says whether the severity is the class's to choose,
 and decision 6 says whether a fix exists when the class first reports.
@@ -2462,8 +2875,10 @@ every run reports the class and no run fails on it.
 What it gives up:
 the tree stays green while the predicate's findings go unreported
 by anything that stops a commit or a run.
-A yes here leaves undecided when the severity rises,
-and whether today's findings move with it.
+A yes here leaves undecided when the severity rises.
+Today's findings do not move with it:
+decision 9's answer gives the class a code of its own,
+and today's findings stay at `error`.
 
 #### `error`
 Mechanism:
@@ -2497,9 +2912,389 @@ Ranking under decision 6's "report only when the fix ships":
 because:
 
 - `error` over `warn` once the fix ships with the report:
-  the fix clears the `124,259` findings `B` reports under the recommended set,
+  the fix clears the `124,259` findings `B` reports under the answered set,
   so `error` turns that clearing into a rule the tree holds,
   and `warn` leaves the same findings unread.
+
+## The counts under the answers
+
+Every figure here is a row of the survey's `output.txt` or a sum or a difference of two of its rows.
+The script that does the arithmetic is
+`figures-the-proposal-derives/figures-for-each-kinds-answer.py`,
+whose second answer set is exactly the answered kinds,
+named there "permit the conjunction and parenthesis kinds".
+This revision reran it over `output.txt`,
+and every figure it prints is unchanged from the kept
+`figures-for-each-kinds-answer.output.txt`
+(the two runs' first lines name different systemd scopes).
+
+### Predicate `B` under the answers
+
+The class reports **`124,259` findings** at the survey commit `bc5b4ca2ba` under `0.5.2-alpha.24`.
+
+That is `162,707 - 12,392 - 26,056`:
+predicate `B`'s whole count,
+less the conjunction class's `12,392` and the parenthesis class's `26,056`.
+Each break is filed in exactly one of the six classes,
+so a permitted kind's row is a subtraction and not a share,
+and the figure is exact.
+
+What the `124,259` is made of in `B`'s per-class rows:
+ordinary `106,692`,
+inline-span `17,512`,
+dash `17`,
+and block-marker `38`.
+No answer subtracts the block-marker row,
+because `block-marker` was not one of the five decisions.
+
+### What is exact, and what is a bound
+
+Exact:
+the `124,259` at that commit under that release,
+and the four rows that add to it.
+Also exact is `B`'s cleared count:
+the modeled join clears `124,259` of `124,259`,
+because `B` is defined as the breaks the join's guards allow.
+
+Bounds and why:
+
+- **The file count is not known.**
+  `output.txt` prints a file count per predicate and no per-kind file count,
+  so the class's file count under the answers is not printed.
+  `8,185` is `B`'s count at permit none and so an upper bound.
+- **`124,259` is an upper bound on what `B` reports in the tree today.**
+  The survey ran on `0.5.2-alpha.24`,
+  whose join measured the line the rule sees.
+  `0.5.2-alpha.25` counts the host line instead (decision 3),
+  so a Rust doc break whose joined host line reaches over `120` is no longer a `B` break.
+  The fall is bounded by the Rust doc share of `B`'s count,
+  `34,540` of `162,707`,
+  which is `21.23` percent,
+  and the answered set's own Rust doc split is not printed,
+  so neither the fall nor the count is known.
+- **The figure at the tree's tip is a pair of bounds.**
+  The tip's boundary test climbs emphasis delimiters,
+  so `B`'s durable count at permit none is `159,710` in `8,164` files.
+  Permitting a kind can only take findings away,
+  so the answered set at the tip is at most `159,710`,
+  and at least `121,262`.
+  That second bound is `159,710 - 12,392 - 26,056`.
+  `output.txt` prints no per-kind row at the tip,
+  so neither bound is tight.
+
+### The other predicates, for a reader who reads across
+
+Under the same answers,
+`A` reports `153,425`,
+`B` `124,259`,
+`D` `111,457`,
+`F1` `52,338`
+and `F2` `33,883`.
+`A`'s and `D`'s are subtractions like `B`'s,
+except that `D` files a clause by the class of its first break,
+so its subtraction is exact only for a clause of one break,
+and by at most the `3,340` clauses that the `148,203` breaks `D` covers have over its `144,863` findings.
+`F1`'s and `F2`'s are bounds:
+the split of a shape predicate's joinable findings among the classes is not printed,
+so each is the permit-none joinable total less the permitted kinds' whole rows.
+
+### What these figures are not
+
+They are the class's and not the queue's.
+The queue the lifted hold names is `34,365` findings of the existing rule in `274` files,
+which a run at `c20340be96` measured,
+and the class's `124,259` sit in paragraphs that rule reports nothing for.
+They also rest on a fix that does not exist:
+`B` is `markdown_fragment_joins::fragment_join` with `FRAGMENT_WORDS` lifted,
+a model and not a run of a shipped command.
+
+## What the answers did not decide
+
+An answer covers the text of its option and nothing else.
+Each item here is a place where that text stops and a builder must choose.
+Nothing here is decided by the answers,
+and none of it is decided by this page:
+each item gives the ways it could go with what each costs,
+and the pick this round would take,
+for the coordinating session to adopt or to put to the owner.
+
+### The rule id's name
+
+Decision 9's answer says the class has a code of its own.
+The text names none,
+and the linter's table has to name one before anything reports.
+
+- `markdown/semantic-line-breaks-at-no-boundary`
+  carries the existing rule's whole name and then the shape,
+  so `--rules`,
+  the configuration and a finding's `code` all show the relation between the two codes.
+  It costs length,
+  and a reader can mistake it for a setting of the old rule.
+- `markdown/line-break-at-no-boundary`
+  is shorter and names the shape alone.
+  It costs the word "semantic",
+  so nothing at the id says the two codes share one definition and one break-point test.
+- `markdown/wrapped-line-at-no-boundary`
+  uses "wrap",
+  which is MD8's word for the act and the word an author uses.
+  It costs the term the existing rule and the survey build everything on,
+  which is a line break.
+
+The pick this round would take is `markdown/semantic-line-breaks-at-no-boundary`,
+because the two codes share one definition of a break point and one prose walk,
+and an id that carries the old name is the one place a reader of `--rules` learns that.
+The cost is the longest of the three,
+and a configuration whose second entry says almost what its first says.
+
+### Whether the notices-file block covers the class
+
+`monochromatic-lint.config.jsonc` turns `markdown/semantic-line-breaks` off for the vendored license text,
+in the block named `verbatim-license-texts`,
+and decision 9's own option text leaves open whether the new code is covered by it.
+
+- Turn the new code off there too,
+  in the same block.
+  The reason the block exists holds for any rule that rewrites those files:
+  the text is verbatim legal text whose SHA-256 a release checks,
+  and an earlier rewrap of it failed the notices job twice.
+  It costs a second entry in the block,
+  and the file's line breaks stay unjudged by the class.
+- Leave the class on for those files.
+  It costs the rule-off's whole reason,
+  and the class's fix would join lines in a file the repository keeps byte for byte.
+- Give the class a block of its own.
+  It costs two blocks for one file set,
+  and the two settings can then drift apart.
+
+The pick this round would take is the first,
+because the block's reason is about the file and not about one rule.
+
+### The message's words
+
+The existing rule prints one sentence,
+kept in `figures-the-proposal-derives/a-finding-as-an-author-meets-it.txt`.
+The class needs its own,
+because its finding asks for the opposite act.
+
+- `A line break here is at no semantic boundary; joining the two lines repairs it.`
+  names the shape in MD1's own vocabulary and the act that repairs it.
+  It costs nothing a reader must look up,
+  except that "semantic boundary" is only as precise as MD1 is,
+  and MD1 names no set of characters.
+- `The line above ends at no prose break point; join it with the next line.`
+  mirrors the existing rule's sentence and names the test the class is built on.
+  It costs a sentence that is also true of a permitted break,
+  so it tells a finding from a permission by nothing.
+- `A line break here is at no boundary MD1 names; joining the two lines repairs it.`
+  names the rule the class enforces.
+  It costs a citation of rule text that names none of the permitted kinds,
+  and a reader then meets two documents that disagree about the same break.
+
+The pick this round would take is the first.
+It stays true after the fix ships,
+because it never says a command repairs the finding,
+and the fix ships one release later than the report.
+
+A second choice rides on the same sentence:
+whether the message names the permitted kinds.
+A message that named them would carry 31 words into every finding,
+and a message that does not leaves them to the rule's README.
+The pick is that it does not.
+
+### Where a finding sits
+
+The class's finding is one per break under predicate `B`.
+Nothing in the answers says where in the two lines it sits,
+and the existing rule's own finding is a zero-length span at the place a break belongs.
+
+- A zero-length span at the end of the first line,
+  which is the break's own offset.
+  It matches the existing rule's shape,
+  so a tool that reads one code reads the other,
+  and it names both lines at once.
+  It costs a reader who jumps to it landing at a line's end rather than at the words to change.
+- A zero-length span at the first visible character of the next line.
+  It costs a report whose line and column point at text the repair moves upward,
+  and a shape that differs from the existing rule's.
+- A span over the joined virtual line.
+  It costs a span of up to the bound's length,
+  and a length that changes with the edit that repairs it.
+
+The pick this round would take is the first,
+for the reason the existing rule's own findings already have that shape.
+
+### A break that is of two kinds at once
+
+The survey files each break in one class,
+by the first token of the next line,
+and prints the closer-ended breaks apart,
+because a break can be closer-ended and of another class at once.
+The dash test reads the line before,
+so a line ending in a dash whose next line opens a parenthesis is two kinds too,
+and the survey's order files it as a parenthesis.
+
+The answers permit the parenthesis and conjunction kinds and report the span,
+closer and dash kinds,
+and they do not say which test wins where two apply.
+
+- A reporting kind reports on its own.
+  The dash and closer tests run first and a hit is a finding,
+  and the permitted-kind test runs only when neither reports.
+  It costs a permitted parenthesis break that also follows a dash or a quote being reported.
+- A permitted kind permits the whole break.
+  A break is reported only when every kind of it reports.
+  It costs a dash or a closer that hides behind a parenthesis,
+  so decision 2d's and decision 2e's answers would not hold where they matter.
+- One class per break by the survey's order,
+  with the closer test folded into it.
+  It costs the `9,603` closer-ended breaks their own decision,
+  and a dash that disappears whenever the next line opens a permitted token.
+
+The pick this round would take is the first,
+because it is the only reading under which no answer that reports is silenced by one that permits,
+and because the class's definition adds kinds to a break rather than overriding it.
+
+### Where the list of 31 words lives
+
+Decision 2c's own text says the list becomes part of what the linter knows,
+not of the rule text,
+and it names the 31 words.
+A builder still has to choose where the linter keeps them.
+
+- A constant in the class's own module,
+  beside the break-point test,
+  with the rule's `README.md` naming the 31 words and a test pinning the count and the words.
+  It costs a reader of `AGENTS.md` a look into the package to learn which words count.
+- The list in MD1 with the linter's copy beside it.
+  It costs two homes that can drift,
+  and an edit of the owner's rule text that no answer made.
+- A data file the linter reads at run time.
+  It costs a build-time asset and a way for a run to fail that it does not have today,
+  for 31 words that do not change.
+
+The pick this round would take is the first,
+because it is one home,
+and a test that names all 31 words makes a silent drift fail a build.
+
+### What `warn` does to a run's exit status and to its output
+
+The exit status is measured and not open:
+at `warn` a run prints its findings and exits `0`,
+at `error` it exits `1`,
+and both severities apply `--fix` when it is passed
+(`mise.toml` lines 1024 to 1025,
+and `figures-the-survey-does-not-count/exit-status-and-fix-at-each-severity.txt`).
+What the answers leave open is what a run's output grows to,
+and whether that growth needs a bound.
+
+- Print one finding per break,
+  as every other rule prints one per finding.
+  It costs a whole-tree run `124,259` more JSON objects,
+  each about the size of the object kept in
+  `figures-the-proposal-derives/a-finding-as-an-author-meets-it.txt`.
+- Print one finding per file.
+  It costs every finding its place,
+  so no editor or fix can go to one,
+  and the class's count stops being the class's count.
+- Cap the class's printed findings in a run.
+  It costs a printed count that depends on a cap nobody configured,
+  and output a script cannot reproduce.
+
+The pick this round would take is the first,
+and the round that builds the class measures a whole-tree run's output size before anyone considers a cap.
+A cap buys nothing here:
+`warn` already exits `0`,
+so the exit status the answer wanted is measured and needs no cap to hold.
+
+## The rounds that build the class
+
+Three rounds in this order,
+each one thing,
+and each after the answers this page now carries.
+The queue the lifted hold names is not one of them:
+the seven steps of "The order that clears them" in
+`doc/planning/repository-linter-stays-at-zero.md` clear it.
+
+### The first round: the class reports
+
+One thing:
+the new code reports the answered kinds at `warn`,
+and nothing else.
+It adds the id,
+the finding's shape and message,
+the two permitted-kind tests,
+the three reporting tests,
+and the configuration entry.
+
+Files it touches:
+
+- `package/linter/monochromatic-lint/src/run_modes_rule_table.rs`,
+  for the rule's row in `--rules`,
+  with no `fixClass` until the second round,
+- `package/linter/monochromatic-lint/src/configuration_rules.rs`,
+  for the id the configuration may name,
+- `package/linter/monochromatic-lint/src/markdown_rule_settings.rs`,
+  for the setting that turns the class on at its severity,
+- `package/linter/monochromatic-lint/src/markdown_dispatch.rs`,
+  for the call to the class's report,
+- a sibling module for the class and its tests beside `markdown_semantic_breaks.rs`,
+  reusing `markdown_break_points.rs` so one break-point test judges both codes,
+  and `markdown_prose_context.rs` for the paragraph and its prefix,
+- `monochromatic-lint.config.jsonc`,
+  for the entry at `warn` and the notices-file block's second entry,
+- `package/linter/monochromatic-lint/README.md`,
+  for what the rule reports,
+  the two permitted kinds and the 31 words.
+
+What it does not do:
+no fix,
+no sweep of any file the class reports,
+and no change to the existing rule's severity or behaviour.
+The count it can check itself against is the `124,259` of
+"The counts under the answers",
+with the two bounds that section states.
+
+### The second round: the fix for lines already alone
+
+One thing:
+a fix that joins the two lines of a break whose line was already alone,
+under the shipped join's guards with `FRAGMENT_WORDS` lifted,
+in a fix class plain `--fix` does not apply.
+
+Files it touches:
+
+- `package/linter/monochromatic-lint/src/markdown_fragment_joins.rs`,
+  whose guards the fix reuses and whose word guard it lifts,
+- the class's own module,
+  for the fix's construction and its refusal at the width bound,
+- `package/linter/monochromatic-lint/src/run_modes_rule_table.rs`,
+  for `fixable` and `fixClass` on the class's row,
+- `package/linter/monochromatic-lint/src/edits.rs`,
+  whose `FixClass::Content` is what keeps `mise run format` from applying it,
+- the class's test module,
+  where a test shows that plain `--fix` leaves the break and `--fix-content` joins it,
+- `package/linter/monochromatic-lint/README.md`,
+  for what the fix joins and what it refuses.
+
+It ships one release after the first round (decisions 5 and 6).
+
+### The third round: the whole tree, once
+
+One thing:
+run the fix over every file the class reports,
+and prove each file.
+This is decision 8's whole tree in one round.
+
+Files it touches:
+the class's findings across the tree,
+which the first round's report measures before this round starts,
+and a record of what the round reached.
+Its checks are the queue's own,
+from "What the fixer does to them" in `doc/planning/repository-linter-stays-at-zero.md`:
+the class reports nothing on each touched file,
+a second run changes nothing,
+every touched Markdown file renders as it did,
+and the words are the same in the same order once line breaks are folded away.
 
 ## The reads this page has had
 
@@ -2537,8 +3332,18 @@ the labels and the first screen's terms,
 and three sentences.
 Each is answered where it applies,
 and the round's report says for each one what was checked and what changed.
-This is the revision the questions are put after:
-the coordinating session plans no further whole read.
+The questions were put after the revision that answered the fifth read,
+and the coordinating session planned no further whole read.
+No read has read the revision that writes the answers in.
+It changes what the first screen says,
+each decision's status,
+decision 1's reasoning,
+the standing of the hold,
+the counts,
+the items the answers left open,
+and the rounds that build the class;
+it changes no code and no rule text,
+and the rule reports what it reported before.
 
 ## What cannot be built, what needs an approval, and what needs an edit
 
@@ -2584,26 +3389,25 @@ which no decision above makes:
 - Recording the closer-ended answer:
   MD1 names a closing bracket or quote as a boundary.
 
-Combinations an owner could want,
-which this set of decisions reaches and the earlier version did not:
+Combinations an answer reaches,
+which this set of decisions holds:
 
-- The hold governing today's findings only,
-  with the existing rule id.
-  Only as a reading and not as a configuration:
-  the class shares `error`,
-  so nothing separates a held finding from a shipped one but each agent's reading of which shape it is,
-  and the hold then covers the queue the record counted (`171,262` at `136a40fe69`)
-  and the class's findings arrive unheld.
-  Decision 9's ranking says what the shared id costs.
+- The lifted answer with a rule id of its own at `warn`.
+  That is the set the answers give,
+  and it is expressible where the shared id was not:
+  today's findings stay at `error` under `markdown/semantic-line-breaks`,
+  and the class reports at `warn` under its own code.
+  That code's name is under "What the answers did not decide".
 - A clause predicate with any answer to decision 2.
-  Reachable now:
+  Reachable:
   `D`'s counts are the per-kind table's `D` column subtracted from `144,863`.
 - Any set of kinds,
   including the conjunction kind alone or the parenthesis kind alone.
-  Reachable now,
-  because the five are separate decisions and not a chain.
+  Reachable,
+  because the five are separate decisions and not a chain,
+  and the answers permit the parenthesis and conjunction kinds.
 - Decision 3's veto with a removal fix.
-  Reachable now:
+  Reachable as a veto:
   the printed removable counts are the veto's own,
   and under the keep they are read as upper bounds,
   as decision 3 and decision 4 say.
@@ -2611,6 +3415,8 @@ which this set of decisions reaches and the earlier version did not:
 "Both,
 in this order" is reachable at decision 5,
 as its own option.
+The record's answer names the removal fix and no route beside it,
+which leaves whether a later sweep also runs the route to the coordinating session.
 At decision 8 it is the second option,
 the documentation families then the package.
 At the kinds it is not a pair of alternatives at all:
@@ -2621,22 +3427,23 @@ the five are independent.
 Not known,
 and said so where it is used:
 
-- How many findings the rule reports today.
-  The last recorded count is `171,262` at `136a40fe69`,
-  before the sweeps.
 - The exact removal counts under the host line's bound,
-  bounded by each predicate's Rust doc share.
+  bounded by each predicate's Rust doc share;
+  the class's count under the answers is an upper bound for that reason.
+- The class's count at the tree's tip under the answers,
+  which is the pair of bounds "The counts under the answers" gives.
 - The per-predicate split of the closer-ended breaks,
-  and so what a yes to decision 2e removes.
+  and so what a yes to decision 2e would have removed.
 - How many forced clauses of three words or fewer the whole tree holds,
   and how many of those no answer to decision 2 clears.
   `doc/audit`'s `163` files hold `21` and `1`.
 - The per-kind file counts,
-  and so a predicate's file count under any answer to decision 2 but "no" to all five.
+  and so the class's file count under the answers,
+  which is at most the `8,185` of `B` at permit none.
 - The joinable split of `F1`'s and `F2`'s findings among the classes,
-  so their cleared counts under the recommended set are bounds.
-- Whether the sweeps the records name were within the hold.
-- Whether the fixer's three recorded defects are fixed.
+  so their cleared counts under the answers are bounds.
+- Whether the fixer's three recorded defects are fixed,
+  which the round in the fixer answers.
 - Whether a reader would agree that an `ordinary`-class break is a defect.
 
 Not run,
@@ -2646,14 +3453,18 @@ and why:
   and the kept harness was not compiled:
   the fourth read found that none of what it asked needs a rerun,
   and a rerun takes about twenty-two minutes of build and run.
-- The linter was not run over the repository,
-  which is what "how many findings today" needs.
+- The linter was not run over the repository.
+  The counting round ran it.
+  Its `34,365` findings in `274` files are that run's.
 - No fix was built,
   and the removal counts are the survey's model.
 - No sample of breaks was judged by a reader.
 - Nothing was measured on a guest,
   in a container,
   or against a network service.
+- The revision that wrote the answers into this page ran one command of evidence:
+  `figures-for-each-kinds-answer.py` over `output.txt`,
+  whose output is unchanged from the kept one.
 
 ## Figures, and where each command and its output are kept
 
