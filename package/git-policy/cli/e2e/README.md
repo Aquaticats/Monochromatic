@@ -1703,6 +1703,34 @@ change,
 which is the building round's own reading of Git's cleanliness rule with the owner's veto
 open:
 refused without force as Git's own removal refuses it and removed with one.
+Git's own removal runs `git status --porcelain --ignore-submodules=none` at the worktree and
+nothing else
+(`check_clean_worktree`,
+  `builtin/worktree.c:1390` at Git `v2.56.1`),
+so all three changes refuse it at exit `128`,
+and arm `6c` reads stock Git's own answer on a plain worktree of the same checkout beside the
+wrapper's answer on the slot
+(measured 2026-11-28 with Git 2.56.1 on this host,
+  and the same reading holds from `v2.35.0`).
+
+Two facts about the fixture's checkout,
+which a checkout outside this repository meets first:
+
+- the slot chain (`.claude/worktrees/`) lives inside the checkout dataset,
+  and the clone at a
+  slot carries it,
+  so a checkout that does not ignore it meets "`.claude/` is untracked and not ignored" on every
+  unforced removal;
+  the fixture's own `.gitignore` holds `.claude/`,
+  and the add's trash needs nothing there
+  because the wrapper writes `/.claude/cli-git-trash/` into the repository's `info/exclude`
+  (`src/native/worktree/worktree_trash_exclude_line.rs`);
+- the cleanliness refusal is said before the removal's proof,
+  so a person at a clone the wrapper
+  cannot prove whose slot holds a change reads only about the change
+  (`src/native/worktree_copying/worktree_removal_of_a_bound_clone.rs`,
+  where the proof's reading
+  returns before the removal's own report is built).
 
 ```sh
 # package/git-policy/cli: one guest for every arm, or one arm against a guest whose build stands
