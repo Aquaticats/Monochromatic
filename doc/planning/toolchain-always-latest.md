@@ -1,14 +1,30 @@
 # Toolchain always latest
 
-Status as of 2026-11-07T08:33:17-05:00:
+Status as of 2026-11-28T17:57:50-05:00,
+written by the round that read the machine,
+unapproved and non-final until the owner declares it:
 the plan,
 both locks and the container builds follow the newest versions;
 the daily update is built,
 rehearsed in a throwaway worktree,
-and since 2026-11-07T08:29:48-05:00 enabled as a timer;
+and enabled as a timer since 2026-11-07T08:29:48-05:00;
 its first real run ended at 2026-11-07T08:33:17-05:00 with result `success` (section "First run");
 since 2026-11-07 the update also checks every package before and after it and opens a fix-forward issue for each package
 it newly breaks (section "Checking every package after the update").
+
+The timer then stood disabled and the update did not run for twelve days:
+the last daily update that moved the toolchain lock is `8b6e9c6a33`,
+2026-11-16T12:05:09-05:00,
+the units were written into this account's unit folder at 2026-11-17T12:32:28-05:00 and never enabled,
+and the timer was enabled again at 2026-11-28T17:18:42-05:00,
+when a first run also started.
+Its result was not known when this line was written;
+that run then landed `80bb7b1403` at 2026-11-28T18:02:21-05:00 as a daily update of the repository toolchain lock,
+and the new sentence is silent when it is read after that commit.
+The cause is recorded as far as it is known in section "The twelve days the timer was off".
+Since this round a session start says a disabled timer or a lock older than the timer allows
+(section "Saying it where a person meets it"),
+and a failed timer install says what it left behind (section "When the install fails").
 
 ## Owner's words
 
@@ -378,6 +394,130 @@ a failed group never stops the next one.
   a live holder makes a
   second run exit at once,
   a dead holder's lock is replaced.
+
+### Saying it where a person meets it
+
+The update's own notification exists only on a run,
+so a timer that never fires is silent by construction:
+the twelve days below were found by a person asking a question,
+not by anything the repository said.
+The state is now said where a session meets it without asking:
+
+- `mise run toolchain:update:daily:status` prints one sentence,
+  or nothing.
+- The Claude Code session-start hook (`package/claude-code-plugin/session-start-housekeeping`)
+  runs the same entry from source at every session start or resume,
+  and hands the sentence to the session as `additionalContext`.
+
+That hook was chosen because it is the only reporting place a session meets unconditionally:
+`toolchain:list` answers only when asked,
+the lint and check tasks run in CI where no user service manager exists,
+and the update's notification needs a run.
+The Pi harness is not covered yet:
+its sessions do not start that hook,
+and installing an equivalent extension needs the owner's Pi configuration,
+which this round may not write.
+
+The sentence is built from the program that owns each answer,
+never from a typed number:
+
+- the timer's state,
+  `TimersCalendar` and `RandomizedDelayUSec` come from
+  `systemctl --user show toolchain-daily-update.timer`,
+  a read-only call;
+- the unit's random delay is converted by `systemd-analyze timespan`,
+  so no time span is parsed here;
+- the allowed period is the calendar period systemd normalized plus that delay,
+  and a schedule this check cannot read as one period is said instead of approximated;
+- the lock's age is read from the history,
+  the newest commit whose subject is `chore(toolchain): daily update of the repository toolchain lock`,
+  because `toolchain.lock.json` carries no timestamp of its own.
+  A daily run that moves nothing commits nothing,
+  so an old reading can also mean a run that resolved nothing;
+  on this machine the floating Rust nightly row moved every day,
+  which is why the reading held for the twelve days.
+
+Silence means both states hold.
+A machine with no user service manager for the account,
+or one where the units were never installed,
+is told what could not be read and is not called faulty.
+
+The controls are scripted through a runner seam,
+and every program answer they compare against is a capture of this machine's own,
+kept in `package/monorepo-task/core-exec/src/daily-update-state-captures/`:
+a disabled timer,
+an enabled timer whose lock is older than its period,
+both healthy (silence),
+no manager answering,
+units never installed,
+a unit file that cannot be enabled,
+a history without a daily update,
+and a calendar schedule this check refuses to read as one period.
+No control talks to this machine's service manager.
+
+### When the install fails
+
+`mise run toolchain:timer:install` renders both units,
+writes them,
+verifies them with `systemd-analyze --user verify`,
+reloads systemd and enables the timer.
+A failure after the write leaves the units in place and the timer off,
+so the install now says exactly that:
+
+```text
+The daily update's units are written in <unit folder>, and the timer is not enabled, because the unit verification failed.
+<the failure's own text>
+Finish the install with: systemctl --user enable --now toolchain-daily-update.timer
+```
+
+The failure is rethrown,
+so the exit status is the failing command's,
+and `-- --no-enable` says the same thing with its own reason.
+Before this the failure was a bare rejection from the spawn:
+nothing named the written units or the timer that was never enabled.
+The control
+(`package/monorepo-task/core-exec/src/daily-update-timer-install.unit.test.ts`)
+was shown red with the report removed,
+and green with it back.
+
+## The twelve days the timer was off
+
+The update did not run between 2026-11-16T12:05:09-05:00 and 2026-11-28T17:18:42-05:00.
+What is measured:
+
+- The newest commit whose subject is a daily update of the repository toolchain lock is `8b6e9c6a33`,
+  committed 2026-11-16T12:05:09-05:00,
+  by
+  `git log --max-count=1 --fixed-strings --grep='chore(toolchain): daily update of the repository toolchain lock' --format='%H %cI' -- toolchain.lock.json`.
+  The decision record named `9a07b4be11` (2026-11-16T00:16:50-05:00),
+  which is an earlier run of the same day.
+- The root file system of this installation was made at 2026-11-16T20:29:37-05:00,
+  the move to the new drive.
+- Both units were written into the account's unit folder at 2026-11-17T12:32:28-05:00,
+  and the timer was disabled,
+  with no link under `timers.target.wants`
+  (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`).
+- The timer was enabled again at 2026-11-28T17:18:42-05:00,
+  and an update started then.
+- At 2026-11-28T17:37-05:00 the lock was twelve days and five hours old,
+  longer than the timer's own 1 day 2 hours,
+  which is what the new sentence says.
+
+The cause,
+as far as it is known:
+the install verifies the units before it enables the timer,
+`systemd-analyze --user verify` of these two units failed on this installation under AppArmor until rules were applied
+on 2026-11-24 at about 02:35-05:00
+(`doc/troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md`,
+"Applied,
+and what the runs showed"),
+and a failed verify left the units written and the timer off while saying neither
+(section "When the install fails").
+The install that wrote the units on 2026-11-17 ran before those rules existed,
+so a verify failure there is the one lead that fits both the written units and the disabled timer.
+It is not proven:
+that install's own output was not kept,
+and no record says who ran it or why.
 
 ## Checking every package after the update
 
