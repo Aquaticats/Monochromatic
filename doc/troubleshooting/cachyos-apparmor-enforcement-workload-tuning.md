@@ -798,6 +798,69 @@ removed 201 journals and left 22 entries in `~/.local/state/monochromatic-git-po
 deleted on 2026-11-27;
 what this record uses from it is stated here).
 
+#### Since 2026-11-28 the rules name the launcher, and the update owns the link
+
+Written 2026-11-28T17:25:12-05:00.
+This subsection replaces the fix stated in this section's first paragraphs,
+which stay as the record of 2026-11-25 to 2026-11-28.
+The owner chose on 2026-11-28 that the rules follow the toolchain's launcher
+(`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
+"The AppArmor rules follow the toolchain's launcher for the wrapper"),
+because the daily toolchain update,
+turned back on that day,
+rewrites the link at every run.
+
+The launcher is one program,
+hard-linked once per tool under `.cache/toolchain-launchers/`.
+Started as `monochromatic-git-policy-cli`,
+it reads `monochromatic-git-policy-cli.launch` beside it
+and starts the locked build under
+`~/.local/share/monochromatic-dev/toolchain/cargo-monochromatic-git-policy-cli/current/`,
+where `current` is a link to the version's folder.
+
+Appended at 2026-11-28T17:24:15-05:00:
+
+```text
+# /etc/apparmor.d/local/git
+owner @{HOME}/Monochromatic/.cache/toolchain-launchers/monochromatic-git-policy-cli rix,
+owner @{HOME}/Monochromatic/.cache/toolchain-launchers/monochromatic-git-policy-cli.launch r,
+owner @{HOME}/.local/share/monochromatic-dev/toolchain/cargo-monochromatic-git-policy-cli/{,**} r,
+owner @{HOME}/.local/share/monochromatic-dev/toolchain/cargo-monochromatic-git-policy-cli/*/monochromatic-git-policy-cli-*/monochromatic-git-policy-cli rix,
+```
+
+```text
+# /etc/apparmor.d/local/gh
+owner @{HOME}/Monochromatic/.cache/toolchain-launchers/monochromatic-git-policy-cli px -> git,
+```
+
+Both profiles parsed with `apparmor_parser --skip-kernel-load --skip-cache` before anything was loaded,
+and `apparmor_parser --replace /etc/apparmor.d/git /etc/apparmor.d/gh` loaded them at 17:24:32.
+
+The proof used a scratch folder whose `git` links to the launcher,
+put first in `PATH` for one `gh repo view --json name --jq .name` in the main checkout:
+
+- before the reload,
+  with the lines already in the files:
+  exit 1,
+  `failed to run git: fork/exec <scratch>/bin/git: permission denied`,
+  which is the failure this section records;
+- after the reload:
+  exit 0,
+  the repository's name.
+
+The launcher run by its own path answered
+`monochromatic-git-policy-cli 0.6.1-alpha.44, shadowing git at /usr/bin/git`,
+the version the lock named at that moment.
+The kernel log of those two minutes held no denial for either profile.
+What the proof does not show:
+a wrapper started through the launcher by a hook or a test under Git's profile,
+and the launcher after the update has moved `current` to a newer version;
+both are read from the first denials,
+if any,
+after the update's install.
+
+The two lines that name the build of 2026-11-22 stay in both files.
+
 ### Helium and Git
 
 Helium uses the real `net.imput.helium` configuration and cache variables.
@@ -2914,7 +2977,8 @@ a search capped at two lines first hid it.
 
 This section was written by the round that built the `ovh` backend,
 at 2026-11-28T03:18:50-05:00,
-under the heading "Eighteenth batch: ssh-keygen may write only under ~/.ssh".
+under the heading "Eighteenth batch:
+ssh-keygen may write only under ~/.ssh".
 The cryptsetup batch of 01:50:04 already holds that number,
 so the coordinating session renumbered this one when it applied the rules,
 and added "What was applied" at its end.

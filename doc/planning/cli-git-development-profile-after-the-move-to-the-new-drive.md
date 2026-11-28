@@ -1,16 +1,30 @@
 # The Git wrapper's development profile after the move to the new drive
 
 Proposal,
-revised 2026-11-28T09:23:21-05:00.
+revised 2026-11-28T16:48:16-05:00.
 Status:
 unapproved and not final.
-Nothing here is decided,
-no setting was changed on the branch that carries this file,
+The owner answered questions 1 to 3 on 2026-11-28,
+before 16:39:08 -05:00,
+and the answers are recorded in
+`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
+"The wrapper's development profile and the cleanup service".
+Under those three answers the ranking gives form D,
+which is taken as this file's pick with the owner's veto open:
+`[profile.dev.package.monochromatic-git-policy-cli] incremental = true` beside
+`[profile.dev] incremental = false`,
+which writes incremental data for this crate's own units and for no other crate,
+and it is unapproved and non-final until the owner says otherwise.
+This file decides nothing by itself:
+the setting form D names was changed on the branch that carries this file by
+`b6e5e5a3d0`,
 and the owner declares completion.
 
 Three same-vendor gate reads have read earlier versions of this file,
 all on 2026-11-28,
-and this revision answers the third of them finding by finding;
+and the revision of 2026-11-28T09:23:21-05:00 answers the third of them finding by finding;
+this revision records the owner's answers and marks questions 1 to 3 answered,
+and changes no other line;
 what each finding asked and what settled it is in the round's report,
 which stood in scratch that expires a day after its last change and is not kept in this repository.
 The commit each read saw and the count of each severity are in "The gate reads this file has had",
@@ -51,6 +65,20 @@ incremental = false
 ```
 
 ## The first screen
+
+The owner answered questions 1 to 3 on 2026-11-28,
+and the answers are recorded in
+`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
+"The wrapper's development profile and the cleanup service":
+the two lines of 2026-11-13 stand,
+the six path crates do not count as the dependencies the words of 2026-11-04 name,
+and the compiler's own code generation unit count is not the change those words forbid.
+With those three answers the ranking in this file gives form D,
+`[profile.dev.package.monochromatic-git-policy-cli] incremental = true` beside
+`[profile.dev] incremental = false`,
+which writes incremental data for this crate's own units and for no other crate,
+and it is taken as the pick with the owner's veto open,
+unapproved and non-final until the owner says otherwise.
 
 What is asked:
 five decisions,
@@ -1653,6 +1681,12 @@ and the first three are the three decisions an earlier version of this file aske
 
 ### Question 1. Do the two profile lines of 2026-11-13 stand?
 
+Answered 2026-11-28:
+the two lines stand
+("The two profile lines of 2026-11-13 stand",
+`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
+"The wrapper's development profile and the cleanup service").
+
 The two lines are in `package/git-policy/cli/Cargo.toml`:
 
 ```toml
@@ -1741,6 +1775,12 @@ What a yes to each answer leaves undecided:
 
 ### Question 2. Do the six repository path crates count as the "dependencies" the words name?
 
+Answered 2026-11-28:
+they do not count
+("The six path crates are not the "dependencies" of those words",
+`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
+"The wrapper's development profile and the cleanup service").
+
 Cargo keeps every registry and git dependency non-incremental under every form and even under `CARGO_INCREMENTAL=1`:
 the profile code turns incremental off for any unit whose source is not a path source
 (`src/workspace/profiles.rs`,
@@ -1783,6 +1823,12 @@ What a yes leaves undecided:
   and whether it binds anything at all in this repository.
 
 ### Question 3. Does the compiler's own 256 code generation units count as the change the words forbid?
+
+Answered 2026-11-28:
+it does not count
+("The compiler's own 256 code generation units are not the change those words forbid",
+`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
+"The wrapper's development profile and the cleanup service").
 
 The words put `codegen-units` off-limits,
 and this crate's manifest names no count.

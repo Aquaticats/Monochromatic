@@ -938,3 +938,238 @@ the rule library's compiler is the lock's,
 which is the newest nightly once the update runs daily;
 while Dylint cannot build on it the closure rule waits,
 as "Wait for Dylint" says.
+
+## The AppArmor rules follow the toolchain's launcher for the wrapper
+
+Asked through the question tool at about 2026-11-28T17:23-05:00 and answered within a minute.
+Recorded 2026-11-28T17:25:12-05:00.
+The question corrected the one before it.
+The session had asked about the daily update without a fact on record:
+the update's install rewrites the link every session runs as `git`
+to the toolchain's launcher,
+and the rules in `/etc/apparmor.d/local/git` and `/etc/apparmor.d/local/gh` named one build's exact path,
+so every `gh` call then failed with
+`fork/exec .../monochromatic-git-policy-cli-bin/git: permission denied`
+(`doc/troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md`,
+"The wrapper link a toolchain install repoints").
+It quoted the owner's "Repoint the git link too" of 2026-11-25
+and the record's "a rebuilt wrapper requires a fresh review".
+The owner chose "Rules follow the launcher (Recommended)":
+
+> How:
+> before the install I add two paths to each file,
+> the launcher `~/Monochromatic/.cache/toolchain-launchers/monochromatic-git-policy-cli` and the binary it starts,
+> `~/.local/share/monochromatic-dev/toolchain/cargo-monochromatic-git-policy-cli/current/monochromatic-git-policy-cli`
+> (`rix` in `local/git`,
+> `px -> git` in `local/gh`),
+> reload the two profiles,
+> and prove `gh` reaching `git` through a scratch link.
+> The update then owns the link for good.
+> Gives up:
+> the review of each rebuilt wrapper;
+> whatever version the lock names runs under Git's profile.
+> It still runs confined as Git,
+> not freer.
+> Leaves open:
+> whether the old build's two lines are removed.
+
+What was done,
+and where it departs from the option's wording:
+the launcher's path went into both files as the option says;
+the binary's path went into `local/git` only,
+and as the path the `current` link resolves to,
+with the version as a wildcard,
+because the kernel checks the resolved path and GitHub CLI never starts that binary itself
+(it starts the launcher,
+which moves to Git's profile and starts the binary there).
+`local/git` also gained a read of the launcher's own `.launch` file and of the tool's folder in the toolchain root.
+The lines,
+the proof before and after the reload,
+and the copies of both files as they stood are in the troubleshooting record named in this section.
+
+This answers the question that stood open since 2026-11-26 in `doc/handover/questions-for-the-owner.md`,
+whether to point the session's `git` at a newer wrapper:
+the update owns the link,
+which was that question's third option,
+with the rule change that removes the fault the option was ranked last for.
+The old build's two lines stay until the owner says otherwise.
+
+## Which kinds of line break may stay unreported
+
+Asked through the question tool at about 2026-11-28T17:27-05:00 as one question with several answers,
+and answered within a minute.
+Recorded 2026-11-28T17:27:14-05:00.
+These are decisions 2a,
+2b,
+2c and 2e of
+`doc/planning/monochromatic-lint-a-line-break-at-no-semantic-boundary-is-or-is-not-a-finding.md`.
+The question asked the owner to select every kind that may stay unreported,
+and said a kind left out is reported.
+The owner selected two.
+
+Permitted,
+so never reported by the new class:
+
+> Before a parenthesis (Recommended):
+> 37,033 breaks.
+> Example,
+> from a skill file:
+> "because the user may delegate the enumeration to a cheaper model of their choosing" /
+> "(not necessarily Haiku)".
+> Permitting it:
+> such a break is never reported,
+> and authors may keep putting a parenthetical on its own line.
+
+> Before a listed conjunction (Recommended):
+> 19,749 breaks.
+> Example:
+> "user-configurable properties" /
+> "where the fallback represents the default user choice."
+> The list is 31 fixed words,
+> not a grammar:
+> and,
+> but,
+> or,
+> nor,
+> yet,
+> so,
+> for,
+> because,
+> although,
+> though,
+> while,
+> when,
+> where,
+> which,
+> who,
+> whom,
+> whose,
+> that,
+> if,
+> unless,
+> until,
+> since,
+> as,
+> before,
+> after,
+> whether,
+> than,
+> then,
+> plus,
+> versus,
+> via.
+> Permitting it:
+> a break before any of them is never reported.
+> Gives up:
+> `that`,
+> `as`,
+> `for`,
+> `than` and `via` pass as boundaries too.
+
+Not selected,
+so reported:
+a break whose next line opens a code span,
+emphasis,
+a link or an image (decision 2a),
+and a break whose line ends in a closing bracket or a quote (decision 2e).
+
+### What the question said the session takes without asking
+
+Stated in the question's text,
+and answered without a veto:
+
+- A break after a dash is reported (decision 2d),
+  because `AGENTS.md` forbids the dash in prose.
+- The class gets a rule id of its own (decision 9) and starts at `warn` (decision 10).
+- It reports only a break that joining the two lines can repair within the line bound
+  (decision 4,
+  the predicate the proposal calls `B`).
+- A fix that joins them ships one release after the report (decisions 5 and 6),
+  outside the format task (decision 7).
+
+Not stated in the question,
+and the session's picks with the veto open:
+the join keeps the host line's bound (decision 3,
+already released),
+and the first repair covers the whole tree in one round (decision 8).
+All of these are unapproved and non-final beyond what the question's text said.
+
+## Picks the session took without asking, with the veto open
+
+Recorded 2026-11-28T17:30:43-05:00.
+None of these is an answer of the owner's.
+Each is taken by the coordinating session under the owner's standing word for this session,
+written at the head of `doc/handover/questions-for-the-owner.md`:
+"Please make any non-destructive options (when they are the ones I would likely have picked) yourself from now on for
+this session."
+Each is unapproved and non-final,
+each is undone by a later round,
+and the owner's veto of any one stands open.
+
+### The crate split's round 4, all seven questions
+
+From `doc/planning/cli-git-crate-split-round-4-the-five-changed-signatures.md` as merged at `2a3834a849`,
+after its third same-vendor gate read and one last revision,
+each at the proposal's recommended option:
+
+- Question 1,
+  where the finished value lives:
+  `Finished` in `foundation`.
+- Question 2,
+  whether `ENGINE_FAILURE_EXIT_CODE` leaves `action.rs` in this round:
+  it moves.
+- Question 3,
+  how far the system settings path is threaded:
+  every caller asks.
+- Question 4,
+  who sweeps the locks a stopped step left:
+  a `push/` sweeper the caller builds and the watch runs,
+  the option the revision drew,
+  compiled and ran the linter over,
+  and which adds no folder use.
+- Question 5,
+  how the current step record is carried:
+  on `GitContext`.
+- Question 6,
+  whether the attributes path changes in this round:
+  it changes.
+- Question 7,
+  whether the owner's "Merge red,
+  untangle later" covers the uses question 4 adds:
+  it is not leaned on,
+  because the option taken for question 4 adds none.
+  The owner's words are read no wider than they were.
+
+What the proposal says each leaves undecided stays undecided,
+and the round that builds them says what it met.
+
+### The two-forces design's five open states
+
+From `doc/planning/cli-git-zfs-two-forces-holders-own-ancestors-service-manager-and-waits-design.md`
+as merged at `6261c506ed`,
+section "What the answers did not decide",
+each at the design's own pick:
+
+- A failure in the detached child:
+  the next command that reads the slot prints one line of the receipt,
+  on each command until the plan is settled,
+  and stores nothing.
+- How long a plan stands when the act never finishes:
+  across the commands of one boot;
+  after another boot it is named and not resumed,
+  and the re-proof stays the authority.
+- A unit that restarts its process and holds the next clone:
+  one read after the last signal,
+  reported and not acted on.
+- A unit the root handler itself runs under:
+  the act's own recorder is excluded by process identity,
+  and every other task of that unit can be ended.
+- The first process of the machine:
+  it stays in the never-end set and is refused by name.
+  The kernel does not deliver a signal the first process has no handler for,
+  so "end it too" is not an act the handler could make.
+
+The design also lists eleven refusals that survive two forces:
+the three guards the owner kept,
+and eight states the same question named as ones the act cannot read or cannot finish.
+The eight are covered by the question's text and by nothing more.
