@@ -938,3 +938,58 @@ the rule library's compiler is the lock's,
 which is the newest nightly once the update runs daily;
 while Dylint cannot build on it the closure rule waits,
 as "Wait for Dylint" says.
+
+## The AppArmor rules follow the toolchain's launcher for the wrapper
+
+Asked through the question tool at about 2026-11-28T17:23-05:00 and answered within a minute.
+Recorded 2026-11-28T17:25:12-05:00.
+The question corrected the one before it.
+The session had asked about the daily update without a fact on record:
+the update's install rewrites the link every session runs as `git`
+to the toolchain's launcher,
+and the rules in `/etc/apparmor.d/local/git` and `/etc/apparmor.d/local/gh` named one build's exact path,
+so every `gh` call then failed with
+`fork/exec .../monochromatic-git-policy-cli-bin/git: permission denied`
+(`doc/troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md`,
+"The wrapper link a toolchain install repoints").
+It quoted the owner's "Repoint the git link too" of 2026-11-25
+and the record's "a rebuilt wrapper requires a fresh review".
+The owner chose "Rules follow the launcher (Recommended)":
+
+> How:
+> before the install I add two paths to each file,
+> the launcher `~/Monochromatic/.cache/toolchain-launchers/monochromatic-git-policy-cli` and the binary it starts,
+> `~/.local/share/monochromatic-dev/toolchain/cargo-monochromatic-git-policy-cli/current/monochromatic-git-policy-cli`
+> (`rix` in `local/git`,
+> `px -> git` in `local/gh`),
+> reload the two profiles,
+> and prove `gh` reaching `git` through a scratch link.
+> The update then owns the link for good.
+> Gives up:
+> the review of each rebuilt wrapper;
+> whatever version the lock names runs under Git's profile.
+> It still runs confined as Git,
+> not freer.
+> Leaves open:
+> whether the old build's two lines are removed.
+
+What was done,
+and where it departs from the option's wording:
+the launcher's path went into both files as the option says;
+the binary's path went into `local/git` only,
+and as the path the `current` link resolves to,
+with the version as a wildcard,
+because the kernel checks the resolved path and GitHub CLI never starts that binary itself
+(it starts the launcher,
+which moves to Git's profile and starts the binary there).
+`local/git` also gained a read of the launcher's own `.launch` file and of the tool's folder in the toolchain root.
+The lines,
+the proof before and after the reload,
+and the copies of both files as they stood are in the troubleshooting record named in this section.
+
+This answers the question that stood open since 2026-11-26 in `doc/handover/questions-for-the-owner.md`,
+whether to point the session's `git` at a newer wrapper:
+the update owns the link,
+which was that question's third option,
+with the rule change that removes the fault the option was ranked last for.
+The old build's two lines stay until the owner says otherwise.
