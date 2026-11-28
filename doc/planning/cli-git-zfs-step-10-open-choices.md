@@ -37,7 +37,8 @@ Between the revision's base `06d3e542b8` and that commit,
 the only change in this package is issue 6450's fix,
 `79d644b9c8` (2026-11-24T13:52:28-05:00),
 which is why the defect the second revision counted as a cost of every
-option is gone (the heading "What the add reads today, and what it prints").
+option is gone (the heading "What the add reads today,
+and what it prints").
 
 Nothing under `doc/decision/` or `doc/handover/` was touched.
 No container gate,
@@ -59,13 +60,17 @@ Both the question texts and the answers were shaped by the read named above.
 
 - Choice 1,
   which checkouts the add route serves:
-  "E: a root command records it (Recommended)".
+  "E:
+  a root command records it (Recommended)".
 - Choice 2,
   what the add prints beside a standing removal plan:
-  "2C: read the plan and the pool (Recommended)".
+  "2C:
+  read the plan and the pool (Recommended)".
 - Choice 3,
   which grants the add checks before it claims:
-  "3C: refuse on six, warn on three (Recommended)".
+  "3C:
+  refuse on six,
+  warn on three (Recommended)".
 - When the checkout migrates:
   "After removal exists (Recommended)".
 - Who runs the migration,
@@ -134,7 +139,8 @@ so a reader can check the folding without reading the document twice.
   choice 1's pair reasons,
   is folded into the chosen answer's grounds:
   the measured baseline is cited,
-  and E over C is stated as the re-created dataset, not as the renamed one.
+  and E over C is stated as the re-created dataset,
+  not as the renamed one.
 - M6,
   choice 2's pair reasons,
   is corrected in the chosen answer's own text:
@@ -159,7 +165,8 @@ so a reader can check the folding without reading the document twice.
   `source_refusal` also refuses a sparse checkout and a worktree-scope Git
   configuration,
   and `snapshot_blocker` is a refusal of its own.
-- L4 is the heading "What the add reads today, and what it prints":
+- L4 is the heading "What the add reads today,
+  and what it prints":
   both call sites print the stop's sentence,
   because issue 6450 was filed and fixed on `main`,
   and issue 6451 is filed.
@@ -212,7 +219,8 @@ The same table holds `zpcachyos/nosnap/vm-builder-output` at
 which is the nested dataset the owner's answer of 2026-11-24 sets
 `canmount=noauto` and orders a unit after the gate
 (`doc/decision/cli-git-zfs-step-19-boot-mount-provider-and-ordering-choices.md`,
-"V4 and V9, nested datasets under the checkout").
+"V4 and V9,
+nested datasets under the checkout").
 That second fact decides whether naming this checkout in a root-owned file
 would make the route run here,
 and it would not:
@@ -225,7 +233,8 @@ anything else.
 
 This repository's tree at `06d3e542b8` is 526,754,210 tracked bytes in 25,276 files,
 a mean of 20,840 bytes a file,
-from `git ls-tree -r -l`, re-measured this round.
+from `git ls-tree -r -l`,
+re-measured this round.
 That decides which rung of the ladder an add takes today:
 on ZFS a clean source is cloned only when its mean tracked file is at least 2,600 bytes
 (`worktree_clone_rung_limits.rs`:199),
@@ -360,7 +369,8 @@ and this round re-read the three arms:
 So a file that names one checkout is the only form of that name the code on
 `main` reads,
 and the root side acts on a name only root writes.
-The answer E builds exactly that writer as a command, with the identity proved.
+The answer E builds exactly that writer as a command,
+with the identity proved.
 
 ### The checkout's own mount must not be shared
 
@@ -383,9 +393,13 @@ the folder reads the tag and refuses on it,
 and no file there makes a mount private.
 Plan step 19 builds the private propagation,
 and the owner has since answered where it runs:
-"V5: the gate makes the checkout private first"
+"V5:
+the gate makes the checkout private first"
 (`doc/decision/cli-git-zfs-step-19-boot-mount-provider-and-ordering-choices.md`,
-"V1, V3, V5 and V7, accepted as the design ranks them").
+"V1,
+V3,
+V5 and V7,
+accepted as the design ranks them").
 
 So every answer that widens the gate needs that part of step 19 before a person
 on a host like this one meets the route.
@@ -405,7 +419,8 @@ it compares the dataset's last name component and nothing else
 
 The struct the gate receives carries no root:
 `MountHoldingAPath` has three fields,
-the dataset, the filesystem type and the mount point
+the dataset,
+the filesystem type and the mount point
 (`mounted_dataset_instance.rs`:50 to :58).
 `MountedDatasetInstance.root` (:85) belongs to the other struct,
 and `holding_of` (:182 to :185) builds the three-field one.
@@ -471,7 +486,8 @@ and removal is steps 14 to 16.
 
 So reach without removal leaves a person holding a worktree the wrapper cannot
 take back,
-and until the owner's answer below, step 19's own dependency list named none
+and until the owner's answer below,
+step 19's own dependency list named none
 of them,
 because the migration's own code reads no removal record.
 The owner's answer is the order:
@@ -485,9 +501,11 @@ The plan now records that order in step 19.
 
 ### What the owner answered
 
-"E: a root command records it (Recommended)".
+"E:
+a root command records it (Recommended)".
 The answer and the sentence below it are the record's,
-section "Choice 1, which checkouts the route serves"
+section "Choice 1,
+which checkouts the route serves"
 (`doc/decision/cli-git-zfs-step-10-reach-plan-text-grants-and-migration-timing.md`).
 
 The record's sentence:
@@ -599,7 +617,8 @@ C does not refuse that restore.
   which names one checkout per machine until the readiness record can name
   more (the second axis of the second revision's choice 1,
   which is a design change to a record the project decided);
-- the fall-through for a dirty checkout, until step 11;
+- the fall-through for a dirty checkout,
+  until step 11;
 - the root-owned file's read,
   with `read_file_only_root_may_write_owned_by(path, 0)`
   (`file_only_root_may_write.rs`:162,
@@ -620,7 +639,8 @@ and the add's read must not assume `doctor` would have reported a mode it cannot
 the reader's release callers are the sweep
 (`sweep_configuration.rs`:304) and the probe
 (`probe_configuration.rs`:122).
-The second revision said `doctor` already called it, which is false.
+The second revision said `doctor` already called it,
+which is false.
 
 ### The bounds that decide whether an add meets the route at all
 
@@ -662,9 +682,11 @@ and leaves every other one as it is.
 
 ### What the owner answered
 
-"2C: read the plan and the pool (Recommended)".
+"2C:
+read the plan and the pool (Recommended)".
 The answer and the sentence below it are the record's,
-section "Choice 2, what the add prints beside a standing removal plan"
+section "Choice 2,
+what the add prints beside a standing removal plan"
 (`doc/decision/cli-git-zfs-step-10-reach-plan-text-grants-and-migration-timing.md`).
 
 The record's sentence:
@@ -697,7 +719,9 @@ the slot.
 A person reads that sentence today.
 Both call sites print `stop.sentence()`
 (`add_preflight.rs`:85 to :86 and `add_route_run.rs`:230),
-which is what issue 6450's fix, `79d644b9c8`, made true;
+which is what issue 6450's fix,
+`79d644b9c8`,
+made true;
 before it,
 both formatted the stop with `{stop:?}`.
 So the sentence exists and a person reads it,
@@ -884,9 +908,12 @@ never the add.
 
 ### What the owner answered
 
-"3C: refuse on six, warn on three (Recommended)".
+"3C:
+refuse on six,
+warn on three (Recommended)".
 The answer and the sentence below it are the record's,
-section "Choice 3, which grants the add checks before it claims"
+section "Choice 3,
+which grants the add checks before it claims"
 (`doc/decision/cli-git-zfs-step-10-reach-plan-text-grants-and-migration-timing.md`).
 
 The record's sentence:
@@ -1076,7 +1103,9 @@ the warning's wording must come from the table and not be a fixed sentence,
 and the two builds have to meet.
 
 The expiry is not 3C's alone.
-3B's premise, "the six the add's own steps use", ends at the same step and for
+3B's premise,
+"the six the add's own steps use",
+ends at the same step and for
 the same reason,
 so the six-and-three split buys one step's worth of difference.
 That is why the owner's answer is a rewrite owed at step 11 and not a rule that
@@ -1264,18 +1293,21 @@ and the plan's step 19 records that.
 The second revision left this open as an add-on with three arms.
 The owner's earlier answer settles it:
 
-- W2, fall through to the ladder for exactly this refusal,
+- W2,
+  fall through to the ladder for exactly this refusal,
   is the owner's answer of 2026-11-19,
   and the code's instead refusing is issue 6452.
   It delivers the worktree the person asked for,
   from the route's own decision point.
   It costs the narrow condition and its control,
   and it must not fall through for any other preflight refusal.
-- W3, refuse and name the way forward,
+- W3,
+  refuse and name the way forward,
   remains worth its sentence either way:
   the current refusal breaches `DGT` on its own terms,
   because it names no way forward.
-- W1, refuse as today,
+- W1,
+  refuse as today,
   is the arm the code implements and the record does not choose.
 
 ### Choice 2
@@ -1447,7 +1479,8 @@ and the record of 2026-11-24 is the authority for each.
   The preflight reads a standing removal plan's head word and the container's
   children,
   and prints the one command that pair allows (choice 2).
-  The grant judgement splits: the six the add uses refuse,
+  The grant judgement splits:
+  the six the add uses refuse,
   and the other three warn (choice 3).
 - Step 11 gains the split's move.
   Its own failure path then uses both `destroy` grants,

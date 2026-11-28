@@ -2184,8 +2184,8 @@ and a lock it finds missing it writes again by the decision of 2026-11-22.
   "Two forces at a person's lock" and "One force"),
   which amends the sentence above and the rule beside it that a removal must not
   release a lock it cannot attribute to this add.
-  One force also passes a worktree holding modified or untracked files, which is
-  Git's own gradation (`builtin/worktree.c:1464` at Git `v2.56.1`).
+  One force also passes a worktree holding modified or untracked files,
+  which is Git's own gradation (`builtin/worktree.c:1464` at Git `v2.56.1`).
 - S4 no lock:
   the removal writes the lock again from the nonce,
   prints the one line,
