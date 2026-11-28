@@ -34,8 +34,9 @@ import {
   recipe,
 } from '../bin/mvm-guest-host-command.ts';
 import {
-  guest,
-} from '../bin/mvm-guest-script.ts';
+  awaitDetachedGuestScript,
+  startDetachedGuestScript,
+} from '../bin/mvm-guest-detached-script.ts';
 import {
   guestDriverOptions,
   type GuestDriverOptions,
@@ -131,13 +132,31 @@ const CLONE_FACTS_POOL = 'zfsclonefacts';
  */
 const CLONE_FACTS_ROOT = '/home/zfs-clone-facts-fixture';
 /**
- Milliseconds the guest's crate build may take.
+ The swap file the guest's build and arm make before they start: the image has none, and a kernel that ends the
+ largest process of a command also ends the guest agent whose table holds that command's result
+ (`doc/troubleshooting/mvm-guest-agent-forgets-a-long-commands-result.md`, "The fix, and what it cannot do").
  */
-const CRATE_BUILD_TIMEOUT_MS = 2_400_000;
+const SWAP_STEPS: readonly string[] = [
+  'if ! swapon --show | grep --quiet /swapfile; then fallocate --length 6G /swapfile && chmod 600 /swapfile && mkswap --quiet /swapfile && swapon /swapfile; fi',
+];
 /**
- Milliseconds one arm may take.
+ Milliseconds the guest's crate build may take.
+ 2,400,000 ms was a build that took 516 s in one guest; the same build on the same host at a load average of 82 was
+ still compiling the release binaries when 2,400,000 ms ran out, so the bound is 5,400,000 ms.
  */
-const ARM_TIMEOUT_MS = 900_000;
+const CRATE_BUILD_TIMEOUT_MS = 5_400_000;
+/**
+ Milliseconds the host waits past the build's own bound before it stops asking whether the detached script ended.
+ */
+const BUILD_FINISH_MARGIN_MS = 120_000;
+/**
+ Milliseconds one arm may take: three release test binaries, the pools their arms build, and the host's load.
+ */
+const ARM_TIMEOUT_MS = 2_700_000;
+/**
+ Milliseconds the host waits past the arm's own bound before it stops asking whether the detached script ended.
+ */
+const ARM_FINISH_MARGIN_MS = 120_000;
 /**
  The lines a green arm must print, one per claim it makes.
  */
@@ -294,6 +313,7 @@ async function build(chosen: GuestDriverOptions,): Promise<void> {
    */
   const script = [
     'set -eu',
+    ...SWAP_STEPS,
     'if test -f /mnt/shared/subject.tar.gz; then cp /mnt/shared/subject.tar.gz /root/subject.tar.gz; fi',
     `rm --recursive --force ${CRATE_DIR}`,
     `mkdir --parents ${CRATE_DIR}`,
@@ -308,11 +328,17 @@ async function build(chosen: GuestDriverOptions,): Promise<void> {
     'tail --lines=3 /root/doctor-route-build.log',
   ]
     .join('\n',);
-  await guest({
+  await startDetachedGuestScript({
     chosen,
     script,
-    log: 'guest-crate-build.log',
+    log: 'doctor-crate-build.log',
     timeoutMilliseconds: CRATE_BUILD_TIMEOUT_MS,
+    nameCheck: 'none',
+  },);
+  await awaitDetachedGuestScript({
+    chosen,
+    log: 'doctor-crate-build.log',
+    finishTimeoutMilliseconds: CRATE_BUILD_TIMEOUT_MS + BUILD_FINISH_MARGIN_MS,
   },);
 }
 
@@ -329,9 +355,13 @@ async function arm(chosen: GuestDriverOptions,): Promise<void> {
    */
   const script = [
     'set -eu',
+    ...SWAP_STEPS,
     `cd ${CRATE_DIR}/package/git-policy/cli`,
     'export PATH=/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/root/.cargo/bin:$PATH',
     'export LD_LIBRARY_PATH=/opt/openzfs-2.4.4/lib',
+    // The arm runs as root, and its facts name the account's own cache; a command started without HOME would leave the
+    // gather reading none, so the arm states the guest root account's home.
+    'export HOME=/root',
     `export ${GUEST_VARIABLE}=${backend.hostnameOf(chosen.name)}`,
     `export ${POOL_VARIABLE}=${POOL}`,
     `export ${REMOVAL_GUEST_VARIABLE}=${backend.hostnameOf(chosen.name)}`,
@@ -353,14 +383,20 @@ async function arm(chosen: GuestDriverOptions,): Promise<void> {
     'exit $clonefacts',
   ]
     .join('\n',);
-  /**
-   Everything the arm printed, read back from the guest's log.
-   */
-  const pulled = await guest({
+  await startDetachedGuestScript({
     chosen,
     script,
-    log: 'guest-arm.log',
+    log: 'doctor-arm.log',
     timeoutMilliseconds: ARM_TIMEOUT_MS,
+    nameCheck: 'none',
+  },);
+  /**
+   Everything the arm printed, which the detached script left in the guest's shared folder and the host pulled.
+   */
+  const pulled = await awaitDetachedGuestScript({
+    chosen,
+    log: 'doctor-arm.log',
+    finishTimeoutMilliseconds: ARM_TIMEOUT_MS + ARM_FINISH_MARGIN_MS,
   },);
   if (holdsLineStartingWith({
     text: pulled,

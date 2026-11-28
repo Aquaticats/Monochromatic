@@ -964,6 +964,11 @@ Each check takes its facts as a value and answers a pass,
 a finding that names the failing field or path component,
 or unknown with the reason it could not read the proof;
 the facts themselves are a wiring run's to gather once from the live system.
+The gather of everything true of the machine and not of one clone is built in `src/native/machine_route_facts/`,
+one entry that no command reaches yet:
+each read takes a path the gather names or one seam a control scripts,
+a read the machine refuses answers the checks it feeds unknown with that read's own words,
+and each managed clone's removal facts are a later round's.
 Four of these answer from facts that exist today:
 the boot setup's line reads the gate,
 the files beside it and the datasets measured under the checkout,
@@ -6443,23 +6448,64 @@ and a state that prevents the command exits `1`.
   A refused or partial pool listing is not a refusal:
   the state the command exists for is exactly that,
   so the listing's words are printed as the evidence the person confirms.
-- With no checkout begun it writes a lost lock again,
-  runs step 10's recipe over the registration,
-  prints the lost names of a standing plan and removes it,
-  then removes the two inventories,
-  then the binding,
-  and releases the claim last.
-- With a checkout begun it removes the plan and the three records,
-  leaves the registration,
-  the pointer and the person's files,
-  writes no lock,
-  and names `git worktree remove <slot>`.
-- It prints the record it confirmed,
-  the slot's entries,
-  the pool's answer,
-  the cleanup record and the plan it found,
-  the exact removals in order,
-  and one sentence that afterwards the wrapper can no longer prove which clone the slot held.
+- A refusal about a destruction plan that cannot be read names this command,
+  and a pool's answer stops the run before its sixth read reaches the plan,
+  so the answer at that stop names the plan as well as the clone,
+  and says which of the design's reads the run stopped before
+  (issue 6675,
+  `doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
+  "A destruction plan that cannot be read").
+  With the clone still in the pool the answer is printed as
+  "the clone `<dataset>` answers the pool with GUID `<guid>`,
+  so its absence is not proved and nothing was settled;
+  the destruction plan at `<plan file>` names this clone and cannot be read (`<what the plan's reader said>`),
+  which is the plan a refusal sent you here about,
+  and this run stopped at the clone before its sixth read,
+  the one that decides whether the records may be settled,
+  reached that plan.
+  Nothing was changed.
+  Ways forward:
+  `git worktree remove --force <slot>` goes past the plan:
+  it proves the clone by the record's GUID against the pool,
+  destroys the clone and its snapshots from the pool's own list,
+  and deletes the plan's file with the slot's records;
+  the same command without force meets the plan's own refusal,
+  and this command settles nothing while the clone stands."
+  With the clone gone and the plan unreadable the sixth read prints
+  "the destruction plan `<plan file>` names this clone and cannot be read (`<what the plan's reader said>`),
+  so nothing was settled.
+  Nothing was changed.
+  That file may hold the only record of what an earlier run destroyed,
+  and no command of this wrapper settles from a plan it cannot read.
+  A forced removal deletes such a plan unread,
+  but it proves the clone by the record's GUID against the pool first,
+  and the pool answers neither the recorded name nor its GUID here,
+  so one force and two forces refuse this same plan and this command is that refusal:
+  this release has no route through this state.
+  What a person does then:
+  keep the plan's file and read it,
+  because it may be the only record of what the destruction took;
+  nothing of this wrapper removes it while no clone answers for the record,
+  and whether it may go is a person's decision rather than a command's,
+  and the slot keeps refusing the next add while it stands."
+  A pool listing that refused and left the absence unproved has no such route to
+  report,
+  so that sentence says so instead:
+  it reads "the destruction plan `<plan file>` names this clone and cannot be read (`<what the plan's reader said>`),
+  so nothing was settled.
+  Nothing was changed.
+  That file may hold the only record of what an earlier run destroyed,
+  and no command of this wrapper settles from a plan it cannot read.
+  The pool could not prove the recorded clone's absence either,
+  so this run cannot say whether a forced removal would find a clone to prove beside this plan.
+  Ways forward:
+  read the pool's own answer for the clone's name and the plan's file,
+  which are the two reads that failed;
+  keep the plan's file,
+  which may be the only record of what the destruction took."
+  The state with the clone gone and the plan unreadable is the one state among
+  these three that no command of this release leaves,
+  and the project chose that refusal with the owner's veto open.
 
 ### The removal guard leaves out the command's own chain of parents (2026-11-14, answered by 18:19-05:00)
 
