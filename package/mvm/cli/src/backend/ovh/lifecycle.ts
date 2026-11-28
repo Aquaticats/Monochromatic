@@ -39,7 +39,10 @@ import {
   validateOvhName,
 } from './config.ts';
 import { safeDeleteSnapshot, } from './discarding.ts';
-import { resolveFlavor, } from './flavors.ts';
+import {
+  OVH_CLONE_OVERRIDE_OPTIONS,
+  resolveFlavor,
+} from './flavors.ts';
 import {
   assertNameIsNotDeleting,
   findMvmInstance,
@@ -114,8 +117,8 @@ export async function ovhCreate({
     l,
   },);
   /**
-   The floors this create set; empty when it set none, which keeps the smallest
-   size in stock the walk it has always been.
+   The floors this create set; empty when it set none, which asks for the smallest
+   in-stock size of a family mvm picks without being told one.
    */
   const request: SizeRequest = sizeRequest({
     memoryGiB: memoryGiBArgument(memoryGiB,),
@@ -215,6 +218,7 @@ export async function ovhClone({
    */
   const flavor = await resolveFlavor({
     override: flavorOverride(),
+    overrideOptions: OVH_CLONE_OVERRIDE_OPTIONS,
     region: src.region,
   },);
   /**

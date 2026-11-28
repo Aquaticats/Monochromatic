@@ -369,6 +369,44 @@ impl RemovalUnmount for ADoneUnmount {
 }
 
 /// What:
+///  The staging folder this arm's entry is given:
+///  there is none,
+///  because this arm asks no handler to bind a folder and its subject is the
+///  record a kill leaves.
+/// Why:
+///  The removal's order makes that folder before it asks for an unmount,
+///  and the library's test fixtures are compiled into that crate's own test
+///  target and not into this one,
+///  so the arm states the answer it owes here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const staging = { makeTheFolder() { /* nothing to make */ } };
+/// ```
+struct NoFolderTheHandlerBinds;
+
+impl git_policy_cli::worktree_clone_removal_proof_and_plan::removal_staging_folder::RemovalStagingFolder
+    for NoFolderTheHandlerBinds
+{
+    fn make_the_folder(
+        &self,
+        _clone_guid: DatasetGuid,
+    ) -> Result<
+        (),
+        git_policy_cli::worktree_clone_removal_proof_and_plan::removal_stop::RemovalStop,
+    > {
+        // What: `Ok(())` is the success variant of `Result`, saying this step owes nothing further.
+        // Why: the arm binds no folder, so the entry goes on to ask this arm's own unmount answer.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return;
+        // ```
+        return Ok(());
+    }
+}
+
+/// What:
 ///  The state a removal the wrapper was killed in leaves:
 ///  the entry's own plan,
 ///  the clone's own `unmount` request,
@@ -393,8 +431,14 @@ fn the_state_a_kill_leaves(fixture: &TheFixture) {
         clone_guid: guid,
         asked: RefCell::new(None),
     };
-    enter_the_removal(&entry, &reads, &unmount, &TheLiveClock)
-        .expect("the removal's own entry writes its plan");
+    enter_the_removal(
+        &entry,
+        &reads,
+        &unmount,
+        &TheLiveClock,
+        &NoFolderTheHandlerBinds,
+    )
+    .expect("the removal's own entry writes its plan");
     let asked: MountIntent = unmount
         .asked
         .borrow()
