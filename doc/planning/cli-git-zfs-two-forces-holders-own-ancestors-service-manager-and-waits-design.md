@@ -1583,8 +1583,6 @@ in the record's own words:
 >   with `SIGTERM`,
 >   a wait and `SIGKILL`;
 
-Option A below is that route in this design's own words.
-
 Somebody else's command is working in the clone,
 with its working directory or an open file inside
 it.
@@ -1592,6 +1590,7 @@ Your account cannot signal that process:
 this round measured that a pin from `ubuntu` to a
 task of a second account answers `EPERM` (`keep/arm-other-account.log`).
 The clone stays busy and the removal stops.
+Option A below is that route in this design's own words.
 
 **Option A,
 recommended,
