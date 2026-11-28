@@ -4209,3 +4209,30 @@ It passed on that tree,
 and `main` at `418a5f0dc2` compiled with both feature sets afterwards.
 No second whole gate ran before the wrapper's `0.6.1-alpha.55` was dispatched:
 the correction changes one test file and no release code.
+
+#### Correction: what the wrapper's `0.6.1-alpha.55` carries that no whole gate ran
+
+Written 2026-11-28T17:10:14-05:00.
+The last sentence of the entry for `288f750187` says too little.
+Two merges came after that gate and are in the release,
+not one:
+the corrected control (`8315d6d616`),
+and the round that gathers the machine's route facts for `doctor` (`418a5f0dc2`),
+which brings 58 files,
+a new release module and two functions of the add route made visible to the crate.
+No command reaches the new module.
+
+What ran on `main` at `418a5f0dc2` before the release was dispatched:
+`cargo fmt --check`,
+`cargo check --locked --offline --all-targets` with and without `--features test-only-switches`,
+the library's `source_guard` and `machine_route_facts` modules (286 passed),
+and two modules of the binary target,
+the discard control and the final-newline hint steps (7 passed).
+What did not run:
+Clippy,
+and the rest of both test targets.
+The round's own report names a Clippy run with and without the feature on its branch,
+before its last merge of `main`.
+
+One whole gate on the release's commit covers the batch since `288f750187`,
+and its result is recorded under a heading of its own.
