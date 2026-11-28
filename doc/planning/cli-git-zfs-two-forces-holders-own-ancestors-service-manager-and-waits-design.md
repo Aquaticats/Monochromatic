@@ -715,6 +715,10 @@ and each item says where it goes:
    and one decision for the two rows whose data carries an
    ending no round shows:
    either an arm that shows them or a `Refuse` in the table.
+   The answer settles which:
+   an arm shows both,
+   since decision 2 gives a system unit's task decision 1's mechanism,
+   and no row refuses for one.
 4. `holder_preflight.rs`:
    `ProtectedHolds` and `Locked` become routes under two forces
    (decisions 5 and 3),
@@ -747,6 +751,10 @@ and the taskless route.
 What it does need and the earlier revision called "three rows":
 new code for decision 3's ending,
 and a caller for the table.
+The order these are built in,
+what each round waits for,
+and where each meets the four rounds open on issues 6671 to 6675,
+are in "The rounds that would build the forced act".
 ## The act, decision by decision
 
 ### A command that must end its own session or one of its own ancestors
@@ -3039,6 +3047,223 @@ and `bin/mvm-guest-shared-folder.ts` makes `/mnt/shared` once per guest.
 This round ran every arm on that backend through that folder,
 which is the run that settles it.
 
+## The rounds that would build the forced act
+
+Nine rounds,
+in this order,
+each one thing.
+Each names the files it touches,
+what it waits for,
+and where it meets the four rounds that are now open on issues 6671 to 6675
+(`doc/handover/questions-for-the-owner.md`,
+"The forced removal,
+shown against a real pool in a guest",
+and `doc/handover/cli-git-rust-implementation.md`,
+"The proposals,
+and what each waits for").
+Those four are the coordinating session's and come first;
+a round here that meets one is blocked by it and says so.
+Every round is unapproved and non-final,
+and a round building a decision that is a pick with the veto open says which pick it stands on
+in its commit.
+
+The answer removed one round from what this design's recommended option implied:
+nothing reads a holder's control group for `system.slice`,
+so no round classifies a holder by the manager a unit belongs to.
+
+### Round 1: the three waits take their values
+
+Touches:
+`src/native/worktree_clone_forced_removal/forced_arm_numbers.rs`,
+`forced_arm_numbers_tests.rs`.
+The three `Option` constants take 2000 ms,
+1000 ms and 2000 ms,
+so `TimeoutWindow::of_the_constants` arms and the act can run.
+
+Waits for:
+nothing.
+It touches no removal path and runs beside the four fix rounds.
+Meets the fix rounds:
+none.
+
+### Round 2: the removal's command path hands two forces to the forced arm
+
+Touches:
+`src/native/worktree_clone_removal_proof_and_plan/removal_command_path.rs`,
+`removal_forced_acts.rs`,
+`removal_resume.rs`,
+`src/native/worktree_clone_forced_removal/mod.rs`,
+the source guard's name list (`src/native/source_guard/`),
+and `SPEC.md`'s forced-arm section.
+One production caller of `ending_of` is built,
+and the sentences that say a person's command reaches no holder are corrected.
+
+Waits for:
+round 1,
+because a caller whose window cannot arm does nothing.
+Meets the fix rounds:
+**6671 blocks it.**
+The forced start re-reads the plan it was handed and stops
+(`removal_entry.rs`,
+`RemovalStop::PlanUnreadable`),
+so no force count reaches the arm while that stands.
+It meets neither 6672 nor 6673 yet:
+its own evidence is a host control over a scripted pool,
+which finishes no removal.
+
+### Round 3: another account's task, and a system unit's task, are ended
+
+Touches:
+`holder_endings.rs`,
+`holder_preflight.rs`,
+`blocker_end.rs`,
+and their tests,
+plus the guest arm's file (`the_forced_act_guest_arms_tests.rs`).
+One mechanism serves both kinds:
+the request,
+the pin,
+`SIGTERM`,
+the wait,
+`SIGKILL`,
+and the two rows' `shown_by` strings stop saying no round shows it.
+The `LockedHolder` row's owed-arm sentence loses its last clause,
+which said this removal "may never stop" a unit of the system manager,
+because it may now.
+
+Waits for:
+round 2.
+Meets the fix rounds:
+neither 6671 nor 6674 in its own controls;
+**6672 and 6673 block its guest arm**,
+which needs a destroy to finish,
+so that arm lands with round 9.
+
+### Round 4: a locked namespace that is not the person's own unit is ended
+
+Touches:
+`holder_preflight.rs`,
+whose `ForcedRefusal::Locked` stops refusing for a held namespace the person's own manager does
+not own,
+`holder_endings.rs`,
+whose `LockedHolder` rows split into the account's own unit's and every other,
+`blocker_end.rs`,
+and their tests.
+
+Waits for:
+round 3,
+because it ends tasks through the same signal path.
+Meets the fix rounds:
+**6673 blocks its guest evidence**,
+which needs the act's own unmount to finish after the tasks go.
+
+### Round 5: the stop's fallback for a locked unit of the person's own manager
+
+Touches:
+`src/native/process/a_locked_holders_own_unit.rs`,
+`src/native/process/a_service_unit_stopped_through_the_accounts_manager.rs`,
+the `LockedHolder` row in `holder_endings.rs`,
+and their tests.
+The fallback ends the unit's tasks where the stop was refused,
+a task is still there at `T_stop`,
+or the unit is active again.
+
+Waits for:
+round 1's `T_stop` and round 4's split rows.
+Meets the fix rounds:
+none;
+its own guest phase stops a unit and reads the pool,
+and no removal finishes in it.
+
+### Round 6: the removal detaches itself before it ends its own session
+
+Touches:
+a new `the_detached_child.rs` and its tests,
+`caller_property.rs`,
+`the_childs_report.rs`,
+`forced_receipt.rs`,
+`removal_progress_file.rs`,
+and `removal_command_path.rs`.
+The child starts its own session,
+changes to a directory outside the clone,
+ignores `SIGHUP`,
+records itself as the requester,
+and makes the act,
+while the parent exits.
+
+Waits for:
+round 2,
+and **6671 and 6672 must land first**:
+the child rereads the plan it was handed,
+and its first write on the way to a destroy is the staging folder of a clone whose name may have been
+reused.
+Meets the fix rounds:
+6671 and 6672 both.
+
+### Round 7: the destroy is re-asked under `T_release`
+
+Touches:
+`forced_arm_numbers.rs` for the new constant,
+`removal_destruction.rs`,
+and their tests.
+Where the last holder has left,
+the act asks the destroy again until it answers or `T_release` passes,
+and says `holder-still-holds` with the pool's word when it passes.
+
+Waits for:
+round 3,
+because a destroy is reached only after the holders go.
+Meets the fix rounds:
+**6673 gates its guest evidence**,
+because a clone standing on its staging folder never reaches a destroy at all.
+
+### Round 8: the act's words, its receipts and `SPEC.md`'s section
+
+Touches:
+`the_refusal_sentences.rs`,
+`forced_removal_words.rs`,
+`removal_force_refusal_sentences.rs`,
+`forced_receipt.rs`,
+`SPEC.md`'s forced-arm section,
+and `mod.rs`'s own doc.
+One vocabulary:
+no refusal names a system unit as a holder the act will not end,
+the line that reports an ended holder says which manager its unit belonged to,
+and each refusal that names a command names the state it leaves and the command that answers it.
+
+Waits for:
+rounds 3 to 7,
+because it writes their words.
+Meets the fix rounds:
+**6675 gates it.**
+That issue asks the settling command to name the plan a refusal sent a person to,
+and this round is where a refusal and the state with no route are written down together,
+including the one state in "Every refusal that survives two forces" where a person has no way out in
+this build.
+
+### Round 9: the guest arms that show the act against a real pool
+
+Touches:
+`the_forced_act_guest_arms_tests.rs`,
+`the_forced_act_guest_arms_locked_unit_tests.rs`,
+and the driver in `e2e/forced-act-guest.ts`.
+One thing:
+the evidence that the act works,
+arm by arm,
+including the two kinds whose rows carried an ending no round had shown.
+
+Waits for:
+rounds 1 to 8.
+Meets the fix rounds:
+**6671,
+6672 and 6673 all block it**;
+no arm can run on a forced removal that stops at the plan,
+waits out an unmount that never comes,
+or opens another clone's staging folder.
+It meets 6674 not at all:
+that issue is the cleanliness read under one force,
+which both counts pass before the act starts,
+and no round here touches it.
+
 ## Revisions
 
 - The round that wrote the first text:
@@ -3058,3 +3283,9 @@ which is the run that settles it.
   The round that made it also ran its own arms on an OVHcloud guest,
   and each reading below
   carries that guest's four facts.
+- The round that wrote the owner's answers in (`c7f144c55a` and the commits after it):
+  each decision's status line with the record's own option text quoted,
+  the withdrawal of the refusal for a task of a system unit and every passage that leaned on it,
+  the five open states of "What the answers did not decide",
+  and the nine rounds of "The rounds that would build the forced act".
+  Its commit subjects name each step.
