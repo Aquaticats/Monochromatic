@@ -1443,6 +1443,18 @@ Six mechanisms
   no other tree's workspace lies inside it;
   every profile directory yields its build locks;
   and no process uses anything under it.
+  A lead is a prerequisite that a rule of a dependency-information file lists after its colon,
+  never the head of a rule:
+  a tree copied from another tree names the tree it was copied from in its rule heads,
+  and a head is an output the build wrote,
+  not a source anything was built from,
+  so a head read as a lead named a file that never existed and made a live tree look abandoned
+  (issue 6676).
+  The prerequisite is read with the file's own escaping,
+  a backslash and a space being one space in a path,
+  and the reason a tree is kept or removed names the prerequisite and the file it was read from,
+  each quoted,
+  so a space or a colon inside a name cannot be read as the end of it.
   A workspace counts as gone only when its absence is confirmed:
   a path whose metadata cannot be read (a directory this user may not search,
   an I/O error)
