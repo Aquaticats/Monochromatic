@@ -1261,7 +1261,10 @@ Unapproved and non-final.
   holds the sentence,
   the project's size list read after it,
   what that list corrects in the earlier text,
-  and three picks open to the owner's veto.
+  and the owner's three answers of 16:34 on what the sentence left open:
+  a size with no flexible twin is taken as it is,
+  a size a person names is kept as named,
+  and guest rounds name `b3-8-flex`.
   The round `mvm-cli-every-ovhcloud-machine-is-a-flexible-instance-and-a-creates-line-says-what-the-size-holds` builds it,
   with the memory answer.
 - Merged,
@@ -1315,8 +1318,9 @@ Unapproved and non-final.
   It was dispatched again after the Dylint proposal's merge,
   and `mpm-shadow`'s 0.2.7-alpha.22 follows it.
 - Guest rounds name `b3-8-flex` from now,
-  a pick with the veto open,
-  recorded in the same section of the OVHcloud record.
+  by the owner's answer in the same section of the OVHcloud record.
+  The round building the flexible-instance rule was handed the three answers through its inbox at 16:35:28,
+  since its brief had told it to change a named size to its twin.
 
 #### What this afternoon taught about running the work
 
@@ -1354,11 +1358,6 @@ with no further whole read,
 and its questions go through the question tool,
 at most four a call.
 
-- Flexible instances on OVHcloud:
-  no `d2` size has a flexible twin,
-  and a `d2` size is the cheapest for every ask up to 4 vCPUs and 8 of memory;
-  whether a size named without the suffix is changed to its twin;
-  which size guest rounds name.
 - The two-forces design
   (`doc/planning/cli-git-zfs-two-forces-holders-own-ancestors-service-manager-and-waits-design.md`):
   ten questions.

@@ -535,3 +535,102 @@ which for the same ask takes `b3-16` at CA$0.19135 an hour.
 The measurement behind the question is in
 `doc/decision/mvm-gains-an-ovhcloud-backend-billed-by-the-second.md`,
 "What a size's memory number comes to inside the guest".
+
+## The wrapper's development profile and the cleanup service
+
+Asked through the question tool at 2026-11-28T16:37-05:00 and answered before 16:39:08.
+Recorded 2026-11-28T16:41:08-05:00.
+The proposal behind the four questions is `doc/planning/cli-git-development-profile-after-the-move-to-the-new-drive.md`,
+"Questions for the owner".
+Each question quoted the owner's words of 2026-11-04,
+"(debuginfo level,
+incremental off for dependencies - no messing with these."
+and "other profile settings (split-debuginfo,
+strip,
+codegen-units) should be off-limits too",
+and said that the wrapper's manifest held no `[profile.dev]` section that day.
+
+### The two profile lines of 2026-11-13 stand
+
+The lines are `debug = "line-tables-only"` and `incremental = false` in `package/git-policy/cli/Cargo.toml`,
+added while the owner was away.
+The owner chose "The two lines stand (Recommended)":
+
+> How:
+> nothing changes in the manifest.
+> Your words on the debuginfo level are read as bounding the planning pass they were written for,
+> and line-tables-only is recorded as this crate's own choice.
+> A build folder stays about 1.6 GiB and a build about 83 s (figures of 2026-11-13,
+> on the old drive).
+
+### The six path crates are not the "dependencies" of those words
+
+The owner chose "They do not count (Recommended)":
+
+> How:
+> the clause is read as about third-party crates,
+> which Cargo already keeps non-incremental,
+> so it constrains nothing in this crate's manifest.
+> The form I would then take keeps incremental data for the wrapper's own code only and leaves the six as they are anyway.
+
+The six are `forbidden-regex`,
+`monochromatic-jsonc-edit`,
+`monochromatic-zfs-request-to-openzfs-kernel-device`,
+`monochromatic-catalog-specifier`,
+`monochromatic-lint` and `forbidden-strings`.
+
+### The compiler's own 256 code generation units are not the change those words forbid
+
+The owner chose "It does not count (Recommended)":
+
+> How:
+> your words are read as about manifest settings;
+> the manifest still names no count,
+> and the compiler's default follows incremental compilation.
+> This is what the measured builds did:
+> a rebuild at 0.44 to 0.64 of today's time and 0.66 to 0.77 of the compiler's peak memory.
+
+A manifest line that named a count would need its own answer.
+
+### The form, which is the session's pick with the veto open
+
+The proposal's fourth question,
+which of six forms the profile takes,
+was not put as a question of its own.
+With the three answers above its ranking gives form D:
+`[profile.dev.package.monochromatic-git-policy-cli] incremental = true` beside `[profile.dev] incremental = false`,
+which writes incremental data for this crate's own units and for no other crate.
+The owner read that form named in the option he chose for the six path crates.
+What it costs,
+by the proposal's measurements:
+2,325 MiB more in a round's build folder,
+and a first library test build at 1.24 of today's time in an empty build folder.
+Unapproved and non-final until the owner says otherwise.
+
+### The cleanup service is switched on as installed
+
+The owner wrote on 2026-11-11 "Make the cleanups a systemd service that runs continuously."
+`cargo-shadow-lean.service` was installed and switched off,
+with no record saying who switched it off or why.
+The owner chose "Switch it on as installed (Recommended)":
+
+> How:
+> I enable and start the unit.
+> Its first pass starts at once and deletes every build folder whose worktree is gone and which has been idle seven days;
+> a pass then runs every 60 s under the unit's own caps.
+
+The question named build folders only.
+The unit's passes run five mechanisms,
+which the owner chose on 2026-11-07
+(`doc/planning/lean-build-dirs.md`,
+"Owner decision and what was built"):
+idle trees of the build base,
+units built by an older compiler and the size caps,
+run records,
+dated nightly toolchains no checkout pins,
+and container images and volumes that no container uses and no current source names.
+A dry run was started before the unit,
+so that what a first pass removes is read before anything is removed;
+its first results are 318 container images of 693 that would go,
+most of them unnamed layers and the named ones this repository's gate images older than seven days,
+no run record and no toolchain.
