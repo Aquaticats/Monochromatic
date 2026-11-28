@@ -179,7 +179,8 @@ a byte-identical copy in each of the four crates;
 and since 2026-11-27 that file is itself one of the copies and sits in the
 `tests/` folder of all four crates,
 so each package's own test task runs it and the crate whose copy changed fails
-first, issue 6609):
+first,
+issue 6609):
 
 1.  Identity.
     Every shadow program carries `MONOCHROMATIC-SHADOW-IDENTITY/1 <crate> <version>` in the ELF section `.monochromatic_shadow_identity`.

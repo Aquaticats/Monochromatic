@@ -26,10 +26,12 @@ Caused by:
   process didn't exit successfully: `.../git_policy_cli-...` (signal: 6, SIGABRT: process abort signal)
 ```
 
-No `test result` line was printed, so the run proved nothing about the other 229 tests it had finished,
+No `test result` line was printed,
+so the run proved nothing about the other 229 tests it had finished,
 and the `git add --interactive` the aborted run left behind held the run's output pipe open:
 the capped scope around that run stayed alive 21 minutes after the abort and was stopped by hand
-(`package/git-policy/cli/doc/debt-ledger-2026-11-25.md`, item 3's round note for issue 6507).
+(`package/git-policy/cli/doc/debt-ledger-2026-11-25.md`,
+item 3's round note for issue 6507).
 With standard input from the null device the same control passes in 0.04 s,
 which is why no run of a build machine or a container gate had shown it.
 
@@ -37,9 +39,11 @@ A terminal on the run's standard input is what the symptom needs,
 and the first reproduction attempt here did not have one:
 `script --quiet --return --command ... /dev/null` with the caller's own standard input at the end of file
 closes the pseudo-terminal at once,
-so the Git read an end of file, answered `Bye.` and the run was green.
+so the Git read an end of file,
+answered `Bye.` and the run was green.
 The runs below keep the pseudo-terminal's master open with a writer that never writes
-(`sleep | script ...`), which is the shape a terminal at a keyboard has.
+(`sleep | script ...`),
+which is the shape a terminal at a keyboard has.
 
 ## Root cause
 
@@ -63,10 +67,12 @@ let status: std::process::ExitStatus = match command.status_retrying() {
 A child of a `std::process::Command` with no `stdin` inherits its parent's file descriptors,
 so the Git read the descriptor the test binary inherited from the run.
 `git add --interactive` prints its menu and waits for an answer whether or not the index holds a change
-(`git add --patch` prints `No changes.` and ends, which is why only the `--interactive` control hung),
+(`git add --patch` prints `No changes.` and ends,
+which is why only the `--interactive` control hung),
 so the control waited for a person at a terminal that was the caller's shell.
 
-The control asked the process for an answer, and the process is the whole run:
+The control asked the process for an answer,
+and the process is the whole run:
 `cargo test` holds its tests as threads of one process,
 which is the shape debt ledger item 3 collects.
 
@@ -80,7 +86,8 @@ so the Git reads an end of file and ends:
 - `commit::commit_index::tests::interactive_selection_succeeds_without_changes`,
 - `commit::commit_index::tests::interactive_selection_reports_a_failed_git_add`.
   This one failed on a missing pathspec file before it could read anything and passed either way,
-  so it moved with its sibling: the rule is that no control of this crate hands a Git the run's standard input,
+  so it moved with its sibling:
+  the rule is that no control of this crate hands a Git the run's standard input,
   not that one control was seen to hang.
 
 `source_guard/no_control_starts_an_interactive_git_on_the_run_s_input_tests.rs` keeps the cause from coming
@@ -101,44 +108,59 @@ with inherited stdio").
 
 ## What the measurements say
 
-With a terminal on the run's standard input, on this host:
+With a terminal on the run's standard input,
+on this host:
 
-- before, the issue's `index::` filter printed `What now>`,
+- before,
+  the issue's `index::` filter printed `What now>`,
   ran 228 test lines with one failure of another module
   (`worktree_clone_add_route::add_index::tests::a_second_private_write_and_a_publication_over_a_name_refuse`,
   which passes in the runs where this control does not hang),
   and was aborted at 120.1 s with no `test result` line;
-- before, the control alone, with its body in the run's own process, printed the menu
+- before,
+  the control alone,
+  with its body in the run's own process,
+  printed the menu
   and was aborted at 120.1 s;
-- after, the same filter answered `test result: ok. 230 passed; 0 failed` in 13.47 s,
+- after,
+  the same filter answered `test result: ok. 230 passed; 0 failed` in 13.47 s,
   and the control alone `ok. 1 passed; 0 failed` in 0.04 s;
-- after, both selection controls together answered `ok. 2 passed; 0 failed`.
+- after,
+  both selection controls together answered `ok. 2 passed; 0 failed`.
 
-After `main` renamed the child helper (`run_the_body_in_a_child_of_its_own`, which takes the body as a
+After `main` renamed the child helper (`run_the_body_in_a_child_of_its_own`,
+which takes the body as a
 closure) and generalised the guards' shared scan (`source_guard/process_wide_fact_readers_tests.rs`),
-and this branch merged both again, the same runs answered
+and this branch merged both again,
+the same runs answered
 `test result: ok. 230 passed; 0 failed` in 17.92 s with a terminal on the run's standard input,
 `ok. 52 passed; 0 failed` for `commit::commit_index::`,
 `ok. 157 passed; 0 failed` for `source_guard::`
 and `ok. 2 passed; 0 failed` for `testing::process_wide_state_child_test_support`;
-the run left no Git process behind, and its capped scope ended with it.
+the run left no Git process behind,
+and its capped scope ended with it.
 
-With the control's child starter taken out, the guard answered
+With the control's child starter taken out,
+the guard answered
 `test result: FAILED. 2 passed; 1 failed` and named
 `commit/commit_index_tests.rs:977 (interactive_selection_succeeds_without_changes)`.
-The same removal was measured again after the merge, against the closure form of the helper,
+The same removal was measured again after the merge,
+against the closure form of the helper,
 and the guard answered `FAILED. 2 passed; 1 failed` naming
 `commit/commit_index_tests.rs:981 (interactive_selection_succeeds_without_changes)`.
 
 The reproduction itself was shown to work for that second measurement:
 with the child marker `CLI_GIT_PROCESS_WIDE_STATE_CHILD` armed by hand,
-so the control's body ran in the run's own process, its Git printed `What now>` and the watchdog aborted the
-run at 120.1 s; the same control under the child the fix starts answered `ok. 1 passed; 0 failed` in 0.04 s.
+so the control's body ran in the run's own process,
+its Git printed `What now>` and the watchdog aborted the
+run at 120.1 s;
+the same control under the child the fix starts answered `ok. 1 passed; 0 failed` in 0.04 s.
 
 ## The other controls that could read the same terminal
 
 `prepare_interactive_selection` is this crate's only shipped start of a Git that reads the process's standard
-input, and after the fix no control reaches it in the run's own process.
+input,
+and after the fix no control reaches it in the run's own process.
 Every other Git start a control makes gives its Git an input that is not the run's:
 
 - every step of `run_git` puts `Stdio::null()` in place of the standard input unless the request carries input
@@ -147,12 +169,16 @@ Every other Git start a control makes gives its Git an input that is not the run
   `git commit` (`commit/commit_form_refusal_properties_tests.rs`) reads no terminal:
   measured with a terminal on the run's standard input it answered `ok. 1 passed; 0 failed` in 1.63 s,
   against `ok. 1 passed; 0 failed` in 1.72 s with the null device;
-- the fixture helpers run real Git through `.output()`, which gives it the null device
-  (`testing/fixture_git_commands_with_no_account_setting.rs`, `command/command_test_support.rs`),
-  or through `real_git_within`, which gives it the null device when the caller passes no input;
+- the fixture helpers run real Git through `.output()`,
+  which gives it the null device
+  (`testing/fixture_git_commands_with_no_account_setting.rs`,
+  `command/command_test_support.rs`),
+  or through `real_git_within`,
+  which gives it the null device when the caller passes no input;
 - the binary controls pipe the case's own bytes into the wrapper and close the pipe
   (`binary/binary_support_observation.rs`),
-  so a `commit -p` or `commit --patch` there reads the answers its case names, and an end of file otherwise,
+  so a `commit -p` or `commit --patch` there reads the answers its case names,
+  and an end of file otherwise,
   never the terminal;
 - the `git add --patch` stand-in of `lock/index_writer_forward_tests.rs` ends itself at the `add` word
   before it runs the real Git.
@@ -160,11 +186,16 @@ Every other Git start a control makes gives its Git an input that is not the run
 The wrapper's own plain commit also runs with the terminal attached
 (`commit/commit_preparation.rs`'s `run_native_commit_within`),
 because an editor or a signing program may ask the person something:
-`package/git-policy/cli/SPEC.md` decides it, "When real Git builds the commit,
-it runs in the scratch repository after policy evaluation settles, with inherited stdio".
-Every control that calls it passes a message (`--message=` or `-m`), so no editor opens,
-and the binary harness pins `GIT_EDITOR=true` (`binary/binary_service_landing_support.rs`, `pinned`).
-An editor-opening commit line would need the child as well, and no guard reads a commit's arguments for it:
+`package/git-policy/cli/SPEC.md` decides it,
+"When real Git builds the commit,
+it runs in the scratch repository after policy evaluation settles,
+with inherited stdio".
+Every control that calls it passes a message (`--message=` or `-m`),
+so no editor opens,
+and the binary harness pins `GIT_EDITOR=true` (`binary/binary_service_landing_support.rs`,
+`pinned`).
+An editor-opening commit line would need the child as well,
+and no guard reads a commit's arguments for it:
 `package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md` states the rule instead.
 
 ## What this page does not cover

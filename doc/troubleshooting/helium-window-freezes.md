@@ -5,7 +5,8 @@
 The workaround is reapplied on a new machine
 and now also covers starts that skip the launcher.
 Helium is `0.21.3.1` (Chromium `157.0.8103.78`) from the Arch `helium-browser-bin` package,
-and the home directory is on ZFS (`zpcachyos/ROOT/cos/home`), not Btrfs.
+and the home directory is on ZFS (`zpcachyos/ROOT/cos/home`),
+not Btrfs.
 Before the change,
 the user's running Helium (PID `27925`) mapped
 `BrowserMetrics/BrowserMetrics-6AFCB14B-6D15.pma (deleted)`,
@@ -15,7 +16,8 @@ because the last automated restart lost the user's session
 (see "Session restoration failure");
 it keeps its mapping until the user next starts Helium.
 (The user restarted it at `2026-11-17T17:57:06-05:00`;
-the new browser has no mapping, see "Next action".)
+the new browser has no mapping,
+see "Next action".)
 
 The stalls in "Metrics write faults block the main thread" were captured on Btrfs.
 No stall has been captured on this ZFS machine,
@@ -37,7 +39,8 @@ so this removes the same mapping without a measured freeze reduction here.
   whether or not it goes through the launcher.
   Tested:
   a plain `/usr/bin/helium-browser` start of a prepared profile and `chrome://restart`.
-  Inferred from the folder persisting, not run:
+  Inferred from the folder persisting,
+  not run:
   the relaunch Helium offers after a flag change or a package update,
   web-app shortcuts (their `Exec=` calls `/opt/helium-browser-bin/helium-wrapper` directly),
   and `helium-browser` typed in a terminal.
@@ -194,7 +197,9 @@ so their results were discarded:
 
 During the third round,
 direct reads of the running browsers' `/proc/<pid>/maps` gave the same split as the final rounds
-(control mapped, launcher not, relaunch mapped);
+(control mapped,
+launcher not,
+relaunch mapped);
 they are kept as `run3-direct-maps-readings.txt` in the same log folder.
 
 ## Status at 2026-11-03T02:27:03-05:00
@@ -680,8 +685,10 @@ Other filesystem waits remain possible,
 including writes to the remaining GPU-cache mappings.
 An AppImage integration update may replace the desktop entry;
 verify the launch command after such an update.
-(Since 2026-11-17 Helium is an Arch package, which never writes to `${HOME}/.local/share/applications`;
-the opposite risk applies, that the local entry misses later package changes.)
+(Since 2026-11-17 Helium is an Arch package,
+which never writes to `${HOME}/.local/share/applications`;
+the opposite risk applies,
+that the local entry misses later package changes.)
 
 The original desktop entry is retained at
 `${HOME}/.local/state/helium-freeze-workaround/20261103T071500Z/helium.desktop`.
@@ -715,7 +722,9 @@ they have not been copied over the user's new session.
   initialization and continued execution must also be checked.
 - An empty read-only `BrowserMetrics` directory alone does not last on Helium `0.21.3.1`:
   Helium deletes it within seconds of startup,
-  so a relaunch through `chrome://restart`, which skips the launcher, maps the file again.
+  so a relaunch through `chrome://restart`,
+  which skips the launcher,
+  maps the file again.
   A file inside the directory prevents the deletion.
 - `grep --count '\.pma' "/proc/$(pgrep --oldest --exact helium)/maps"` does not reliably check the user's browser:
   at `2026-11-17T17:57` the oldest `helium` process was another session's automation browser
@@ -746,14 +755,17 @@ No upstream report or generated issue draft was sent.
 ## Next action
 
 The user restarted Helium with `helium://restart`.
-The new default-profile browser main process (PID `320152`, started `2026-11-17T17:57:06-05:00` with `--restart`)
+The new default-profile browser main process (PID `320152`,
+started `2026-11-17T17:57:06-05:00` with `--restart`)
 has no metrics mapping,
 and `BrowserMetrics` still holds its file,
 so the workaround is in effect on the real profile.
 Helium `0.21.3.1`'s menu has no Exit item;
 typing `helium://restart` in the address bar relaunches it.
 On a throwaway profile at `2026-11-17T17:54:56-05:00`,
-that restart brought back every open tab (a `data:` page, an `about:blank#` page, and the New Tab page).
+that restart brought back every open tab (a `data:` page,
+an `about:blank#` page,
+and the New Tab page).
 A plain quit and reopen follows the profile's "On startup" setting instead,
 which the user's profile leaves at Helium's default.
 The relaunch skips the launcher,
