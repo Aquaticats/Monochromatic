@@ -93,7 +93,8 @@ impl Arm {
     ///  so an arm that never ran it would meet a handler that refuses the slot it
     ///  was never told about.
     ///  The add exchanges the clone's copied Git administration for the saved
-    ///  pointer after the mount, so the slot must hold that pointer before an arm
+    ///  pointer after the mount,
+    ///  so the slot must hold that pointer before an arm
     ///  reads an index or leaves a change:
     ///  with the copy still there a command at the slot writes the copy's index
     ///  and every reading about the slot's changes describes the copy
@@ -120,12 +121,13 @@ impl Arm {
     }
 
     /// What:
-    ///  The index a command at the slot writes, as Git itself resolves it there,
+    ///  The index a command at the slot writes,
+    ///  as Git itself resolves it there,
     ///  proved to be the registration's.
     /// Why:
     ///  An arm's claim about which index a staged add writes rests on Git's own
-    ///  resolution at the slot rather than on a path this fixture computed, and
-    ///  the two disagreeing is the defect the arm exists to catch.
+    ///  resolution at the slot rather than on a path this fixture computed,
+    ///  and the two disagreeing is the defect the arm exists to catch.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

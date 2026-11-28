@@ -9,11 +9,16 @@
 //!  (`builtin/worktree.c:1464` at Git `v2.56.1`).
 //!  The proof it runs is `git status --porcelain --ignore-submodules=none` at
 //!  the worktree and nothing else
-//!  (`check_clean_worktree`, `builtin/worktree.c:1372` to `:1392` at Git
+//!  (`check_clean_worktree`,
+//!  `builtin/worktree.c:1372` to `:1392` at Git
 //!  `v2.56.1`),
-//!  so a staged change, a staged deletion, a modified file, an untracked file
+//!  so a staged change,
+//!  a staged deletion,
+//!  a modified file,
+//!  an untracked file
 //!  and a populated submodule each refuse it.
-//!  Measured on 2026-11-28 with Git 2.56.1 on this host: each of the four the
+//!  Measured on 2026-11-28 with Git 2.56.1 on this host:
+//!  each of the four the
 //!  arms use ends `fatal: '<path>' contains modified or untracked files, use
 //!  --force to delete it` at exit `128`,
 //!  and `builtin/worktree.c` reads the same way from `v2.35.0` to `v2.56.1`.
@@ -34,10 +39,12 @@
 //!  a real add exchanges the clone's copied Git administration for the saved
 //!  pointer (`worktree_clone_add_route::add_exchange`),
 //!  so `<slot>/.git` is a file naming `<common>/worktrees/<slot>` and
-//!  `git -C <slot> add` writes that registration's index, the one this reading
+//!  `git -C <slot> add` writes that registration's index,
+//!  the one this reading
 //!  reads (issue 6674).
 //!  A fixture that leaves the copied administration at the slot has two indexes
-//!  and reads this one as untouched, so its words about a staged change describe
+//!  and reads this one as untouched,
+//!  so its words about a staged change describe
 //!  the copy and not Git's rule.
 //!
 //! In TS you'd write (pseudocode):

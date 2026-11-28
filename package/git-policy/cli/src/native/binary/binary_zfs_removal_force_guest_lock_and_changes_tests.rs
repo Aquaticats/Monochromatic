@@ -322,7 +322,8 @@ fn zfs_removal_force_guest_an_untracked_file_arm() {
 ///  and the arm records that beside stock Git's own answer on a plain worktree
 ///  of the same repository.
 ///  Issue 6674 read Git as running `update-index --refresh` and `ls-files
-///  --others`, which no release from `v2.35.0` to `v2.56.1` does,
+///  --others`,
+///  which no release from `v2.35.0` to `v2.56.1` does,
 ///  and a fixture that left the clone's copied administration at the slot gave
 ///  the staged add the copy's index rather than the registration's,
 ///  so the reading compared the file with an index nothing wrote.

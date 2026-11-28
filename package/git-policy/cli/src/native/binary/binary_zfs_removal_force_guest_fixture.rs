@@ -299,7 +299,8 @@ impl Arm {
     }
 
     /// What:
-    ///  The add's own exchange, run by the add's own code:
+    ///  The add's own exchange,
+    ///  run by the add's own code:
     ///  the clone's copied Git administration moves into the clone's trash and
     ///  the saved pointer stands at the slot in its place.
     /// Why:
@@ -307,7 +308,8 @@ impl Arm {
     ///  (`worktree_clone_add_route::add_exchange`),
     ///  so a command at the slot follows that pointer and writes the
     ///  registration's index.
-    ///  A fixture that left the copy gave the slot a second index, and a reading
+    ///  A fixture that left the copy gave the slot a second index,
+    ///  and a reading
     ///  about the slot's changes then described the copy rather than the state
     ///  Git's own removal meets (issue 6674).
     ///

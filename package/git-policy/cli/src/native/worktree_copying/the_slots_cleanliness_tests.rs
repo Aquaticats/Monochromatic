@@ -76,7 +76,8 @@ pub(super) fn the_places<'a>(
 ///  a modified file,
 ///  and an untracked file.
 /// Why:
-///  The reading has to be Git's own rule, and issue 6674 recorded the opposite
+///  The reading has to be Git's own rule,
+///  and issue 6674 recorded the opposite
 ///  for the staged cases on a reading of Git's source that no release from
 ///  `v2.35.0` to `v2.56.1` holds:
 ///  `check_clean_worktree` runs `git status --porcelain
