@@ -11,6 +11,9 @@ taken as stated in a question's text,
 or picked with the veto open,
 and each decision's own section says which,
 with the record's own words quoted beside it.
+Five are answered by the owner,
+seven are taken as stated in a question's text,
+and two are picks with the veto open.
 Nothing here is built,
 the rule reports exactly what it reported before,
 and the owner declares completion.
@@ -40,6 +43,10 @@ and each decision's own section repeats which:
   unapproved beyond that text,
 - a pick with the veto open,
   taken by the coordinating session and not by the owner.
+
+Five are answered by the owner,
+seven are taken as stated in a question's text,
+and two are picks with the veto open.
 
 The record is
 `doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`:
@@ -123,16 +130,19 @@ The fourteen questions as they now stand:
   taken as stated in the question's text,
   `warn`.
 
-They were answered in that order:
+The order they now stand in is that one:
 decision 1 first,
 then 2a to 2e,
 then 4 with 5.
-What the answers leave for a builder is under "What the answers did not decide":
+What the answers leave for a builder is under "What the answers did not decide",
+in seven items:
 the rule id's name,
+whether the notices-file block covers the class,
 the message's words,
+where a finding sits,
 a break of two kinds at once,
-what `warn` does to a run's exit status and its output size,
-and where the 31 words live.
+where the list of 31 words lives,
+and what `warn` does to a run's exit status and its output size.
 The counts the answers give are under "The counts under the answers",
 and the rounds that build the class are under "The rounds that build the class".
 
