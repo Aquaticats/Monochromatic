@@ -390,6 +390,15 @@ fn a_dry_run_that_passes_its_deadline_claims_no_recorded_place() {
     // A dry run removes nothing and saves no position (`lean_run.rs`, the `options.dry_run` arm of the save),
     // so its last line must not say that a place was recorded.
     let state: PathBuf = PathBuf::from("/state/cargo-shadow");
-    let dry: String = deadline_note(Some(&state));
+    let dry: String = deadline_note(true, Some(&state));
     assert!(!dry.contains("lean-progress"), "{dry}");
+    assert!(dry.contains("records no position"), "{dry}");
+    // A run that removes does record it, and its line says where.
+    let removing: String = deadline_note(false, Some(&state));
+    assert!(
+        removing.contains(&state.join("lean-progress").display().to_string()),
+        "{removing}"
+    );
+    // Without a state directory neither sentence offers a place.
+    assert!(!deadline_note(false, None).contains("lean-progress"));
 }

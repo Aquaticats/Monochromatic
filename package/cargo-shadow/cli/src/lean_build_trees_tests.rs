@@ -173,7 +173,8 @@ fn verdict_for<'a>(
 /// Why:
 /// The producers' shape is what the reader has to understand;
 /// rustc writes it at `compiler/rustc_interface/src/passes.rs:723-731` of the pinned `nightly-2026-11-16`
-/// (`write_deps_to_file`), and cargo at `src/compiler/output_depinfo.rs:184-188` of `ede6cefea`.
+/// (`write_deps_to_file`),
+/// and cargo at `src/compiler/output_depinfo.rs:184-188` of `ede6cefea`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -189,7 +190,8 @@ fn rule(
 /// What:
 /// `fn empty_rule(head: &str) -> String` is a rule that lists no prerequisite,
 /// which rustc appends for every input file so that `make` does not fail when one is deleted
-/// (`compiler/rustc_interface/src/passes.rs:733-738`, issue rust-lang/rust#28735).
+/// (`compiler/rustc_interface/src/passes.rs:733-738`,
+/// issue rust-lang/rust#28735).
 /// Why:
 /// These are the lines that name a file and list nothing,
 /// and a reader that takes a path from them takes a head.
@@ -239,8 +241,8 @@ fn registry_source(
 /// and only that shape shows a head among the tokens the reader takes a path from.
 /// The shape is copied from a real capture on this machine,
 /// `/home/user/.cargo/build/00/01f60d9f1a7537/debug/build/anstream/29efc37809d10bfd/out/anstream-29efc37809d10bfd.d`
-/// (written 2026-11-18 21:47:54 -0500, kept as
-/// `a-copied-trees-build-script-dep-info-captured-2026-11-28.d` in the round's records):
+/// (written 2026-11-18 21:47:54 -0500,
+/// kept as `a-copied-trees-build-script-dep-info-captured-2026-11-28.d` in the round's records):
 /// two rules whose heads are the two outputs the unit writes and whose prerequisites are the crate's registry sources,
 /// then one empty rule for each of those sources.
 /// The capture's two tree roots are replaced by `copied_from` and `tree`,
@@ -308,14 +310,22 @@ fn a_prerequisite_of_a_later_rule_is_the_lead() {
         &[&gone_text, &own_registry],
     ));
     written(&dependency_file(&tree, "alpha"), &text);
-    // What: `Workspace::Lead(gone)` compares the whole value, so the path that comes back is the one this control wrote.
-    // Why: A lead is the workspace source the file lists, not the output the rule names.
+    // What: `Workspace::Lead { .. }` compares the whole value, so the path that comes back is the one this control wrote,
+    // beside the file whose rule listed it.
+    // Why: A lead is the workspace source a rule lists, not the output the rule names, and a reader can check the claim
+    // only when the line names the file it was read from.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // assert.deepEqual(workspaceOf(tree), { lead: gone });
+    // assert.deepEqual(workspaceOf(tree), { lead: { source: gone, file: dependencyFile(tree, 'alpha') } });
     // ```
-    assert_eq!(workspace_of(&tree), Workspace::Lead(gone));
+    assert_eq!(
+        workspace_of(&tree),
+        Workspace::Lead {
+            source: gone,
+            file: dependency_file(&tree, "alpha"),
+        }
+    );
 }
 
 #[test]
@@ -336,8 +346,15 @@ fn a_prerequisite_with_an_escaped_space_names_one_path_that_holds_the_space() {
     // ```
     let escaped: String = source.display().to_string().replace(' ', "\\ ");
     let head: String = format!("{}/alpha.d", tree.display());
-    written(&dependency_file(&tree, "alpha"), &rule(&head, &[&escaped]));
-    assert_eq!(workspace_of(&tree), Workspace::Lead(source));
+    let file: PathBuf = dependency_file(&tree, "alpha");
+    written(&file, &rule(&head, &[&escaped]));
+    assert_eq!(
+        workspace_of(&tree),
+        Workspace::Lead {
+            source,
+            file,
+        }
+    );
 }
 
 #[test]
@@ -384,7 +401,14 @@ fn a_file_whose_every_prerequisite_is_excluded_sends_the_search_to_the_next_file
         &dependency_file(&tree, "beta"),
         &rule(&beta_head, &[&registry_text, &gone.display().to_string()]),
     );
-    assert_eq!(workspace_of(&tree), Workspace::Lead(gone));
+    // The lead comes from the second file, so the reason for the tree names that file and not the first.
+    assert_eq!(
+        workspace_of(&tree),
+        Workspace::Lead {
+            source: gone,
+            file: dependency_file(&tree, "beta"),
+        }
+    );
 }
 
 #[test]
@@ -457,5 +481,9 @@ fn a_prerequisite_that_exists_is_shown_whole_in_the_reason_it_is_kept_for() {
     };
     assert!(why.contains(&format!("{source:?}")), "{why}");
     assert!(why.contains(&format!("{file:?}")), "{why}");
-    assert!(log.is_empty(), "{log:?}");
+    // A kept tree prints no line of its own: the pass says how long reading took and moves on.
+    assert!(
+        log.iter().all(|line| !line.starts_with("would remove tree ")),
+        "{log:?}"
+    );
 }

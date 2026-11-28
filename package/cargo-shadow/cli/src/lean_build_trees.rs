@@ -68,11 +68,16 @@ const LEAD_BYTES: usize = 4_096;
 /// `const RULE_HEAD_AND_PREREQUISITES: &str = ": "` is what stands between a rule's head and the paths it lists:
 /// a colon and one space.
 /// Why:
-/// Both producers write a rule as its head, that pair, then the prerequisites separated by spaces:
+/// Both producers write a rule as its head,
+/// that pair,
+/// then the prerequisites separated by spaces:
 /// rustc in `compiler/rustc_interface/src/passes.rs:723-731` of the pinned `nightly-2026-11-16`,
 /// cargo in `src/compiler/output_depinfo.rs:184-188` of `ede6cefea`.
-/// A line without the pair lists no prerequisite: it is a head alone, which rustc appends for every input file
-/// so that `make` does not fail when one is deleted (`passes.rs:733-738`, issue rust-lang/rust#28735).
+/// A line without the pair lists no prerequisite:
+/// it is a head alone,
+/// which rustc appends for every input file
+/// so that `make` does not fail when one is deleted (`passes.rs:733-738`,
+/// issue rust-lang/rust#28735).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -121,12 +126,15 @@ pub enum Workspace {
         /// The workspace root.
         PathBuf,
     ),
-    /// A source file the tree's dependency information names,
+    /// A source file a rule of the tree's dependency information lists as a prerequisite,
     /// which is a lead and not proof.
-    Lead(
-        /// The source file the dependency information names.
-        PathBuf,
-    ),
+    Lead {
+        /// The source file the rule lists.
+        source: PathBuf,
+        /// The file whose rule lists it,
+        /// which names the tree it was copied from when the tree was copied.
+        file: PathBuf,
+    },
     /// Nothing identifies it.
     Unidentified,
 }
@@ -306,8 +314,10 @@ pub fn last_activity(
 /// `fn unescaped_paths(listed: &str) -> Vec<String>` is the paths a rule lists after its colon,
 /// with the escape both producers write undone.
 /// Why:
-/// A space inside a path is written as a backslash and a space, and nothing else is escaped
-/// (rustc `compiler/rustc_interface/src/passes.rs:572-576`, cargo `src/compiler/output_depinfo.rs:17-21`),
+/// A space inside a path is written as a backslash and a space,
+/// and nothing else is escaped
+/// (rustc `compiler/rustc_interface/src/passes.rs:572-576`,
+/// cargo `src/compiler/output_depinfo.rs:17-21`),
 /// so a token that ends in a backslash is half a path and the space it escaped is the cut between two tokens.
 /// Cargo's own reader of these files joins such a token to the next one with a space in between
 /// (`src/compiler/fingerprint/dep_info.rs:416-427`),
@@ -374,11 +384,13 @@ fn unescaped_paths(listed: &str) -> Vec<String> {
 /// Why:
 /// A lead is a prerequisite of a rule and never a rule's head.
 /// A tree copied from another tree names the tree it was copied from in its rule heads,
-/// and a head is an output the build wrote, never a source anything was built from,
+/// and a head is an output the build wrote,
+/// never a source anything was built from,
 /// so a head read as a lead names a file that does not exist and makes a live tree look abandoned.
 /// A comment line lists nothing:
 /// rustc writes `# env-dep:` and `# checksum:` lines after the rules
-/// (`passes.rs:740-758`, `passes.rs:760-771`) and makes no rule of them.
+/// (`passes.rs:740-758`,
+/// `passes.rs:760-771`) and makes no rule of them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -521,8 +533,11 @@ pub fn workspace_of(tree: &Path) -> Workspace {
         }
     }
     for file in files.iter().take(LEAD_FILES) {
-        if let Some(lead) = lead_in(tree, file) {
-            return Workspace::Lead(lead);
+        if let Some(source) = lead_in(tree, file) {
+            return Workspace::Lead {
+                source,
+                file: file.clone(),
+            };
         }
     }
     return Workspace::Unidentified;
