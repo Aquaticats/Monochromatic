@@ -2787,6 +2787,46 @@ or only the records when a checkout has begun there
 "The settling command").
 It takes one operand and two flags and has no `--help` of its own,
 so the sentences that name it send a person to a command that answers.
+A refusal about a destruction plan that cannot be read names this command,
+so the command's own answer names that plan too:
+with the clone still in the pool it reads
+"the clone `<dataset>` answers the pool with GUID `<guid>`,
+so its absence is not proved and nothing was settled.
+Nothing was changed.
+the destruction plan at `<plan file>` names this clone and cannot be read (`<what the plan's reader said>`),
+which is the plan a refusal sent you here about,
+and this run stopped at the clone before it read that plan.
+Ways forward:
+`git worktree remove --force <slot>` goes past the plan:
+it proves the clone by the record's GUID against the pool,
+destroys the clone and its snapshots from the pool's own list,
+and deletes the plan's file with the slot's records;
+the same command without force meets the plan's own refusal,
+and this command settles nothing while the clone stands."
+With the clone gone it reads
+"the destruction plan `<plan file>` names this clone and cannot be read (`<what the plan's reader said>`),
+so nothing was settled.
+Nothing was changed.
+That file may hold the only record of what an earlier run destroyed,
+and no command of this wrapper acts on a plan it cannot read.
+Ways forward:
+the pool answers for no clone the record names,
+so a removal refuses this same plan with one force and with two,
+and this command is that refusal;
+this release has no route through this state.
+What a person does then:
+keep the plan's file,
+whose own words are the record of what the destruction took,
+and read it;
+whether that file may go is a person's decision rather than a command's,
+and the slot keeps refusing the next add while it stands."
+That second state is the one state among them that no command of this release
+leaves,
+and the project chose its refusal with the owner's veto open.
+A pool listing the wrapper could not read leaves the absence unproved,
+and then the same stop says so instead of claiming a route:
+it names the plan's file and the reader's reason,
+and names the pool's answer for the clone's name as the read that failed.
 
 #### The boot and shutdown units, built and reached by no command
 

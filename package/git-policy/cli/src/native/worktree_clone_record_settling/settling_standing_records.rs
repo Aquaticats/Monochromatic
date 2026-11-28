@@ -15,19 +15,29 @@
 //!  A plan beside a settling binding whose clone a person destroyed outside the
 //!  wrapper is otherwise a ring of commands each naming the other
 //!  (K7 of the tenth removal-side read).
+//!  A plan that cannot be read is also what a refusal about one sends a person
+//!  here about,
+//!  so that file names it beside the pool's own answer and says whether a removal
+//!  has a clone left to destroy
+//!  (issue 6675).
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! const cleanup = aStandingOriginCleanup(commonDir, recorded);
-//! const plan = aStandingPlan(commonDir, recorded);
+//! const plan = aStandingPlan(commonDir, recorded, absence);
 //! ```
 
+use crate::worktree_clone_binding_record::registration_home::plans_folder;
 use crate::worktree_clone_origin_cleanup::origin_cleanup_reading::{
     an_existing_cleanup_record,
     origin_cleanups_folder,
 };
 use crate::worktree_clone_origin_cleanup::origin_cleanup_record::OriginCleanupRecord;
-use crate::worktree_clone_record_settling::settling_refusal::SettlingStop;
+use crate::worktree_clone_record_settling::settling_refusal::{
+    SettlingStop,
+    TheAbsenceBesideThePlan,
+    ThePlanNobodyCouldRead,
+};
 use crate::worktree_clone_removal_proof_and_plan::plan_reading::read_an_existing_plan;
 use crate::worktree_clone_removal_proof_and_plan::plan_record::DestructionPlan;
 use crate::worktree_clone_removal_proof_and_plan::plan_words::{
@@ -148,6 +158,40 @@ pub fn a_standing_origin_cleanup(
 }
 
 /// What:
+///  The plan this clone's GUID files under the plan folder,
+///  when one stands and cannot be read,
+///  with the slot a person types.
+/// Why:
+///  A refusal about such a plan sends a person to the settling command,
+///  and the pool's answer can stop that command before its sixth read,
+///  so the words a person came for are read here and handed to that stop;
+///  nothing else of the plan is judged:
+///  no head word,
+///  no identity and no removal
+///  (issue 6675).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const plan = anUnreadablePlanBesideTheClone(commonDir, recorded, 'topic'); // undefined when none stands
+/// ```
+pub fn an_unreadable_plan_beside_the_clone(
+    common_dir: &Path,
+    recorded: &RecordedBinding,
+    slot: &str,
+) -> Option<ThePlanNobodyCouldRead> {
+    // The file the plan's own key files it under, which is its clone's GUID.
+    let path: PathBuf = plans_folder(common_dir).join(recorded.clone_guid.file_name());
+    return match read_an_existing_plan(common_dir, recorded.clone_guid) {
+        Ok(_read_or_no_plan) => None,
+        Err(refusal) => Some(ThePlanNobodyCouldRead {
+            said: refusal.message(path.as_path()),
+            path,
+            slot: String::from(slot),
+        }),
+    };
+}
+
+/// What:
 ///  The destruction plan filed under this clone's GUID,
 ///  compared with the binding it stands beside.
 /// Why:
@@ -167,15 +211,14 @@ pub fn a_standing_origin_cleanup(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const plan = aStandingPlan(commonDir, recorded); // undefined when none stands
+/// const plan = aStandingPlan(commonDir, recorded, 'gone'); // undefined when none stands
 /// ```
 pub fn a_standing_plan(
     common_dir: &Path,
     recorded: &RecordedBinding,
+    absence: TheAbsenceBesideThePlan,
 ) -> Result<Option<DestructionPlan>, SettlingStop> {
-    let path: PathBuf =
-        crate::worktree_clone_binding_record::registration_home::plans_folder(common_dir)
-            .join(recorded.clone_guid.file_name());
+    let path: PathBuf = plans_folder(common_dir).join(recorded.clone_guid.file_name());
     let plan: DestructionPlan = match read_an_existing_plan(common_dir, recorded.clone_guid) {
         Ok(Some(found)) => found,
         Ok(None) => return Ok(None),
@@ -183,6 +226,7 @@ pub fn a_standing_plan(
             return Err(SettlingStop::ThePlanCouldNotBeRead {
                 path: path.clone(),
                 said: refusal.message(path.as_path()),
+                absence,
             });
         }
     };

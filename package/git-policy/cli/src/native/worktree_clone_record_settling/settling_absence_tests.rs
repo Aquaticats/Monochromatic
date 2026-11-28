@@ -15,6 +15,11 @@ use crate::worktree_clone_record_settling::settling_fixtures::{
     a_guid,
     an_identity,
 };
+use crate::worktree_clone_record_settling::settling_refusal::{
+    TheAbsenceBesideThePlan,
+    ThePlanNobodyCouldRead,
+};
+use std::path::PathBuf;
 
 /// The clone's own name,
 /// which is the record's,
@@ -39,7 +44,7 @@ fn a_clone_that_stands_stops_the_run() {
     assert!(presence.stops());
     assert!(
         presence
-            .stop_sentence()
+            .stop_sentence(None)
             .expect("a stop")
             .sentence()
             .contains("git worktree remove")
@@ -60,7 +65,7 @@ fn a_reused_name_stops_the_run() {
             guid: a_guid(CLONE_GUID + 1)
         }
     );
-    let sentence: String = presence.stop_sentence().expect("a stop").sentence();
+    let sentence: String = presence.stop_sentence(None).expect("a stop").sentence();
     assert!(
         sentence.contains("reused name is a refusal by design"),
         "{sentence}"
@@ -84,7 +89,7 @@ fn a_guid_under_another_name_stops_the_run() {
     );
     assert!(
         presence
-            .stop_sentence()
+            .stop_sentence(None)
             .expect("a stop")
             .sentence()
             .contains("under another name")
@@ -100,7 +105,7 @@ fn a_parent_with_neither_proves_the_absence() {
     let presence: TheClonesPresence = the_clones_presence(&probe, CLONE, a_guid(CLONE_GUID));
     assert_eq!(presence, TheClonesPresence::ProvedGone);
     assert!(!presence.stops());
-    assert!(presence.stop_sentence().is_none());
+    assert!(presence.stop_sentence(None).is_none());
 }
 
 /// A listing the pool refused is the evidence the command exists for,
@@ -117,5 +122,58 @@ fn a_refused_listing_is_evidence() {
     };
     assert!(evidence.contains("the pool answered EIO"), "{evidence}");
     assert!(!presence.stops());
-    assert!(presence.stop_sentence().is_none());
+    assert!(presence.stop_sentence(None).is_none());
+}
+
+/// What:
+///  A plan nobody can read,
+///  handed to the stop a standing clone is,
+///  and the two absences the plan's own stop is read with.
+/// Why:
+///  A refusal about a plan sends a person to this command,
+///  so the stop at the pool's answer carries the plan's words,
+///  and only a proved absence lets the plan's sentence say the release has no
+///  route
+///  (issue 6675).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(stands.stopSentence(plan).sentence()).toContain(plan.path);
+/// expect(provedGone.absenceBesideAPlan()).toBe('gone');
+/// ```
+#[test]
+fn the_stop_carries_the_plan_and_the_absence() {
+    let probe: ScriptedProbe = ScriptedProbe::answering(vec![(CLONE, an_identity(CLONE_GUID, 7))]);
+    let presence: TheClonesPresence = the_clones_presence(&probe, CLONE, a_guid(CLONE_GUID));
+    // The plan a refusal sent the person here about.
+    let plan: ThePlanNobodyCouldRead = ThePlanNobodyCouldRead {
+        path: PathBuf::from("/repo/.git/plans/1"),
+        said: String::from("it does not read"),
+        slot: String::from("topic"),
+    };
+    // The whole answer of the stop a standing clone is.
+    let sentence: String = presence
+        .stop_sentence(Some(plan))
+        .expect("a stop")
+        .sentence();
+    assert!(sentence.contains("/repo/.git/plans/1"), "{sentence}");
+    assert!(
+        sentence.contains("`git worktree remove --force topic`"),
+        "{sentence}"
+    );
+    assert!(
+        presence.absence_beside_a_plan().is_none(),
+        "a clone that stands never reaches the plan folder"
+    );
+    let gone: ScriptedProbe = ScriptedProbe::empty().listing_children(&[]);
+    assert_eq!(
+        the_clones_presence(&gone, CLONE, a_guid(CLONE_GUID)).absence_beside_a_plan(),
+        Some(TheAbsenceBesideThePlan::Gone)
+    );
+    let refused: ScriptedProbe =
+        ScriptedProbe::empty().refusing_the_listing("the pool answered EIO");
+    assert_eq!(
+        the_clones_presence(&refused, CLONE, a_guid(CLONE_GUID)).absence_beside_a_plan(),
+        Some(TheAbsenceBesideThePlan::Unprovable)
+    );
 }

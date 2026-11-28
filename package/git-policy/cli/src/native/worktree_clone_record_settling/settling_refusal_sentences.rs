@@ -21,12 +21,67 @@
 //! throw new Error(stop.sentence());
 //! ```
 
-use super::SettlingStop;
+use super::{
+    SettlingStop,
+    TheAbsenceBesideThePlan,
+    ThePlanNobodyCouldRead,
+};
 use crate::worktree_clone_record_settling::settling_words::{
     CONFIRM_GUID_FLAG,
     CONFIRM_REMOVAL_FLAG,
     the_usage_line,
 };
+
+/// What:
+///  The words a stop prints about a destruction plan that names this clone and
+///  cannot be read.
+/// Why:
+///  A refusal about such a plan sends a person to this command,
+///  so this command's own stop names the plan's file and what the plan's reader
+///  said rather than only what the pool answered
+///  (issue 6675).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const clause = thePlanNobodyCouldRead(plan); // 'the destruction plan at … cannot be read (…)'
+/// ```
+fn the_plan_nobody_could_read(plan: &ThePlanNobodyCouldRead) -> String {
+    return format!(
+        "the destruction plan at {} names this clone and cannot be read ({})",
+        plan.path.display(),
+        plan.said
+    );
+}
+
+/// What:
+///  The sentence for the stop a plan nobody can read is,
+///  which says which file,
+///  why it cannot be read,
+///  that nothing was settled,
+///  and what a person does in each of the two absences the pool can answer.
+/// Why:
+///  One force and two forces refuse this plan when the pool answers for no clone
+///  of the record,
+///  so the release has no route and the sentence must say so and say what a
+///  person does then;
+///  a listing the pool refused proves nothing of the sort
+///  (issue 6675).
+fn the_plan_nobody_could_read_stop_sentence(
+    path: &std::path::Path,
+    said: &str,
+    absence: TheAbsenceBesideThePlan,
+) -> String {
+    return match absence {
+        TheAbsenceBesideThePlan::Gone => format!(
+            "the destruction plan {} names this clone and cannot be read ({said}), so nothing was settled. Nothing was changed. That file may hold the only record of what an earlier run destroyed, and no command of this wrapper acts on a plan it cannot read. Ways forward: the pool answers for no clone the record names, so a removal refuses this same plan with one force and with two, and this command is that refusal; this release has no route through this state. What a person does then: keep the plan's file, whose own words are the record of what the destruction took, and read it; whether that file may go is a person's decision rather than a command's, and the slot keeps refusing the next add while it stands.",
+            path.display()
+        ),
+        TheAbsenceBesideThePlan::Unprovable => format!(
+            "the destruction plan {} names this clone and cannot be read ({said}), so nothing was settled. Nothing was changed. That file may hold the only record of what an earlier run destroyed, and no command of this wrapper acts on a plan it cannot read. The pool could not prove the recorded clone's absence either, so this run cannot say whether a removal would still find a clone to destroy beside this plan. Ways forward: read the pool's own answer for the clone's name and the plan's file, which are the two reads that failed; keep the plan's file, whose own words are the record of what the destruction took.",
+            path.display()
+        ),
+    };
+}
 
 impl SettlingStop {
     /// The sentence a person reads,
@@ -109,20 +164,52 @@ impl SettlingStop {
             SettlingStop::TheCloneStillStands {
                 clone,
                 guid,
+                plan: None,
             } => format!(
                 "the clone `{clone}` answers the pool with GUID `{guid}`, so its absence is not proved and nothing was settled. Nothing was changed. Ways forward: remove the clone with `git worktree remove`, or run the add again at the slot, which continues at the step its record names."
+            ),
+            SettlingStop::TheCloneStillStands {
+                clone,
+                guid,
+                plan: Some(plan),
+            } => format!(
+                "the clone `{clone}` answers the pool with GUID `{guid}`, so its absence is not proved and nothing was settled. Nothing was changed. {}, which is the plan a refusal sent you here about, and this run stopped at the clone before it read that plan. Ways forward: `git worktree remove --force {}` goes past the plan: it proves the clone by the record's GUID against the pool, destroys the clone and its snapshots from the pool's own list, and deletes the plan's file with the slot's records; the same command without force meets the plan's own refusal, and this command settles nothing while the clone stands.",
+                the_plan_nobody_could_read(plan),
+                plan.slot
             ),
             SettlingStop::TheNameHoldsAnother {
                 name,
                 guid,
-            } => format!(
-                "the recorded name `{name}` answers the pool with GUID `{guid}`, which is not the clone this record names, so the name was reused and the recorded clone's absence is unproved. Nothing was settled and nothing was changed. Ways forward: inspect `{name}`; a reused name is a refusal by design, because a live dataset holds the name the recorded clone had."
-            ),
+                plan,
+            } => {
+                // The clause a plan nobody can read adds, which names the file a refusal sent the person about.
+                let beside: String = match plan {
+                    Some(nobody) => format!(
+                        " {}, which is the plan a refusal sent you here about.",
+                        the_plan_nobody_could_read(nobody)
+                    ),
+                    None => String::new(),
+                };
+                format!(
+                    "the recorded name `{name}` answers the pool with GUID `{guid}`, which is not the clone this record names, so the name was reused and the recorded clone's absence is unproved. Nothing was settled and nothing was changed.{beside} Ways forward: inspect `{name}`; a reused name is a refusal by design, because a live dataset holds the name the recorded clone had, and no command of this wrapper acts on a plan it cannot read."
+                )
+            }
             SettlingStop::TheCloneAnswersElsewhere {
                 found,
-            } => format!(
-                "the clone's recorded GUID answers the pool at `{found}` rather than at its recorded name, so the clone stands under another name and nothing proves it gone. Nothing was settled and nothing was changed. Ways forward: inspect `{found}`; a clone renamed under the pinned parent is the same clone, and no command of this wrapper settles a slot whose clone still stands."
-            ),
+                plan,
+            } => {
+                // The same clause, for the clone that answers the pool under another name.
+                let beside: String = match plan {
+                    Some(nobody) => format!(
+                        " {}, which is the plan a refusal sent you here about.",
+                        the_plan_nobody_could_read(nobody)
+                    ),
+                    None => String::new(),
+                };
+                format!(
+                    "the clone's recorded GUID answers the pool at `{found}` rather than at its recorded name, so the clone stands under another name and nothing proves it gone. Nothing was settled and nothing was changed.{beside} Ways forward: inspect `{found}`; a clone renamed under the pinned parent is the same clone, no command of this wrapper settles a slot whose clone still stands, and none acts on a plan it cannot read."
+                )
+            }
             SettlingStop::AMountAtTheSlot {
                 described,
             } => format!(
@@ -174,10 +261,8 @@ impl SettlingStop {
             SettlingStop::ThePlanCouldNotBeRead {
                 path,
                 said,
-            } => format!(
-                "the destruction plan {} names this clone and cannot be read ({said}), so nothing was settled. Nothing was changed. Ways forward: inspect the file; a plan a person reads is a record of what a removal destroyed, and no command of this wrapper removes one it cannot read.",
-                path.display()
-            ),
+                absence,
+            } => the_plan_nobody_could_read_stop_sentence(path.as_path(), said.as_str(), *absence),
             SettlingStop::ThePlanIsTheFinishPasss {
                 path,
             } => format!(

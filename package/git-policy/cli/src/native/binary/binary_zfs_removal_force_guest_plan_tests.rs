@@ -118,11 +118,23 @@ fn zfs_removal_force_guest_a_plan_that_cannot_be_read_with_no_force_arm() {
         Some(1),
         "the settling command refuses a plan it cannot read: {answered}"
     );
-    // The command reads the clone's absence before it reads the plan, so a standing clone is what it names here; the
-    // plan's own sentence is the arm where the clone is gone (`..._the_clone_gone_arm`).
+    // The command reads the clone's absence before it reads the plan, so a standing clone is what it names first; the
+    // plan a refusal sent the person about is named beside it, with the one force that goes past that plan.
     assert!(
         answered.contains("so its absence is not proved and nothing was settled"),
         "the settling command names the clone that still stands: {answered}"
+    );
+    assert!(
+        answered.contains(&format!("the destruction plan at {}", plan.display())),
+        "the settling command names the plan a refusal sent the person here about: {answered}"
+    );
+    assert!(
+        answered.contains("cannot be read"),
+        "the settling command says the plan cannot be read: {answered}"
+    );
+    assert!(
+        answered.contains(&format!("git worktree remove --force {SLOT}")),
+        "the settling command names the one force that goes past the plan: {answered}"
     );
     assert_eq!(
         std::fs::read(plan.as_path()).expect("the plan's bytes still read"),
@@ -333,6 +345,18 @@ fn zfs_removal_force_guest_a_plan_unreadable_and_the_clone_gone_arm() {
     assert!(
         answered.contains("cannot be read"),
         "the settling command's refusal names the read that failed: {answered}"
+    );
+    assert!(
+        answered.contains(&format!("the destruction plan {}", plan.display())),
+        "the settling command names the plan's file: {answered}"
+    );
+    assert!(
+        answered.contains("no route through this state"),
+        "the settling command says plainly that this release has no route through the state: {answered}"
+    );
+    assert!(
+        answered.contains("keep the plan's file"),
+        "the settling command says what a person does then: {answered}"
     );
     assert_eq!(
         std::fs::read(plan.as_path()).expect("the plan's bytes still read"),
