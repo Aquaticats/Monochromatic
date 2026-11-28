@@ -83,7 +83,8 @@ impl Arm {
     }
 
     /// What:
-    ///  Run one arm's clone attached at its slot,
+    ///  Run one arm's clone attached at its slot and leave the slot what a
+    ///  real add leaves there,
     ///  which is the state every removal that reaches a pool starts from.
     /// Why:
     ///  The handler is what unmounts a clone,
@@ -91,6 +92,12 @@ impl Arm {
     ///  observation,
     ///  so an arm that never ran it would meet a handler that refuses the slot it
     ///  was never told about.
+    ///  The add exchanges the clone's copied Git administration for the saved
+    ///  pointer after the mount, so the slot must hold that pointer before an arm
+    ///  reads an index or leaves a change:
+    ///  with the copy still there a command at the slot writes the copy's index
+    ///  and every reading about the slot's changes describes the copy
+    ///  (issue 6674).
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -109,6 +116,50 @@ impl Arm {
             "the clone stands at its slot before the arm asks anything of the removal: {}",
             attached.said
         );
+        self.exchange_the_administration();
+    }
+
+    /// What:
+    ///  The index a command at the slot writes, as Git itself resolves it there,
+    ///  proved to be the registration's.
+    /// Why:
+    ///  An arm's claim about which index a staged add writes rests on Git's own
+    ///  resolution at the slot rather than on a path this fixture computed, and
+    ///  the two disagreeing is the defect the arm exists to catch.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const index = arm.registrationIndexGitNames(); // <common>/worktrees/<slot>/index
+    /// ```
+    pub(super) fn registration_index_git_names(&self) -> PathBuf {
+        let answered: std::process::Output = Command::new("git")
+            .args([
+                "-C",
+                shown(self.place.slot.as_path()),
+                "rev-parse",
+                "--git-path",
+                "index",
+            ])
+            .output()
+            .expect("Git's own answer about the slot's index reads");
+        assert!(
+            answered.status.success(),
+            "Git names the slot's index: {}",
+            String::from_utf8_lossy(answered.stderr.as_slice())
+        );
+        let named: String = String::from_utf8_lossy(answered.stdout.as_slice())
+            .trim()
+            .to_string();
+        let resolved: PathBuf = std::fs::canonicalize(named.as_str())
+            .expect("the index Git names at the slot resolves");
+        let registration_index: PathBuf =
+            std::fs::canonicalize(self.place.registration.join("index").as_path())
+                .expect("the registration's index resolves");
+        assert_eq!(
+            resolved, registration_index,
+            "the index Git names at the slot is the registration's, which is the one the cleanliness reading reads"
+        );
+        return resolved;
     }
 
     /// What:

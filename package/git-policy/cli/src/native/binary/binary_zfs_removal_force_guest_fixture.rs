@@ -50,6 +50,11 @@ use super::zfs_sweep_guest::{
     write_passing_probe_record,
     zfs,
 };
+use git_policy_cli::worktree_clone_add_route::add_exchange::{
+    PreparedExchange,
+    exchange_the_git_entry,
+    prepare_the_exchange,
+};
 use git_policy_cli::worktree_clone_binding_record::binding_encoding::FolderIdentity;
 use git_policy_cli::worktree_clone_binding_record::binding_words::Phase;
 use git_policy_cli::worktree_clone_mount_protocol::DatasetGuid;
@@ -291,6 +296,50 @@ impl Arm {
         // fixture pins its own cache dataset for every arm and not only the one about a staged clone.
         arm.pin_the_cache();
         return arm;
+    }
+
+    /// What:
+    ///  The add's own exchange, run by the add's own code:
+    ///  the clone's copied Git administration moves into the clone's trash and
+    ///  the saved pointer stands at the slot in its place.
+    /// Why:
+    ///  A real add leaves the registration's pointer at the slot
+    ///  (`worktree_clone_add_route::add_exchange`),
+    ///  so a command at the slot follows that pointer and writes the
+    ///  registration's index.
+    ///  A fixture that left the copy gave the slot a second index, and a reading
+    ///  about the slot's changes then described the copy rather than the state
+    ///  Git's own removal meets (issue 6674).
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// arm.exchangeTheAdministration(); // .git <-> .claude/cli-git-trash/<name>/d0 in one call
+    /// ```
+    pub(super) fn exchange_the_administration(&self) {
+        // What:     `prepare_the_exchange(..)` writes the saved pointer into the clone's trash and answers the two
+        //           identities and the manifest the swap is proved by, or says the swap already happened.
+        // Why:      The swap needs the pointer's identity and the copied directory's identity from before it runs.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const prepared = prepareTheExchange(slot, pointer, undefined);
+        // ```
+        let prepared: PreparedExchange = prepare_the_exchange(
+            self.place.slot.as_path(),
+            self.place.pointer.as_slice(),
+            None,
+        )
+        .expect("the add's exchange prepares under the clone's mount");
+        // What:     `exchange_the_git_entry(..)` is one `renameat2(RENAME_EXCHANGE)` of the slot's `.git` with the
+        //           trash entry, so the slot holds one of them at every instant.
+        // Why:      This is the step that makes the slot the worktree a real add leaves, which is what the arm is about.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // exchangeTheGitEntry(slot, prepared);
+        // ```
+        exchange_the_git_entry(self.place.slot.as_path(), &prepared)
+            .expect("the add's exchange swaps the copied administration for the pointer");
     }
 
     /// The `PATH` the guest's OpenZFS userspace needs.
