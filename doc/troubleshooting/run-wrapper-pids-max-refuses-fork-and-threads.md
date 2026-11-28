@@ -43,11 +43,13 @@ and it clears on the next call.
 ### The mechanism
 
 Every process and every thread is one task,
-and `fork`, `clone` and `pthread_create` fail with `EAGAIN` when a
+and `fork`,
+`clone` and `pthread_create` fail with `EAGAIN` when a
 `pids.max` in the task's cgroup ancestry is full.
 That mechanism is established with kernel journal evidence in
 [agent-browser-eagain.md](agent-browser-eagain.md)
-(section "The first shape: the per-user task ceiling was reached")
+(section "The first shape:
+the per-user task ceiling was reached")
 and again in
 [node-26-child-stuck-when-a-full-task-ceiling-refuses-its-threads.md](node-26-child-stuck-when-a-full-task-ceiling-refuses-its-threads.md).
 This entry adds nothing to that mechanism;
@@ -121,7 +123,10 @@ and re-read the wrapper's cgroup files before diagnosing again.
 The wrapper's task count rises and falls with the session's concurrent
 work:
 this session runs three teammate build pipelines
-(`pnpm install`, `tsc`, `rolldown`, node test runners,
+(`pnpm install`,
+`tsc`,
+`rolldown`,
+node test runners,
 each spawning dozens of node tasks)
 alongside the lead's own commands.
 During the failing window those bursts filled the wrapper;
@@ -147,7 +152,8 @@ but does not name which budget refused,
 which is how the first reading drifted to host exhaustion.
 The wrapper's own module doc
 (`package/git-policy/cli/src/native/push/start_retry.rs:5-8`)
-already says "a process limit, a cgroup limit",
+already says "a process limit,
+a cgroup limit",
 so no code change is warranted;
 the gap is this record.
 
@@ -215,15 +221,21 @@ with teammate builds running:
 In the same session at 11:16:57 to 11:17:09 UTC,
 a quiet interval after a teammate build step ended:
 
-- `git commit` as a child of the probe: first try,
+- `git commit` as a child of the probe:
+  first try,
   `[main 68a52155a6] ... 1 file changed`,
   wrapper readings taken in the same call showed headroom
   (probe leaf scope peaked at 30 tasks).
-- `git log`, `git status --short`, `cat` of cgroup files:
+- `git log`,
+  `git status --short`,
+  `cat` of cgroup files:
   clean at every attempt outside the burst windows.
 - Every commit by the teammate pipelines themselves
-  (`7540a24850`, `b0cae19e36`, `8ee0610f2d`, `b4c874f9af`, `1f982cb128`)
-  landed during their own quieter moments.
+  (`7540a24850`,
+  `b0cae19e36`,
+  `8ee0610f2d`,
+  `b4c874f9af`,
+  `1f982cb128`) landed during their own quieter moments.
 
 ## Verified workarounds
 
@@ -233,13 +245,15 @@ a quiet interval after a teammate build step ended:
    `package/git-policy/cli/src/native/push/start_retry.rs:39`);
    a command that outlasts it lands on the next quiet window
    (this is how `68a52155a6` landed).
-   Tradeoff: no bound on the wait,
+   Tradeoff:
+   no bound on the wait,
    and under sustained parallel builds the window may not come.
 
 2. **Thin the session's concurrent task load.**
    Run heavy gates of one pipeline at a time,
    or let a teammate finish its build before starting another's.
-   Tradeoff: wall-clock time in exchange for determinism.
+   Tradeoff:
+   wall-clock time in exchange for determinism.
 
 3. **Raise the wrapper's own limits.**
    The wrapper's `pids.max`,
@@ -251,7 +265,8 @@ a quiet interval after a teammate build step ended:
    `memory.max=62901170176` (the user-slice ceiling),
    `cpu.max=2800000 100000` (32 cores minus headroom),
    read back clean in a fresh command.
-   Tradeoff: one session can then consume the host's slice budgets;
+   Tradeoff:
+   one session can then consume the host's slice budgets;
    per-command cgroups still bound individual commands.
 
 3. **For the memory side of the same budget**
@@ -282,7 +297,8 @@ a quiet interval after a teammate build step ended:
 
 - **Treating `git`'s "unable to create threaded lstat" as a git bug.**
   It is `pthread_create` returning `EAGAIN` from the same cgroup
-  budget; git reports it accurately.
+  budget;
+  git reports it accurately.
 
 ## Upstream filing decision
 
