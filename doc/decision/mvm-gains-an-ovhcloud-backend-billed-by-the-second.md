@@ -545,3 +545,28 @@ printed truly".
 The same merge makes the one-shot `run` hand the asked numbers to its create on every backend,
 refuses either number beside a clone on every path,
 and corrects the help's words to the rule that is built.
+
+## Every OVHcloud machine is a flexible instance, 2026-11-28
+
+Recorded 2026-11-28T16:02:42-05:00.
+The owner typed,
+while the coordinating session was merging rounds:
+
+> For OVH,
+> "flexible instance" should always be checked.
+
+"Flexible instance" is the box OVHcloud's console shows when a machine is made;
+in the API it is the size's twin whose name ends `-flex`.
+
+This overrules one line of "The size taken among those that fit,
+2026-11-28":
+the option the owner chose there gave up "the sizes with no published price (the `-flex` twins),
+which are never picked".
+From now a machine `mvm` makes on OVHcloud is the flexible twin of its size.
+
+What the sentence does not say,
+and so is not decided:
+what happens for a size that has no flexible twin,
+whether a size a person names outright without the suffix is changed to its twin,
+and by which price a flexible twin is ranked.
+Unapproved and non-final until those are read from the catalogue and put to the owner where a choice remains.
