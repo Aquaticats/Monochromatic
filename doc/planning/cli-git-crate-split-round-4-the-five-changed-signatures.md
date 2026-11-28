@@ -3,10 +3,22 @@
 Status:
 unapproved and non-final.
 Only the owner declares this record complete.
-Prepared by a Pi run on 2026-11-28 and revised in place the same day,
+Prepared by a Pi run on 2026-11-28 and revised in place the same day twice,
 against this worktree's `main` at `b6fc11da64`
 (`git log --format=%cI -1`:
-2026-11-28T08:18:51-05:00).
+2026-11-28T08:18:51-05:00),
+and merged with `origin/main` at `450b2b9322`
+(`git log --format=%cI -1`:
+2026-11-28T16:57:52-05:00).
+Every source file,
+plan file,
+decision record and allow list this proposal cites is unchanged between those two commits,
+by `git diff --numstat` over each cited path;
+three files did change,
+and the citations into them are re-resolved here:
+the source guard's items list,
+the guide's reach rule,
+and the handover entry.
 No shipped code changed on this branch:
 the proposal and one folder of the evidence beside it are committed here,
 and every drawing put into a working tree was taken out again.
@@ -593,7 +605,7 @@ Each disagreement is stated where it bites.
     "the only recorded answer about the split is when to cut the crate"
     and that the plan "calls itself a draft for the owner's review"
     (`doc/handover/questions-for-the-owner.md:401-440`,
-    the sentences at 434 to 436).
+    the sentences at 434 to 440).
     This file decides nothing about which of the two holds;
     it follows the plan's answers for the three items under "What is told,
     not asked",
@@ -803,7 +815,7 @@ so the order the wrapper has today (plan,
 then write) is unchanged;
 the type moves again at step 7 into whichever library `foundation` becomes;
 and the four functions that return it keep a `pub fn` face until the library's own list changes,
-which the guide's reach rule decides (`package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md:827-837`),
+which the guide's reach rule decides (`package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md:833-840`),
 not this question.
 
 Worked case:
@@ -819,7 +831,7 @@ nothing.
 The exit code is question 2's,
 the four names' reach is the guide's,
 and `REFUSED_EXIT_CODE` is a separate constant in `subvolume_command.rs`
-(`items_nameable_from_outside_release.txt:8373`)
+(`items_nameable_from_outside_release.txt:8382`)
 that this question does not touch.
 
 ### Signature B: the target tree's placement, beside `Action`
@@ -902,8 +914,8 @@ against what it changes for a person running the command.
 - The other exit code of the same name is a different constant:
   `subvolume::subvolume_command const REFUSED_EXIT_CODE`
   (`package/git-policy/cli/src/native/subvolume/subvolume_command.rs:75`,
-  list line 8373),
-  with a second one in `worktree::worktree_convert_run_awaiting` (list line 9139).
+  list line 8382),
+  with a second one in `worktree::worktree_convert_run_awaiting` (list line 9148).
   `subvolume_command.rs:240` uses the engine failure code;
   its refusals use `REFUSED_EXIT_CODE`.
 - `subvolume_command.rs` names two things from `invocation`:
@@ -1355,7 +1367,7 @@ against what each changes for the files whose names promise no Git start.
   An earlier draft said that read passed no ledger;
   that was wrong.
 - `child_watch::start_with_locks` is a published name
-  (`package/git-policy/cli/src/native/source_guard/items_nameable_from_outside_release.txt:6113`),
+  (`package/git-policy/cli/src/native/source_guard/items_nameable_from_outside_release.txt:6122`),
   and both options remove it,
   so both edit that list.
 
@@ -1545,7 +1557,7 @@ each hands a value or an enum",
 `doc/planning/cli-git-source-layout-target-tree.md:6427-6429`),
 and a value per call site;
 the published `start_with_locks` line in the source guard's list
-(`items_nameable_from_outside_release.txt:6113`) goes and a trait line arrives;
+(`items_nameable_from_outside_release.txt:6122`) goes and a trait line arrives;
 the two folder uses above,
 which the decision record's reading says must be untangled before the branch merges;
 and one file-order error unless the trait sits in the lowest file,
@@ -3059,7 +3071,7 @@ where the sweep runs today.
 What it changes for good:
 the ledger half of the watcher library's use of the lock folder goes,
 which is what the library lift needs;
-`start_with_locks` leaves the source guard's published list (`items_nameable_from_outside_release.txt:6113`)
+`start_with_locks` leaves the source guard's published list (`items_nameable_from_outside_release.txt:6122`)
 and the trait arrives;
 no folder's `uses/` list changes today.
 Example:
