@@ -55,6 +55,7 @@ pub const RULE_IDS: &[&str] = &[
     "markdown/link-image-style",
     "markdown/no-pipe-tables",
     "markdown/semantic-line-breaks",
+    "markdown/line-break-at-no-boundary",
     "markdown/lfs-image-url",
     "shell/max-lines",
     "shell/no-pipe",

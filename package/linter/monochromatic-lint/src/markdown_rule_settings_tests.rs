@@ -64,6 +64,7 @@ fn severities(selected: &MarkdownRuleSettings) -> Vec<Option<Severity>> {
         selected.link_image_style,
         selected.no_pipe_tables,
         selected.semantic_line_breaks,
+        selected.line_break_at_no_boundary,
         lfs,
     ];
 }

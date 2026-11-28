@@ -4874,6 +4874,106 @@ fn write_generated_tree(
     }
 }
 
+/// The class of a break at no boundary reports at `warn`,
+///  and `--max-warnings` is what fails a run over it.
+/// Why:
+///  A rule shipped at `warn` changes no exit status on its own,
+///  and the warning limit counts its findings like any other warning.
+#[test]
+fn a_line_break_at_no_boundary_changes_no_exit_status_until_the_warning_limit() {
+    let fixture: Fixture = Fixture::new();
+    fixture.write(
+        CONFIG,
+        r#"[{ "files": ["**/*.md"], "rules": { "markdown/line-break-at-no-boundary": { "severity": "warn" } } }]"#,
+    );
+    fixture.write(
+        "warn.md",
+        "The runner keeps its record in the folder\n`keep/` holds it.\n",
+    );
+    let unchecked: Run = run(&fixture.path, &["warn.md"], b"");
+    assert_eq!(
+        located(unchecked.stdout.as_str()),
+        ["warn.md markdown/line-break-at-no-boundary 1 42"]
+    );
+    assert_eq!(unchecked.status, 0);
+    assert_eq!(
+        run(&fixture.path, &["warn.md", "--max-warnings", "1"], b"").status,
+        0
+    );
+    assert_eq!(
+        run(&fixture.path, &["warn.md", "--max-warnings", "0"], b"").status,
+        1
+    );
+    // A quiet run hides the warning and still fails on the limit.
+    let quiet: Run = run(
+        &fixture.path,
+        &["warn.md", "--quiet", "--max-warnings", "0"],
+        b"",
+    );
+    assert_eq!((quiet.status, quiet.stdout.as_str()), (1, ""));
+}
+
+/// The sibling rule reports what it reported before,
+///  and this class reports its own break in the same file,
+///  so a file can hold a finding of both.
+#[test]
+fn a_file_holds_a_finding_of_the_semantic_rule_and_of_this_class() {
+    let fixture: Fixture = Fixture::new();
+    fixture.write(
+        CONFIG,
+        r#"[{ "files": ["**/*.md"], "rules": {
+  "markdown/semantic-line-breaks": { "severity": "error" },
+  "markdown/line-break-at-no-boundary": { "severity": "warn" }
+} }]"#,
+    );
+    // One paragraph the sibling rule reports a break in, and one it reports nothing in.
+    fixture.write(
+        "both.md",
+        "Aaa bbb, ccc ddd eee\nthe\nfff ggg hhh.\n\nThe runner keeps its record in the folder\n`keep/` holds it.\n",
+    );
+    let both: Run = run(&fixture.path, &["both.md"], b"");
+    assert_eq!(
+        located(both.stdout.as_str()),
+        [
+            "both.md markdown/semantic-line-breaks 1 9",
+            "both.md markdown/line-break-at-no-boundary 1 21",
+            "both.md markdown/line-break-at-no-boundary 2 4",
+            "both.md markdown/line-break-at-no-boundary 5 42",
+        ]
+    );
+    assert_eq!(both.status, 1);
+    let records: Vec<serde_json::Value> = records(both.stdout.as_str());
+    let severities: Vec<&str> = records
+        .iter()
+        .map(|record| return record["severity"].as_str().expect("severity"))
+        .collect::<Vec<&str>>();
+    assert_eq!(severities, ["error", "warn", "warn", "warn"]);
+}
+
+/// A Rust doc comment is read as a Markdown file.
+/// The class therefore reaches a `///` line and reports it at the host line.
+/// The break quoted here is the proposal's own,
+/// from `package/git-policy/cli/src/native/service/wait_ceilings.rs` line 192.
+#[test]
+fn a_line_break_at_no_boundary_reaches_a_rust_doc_comment() {
+    let fixture: Fixture = Fixture::new();
+    fixture.write(
+        CONFIG,
+        r#"[{ "files": ["**/*.md"], "rules": { "markdown/line-break-at-no-boundary": { "severity": "warn" } } },
+{ "files": ["**/*.rs"], "rules": { "rust/max-lines": { "severity": "error", "max": 300 } } }]"#,
+    );
+    fixture.write(
+        "doc.rs",
+        "/// the longest\n///  self-released wait with a margin of five,\npub const WAIT_CEILING: u8 = 0;\n",
+    );
+    let doc: Run = run(&fixture.path, &["doc.rs"], b"");
+    assert_eq!(
+        located(doc.stdout.as_str()),
+        ["doc.rs markdown/line-break-at-no-boundary 1 16"]
+    );
+    assert_eq!(doc.status, 0);
+}
+
 /// The unit-test scratch root,
 /// shared with the library test build and placed in the build directory.
 #[path = "test_scratch.rs"]

@@ -218,6 +218,13 @@ pub const RULES: &[RuleInfo] = &[
         suppressible: true,
     },
     RuleInfo {
+        id: "markdown/line-break-at-no-boundary",
+        fixable: false,
+        fix_class: None,
+        options: &[],
+        suppressible: true,
+    },
+    RuleInfo {
         id: "markdown/lfs-image-url",
         fixable: true,
         fix_class: Some(FixClass::Content),

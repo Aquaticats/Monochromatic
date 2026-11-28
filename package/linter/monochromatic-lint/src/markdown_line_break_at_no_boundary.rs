@@ -1,0 +1,226 @@
+//! What:
+//!  A line break at no prose break point that a join can repair,
+//!  reported as a class of its own and repaired by no fix here.
+//! Why:
+//!  The owner lifted the hold on the semantic line break findings on 2026-11-28,
+//!  and let this class be built,
+//!  with two kinds never reported
+//!  (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
+//!  "The hold on the semantic line break findings is lifted" and
+//!  "Which kinds of line break may stay unreported").
+//!  The class reports only the breaks the shipped join's guards allow,
+//!  which is predicate `B` of
+//!  `doc/planning/monochromatic-lint-a-line-break-at-no-semantic-boundary-is-or-is-not-a-finding.md`,
+//!  so every finding is one a later release's join can repair.
+//!  The fix that joins the two lines ships one release after the report,
+//!  so this rule attaches no fix and says so in its message.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! // for each paragraph the sibling rule reports nothing in: for each pair of lines,
+//! // report the break when a join is offered and the next line opens no permitted kind.
+//! ```
+
+/// Import the reported finding and its severity.
+use crate::diagnostic::{
+    Diagnostic,
+    Severity,
+};
+/// Import the shipped join's guards,
+///  which decide whether a later fix can repair the two lines.
+use crate::markdown_fragment_joins::join_offered_by_guards;
+/// Import the two kinds the owner permitted,
+///  which this rule never reports.
+use crate::markdown_line_break_kinds::{
+    permitted,
+    prose,
+};
+/// Import the paragraph prefix the join measures and the line-ending reader that walks a paragraph.
+use crate::markdown_prose_context::{
+    continuation_indent,
+    line_ending,
+};
+/// Import the native document this rule reads.
+use crate::markdown_source::MarkdownSource;
+/// Import the node kind a paragraph is read by.
+use satteri_ast::mdast::MdastNodeType;
+
+/// What:
+///  The rule identifier of the class of a break at no boundary.
+/// Why:
+///  The class carries an identifier of its own (decision 9).
+///  Its severity and its allow lists then move apart from that rule's.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const RULE = 'markdown/line-break-at-no-boundary';
+/// ```
+pub(crate) const RULE: &str = "markdown/line-break-at-no-boundary";
+
+/// What:
+///  One authored line of a paragraph:
+///  the byte it starts at and the byte the line ending before it starts at.
+/// Why:
+///  A break is a pair of adjacent lines,
+///  and a paragraph is walked once into these so no pair is found twice.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Line = { from: number; to: number };
+/// ```
+struct Line {
+    /// First byte of the line.
+    from: usize,
+    /// First byte of the line ending after the line.
+    to: usize,
+}
+
+/// What:
+///  Each authored line of one paragraph,
+///  in source order.
+/// Why:
+///  A paragraph's own bytes are the only place two adjacent lines can be joined,
+///  and a line ending is the parser's own,
+///  so the walk reads the line endings the rest of the crate reads.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function authoredLines(source: string, start: number, end: number): Line[];
+/// ```
+fn authored_lines(
+    source: &str,
+    start: usize,
+    end: usize,
+) -> Vec<Line> {
+    let mut lines: Vec<Line> = Vec::<Line>::new();
+    let mut from: usize = start;
+    while from < end {
+        let Some((ending, length)): Option<(usize, usize)> = line_ending(source, from, end) else {
+            lines.push(Line {
+                from,
+                to: end,
+            });
+            break;
+        };
+        lines.push(Line {
+            from,
+            to: ending,
+        });
+        from = ending + length;
+    }
+    return lines;
+}
+
+/// What:
+///  The message of one finding.
+///  It names the break and the two lines it would join,
+///  and that the rule has no fix yet.
+/// Why:
+///  A reader meets this class before any command can clear it,
+///  so the message says what the repair would be and that none ships yet.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function message(previous: string, next: string): string;
+/// ```
+fn message(
+    previous: &str,
+    next: &str,
+) -> String {
+    return format!(
+        "A line break stands at no prose break point, and these two lines would join into one: \"{}\" and \"{}\". This rule has no fix yet.",
+        prose(previous),
+        prose(next)
+    );
+}
+
+/// What:
+///  Every break of one paragraph this class reports.
+/// Why:
+///  The three predicates are the owner's decisions and the shipped join's:
+///  no prose break point before the break,
+///  no permitted kind after it,
+///  and a join the shipped guards allow within the host line's bound.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function paragraphFindings(context, paragraph, indentWidth, severity): Diagnostic[];
+/// ```
+fn paragraph_findings(
+    context: &MarkdownSource,
+    paragraph: u32,
+    indent_width: usize,
+    severity: Severity,
+) -> Vec<Diagnostic> {
+    let source: &str = context.source.as_str();
+    let (start, end): (usize, usize) = context.offsets(paragraph);
+    let lines: Vec<Line> = authored_lines(source, start, end);
+    let mut findings: Vec<Diagnostic> = Vec::<Diagnostic>::new();
+    for pair in lines.windows(2) {
+        let previous: &Line = &pair[0];
+        let next: &Line = &pair[1];
+        let previous_text: &str = &source[previous.from..previous.to];
+        let next_text: &str = &source[next.from..next.to];
+        // A line holding only spacing has nothing to join,
+        //  and the blank line between two blocks is not a break of this class.
+        if previous_text.trim().is_empty() || next_text.trim().is_empty() {
+            continue;
+        }
+        if permitted(next_text) {
+            continue;
+        }
+        // A break the join's guards refuse is not one a later fix could repair,
+        //  and the host line's bound is one of those guards.
+        if join_offered_by_guards(context, paragraph, end, previous.from, indent_width).is_none() {
+            continue;
+        }
+        let mut diagnostic: Diagnostic = Diagnostic::new(
+            RULE,
+            severity,
+            message(previous_text, next_text),
+            context.filename.clone(),
+            context.span(previous.to, 0),
+        );
+        // The repair is a later release's, so the finding carries no fix and no fixer joins these lines.
+        diagnostic.fix = None;
+        findings.push(diagnostic);
+    }
+    return findings;
+}
+
+/// What:
+///  Report every break at no semantic boundary a join can repair,
+///  except the two kinds the owner permitted.
+/// Why:
+///  The class starts at `warn` (decision 10) and carries an identifier of its own (decision 9),
+///  and every paragraph is walked,
+///  including one `markdown/semantic-line-breaks` also reports a break in:
+///  the class is the shape of a break and what a join can do with it,
+///  which that rule's own paragraphs do not change,
+///  and the proposal prints a finding of this class in exactly such a paragraph
+///  (`doc/planning/monochromatic-lint-a-line-break-at-no-semantic-boundary-is-or-is-not-a-finding.md`,
+///  "A finding as an author meets it").
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function lineBreakAtNoBoundary(context: MarkdownSource, severity: Severity): Diagnostic[];
+/// ```
+pub fn line_break_at_no_boundary(
+    context: &MarkdownSource,
+    severity: Severity,
+) -> Vec<Diagnostic> {
+    let mut findings: Vec<Diagnostic> = Vec::<Diagnostic>::new();
+    for id in context.visible_nodes() {
+        if context.kind(*id) != MdastNodeType::Paragraph {
+            continue;
+        }
+        let indent_width: usize = continuation_indent(context, *id).chars().count();
+        findings.extend(paragraph_findings(context, *id, indent_width, severity));
+    }
+    return findings;
+}
+
+/// Kind and paragraph controls are test-only.
+#[cfg(test)]
+#[path = "markdown_line_break_at_no_boundary_tests.rs"]
+mod tests;

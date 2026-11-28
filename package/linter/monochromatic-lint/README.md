@@ -2814,6 +2814,105 @@ a `//!` fence with the info string `ts` stayed open in
 the linter reported no finding on that file,
 and a break planted in the same source was reported in the same run.
 
+### Line breaks at no boundary
+
+`markdown/line-break-at-no-boundary` reports a line break inside a paragraph
+that stands where `markdown/semantic-line-breaks` finds no prose break-point character before it,
+and that rule reports nothing for one today.
+The class is the owner's answer of 2026-11-28,
+which lifted the hold on the semantic line break findings and let the class be built
+(`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
+"The hold on the semantic line break findings is lifted").
+
+A break is reported only when joining its two lines is one the shipped join's guards allow,
+within the host line's 120 characters,
+which is predicate `B` of
+`doc/planning/monochromatic-lint-a-line-break-at-no-semantic-boundary-is-or-is-not-a-finding.md`.
+That bound counts the marker and the indent the host file writes,
+so a Rust doc comment's joined line is measured as the comment's own line is.
+A break the join's other guards refuse is not reported:
+a hard break,
+a following line that opens a block construct,
+and a joined line at 120 characters or more.
+A paragraph `markdown/semantic-line-breaks` also reports a break in is walked like any other,
+because the class is the shape of a break and what a join can do with it.
+
+The rule carries an identifier of its own,
+which is why it reports at `warn` while `markdown/semantic-line-breaks` stays at `error`,
+and its message names the break,
+the two lines a join would put on one line,
+and that the rule has no fix yet.
+No fix ships with it:
+joining the two lines is a whitespace-class fix the owner planned for a later release.
+
+Two kinds of break are never reported:
+
+- the line after the break opens a parenthesis;
+- the line after the break opens one of 31 listed words.
+
+The permitted words:
+
+```text
+and
+but
+or
+nor
+yet
+so
+for
+because
+although
+though
+while
+when
+where
+which
+who
+whom
+whose
+that
+if
+unless
+until
+since
+as
+before
+after
+whether
+than
+then
+plus
+versus
+via
+```
+
+A line's first word is matched as the survey that counted these breaks matched it:
+the first whitespace-separated token of the line's prose after any quote markers,
+with every leading and trailing character that is neither alphanumeric nor a hyphen removed,
+compared after lowercasing.
+So `And,` and `"which"` are permitted while `android` and `and--` are not.
+
+Every other kind of break is reported like any other:
+the line after the break opens a code span,
+an emphasis,
+a link or an image;
+the line before the break ends in a closing bracket or a quote;
+and the line before the break ends in a dash,
+which `AGENTS.md` rule WR2 forbids in prose at all.
+A permitted kind wins when one break is both:
+a line ending in a closing bracket whose next line opens `or` is not reported,
+because the owner's answers say such a break is never reported,
+and the survey classes a break by the line after it before it asks about the line before it.
+
+The severity is the configuration's and not the rule's.
+This repository selects the rule at `warn`,
+so a finding of this class leaves a run's exit status at `0`,
+and `--max-warnings <N>` fails that run only when the count of warnings exceeds `N`,
+which `exit_status` in `src/run_output.rs` applies to every warning,
+`--quiet` and `--silent` included.
+At `error` the same finding would fail the run with `1`.
+`--fix` changes nothing for a finding of this class.
+
 ## LFS image URLs
 
 `markdown/lfs-image-url` rewrites a relative image link to an LFS-tracked file
