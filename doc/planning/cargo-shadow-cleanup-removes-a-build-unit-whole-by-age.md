@@ -158,9 +158,12 @@ The 479 built trees among them are the 175.42 GiB of units that sample 3 measure
 (under "Sample 3:
 the trees the previous toolchain was actually built into").
 
-The counts above are a moment's reading of a folder that other rounds are writing to:
+The counts above are one moment's reading of a folder and of a repository that other rounds are writing to:
+the tree counts were read at 2026-11-29T05:54:19-05:00,
+the pins at 2026-11-29T05:54:49-05:00,
 the same reading on 2026-11-28 counted 16,800 trees,
-79 under `nightly-2026-11-28` and none under `nightly-2026-11-29`.
+79 under `nightly-2026-11-28` and none under `nightly-2026-11-29`,
+and the checkout count moves as rounds are made and removed (17 and then 22 during the reading itself).
 
 ## What was decided, and what this page decides
 
