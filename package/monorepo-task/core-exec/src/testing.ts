@@ -152,6 +152,10 @@ export {
 } from './daily-update-lock.ts';
 export { runCommandBounded, } from './daily-update-command.ts';
 export {
+  FILE_NOT_THERE,
+  type FileText,
+} from './daily-update-file-absence.ts';
+export {
   keepFirstError,
   MAXIMUM_LINE_CHARACTERS,
   runCheckBounded,

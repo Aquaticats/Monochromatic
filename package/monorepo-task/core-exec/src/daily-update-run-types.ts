@@ -5,6 +5,7 @@
  @module
  */
 
+import type { FileText, } from './daily-update-file-absence.ts';
 import type { UpdateCommand, } from './daily-update-plan.ts';
 
 /**
@@ -42,9 +43,10 @@ export type DailyUpdateEffects = {
    */
   readonly trackedPaths: () => Promise<readonly string[]>;
   /**
-   Reads a file's text; the argument is an absolute path.
+   Reads a file's text; the argument is an absolute path. A file that is not there is a state, not a failure: the answer
+   is `FILE_NOT_THERE`, and only a file that exists but cannot be read rejects.
    */
-  readonly readText: (absolutePath: string,) => Promise<string>;
+  readonly readText: (absolutePath: string,) => Promise<FileText>;
   /**
    Replaces a file's text.
    */
@@ -52,6 +54,11 @@ export type DailyUpdateEffects = {
     readonly absolutePath: string;
     readonly text: string
   },) => Promise<void>;
+  /**
+   Removes a file, putting back the state of a file that was not there before the group began. A file that is already
+   absent is not an error.
+   */
+  readonly removeFile: (absolutePath: string,) => Promise<void>;
   /**
    Commits exactly the given repository-relative paths; rejects when the commit fails.
    */
