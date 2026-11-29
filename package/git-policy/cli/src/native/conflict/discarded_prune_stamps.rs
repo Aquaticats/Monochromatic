@@ -104,7 +104,7 @@ pub fn parse_stamp(name: &str) -> Option<i64> {
         0,
     )
     .ok()?;
-    let instant: jiff::Zoned = civil.to_zoned(jiff::tz::TimeZone::UTC).ok()?;
+    let instant: jiff::ZonedDateTime = civil.to_zoned_datetime(jiff::tz::TimeZone::UTC).ok()?;
     return Some(instant.timestamp().as_millisecond());
 }
 
