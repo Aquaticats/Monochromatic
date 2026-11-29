@@ -1,0 +1,58 @@
+Building workspace metadata entry `monochromatic-lint-closure`
+    Finished `release` profile [optimized] target(s) in 0.03s
+Checking with toolchain `nightly-2026-11-16-x86_64-unknown-linux-gnu`
+warning: this closure captures `directory`, `application`, but the callee parameter it is passed to is not required to be `'static`, so the callee does not keep it after the call
+   --> src/application_targets.rs:202:33
+    |
+202 |       return processes.iter().any(|process| {
+    |  _________________________________^
+203 | |         return process.cgroup.starts_with(directory)
+204 | |             && is_application_executable(application, &process.executable);
+205 | |     });
+    | |_____^
+    |
+    = help: replace the closure with a named function that takes the state as parameters, or with a loop; if the callee keeps the state past the call, attach #[cfg_attr(dylint_lib = "monochromatic_lint_closure", expect(avoidable_closure, reason = "..."))] to the closure argument or to an enclosing item
+    = note: `#[warn(avoidable_closure)]` on by default
+
+warning: this closure captures no variables, so a named function can take its place; also, the callee parameter it is passed to is not required to be `'static`, so the callee does not keep it after the call
+  --> src/application_watch_mark_reconciliation.rs:40:14
+   |
+40 |         .map(|attachment| return attachment.path.clone())
+   |              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = help: move the body into a named function and pass the function's path; a closure is accepted only when it captures a variable and the callee keeps it past the call
+
+warning: this closure captures `decision`, but the callee parameter it is passed to is not required to be `'static`, so the callee does not keep it after the call
+  --> src/application_watch_mark_reconciliation.rs:47:17
+   |
+47 |         .retain(|attachment| return decision.keep.contains(&attachment.path));
+   |                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = help: replace the closure with a named function that takes the state as parameters, or with a loop; if the callee keeps the state past the call, attach #[cfg_attr(dylint_lib = "monochromatic_lint_closure", expect(avoidable_closure, reason = "..."))] to the closure argument or to an enclosing item
+
+warning: this closure captures no variables, so a named function can take its place; also, the callee parameter it is passed to is not required to be `'static`, so the callee does not keep it after the call
+  --> src/application_watch_mark_reconciliation.rs:62:14
+   |
+62 |         .map(|attachment| return attachment.path.clone())
+   |              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = help: move the body into a named function and pass the function's path; a closure is accepted only when it captures a variable and the callee keeps it past the call
+
+warning: this closure captures no variables, so a named function can take its place; also, the callee parameter it is passed to is not required to be `'static`, so the callee does not keep it after the call
+   --> src/keeper_process_identity.rs:142:19
+    |
+142 |         .and_then(|field| return field.parse::<i32>().ok())
+    |                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: move the body into a named function and pass the function's path; a closure is accepted only when it captures a variable and the callee keeps it past the call
+
+warning: this closure captures `full`, but the callee parameter it is passed to is not required to be `'static`, so the callee does not keep it after the call
+  --> src/update_routing_engine_construction_and_marks.rs:72:39
+   |
+72 |         return self.marked.iter().any(|mark| return full.starts_with(mark));
+   |                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = help: replace the closure with a named function that takes the state as parameters, or with a loop; if the callee keeps the state past the call, attach #[cfg_attr(dylint_lib = "monochromatic_lint_closure", expect(avoidable_closure, reason = "..."))] to the closure argument or to an enclosing item
+
+warning: `wg-quicker-exempt` (bin "wg-quicker-exempt") generated 6 warnings
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.03s

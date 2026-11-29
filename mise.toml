@@ -681,6 +681,20 @@ runMpmShadow(['install', '--lockfile-only', '--frozen-lockfile'])
 {{vars.forwarded_arguments_marker}}
 """
 
+# The Dylint library `package/linter/monochromatic-lint-closure` names its compiler in a generated `rust-toolchain.toml`:
+# `cargo dylint` reads the driver's toolchain name from that directory and builds the library with the `cargo` it
+# resolves, and both must be a compiler carrying `rustc-dev`, which the lock's `rust` row installs. The generator reads
+# `toolchain.lock.json`'s `tools.rust.version`, and `toolchain:update:daily` runs it in the same commit as a lock move; the
+# control that fails when the two disagree is
+# `package/monorepo-task/core-exec/src/rust-toolchain-file.unit.test.ts`.
+[tasks."toolchain:rust-toolchain-file"]
+description = "Write the Dylint library's rust-toolchain.toml from toolchain.lock.json's rust row (the closure rule's compiler and driver name)"
+shell = "node --input-type=module-typescript -e"
+run = """
+{{vars.dispatch_workspace_node}}
+runWorkspaceNode('package/monorepo-task/core-exec', 'rust-toolchain-file-cli', [])
+"""
+
 [tasks."toolchain:install:global"]
 description = "Converge the machine-global tools to the versions its toolchain.lock.json records (doc/planning/mpm-global-toolchain-migration.md)"
 shell = "node --input-type=module-typescript -e"
@@ -1073,12 +1087,21 @@ if (failed.length > 0) { throw new Error('cargo fetch --locked failed in: ' + fa
 # cache offline, and a package whose crates are missing is reported as a warning finding naming the fix, so the fetch
 # keeps that warning from appearing on a cold cache. Unlike a `run` array entry, `depends` takes none of the post-`--`
 # paths, so the fetch always covers every locked package.
+# The body is `package/monorepo-task/core-exec/src/lint-monochromatic-lint.ts`, which runs the linter with the rustup
+# proxies first in PATH and `RUSTUP_TOOLCHAIN` naming the lock's toolchain, and warms the Dylint driver the closure rule
+# `rust/avoidable-closure` loads before the offline run: `cargo dylint` builds neither without the network, and the rule
+# is skipped on every package until it has. No usage spec: mise appends post-`--` args to the body as a real argv vector
+# (preserving spaces), which the body forwards to the linter; the linter walks `.` when no paths are given.
 [tasks."lint:monochromatic-lint"]
 description = "Lint Rust, Markdown and MDX with monochromatic-lint, optionally restricted to specific paths"
 depends = ["fetch:rust-dependencies"]
-# No usage spec: mise appends post-`--` args to the command as a real argv vector
-# (preserving spaces). The linter walks `.` when no paths are given.
-run = "monochromatic-lint"
+shell = "node --input-type=module-typescript -e"
+run = """
+{{vars.dispatch_workspace_node}}
+{{vars.parse_usage_args}}
+runWorkspaceNode('package/monorepo-task/core-exec', 'lint-monochromatic-lint', parseUsageArgs(forwardedArgumentWords()))
+{{vars.forwarded_arguments_marker}}
+"""
 
 # Validates SKILL.md frontmatter in the canonical .agents/skills root: every block
 # must strict-YAML parse with the `yaml` package Pi's skill loader parses with, and
