@@ -134,6 +134,8 @@ use super::{
     TheWordsAStreamLeftBehind,
     report_line_on,
     say_on,
+    the_line_about_a_report_the_stream_did_not_take,
+    write_the_words,
 };
 
 /// What:
@@ -1978,5 +1980,182 @@ fn every_word_this_crate_says_leaves_through_this_module() {
         findings.is_empty(),
         "every word this crate says goes through `notices`, so a file of `src` calls no print macro and names neither stream; these do: {}",
         findings.join(", ")
+    );
+}
+
+/// What:
+/// A stream whose reader stops, takes bytes again, and stops once more,
+/// so a control can see whether the first stall decides for the whole command.
+/// Why:
+/// The state is the one a reader that drains and then stops leaves,
+/// and no real pipe can be made to stop at a chosen attempt under a control;
+/// this stand-in is not a real stream and no claim about a real one rests on it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class AStreamWhoseReaderStopsTwice { stopped = true; attempts = 0; write(words) { this.attempts += 1; if (this.stopped) throw wouldBlock(); return words.length; } }
+/// ```
+struct AStreamWhoseReaderStopsTwice {
+    /// What:
+    /// whether the reader is stopped, so every attempt is refused with "not now".
+    /// Why:
+    /// the two stalls and the two drains of the control are this one flag.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// stopped: boolean;
+    /// ```
+    stopped: bool,
+    /// What:
+    /// how many attempts the stream has answered.
+    /// Why:
+    /// a write that waited makes more than one, which no clock reading has to say.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// attempts: number;
+    /// ```
+    attempts: u32,
+}
+
+/// The stopping reader's own `Write` implementation.
+impl Write for AStreamWhoseReaderStopsTwice {
+    /// What:
+    /// counts the attempt and refuses it while the reader is stopped,
+    /// and takes every byte when it is not.
+    /// Why:
+    /// the control needs both answers from one stream, in the order a reader that drains leaves them.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// write(words) { this.attempts += 1; if (this.stopped) throw wouldBlock(); return words.length; }
+    /// ```
+    fn write(
+        &mut self,
+        words: &[u8],
+    ) -> std::io::Result<usize> {
+        self.attempts += 1;
+        if self.stopped {
+            return Err(std::io::Error::from(ErrorKind::WouldBlock));
+        }
+        return Ok(words.len());
+    }
+
+    /// What:
+    /// the required `flush`,
+    /// which has nothing buffered.
+    /// Why:
+    /// `Write` needs it.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// flush() { return 0; }
+    /// ```
+    fn flush(&mut self) -> std::io::Result<()> {
+        return Ok(());
+    }
+}
+
+/// What:
+/// A reader that drains and then stops again is waited for again, and its later lines arrive.
+/// Why:
+/// The memory of the bound never cleared, so every write after one stall made a single attempt:
+/// a reader that drained a full pipe and resumed later lost the report written after it
+/// (the second-pass read of `0.2.7-alpha.23`, L4, which measured the final report lost while standard error
+/// said the stream took nothing more for 1 s about a write that made one attempt).
+/// The wait is still bounded by the constant, and a reader that never takes bytes again still costs one wait,
+/// which `a_stream_that_ran_out_the_bound_once_costs_the_bound_and_no_more` holds.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('a reader that drains and then stops again is waited for again');
+/// ```
+#[test]
+fn a_reader_that_drains_and_then_stops_again_is_waited_for_again() {
+    let mut stream = AStreamWhoseReaderStopsTwice {
+        stopped: true,
+        attempts: 0,
+    };
+    let ran_out = TheBoundAStreamRanOut::not_yet();
+    // What: the first line's answer, which the stopped reader loses at the bound.
+    // Why: this is the one wait the command pays for the first stall.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const first = writeTheWords(stream, 'first line\n', ranOut);
+    // ```
+    let first = write_the_words(&mut stream, b"first line\n", &ran_out)
+        .expect("a reader that stopped loses the first line");
+    assert_eq!(first.taken, 0, "the stopped reader took nothing");
+    // The reader drains: the next line goes whole.
+    stream.stopped = false;
+    assert!(
+        write_the_words(&mut stream, b"second line\n", &ran_out).is_none(),
+        "a line the drained reader takes is whole"
+    );
+    // What: the reader stops again, and the attempts the next line takes.
+    // Why: one attempt would mean the first stall still decides, which is the defect.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // stream.stopped = true; const before = stream.attempts;
+    // ```
+    stream.stopped = true;
+    let before: u32 = stream.attempts;
+    let lost_again = write_the_words(&mut stream, b"third line\n", &ran_out)
+        .expect("a reader that stopped again loses this line");
+    let attempts: u32 = stream.attempts - before;
+    assert!(
+        attempts > 1,
+        "the line after a drain is waited for again, and it made {attempts} attempts"
+    );
+    assert_eq!(lost_again.taken, 0, "the stopped reader took nothing");
+    // And the reader taking bytes again ends the next line whole.
+    stream.stopped = false;
+    assert!(
+        write_the_words(&mut stream, b"last line\n", &ran_out).is_none(),
+        "the line after the second drain is whole"
+    );
+}
+
+/// What:
+/// A write that made one attempt because an earlier one spent the bound says so,
+/// rather than naming a wait it did not make.
+/// Why:
+/// The line standard error says about a lost report is the only account a caller has,
+/// and "the stream took nothing more for 1 s" about a single attempt named a wait that did not happen
+/// (the second-pass read of `0.2.7-alpha.23`, L4).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('a write after the bound was spent says it made one attempt');
+/// ```
+#[test]
+fn a_write_after_the_bound_was_spent_says_it_made_one_attempt() {
+    let mut stream = AStreamThatTakesNothingAndSaysNotNow {
+        attempts: 0,
+    };
+    let ran_out = TheBoundAStreamRanOut::not_yet();
+    let _first = write_the_words(&mut stream, b"first line\n", &ran_out)
+        .expect("a reader that never takes loses the first line");
+    let before: u32 = stream.attempts;
+    let later = write_the_words(&mut stream, b"later line\n", &ran_out)
+        .expect("a reader that never takes loses the later line");
+    assert_eq!(
+        stream.attempts - before,
+        1,
+        "the later write makes one attempt"
+    );
+    assert!(
+        matches!(
+            later.why,
+            TheReasonAStreamTookNoMoreWords::RanOutTheBoundEarlier
+        ),
+        "the loss names the bound a write earlier in the command spent"
+    );
+    let line: String = the_line_about_a_report_the_stream_did_not_take("the report line", &later);
+    assert!(
+        line.contains("made one attempt") && !line.contains("took nothing more for"),
+        "the line says what this write did, not what an earlier one did: {line}"
     );
 }
