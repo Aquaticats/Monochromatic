@@ -2036,6 +2036,104 @@ so those three arms measured no repair in this guest and their ratios prove noth
 the arm's own log is what says so,
 and nothing of this round's brief covers it.
 
+### The removal-lineage arms with every arm running, 2026-11-29T06:56:22-05:00
+
+One guest of the recipe,
+built from a snapshot byte-identical to `8c8d0fcb0c` (5,037 files compared).
+All five library arms ran in one `cargo nextest run` carrying `--no-fail-fast`,
+and the refusal arm ran in its own `native_binary` run after them.
+The step ended 1 and named both red arms and the lines each did not print,
+which is what its driver's own reading says now.
+The guest was a `b3-8-flex` OVHcloud instance;
+its create's line read
+`flavor b3-8-flex (2 vCPUs, 8000 MiB (7.81 GiB) of memory, which OVHcloud lists as 8 GiB, 50 GB of disk), image Ubuntu 24.04`;
+the guest answered `Ubuntu 24.04.4 LTS` and kernel `6.8.0-136-generic`,
+and its preparation built and loaded OpenZFS `2.4.4-1`,
+which `zfs version` answered as `zfs-2.4.4-1` and `zfs-kmod-2.4.4-1`.
+
+The steps' own wall times,
+each from `date --iso-8601=seconds` at that step's start and end:
+
+- the recipe's `create` ran from 2026-11-29T06:10:31-05:00 to 2026-11-29T06:11:58-05:00 (87 s);
+- the recipe's `prepare` ran from 2026-11-29T06:13:13-05:00 to 2026-11-29T06:23:49-05:00 (10 m 36 s);
+- `e2e:removal-lineage-proof`'s `run` ran from 2026-11-29T06:56:22-05:00 to 2026-11-29T07:24:14-05:00 (27 m 52 s);
+- its `destroy` ran from 2026-11-29T07:29:36-05:00 to 2026-11-29T07:30:15-05:00 (39 s)
+  and ended 1 on a 500 from the project's listing while the machine was already `DELETING`;
+  the next listing named none of it.
+
+The lines `removal-lineage-arm.log` holds,
+in the order the arms printed them:
+
+```text
+CANCEL destroyed=zfsstep17cancel/clones/fix-flaky-test@sanoid-hourly-2026-11-22_03 plan=kept mounted=at-its-slot
+CANCEL already-cancelled=reported plan=removed requests=0
+CANCEL done
+FINISH guest=mvm-ql-lineage-arms pool=zfsstep16finish
+FINISH step=arm-1-build
+FINISH step=arm-1-enter
+FINISH left=head-gone registration=standing binding=standing
+FINISH step=arm-2-enter
+FINISH settled=registration records=removed plan=removed claim=released lines=2
+FINISH done
+COMPLETION guest=mvm-ql-lineage-arms pool=zfsstep16completion
+COMPLETION step=arm-1-build
+COMPLETION step=arm-1-enter
+COMPLETION mounted=refused sent=0 snapshot=kept
+COMPLETION step=arm-2-build
+COMPLETION step=arm-2-enter
+COMPLETION healthy=destroyed snapshots=2 head=gone origin=gone registration=gone
+COMPLETION step=arm-3-build
+COMPLETION step=arm-3-enter
+COMPLETION blocked=origin registration=settled plan=removed record=blocked
+COMPLETION step=arm-4-build
+COMPLETION step=arm-4-first-enter
+COMPLETION step=arm-4-second-enter
+COMPLETION resume=finished requests=0 registration=settled
+COMPLETION done marks=0
+DESTRUCTION guest=mvm-ql-lineage-arms pool=zfsstep15destruction
+DESTRUCTION step=fixture-open
+DESTRUCTION step=arm-1-build
+DESTRUCTION step=arm-1-enter
+DESTRUCTION healthy=destroyed snapshots=2 remaining=0 head=present
+DESTRUCTION step=arm-2-build
+DESTRUCTION step=arm-2-enter
+DESTRUCTION look=refused cause=origin-marked-before-the-unmount pending=none plan=none
+DESTRUCTION step=arm-3-build
+DESTRUCTION step=arm-3-enter
+DESTRUCTION first-check=refused cause=origin-marked-for-deferred-destroy sent=0 lost=nothing
+DESTRUCTION step=arm-4-build
+DESTRUCTION step=arm-4-enter
+DESTRUCTION head-check=refused cause=origin-marked-for-deferred-destroy plan=kept registration=kept
+DESTRUCTION step=arm-5-build
+DESTRUCTION step=arm-5-enter
+REMOVAL guest=mvm-ql-lineage-arms pool=zfsstep14
+REMOVAL healthy=entered snapshots=1 bookmarks=0
+REMOVAL promoted=refused cause="origin-is-not-the-recorded-one" protected=survived
+REMOVAL reverse-promotion=proved origin=zfsstep14/checkout@origin
+REMOVAL bookmark-live=passed
+REMOVAL bookmark-stale=refused name=zfsstep14/clones/fix-flaky-test#from-gone
+REMOVAL-ARMS promoted=refused cause=origin-is-not-the-recorded-one protected=survived
+REMOVAL-ARMS inherited-tuple=measured guid=1955221249009686952 group=747 refused=before-any-write
+REMOVAL-ARMS reverse-promotion=restored-lineage
+REMOVAL-ARMS bookmark-stale=refused name=removal-refusal/step8/monochromatic-git-worktree-clone-datasets/fix-flaky-test#from-gone
+REMOVAL-ARMS whole-removal=done clone=gone snapshots=gone records=gone unmount=the-handler
+REMOVAL-ARMS done
+```
+
+The status lines that say which arms those markers came from,
+in the order nextest printed them:
+
+```text
+        PASS [   0.577s] (1/5) monochromatic-git-policy-cli worktree_clone_removal_cancel::the_cancel_command_guest_arm_tests::the_cancel_command_guest_arms
+        PASS [   0.391s] (2/5) monochromatic-git-policy-cli worktree_clone_removal_finish_pass::pass_guest_arm_tests::the_removal_finish_pass_guest_arms
+        PASS [   1.233s] (3/5) monochromatic-git-policy-cli worktree_clone_removal_proof_and_plan::removal_completion_guest_arm_tests::the_removal_completion_guest_arms
+        FAIL [   1.443s] (4/5) monochromatic-git-policy-cli worktree_clone_removal_proof_and_plan::removal_destruction_guest_arm_tests::the_removal_destruction_guest_arms
+        FAIL [   0.541s] (5/5) monochromatic-git-policy-cli worktree_clone_removal_proof_and_plan::removal_guest_arm_tests::the_removal_lineage_guest_arms
+     Summary [   4.197s] 5 tests run: 3 passed, 2 failed, 11579 skipped
+        PASS [   2.420s] (1/1) monochromatic-git-policy-cli::native_binary zfs_removal_refusal_guest::zfs_removal_refusal_guest
+     Summary [   2.421s] 1 test run: 1 passed, 1397 skipped
+```
+
 ## Guest work that runs longer than the agent's safe length
 
 A guest command of a driver's step runs in a process group of its own,
