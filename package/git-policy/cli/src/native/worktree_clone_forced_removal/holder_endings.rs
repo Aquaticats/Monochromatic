@@ -15,9 +15,12 @@
 //!  (`forced_arm_numbers.rs`),
 //!  and the table has one caller of its own,
 //!  which asks it for each holder a two-force removal met and makes no ending
-//!  (`the_holders_a_force_ends.rs`),
-//!  and no command reaches that caller,
-//!  so nothing ends a holder of any kind in this build.
+//!  (`the_holders_a_force_ends.rs`).
+//!  A person's two-force command reaches that caller,
+//!  so the table is asked for real,
+//!  and this build answers every kind with the ending it owes rather than
+//!  ending the holder:
+//!  nothing ends a holder of any kind in this build.
 //!  Every answer here names its evidence in one constant beside it,
 //!  so a reader can see which sentence of which log the ending rests on,
 //!  and the answers no round shows say which arm is still owed.

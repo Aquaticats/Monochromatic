@@ -34,6 +34,7 @@
 //! process.exit(answer.code);
 //! ```
 
+use crate::foundation::the_holders_a_forced_removal_hands_over::TheHoldersAForceEnds;
 use crate::subvolume_command::REFUSED_EXIT_CODE;
 use crate::worktree_clone_mount_handler::sweep_dataset_reader::ZfsDatasetReader;
 use crate::worktree_clone_removal_proof_and_plan::fresh_holder_scan::TheLiveHolderScan;
@@ -129,6 +130,9 @@ fn the_moment_the_records_carry() -> String {
 ///  A pool that cannot be read and a binding that cannot be read answer
 ///  before anything is written,
 ///  with the order's own sentence where it has one.
+///  The arm the order hands a two-force removal's holders to is given,
+///  because the crate root builds it and this folder may not name the folder
+///  that holds it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -139,6 +143,7 @@ pub fn complete_the_bound_clones_removal(
     slot: &str,
     cancelling: &dyn TheRemovalCancelling,
     force: RemovalForce,
+    forced_arm: &dyn TheHoldersAForceEnds,
 ) -> TheRemovalAnswer {
     let entry: RemovalEntry<'_> = RemovalEntry {
         common_dir,
@@ -197,6 +202,7 @@ pub fn complete_the_bound_clones_removal(
         budget: the_removals_request_budget(),
         now: now.as_str(),
         force,
+        forced_arm,
     };
     return match complete_the_removal(&input) {
         Ok(done) => TheRemovalAnswer {

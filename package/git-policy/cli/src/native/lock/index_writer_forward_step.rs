@@ -206,6 +206,7 @@ pub(crate) fn coordinated_step(
     state: Box<CoordinatedForwardStep>,
     answered: Option<i32>,
     finishes: &mut FinishingDepth,
+    forced_arm: &dyn crate::foundation::the_holders_a_forced_removal_hands_over::TheHoldersAForceEnds,
 ) -> CoordinatedStep {
     let CoordinatedForwardStep {
         forward,
@@ -220,13 +221,14 @@ pub(crate) fn coordinated_step(
                 i32,
                 Option<Watch>,
                 Option<(GitContext, LandedWindow)>,
-            ) = match run_coordinated_forward(&forward) {
+            ) = match run_coordinated_forward(&forward, forced_arm) {
                 BeforeTheSecondPass::Ended(run) => {
                     return CoordinatedStep::Done(the_end_of_the_run(
                         run,
                         &forward,
                         watch.as_ref(),
                         rules_mark.as_ref(),
+                        forced_arm,
                     ));
                 }
                 BeforeTheSecondPass::Ran {

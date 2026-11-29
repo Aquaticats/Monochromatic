@@ -62,7 +62,10 @@ fn a_coordinated_add_runs_git_and_reports_its_status() {
     let forward: CoordinatedForward = add_forward(repo.as_path());
     assert!(
         matches!(
-            run_coordinated_forward(&forward),
+            run_coordinated_forward(
+                &forward,
+                &crate::testing::an_arm_that_ends_nothing::TheArmThatEndsNothing
+            ),
             BeforeTheSecondPass::Ran {
                 status: 0,
                 ..
@@ -91,7 +94,10 @@ fn a_foreign_index_lock_is_gits_refusal_and_is_not_waited_for() {
     let began: std::time::Instant = std::time::Instant::now();
     assert!(
         matches!(
-            run_coordinated_forward(&forward),
+            run_coordinated_forward(
+                &forward,
+                &crate::testing::an_arm_that_ends_nothing::TheArmThatEndsNothing
+            ),
             BeforeTheSecondPass::Ran {
                 status: 128,
                 ..
@@ -206,7 +212,10 @@ fn coordinated_death_of_a_git_killed_by_sigterm(home: bool) -> BeforeTheSecondPa
         // The scratch place of the kept output is read from the environment of the run's own variables.
         forward.environment = vec![(OsString::from("HOME"), root.join("home").into_os_string())];
     }
-    let run: BeforeTheSecondPass = run_coordinated_forward(&forward);
+    let run: BeforeTheSecondPass = run_coordinated_forward(
+        &forward,
+        &crate::testing::an_arm_that_ends_nothing::TheArmThatEndsNothing,
+    );
     remove(root.as_path());
     return run;
 }
@@ -272,7 +281,10 @@ fn plain_route_death_of_a_git_killed_by_sigterm() -> BeforeTheSecondPass {
         format!("#!/bin/sh\nfor token in \"$@\"; do\nif [ \"$token\" = \"add\" ]; then kill -TERM $$; fi\ndone\nexec {REAL_GIT} \"$@\"\n").as_bytes(),
     );
     forward.real_git = stand_in;
-    let run: BeforeTheSecondPass = run_coordinated_forward(&forward);
+    let run: BeforeTheSecondPass = run_coordinated_forward(
+        &forward,
+        &crate::testing::an_arm_that_ends_nothing::TheArmThatEndsNothing,
+    );
     remove(root.as_path());
     return run;
 }
@@ -313,7 +325,10 @@ fn a_non_writer_with_a_copy_runs_settled() {
     });
     assert!(
         matches!(
-            run_coordinated_forward(&forward),
+            run_coordinated_forward(
+                &forward,
+                &crate::testing::an_arm_that_ends_nothing::TheArmThatEndsNothing
+            ),
             BeforeTheSecondPass::Ended(CoordinatedRun::Ran(0))
         ),
         "a non-writer with a copy ran settled and ended with Git's own status"
@@ -337,7 +352,10 @@ fn a_non_writer_is_not_coordinated() {
     };
     assert!(
         matches!(
-            run_coordinated_forward(&forward),
+            run_coordinated_forward(
+                &forward,
+                &crate::testing::an_arm_that_ends_nothing::TheArmThatEndsNothing
+            ),
             BeforeTheSecondPass::Ended(CoordinatedRun::NotCoordinated)
         ),
         "a non-writer is handed back for an ordinary exec"
@@ -358,7 +376,10 @@ fn a_writer_of_another_index_file_is_not_coordinated() {
     ));
     assert!(
         matches!(
-            run_coordinated_forward(&other),
+            run_coordinated_forward(
+                &other,
+                &crate::testing::an_arm_that_ends_nothing::TheArmThatEndsNothing
+            ),
             BeforeTheSecondPass::Ended(CoordinatedRun::NotCoordinated)
         ),
         "a writer of another index is handed back for an ordinary exec"
@@ -502,7 +523,10 @@ fn a_merge_over_staged_work_is_completed_and_carries_it() {
         &["--no-edit", "feature"],
         recording_git(&root, log.as_path()).as_path(),
     );
-    let ended: BeforeTheSecondPass = run_coordinated_forward(&forward);
+    let ended: BeforeTheSecondPass = run_coordinated_forward(
+        &forward,
+        &crate::testing::an_arm_that_ends_nothing::TheArmThatEndsNothing,
+    );
     assert!(
         matches!(ended, BeforeTheSecondPass::Ended(CoordinatedRun::Ran(0))),
         "the merge is completed"
@@ -556,7 +580,10 @@ fn a_merge_the_wrapper_defers_runs_as_native_git_and_reports_its_status() {
         &["--no-edit", "feature"],
         recording_git(&root, log.as_path()).as_path(),
     );
-    let ended: BeforeTheSecondPass = run_coordinated_forward(&forward);
+    let ended: BeforeTheSecondPass = run_coordinated_forward(
+        &forward,
+        &crate::testing::an_arm_that_ends_nothing::TheArmThatEndsNothing,
+    );
     let BeforeTheSecondPass::Ran {
         status: code,
         ..

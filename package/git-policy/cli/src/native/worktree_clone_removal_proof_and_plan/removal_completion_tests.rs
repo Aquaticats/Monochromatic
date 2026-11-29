@@ -1191,6 +1191,7 @@ fn a_stop_after_two_forces_deleted_a_persons_lock_says_the_lock_is_gone() {
         budget: the_budget(),
         now: NOW,
         force: RemovalForce::of_count(2),
+        forced_arm: &crate::testing::an_arm_that_ends_nothing::TheArmThatEndsNothing,
     };
     let stopped = complete_the_removal(&input);
     let stop: RemovalStop = match stopped {
@@ -1218,3 +1219,213 @@ fn a_stop_after_two_forces_deleted_a_persons_lock_says_the_lock_is_gone() {
         "and keeps the stop's own sentence after it: {sentence}"
     );
 }
+
+//region The two states the round before this one left without a host control
+
+/// What:
+///  A removal whose destruction plan cannot be read while the pool no longer has
+///  the clone stops and names the plan and the clone that is gone.
+/// Why:
+///  The plan is the only record of what an earlier run verified,
+///  so a plan that cannot be read leaves nothing to prove the clone by,
+///  and a clone the pool does not answer leaves nothing to plan against.
+///  The state is the guest arm's
+///  (`binary/binary_zfs_removal_force_guest_plan_tests.rs`),
+///  and this machine's scripted pool plants it without a device:
+///  the plan file holds text the grammar refuses and the pool answers no
+///  identity for the clone.
+///  Two forces reach this refusal too,
+///  so the sentence is what a person with two forces must be able to read.
+#[test]
+fn a_plan_that_cannot_be_read_while_the_clone_is_gone_stops_the_removal() {
+    let fixture: RemovalFixture = a_fixture("completion-plan-unreadable-clone-gone");
+    let plan: PathBuf = fixture.plant_a_plan(HeadWord::Present, Vec::new());
+    std::fs::write(plan.as_path(), "a plan this grammar cannot read\n")
+        .expect("a plan that cannot be read");
+    // What: the pool of a fixture whose clone the pool does not answer.
+    // Why:  a clone the pool has no identity for is the clone gone, and `LivePool` says so in
+    //  its own words rather than in a device's.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const pool = LivePool.healthy(ORIGIN_OWN_NAME); pool.identities = pool.identities.filter(([name]) => name !== CLONE);
+    // ```
+    let mut pool: LivePool = LivePool::healthy(ORIGIN_OWN_NAME);
+    pool.identities.retain(|(name, _)| return name != CLONE);
+    let check: Pool = the_checks_pool();
+    let hidden: Rc<Cell<bool>> = Rc::new(Cell::new(false));
+    let probe: EpochProbe = EpochProbe {
+        pool: check,
+        hidden: Rc::clone(&hidden),
+    };
+    let device: ClearingDevice = ClearingDevice::over(&pool);
+    let head: ScriptedHead = ScriptedHead::succeeding(
+        fixture.plan_folder(),
+        fixture.recorded().clone_guid,
+        Rc::clone(&hidden),
+    );
+    let holders: ScriptedHolders = ScriptedHolders::always(a_clear_scan());
+    let settle: ScriptedSettle = ScriptedSettle::succeeding();
+    let recorded = fixture.recorded();
+    let at: RemovalEntry<'_> = RemovalEntry {
+        common_dir: fixture.common(),
+        slot: recorded.slot.as_str(),
+    };
+    let unmount: ADoneUnmount = ADoneUnmount {
+        clone_guid: recorded.clone_guid,
+    };
+    let staging: AStagingFolderAControlAnswers = AStagingFolderAControlAnswers::making_nothing();
+    let input: RemovalCompletion<'_> = RemovalCompletion {
+        entry: &at,
+        reads: &pool,
+        unmount: &unmount,
+        staging: &staging,
+        clock: &ScriptedClock,
+        check: &probe,
+        probe: &probe,
+        snapshots: &device,
+        head: &head,
+        holders: &holders,
+        settle: &settle,
+        cancelling: None,
+        budget: the_budget(),
+        now: NOW,
+        force: RemovalForce::of_count(2),
+        forced_arm: &crate::testing::an_arm_that_ends_nothing::TheArmThatEndsNothing,
+    };
+    let stop: RemovalStop = complete_the_removal(&input)
+        .expect_err("a plan that cannot be read while the clone is gone stops the removal");
+    match &stop {
+        RemovalStop::ThePlanIsUnreadableAndTheCloneIsGone {
+            path,
+            ..
+        } => assert_eq!(path, &plan, "the stop names the plan that cannot be read"),
+        other => panic!(
+            "a plan that cannot be read and a clone that is gone is its own stop, not {other:?}"
+        ),
+    }
+    let sentence: String = stop.message();
+    assert!(
+        sentence.contains(plan.display().to_string().as_str()),
+        "the sentence names the plan: {sentence}"
+    );
+    assert!(
+        device.sent.borrow().is_empty() && head.sent.borrow().is_empty(),
+        "nothing was destroyed"
+    );
+}
+
+/// What:
+///  A person's lock that cannot be deleted stops a removal carrying two forces,
+///  and the sentence names the file and what the unlink said.
+/// Why:
+///  Two forces delete a lock this add did not write and then run the removal,
+///  and a lock that stays where the removal asked to delete it must not be
+///  reported as deleted:
+///  so the unlink's own failure is the stop.
+///  A folder standing where the lock file belongs is the one shape this
+///  machine's scripted pool plants without a device,
+///  and it is the shape `delete_the_persons_lock`'s own control refuses on.
+///  No control held this stop through a whole removal before.
+#[test]
+fn a_persons_lock_that_cannot_be_deleted_stops_the_removal() {
+    let fixture: RemovalFixture = a_fixture("completion-lock-that-cannot-go");
+    let pool: LivePool = LivePool::healthy(ORIGIN_OWN_NAME);
+    let check: Pool = the_checks_pool();
+    let hidden: Rc<Cell<bool>> = Rc::new(Cell::new(false));
+    let probe: EpochProbe = EpochProbe {
+        pool: check,
+        hidden: Rc::clone(&hidden),
+    };
+    let device: ClearingDevice = ClearingDevice::over(&pool);
+    let head: ScriptedHead = ScriptedHead::succeeding(
+        fixture.plan_folder(),
+        fixture.recorded().clone_guid,
+        Rc::clone(&hidden),
+    );
+    let holders: ScriptedHolders = ScriptedHolders::always(a_clear_scan());
+    // What: a folder where the lock file belongs, standing beside the words no ordinary file can hold.
+    // Why:  an unlink of a folder is the one failure the lock's removal has, and a folder's own name is
+    //  what the person reads in the stop.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // mkdirSync(`${registration}/locked`);
+    // ```
+    let locked: PathBuf = fixture.registration.join("locked");
+    std::fs::create_dir(locked.as_path()).expect("a folder stands where the lock file belongs");
+    let settle: ScriptedSettle = ScriptedSettle::succeeding();
+    let recorded = fixture.recorded();
+    let at: RemovalEntry<'_> = RemovalEntry {
+        common_dir: fixture.common(),
+        slot: recorded.slot.as_str(),
+    };
+    let unmount: ADoneUnmount = ADoneUnmount {
+        clone_guid: recorded.clone_guid,
+    };
+    let staging: AStagingFolderAControlAnswers = AStagingFolderAControlAnswers::making_nothing();
+    let input: RemovalCompletion<'_> = RemovalCompletion {
+        entry: &at,
+        reads: &pool,
+        unmount: &unmount,
+        staging: &staging,
+        clock: &ScriptedClock,
+        check: &probe,
+        probe: &probe,
+        snapshots: &device,
+        head: &head,
+        holders: &holders,
+        settle: &settle,
+        cancelling: None,
+        budget: the_budget(),
+        now: NOW,
+        force: RemovalForce::of_count(2),
+        forced_arm: &crate::testing::an_arm_that_ends_nothing::TheArmThatEndsNothing,
+    };
+    let stop: RemovalStop =
+        complete_the_removal(&input).expect_err("a lock that cannot be deleted stops the removal");
+    // What: the unlink's failure arrives as its own stop, kept beside the lock it was about.
+    // Why:  the order reads the lock before the entry deletes it, so a stop that follows says that lock went.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(stop.kind).toBe('theLockWentFirst'); expect(stop.then.kind).toBe('theLockCouldNotGo');
+    // ```
+    match &stop {
+        RemovalStop::TheLockWentFirst {
+            lock,
+            then,
+        } => {
+            assert_eq!(lock, &locked, "the stop names the lock's own file");
+            match then.as_ref() {
+                RemovalStop::TheLockCouldNotGo {
+                    path,
+                    said,
+                } => {
+                    assert_eq!(path, &locked, "the unlink's stop names the same file");
+                    assert!(
+                        !said.is_empty(),
+                        "the unlink's own words travel into the stop"
+                    );
+                }
+                other => panic!("a lock that could not go is its own stop, not {other:?}"),
+            }
+        }
+        other => panic!("a lock that could not go follows the lock's read, not {other:?}"),
+    }
+    let sentence: String = stop.message();
+    assert!(
+        sentence.contains("could not be deleted"),
+        "the sentence says the lock could not be deleted: {sentence}"
+    );
+    assert!(
+        locked.is_dir(),
+        "the removal deleted nothing it could not delete"
+    );
+    assert!(
+        device.sent.borrow().is_empty() && head.sent.borrow().is_empty(),
+        "nothing was destroyed"
+    );
+}
+
+//endregion

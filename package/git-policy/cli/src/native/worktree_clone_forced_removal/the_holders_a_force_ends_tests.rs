@@ -23,15 +23,15 @@
 //! expect(refusal.said).toContain('end-the-blockers-and-then-unmount');
 //! ```
 
-use crate::test_support::spawn_owned;
-use crate::worktree_clone_forced_removal::the_holders_a_force_ends::{
+use crate::foundation::the_holders_a_forced_removal_hands_over::{
     AHolderItCannotEnd,
     AHolderTheScanNamed,
     TheEndingsItMade,
-    TheForcedArmThisBuildHas,
     TheHoldersAForceAsksAbout,
     TheHoldersAForceEnds,
 };
+use crate::test_support::spawn_owned;
+use crate::worktree_clone_forced_removal::the_holders_a_force_ends::TheForcedArmThisBuildHas;
 use std::path::PathBuf;
 use std::process::Child;
 

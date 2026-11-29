@@ -51,6 +51,9 @@ use crate::entry_repository_link_stop::repository_link_stop;
 use crate::exit_report_written::write_exit;
 /// Beginning a real Git as this process.
 use crate::forwarding::replace_process_with_real_git;
+/// The seam a removal carrying two forces hands its holders over through,
+/// which the crate root builds the arm for and this file carries down.
+use crate::foundation::the_holders_a_forced_removal_hands_over::TheHoldersAForceEnds;
 use crate::global_arguments::{
     GlobalLayout,
     GlobalOutcome,
@@ -463,21 +466,30 @@ fn plan_with_real_git(
 ///       (`doc/planning/cli-git-source-layout-target-tree.md`,
 ///       "Run this next").
 ///
+///  `forcedArm` is the arm a removal carrying two forces hands its holders to,
+///  built by the crate root because no folder on the removal's own path may
+///  name the folder that holds it.
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function runProcess(args: string[], environment: [string, string][], start: StartDirectory): number;
+/// function runProcess(args: string[], environment: [string, string][], start: StartDirectory, forcedArm: TheHoldersAForceEnds): number;
 /// ```
 pub fn run_process(
     arguments: &[OsString],
     environment: &[(OsString, OsString)],
     start: &crate::start_directory::StartDirectory,
+    forced_arm: &dyn TheHoldersAForceEnds,
 ) -> i32 {
-    return drive(run_an_invocation(
-        arguments,
-        environment,
-        start,
-        HowItRuns::AsThePersonTyped,
-    ));
+    return drive(
+        run_an_invocation(
+            arguments,
+            environment,
+            start,
+            HowItRuns::AsThePersonTyped,
+            forced_arm,
+        ),
+        forced_arm,
+    );
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -638,27 +650,30 @@ impl Driving {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function ask(pending: Pending, driving: Driving): Answer
+/// function ask(pending: Pending, driving: Driving, forcedArm: TheHoldersAForceEnds): Answer
 /// ```
 pub(crate) fn ask(
     pending: Pending,
     driving: &mut Driving,
+    forced_arm: &dyn TheHoldersAForceEnds,
 ) -> Answer {
     let answered: Option<i32> = driving.take_the_answered_status();
     return match pending {
-        Pending::Stacking(state) => match stacking_step(*state, answered, &mut std::io::stderr()) {
-            StackingStep::Done(code) => Answer::Done(code),
-            StackingStep::RunThis {
-                command,
-                resume,
-            } => Answer::RunThis {
-                command,
-                resume: Box::new(Pending::Stacking(resume)),
-                how: HowItRuns::KeepingTheWrapperAlive,
-            },
-        },
+        Pending::Stacking(state) => {
+            match stacking_step(*state, answered, &mut std::io::stderr(), forced_arm) {
+                StackingStep::Done(code) => Answer::Done(code),
+                StackingStep::RunThis {
+                    command,
+                    resume,
+                } => Answer::RunThis {
+                    command,
+                    resume: Box::new(Pending::Stacking(resume)),
+                    how: HowItRuns::KeepingTheWrapperAlive,
+                },
+            }
+        }
         Pending::Coordinated(state) => {
-            match coordinated_step(state, answered, &mut driving.finishes) {
+            match coordinated_step(state, answered, &mut driving.finishes, forced_arm) {
                 CoordinatedStep::Done(code) => Answer::Done(code),
                 CoordinatedStep::RunThis {
                     command,
@@ -796,11 +811,12 @@ fn become_git(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function runTheAction(action: Action, how: HowItRuns): Ending
+/// function runTheAction(action: Action, how: HowItRuns, forcedArm: TheHoldersAForceEnds): Ending
 /// ```
 pub(crate) fn run_the_action(
     action: Action,
     how: HowItRuns,
+    forced_arm: &dyn TheHoldersAForceEnds,
 ) -> Ending {
     return match action {
         Action::Forward {
@@ -816,6 +832,7 @@ pub(crate) fn run_the_action(
                     arguments.as_slice(),
                     overlay_with_the_marker(overlay).as_slice(),
                     None,
+                    forced_arm,
                 )));
             }
             Ending::Done(become_the_persons_command(
@@ -868,6 +885,7 @@ pub(crate) fn run_the_action(
                     arguments.as_slice(),
                     overlay_with_the_marker(overlay).as_slice(),
                     copy_facts,
+                    forced_arm,
                 )));
             }
             Ending::Done(finish_forwarded(run_forwarded_git(
@@ -875,6 +893,7 @@ pub(crate) fn run_the_action(
                 arguments.as_slice(),
                 overlay.as_slice(),
                 copy_facts,
+                forced_arm,
             )))
         }
         Action::ForwardPush {
@@ -932,6 +951,7 @@ pub(crate) fn run_an_invocation(
     environment: &[(OsString, OsString)],
     start: &StartDirectory,
     how: HowItRuns,
+    forced_arm: &dyn TheHoldersAForceEnds,
 ) -> Ending {
     if how == HowItRuns::AsThePersonTyped {
         // The test-only runtime probe answers before anything else of the wrapper runs (nothing in production sets its
@@ -965,12 +985,13 @@ pub(crate) fn run_an_invocation(
             .as_str(),
         ),
     };
-    return run_the_action(action, how);
+    return run_the_action(action, how, forced_arm);
 }
 
 fn run_what_a_step_handed_up(
     command: &NextCommand,
     how: HowItRuns,
+    forced_arm: &dyn TheHoldersAForceEnds,
 ) -> Ending {
     let start: StartDirectory = StartDirectory::read_from_the_process();
     return run_an_invocation(
@@ -978,6 +999,7 @@ fn run_what_a_step_handed_up(
         command.environment.as_slice(),
         &start,
         how,
+        forced_arm,
     );
 }
 
@@ -994,9 +1016,12 @@ fn run_what_a_step_handed_up(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function drive(first: Ending): number
+/// function drive(first: Ending, forcedArm: TheHoldersAForceEnds): number
 /// ```
-pub(crate) fn drive(first: Ending) -> i32 {
+pub(crate) fn drive(
+    first: Ending,
+    forced_arm: &dyn TheHoldersAForceEnds,
+) -> i32 {
     let mut driving: Driving = Driving::nothing();
     // The steps that handed a command up and wait for its status, outermost first.
     let mut waiting: Vec<Box<Pending>> = Vec::new();
@@ -1018,7 +1043,7 @@ pub(crate) fn drive(first: Ending) -> i32 {
         if let Some(code) = answered.take() {
             driving.answered_with(code);
         }
-        match ask(held, &mut driving) {
+        match ask(held, &mut driving, forced_arm) {
             Answer::Done(code) => match waiting.pop() {
                 // A step answered, so the step below it reads that status.
                 Some(below) => {
@@ -1034,7 +1059,7 @@ pub(crate) fn drive(first: Ending) -> i32 {
                 how,
             } => {
                 waiting.push(resume);
-                match run_what_a_step_handed_up(&command, how) {
+                match run_what_a_step_handed_up(&command, how, forced_arm) {
                     // The command ended, so the step that handed it up reads its status.
                     Ending::Done(code) => {
                         let Some(below) = waiting.pop() else {

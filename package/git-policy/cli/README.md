@@ -2796,18 +2796,27 @@ which still names `git worktree remove <slot>` when the clone must go,
 and the binding record Git's own removal leaves is the settling command's,
 which the management grammar admits as well.
 
-The forced arm is built beside the cancel command and reached by no command.
+The forced arm is built beside the cancel command and reached by `git worktree remove --force --force`.
 With `--force`,
 a removal may end the holders other than the caller and its session,
 once the owed measurement shows it works,
 and that is not this release:
 its waits have values and nothing arms them,
-and the one caller of its own table is a door no removal reaches yet
-(`src/native/worktree_clone_forced_removal/the_holders_a_force_ends.rs`:
-the removal's folder may not use this one,
-because this one already uses the removal's folder for its plan's shapes,
+and the arm this build answers with makes no ending
+(`src/native/worktree_clone_forced_removal/the_holders_a_force_ends.rs`).
+Two forces are the count that reaches it and one force or none never do:
+the removal's fresh all-namespace scan before each destroy hands its holders
+over at two forces and stops on them at a smaller count,
+so a two-force removal of a held clone stops with the arm's sentence,
+naming every holder, its kind and what that kind owes,
+and nothing is ended and nothing destroyed.
+The seam it travels by is `src/native/foundation/the_holders_a_forced_removal_hands_over.rs`,
+because the removal's folder may not use the forced folder,
+which already uses the removal's folder for its plan's shapes,
 and the crate's folder-uses rule allows a round to remove a use,
-and never to add one).
+and never to add one:
+the executable builds the arm and threads it down the removal's own command
+path.
 What it never ends is the caller's session and every ancestor of the command up to the first process:
 a holder there refuses the removal in both arms,
 and with `--force` the word it answers is `caller-protected-holds`.

@@ -30,6 +30,7 @@
 
 use crate::worktree_clone_binding_record::THE_REMOVALS_WORDS;
 use crate::worktree_clone_removal_proof_and_plan::removal_command_path::TheRemovalAnswer;
+use crate::worktree_clone_removal_proof_and_plan::removal_force::THE_FORCES_THAT_PASS_WHAT_A_PERSON_PUT_THERE;
 use std::io::Write;
 use std::path::Path;
 
@@ -92,6 +93,9 @@ pub(crate) struct TheRemovalsOpeningLine<'a> {
 ///  and the other says the pool is the caller's own answer,
 ///  so nothing was removed,
 ///  and that the lines after it say what a removal would prove and lose.
+///  The live line also says what the force count a person typed does with the
+///  holders the removal meets,
+///  because that count is the only thing the person decides about them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -107,12 +111,27 @@ pub(crate) fn the_opening_line(line: &TheRemovalsOpeningLine<'_>) -> String {
         ),
         None => String::new(),
     };
+    // What: what this command's force count does with a holder the removal meets.
+    // Why:  one force and no force end no holder, and two forces hand the holders a fresh scan saw to the
+    //       forced arm, whose own table names each kind and what it owes; this build's arm makes no ending, so
+    //       the removal stops there rather than destroying under a holder.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const holders = forces >= THE_FORCES_THAT_PASS_WHAT_A_PERSON_PUT_THERE ? handsItToTheForcedArm : endsNoHolder;
+    // ```
+    let holders: &'static str = if line.forces >= THE_FORCES_THAT_PASS_WHAT_A_PERSON_PUT_THERE {
+        "Two forces hand what holds the clone to the forced arm, whose own table names each holder's kind and the ending that kind owes; this build's arm makes no ending, so the removal stops with that sentence before anything is destroyed."
+    } else {
+        "This removal ends no holder, because fewer than two forces were given: a holder a fresh all-namespace scan sees stops the removal."
+    };
     return match line.arm {
         TheOpeningLinesArm::Live => format!(
-            "the removal of `{}` runs here: a whole managed clone is bound to this slot, and {}.{} Git does not run. This removal ends no holder. `{}` force(s) were counted in the words, and `README.md`'s force passage, in this crate's records, says which refusals this release's count passes and which issues still stand open against the rest.\n",
+            "the removal of `{}` runs here: a whole managed clone is bound to this slot, and {}.{} Git does not run. {} `{}` force(s) were counted in the words, and `README.md`'s force passage, in this crate's records, says which refusals this release's count passes and which issues still stand open against the rest.\n",
             line.target.display(),
             THE_REMOVALS_WORDS,
             resuming,
+            holders,
             line.forces
         ),
         TheOpeningLinesArm::Refused => format!(

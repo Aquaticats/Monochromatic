@@ -176,6 +176,10 @@
 //! - `removal_self_cancelling_step.rs`:
 //!   the one call each stop point makes,
 //!   turned into the stop a removal ends in.
+//! - `removal_completion_holder_scan.rs`:
+//!   the fresh all-namespace scan before each destroy,
+//!   its holders and the reads it could not finish,
+//!   and what two forces do with the holders a smaller count stops on.
 //! - `removal_completion_head_present.rs`:
 //!   the steps one removal takes while its clone still stands.
 //! - `removal_completion_head_gone.rs`:
@@ -217,6 +221,7 @@ pub mod removal_command_path;
 pub mod removal_completion;
 pub mod removal_completion_head_gone;
 pub mod removal_completion_head_present;
+pub mod removal_completion_holder_scan;
 pub mod removal_completion_inputs;
 pub mod removal_destruction;
 pub mod removal_entry;
@@ -476,3 +481,11 @@ mod removal_completion_guest_arm_tests;
 #[cfg(test)]
 #[path = "removal_completion_fixtures_tests.rs"]
 pub(crate) mod removal_completion_fixtures;
+
+/// The controls of the door two forces reach the forced arm by:
+/// the count that asks it, the count that does not, and the two refusals that
+/// answer before it is asked anything.
+/// Never part of the release executable.
+#[cfg(test)]
+#[path = "removal_completion_forced_arm_tests.rs"]
+mod removal_completion_forced_arm;
