@@ -90,29 +90,21 @@ fn the_record_the_program_writes(
 }
 
 /// What:
-///  Make the publish that runs next on this thread find `bytes` already at `path`,
-///  as a second writer's record does.
+///  Make the publish that runs next on this thread meet `seam` between its staging file and the publish.
 /// Why:
 ///  The records' publish is exclusive,
-///  so the one seam a record can appear in is between the staging file and the publish
+///  so the one seam another writer's record can appear in is the one between the staging file and the publish
 ///  (`private_storage`'s `AFTER_THE_STAGING_FILE_IS_WRITTEN`),
-///  which the next writer meets as the very `File exists` this program reports.
+///  which the next writer meets as the very `File exists` this program reports,
+///  and the same seam is where a disk that is full ends a write.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// afterTheStagingFileIsWritten = () => { writeFileSync(path, bytes); };
+/// afterTheStagingFileIsWritten = seam;
 /// ```
-fn arm_the_publish_to_find(
-    path: &Path,
-    bytes: &[u8],
-) {
-    let at: PathBuf = path.to_path_buf();
-    let found: Vec<u8> = bytes.to_vec();
+fn arm_the_seam(seam: impl Fn() -> std::io::Result<()> + 'static) {
     crate::private_storage::AFTER_THE_STAGING_FILE_IS_WRITTEN.with(|hook| {
-        *hook.borrow_mut() = Some(Box::new(move || {
-            std::fs::write(at.as_path(), found.as_slice())?;
-            return Ok(());
-        }));
+        *hook.borrow_mut() = Some(Box::new(seam));
     });
 }
 
@@ -401,7 +393,12 @@ fn a_record_another_writer_published_meanwhile_is_read_rather_than_fought_with()
     let landing: PathBuf = fixture("kept-notice-during-write-landing");
     let landed: PathBuf =
         kept_notice_directory(landing.as_path()).join(record_name(worktree.as_path()));
-    arm_the_publish_to_find(landed.as_path(), theirs.as_slice());
+    let at: PathBuf = landed.clone();
+    let found: Vec<u8> = theirs.clone();
+    arm_the_seam(move || {
+        std::fs::write(at.as_path(), found.as_slice())?;
+        return Ok(());
+    });
     let answered: Result<(), String> = record_kept_worktree(
         landing.as_path(),
         worktree.as_path(),
@@ -436,7 +433,12 @@ fn a_record_another_writer_published_meanwhile_with_other_words_is_refused_and_b
     let landing: PathBuf = fixture("kept-notice-during-write-other-landing");
     let landed: PathBuf =
         kept_notice_directory(landing.as_path()).join(record_name(worktree.as_path()));
-    arm_the_publish_to_find(landed.as_path(), theirs.as_slice());
+    let at: PathBuf = landed.clone();
+    let found: Vec<u8> = theirs.clone();
+    arm_the_seam(move || {
+        std::fs::write(at.as_path(), found.as_slice())?;
+        return Ok(());
+    });
     let answered: Result<(), String> = record_kept_worktree(
         landing.as_path(),
         worktree.as_path(),
@@ -460,4 +462,104 @@ fn a_record_another_writer_published_meanwhile_with_other_words_is_refused_and_b
         "the record that stands is unchanged"
     );
     remove(landing.as_path());
+}
+
+/// What:
+///  A file another program left at the record's name is neither written over nor removed,
+///  and the refusal names it and the words this removal would have written.
+/// Why:
+///  The name is in a folder a person can see,
+///  and a write that replaced whatever stood there would destroy a statement that is not this program's.
+#[test]
+fn a_file_that_is_no_record_of_this_program_is_not_written_over() {
+    let root: PathBuf = fixture("kept-notice-foreign-at-the-name");
+    let worktree: PathBuf = root.join("topic");
+    let directory: PathBuf = kept_notice_directory(root.as_path());
+    std::fs::create_dir_all(directory.as_path()).expect("the notice folder");
+    let written: PathBuf = directory.join(record_name(worktree.as_path()));
+    std::fs::write(written.as_path(), b"a note of another program\n")
+        .expect("a file of another program's");
+    let refused: String =
+        record_kept_worktree(root.as_path(), worktree.as_path(), BRANCH, A_LOCK_KEEPS_IT)
+            .expect_err("a file that is no record of this program's is not written over");
+    assert!(
+        refused.contains(written.display().to_string().as_str()),
+        "the refusal names the file that stands there: {refused}"
+    );
+    assert!(
+        refused.contains(A_LOCK_KEEPS_IT),
+        "and the words this removal would have recorded: {refused}"
+    );
+    assert_eq!(
+        std::fs::read(written.as_path()).expect("the file of another program's"),
+        b"a note of another program\n",
+        "and nothing of it is removed"
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  A record's name that cannot be read as a record is left as it is,
+///  and the refusal names it and the words this removal would have written.
+/// Why:
+///  Opening a named pipe for reading waits for a writer that may never come,
+///  so the look a refused write makes has to answer at once (issue 6415),
+///  and a name it cannot read is a name it does not write over.
+#[test]
+fn a_name_that_cannot_be_read_as_a_record_is_left_as_it_is() {
+    let root: PathBuf = fixture("kept-notice-unreadable-at-the-name");
+    let worktree: PathBuf = root.join("topic");
+    let directory: PathBuf = kept_notice_directory(root.as_path());
+    std::fs::create_dir_all(directory.as_path()).expect("the notice folder");
+    let written: PathBuf = directory.join(record_name(worktree.as_path()));
+    crate::subvolume_sync_attrs::make_fifo(written.as_path(), 0o600)
+        .expect("a named pipe where a notice goes");
+    let inside: PathBuf = worktree.clone();
+    let refused: String = crate::test_support::finished_within(move || {
+        return record_kept_worktree(root.as_path(), inside.as_path(), BRANCH, A_LOCK_KEEPS_IT);
+    })
+    .expect("a name that cannot be read answers at once")
+    .expect_err("a name that cannot be read as a record is not written over");
+    assert!(
+        refused.contains(written.display().to_string().as_str()),
+        "the refusal names what stands there: {refused}"
+    );
+    assert!(
+        refused.contains(A_LOCK_KEEPS_IT),
+        "and the words this removal would have recorded: {refused}"
+    );
+    assert!(
+        crate::plain_file::read_plain_text(written.as_path()).is_err(),
+        "the pipe is still a pipe, and nothing was written at its name"
+    );
+}
+
+/// What:
+///  A write that fails for a reason other than a name already taken says what the system said.
+/// Why:
+///  A full disk is the write that leaves no record at all,
+///  and the words the system answers are what tells a caller that,
+///  apart from a record that already stands at the name.
+#[test]
+fn a_write_that_fails_for_another_reason_says_what_the_system_said() {
+    let root: PathBuf = fixture("kept-notice-write-refused");
+    let worktree: PathBuf = root.join("topic");
+    arm_the_seam(|| {
+        return Err(std::io::Error::other("the disk filled"));
+    });
+    let answered: Result<(), String> =
+        record_kept_worktree(root.as_path(), worktree.as_path(), BRANCH, A_LOCK_KEEPS_IT);
+    take_the_seam_away();
+    let refused: String = answered.expect_err("a write that failed is no record written");
+    assert!(
+        refused.contains("the disk filled"),
+        "the refusal says what the system answered: {refused}"
+    );
+    assert!(
+        !kept_notice_directory(root.as_path())
+            .join(record_name(worktree.as_path()))
+            .exists(),
+        "and no record stands at the name"
+    );
+    remove(root.as_path());
 }
