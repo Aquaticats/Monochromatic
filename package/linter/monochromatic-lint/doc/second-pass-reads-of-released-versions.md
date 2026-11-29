@@ -2163,8 +2163,12 @@ The read covered the release `0.5.2-alpha.31` against its previous release `0.5.
 and wrote its text at 2026-11-28T22:59:48-05:00.
 Its counts were no High finding,
 one Medium finding and eight Low findings.
-No round has changed anything for it,
-so every finding under this heading is open.
+No round had changed anything for it when this text was lifted,
+so every finding under this heading was open then.
+A round did change them on 2026-11-29:
+the part at the end of this section,
+"What the round of 2026-11-29 did for it",
+says what for each finding.
 What follows is the read's own text,
 lifted 2026-11-28T23:16:29-05:00 by the coordinating session's script from a scratch folder that expires;
 the words are the reader's,
@@ -2518,3 +2522,162 @@ or the `(locked to` marker.
   the README and the record by diff).
   The test files were not read line by line outside those controls.
 - The seven packages and four document folders already compared by the coordinator.
+
+### What the round of 2026-11-29 did for it
+
+The round wrote this part at 2026-11-29T06:15:33-05:00 (`date --iso-8601=seconds`).
+It is unapproved and non-final;
+only the owner declares the work complete.
+Each verdict below says what a fixture run through the round's own build showed,
+and the control that holds it.
+
+#### Medium 1: held, and fixed
+
+The finding holds on all four shapes,
+and one of its two sentences does not.
+The round reproduced each shape with a `file://` git source and a throwaway cargo home
+(`doc/cargo-offline-failure-answers-2026-11-28/git-rev-bumped-cold.stderr` and its three siblings),
+reproducing the read's own log (`s11`) as it did:
+the probe's answer is `can't checkout from '...': you are in the offline mode (--offline)` on all four,
+and the lockfile refusal is what `cargo fetch --locked` prints afterwards,
+not what the probe printed.
+The four shapes are the ones the read lists:
+a `rev` moved in `Cargo.toml` alone, a lockfile written before the dependency was added,
+no `Cargo.lock` at all, and a branch the warm database lacks.
+Fixed as one state:
+a git cause is decided by the lockfile the package is resolved with,
+read at the package directory or the nearest one above it,
+and the answer's own `unable to update <url>` line is what that file is asked about.
+A lock that pins the source stays the skip alpha.31 intended,
+which the round measured again:
+`cargo fetch --locked` exited `0` and the probe then exited `0` in the same home.
+A lock that pins no revision of it, or no lockfile at all, is `Dependencies::Unreadable`:
+status `2`, and the message names `cargo fetch` without `--locked`,
+which wrote the lock and then the source on all four shapes and was followed by a probe that exited `0`.
+Controls:
+`a_git_checkout_a_lock_pins_stays_a_cold_cache`,
+`a_git_checkout_a_lock_pins_another_revision_is_no_cold_cache`,
+`a_git_checkout_a_lock_without_the_source_is_no_cold_cache`,
+`a_git_checkout_with_no_lockfile_is_no_cold_cache` and
+`a_git_reference_a_lock_does_not_pin_is_no_cold_cache`.
+The three that hold the changed verdicts were shown red before the fix
+(`a_git_checkout_a_lock_does_not_pin_is_no_cold_cache`,
+`a_git_checkout_with_no_lockfile_is_no_cold_cache` and
+`a_git_reference_a_lock_does_not_pin_is_no_cold_cache`),
+and removing the lockfile measurement from `dependencies_missing` fails all of them.
+
+What it does to the exit statuses:
+the repository's own `lint:monochromatic-lint` task depends on `fetch:rust-dependencies`
+(`mise.toml:1074` to `:1079`),
+which runs `cargo fetch --locked` in every package directory with a tracked lock
+and throws when one fails (`mise.toml:1048` to `:1072`).
+On the repository's own shape, where a `rev` moves in `Cargo.toml` and not in `Cargo.lock`,
+that fetch already failed before the linter ran,
+so the task failed there in alpha.31 too and the new verdict changes nothing it sees.
+A direct run of the binary over such a package, or over one whose lock is untracked,
+changes: alpha.31 exited `0` with a skip, and the round exits `2` and names the command that writes the lock.
+Every other place this repository runs the binary goes through that task
+(`mise.toml:1022`, `.github/workflows/advisory-core.yml:213`),
+and `format:monochromatic-lint` runs `--fix`, which skips the closure step.
+
+##### The answer picked, and the ones the round did not take
+
+The pick, with the owner's veto open:
+a git checkout whose lockfile pins no revision of the source is a check that could not be made,
+status `2`, naming `cargo fetch` without `--locked`.
+The capture record's own reasoning supports it:
+"a lockfile the command was told not to write" is one of the answers "a fetch changes nothing about",
+and the record's last two states are failures for that reason.
+The alternatives, and what each costs:
+
+- Keep the skip on every git shape and name `cargo fetch` without `--locked`,
+  so no git shape ever fails.
+  Cost:
+  a lockfile the linter refuses to write is silently rewritten by whoever follows the advice,
+  which is the status fall from `2` to `0` the read measured,
+  and the skip then says a package was not checked for a reason a person can remove without noticing.
+- Decide by the lockfile and keep the skip, naming the command per state.
+  Cost:
+  the same silence as the previous one,
+  with the lockfile reading still to build.
+- Fail every git checkout the offline copy lacks.
+  Cost:
+  the state the release set out to make a skip,
+  the one the read's control proved `cargo fetch --locked` fills, becomes a failure,
+  against the capture record's "A gap a fetch fills".
+- Name a lockfile command without `--locked` in the skip and leave the verdict alone.
+  Cost:
+  the same silence as the first, and a skip whose advice changes a tracked file.
+
+#### The eight Low findings
+
+- Low 1, held and fixed.
+  The stale-lockfile message named `cargo update --offline` and `cargo generate-lockfile --offline`,
+  and both moved an unrelated pin from 0.2.189 to 0.2.191 in a throwaway home whose cache held both.
+  `cargo metadata --offline`, this check's command without `--locked`, wrote the lock and kept 0.2.189
+  (`doc/cargo-offline-failure-answers-2026-11-28/README.md`,
+  "The commands the two lockfile messages name").
+  The message now names that command alone,
+  the no-lockfile message keeps `cargo generate-lockfile --offline`,
+  and `a_lockfile_state_names_the_command_that_writes_it` holds both halves;
+  it fails when the named command is swapped back.
+- Low 2, held and fixed.
+  A phrase now counts only on cargo's `error` line or a two-space-indented line of its `Caused by:` chain,
+  the lockfile phrases are read before the git ones,
+  and the cold phrases carry the backtick cargo prints before a name.
+  Controls:
+  `a_phrase_on_a_line_cargo_did_not_print_is_no_cause`,
+  `a_lockfile_refusal_wins_over_a_phrase_in_a_path` and
+  `a_cold_phrase_in_a_path_is_no_cold_cache`,
+  each shown to fail with its line removed, and the coloured answer behind a wrapper's own line
+  held beside the lookup phrase in `each_cause_is_read_from_its_own_answer`.
+- Low 3, held and answered.
+  A mistyped crate name prints the same `no matching package named` line a cold index does,
+  measured 2026-11-29 in a home whose index held `libc` while the manifest asked for `libcc`
+  (`doc/cargo-offline-failure-answers-2026-11-28/a-name-no-index-holds.stderr`),
+  so no classifier can tell the two apart.
+  The skip keeps its fetch and now says beside it that a name no index holds is the other state the same
+  line reads as, naming the crate cargo could not find;
+  `a_name_no_index_holds_is_named_beside_the_cold_index` holds it.
+- Low 4, held and fixed.
+  A line carrying `(locked to <version>)` names the cache arm,
+  so that answer now names `cargo fetch --locked` alone
+  (`a_locked_version_the_cache_lacks_names_the_cache_arm_alone`,
+  which fails when the marker is not read),
+  and the record's "Nothing in the resolution failure does" gained its exception.
+- Low 5, held and fixed.
+  The sentence a check that could not be made appends now starts its own line,
+  so no message reads `instead..` or `^^^^^.`
+  (`an_unreadable_answer_ends_before_the_incompleteness_sentence`,
+  which fails when the full stop comes back),
+  and a quoted line carries no `error: ` label.
+  The message that a wrapper's line could once trigger is now the same failure as any other,
+  and the sentence is the only words the linter adds.
+- Low 6, held and fixed.
+  The installed rustup 1.29.3 answered `rustup toolchain install` in a directory whose override names an
+  unlinked custom toolchain with the same refusal,
+  and `rustup toolchain link mine <toolchain directory>` made that directory answer
+  `mine (directory override for ...)`
+  (`doc/closure-check-a-run-that-checked-nothing-2026-11-28/custom-override/`).
+  Rustup's words cannot say which name they read,
+  so the skip names both commands and says so
+  (`a_custom_toolchain_override_is_offered_the_link_that_creates_it`).
+- Low 7, held and fixed for the rules it names.
+  Removing the lookup phrase from the classifier now fails a control,
+  moving the lockfile phrases after the cold phrases now fails one,
+  the coloured answer behind a wrapper line has its control,
+  a phrase on a quoted, path or wrapper line has three,
+  and the `(locked to` marker has one.
+  Each was shown by removing the line and running the control, one at a time on a clean tree.
+- Low 8, held and fixed.
+  The two sentences that narrated "this round" now say what the binary does,
+  the three constants that cited cargo `ede6cefea` cite `ae8f06eb4`, the cargo of the round that made
+  their captures,
+  and `commands.txt` corrects its path sentence in place while the captures stay as they were made.
+
+#### What the round did not do
+
+- It did not re-measure the network arms: every fetch it ran reached a `file://` source inside a network
+  namespace, so a registry fetch is still unproven here.
+- It did not change the reason `fetch:rust-dependencies` fails before the linter runs on a bumped `rev`.
+  That is the owner's call, and the round's report says so.
