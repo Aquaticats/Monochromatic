@@ -197,3 +197,10 @@ and no closure is checked.
   the toolchains this machine has were read,
   and the absence of a usable one is the finding,
   not a thing to install.
+
+
+## The one more log this folder gained last
+
+`measurements/library-file-parse-refusal.err` and `.txt`:
+the refusal a bare `channel = ...` line draws in a `rust-toolchain.toml`,
+captured 2026-11-29 from the round's first warm probe.

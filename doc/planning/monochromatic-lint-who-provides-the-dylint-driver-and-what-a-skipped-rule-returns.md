@@ -3098,7 +3098,8 @@ and every one of them says whose words it rests on.
   which are the pair `cargo dylint` writes into the crate it builds its driver from.
   The file uses the `[toolchain]` table form,
   which is what rustup parses for a `rust-toolchain.toml`.
-  A bare `channel = ...` line in that file name is refused with a parse error (measured).
+  A bare `channel = ...` line in that file name is refused with a parse error,
+  and `package/linter/monochromatic-lint/doc/dylint-on-this-machine-2026-11-29/measurements/library-file-parse-refusal.err` holds that refusal.
 - `package/monorepo-task/core-exec/src/rust-toolchain-file.ts`,
   `rust-toolchain-file-cli.ts` and the control `rust-toolchain-file.unit.test.ts`.
   The new root task `mise run toolchain:rust-toolchain-file` runs them.
