@@ -456,7 +456,7 @@ fn a_registered_worktree_whose_folder_is_gone_is_still_the_one_the_command_names
 ///  The fixture is a table of the words and the count Git reads from them.
 #[test]
 fn every_spelling_of_git_s_force_counts_the_way_git_counts_it() {
-    let cases: [(&[&str], usize); 14] = [
+    let cases: &[(&[&str], usize)] = &[
         (&[], 0),
         (&["one"], 0),
         (&["-f", "one"], 1),
@@ -471,8 +471,17 @@ fn every_spelling_of_git_s_force_counts_the_way_git_counts_it() {
         (&["--force", "--no-force", "one"], 0),
         (&["-f", "-f", "--no-f", "one"], 0),
         (&["-f", "--", "-f"], 1),
+        // Git reads `--end-of-options` as the end of its options and passes nothing on
+        // (`parse-options.c:1119` at Git `v2.56.1`), and `--no` and `--n` are the negated form of
+        // any option whose name begins `no-` (`parse-options.c:568` to `:571`), so both spellings
+        // reset the count and the two forces after them count two. Measured against Git 2.56.1:
+        // it removed a locked worktree with each of the three wordings (the alpha.54 read's L2).
+        (&["-f", "-f", "--end-of-options", "one"], 2),
+        (&["--no", "-f", "-f", "one"], 2),
+        (&["--n", "-f", "-f", "one"], 2),
+        (&["-f", "-f", "--end-of-options"], 2),
     ];
-    for (words, wanted) in cases {
+    for &(words, wanted) in cases {
         assert_eq!(
             count_of_the_force(os_arguments(words).as_slice()),
             wanted,

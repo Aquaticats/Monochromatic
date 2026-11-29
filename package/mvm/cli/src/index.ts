@@ -147,11 +147,13 @@ export {
   currencyOf,
   hourlyPriceOf,
   NO_PRICE,
+  planHourOf,
   PRICE_CATALOG_PATH,
   PRICE_UNITS_PER_CURRENCY_UNIT,
   priceIndexOf,
   readPriceIndex,
   subsidiaryOf,
+  type OvhPlanHour,
 } from './backend/ovh/catalog-prices.ts';
 /**
  OVHcloud flavor selection, exposed for built-artifact verification.
@@ -160,8 +162,13 @@ export {
  */
 export {
   describeFlavor,
+  describeSize,
+  describeTwinClause,
+  flexibleTwinName,
   flavorsThatFit,
+  flexTwinOf,
   hourlyPriceFor,
+  isFlexFlavor,
   largestFlavor,
   NO_FLAVOR,
   NoFlavorInStockError,
@@ -169,7 +176,10 @@ export {
   resolveFlavor,
   resolveFlavorsThatFit,
   selectFlavor,
+  sizeTaken,
+  type FlexTwin,
   type PriceChoice,
+  type TakenSize,
 } from './backend/ovh/flavors.ts';
 /**
  The families mvm may pick a machine size from, exposed for built-artifact

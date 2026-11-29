@@ -16,9 +16,12 @@ import {
   type PackageCheck,
   type RenderedIssue,
   type UpdateCommand,
+  FILE_NOT_THERE,
   firstErrorOf,
   NO_ERROR_IN_OUTPUT,
 } from '../dist/final/node/testing.mjs';
+
+import { answerLikeAnEmptyTracker, } from './daily-update-checks-fixture-replies.ts';
 
 /**
  Absolute path of the pretend repository.
@@ -29,6 +32,11 @@ export const FIXTURE_REPOSITORY = '/repo';
  Absolute path of the pretend machine-global lock.
  */
 export const FIXTURE_GLOBAL_LOCK = '/config/toolchain.lock.json';
+
+/**
+ Absolute path of the pretend machine-global plan, beside its lock as `mpm-shadow` keeps the pair (`scope.rs`).
+ */
+export const FIXTURE_GLOBAL_PLAN = '/config/toolchain.plan.jsonc';
 
 /**
  Milliseconds the pretend clock moves for each second a scripted check reports.
@@ -217,40 +225,6 @@ export type Fixture = {
 };
 
 /**
- Answers a `gh` call the way a repository with no open issues does.
-
- @param request - the call
-
- @returns an empty list for `issue list`, a created-issue address for `issue create`, success for the rest
-
- @example
- ```ts
- answerLikeAnEmptyTracker({ args: ['issue', 'list',], stdin: '', },).stdout; // '[]'
- ```
- */
-export function answerLikeAnEmptyTracker(request: GhRequest,): GhResult {
-  if (request.args[1] === 'list') {
-    return {
-      exitCode: 0,
-      stdout: '[]',
-      stderr: '',
-    };
-  }
-  if (request.args[1] === 'create') {
-    return {
-      exitCode: 0,
-      stdout: 'https://github.com/example/repository/issues/501\n',
-      stderr: '',
-    };
-  }
-  return {
-    exitCode: 0,
-    stdout: '',
-    stderr: '',
-  };
-}
-
-/**
  Takes the text of every tracked file now.
 
  @param world - the world
@@ -317,6 +291,11 @@ export function emptyWorld(options: FixtureOptions,): FixtureWorld {
   world.files
     .set(
     FIXTURE_GLOBAL_LOCK,
+    '{"tools":{}}',
+    );
+  world.files
+    .set(
+    FIXTURE_GLOBAL_PLAN,
     '{"tools":{}}',
     );
   world.history
@@ -407,7 +386,7 @@ export function updateEffects({
     readText: function readText(absolutePath,) {
       return Promise.resolve(world.files
         .get(absolutePath,)
-        ?? '',);
+        ?? FILE_NOT_THERE,);
     },
     writeText: function writeText({
       absolutePath,
@@ -418,6 +397,11 @@ export function updateEffects({
         absolutePath,
         text,
         );
+      return Promise.resolve();
+    },
+    removeFile: function removeFile(absolutePath,) {
+      world.files
+        .delete(absolutePath,);
       return Promise.resolve();
     },
     commit: function commit({

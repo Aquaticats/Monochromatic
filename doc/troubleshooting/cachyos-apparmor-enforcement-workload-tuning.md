@@ -3187,3 +3187,154 @@ so the `ssh` rule is not yet exercised.
 The `hetzner` backend's folder,
 `~/.local/share/mvm/hetzner/`,
 is covered by neither rule.
+
+## Batch of 2026-11-28T19:08:13-05:00: `lsb_release` and the search shadow, the crash handler's reader, and the build-folder cleanup's lock
+
+Written 2026-11-28T19:14:52-05:00.
+Unapproved and non-final.
+An earlier section of this record,
+"Since 2026-11-28 the machine-wide launcher,
+cargo's Git database and the launcher's lock",
+listed four kinds of denial the audit log held that evening and said none was acted on.
+The owner's rule is to widen.
+Three were widened here;
+one of the three switches a deletion on,
+which its own subsection states with the owner's answer to it;
+the fourth is still open.
+
+### `lsb_release` may start the search shadow
+
+`lsb_release` is a shell script that calls `find`.
+On an agent session's `PATH`,
+`find` is this repository's search shadow,
+whose program lives under the toolchain's folder in the home.
+The audit log held,
+eleven times each between 18:00 and 18:26,
+a refused `exec` and a refused read of that program by `lsb_release`.
+
+Appended to `/etc/apparmor.d/local/lsb-release`:
+
+```text
+# /etc/apparmor.d/local/lsb-release
+owner @{HOME}/.local/share/monochromatic-dev/toolchain/cargo-monochromatic-search-shadow/*/monochromatic-search-shadow-*/search-shadow rix,
+```
+
+Proof:
+`lsb_release --all` run with the shadow's folder first on `PATH` printed the distribution's lines,
+and the audit log holds no denial of the profile after the reload.
+
+### The crash handler may read a crashed program under the home
+
+`systemd-coredump` reads the crashed program to name its build.
+The log held 120 refused reads of the toolchain's `node` and 46 of rustup's `rust-lld`,
+both of which live under the home.
+
+Appended to `/etc/apparmor.d/local/systemd-coredump`:
+
+```text
+# /etc/apparmor.d/local/systemd-coredump
+@{HOME}/.local/share/monochromatic-dev/toolchain{,-global}/** r,
+@{HOME}/.rustup/toolchains/** r,
+```
+
+The rules carry no `owner` because the handler does not run as the account.
+Two files under `/etc/apparmor.d` define a profile of that name.
+`systemd-coredump` is linked from the `disable` folder and the parser skips it;
+the loaded profile comes from `systemd-coredump.apparmor.d`,
+which includes the same local file,
+so that is the file to reload:
+
+```sh
+sudo apparmor_parser --replace /etc/apparmor.d/systemd-coredump.apparmor.d
+```
+
+Proof,
+with a control that had to move:
+one `node` was made to abort inside a capped scope at 19:11:06;
+`coredumpctl` lists it with its program,
+and the audit log holds no denial of the profile after the reload,
+where every aborted `node` before it had left one.
+
+### The build-folder cleanup's lock, and what it switches on
+
+`~/.config/user-tmpfiles.d/cargo-build.conf` holds one rule,
+`e %h/.cargo/build - - - 24h -`:
+age out what is under cargo's build folder after 24 hours.
+`doc/troubleshooting/systemd-tmpfiles-home-temp-recursive-clean.md` records the read and write rule this profile was
+given for it.
+`systemd-tmpfiles` takes a lock on each folder before it ages it,
+and skips a folder it cannot lock.
+The audit log held a refused `file_lock` on every folder directly under the build folder,
+268 at 18:31,
+so the cleanup had been ageing nothing.
+
+Appended to `/etc/apparmor.d/local/systemd-tmpfiles` at 19:08:13:
+
+```text
+# /etc/apparmor.d/local/systemd-tmpfiles
+owner @{HOME}/.cargo/build/{,**} k,
+```
+
+What that would have switched on was read only afterwards.
+The build folder is a ZFS dataset with `atime=off`,
+so "older than 24 hours" there means not written for 24 hours,
+whether or not anything reads it.
+With the lock allowed,
+the account's daily cleanup,
+next at 2026-11-29T18:31:45-05:00,
+would delete every build file not rewritten in a day,
+in trees that rounds are using as much as in abandoned ones.
+Cargo rebuilds a missing output,
+so the cost is cold builds and not a broken tree,
+but it is a deletion by age alone in the tree the careful cleanup
+(`doc/planning/lean-build-dirs.md`) is being built for,
+and no record shows the owner chose it.
+
+The session started to take the rule back
+(a dry run of the cleanup to count the consequence,
+and a unit to restore the local file when it ended)
+and put the choice to the owner first.
+Shown the rule,
+the dataset's setting,
+the cost in cold builds and the three ways,
+with removing the rule recommended,
+the owner chose "Allow the lock" at about 2026-11-28T19:15-05:00.
+The unit was stopped at 19:16:05 before it restored anything,
+so the rule of 19:08:13 stands as appended and the profile holds it.
+From 2026-11-29T18:31:45-05:00 the account's daily cleanup deletes every file under `~/.cargo/build` that was not
+rewritten in 24 hours.
+The decision is recorded in
+`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`.
+
+Proof so far:
+the dry run of the cleanup,
+started after the reload,
+has walked the tree for eight minutes with no `file_lock` denial in the audit log,
+where the run of 18:31 left 268.
+What that dry run would remove is not yet counted;
+it still runs.
+
+### Still open
+
+- The `git` profile's `ssh` subprofile refused sending and receiving `SIGHUP` between `ssh` processes,
+  twice each at 17:32.
+  Its local file is `/etc/apparmor.d/local/git_ssh`.
+- Two refusals at 18:57 are right as they stand:
+  `git` was asked to make `/tmp/r` and `~/r`,
+  neither of which is a place a run may write.
+  Which run asked is not yet found.
+- At 17:25 a container that boots systemd was refused reads of `/run/systemd/container`
+  (`systemd-journald`,
+  `homectl`) and of `/sys/fs/cgroup` (`systemd-shutdown`),
+  under the host's profiles.
+  Which round's test that was,
+  and whether the test needs those reads,
+  is not yet found.
+
+The survey behind the account's `git` link:
+of the files under `/etc/apparmor.d`,
+five include the shared Git rules or name `git` as a program to start,
+and the enforced profiles among them are `git` and `gh`.
+A profile that reaches Git by a wider rule was not looked for,
+so a program confined by another profile may still be refused the link;
+the audit log will say.

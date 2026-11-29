@@ -12,6 +12,10 @@
 //! expect(theRecordStands()).toBe(true);
 //! ```
 
+use super::{
+    a_refused_record,
+    a_refused_record_after_the_destroy,
+};
 use crate::foundation::iso_time::now_iso;
 use crate::worktree_clone_removal_proof_and_plan::removal_completion_fixtures::{
     ClearingDevice,
@@ -110,5 +114,89 @@ fn the_stop_names_the_records_path_and_the_field_its_reader_refused() {
     assert!(
         !sentence.contains("record at startedAt"),
         "the sentence never promises a path and prints a field's name there: {sentence}"
+    );
+}
+
+/// What:
+///  A record write that refuses says what this run destroyed before it,
+///  and the two constructors of that stop say different things:
+///  the one before the first destroy promises nothing was destroyed,
+///  and the one the removal's own attempt uses says the clone was already gone.
+/// Why:
+///  The same stop was built by order step 11,
+///  which stands before the first destroy,
+///  and by the attempt that runs straight after the head goes,
+///  so a person whose record write failed there read that this removal refused
+///  before its first destroy and destroyed nothing while the clone,
+///  its snapshots and possibly the origin snapshot were gone
+///  (the alpha.55 read's L1).
+///  No host control can reach the attempt's own refusals without a seam:
+///  the record's reader refuses a folder whose mode is wrong before the attempt
+///  writes anything,
+///  so the sentence is held here and the attempt's three sites are held by the
+///  control below.
+#[test]
+fn a_refused_attempt_after_the_head_went_says_the_clone_was_destroyed() {
+    let before: String = a_refused_record(
+        PathBuf::from("/records/one"),
+        String::from("the folder refused the write"),
+    )
+    .message();
+    assert!(
+        before.contains("Nothing was destroyed"),
+        "the write before the first destroy still promises it destroyed nothing: {before}"
+    );
+    let after: String = a_refused_record_after_the_destroy(
+        PathBuf::from("/records/one"),
+        String::from("the folder refused the write"),
+    )
+    .message();
+    assert!(
+        !after.contains("Nothing was destroyed"),
+        "the attempt's own sentence never claims nothing was destroyed: {after}"
+    );
+    assert!(
+        after.contains("already destroyed"),
+        "it says the clone was destroyed before that write: {after}"
+    );
+    assert!(
+        after.contains("could not be written"),
+        "and says which write it was: {after}"
+    );
+    assert!(
+        after.contains("/records/one"),
+        "and names the record's file: {after}"
+    );
+}
+
+/// What:
+///  Every refusal the removal's own origin attempt builds is the stop that says
+///  the clone was already destroyed,
+///  and the writes before the first destroy keep the other one.
+/// Why:
+///  The difference between the two stops is one word where each is built,
+///  so a site that went back to the first constructor would leave a person
+///  reading "nothing was destroyed" after the clone went,
+///  and no seam a host control has reaches a write the attempt makes
+///  (the record's reader refuses a folder whose mode is wrong first).
+///  The reading is a pin over this file's own text,
+///  which is what a review that reads source rather than prose needs.
+#[test]
+fn every_refusal_the_attempt_builds_is_the_stop_that_says_the_clone_went() {
+    let source: &str = include_str!("removal_origin_step.rs");
+    let attempt: &str = source
+        .split_once("pub(crate) fn attempt_the_origin_cleanup")
+        .expect("the attempt's own function stands in this file")
+        .1;
+    assert_eq!(
+        attempt
+            .matches("a_refused_record_after_the_destroy(")
+            .count(),
+        3,
+        "every refusal the attempt builds is the after-the-destroy stop: {attempt}"
+    );
+    assert!(
+        !attempt.contains("a_refused_record("),
+        "and none of them is the stop the write before the first destroy builds"
     );
 }

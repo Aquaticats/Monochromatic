@@ -1641,6 +1641,99 @@ Found and not yet filed or routed:
   its record holds one,
   of a transient unit.
 
+#### Started and done between 18:55 and 19:15
+
+Written 2026-11-28T19:14:52-05:00.
+
+- The owner answered three questions at about 19:00,
+  recorded in the decision record's "Three answers on what the restore left":
+  the account's `git` link stays,
+  `below` stays removed,
+  and `copilot` and `yt-dlp` left the machine-wide plan.
+  All three are carried out;
+  the machine-wide toolchain reads 60 tools in sync.
+- Merged,
+  each after its report was read whole:
+  `c1b0dcce71` (issue 6673,
+  closed:
+  the mount handler finishes an unmount of a clone standing on its staging folder;
+  its added lines were scanned first,
+  as a round that rented a machine),
+  `7109e17dca` (the mpm-shadow alpha.22 read's findings),
+  `019122316f` (the linter alpha.26 read's findings).
+- The linter's release `0.5.2-alpha.27` was dispatched;
+  a background command follows it.
+  While it runs,
+  nothing that touches the linter's folder merges.
+- `cargo-shadow` `0.1.5-alpha.20`,
+  dry run over the build trees with a twenty-minute bound:
+  reading the recorded workspace of 16,646 trees took 644 s,
+  1,382 trees were judged,
+  37 would be removed (21.15 GiB),
+  every one on a prerequisite that is absent,
+  none on a lead that ends in a colon.
+  That is the kind of removal the fix promised.
+  Two things hold the service off still,
+  both started:
+  a dry run in the unit's own mode,
+  which removes more kinds than trees,
+  and a Claude Sonnet second-pass read of the release.
+  The recorded failure this precaution is for:
+  the release before it would have removed 324 trees on a misread lead,
+  and a read found it.
+- The gate read of the section on building test binaries outside the guest was read whole:
+  three High,
+  twelve Medium,
+  twelve Low.
+  Its first High is that the section counts this machine's memory as a gain where it is the cost,
+  now that guests are rented.
+  A revision round started at 19:05:42 with two measurements;
+  no whole read follows it,
+  and the questions go to the owner after it merges.
+- Issues filed and rounds started:
+  6683 (the wrapper's fuzz sidecar does not compile),
+  6684 and 6685 (the hosted runner's two test failures),
+  6686 (a finished worktree left in place),
+  each with a round since 18:52:35;
+  6687 (a tool whose row left the plan stays installed),
+  with a round since 19:13:41;
+  6688 (a plan row cannot state a build's environment),
+  with no round,
+  because the owner keeps `below` removed.
+- Sixteen branches merged that evening were deleted from origin,
+  each after it was shown to be an ancestor of `main`,
+  and the branch that had been landed as one commit with three lines masked was deleted too.
+- AppArmor,
+  recorded in the AppArmor record's batch of 19:08:13:
+  `lsb_release` may start the search shadow,
+  and the crash handler may read a crashed program under the home;
+  both proved.
+
+##### The build-folder cleanup now deletes by age, by the owner's answer
+
+Corrected 2026-11-28T19:16:37-05:00.
+An earlier text of this passage told a reader to take a rule back;
+the owner has since decided the other way,
+so nothing here is to be reverted.
+
+The same batch let `systemd-tmpfiles` lock the folders of `~/.cargo/build`.
+That lock was all that kept the 24-hour rule in `~/.config/user-tmpfiles.d/cargo-build.conf` from working,
+and on that dataset (`atime=off`) the rule deletes every build file not rewritten in a day,
+in use or not.
+Asked,
+with removing the rule recommended,
+the owner chose "Allow the lock" at about 2026-11-28T19:15-05:00.
+The rule stands in `/etc/apparmor.d/local/systemd-tmpfiles`,
+and the unit that would have restored the file was stopped before it did.
+The account's cleanup runs next at 2026-11-29T18:31:45-05:00,
+and from then a worktree whose build is older than a day compiles from cold.
+Two cleanups will then delete in that tree by different rules,
+this one by age and `cargo-shadow lean` by what a tree was built from.
+Owed:
+the count of what the first run removes
+(a dry run was still walking the tree at 19:17),
+and a line in every guest or build brief that a cold build after a day is expected and is no defect.
+
 #### What this afternoon taught about running the work
 
 - While a crate's release runs,
