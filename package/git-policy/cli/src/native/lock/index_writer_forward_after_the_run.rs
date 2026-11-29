@@ -16,8 +16,6 @@
 //! const code = theEndOfTheRun(run, forward, watch, rulesMark);
 //! ```
 
-/// Ending this process the way Git ended.
-use crate::forwarding::end_as_git_ended;
 /// The watch of a branch a command that adds commits may have moved,
 /// and the hand-over it makes.
 #[cfg(unix)]
@@ -30,6 +28,8 @@ use crate::auto_push_trigger::{
 use crate::entry_rules_text_change_warm::RulesTextMark;
 /// The command a forwarded action resolved to.
 use crate::forwarded_command::ResolvedCommand;
+/// Ending this process the way Git ended.
+use crate::forwarding::end_as_git_ended;
 
 /// What became of the command itself,
 /// and the forward the run was given.
