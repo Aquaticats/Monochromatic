@@ -159,10 +159,6 @@ const LINT_LEVELS: &[(&str, &str)] = &[
         "#[cfg_attr(all(target_os=\"linux\",not(test)),allow(dead_code))]",
     ),
     (
-        "push/auto_push_reconcile.rs",
-        "#[cfg_attr(dylint_lib=\"monochromatic_lint_closure\",expect(avoidable_closure))]",
-    ),
-    (
         "push/bounded_query_input.rs",
         "#[cfg_attr(not(test),expect(dead_code))]",
     ),
