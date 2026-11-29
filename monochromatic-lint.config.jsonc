@@ -258,12 +258,6 @@
       "markdown/semantic-line-breaks": {
         "severity": "error",
       },
-      // The owner lifted the hold on 2026-11-28 and let the class of a break at no boundary report
-      // (doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md,
-      // "Which kinds of line break may stay unreported"). No fix joins the two lines yet, so the class starts at warn.
-      "markdown/semantic-line-breaks-at-no-boundary": {
-        "severity": "warn",
-      },
       "markdown/lfs-image-url": {
         "severity": "error",
         "exclude": [
@@ -335,8 +329,7 @@
   // Every other Markdown rule still judges these files; only the rewrap is off, and the file stays checkable by its
   // pinned SHA-256. The repository owner chose this exception over renaming the vendored text out of Markdown
   // (doc/handover/questions-for-the-owner.md, "Rule exception for notices/"; that section left the questions file for
-  // this comment on 2026-11-19). The class of a break at no boundary is off for the same reason: a finding there
-  // names a join nobody may make in verbatim text, and that rule has no fix of its own.
+  // this comment on 2026-11-19).
   {
     "name": "verbatim-license-texts",
     "files": [
@@ -344,9 +337,6 @@
     ],
     "rules": {
       "markdown/semantic-line-breaks": {
-        "severity": "off",
-      },
-      "markdown/semantic-line-breaks-at-no-boundary": {
         "severity": "off",
       },
     },
