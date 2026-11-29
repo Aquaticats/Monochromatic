@@ -291,13 +291,6 @@ fn a_record_whose_claim_cannot_be_looked_up_is_kept() {
     remove(root.as_path());
 }
 
-/// A stage a pending journal names is kept even when the claim beside it is an add's and its maker is gone,
-/// because the journal's own recovery resumes that copy.
-///
-/// What holds it:
-///  the reaping asks at the claim whether a pending journal names the stage,
-///  and a journal written for it is never a stage this pass removes.
-
 /// What:
 ///  The hold a control's filler process sleeps with.
 /// Why:
