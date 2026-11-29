@@ -897,6 +897,10 @@ and release `0.6.1-alpha.48` widened it by 31 names a split wrote bare `pub` for
 seven of them private before the split,
 with no commit that said it published anything
 (`source_guard/nothing_becomes_nameable_from_outside_tests.rs`).
+A round that moves or publishes an item runs the whole `source_guard` module before it reports
+(the section "Run the whole `source_guard` module before you report" gives the task and its flags),
+because that module reads the published surface and no module of the moved item's own folder runs the control
+that compares it with the list.
 
 Gate:
 a new `mod` line carries the `#[cfg(...)]` of the file it left,
