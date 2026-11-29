@@ -54,7 +54,8 @@ and how to get going again:
   fails every build with `error: couldn't find file .../generated_constant.rs`,
   and never recovers by itself (arm 3D).
   Remove that build script's unit folder,
-  which is `~/.cargo/build/<shard>/<remainder>/debug/build/<crate>/<unit-hash>`,
+  which is `~/.cargo/build/toolchain/<toolchain>/<shard>/<remainder>/debug/build/<crate>/<unit-hash>`
+  under this machine's `cargo-shadow`,
   or run `cargo clean --package <crate>` from the package with the same `build.build-dir` value in effect;
   both are in "Verified workarounds".
 
@@ -137,6 +138,16 @@ and `<workspace>/target/` keeps only final artifacts
 (`doc/decision/cargo-build-dir-host-cache.md`,
 "How the template resolves here").
 
+On this machine `cargo` on `PATH` is `cargo-shadow`,
+which re-keys that folder per toolchain:
+`<base>/toolchain/<toolchain>/<shard>/<remainder>`
+(`package/cargo-shadow/cli/src/lean_keyed_folder.rs`,
+line 5:
+`//! '<base>/toolchain/<toolchain>/<xx>/<14 hex>' for the child cargo only,`).
+So a build run as plain `cargo` here writes one level deeper than the template says,
+and the cleanup deletes both shapes,
+because both live under `~/.cargo/build`.
+
 Two consequences decide how this measurement had to be built.
 
 - `--target-dir` alone moves nothing that matters.
@@ -168,7 +179,7 @@ Two consequences decide how this measurement had to be built.
 So every arm below gives two folders,
 as the account does:
 a **build folder**,
-the analogue of `~/.cargo/build/<shard>/<remainder>`,
+the analogue of `~/.cargo/build/toolchain/<toolchain>/<shard>/<remainder>` for a cargo run here,
 which is the one the cleanup deletes,
 and a **target folder**,
 the analogue of `<workspace>/target/`,
@@ -801,8 +812,12 @@ and the factor is not tighter than that because this host is shared and its pack
 2. **The same failure where `cargo clean` refuses because of the tag** (that is,
    where the target dir came into being another way).
    Remove the build script's unit folder by name instead,
-   for example `rm --recursive ~/.cargo/build/<shard>/<remainder>/debug/build/<crate>/<unit-hash>`,
-   and build again.
+   and build again:
+
+   ```sh
+   rm --recursive ~/.cargo/build/toolchain/<toolchain>/<shard>/<remainder>/debug/build/<crate>/<unit-hash>
+   ```
+
    Measured:
    deleting only that unit's `fingerprint/` folder was enough;
    the next build exited 0 in 1,352 ms.
