@@ -4,12 +4,14 @@
 //! and the key is stable and differs by workspace and by toolchain.
 
 use std::ffi::OsString;
+use std::fs;
 use std::path::{
     Path,
     PathBuf,
 };
 
 use crate::lean_keyed_folder::{
+    LEDGER_FILE,
     base_of_template,
     configured_base,
     keyed_build_dir,
@@ -84,10 +86,73 @@ fn the_key_is_stable_and_differs_by_workspace_and_by_toolchain() {
 }
 
 #[test]
-fn the_ledger_is_written_once_and_read_back() {
+fn the_ledger_names_the_workspace_of_the_run_that_leaves_it() {
     let folder = scratch();
     let inner: PathBuf = folder.path().join("keyed");
     leave_ledger(&inner, Path::new("/work/one"));
-    leave_ledger(&inner, Path::new("/work/two"));
+    // A second run for the same workspace changes nothing, which is the one case that costs a single small read.
+    leave_ledger(&inner, Path::new("/work/one"));
     assert_eq!(read_ledger(&inner), Some(PathBuf::from("/work/one")));
+    // A record of another workspace is replaced, because the folder's own name is the key of the workspace it is for.
+    leave_ledger(&inner, Path::new("/work/two"));
+    assert_eq!(read_ledger(&inner), Some(PathBuf::from("/work/two")));
+}
+
+#[test]
+fn a_ledger_the_cleanup_deleted_or_emptied_is_written_again_by_the_next_run_through_the_shadow() {
+    let root = scratch();
+    let folder: PathBuf = root.path().join("keyed");
+    let workspace: PathBuf = root.path().join("a-workspace");
+    fs::create_dir_all(&workspace).expect("the workspace");
+    // A run writes the record of the workspace it is building.
+    leave_ledger(&folder, &workspace);
+    assert_eq!(read_ledger(&folder), Some(workspace.clone()));
+    // What: `fs::remove_file` takes the ledger away, which is what the 24-hour cleanup of the build folder does to every file
+    // not rewritten in a day.
+    // Why: the next run through the shadow must leave a record again, or Mechanism C loses the only words that say whose
+    // workspace this folder is.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // unlinkSync(join(folder, LEDGER_FILE));
+    // ```
+    fs::remove_file(folder.join(LEDGER_FILE)).expect("remove the ledger");
+    leave_ledger(&folder, &workspace);
+    assert_eq!(
+        read_ledger(&folder),
+        Some(workspace.clone()),
+        "a deleted ledger is written again"
+    );
+    // An emptied ledger is no record either.
+    fs::write(folder.join(LEDGER_FILE), b"").expect("empty the ledger");
+    leave_ledger(&folder, &workspace);
+    assert_eq!(
+        read_ledger(&folder),
+        Some(workspace.clone()),
+        "an empty ledger is written again"
+    );
+    // A ledger of another workspace likewise.
+    fs::write(folder.join(LEDGER_FILE), "/work/of-another\n").expect("another ledger");
+    leave_ledger(&folder, &workspace);
+    assert_eq!(
+        read_ledger(&folder),
+        Some(workspace.clone()),
+        "a ledger of another workspace is written again"
+    );
+    // What: the record already naming this workspace is left as it is, with whatever follows its first line.
+    // Why: the write is skipped then, which is what keeps a cargo run's cost to one small read.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // writeFileSync(join(folder, LEDGER_FILE), `${workspace}\nkept\n`);
+    // leaveLedger(folder, workspace);
+    // ```
+    let with_more: String = format!("{}\nkept\n", workspace.display());
+    fs::write(folder.join(LEDGER_FILE), with_more.as_bytes()).expect("a record with a second line");
+    leave_ledger(&folder, &workspace);
+    assert_eq!(
+        fs::read_to_string(folder.join(LEDGER_FILE)).expect("the record"),
+        with_more,
+        "a record that already names this workspace is not rewritten"
+    );
 }

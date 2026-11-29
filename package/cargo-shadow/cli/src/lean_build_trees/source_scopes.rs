@@ -1,0 +1,163 @@
+//! What:
+//! Where a tree's sources can lie:
+//! the build base every tree is under,
+//! and the path fragments of the registry,
+//! the git checkouts and the toolchains.
+//! Why:
+//! A prerequisite under the build base names a file a build wrote into some tree,
+//! never a workspace source,
+//! and a tree copied from another tree lists its origin's `OUT_DIR` files as prerequisites.
+//! A lead read from one made a live copy look abandoned the moment the origin or that one file went
+//! (Medium 1 of the alpha.20 read).
+//! The registry fragments come from the `CARGO_HOME` the run was given,
+//! because a cargo home spelled otherwise than `~/.cargo` was read as sources
+//! (Low 5 of the same read).
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! export type SourceScopes = { base: string; notAWorkspace: string[] };
+//! export const sourceScopes = (base: string, cargoHome: string): SourceScopes => ({ base, notAWorkspace: [`${cargoHome}/registry/`, `${cargoHome}/git/`, ...NOT_A_WORKSPACE] });
+//! ```
+
+/// The owners of the base and of the paths asked about it.
+use std::path::{
+    Path,
+    PathBuf,
+};
+
+/// Path fragments of sources that are not a workspace,
+/// beside the two that come from the `CARGO_HOME` of the run.
+/// Why:
+/// A registry source is a lead to a directory Cargo's own garbage collection deletes,
+/// and a toolchain is no workspace at all,
+/// so neither may decide whether a tree is abandoned.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const NOT_A_WORKSPACE = ['/.cargo/registry/', '/.cargo/git/', '/rustlib/', '/.rustup/', '/toolchains/'];
+/// ```
+const NOT_A_WORKSPACE: [&str; 5] = [
+    "/.cargo/registry/",
+    "/.cargo/git/",
+    "/rustlib/",
+    "/.rustup/",
+    "/toolchains/",
+];
+
+/// What:
+/// `pub struct SourceScopes` is where a tree's sources can lie:
+/// the build base every tree is under,
+/// and the path fragments of the registry,
+/// the git checkouts and the toolchains.
+/// Why:
+/// A prerequisite under the build base names a file a build wrote into some tree,
+/// never a workspace source,
+/// and a tree copied from another tree lists its origin's `OUT_DIR` files as prerequisites:
+/// a lead read from one made a live copy look abandoned the moment the origin or that file went
+/// (Medium 1 of the alpha.20 read).
+/// The registry fragments come from the `CARGO_HOME` the run was given,
+/// because a cargo home spelled otherwise than `~/.cargo` was read as sources
+/// (Low 5 of the same read).
+pub struct SourceScopes {
+    /// The build base.
+    base: PathBuf,
+    /// The path fragments whose sources are not a workspace.
+    not_a_workspace: Vec<String>,
+}
+
+/// The reader's answer to where a source lies.
+impl SourceScopes {
+    /// What:
+    /// `pub fn new(base: &Path, cargo_home: &Path) -> SourceScopes` is the scopes of one pass over a base.
+    /// Why:
+    /// The base and the cargo home are read once and every judgement of the pass shares them.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// export const sourceScopes = (base: string, cargoHome: string): SourceScopes => ({ base, notAWorkspace: [`${cargoHome}/registry/`, `${cargoHome}/git/`, ...NOT_A_WORKSPACE] });
+    /// ```
+    pub fn new(
+        base: &Path,
+        cargo_home: &Path,
+    ) -> SourceScopes {
+        // What: `format!("{}/registry/", cargo_home.display())` is the directory registry sources are under, with a slash on each
+        // side so that a name that merely starts with those letters cannot match.
+        // Why: A cargo home that is not `~/.cargo` puts them somewhere the fixed fragments below never match.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const fragments = [`${cargoHome}/registry/`, `${cargoHome}/git/`, ...NOT_A_WORKSPACE];
+        // ```
+        let mut fragments: Vec<String> = vec![
+            format!("{}/registry/", cargo_home.display()),
+            format!("{}/git/", cargo_home.display()),
+        ];
+        for fragment in NOT_A_WORKSPACE {
+            // What: `fragments.iter().any(|known| known == fragment)` asks whether the cargo home already spelled this fragment.
+            // Why: A run whose cargo home is `~/.cargo` would otherwise hold the same fragment twice.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (!fragments.includes(fragment)) fragments.push(fragment);
+            // ```
+            if !fragments.iter().any(|known| {
+                return known == fragment;
+            }) {
+                fragments.push(String::from(fragment));
+            }
+        }
+        return SourceScopes {
+            base: base.to_path_buf(),
+            not_a_workspace: fragments,
+        };
+    }
+
+    /// Where the build base is.
+    pub fn base(&self) -> &Path {
+        return &self.base;
+    }
+
+    /// What:
+    /// `fn names_a_workspace_source(&self, path: &Path) -> bool` says whether a prerequisite names a source a tree could have
+    /// been built for,
+    /// which is a path outside the build base,
+    /// the registry and the toolchains.
+    /// Why:
+    /// A path under the build base is a build output,
+    /// so it says nothing about a workspace and may never decide that a tree is abandoned.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const namesAWorkspaceSource = (scopes: SourceScopes, path: string): boolean => !(path === scopes.base || path.startsWith(`${scopes.base}/`)) && !scopes.notAWorkspace.some((f) => path.includes(f));
+    /// ```
+    pub(super) fn names_a_workspace_source(
+        &self,
+        path: &Path,
+    ) -> bool {
+        // What: `path.starts_with(&self.base)` compares whole path components, so `/x/build-other` does not start with `/x/build`.
+        // Why: A fragment match would read a sibling directory of the base as the base itself.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (path === scopes.base || path.startsWith(`${scopes.base}/`)) return false;
+        // ```
+        if path.starts_with(&self.base) {
+            return false;
+        }
+        let text: String = path.display().to_string();
+        for fragment in &self.not_a_workspace {
+            // What: `text.contains(fragment)` asks whether the fragment appears anywhere in the path, which is how the fixed
+            // fragments have always been read.
+            // Why: A registry source is named by a path whose middle holds the fragment, whatever the tree root is.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (text.includes(fragment)) return false;
+            // ```
+            if text.contains(fragment.as_str()) {
+                return false;
+            }
+        }
+        return true;
+    }
+}
