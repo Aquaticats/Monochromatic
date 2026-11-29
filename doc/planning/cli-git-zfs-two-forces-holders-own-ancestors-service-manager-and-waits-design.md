@@ -3305,8 +3305,19 @@ bookmark no live snapshot and no plan line explains,
 which no answer and no design record states,
 so the shipped records said "nothing in this route destroys a bookmark" while
 the code destroyed it.
-This round's words and the shipped records name the count the rule keeps,
-and the guest arm that holds the rule asks for that count.
+The round for issue 6690 built that count:
+a removal refuses at such a bookmark with no force and with one,
+naming each bookmark and the two forces that pass it,
+two forces pass it and the report names each bookmark that went with the
+clone's head,
+`README.md` and `SPEC.md` state the count in one place,
+and the guest arm that holds the rule asks for it.
+What this round still owes is its own list:
+the act's words and its receipts,
+`SPEC.md`'s forced-arm section,
+`mod.rs`'s own doc,
+and the records "What this amends" names,
+none of which states the bookmark rule's count.
 
 ### Round 10: the guest arms that show the act against a real pool
 
