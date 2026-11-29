@@ -17,6 +17,8 @@ use super::{
     deletion_facts,
     merged_into_head,
 };
+/// Where the landing a run serves writes the step it is inside.
+use crate::current_step_record::CurrentStepRecord;
 use crate::discard_audit_facts::AuditFact;
 use crate::test_support::{
     fixture,
@@ -43,6 +45,7 @@ fn context(repo: &std::path::Path) -> GitContext {
         overlay: isolated_overlay(),
         global_prefix,
         common_dir: None,
+        step_record: CurrentStepRecord::nothing(),
     };
 }
 

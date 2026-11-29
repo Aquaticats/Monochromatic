@@ -1238,6 +1238,76 @@ once a day,
   The component that creates the clone trees (the Git wrapper) is not proposed as owner;
   the owner excluded it.
 
+#### What a lead and a copy are, as built (amended 2026-11-28)
+
+This is what the code does after the second-pass read of `0.1.5-alpha.20`,
+and it is the naming the README uses.
+A **lead** is a prerequisite that a rule of a tree's dependency-information file lists after its colon,
+never the head of a rule,
+and only when it names a source a tree could have been built for:
+a path under the build base is a build output and no lead,
+and so is anything under this run's `CARGO_HOME` registry or git checkouts,
+a toolchain,
+or `rustlib`.
+A rule's head is an output the build wrote,
+and a lead is a lead and not ownership,
+so an unlabelled tree goes only under the idle rule.
+
+A **copy** is a tree of the base whose dependency information lists a file that another tree of the same base wrote:
+its rule heads name its origin's outputs,
+and a rule of its origin's build script lists an `OUT_DIR` file the origin's build wrote,
+which is the shape most sampled trees of this account's legacy layout had.
+Such a prerequisite is under the base and so is no lead,
+a copy therefore falls to "nothing identifies its workspace",
+and it waits the period a tree nothing identifies waits
+(twenty-one days,
+not seven).
+
+A tree whose first file lists a source that is gone and whose second lists one that is there is a live tree:
+every lead of a tree is read,
+in a sorted order the file system's listing cannot change,
+and one lead that exists keeps the tree.
+A token that ends in a backslash has two readings
+(an escaped space,
+and a path whose own last character is a backslash),
+and the file system says which one names a file.
+
+State `s9` of the alpha.20 read reached the same defect by deleting the origin's file rather than the tree,
+and its own fixture put the origin outside the build base,
+which a copy never has;
+with the base exclusion the shape that is real is closed.
+A prerequisite of a copy outside the base is still a lead,
+and a gone one removes the tree seven days after its last write,
+which is what a path outside the base has always meant.
+
+#### What the twenty-four-hour cleanup of the build folder changes for `lean` (amended 2026-11-28)
+
+The owner's answer of 2026-11-28
+(`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
+"The 24-hour cleanup of cargo's build folder is allowed its lock") makes the account's daily cleanup delete every file under `~/.cargo/build` that was not rewritten in twenty-four hours,
+from 2026-11-29T18:31:45-05:00,
+in trees in use as much as in abandoned ones,
+on a dataset with no access times.
+The same record leaves open "whether `cargo-shadow lean` still removes build trees once this rule does",
+so nothing about which kinds `lean` removes changed,
+and what the rule changes is what `lean` meets:
+- the ledgers,
+dependency-information files and lock files of a tree that no shadowed cargo run touched in a day are deleted,
+so such a tree is one nothing identifies and goes twenty-one days after its last write;
+- a ledger is written again by the next cargo run through the shadow,
+because the write is skipped only when the record already names this workspace;
+- a ledger that names an existing empty folder keeps its tree while that folder is there,
+and the rule ends that state a day after the ledger was written;
+- a tree directory whose entries the rule deletes can have its own time refreshed,
+so a tree can wait one more pass;
+- and the accounts taken before the rule ran and after it are not comparable,
+which is why the dry run the handover owed had to be made before 2026-11-29T18:31:45-05:00.
+
+A volume's age,
+and the removal of an image whose tag a build moved,
+are in the README's Podman paragraphs
+(Medium 4 and Low 9 of the alpha.20 read).
+
 ### D: retention of run records at their producers
 
 - What:

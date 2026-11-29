@@ -19,13 +19,15 @@
 //! const outcome = await attemptRound({ input, edited }); // throws Bail
 //! ```
 
-/// Names and sets of unsaved work.
 use crate::auto_push_dirty_paths::{
     diff_paths,
     overlapping_paths,
 };
 /// Reading an environment value.
 use crate::child_environment::environment_value;
+/// Names and sets of unsaved work.
+/// Where the landing a run serves writes the step it is inside.
+use crate::current_step_record::CurrentStepRecord;
 /// Diagnostics for the log.
 use crate::diagnostic_log::debug;
 /// The directory a merge would replace with a file,
@@ -157,6 +159,7 @@ pub(crate) fn attempt_round(
             global_prefix: input.command.arguments[..input.command.subcommand_index].to_vec(),
             // The merge message passes through `git stripspace` and `git fmt-merge-msg` as input.
             common_dir: Some(common_dir.to_path_buf()),
+            step_record: CurrentStepRecord::nothing(),
         },
     };
     let Some(reference) = shape.reference.to_str().map(String::from) else {

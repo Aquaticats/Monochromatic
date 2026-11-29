@@ -14,12 +14,14 @@
 //! // forwardAction(realGit, args, overlay, stderr, env, copyBypassed, checks): Action
 //! ```
 
-/// Import the sibling modules the decision combines.
 use crate::action::{
     Action,
-    ENGINE_FAILURE_EXIT_CODE,
     failure_after,
 };
+use crate::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE;
+/// Import the sibling modules the decision combines.
+/// Where the landing a run serves writes the step it is inside.
+use crate::current_step_record::CurrentStepRecord;
 use crate::forwarded_command::{
     ResolvedCommand,
     Route,
@@ -113,6 +115,7 @@ pub(crate) fn forward_action(
         global_prefix: Vec::new(),
         // These queries send no input, so no scratch directory is needed.
         common_dir: None,
+        step_record: CurrentStepRecord::nothing(),
     };
     let command: ResolvedCommand = resolve_forwarded_command(
         &context,

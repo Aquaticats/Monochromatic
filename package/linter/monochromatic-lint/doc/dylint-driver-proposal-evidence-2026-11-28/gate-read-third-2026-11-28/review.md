@@ -22,6 +22,13 @@ when the repository's rule that a script is a TypeScript file reached them;
 and their output stays in the folders beside this file.
 The inventory is `../evidence-scripts-become-typescript-2026-11-28/README.md`.
 
+Note added on 2026-11-28T20:19:00-05:00:
+the folder this read calls `m11-rustup-does-not-install-an-absent-toolchain` now holds the name
+`m11-rustup-installs-an-absent-toolchain`,
+because its `run.txt` shows rustup installing the toolchain;
+this read's text keeps the name it saw,
+and every mention in this file and in the probe list beside it name that folder.
+
 ## Counts
 
 - High: 3.

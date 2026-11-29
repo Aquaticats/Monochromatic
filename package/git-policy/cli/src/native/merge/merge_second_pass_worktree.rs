@@ -37,6 +37,8 @@
 //! ```
 
 use crate::conflict_side_state::conflicted_paths;
+/// Where the landing a run serves writes the step it is inside.
+use crate::current_step_record::CurrentStepRecord;
 use crate::diagnostic_log::{
     debug,
     warn,
@@ -154,6 +156,7 @@ pub fn resolve_after(
             &forward.command.arguments[..forward.command.subcommand_index],
         ),
         common_dir: Some(layout.common_dir.clone()),
+        step_record: CurrentStepRecord::nothing(),
     };
     // From the top of the worktree, so the paths of the stages mean what they say.
     let runner: ContextRunner<'_> = ContextRunner {

@@ -150,3 +150,8 @@ fn a_staging_refusal(
 #[cfg(test)]
 #[path = "removal_staging_folder_tests.rs"]
 mod tests;
+
+/// The control over the folder a forced removal makes under a reused clone name.
+#[cfg(test)]
+#[path = "removal_staging_folder_over_a_reused_name_tests.rs"]
+mod over_a_reused_name_tests;

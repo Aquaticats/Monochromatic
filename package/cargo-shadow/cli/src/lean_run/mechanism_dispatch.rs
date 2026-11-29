@@ -21,7 +21,10 @@ use super::report_and_context::{
 /// Imports the listing of the profile directories the units pass walks.
 use super::unit_profile_listing::unit_profiles;
 /// Imports the tree a reported position is named by.
-use crate::lean_build_trees::Tree;
+use crate::lean_build_trees::{
+    SourceScopes,
+    Tree,
+};
 /// Imports the long pass and the position the last run stopped at.
 use crate::lean_progress::{
     LongPass,
@@ -72,13 +75,22 @@ pub(crate) fn run_mechanism(
                     keys.push(tree.path.clone());
                 }
                 let start: usize = resume_index(&keys, context.progress.after(LongPass::Trees));
+                // What: `SourceScopes::new(found, context.cargo_home)` says where this pass's sources can lie: nowhere under
+                // the base, and nowhere under this run's cargo home.
+                // Why: Both are needed to keep a copy's own build output from being read as a lead to a workspace.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // const scopes = sourceScopes(found, context.cargoHome);
+                // ```
+                let scopes: SourceScopes = SourceScopes::new(found, context.cargo_home);
                 tree_report(
                     &trees,
                     start,
                     context.options,
                     &context.deadline,
                     context.environment,
-                    found,
+                    &scopes,
                     context.pinned,
                 )
             }

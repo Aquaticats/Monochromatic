@@ -27,7 +27,7 @@
 
 use crate::worktree_clone_removal_proof_and_plan::removal_entry::{
     EnteringTheRemoval,
-    enter_the_removal_with_force,
+    enter_the_removal_past_a_plan,
 };
 use crate::worktree_clone_removal_proof_and_plan::removal_forced_acts::forced_past_a_plan;
 use crate::worktree_clone_removal_proof_and_plan::removal_start_inputs::{
@@ -82,7 +82,7 @@ pub(crate) fn the_forced_start_past_a_plan(
         });
     }
     return Ok(TheStart::Present {
-        entered: enter_the_removal_with_force(&EnteringTheRemoval {
+        entered: enter_the_removal_past_a_plan(&EnteringTheRemoval {
             entry: request.entry,
             reads: request.reads,
             unmount: request.unmount,

@@ -119,7 +119,6 @@ impl LiveInventory {
 
     /// What:
     ///  Every snapshot of the list,
-    ///  the one the clone inherited included,
     ///  as the plan records a name.
     /// Why:
     ///  A forced removal destroys what the pool lists for the clone and not what a
@@ -127,6 +126,9 @@ impl LiveInventory {
     ///  because the owner answered on 2026-11-28 that it "destroys the clone and
     ///  its snapshots from the pool's own list"
     ///  (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`).
+    ///  That list is judged before this is read:
+    ///  a snapshot made at or before the clone's own group refuses the proof,
+    ///  so a snapshot the checkout made reaches no plan a forced removal writes.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

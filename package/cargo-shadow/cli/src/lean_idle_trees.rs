@@ -32,17 +32,15 @@
 
 /// The streaming log line.
 use crate::lean_run_report::emit;
-/// Paths and sets.
+/// The paths and sets it keeps.
 use std::{
     collections::HashSet,
-    path::{
-        Path,
-        PathBuf,
-    },
+    path::PathBuf,
 };
 
 /// The tree readers.
 use crate::lean_build_trees::{
+    SourceScopes,
     Tree,
     Workspace,
     last_activity,
@@ -50,8 +48,11 @@ use crate::lean_build_trees::{
 };
 /// The environment the guards read.
 use crate::lean_guard::GuardEnvironment;
-/// The run's deadline.
-use crate::lean_identity::Deadline;
+/// The run's deadline and the check that an entry's absence is confirmed.
+use crate::lean_identity::{
+    Deadline,
+    missing,
+};
 /// Imports the names this file uses from `crate::lean_removal`.
 use crate::lean_removal::{
     TRASH_DIRECTORY_NAME,
@@ -74,6 +75,9 @@ mod workspace_guards;
 /// Re-exports the idle periods and what a pass says it did with each tree.
 pub use self::idle_policy_and_verdicts::{
     IdlePolicy,
+    KEEP_CAUSES,
+    KeepCause,
+    KeepReason,
     TreeCollection,
     TreeOutcome,
     TreeVerdict,
@@ -105,12 +109,12 @@ use self::workspace_guards::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function collectIdleTrees(trees: Tree[], earlier: Tree[], base: string, retired: Set<string>, policy: IdlePolicy, env: GuardEnvironment, now: number, dryRun: boolean, deadline: Deadline, log: string[]): TreeCollection
+/// export function collectIdleTrees(trees: Tree[], earlier: Tree[], scopes: SourceScopes, retired: Set<string>, policy: IdlePolicy, env: GuardEnvironment, now: number, dryRun: boolean, deadline: Deadline, log: string[]): TreeCollection
 /// ```
 pub fn collect_idle_trees(
     trees: &[Tree],
     earlier: &[Tree],
-    base: &Path,
+    scopes: &SourceScopes,
     retired: &HashSet<String>,
     policy: &IdlePolicy,
     environment: &GuardEnvironment,
@@ -131,7 +135,15 @@ pub fn collect_idle_trees(
     // and whether the tree itself qualifies.
     let mut workspaces: Vec<Workspace> = Vec::with_capacity(trees.len());
     for tree in trees {
-        let found: Workspace = workspace_of(&tree.path);
+        // What: `workspace_of(tree, scopes)` is handed the tree itself, so the ledger of a keyed folder can be checked
+        // against the key its folder's name carries.
+        // Why: A ledger written for another workspace is no record of this one, and believing it removed a live tree.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const found = workspaceOf(tree, scopes);
+        // ```
+        let found: Workspace = workspace_of(tree, scopes);
         if let Workspace::Known(root) = &found {
             roots.push((tree.path.clone(), root.clone()));
         }
@@ -147,7 +159,15 @@ pub fn collect_idle_trees(
             ),
         );
     }
-    let trash: PathBuf = base.join(TRASH_DIRECTORY_NAME);
+    // What: `scopes.base().join(TRASH_DIRECTORY_NAME)` is the trash folder the claimed tree is moved into, which must be on the
+    // same file system as the base.
+    // Why: The claim is an atomic rename, and a rename across file systems is a copy that can be interrupted.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const trash = join(scopes.base, TRASH_DIRECTORY_NAME);
+    // ```
+    let trash: PathBuf = scopes.base().join(TRASH_DIRECTORY_NAME);
     if !dry_run {
         let sweep = empty_trash(&trash);
         if !sweep.modes_added.is_empty() {
@@ -175,6 +195,24 @@ pub fn collect_idle_trees(
         if deadline.passed() {
             break;
         }
+        // What: `missing(&tree.path)` asks whether the tree is confirmed absent before its idleness is read.
+        // Why: a tree that went between the listing and the judgement read as idle since the epoch, and a dry run said it
+        // would remove a tree of nought bytes (Low C of the alpha.20 read).
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (missing(tree.path)) { outcomes.push({ tree: tree.path, verdict: { keep: { cause: 'gone-before-judged' } } }); continue; }
+        // ```
+        if missing(&tree.path) {
+            collection.outcomes.push(TreeOutcome {
+                tree: tree.path.clone(),
+                verdict: TreeVerdict::Keep(KeepReason {
+                    cause: KeepCause::GoneBeforeJudged,
+                    why: String::from("it was gone before this pass judged it"),
+                }),
+            });
+            continue;
+        }
         let Some(activity) = last_activity(&tree.path, deadline) else {
             // Its idleness was not read, so nothing was decided about it: the next run judges it first.
             break;
@@ -194,10 +232,10 @@ pub fn collect_idle_trees(
         if let Some(inside) = holds_other_workspace(&tree.path, &roots) {
             collection.outcomes.push(TreeOutcome {
                 tree: tree.path.clone(),
-                verdict: TreeVerdict::Keep(format!(
-                    "the workspace of {} lies inside it",
-                    inside.display()
-                )),
+                verdict: TreeVerdict::Keep(KeepReason {
+                    cause: KeepCause::HoldsAWorkspace,
+                    why: format!("the workspace of {} lies inside it", inside.display()),
+                }),
             });
             continue;
         }
@@ -207,10 +245,13 @@ pub fn collect_idle_trees(
         {
             collection.outcomes.push(TreeOutcome {
                 tree: tree.path.clone(),
-                verdict: TreeVerdict::Keep(format!(
-                    "the workspace it records lies inside {}, whose guard that record is",
-                    guarded.display()
-                )),
+                verdict: TreeVerdict::Keep(KeepReason {
+                    cause: KeepCause::GuardsAnotherTree,
+                    why: format!(
+                        "the workspace it records lies inside {}, whose guard that record is",
+                        guarded.display()
+                    ),
+                }),
             });
             continue;
         }

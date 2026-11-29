@@ -5,6 +5,8 @@
 //! and no push of it is released.
 
 use super::the_held_ending;
+/// Where the landing a run serves writes the step it is inside.
+use crate::current_step_record::CurrentStepRecord;
 use crate::held_commit_record::{
     Held,
     write,
@@ -94,6 +96,7 @@ fn a_held_commit_ends_the_command_with_success_and_no_landed_commit() {
         overlay: Vec::new(),
         global_prefix: Vec::new(),
         common_dir: Some(held.common_dir.clone()),
+        step_record: CurrentStepRecord::nothing(),
     };
     let before: String = git_text(repo.as_path(), &["status", "--porcelain=v1"]);
     let ending: crate::service_commit::ServiceCommit =
@@ -208,6 +211,7 @@ fn a_held_commit_s_answer_returns_while_nobody_drains_its_standard_error() {
                 overlay: Vec::new(),
                 global_prefix: Vec::new(),
                 common_dir: Some(held.common_dir.clone()),
+                step_record: CurrentStepRecord::nothing(),
             };
             let began: std::time::Instant = std::time::Instant::now();
             let ending: crate::service_commit::ServiceCommit =

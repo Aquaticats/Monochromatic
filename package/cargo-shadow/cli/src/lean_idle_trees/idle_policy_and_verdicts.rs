@@ -8,7 +8,9 @@
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! type IdlePolicy = { idleSeconds: number; unidentifiedIdleSeconds: number };
-//! type TreeVerdict = { keep: string } | { skip: string } | { removed: { reason: string; bytes: number } } | { partlyRemoved: { reason: string; bytes: number; remaining: string } };
+//! type KeepCause = 'workspace-present' | 'prerequisite-present' | 'within-its-period' | 'holds-a-workspace' | 'guards-another-tree' | 'gone-before-judged';
+//! type KeepReason = { cause: KeepCause; why: string };
+//! type TreeVerdict = { keep: KeepReason } | { skip: string } | { removed: { reason: string; bytes: number } } | { partlyRemoved: { reason: string; bytes: number; remaining: string } };
 //! type TreeOutcome = { tree: string; verdict: TreeVerdict };
 //! type TreeCollection = { outcomes: TreeOutcome[]; judged: number };
 //! ```
@@ -23,6 +25,85 @@ pub struct IdlePolicy {
     pub unidentified_idle_seconds: i64,
 }
 
+/// What:
+/// `pub enum KeepCause` is the kind of reason a tree that stays stays for.
+/// Why:
+/// A person reading a dry run needs to count the kept trees by reason,
+/// and the sentence of one reason holds paths and numbers that no count can group.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type KeepCause = 'workspace-present' | 'prerequisite-present' | 'within-its-period' | 'holds-a-workspace' | 'guards-another-tree' | 'gone-before-judged';
+/// ```
+#[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
+pub enum KeepCause {
+    /// Its workspace exists,
+    /// or its absence cannot be shown.
+    WorkspacePresent,
+    /// A prerequisite its dependency information lists exists,
+    /// or its absence cannot be shown.
+    PrerequisitePresent,
+    /// What identifies it is gone,
+    /// and it has not been idle for the period that would remove it.
+    WithinItsPeriod,
+    /// Another tree's workspace lies inside it.
+    HoldsAWorkspace,
+    /// Its own record is what keeps another tree from being removed.
+    GuardsAnotherTree,
+    /// It was gone before it was judged.
+    GoneBeforeJudged,
+}
+
+/// Every cause,
+/// in the order a pass counts them.
+pub const KEEP_CAUSES: [KeepCause; 6] = [
+    KeepCause::WithinItsPeriod,
+    KeepCause::PrerequisitePresent,
+    KeepCause::WorkspacePresent,
+    KeepCause::HoldsAWorkspace,
+    KeepCause::GuardsAnotherTree,
+    KeepCause::GoneBeforeJudged,
+];
+
+/// The words one cause is counted under.
+impl KeepCause {
+    /// What:
+    /// `pub fn words(self) -> &'static str` is the phrase a pass prints this cause with.
+    /// Why:
+    /// The count and the reason must read as one thing,
+    /// and the phrase is written once here.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const WORDS: Record<KeepCause, string> = { 'within-its-period': 'what identifies it is gone but its period has not passed', ... };
+    /// ```
+    pub fn words(self) -> &'static str {
+        return match self {
+            KeepCause::WithinItsPeriod => "what identifies it is gone, and its period has not passed",
+            KeepCause::PrerequisitePresent => "a prerequisite its dependency information lists is there",
+            KeepCause::WorkspacePresent => "its workspace is there, or cannot be shown to be gone",
+            KeepCause::HoldsAWorkspace => "another tree's workspace lies inside it",
+            KeepCause::GuardsAnotherTree => "its record is what keeps another tree from being removed",
+            KeepCause::GoneBeforeJudged => "it was gone before it was judged",
+        };
+    }
+}
+
+/// What:
+/// `pub struct KeepReason` is one kept tree's reason:
+/// the kind it is counted under and the sentence a person reads.
+/// Why:
+/// Both are needed:
+/// the sentence names the path a reader can check,
+/// and the kind is what a count groups.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct KeepReason {
+    /// The kind of reason.
+    pub cause: KeepCause,
+    /// The sentence.
+    pub why: String,
+}
+
 /// What the collection did with one tree.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum TreeVerdict {
@@ -30,7 +111,7 @@ pub enum TreeVerdict {
     /// for this reason.
     Keep(
         /// Why the tree is kept.
-        String,
+        KeepReason,
     ),
     /// Not judged or not removable now,
     /// for this reason.

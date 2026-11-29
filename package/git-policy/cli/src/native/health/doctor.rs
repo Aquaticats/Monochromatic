@@ -31,11 +31,10 @@
 //! process.exitCode = hooks.length === 0 ? 0 : 1;
 //! ```
 
-/// The decision this command ends in.
-use crate::action::{
-    Action,
-    ENGINE_FAILURE_EXIT_CODE,
-};
+/// What a command that only finishes hands back.
+use crate::a_finished_command::Finished;
+/// The status of a wrapper failure that is not a finding.
+use crate::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE;
 /// How the checkout the section describes is laid out.
 use crate::checkout_layout::CheckoutLayout;
 /// Configured external hooks and the retired `hooks` key.
@@ -436,12 +435,12 @@ pub use crate::lfs_shims::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// async function doctor({ context, cwd }): Promise<Action>;
+/// async function doctor({ context, cwd }): Promise<Finished>;
 /// ```
 pub fn doctor_action(
     context: &GitContext,
     cwd: &Path,
-) -> Action {
+) -> Finished {
     return match run_on_runtime(doctor_action_with_section(
         context,
         cwd,
@@ -602,14 +601,14 @@ fn explained_shim_report(report: ExplainedReport<'_>) -> Vec<u8> {
 
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// async function doctorWithSection({ context, cwd, home, section }): Promise<Action>;
+/// async function doctorWithSection({ context, cwd, home, section }): Promise<Finished>;
 /// ```
 pub async fn doctor_action_with_section(
     context: &GitContext,
     cwd: &Path,
     home: Option<&Path>,
     filesystem_section: &dyn Fn(&CheckoutViewpoint<'_>) -> String,
-) -> Action {
+) -> Finished {
     let location: HooksLocation = match locate_hooks(context, cwd).await {
         Ok(found) => found,
         Err(message) => return doctor_failure(message.as_str()),
@@ -658,12 +657,8 @@ pub async fn doctor_action_with_section(
     };
     let section: String = filesystem_section(&viewpoint);
     if hooks.is_empty() && findings.hooks.is_empty() && shims.is_empty() {
-        // No report names a pathname, so the explanation is text and the action keeps its text shape.
-        return Action::Exit {
-            code: 0,
-            stdout: String::new(),
-            stderr: format!("{notes}{discarded}{section}"),
-        };
+        // No report names a pathname, so the explanation is text and `Finished::explaining` is the shape it takes.
+        return Finished::explaining(0, format!("{notes}{discarded}{section}").as_str());
     }
     if hooks.is_empty() && findings.hooks.is_empty() {
         // Nothing is listed on standard output, and what explains the shims names their pathnames by their bytes.
@@ -673,11 +668,7 @@ pub async fn doctor_action_with_section(
             discarded: discarded.as_str(),
             section: section.as_str(),
         };
-        return Action::ExitBytes {
-            code: 0,
-            stdout: Vec::new(),
-            stderr: explained_shim_report(explaining),
-        };
+        return Finished::reporting(0, Vec::new(), explained_shim_report(explaining));
     }
     let explanation: &str = if hooks.is_empty() {
         ""
@@ -695,11 +686,7 @@ pub async fn doctor_action_with_section(
     };
     let mut explanation_and_report: Vec<u8> = explanation.as_bytes().to_vec();
     explanation_and_report.extend_from_slice(explained_shim_report(explaining).as_slice());
-    return Action::ExitBytes {
-        code: HOOKS_FOUND_EXIT_CODE,
-        stdout: report,
-        stderr: explanation_and_report,
-    };
+    return Finished::reporting(HOOKS_FOUND_EXIT_CODE, report, explanation_and_report);
 }
 
 /// What:
@@ -715,12 +702,11 @@ pub async fn doctor_action_with_section(
 /// ```ts
 /// { code: 2, stdout: '', stderr: `git monochromatic-git-policy-cli doctor: ${message}\n` }
 /// ```
-pub(crate) fn doctor_failure(message: &str) -> Action {
-    return Action::Exit {
-        code: ENGINE_FAILURE_EXIT_CODE,
-        stdout: String::new(),
-        stderr: format!("git monochromatic-git-policy-cli doctor: {message}\n"),
-    };
+pub(crate) fn doctor_failure(message: &str) -> Finished {
+    return Finished::explaining(
+        ENGINE_FAILURE_EXIT_CODE,
+        format!("git monochromatic-git-policy-cli doctor: {message}\n").as_str(),
+    );
 }
 
 /// Doctor controls stay out of the release executable.

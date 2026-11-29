@@ -649,7 +649,10 @@ and it is read in four places
   and otherwise answers `TheCloneCannotBeProved`.
 - `removal_resume.rs` goes past a destruction plan it cannot read when the count is at least one,
   through `removal_forced_start.rs`.
-- `removal_entry.rs` waives the bookmark rule when the count is at least one,
+- `removal_entry.rs` passes the bookmark rule at two forces and refuses at none and at one,
+  since the merge that closed issue 6690
+  (before it,
+  it waived the rule at any force),
   and `the_slots_cleanliness.rs` passes Git's own cleanliness refusal with one.
 
 Two states refuse whatever the count:
@@ -3126,18 +3129,24 @@ from the alpha.54 read of the two-forces release
 (its M5,
 and the issue draft that read left):
 the four proof checks the answers of 2026-11-28 keep under two forces
-run under two forces in this round's own path,
-or the record's "three guards stay under two forces" loses the two the
-code's live proof does not read
+run at every count,
+so the record's "three guards stay under two forces" keeps the two the code's live proof did not read
 (history transferred to another clone,
 and a hit on the origin side).
-The live proof replaces a failed lineage proof with the pool's own snapshot
-list,
-so today a clone whose identity differs goes with the snapshots it inherited,
-and no control has an inherited snapshot.
-A control with one,
-red while the inherited snapshot is planned,
-is what this round proves it with.
+The round for issue 6691 built that before this one (`9387f117f3`),
+and this round stands on it:
+`prove_the_live_lineage` judges the pool's own list with the clone's live
+transaction group and with the origin-side inventory its caller already read,
+refuses `TransferredHistory` and `OriginSideHit` with the strict proof's own sentences,
+and `removal_entry_tests.rs` holds its three controls together,
+two of them red before that commit and green after it:
+an inherited snapshot and an origin-side bookmark each refuse at two forces,
+and a clone the wrapper cannot prove that inherited nothing still writes its plan and names both snapshots it made.
+What this round still owes is that reading over its own path:
+the control that reaches it through the command handing two forces in,
+which waits on issue 6671,
+and the guest arm against a real pool,
+which is round 10's.
 
 ### Round 3: the requester is named by its own control group
 
@@ -3305,8 +3314,19 @@ bookmark no live snapshot and no plan line explains,
 which no answer and no design record states,
 so the shipped records said "nothing in this route destroys a bookmark" while
 the code destroyed it.
-This round's words and the shipped records name the count the rule keeps,
-and the guest arm that holds the rule asks for that count.
+The round for issue 6690 built that count:
+a removal refuses at such a bookmark with no force and with one,
+naming each bookmark and the two forces that pass it,
+two forces pass it,
+and the report names each bookmark that went with the clone's head,
+`README.md` and `SPEC.md` state the count in one place,
+and the guest arm that holds the rule asks for it.
+What this round still owes is its own list:
+the act's words and its receipts,
+`SPEC.md`'s forced-arm section,
+`mod.rs`'s own doc,
+and the records "What this amends" names,
+none of which states the bookmark rule's count.
 
 ### Round 10: the guest arms that show the act against a real pool
 

@@ -22,7 +22,7 @@
 /// owed immediately before Git starts.
 use crate::abort_recheck::recheck_before_the_command;
 /// Import the sibling modules the decision combines.
-use crate::action::ENGINE_FAILURE_EXIT_CODE;
+use crate::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE;
 use crate::announced_query::printable_after;
 #[cfg(unix)]
 use crate::auto_push_trigger::{

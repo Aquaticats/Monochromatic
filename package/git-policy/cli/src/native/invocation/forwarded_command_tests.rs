@@ -7,6 +7,8 @@
 //!  shell aliases and worktree creation.
 
 use super::*;
+/// Where the landing a run serves writes the step it is inside.
+use crate::current_step_record::CurrentStepRecord;
 use crate::test_support::{
     executable,
     fixture,
@@ -48,6 +50,7 @@ fn context_with_aliases(pairs: &[(&str, &str)]) -> GitContext {
         overlay,
         global_prefix: Vec::new(),
         common_dir: None,
+        step_record: CurrentStepRecord::nothing(),
     };
 }
 
