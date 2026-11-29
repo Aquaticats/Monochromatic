@@ -3221,7 +3221,11 @@ Beside them:
   `~/temp/agent/briefs-for-gate-reads-written-2026-11-29/`;
   review:
   `~/temp/agent/gate-review-of-the-route-with-the-fewest-minutes-section-2026-11-29/keep/review.md`),
-  which is what the route's four questions wait for.
+  which is what the route's four questions waited for.
+  It returned,
+  a round revised the part,
+  the revision merged as `9a5ef68dbb`,
+  and a second gate read of the revised part is what they wait for now (noted 2026-11-29T07:09:09-05:00).
 - The release chain `release-chain-cargo-shadow-alpha-23-then-mpm-shadow-alpha-26-2026-11-29.service`,
   dispatched at 05:51:39 after both crates' suites passed on `main`
   (`1070 tests run: 1070 passed, 26 skipped` and `1115 tests run: 1115 passed, 6 skipped`);
@@ -3460,6 +3464,47 @@ By 2026-11-29T07:01:04-05:00:
   four,
   one for each guest round still running,
   and none of the any-region round's yet.
+
+By 2026-11-29T07:09:09-05:00:
+
+- A round printed a credential.
+  This repository's `.git/config` holds its LFS address with a user name and a token in it,
+  and `git-lfs` writes a second key whose own name is that address.
+  The round that revised the `GH009` proposal ran `git config --list --name-only`,
+  so the token went into its transcript on this disk and to the model provider that served it.
+  The round said so in its report.
+  Done since:
+  the rules every brief carries forbid listing Git's configuration (`c759106cca`),
+  and both gate-read briefs written after it carry the same sentence.
+  The diff of that round was searched for an address that holds a credential before its merge and held none.
+  Owed:
+  the owner's word on rotating the token,
+  which only the owner can do at the LFS endpoint,
+  and on moving it out of the address.
+  No rented machine,
+  no address and no token is written in any record.
+- The forced act's third round merged as `9e8f585dc7`,
+  its report read whole:
+  the requester is read from its own control-group line with the tasks of its unit.
+  Two things it leaves open,
+  in the design's own round 3 paragraph:
+  no command asks the read yet,
+  and the ancestor walk still stands beside the unit's tasks,
+  for which the design names no round.
+  Rounds 4 and 7 started at 07:06:51,
+  each told of the other and that they meet in `holder_preflight.rs`:
+  `zfs-forced-act-round-4-another-accounts-task-and-a-system-units-task-are-ended` and
+  `zfs-forced-act-round-7-the-removal-detaches-itself-before-it-ends-its-own-session`.
+  Each must say what a command reaches after it that it did not reach before.
+- The `GH009` proposal's revision merged as `ea372227ed`.
+  All seventeen findings held,
+  its ranking changed to keep trying first,
+  and its four questions stand in `doc/handover/questions-for-the-owner.md`.
+  A second gate read runs.
+- The revision of "The route with the fewest minutes" merged as `9a5ef68dbb`,
+  with its figures recomputed for the owner's two answers of the morning.
+  Its four questions stand in the questions file in place of the two old entries.
+  A second gate read runs.
 
 Not started yet,
 each with its reason:
