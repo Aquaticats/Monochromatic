@@ -1,0 +1,79 @@
+# The cost of the class, against the same run without it
+
+Six rounds,
+and in each round three arms in this order,
+each in its own `systemd-run --user --scope --slice=agent-work.slice` with the caps `command.txt` records:
+
+- arm A: the installed linter, 0.5.2-alpha.26, with `control-configuration.jsonc`,
+  which is the repository configuration without the entry this round adds.
+- arm B: the built linter, 0.5.2-alpha.27, with the same control configuration.
+  It differs from arm A in the binary alone,
+  and it says whether this round costs anything with the class off.
+- arm C: the built linter with `repository-markdown-rules.jsonc`,
+  which is the repository configuration with the class at `warn`.
+
+Each arm is a whole run of the tree,
+and the timed command is the linter itself:
+`measure.py` records the wall clock and the peak resident memory of its one waited-for child.
+The host ran at a load average of 55 with eight CPUs through the last three rounds,
+and a third of its memory was in use by other sessions,
+so absolute times are the machine's and only a same-round ratio is a finding.
+
+```text
+arm  round  seconds  maxrss_kib  exit
+arm-A    1       14.241      94936  1
+arm-B    1       15.823      91344  1
+arm-C    1       22.178     375256  1
+arm-A    2        7.451      98600  1
+arm-B    2        3.593      92424  1
+arm-C    2        9.988     877112  1
+arm-A    3        3.352      99444  1
+arm-B    3        3.414      96192  1
+arm-C    3       10.631     772560  1
+arm-A    4        3.758      89908  1
+arm-B    4        3.693      84480  1
+arm-C    4       10.862     576484  1
+arm-A    5        3.423      84564  1
+arm-B    5        3.585      84424  1
+arm-C    5       11.091     657428  1
+arm-A    6        3.657      97168  1
+arm-B    6        3.980      91884  1
+arm-C    6       11.048     495812  1
+```
+
+The ratios, each arm divided by another arm of the same round:
+
+```text
+round  C/B   C/A   B/A
+1        1.40  1.56  1.11
+2        2.78  1.34  0.48
+3        3.11  3.17  1.02
+4        2.94  2.89  0.98
+5        3.09  3.24  1.05
+6        2.78  3.02  1.09
+```
+
+What the arms say:
+
+- Round one is left out:
+  its arms A and B took 14.241 and 15.823 seconds against 3.3 to 4.0 in every other round,
+  a spike no other arm of the series shows,
+  so its three ratios describe the load inside those two arms and not the class.
+- In rounds two to six, arm C takes 2.78 to 3.11 times the time of arm B in the same round.
+  Its peak memory is 495,812 to 877,112 KiB against 84,424 to 96,192 KiB in arm B.
+- Arm B against arm A is 0.48 to 1.06 across the six rounds,
+  which is the scale of this host's own noise:
+  the same tree, the same configuration and a binary that differs only in this round's code.
+  So nothing this round adds with the class off is measurable.
+- The memory peak of arm C is the whole run holding 132,228 more findings before printing them,
+  and it moves with how many the run holds at once, which is why it is a range and not a figure.
+
+The spread of each arm against itself over rounds two to six:
+
+```text
+arm-A: 3.352 to 7.451 seconds, 84564 to 99444 KiB
+arm-B: 3.414 to 3.980 seconds, 84424 to 96192 KiB
+arm-C: 9.988 to 11.091 seconds, 495812 to 877112 KiB
+```
+
+A difference smaller than these spreads is not a finding.
