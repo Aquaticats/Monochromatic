@@ -194,11 +194,14 @@ The same run logged the phantom on two unrelated files and healed both without a
  so the deletions held while the phantom was demonstrably still active.
 
 Measured again at 2026-11-25T23:19:24-05:00 to 2026-11-25T23:53:24-05:00 on 34 copies:
-`rclone deletefile` on the bucket, then `rm` on this PC, in one command,
+`rclone deletefile` on the bucket,
+then `rm` on this PC,
+in one command,
 so a sync landing between the two can only finish the deletion.
 Every following run reported `File was deleted` on both paths and queued nothing,
 and the Mac's next run deleted its copies.
-To restore a copy under its original name, create the file on one side only and delete the copies on both:
+To restore a copy under its original name,
+create the file on one side only and delete the copies on both:
 the new file uploads as `File is new`,
 and the settle pass heals the upload's phantom `time (newer)` with `Updated modification time in destination`.
 
@@ -414,9 +417,11 @@ Read the previous run's upload line instead.
 
 ## Upstream report draft (not filed)
 
-The owner at 2026-11-25T18:04:35-05:00, after the reproduction fix described next:
+The owner at 2026-11-25T18:04:35-05:00,
+after the reproduction fix described next:
 "Make the changes but don't post it."
-The fix is applied; the draft is not to be posted.
+The fix is applied;
+the draft is not to be posted.
 
 Reproduction checked at 2026-11-25T18:02:38-05:00 by the coordinating session,
 on a throwaway Garage v2.3.0 in podman with rclone v1.76.0:
@@ -493,7 +498,8 @@ both states unless noted:
    3 hits,
    all read,
    none about the upload path:
-   #9150 (one log line carrying the flag, plus an unrelated bisync critical error on OneDrive),
+   #9150 (one log line carrying the flag,
+   plus an unrelated bisync critical error on OneDrive),
    #8629 (a comment asks whether another backend could use the flag),
    PR #8941 (a backend review checklist mentioning bisync).
 - `"use-server-modtime"` alone:
@@ -551,15 +557,18 @@ each term a separate argument,
 open plus closed counts in parentheses:
 
 - `bisync use-server-modtime`:
-   12 (4 open, 8 closed);
+   12 (4 open,
+   8 closed);
    none about the upload path.
 - `bisync modtime baseline`:
-   2 (0 open, 2 closed);
+   2 (0 open,
+   2 closed);
    #9939 and #8873.
 - `bisync phantom`:
    0.
 - `bisync File changed time newer`:
-   11 (2 open, 9 closed);
+   11 (2 open,
+   9 closed);
    all incidental log lines or unrelated reports.
 - `bisync upload modtime listing`:
    10;
@@ -569,18 +578,25 @@ open plus closed counts in parentheses:
    the nearest is #249,
    a feature request for syncing on filesystem events.
 - `prs bisync use-server-modtime`:
-   15 (1 open, 14 closed);
+   15 (1 open,
+   14 closed);
    none relevant.
 - `prs bisync modtime`:
-   28 (1 open, 27 closed);
+   28 (1 open,
+   27 closed);
    the adjacent ones are PR #10012 and PR #10001.
 
 Whole-corpus sweep,
 to catch reports that never use the flag's name:
 
-- Every issue labelled `bisync` (61: 11 open, 50 closed) and every one
+- Every issue labelled `bisync` (61:
+  11 open,
+  50 closed) and every one
   with `bisync` in the title (71) was downloaded whole,
-  `number`, `title`, `state` and `body`: 77 distinct items.
+  `number`,
+  `title`,
+  `state` and `body`:
+  77 distinct items.
   None of the 77 contains `server-modtime` in its body,
   so no bisync report names the flag in its own text,
   and none describes a file reading back as changed after bisync uploads it.
@@ -619,7 +635,8 @@ read only) and a search restricted to `forum.rclone.org`:
    0.
 - `bisync LastModified listing`:
    0.
-- Web search, restricted to the forum:
+- Web search,
+   restricted to the forum:
    `bisync "use-server-modtime" baseline listing modtime conflict` (11 hits),
    `bisync "File changed: time (newer)" phantom upload` (2 hits),
    `bisync uploaded file modtime changes next run server modtime` (5 hits).
@@ -683,15 +700,18 @@ read only) and a search restricted to `forum.rclone.org`:
   then `Updated modification time in destination`.
   The self-heal line matches,
   the trigger does not:
-  no S3, no flag,
-  and the delta is older, not newer.
+  no S3,
+  no flag,
+  and the delta is older,
+  not newer.
 - Forum thread 51468,
   "Using update and use-server-modtime when syncing causes a few files to be constantly
   reuploaded":
   a plain `sync`,
   and the cause was local mtimes set in 2049.
 - Commit `9f9569ad` (2026-02-26)
-  "docs: note that --use-server-modtime only works on some backends" and #6977:
+  "docs:
+  note that --use-server-modtime only works on some backends" and #6977:
   the flag's documentation is scoped to `sync` and `copy`,
   and `docs/content/bisync.md` never mentions it,
   which is why nothing warns a bisync user.
@@ -744,7 +764,8 @@ in the order the values flow:
     `result.IsWinner = result.Winner.Obj == side` (line 146) marks the source line,
     because for both a new file and a changed one the winner is the source object.
     The destination side contributes no winning entry,
-    so its own time, where it has one (the pre-copy object of a changed file),
+    so its own time,
+    where it has one (the pre-copy object of a changed file),
     never reaches the listing.
 4.  `cmd/bisync/listing.go:521-531`
     builds the winner entries from those results,
@@ -800,8 +821,10 @@ The read side:
     			// ... "time (newer)"
     ```
 
-    `old` is the prior listing, so `old.getTime` is the time the write side recorded,
-    which is the source mtime, and `now.getTime` is the upload time.
+    `old` is the prior listing,
+    so `old.getTime` is the time the write side recorded,
+    which is the source mtime,
+    and `now.getTime` is the upload time.
     The comparison is not wrong about the two numbers;
     the numbers were never on the same clock.
 5.  `cmd/bisync/compare.go:271-273`
@@ -830,7 +853,8 @@ The upload path has no equivalent refresh.
 The document's own measurement,
  the four server-side-copied objects that took their delete while four uploaded ones were
  restored,
- is the evidence; this paragraph only says where the difference sits.
+ is the evidence;
+ this paragraph only says where the difference sits.
 
 ### Draft issue body
 
@@ -980,7 +1004,8 @@ the current code records what the destination was expected to contain.
 ### What the owner decides
 
 - Whether to file it at all,
-  and where (an issue, or a discussion first).
+  and where (an issue,
+  or a discussion first).
 - Whether the wording above is the wording to send.
 - Whether the suggested fix is the one to propose,
   or whether the report should describe the defect and leave the shape of the fix open.

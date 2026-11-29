@@ -57,7 +57,8 @@ use crate::view::View;
 use crate::view_glob::expand_glob;
 
 /// What:
-///  The largest manifest this rule reads, and parses several times per edit.
+///  The largest manifest this rule reads,
+///  and parses several times per edit.
 /// Why:
 ///  The largest of the 245 files `package/*/*/package.json` matches in this repository on 2026-11-26 is
 ///  4324 bytes (`find package -maxdepth 3 -name package.json -not -path '*/node_modules/*' -printf '%s %p\n' |
@@ -73,7 +74,9 @@ use crate::view_glob::expand_glob;
 const MANIFEST_BYTES_MAX: u64 = 64 * 1024;
 
 /// What:
-///  The UTF-8 byte-order mark, U+FEFF, which a JSON parser does not count as whitespace.
+///  The UTF-8 byte-order mark,
+///  U+FEFF,
+///  which a JSON parser does not count as whitespace.
 /// Why:
 ///  A manifest saved with one is still a manifest the rule owns;
 ///  the mark is kept outside the parsed text and put back before the write.
@@ -106,7 +109,8 @@ pub struct JsonKeysRule {
 }
 
 /// What:
-///  One manifest's text after every edit ran, or the original text beside the findings that stopped them.
+///  One manifest's text after every edit ran,
+///  or the original text beside the findings that stopped them.
 /// Why:
 ///  A manifest with a finding must not be written at all,
 /// so its text and its findings travel together.

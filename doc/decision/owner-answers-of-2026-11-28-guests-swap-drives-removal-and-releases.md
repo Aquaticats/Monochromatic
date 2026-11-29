@@ -1380,3 +1380,131 @@ The file is written once the install has ended and the folder exists.
 - Whether rounds may call the machine-wide tools.
   Until that is decided no brief names one.
 - What follows for the machine-wide plan once issue 6316 is built.
+
+### What was done under the three answers
+
+Recorded 2026-11-28T18:50:08-05:00.
+
+- The link.
+  The first install ended at 2026-11-28T18:30:55-05:00 and made `~/.local/bin/git`,
+  which names the machine-wide launcher of the wrapper;
+  run through the link the program answers `0.6.1-alpha.55`.
+  The proof ran at 18:36:31:
+  `gh repo clone` of a public repository into a scratch folder outside this repository,
+  with a `PATH` on which the first `git` is the link,
+  ended with status 0,
+  and `log` and `status` through the link read the clone.
+  The audit log held one denial during it,
+  the launcher's read of `~/.config/monochromatic-dev/toolchain/toolchain.lock.json`;
+  a rule for it was added at 18:37:35,
+  a second clone ended with status 0,
+  and the log holds no denial of the `gh` or `git` profile since.
+- The tools.
+  Of 63 tools the first install installed 56,
+  found 5 as they were,
+  and failed 2,
+  both builds from a Git source.
+  The cause was an AppArmor rule of this machine:
+  the `git` profile denied reading cargo's Git database,
+  23 denials in the audit log.
+  The profile was widened at 18:35:19 and the tool built from the slint repository then installed.
+- The folder on `PATH`.
+  `~/.config/fish/conf.d/monochromatic-machine-wide-toolchain-tools-after-the-systems-own.fish` was written at 18:38:05.
+  Read back in a fresh fish,
+  the folder is the last entry of `PATH`,
+  behind `/usr/bin`:
+  `gh`,
+  `git-lfs`,
+  `rustup`,
+  `deno` and `go` resolve to the system's,
+  and `crush` resolves to the folder.
+- Two things the option's text got wrong,
+  found by that reading.
+  `kopia`,
+  which the text gave as a tool the system lacks,
+  is the system's here.
+  And not every tool of the plan is exposed in that folder:
+  a tool installed through pnpm or through `uv` is linked by its own manager into pnpm's global folder or into
+  `~/.local/bin`,
+  both of which stood ahead of `/usr/bin` on `PATH` before this day.
+  So two names the install wrote on 2026-11-28 are found ahead of a system program of the same name,
+  `copilot` and `yt-dlp`,
+  beside `git`,
+  which the second answer decided.
+  That is not what "Behind the system's copies" says,
+  and it is open:
+  the owner has not been asked whether those two stay.
+- A defect found on the way,
+  filed as issue 6682:
+  a build that failed left a folder a later run took for an installed tool.
+- A check that could not have shown what it was asked.
+  Twice that evening the session read the kernel log for AppArmor denials and reported none.
+  On this machine a denial is written to the audit log,
+  as `doc/troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md` already said.
+  Every count in this section is from the audit log,
+  and `AGENTS.md` gained the rule `AAQ`.
+
+### "Remove `below`."
+
+Typed by the owner at about 2026-11-28T18:46-05:00,
+after the session printed that `cargo:below` had failed again.
+
+What the owner had been shown:
+with the Git fetch working,
+`cargo:below` failed in its build script at the plan's pinned revision,
+a C error in its eBPF sources under clang 23,
+and the system's package repositories hold no `below`.
+The session had also tried the newest upstream revision in a scratch root,
+with and without upstream's lock file,
+and it failed in another crate.
+One thing the owner was not shown before the instruction:
+the plan's own comment above the row recorded a way to build it under clang 23,
+an override of one compiler warning and the stable toolchain,
+with `doc/troubleshooting/below-global-install.md` named beside it.
+The install applies neither,
+which is why the build failed here.
+
+What was done:
+the row and the four comment lines above it were taken out of
+`~/.config/monochromatic-dev/toolchain/toolchain.plan.jsonc` at 2026-11-28T18:46:58-05:00;
+the update and the install then ran,
+the lock holds no row for it,
+and `list` reads 62 tools in sync.
+The folder the failed build had left was removed.
+The removed lines are kept in the session's scratch,
+which expires,
+and they are also in the drive copy of the old plan.
+
+## The line-break class: seven things the answers left open, taken with the veto open
+
+Recorded 2026-11-28T18:54:11-05:00.
+Picks of the session's,
+unapproved,
+each with the owner's veto open.
+The proposal,
+`doc/planning/monochromatic-lint-a-line-break-at-no-semantic-boundary-is-or-is-not-a-finding.md`,
+took the owner's answers on 2026-11-28 and named seven things those answers did not decide,
+each with its ways and the way its round would take.
+The session takes each as the proposal's round proposed it:
+
+- The class's rule is named `markdown/semantic-line-breaks-at-no-boundary`.
+  The way not taken is a shorter name without the older rule's name inside it,
+  which costs a reader of the rule list the sight of the two rules side by side.
+- The block of the configuration that turns the older rule off for the notices file turns the class off there too.
+  The way not taken is a block of its own,
+  which costs a second place to keep in step for one file.
+- A finding says the break is at no semantic boundary and that joining repairs it.
+  The ways not taken promise a command the first release does not yet have,
+  or carry the listed words into every finding.
+- A finding sits at the break,
+  as a span of no length,
+  which is the older rule's own shape.
+- A break that is of a reported kind and of a permitted kind at once is reported.
+  The way not taken lets a permitted kind silence a reported one.
+- The listed conjunctions live in one constant,
+  with a test that pins it and the package's record beside it.
+  The way not taken is a data file,
+  which costs a second thing to ship and to read at start.
+- One finding is printed for each break.
+  The round that builds the class measures the size of a whole run's output first,
+  and a cap or one finding for each file comes back as a question if that size is not usable.

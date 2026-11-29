@@ -7,15 +7,18 @@ Owner review and verification after a fresh Plasma login are open.
 
 A terminal opened from Plasma inherits a `PATH` without `~/.cargo/bin` even though
 `~/.config/environment.d/50-monochromatic.conf` prepends it.
-After Cargo Binstall installs the executable there, Bash reports `command not found: maki`.
+After Cargo Binstall installs the executable there,
+Bash reports `command not found: maki`.
 See [the Maki install and shell lookup checks](cargo-binstall-maki.md#bash-cannot-find-the-installed-binary).
 
 ## Root cause
 
-At boot, systemd generates the configured `PATH` and passes it to early user services.
+At boot,
+systemd generates the configured `PATH` and passes it to early user services.
 `startplasma-wayland` starts with the login environment and sends its own settings to the user manager
 before it imports the manager's environment.
-See `startkde/startplasma.cpp:856`. [Plasma startup order][startup]
+See `startkde/startplasma.cpp:856`.
+[Plasma startup order][startup]
 
 ```cpp
 // startkde/startplasma.cpp
@@ -41,9 +44,12 @@ auto job = new KUpdateLaunchEnvironmentJob(environment);
 ```
 
 Systemd merges the generated environment first and the client environment second.
-For a shared variable name, the client value replaces the generated value.
-The later Plasma import therefore reads back the login `PATH`, which child services pass to terminals.
-See `src/core/manager.c:4609`. [Effective systemd environment][manager]
+For a shared variable name,
+the client value replaces the generated value.
+The later Plasma import therefore reads back the login `PATH`,
+which child services pass to terminals.
+See `src/core/manager.c:4609`.
+[Effective systemd environment][manager]
 
 ```c
 // src/core/manager.c
@@ -52,16 +58,21 @@ l = strv_env_merge(m->transient_environment, m->client_environment);
 
 ## Verification
 
-On `2026-11-17T18:48:52-05:00`, the host ran CachyOS with Plasma Workspace `6.8.3-1.1`,
-KDBusAddons `6.32.0-1.1`, and systemd `262.2-1`, as reported by `pacman -Q`.
+On `2026-11-17T18:48:52-05:00`,
+the host ran CachyOS with Plasma Workspace `6.8.3-1.1`,
+KDBusAddons `6.32.0-1.1`,
+and systemd `262.2-1`,
+as reported by `pacman -Q`.
 
 - The installed `30-systemd-environment-d-generator` produced a `PATH` starting with `~/.cargo/bin`.
   The D-Bus broker's initial environment from `/proc/<pid>/environ` included that directory.
 - The boot journal put the first `startplasma-wayland` reload request after the broker started
-  and before PipeWire started. PipeWire's initial environment lacked that directory.
+  and before PipeWire started.
+  PipeWire's initial environment lacked that directory.
 - `systemctl --user show-environment` and a transient user service running `printenv PATH`
   both returned the same path without the directory.
-  The running Plasma Shell, Odytty and Odytty's Bash child also lacked it at process start.
+  The running Plasma Shell,
+  Odytty and Odytty's Bash child also lacked it at process start.
 
 ```sh
 # doc/troubleshooting/plasma-overwrites-environment-d-path.md
@@ -76,8 +87,10 @@ journalctl --user --boot --no-pager --output=short-iso \
 
 This host's `50-monochromatic.conf` uses simple assignments compatible with both systemd and `sh`.
 Expose the same file to Plasma under its startup hook directory so Plasma reads the existing `PATH`
-assignment before it publishes its environment. Keep shared assignments compatible with both parsers.
-See `startkde/startplasma.cpp:327` and `startkde/plasma-sourceenv.sh:1`. [Hook discovery][hook] · [Loader][loader]
+assignment before it publishes its environment.
+Keep shared assignments compatible with both parsers.
+See `startkde/startplasma.cpp:327` and `startkde/plasma-sourceenv.sh:1`.
+[Hook discovery][hook] · [Loader][loader]
 
 ```sh
 # doc/troubleshooting/plasma-overwrites-environment-d-path.md
@@ -90,7 +103,8 @@ The installed `/usr/lib/plasma-sourceenv.sh` was invoked with the failing login 
 With no hook it returned the failing path and launching `maki` yielded `ENOENT`.
 With an equivalent symlink in a disposable directory it returned a path with `~/.cargo/bin`,
 and launching `maki --version` using that path printed `maki 0.7.2`.
-At `2026-11-17T18:52:47-05:00`, Codex installed the link in the user's Plasma hook directory.
+At `2026-11-17T18:52:47-05:00`,
+Codex installed the link in the user's Plasma hook directory.
 Repeating the loader check against the installed link also produced `maki 0.7.2`.
 A full Plasma login with the symlink remains to be checked.
 
@@ -102,18 +116,23 @@ A full Plasma login with the symlink remains to be checked.
 
 ## Upstream filing decision
 
-[KDE bug 491579][bug] covers the same overwrite and remains assigned. The maintainer linked
-KDE bug 505529 as a duplicate, which already records the split between early and late user services.
+[KDE bug 491579][bug] covers the same overwrite and remains assigned.
+The maintainer linked
+KDE bug 505529 as a duplicate,
+which already records the split between early and late user services.
 A KDE Invent search for open Plasma Workspace merge requests matching `environment.d` returned none.
 The login-manager merge request linked in the bug is a separate configuration revert.
 The `.out-of-scope/` search found no matching exemption.
 
 1.  The timing and source trace match an existing KDE startup bug.
 2.  Plasma owns the ordering of the environment import and export.
-3.  Plasma already imports systemd's user environment, and this case exercises that supported path.
-4.  KDE's existing report accepts the concrete reproduction. Its duplicate asked for actionable symptoms.
+3.  Plasma already imports systemd's user environment,
+    and this case exercises that supported path.
+4.  KDE's existing report accepts the concrete reproduction.
+    Its duplicate asked for actionable symptoms.
 5.  The issue is assigned with no fixed version recorded.
-6.  The investigation verified a startup hook at the consumer boundary. The existing report covers the upstream defect.
+6.  The investigation verified a startup hook at the consumer boundary.
+    The existing report covers the upstream defect.
 
 Nothing to add to the existing report.
 

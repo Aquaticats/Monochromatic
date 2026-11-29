@@ -7,7 +7,9 @@ Status:
 in
 `${HOME}/temp/agent/pi-codemode-abort-crash-troubleshooting-2026-11-18/`,
 and the open-source tree at `earendil-works/pi`.
- No Pi session file, Claude session file, or feed was read;
+ No Pi session file,
+ Claude session file,
+ or feed was read;
  the stderr log above is the whole incident evidence.
  Upstream already carries the report and the fix (see "Upstream filing artifact"),
  so nothing is filed.
@@ -70,7 +72,8 @@ The same crash needs only one shape of use:
  a `read` tool call that is still inside `fsOpen()` or `handle.stat()`
  when its `AbortSignal` fires.
  Inside `codemode` that happens whenever a script ends while a read is pending,
- whether the script threw, rejected on a missing sibling file,
+ whether the script threw,
+ rejected on a missing sibling file,
  or simply finished:
 
 ```js
@@ -92,7 +95,10 @@ throw new Error("script failed");
 ### Step 1: a codemode script's end aborts every pending nested call
 
 `Execution.finish()` runs on every way a script ends:
- success, script error, timeout, and outside abort.
+ success,
+ script error,
+ timeout,
+ and outside abort.
  It aborts the controller of each nested tool call that has not answered yet.
 
 ```ts
@@ -146,8 +152,10 @@ async function* readLocalFileChunks(path: string, { signal }: { signal?: AbortSi
 Source:
  <https://github.com/earendil-works/pi/blob/b4afdddf44e059c67ccf5097e5317d913521b470/packages/coding-agent/src/core/tools/read.ts#L75-L81>.
 
-The tool does not wait for the stream, though.
- Its own promise settles on the same signal, independently:
+The tool does not wait for the stream,
+ though.
+ Its own promise settles on the same signal,
+ independently:
 
 ```ts
 // packages/coding-agent/src/core/tools/read.ts:244-262 (v1.5.2)
@@ -176,17 +184,20 @@ Source:
  <https://github.com/earendil-works/pi/blob/b4afdddf44e059c67ccf5097e5317d913521b470/packages/coding-agent/src/core/tools/read.ts#L244-L262>.
 
 That rejection is what the model saw ("Operation aborted").
- The stream the signal reached is a second, unowned object.
+ The stream the signal reached is a second,
+ unowned object.
 
 ### Step 3: an abort before the iterator attaches destroys the stream unwatched
 
-`FileHandle.createReadStream` forwards `signal` to the `ReadStream`, whose constructor calls
+`FileHandle.createReadStream` forwards `signal` to the `ReadStream`,
+ whose constructor calls
  `addAbortSignal`;
  aborting then calls `stream.destroy(new AbortError(...))`.
  With `autoClose: false` (`autoDestroy: false`) the stream is not owned by its async iterator:
  the `yield*` iteration in `readLocalFileChunks` is abandoned as soon as the consumer stops,
  so the iterator detaches its listeners and the stream finishes destroying on a later tick.
- Its `'error'` event then has zero listeners, and `EventEmitter` throws it:
+ Its `'error'` event then has zero listeners,
+ and `EventEmitter` throws it:
 
 ```text
 at emitErrorNT (node:internal/streams/destroy:170:8)
@@ -208,8 +219,10 @@ Source:
  <https://github.com/earendil-works/pi/blob/b4afdddf44e059c67ccf5097e5317d913521b470/packages/coding-agent/src/core/tools/read.ts#L212-L215>.
 
 Upstream's own post-mortem states the same five steps
- (constructor-time destroy, iterator detach, later `'error'`, zero listeners)
- in the pull request that fixed it,
+ (constructor-time destroy,
+ iterator detach,
+ later `'error'`,
+ zero listeners) in the pull request that fixed it,
  and an independent reproducer in the canonical issue traces it identically.
  Both are quoted under "Duplicate search and work in progress".
 
@@ -253,8 +266,11 @@ An earlier reading of mine blamed the consumer's throw for detaching the listene
 ### Fixed upstream, not in any release
 
 Commit `ef9361ab70206e521a46fa7b3d1068442eec4908`
- (2026-11-11, pull request #12025, merged after v1.5.2 was published on 2026-11-10)
- stops giving the stream the signal, and leaves abort to the reader that already checks it:
+ (2026-11-11,
+ pull request #12025,
+ merged after v1.5.2 was published on 2026-11-10)
+ stops giving the stream the signal,
+ and leaves abort to the reader that already checks it:
 
 ```diff
 -async function* readLocalFileChunks(path: string, { signal }: { signal?: AbortSignal }): AsyncIterable<Uint8Array> {
@@ -285,19 +301,24 @@ No published version contains it:
 
 ### Version under test
 
-- `@earendil-works/pi-coding-agent` 1.5.2, installed under the pnpm store at
+- `@earendil-works/pi-coding-agent` 1.5.2,
+  installed under the pnpm store at
   `<store>/links/@earendil-works/pi-coding-agent/1.5.2/<content-hash>/node_modules/@earendil-works/pi-coding-agent`,
   with `@earendil-works/pi-codemode` 1.5.2 beside it.
-  The store root here is `~/.local/share/pnpm/store/v11`, expanded to `${HOME}` in the commands below.
-- Release tag `v1.5.2`, published 2026-11-10T12:25:43Z, is commit
-  `b4afdddf44e059c67ccf5097e5317d913521b470`;
-  the source clone sat at that commit, shallow.
+  The store root here is `~/.local/share/pnpm/store/v11`,
+  expanded to `${HOME}` in the commands below.
+- Release tag `v1.5.2`,
+  published 2026-11-10T12:25:43Z,
+  is commit `b4afdddf44e059c67ccf5097e5317d913521b470`;
+  the source clone sat at that commit,
+  shallow.
 - Bundled files under test:
   `dist/bundle/chunks/chunk-VEJDBY3O.js`
   sha256 `effbbd5d6247983dc11c7ae5796eb24bda88f9ebf78c707d3f92ca73cbb8b51e`,
   `dist/bundle/chunks/execute-L2EEDV3L.js`
   sha256 `21decb679406682a3d810502dd154f77a0d8bcb3f6757aa603af87366396d8a5`.
-- Node v26.13.1, `NODE_OPTIONS=--permission-audit` inherited by every run below,
+- Node v26.13.1,
+  `NODE_OPTIONS=--permission-audit` inherited by every run below,
   as in the incident.
 - Harness scratch:
   `${HOME}/temp/agent/pi-read-crash-verification-2026-11-19.lpbjViuM`.
@@ -404,12 +425,14 @@ $ echo $?
 1
 ```
 
-A missing file alone is harmless, because `access()` rejects before any stream exists.
+A missing file alone is harmless,
+ because `access()` rejects before any stream exists.
  The abort during the open is what kills the process.
 
 ### Harness 3: pi's codemode runtime, the incident's shape
 
-Pi's own sandbox runs the script, with Pi's own read tool registered as `tools.read`:
+Pi's own sandbox runs the script,
+with Pi's own read tool registered as `tools.read`:
 
 ```ts
 // ${HOME}/temp/agent/pi-read-crash-verification-2026-11-19.lpbjViuM/codemode-repro.ts
@@ -490,24 +513,52 @@ That is the incident frame for frame,
 
 ### Catalogs
 
-Clean, all measured above:
+Clean,
+all measured above:
 
-- stream aborted with an `'error'` listener: `ABORT_ERR`, exit 0.
-- `read` of an existing file: text, exit 0.
-- `read` of a missing file: `ENOENT` rejection, exit 0.
-- codemode script where both reads succeed: `ok: true`, exit 0.
-- codemode script with a missing sibling using `Promise.allSettled`: `ok: true`,
-  reads `ok` and `error`, exit 0.
-- codemode script with a missing sibling using sequential `try`/`catch`: `ok: true`, exit 0.
-- codemode script whose reads both exist under 1.5.0: `ok: true`, exit 0.
-- codemode script with a missing sibling under 1.5.0: `ok: false` and the ENOENT error, exit 0.
-- codemode script with a missing sibling against a build carrying `ef9361ab`: `ok: false` and the ENOENT error, exit 0.
+- stream aborted with an `'error'` listener:
+  `ABORT_ERR`,
+  exit 0.
+- `read` of an existing file:
+  text,
+  exit 0.
+- `read` of a missing file:
+  `ENOENT` rejection,
+  exit 0.
+- codemode script where both reads succeed:
+  `ok: true`,
+  exit 0.
+- codemode script with a missing sibling using `Promise.allSettled`:
+  `ok: true`,
+  reads `ok` and `error`,
+  exit 0.
+- codemode script with a missing sibling using sequential `try`/`catch`:
+  `ok: true`,
+  exit 0.
+- codemode script whose reads both exist under 1.5.0:
+  `ok: true`,
+  exit 0.
+- codemode script with a missing sibling under 1.5.0:
+  `ok: false` and the ENOENT error,
+  exit 0.
+- codemode script with a missing sibling against a build carrying `ef9361ab`:
+  `ok: false` and the ENOENT error,
+  exit 0.
 
-Failing, all measured above:
+Failing,
+all measured above:
 
-- stream aborted with no `'error'` listener: uncaught `ABORT_ERR`, exit 1.
-- `read` aborted inside `handle.stat()` on 1.5.2: `Operation aborted` plus the crash, exit 1.
-- codemode script with a missing sibling under `Promise.all` on 1.5.2: ENOENT, `cancelled` sibling, crash, exit 1.
+- stream aborted with no `'error'` listener:
+  uncaught `ABORT_ERR`,
+  exit 1.
+- `read` aborted inside `handle.stat()` on 1.5.2:
+  `Operation aborted` plus the crash,
+  exit 1.
+- codemode script with a missing sibling under `Promise.all` on 1.5.2:
+  ENOENT,
+  `cancelled` sibling,
+  crash,
+  exit 1.
 
 ### Pre/post against the upstream fix
 
@@ -534,10 +585,12 @@ $ node prototype-check.ts
  "stdout":"... result {\"ok\":false,\"error\":\"ENOENT: no such file or directory, access '.../command.ts'\"..."}
 ```
 
-The script still reports the missing file, and the process survives.
+The script still reports the missing file,
+ and the process survives.
  The copy lived at `${HOME}/temp/agent/pi-fix-prototype-2026-11-19.7JHaZc5o/`,
  disposable and never used as a workaround;
- it is deleted after the run, and the change above reproduces it.
+ it is deleted after the run,
+ and the change above reproduces it.
 
 ### The 1.5.0 arm
 
@@ -545,7 +598,8 @@ The script still reports the missing file, and the process survives.
  and its `dist/core/tools/read.js` has no `createReadStream` at all
  (`readFile: (path) => fsReadFile(path)`).
  The incident script was run against a scratch install of it,
- with the same codemode runtime (the tree is deleted after the run, so the command names it as `pi150`):
+ with the same codemode runtime (the tree is deleted after the run,
+ so the command names it as `pi150`):
 
 ```console
 $ npm install --prefix .../pi150 --ignore-scripts --no-audit --no-fund @earendil-works/pi-coding-agent@1.5.0
@@ -567,10 +621,12 @@ $ npm install @earendil-works/pi-coding-agent@1.5.0
 Measured above:
  the incident's script ends with its ENOENT and exit 0.
  Tradeoffs:
- `1.5.0` has no streaming read, so a large file is loaded whole into memory before truncation,
+ `1.5.0` has no streaming read,
+ so a large file is loaded whole into memory before truncation,
  and everything `1.5.1` and `1.5.2` changed is given up
  (`1.5.2` is the session-fork-on-missing-cwd release).
- It is a pin, so it must be lifted once a release contains the fix.
+ It is a pin,
+ so it must be lifted once a release contains the fix.
 
 ### Keep no `read` in flight when the script can end
 
@@ -614,10 +670,13 @@ $ echo $?
 ```
 
 Tradeoffs:
- `Promise.allSettled` gives up fail-fast, so the script keeps reading after a path turns out to be missing
+ `Promise.allSettled` gives up fail-fast,
+ so the script keeps reading after a path turns out to be missing
  and must decide what to do with each status;
- the sequential form also gives up parallel reads, so batched scripts get slower;
- and the window is reduced, not closed,
+ the sequential form also gives up parallel reads,
+ so batched scripts get slower;
+ and the window is reduced,
+ not closed,
  because a user interrupt or the script timeout ends the run the same way while a read is pending.
 
 ### Use the `bash` tool for files that may be missing
@@ -629,9 +688,12 @@ const found = await tools.bash({ command: "cat -- package/wg/cli-quicker/src/com
 The bash tool runs a child process instead of streaming the file through an `fs` `ReadStream`,
  so a script that never calls `read` has no stream to abort,
  and a missing file is an exit status instead of a rejection that ends the script.
- Not run as a separate arm above, because nothing of the failing shape is left to exercise.
+ Not run as a separate arm above,
+ because nothing of the failing shape is left to exercise.
  Tradeoffs:
- no line numbers, truncation notices, or `offset`/`limit` continuation from `read`;
+ no line numbers,
+ truncation notices,
+ or `offset`/`limit` continuation from `read`;
  shell quoting and the bash tool's own output budget apply;
  and the model loses the structured tool result it would otherwise get.
 
@@ -652,14 +714,19 @@ The bash tool runs a child process instead of streaming the file through an `fs`
   The stream and the generator would both own and close the `FileHandle`,
   and it relies on an internal branch of Node's iterator cleanup.
   Upstream rejected it.
-- **Patching the installed bundle (`pnpm patch`, a `sed` on `dist/core/tools/read.js`).**
-  Mechanically it works, since the fix is two lines,
-  but it edits third-party code, the file is minified, and the patch must be re-applied on every install.
+- **Patching the installed bundle (`pnpm patch`,
+  a `sed` on `dist/core/tools/read.js`).**
+  Mechanically it works,
+  since the fix is two lines,
+  but it edits third-party code,
+  the file is minified,
+  and the patch must be re-applied on every install.
   This repository's troubleshooting rules put local workarounds at our own boundary,
   and the prototype above lives only in `~/temp/agent`.
 - **Reproducing the crash on `1.5.0`.**
   Not a defect to chase:
-  `1.5.0` has no streaming read, and the harness above exits 0 there.
+  `1.5.0` has no streaming read,
+  and the harness above exits 0 there.
 
 ## Upstream filing artifact
 
@@ -672,18 +739,21 @@ Walking the six constraints,
 
 1.  **Is it really upstream's fault?**
     Yes.
-    It is a regression from upstream's own streaming read (pull request #11750, merged 2026-11-04),
+    It is a regression from upstream's own streaming read (pull request #11750,
+    merged 2026-11-04),
     reproduced above on the shipped 1.5.2 artifacts,
     and stated as such by the change's author in issue #11956.
 2.  **Can upstream fix it?**
-    Yes, and they did:
+    Yes,
+    and they did:
     `ef9361ab` (pull request #12025) removes the signal from the stream and needs nothing new in the architecture.
 3.  **Are they supporting this use case?**
     Yes.
     Streaming reads ship with their own test file,
     and the fix adds a regression test for exactly this abort window.
 4.  **Would the repo welcome our contribution?**
-    Yes, within a gate that matters here.
+    Yes,
+    within a gate that matters here.
     `CONTRIBUTING.md` says issues and pull requests from new contributors are auto-closed by default
     and asks reporters to "write in your own voice";
     it allows AI-written code,
@@ -693,8 +763,11 @@ Walking the six constraints,
     No ban on AI-assisted reports was found,
     but a fifth duplicate from an unapproved account is exactly the traffic that gate exists for.
 5.  **Will they likely fix it?**
-    Already fixed, and a repository member (`davidbrai`, association `MEMBER`) replied in issue #12118
-    that the fix came after v1.5.2, so it "will be in the next release".
+    Already fixed,
+    and a repository member (`davidbrai`,
+    association `MEMBER`) replied in issue #12118
+    that the fix came after v1.5.2,
+    so it "will be in the next release".
 6.  **Have we prototyped a minimal fix compatible with their architecture?**
     Not ours to write:
     upstream's own fix exists (`ef9361ab`),
@@ -702,20 +775,28 @@ Walking the six constraints,
     and the pre/post runs above confirm it removes the crash while keeping the script's error.
     Re-deriving the same patch would duplicate merged work.
 
-Because nothing is filed, no draft is kept:
- there is no new-issue body, no comment body, and no reproduction repository.
+Because nothing is filed,
+ no draft is kept:
+ there is no new-issue body,
+ no comment body,
+ and no reproduction repository.
 
 ### Candidate-fix applicability gate
 
 The candidate fix `ef9361ab` is absent from the installed 1.5.2 source
  (`readLocalFileChunks` still takes `{ signal }` in the shipped `dist/core/tools/read.js`),
- the candidate issue's stack, version, and inputs match this incident
- (`dist/bundle/chunks/chunk-VEJDBY3O.js` frames, 1.5.2, a codemode `Promise.all` with one missing path),
+ the candidate issue's stack,
+ version,
+ and inputs match this incident
+ (`dist/bundle/chunks/chunk-VEJDBY3O.js` frames,
+ 1.5.2,
+ a codemode `Promise.all` with one missing path),
  and the reproduction above fails exactly on that pre-fix source.
  The reading here is therefore "this incident ran on stale code",
  not "a new defect is open";
  the gate's excluded hypothesis is recorded here rather than in "What does not work",
- because it is the outcome, not a dead end.
+ because it is the outcome,
+ not a dead end.
 
 ### `.out-of-scope/` check
 
@@ -725,49 +806,79 @@ Read every file in `.out-of-scope/` on 2026-11-19.
  `codex-harness.md` covers Codex rather than Pi,
  and `claude-code-upstream-bugs.md` covers the Anthropic CLI.
  Upstream tracking is therefore in scope,
- and the decision below rests on the duplicate and the merged fix, not on an exemption.
+ and the decision below rests on the duplicate and the merged fix,
+ not on an exemption.
 
 ### Duplicate search and work in progress
 
 Run 2026-11-19 against `earendil-works/pi`
- (`gh search issues`, `gh search prs`, `gh pr list --state all --search`, `gh api .../commits -f path=<file>`).
+ (`gh search issues`,
+ `gh search prs`,
+ `gh pr list --state all --search`,
+ `gh api .../commits -f path=<file>`).
 
-Canonical report, read in full with its comments:
+Canonical report,
+read in full with its comments:
 
 - [#11956 Crash on cancelling a read during file open](https://github.com/earendil-works/pi/issues/11956),
-  opened 2026-11-09, closed COMPLETED 2026-11-11.
-  Its author hit it the same way (codemode `Promise.all`, one missing file),
+  opened 2026-11-09,
+  closed COMPLETED 2026-11-11.
+  Its author hit it the same way (codemode `Promise.all`,
+  one missing file),
   a second reporter traced the constructor-time destroy,
-  another confirmed it on 1.5.1, and a repository member confirmed 1.5.2 shipped before the fix.
+  another confirmed it on 1.5.1,
+  and a repository member confirmed 1.5.2 shipped before the fix.
 
 The fix:
 
 - [#12025](https://github.com/earendil-works/pi/pull/12025),
   "do not crash when an aborted signal destroys an unwatched file stream",
-  merged 2026-11-11, commit `ef9361ab`.
-  Its body carries the five-step cause, the alternatives considered, and an audit of every other signal-carrying stream.
+  merged 2026-11-11,
+  commit `ef9361ab`.
+  Its body carries the five-step cause,
+  the alternatives considered,
+  and an audit of every other signal-carrying stream.
 
 Duplicates opened after the fix was merged,
- each auto-closed by the new-contributor gate, each already answered with a pointer to #11956 and #12025:
+ each auto-closed by the new-contributor gate,
+ each already answered with a pointer to #11956 and #12025:
 
-- [#12118](https://github.com/earendil-works/pi/issues/12118) (2026-11-13, abort after the run finishes),
-- [#12167](https://github.com/earendil-works/pi/issues/12167) (2026-11-14, sibling reads after ENOENT),
-- [#12253](https://github.com/earendil-works/pi/issues/12253) (2026-11-17, in-flight `tools.read()`),
-- [#12271](https://github.com/earendil-works/pi/issues/12271) (2026-11-18, script fails with a read pending).
+- [#12118](https://github.com/earendil-works/pi/issues/12118) (2026-11-13,
+  abort after the run finishes),
+- [#12167](https://github.com/earendil-works/pi/issues/12167) (2026-11-14,
+  sibling reads after ENOENT),
+- [#12253](https://github.com/earendil-works/pi/issues/12253) (2026-11-17,
+  in-flight `tools.read()`),
+- [#12271](https://github.com/earendil-works/pi/issues/12271) (2026-11-18,
+  script fails with a read pending).
 
-Work in progress, none of it on this cause:
+Work in progress,
+none of it on this cause:
 
-- Open pull requests touching `read.ts`: #11811 (UTF-16 and non-UTF-8 handling), unrelated.
-- Open pull requests mentioning codemode: #11878, #11957, unrelated.
-- Upstream branches: `triagent/issue-*`, `update-brace-expansion`, `win-bash-fetcher`, `windows-job-tree-kill`;
+- Open pull requests touching `read.ts`:
+  #11811 (UTF-16 and non-UTF-8 handling),
+  unrelated.
+- Open pull requests mentioning codemode:
+  #11878,
+  #11957,
+  unrelated.
+- Upstream branches:
+  `triagent/issue-*`,
+  `update-brace-expansion`,
+  `win-bash-fetcher`,
+  `windows-job-tree-kill`;
   none names the read stream or codemode aborts.
-- Maintainer commits on `packages/coding-agent/src/core/tools/read.ts` end at `4be4cb4f` (2026-11-13, image warning),
+- Maintainer commits on `packages/coding-agent/src/core/tools/read.ts` end at `4be4cb4f` (2026-11-13,
+  image warning),
   after `ef9361ab`;
   on `packages/codemode/src/runtime/execution.ts` the newest is `3daa2028` (2026-10-13).
   Nobody is working further in this path.
 
 Nothing to add to any thread:
- #11956 carries the cause, the stack, the fix commit, and the 1.5.0 downgrade (stated by a member in #12118);
+ #11956 carries the cause,
+ the stack,
+ the fix commit,
+ and the 1.5.0 downgrade (stated by a member in #12118);
  the duplicates each already point at both.
  A comment from us would only repeat them.
 
@@ -779,44 +890,69 @@ This repository runs a contribution gate:
  and `CONTRIBUTING.md` warns that agent-generated tracker traffic can get an account permanently blocked.
  Filing a fifth duplicate is the exact case that list and gate exist for,
  so a filing here would spend the account owner's standing for nothing.
- Filing is the account owner's decision; this doc recommends against it.
+ Filing is the account owner's decision;
+ this doc recommends against it.
 
 ### Readiness check
 
 Run 2026-11-19 against 1.5.2 (installed artifacts) and `main` at `5a14e69c`.
 
 1.  Latest release and other lines:
-    `1.5.2` is the newest npm version and the newest GitHub release, and it is affected (measured);
+    `1.5.2` is the newest npm version and the newest GitHub release,
+    and it is affected (measured);
     `1.5.0` is not affected (measured);
-    `main` carries the fix (source read, and the same change verified pre/post).
-    `1.5.1`, and the 0.x line, were not run.
+    `main` carries the fix (source read,
+    and the same change verified pre/post).
+    `1.5.1`,
+    and the 0.x line,
+    were not run.
 2.  Prior art:
-    read #11956, #12025, #12118, #12167, #12253 and #12271 in full, including comments.
-    The member's stated cause matches the trace here, so it is cited, not re-argued.
+    read #11956,
+    #12025,
+    #12118,
+    #12167,
+    #12253 and #12271 in full,
+    including comments.
+    The member's stated cause matches the trace here,
+    so it is cited,
+    not re-argued.
 3.  Intake:
-    `.github/ISSUE_TEMPLATE/bug.yml` (description, repro, expected, version; blank issues disabled by `config.yml`),
-    `CONTRIBUTING.md`, and `.github/workflows/pr-gate.yml` (pull requests need `lgtm`).
-    No filing was prepared, so no template was applied to a body.
+    `.github/ISSUE_TEMPLATE/bug.yml` (description,
+    repro,
+    expected,
+    version;
+    blank issues disabled by `config.yml`),
+    `CONTRIBUTING.md`,
+    and `.github/workflows/pr-gate.yml` (pull requests need `lgtm`).
+    No filing was prepared,
+    so no template was applied to a body.
 4.  Automation:
     `issue-gate.yml` auto-closes new contributors' issues and labels them,
     `approve-contributor.yml` maintains the allow list,
     `issue-triage-labels.yml` applies canonical labels,
     `remove-inprogress-on-close.yml` clears an in-progress label on close.
-5.  Duplicate, work-in-progress, and trust searches:
+5.  Duplicate,
+    work-in-progress,
+    and trust searches:
     re-run on 2026-11-19 with the queries named above;
-    `.github/APPROVED_CONTRIBUTORS` read, and the fix commit `ef9361ab` confirmed present on `main`.
+    `.github/APPROVED_CONTRIBUTORS` read,
+    and the fix commit `ef9361ab` confirmed present on `main`.
 6.  The reproduction as written:
     harnesses 1 to 3 above were run exactly as shown on 2026-11-19,
     with the outputs quoted.
 7.  A public reproduction repository:
-    not created, because nothing is filed.
+    not created,
+    because nothing is filed.
 8.  Verdict:
     nothing to post.
-    The blocker is absent, not unclear:
-    there is no gap in the upstream thread, and the fix is merged.
+    The blocker is absent,
+    not unclear:
+    there is no gap in the upstream thread,
+    and the fix is merged.
 
 ## After a release carries `ef9361ab`
 
 Re-check `npm view @earendil-works/pi-coding-agent dist-tags` and drop this doc's workarounds,
  then re-run `codemode-repro.ts sibling` against the new distribution:
- the expectation is the ENOENT result with exit 0, as in the prototype arm above.
+ the expectation is the ENOENT result with exit 0,
+ as in the prototype arm above.

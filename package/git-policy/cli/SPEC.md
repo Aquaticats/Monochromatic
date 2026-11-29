@@ -6326,9 +6326,36 @@ What it never ends is the never-end set:
 Every ending is gated twice:
 by the evidence the probe rounds recorded for that kind of holder
 (`src/native/worktree_clone_forced_removal/holder_endings.rs`),
-and by the waits and the heartbeat the arm would need,
-which ship with no value
+and by the waits and the heartbeat the arm runs with,
+which are set
 (`src/native/worktree_clone_forced_removal/forced_arm_numbers.rs`).
+
+The three waits are this session's picks,
+with the owner's veto open
+(`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
+"The three waits,
+which are the session's picks with the veto open"),
+and each names the measurement it rests on beside it in that module
+(`doc/planning/cli-git-zfs-step-22-guest-half-measurements.md`,
+"The values this measurement would support"):
+
+- `T_wait` (`TERMINATION_WAIT`) is 2,000 ms:
+  step 22 measured a cooperating holder leaving in 0 to 2 milliseconds,
+  and its 2,000 is "about a thousand times the measured exit".
+- `T_h` (`HEARTBEAT_PERIOD`) is 1,000 ms with `GIVE_UP_HEARTBEATS` four,
+  so a window of 4,000 ms:
+  step 22's 64-clone sweep of 853 milliseconds sits 4.7 times inside it,
+  and its own 256-clone sweeps of 3,877 to 5,939 milliseconds do not,
+  so the record "contradicts the proposal at any parent above about 205 clones".
+  What a parent that size meets is a live handler read as dead and a wrapper
+  that stops waiting for an act that is still working;
+  no command asks that question in this release,
+  so no person meets it here.
+- `T_stop` (`STOP_WAIT`) is 2,000 ms:
+  step 22's transient unit left its cgroup in 6 to 15 milliseconds,
+  so the value bounds a manager that never answers.
+  It does not bound a service whose own `ExecStop` runs longer,
+  which the manager's default allows up to ninety seconds.
 
 A locked holder,
 a copy inside a mount namespace owned by a user namespace of its own,
@@ -6383,15 +6410,15 @@ makes that state a third time and runs the route's own reads,
 both stages of the act and the stop against it.
 
 Nothing stops anything in this release:
-the wait a stop is given has no value
-(`the_stop_wait` in `forced_arm_numbers.rs` refuses),
-so the stop is built and measured ahead of the value that would let it run.
+the wait a stop is given has a value
+and no caller arms a stop with it,
+so the stop is built and measured ahead of its caller.
 
 A kind the evidence does not show keeps the ending the decision of 2026-11-22 gives it,
 and its row says that no round shows that ending and names the arm still owed:
 a task of another account and a unit's task take the pinned signal through the root handler,
 and this release runs neither,
-because the waits the act needs ship with no value.
+because no command reaches this folder.
 The receipt's seven refusal words name what stopped the act.
 No sentence of this release offers `--force` as a way to end a holder,
 the removal a person's command runs ends no holder whatever force count it carries,

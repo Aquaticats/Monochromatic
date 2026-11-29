@@ -1,6 +1,8 @@
 //! Discovers registered browsers and sends the target to the selected launcher.
 
-/// Imports containers, native paths, and the direct process launcher.
+/// Imports containers,
+/// native paths,
+/// and the direct process launcher.
 use std::{
     collections::BTreeMap,
     ffi::OsString,
@@ -17,8 +19,10 @@ use crate::profiles;
 /// Desktop file ID used to exclude the selector from its own list of choices.
 const SELECTOR_ID: &str = "monochromatic.browser-selector.desktop";
 
-/// What: Holds a registered executable and the fixed arguments before its URL field.
-/// Why: A wrapper can need these arguments to start the browser correctly.
+/// What:
+/// Holds a registered executable and the fixed arguments before its URL field.
+/// Why:
+/// A wrapper can need these arguments to start the browser correctly.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -32,8 +36,10 @@ struct ProfileLauncher {
     fixed_arguments: Vec<OsString>,
 }
 
-/// What: The selector can dispatch through a desktop entry or a browser with profile arguments.
-/// Why: Plain choices preserve native launcher behavior while named choices select an exact profile.
+/// What:
+/// The selector can dispatch through a desktop entry or a browser with profile arguments.
+/// Why:
+/// Plain choices preserve native launcher behavior while named choices select an exact profile.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -49,23 +55,28 @@ enum Launch {
     },
 }
 
-/// What: The row label and its launch operation stay coupled as one record.
-/// Why: The UI can choose an index without reconstructing destinations from labels.
+/// What:
+/// The row label and its launch operation stay coupled as one record.
+/// Why:
+/// The UI can choose an index without reconstructing destinations from labels.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// type Choice = { label: string; launch: Launch };
 /// ```
 pub(crate) struct Choice {
-    /// Browser name, with profile name for a named choice.
+    /// Browser name,
+    /// with profile name for a named choice.
     pub(crate) label: String,
     /// Operation this choice will perform.
     launch: Launch,
 }
 
 impl Choice {
-    /// What: Opens one URI in the choice's application or profile.
-    /// Why: Launching a specific browser bypasses the selector's installed default association.
+    /// What:
+    /// Opens one URI in the choice's application or profile.
+    /// Why:
+    /// Launching a specific browser bypasses the selector's installed default association.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -100,8 +111,10 @@ impl Choice {
     }
 }
 
-/// What: Recognises the registered Firefox channels with automatic profile support.
-/// Why: Other registered browsers remain available through their own desktop entries.
+/// What:
+/// Recognises the registered Firefox channels with automatic profile support.
+/// Why:
+/// Other registered browsers remain available through their own desktop entries.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -114,8 +127,10 @@ fn is_firefox(id: &str) -> bool {
     );
 }
 
-/// What: Splits a desktop command with one terminal URL field into an executable and fixed arguments.
-/// Why: Substituting that field can add profile flags while leaving GIO to handle other field codes.
+/// What:
+/// Splits a desktop command with one terminal URL field into an executable and fixed arguments.
+/// Why:
+/// Substituting that field can add profile flags while leaving GIO to handle other field codes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -143,8 +158,11 @@ fn profile_launcher(app: &gio::AppInfo) -> Option<ProfileLauncher> {
     });
 }
 
-/// What: Reads web scheme handlers and adds profile rows for the supported native launchers.
-/// Why: HTML associations can include editors, while web scheme handlers identify browser choices.
+/// What:
+/// Reads web scheme handlers and adds profile rows for the supported native launchers.
+/// Why:
+/// HTML associations can include editors,
+/// while web scheme handlers identify browser choices.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -224,8 +242,10 @@ pub(crate) fn discover() -> Vec<Choice> {
 mod tests {
     use super::profile_launcher;
 
-    /// What: Builds a GIO command with the same argument layout as a browser wrapper.
-    /// Why: Removing or splitting a fixed argument can hide profiles or break the wrapper.
+    /// What:
+    /// Builds a GIO command with the same argument layout as a browser wrapper.
+    /// Why:
+    /// Removing or splitting a fixed argument can hide profiles or break the wrapper.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

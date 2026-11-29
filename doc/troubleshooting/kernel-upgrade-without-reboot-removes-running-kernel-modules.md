@@ -28,7 +28,8 @@ Other first uses failed the same way,
 each because its module was not loaded yet:
 
 - `mount -o ro,loop .../Archive.sqfs`:
-  `failed to set up loop device` (`loop`, `squashfs`).
+  `failed to set up loop device` (`loop`,
+  `squashfs`).
 - `ip link add fwt0 type veth peer name fwt1`:
   `Error: Unknown device type.` (`veth`).
 - OpenSnitch's nftables rules needed `nfnetlink_queue`,

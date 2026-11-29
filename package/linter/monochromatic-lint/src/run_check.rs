@@ -32,6 +32,7 @@ use crate::{
         MarkdownRuleSettings,
         markdown_rule_settings,
     },
+    markdown_semantic_breaks,
     markdown_source::MarkdownSource,
     processors::{
         ProcessorLanguage,
@@ -261,7 +262,12 @@ impl<'run> HostChecker<'run> {
         source: &str,
         findings: &mut Vec<Diagnostic>,
     ) {
-        // A listing quotes source word for word; its comments are reported and never rewritten.
+        // A listing quotes source word for word: the rule's subject is this document's own prose,
+        //  so a fenced listing reports no finding of it and loses nothing to a fix.
+        if input.is_inside_fence() && finding.code == markdown_semantic_breaks::ID {
+            return;
+        }
+        // A listing quotes source word for word; its other findings are reported and never rewritten.
         if input.is_inside_fence() && finding.fix.is_some() {
             finding.fix = None;
         }

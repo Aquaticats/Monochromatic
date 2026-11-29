@@ -1,9 +1,11 @@
-//! Reconciles the live target with temperatures, CPUFreq and release records.
+//! Reconciles the live target with temperatures,
+//! CPUFreq and release records.
 
 /// What
 /// Imports the path and synchronization types used by one service process.
 /// Why
-/// Sample the sensors and apply ceilings in order, with a pause between passes.
+/// Sample the sensors and apply ceilings in order,
+/// with a pause between passes.
 /// TypeScript pseudocode
 /// ```ts
 /// type Applied = Map<string, number>;
@@ -39,7 +41,8 @@ use crate::target::{
     read_target,
 };
 
-/// Directories used by the service, which can also refer to a disposable test fixture.
+/// Directories used by the service,
+/// which can also refer to a disposable test fixture.
 pub struct Paths {
     /// Root-only directory for target and release records.
     pub runtime: PathBuf,
@@ -67,14 +70,16 @@ pub struct Watcher {
     margin: i32,
     /// User-selected driver and channel pairs.
     selectors: Vec<Sensor>,
-    /// Cached real sysfs paths, cleared when a sensor fails.
+    /// Cached real sysfs paths,
+    /// cleared when a sensor fails.
     inputs: Vec<PathBuf>,
     /// Last successful request per policy.
     requested: BTreeMap<PathBuf, u64>,
 }
 
 impl Watcher {
-    /// Set up one controller. The first sample begins with the full adjustable range.
+    /// Set up one controller.
+    /// The first sample begins with the full adjustable range.
     pub fn new(
         paths: Paths,
         selectors: Vec<Sensor>,
@@ -98,7 +103,8 @@ impl Watcher {
         };
     }
 
-    /// Resolve the inputs when needed, and discard the cache after a read error.
+    /// Resolve the inputs when needed,
+    /// and discard the cache after a read error.
     fn temperature(&mut self) -> io::Result<i32> {
         if self.inputs.is_empty() {
             // What
@@ -137,7 +143,8 @@ impl Watcher {
         );
     }
 
-    /// One service pass, using the latest requested temperature or explicit off.
+    /// One service pass,
+    /// using the latest requested temperature or explicit off.
     pub fn step(&mut self) -> io::Result<()> {
         // What
         // `match` opens the active target or selects the off branch. An I/O failure exits this pass.
@@ -189,7 +196,8 @@ impl Watcher {
     }
 }
 
-/// Run under systemd, which calls release after this process exits.
+/// Run under systemd,
+/// which calls release after this process exits.
 pub fn run(
     mut watcher: Watcher,
     interval: Duration,

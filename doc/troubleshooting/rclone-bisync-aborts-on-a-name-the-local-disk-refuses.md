@@ -1,6 +1,8 @@
 # rclone bisync 1.76.0 aborts every run while Path1 holds a name that a ZFS `normalization=formD` Path2 refuses
 
-Status: written by an agent on 2026-11-17, not reviewed or approved by the owner.
+Status:
+written by an agent on 2026-11-17,
+not reviewed or approved by the owner.
 Nothing has been filed upstream,
 and the readiness check in "Upstream filing decision" has not been run.
 
@@ -8,11 +10,13 @@ When a file appears on Path1 whose name the local ZFS dataset cannot create,
 `rclone bisync` fails the whole run with exit status 7 and prints `Must run --resync to recover`.
 On this machine's Garage sync (`doc/handover/garage-file-sync.md`) that means the hourly unit fails every hour
 until the name is changed.
-With `--recover` and backup listings present, no `--resync` is actually needed.
+With `--recover` and backup listings present,
+no `--resync` is actually needed.
 
 ## Symptom
 
-Each run while the file exists logs, verbatim apart from the shortened paths:
+Each run while the file exists logs,
+verbatim apart from the shortened paths:
 
 ```text
 ERROR : Music/Tenjin_Kotone/<name>: Failed to copy: open /home/user/Plain/Music/Tenjin_Kotone/<truncated name>.f8de7791.partial: operation not supported
@@ -27,13 +31,16 @@ The name that triggered it here,
 a yt-dlp download,
 was 249 bytes as stored (NFC) and 264 bytes once decomposed (NFD):
 `【歌ってみた (Cover)】ぼうけんのしょがきえました！ (The Adventure Log Disappeared!) _ じーざすP (Ji-zasuP)【アメノセイ (Amenosei) × Kotone(天神子兎音 (Tenjin Kotone)) coverコラボ (Collab)】 [x-jiNeS9-W4].opus`.
-Kana with voicing marks (`ぼ`, `じ`, `ざ`) grow from 3 to 6 bytes when decomposed;
+Kana with voicing marks (`ぼ`,
+`じ`,
+`ざ`) grow from 3 to 6 bytes when decomposed;
 Hangul syllables grow more.
 A plain `cp` of the same file fails the same way:
 `cp: cannot create regular file '…': Operation not supported`.
 
 What the following runs do depends on whether bisync has backup listings (`<workdir>/<pair>.path1.lst-old`
-and `.path2.lst-old`, written by every successful run that was not a `--resync`):
+and `.path2.lst-old`,
+written by every successful run that was not a `--resync`):
 
 - With backups present and `--recover` set,
   every later run logs `Listings not found. Reverting to prior backup as --recover is set.`,

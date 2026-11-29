@@ -137,14 +137,28 @@ A fix that cannot be mapped back to the host is dropped and its finding is kept.
 A fix may be reported by a finding and still be withheld,
 and the finding stays reported:
 
-- A rustdoc comment inside a fenced listing is quoted source,
-  so a finding there carries no fix.
-  This holds for a Rust listing in Markdown and for a doc example in a Rust file's doc comment,
-  while the Rust file's own doc comments are still broken at their `///` and `//!` markers.
 - A pipe table is only reported.
   `markdown/no-pipe-tables` has no fix.
 - A bare URL whose link text contains a backtick is reported without a fix,
   because the parser read a code span delimiter into the URL.
+
+One construct gets no finding of the line-break rule at all:
+
+- A fenced listing is quoted source,
+  so `markdown/semantic-line-breaks` reports nothing inside one and writes no line there.
+  This holds for a Rust listing in Markdown and for a doc example in a Rust file's doc comment,
+  while the Rust file's own doc comments are still broken at their `///` and `//!` markers.
+  A listing has no whitespace-only repair that keeps the quotation as it stands,
+  so the finding there would be work that no command and no hand edit may do,
+  and a file holding one could never come clean for the rule.
+  The incumbent linter read fenced code as code and reported nothing inside it;
+  `doc/handover/unified-linter-cutover.md` counts the `123` findings
+  that this rule once reported in the fenced listings of `32` Markdown files.
+
+A URL inside a code span is code and not a bare URL,
+so `markdown/no-bare-urls` reports nothing for it either,
+and neither `--fix` nor `--fix-content` wraps one
+(see "Native Markdown rules").
 
 ## Fix classes
 
@@ -2733,6 +2747,14 @@ A probe of `0.5.2-alpha.21` on 2026-11-27 found no `markdown/semantic-line-break
 for a comma inside an inline code span,
 beside two findings for a plain sentence on the next line,
 so a report that the rule broke an inline code span was not reproduced.
+The whole-invocation controls of the reported behaviors are
+`a_url_inside_a_code_span_is_left_as_it_is`,
+`a_url_that_swallowed_a_backtick_is_not_wrapped`,
+`a_pipe_table_is_left_as_it_is` and
+`doc_comments_in_a_fenced_listing_in_markdown_are_left_as_written`
+in `run_command_whitespace_fix_tests.rs`.
+Each runs the flag that could apply its fix,
+so the table control and both URL controls run `--fix-content` too.
 
 The semantic break fix also joins the fragment an old hard wrap cut off,
 and only a fragment a break of the same pass cut:
@@ -2785,8 +2807,14 @@ so two breaks on one line leave one fragment joined and the other alone on its l
 A line the fix writes takes the indent the paragraph's first continuation line carries,
 so the lines of one paragraph are written at one depth,
 which is what a Rust doc comment keeps when its old lines were written one space deeper.
+A paragraph whose first continuation line is indented by one space therefore gets inserted lines
+that begin with one space before their first word,
+and that indent draws no finding of its own:
+`AGENTS.md` writes its rule text that way,
+so most of its lines carry it.
 A break inside a block quote is written with the quote markers of the paragraph's own first line,
-so the new line stays in the quotation in the raw text and not only through the laziness
+so a line broken there begins with its markers and copies no deeper indent.
+That keeps the new line in the quotation in the raw text and not only through the laziness
 CommonMark 0.31.2,
 section 5.1,
 rule 2 allows:
@@ -2794,6 +2822,11 @@ a line without its marker is a lazy continuation that a later edit can move out 
 and a reader sees nothing of the marker a renderer does not show.
 One pass writes every break it plans and every join it allows,
 so a second `--fix` changes nothing.
+The rule's own check after a fix is part of that contract:
+a file the fixer has run over reports no finding of this rule,
+and a second run writes the same bytes.
+A break this rule can neither write nor leave as work is one it does not report,
+which is why a fenced listing carries no finding of it (see "What `--fix` leaves alone").
 The fix leaves every word where it is,
 but no line it passes is rewritten only in its whitespace:
 the line a fragment joins to gains that fragment at its start,
