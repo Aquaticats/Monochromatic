@@ -308,6 +308,61 @@ fn the_host_prefix_is_part_of_the_width() {
     );
 }
 
+/// A line holding two or more breaks that ends at a sentence end keeps its line,
+///  so the sentence after it is not joined onto it.
+/// The line is the second-pass read's own, whose fix merged two sentences.
+#[test]
+fn a_multi_break_line_ending_at_a_sentence_and_a_footnote_keeps_its_line() {
+    let source: &str = "alpha, beta, end.[^1]\nSecond sentence starts here.\n\n[^1]: a.\n";
+    let fragments: [usize; 2] = [
+        fragment_at(source, "beta, end.[^1]\n"),
+        fragment_at(source, "end.[^1]\n"),
+    ];
+    assert_eq!(joined(source, &fragments), source);
+}
+
+/// The same line with an element after its sentence end keeps its line too,
+///  and so does a line holding three breaks.
+#[test]
+fn a_multi_break_line_ending_at_a_sentence_and_a_marker_keeps_its_line() {
+    let source: &str = "alpha, beta, end.<sup>1</sup>\nSecond sentence starts here.\n";
+    let fragments: [usize; 2] = [
+        fragment_at(source, "beta, end.<sup>1</sup>\n"),
+        fragment_at(source, "end.<sup>1</sup>\n"),
+    ];
+    assert_eq!(joined(source, &fragments), source);
+    let three: &str = "alpha, beta, gamma, end.[^1]\nSecond sentence starts here.\n\n[^1]: a.\n";
+    let three_fragments: [usize; 3] = [
+        fragment_at(three, "beta, gamma, end.[^1]\n"),
+        fragment_at(three, "gamma, end.[^1]\n"),
+        fragment_at(three, "end.[^1]\n"),
+    ];
+    assert_eq!(joined(three, &three_fragments), three);
+}
+
+/// A line ending at a sentence end and then markup keeps its line,
+///  because the fix's own break-point answer reads the sentence end in the prose.
+/// A footnote label holding a break-point character, a tag's attribute and a comment
+///  each left the release before this round joining the next sentence onto the line;
+///  the plain two-word fragment below is the positive control that this fixer still joins.
+#[test]
+fn a_sentence_end_before_markup_that_holds_a_break_point_keeps_its_line() {
+    for source in [
+        "alpha, end.[^note.1]\nSecond sentence starts here.\n\n[^note.1]: a.\n",
+        "alpha, end.[^fn:1]\nSecond sentence starts here.\n\n[^fn:1]: a.\n",
+        "alpha, end.<sup id=\"fn:1\">1</sup>\nSecond sentence starts here.\n",
+        "alpha, end.<!--- a. b --->\nSecond sentence starts here.\n",
+    ] {
+        assert_eq!(
+            joined(source, &[fragment_at(source, "end")]),
+            source,
+            "{source}"
+        );
+    }
+    let plain: &str = "alpha, end here\nSecond sentence starts here.\n";
+    assert_ne!(joined(plain, &[fragment_at(plain, "end here")]), plain);
+}
+
 /// One line ending takes one join:
 ///  two breaks on one line leave two fragments that answer the same range,
 ///  and the grouped editor refuses a whole fix that starts where an accepted one starts.

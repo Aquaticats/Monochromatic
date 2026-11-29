@@ -23,6 +23,8 @@ thread_local! {
     static FOLDED_NODES: Cell<usize> = const { Cell::new(0) };
     /// The prose runs the break-point questions stepped over.
     static ASKED_RUNS: Cell<usize> = const { Cell::new(0) };
+    /// The prose runs the searches for a break point's own run compared.
+    static SEARCHED_RUNS: Cell<usize> = const { Cell::new(0) };
     /// The host position indexes a projection built.
     static HOST_INDEXES: Cell<usize> = const { Cell::new(0) };
     /// The host bytes those indexes were built over.
@@ -49,6 +51,18 @@ pub(crate) fn note_asked_run() {
 /// How many prose runs the break-point questions of this thread stepped over.
 pub(crate) fn asked_runs() -> usize {
     return ASKED_RUNS.with(|count| return count.get());
+}
+
+/// Count one prose run a search for the run at an offset compared.
+pub(crate) fn note_searched_run() {
+    SEARCHED_RUNS.with(|count| return count.set(count.get() + 1));
+}
+
+/// How many prose runs the searches of this thread compared.
+///  A search that read every run from the first one counts one per run,
+///  so a question answered by a whole-paragraph scan shows in this count.
+pub(crate) fn searched_runs() -> usize {
+    return SEARCHED_RUNS.with(|count| return count.get());
 }
 
 /// Count one walk of one node's subtree.
@@ -82,6 +96,7 @@ pub(crate) fn host_indexes() -> usize {
 pub(crate) fn reset() {
     FOLDED_NODES.with(|count| return count.set(0));
     ASKED_RUNS.with(|count| return count.set(0));
+    SEARCHED_RUNS.with(|count| return count.set(0));
     HOST_INDEXES.with(|count| return count.set(0));
     HOST_INDEX_BYTES.with(|count| return count.set(0));
     SUBTREE_WALKS.with(|count| return count.set(0));

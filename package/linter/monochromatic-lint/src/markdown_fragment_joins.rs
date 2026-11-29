@@ -130,7 +130,7 @@ fn holds_own_break(
 /// ```
 pub(crate) fn fragment_joins(
     context: &MarkdownSource,
-    prose: &mut ParagraphProse,
+    prose: &ParagraphProse,
     paragraph: u32,
     paragraph_end: usize,
     fragments: &[usize],
@@ -200,7 +200,7 @@ pub(crate) struct GuardedJoin {
 /// ```
 pub(crate) fn join_offered_by_guards(
     context: &MarkdownSource,
-    prose: &mut ParagraphProse,
+    prose: &ParagraphProse,
     paragraph: u32,
     paragraph_end: usize,
     fragment: usize,
@@ -283,7 +283,7 @@ pub(crate) fn join_offered_by_guards(
 /// ```
 fn fragment_join(
     context: &MarkdownSource,
-    prose: &mut ParagraphProse,
+    prose: &ParagraphProse,
     paragraph: u32,
     paragraph_end: usize,
     fragment: usize,

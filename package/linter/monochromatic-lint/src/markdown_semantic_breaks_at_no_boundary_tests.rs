@@ -442,3 +442,92 @@ fn a_join_that_leaves_a_later_break_too_long_silences_it_and_the_message_says_so
         "the second break is silenced by the first join and not repaired"
     );
 }
+
+/// A sentence end is a boundary in the prose,
+///  so a break-point character inside a footnote label, a tag's attribute, a comment
+///  or a link's destination hides no sentence end before it.
+/// The shapes are the second-pass read's own list,
+///  each reported by the release before this round and silent after it.
+#[test]
+fn a_sentence_end_before_markup_that_holds_a_break_point_is_not_reported() {
+    for line in [
+        "A first sentence ends here.[^fn:1]",
+        "A first sentence ends here.[^note.1]",
+        "A first sentence ends here.[^a.b][^c:d]",
+        "A first sentence ends here.<sup id=\"fn:1\">1</sup>",
+        "A first sentence ends here.<sup class=\"a.b\">1</sup>",
+        "A first sentence ends here.<a href=\"#n.1\">1</a>",
+        "A first sentence ends here.<a href=\"#n,1\">1</a>",
+        "A first sentence ends here.<sup title=\"See note. Two\">1</sup>",
+        "A first sentence ends here.<!-- a. b -->",
+        "A first sentence ends here.[1](https://x/y)",
+    ] {
+        let source: String = format!(
+            "{line}\nnext line continues the clause.\n\n[^fn:1]: a.\n[^note.1]: a.\n[^a.b]: a.\n[^c:d]: b.\n"
+        );
+        assert_eq!(
+            findings(source.as_str()),
+            Vec::<Diagnostic>::new(),
+            "{line}"
+        );
+    }
+    // The positive control: a word after the period is the break this class reports.
+    let with_a_word: &str =
+        "A first sentence ends here. and more words\nnext line continues the clause.\n";
+    assert_eq!(findings(with_a_word).len(), 1);
+}
+
+/// A tag that never closes hides no word:
+///  a void element, a start tag the paragraph never answers with an end tag,
+///  and text that only looks like a tag all leave the words after them words a reader reads.
+/// Each line was silent in the release before this round and is reported after it.
+#[test]
+fn a_tag_that_never_closes_hides_no_words_of_the_line() {
+    for line in [
+        "First sentence.<br>more words trailing here",
+        "See the figure.<img src=\"apng\"> and words after it",
+        "A badge <img src=\"apng\"> Welcome to the docs. We cover",
+        "Start <hr> sentence, ends here. Then words here",
+        "A<wbr>b sentence, ends here. Then words here",
+        "Done.<span>trailing words here</span>",
+        "Open the file notes.<code>txt</code>",
+        "Returns an Option<T>. If the value is empty",
+        "First sentence.<e\nf> more words, here",
+    ] {
+        let source: String = format!("{line}\nnext line continues the clause.\n");
+        let reported: Vec<Diagnostic> = findings(source.as_str());
+        assert_eq!(reported.len(), 1, "{line}");
+        assert_eq!(reported[0].code, RULE);
+    }
+    // The control the answer needs: a marker element carries no word, so its line is no break of this class.
+    assert_eq!(
+        findings("First sentence.<sup>1</sup>\nnext line continues the clause.\n"),
+        Vec::<Diagnostic>::new()
+    );
+}
+
+/// Words inside an element that does close are words a reader reads,
+///  because the record's own sentence about markup was written for a marker
+///  and a marker is an element whose text holds no letter.
+/// The pick is the session's, with the owner's veto open.
+#[test]
+fn words_inside_a_closed_element_are_words_of_the_line() {
+    for line in [
+        "Press the key. <b>Ctrl C copies it</b>",
+        "Done.<span>trailing words here</span>",
+        "Open the file notes.<code>txt</code>",
+    ] {
+        let source: String = format!("{line}\nnext line continues the clause.\n");
+        assert_eq!(findings(source.as_str()).len(), 1, "{line}");
+    }
+    // A marker whose text holds no letter stays the boundary the record names,
+    //  and the same element holding a word is a line of this class.
+    assert_eq!(
+        findings("Done.<sup>1</sup>\nnext line continues the clause.\n"),
+        Vec::<Diagnostic>::new()
+    );
+    assert_eq!(
+        findings("Done.<sup>see the note</sup>\nnext line continues the clause.\n").len(),
+        1
+    );
+}

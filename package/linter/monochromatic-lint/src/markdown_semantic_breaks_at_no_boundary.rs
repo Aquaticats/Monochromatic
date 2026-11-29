@@ -161,7 +161,7 @@ fn message(
 fn paragraph_findings(
     context: &MarkdownSource,
     paragraph: u32,
-    prose: &mut ParagraphProse,
+    prose: &ParagraphProse,
     severity: Severity,
 ) -> Vec<Diagnostic> {
     let source: &str = context.source.as_str();
@@ -232,14 +232,14 @@ pub fn semantic_line_breaks_at_no_boundary(
         }
         // One fold of the paragraph answers every pair of its lines,
         //  and a child-index cycle is a defect of this crate rather than a property of the file.
-        let mut prose: ParagraphProse = match ParagraphProse::new(context, *id) {
+        let prose: ParagraphProse = match ParagraphProse::new(context, *id) {
             Ok(folded) => folded,
             Err(error) => {
                 findings.push(structure_failure(context, RULE, error));
                 return findings;
             }
         };
-        findings.extend(paragraph_findings(context, *id, &mut prose, severity));
+        findings.extend(paragraph_findings(context, *id, &prose, severity));
     }
     return findings;
 }
