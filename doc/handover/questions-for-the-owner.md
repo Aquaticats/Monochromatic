@@ -9653,7 +9653,8 @@ Note:
 the third line's statement stands in this file,
 in the section "Veto open:
 what the round that made the removal read force chose",
-which reads "the bookmark rule was waived whenever a force was given when this was written".
+where the line after it already says
+"since the merge that closed issue 6690 one force refuses there and two pass".
 
 Kept files a file in this repository cites by path:
 none.
@@ -10102,7 +10103,9 @@ nothing the report names.
 Kept files a file in this repository cites by path:
 
 This round's scratch folder is named in three captures the repository kept,
-each of which holds the path of the fixture the capture was made in.
+each of which holds the path of the fixture the capture was made in,
+and that path is scratch,
+not a kept file.
 
 - `package/linter/monochromatic-lint/doc/cargo-offline-failure-answers-2026-11-28/failed-to-select-a-version.stderr:4`.
 - `package/linter/monochromatic-lint/doc/cargo-offline-failure-answers-2026-11-28/no-matching-package.stderr:3`.
