@@ -662,6 +662,38 @@ fn the_worktrees_own_command_says_what_it_waits_for_before_it_starts() {
     remove(root.as_path());
 }
 
+/// The line that says the copy is being made ends at its own end,
+/// so the line that says it finished is a line of its own.
+///
+/// What holds it:
+///  the notice written before the first entry is read is written as a line,
+///  not as text the next notice continues.
+///
+/// Why:
+///  The sentence a person reads about a copy that finished began in the middle of the line before it
+///  (the alpha.56 read's L5):
+///  `… for a copy it did not start.monochromatic-git-policy-cli: finished …`.
+#[test]
+fn the_line_that_says_the_copy_is_being_made_is_a_line_of_its_own() {
+    let (root, repo, destination) = interrupted_add("owed-copy-line-of-its-own");
+    let said: String = told_in(repo.join(".git").as_path(), destination.as_path());
+    let first: &str = said.lines().next().expect("a line");
+    assert!(
+        first.contains("finishing the ignored-state copy an interrupted `git worktree add` owed"),
+        "the line names the copy this command makes: {said}"
+    );
+    assert!(
+        !first.contains("finished the ignored-state copy"),
+        "the line that says it finished is a line of its own: {said}"
+    );
+    assert!(
+        said.lines()
+            .any(|line: &str| return line.starts_with("monochromatic-git-policy-cli: finished")),
+        "and it begins its own line: {said}"
+    );
+    remove(root.as_path());
+}
+
 /// A copy that runs past the ceiling a command holds for work it did not start ends as a worktree named
 /// for removal,
 /// names what ended it,

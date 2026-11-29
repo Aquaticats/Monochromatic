@@ -44,6 +44,23 @@ pub const STAMP_WITH_OFFSET_BYTES: usize =
 const STAMP_FORMAT: &str = "%Y-%m-%dT%H:%M:%S%:z";
 
 /// What:
+///  One moment as the plan's `started` field writes it,
+///  so a control can hold the field's meaning at an instant it states.
+/// Why:
+///  The offset written is the zone *that moment* is in,
+///  and the only way to see a zone's other offset is a moment on the other side of a daylight-saving change,
+///  which a clock cannot reach
+///  (`started_moment_tests.rs`).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const stamp = theStampOf(moment); // 'YYYY-MM-DDTHH:MM:SS+hh:mm'
+/// ```
+fn the_stamp_of(moment: &jiff::ZonedDateTime) -> String {
+    return moment.strftime(STAMP_FORMAT).to_string();
+}
+
+/// What:
 ///  This moment,
 ///  as the plan's `started` field writes it.
 /// Why:
@@ -55,9 +72,7 @@ const STAMP_FORMAT: &str = "%Y-%m-%dT%H:%M:%S%:z";
 /// const started = nowWithOffset();
 /// ```
 pub fn now_with_offset() -> String {
-    return jiff::ZonedDateTime::now()
-        .strftime(STAMP_FORMAT)
-        .to_string();
+    return the_stamp_of(&jiff::ZonedDateTime::now());
 }
 
 /// What:

@@ -91,7 +91,10 @@ use crate::worktree_clone_removal_proof_and_plan::removal_force::RemovalForce;
 use crate::worktree_clone_removal_proof_and_plan::removal_report::OriginCleanupDone;
 use crate::worktree_clone_removal_proof_and_plan::removal_settle::TheLiveSettle;
 use crate::worktree_clone_removal_proof_and_plan::removal_stop::RemovalStop;
-use crate::worktree_removal_deferred_origin_check::fixtures::Pool;
+use crate::worktree_removal_deferred_origin_check::fixtures::{
+    Answer,
+    Pool,
+};
 use crate::worktree_removal_deferred_origin_check::origin_mark::MARK_OFF;
 use monochromatic_zfs_request_to_openzfs_kernel_device::NvList;
 use std::cell::{
@@ -1382,34 +1385,26 @@ fn a_persons_lock_that_cannot_be_deleted_stops_the_removal() {
     };
     let stop: RemovalStop =
         complete_the_removal(&input).expect_err("a lock that cannot be deleted stops the removal");
-    // What: the unlink's failure arrives as its own stop, kept beside the lock it was about.
-    // Why:  the order reads the lock before the entry deletes it, so a stop that follows says that lock went.
+    // What: the unlink's failure arrives as its own stop, and nothing is said about a lock going.
+    // Why:  a lock that could not go did not go, so a sentence naming it as deleted would be untrue; the stop that
+    //       follows a deletion is the one that carries the line the report would have printed (the alpha.56 read's L2).
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // expect(stop.kind).toBe('theLockWentFirst'); expect(stop.then.kind).toBe('theLockCouldNotGo');
+    // expect(stop.kind).toBe('theLockCouldNotGo'); expect(stop.message()).not.toContain('deleted the lock');
     // ```
     match &stop {
-        RemovalStop::TheLockWentFirst {
-            lock,
-            then,
+        RemovalStop::TheLockCouldNotGo {
+            path,
+            said,
         } => {
-            assert_eq!(lock, &locked, "the stop names the lock's own file");
-            match then.as_ref() {
-                RemovalStop::TheLockCouldNotGo {
-                    path,
-                    said,
-                } => {
-                    assert_eq!(path, &locked, "the unlink's stop names the same file");
-                    assert!(
-                        !said.is_empty(),
-                        "the unlink's own words travel into the stop"
-                    );
-                }
-                other => panic!("a lock that could not go is its own stop, not {other:?}"),
-            }
+            assert_eq!(path, &locked, "the unlink's stop names the lock's own file");
+            assert!(
+                !said.is_empty(),
+                "the unlink's own words travel into the stop"
+            );
         }
-        other => panic!("a lock that could not go follows the lock's read, not {other:?}"),
+        other => panic!("a lock that could not go is its own stop, not {other:?}"),
     }
     let sentence: String = stop.message();
     assert!(
@@ -1419,6 +1414,98 @@ fn a_persons_lock_that_cannot_be_deleted_stops_the_removal() {
     assert!(
         locked.is_dir(),
         "the removal deleted nothing it could not delete"
+    );
+    assert!(
+        device.sent.borrow().is_empty() && head.sent.borrow().is_empty(),
+        "nothing was destroyed"
+    );
+}
+
+/// What:
+///  A stop that comes before the lock's own unlink says nothing about the lock.
+/// Why:
+///  Two forces delete a person's lock at the entry's steps,
+///  and the resume reads the binding,
+///  the plan and the clone's absence before the entry runs,
+///  so a stop at one of those leaves the lock where the person wrote it;
+///  a sentence saying the lock was deleted is untrue there and sends them looking for a protection that
+///  still stands (the alpha.56 read's L2).
+///  Every stop after the unlink still names it,
+///  because the acts of force travel out of the entry
+///  (`the_stop_naming_what_force_did`) and the report that prints them is written only by a removal that finishes.
+#[test]
+fn a_stop_before_the_lock_is_deleted_does_not_say_the_lock_went() {
+    let fixture: RemovalFixture = a_fixture("completion-stop-before-the-lock");
+    fixture.plant_a_plan(HeadWord::Requested, Vec::new());
+    let pool: LivePool = LivePool::healthy(ORIGIN_OWN_NAME);
+    // What: a pool that cannot answer for the clone, which is the resume's own stop.
+    // Why:  the absence proof is read before the entry deletes anything, so the lock is still there when the removal
+    //  stops, and the sentence must not say otherwise.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const check = theChecksPool().with(CLONE, Answer.Failed('the pool answered EIO', EIO));
+    // ```
+    let check: Pool = the_checks_pool().with(
+        CLONE,
+        Answer::Failed(String::from("the pool answered EIO"), Some(libc::EIO)),
+    );
+    let hidden: Rc<Cell<bool>> = Rc::new(Cell::new(false));
+    let probe: EpochProbe = EpochProbe {
+        pool: check,
+        hidden: Rc::clone(&hidden),
+    };
+    let device: ClearingDevice = ClearingDevice::over(&pool);
+    let head: ScriptedHead = ScriptedHead::succeeding(
+        fixture.plan_folder(),
+        fixture.recorded().clone_guid,
+        Rc::clone(&hidden),
+    );
+    let holders: ScriptedHolders = ScriptedHolders::always(a_clear_scan());
+    let locked: PathBuf = fixture.registration.join("locked");
+    std::fs::write(locked.as_path(), PERSON_LOCK_WORDS).expect("the person's lock");
+    let settle: ScriptedSettle = ScriptedSettle::succeeding();
+    let recorded = fixture.recorded();
+    let at: RemovalEntry<'_> = RemovalEntry {
+        common_dir: fixture.common(),
+        slot: recorded.slot.as_str(),
+    };
+    let unmount: ADoneUnmount = ADoneUnmount {
+        clone_guid: recorded.clone_guid,
+    };
+    let staging: AStagingFolderAControlAnswers = AStagingFolderAControlAnswers::making_nothing();
+    let input: RemovalCompletion<'_> = RemovalCompletion {
+        entry: &at,
+        reads: &pool,
+        unmount: &unmount,
+        staging: &staging,
+        clock: &ScriptedClock,
+        check: &probe,
+        probe: &probe,
+        snapshots: &device,
+        head: &head,
+        holders: &holders,
+        settle: &settle,
+        cancelling: None,
+        budget: the_budget(),
+        now: NOW,
+        force: RemovalForce::of_count(2),
+        forced_arm: &crate::testing::an_arm_that_ends_nothing::TheArmThatEndsNothing,
+    };
+    let stop: RemovalStop = complete_the_removal(&input)
+        .expect_err("a pool that cannot prove the clone's absence stops the removal");
+    assert!(
+        locked.exists(),
+        "the lock stands where the person wrote it: the removal had not reached it"
+    );
+    let sentence: String = stop.message();
+    assert!(
+        !sentence.contains("deleted the lock"),
+        "a stop before the unlink does not say the lock went: {sentence}"
+    );
+    assert!(
+        !sentence.contains(locked.display().to_string().as_str()),
+        "and does not name the lock a person still holds: {sentence}"
     );
     assert!(
         device.sent.borrow().is_empty() && head.sent.borrow().is_empty(),

@@ -33,6 +33,7 @@
 
 use crate::worktree_clone_binding_record::binding_inventory::EntryKind;
 use crate::worktree_clone_binding_record::registration_home::plans_folder;
+use crate::worktree_clone_removal_proof_and_plan::a_stops_first_act::the_stop_naming_what_force_did;
 use crate::worktree_clone_removal_proof_and_plan::loss_names::NamesToBeLost;
 use crate::worktree_clone_removal_proof_and_plan::plan_publication::PlanFolder;
 use crate::worktree_clone_removal_proof_and_plan::removal_completion_head_gone::the_head_gone_path;
@@ -77,16 +78,16 @@ pub fn complete_the_removal(input: &RemovalCompletion<'_>) -> Result<TheRemovalD
     // interleaving with this run's records.
     let mut claim: RemovalClaim =
         take_the_removals_claim(input.entry.common_dir, input.entry.slot)?;
-    // The lock two forces are about to delete is read before the entry deletes it, because the report that says so is
-    //  written only by a removal that finishes: a stop after the unlink names the lock it left gone.
-    let lock: Option<std::path::PathBuf> =
-        crate::worktree_clone_removal_proof_and_plan::the_lock_a_removal_refuses::the_lock_two_forces_delete(
-            input.entry.common_dir,
-            input.entry.slot,
-            input.force,
-        )?;
-    let mut done: TheRemovalDone = the_ordered_removal(input)
-        .map_err(|stop| return the_stop_naming_the_lock_it_deleted(stop, lock))?;
+    // What: nothing here reads the person's lock.
+    // Why:  every act of force travels out of the step that made it, so a stop names the lock where the entry had
+    //  already deleted it, and a stop before that unlink says nothing about a lock that still stands (the alpha.56
+    //  read's L2).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const done = theOrderedRemoval(input);
+    // ```
+    let mut done: TheRemovalDone = the_ordered_removal(input)?;
     // Step 14: the release is last, after the plan is proved gone, so no command sees a free slot whose removal's
     // last witness still stands. Every way out before this line gives the claim back through its own drop.
     done.claim = release_at_the_last_step(&mut claim);
@@ -99,8 +100,8 @@ pub fn complete_the_removal(input: &RemovalCompletion<'_>) -> Result<TheRemovalD
 ///  takes the path its plan proves the clone gone or still there,
 ///  and leaves the claim to its caller.
 /// Why:
-///  The claim is the order's first and last step and the lock two forces delete
-///  is named around the steps in between,
+///  The claim is the order's first and last step,
+///  and what force did before a stop is carried inside the steps that made it,
 ///  so the whole path in the middle is one function a caller can wrap.
 ///
 /// # Throws
@@ -155,58 +156,6 @@ fn the_ordered_removal(input: &RemovalCompletion<'_>) -> Result<TheRemovalDone, 
             return the_head_present_path(input, folder, entered, lost)
                 .map_err(|stop| return the_stop_naming_what_force_did(stop, &acts_a_force_made));
         }
-    };
-}
-
-/// What:
-///  One stop of a removal that made an act of force before it,
-///  with every line the report would have printed carried inside it.
-/// Why:
-///  The report is written only by a removal that finishes,
-///  so a run that destroyed a clone without a proof and then stopped would lose
-///  the line that names the dataset and both GUIDs,
-///  which the project's answer calls the only trace of that destroy.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const stop = theStopNamingWhatForceDid(stop, acts);
-/// ```
-fn the_stop_naming_what_force_did(
-    stop: RemovalStop,
-    acts_a_force_made: &ForcedActs,
-) -> RemovalStop {
-    if acts_a_force_made.lines.is_empty() {
-        return stop;
-    }
-    return RemovalStop::TheActsOfForceBeforeTheStop {
-        lines: acts_a_force_made.lines.clone(),
-        then: Box::new(stop),
-    };
-}
-
-/// What:
-///  One stop of a removal that carried two forces,
-///  with the lock those forces deleted named ahead of it when one stood.
-/// Why:
-///  Two forces delete a person's lock at the entry's first steps,
-///  and every sentence after that would otherwise describe a removal that lost
-///  nothing of the person's
-///  (the alpha.54 read's M1 and the alpha.55 read's L3).
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const stop = theStopNamingTheLockItDeleted(stop, theLock);
-/// ```
-fn the_stop_naming_the_lock_it_deleted(
-    stop: RemovalStop,
-    a_lock_two_forces_delete: Option<std::path::PathBuf>,
-) -> RemovalStop {
-    let Some(lock) = a_lock_two_forces_delete else {
-        return stop;
-    };
-    return RemovalStop::TheLockWentFirst {
-        lock,
-        then: Box::new(stop),
     };
 }
 

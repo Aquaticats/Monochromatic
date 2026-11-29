@@ -133,7 +133,9 @@ pub(crate) fn the_origin_of_a_clone_the_pool_did_not_prove(
         return left_standing(
             snapshot.as_str(),
             BlockReason::Dependency,
-            format!("{clones} other clone(s) are made from it"),
+            crate::worktree_clone_origin_cleanup::origin_cleanup_words::the_count_that_pins_it(
+                clones,
+            ),
         );
     }
     if let Err(error) = input.snapshots.destroy_snaps(pool, &[snapshot.as_str()]) {

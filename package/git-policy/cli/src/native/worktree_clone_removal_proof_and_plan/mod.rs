@@ -57,13 +57,13 @@
 //!   every way the removal stops.
 //! - `removal_force_refusal_sentences.rs`:
 //!   the sentences of the five refusals a force count decides.
+//! - `removal_forced_acts.rs`:
+//!   the acts a removal does only because of a force,
+//!   and the lines a person reads about them.
 //! - `a_stops_first_act.rs`:
 //!   the words for what force did before a stop happened.
 //! - `removal_stop_sentences.rs`:
 //!   the sentence each way of stopping prints.
-//! - `removal_forced_acts.rs`:
-//!   the acts a removal does only because of a force,
-//!   and the lines a person reads about them.
 //! - `the_lock_a_removal_refuses.rs`:
 //!   the refusal a removal owes a lock whose words are not its add's.
 //! - `fresh_holder_scan.rs`:

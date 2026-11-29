@@ -131,50 +131,6 @@ pub(super) fn the_locks_answer(
 }
 
 /// What:
-///  The lock's file that a removal carrying two forces is about to delete,
-///  read before the entry deletes it.
-/// Why:
-///  The removal deletes the lock at its first steps and prints the line about
-///  that act only in the report a finished removal writes,
-///  so a stop in between used to leave the person's protection gone and say
-///  nothing of it.
-///  The order reads this before the entry runs and names the lock in every stop
-///  that follows,
-///  and the entry's own `the_locks_answer` still makes the unlink.
-///  Nothing is deleted here,
-///  and a lock that goes between this read and that unlink is no refusal,
-///  as the unlink itself treats a missing file.
-///
-/// # Throws
-/// The lock's own words,
-/// the read that refused them,
-/// or the binding the lock's sentence is recomposed from,
-/// exactly as the entry's own read answers them.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const lock = theLockTwoForcesDelete(commonDir, slot, force); // the file, or nothing
-/// ```
-pub(super) fn the_lock_two_forces_delete(
-    common_dir: &Path,
-    slot: &str,
-    force: RemovalForce,
-) -> Result<Option<PathBuf>, RemovalStop> {
-    let Some(foreign) = the_foreign_lock(common_dir, slot)? else {
-        return Ok(None);
-    };
-    if !force.is_twice() {
-        return Err(RemovalStop::TheLocksWordsAreNotThisAdds {
-            slot: String::from(slot),
-            cause: foreign.cause,
-        });
-    }
-    return Ok(Some(foreign.registration.join(
-        crate::worktree_clone_removal_proof_and_plan::removal_forced_acts::THE_LOCKS_FILE,
-    )));
-}
-
-/// What:
 ///  The read both answers above begin with:
 ///  the lock on this slot's registration whose words are not this add's,
 ///  or nothing where it is absent,

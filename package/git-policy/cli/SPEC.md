@@ -6115,8 +6115,11 @@ and where it differs from that record
 and `README.md`'s passage says the same in a person's words):
 
 - Two forces delete a person's lock file and then run the removal,
-  and every stop after that deletion names the lock it left gone,
+  and every stop after that deletion carries the line that names the lock it left gone,
   because the report that names it is written only by a removal that finishes;
+  a stop before that deletion says nothing about the lock,
+  because nothing happened to it,
+  and the lock stands where the person wrote it;
   they replace a lineage proof that failed with the pool's own answer,
   and destroy the dataset the slot's record names even when the pool's answer does not match the record.
   They also go past a destruction plan that cannot be read and a clone an earlier unmount left on the staging folder,
@@ -6143,9 +6146,12 @@ and `README.md`'s passage says the same in a person's words):
   and this line is the whole report of that destruction."
   A snapshot another clone is still made from is not asked for,
   and its line names the snapshot and the count that pins it.
-  Its sentence is:
+  Its sentence is the code's own,
+  and a control compares the two
+  (`removal_origin_of_an_unproved_clone_tests.rs`):
+  the two parts the caller states are written `<the snapshot>` and `<the count>`:
   "the snapshot `<the snapshot>` the destroyed clone's origin property named is still there:
-  it is still pinned with the two counts beside it;
+  it is still pinned (<the count> other clone(s) are made from it);
   two forces destroy that snapshot only when no other clone depends on it,
   this removal wrote no record that would try it again,
   and the checkout keeps it until a person destroys it."
@@ -6402,7 +6408,8 @@ that path publishes the plan's own lines and destroys the origin snapshot,
 so a person's lock refuses it before either.
 Two forces delete the lock file and then run the removal,
 and every stop after that deletion names the lock it left gone,
-as the force section above states.
+as the force section above states;
+a stop before the deletion names nothing about the lock.
 
 What this release does not do:
 
@@ -7078,6 +7085,12 @@ A process proved gone removes the folder whole,
 in the words that name the process and say the boot or the start that proved it;
 anything a person put there since goes with it,
 which the notice says.
+The fourteen stage folders this release found on this machine are what the owner's answer of 2026-11-29 covers
+(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+"The fourteen leftover stage folders go with the wrapper's next install"):
+they go with this release's install,
+and that answer decides no later folder's rule,
+which the revised proposal `doc/planning/cli-git-owed-ignored-state-copy-of-a-removed-worktree.md` still asks.
 A stage a command of this wrapper is filling is never removed,
 whoever the claim beside it names:
 `<identifier>.<owner>.taking` in the journal root names the one command that copies into one destination,

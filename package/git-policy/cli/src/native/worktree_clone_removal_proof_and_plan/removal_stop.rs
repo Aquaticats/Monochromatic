@@ -518,14 +518,6 @@ pub enum RemovalStop {
         /// in the refusal's own words.
         said: String,
     },
-    /// A stop that came after two forces deleted the lock a person left on the
-    /// slot's registration.
-    TheLockWentFirst {
-        /// The lock's file two forces deleted.
-        lock: PathBuf,
-        /// The stop the removal then took.
-        then: Box<RemovalStop>,
-    },
     /// What force did before this removal stopped,
     /// in the order it did it,
     /// and the stop it then took.

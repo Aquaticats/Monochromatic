@@ -58,6 +58,7 @@
 
 use crate::subvolume::fs_beneath::ObjectId;
 use crate::worktree_clone_mount_protocol::dataset_guid::DatasetGuid;
+use crate::worktree_clone_removal_proof_and_plan::a_stops_first_act::the_stop_naming_what_force_did;
 use crate::worktree_clone_removal_proof_and_plan::bookmark_rule::{
     explanations_of,
     refuse_the_unexplained_bookmarks,
@@ -483,6 +484,16 @@ pub(super) fn prepare_the_removal_over_a_plan(
     let entry: &RemovalEntry<'_> = request.entry;
     let recorded: RecordedBinding = read_the_recorded_binding(entry.common_dir, entry.slot)?;
     let mut forced: ForcedActs = request.forced_before.clone();
+    // What: the person's lock is read here, and a lock two forces pass is deleted here, before the unmount and before
+    //       any plan is written or destroyed.
+    // Why:  the acts of force travel out of the stop this preparation takes, so a stop after the unlink names the lock
+    //       the person lost and a stop before it names nothing (the alpha.56 read's L2).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const line = theLocksAnswer(commonDir, slot, force); if (line) forced.lines.push(line);
+    // return thePreparationAfterTheLocksAnswer(request, whatThePlanDoes, recorded, forced).catch(theStopNamingWhatForceDid);
+    // ```
     if let Some(line) = super::the_lock_a_removal_refuses::the_locks_answer(
         entry.common_dir,
         entry.slot,
@@ -490,8 +501,40 @@ pub(super) fn prepare_the_removal_over_a_plan(
     )? {
         forced.lines.push(line);
     }
-    let registration: ObjectId = prove_the_adds_registration(entry.common_dir, &recorded)?;
-    let origin_inventory = read_the_origin_inventory(entry.common_dir, &recorded)?;
+    return the_preparation_after_the_locks_answer(
+        request,
+        what_the_plan_does,
+        &recorded,
+        &mut forced,
+    )
+    .map_err(|stop| return the_stop_naming_what_force_did(stop, &forced));
+}
+
+/// What:
+///  Every step of one removal's order that changes nothing but its acts of force,
+///  after the person's lock was answered.
+/// Why:
+///  A stop of any of these leaves the removal with the acts it already made,
+///  and the caller is the one place that says so,
+///  so no step here builds the sentence about what force did.
+///
+/// # Throws
+/// The check that refused,
+/// with the object it named and the sentence a person reads.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const [prepared, standing] = thePreparationAfterTheLocksAnswer(request, whatThePlanDoes, recorded, forced);
+/// ```
+fn the_preparation_after_the_locks_answer(
+    request: &ThePreparedInputs<'_>,
+    what_the_plan_does: WhatTheEntryDoesWithAPlan,
+    recorded: &RecordedBinding,
+    forced: &mut ForcedActs,
+) -> Result<(PreparedRemoval, Option<DestructionPlan>), RemovalStop> {
+    let entry: &RemovalEntry<'_> = request.entry;
+    let registration: ObjectId = prove_the_adds_registration(entry.common_dir, recorded)?;
+    let origin_inventory = read_the_origin_inventory(entry.common_dir, recorded)?;
     // What: the plan that stands, and nothing when this way in reads no plan.
     // Why: a forced start was sent past a file its own reader refuses, so reading it again here is the stop that
     //  promise says it does not make (issue 6671).
@@ -520,7 +563,7 @@ pub(super) fn prepare_the_removal_over_a_plan(
     let history: RemovalHistory = history_of(standing.as_ref());
     if let Some(plan) = &standing {
         // The plan's own identities must be this clone's before its tuples explain a bookmark.
-        refuse_a_plan_of_another_clone(plan, &recorded)?;
+        refuse_a_plan_of_another_clone(plan, recorded)?;
         if what_the_plan_does == WhatTheEntryDoesWithAPlan::RefusesOneThatStands {
             let path: PathBuf =
                 crate::worktree_clone_binding_record::registration_home::plans_folder(
@@ -534,7 +577,7 @@ pub(super) fn prepare_the_removal_over_a_plan(
         }
     }
     let proven: ProvenRemoval =
-        match prove_the_lineage(request.reads, &recorded, &origin_inventory, &history) {
+        match prove_the_lineage(request.reads, recorded, &origin_inventory, &history) {
             Ok(proven) => proven,
             Err(stop) => the_proof_with_force(
                 &TheProofsForce {
@@ -542,10 +585,10 @@ pub(super) fn prepare_the_removal_over_a_plan(
                     reads: request.reads,
                     force: request.force,
                     origin_inventory: &origin_inventory,
-                    recorded: &recorded,
+                    recorded,
                     stop,
                 },
-                &mut forced,
+                forced,
             )?,
         };
     let explanations = explanations_of(&proven.inventory, standing.as_ref());
@@ -580,11 +623,11 @@ pub(super) fn prepare_the_removal_over_a_plan(
     };
     return Ok((
         PreparedRemoval {
-            recorded,
+            recorded: recorded.clone(),
             registration,
             proven,
             lost,
-            forced,
+            forced: forced.clone(),
         },
         standing,
     ));
