@@ -13,22 +13,23 @@
  - `--archive <path>` unpacks a release's own archive and checks the executable it carries, which is how this was proved
    against release `0.6.1-alpha.55` before a release depended on it.
 
- The exit status is `0` when all three routes answered what they must, `1` when a build was refused, and `2` when the
- command itself was called wrongly.
+ Every folder this command makes is a disposable, so a refusal or a passing run leaves no folder behind. The exit status
+ is `0` when all three routes answered what they must, `1` when a build was refused, and `2` when the command itself was
+ called wrongly.
  */
 import {
   mkdir,
   mkdtemp,
   rm,
 } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join, } from 'node:path';
+import { homedir, } from 'node:os';
+import {
+  join,
+  resolve,
+} from 'node:path';
 
 import type { GateCommandOutcome, } from './native-gate-run.ts';
-import {
-  extractReleaseArchive,
-  type ExtractedArchive,
-} from './native-release-smoke-archive.ts';
+import { extractReleaseArchive, } from './native-release-smoke-archive.ts';
 import {
   commandLine,
   type SmokeInput,
@@ -61,18 +62,23 @@ const refusedExitCode = 1;
 const misuseExitCode = 2;
 
 /**
- Permission bits that give the owner alone access, for the folder this command keeps its own work in.
+ Permission bits that give the owner alone access, for the folders this command makes.
  */
 const ownerOnlyMode = 0o700;
 
 /**
- The folder this command keeps its own work in: one folder below wherever the runner says scratch belongs.
+ The folder this command keeps its own work in.
 
- The runner names its temporary folder in `RUNNER_TEMP`, and this machine names `${HOME}/temp/agent`, so a run of this
- program writes inside one of those and never in the system temporary directory, whose backing device is unknowable
- (`AGENTS.md`, rule `XTD`).
+ A runner names its scratch folder in `RUNNER_TEMP`; a run on this machine keeps it under `${HOME}/temp/agent`, because
+ the system temporary directory's backing device is unknowable (`AGENTS.md`, rule `XTD`).
  */
-const scratchParent = process.env.RUNNER_TEMP ?? process.env.TMPDIR ?? tmpdir();
+const scratchParent = process.env
+  .RUNNER_TEMP
+  ?? join(
+    homedir(),
+    'temp',
+    'agent',
+  );
 
 /**
  Runs one route of the smoke step, found by path and never through a shell.
@@ -95,11 +101,68 @@ async function routeCommand({
   readonly program: string;
   readonly args: readonly string[];
 },): Promise<GateCommandOutcome> {
-  return runReleaseSmokeCommand({
+  return await runReleaseSmokeCommand({
     program,
     args,
     deadlineMilliseconds: routeDeadlineMilliseconds,
   },);
+}
+
+//endregion
+
+//region The folders one run makes
+
+/**
+ A folder this command made for its own work, and the link the ZED history event's name is made in.
+
+ Disposing it removes the folder however the run ends, which is what keeps a refused release from leaving scratch behind.
+ */
+type RunFolders = AsyncDisposable & {
+  /**
+   The folder this run made, which holds the link.
+   */
+  readonly path: string;
+};
+
+/**
+ Makes a folder of this run's own under the scratch parent.
+
+ @param parent - the folder it is made in
+
+ @returns the folder, ready to be disposed
+
+ @example
+ ```ts
+ await using folders = await createRunFolders({ parent: scratchParent });
+ ```
+ */
+async function createRunFolders({ parent, }: { readonly parent: string; },): Promise<RunFolders> {
+  await mkdir(
+    parent,
+    {
+      recursive: true,
+      mode: ownerOnlyMode,
+    },
+  );
+  /**
+   The folder this run made.
+   */
+  const path = await mkdtemp(join(
+    parent,
+    'native-release-smoke-links-',
+  ),);
+  return {
+    path,
+    async [Symbol.asyncDispose](): Promise<void> {
+      await rm(
+        path,
+        {
+          recursive: true,
+          force: true,
+        },
+      );
+    },
+  };
 }
 
 //endregion
@@ -123,84 +186,55 @@ async function smokeStep(argv: readonly string[],): Promise<number> {
    The one path the command named.
    */
   const input: SmokeInput = commandLine(argv,);
+  if (input.kind === 'binary') return await smokeExecutable({ binaryPath: input.path, },);
   /**
-   The archive this run unpacked, when it named one, whose folder goes however the checks end.
+   The release archive this run unpacked, whose folder goes however the checks end.
    */
-  const extracted: ExtractedArchive | undefined = input.kind === 'archive'
-    ? await extractReleaseArchive({
-      archivePath: input.path,
-      parentFolder: scratchParent,
-    },)
-    : undefined;
-  try {
-    /**
-     A folder for the one route that needs a link, which is removed however the checks end.
-     */
-    await mkdir(
-      scratchParent,
-      {
-        recursive: true,
-        mode: ownerOnlyMode,
-      },
-    );
-    const linkDirectory = await mkdtemp(join(
-      scratchParent,
-      'native-release-smoke-links-',
-    ),);
-    try {
-      /**
-       What each of the three routes answered.
-       */
-      const verdict = await runReleaseSmokeChecks({
-        binaryPath: input.kind === 'archive' ? nonNullish(extracted,).executablePath : input.path,
-        linkDirectory,
-        runCommand: routeCommand,
-      },);
-      // One line per route, so a release's log says what the gate checked as well as what it refused.
-      for (const check of verdict.answered)
-        console.log(`ok: ${check.name}`,);
-      for (const finding of verdict.refused)
-        console.error(`${finding.name}: ${finding.reason}`,);
-      return verdict.refused.length === 0 ? 0 : refusedExitCode;
-    }
-    finally {
-      await rm(
-        linkDirectory,
-        {
-          recursive: true,
-          force: true,
-        },
-      );
-    }
-  }
-  finally {
-    if (extracted !== undefined)
-      await extracted[Symbol.asyncDispose]();
-  }
+  await using unpacked = await extractReleaseArchive({
+    archivePath: input.path,
+    parentFolder: scratchParent,
+  },);
+  return await smokeExecutable({ binaryPath: unpacked.executablePath, },);
 }
 
 /**
- The extraction an archive's way in always made.
+ Runs the three routes of one executable, printing each answer.
 
- @param extracted - the extraction, absent only for the other way in
+ @param binaryPath - the executable this run checks
 
- @returns the extraction
-
- @throws Error when it is absent, which the archive's way in never leaves it
+ @returns zero when all three routes answered what they must, and the refused status otherwise
 
  @example
  ```ts
- nonNullish(extracted).executablePath;
+ await smokeExecutable({ binaryPath: '/w/bin/monochromatic-git-policy-cli' });
  ```
  */
-function nonNullish(extracted: ExtractedArchive | undefined,): ExtractedArchive {
-  if (extracted === undefined)
-    throw new Error('an archive was named and this run extracted nothing: a defect of this command');
-  return extracted;
+async function smokeExecutable({ binaryPath, }: { readonly binaryPath: string; },): Promise<number> {
+  /**
+   The folder the ZED history event's name is linked into, which goes however the checks end.
+   */
+  await using folders = await createRunFolders({ parent: scratchParent, },);
+  /**
+   What each of the three routes answered.
+   */
+  const verdict = await runReleaseSmokeChecks({
+    binaryPath,
+    linkDirectory: folders.path,
+    runCommand: routeCommand,
+  },);
+  // One line per route, so a release's log says what the gate checked as well as what it refused.
+  for (const check of verdict.answered)
+    console.log(`ok: ${check.name}`,);
+  for (const finding of verdict.refused)
+    console.error(`${finding.name}: ${finding.reason}`,);
+  return verdict.refused
+    .length
+    === 0 ? 0 : refusedExitCode;
 }
 
 try {
-  process.exitCode = await smokeStep(process.argv.slice(2,),);
+  process.exitCode = await smokeStep(process.argv
+    .slice(2,),);
 }
 catch (error) {
   if (!(error instanceof NativeReleaseSmokeError))

@@ -8,6 +8,7 @@
 import { parseArgs, } from 'node:util';
 
 import { NativeReleaseSmokeUsageError, } from './native-release-smoke-error.ts';
+import { caughtText, } from './native-release-smoke-run.ts';
 
 //region The two ways in
 
@@ -52,7 +53,7 @@ type ParsedToken = {
   /**
    The option's value, absent from a boolean option and from the other kinds.
    */
-  readonly value?: string | boolean | undefined;
+  readonly value?: string | boolean;
 };
 
 /**
@@ -69,18 +70,53 @@ export type SmokeInput =
      */
     readonly path: string;
   }
-  | {
+    | {
     /**
      Marks the path of a release archive to unpack.
      */
-    readonly kind: 'archive';
+      readonly kind: 'archive';
     /**
      The archive's path.
      */
-    readonly path: string;
-  };
+      readonly path: string;
+    };
 
 //endregion
+
+/**
+ The words of one call, parsed, and every token the call was made of.
+
+ @param argv - the words after the program's name
+
+ @returns the value of each option, and every token
+
+ @throws NativeReleaseSmokeUsageError when the call names an option this command does not know or a bare word
+
+ @example
+ ```ts
+ parseWords({ argv: ['--binary', '/w/bin/monochromatic-git-policy-cli'] });
+ ```
+ */
+function parseWords({ argv, }: { readonly argv: readonly string[]; },): {
+  readonly values: Readonly<Record<string, unknown>>;
+  readonly tokens: readonly ParsedToken[];
+} {
+  try {
+    return parseArgs({
+      args: [...argv,],
+      options: inputOptions,
+      allowPositionals: false,
+      strict: true,
+      tokens: true,
+    },);
+  }
+  catch (error) {
+    throw new NativeReleaseSmokeUsageError(
+      `${caughtText({ caught: error, },)}\n${usage}`,
+      { cause: error, },
+    );
+  }
+}
 
 /**
  The one path the command was handed, with the way in that named it.
@@ -104,35 +140,18 @@ export function commandLine(argv: readonly string[],): SmokeInput {
   /**
    The parsed words: the value of each option, and every token the call was made of.
    */
-  let parsed: {
-    readonly values: { readonly [name: string]: string | boolean | readonly string[] | undefined; };
-    readonly tokens: readonly ParsedToken[];
-  };
-  try {
-    parsed = parseArgs({
-      args: [...argv,],
-      options: inputOptions,
-      allowPositionals: false,
-      strict: true,
-      tokens: true,
-    },);
-  }
-  catch (error) {
-    throw new NativeReleaseSmokeUsageError(
-      `${error instanceof Error ? error.message : String(error, )}\n${usage}`,
-      { cause: error, },
-    );
-  }
+  const parsed = parseWords({ argv, },);
   /**
    Every option the call spelled, which must be exactly one of the two ways in.
    */
-  const named = parsed.tokens.filter(function isOption(token: ParsedToken,) {
-    return token.kind === 'option';
-  },);
+  const named = parsed.tokens
+    .filter(function isOption(token: ParsedToken,) {
+      return token.kind === 'option';
+    },);
   /**
    The one option the call named, when it named exactly one.
    */
-  const only = named[0];
+  const [only,] = named;
   if ((named.length !== 1) || (only === undefined)) {
     throw new NativeReleaseSmokeUsageError(
       `name one of --${binaryOption} and --${archiveOption}, and one only\n${usage}`,
@@ -151,5 +170,11 @@ export function commandLine(argv: readonly string[],): SmokeInput {
       `--${optionName} needs a path, and this call named none\n${usage}`,
     );
   }
-  return optionName === binaryOption ? { kind: 'binary', path, } : { kind: 'archive', path, };
+  return optionName === binaryOption ? {
+    kind: 'binary',
+    path,
+  } : {
+    kind: 'archive',
+    path,
+  };
 }

@@ -38,6 +38,35 @@ const promisifyExecFile: (original: typeof execFile,) => typeof execFile.__promi
 const execFileAsync: typeof execFile.__promisify__ = promisifyExecFile(execFile,);
 
 /**
+ The text a caught value carries, read by name and never stringified.
+
+ This repository's `caughtValueText` is the helper a program with dependencies uses for this, and it lives in a
+ workspace package: the release job installs nothing, so this file reads the one field a failure's message is in
+ (`AGENTS.md`, rule `PP6`: the text goes in the thrown error and a report quotes it).
+
+ @param caught - what was caught
+
+ @returns its message, or a sentence saying the failure carried none
+
+ @example
+ ```ts
+ caughtText({ caught: new Error('a refusal') });
+ ```
+ */
+export function caughtText({ caught, }: { readonly caught: unknown; },): string {
+  if ((typeof caught) !== 'object') return 'the failure carries no message';
+  if (caught === null) return 'the failure carries no message';
+  /**
+   The message the value carries, when it carries one.
+   */
+  const message = textFieldOf(fieldOf({
+    caught,
+    key: 'message',
+  },),);
+  return message === '' ? 'the failure carries no message' : message;
+}
+
+/**
  Reads one field of a caught value, which is an error object this cannot name.
 
  @param caught - what was caught, known to be an object
@@ -115,7 +144,7 @@ function failureOf(caught: unknown,): GateCommandOutcome {
       stdout: '',
       stderr: '',
       timedOut: false,
-      problem: String(caught,),
+      problem: caughtText({ caught, },),
     };
   }
   /**
@@ -147,10 +176,9 @@ function failureOf(caught: unknown,): GateCommandOutcome {
       key: 'stderr',
     },),),
     timedOut,
-    ...(timedOut || (status !== (-1)) ? {} : { problem: textFieldOf(fieldOf({
-      caught: failure,
-      key: 'message',
-    },),) || String(caught,) }),
+    ...(timedOut || (status !== (-1))
+      ? {}
+      : { problem: caughtText({ caught, },) }),
   };
 }
 
@@ -209,4 +237,33 @@ export async function runReleaseSmokeCommand({
     // A status, a deadline and a refused start all arrive here, and the route's own output is what its check names.
     return failureOf(caught,);
   }
+}
+
+/**
+ What one route answered, as a refusal quotes it: why it never ran, then what it printed on each stream.
+
+ @param outcome - how the route ended
+
+ @returns the answer's text, never empty
+
+ @example
+ ```ts
+ answerTextOf({ outcome });
+ ```
+ */
+export function answerTextOf({ outcome, }: { readonly outcome: GateCommandOutcome; },): string {
+  /**
+   The parts of the answer that say something: a refused start's reason, then what it printed on each stream.
+   */
+  const parts: readonly string[] = [
+    outcome.problem ?? '',
+    outcome.stdout
+      .trim(),
+    outcome.stderr
+      .trim(),
+  ].filter(function hasText(part,) {
+    return part !== '';
+  },);
+  if (parts.length === 0) return 'it printed nothing';
+  return parts.join(' | ',);
 }

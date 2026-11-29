@@ -21,7 +21,10 @@ import {
   join,
 } from 'node:path';
 
-import { runReleaseSmokeCommand, } from './native-release-smoke-run.ts';
+import {
+  answerTextOf,
+  runReleaseSmokeCommand,
+} from './native-release-smoke-run.ts';
 import type { StandInWrapper, } from './stand-in-wrapper-for-release-smoke-tests.ts';
 
 /**
@@ -57,20 +60,20 @@ export type ArchiveEntry =
      */
     readonly wrapper: StandInWrapper;
   }
-  | {
+    | {
     /**
      Marks a file of the control's own text.
      */
-    readonly kind: 'text';
+      readonly kind: 'text';
     /**
      The entry's path inside the archive's folder.
      */
-    readonly relativePath: string;
+      readonly relativePath: string;
     /**
      What the entry holds.
      */
-    readonly text: string;
-  };
+      readonly text: string;
+    };
 
 /**
  A release archive a control made, and the folder it holds.
@@ -116,7 +119,10 @@ export async function createReleaseArchive({
   /**
    The one folder inside the archive: the archive's own name without its suffix.
    */
-  const folderName = basename(archiveName, archiveSuffix,);
+  const folderName = basename(
+    archiveName,
+    archiveSuffix,
+  );
   /**
    Where the folder is staged, which `tar` is then pointed at.
    */
@@ -131,7 +137,7 @@ export async function createReleaseArchive({
       force: true,
     },
   );
-  for (const entry of entries) {
+  await Promise.all(entries.map(async function stage(entry,): Promise<void> {
     /**
      The entry's path inside the staged folder.
      */
@@ -148,15 +154,16 @@ export async function createReleaseArchive({
         stagedPath,
         entry.text,
       );
-      continue;
+      return;
     }
     // A release's executable is started by its path, so the staged copy keeps the mode that lets it be.
     await writeFile(
       stagedPath,
-      await readFile(entry.wrapper.programPath,),
+      await readFile(entry.wrapper
+        .programPath,),
       { mode: executableMode, },
     );
-  }
+  },));
   /**
    The archive's path, which is the name the release publishes.
    */
@@ -182,7 +189,7 @@ export async function createReleaseArchive({
   },);
   if (packing.status !== 0) {
     throw new Error(
-      `the fixture's tar exited with status ${String(packing.status,)}: ${packing.stderr.trim() || packing.problem || 'it printed nothing'}`,
+      `the fixture's tar exited with status ${String(packing.status,)}: ${answerTextOf({ outcome: packing, },)}`,
     );
   }
   return {

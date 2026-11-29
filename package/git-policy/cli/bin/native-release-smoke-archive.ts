@@ -21,7 +21,10 @@ import {
   resolve,
 } from 'node:path';
 
-import { runReleaseSmokeCommand, } from './native-release-smoke-run.ts';
+import {
+  answerTextOf,
+  runReleaseSmokeCommand,
+} from './native-release-smoke-run.ts';
 import { NativeReleaseSmokeError, } from './native-release-smoke-error.ts';
 
 /**
@@ -157,8 +160,8 @@ export async function extractReleaseArchive({
     },);
     if (unpacking.status !== 0) {
       throw new NativeReleaseSmokeError(
-        `the archive ${archivePath} could not be unpacked (tar exited with status ${String(unpacking.status,)}): `
-        + `${unpacking.stderr.trim() || unpacking.problem || 'it printed nothing'}`,
+        `the archive ${archivePath} could not be unpacked (tar exited with status ${String(unpacking.status,)}): ${
+           answerTextOf({ outcome: unpacking, },)}`,
       );
     }
     /**
@@ -168,19 +171,19 @@ export async function extractReleaseArchive({
     if (executables.length === 0) {
       throw new NativeReleaseSmokeError(
         `the archive ${archivePath} holds no ${archiveExecutableName}: a release of this crate carries that one `
-        + 'executable beside its README, and an archive without it fails every install that does not compile',
+          + 'executable beside its README, and an archive without it fails every install that does not compile',
       );
     }
     if (executables.length > 1) {
       throw new NativeReleaseSmokeError(
         `the archive ${archivePath} holds ${String(executables.length,)} files named ${archiveExecutableName}, and a `
-        + `release carries one: ${executables.join(', ')}`,
+          + `release carries one: ${executables.join(', ')}`,
       );
     }
     /**
      The one executable the archive holds.
      */
-    const executablePath = executables[0];
+    const [executablePath,] = executables;
     if (executablePath === undefined)
       throw new NativeReleaseSmokeError(`the archive ${archivePath} holds no executable to run`);
     return {

@@ -165,10 +165,12 @@ await describe({
               archivePath,
               parentFolder: folder.path,
             },);
-            expect(extracted.executablePath.endsWith(join(
-              folderName,
-              archiveExecutableName,
-            ),),).toBe(true,);
+            expect(
+              extracted.executablePath.endsWith(join(
+                folderName,
+                archiveExecutableName,
+              ),),
+            ).toBe(true,);
             expect((await stat(extracted.executablePath,)).isFile(),).toBe(true,);
           },
         },),

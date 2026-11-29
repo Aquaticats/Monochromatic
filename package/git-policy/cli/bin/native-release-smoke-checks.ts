@@ -32,6 +32,7 @@ import {
 } from 'node:path';
 
 import type { GateCommandOutcome, } from './native-gate-run.ts';
+import { answerTextOf, } from './native-release-smoke-run.ts';
 import { isMissingPathError, } from './native-gate-paths.ts';
 import { NativeReleaseSmokeError, } from './native-release-smoke-error.ts';
 
@@ -204,34 +205,6 @@ export function carriesLine({
 }
 
 /**
- What one route answered, as a refusal quotes it: its output, its error text, or why it never ran.
-
- @param outcome - how the route ended
-
- @returns the answer's text, never empty
-
- @example
- ```ts
- answerOf({ outcome: { status: 0, stdout: 'monochromatic-git-policy-cli zfs-root 0.6.1-alpha.55', stderr: '', timedOut: false } });
- ```
- */
-function answerOf({ outcome, }: { readonly outcome: GateCommandOutcome; },): string {
-  /**
-   The parts of the answer that say something: a refused start's reason, then what it printed on each stream.
-   */
-  const parts: readonly string[] = [
-    outcome.problem ?? '',
-    outcome.stdout.trim(),
-    outcome.stderr.trim(),
-  ].filter(function hasText(part,) {
-    return part !== '';
-  },);
-  if (parts.length === 0)
-    return 'it printed nothing';
-  return parts.join(' | ',);
-}
-
-/**
  Judges one route's answer: it must have run to a zero exit and printed the line its route requires.
 
  A nonzero exit is judged as well as the line, because the shell step this replaces failed on either: `set -euo pipefail`
@@ -262,7 +235,7 @@ export function checkFindings({
   if (outcome.status !== 0) {
     findings.push({
       name: check.name,
-      reason: `exited with status ${String(outcome.status,)}: ${answerOf({ outcome, },)}`,
+      reason: `exited with status ${String(outcome.status,)}: ${answerTextOf({ outcome, },)}`,
     },);
   }
   if (!carriesLine({
@@ -271,7 +244,7 @@ export function checkFindings({
   },)) {
     findings.push({
       name: check.name,
-      reason: `printed no line starting "${check.requiredLinePrefix}": ${answerOf({ outcome, },)}`,
+      reason: `printed no line starting "${check.requiredLinePrefix}": ${answerTextOf({ outcome, },)}`,
     },);
   }
   return findings;
@@ -332,6 +305,31 @@ export function smokeChecks({
 }
 
 /**
+ Whether one path is a regular file, answering false for a path that is not there.
+
+ @param programPath - the path the command was handed
+
+ @returns whether a regular file is there
+
+ @throws Error when the path is there and cannot be looked at, which is this host's failure and not a missing build
+
+ @example
+ ```ts
+ await isRegularFile({ programPath: '/w/bin/monochromatic-git-policy-cli' });
+ ```
+ */
+async function isRegularFile({ programPath, }: { readonly programPath: string; },): Promise<boolean> {
+  try {
+    return (await stat(programPath,)).isFile();
+  }
+  catch (error) {
+    // A missing path is an answer this reads as "no file"; any other failure is this host's and is rethrown.
+    if (isMissingPathError({ error, },)) return false;
+    throw error;
+  }
+}
+
+/**
  Refuses a path that is not a file, so a missing binary is one sentence about the input and not three failed routes.
 
  @param programPath - the path the command was handed
@@ -345,23 +343,14 @@ export function smokeChecks({
  */
 async function refuseUnlessFile({ programPath, }: { readonly programPath: string; },): Promise<void> {
   /**
-   What the path is, which answers for a file, a folder and a link to either.
+   Whether the path is a regular file, which answers for a file, a folder and a link to either.
    */
-  let regular = false;
-  try {
-    regular = (await stat(programPath,)).isFile();
-  }
-  catch (error) {
-    // A missing path is the input this refuses; any other failure is this host's and is rethrown.
-    if (!isMissingPathError({ error, },))
-      throw error;
-  }
-  if (!regular) {
-    throw new NativeReleaseSmokeError(
-      `the smoke step was handed ${programPath}, which is not a file: a release archive holds one executable, and the `
+  const regular = await isRegularFile({ programPath, },);
+  if (regular) return;
+  throw new NativeReleaseSmokeError(
+    `the smoke step was handed ${programPath}, which is not a file: a release archive holds one executable, and the `
       + 'build step leaves it at the path the step names',
-    );
-  }
+  );
 }
 
 /**
@@ -418,7 +407,10 @@ export async function runReleaseSmokeChecks({
     programPath,
     linkPath,
   },)
-    .map(async function answer(check,): Promise<{ readonly check: SmokeCheck; readonly outcome: GateCommandOutcome; }> {
+    .map(async function answer(check,): Promise<{
+      readonly check: SmokeCheck;
+      readonly outcome: GateCommandOutcome
+    }> {
       return {
         check,
         outcome: await runCommand({
@@ -430,11 +422,17 @@ export async function runReleaseSmokeChecks({
   /**
    The routes that answered what they must, and every refusal, both in route order.
    */
-  const verdict: { answered: SmokeCheck[]; refused: SmokeFinding[]; } = {
+  const verdict: {
+    answered: SmokeCheck[];
+    refused: SmokeFinding[]
+  } = {
     answered: [],
     refused: [],
   };
-  for (const { check, outcome, } of answered) {
+  for (const {
+    check,
+    outcome,
+  } of answered) {
     /**
      Every way this route refused the build, which is empty when it answered what it must.
      */
@@ -443,10 +441,12 @@ export async function runReleaseSmokeChecks({
       outcome,
     },);
     if (findings.length === 0) {
-      verdict.answered.push(check,);
+      verdict.answered
+        .push(check,);
       continue;
     }
-    verdict.refused.push(...findings,);
+    verdict.refused
+      .push(...findings,);
   }
   return verdict;
 }

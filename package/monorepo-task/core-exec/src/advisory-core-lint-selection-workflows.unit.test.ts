@@ -90,6 +90,53 @@ export function joinedContinuations(text: string,): readonly string[] {
 }
 
 /**
+ The single-quoted words of one text, in the order it holds them.
+
+ @param text - the text to read
+
+ @returns the words between pairs of single quotes, and nothing for a quote that is never closed
+
+ @example
+ ```ts
+ singleQuotedWords({ text: "git diff -- '*.md' '.github/workflows/*.yml'" });
+ ```
+ */
+export function singleQuotedWords({ text, }: { readonly text: string; },): readonly string[] {
+  /**
+   The words read so far.
+   */
+  const words: string[] = [];
+  /**
+   Where the reading is: the index of the next character to look at, which only moves forward.
+   */
+  let at = 0;
+  while (at < text.length) {
+    /**
+     Where the next quoted word opens.
+     */
+    const open = text.indexOf(
+      "'",
+      at,
+    );
+    if (open === (-1)) break;
+    /**
+     Where that word closes.
+     */
+    const close = text.indexOf(
+      "'",
+      open + 1,
+    );
+    if (close === (-1)) break;
+    words.push(text.slice(
+      open + 1,
+      close,
+    ),);
+    at = close + 1;
+  }
+  return words;
+}
+
+/**
  The pathspec words of the workflow's changed-file step.
 
  @param workflow - the workflow's text
@@ -119,15 +166,10 @@ export function selectionWordsOf(workflow: string,): readonly string[] {
    */
   const afterSeparator = command.slice(command.indexOf(' -- ',) + ' -- '.length,);
   /**
-   Every pathspec the command names, in the order it names them.
+   Every pathspec the command names, in the order it names them: each is the text between one pair of single quotes,
+   read left to right so the reading is one linear pass with no pattern to match.
    */
-  const words = [...afterSeparator.matchAll(/'([^']+)'/gu,),]
-    .map(function wordOf(match,) {
-      return match[1] ?? '';
-    },)
-    .filter(function named(word,) {
-      return word !== '';
-    },);
+  const words = singleQuotedWords({ text: afterSeparator, },);
   if (words.length === 0)
     throw new Error(`${workflowPath}'s \`${diffCommand}\` names no pathspec, so nothing is linted`);
   return words;
@@ -230,7 +272,7 @@ async function gitOf({
     return done.stdout;
   }
   catch (caught) {
-    if (!((typeof caught) === 'object') && (caught === null))
+    if (((typeof caught) !== 'object') || (caught === null))
       throw caught;
     /**
      The failure in the shape this reads.
@@ -238,7 +280,7 @@ async function gitOf({
     const failure: object = caught;
     throw new Error(
       `git ${args.join(' ',)} refused in ${repository}: `
-      + `${String(Reflect.get(failure, 'stderr',) ?? '')}${String(Reflect.get(failure, 'message',) ?? '')}`,
+        + `${String(Reflect.get(failure, 'stderr',) ?? '')}${String(Reflect.get(failure, 'message',) ?? '')}`,
       { cause: caught, },
     );
   }
@@ -356,7 +398,7 @@ async function createFixture(): Promise<Fixture> {
       '--initial-branch=main',
     ],
   },);
-  for (const file of fixtureFiles) {
+  await Promise.all(fixtureFiles.map(async function writeFirst(file,): Promise<void> {
     /**
      The file's path in the repository.
      */
@@ -372,7 +414,7 @@ async function createFixture(): Promise<Fixture> {
       path,
       file.first,
     );
-  }
+  },));
   await gitOf({
     repository,
     environment,
@@ -383,7 +425,7 @@ async function createFixture(): Promise<Fixture> {
     environment,
     args: ['commit', '--message', 'every kind of file, first',],
   },);
-  for (const file of fixtureFiles)
+  await Promise.all(fixtureFiles.map(async function writeSecond(file,): Promise<void> {
     await writeFile(
       join(
         repository,
@@ -391,6 +433,7 @@ async function createFixture(): Promise<Fixture> {
       ),
       file.second,
     );
+  },));
   await gitOf({
     repository,
     environment,

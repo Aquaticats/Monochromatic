@@ -211,7 +211,7 @@ await describe({
     },),
 
     describe({
-      name: 'smokeChecks',
+      name: smokeChecks.name,
       children: [
         it({
           name: 'names the three routes: the help, the ZED history event\'s name and the root modes\' words',
@@ -278,7 +278,7 @@ await describe({
     //region A build that answers as the release did
 
     describe({
-      name: 'runReleaseSmokeChecks',
+      name: runReleaseSmokeChecks.name,
       children: [
         it({
           name: 'passes a build whose three routes answer the lines the release printed',
@@ -364,7 +364,7 @@ await describe({
     //region A good archive of the release build
 
     describe({
-      name: 'runReleaseSmokeChecks over a release archive',
+      name: `${runReleaseSmokeChecks.name} over a release archive`,
       children: [
         it({
           name: 'passes the executable an archive holds, when it answers the three lines the release printed',
@@ -409,7 +409,7 @@ await describe({
     //region Input that is not an executable
 
     describe({
-      name: 'runReleaseSmokeChecks refuses a path where no executable is',
+      name: `${runReleaseSmokeChecks.name} refuses a path where no executable is`,
       children: [
         it({
           name: 'answers one sentence about the input, and starts no route',

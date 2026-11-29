@@ -36,6 +36,7 @@ import {
   type SmokeCommandRunner,
   zedletStartName,
 } from './native-release-smoke-checks.ts';
+import type { GateCommandOutcome, } from './native-gate-run.ts';
 import { runReleaseSmokeCommand, } from './native-release-smoke-run.ts';
 
 /**
@@ -246,13 +247,13 @@ export async function createStandInWrapper({ answers, }: { readonly answers: Sta
   return {
     directory,
     programPath,
-    async runCommand({
+    runCommand({
       program,
       args,
     }: {
       readonly program: string;
       readonly args: readonly string[];
-    },) {
+    },): Promise<GateCommandOutcome> {
       return runReleaseSmokeCommand({
         program,
         args,
@@ -260,7 +261,7 @@ export async function createStandInWrapper({ answers, }: { readonly answers: Sta
         environment,
       },);
     },
-    async copyInto(where: string,) {
+    async copyInto(where: string,): Promise<string> {
       /**
        The copy's path, which keeps the executable's own name so a release's layout is the one copied.
        */
