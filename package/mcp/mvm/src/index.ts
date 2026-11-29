@@ -11,8 +11,7 @@ import {
 import {
   execTool,
   runTool,
-} from './tools-exec.ts';
-import {
+} from './tools-exec.ts';import {
   createTool,
   destroyTool,
 } from './tools-lifecycle-mutate.ts';
@@ -41,6 +40,8 @@ const server = createMcpServer({
     title: 'mvm VM manager',
     instructions:
       'Manages throwaway virtual machines for running commands that could crash or exhaust the host. '
+        + 'Every call must name its `backend` argument, one of libvirt, hetzner or ovh: there is no default, '
+        + 'and a call that names none is refused rather than resolved to a backend the caller never chose. '
         + 'Nothing records which backend a VM was created on, so every follow-up call must repeat the '
         + 'same `backend` argument used at create time, and `list_vms` only ever shows one backend at a time. '
         + 'Prefer `run_in_vm` for one-shot commands: it creates, runs, and destroys in a single call, '
