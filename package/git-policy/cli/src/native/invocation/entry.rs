@@ -20,11 +20,11 @@
 use crate::abort_recheck::recheck_before_the_command;
 use crate::action::{
     Action,
-    ENGINE_FAILURE_EXIT_CODE,
     REJECTED_EXIT_CODE,
     failure,
     with_leading_notice,
 };
+use crate::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE;
 use crate::announced_query::{
     WRAPPER_VERSION,
     announced_query,

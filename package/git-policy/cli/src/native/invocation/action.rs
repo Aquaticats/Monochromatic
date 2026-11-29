@@ -10,6 +10,8 @@
 //! // type Action = { kind: 'forward'; ... } | { kind: 'exit'; code: number; stdout: string; stderr: string };
 //! ```
 
+/// What a command that only finishes hands back.
+use crate::a_finished_command::Finished;
 /// `PathBuf` is an owned filesystem path of raw OS bytes.
 use crate::index_writer_forward::CoordinatedForward;
 /// The branches a destination reported,
@@ -28,21 +30,6 @@ use crate::worktree_command_facts::CopyFacts;
 /// ```
 use std::ffi::OsString;
 use std::path::PathBuf;
-
-/// What:
-///  Exit code for a usage,
-///  configuration or wrapper failure that kept Git from running.
-///       `i32` is a signed 32-bit integer,
-///  the type of process exit codes.
-/// Why:
-///   The wrapper's contract reserves 2 for these,
-///  distinct from 1 for policy findings.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const ENGINE_FAILURE_EXIT_CODE = 2;
-/// ```
-pub const ENGINE_FAILURE_EXIT_CODE: i32 = 2;
 
 /// What:
 ///  Exit code for a command a policy refused.
@@ -346,6 +333,25 @@ pub fn with_leading_notice(
 }
 
 /// What:
+///  Turn what a command that only finishes hands back into the action the top level runs.
+/// Why:
+///   `invocation::exit_report_written::write_exit` is the one place that writes a report,
+///  so every command that only finishes reaches it through this one conversion,
+///  and no caller of such a command builds an exit of its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const actionOfAFinishedCommand = (finished: Finished): Action => ({ kind: 'exitBytes', code: finished.code, stdout: finished.standardOutput, stderr: finished.standardError });
+/// ```
+pub(crate) fn action_of_a_finished_command(finished: Finished) -> Action {
+    return Action::ExitBytes {
+        code: finished.code,
+        stdout: finished.standard_output,
+        stderr: finished.standard_error,
+    };
+}
+
+/// What:
 ///  Build the stop action for a wrapper failure described in prose,
 ///  after the lines a stage printed before it.
 ///       `printed_so_far` is the text already owed to standard error;
@@ -369,7 +375,7 @@ pub(crate) fn failure_after(
     message: &str,
 ) -> Action {
     return Action::Exit {
-        code: ENGINE_FAILURE_EXIT_CODE,
+        code: crate::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE,
         // `String::new()` is empty owned text: nothing goes to standard output.
         stdout: String::new(),
         // `format!` builds the owned, line-terminated text.

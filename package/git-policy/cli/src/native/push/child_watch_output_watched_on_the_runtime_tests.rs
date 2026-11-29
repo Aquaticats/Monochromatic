@@ -22,7 +22,7 @@ const BEYOND_THE_KEPT_TAIL: usize = STEP_OUTPUT_LIMIT + STEP_OUTPUT_LIMIT / 4;
 /// Terms of the Git-question class:
 /// its window is far longer than any control here runs.
 fn long_window_terms() -> WatchTerms {
-    return WatchTerms::for_class(crate::child_class::ChildClass::Object);
+    return WatchTerms::for_class(crate::child_class::ChildClass::Object, false);
 }
 
 /// A shell command line as a command with no input.
@@ -58,6 +58,7 @@ fn a_step_awaited_on_the_runtime_returns_every_byte_of_both_streams() {
             true,
             bound,
             false,
+            None,
         )
         .await;
     })
@@ -102,6 +103,7 @@ fn the_synchronous_face_of_the_same_step_is_refused_from_inside_the_runtime() {
             bound,
             false,
             None,
+            None,
         );
     })
     .expect("the runtime");
@@ -125,6 +127,7 @@ fn a_step_that_is_never_ended_is_awaited_to_its_own_end() {
             false,
             StepBound::Unbounded,
             false,
+            None,
         )
         .await;
     })
@@ -159,6 +162,7 @@ fn a_step_awaited_on_the_runtime_leaves_no_descriptor_open() {
                     true,
                     bound,
                     false,
+                    None,
                 )
                 .await;
             })
@@ -175,6 +179,7 @@ fn a_step_awaited_on_the_runtime_leaves_no_descriptor_open() {
                         true,
                         bound,
                         false,
+                        None,
                     )
                     .await;
                 })
@@ -214,6 +219,7 @@ fn a_step_on_a_directory_of_its_own_runs_and_leaves_its_marker() {
             true,
             bound,
             false,
+            None,
         )
         .await;
     })
@@ -263,6 +269,7 @@ async fn a_step_left_running_released_and_collected(
         false,
         bound,
         false,
+        None,
     )
     .await
     .expect_err("the command stopped waiting for the step");

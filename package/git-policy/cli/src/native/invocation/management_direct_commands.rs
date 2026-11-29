@@ -16,9 +16,9 @@
 /// Import the sibling modules the decision combines.
 use crate::action::{
     Action,
-    ENGINE_FAILURE_EXIT_CODE,
     failure,
 };
+use crate::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE;
 /// A direct command asks for the worktree files its scope selects.
 use crate::candidate_prediction::CandidateRequest;
 use crate::child_environment::{

@@ -41,11 +41,6 @@ use crate::test_support::{
 };
 /// The fixture's own root and the repository inside it.
 use std::path::PathBuf;
-/// The copy of the scene that is compared against.
-use std::process::{
-    Command,
-    Output,
-};
 pub(crate) fn scene(
     name: &str,
     plan: &Plan<'_>,
@@ -190,19 +185,16 @@ pub(crate) fn scene(
 }
 
 /// A copy of the scene's repository beside it,
-/// with times and modes kept.
+/// with times and modes kept,
+/// made by the one copy every fixture repository takes:
+/// an entry that goes while the copy reads it costs the copy nothing,
+/// which a fixture's own `git maintenance run --auto` makes necessary (issue 6685).
 pub(crate) fn copy_of(scene: &Scene) -> PathBuf {
     let copy: PathBuf = scene.root.join("copy");
-    let output: Output = Command::new("cp")
-        .args(["--archive", "--no-target-directory"])
-        .arg(&scene.repo)
-        .arg(&copy)
-        .output()
-        .expect("cp");
-    assert!(
-        output.status.success(),
-        "cp failed: {}",
-        String::from_utf8_lossy(&output.stderr)
+    crate::testing::fixture_repository_copy::copy_a_fixture_repository(
+        scene.repo.as_path(),
+        copy.as_path(),
+        None,
     );
     return copy;
 }

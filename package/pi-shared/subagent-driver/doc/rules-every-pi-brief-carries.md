@@ -415,19 +415,21 @@ So a scope that runs `cargo build`,
 `cargo test` or `cargo nextest` takes a `TasksMax` of at least 1,024 on this machine,
 and a failure that names a thread or a process that could not be created is read as the cap first.
 
-### A build folder older than a day is rebuilt from cold
+### No cleanup deletes build files by age, and a tree that cannot find a generated file is repaired
 
-Recorded 2026-11-28T19:22:56-05:00.
-From 2026-11-29T18:31:45-05:00 the account's daily cleanup deletes every file under `~/.cargo/build` that was not
-rewritten in 24 hours,
-by the owner's answer of 2026-11-28
+Recorded 2026-11-28T20:12:15-05:00.
+This replaces a rule of 2026-11-28T19:22:56-05:00 that said a build folder older than a day is rebuilt from cold.
+The account's 24-hour cleanup of `~/.cargo/build` was suspended by the owner's answer of 2026-11-28 before it ever ran
 (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
-"The 24-hour cleanup of cargo's build folder is allowed its lock").
-The dataset keeps no access times,
-so a build that is read every day and rewritten never is deleted too.
-A worktree whose last build is older than a day therefore compiles from cold:
-that is expected and is no defect to report,
-and a timing that sets a cold build against a warm one says which each was.
+"The 24-hour rule is suspended,
+and age-based removal is to be proposed inside the cleanup tool").
+What was measured for it stays useful,
+because any deletion inside a build folder can leave the same state
+(`doc/troubleshooting/cargo-and-a-build-folder-a-cleanup-by-age-has-partly-emptied.md`):
+a build that fails with `couldn't find file` naming a path under a build script's `out/` folder,
+and fails the same way again,
+is repaired by deleting that unit's `fingerprint/` folder and building once more.
+Say in the report that it happened and in which tree.
 
 ## What another program prints
 

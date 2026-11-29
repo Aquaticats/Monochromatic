@@ -5,9 +5,11 @@
 //! the ref backend and the base.
 
 use super::*;
+use crate::capture_invocation_layout_report::LAYOUT_ANSWERS;
 /// The count of answers the one layout query prints,
 ///  read by the control that hands the report reader its own answers.
-use crate::capture_invocation_layout_report::LAYOUT_ANSWERS;
+/// Where the landing a run serves writes the step it is inside.
+use crate::current_step_record::CurrentStepRecord;
 use crate::git_report_answers::{
     answers_of,
     required_answer,
@@ -448,6 +450,7 @@ fn logging_stand_in(root: &Path) -> (GitContext, PathBuf) {
             overlay: Vec::new(),
             global_prefix: Vec::new(),
             common_dir: None,
+            step_record: CurrentStepRecord::nothing(),
         },
         log,
     );

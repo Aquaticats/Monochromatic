@@ -35,10 +35,10 @@
 //!  so a person's lock met only there would be met too late
 //!  (`doc/planning/cli-git-zfs-add-time-git-lock-design.md`,
 //!  "How doctor and removal tell the states apart").
-//!  Force changes two of those steps and nothing else:
+//!  Force changes three of those steps and nothing else:
 //!  two forces delete a person's lock file and then run the removal,
-//!  and a proof that cannot prove the clone is replaced by the live identities when
-//!  two forces were given,
+//!  two forces replace a proof that cannot prove the clone with the live identities,
+//!  and the bookmark rule refuses at a bookmark nothing explains until two forces pass it,
 //!  so the destroy is what the owner answered on 2026-11-28 it is
 //!  (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`).
 //!  The first write,
@@ -456,6 +456,7 @@ pub(super) fn prepare_the_removal_over_a_plan(
                     slot: entry.slot,
                     reads: request.reads,
                     force: request.force,
+                    origin_inventory: &origin_inventory,
                     recorded: &recorded,
                     stop,
                 },
@@ -468,9 +469,10 @@ pub(super) fn prepare_the_removal_over_a_plan(
         proven.inventory.bookmarks().as_slice(),
         &origin_inventory,
     );
-    // Force replaces the proof, so no plan line explains a bookmark, and a forced removal destroys what the pool lists
-    //  for the clone; the report names every bookmark that goes with the head (`loss_names`).
-    if !refused.is_empty() && !request.force.is_given() {
+    // Two forces pass what another person put there, and a bookmark nothing explains is that person's: one force
+    //  refuses at it and the sentence names the two that pass. A removal that goes on names every bookmark that went
+    //  with the head in its report (`loss_names`, `removal_report`).
+    if !refused.is_empty() && !request.force.passes_a_bookmark_nothing_explains() {
         return Err(RemovalStop::BookmarksRefused {
             clone: recorded.clone_dataset.clone(),
             refused,

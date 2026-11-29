@@ -291,16 +291,12 @@ fn a_commondir_ending_in_crlf_names_the_directory_without_the_carriage_return() 
     let common = root.join("common");
     let decoy = with_carriage_return(root.as_path(), "common");
     for target in [&common, &decoy] {
-        let copied = std::process::Command::new("cp")
-            .arg("--recursive")
-            .arg(repo.join(".git"))
-            .arg(target)
-            .status()
-            .expect("cp starts");
-        assert!(
-            copied.success(),
-            "the Git directory is copied to {}",
-            target.display()
+        // The Git directory copied the way every fixture repository is: an entry that goes while the copy reads it, such as
+        // the lock a maintenance run holds for one moment, costs the copy nothing (issue 6685).
+        crate::testing::fixture_repository_copy::copy_a_fixture_repository(
+            repo.join(".git").as_path(),
+            target.as_path(),
+            None,
         );
         std::fs::remove_dir_all(target.join("worktrees")).expect("the copy has no worktrees");
     }

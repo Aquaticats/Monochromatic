@@ -397,6 +397,8 @@ Found while choosing meow's cache key hash and measuring it on a second machine:
   behind which the daily update's report used to lose the check's first error
 - [A `pinned` catalog row that refuses a raised floor makes the daily update land nothing](daily-update-pinned-catalog-row-blocks-a-floor.md),
   the safe half of issue 6398: the floor never lands without the locks that satisfy it
+- [Cargo rebuilds a build folder a 24-hour cleanup has aged, except for a build running during the sweep](cargo-and-a-build-folder-a-cleanup-by-age-has-partly-emptied.md),
+  which measures each of the five ways such a folder is emptied
 
 ## Quick Links
 

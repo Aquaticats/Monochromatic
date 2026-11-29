@@ -6,7 +6,7 @@
 //! and the section's place in the doctor's output and exit status.
 
 use super::*;
-use crate::action::Action;
+use crate::a_finished_command::Finished;
 use crate::doctor::{
     doctor_action,
     doctor_action_with_section,
@@ -51,27 +51,15 @@ fn with_section(
     home: Option<&Path>,
     section: &dyn Fn(&crate::doctor::CheckoutViewpoint<'_>) -> String,
 ) -> (i32, String, String) {
-    let action: Action = crate::lazy_runtime::run_on_runtime(doctor_action_with_section(
+    let finished: Finished = crate::lazy_runtime::run_on_runtime(doctor_action_with_section(
         context, cwd, home, section,
     ))
     .expect("the runtime");
-    return match action {
-        Action::Exit {
-            code,
-            stdout,
-            stderr,
-        } => (code, stdout, stderr),
-        Action::ExitBytes {
-            code,
-            stdout,
-            stderr,
-        } => (
-            code,
-            String::from_utf8(stdout).expect("a report of text paths"),
-            String::from_utf8(stderr).expect("an explanation of text paths"),
-        ),
-        other => panic!("an exit action, not {other:?}"),
-    };
+    return (
+        finished.code,
+        String::from_utf8(finished.standard_output).expect("a report of text paths"),
+        String::from_utf8(finished.standard_error).expect("an explanation of text paths"),
+    );
 }
 
 /// Facts for a btrfs checkout on an ostree host with one `rootflags=` word.
@@ -430,24 +418,12 @@ fn the_section_is_informational_and_last() {
     let section = |_viewpoint: &crate::doctor::CheckoutViewpoint<'_>| -> String {
         return section_text.to_string();
     };
-    let split = |action: Action| -> (i32, String, String) {
-        return match action {
-            Action::Exit {
-                code,
-                stdout,
-                stderr,
-            } => (code, stdout, stderr),
-            Action::ExitBytes {
-                code,
-                stdout,
-                stderr,
-            } => (
-                code,
-                String::from_utf8(stdout).expect("a report of text paths"),
-                String::from_utf8(stderr).expect("an explanation of text paths"),
-            ),
-            other => panic!("an exit action, not {other:?}"),
-        };
+    let split = |finished: Finished| -> (i32, String, String) {
+        return (
+            finished.code,
+            String::from_utf8(finished.standard_output).expect("a report of text paths"),
+            String::from_utf8(finished.standard_error).expect("an explanation of text paths"),
+        );
     };
     let clean: (i32, String, String) = split(doctor_action(&git_context(), repo.as_path()));
     let with: (i32, String, String) = with_section(&git_context(), repo.as_path(), None, &section);

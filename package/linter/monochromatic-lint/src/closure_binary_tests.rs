@@ -21,6 +21,7 @@ mod closure_stub_support;
 
 use closure_stub_support::{
     Scenario,
+    calls_beside,
     scenario,
 };
 use monochromatic_lint::CLOSURE_RULE;
@@ -568,6 +569,20 @@ const CHECKED: (&str, &str) = (
 /// line 1.
 const TOOLCHAIN_NOT_INSTALLED: &str = "error: override toolchain 'nightly-2026-11-21-x86_64-unknown-linux-gnu' is not installed: the toolchain file at '/work/repo/lint-closure/rust-toolchain.toml' specifies an uninstalled toolchain\n";
 
+/// What:
+///  The `rustup` stand-in that `run_on_machine` puts first on `PATH`.
+/// Why:
+///  The stand-in keeps the record of its calls beside the program it was started through,
+///  so the `show` probe's line is in `programs/calls.log` and never in the scenario's own record.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function rustupStub(stub: Scenario): string; // <scenario>/programs/rustup
+/// ```
+fn rustup_stub(stub: &Scenario) -> PathBuf {
+    return stub.directory.join("programs").join("rustup");
+}
+
 /// Run the executable on a machine whose driver cache,
 /// scratch location and `rustup` are the stub's directories.
 /// `driver_version_line` installs a driver for the toolchain `nightly-fixture` that reports that line,
@@ -597,10 +612,10 @@ fn run_on_machine(
     }
     let programs: PathBuf = stub.directory.join("programs");
     std::fs::create_dir_all(&programs).expect("program directory");
+    let rustup: PathBuf = rustup_stub(stub);
     // A second run on the same machine finds the stub installed already.
-    if !programs.join("rustup").exists() {
-        std::fs::hard_link(closure_stub_support::stub_cargo(), programs.join("rustup"))
-            .expect("rustup link");
+    if !rustup.exists() {
+        std::fs::hard_link(closure_stub_support::stub_cargo(), &rustup).expect("rustup link");
     }
     std::fs::write(programs.join("show.stdout"), "nightly-fixture (default)\n")
         .expect("toolchain name");
@@ -785,12 +800,15 @@ fn a_toolchain_that_is_not_installed_skips_the_package() {
         "{:?}",
         stub.calls()
     );
+    // What: the record of the `rustup` stand-in, which sits beside that program in `programs/`.
+    // Why: the scenario's own `calls.log` holds only the calls made through its `cargo` link,
+    //  so the probe's line has to be read where the program wrote it.
+    let rustup_calls: Vec<String> = calls_beside(&rustup_stub(&stub));
     assert!(
-        stub.calls()
+        rustup_calls
             .iter()
             .any(|call| return call.starts_with("show|") && call.contains("RUSTUP_AUTO_INSTALL=0")),
-        "the probe tells rustup not to install the toolchain it names: {:?}",
-        stub.calls()
+        "the probe tells rustup not to install the toolchain it names: {rustup_calls:?}"
     );
 }
 

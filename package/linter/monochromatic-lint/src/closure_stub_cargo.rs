@@ -17,7 +17,10 @@
 //!  and a file named for the subcommand alone answers every other package.
 //!  `dylint-version` is the name of a `cargo dylint --version` call,
 //!  and `sysroot` of a `rustc --print sysroot` call.
-//!  Every call appends one line to `calls.log`.
+//!  Every call appends one line to `calls.log` beside the program it was started through,
+//!  so a program linked into a subdirectory of its scenario keeps a record of its own there
+//!  (`closure_stub_support.rs`,
+//! `calls_beside`).
 //!  The same program answers `rustup show active-toolchain` in the controls of the driver check,
 //!  and it answers any call the linter starts through `rustup`,
 //!  `cargo` or `rustc`,

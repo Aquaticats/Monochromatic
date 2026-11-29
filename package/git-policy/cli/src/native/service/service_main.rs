@@ -48,6 +48,8 @@
 //! if (argv.slice(0, 3).join(' ') === 'monochromatic-git-policy-cli service run') process.exit(await runService(argv.slice(3)));
 //! ```
 
+/// Where the landing a run serves writes the step it is inside.
+use crate::current_step_record::CurrentStepRecord;
 use crate::service_journal::{
     DONE_RETAINED,
     prune_done,
@@ -366,6 +368,7 @@ pub fn run(arguments: &[String]) -> i32 {
             ),
             global_prefix: Vec::new(),
             common_dir: None,
+            step_record: CurrentStepRecord::nothing(),
         },
         journal,
         on_objects_written: None,

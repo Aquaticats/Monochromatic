@@ -4,15 +4,19 @@
 //!  a clone the wrapper cannot prove,
 //!  a forced run whose plan cannot be read and whose clone is gone,
 //!  a lock two forces could not delete,
-//!  and a lock this add did not write.
+//!  a lock this add did not write,
+//!  and a bookmark that no live snapshot and no plan line explains.
 //! Why:
 //!  The owner's answers of 2026-11-28 made the force count decide five of this
 //!  removal's refusals,
-//!  and each sentence has to say which count passes it and which command a
-//!  person runs,
+//!  and the record of the same day's bookmark rule adds the sixth:
+//!  one force refuses at a bookmark nothing explains and two forces pass it.
+//!  Each sentence has to say which count passes it,
+//!  and which command a person runs,
 //!  so they are written together rather than scattered among the stops no force
 //!  changes
-//!  (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`).
+//!  (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
+//!  "One force refuses at a bookmark nothing explains").
 //!  `removal_stop_sentences.rs` asks this file first and prints its own arms for
 //!  the stops a force does not reach.
 //!
@@ -21,6 +25,7 @@
 //! const sentence = forcedRefusalSentence(stop); // undefined for a stop no force decides
 //! ```
 
+use crate::worktree_clone_removal_proof_and_plan::removal_force::THE_FORCES_THAT_PASS_WHAT_A_PERSON_PUT_THERE;
 use crate::worktree_clone_removal_proof_and_plan::removal_stop::RemovalStop;
 
 /// What:
@@ -74,6 +79,30 @@ pub(super) fn forced_refusal_sentence(stop: &RemovalStop) -> Option<String> {
         } => Some(format!(
             "the Git registration of the slot `{slot}` holds a lock this add cannot attribute to itself ({cause}), so a person's lock may stand there and this removal stops before it unmounts or destroys anything, with no force or one. The slot's claim file is the only record this run wrote, and stopping gives the slot back. Nothing was unmounted, nothing was destroyed, no intent was filed and no plan was written. Ways forward: run `git worktree unlock {slot}` to remove the lock and run the removal again, or run `git worktree remove --force --force {slot}`: two forces delete the lock file and then run this removal as it stands, which is Git's own gradation, `-f -f` among them."
         )),
+        RemovalStop::BookmarksRefused {
+            clone,
+            refused,
+        } => {
+            // The spelling is built from the count the rule reads, so a sentence cannot name a count the code no
+            //  longer keeps.
+            let the_passing_flags: String =
+                ["--force"; THE_FORCES_THAT_PASS_WHAT_A_PERSON_PUT_THERE].join(" ");
+            let mut lines: Vec<String> = Vec::with_capacity(refused.len());
+            for bookmark in refused {
+                lines.push(format!(
+                    "- `{}` (GUID `{}`, creation transaction group {}): {}",
+                    bookmark.name,
+                    bookmark.guid.file_name(),
+                    bookmark.createtxg,
+                    bookmark.reason.clause()
+                ));
+            }
+            Some(format!(
+                "the bookmark rule refused {} bookmark(s) of `{clone}`, and the removal stops before its first delete with every snapshot and bookmark still there. Nothing was destroyed, and the registration stands. The refused bookmarks are:\n{}\nWays forward: `git worktree remove {the_passing_flags} <slot>` is the spelling that passes this refusal, because a bookmark nothing explains is what another person put there, which one force refuses at and two forces pass: that removal destroys the clone and every bookmark it holds, and its report names each bookmark that went with the clone's head. A person who would keep one destroys it with `zfs destroy <clone>#<bookmark>` and runs the removal again; the removal never destroys a bookmark and never tries a subset.",
+                refused.len(),
+                lines.join("\n")
+            ))
+        }
         _ => None,
     };
 }

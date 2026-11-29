@@ -10,6 +10,8 @@ use crate::blocking_jobs_within_the_budget::a_controls_answer::{
     AStatesAnswer,
     state_the_answer,
 };
+/// Where the landing a run serves writes the step it is inside.
+use crate::current_step_record::CurrentStepRecord;
 use crate::test_support::{
     fixture,
     git,
@@ -75,6 +77,7 @@ fn a_repository_named_by_a_global_option(name: &str) -> (PathBuf, PathBuf, GitCo
             repo.join(".git").into_os_string(),
         ],
         common_dir: None,
+        step_record: CurrentStepRecord::nothing(),
     };
     return (root, repo, context);
 }
