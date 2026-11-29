@@ -57,6 +57,14 @@ use super::the_record::{
     read_record,
     record_file,
 };
+/// Imports the sentences for what stays and what left.
+use super::the_sentences::{
+    the_changed_sentence,
+    the_forgotten_sentence,
+    the_held_sentence,
+    the_removal_sentence,
+    the_unasked_sentence,
+};
 
 /// What a manager answered when it was asked what it holds for one recorded install.
 ///
@@ -68,7 +76,8 @@ use super::the_record::{
 pub enum ManagerAnswer {
     /// The manager lists nothing under that name.
     Absent,
-    /// The manager lists it at this version (for rustup, at this channel).
+    /// The manager lists it at this version (for rustup,
+    /// at this channel).
     Listed {
         /// The version text the manager printed.
         version: String,
@@ -76,7 +85,8 @@ pub enum ManagerAnswer {
     /// The manager could not be asked,
     /// so nothing is known and nothing is removed.
     CannotAsk {
-        /// The program's own words, or the sentence naming what is missing.
+        /// The program's own words,
+        /// or the sentence naming what is missing.
         why: String,
     },
 }
@@ -317,170 +327,6 @@ fn the_lock_still_asks(
 }
 
 /// What:
-/// The line a removal prints:
-/// what left,
-/// the row it was installed for,
-/// and why the run took it.
-/// Why:
-/// A person has to be able to tell a package this tool installed from one they installed themselves,
-/// and the sentence names the row that asked for it and the fact that the lock asked for nothing else.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export function theRemovalSentence(entry: Entry, removed: boolean): string
-/// ```
-pub fn the_removal_sentence(
-    entry: &Entry,
-    removed: bool,
-) -> String {
-    let verb: &str = if removed { "removed" } else { "would remove" };
-    return format!(
-        "{verb} the {} {} {} (it was installed for the row {}, which no row of the lock declares any more)",
-        entry.manager.what(),
-        the_name_of_entry(entry),
-        entry.version,
-        entry.id
-    );
-}
-
-/// What:
-/// The thing a sentence names:
-/// the package,
-/// the channel,
-/// or the programs of a `bin`-installed entry.
-/// Why:
-/// One sentence builder serves all four managers,
-/// and the `bin` CLI installs several programs for one row,
-/// so there is no single package name to print for it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function theNameOf(entry: Entry): string
-/// ```
-pub(super) fn the_name_of_entry(entry: &Entry) -> String {
-    if entry.manager == Manager::Bin {
-        return entry.programs.join(", ");
-    }
-    return entry.package.clone();
-}
-
-/// What:
-/// The command a person can run to take the install away by hand.
-/// Why:
-/// An install this tool leaves is a program on `PATH`,
-/// so the sentence that leaves it has to say how to remove it;
-/// the same words appear in a `list`, in a dry run and in a refusal.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export function theCommandOf(entry: Entry): string
-/// ```
-pub fn the_command_of(entry: &Entry) -> String {
-    return match entry.manager {
-        Manager::Pnpm => format!("`pnpm remove --global {}`", entry.package),
-        Manager::Uv => format!("`uv tool uninstall {}`", entry.package),
-        Manager::Rustup => format!("`rustup toolchain uninstall {}`", entry.package),
-        Manager::Bin => format!("`bin remove {}`", entry.programs.join(" ")),
-    };
-}
-
-/// What:
-/// The sentence for a recorded install the manager lists at another version than the record's.
-/// Why:
-/// Something other than this tool reinstalled or upgraded it,
-/// so it is that install which is there now and this tool does not take it away;
-/// the sentence says what it found and how to remove it if the person wants to.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function theChangedSentence(entry: Entry, listed: string): string
-/// ```
-fn the_changed_sentence(
-    entry: &Entry,
-    listed: &str,
-) -> String {
-    return format!(
-        "left the {} {} at {listed}: this tool installed {} for the row {} and {} now lists {listed}, so something other than this tool changed it since; {} removes it",
-        entry.manager.what(),
-        the_name_of_entry(entry),
-        entry.version,
-        entry.id,
-        entry.manager.program(),
-        the_command_of(entry)
-    );
-}
-
-/// What:
-/// The sentence for a recorded install the manager no longer lists,
-/// which the run only forgets.
-/// Why:
-/// Someone already removed it with the manager,
-/// so the record is what is stale and nothing else has to happen;
-/// saying so is what makes the record's own state readable.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function theForgottenSentence(entry: Entry): string
-/// ```
-fn the_forgotten_sentence(entry: &Entry) -> String {
-    return format!(
-        "forgot the record of the {} {} {} (it was installed for the row {}): {} no longer lists it",
-        entry.manager.what(),
-        the_name_of_entry(entry),
-        entry.version,
-        entry.id,
-        entry.manager.program()
-    );
-}
-
-/// What:
-/// The sentence for a recorded install that stays because the manager could not be asked.
-/// Why:
-/// A question that did not answer proves nothing,
-/// so nothing is removed and the person is told what to run once the manager answers again.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function theUnaskedSentence(entry: Entry, why: string): string
-/// ```
-fn the_unasked_sentence(
-    entry: &Entry,
-    why: &str,
-) -> String {
-    return format!(
-        "left the {} {} {} alone: {} could not be asked what it lists ({why}); {} removes it once it answers",
-        entry.manager.what(),
-        the_name_of_entry(entry),
-        entry.version,
-        entry.manager.program(),
-        the_command_of(entry)
-    );
-}
-
-/// What:
-/// The sentence for a recorded install that stays because this run's install of its row failed,
-/// or because the entry belongs to another scope.
-/// Why:
-/// A row whose install failed still needs its install,
-/// and an entry a copied record names was never this scope's to remove.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function theHeldSentence(entry: Entry, why: string): string
-/// ```
-fn the_held_sentence(
-    entry: &Entry,
-    why: &str,
-) -> String {
-    return format!(
-        "left the {} {} {} alone: {why}",
-        entry.manager.what(),
-        the_name_of_entry(entry),
-        entry.version
-    );
-}
-
-/// What:
 /// The plan for one scope:
 /// the entries to keep,
 /// the entries to remove,
@@ -537,7 +383,18 @@ pub fn plan_the_retirement(
             }
             ManagerAnswer::CannotAsk {
                 why,
-            } => plan.left.push(the_unasked_sentence(entry, &why)),
+            } => {
+                // What: the entry stays in the record when the manager could not be asked.
+                // Why: a question that did not answer proves nothing about what is installed,
+                //  so the install is not removed and the next run asks the same question again.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // plan.kept.set(id, entry); plan.left.push(theUnaskedSentence(entry, why));
+                // ```
+                plan.kept.insert(id.clone(), entry.clone());
+                plan.left.push(the_unasked_sentence(entry, &why));
+            }
         }
     }
     return plan;

@@ -362,6 +362,11 @@ mod observe_tests;
 #[cfg(test)]
 mod install_tests;
 
+/// The unit tests of the record of manager installs,
+/// its retirement and the programs no record names.
+#[cfg(test)]
+mod manager_installs_tests;
+
 /// The unit tests of the Rust component and target reconciler.
 #[cfg(test)]
 mod install_rust_android_tests;

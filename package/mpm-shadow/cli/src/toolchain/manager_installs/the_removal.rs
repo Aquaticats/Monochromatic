@@ -39,6 +39,10 @@ use super::the_plan::{
     ManagerAnswer,
     ask_the_manager,
     plan_the_retirement,
+};
+/// Imports the sentences a retirement says.
+use super::the_sentences::{
+    the_name_of_entry,
     the_removal_sentence,
 };
 
@@ -211,7 +215,7 @@ fn remove_one(
                  fix what {} reports and run the command again",
                 first,
                 entry.manager.what(),
-                super::the_plan::the_name_of_entry(entry),
+                the_name_of_entry(entry),
                 entry.id,
                 outcome.code,
                 outcome.stderr.trim(),
@@ -227,7 +231,7 @@ fn remove_one(
             "`{first}` exited 0 for the {} {} (installed for the row {}), but {} still lists it at {version}; \
              check that {} can remove it, then run the command again",
             entry.manager.what(),
-            super::the_plan::the_name_of_entry(entry),
+            the_name_of_entry(entry),
             entry.id,
             entry.manager.program(),
             entry.manager.program()
@@ -238,7 +242,7 @@ fn remove_one(
             "`{first}` ran for the {} {} (installed for the row {}), but {} could not be asked afterwards \
              whether it went ({why}); run `mpm-shadow list` once {} answers",
             entry.manager.what(),
-            super::the_plan::the_name_of_entry(entry),
+            the_name_of_entry(entry),
             entry.id,
             entry.manager.program(),
             entry.manager.program()
@@ -247,7 +251,8 @@ fn remove_one(
 }
 
 /// What:
-/// A request as the sentence about it spells it: the program and its arguments.
+/// A request as the sentence about it spells it:
+/// the program and its arguments.
 /// Why:
 /// A person reads what was run,
 /// and the command is the one they can repeat by hand.

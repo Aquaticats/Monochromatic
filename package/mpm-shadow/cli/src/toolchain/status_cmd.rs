@@ -197,6 +197,31 @@ pub fn run_status(
 }
 
 /// What:
+/// `1 install`,
+/// `3 installs`,
+/// `1 program`,
+/// `3 programs`,
+/// for the counts the summary names.
+/// Why:
+/// A sentence that says "the 1 programs" reads as a fault in the tool,
+/// and the two kinds of leftover are counted apart because the tool removes one and cannot remove the other.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function counted(count: number, one: string, many: string): string
+/// ```
+fn counted(
+    count: usize,
+    one: &str,
+    many: &str,
+) -> String {
+    if count == 1 {
+        return format!("1 {one}");
+    }
+    return format!("{count} {many}");
+}
+
+/// What:
 /// The report with one `leftover` line per manager install the next `install` would remove,
 /// one per program a manager placed that no record names,
 /// and a summary line that no longer reads `in sync` alone.
@@ -237,21 +262,43 @@ fn with_the_leftovers(
     for line in unrecorded {
         rebuilt.push_str(&format!("leftover  {line}\n"));
     }
-    // What: how many installs of each kind are still there, in the summary's own words.
-    // Why: a person has to be able to read the count of what this tool installed and did not take away.
+    // What: the two clauses the summary names, each only when it has a count.
+    // Why: "and 0 programs" says nothing a person needs,
+    //  and the two kinds are counted apart because only the first kind is the tool's to remove.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const count = removable.length + unrecorded.length;
+    // const clauses = [];
+    // if (removable.length) clauses.push(`${counted(removable.length, 'install', 'installs')} this tool made for rows that have left`);
+    // if (unrecorded.length) clauses.push(`${counted(unrecorded.length, 'program', 'programs')} a manager placed that no record names`);
     // ```
-    let count: usize = removable.len() + unrecorded.len();
+    let mut clauses: Vec<String> = Vec::new();
+    if !removable.is_empty() {
+        clauses.push(format!(
+            "{} this tool made for rows that have left",
+            counted(removable.len(), "install", "installs")
+        ));
+    }
+    if !unrecorded.is_empty() {
+        clauses.push(format!(
+            "{} that a manager placed and no record names",
+            counted(unrecorded.len(), "program", "programs")
+        ));
+    }
+    let are: &str = if removable.len() + unrecorded.len() == 1 {
+        "is"
+    } else {
+        "are"
+    };
     if drifted {
         rebuilt.push_str(&format!(
-            "toolchain list: {count} installs this tool made are still installed beside the tools that drifted from toolchain.lock.json\n"
+            "toolchain list: {} {are} still installed beside the tools that drifted from toolchain.lock.json\n",
+            clauses.join(" and ")
         ));
     } else {
         rebuilt.push_str(&format!(
-            "toolchain list: {total} tools in sync with toolchain.lock.json, but {count} installs this tool made are still installed and `install` takes them away\n"
+            "toolchain list: {total} tools in sync with toolchain.lock.json, but {} {are} still installed; `install` removes what it recorded and names the rest\n",
+            clauses.join(" and ")
         ));
     }
     return rebuilt;

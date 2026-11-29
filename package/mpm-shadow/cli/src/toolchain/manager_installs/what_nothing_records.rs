@@ -11,7 +11,9 @@
 //! the exposure folder's link for that name is the one link to the program,
 //! and the sentence that removes the link says where the program is and how to take it away.
 //! A route whose manager's own listing maps a program to the thing that installed it
-//! (`uv tool list`, a rustup toolchain's directory, the `bin` CLI's folder) gets the exact command;
+//! (`uv tool list`,
+//! a rustup toolchain's directory,
+//! the `bin` CLI's folder) gets the exact command;
 //! pnpm's listing maps packages to versions and never to the programs they place,
 //! so that sentence names the listing that does.
 //!
@@ -30,6 +32,13 @@ use std::path::{
 
 /// Imports `Context` from `super::super::context`.
 use super::super::context::Context;
+/// Imports the record and the file it lives in,
+/// so a program an entry already covers is not called one nothing records.
+use super::the_record::{
+    Record,
+    read_record,
+    record_file,
+};
 /// Imports the managers' own directories from `super::super::layout`.
 use super::super::layout::{
     pnpm_home_dir,
@@ -39,7 +48,8 @@ use super::super::layout::{
 use super::super::model::LockedTool;
 
 /// What:
-/// The rustup home: `$RUSTUP_HOME`,
+/// The rustup home:
+/// `$RUSTUP_HOME`,
 /// default `~/.rustup`.
 /// Why:
 /// A rustup toolchain lives in that directory,
@@ -238,10 +248,26 @@ pub fn leftovers_nothing_records(ctx: &Context) -> Vec<String> {
         // Nothing is linked yet, so nothing of a manager's can stand behind a link of this scope's.
         Err(_) => return Vec::new(),
     };
+    // What: every program the record already speaks for.
+    // Why: an entry of this tool's own says what was installed and why it is still there,
+    //  and this scan is only about the programs no entry can speak for.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const recorded = new Set(record.values().flatMap((entry) => entry.programs));
+    // ```
+    let (record, _unreadable): (Record, Option<String>) = read_record(&record_file(ctx));
+    let mut recorded: Vec<String> = Vec::new();
+    for entry in record.values() {
+        recorded.extend(entry.programs.iter().cloned());
+    }
     let mut sentences: Vec<String> = Vec::new();
     for entry in entries.flatten() {
         let name: String = entry.file_name().to_string_lossy().to_string();
-        if name.starts_with('.') || a_row_declares(ctx.tools, &name) {
+        if name.starts_with('.')
+            || a_row_declares(ctx.tools, &name)
+            || recorded.contains(&name)
+        {
             continue;
         }
         // Only a symbolic link is a name this tool wrote; anything else at the name is a person's.

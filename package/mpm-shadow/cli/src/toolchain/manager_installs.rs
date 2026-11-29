@@ -5,7 +5,8 @@
 //! the `bin` CLI),
 //! and the retirement of that install once the row that asked for it leaves the lock.
 //! Why:
-//! `install` converges the exposure folder to the lock: a link no row declares is removed.
+//! `install` converges the exposure folder to the lock:
+//! a link no row declares is removed.
 //! It converged nothing else,
 //! so a row taken out of the plan left its pnpm package,
 //! its uv tool,
@@ -17,7 +18,8 @@
 //! The work is one file per step,
 //! named for what it holds:
 //! the record (`the_record`),
-//! what would leave and what stays, in words (`the_plan`),
+//! what would leave and what stays,
+//! in words (`the_plan`),
 //! the removal itself (`the_removal`),
 //! and the programs no record names (`what_nothing_records`).
 //! A caller imports from this file and never from a part.
@@ -35,9 +37,10 @@
 /// and the write a successful install makes to it.
 mod the_record;
 /// What would leave,
-/// what stays and why,
-/// and the sentences that say so.
+/// what stays and why.
 mod the_plan;
+/// The sentences a retirement says about one install.
+mod the_sentences;
 /// The removal through the manager that installed it.
 mod the_removal;
 /// The programs a manager put on the machine that no record names.
@@ -45,12 +48,24 @@ mod what_nothing_records;
 
 /// Re-exports the record's entry,
 /// the managers it names,
+/// the table of their spellings,
 /// and the write one install makes.
 pub use self::the_record::{
     Entry,
     Manager,
     Record,
+    read_record,
     record_an_install,
+    record_file,
+    write_record,
+};
+/// Re-exports the table of manager spellings,
+/// which a control reads to prove every one reads back.
+pub use self::the_record::MANAGER_NAMES;
+/// Re-exports the sentences a retirement says about one install.
+pub use self::the_sentences::{
+    the_command_of,
+    the_removal_sentence,
 };
 /// Re-exports what a `list` prints about the record,
 /// which is the same plan without the removal.

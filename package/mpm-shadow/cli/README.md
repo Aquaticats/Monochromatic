@@ -167,6 +167,13 @@ every command takes `--global` to act on them.
 The repository scope is found from the working directory by the nearest `toolchain.plan.jsonc`,
 or from `MONOCHROMATIC_WORKTREE_ROOT`.
 
+A row taken out of the plan leaves on the next full `install`:
+the exposure link it declared,
+the postinstall link it asked for,
+and the install it made through a package manager
+(see "What a manager installed and the lock no longer declares").
+Nothing this tool did not install itself is touched.
+
 ### The plan
 
 Every entry has a stable id (an alias,
@@ -794,6 +801,13 @@ llama-cpu-cli \
   and the superseded versions of this repository's release archives (see "Cleanup").
   Plain `mpm-shadow prune` is unchanged:
   it cleans cargo's registry.
+- `mpm-shadow prune --managers [--global] [--dry-run]`:
+  removes what this tool installed for a row through `pnpm`,
+  `uv`,
+  `rustup` or the `bin` CLI once no row of the lock asks for it,
+  and names the programs a manager placed that no record of this tool names
+  (see "What a manager installed and the lock no longer declares").
+  `--dry-run` prints the same lines and removes nothing.
 - `mpm-shadow verify-archive <tool> <file> [--platform <id>]`:
   hashes a downloaded file and compares it with the lock's SHA-256 for that tool and platform.
 - `mpm-shadow bin [--json]`:
@@ -1976,6 +1990,9 @@ and it holds one link per declared bin
   a symbolic link whose name no row of the lock declares is removed,
   and the install's report names each one as it removes it and says where it pointed
   (`removed the exposure link rustup (it pointed at ...), which no row of the lock declares`).
+  When that target sits in a package manager's own folder and no record of this tool names it,
+  the report also says what the program is and which command removes it
+  (see "What was installed before this record existed").
   A run that fails at a later removal still names the removals it made before that failure,
   and a link another run removed or renamed away in the instant before this run reached it is no failure here:
   the removal reads the entry's own metadata,
@@ -2280,6 +2297,9 @@ and its postinstall links (`.cache/monochromatic-git-policy-cli-bin/git`) point 
 `mpm-shadow prune --toolchain [--global] [--dry-run] [--lock <file>]...` deletes what no known lock names.
 It runs only when asked;
 `install` never deletes another tree's version.
+`mpm-shadow prune --managers [--global] [--dry-run]` is a different question:
+it removes what a package manager installed for a row the lock no longer asks for,
+which `--toolchain` never looks at (see "What a manager installed and the lock no longer declares").
 
 - Known locks are this scope's lock,
   the `toolchain.lock.json` of every worktree `git worktree list --porcelain` reports,
@@ -2393,6 +2413,104 @@ and removes a recorded link the lock no longer declares.
 - Where the link is a hard link instead of a symlink (a platform without symlinks),
   it counts as a person's file
   and is left with a warning.
+
+### What a manager installed and the lock no longer declares
+
+A row can install through a package manager rather than into a directory of this tool's own:
+`pnpm add --global` for `mpm-pnpm`,
+`uv tool install` for `mpm-uvx`,
+`rustup toolchain install` for `rustup-toolchain`,
+and `bin install` for `bin-sourced`.
+Such an install lives outside the toolchain root,
+where `prune --toolchain` never looks,
+and its folder sits early on `PATH`;
+a row taken out of the plan used to leave it installed and first on `PATH`
+while `list` read every tool in sync (issue 6687).
+
+`install` now keeps a record of what it installed for a row through a manager,
+`.manager-installs.json` in the scope's launcher directory,
+beside `.postinstall-links.json`.
+
+- One entry per install this tool made:
+  the row,
+  the scope whose lock asked for it,
+  the route,
+  the manager,
+  the package (or the rustup channel),
+  the version the lock pinned,
+  and the programs the row declared.
+- Only the run that itself started the manager writes an entry.
+  A package already at its locked version,
+  installed by a person or by an earlier release,
+  is never recorded as this tool's,
+  which is what keeps a hand-installed package with the same name as a row that once existed.
+- A full `install` removes a recorded install the lock no longer asks for,
+  through the manager that route uses:
+  `pnpm remove --global <package>`,
+  `uv tool uninstall <package>`,
+  `rustup toolchain uninstall <channel>`,
+  and `bin remove <program>`,
+  once per program a bin-sourced row declared.
+  Each removal is read back with the same listing the install was verified with,
+  and each is one line of the report:
+  `removed the pnpm package wrangler 1.2.3 (it was installed for the row npm:wrangler, which no row of the lock declares any more)`.
+- A manager that lists the package at another version than the record names
+  is holding an install something other than this tool made since,
+  so that install stays and is named with the command that removes it.
+  A manager that lists nothing is only forgotten.
+  A manager that cannot be asked keeps its entry,
+  is named,
+  and is asked again by the next run.
+- A removal the manager refuses,
+  or one its own listing still shows afterwards,
+  fails that row and ends `install` non-zero with the manager's own words;
+  the entry stays,
+  so the next run tries again.
+- A row whose install failed in the same run keeps its install,
+  and the report says why.
+- A repository scope acts only on entries its own lock recorded.
+  A new worktree starts as a snapshot of the checkout it was made from,
+  `.cache` included,
+  so the record it starts with names that checkout's installs;
+  those entries leave its record unjudged,
+  as they do for the postinstall links.
+- `mpm-shadow prune --managers [--global] [--dry-run]` is the same question on its own,
+  and its dry run is what a person is shown before an install removes anything.
+- `list` prints one line per install the next `install` would remove,
+  counts it as drift,
+  and its summary no longer reads `tools in sync` alone.
+- An install of one of those routes that a run made before this record existed cannot be told from one a person made,
+  so it is named and left;
+  see "What was installed before this record existed".
+
+#### What was installed before this record existed
+
+No run can tell a package this tool installed before it kept this record
+from one a person installed by hand through the same manager,
+so nothing removes it.
+The exposure link that leaves when its row leaves is the one place that still shows it,
+and the line that removes the link names the program it pointed at,
+the manager's folder it sits in,
+and the command that takes it away.
+Where the manager's own listing maps a program to what installed it,
+the command is exact:
+
+- `uv tool list` names each tool's programs,
+  so the line says `uv tool uninstall <tool>`.
+- A rustup toolchain is the directory below `$RUSTUP_HOME/toolchains` that holds the program,
+  and `rustup toolchain uninstall` takes that directory's own name,
+  so the line says so.
+- The `bin` CLI's folder is the scope's toolchain `bin` directory,
+  so the line says `bin remove <program>`.
+- `pnpm list --global` names packages and their versions and never the programs a package places,
+  so that line gives the removal,
+  `pnpm remove --global <package>`,
+  and the listing that names the package to put in it,
+  rather than a package name this tool cannot establish.
+
+In every case the program stays:
+which of them was this tool's and which was a person's is exactly what the missing record would have said.
+
 
 ### Old copies of this repository's tools
 

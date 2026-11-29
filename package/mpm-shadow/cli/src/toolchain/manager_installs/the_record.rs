@@ -79,20 +79,24 @@ use super::super::publish::write_atomically;
 /// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Manager {
-    /// `pnpm add --global`, removed with `pnpm remove --global`.
+    /// `pnpm add --global`,
+    /// removed with `pnpm remove --global`.
     Pnpm,
-    /// `uv tool install`, removed with `uv tool uninstall`.
+    /// `uv tool install`,
+    /// removed with `uv tool uninstall`.
     Uv,
-    /// `rustup toolchain install`, removed with `rustup toolchain uninstall`.
+    /// `rustup toolchain install`,
+    /// removed with `rustup toolchain uninstall`.
     Rustup,
-    /// `bin install`, removed with `bin remove`.
+    /// `bin install`,
+    /// removed with `bin remove`.
     Bin,
 }
 
 /// Every manager with its spelling in the record,
 /// in declaration order;
 /// `Manager::parse` and `Manager::as_str` read this one table.
-pub(crate) const MANAGER_NAMES: [(Manager, &str); 4] = [
+pub const MANAGER_NAMES: [(Manager, &str); 4] = [
     (Manager::Pnpm, "pnpm"),
     (Manager::Uv, "uv"),
     (Manager::Rustup, "rustup"),
@@ -128,7 +132,10 @@ impl Manager {
     /// or `None` for a route whose payload is a directory under the toolchain root.
     /// Why:
     /// The routes that install through a manager are the ones whose payload lies outside the toolchain
-    /// root (a pnpm store, a uv tool environment, a rustup toolchain, the `bin` CLI's folder within it),
+    /// root (a pnpm store,
+    /// a uv tool environment,
+    /// a rustup toolchain,
+    /// the `bin` CLI's folder within it),
     /// so they are the ones this record has to answer for.
     ///
     /// In TS you'd write (pseudocode):
@@ -146,7 +153,11 @@ impl Manager {
     }
 
     /// What:
-    /// The payload as a person reads it: `pnpm package`, `uv tool`, `rustup toolchain`, `bin program`.
+    /// The payload as a person reads it:
+    /// `pnpm package`,
+    /// `uv tool`,
+    /// `rustup toolchain`,
+    /// `bin program`.
     /// Why:
     /// Every sentence about one says which kind of thing left,
     /// because `pnpm` removes a package while `uv` removes a tool and the two are not the same unit.
@@ -222,8 +233,9 @@ pub struct Entry {
     /// and the text a rustup row's channel is,
     /// which is what this tool saw satisfied on the way out.
     pub version: String,
-    /// The declared programs,
-    /// which is what `bin remove` takes one at a time.
+    /// The declared programs the manager installed,
+    /// which is what `bin remove` takes one at a time
+    /// and what tells a program an entry covers from one no record names.
     pub programs: Vec<String>,
 }
 
@@ -447,20 +459,26 @@ pub fn the_entry_of(
         Manager::Rustup => version.clone(),
         Manager::Pnpm | Manager::Uv => package_name(tool),
     };
+    // What: the programs the row declared that the manager itself installed,
+    //  one per bin, with a declared alias left out.
+    // Why: an alias is a link inside the exposure folder, not a program the manager placed,
+    //  and the names are what tells a program an entry covers from one no record names.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const programs = tool.declaration.bins.filter((name) => !(name in aliases));
+    // ```
     let mut programs: Vec<String> = Vec::new();
-    if manager == Manager::Bin {
-        let aliases: Vec<(String, String)> = tool
-            .declaration
-            .options
-            .bin_aliases
-            .clone()
-            .unwrap_or_default();
-        for name in &tool.declaration.bins {
-            // An alias is a link inside the exposure folder, not a program the `bin` CLI installed.
-            let is_alias: bool = aliases.iter().any(|(alias, _)| return alias == name);
-            if !is_alias {
-                programs.push(name.clone());
-            }
+    let aliases: Vec<(String, String)> = tool
+        .declaration
+        .options
+        .bin_aliases
+        .clone()
+        .unwrap_or_default();
+    for name in &tool.declaration.bins {
+        let is_alias: bool = aliases.iter().any(|(alias, _)| return alias == name);
+        if !is_alias {
+            programs.push(name.clone());
         }
     }
     return Some(Entry {
