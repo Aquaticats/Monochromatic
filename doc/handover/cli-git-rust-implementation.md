@@ -2374,6 +2374,66 @@ Every time in this section was read from a command's output.
   for files that were there before and after.
   Nothing explains it yet.
 
+#### Started and done between 22:16 and the writing of this section
+
+Written 2026-11-28T22:24:22-05:00.
+Every time in this section was read from a command's output.
+
+- The whole gate on `0fdded5bda` ran every test green,
+  `12873 tests run: 12873 passed (7 slow), 52 skipped`,
+  and failed its Clippy step on eleven errors the crate split's fifth round wrote
+  (`doc/troubleshooting/git-policy-cli-container-gate-on-a-zfs-host.md`).
+  Issue 6705 is filed and a round fixes it,
+  started at 22:21:02.
+  The three other rounds that change the wrapper's Rust were told through their inboxes to leave those eleven findings alone,
+  and each message was delivered.
+- Merged,
+  each after its report was read whole:
+  `a2d9019e88` at 22:20:20
+  (`mvm`:
+  a create that writes neither number gets 4 vCPUs and 8 GiB on every backend);
+  `af4df12193` at 22:20:27
+  (`mpm-shadow`:
+  the findings of the read of `0.2.7-alpha.24`;
+  on `main` after it `1099 tests run: 1099 passed, 6 skipped`);
+  `a4cffe6940` at 22:22:29
+  (issue 6700,
+  closed by it:
+  a guest run that names no backend is refused,
+  and no guest task names one;
+  the ZFS package's tooling checks and the wrapper's guest-backend unit file exit 0 on `main`).
+- The merge of the open picks before these went in with a scan that printed what it found and merged anyway.
+  It found one address,
+  `192.0.2.10`,
+  which is a documentation address in a test.
+  The scan now refuses the merge when it finds an address outside the documentation and private ranges,
+  an identifier,
+  a provider's host name,
+  key material,
+  or a label the live listing holds.
+- `monochromatic-lint` `0.5.2-alpha.31` was dispatched at 22:16:03,
+  after the linter built from `main` gave the same exit status and the same findings as the released `0.5.2-alpha.30`
+  over seven packages and four document folders.
+  Its version commit landed at 22:17:05.
+- The second pass of `monochromatic-lint` `0.5.2-alpha.30` was read:
+  no High,
+  four Medium,
+  five Low,
+  none of which shows on this repository's files today.
+  A round on them started at 22:17:49.
+- `mpm-shadow` is not released tonight.
+  The merge on `main` widens what a full install reads and removes
+  (the record of every worktree),
+  and the read of `0.2.7-alpha.25` found that a lock a run cannot read ends an install that succeeded with status 1.
+  A round on that read started at 22:23:55,
+  and its transcript of a many-worktree fixture is read before the next release is installed.
+- Started at 22:23:55 beside it:
+  a round on issue 6702,
+  and a round that makes `mvm` itself refuse a command that names no backend.
+  That last one is the session's pick with the owner's veto open:
+  the owner's answer named the guest recipe,
+  and the same omission still makes a local guest through `mvm create`.
+
 #### What this afternoon taught about running the work
 
 - While a crate's release runs,

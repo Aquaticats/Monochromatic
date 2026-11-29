@@ -219,6 +219,6 @@ python3 -I package/git-policy/cli/doc/slot-identity-store-write-cost/probe-reach
 
 ```sh
 # The same arm on a dataset of the guest's own store pool, which only the guest can write:
-mise run //package/git-policy/cli:e2e:mount-git-worktree-clone-datasets -- all
+mise run //package/git-policy/cli:e2e:mount-git-worktree-clone-datasets -- all --backend ovh
 # whose log directory holds store-fsync.log
 ```

@@ -1,3 +1,10 @@
+import { spawnSync, } from 'node:child_process';
+import {
+  readFileSync,
+  readdirSync,
+} from 'node:fs';
+import { join, } from 'node:path';
+
 import {
   describe,
   expect,
@@ -5,10 +12,10 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import {
-  DEFAULT_GUEST_BACKEND_KIND,
   GUEST_BACKENDS,
   GUEST_BACKEND_ENV_VAR,
   guestBackend,
+  guestBackendWordOf,
   isGuestBackendKind,
   resolveGuestBackend,
 } from './mvm-guest-backend.ts';
@@ -53,11 +60,22 @@ await describe({
   name: resolveGuestBackend.name,
   children: [
     it({
-      name: 'answers the default when neither the run nor the environment names a backend',
+      name: 'refuses a run that names no backend, and says both ways of naming one',
       fn: async () => {
-        const backend = resolveGuestBackend({ env: {}, },);
-        expect(backend.kind,).toBe(DEFAULT_GUEST_BACKEND_KIND,);
-        expect(backend.kind,).toBe('libvirt',);
+        /** What the refusal said, so the claim rests on the words a person reads. */
+        let said = '';
+        try {
+          resolveGuestBackend({ env: {}, },);
+        }
+        catch (caught) {
+          said = String(caught,);
+        }
+        expect(said,).toContain('no backend named',);
+        expect(said,).toContain(GUEST_BACKEND_ENV_VAR,);
+        expect(said,).toContain('--backend',);
+        for (const kind of Object.keys(GUEST_BACKENDS,)) {
+          expect(said,).toContain(kind,);
+        }
       },
     },),
     it({
@@ -89,10 +107,17 @@ await describe({
       },
     },),
     it({
-      name: 'reads an empty variable as no word at all',
+      name: 'reads an empty variable as no word at all, and refuses it',
       fn: async () => {
-        const backend = resolveGuestBackend({ env: { [GUEST_BACKEND_ENV_VAR]: '', }, },);
-        expect(backend.kind,).toBe(DEFAULT_GUEST_BACKEND_KIND,);
+        /** What the refusal said. */
+        let said = '';
+        try {
+          resolveGuestBackend({ env: { [GUEST_BACKEND_ENV_VAR]: '', }, },);
+        }
+        catch (caught) {
+          said = String(caught,);
+        }
+        expect(said,).toContain('no backend named',);
       },
     },),
     it({
@@ -112,6 +137,13 @@ await describe({
             expect(said,).toContain(kind,);
           }
         }
+      },
+    },),
+    it({
+      name: 'reads the backend word a driver\'s own command line gives after its step',
+      fn: async () => {
+        expect(guestBackendWordOf({ argv: ['create', '--backend', 'ovh',], },),).toBe('ovh',);
+        expect(guestBackendWordOf({ argv: ['create', '--name', 'guest-a',], },),).toBe('',);
       },
     },),
     it({
@@ -194,10 +226,219 @@ function aBackendCase(
   },);
 }
 
+/**
+ This package's `mise.toml`, read once, so a task's command line is what the claims below are about.
+ */
+const MISE_TOML: string = readFileSync(
+  join(import.meta.dirname, '..', 'mise.toml',),
+  'utf8',
+);
+
+/**
+ The lines of this package's `mise.toml` that start a task's command, one command line each.
+ */
+const TASK_RUN_LINES: readonly string[] = MISE_TOML
+  .split('\n',)
+  .filter((line: string,): boolean => line.startsWith('run = ',),);
+
+/**
+ The tasks of this package's `mise.toml` whose program is a guest driver, one command line each, found whatever else the
+ line says.
+
+ A task's program ends in `-guest.ts`, which is how every driver this package starts a guest with is named, and the words
+ before and after the driver are kept in what this reading finds, so a task that named a backend beside the driver is
+ still found and fails the claim below instead of dropping out of the reading. A driver under another name is outside
+ this reading, and so is a `run` written over several lines (`run = [`, `run = """`); the resolver's own refusal is what
+ stops a run of the first, and the controls above hold what that refusal says.
+ */
+const GUEST_DRIVER_TASK_LINES: readonly string[] = TASK_RUN_LINES
+  .filter((line: string,): boolean => /^run = ".*node e2e\/\S*-guest\.ts.*"$/.test(line,),);
+
+/**
+ The flag every backend names itself on, read from one backend's own argument words rather than written a second time.
+ */
+const BACKEND_FLAG: string = String(GUEST_BACKENDS.libvirt.mvmArgumentWords.at(0,),);
+
+await describe({
+  name: 'the tasks that start a guest driver',
+  children: [
+    it({
+      name: 'every one of them is the driver alone, so the run names the backend and no task decides for it',
+      fn: async () => {
+        // A reading that found no task would pass every claim below.
+        expect(GUEST_DRIVER_TASK_LINES.length,).toBeGreaterThan(0,);
+        for (const line of GUEST_DRIVER_TASK_LINES) {
+          /**
+           The driver this task starts, which the line finds whatever else the task names beside it.
+           */
+          const driver = /node e2e\/\S*-guest\.ts/.exec(line,);
+          expect(line,).toBe(`run = "${String(driver?.[0],)}"`,);
+        }
+      },
+    },),
+    it({
+      name: 'no task of this package names a backend or sets the backend variable in its command',
+      fn: async () => {
+        // A reading that found no command would pass every claim below, and the flag would then be unnamed.
+        expect(TASK_RUN_LINES.length,).toBeGreaterThan(0,);
+        expect(BACKEND_FLAG,).toBe(GUEST_BACKENDS.ovh.mvmArgumentWords.at(0,),);
+        for (const line of TASK_RUN_LINES) {
+          expect(line,).not.toContain(GUEST_BACKEND_ENV_VAR,);
+          expect(line,).not.toContain(BACKEND_FLAG,);
+        }
+      },
+    },),
+  ],
+},);
+
+/**
+ Every TypeScript file of this package's `e2e/` folder, one path and its text each, read once.
+
+ A guest driver's own text is where the fault this reading was written against sits: a step that spells its backend at a
+ call site of its own drives that one backend whatever the run named, while the module every step reads answers the
+ backend the run chose. The reading covers the folder's whole tree, so a driver a split moves into a subfolder stays
+ read, and it says in {@link GUEST_BACKEND_ENV_VAR} and the two quoted forms below what a driver must not spell.
+ */
+const E2E_FILES: readonly (readonly [string, string])[] = readdirSync(
+  join(import.meta.dirname, '..', 'e2e',),
+  {
+    encoding: 'utf8',
+    recursive: true,
+  },
+)
+  .filter((entry: string,): boolean => entry.endsWith('.ts',),)
+  .map(function readOne(entry: string,) {
+    return [entry, readFileSync(join(import.meta.dirname, '..', 'e2e', entry,), 'utf8',),] as const;
+  },);
+
+await describe({
+  name: 'the code under e2e/',
+  children: [
+    it({
+      name: 'takes its backend from the one module and never spells one at a call site of its own',
+      fn: async () => {
+        // A reading that found no driver would pass every claim below, and so would one that never reached the file the
+        // literal was found in.
+        expect(E2E_FILES.length,).toBeGreaterThan(0,);
+        expect(E2E_FILES.map(function pathOf(file: readonly [string, string],) {
+          return file[0];
+        },),).toContain('propagation-step-guest.ts',);
+        /**
+         The files that spell a backend where the one module should answer it, which this claim is about.
+         */
+        const filesSpellingABackend: readonly string[] = E2E_FILES
+          .filter(function spellsOne(file: readonly [string, string],): boolean {
+            const [, text,] = file;
+            return text.includes('\'libvirt\'',)
+              || text.includes('"libvirt"',)
+              || text.includes(GUEST_BACKEND_ENV_VAR,);
+          },)
+          .map(function pathOf(file: readonly [string, string],): string {
+            return file[0];
+          },);
+        expect(filesSpellingABackend,).toEqual([],);
+      },
+    },),
+  ],
+},);
+
 await describe({
   name: 'the facts every guest step reads',
   children: Object.entries(EXPECTED_FACTS,)
     .map(function aKind(entry: readonly [string, (typeof EXPECTED_FACTS)[string]],) {
       return aBackendCase(entry[0], entry[1],);
     }),
+},);
+
+/**
+ Every guest driver of this package, one script path under `e2e/` each, read from the folder rather than written down.
+
+ A driver's program ends in `-guest.ts`, which is how every driver this package starts a guest with is named, so a driver
+ added later is read the day it lands.
+ */
+const GUEST_DRIVER_PROGRAMS: readonly string[] = readdirSync(
+  join(import.meta.dirname, '..', 'e2e',),
+  {
+    encoding: 'utf8',
+    recursive: true,
+  },
+)
+  .filter((entry: string,): boolean => entry.endsWith('-guest.ts',),)
+  .sort();
+
+/**
+ The step word this control gives every driver, which no driver has.
+
+ A word a driver knows would run a step, and this control runs none: nothing here reaches `mvm`, a guest or a machine.
+ */
+const NO_DRIVERS_STEP = 'no-such-step';
+
+/**
+ The variables a driver is started without, so the run names no backend and holds no credential of the cloud account.
+
+ The backend variable is what the refusal is about. The rest are the cloud account's own names, which no step of this
+ control reaches, and which a task's environment may carry into the command it starts.
+ */
+const VARIABLES_A_REFUSED_RUN_NAMES_NONE: readonly string[] = [
+  GUEST_BACKEND_ENV_VAR,
+  'OVH_ENDPOINT',
+  'OVH_APPLICATION_KEY',
+  'OVH_APPLICATION_SECRET',
+  'OVH_CONSUMER_KEY',
+  'MVM_OVH_PROJECT_ID',
+];
+
+/**
+ The environment this process runs with, without the variables above.
+
+ @returns the environment a driver of this control starts with
+
+ @example
+ ```ts
+ spawnSync(process.execPath, ['e2e/forced-act-guest.ts', NO_DRIVERS_STEP], { env: environmentWithoutTheBackend() });
+ ```
+ */
+function environmentWithoutTheBackend(): Readonly<Record<string, string | undefined>> {
+  /**
+   The environment, one name and its value each, which this function removes a name from.
+   */
+  const environment: Record<string, string | undefined> = { ...process.env, };
+  for (const name of VARIABLES_A_REFUSED_RUN_NAMES_NONE) {
+    delete environment[name];
+  }
+  return environment;
+}
+
+await describe({
+  name: 'a guest driver started with no backend named',
+  children: [
+    it({
+      name: 'is a driver this reading found, so every case below is about a program that exists',
+      fn: async () => {
+        // A reading that found no driver would pass every case below.
+        expect(GUEST_DRIVER_PROGRAMS.length,).toBeGreaterThan(0,);
+        expect(GUEST_DRIVER_PROGRAMS,).toContain('forced-act-guest.ts',);
+      },
+    },),
+    ...GUEST_DRIVER_PROGRAMS.map(function refusesOne(program: string,) {
+      return it({
+        name: `${program} refuses the run rather than the step`,
+        fn: async () => {
+          /**
+           What the driver said, which this case reads: the refusal names both ways of naming a backend, so a run that
+           names none learns how to name one instead of which steps the driver has.
+           */
+          const started = spawnSync(process.execPath, [join('e2e', program,), NO_DRIVERS_STEP,], {
+            cwd: join(import.meta.dirname, '..',),
+            encoding: 'utf8',
+            env: environmentWithoutTheBackend(),
+            stdio: ['ignore', 'pipe', 'pipe',],
+          },);
+          expect(started.status,).toBe(1,);
+          expect(started.stderr,).toContain('no backend named',);
+          expect(started.stderr,).not.toContain('unknown step',);
+        },
+      },);
+    },),
+  ],
 },);
