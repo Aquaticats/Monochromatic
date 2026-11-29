@@ -835,11 +835,11 @@ fn push_default_decides_which_ref_is_the_destination() {
 
 /// With the default `simple`,
 /// a push remote other than the tracked one gets the branch's own name,
-/// and the tracked
-/// remote gets the tracked ref;
-/// a branch whose name differs from what it tracks tells the two apart.
+/// a tracked ref bearing the branch's own name is the destination,
+/// and a tracked ref of another name is no destination at all;
+/// a branch whose name differs from what it tracks tells the three apart.
 #[test]
-fn simple_pushes_by_name_to_a_push_remote_and_to_the_tracked_ref_otherwise() {
+fn simple_pushes_by_name_to_a_push_remote_and_to_the_tracked_name_otherwise() {
     let s = scenario("ar-dest-simple");
     git(
         &s.local,
@@ -847,7 +847,8 @@ fn simple_pushes_by_name_to_a_push_remote_and_to_the_tracked_ref_otherwise() {
     );
     assert_eq!(
         destination_of(&s, "refs/heads/feature").as_deref(),
-        Some("origin refs/heads/main")
+        None,
+        "the tracked branch has another name, and Git's own default pushes nothing there"
     );
     git(
         &s.local,
@@ -857,6 +858,16 @@ fn simple_pushes_by_name_to_a_push_remote_and_to_the_tracked_ref_otherwise() {
     assert_eq!(
         destination_of(&s, "refs/heads/feature").as_deref(),
         Some("mirror refs/heads/feature")
+    );
+    git(&s.local, &["config", "--unset", "branch.feature.pushRemote"]);
+    git(
+        &s.local,
+        &["config", "branch.feature.merge", "refs/heads/feature"],
+    );
+    assert_eq!(
+        destination_of(&s, "refs/heads/feature").as_deref(),
+        Some("origin refs/heads/feature"),
+        "a tracked ref of the branch's own name is where Git pushes"
     );
     remove(&s.root);
 }
@@ -1920,7 +1931,8 @@ fn a_status_differs_only_when_its_bytes_do() {
 fn a_branch_whose_upstream_has_another_name_is_the_one_the_message_names() {
     let s = scenario("ar-gh2646-other-upstream-name");
     advance_remote(&s, "a.txt", "remote\n");
-    // The README's case: a branch created from the tracked ref, whose own name differs from it.
+    // The reconcile's own case: a push the settings did name a destination for, to a branch whose own
+    //  name differs from that destination.
     git(&s.local, &["switch", "--quiet", "-c", "feature"]);
     git(&s.local, &["config", "branch.feature.remote", "origin"]);
     git(

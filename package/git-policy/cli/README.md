@@ -557,10 +557,19 @@ Read-only commands,
   that push sends the commit below the refused one,
   and the upstream is set by the first push that can name the branch.
   A branch with an upstream is pushed to it,
-   including a branch whose upstream has another name,
-  such as a linked worktree branch created from `origin/main`:
-   Git itself refuses that push under its default `push.default=simple`,
-  so the wrapper names the tracked branch.
+   and a branch whose upstream has another name is not pushed,
+  as Git's own default refuses it:
+   such a branch is usually a linked worktree branch created from `origin/main`,
+  which Git gave `main` as its upstream but which is no branch of `main`.
+   Nothing is pushed,
+  the commit stays where it is,
+   and the note names the branch,
+  the branch it tracks,
+   and the two commands a person can choose between:
+  `git push <remote> HEAD:<tracked>` sends it to the branch it tracks,
+   and `git push <remote> HEAD` sends it to a branch of its own name.
+   A person who wants either for good sets `push.default` to `upstream` or to `current`,
+  and `push.default=upstream` is the setting under which the wrapper does push a branch to a differently named upstream.
   The resident service pushes the branch its record names and never reads `HEAD`.
    It sends the branch only where a plain `git push` of that branch would send it:
    a `remote.<name>.push` refspec is applied to the local refs the way Git applies it
