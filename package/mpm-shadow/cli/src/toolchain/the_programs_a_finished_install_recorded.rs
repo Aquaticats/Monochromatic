@@ -3,14 +3,21 @@
 //! and the question a finished copy answers with it.
 //! Why:
 //! A version directory a release archive was unpacked into says nothing about which of the plan's programs the
-//! archive held: a third-party archive may hold none of them, and a repository-published one must hold its first.
+//! archive held:
+//! a third-party archive may hold none of them,
+//! and a repository-published one must hold its first.
 //! So `list` could not tell a program the install placed and a later change removed from a program no install of
-//! that tool ever adds, and a lost program read `ok` with nothing repairing it
-//! (issue 6682's second ask, and the second-pass read of `0.2.7-alpha.23`, M3).
+//! that tool ever adds,
+//! and a lost program read `ok` with nothing repairing it
+//! (issue 6682's second ask,
+//! and the second-pass read of `0.2.7-alpha.23`,
+//! M3).
 //! The install records the programs it found in the copy before it writes the completion marker,
-//! and a copy that no longer holds one of them is not finished: the next install replaces it,
+//! and a copy that no longer holds one of them is not finished:
+//! the next install replaces it,
 //! which is what the archive route already does for a copy that lost the program that finishes its install.
-//! A copy an earlier release left carries no record, and is read as it was before this file existed.
+//! A copy an earlier release left carries no record,
+//! and is read as it was before this file existed.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -32,19 +39,22 @@ use super::error::ToolchainError;
 use super::layout::find_bin_under;
 
 /// The file whose lines are the declared programs the copy in that directory was found to hold at install time;
-/// one program per line, written before the completion marker.
+/// one program per line,
+/// written before the completion marker.
 pub const PROGRAMS_RECORD: &str = ".mpm-shadow-programs";
 
 /// What:
-/// Writes the programs `programs` into `directory`'s record, one per line,
+/// Writes the programs `programs` into `directory`'s record,
+/// one per line,
 /// so a later `list` can ask which of them the copy still holds.
 /// Why:
 /// The record is the install's own account of what the archive held,
 /// and it is written before the marker for the same reason the marker is written last:
 /// a copy that carries the record and the marker is one an install finished judging.
 /// A name that is empty or holds a line end cannot be written on a line of its own and is left out,
-/// so the record never asks for a program it cannot name; a program left out that way reads as one no
-/// install adds, which is the safe direction.
+/// so the record never asks for a program it cannot name;
+/// a program left out that way reads as one no install adds,
+/// which is the safe direction.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -77,7 +87,8 @@ pub fn write_the_programs_the_install_placed(
 /// or `None` when the copy carries no record (one an earlier release left).
 /// Why:
 /// `None` and an empty list mean different things:
-/// `None` is a copy nothing recorded, so the question this module asks cannot be asked of it,
+/// `None` is a copy nothing recorded,
+/// so the question this module asks cannot be asked of it,
 /// while an empty list is an install that found none of the declared programs in the archive.
 ///
 /// In TS you'd write (pseudocode):
@@ -101,7 +112,8 @@ pub fn the_programs_it_recorded(directory: &Path) -> Option<Vec<String>> {
 /// or `None` when it holds every one of them or carries no record.
 /// Why:
 /// The answer is what turns a lost program into drift:
-/// the record is the install's account, so a name it holds is a program that install placed,
+/// the record is the install's account,
+/// so a name it holds is a program that install placed,
 /// and a copy that lost one is not finished and is replaced by the next install.
 ///
 /// In TS you'd write (pseudocode):

@@ -165,9 +165,6 @@ use std::path::Path;
 
 /// Imports `ToolchainError` from the toolchain error module.
 use super::super::error::ToolchainError;
-/// Imports the programs a claimed copy's own record names,
-/// which are the ones its publish asks the version's name for.
-use super::super::the_programs_a_finished_install_recorded::the_programs_the_fresh_copy_holds;
 /// Imports `file_name_text` from the toolchain helpers.
 use super::super::util::file_name_text;
 /// Imports the question that tells a finished install from an unfinished one.
@@ -588,10 +585,12 @@ pub(crate) fn recover_leftovers(
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // outcome.finishedCopy = match publishStaged(claimed.claim, versionDir, [firstBin]) { ... };
+            // outcome.finishedCopy = match publishStaged(claimed.claim, versionDir, firstBin) { ... };
             // ```
-            let programs: Vec<String> = vec![first_bin.to_string()];
-            outcome.finished_copy = match publish_staged(&claimed.claim, version_dir, &programs)
+            // The version's name is asked for the one program this route asked about before the record existed.
+            // A claimed copy that lost a recorded program publishes to a name `list` reads as drift,
+            // and the next install replaces it.
+            outcome.finished_copy = match publish_staged(&claimed.claim, version_dir, &[first_bin.to_string()])
                 .map_err(ARecoveryThatFailed::the_publish_kept_its_copy)?
             {
                 Published::Here => FinishedCopy::PublishedHere {

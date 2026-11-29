@@ -270,9 +270,12 @@ fn a_tool_that_is_not_installed_and_whose_bin_resolves_nowhere_counts_as_failed(
 /// so one install repairs what `list` reads as drift.
 /// Why:
 /// The publish asked the version's name for the marker alone,
-/// so a marked copy that lost a program made every install build the tool and throw the build away as
-/// already there, while `list` read drift for ever (the second-pass read of `0.2.7-alpha.23`, H1).
-/// The state is the one that read planted: a finished install, then its declared program deleted.
+/// so a marked copy that lost a program made every install build the tool and throw the build away as already there,
+/// while `list` read drift for ever (the second-pass read of `0.2.7-alpha.23`,
+/// H1).
+/// The state is the one that read planted:
+/// a finished install,
+/// then its declared program deleted.
 #[test]
 fn a_marked_copy_that_lost_a_declared_program_is_replaced_by_the_fresh_build() {
     let rig: Rig = one_tool_built_from_a_git_source();
@@ -347,7 +350,8 @@ fn two_installs_in_a_row_leave_list_reading_ok() {
 /// Why:
 /// That release wrote no completion marker,
 /// so `list` reads the version as absent and the first install after upgrading rebuilt a working tool from source,
-/// which fails the daily run on every day the rebuild cannot succeed (the second-pass read of `0.2.7-alpha.23`, M2).
+/// which fails the daily run on every day the rebuild cannot succeed (the second-pass read of `0.2.7-alpha.23`,
+/// M2).
 /// The state is cargo's own record beside every declared program,
 /// which cargo writes only after it moved every program into place.
 #[test]
@@ -387,7 +391,9 @@ fn an_earlier_releases_finished_build_is_adopted_without_a_build() {
 }
 
 /// What:
-/// The empty record files a killed build leaves, beside its programs, are not a finished build.
+/// The empty record files a killed build leaves,
+/// beside its programs,
+/// are not a finished build.
 /// Why:
 /// `InstallTracker::load` creates `.crates.toml` and `.crates2.json` before cargo compiles anything,
 /// so a kill leaves both at zero bytes with whatever programs it had placed;

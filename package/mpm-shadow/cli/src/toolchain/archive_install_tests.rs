@@ -788,7 +788,8 @@ fn prune_removes_hidden_installs_a_dead_installer_left_and_keeps_the_ones_it_can
 const A_SECOND_PROGRAM: &str = "mpm-shadow-second";
 
 /// What:
-/// The fixture's tool at a version, with the request of a third-party archive and both programs declared.
+/// The fixture's tool at a version,
+/// with the request of a third-party archive and both programs declared.
 /// Why:
 /// `observe_version_directory` is the observer of a third-party archive,
 /// which reads the version directory and its record and nothing else.

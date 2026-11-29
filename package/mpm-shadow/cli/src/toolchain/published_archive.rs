@@ -165,7 +165,8 @@ pub fn is_finished(
 /// and a marker alone is not enough for a route that declares programs:
 /// a person who deleted or made non-executable a declared program would otherwise see every later
 /// install discard the fresh build and report success while `list` read drift for ever
-/// (`archive_staging` names the failure, and the Git route passes every declared program).
+/// (`archive_staging` names the failure,
+/// and the Git route passes every declared program).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

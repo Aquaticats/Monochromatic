@@ -181,8 +181,10 @@ fn version_directory_names(tool_root: &Path) -> Vec<String> {
 /// An archive install writes the programs it placed into the version directory's record,
 /// because the directory alone says nothing about which of the plan's programs the archive held;
 /// a copy that lost one is drift the next install replaces
-/// (issue 6682's second ask, M3 of the second-pass read of `0.2.7-alpha.23`).
-/// A copy an earlier release left carries no record, and is read as the directory alone was.
+/// (issue 6682's second ask,
+/// M3 of the second-pass read of `0.2.7-alpha.23`).
+/// A copy an earlier release left carries no record,
+/// and is read as the directory alone was.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

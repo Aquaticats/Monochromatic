@@ -662,14 +662,17 @@ fn a_failed_bin_listing_is_read_as_absent() {
 }
 
 /// What:
-/// The two record files a kill leaves at zero bytes, beside the programs cargo had placed, are not an installed tool.
+/// The two record files a kill leaves at zero bytes,
+/// beside the programs cargo had placed,
+/// are not an installed tool.
 /// Why:
 /// Cargo's own tracker creates `.crates.toml` and `.crates2.json` when it loads them at the start of an install
 /// (`src/ops/common_for_install_and_uninstall.rs` of cargo `ae8f06eb41b8c4a534d0f280f1b9d287f45ead73`,
 /// `InstallTracker::load`),
 /// so a kill leaves both empty with whatever programs it had moved into `bin`.
 /// The second-pass read of `0.2.7-alpha.23` (L2) ran that state on a release build and found it read as drift and
-/// retried each run, but no control held it.
+/// retried each run,
+/// but no control held it.
 #[test]
 fn a_record_two_files_a_kill_emptied_are_not_an_installed_tool() {
     let rig = Rig::new();

@@ -576,9 +576,10 @@ fn a_stream_nobody_reads_costs_the_wait_once_however_many_lines_the_command_prin
 /// Why:
 /// The `list` arm above runs over a fixture that drifts,
 /// so its status is 1 whether or not the report arrived and it cannot show the lost-report status
-/// (the second-pass read of `0.2.7-alpha.23`, L2).
-/// Here both of the plan's tools are planted where their observers look, so the only thing that can make the
-/// command end non-zero is the report that did not arrive.
+/// (the second-pass read of `0.2.7-alpha.23`,
+/// L2).
+/// Here both of the plan's tools are planted where their observers look,
+/// so the only thing that can make the command end non-zero is the report that did not arrive.
 #[test]
 fn a_list_report_a_refused_standard_output_did_not_take_ends_non_zero_when_every_tool_is_in_sync() {
     let fixture = Fixture::new(0);
@@ -695,13 +696,15 @@ fn two_version_directories_no_lock_names(fixture: &Fixture) -> Vec<String> {
 }
 
 /// What:
-/// A toolchain-prune dry run whose first line the stream refused, and whose last line it took,
+/// A toolchain-prune dry run whose first line the stream refused,
+/// and whose last line it took,
 /// ends non-zero and names the line that did not arrive.
 /// Why:
 /// A dry run's whole result is its lines,
 /// so a caller that received one of two must not read a 0:
 /// the released `0.2.7-alpha.23` followed its last line's fate alone and ended 0 here
-/// (the second-pass read of alpha.23, M1).
+/// (the second-pass read of alpha.23,
+/// M1).
 /// The arms below differ only in the room the pipe has,
 /// and every length comes from the command's own first report.
 #[test]

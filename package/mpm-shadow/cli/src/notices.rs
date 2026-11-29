@@ -226,8 +226,9 @@ impl TheBoundAStreamRanOut {
     /// a reader that takes bytes again is not that reader,
     /// and a flag that never cleared dropped every line after the first stall in the same command,
     /// including a final report written after the reader had drained twice
-    /// (the second-pass read of `0.2.7-alpha.23`, L4: the report promises that a reader which drains a full pipe
-    /// delivers every line whole and in order).
+    /// (the second-pass read of `0.2.7-alpha.23`,
+    /// L4:
+    /// the report promises that a reader which drains a full pipe delivers every line whole and in order).
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -385,7 +386,8 @@ impl TheReportReachedTheStream {
     /// A report of several lines is whole only when every line arrived,
     /// so a verb that prints one line per path must not let its last line decide for the ones before it:
     /// a print whose first of two lines was lost ended 0 while it said so on standard error
-    /// (the second-pass read of `0.2.7-alpha.23`, M1).
+    /// (the second-pass read of `0.2.7-alpha.23`,
+    /// M1).
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

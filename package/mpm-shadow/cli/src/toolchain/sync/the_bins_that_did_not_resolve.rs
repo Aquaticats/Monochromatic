@@ -42,8 +42,8 @@ use super::what_the_sync_did::SyncReport;
 /// Why:
 /// The sentence is about one program or about several,
 /// a sentence that says "the bins below" for one reads as a fault in the tool,
-/// and an unquoted program named `below` reads as the word "below"
-/// (the second-pass read of `0.2.7-alpha.23`, L8),
+/// and an unquoted program named `below` reads as the word "below",
+/// which the second-pass read of `0.2.7-alpha.23` found in its L8,
 /// so every name is quoted the way this crate's other sentences quote one.
 ///
 /// In TS you'd write (pseudocode):

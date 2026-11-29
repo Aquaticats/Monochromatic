@@ -1984,7 +1984,9 @@ fn every_word_this_crate_says_leaves_through_this_module() {
 }
 
 /// What:
-/// A stream whose reader stops, takes bytes again, and stops once more,
+/// A stream whose reader stops,
+/// takes bytes again,
+/// and stops once more,
 /// so a control can see whether the first stall decides for the whole command.
 /// Why:
 /// The state is the one a reader that drains and then stops leaves,
@@ -1997,7 +1999,8 @@ fn every_word_this_crate_says_leaves_through_this_module() {
 /// ```
 struct AStreamWhoseReaderStopsTwice {
     /// What:
-    /// whether the reader is stopped, so every attempt is refused with "not now".
+    /// whether the reader is stopped,
+    /// so every attempt is refused with "not now".
     /// Why:
     /// the two stalls and the two drains of the control are this one flag.
     ///
@@ -2009,7 +2012,8 @@ struct AStreamWhoseReaderStopsTwice {
     /// What:
     /// how many attempts the stream has answered.
     /// Why:
-    /// a write that waited makes more than one, which no clock reading has to say.
+    /// a write that waited makes more than one,
+    /// which no clock reading has to say.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -2024,7 +2028,8 @@ impl Write for AStreamWhoseReaderStopsTwice {
     /// counts the attempt and refuses it while the reader is stopped,
     /// and takes every byte when it is not.
     /// Why:
-    /// the control needs both answers from one stream, in the order a reader that drains leaves them.
+    /// the control needs both answers from one stream,
+    /// in the order a reader that drains leaves them.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -2057,13 +2062,18 @@ impl Write for AStreamWhoseReaderStopsTwice {
 }
 
 /// What:
-/// A reader that drains and then stops again is waited for again, and its later lines arrive.
+/// A reader that drains and then stops again is waited for again,
+/// and its later lines arrive.
 /// Why:
-/// The memory of the bound never cleared, so every write after one stall made a single attempt:
+/// The memory of the bound never cleared,
+/// so every write after one stall made a single attempt:
 /// a reader that drained a full pipe and resumed later lost the report written after it
-/// (the second-pass read of `0.2.7-alpha.23`, L4, which measured the final report lost while standard error
+/// (the second-pass read of `0.2.7-alpha.23`,
+/// L4,
+/// which measured the final report lost while standard error
 /// said the stream took nothing more for 1 s about a write that made one attempt).
-/// The wait is still bounded by the constant, and a reader that never takes bytes again still costs one wait,
+/// The wait is still bounded by the constant,
+/// and a reader that never takes bytes again still costs one wait,
 /// which `a_stream_that_ran_out_the_bound_once_costs_the_bound_and_no_more` holds.
 ///
 /// In TS you'd write (pseudocode):
@@ -2124,7 +2134,8 @@ fn a_reader_that_drains_and_then_stops_again_is_waited_for_again() {
 /// Why:
 /// The line standard error says about a lost report is the only account a caller has,
 /// and "the stream took nothing more for 1 s" about a single attempt named a wait that did not happen
-/// (the second-pass read of `0.2.7-alpha.23`, L4).
+/// (the second-pass read of `0.2.7-alpha.23`,
+/// L4).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -360,10 +360,10 @@ fn the_rename(
 
 /// What:
 /// Makes the staged install the version directory.
-/// A copy already at the version's name that is finished
-/// (it carries the marker and every one of `programs` is still found as an executable file,
-/// as `is_finished_holding` checks)
-/// is kept,
+/// A copy already at the version's name that is finished is kept:
+/// it carries the marker,
+/// and every one of `programs` is still found in it as an executable file,
+/// which is the question `is_finished_holding` asks,
 /// because another run installed the same verified release meanwhile,
 /// and the staging directory is discarded;
 /// any other copy is replaced in one step where the file system can exchange two names,
