@@ -135,7 +135,7 @@ pub fn collect_idle_trees(
     // and whether the tree itself qualifies.
     let mut workspaces: Vec<Workspace> = Vec::with_capacity(trees.len());
     for tree in trees {
-        // What: `workspace_of(tree, scopes)` is handed the tree itself, so the ledger of a keyed folder can be checked
+        // What: `workspace_of(tree, scopes, deadline)` is handed the tree itself, so the ledger of a keyed folder can be checked
         // against the key its folder's name carries.
         // Why: A ledger written for another workspace is no record of this one, and believing it removed a live tree.
         //
@@ -143,7 +143,15 @@ pub fn collect_idle_trees(
         // ```ts
         // const found = workspaceOf(tree, scopes);
         // ```
-        let found: Workspace = workspace_of(tree, scopes);
+        // What: `workspace_of(tree, scopes, deadline)` reads every dependency-information file of the tree, and answers that it could
+        // not read one rather than deciding on the leads of the files it did read.
+        // Why: the deadline is the read's bound on time, and a read it stopped keeps the tree (Medium 1 of the alpha.21 read).
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const found = workspaceOf(tree, scopes, deadline);
+        // ```
+        let found: Workspace = workspace_of(tree, scopes, deadline);
         if let Workspace::Known(root) = &found {
             roots.push((tree.path.clone(), root.clone()));
         }

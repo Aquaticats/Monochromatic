@@ -28,7 +28,7 @@ use std::{
 };
 
 use crate::lean_build_trees::{
-    LEAD_BYTES,
+    DEPENDENCY_FILE_BYTES,
     SourceScopes,
     Tree,
     TreeKind,
@@ -39,6 +39,7 @@ use crate::lean_build_trees::{
 use crate::lean_keyed_folder::workspace_key;
 use crate::lean_idle_trees::{
     IdlePolicy,
+    KeepCause,
     TreeOutcome,
     TreeVerdict,
     collect_idle_trees,
@@ -48,6 +49,7 @@ use crate::lean_test_support::{
     DAY,
     NOW,
     age_everything,
+    make_profile,
     make_tree,
     real_environment,
 };
@@ -64,6 +66,19 @@ const POLICY: IdlePolicy = IdlePolicy {
     idle_seconds: IDLE,
     unidentified_idle_seconds: UNIDENTIFIED_IDLE,
 };
+
+/// What:
+/// `fn deadline() -> Deadline` is the read's bound on time for these fixtures: long enough that no control meets it by accident.
+/// Why:
+/// The reader is handed the pass's deadline, and a control of a read the deadline stopped makes one of its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const deadline = (): Deadline => Deadline.after(120);
+/// ```
+fn deadline() -> Deadline {
+    return Deadline::after(Duration::from_secs(120));
+}
 
 /// What:
 /// `fn fixture_scopes(base: &Path) -> SourceScopes` is where a fixture's sources can lie:
@@ -115,7 +130,7 @@ fn workspace_at(
     base: &Path,
     path: &Path,
 ) -> Workspace {
-    return workspace_of(&tree_at(path), &fixture_scopes(base));
+    return workspace_of(&tree_at(path), &fixture_scopes(base), &deadline());
 }
 
 /// What:
@@ -164,6 +179,76 @@ fn written(
     text: &str,
 ) {
     fs::write(path, text).expect("dependency information");
+}
+
+/// What:
+/// `fn unit_dependency_file(profile: &Path, package: &str) -> PathBuf` makes one unit's `out` directory inside the profile
+/// directory it is given and answers the dependency-information file it holds.
+/// Why:
+/// `dependency_file` always writes into the `debug` profile, and a control of a second profile directory needs its file inside
+/// that second directory.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const unitDependencyFile = (profile: string, pkg: string): string => { const out = join(profile, 'build', pkg, '00000000000000bb', 'out'); mkdirSync(out, { recursive: true }); return join(out, `${pkg}.d`); }
+/// ```
+fn unit_dependency_file(
+    profile: &Path,
+    package: &str,
+) -> PathBuf {
+    let out: PathBuf = profile.join("build").join(package).join("00000000000000bb").join("out");
+    fs::create_dir_all(&out).expect("out directory");
+    return out.join(format!("{package}.d"));
+}
+
+/// What:
+/// `fn deps_file(profile: &Path, name: &str) -> PathBuf` is the dependency-information file one unit of a profile directory's
+/// `deps` folder holds.
+/// Why:
+/// A tree built by an older Cargo keeps one `.d` file beside its artifacts for each unit, and a `deps` folder holds hundreds of
+/// them, which is the shape the cap was measured on.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const depsFile = (profile: string, name: string): string => join(profile, 'deps', `${name}.d`);
+/// ```
+fn deps_file(
+    profile: &Path,
+    name: &str,
+) -> PathBuf {
+    fs::create_dir_all(profile.join("deps")).expect("deps directory");
+    return profile.join("deps").join(format!("{name}.d"));
+}
+
+/// What:
+/// `fn deps_head(profile: &Path, name: &str) -> String` is the head of the rule a `deps` file holds: the artifact the rule writes.
+/// Why:
+/// A rule's head is an output of the tree and never a source, so a fixture that puts one there shows a reader that takes it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const depsHead = (profile: string, name: string): string => join(profile, 'deps', name);
+/// ```
+fn deps_head(
+    profile: &Path,
+    name: &str,
+) -> String {
+    return profile.join("deps").join(name).display().to_string();
+}
+
+/// What:
+/// `fn make_source(path: &Path) -> PathBuf` makes a source file that exists and answers its path.
+/// Why:
+/// A lead to a file that is there keeps the tree, so a control of a live lead needs the file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const makeSource = (path: string): string => { mkdirSync(dirname(path), { recursive: true }); writeFileSync(path, ''); return path; };
+/// ```
+fn make_source(path: &Path) -> PathBuf {
+    fs::create_dir_all(path.parent().expect("source directory")).expect("source directory");
+    fs::write(path, b"").expect("source");
+    return path.to_path_buf();
 }
 
 /// What:
@@ -442,6 +527,7 @@ fn keyed_at(
             kind: TreeKind::Keyed(String::from(toolchain)),
         },
         &fixture_scopes(base),
+        &deadline(),
     );
 }
 
@@ -506,7 +592,7 @@ fn a_registry_source_under_a_cargo_home_that_is_not_the_default_is_no_lead() {
     // ```
     let scopes: SourceScopes = SourceScopes::new(&base, &elsewhere);
     assert_eq!(
-        workspace_of(&tree_at(&tree), &scopes),
+        workspace_of(&tree_at(&tree), &scopes, &deadline()),
         Workspace::Unidentified,
         "a registry source under this run's cargo home is no lead"
     );
@@ -793,28 +879,277 @@ fn a_prerequisite_with_an_escaped_space_names_one_path_that_holds_the_space() {
 }
 
 #[test]
-fn a_prerequisite_the_read_cut_in_two_is_no_lead() {
+fn a_prerequisite_longer_than_any_real_path_is_read_whole_and_named() {
     let root = scratch();
     let base: PathBuf = root.path().join("base");
-
-    // One path longer than the read: whatever the read keeps of it is a prefix of a path, not a path.
+    // One rule whose only prerequisite is longer than the 4096 bytes the reader used to stop at, so a reader that stops there
+    // keeps a prefix of a path and answers a name no file system holds.
     let long: PathBuf = make_tree(&base, "ab/00000000000024", None);
+    let named: PathBuf = root.path().join("gone").join("z".repeat(6_000));
+    let file: PathBuf = dependency_file(&long, "alpha");
     written(
-        &dependency_file(&long, "alpha"),
-        &format!("{}/alpha.d: /gone/{}\n", long.display(), "z".repeat(6_000)),
+        &file,
+        &rule(
+            &format!("{}/alpha.d", long.display()),
+            &[&named.display().to_string()],
+        ),
     );
-    assert_eq!(workspace_at(&base, &long), Workspace::Unidentified);
+    // What: the whole prerequisite comes back, and it is the one the file names, not a prefix of it.
+    // Why: a lead read from part of a path decides nothing about the tree, and a reader that stops at a byte count is the shape
+    // that removed the two trees the alpha.21 read replayed (Medium 1 of that read).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // assert.deepEqual(workspaceAt(base, long), { lead: { source: named, file } });
+    // ```
+    assert_eq!(
+        workspace_at(&base, &long),
+        Workspace::Lead {
+            source: named,
+            file,
+        }
+    );
+}
 
-    // The read ends just after the escape of a space, so the token it leaves ends in the backslash:
-    // what is left of that path is a fragment, and a fragment names nothing.
-    let cut: PathBuf = make_tree(&base, "ab/00000000000025", None);
-    let opening: String = format!("{}/alpha.d: /gone/", cut.display());
-    let filler: usize = LEAD_BYTES - opening.len() - 2;
-    written(
-        &dependency_file(&cut, "alpha"),
-        &format!("{opening}{}\\ rest.rs\n", "a".repeat(filler)),
+#[test]
+fn a_dependency_file_longer_than_the_read_keeps_the_tree_and_the_line_says_which_file_and_why() {
+    let root = scratch();
+    let base: PathBuf = root.path().join("base");
+    let tree: PathBuf = make_tree(&base, "ab/00000000000025", None);
+    let file: PathBuf = dependency_file(&tree, "alpha");
+    // A file one byte past the read's bound: the rules after that byte are never read, so the tree is kept as one whose
+    // dependency information could not be read whole.
+    let gone: PathBuf = root.path().join("gone").join("lib.rs");
+    let head: String = format!("{}/alpha.d", tree.display());
+    let mut text: String = rule(&head, &[&gone.display().to_string()]);
+    text.push_str(&"x".repeat(DEPENDENCY_FILE_BYTES));
+    written(&file, &text);
+    match workspace_at(&base, &tree) {
+        Workspace::Unread {
+            file: shown,
+            why,
+        } => {
+            assert_eq!(shown, file);
+            assert!(why.contains("longer than"), "{why}");
+        }
+        other => panic!("{other:?}"),
+    }
+    age_everything(&tree, NOW - 60 * DAY);
+    let (outcomes, log) = collected(&base);
+    let why: String = match verdict_for(&outcomes, &tree) {
+        TreeVerdict::Keep(kept) => {
+            assert_eq!(kept.cause, KeepCause::UnreadInformation);
+            kept.why.clone()
+        }
+        other => panic!("{other:?}"),
+    };
+    // The line names the file and says why it was not read, so a person can look at the file rather than at the tree.
+    assert!(why.contains(&format!("{file:?}")), "{why}");
+    assert!(why.contains("longer than"), "{why}");
+    assert!(
+        log.iter().all(|line| {
+            return !line.starts_with("would remove tree ");
+        }),
+        "{log:?}"
     );
-    assert_eq!(workspace_at(&base, &cut), Workspace::Unidentified);
+}
+
+#[test]
+fn a_dependency_file_that_is_not_a_regular_file_keeps_the_tree() {
+    let root = scratch();
+    let base: PathBuf = root.path().join("base");
+    let tree: PathBuf = make_tree(&base, "ab/0000000000002a", None);
+    let file: PathBuf = dependency_file(&tree, "alpha");
+    let gone: PathBuf = root.path().join("gone").join("lib.rs");
+    written(
+        &file,
+        &rule(&format!("{}/alpha.d", tree.display()), &[&gone.display().to_string()]),
+    );
+    // A directory where the file was: the reader opens without waiting and takes a regular file only, so this is a file it cannot
+    // read, and the tree is kept rather than judged on the rules of the other files.
+    fs::remove_file(&file).expect("take the file away");
+    fs::create_dir(&file).expect("a directory where the file was");
+    match workspace_at(&base, &tree) {
+        Workspace::Unread {
+            file: shown,
+            why,
+        } => {
+            assert_eq!(shown, file);
+            assert!(why.contains("regular file"), "{why}");
+        }
+        other => panic!("{other:?}"),
+    }
+    age_everything(&tree, NOW - 60 * DAY);
+    let (outcomes, _) = collected(&base);
+    assert!(
+        matches!(verdict_for(&outcomes, &tree), TreeVerdict::Keep(_)),
+        "{outcomes:?}"
+    );
+}
+
+#[test]
+fn an_existing_lead_in_the_301st_file_of_a_deps_folder_keeps_the_tree() {
+    let root = scratch();
+    let base: PathBuf = root.path().join("base");
+    let tree: PathBuf = make_tree(&base, "ab/0000000000002b", None);
+    let profile: PathBuf = tree.join("debug");
+    let existing: PathBuf = make_source(&root.path().join("live").join("src").join("lib.rs"));
+    let gone: PathBuf = root.path().join("deleted").join("src").join("lib.rs");
+    // Seven hundred files in one `deps` folder, the largest count the alpha.21 read staged: every file names a source that is gone
+    // except the three hundredth in one sorted order, which names the one that is there.
+    for index in 0..700 {
+        let name: String = format!("a{index:03}");
+        let listed: &Path = if index == 299 {
+            &existing
+        } else {
+            &gone
+        };
+        written(&deps_file(&profile, &name), &rule(&deps_head(&profile, &name), &[&listed.display().to_string()]));
+    }
+    // What: `lead_files` sorts, so the file that names the existing source is the three hundredth a reader meets; the released
+    // reader took the first 300 *entries of the listing* before it sorted, and which files it read was the file system's answer.
+    // Why: the control is on the sorted order, which is the order a person can check.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // assert.deepEqual(workspaceAt(base, tree), { lead: { source: existing, file: depsFile('a299') } });
+    // ```
+    assert_eq!(
+        workspace_at(&base, &tree),
+        Workspace::Lead {
+            source: existing,
+            file: deps_file(&profile, "a299"),
+        }
+    );
+    age_everything(&tree, NOW - 60 * DAY);
+    let (outcomes, _) = collected(&base);
+    assert!(
+        matches!(verdict_for(&outcomes, &tree), TreeVerdict::Keep(_)),
+        "{outcomes:?}"
+    );
+}
+
+#[test]
+fn an_existing_lead_in_the_last_of_seven_hundred_files_keeps_the_tree() {
+    let root = scratch();
+    let base: PathBuf = root.path().join("base");
+    let tree: PathBuf = make_tree(&base, "ab/0000000000002c", None);
+    let profile: PathBuf = tree.join("debug");
+    let existing: PathBuf = make_source(&root.path().join("live").join("src").join("lib.rs"));
+    let gone: PathBuf = root.path().join("deleted").join("src").join("lib.rs");
+    for index in 0..700 {
+        let name: String = format!("a{index:03}");
+        let listed: &Path = if index == 699 {
+            &existing
+        } else {
+            &gone
+        };
+        written(&deps_file(&profile, &name), &rule(&deps_head(&profile, &name), &[&listed.display().to_string()]));
+    }
+    // The one existing lead is the last file of the tree: a reader that stops at any count short of all of them answers a gone
+    // source and removes a live tree.
+    assert_eq!(
+        workspace_at(&base, &tree),
+        Workspace::Lead {
+            source: existing,
+            file: deps_file(&profile, "a699"),
+        }
+    );
+    age_everything(&tree, NOW - 60 * DAY);
+    let (outcomes, _) = collected(&base);
+    assert!(
+        matches!(verdict_for(&outcomes, &tree), TreeVerdict::Keep(_)),
+        "{outcomes:?}"
+    );
+}
+
+#[test]
+fn four_identical_trees_with_seven_hundred_files_get_one_verdict() {
+    let root = scratch();
+    let base: PathBuf = root.path().join("base");
+    let existing: PathBuf = make_source(&root.path().join("live").join("src").join("lib.rs"));
+    let gone: PathBuf = root.path().join("deleted").join("src").join("lib.rs");
+    let mut copies: Vec<PathBuf> = Vec::new();
+    for copy in 0..4_u32 {
+        let tree: PathBuf = make_tree(&base, &format!("cd/{copy:014}"), None);
+        let profile: PathBuf = tree.join("debug");
+        for index in 0..700 {
+            let name: String = format!("a{index:03}");
+            let listed: &Path = if index == 0 {
+                &existing
+            } else {
+                &gone
+            };
+            written(&deps_file(&profile, &name), &rule(&deps_head(&profile, &name), &[&listed.display().to_string()]));
+        }
+        copies.push(tree);
+    }
+    age_everything(&base, NOW - 60 * DAY);
+    let (outcomes, _) = collected(&base);
+    // What: each copy's verdict is read as the kind of decision it is, because the sentence of a kept tree names that tree's own
+    // paths and two copies never share one.
+    // Why: four trees with the same bytes are four trees one kind of verdict; the listing order of each directory cannot be what
+    // decides, and the released reader answered two kept and two removed on exactly this shape (Medium 1 of the alpha.21 read).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const kinds = copies.map((copy) => kindOf(verdictFor(outcomes, copy)));
+    // assert.ok(kinds.every((kind) => kind === kinds[0])); assert.equal(kinds[0], 'kept: prerequisite present');
+    // ```
+    let mut kinds: Vec<String> = Vec::new();
+    for copy in &copies {
+        kinds.push(match verdict_for(&outcomes, copy) {
+            TreeVerdict::Keep(kept) => format!("kept: {kept:?}", kept = kept.cause),
+            TreeVerdict::Removed {
+                ..
+            } => String::from("removed"),
+            TreeVerdict::Skip(why) => format!("skipped: {why}"),
+            TreeVerdict::PartlyRemoved {
+                ..
+            } => String::from("partly removed"),
+        });
+    }
+    assert!(
+        kinds.iter().all(|kind| {
+            return kind == &kinds[0];
+        }),
+        "{kinds:?}"
+    );
+    assert_eq!(kinds[0], "kept: PrerequisitePresent", "{kinds:?}");
+}
+
+#[test]
+fn a_second_profile_directory_whose_files_alone_name_an_existing_source_keeps_the_tree() {
+    let root = scratch();
+    let base: PathBuf = root.path().join("base");
+    let tree: PathBuf = make_tree(&base, "ab/0000000000002d", None);
+    let release: PathBuf = make_profile(&tree, "release");
+    let existing: PathBuf = make_source(&root.path().join("live").join("src").join("lib.rs"));
+    let gone: PathBuf = root.path().join("deleted").join("src").join("lib.rs");
+    let live: String = existing.display().to_string();
+    // The first profile directory names only a gone source and the second the live one, so a reader that stopped after the first
+    // profile directory removed a tree that names the workspace it was built for.
+    written(
+        &dependency_file(&tree, "alpha"),
+        &rule(&format!("{}/alpha.d", tree.display()), &[&gone.display().to_string()]),
+    );
+    written(
+        &unit_dependency_file(&release, "beta"),
+        &rule(&format!("{}/beta.d", release.display()), &[&live]),
+    );
+    assert_eq!(
+        workspace_at(&base, &tree),
+        Workspace::Lead {
+            source: existing,
+            file: unit_dependency_file(&release, "beta"),
+        }
+    );
+    age_everything(&tree, NOW - 60 * DAY);
+    let (outcomes, _) = collected(&base);
+    assert!(
+        matches!(verdict_for(&outcomes, &tree), TreeVerdict::Keep(_)),
+        "{outcomes:?}"
+    );
 }
 
 #[test]

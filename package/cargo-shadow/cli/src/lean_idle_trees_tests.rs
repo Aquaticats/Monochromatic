@@ -457,7 +457,8 @@ fn a_lead_from_dependency_information_is_judged_by_whether_its_source_exists() {
                 path: kept.clone(),
                 kind: TreeKind::Legacy
             },
-            &fixture_scopes(&base)
+            &fixture_scopes(&base),
+            &Deadline::after(Duration::from_secs(120))
         ),
         Workspace::Lead { .. }
     ));
@@ -493,7 +494,7 @@ fn trees_are_listed_in_both_layouts_and_the_trash_is_not_a_tree() {
 }
 
 #[test]
-fn a_dependency_token_the_read_cut_in_two_is_no_lead_and_names_no_gone_source() {
+fn a_prerequisite_longer_than_the_read_is_read_whole_and_names_the_gone_source_it_holds() {
     let root = scratch();
     let base: PathBuf = root.path().join("base");
     let tree: PathBuf = make_tree(&base, "ab/0000000000000e", None);
@@ -504,23 +505,36 @@ fn a_dependency_token_the_read_cut_in_two_is_no_lead_and_names_no_gone_source() 
         .join("00000000000000aa")
         .join("out");
     fs::create_dir_all(&out).expect("out directory");
-    // One path longer than the read: whatever the read keeps of it is a prefix of a path, not a path.
+    // One path longer than the 4096 bytes the reader used to stop at, so a reader that stops there names a prefix of it.
+    let named: PathBuf = PathBuf::from(format!("/gone/{}", "z".repeat(6_000)));
     fs::write(
         out.join("alpha.d"),
-        format!("{}/alpha.d: /gone/{}\n", tree.display(), "z".repeat(6_000)),
+        format!("{}/alpha.d: {}\n", tree.display(), named.display()),
     )
     .expect("dependency information");
-    age_everything(&tree, NOW - 2 * DAY);
+    // What: the whole path comes back, so it is one gone lead and the tree waits the period a gone lead waits.
+    // Why: a reader that stopped at a byte count answered a fragment of this path, which is a name no file system holds, and
+    // the two trees the alpha.21 read replayed were removed by exactly that shape (Medium 1 of that read).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // assert.deepEqual(workspaceOf(tree), { lead: { source: named, file: out + '/alpha.d' } });
+    // ```
     assert_eq!(
         workspace_of(
             &Tree {
                 path: tree.clone(),
                 kind: TreeKind::Legacy
             },
-            &fixture_scopes(&base)
+            &fixture_scopes(&base),
+            &Deadline::after(Duration::from_secs(120))
         ),
-        Workspace::Unidentified
+        Workspace::Lead {
+            source: named,
+            file: out.join("alpha.d")
+        }
     );
+    age_everything(&tree, NOW - 2 * DAY);
     let outcomes = collect(&base, &[], false);
     assert!(
         matches!(verdict_of(&outcomes, &tree), TreeVerdict::Keep(_)),

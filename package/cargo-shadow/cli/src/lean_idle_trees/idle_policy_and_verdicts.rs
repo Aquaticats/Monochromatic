@@ -43,9 +43,15 @@ pub enum KeepCause {
     /// A prerequisite its dependency information lists exists,
     /// or its absence cannot be shown.
     PrerequisitePresent,
-    /// What identifies it is gone,
+    /// What names it is gone,
     /// and it has not been idle for the period that would remove it.
     WithinItsPeriod,
+    /// Nothing identifies its workspace,
+    /// and it has not been idle for the period that would remove it.
+    UnidentifiedWithinItsPeriod,
+    /// Its dependency information could not be read whole,
+    /// so none of its leads was weighed.
+    UnreadInformation,
     /// Another tree's workspace lies inside it.
     HoldsAWorkspace,
     /// Its own record is what keeps another tree from being removed.
@@ -56,14 +62,58 @@ pub enum KeepCause {
 
 /// Every cause,
 /// in the order a pass counts them.
-pub const KEEP_CAUSES: [KeepCause; 6] = [
+pub const KEEP_CAUSES: [KeepCause; 8] = [
     KeepCause::WithinItsPeriod,
+    KeepCause::UnidentifiedWithinItsPeriod,
     KeepCause::PrerequisitePresent,
     KeepCause::WorkspacePresent,
+    KeepCause::UnreadInformation,
     KeepCause::HoldsAWorkspace,
     KeepCause::GuardsAnotherTree,
     KeepCause::GoneBeforeJudged,
 ];
+
+/// The order the causes are counted in, and the guard that keeps a new cause from being counted nowhere.
+impl KeepCause {
+    /// What:
+    /// `pub fn first_counted() -> KeepCause` is the cause a pass counts first.
+    /// Why:
+    /// The order is a chain, and its head is written once here.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const firstCounted = (): KeepCause => 'within-its-period';
+    /// ```
+    pub fn first_counted() -> KeepCause {
+        return KeepCause::WithinItsPeriod;
+    }
+
+    /// What:
+    /// `pub fn counted_after(self) -> Option<KeepCause>` is the cause a pass counts after this one.
+    /// Why:
+    /// Its match has one arm per variant and no wildcard,
+    /// so a new cause does not compile until it is given a place in the order,
+    /// and the test `a_pass_counts_every_cause_in_the_order_it_is_written_in` walks the chain and fails until
+    /// `KEEP_CAUSES` is the same chain:
+    /// a cause a pass counts nowhere is one a reader of the count never sees.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const countedAfter = (cause: KeepCause): KeepCause | undefined => { switch (cause) { case 'within-its-period': return 'unidentified-within-its-period'; ... case 'gone-before-judged': return undefined; } };
+    /// ```
+    pub fn counted_after(self) -> Option<KeepCause> {
+        return match self {
+            KeepCause::WithinItsPeriod => Some(KeepCause::UnidentifiedWithinItsPeriod),
+            KeepCause::UnidentifiedWithinItsPeriod => Some(KeepCause::PrerequisitePresent),
+            KeepCause::PrerequisitePresent => Some(KeepCause::WorkspacePresent),
+            KeepCause::WorkspacePresent => Some(KeepCause::UnreadInformation),
+            KeepCause::UnreadInformation => Some(KeepCause::HoldsAWorkspace),
+            KeepCause::HoldsAWorkspace => Some(KeepCause::GuardsAnotherTree),
+            KeepCause::GuardsAnotherTree => Some(KeepCause::GoneBeforeJudged),
+            KeepCause::GoneBeforeJudged => None,
+        };
+    }
+}
 
 /// The words one cause is counted under.
 impl KeepCause {
@@ -79,9 +129,11 @@ impl KeepCause {
     /// ```
     pub fn words(self) -> &'static str {
         return match self {
-            KeepCause::WithinItsPeriod => "what identifies it is gone, and its period has not passed",
+            KeepCause::WithinItsPeriod => "what names it is gone or retired, and its period has not passed",
+            KeepCause::UnidentifiedWithinItsPeriod => "nothing identifies its workspace, and its period has not passed",
             KeepCause::PrerequisitePresent => "a prerequisite its dependency information lists is there",
             KeepCause::WorkspacePresent => "its workspace is there, or cannot be shown to be gone",
+            KeepCause::UnreadInformation => "its dependency information could not be read whole",
             KeepCause::HoldsAWorkspace => "another tree's workspace lies inside it",
             KeepCause::GuardsAnotherTree => "its record is what keeps another tree from being removed",
             KeepCause::GoneBeforeJudged => "it was gone before it was judged",

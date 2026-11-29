@@ -8,10 +8,18 @@
 //! and a prerequisite under the build base or in the registry names no workspace.
 //! The reader is its own file because it is the part a wrong verdict comes from,
 //! and because the tree listing is already long.
+//! Every dependency-information file of every profile directory is read before a tree is removed on its leads,
+//! because the first files of a tree are the oldest units' and a live source can be named by the last one
+//! (Medium 1 of the alpha.21 read):
+//! a tree whose reader stopped short was removed while a file it never read named a source that exists.
+//! Nothing counts the files,
+//! and the two bounds the read keeps are on memory and on time:
+//! one file longer than `DEPENDENCY_FILE_BYTES` is not read, and a pass past its deadline stops reading.
+//! A file either bound leaves unread keeps the tree, and the line that keeps it says which file and why.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! export function leadsIn(tree: string, scopes: SourceScopes, dependencyFile: string): string[]
+//! export function leadsIn(tree: string, scopes: SourceScopes, dependencyFile: string): string[]  // throws when the file could not be read whole
 //! export function leadFiles(tree: string): string[]
 //! ```
 
@@ -21,7 +29,7 @@ use super::{
     directories_of,
     profile_dirs_of,
 };
-/// The named read of a file's first bytes and the test of a path's extension.
+/// The named read of a file's bytes and the test of a path's extension.
 use crate::lean_text::{
     extension_is,
     read_small_bytes,
@@ -37,11 +45,22 @@ use std::{
     },
 };
 
-/// How many dependency-info files are read for a lead.
-const LEAD_FILES: usize = 300;
-
-/// How many bytes of a dependency-info file are read.
-pub const LEAD_BYTES: usize = 4_096;
+/// What:
+/// `pub const DEPENDENCY_FILE_BYTES: usize = 4 * 1024 * 1024` is the most one dependency-information file may hold and still be
+/// read whole.
+/// Why:
+/// The whole file has to be read, because a lead the reader never reached is what removed a live tree
+/// (Medium 1 of the alpha.21 read),
+/// and the bytes still need a bound, because a file of another kind at a `.d` name would otherwise be read until it ends.
+/// The bound is thirteen times the largest dependency-information file measured on this account's base
+/// (320,950 bytes, in the 647 files of `~/.cargo/build/0a/3bfbb92db6d7c3`, read 2026-11-28),
+/// so a file of the shape both producers write is read whole and a tree with one that is not is kept rather than judged.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const DEPENDENCY_FILE_BYTES = 4 * 1024 * 1024;
+/// ```
+pub const DEPENDENCY_FILE_BYTES: usize = 4 * 1024 * 1024;
 
 /// What:
 /// `const RULE_HEAD_AND_PREREQUISITES: &[u8] = b": "` is what stands between a rule's head and the paths it lists:
@@ -291,7 +310,8 @@ fn lines_of(text: &[u8]) -> Vec<&[u8]> {
 }
 
 /// What:
-/// `pub(super) fn leads_in(tree: &Path, scopes: &SourceScopes, dependency_file: &Path) -> Vec<PathBuf>` is every path a rule of a
+/// `pub(super) fn leads_in(tree: &Path, scopes: &SourceScopes, dependency_file: &Path) -> Result<Vec<PathBuf>, String>` is every path a
+/// rule of a
 /// dependency-information file lists that names a source outside the tree,
 /// the build base,
 /// the registry,
@@ -301,50 +321,38 @@ fn lines_of(text: &[u8]) -> Vec<&[u8]> {
 /// and the read of the file waits on nothing:
 /// a dependency-information file is a name inside a build tree,
 /// so a pipe or a device at it must not hold the pass,
-/// and the first bytes are all a lead is read from.
+/// and the whole file is read, because a rule the reader never reached is a lead it never weighed.
+/// `Err` is the reason the file could not be read whole,
+/// and a tree with one such file is kept rather than judged on the leads the other files name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function leadsIn(tree: string, scopes: SourceScopes, dependencyFile: string): string[]
+/// function leadsIn(tree: string, scopes: SourceScopes, dependencyFile: string): string[]  // throws when unread
 /// ```
 pub(super) fn leads_in(
     tree: &Path,
     scopes: &SourceScopes,
     dependency_file: &Path,
-) -> Vec<PathBuf> {
-    let Ok(buffer) = read_small_bytes(dependency_file, LEAD_BYTES) else {
-        return Vec::new();
-    };
-    // What: `buffer.len() < LEAD_BYTES` says whether the whole file was read.
-    // Why: A read that filled the buffer may have cut its last rule in two, and half a rule names nothing.
+) -> Result<Vec<PathBuf>, String> {
+    // What: `DEPENDENCY_FILE_BYTES.saturating_add(1)` asks for one byte past the bound, so a file longer than the bound answers as
+    // longer instead of being read as a file that ends there.
+    // Why: A prefix of a file is not the file: the rules after the cut are exactly the leads a cut reader misses.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const whole = buffer.length < LEAD_BYTES;
+    // const buffer = readSmallBytes(dependencyFile, DEPENDENCY_FILE_BYTES + 1);
+    // if (buffer.length > DEPENDENCY_FILE_BYTES) throw new Error(`longer than ${DEPENDENCY_FILE_BYTES} bytes`);
     // ```
-    let whole: bool = buffer.len() < LEAD_BYTES;
-    // What: `text` is the buffer cut back to the last whole line, or to the last space when it holds no line ending at all.
-    // Why: A rule cut in two is not a rule, and the tokens before it are whole ones.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const text = whole ? buffer : buffer.slice(0, buffer.lastIndexOf('\n') + 1 || buffer.lastIndexOf(' '));
-    // ```
-    let text: &[u8] = if whole {
-        &buffer
-    } else {
-        match buffer.iter().rposition(|byte| {
-            return *byte == b'\n';
-        }) {
-            Some(end) => &buffer[..=end],
-            None => match buffer.iter().rposition(|byte| {
-                return *byte == SEPARATOR;
-            }) {
-                Some(end) => &buffer[..end],
-                None => &[],
-            },
-        }
+    let buffer: Vec<u8> = match read_small_bytes(dependency_file, DEPENDENCY_FILE_BYTES.saturating_add(1)) {
+        Ok(bytes) => bytes,
+        Err(error) => return Err(error.to_string()),
     };
+    if buffer.len() > DEPENDENCY_FILE_BYTES {
+        return Err(format!(
+            "it is longer than the {DEPENDENCY_FILE_BYTES} bytes one dependency-information file may hold and be read whole"
+        ));
+    }
+    let text: &[u8] = &buffer;
     let mut leads: Vec<PathBuf> = Vec::new();
     for line in lines_of(text) {
         for path in paths_a_rule_lists(line) {
@@ -365,22 +373,28 @@ pub(super) fn leads_in(
             leads.push(path);
         }
     }
-    return leads;
+    return Ok(leads);
 }
 
 /// What:
-/// `pub(super) fn lead_files(tree: &Path) -> Vec<PathBuf>` is the dependency-information files of a tree a lead is read from,
-/// in one order.
+/// `pub(super) fn lead_files(tree: &Path) -> Vec<PathBuf>` is every dependency-information file of every profile directory of a
+/// tree, in one order.
 /// Why:
-/// A lead is read from the first bytes of each of them,
-/// and the order must not be the file system's:
+/// Every one of them is read before a tree is removed on its leads,
+/// because a live source named by a file the reader never reached is exactly the case that removed a live tree
+/// (Medium 1 of the alpha.21 read):
+/// the first files of a tree are the oldest units', and a tree built again in another workspace has its newer units' sources
+/// in the files that sort last.
+/// Nothing counts them:
+/// the bounds are one file's bytes and the pass's own deadline,
+/// and either of them leaves the tree kept instead of deciding a removal.
+/// The order is still sorted, and still not the file system's:
 /// two files of one directory came back in different orders on this host (`doc/directory-listing-order.md`),
-/// and a pass whose verdict turned on which came first would answer differently on the same tree
-/// (Medium 3 of the alpha.20 read).
+/// and one sorted order is the one a person can check a pass against.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const leadFiles = (tree: string): string[] => profileDirsOf(tree).flatMap((profile) => [...buildOuts(profile), ...deps(profile)]).sort().slice(0, LEAD_FILES);
+/// const leadFiles = (tree: string): string[] => profileDirsOf(tree).flatMap((profile) => [...buildOuts(profile), ...deps(profile)]).sort();
 /// ```
 pub(super) fn lead_files(tree: &Path) -> Vec<PathBuf> {
     let mut files: Vec<PathBuf> = Vec::new();
@@ -395,12 +409,9 @@ pub(super) fn lead_files(tree: &Path) -> Vec<PathBuf> {
                     }
                 }
             }
-            if files.len() >= LEAD_FILES {
-                break;
-            }
         }
         if let Ok(entries) = fs::read_dir(profile.join("deps")) {
-            for entry in entries.flatten().take(LEAD_FILES) {
+            for entry in entries.flatten() {
                 if extension_is(&entry.path(), "d") {
                     files.push(entry.path());
                 }
@@ -408,6 +419,5 @@ pub(super) fn lead_files(tree: &Path) -> Vec<PathBuf> {
         }
     }
     files.sort();
-    files.truncate(LEAD_FILES);
     return files;
 }

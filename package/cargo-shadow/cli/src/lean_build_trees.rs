@@ -62,7 +62,7 @@ mod dependency_information;
 /// Re-exports where a tree's sources can lie.
 pub use self::source_scopes::SourceScopes;
 /// Re-exports the size of the read a lead is taken from.
-pub use self::dependency_information::LEAD_BYTES;
+pub use self::dependency_information::DEPENDENCY_FILE_BYTES;
 /// Imports the two readers a tree's workspace is found with.
 use self::dependency_information::{
     lead_files,
@@ -123,6 +123,14 @@ pub enum Workspace {
     },
     /// Nothing identifies it.
     Unidentified,
+    /// Its dependency information could not be read whole,
+    /// so no lead of it was weighed.
+    Unread {
+        /// The file that was not read.
+        file: PathBuf,
+        /// Why it was not read.
+        why: String,
+    },
 }
 
 /// What:
@@ -350,30 +358,69 @@ fn ledger_of(tree: &Tree) -> Option<PathBuf> {
 }
 
 /// What:
-/// `pub fn workspace_of(tree: &Tree, scopes: &SourceScopes) -> Workspace` says which workspace a tree was built for.
+/// `pub fn workspace_of(tree: &Tree, scopes: &SourceScopes, deadline: &Deadline) -> Workspace` says which workspace a tree was built
+/// for.
 /// Why:
 /// The ledger is authoritative;
 /// the dependency information is a lead;
 /// otherwise nothing identifies the tree.
-/// Every lead of the tree is read,
-/// and one that exists keeps the tree,
+/// Every dependency-information file of every profile directory is read,
+/// and one lead that exists keeps the tree,
 /// because a tree whose first file lists a source that is gone and whose second lists one that is there is a live tree
-/// (Medium 3 of the alpha.20 read).
+/// (Medium 3 of the alpha.20 read),
+/// and because a file the reader never reached is what removed a live tree the read replayed
+/// (Medium 1 of the alpha.21 read).
+/// A file that could not be read whole, or a read the pass's deadline stopped, answers `Unread`:
+/// the tree is kept, and the line that keeps it names the file and the reason,
+/// because the leads of a tree are read to decide a removal and a partial read may not decide one.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function workspaceOf(tree: Tree, scopes: SourceScopes): Workspace
+/// export function workspaceOf(tree: Tree, scopes: SourceScopes, deadline: Deadline): Workspace
 /// ```
 pub fn workspace_of(
     tree: &Tree,
     scopes: &SourceScopes,
+    deadline: &Deadline,
 ) -> Workspace {
     if let Some(root) = ledger_of(tree) {
         return Workspace::Known(root);
     }
     let mut unheld: Option<(PathBuf, PathBuf)> = None;
     for file in lead_files(&tree.path) {
-        for source in leads_in(&tree.path, scopes, &file) {
+        // What: `deadline.passed()` stops the read and keeps the tree, rather than judging it on the files read so far.
+        // Why: The pass's deadline is the read's bound on time; a read the bound stopped has weighed some of the tree's leads and
+        // not the rest, and a tree is removed on its leads only when every file was read.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (deadline.passed()) return { unread: { file, why: 'the pass deadline passed while its dependency information was read' } };
+        // ```
+        if deadline.passed() {
+            return Workspace::Unread {
+                file,
+                why: String::from(
+                    "the pass's deadline passed while its dependency information was read",
+                ),
+            };
+        }
+        // What: `leads_in` answers the reason a file could not be read whole, and that answer keeps the tree.
+        // Why: A file that is longer than the read's bound, or that cannot be opened, may hold the one existing lead that makes this
+        // a live tree.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const found = leadsIn(tree.path, scopes, file);
+        // if ('unread' in found) return { unread: { file, why: found.unread } };
+        // ```
+        let found: Vec<PathBuf> = match leads_in(&tree.path, scopes, &file) {
+            Ok(leads) => leads,
+            Err(why) => return Workspace::Unread {
+                file,
+                why,
+            },
+        };
+        for source in found {
             // What: `!missing(&source)` keeps the tree for a source that is there or cannot be shown to be gone.
             // Why: A lead is the only evidence a tree from before the ledger has, and a live source read as gone removes a tree.
             //
