@@ -94,10 +94,12 @@ const CLOSURE_ARGUMENTS: &[&str] = &[
 ///  and an answer of "present" where the walk answers "gone".
 ///  Measured 2026-11-28 in a partial clone whose blob the cone left out:
 /// without the variable `cat-file --batch-check` printed the object as present,
-///  and with it `<name> missing`, which is what `rev-list --missing=print` printed with and without it.
+///  and with it `<name> missing`,
+///  which is what `rev-list --missing=print` printed with and without it.
 ///  The wrapper's early size read carries the same variable for the same reason and records which Git releases
 ///  honour it (`worktree_clone_conversion_size_read_git_read.rs`):
-///  every release `MINIMUM_GIT_VERSION` allows does, and an older one ignores it and can fetch.
+///  every release `MINIMUM_GIT_VERSION` allows does,
+///  and an older one ignores it and can fetch.
 const NO_LAZY_FETCH: &str = "GIT_NO_LAZY_FETCH";
 
 /// What:
@@ -174,10 +176,12 @@ pub(crate) fn objects_missing(
 /// What:
 ///  Whether one of the names is itself gone.
 /// Why:
-///  A presence ask that could not be made says nothing, and the walk that follows answers the question,
+///  A presence ask that could not be made says nothing,
+///  and the walk that follows answers the question,
 ///  so a start that failed is not an answer here.
 ///  A record that does not cover every name is read the same way:
-///  only a record that says `missing` answers this ask, and nothing else does.
+///  only a record that says `missing` answers this ask,
+///  and nothing else does.
 ///  The variable keeps a partial clone from fetching the objects this ask is about (see `NO_LAZY_FETCH`);
 ///  the walk it falls back to reads no object to answer and never fetches.
 ///

@@ -284,7 +284,8 @@ fn objects_missing_sees_a_blob_a_subtree_names() {
 ///  The names are all gone,
 ///  so the presence ask answers the request and Git is never asked to walk 51,151 gone names one by one:
 ///  the walk of them took 10.3 s in the gate's own image at four CPUs where the presence ask took 0.47 s
-///  (`doc/object-database-and-a-reftable-ref-store.md`, "The cost of asking Git which objects are gone").
+///  (`doc/object-database-and-a-reftable-ref-store.md`,
+///  "The cost of asking Git which objects are gone").
 #[test]
 fn a_request_too_large_for_one_command_line_reaches_git() {
     let root: PathBuf = fixture("object-questions-large-request");
@@ -407,8 +408,10 @@ fn a_present_named_object_is_walked_after_the_presence_ask() {
 /// Why:
 ///  Measured 2026-11-28 in a partial clone whose cone left a blob out:
 ///  without the variable `cat-file --batch-check` fetched the blob and printed it present,
-///  and with it printed `<name> missing`, which is what the walk prints either way.
-///  A name on the command line would not fit for a large request, so the bytes go on standard input.
+///  and with it printed `<name> missing`,
+///  which is what the walk prints either way.
+///  A name on the command line would not fit for a large request,
+///  so the bytes go on standard input.
 #[test]
 fn the_presence_ask_carries_the_no_lazy_fetch_variable() {
     let request: GitRequest = the_presence_request(Path::new("/nowhere"), TWO_NAMES);
