@@ -3,7 +3,7 @@
 Recorded 2026-11-29.
 Unapproved and non-final:
 the round that wrote it diagnosed the failure,
-shipped the scheduler described below and ran the control quoted here,
+shipped the scheduler `connect_to_the_first_answering_address` and ran the control quoted here,
 and nobody has reviewed it.
 
 ## Symptom
@@ -112,7 +112,7 @@ socket.create_connection reached 127.0.0.8 after 5.025 s, its whole 5 s timeout 
 
 Version under test:
 `python --version` in `localhost/git-policy-native-test-base` prints `Python 3.14.10`,
-and the tag `v3.14.10`'s five files above are byte for byte the image's.
+and the five files of the tag `v3.14.10` that the root cause reads are byte for byte the image's.
 The failure and the fix were measured with the step's own program,
 not a stand-in,
 in a container with no network:
@@ -298,10 +298,10 @@ walked on 2026-11-29:
    The synchronous `socket.create_connection` is not where they offer it.
 4. **Would the repo welcome our contribution?**
    Not checked in its contribution policy,
-   because the decision above does not rest on it.
+   because the decision this section records does not rest on it.
 5. **Will they likely fix it?**
    No signal of a change:
-   the searches below found no report asking for it,
+   the searches this section records found no report asking for it,
    and CPython's own happy-eyeballs work is in `asyncio`.
 6. **Have we prototyped a minimal fix?**
    Yes,
@@ -318,6 +318,6 @@ which is about cancelling asyncio's racer and not about the synchronous connecto
 `.out-of-scope/` holds no Python entry (`rg -l "python|urllib|cpython" .out-of-scope/` printed nothing).
 
 Filing anything here would put a real person's account in front of maintainers over a behaviour they documented,
-which is the case the policy above exists to stop.
+which is the case the upstream filing policy exists to stop.
 No draft is kept,
 because there is nothing to add to a tracker that has no such report.
