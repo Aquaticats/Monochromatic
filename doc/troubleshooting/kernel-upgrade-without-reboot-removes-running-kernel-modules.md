@@ -297,6 +297,14 @@ So the next boot selects the `7.3.6-3-cachyos` entry unless someone picks anothe
 No boot was tested;
 only a reboot can test one.
 
+The owner's restarts of 2026-11-29 came up on `7.3.6-3-cachyos` (`uname -r`).
+The restored `/usr/lib/modules/7.3.5-2-cachyos`,
+182M and owned by no package,
+was removed at 2026-11-29T05:23:19-05:00,
+with no module of that kernel loaded (`/proc/modules`)
+and the signed `linux-cachyos-7.3.5-2` and `linux-cachyos-zfs-7.3.5-2` packages still in `/var/cache/pacman/pkg/`,
+from which it can be restored the same way.
+
 ## Upstream filing decision
 
 Nothing to file.
