@@ -1,7 +1,10 @@
 # Bowers & Wilkins Px7 S2e Pass-Through mode sounds like the PC looping the microphone into the headphones
 
 Diagnosed 2026-11-29T05:48:18-05:00 to 2026-11-29T05:51:50-05:00 on CachyOS,
-kernel `7.3.6-3-cachyos`, PipeWire 1.6.12, WirePlumber 0.5.19, BlueZ 5.88,
+kernel `7.3.6-3-cachyos`,
+PipeWire 1.6.12,
+WirePlumber 0.5.19,
+BlueZ 5.88,
 with the Px7 S2e connected over Bluetooth in the `a2dp-sink` profile (codec aptX HD).
 The headphones' firmware version was not read.
 
@@ -16,13 +19,17 @@ Nothing on the PC was playing at the time.
 The headphones' own Pass-Through mode was on.
 Pass-Through feeds the earcups' outside microphones into the drivers so the wearer hears their surroundings;
 the PC takes no part in it.
-Pressing the Quick Action button on the left earcup, which cycles the noise-control modes,
-stopped the sound at once (the user's report, 2026-11-29T05:50-05:00).
+Pressing the Quick Action button on the left earcup,
+which cycles the noise-control modes,
+stopped the sound at once (the user's report,
+2026-11-29T05:50-05:00).
 
-The firmware is closed, so no source trace exists for this behaviour.
+The firmware is closed,
+so no source trace exists for this behaviour.
 The manufacturer's support article that described the button's default cycle
-(noise cancellation on, Pass-Through on, both off)
-was found only in a search index:
+(noise cancellation on,
+Pass-Through on,
+both off) was found only in a search index:
 its Italian copy at `support-it.bowerswilkins.com/app/answers/detail/a_id/14698` no longer resolves in DNS,
 and the English `support.bowerswilkins.com` copy of the same answer id returns "This answer is no longer available."
 (both checked in `agent-browser` at 2026-11-29T05:51-05:00).
@@ -31,11 +38,14 @@ the button test is the deciding evidence.
 
 ### One observation that made the PC look guilty
 
-While the PC sent nothing, the Bluetooth audio transport was idle and the Pass-Through sound was audible.
+While the PC sent nothing,
+the Bluetooth audio transport was idle and the Pass-Through sound was audible.
 During a two-second stream of digital silence sent to the headphones (the positive control in "Verification"),
 the user reported that the Pass-Through sound went silent too.
-So the effect appeared exactly when the PC was idle, which reads like a PC-side loopback.
-This was a single observation; why the firmware quietens Pass-Through while an A2DP stream runs is not known.
+So the effect appeared exactly when the PC was idle,
+which reads like a PC-side loopback.
+This was a single observation;
+why the firmware quietens Pass-Through while an A2DP stream runs is not known.
 
 ## Verification
 
@@ -56,30 +66,43 @@ busctl get-property org.bluez /org/bluez/hci0/dev_<headphones-address>/sep7/fd0 
 
 ### What each showed
 
-- No `module-loopback` was loaded, and no user PipeWire or WirePlumber configuration exists
-  (`~/.config/pipewire` and `~/.config/wireplumber` are absent; `/etc/pipewire/*.conf.d` folders are empty).
-  Expected for a PC loopback: a loopback module or a filter config.
-- `pw-link --links` listed only the KWin screencast link to `plasmashell`, no audio links.
-  Expected for a PC loopback: a link from a microphone source, or from a stream reading it, to `bluez_output`.
+- No `module-loopback` was loaded,
+  and no user PipeWire or WirePlumber configuration exists
+  (`~/.config/pipewire` and `~/.config/wireplumber` are absent;
+  `/etc/pipewire/*.conf.d` folders are empty).
+  Expected for a PC loopback:
+  a loopback module or a filter config.
+- `pw-link --links` listed only the KWin screencast link to `plasmashell`,
+  no audio links.
+  Expected for a PC loopback:
+  a link from a microphone source,
+  or from a stream reading it,
+  to `bluez_output`.
 - The headphones' sink and every source were `SUSPENDED`,
-  with no sink inputs and no source outputs, sampled once a second for five seconds.
-  Expected for a PC loopback: the sink `RUNNING` and a source output on the microphone.
-- The Bluetooth card's active profile was `a2dp-sink`, which has no microphone channel,
+  with no sink inputs and no source outputs,
+  sampled once a second for five seconds.
+  Expected for a PC loopback:
+  the sink `RUNNING` and a source output on the microphone.
+- The Bluetooth card's active profile was `a2dp-sink`,
+  which has no microphone channel,
   so the headset microphone was not streaming to the PC and no hands-free sidetone could apply.
-- BlueZ reported the A2DP transport `State` as `"idle"`: no audio was crossing the Bluetooth link at all.
+- BlueZ reported the A2DP transport `State` as `"idle"`:
+  no audio was crossing the Bluetooth link at all.
 - The only PCI audio controllers are HDMI and DisplayPort outputs (`ATI R6xx HDMI` codecs);
   there is no analog codec whose mixer could route a microphone to an output.
 
 ### Positive control
 
-To show the probes could see a PC path, two seconds of silence were played to the headphones:
+To show the probes could see a PC path,
+two seconds of silence were played to the headphones:
 
 ```sh
 # doc/troubleshooting/bowers-and-wilkins-px7-s2e-pass-through-sounds-like-a-pc-mic-loopback.md
 head --bytes=384000 /dev/zero | pw-cat --playback --raw --format=s16 --rate=48000 --channels=2 -
 ```
 
-During it the sink turned `RUNNING`, a sink input appeared,
+During it the sink turned `RUNNING`,
+a sink input appeared,
 and `pw-link --links` showed `pw-cat:output_FL` and `pw-cat:output_FR` linked to the headphones' playback ports.
 Afterwards the sink went back to `SUSPENDED`.
 
@@ -89,29 +112,47 @@ Afterwards the sink went back to `SUSPENDED`.
 
 Press the Quick Action button on the left earcup until the mode is noise cancellation or off.
 The user confirmed this stopped the sound.
-Tradeoff: the wearer no longer hears their surroundings through the earcups.
+Tradeoff:
+the wearer no longer hears their surroundings through the earcups.
 The Bowers & Wilkins Music app can also set the mode and change what the button cycles through;
 that route was not tried here.
 
 ## What does not work
 
-These were checked and excluded as causes; none needed changing.
+These were checked and excluded as causes;
+none needed changing.
 
-- A PipeWire loopback or filter: none loaded, no audio links, sink suspended.
-- A browser or call app monitoring the microphone: no source outputs existed.
-- Hands-free sidetone from the headset microphone: the card was in the A2DP profile.
-- An onboard analog codec's microphone-to-output mixer path: the machine has no analog codec.
+- A PipeWire loopback or filter:
+  none loaded,
+  no audio links,
+  sink suspended.
+- A browser or call app monitoring the microphone:
+  no source outputs existed.
+- Hands-free sidetone from the headset microphone:
+  the card was in the A2DP profile.
+- An onboard analog codec's microphone-to-output mixer path:
+  the machine has no analog codec.
 
 ## Upstream filing decision
 
-Default policy is not to file, and this does not reach the first constraint.
+Default policy is not to file,
+and this does not reach the first constraint.
 
-1.  Is it really upstream's fault? No. Pass-Through is an intended headphone feature the wearer switches with a button.
-2.  Can upstream fix it? Not applicable: nothing is broken.
-3.  Are they supporting this use case? Yes; it is a listed feature.
-4.  Would the repo welcome our contribution? Not checked: there is no public repository for the firmware.
-5.  Will they likely fix it? Not applicable.
-6.  Have we prototyped a minimal fix? Not applicable.
+1.  Is it really upstream's fault?
+    No. Pass-Through is an intended headphone feature the wearer switches with a button.
+2.  Can upstream fix it?
+    Not applicable:
+    nothing is broken.
+3.  Are they supporting this use case?
+    Yes;
+    it is a listed feature.
+4.  Would the repo welcome our contribution?
+    Not checked:
+    there is no public repository for the firmware.
+5.  Will they likely fix it?
+    Not applicable.
+6.  Have we prototyped a minimal fix?
+    Not applicable.
 
 `.out-of-scope/` holds no entry for Bowers & Wilkins or PipeWire;
 no duplicate search was run because there is nothing to report.
