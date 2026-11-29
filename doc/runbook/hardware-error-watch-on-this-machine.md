@@ -48,7 +48,11 @@ Each line is a command's output of 2026-11-29.
 - `memtester` `4.7.1` and `memtest86+-efi` `9.00` are in the package database and not installed.
   No memory or CPU stress test was run:
   `AGENTS.md` bans synthetic host load,
-  and whether one test is an exception is the owner's to say.
+  and the owner,
+  asked on 2026-11-29 whether one test is an exception,
+  answered "Neither - I would do real memory test runs myself."
+  So no tester is installed by a session,
+  and the owner's own runs are the only memory test.
 
 ## What runs now
 
