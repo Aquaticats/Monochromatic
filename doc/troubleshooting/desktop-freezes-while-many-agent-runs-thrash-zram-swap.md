@@ -1449,6 +1449,193 @@ The generator run into a scratch folder makes zram0's setup `BindsTo=` and `Afte
 `dev-mapper-old\x2dnvme\x2dzram\x2dwriteback.device` (`src/generator.rs` `handle_zram_bindings` at v1.2.1),
 so a boot without the old drive's mapping sets up no zram swap at all:
 that is the cost of this order.
+A boot with the mapping did the same until 2026-11-29,
+as "Every boot waited 90 s for the mapping and came up without zram0" tells.
+
+### Every boot waited 90 s for the mapping and came up without zram0 (found 2026-11-29T05:01:04-05:00)
+
+#### Symptom
+
+At the boot of 2026-11-29 the console showed
+"A start job is running for /dev/mapper/old-nvme-zram-writeback (52s / 1min 30s)",
+and the owner saw it run out its 1 min 30 s.
+After the boot:
+
+- `zramctl` listed `zram0` with a disk size of `0B`,
+  and `/sys/block/zram0/backing_dev` read `none`;
+- `swapon --show` listed only the swap partition (`/dev/dm-1`,
+  128G,
+  priority 10);
+- `systemd-cryptsetup@old\x2dnvme\x2dzram\x2dwriteback.service` was `active (exited)` since 04:54:53 with status 0,
+  while `dev-mapper-old\x2dnvme\x2dzram\x2dwriteback.device`,
+  `systemd-zram-setup@zram0.service` and `dev-zram0.swap` were all `inactive (dead)`;
+- `systemctl --failed` listed no unit,
+  and `systemd-analyze` read `1min 49.913s (userspace)`.
+
+#### Root cause
+
+The mapping opened,
+but udev's record of it (`udevadm info --name=/dev/mapper/old-nvme-zram-writeback`) held `SYSTEMD_READY=0`
+beside `DM_UUID=CRYPT-PLAIN-old-nvme-zram-writeback` and no `ID_FS_USAGE` or `ID_PART_TABLE_TYPE`.
+The value comes from `/usr/lib/udev/rules.d/99-systemd.rules` lines 33 to 35 (systemd `262.2-1`),
+the same lines as [`rules.d/99-systemd.rules.in` at the `v262.2` tag][systemd-crypt-not-ready-rule]:
+
+```udev
+# /usr/lib/udev/rules.d/99-systemd.rules
+# Ignore encrypted devices with no identified superblock on it, since
+# we are probably still calling mke2fs or mkswap on it.
+SUBSYSTEM=="block", ENV{DM_UUID}=="CRYPT-*", ENV{ID_PART_TABLE_TYPE}=="", ENV{ID_FS_USAGE}=="", ENV{SYSTEMD_READY}="0"
+```
+
+`systemd.device(5)` on `SYSTEMD_READY=`:
+"If set to 0,
+systemd will consider this device unplugged even if it shows up in the udev tree."
+This mapping gets a fresh random key at every boot and zram writes to it raw,
+so no superblock ever appears and no later event lifts the flag.
+The swap mapping on the same drive is not caught:
+`lsblk` shows a `swap` signature on it,
+which the `swap` option of its `/etc/crypttab` line writes at every boot.
+
+zram-generator `1.2.1` binds zram0's setup to the writeback device's unit
+([`handle_zram_bindings` in `src/generator.rs` at `v1.2.1`][zram-generator-bindings]),
+and the drop-in it generated here reads:
+
+```ini
+# /run/systemd/generator/systemd-zram-setup@zram0.service.d/bindings.conf
+[Unit]
+BindsTo=dev-%i.swap dev-mapper-old\x2dnvme\x2dzram\x2dwriteback.device
+After=dev-mapper-old\x2dnvme\x2dzram\x2dwriteback.device
+```
+
+So the start job for a device unit that could never start ran out the default device timeout,
+and zram0 was never sized.
+
+The crypttab line and the generator's configuration date from 2026-11-25 and were applied then without a reboot
+("The encrypted writeback device" and "A second zram device now,
+zram0 itself from the next boot").
+By the rule,
+every boot since then waited the same way and had no zram swap;
+that is inference from the rule,
+because the journal cannot show it:
+it holds no line from PID 1 before 04:56:24 for this boot,
+and none at all for the boot that began at 2026-11-28T01:15:51-05:00 (`journalctl --list-boots`).
+Why early-boot lines are missing is a separate incident,
+not looked into here.
+
+#### The fix, applied 2026-11-29T05:06:35-05:00
+
+`/etc/udev/rules.d/99-zram-writeback-mapping-on-old-nvme-is-ready.rules`,
+with a comment naming this record:
+
+```udev
+# /etc/udev/rules.d/99-zram-writeback-mapping-on-old-nvme-is-ready.rules
+SUBSYSTEM=="block", ENV{DM_NAME}=="old-nvme-zram-writeback", ENV{SYSTEMD_READY}="1"
+```
+
+udev reads all rules files in one lexicographic order whatever their folder (`udev(7)`),
+so this file runs after `99-systemd.rules` and overrides its value;
+a name such as `99-old-nvme-…` would sort before it and be overridden instead.
+The rule has no other condition on purpose:
+zram0's setup is `BindsTo=` the device unit,
+so any event that marked the mapping unready while zram0 holds pages would swap zram0 off.
+What it gives up:
+systemd counts the mapping ready whenever it has a name,
+including a moment in which device-mapper has it suspended;
+nothing but zram uses it.
+What it leaves as it was:
+zram swap still depends on the old NVMe's `p7`,
+so a boot without that partition still waits 90 s and has no zram.
+
+Then `udevadm control --reload`,
+and a restart of the cryptsetup unit,
+which repeats the boot's own sequence of events
+(the mapping was unused:
+zram0 unsized,
+`/sys/block/dm-0/holders/` empty).
+At 05:06:39 the mapping came back with a new `DISKSEQ` (8),
+`SYSTEMD_READY=1`,
+and the device unit `active (plugged)`.
+`systemctl start dev-zram0.swap` returned in 0.243 s at 05:06:43:
+`zram0` `zstd` 61.7G at priority 100,
+`backing_dev` `/dev/dm-0`,
+`compressed_writeback` `1`.
+
+#### What the next boot must show
+
+No start job for the mapping on the console,
+and then:
+
+```sh
+# the zram swap is up, writing back to the mapping
+systemctl is-active dev-zram0.swap
+cat /sys/block/zram0/backing_dev
+swapon --show
+# compare the userspace part with the 1min 49.913s of 2026-11-29
+systemd-analyze
+```
+
+Until that boot,
+only the live reopen stands for the fix.
+
+#### What does not work, or was not taken
+
+- `udevadm trigger --action=change` alone:
+  it shows the rule matches a synthetic event,
+  not the attach a boot makes,
+  so the cryptsetup unit's restart was used instead.
+- A signature written onto the mapping at each boot (the crypttab `tmp=` option):
+  it would format a device whose only user writes to it raw,
+  and the signature would describe contents that are not there.
+- Setting `backing_dev` from an `ExecStartPre=` of our own instead of zram-generator's `writeback-device=`:
+  it would avoid the device unit,
+  but it duplicates what zram-generator owns
+  and gives up the shutdown ordering the generator adds for a writeback device
+  ("We need to shut down the zram device to disconnect the writeback device",
+  `src/generator.rs` line 221 at `v1.2.1`).
+
+#### Upstream filing decision
+
+Not filed,
+and no draft is kept.
+`.out-of-scope/` holds no entry for systemd or zram-generator (checked 2026-11-29).
+
+1.  Upstream's fault:
+    in part.
+    systemd's rule is a deliberate guess whose comment names the case it serves,
+    a mapping on which `mke2fs` or `mkswap` is still running;
+    for a random-key mapping used raw it never clears.
+2.  Can upstream fix it:
+    yes,
+    for example by letting systemd-cryptsetup mark a mapping it will not format as ready.
+3.  Supported use case:
+    no.
+    `crypttab(5)` documents a random key for swap:
+    "For swap encryption,
+    /dev/urandom may be used as key file,
+    resulting in a randomized key."
+    Its random-key uses,
+    `swap` and `tmp`,
+    both write a signature.
+    `zram-generator.conf(5)` gives a partition or a zvol as the example `writeback-device=`,
+    not an encrypted mapping.
+4.  Contributions welcome:
+    not checked,
+    since constraint 3 fails.
+5.  Likely to fix:
+    not checked,
+    since constraint 3 fails.
+6.  Prototype:
+    not attempted,
+    since constraint 3 fails.
+
+The duplicate search on 2026-11-29 found nothing:
+`gh search issues --repo systemd/systemd` for `SYSTEMD_READY crypt superblock`
+and for `plain dm-crypt urandom device never ready`,
+and `gh search issues --repo systemd/zram-generator` for `writeback crypt` and for `SYSTEMD_READY`,
+each returned no issue.
+
+[systemd-crypt-not-ready-rule]: https://github.com/systemd/systemd/blob/63511d7283d7d0e2a2fc28075481afaf1a7be8f5/rules.d/99-systemd.rules.in#L33-L35
+[zram-generator-bindings]: https://github.com/systemd/zram-generator/blob/c2685d18e596c5843b7d9027f6b8379168d753dc/src/generator.rs#L178-L206
 
 ### The hourly writeback and its budget
 
