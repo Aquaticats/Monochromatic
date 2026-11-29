@@ -82,6 +82,8 @@ pub(crate) async fn watch_loop(
     let stoppable: &AtomicBool = flags.stoppable.as_ref();
     let longest: Arc<AtomicU64> = Arc::clone(&flags.longest);
     let (limit, cadence): (Duration, crate::wait_progress::Cadence) = (terms.limit, terms.cadence);
+    let connected_window: Duration = terms.connected_window;
+    let window_variable: &'static str = terms.window_variable;
     let mut notices: Option<Box<dyn Write + Send>> = Some(terms.notices);
     let mut marks: Marks = Marks {
         since: None,
@@ -90,6 +92,7 @@ pub(crate) async fn watch_loop(
         clock: None,
         pid,
         window: limit,
+        connected_window,
         longest,
     };
     loop {
@@ -108,7 +111,7 @@ pub(crate) async fn watch_loop(
                 pid,
                 waited,
                 limit,
-                limit_note: " (CLI_GIT_CHILD_WAIT_SECONDS changes this)",
+                limit_note: format!(" ({window_variable} changes this)").as_str(),
                 repeat: marks.printed > 0,
                 ends_when_quiet: stoppable.load(Ordering::Acquire),
                 left_running_after: left_running_after(

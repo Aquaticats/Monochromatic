@@ -122,9 +122,27 @@ No Rust source of this repository starts a container today:
 `ps`,
 `rmi`,
 `volume ls` and `volume rm` through `Command::new("podman").args(...)`,
-whose arguments its callers build,
+whose arguments its callers build;
+`package/cargo-shadow/cli/src/lean_podman_real_tests.rs` writes a stand-in program named `podman`
+in a scratch folder under the build directory and runs `podman image inspect` through it;
 and the three other Rust sources that name the tool do so in prose,
 in a sample source line and in a doc comment.
+
+A file whose only commands read the store or the registry starts nothing:
+`podman pull`,
+`podman image inspect`,
+`podman images`,
+`podman ps`,
+`podman rmi`.
+The ledger lists it as a reader,
+and its comment names the commands it runs.
+`package/git-policy/cli/bin/native-fuzz-base-image.ts` is one:
+it pulls the tag its resolver chose,
+inspects the copy the host holds,
+and returns the `--build-arg` a bounded `podman build` needs.
+That build is `package/git-policy/cli.fuzz/bin/fuzz-build.ts`,
+which passes `buildLimitArguments(defaultContainerLimits)` and no weight option,
+as `podman build` has none.
 
 A start whose bound is a size decision the owner has not made is listed by path in the test
 (`UNBOUNDED_SITE_DECISIONS`) with the reason,
@@ -143,3 +161,19 @@ So a change that adds or renames such a file runs that task itself:
 the advisory `advisory-core` workflow does run this suite,
 but only when its admission gate lets a push to `main` through,
 and that gate can skip one (issue 6588).
+Both merges of 2026-11-28 that added such a file reached `main` with this case red:
+the gate skipped the advisory job on each push
+(`d3e91c5c63` at 22:08:03,
+and `a489e04ddc` at 23:02:05,
+both -05:00,
+issue 6721),
+and neither merge adds a document that names a check it ran.
+Two tasks would have shown it.
+One is this task,
+which the wrapper's guide asks a round that adds such a file to run
+(`package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md`).
+The other is the root unit aggregate:
+its glob keeps every file whose package declares no `test` task of its own
+(`mise.toml`,
+`[task_templates."test:unit"]`),
+and this package declares none.

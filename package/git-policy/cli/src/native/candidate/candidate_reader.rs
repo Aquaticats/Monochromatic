@@ -32,7 +32,6 @@ use crate::child_watch::{
     WatchTerms,
     watched_timeout_text,
 };
-use crate::child_watch_one_shot_run::reader_subject;
 /// Import the shared child-command builder.
 use crate::forwarding::git_command;
 /// Who a real-Git start runs for:
@@ -214,7 +213,7 @@ pub fn start_object_reader(
         real_git,
         global_prefix,
         overlay,
-        WatchTerms::from_environment(),
+        crate::transaction_git::object_reader_terms(),
     );
 }
 
@@ -312,9 +311,13 @@ pub fn start_object_reader_within(
         return Err(reader_ended("started without its request and reply pipes"));
     };
     // `Ok(...)` is the success variant; `Some(...)` is the "present" variant.
-    let watch: ChildWatch = ChildWatch::start(reader_subject().as_str(), child.id(), terms)
-        .kept_as("git cat-file --batch")
-        .within(crate::wait_ceilings::OBJECT_STEP_CEILING);
+    let watch: ChildWatch = ChildWatch::start(
+        crate::transaction_git::reader_subject().as_str(),
+        child.id(),
+        terms,
+    )
+    .kept_as("git cat-file --batch")
+    .within(crate::wait_ceilings::OBJECT_STEP_CEILING);
     return Ok(ObjectReader {
         child,
         pipes: Some(ReaderPipes {
@@ -371,7 +374,11 @@ impl ObjectReader {
                 CandidateFailure::ReaderEnded,
                 format!(
                     "monochromatic-git-policy-cli could not read a Git object: {}",
-                    watched_timeout_text(reader_subject().as_str(), self.watch.limit())
+                    watched_timeout_text(
+                        crate::transaction_git::reader_subject().as_str(),
+                        self.watch.limit(),
+                        self.watch.window_variable(),
+                    )
                 )
                 .as_str(),
             ));

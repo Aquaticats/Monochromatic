@@ -53,6 +53,8 @@ fn terms() -> WatchTerms {
         },
         notices: Box::new(std::io::sink()),
         on_a_landing: false,
+        connected_window: crate::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW,
+        window_variable: crate::child_class::CHILD_WAIT_VARIABLE,
     };
 }
 

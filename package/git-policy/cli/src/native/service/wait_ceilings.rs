@@ -640,6 +640,44 @@ pub const PHASE_PATIENCE: Duration = Duration::from_secs(5 * 60);
 /// so the service answers first.
 pub const PLUMBING_STEP_CEILING: Duration = Duration::from_secs(2 * 60);
 
+/// The longest one package-manager tool of a worktree repair (`pnpm install`,
+/// `cargo metadata`,
+/// `cargo clean`,
+/// `mpm-shadow install`)
+///  takes to start,
+/// before the run says it gave no answer and stops the child it finally starts.
+///  Why:
+///  `Command::spawn` returns only after the child's own `exec`,
+///  which can wait in the kernel with no end:
+/// a program on a mount whose server stopped answering,
+/// a disk that stalls.
+///  The quiet window,
+/// the ceiling and the notice above are all read from a clock the command has not reached
+///  while that wait stands,
+/// so the start is what has to be bounded;
+/// the owner's rule is "nothing should ever wait
+///  forever or indefinitely".
+///  Measured:
+/// no log here holds the length of a start,
+/// because every start it recorded returned as soon as
+///  the program was found;
+/// the value is `START_CEILING`,
+/// the wait a client grants the commit service's own start
+///  (the slowest of 52 cold starts took 1,041 ms),
+/// because both are one program's start on this host and a start that
+///  outlasts either is one the answer by hand serves better.
+/// A start that reaches it costs the repair and never the worktree:
+/// the finding names the tool
+///  and the command to run,
+/// and the worktree keeps the files Git wrote.
+///  That promise holds because the tool is held before its own `exec` until the run lets it go
+/// (`start_within`):
+/// a start this bound ends has run nothing of the tool,
+/// and the one child that was already let go and then did not
+///  come up is stopped and named as stopped,
+/// because what it wrote stands.
+pub const REPAIR_TOOL_START_CEILING: Duration = START_CEILING;
+
 /// The longest a bulk Git step that can be run twice (`fast-import`,
 /// `pack-objects`,
 /// `add` and `reset` on a private index,
@@ -815,86 +853,6 @@ pub const REPAIR_TOOL_NOTICE_AFTER: Duration = Duration::from_secs(2);
 /// so a
 ///  write this run abandons holds nothing the run's next line waits for.
 pub const REPAIR_NOTICE_WRITE_CEILING: Duration = WARNING_WRITE_CEILING;
-
-/// The longest one package-manager tool of a worktree repair (`pnpm install`,
-/// `cargo metadata`,
-/// `cargo clean`,
-/// `mpm-shadow install`)
-///  takes to start,
-/// before the run says it gave no answer and stops the child it finally starts.
-///  Why:
-///  `Command::spawn` returns only after the child's own `exec`,
-///  which can wait in the kernel with no end:
-/// a program on a mount whose server stopped answering,
-/// a disk that stalls.
-///  The quiet window,
-/// the ceiling and the notice above are all read from a clock the command has not reached
-///  while that wait stands,
-/// so the start is what has to be bounded;
-/// the owner's rule is "nothing should ever wait
-///  forever or indefinitely".
-///  Measured:
-/// no log here holds the length of a start,
-/// because every start it recorded returned as soon as
-///  the program was found;
-/// the value is `START_CEILING`,
-/// the wait a client grants the commit service's own start
-///  (the slowest of 52 cold starts took 1,041 ms),
-/// because both are one program's start on this host and a start that
-///  outlasts either is one the answer by hand serves better.
-/// A start that reaches it costs the repair and never the worktree:
-/// the finding names the tool
-///  and the command to run,
-/// and the worktree keeps the files Git wrote.
-///  That promise holds because the tool is held before its own `exec` until the run lets it go
-/// (`start_within`):
-/// a start this bound ends has run nothing of the tool,
-/// and the one child that was already let go and then did not
-///  come up is stopped and named as stopped,
-/// because what it wrote stands.
-pub const REPAIR_TOOL_START_CEILING: Duration = START_CEILING;
-
-/// The longest one package-manager tool of a worktree repair (`pnpm install`,
-/// `cargo metadata`,
-/// `cargo clean`,
-/// `mpm-shadow install`)
-///  runs,
-/// whatever it shows,
-/// before the wrapper ends it with its whole process group.
-/// The quiet window of 600 seconds
-///  (`package_repair.rs`) ends a tool that shows nothing;
-/// this ends one that keeps showing something (owner,
-/// 2026-11-04,
-/// "Silence
-///  plus a ceiling (Recommended)":
-/// "Keep ending on silence,
-/// and add a generous overall ceiling per tool,
-/// measured from real runs,
-///  after which it's ended with an error naming the tool.
-/// Con:
-/// an extremely slow but working run on a huge repository can hit the
-///  ceiling").
-///  Measured:
-/// the add timing log of this repository (79 adds,
-/// 2026-11-03T08:55:46Z to 2026-11-04T13:53:17Z;
-/// 69 of them hold the
-///  per-tool `work` figures):
-/// the longest `pnpm install` stage took 53.1 s,
-/// the longest `mpm-shadow install` stage 30.0 s,
-/// and
-///  the longest whole Cargo stage 211.2 s (it holds every `cargo metadata` and `cargo clean` of an add,
-/// 34 workspaces at most,
-/// so
-///  it bounds any one of them).
-/// Margin:
-/// the smallest whole number of minutes that is at least five times the longest,
-/// the factor the
-///  service-side ceilings use (`SERVICE_HOLD_CEILING`),
-/// so 5 times 211.2 s is 1,056 s and 18 minutes is 1,080 s.
-/// The sample is one
-///  repository over two days with warm package stores,
-/// no cold `pnpm install` of a large dependency graph.
-pub const REPAIR_TOOL_CEILING: Duration = Duration::from_secs(18 * 60);
 
 /// The longest one step of the cheap-worktree ladder that owns the checkout's conversion filters (`git read-tree`)
 /// runs before the wrapper ends it with a `SIGKILL` to Git,

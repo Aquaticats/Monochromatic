@@ -51,7 +51,11 @@ pub(super) async fn reap_within_stop_grace(
     leader: Child,
     _captured: &Capture,
 ) -> bool {
-    return reap_within(leader, crate::bounded_push::STOP_GRACE).await;
+    return reap_within(
+        leader,
+        crate::child_watch_clock_marks_and_stopping::STOP_GRACE,
+    )
+    .await;
 }
 
 /// How often a running program is looked at,
