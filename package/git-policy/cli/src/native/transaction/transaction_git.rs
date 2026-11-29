@@ -21,12 +21,18 @@
 
 /// The watched run that announces a step that takes long and stops it at the bound.
 use crate::child_class::class_of;
+use crate::child_class::{
+    CHILD_WAIT_VARIABLE,
+    ChildClass,
+};
 /// The bound of a step,
 /// which the controls of the steps' bounds still ask.
 #[cfg(test)]
 use crate::child_watch::StepBound;
 use crate::child_watch::WatchTerms;
+use crate::child_watch_clock_marks_and_stopping::grace_for;
 use crate::child_watch_one_shot_run::output_watched_within_for_a_stop;
+use crate::push_deadline_and_patience_settings::connected_window;
 use crate::repo_read_hook::try_request;
 /// Starts that ride out a short shortage of processes.
 use crate::start_retry::{
@@ -85,6 +91,7 @@ pub(crate) use crate::transaction_git_step_rerun_and_end_rules::{
     NO_REFLOG_SETTING,
     subcommand_of,
 };
+use crate::wait_progress::Cadence;
 /// `OsString` is owned operating-system text of raw bytes.
 use std::ffi::OsString;
 /// A span of time,
@@ -291,6 +298,75 @@ fn run_git_once(
 }
 
 /// What:
+///  The terms a watched step of `class` runs under:
+/// how long it may show no sign of work,
+/// how often its wait is announced,
+/// how long a connected transfer may stay silent,
+/// and the name of the variable a person changes its window with.
+/// Why:
+///   The watcher is a library's job and knows nothing of the kinds of step a Git wrapper runs;
+/// the quiet windows,
+/// the grace before the first notice,
+/// the connected window and the variable are this program's figures,
+/// and one function builds the terms from them so the synchronous face and the task of the runtime wait under the same
+///  ones.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// watchTermsOf(class, onALanding) // { limitMs: class.limit(), cadence: class.cadence(), connectedWindowMs, variable }
+/// ```
+pub fn watch_terms_of(
+    class: ChildClass,
+    on_a_landing: bool,
+) -> WatchTerms {
+    let interval: Cadence = Cadence::from_environment();
+    let limit: Duration = class.limit();
+    let environment: Vec<(OsString, OsString)> = std::env::vars_os().collect();
+    return WatchTerms {
+        limit,
+        cadence: Cadence {
+            grace: grace_for(class.notice_grace(), interval.interval, limit),
+            interval: interval.interval,
+        },
+        notices: Box::new(std::io::stderr()),
+        on_a_landing,
+        connected_window: connected_window(environment.as_slice()),
+        window_variable: CHILD_WAIT_VARIABLE,
+    };
+}
+
+/// What:
+///  The terms of a step that reads objects through a long-lived reader:
+/// those of an object-writing step,
+/// the longer class,
+///  because one request can name a large blob.
+/// Why:
+///   The reader watches one request at a time and its request can name a blob of any size,
+/// so it runs under the bulk class on purpose (a `cat-file` that answers one query through `run_git` is a quick query step).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// watchTermsOf(BULK, false)
+/// ```
+pub fn object_reader_terms() -> WatchTerms {
+    return watch_terms_of(ChildClass::Object, false);
+}
+
+/// What:
+///  How the object reader's wait names itself in notices and in the timeout sentence.
+/// Why:
+///   The reader runs under the bulk class on purpose,
+/// and its subject says so like every other step.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// `git cat-file --batch, ${labelOf(BULK)}`
+/// ```
+pub fn reader_subject() -> String {
+    return format!("git cat-file --batch, {}", ChildClass::Object.label());
+}
+
+/// What:
 ///  The watch terms of a request:
 /// those of the class its subcommand belongs to.
 /// Why:
@@ -305,7 +381,7 @@ pub(crate) fn terms_for_request(
     context: &GitContext,
     request: &GitRequest,
 ) -> WatchTerms {
-    return WatchTerms::for_class(
+    return watch_terms_of(
         class_of(request.arguments.as_slice()),
         context.step_record.on_a_landing(),
     );

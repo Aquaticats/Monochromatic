@@ -149,6 +149,9 @@ pub struct ChildWatch {
     task: Option<RunningWatcher>,
     /// The quiet window.
     limit: Duration,
+    /// The name of the variable that changes the quiet window,
+    /// which the sentence of a quiet ending names.
+    variable: &'static str,
     /// Whether a child that shows no sign of work for the window may be ended;
     /// cleared for a step that is not safe to run
     ///  twice,
@@ -271,6 +274,7 @@ impl ChildWatch {
         };
         let subject: String = String::from(waiting_for);
         let limit: Duration = terms.limit;
+        let variable: &'static str = terms.window_variable;
         // The child is this process's own unreaped child at this moment, so its number is certainly its own: the pin taken here
         //  names that child for good, and every signal of the stop goes through it (the third review's finding 1).
         let root_pin: crate::child_watch_clock_marks_and_stopping::RootPin =
@@ -318,6 +322,7 @@ impl ChildWatch {
             expired,
             task,
             limit,
+            variable,
             stoppable,
             longest,
             ledger_step: None,
@@ -461,6 +466,12 @@ impl ChildWatch {
     /// The quiet window.
     pub fn limit(&self) -> Duration {
         return self.limit;
+    }
+
+    /// The name of the variable that changes the quiet window,
+    /// which a caller names in the sentence of a quiet ending.
+    pub fn window_variable(&self) -> &'static str {
+        return self.variable;
     }
 }
 

@@ -121,6 +121,51 @@ export function mvmInstances({
 }
 
 /**
+ The mvm-owned instances whose unprefixed name is exactly `name`.
+
+ The filter is applied twice: the listing is scoped to the tool's prefix, and the
+ name must match the prefixed form exactly, so an instance another project owns
+ is never resolved. A destroy reads this rather than one instance, because an
+ instance that is already gone is not a failure of the destroy: what this host
+ kept under that name is what the destroy came to end.
+
+ @param name - VM name without the mvm- prefix
+
+ @returns the matching instances, empty when the project holds no instance of that
+ name
+
+ @throws Error when more than one instance has that name
+
+ @example
+ ```ts
+ const matches = await mvmInstancesNamed({ name: 'dev-01' });
+ ```
+ */
+export async function mvmInstancesNamed({
+  name,
+}: {
+  readonly name: string;
+},): Promise<readonly OvhInstance[]> {
+  /**
+   Full instance name; the exact match target.
+   */
+  const fullName = `${VM_PREFIX}${name}`;
+  /**
+   Owned instances whose name is exactly the full name.
+   */
+  const matches = mvmInstances({ instances: await listInstances(), },)
+    .filter(function exactName(instance,) {
+      return instance.name === fullName;
+    },);
+  if (matches.length > 1) {
+    throw new Error(
+      `ambiguous: ${String(matches.length,)} mvm-managed OVHcloud instances named ${name}`,
+    );
+  }
+  return matches;
+}
+
+/**
  Resolves one mvm-owned instance by its unprefixed name.
  
  @param name - VM name without the mvm- prefix
@@ -140,27 +185,11 @@ export async function findMvmInstance({
   readonly name: string;
 },): Promise<OvhInstance> {
   /**
-   Full instance name; the exact match target.
+   The single owned instance of that name, which the guard below proves is there.
    */
-  const fullName = `${VM_PREFIX}${name}`;
-  /**
-   Owned instances whose name is exactly the full name.
-   */
-  const matches = mvmInstances({ instances: await listInstances(), },)
-    .filter(function exactName(instance,) {
-      return instance.name === fullName;
-    },);
-  /**
-   Head plus tail so the single-match guarantee needs no non-null assertion.
-   */
-  const [match, ...rest] = matches;
+  const [match,] = await mvmInstancesNamed({ name, },);
   if (match === undefined) {
     throw new Error(`no mvm-managed OVHcloud instance named ${name}`,);
-  }
-  if (rest.length > 0) {
-    throw new Error(
-      `ambiguous: ${String(matches.length,)} mvm-managed OVHcloud instances named ${name}`,
-    );
   }
   return match;
 }

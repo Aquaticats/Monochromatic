@@ -17,7 +17,6 @@
 //! const output = await spawnWatched(command, { waitingFor, ledgerStep, terms, stoppable, bound, aStopLetsItFinish });
 //! ```
 
-use crate::child_class::ChildClass;
 use crate::child_watch::ChildWatch;
 use crate::child_watch_clock_marks_and_stopping::WatchTerms;
 /// The seam where a control holds this run before its clear,
@@ -53,30 +52,12 @@ use crate::stop_of_the_service_noticed_by_its_children::{
     Unfinished,
     begin_unfinished_work,
 };
-use crate::wait_ceilings::OBJECT_STEP_CEILING;
 use std::process::{
     Child,
     Command,
     Output,
 };
 use std::time::Duration;
-
-/// What:
-///  How the object reader's wait names itself in notices and in the timeout sentence.
-/// Why:
-///   The reader is one long-lived `cat-file --batch` whose single request can name a large blob,
-/// so it runs under the
-///  bulk class on purpose (a `cat-file` that answers one query through `run_git` is a quick query step),
-/// and its
-///  subject says so like every other step.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// `git cat-file --batch, ${labelOf(BULK)}`
-/// ```
-pub fn reader_subject() -> String {
-    return format!("git cat-file --batch, {}", ChildClass::Object.label());
-}
 
 /// What:
 ///  Run a command to its end and collect its output,
@@ -99,8 +80,9 @@ pub fn output_watched(
     command: &mut Command,
     waiting_for: &str,
     terms: WatchTerms,
+    bound: StepBound,
 ) -> std::io::Result<Output> {
-    return output_watched_stopping(command, waiting_for, waiting_for, terms, true);
+    return output_watched_stopping(command, waiting_for, waiting_for, terms, true, bound);
 }
 
 /// What:
@@ -123,15 +105,9 @@ pub fn output_watched_stopping(
     ledger_step: &str,
     terms: WatchTerms,
     stoppable: bool,
+    bound: StepBound,
 ) -> std::io::Result<Output> {
-    return output_watched_within(
-        command,
-        waiting_for,
-        ledger_step,
-        terms,
-        stoppable,
-        StepBound::EndAt(OBJECT_STEP_CEILING),
-    );
+    return output_watched_within(command, waiting_for, ledger_step, terms, stoppable, bound);
 }
 
 /// What:
@@ -206,6 +182,8 @@ pub fn output_watched_within_for_a_stop(
     >,
     started_child: Option<&std::sync::Arc<std::sync::atomic::AtomicI32>>,
 ) -> std::io::Result<Output> {
+    // The words of a quiet ending are the caller's variable's, and the terms are moved into the watch below.
+    let window_variable: &'static str = terms.window_variable;
     let ceiling: Option<Duration> = match bound {
         StepBound::EndAt(limit) => Some(limit),
         StepBound::LeaveRunning {
@@ -412,6 +390,7 @@ pub fn output_watched_within_for_a_stop(
         the_watch_could_end_it: watch.could_end_the_step(),
         expired: watch.expired(),
         limit: watch.limit(),
+        window_variable,
     };
     return match ending_of_a_watched_step(waiting_for, outlived) {
         Some(error) => Err(error),
