@@ -23,31 +23,31 @@ measurements it repeats are in
 
 ```sh
 # package/zfs/request-to-openzfs-kernel-device: run from anywhere in the repository
-mise run //package/zfs/request-to-openzfs-kernel-device:e2e -- all
-mise run //package/zfs/request-to-openzfs-kernel-device:e2e -- create --name my-guest
-mise run //package/zfs/request-to-openzfs-kernel-device:e2e -- prepare --name my-guest
-mise run //package/zfs/request-to-openzfs-kernel-device:e2e -- run --name my-guest
-mise run //package/zfs/request-to-openzfs-kernel-device:e2e -- record --name my-guest
-mise run //package/zfs/request-to-openzfs-kernel-device:e2e -- destroy --name my-guest
+mise run //package/zfs/request-to-openzfs-kernel-device:e2e -- all --backend libvirt
+mise run //package/zfs/request-to-openzfs-kernel-device:e2e -- create --backend libvirt --name my-guest
+mise run //package/zfs/request-to-openzfs-kernel-device:e2e -- prepare --backend libvirt --name my-guest
+mise run //package/zfs/request-to-openzfs-kernel-device:e2e -- run --backend libvirt --name my-guest
+mise run //package/zfs/request-to-openzfs-kernel-device:e2e -- record --backend libvirt --name my-guest
+mise run //package/zfs/request-to-openzfs-kernel-device:e2e -- destroy --backend libvirt --name my-guest
 # the step 3 arm, on a guest the two steps above prepared:
-mise run //package/zfs/request-to-openzfs-kernel-device:e2e -- wrapper --name my-guest
-mise run //package/zfs/request-to-openzfs-kernel-device:e2e -- arm --name my-guest
+mise run //package/zfs/request-to-openzfs-kernel-device:e2e -- wrapper --backend libvirt --name my-guest
+mise run //package/zfs/request-to-openzfs-kernel-device:e2e -- arm --backend libvirt --name my-guest
 # the step 4 attach arm, on the same guest:
-mise run //package/zfs/request-to-openzfs-kernel-device:e2e -- zfs-attach-pool --name my-guest
-mise run //package/zfs/request-to-openzfs-kernel-device:e2e -- zfs-attach-arm --name my-guest
-mise run //package/zfs/request-to-openzfs-kernel-device:e2e -- zfs-gate-arm --name my-guest
-mise run //package/zfs/request-to-openzfs-kernel-device:e2e -- zfs-gate-version-arm --name my-guest
-mise run //package/zfs/request-to-openzfs-kernel-device:e2e -- zfs-gate-change-arm --name my-guest
+mise run //package/zfs/request-to-openzfs-kernel-device:e2e -- zfs-attach-pool --backend libvirt --name my-guest
+mise run //package/zfs/request-to-openzfs-kernel-device:e2e -- zfs-attach-arm --backend libvirt --name my-guest
+mise run //package/zfs/request-to-openzfs-kernel-device:e2e -- zfs-gate-arm --backend libvirt --name my-guest
+mise run //package/zfs/request-to-openzfs-kernel-device:e2e -- zfs-gate-version-arm --backend libvirt --name my-guest
+mise run //package/zfs/request-to-openzfs-kernel-device:e2e -- zfs-gate-change-arm --backend libvirt --name my-guest
 # the step 7 arms (the intent property, the receipt and the nudge), in this order, on the same guest:
-mise run //package/zfs/request-to-openzfs-kernel-device:e2e -- zfs-protocol-pool --name my-guest
-mise run //package/zfs/request-to-openzfs-kernel-device:e2e -- zfs-protocol-arm --name my-guest
-mise run //package/zfs/request-to-openzfs-kernel-device:e2e -- zfs-protocol-teardown --name my-guest
-mise run //package/zfs/request-to-openzfs-kernel-device:e2e -- zfs-protocol-record --name my-guest
+mise run //package/zfs/request-to-openzfs-kernel-device:e2e -- zfs-protocol-pool --backend libvirt --name my-guest
+mise run //package/zfs/request-to-openzfs-kernel-device:e2e -- zfs-protocol-arm --backend libvirt --name my-guest
+mise run //package/zfs/request-to-openzfs-kernel-device:e2e -- zfs-protocol-teardown --backend libvirt --name my-guest
+mise run //package/zfs/request-to-openzfs-kernel-device:e2e -- zfs-protocol-record --backend libvirt --name my-guest
 # the step 16 snapshot-batch arm, on the same guest:
-mise run //package/zfs/request-to-openzfs-kernel-device:e2e -- zfs-batch-pool --name my-guest
-mise run //package/zfs/request-to-openzfs-kernel-device:e2e -- zfs-batch-arm --name my-guest
-mise run //package/zfs/request-to-openzfs-kernel-device:e2e -- zfs-batch-teardown --name my-guest
-mise run //package/zfs/request-to-openzfs-kernel-device:e2e -- zfs-batch-record --name my-guest
+mise run //package/zfs/request-to-openzfs-kernel-device:e2e -- zfs-batch-pool --backend libvirt --name my-guest
+mise run //package/zfs/request-to-openzfs-kernel-device:e2e -- zfs-batch-arm --backend libvirt --name my-guest
+mise run //package/zfs/request-to-openzfs-kernel-device:e2e -- zfs-batch-teardown --backend libvirt --name my-guest
+mise run //package/zfs/request-to-openzfs-kernel-device:e2e -- zfs-batch-record --backend libvirt --name my-guest
 ```
 
 The four `zfs-protocol-*` steps are the step 7 arm of
@@ -142,10 +142,33 @@ The recipe takes its backend from one place,
 `e2e/guest-backend.ts`,
 which reads what `mvm` itself reads:
 `--backend`,
-then the `MVM_BACKEND` environment variable,
-then `libvirt`.
-A run that names nothing makes the local guest it always made,
-and the module holds what each backend answers for the facts a guest step meets:
+then the `MVM_BACKEND` environment variable.
+A run that names neither is refused there,
+before any step reaches a guest:
+`no backend named: the guest recipe drives libvirt, ovh, and MVM_BACKEND or --backend must name one of those`.
+The owner decided on 2026-11-28 that a guest starts only when its backend is named
+(`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
+"The guest recipe refuses to start when no backend is named"),
+after a round whose script had not set the variable made a guest on the project's machine,
+so neither a local guest nor a rented machine can start by omission.
+
+The `e2e` task names `libvirt` for a run that names nothing,
+and that word is in the task's own command,
+so a variable exported beside the task does not reach the recipe;
+a run on OVHcloud names the backend on the recipe's own command line instead:
+
+```sh
+# package/zfs/request-to-openzfs-kernel-device: one machine on OVHcloud
+mise run //package/zfs/request-to-openzfs-kernel-device:e2e -- create --backend ovh --name my-guest
+```
+
+`mvm` itself still answers `libvirt` for a run that names nothing
+(`DEFAULT_BACKEND_KIND`),
+and this recipe does not follow that default:
+its own check reads `mvm`'s declaration out of
+`package/mvm/cli/src/backend/registry.ts` and holds the refusal against it.
+
+The module holds what each backend answers for the facts a guest step meets:
 
 - the guest's hostname,
   which is the name the run gave on `libvirt`
@@ -211,8 +234,12 @@ made `b3-16` in `BHS5` from the image `Ubuntu 24.04`
 (the size `mvm`'s own README names as an example of a larger flavour;
 the guest's own processor count and memory were not read before it was destroyed)
 (the recipe's own run,
-and then a wrapper driver's through its `mise` task with
-`MVM_BACKEND=ovh`),
+and then a wrapper driver's through its
+`mise` task with
+`MVM_BACKEND=ovh`,
+which a task no longer passes on: the tasks name `libvirt` since 2026-11-29,
+so a run of one on OVHcloud names `--backend ovh` on the recipe's or the driver's
+own command line),
 prepared one (kernel `6.8.0-136-generic`,
 OpenZFS 2.4.4 built in the guest),
 ran the step 4 attach arm on the first (6 passed,
