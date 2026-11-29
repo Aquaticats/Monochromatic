@@ -117,8 +117,16 @@ impl ForcedActs {
 pub fn delete_the_persons_lock(registration: &Path) -> Result<String, RemovalStop> {
     let path: PathBuf = registration.join(THE_LOCKS_FILE);
     return match std::fs::remove_file(path.as_path()) {
+        // What: the line names the one act and promises nothing after it.
+        // Why:  this line travels out in a stop as well as in the report (`a_stops_first_act.rs`), and a stop is a
+        //       removal that removed no worktree, so a line saying it did would be untrue there (the alpha.56 read's L2).
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // `two forces were given, so this removal deleted the lock at ${path} that this add did not write`
+        // ```
         Ok(()) => Ok(format!(
-            "two forces were given, so this removal deleted the lock at {} that this add did not write, and then removed the worktree",
+            "two forces were given, so this removal deleted the lock at {} that this add did not write",
             path.display()
         )),
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(format!(

@@ -20,6 +20,7 @@
 //! const done = theHeadGonePath(input, folder, plan, planPath, lost, pool);
 //! ```
 
+use crate::worktree_clone_removal_proof_and_plan::a_stops_first_act::the_stop_naming_what_force_did;
 use crate::worktree_clone_removal_proof_and_plan::loss_names::NamesToBeLost;
 use crate::worktree_clone_removal_proof_and_plan::plan_names_and_states::the_names_destroyed;
 use crate::worktree_clone_removal_proof_and_plan::plan_publication::PlanFolder;
@@ -75,6 +76,43 @@ pub(super) fn the_head_gone_path(
     )? {
         forced.lines.push(line);
     }
+    // What: every stop this path takes after the lock's answer carries what force did before it.
+    // Why:  the report that prints those lines is written only by a removal that finishes, so a stop after the unlink
+    //       would otherwise leave the person with no word about the protection they lost (the alpha.54 read's M1, the
+    //       alpha.55 read's L3, and the alpha.56 read's L2, which keeps the words off every stop before the unlink).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return theRestOfTheHeadGonePath(input, folder, standing, planPath, lost, forced).catch(theStopNamingWhatForceDid);
+    // ```
+    let acts_a_force_made: ForcedActs = forced.clone();
+    return the_rest_of_the_head_gone_path(input, folder, standing, plan_path, lost, forced)
+        .map_err(|stop| return the_stop_naming_what_force_did(stop, &acts_a_force_made));
+}
+
+/// What:
+///  Every step of the head-gone path after the person's lock was answered,
+///  so one caller wraps them all in what force did.
+/// Why:
+///  The settle,
+///  the origin cleanup and the write of the plan's own lines can each stop,
+///  and a stop of any of them leaves the removal with the acts it already made.
+///
+/// # Throws
+/// The step that stopped.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const done = theRestOfTheHeadGonePath(input, folder, standing, planPath, lost, forced);
+/// ```
+fn the_rest_of_the_head_gone_path(
+    input: &RemovalCompletion<'_>,
+    folder: PlanFolder,
+    standing: DestructionPlan,
+    plan_path: PathBuf,
+    lost: NamesToBeLost,
+    forced: ForcedActs,
+) -> Result<TheRemovalDone, RemovalStop> {
     let mut plan: DestructionPlan = standing;
     match crate::worktree_clone_removal_proof_and_plan::removal_head_destroy::the_clone_absence(
         input.probe,

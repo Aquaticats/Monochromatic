@@ -19,6 +19,7 @@
 //! if (stopped) throw stopped;
 //! ```
 
+use crate::worktree_clone_removal_proof_and_plan::a_stops_first_act::the_stop_carrying_the_lines;
 use crate::worktree_clone_removal_proof_and_plan::plan_names_and_states::the_names_destroyed;
 use crate::worktree_clone_removal_proof_and_plan::plan_record::DestructionPlan;
 use crate::worktree_clone_removal_proof_and_plan::removal_completion_inputs::RemovalCompletion;
@@ -115,10 +116,33 @@ pub(crate) fn at_the_unmount(
     input: &RemovalCompletion<'_>,
     stop: RemovalStop,
 ) -> RemovalStop {
+    // What: the acts the step already carried, and the step's own stop under them.
+    // Why:  a rollback replaces the step's sentence with the cancellation, so the acts are read here and put back
+    //       around the stop this call answers; a deletion of a person's lock that the step made is otherwise lost
+    //       (the alpha.56 read's L2).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const carried = linesOf(stop); const inner = underTheActs(stop);
+    // ```
+    let carried: Vec<String> = match &stop {
+        RemovalStop::TheActsOfForceBeforeTheStop {
+            lines,
+            ..
+        } => lines.clone(),
+        _ => Vec::new(),
+    };
+    let inner: &RemovalStop = match &stop {
+        RemovalStop::TheActsOfForceBeforeTheStop {
+            then,
+            ..
+        } => then.as_ref(),
+        _ => &stop,
+    };
     let RemovalStop::UnmountFailed {
         step,
         ..
-    } = &stop
+    } = inner
     else {
         return stop;
     };
@@ -134,7 +158,7 @@ pub(crate) fn at_the_unmount(
         stop: TheStopPoint::InStaging,
     };
     return match cancelled_at(&the) {
-        Some(stopped) => stopped,
+        Some(stopped) => the_stop_carrying_the_lines(stopped, carried.as_slice()),
         None => stop,
     };
 }
