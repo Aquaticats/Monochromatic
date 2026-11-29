@@ -37,6 +37,7 @@ use crate::worktree_copy_journal::{
 };
 use crate::worktree_copy_journal_removal::remove_file_if_present;
 use crate::worktree_copy_stage_made_object::remove_made;
+use crate::worktree_copy_stage_maker_record::remove_maker;
 use std::path::{
     Path,
     PathBuf,
@@ -205,8 +206,10 @@ impl StageClaim {
     /// await claim.releaseUnsynced();
     /// ```
     pub fn release_unsynced(self) -> Result<(), WorktreeCopyError> {
-        // The same order as the durable release: the record of the object made, the record, the marker, then the claim.
+        // The same order as the durable release: the record of the object made, the record of the process that made it,
+        // the record, the marker, then the claim.
         remove_made(self.path.as_path())?;
+        remove_maker(self.path.as_path())?;
         if let Some(record) = self.destination_record.as_deref() {
             remove_file_if_present(record)?;
         }
@@ -375,9 +378,10 @@ impl StageClaim {
     /// ```
     pub fn release(self) -> Result<(), WorktreeCopyError> {
         // The record of the object the stage's creation made goes first, so a kill in between leaves a claim whose stage
-        // a later command reports rather than removes; then the destination record goes before the marker, and the marker
-        // before the claim.
+        // a later command reports rather than removes; then the record of the process that made the stage, the
+        // destination record before the marker, and the marker before the claim.
         remove_made(self.path.as_path())?;
+        remove_maker(self.path.as_path())?;
         if let Some(record) = self.destination_record.as_deref() {
             remove_file_if_present(record)?;
         }

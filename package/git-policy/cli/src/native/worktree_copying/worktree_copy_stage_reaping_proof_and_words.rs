@@ -74,6 +74,10 @@ pub(crate) enum Provenance {
     Proved,
     /// Nothing stands at the name any more.
     Gone,
+    /// No record of the object the creation made stands beside the claim at all,
+    /// which is every stage a plain copy fills,
+    /// so what decides that folder is the process that made it.
+    Unrecorded,
     /// Nothing proves the folder is one the wrapper made and still holds what it made,
     /// in words the person reads.
     Unproved(String),
@@ -144,14 +148,14 @@ pub(crate) fn provenance_of(
             std::fs::symlink_metadata(made_record_beside_claim(claim).as_path()).is_ok();
         // A file that stands there and does not read is damage, which is said differently from an absent record, so the
         // person knows whether to look at a file of their own or at nothing.
-        return Ok(Provenance::Unproved(match stands {
-            true => String::from(
+        return Ok(match stands {
+            true => Provenance::Unproved(String::from(
                 "the record of the object its creation made does not read as this release writes it",
-            ),
-            false => {
-                String::from("no record of the object its creation made stands beside its claim")
-            }
-        }));
+            )),
+            // A stage a plain copy fills never gets this record: only a creation that records the object it is about to
+            // make writes one (`worktree_copy_stage_made_object.rs`).
+            false => Provenance::Unrecorded,
+        });
     };
     if made.container.as_path() != container {
         return Ok(Provenance::Unproved(format!(
@@ -207,8 +211,89 @@ pub(crate) fn kept_stage_words(
     container: &Path,
     reason: &str,
 ) -> String {
+    let quoted: String = crate::stale_ref_lock_message::shell_quote(container);
     return format!(
-        "monochromatic-git-policy-cli: the stage {} was left by an interrupted `git worktree add` and was not changed: {reason}; remove it yourself once nothing needs it (`btrfs subvolume delete` for a snapshot, `rm -r` otherwise).",
+        "monochromatic-git-policy-cli: the stage {} was left by an interrupted `git worktree add` and was not changed: {reason}; no other `git` command in this repository reads or writes it, so remove it whenever the process that made it is gone: `rm -r -- {quoted}` (or `btrfs subvolume delete -- {quoted}` when it is a snapshot).",
+        quote(container.to_string_lossy().as_ref())
+    );
+}
+
+/// What:
+///  The words for a stage the reaping keeps because the process that made it still runs,
+///  and the words for one it keeps because nothing proves that process gone or running.
+/// Why:
+///   A stage a plain copy fills has no record of the object its creation made,
+/// so the person reads the other fact that decides it:
+/// which process made the folder and what this command could make of it,
+/// with the one command left to them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// keptStageWords(container, `the process that made it, process ${pid}, still runs, and no record of the object its creation made stands beside its claim`)
+/// ```
+pub(crate) fn kept_stage_of_a_live_maker_words(
+    container: &Path,
+    pid: i64,
+) -> String {
+    return kept_stage_words(
+        container,
+        format!(
+            "the process that made it, process {pid}, still runs, and no record of the object its creation made stands beside its claim"
+        )
+        .as_str(),
+    );
+}
+
+/// What:
+///  The words for a stage the reaping keeps because nothing proves the process that made it gone or running.
+/// Why:
+///   The person reads what could not be compared and,
+/// where the record names one,
+/// which process to look for,
+/// so the one command left to them is taken with both facts in hand.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// keptStageWords(container, `nothing shows whether the process that made it, process ${pid}, still runs: ${reason}, and no record of the object its creation made stands beside its claim`)
+/// ```
+pub(crate) fn kept_stage_of_an_unjudged_maker_words(
+    container: &Path,
+    pid: Option<i64>,
+    reason: &str,
+) -> String {
+    let caused: String = match pid {
+        Some(number) => format!(
+            "nothing shows whether the process that made it, process {number}, still runs: {reason}"
+        ),
+        None => format!("nothing shows which process made it: {reason}"),
+    };
+    return kept_stage_words(
+        container,
+        format!(
+            "{caused}, and no record of the object its creation made stands beside its claim"
+        )
+        .as_str(),
+    );
+}
+
+/// What:
+///  The words for a stage an add left that the record of its maker proved gone,
+///  and that the reaping therefore removed.
+/// Why:
+///   The person reads what went and which process turned out to be gone,
+/// so a folder that held a copy of their ignored state does not disappear without a word.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// `removed the stage ${path} that an interrupted \`git worktree add\` left behind: the process that made it, process ${pid}, is not running (${why}).`
+/// ```
+pub(crate) fn removed_stage_of_a_gone_maker_words(
+    container: &Path,
+    pid: i64,
+    why: &str,
+) -> String {
+    return format!(
+        "monochromatic-git-policy-cli: removed the stage {} that an interrupted `git worktree add` left behind: the process that made it, process {pid}, is not running ({why}).",
         quote(container.to_string_lossy().as_ref())
     );
 }

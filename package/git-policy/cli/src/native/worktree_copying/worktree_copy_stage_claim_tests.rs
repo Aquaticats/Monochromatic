@@ -662,13 +662,11 @@ fn an_unbound_add_deletes_nothing_and_is_reported() {
     // The process dies here: the claim is neither released nor dropped cleanly.
     std::mem::forget(claim);
     let notices: Vec<String> = reap_abandoned_stages(common.as_path()).expect("reap");
-    assert!(container.exists(), "the stage stays");
+    assert!(
+        !container.exists(),
+        "the stage the add's gone maker left is removed"
+    );
     assert_eq!(notices.len(), 2, "{notices:?}");
-    std::fs::set_permissions(
-        container.join("payload/locked"),
-        std::fs::Permissions::from_mode(0o700),
-    )
-    .expect("writable");
     let shown: String = crate::shell_quote::shell_quote(destination.as_os_str().as_bytes());
     assert!(
         notices[1].contains("nothing proves it is the add's")
@@ -679,10 +677,10 @@ fn an_unbound_add_deletes_nothing_and_is_reported() {
     assert!(destination.join(".git").exists(), "nothing was deleted");
     let again: Vec<String> = reap_abandoned_stages(common.as_path()).expect("again");
     assert!(
-        again.iter().any(|notice: &String| {
-            return notice.contains("was left by an interrupted");
+        again.iter().all(|notice: &String| {
+            return !notice.contains("was left by an interrupted");
         }),
-        "the stage is named again while it stands: {again:?}"
+        "the stage is named no more once it is gone: {again:?}"
     );
     remove(root.as_path());
 }
@@ -1141,8 +1139,22 @@ fn a_lookup_that_fails_keeps_the_record_and_says_the_state_is_unknown() {
 /// whatever stands at the name,
 /// and
 ///  its claim stays so the next command reports it again.
+/// What:
+///  A stage of an add whose maker is gone,
+///  holding an entry a person wrote into it.
+/// Why:
+///  The record of the object a stage's creation made is what tells a person's entry from the wrapper's
+///  (`worktree_copy_stage_entries_the_record_accounts_for.rs`),
+///  and a stage a plain copy fills has none;
+///  so a folder whose maker is proved gone goes whole,
+///  and the person reads what went and which process was gone.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const claim = await claimStageForAddAs(common, destination, deadCopyOwner()); abandonStage(claim.container); writeFile(join(claim.container,'payload','foreign'),'mine'); forget(claim);
+/// ```
 #[test]
-fn a_stage_named_by_an_add_is_reported_and_never_removed() {
+fn a_stage_whose_maker_is_gone_is_removed_though_a_stranger_wrote_in_it() {
     let (root, common, destination) = scene("claim-add-stage");
     let claim: StageClaim =
         claim_stage_for_add_as(common.as_path(), destination.as_path(), &dead_copy_owner())
@@ -1154,33 +1166,24 @@ fn a_stage_named_by_an_add_is_reported_and_never_removed() {
     )
     .expect("foreign content");
     let container: PathBuf = claim.container().to_path_buf();
+    age_past_the_patience(claim.path.with_extension("add").as_path());
     std::mem::forget(claim);
     let notices: Vec<String> = reap_abandoned_stages(common.as_path()).expect("reap");
     assert!(
-        container.join("payload/foreign").exists(),
-        "the stage stays"
+        !container.exists(),
+        "the stage of a proved-gone maker goes whole"
     );
     assert!(
         notices.iter().any(|notice: &String| {
-            return notice.contains("was not changed")
-                && notice.contains("was left by an interrupted");
+            return notice.contains("removed the stage")
+                && notice.contains("the process that made it");
         }),
-        "{notices:?}"
+        "the line says what went and why: {notices:?}"
     );
     assert!(
-        stage_claims_exist(common.as_path()).expect("claims"),
-        "the claim stays while the stage stands"
+        !stage_claims_exist(common.as_path()).expect("claims"),
+        "the claim goes with the stage"
     );
-    assert_eq!(
-        reap_abandoned_stages(common.as_path()).expect("again"),
-        notices,
-        "the next command names the stage again"
-    );
-    std::fs::set_permissions(
-        container.join("payload/locked"),
-        std::fs::Permissions::from_mode(0o700),
-    )
-    .expect("writable");
     remove(root.as_path());
 }
 
@@ -2519,15 +2522,143 @@ fn the_stage_of_an_add_is_removed_when_its_record_proves_the_object() {
 
 /// A stage the record of the object does not prove is reported and never removed,
 /// and its claim stays so the next command reports it again.
-#[test]
-fn a_stage_the_record_of_its_object_does_not_prove_is_reported_and_kept() {
-    let (root, common, destination) = scene("claim-add-unproved");
+/// What:
+///  A stage a plain copy fills,
+///  whose maker is gone.
+/// Why:
+///  The record of the object a stage's creation made is written only where a creation records one
+///  (`worktree_copy_stage_made_object.rs`, the snapshot ladder);
+///  a stage a copy fills has none,
+///  and the process that made it is the only other record of it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const claim = await claimStageForAddAs(common, destination, deadCopyOwner()); abandonStage(claim.container); forget(claim);
+/// ```
+fn a_stage_whose_maker_is_gone_without_an_object_record(name: &str) -> (PathBuf, PathBuf, PathBuf) {
+    let (root, common, destination) = scene(name);
     let claim: StageClaim =
         claim_stage_for_add_as(common.as_path(), destination.as_path(), &dead_copy_owner())
             .expect("claim");
     abandoned_stage(claim.container());
     let container: PathBuf = claim.container().to_path_buf();
+    // The add's own record is aged past the grace a record that names no Git is kept for, so a control does not wait a
+    // minute for the settlement the next command makes.
+    age_past_the_patience(claim.path.with_extension("add").as_path());
+    // The process that made the stage dies here: neither the claim nor its records are released.
     std::mem::forget(claim);
+    return (root, common, container);
+}
+
+/// A stage a plain copy filled is removed once the process that made it is proved gone,
+/// and the person reads which process that was.
+#[test]
+fn the_stage_of_a_gone_maker_is_removed_without_a_record_of_its_object() {
+    let (root, common, container) = a_stage_whose_maker_is_gone_without_an_object_record(
+        "claim-add-maker-gone",
+    );
+    let notices: Vec<String> = reap_abandoned_stages(common.as_path()).expect("reap");
+    assert!(
+        !container.exists(),
+        "the stage a gone maker left is removed"
+    );
+    assert!(
+        notices.iter().any(|notice: &String| {
+            return notice.contains("removed the stage")
+                && notice.contains("the process that made it")
+                && notice.contains("is not running");
+        }),
+        "one line says what went and which process is gone: {notices:?}"
+    );
+    assert!(
+        !stage_claims_exist(common.as_path()).expect("claims"),
+        "the claim goes once its stage is gone"
+    );
+    remove(root.as_path());
+}
+
+/// A stage a live add is filling is left whole,
+/// and the add that owns it finishes.
+#[test]
+fn the_stage_of_a_live_maker_is_kept_and_its_add_finishes() {
+    let (root, common, destination) = scene("claim-add-maker-lives");
+    let owner: crate::worktree_copy_owner::CopyOwner = current_copy_owner().expect("owner");
+    let claim: StageClaim = claim_stage_for_add_as(common.as_path(), destination.as_path(), &owner)
+        .expect("claim");
+    abandoned_stage(claim.container());
+    let container: PathBuf = claim.container().to_path_buf();
+    let notices: Vec<String> = reap_abandoned_stages(common.as_path()).expect("reap");
+    assert!(container.join("payload/locked/data").exists(), "the stage stays");
+    assert!(
+        notices.is_empty(),
+        "a live add's own stage is nobody else's to report: {notices:?}"
+    );
+    claim.settle().expect("the add finishes");
+    assert!(
+        !stage_claims_exist(common.as_path()).expect("claims"),
+        "the add's records go as its own release removes them"
+    );
+    assert!(container.exists(), "the stage stays for the add to install");
+    make_removable(container.as_path());
+    remove(root.as_path());
+}
+
+/// A claim whose owner line a repair wrote again keeps its stage while the record beside it names a process that runs.
+///
+/// A claim this release cannot read is written again without an owner
+/// (`worktree_copy_unreadable_records.rs`), and a claim that names no owner is one no process holds;
+/// the record of the process that made the stage is then the only thing between a live add's stage and the next
+/// command's sweep.
+#[test]
+fn a_claim_whose_owner_line_is_gone_keeps_its_stage_while_its_maker_runs() {
+    let (root, common, destination) = scene("claim-add-owner-line-gone");
+    let owner: crate::worktree_copy_owner::CopyOwner = current_copy_owner().expect("owner");
+    let claim: StageClaim = claim_stage_for_add_as(common.as_path(), destination.as_path(), &owner)
+        .expect("claim");
+    abandoned_stage(claim.container());
+    let container: PathBuf = claim.container().to_path_buf();
+    let claim_path: PathBuf = claim.path.clone();
+    rewrite_claim(claim_path.as_path(), container.as_path()).expect("written again");
+    // The add itself is out of this command's reach, so the claim outlives it as a killed command's does.
+    std::mem::forget(claim);
+    let notices: Vec<String> = reap_abandoned_stages(common.as_path()).expect("reap");
+    assert!(
+        container.join("payload/locked/data").exists(),
+        "the stage of a maker that runs stays"
+    );
+    assert!(
+        notices.iter().any(|notice: &String| {
+            return notice.contains("was not changed")
+                && notice.contains("still runs")
+                && notice.contains(owner.pid.to_string().as_str());
+        }),
+        "the line names the process that still runs: {notices:?}"
+    );
+    make_removable(container.as_path());
+    std::fs::remove_file(claim_path.as_path()).expect("the claim is tidied before the fixture goes");
+    std::fs::remove_file(claim_path.with_extension("add"))
+        .expect("the destination record is tidied before the fixture goes");
+    std::fs::remove_file(claim_path.with_extension("maker"))
+        .expect("the maker record is tidied before the fixture goes");
+    remove(root.as_path());
+}
+#[test]
+fn a_stage_whose_maker_record_cannot_be_read_is_kept() {
+    let (root, common, container) = a_stage_whose_maker_is_gone_without_an_object_record(
+        "claim-add-maker-damaged",
+    );
+    let claim: PathBuf = std::fs::read_dir(journal_root(common.as_path()).as_path())
+        .expect("listing")
+        .flatten()
+        .map(|entry| return entry.path())
+        .find(|path| {
+            return path
+                .extension()
+                .is_some_and(|extension| return extension == "stage");
+        })
+        .expect("the claim of the stage");
+    std::fs::write(claim.with_extension("maker"), b"identity=not a record\n")
+        .expect("a record a cut-off write left");
     let notices: Vec<String> = reap_abandoned_stages(common.as_path()).expect("reap");
     assert!(
         container.join("payload/locked/data").exists(),
@@ -2536,9 +2667,9 @@ fn a_stage_the_record_of_its_object_does_not_prove_is_reported_and_kept() {
     assert!(
         notices.iter().any(|notice: &String| {
             return notice.contains("was not changed")
-                && notice.contains("no record of the object its creation made");
+                && notice.contains("does not read as this release writes it");
         }),
-        "{notices:?}"
+        "the line says the record does not read: {notices:?}"
     );
     assert!(
         stage_claims_exist(common.as_path()).expect("claims"),
@@ -2548,8 +2679,48 @@ fn a_stage_the_record_of_its_object_does_not_prove_is_reported_and_kept() {
     remove(root.as_path());
 }
 
-/// A record that does not read as this release writes it proves nothing,
-/// so the folder it names is kept.
+/// Two adds at once: only the stage whose maker is gone is removed,
+/// and the live add's stage and records are untouched.
+#[test]
+fn two_adds_at_once_leave_the_live_adds_stage_whole() {
+    let (root, common, destination) = scene("claim-add-two-at-once");
+    let dead: StageClaim =
+        claim_stage_for_add_as(common.as_path(), destination.as_path(), &dead_copy_owner())
+            .expect("dead claim");
+    abandoned_stage(dead.container());
+    let dead_container: PathBuf = dead.container().to_path_buf();
+    age_past_the_patience(dead.path.with_extension("add").as_path());
+    std::mem::forget(dead);
+    let live: StageClaim = claim_stage_for_add_as(
+        common.as_path(),
+        destination.as_path(),
+        &current_copy_owner().expect("owner"),
+    )
+    .expect("live claim");
+    abandoned_stage(live.container());
+    let live_container: PathBuf = live.container().to_path_buf();
+    let notices: Vec<String> = reap_abandoned_stages(common.as_path()).expect("reap");
+    assert!(!dead_container.exists(), "the gone maker's stage goes");
+    assert!(
+        live_container.join("payload/locked/data").exists(),
+        "the live maker's stage stays"
+    );
+    assert!(
+        notices.iter().all(|notice: &String| {
+            return !notice.contains(live_container.to_string_lossy().as_ref());
+        }),
+        "no line names the live add's stage: {notices:?}"
+    );
+    live.settle().expect("the live add finishes");
+    assert!(!stage_claims_exist(common.as_path()).expect("claims"));
+    assert!(live_container.exists(), "its stage stays to be installed");
+    make_removable(dead_container.as_path());
+    make_removable(live_container.as_path());
+    remove(root.as_path());
+}
+
+/// A record of an object that stands there and does not read proves nothing,
+/// so the folder it names is kept rather than taken for one a copy filled.
 #[test]
 fn a_record_of_an_object_that_does_not_read_keeps_the_stage() {
     let (root, common, container, record) =

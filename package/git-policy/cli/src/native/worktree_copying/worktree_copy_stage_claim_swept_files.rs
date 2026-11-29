@@ -24,6 +24,7 @@ use crate::worktree_copy_error::{
 use crate::worktree_copy_journal_removal::remove_file_and_say;
 use crate::worktree_copy_stage_claim_owner_verdicts::StageVerdicts;
 use crate::worktree_copy_stage_made_object::MADE_SUFFIX;
+use crate::worktree_copy_stage_maker_record::MAKER_SUFFIX;
 use std::path::{
     Path,
     PathBuf,
@@ -56,10 +57,12 @@ pub fn remove_dead_temporaries(
 }
 
 /// What:
-///  Removes every record of a stage's object that no claim beside it names.
+///  Removes every record of a stage's object,
+/// and every record of the process that made one,
+/// that no claim beside it names.
 /// Why:
-///   A claim is released with its record,
-/// but a kill between the two removals leaves the record,
+///   A claim is released with its records,
+/// but a kill between the two removals leaves them,
 /// and so does a claim another command
 ///  reaped;
 /// a record nothing claims proves nothing about any folder and no later command reads it,
@@ -75,7 +78,7 @@ pub fn remove_dead_temporaries(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// for (const name of list(root).filter((name) => name.endsWith(MADE_SUFFIX))) if (!exists(claimOf(name))) await rm(join(root, name));
+/// for (const name of list(root).filter((name) => name.endsWith(MADE_SUFFIX) || name.endsWith(MAKER_SUFFIX))) if (!exists(claimOf(name))) await rm(join(root, name));
 /// ```
 pub(crate) fn remove_records_nothing_claims(root: &Path) -> Result<bool, WorktreeCopyError> {
     // `match` treats an absent root as holding no records, and every other failure as fatal.
@@ -92,7 +95,10 @@ pub(crate) fn remove_records_nothing_claims(root: &Path) -> Result<bool, Worktre
             .unwrap_or_default()
             .to_string_lossy()
             .into_owned();
-        let Some(identifier) = name.strip_suffix(MADE_SUFFIX) else {
+        let Some(identifier) = name
+            .strip_suffix(MADE_SUFFIX)
+            .or_else(|| return name.strip_suffix(MAKER_SUFFIX))
+        else {
             continue;
         };
         if !root.join(format!("{identifier}.stage")).exists() {
