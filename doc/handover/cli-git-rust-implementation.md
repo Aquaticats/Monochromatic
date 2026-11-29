@@ -2848,8 +2848,19 @@ where the run before it had ended `failed`.
   and it left the checkout as it found it.
 
 What that leaves for the morning:
-the wrapper's Clippy does not run offline on `main` until the new lock's crates are fetched (issue 6712),
-which comes before the whole gate.
+the wrapper does not compile on `main`.
+This sentence first said that Clippy only needed the new lock's crates fetched;
+that was corrected 2026-11-29T03:06:38-05:00,
+after the crates were in the cache and the compile check was run:
+`mise run //package/git-policy/cli:native:check` at `2164f6ce21` ends
+`[//package/git-policy/cli:native:check] ERROR task failed` on three errors,
+all from the same lock change,
+which moved `jiff` from `0.2.45` to `1.0.3`:
+`cannot find Zoned in jiff` at `src/native/worktree_clone_removal_proof_and_plan/started_moment.rs:58`,
+and `cannot find type Zoned in crate jiff` and `no method named to_zoned` at
+`src/native/conflict/discarded_prune_stamps.rs:107`.
+Issue 6712 carries them.
+Its fix comes before the whole gate and before anything else on the wrapper.
 
 Read after it for the shutdown,
 changing nothing:
@@ -2878,7 +2889,16 @@ so nothing copied them;
 `git status` showed no tracked file changed;
 and the top of the checkout held no stray `HEAD`,
 `objects` or `refs`,
-so the ignored names `config` and `hooks` among the 24 were this unpacking's and no earlier leftover.
+so no stray Git directory stood there.
+For the four names among the 24 that `.gitignore` ignores,
+`config`,
+`hooks`,
+`tmp` and `keymap.bin`,
+it was not shown that no file of the same name stood there before:
+an ignored file is in no listing this session had taken,
+and the unpacking would have replaced one.
+(Corrected 2026-11-29T03:06:38-05:00;
+the sentence first said they were no earlier leftover.)
 The unpacked `etc` held the image's own ten entries and no key.
 
 The 24 entries were then removed by their literal paths.
@@ -2891,6 +2911,124 @@ pushed or read beyond file names.
 What prevents it:
 a command that unpacks or writes into "here" names its target folder in the same command,
 and the listing form of the tool was all the check needed.
+
+#### The state at the shutdown of 2026-11-29
+
+Written 2026-11-29T03:06:38-05:00,
+as the last thing before the machine is powered off.
+Every time and count in this section was read from a command's output.
+Unapproved and non-final:
+the owner declares work complete.
+
+At about 2026-11-28T22:57-05:00 the owner asked for everything in flight to finish and for the system to be shut down.
+Every round that was in flight ended by itself,
+the last at 2026-11-29T02:58-05:00,
+and none was cut.
+
+Merged since that request,
+each after its report was read whole:
+`8a051bfaaa` (issue 6702),
+`a489e04ddc` (issue 6694),
+`2a4c6ace3d` (issue 6705),
+`1964c038f1` (the forced arm threaded down),
+`96c14c2629` (issue 6409),
+`2941fb7831` (the read of `monochromatic-lint` `0.5.2-alpha.30`),
+`6ca683b1f9` (issue 6703),
+`deb135bf18` (the guest arms' record),
+`a6002716c3` (the read of `mpm-shadow` `0.2.7-alpha.25`),
+`10ee7911bd` (the read of `cargo-shadow` `0.1.5-alpha.22`)
+and `2164f6ce21` (the measured route for a guest round).
+The daily update landed `da86c68ade` and `e1e04c611a` between them.
+
+Held on purpose:
+the branch that makes `mvm` itself refuse a command naming no backend stands unmerged on `origin` at `e6eb9f74d1`,
+waiting for the owner's yes.
+
+Nothing was released,
+installed by hand,
+gated or started after the request.
+
+##### What the morning meets first
+
+`main` does not build the wrapper since the daily update's dependency commit,
+which moved `jiff` from `0.2.45` to `1.0.3` (issues 6712 and 6713).
+Until that is fixed there is no Clippy,
+no host test,
+no gate and no release of the wrapper.
+
+The order this session would take the morning's work in,
+which replaces the order given in the section on the owner's shutdown request:
+
+1.  The wrapper's build against `jiff` `1.0.3`,
+    after one read of that crate's own notes for its `1.0`.
+2.  One whole gate on `main`,
+    then the wrapper's `0.6.1-alpha.56` with its second pass.
+3.  `cargo-shadow` `0.1.5-alpha.23`:
+    release,
+    lock,
+    install,
+    a dry run from the repository,
+    a second pass,
+    and only then the cleanup service.
+4.  `mpm-shadow` `0.2.7-alpha.26`,
+    with its second pass and its dry run on this checkout before any daily update installs it.
+5.  A round on the read of `monochromatic-lint` `0.5.2-alpha.31`,
+    then the linter's next alpha.
+6.  The forced act's third round,
+    and the crate split's next step after it.
+7.  Rounds on issues 6679,
+    6706 to 6711 and 6714,
+    and a rebuild of the `mvm` and MCP packages in the main checkout.
+8.  A revision of the cleanup proposal against its second gate read,
+    and a gate read of the measured route,
+    each before its questions go to the owner.
+
+What waits for the owner stands at the head of `doc/handover/questions-for-the-owner.md`,
+with what the next start of this machine boots as its first entry.
+
+##### What was checked before the power-off
+
+- No Pi round and no batch has a unit;
+  no agent process runs beside this session;
+  no container runs;
+  no local guest exists.
+- The provider's listing was read with its errors kept:
+  it ended with status 0 and held the one line `no VMs found`.
+  The last round that rented machines reports the same count of images at the provider as before it,
+  so no snapshot is left.
+- The cleanup service `cargo-shadow-lean.service` is stopped and disabled,
+  and the account's 24-hour rule for the cargo build folder is still suspended:
+  its file holds no live line,
+  so the cleanup that runs five minutes after a start removes nothing there.
+- Nothing blocks a shutdown.
+- `main` equals `origin/main`,
+  and the head of every worktree is on `origin`.
+  Two places hold uncommitted lines.
+  One is `doc/troubleshooting/bash-c-started-by-node-reads-bashrc.md` in the main checkout,
+  changed by another session before this night:
+  it is not this session's to commit,
+  it is pushed nowhere,
+  and it is not counted on to outlast the power-off.
+  The other is the superseded worktree `.claude/worktrees/join-of-the-two-cargo-shadow-alpha-18-fix-branches`,
+  whose merge left in conflict brought a commit that is on `main`.
+- The home had 1405 GiB free.
+
+##### What is let go
+
+Every path under `~/temp/agent` that this handover or a task names is scratch.
+It is removed five minutes after a start of this machine once it is a day old,
+and this handover's sections name such paths as they stood when written.
+What lasted from them is in the repository:
+the rounds' picks and the reads' findings in their own words,
+the dry run's counts,
+the daily update's figures,
+and the measured route's evidence.
+The scripts this session started rounds with,
+under `~/temp/agent/briefs-script-of-2026-11-28/`,
+and the two that lifted the reports,
+were touched at this writing and so have a day from it.
+After that a session writes its briefs afresh from
+`package/pi-shared/subagent-driver/doc/rules-every-pi-brief-carries.md`.
 
 #### What this afternoon taught about running the work
 
@@ -3015,43 +3153,25 @@ at most four a call.
 
 ### Rounds running
 
-At 2026-11-28T22:15:13-05:00 these Pi rounds have a run folder and no end:
+None.
+At 2026-11-29T03:06:38-05:00,
+before the shutdown the owner asked for,
+no Pi round has a unit,
+no batch is launching,
+no reader agent runs,
+no gate runs and no rented machine is alive.
+Every round that was in flight at the owner's request ended by itself,
+and each is merged or,
+for one,
+held on purpose;
+the section "The state at the shutdown of 2026-11-29" lists them.
 
-- `cargo-publish-every-release-that-uploads-archives-writes-its-checksums-file-and-a-check-fails-when-one-does-not`
-- `cargo-shadow-cleanup-proposal-revised-against-its-gate-read-the-dependants-decision-and-the-copied-tree`
-- `daily-update-a-rust-crates-check-takes-the-rust-bound-and-a-timed-out-check-keeps-the-error-it-saw`
-- `fuzz-sidecars-name-their-base-image-as-the-record-decides-and-both-smoke-campaigns-build-again`
-- `git-policy-cli-the-stage-reaping-never-removes-a-stage-a-live-command-is-filling-and-looks-before-it-removes`
-- `guest-tasks-name-no-backend-so-the-runs-own-word-decides-and-omission-is-refused`
-- `mpm-shadow-alpha-24-read-a-moved-row-whose-install-failed-keeps-what-works-and-every-finding-is-fixed-or-answered`
-- `mvm-cli-a-create-without-numbers-gets-four-vcpus-and-eight-gib-on-every-backend`
-- `subagent-driver-the-packages-own-lint-and-type-checks-pass-on-main-and-in-a-fresh-worktree`
-- `the-route-with-the-fewest-minutes-for-a-guest-round-measured-with-rented-money-no-object`
-- `zfs-forced-act-the-arm-is-threaded-down-from-the-crate-root-so-two-forces-reach-it`
-- `zfs-guest-arms-run-on-the-merged-tree-after-the-evenings-removal-merges`
-- `zfs-two-forces-destroy-the-origin-snapshot-of-a-clone-the-wrapper-could-not-prove`
-
-A round started in the last minutes may still be making its worktree and is then not in this list.
-
-Beside them,
-two Claude Sonnet second-pass reads,
-each writing `keep/review.md` in a folder of its own under `~/temp/agent/`:
-`monochromatic-lint-alpha-30-release-read-2026-11-28`
-and `cargo-shadow-alpha-22-release-read-2026-11-28`.
-The whole gate on `main` at `0fdded5bda` runs.
-The dry run of `cargo-shadow` `0.1.5-alpha.22` runs in its own unit and removes nothing.
-The cleanup service `cargo-shadow-lean.service` is stopped and disabled.
-3 rented machines were alive at this writing,
-while three rounds that rent machines were running.
-The daily update's timer fires next between 00:00 and 02:00 on 2026-11-29:
-its unit file sets `RandomizedDelaySec=2h`,
-and the minute `systemctl --user list-timers toolchain-daily-update.timer` prints moved once already this evening.
+The daily update's timer fires once a day between 00:00 and 02:00,
+because its unit file sets `RandomizedDelaySec=2h`.
 No round is started and no merge is made in the main checkout while its unit runs;
 the test is `systemctl --user show toolchain-daily-update.service --property=ActiveState --value`
 answering `active` or `activating`,
 read at the head of every round start and merge from midnight on.
-The root unit that copies the old NVMe's live files still runs.
-The home had 1377 GiB free at this writing.
 
 Each Pi round's brief is at `~/temp/agent/pi-runs/<round>-prompt.md`,
 its run under `~/temp/agent/pi-runs/<round>-<number>`,
