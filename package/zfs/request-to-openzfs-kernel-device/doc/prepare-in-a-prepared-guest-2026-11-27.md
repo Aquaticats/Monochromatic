@@ -50,7 +50,11 @@ The guest is `mvm`'s Ubuntu 24.04 image on the plan's kernel,
 prepared by the recipe itself.
 Each host step ran as
 `systemd-run --user --scope --slice=agent-work.slice
-mise run //package/zfs/request-to-openzfs-kernel-device:e2e -- <step>`.
+mise run //package/zfs/request-to-openzfs-kernel-device:e2e -- <step>`,
+and the task named `libvirt` for the run in its own command then;
+the `e2e` task names no backend since,
+so a run today names the word,
+as `-- <step> --backend libvirt`.
 
 ## What a guest answers about its own modules
 
@@ -296,13 +300,15 @@ prepare: the guest now runs the module this recipe built (zfs 2.4.4-1, spl 2.4.4
 
 ### A driver's own steps in a fresh guest
 
-`mise run //package/git-policy/cli:e2e:zfs-slot-state -- all --name issue-6638-driver`
+`mise run //package/git-policy/cli:e2e:zfs-slot-state -- all --backend libvirt --name issue-6638-driver`
 created a guest,
 prepared it,
 ran plan step 12's slot-state arm in it,
 and destroyed the guest,
-all in one command,
-unchanged from how a round calls it.
+all in one command.
+The task named `libvirt` for it in its own command on 2026-11-27 and names no backend since,
+so this line carries the word the run drove;
+the command is otherwise unchanged from how a round calls it.
 The whole run exited 0 in 809 seconds.
 
 Its `prepare` step is the recipe's,
@@ -424,7 +430,7 @@ modprobe --quiet zfs 2>/dev/null || true
 
 then read `/sys/module/zfs/version` and compared it with `2.4.4-1`.
 Both runs were the recipe's own `prepare` step,
-`mise run //package/zfs/request-to-openzfs-kernel-device:e2e -- prepare --image cachyos-7.3.5-1-zfs-2.4.4 --kernel-release 7.3.5-1-cachyos`,
+`mise run //package/zfs/request-to-openzfs-kernel-device:e2e -- prepare --backend libvirt --image cachyos-7.3.5-1-zfs-2.4.4 --kernel-release 7.3.5-1-cachyos`,
 in one guest,
 `template-prepare-before`,
 made from the template and renamed to its `mvm` name,

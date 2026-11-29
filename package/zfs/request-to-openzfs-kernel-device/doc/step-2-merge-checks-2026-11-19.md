@@ -227,9 +227,12 @@ Run once on the fix round's tree,
 by the route `e2e/README.md` documents:
 
 ```text
-mise run //package/zfs/request-to-openzfs-kernel-device:e2e -- all
+mise run //package/zfs/request-to-openzfs-kernel-device:e2e -- all --backend libvirt
   --name zfs-step-2-findings-final --log-dir <keep>/final-guest-logs
 ```
+
+The task named `libvirt` for it in its own command on 2026-11-19 and names no backend since,
+so this line carries the word the run drove.
 
 in a user unit (`zfs-step-2-findings-guest-final`,
 `MemoryMax=12G`,

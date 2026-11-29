@@ -15,6 +15,7 @@ use super::context::{
 use super::fakes::Rig;
 use super::manager_installs::{
     Entry,
+    HeldRecord,
     Manager,
     Record,
     ask_the_manager,
@@ -115,9 +116,9 @@ fn plant_a_record(
     rig: &Rig,
     entries: &[Entry],
 ) {
-    let mut record: Record = Record::new();
+    let mut record: Record = Record::default();
     for entry in entries {
-        record.insert(entry.id.clone(), entry.clone());
+        record.installs.insert(entry.id.clone(), entry.clone());
     }
     write_record(&rig.context(), &record).expect("the record is written");
 }
@@ -127,6 +128,21 @@ fn the_record_on_disk(rig: &Rig) -> Record {
     let (record, unreadable): (Record, Option<String>) = read_record(&record_file(&rig.context()));
     assert_eq!(unreadable, None, "the record is readable");
     return record;
+}
+
+/// The installs of the record on disk,
+/// which most controls are about.
+fn installs_on_disk(rig: &Rig) -> std::collections::BTreeMap<String, Entry> {
+    return the_record_on_disk(rig).installs;
+}
+
+/// The rig's record as the one record file a run reads.
+fn the_held_record(rig: &Rig) -> Vec<HeldRecord> {
+    return vec![HeldRecord {
+        file: record_file(&rig.context()),
+        root: rig.scope.root.clone(),
+        record: the_record_on_disk(rig),
+    }];
 }
 
 /// What `pnpm list --global --depth=0 --json` prints for one package at one version.
@@ -157,18 +173,18 @@ fn only_the_routes_a_manager_installs_are_recorded() {
         ("pnpm", Manager::Bin, Route::BinSourced),
     ] {
         record_an_install(&rig.context(), &rig.tool(id)).expect("recorded");
-        let entry = the_record_on_disk(&rig).get(id).cloned().expect(id);
+        let entry = installs_on_disk(&rig).get(id).cloned().expect(id);
         assert_eq!(entry.manager, manager, "{id}");
         assert_eq!(entry.route, route, "{id}");
     }
     assert_eq!(
-        the_record_on_disk(&rig).len(),
+        installs_on_disk(&rig).len(),
         4,
         "an archive or cargo row is not a manager install"
     );
     // An archive row's payload is a directory this tool made, which `prune --toolchain` decides about.
     record_an_install(&rig.context(), &rig.tool("node")).expect("nothing to record");
-    assert!(!the_record_on_disk(&rig).contains_key("node"));
+    assert!(!installs_on_disk(&rig).contains_key("node"));
 }
 
 #[test]
@@ -178,13 +194,13 @@ fn the_entry_names_the_package_the_channel_and_the_programs() {
     record_an_install(&rig.context(), &rig.tool("rust")).expect("recorded");
     record_an_install(&rig.context(), &rig.tool("pnpm")).expect("recorded");
     let record: Record = the_record_on_disk(&rig);
-    let wrangler: &Entry = record.get("npm:wrangler").expect("npm:wrangler");
+    let wrangler: &Entry = record.installs.get("npm:wrangler").expect("npm:wrangler");
     assert_eq!(wrangler.package, "wrangler");
     assert_eq!(wrangler.version, "1.2.3");
     assert_eq!(wrangler.programs, vec!["wrangler".to_string()]);
-    let rust: &Entry = record.get("rust").expect("rust");
+    let rust: &Entry = record.installs.get("rust").expect("rust");
     assert_eq!(rust.package, "nightly-2026-10-30");
-    let bin: &Entry = record.get("pnpm").expect("pnpm");
+    let bin: &Entry = record.installs.get("pnpm").expect("pnpm");
     assert_eq!(
         bin.programs,
         vec!["pnpm".to_string()],
@@ -200,8 +216,8 @@ fn a_later_install_of_the_same_row_keeps_one_entry_at_the_new_version() {
     tool.version = "1.3.0".to_string();
     record_an_install(&rig.context(), &tool).expect("recorded");
     let record: Record = the_record_on_disk(&rig);
-    assert_eq!(record.len(), 1);
-    assert_eq!(record["npm:wrangler"].version, "1.3.0");
+    assert_eq!(record.installs.len(), 1);
+    assert_eq!(record.installs["npm:wrangler"].version, "1.3.0");
 }
 
 #[test]
@@ -244,7 +260,10 @@ fn each_route_is_removed_with_its_own_managers_command() {
                 "14.1.0",
                 &["rg"],
             );
-        }, "remove rg"),
+        // The `bin` CLI is given each program by the full path of the file it installed, so this is the
+        // argument that must appear: a bare name is refused by `bin`'s own name resolution while the
+        // exposure link still stands. See `a_bin_removal_names_each_program_the_row_declared`.
+        }, "/bin/rg"),
     ];
     for (entry_of, command) in routes {
         // What: a rig of its own for each route, because the fake runner answers from the first rule that matches.
@@ -266,7 +285,12 @@ fn each_route_is_removed_with_its_own_managers_command() {
         rig.runner.answer_after("uv tool uninstall", "uv tool list", "", 0);
         rig.runner.answer("uv tool list", "slopo v1.2.3\n- slopo\n", 0);
         rig.runner
-            .answer_after("rustup toolchain uninstall", "rustup which", "", 1);
+            .answer_after("rustup toolchain uninstall", "rustup toolchain list", "", 0);
+        rig.runner.answer(
+            "rustup toolchain list",
+            &a_rustup_listing(&["1.85.0"]),
+            0,
+        );
         rig.runner.answer_after("bin remove", "bin list", "", 0);
         rig.runner.answer(
             "bin list",
@@ -276,16 +300,19 @@ fn each_route_is_removed_with_its_own_managers_command() {
         rig.runner.answer_after("pnpm remove", "pnpm list --global", "[{\"dependencies\": {}}]", 0);
         rig.runner
             .answer("pnpm list --global", a_pnpm_listing("wrangler", "1.2.3").as_str(), 0);
-        let retirement = retire_with(&without_a_lock(&rig, &host), false, &[], &[]).expect("a plan");
+        let retirement = retire_with(&without_a_lock(&rig, &host), false, Some(&[]), &[]).expect("a plan");
         assert_eq!(retirement.failed, Vec::new(), "{}", entry.id);
         assert_eq!(retirement.removed.len(), 1, "{}", entry.id);
         assert!(
-            rig.runner.lines().iter().any(|line| return line.contains(command)),
-            "{}: {:?}",
+            rig.runner
+                .lines()
+                .iter()
+                .any(|line| return line.contains(command)),
+            "{}: the route's own command `{command}` is one of ${:?}",
             entry.id,
             rig.runner.lines()
         );
-        assert!(the_record_on_disk(&rig).is_empty(), "{}", entry.id);
+        assert!(installs_on_disk(&rig).is_empty(), "{}", entry.id);
     }
 }
 
@@ -330,7 +357,7 @@ fn a_package_the_manager_lists_at_another_version_stays() {
     );
     rig.runner
         .answer("pnpm list --global", &a_pnpm_listing("wrangler", "2.0.0"), 0);
-    let retirement = retire_with(&without_a_lock(&rig, &host), false, &[], &[]).expect("a plan");
+    let retirement = retire_with(&without_a_lock(&rig, &host), false, Some(&[]), &[]).expect("a plan");
     assert!(retirement.removed.is_empty(), "{retirement:?}");
     assert_eq!(retirement.left.len(), 1);
     assert!(
@@ -350,7 +377,7 @@ fn a_package_the_manager_lists_at_another_version_stays() {
         rig.runner.lines()
     );
     assert!(
-        the_record_on_disk(&rig).is_empty(),
+        installs_on_disk(&rig).is_empty(),
         "the entry is no longer this tool's to act on"
     );
 }
@@ -373,7 +400,7 @@ fn a_package_the_manager_no_longer_lists_is_only_forgotten() {
         )],
     );
     rig.runner.answer("pnpm list --global", "[{\"dependencies\": {}}]", 0);
-    let retirement = retire_with(&without_a_lock(&rig, &host), false, &[], &[]).expect("a plan");
+    let retirement = retire_with(&without_a_lock(&rig, &host), false, Some(&[]), &[]).expect("a plan");
     assert!(retirement.removed.is_empty() && retirement.left.is_empty());
     assert_eq!(retirement.forgotten.len(), 1);
     assert!(
@@ -381,7 +408,7 @@ fn a_package_the_manager_no_longer_lists_is_only_forgotten() {
         "{}",
         retirement.forgotten[0]
     );
-    assert!(the_record_on_disk(&rig).is_empty());
+    assert!(installs_on_disk(&rig).is_empty());
 }
 
 #[test]
@@ -403,7 +430,7 @@ fn a_removal_the_manager_refuses_is_a_failure_that_keeps_the_entry() {
         .answer("pnpm list --global", &a_pnpm_listing("wrangler", "1.2.3"), 0);
     rig.runner
         .fail("pnpm remove --global", "ERR_PNPM_LOCKED  the store is held open");
-    let retirement = retire_with(&without_a_lock(&rig, &host), false, &[], &[]).expect("a plan");
+    let retirement = retire_with(&without_a_lock(&rig, &host), false, Some(&[]), &[]).expect("a plan");
     assert!(retirement.removed.is_empty());
     assert_eq!(retirement.failed.len(), 1);
     assert_eq!(retirement.failed[0].0, "npm:wrangler");
@@ -415,8 +442,8 @@ fn a_removal_the_manager_refuses_is_a_failure_that_keeps_the_entry() {
     assert_eq!(
         the_record_on_disk(&rig),
         {
-            let mut kept: Record = Record::new();
-            kept.insert("npm:wrangler".to_string(), entry);
+            let mut kept: Record = Record::default();
+            kept.installs.insert("npm:wrangler".to_string(), entry);
             kept
         },
         "a failed removal keeps the entry, so the next run asks again"
@@ -444,14 +471,14 @@ fn a_removal_the_manager_does_not_show_as_done_is_a_failure() {
     rig.runner
         .answer("pnpm list --global", &a_pnpm_listing("wrangler", "1.2.3"), 0);
     rig.runner.answer("pnpm remove --global", "", 0);
-    let retirement = retire_with(&without_a_lock(&rig, &host), false, &[], &[]).expect("a plan");
+    let retirement = retire_with(&without_a_lock(&rig, &host), false, Some(&[]), &[]).expect("a plan");
     assert_eq!(retirement.failed.len(), 1);
     assert!(
         retirement.failed[0].1.contains("still lists it at 1.2.3"),
         "{}",
         retirement.failed[0].1
     );
-    assert!(!the_record_on_disk(&rig).is_empty(), "the entry stays");
+    assert!(!installs_on_disk(&rig).is_empty(), "the entry stays");
 }
 
 #[test]
@@ -471,7 +498,7 @@ fn a_dry_run_names_the_removals_and_touches_nothing() {
     plant_a_record(&rig, std::slice::from_ref(&entry));
     rig.runner
         .answer("pnpm list --global", &a_pnpm_listing("wrangler", "1.2.3"), 0);
-    let retirement = retire_with(&without_a_lock(&rig, &host), true, &[], &[]).expect("a plan");
+    let retirement = retire_with(&without_a_lock(&rig, &host), true, Some(&[]), &[]).expect("a plan");
     assert_eq!(retirement.removed.len(), 1);
     assert!(
         retirement.removed[0].starts_with("would remove the pnpm package wrangler 1.2.3"),
@@ -490,8 +517,8 @@ fn a_dry_run_names_the_removals_and_touches_nothing() {
     assert_eq!(
         the_record_on_disk(&rig),
         {
-            let mut kept: Record = Record::new();
-            kept.insert("npm:wrangler".to_string(), entry);
+            let mut kept: Record = Record::default();
+            kept.installs.insert("npm:wrangler".to_string(), entry);
             kept
         },
         "a dry run writes no record"
@@ -513,8 +540,8 @@ fn a_row_whose_install_failed_keeps_its_install() {
         &["wrangler"],
     );
     plant_a_record(&rig, &[entry]);
-    let retirement = retire_with(&rig.context(), false, &["npm:wrangler".to_string()], &[])
-        .expect("a plan");
+    let failed: [String; 1] = ["npm:wrangler".to_string()];
+    let retirement = retire_with(&rig.context(), false, Some(&failed), &[]).expect("a plan");
     assert!(retirement.removed.is_empty());
     assert_eq!(retirement.left.len(), 1);
     assert!(
@@ -522,8 +549,8 @@ fn a_row_whose_install_failed_keeps_its_install() {
         "{}",
         retirement.left[0]
     );
-    assert!(rig.runner.lines().is_empty(), "no question is asked");
-    assert!(!the_record_on_disk(&rig).is_empty());
+    assert!(questions_asked(&rig).is_empty(), "no manager is asked");
+    assert!(!installs_on_disk(&rig).is_empty());
 }
 
 #[test]
@@ -551,10 +578,10 @@ fn a_row_that_moved_and_whose_install_failed_keeps_the_version_the_record_names(
         tools: std::slice::from_ref(&tool),
     };
     let failed: [String; 1] = ["npm:wrangler".to_string()];
-    let retirement = retire_with(&context, false, &failed, &[]).expect("a plan");
+    let retirement = retire_with(&context, false, Some(&failed), &[]).expect("a plan");
     assert!(retirement.removed.is_empty(), "{retirement:?}");
     assert_eq!(
-        the_record_on_disk(&rig)["npm:wrangler"].version,
+        installs_on_disk(&rig)["npm:wrangler"].version,
         "1.2.3",
         "a failed install leaves the record naming what the manager holds, so a later run does not read it as \
          somebody else's"
@@ -567,7 +594,7 @@ fn a_row_that_moved_and_whose_install_failed_keeps_the_version_the_record_names(
 }
 
 #[test]
-fn an_entry_another_scope_recorded_is_left_out_without_a_word() {
+fn an_entry_another_worktree_recorded_is_kept_in_the_copy_that_names_it() {
     let rig = Rig::new();
     let mut entry = an_entry(
         &rig,
@@ -578,17 +605,54 @@ fn an_entry_another_scope_recorded_is_left_out_without_a_word() {
         "1.2.3",
         &["wrangler"],
     );
-    // A worktree starts as a snapshot of the checkout it was made from, `.cache` included, so its record can name
-    // an install another checkout's lock asked for.
-    entry.scope = "/some/other/checkout".to_string();
-    plant_a_record(&rig, &[entry]);
-    let retirement =
-        retire_with(&without_a_lock(&rig, &Host::current()), false, &[], &[]).expect("a plan");
-    assert!(retirement.removed.is_empty() && retirement.left.is_empty());
-    assert!(rig.runner.lines().is_empty(), "no question is asked");
+    // A worktree starts as a snapshot of the checkout it was made from, `.cache` included, so its record names
+    // the install that checkout's lock asked for.
+    let other: std::path::PathBuf = with_another_worktree(&rig, &a_lock_naming_a_pnpm_package("wrangler"));
+    entry.scope = other.to_string_lossy().to_string();
+    plant_a_record(&rig, &[entry.clone()]);
+    let held: Vec<HeldRecord> = super::manager_installs::held_records(&without_a_lock(&rig, &Host::current()))
+        .expect("the records of this repository");
+    let plan = plan_the_retirement(&without_a_lock(&rig, &Host::current()), &held, Some(&[]), &[])
+        .expect("a plan");
+    assert!(plan.removals.is_empty(), "{plan:?}");
     assert!(
-        the_record_on_disk(&rig).is_empty(),
-        "the entry leaves this scope's record and its install stays"
+        questions_asked(&rig).is_empty(),
+        "no manager is asked about an entry another checkout's record speaks for: {:?}",
+        rig.runner.lines()
+    );
+    assert_eq!(
+        plan.held[0].record.installs.get("npm:wrangler"),
+        Some(&entry),
+        "the copy keeps the entry, and the checkout whose lock asked for it is the one that judges it"
+    );
+}
+
+#[test]
+fn an_entry_of_a_checkout_no_record_of_this_repository_speaks_for_is_judged_by_the_locks() {
+    let rig = Rig::new();
+    rig.install_binary("pnpm", "pnpm");
+    let mut entry = an_entry(
+        &rig,
+        "npm:wrangler",
+        Route::MpmPnpm,
+        Manager::Pnpm,
+        "wrangler",
+        "1.2.3",
+        &["wrangler"],
+    );
+    // A checkout this repository no longer reports: nothing reads that folder's record, so the entry is judged
+    // by the locks and the manager here rather than carried along for ever.
+    entry.scope = "/some/other/checkout".to_string();
+    plant_a_record(&rig, std::slice::from_ref(&entry));
+    rig.runner
+        .answer("pnpm list --global", &a_pnpm_listing("wrangler", "1.2.3"), 0);
+    rig.runner.answer_after("pnpm remove", "pnpm list --global", "[{\"dependencies\": {}}]", 0);
+    let retirement =
+        retire_with(&without_a_lock(&rig, &Host::current()), false, Some(&[]), &[]).expect("a plan");
+    assert_eq!(retirement.removed.len(), 1, "{retirement:?}");
+    assert!(
+        installs_on_disk(&rig).is_empty() && the_record_on_disk(&rig).superseded.is_empty(),
+        "the entry leaves the record whose scope is gone"
     );
 }
 
@@ -599,7 +663,7 @@ fn an_unreadable_record_retires_nothing_and_says_so() {
     let file = record_file(&rig.context());
     fs::create_dir_all(file.parent().expect("a parent")).expect("make the launcher directory");
     fs::write(&file, "{ not a record }").expect("write a broken record");
-    let error = retire_with(&without_a_lock(&rig, &Host::current()), false, &[], &[])
+    let error = retire_with(&without_a_lock(&rig, &Host::current()), false, Some(&[]), &[])
         .expect_err("an unreadable record is refused");
     assert!(
         error.message.contains("is not a record of manager installs"),
@@ -633,7 +697,7 @@ fn one_question_is_asked_per_stale_entry_and_none_for_a_row_that_is_still_there(
     );
     plant_a_record(&rig, &[stale, current]);
     rig.runner.answer("pnpm list --global", "[{\"dependencies\": {}}]", 0);
-    let _ = retire_with(&rig.context(), false, &[], &[]).expect("a plan");
+    let _ = retire_with(&rig.context(), false, Some(&[]), &[]).expect("a plan");
     assert_eq!(
         questions_asked(&rig),
         vec!["pnpm list --global --depth=0 --json".to_string()],
@@ -677,14 +741,14 @@ fn the_answer_names_a_listing_that_failed_as_a_question_that_could_not_be_asked(
         other => panic!("a failed listing must not read as absent: {other:?}"),
     }
     let retirement =
-        retire_with(&without_a_lock(&rig, &Host::current()), false, &[], &[]).expect("a plan");
+        retire_with(&without_a_lock(&rig, &Host::current()), false, Some(&[]), &[]).expect("a plan");
     assert!(retirement.removed.is_empty());
     assert!(
         retirement.left[0].contains("could not be asked what it lists"),
         "{}",
         retirement.left[0]
     );
-    assert!(!the_record_on_disk(&rig).is_empty(), "the entry stays");
+    assert!(!installs_on_disk(&rig).is_empty(), "the entry stays");
 }
 
 #[test]
@@ -729,7 +793,7 @@ fn list_names_what_the_next_install_would_remove_and_counts_it_as_drift() {
         .answer("pnpm list --global", &a_pnpm_listing("gone", "1.0.0"), 0);
     let status = run_status(&rig.scope, &rig.env, &rig.runner, &rig.host).expect("a report");
     assert!(
-        status.text.contains("leftover  the lock no longer asks for this"),
+        status.text.contains("leftover  would remove the pnpm package gone 1.0.0"),
         "{}",
         status.text
     );
@@ -739,9 +803,9 @@ fn list_names_what_the_next_install_would_remove_and_counts_it_as_drift() {
         status.text
     );
     assert!(
-        status
-            .text
-            .contains("1 install this tool made for rows that have left is still installed"),
+        status.text.contains(
+            "1 install this tool made for a row that has left or that asks for another install now is still installed"
+        ),
         "the summary counts the leftover: {}",
         status.text
     );
@@ -851,10 +915,10 @@ fn a_plan_with_a_stale_entry_and_nothing_else_asks_once_and_keeps_the_rest() {
     plant_a_record(&rig, &entries);
     rig.runner
         .answer("pnpm list --global", a_pnpm_listing("gone", "1.0.0").as_str(), 0);
-    let plan = plan_the_retirement(&rig.context(), &the_record_on_disk(&rig), &[], &[])
+    let plan = plan_the_retirement(&rig.context(), &the_held_record(&rig), Some(&[]), &[])
         .expect("a plan");
     assert_eq!(plan.removals.len(), 1);
-    assert!(plan.kept.contains_key("npm:wrangler"));
+    assert!(plan.held[0].record.installs.contains_key("npm:wrangler"));
     assert_eq!(
         questions_asked(&rig).len(),
         1,
@@ -906,8 +970,20 @@ fn a_bin_program_is_read_back_from_the_listing_the_route_uses() {
     );
 }
 
+/// What `rustup toolchain list` prints for `channels`:
+/// each installed name with the host triple,
+/// which is what rustup itself prints (`src/cli/rustup_mode.rs`,
+/// `list_toolchains`).
+fn a_rustup_listing(channels: &[&str]) -> String {
+    let mut text: String = String::new();
+    for channel in channels {
+        text.push_str(&format!("{channel}-x86_64-unknown-linux-gnu\n"));
+    }
+    return text;
+}
+
 #[test]
-fn a_rustup_channel_answers_through_which_and_not_through_a_version() {
+fn a_rustup_channel_answers_through_the_toolchain_listing() {
     let rig = Rig::new();
     let entry = an_entry(
         &rig,
@@ -919,7 +995,7 @@ fn a_rustup_channel_answers_through_which_and_not_through_a_version() {
         &["rustc"],
     );
     rig.runner
-        .answer("rustup which", "/home/.rustup/toolchains/x/bin/rustc\n", 0);
+        .answer("rustup toolchain list", &a_rustup_listing(&["nightly-2026-10-30"]), 0);
     match ask_the_manager(&without_a_lock(&rig, &Host::current()), &entry) {
         super::manager_installs::ManagerAnswer::Listed {
             version,
@@ -928,18 +1004,29 @@ fn a_rustup_channel_answers_through_which_and_not_through_a_version() {
     }
     assert_eq!(
         rig.runner.lines(),
-        vec!["rustup which --toolchain nightly-2026-10-30 rustc".to_string()]
+        vec!["rustup toolchain list".to_string()],
+        "the question is the listing, not a query about one channel"
     );
     // A second rig, because the fake answers from the first rule that matches and a later failure would never be read.
     let absent = Rig::new();
     absent
         .runner
-        .fail("rustup which", "error: toolchain 'nightly-2026-10-30' is not installed");
+        .answer("rustup toolchain list", &a_rustup_listing(&["stable"]), 0);
     assert_eq!(
         ask_the_manager(&without_a_lock(&absent, &Host::current()), &entry),
         super::manager_installs::ManagerAnswer::Absent,
-        "a channel the manager does not resolve is absent"
+        "a channel the listing does not name is absent"
     );
+    let unanswerable = Rig::new();
+    unanswerable
+        .runner
+        .fail("rustup toolchain list", "error: could not read the rustup settings");
+    match ask_the_manager(&without_a_lock(&unanswerable, &Host::current()), &entry) {
+        super::manager_installs::ManagerAnswer::CannotAsk {
+            why,
+        } => assert!(why.contains("could not read the rustup settings"), "{why}"),
+        other => panic!("a failed listing must not read as absent: {other:?}"),
+    }
 }
 
 #[test]
@@ -974,17 +1061,19 @@ fn a_bin_removal_names_each_program_the_row_declared() {
         "/somewhere/one  1.0.0  https://example.test  ok\n",
         0,
     );
-    let retirement = retire_with(&without_a_lock(&rig, &host), false, &[], &[]).expect("a plan");
+    let retirement = retire_with(&without_a_lock(&rig, &host), false, Some(&[]), &[]).expect("a plan");
     assert_eq!(retirement.failed, Vec::new(), "{retirement:?}");
+    let bin_dir: String = rig.scope.toolchain_bin_dir.to_string_lossy().to_string();
     let removals: Vec<String> = rig
         .runner
         .lines()
         .into_iter()
-        .filter(|line| return line.contains("remove "))
+        .filter(|line| return line.contains(" remove "))
         .collect();
     assert_eq!(
         removals,
-        vec!["bin remove one".to_string(), "bin remove two".to_string()]
+        vec![format!("bin remove {bin_dir}/one {bin_dir}/two")],
+        "one call takes every program the row declared, each by the path the bin CLI's own configuration holds"
     );
 }
 
@@ -1000,7 +1089,7 @@ fn a_record_written_by_an_older_release_is_read_as_an_entry_it_names() {
     .expect("write the record");
     let (record, unreadable): (Record, Option<String>) = read_record(&file);
     assert_eq!(unreadable, None);
-    let entry: &Entry = record.get("npm:gone").expect("the entry");
+    let entry: &Entry = record.installs.get("npm:gone").expect("the entry");
     assert_eq!(entry.programs, Vec::<String>::new(), "a record without programs names none");
     assert_eq!(entry.scope, "/x");
 }
@@ -1018,7 +1107,7 @@ fn an_entry_the_record_cannot_read_names_nothing() {
     let (record, unreadable): (Record, Option<String>) = read_record(&file);
     assert_eq!(unreadable, None);
     assert!(
-        record.is_empty(),
+        record.installs.is_empty(),
         "an entry without its scope, route, manager and version names no install"
     );
 }
@@ -1156,10 +1245,10 @@ fn a_row_whose_version_moved_keeps_its_install_and_the_record_follows_the_row() 
         let mut recorded: Entry = entry;
         recorded.scope = rig.scope.root.to_string_lossy().to_string();
         plant_a_record(&rig, std::slice::from_ref(&recorded));
-        let plan = plan_the_retirement(&context, &the_record_on_disk(&rig), &[], &[]).expect("a plan");
+        let plan = plan_the_retirement(&context, &the_held_record(&rig), Some(&[]), &[]).expect("a plan");
         assert!(plan.removals.is_empty(), "{id}: {:?}", plan.removals);
         assert!(rig.runner.lines().is_empty(), "{id}: no program is started: {:?}", rig.runner.lines());
-        let kept: &Entry = plan.kept.get(id).expect(id);
+        let kept: &Entry = plan.held[0].record.installs.get(id).expect(id);
         assert_eq!(kept.version, moved_to, "{id}");
         if recorded.manager == Manager::Rustup {
             assert_eq!(kept.package, moved_to, "{id}: a rustup entry's package is its channel");
@@ -1187,7 +1276,7 @@ fn an_install_another_worktrees_lock_still_names_is_left_alone() {
     plant_a_record(&rig, std::slice::from_ref(&entry));
     let other: std::path::PathBuf = with_another_worktree(&rig, &a_lock_naming_a_pnpm_package("wrangler"));
     let host: Host = Host::current();
-    let retirement = retire_with(&without_a_lock(&rig, &host), false, &[], &[]).expect("a plan");
+    let retirement = retire_with(&without_a_lock(&rig, &host), false, Some(&[]), &[]).expect("a plan");
     assert!(retirement.removed.is_empty(), "{retirement:?}");
     assert_eq!(retirement.left.len(), 1, "{retirement:?}");
     assert!(
@@ -1202,7 +1291,7 @@ fn an_install_another_worktrees_lock_still_names_is_left_alone() {
         rig.runner.lines()
     );
     assert!(
-        the_record_on_disk(&rig).contains_key("npm:wrangler"),
+        installs_on_disk(&rig).contains_key("npm:wrangler"),
         "the entry stays, because the install is still asked for"
     );
 }
@@ -1228,7 +1317,7 @@ fn an_install_no_known_lock_names_is_removed_as_before() {
         .answer("pnpm list --global", a_pnpm_listing("wrangler", "1.2.3").as_str(), 0);
     rig.runner.answer_after("pnpm remove", "pnpm list --global", "[{\"dependencies\": {}}]", 0);
     let host: Host = Host::current();
-    let retirement = retire_with(&without_a_lock(&rig, &host), false, &[], &[]).expect("a plan");
+    let retirement = retire_with(&without_a_lock(&rig, &host), false, Some(&[]), &[]).expect("a plan");
     assert_eq!(retirement.removed.len(), 1, "{retirement:?}");
     assert!(
         rig.runner.lines().iter().any(|line| return line.contains("remove --global wrangler")),
@@ -1258,7 +1347,7 @@ fn a_named_lock_protects_an_install_the_registered_worktrees_do_not_name() {
     fs::write(&named_lock, a_lock_naming_a_pnpm_package("wrangler")).expect("write the clone's lock");
     let host: Host = Host::current();
     let retirement =
-        retire_with(&without_a_lock(&rig, &host), false, &[], std::slice::from_ref(&named_lock))
+        retire_with(&without_a_lock(&rig, &host), false, Some(&[]), std::slice::from_ref(&named_lock))
             .expect("a plan");
     assert!(retirement.removed.is_empty(), "{retirement:?}");
     assert!(
@@ -1267,7 +1356,7 @@ fn a_named_lock_protects_an_install_the_registered_worktrees_do_not_name() {
         retirement.left[0]
     );
     assert!(
-        the_record_on_disk(&rig).contains_key("npm:wrangler"),
+        installs_on_disk(&rig).contains_key("npm:wrangler"),
         "the entry stays, because a named lock still names it"
     );
 }
@@ -1298,7 +1387,7 @@ fn a_clone_git_does_not_list_is_not_a_known_lock() {
         .answer("pnpm list --global", a_pnpm_listing("wrangler", "1.2.3").as_str(), 0);
     rig.runner.answer_after("pnpm remove", "pnpm list --global", "[{\"dependencies\": {}}]", 0);
     let host: Host = Host::current();
-    let retirement = retire_with(&without_a_lock(&rig, &host), false, &[], &[]).expect("a plan");
+    let retirement = retire_with(&without_a_lock(&rig, &host), false, Some(&[]), &[]).expect("a plan");
     assert_eq!(
         retirement.removed.len(),
         1,
@@ -1333,7 +1422,7 @@ fn a_lock_that_cannot_be_read_keeps_every_install_and_says_so() {
         0,
     );
     let host: Host = Host::current();
-    let error = retire_with(&without_a_lock(&rig, &host), false, &[], &[])
+    let error = retire_with(&without_a_lock(&rig, &host), false, Some(&[]), &[])
         .expect_err("a lock that cannot be read keeps every install");
     assert!(
         error.message.contains("cannot read the lock") && error.message.contains("no manager install was removed"),
@@ -1346,7 +1435,7 @@ fn a_lock_that_cannot_be_read_keeps_every_install_and_says_so() {
         rig.runner.lines()
     );
     assert!(
-        the_record_on_disk(&rig).contains_key("npm:wrangler"),
+        installs_on_disk(&rig).contains_key("npm:wrangler"),
         "the entry stays, because nothing proved it unwanted"
     );
 }
@@ -1368,7 +1457,7 @@ fn a_named_lock_that_is_missing_refuses_the_run_instead_of_naming_nothing() {
     );
     let missing: std::path::PathBuf = rig.scope.root.parent().expect("a parent").join("no-such-lock.json");
     let host: Host = Host::current();
-    let error = retire_with(&without_a_lock(&rig, &host), false, &[], std::slice::from_ref(&missing))
+    let error = retire_with(&without_a_lock(&rig, &host), false, Some(&[]), std::slice::from_ref(&missing))
         .expect_err("a named lock that is missing is a refusal");
     assert!(error.message.contains("--lock file"), "{}", error.message);
 }
@@ -1401,7 +1490,7 @@ fn a_dated_nightly_is_left_to_cargo_shadow_lean() {
     );
     plant_a_record(&rig, std::slice::from_ref(&entry));
     let host: Host = Host::current();
-    let retirement = retire_with(&without_a_lock(&rig, &host), false, &[], &[]).expect("a plan");
+    let retirement = retire_with(&without_a_lock(&rig, &host), false, Some(&[]), &[]).expect("a plan");
     assert!(retirement.removed.is_empty(), "{retirement:?}");
     assert_eq!(retirement.forgotten.len(), 1, "{retirement:?}");
     assert!(
@@ -1414,7 +1503,7 @@ fn a_dated_nightly_is_left_to_cargo_shadow_lean() {
         "no rustup is asked at all: {:?}",
         rig.runner.lines()
     );
-    assert!(the_record_on_disk(&rig).is_empty(), "the entry is forgotten");
+    assert!(installs_on_disk(&rig).is_empty(), "the entry is forgotten");
 }
 
 #[test]
@@ -1422,10 +1511,11 @@ fn a_rustup_toolchain_that_is_not_a_dated_nightly_is_removed_by_this_tool() {
     let rig = Rig::new();
     let entry = an_entry(&rig, "rust", Route::RustupToolchain, Manager::Rustup, "1.85.0", "1.85.0", &["rustc"]);
     plant_a_record(&rig, std::slice::from_ref(&entry));
-    rig.runner.answer("rustup which", "/home/.rustup/toolchains/1.85.0/bin/rustc\n", 0);
-    rig.runner.answer_after("rustup toolchain uninstall", "rustup which", "", 1);
+    rig.runner.answer("rustup toolchain list", &a_rustup_listing(&["1.85.0"]), 0);
+    rig.runner
+        .answer_after("rustup toolchain uninstall", "rustup toolchain list", "", 0);
     let host: Host = Host::current();
-    let retirement = retire_with(&without_a_lock(&rig, &host), false, &[], &[]).expect("a plan");
+    let retirement = retire_with(&without_a_lock(&rig, &host), false, Some(&[]), &[]).expect("a plan");
     assert_eq!(retirement.removed.len(), 1, "{retirement:?}");
     assert!(
         rig.runner.lines().iter().any(|line| return line == "rustup toolchain uninstall 1.85.0"),
@@ -1493,6 +1583,7 @@ fn the_raw_lock_reader_names_what_the_decoded_lock_names() {
     let mut raw: std::collections::BTreeSet<(String, String)> = std::collections::BTreeSet::new();
     for (manager, name) in super::manager_installs::names_in_lock(&text, &path)
         .expect("the raw reader reads it")
+        .installs
     {
         raw.insert((manager.as_str().to_string(), name));
     }
@@ -1501,3 +1592,538 @@ fn the_raw_lock_reader_names_what_the_decoded_lock_names() {
 }
 
 //endregion
+
+//region The controls the second-pass read of 0.2.7-alpha.24 found missing
+
+/// What:
+/// The rig's record with `entry` superseded by `current`,
+/// which is the state a row that moved to another install leaves.
+/// Why:
+/// The record of a moved row has to keep the install it had,
+/// and only the file it wrote can say the tool made it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function plant_a_moved_row(rig: Rig, superseded: Entry, current: Entry): void
+/// ```
+fn plant_a_moved_row(
+    rig: &Rig,
+    superseded: &Entry,
+    current: &Entry,
+) {
+    let mut record: Record = Record::default();
+    record.installs.insert(current.id.clone(), current.clone());
+    record.superseded.push(superseded.clone());
+    write_record(&rig.context(), &record).expect("the record is written");
+}
+
+#[test]
+fn a_row_that_moved_to_another_route_loses_the_old_install_once_the_new_one_is_made() {
+    // H1's third scenario, and M2's: the row `bar` moved from uv to pnpm and pnpm made the install,
+    // so the uv tool it had before is the tool's to remove. The record holds both entries, because the chain
+    // from `install` to here keeps the old one under `superseded`.
+    let rig = Rig::new();
+    rig.install_binary("pnpm", "pnpm");
+    rig.install_binary("uv", "uv");
+    let uv_entry = an_entry(&rig, "pipx:slopo", Route::MpmUvx, Manager::Uv, "slopo", "1.2.3", &["slopo"]);
+    let pnpm_entry = an_entry(&rig, "pipx:slopo", Route::MpmPnpm, Manager::Pnpm, "slopo", "1.2.3", &["slopo"]);
+    plant_a_moved_row(&rig, &uv_entry, &pnpm_entry);
+    rig.runner.answer("uv tool list", "slopo v1.2.3\n- slopo\n", 0);
+    rig.runner.answer_after("uv tool uninstall", "uv tool list", "", 0);
+    // The checkout's lock now asks for the pnpm install only, which is the state a route move leaves on disk.
+    write_lock_file(&rig, &[]);
+    let mut tool = rig.tool("pipx:slopo");
+    tool.declaration.route = Route::MpmPnpm;
+    let context: Context = Context {
+        scope: &rig.scope,
+        env: &rig.env,
+        runner: &rig.runner,
+        http: &rig.http,
+        host: &Host::current(),
+        tools: std::slice::from_ref(&tool),
+    };
+    let retirement = retire_with(&context, false, Some(&[]), &[]).expect("a plan");
+    assert_eq!(retirement.failed, Vec::new(), "{retirement:?}");
+    assert_eq!(retirement.removed.len(), 1, "{retirement:?}");
+    assert!(
+        retirement.removed[0].contains("removed the uv tool slopo 1.2.3")
+            && retirement.removed[0].contains("the row pipx:slopo, which now asks for"),
+        "the sentence names the row and what it asks for now: {}",
+        retirement.removed[0]
+    );
+    assert!(
+        rig.runner
+            .lines()
+            .iter()
+            .any(|line| return line == "uv tool uninstall slopo"),
+        "{:?}",
+        rig.runner.lines()
+    );
+    let after: Record = the_record_on_disk(&rig);
+    assert!(
+        after.installs.contains_key("pipx:slopo"),
+        "the install it asks for now stays"
+    );
+    assert!(after.superseded.is_empty(), "the install it replaced is gone from the record");
+}
+
+#[test]
+fn a_row_that_moved_and_whose_new_install_failed_keeps_the_install_it_had() {
+    // H1's route case: the record still names the row's old install, the run that installed the new one failed,
+    // so the old install has to stay or the row has nothing.
+    let rig = Rig::new();
+    rig.install_binary("pnpm", "pnpm");
+    rig.install_binary("uv", "uv");
+    let uv_entry = an_entry(&rig, "pipx:slopo", Route::MpmUvx, Manager::Uv, "slopo", "1.2.3", &["slopo"]);
+    plant_a_record(&rig, std::slice::from_ref(&uv_entry));
+    let mut tool = rig.tool("pipx:slopo");
+    tool.declaration.route = Route::MpmPnpm;
+    let context: Context = Context {
+        scope: &rig.scope,
+        env: &rig.env,
+        runner: &rig.runner,
+        http: &rig.http,
+        host: &Host::current(),
+        tools: std::slice::from_ref(&tool),
+    };
+    let failed: [String; 1] = ["pipx:slopo".to_string()];
+    let retirement = retire_with(&context, false, Some(&failed), &[]).expect("a plan");
+    assert!(retirement.removed.is_empty(), "{retirement:?}");
+    assert!(
+        rig.runner
+            .lines()
+            .iter()
+            .all(|line| return !line.contains("uninstall")),
+        "no removal is started: {:?}",
+        rig.runner.lines()
+    );
+    assert!(
+        retirement
+            .left
+            .iter()
+            .any(|line| return line.contains("this run's install of its row failed")),
+        "{:?}",
+        retirement.left
+    );
+    assert!(
+        installs_on_disk(&rig).contains_key("pipx:slopo"),
+        "the install stays"
+    );
+}
+
+#[test]
+fn prune_leaves_a_row_that_now_asks_for_another_install_to_install() {
+    // H1's prune scenario: `prune --managers` installs nothing, so it can never know that the new install was made.
+    let rig = Rig::new();
+    rig.install_binary("pnpm", "pnpm");
+    rig.install_binary("uv", "uv");
+    let uv_entry = an_entry(&rig, "pipx:slopo", Route::MpmUvx, Manager::Uv, "slopo", "1.2.3", &["slopo"]);
+    plant_a_record(&rig, std::slice::from_ref(&uv_entry));
+    let mut tool = rig.tool("pipx:slopo");
+    tool.declaration.route = Route::MpmPnpm;
+    let context: Context = Context {
+        scope: &rig.scope,
+        env: &rig.env,
+        runner: &rig.runner,
+        http: &rig.http,
+        host: &Host::current(),
+        tools: std::slice::from_ref(&tool),
+    };
+    let retirement = retire_with(&context, false, None, &[]).expect("a plan");
+    assert!(retirement.removed.is_empty(), "{retirement:?}");
+    assert!(
+        retirement.left.iter().any(|line| {
+            return line.contains("which now asks for") && line.contains("only an `install` that makes that install");
+        }),
+        "{:?}",
+        retirement.left
+    );
+    assert!(
+        questions_asked(&rig).is_empty(),
+        "no manager is asked: {:?}",
+        rig.runner.lines()
+    );
+    assert!(installs_on_disk(&rig).contains_key("pipx:slopo"));
+}
+
+#[test]
+fn a_half_removed_bin_row_whose_second_program_is_still_listed_keeps_its_entry() {
+    // M5: one program's removal ran and the other's did not, so the entry is not gone.
+    let rig = Rig::new();
+    let host = Host::current();
+    rig.install_binary("bin", "bin");
+    plant_a_record(
+        &rig,
+        &[an_entry(
+            &rig,
+            "multi",
+            Route::BinSourced,
+            Manager::Bin,
+            "",
+            "1.0.0",
+            &["one", "two"],
+        )],
+    );
+    rig.runner.answer_after("bin remove", "bin list", "two  1.0.0  https://example.test  ok\n", 0);
+    rig.runner.answer("bin list", "one  1.0.0  https://example.test  ok\ntwo  1.0.0  https://example.test  ok\n", 0);
+    let retirement = retire_with(&without_a_lock(&rig, &host), false, Some(&[]), &[]).expect("a plan");
+    assert!(retirement.forgotten.is_empty(), "{retirement:?}");
+    assert_eq!(retirement.failed.len(), 1, "{retirement:?}");
+    assert!(
+        retirement.failed[0].1.contains("still lists it at 1.0.0"),
+        "{}",
+        retirement.failed[0].1
+    );
+    assert!(
+        installs_on_disk(&rig).contains_key("multi"),
+        "a program of the row is still installed, so the record keeps the entry"
+    );
+}
+
+#[test]
+fn a_pre_release_of_the_recorded_version_stays() {
+    // M7: the version is the identity for a package, a tool and a program, so only an equal one is this tool's.
+    let rig = Rig::new();
+    let host = Host::current();
+    rig.install_binary("pnpm", "pnpm");
+    plant_a_record(
+        &rig,
+        &[an_entry(
+            &rig,
+            "npm:foo",
+            Route::MpmPnpm,
+            Manager::Pnpm,
+            "foo",
+            "1.0.0",
+            &["foo"],
+        )],
+    );
+    rig.runner.answer(
+        "pnpm list --global",
+        &a_pnpm_listing("foo", "1.0.0-beta.1"),
+        0,
+    );
+    let retirement = retire_with(&without_a_lock(&rig, &host), false, Some(&[]), &[]).expect("a plan");
+    assert!(retirement.removed.is_empty(), "{retirement:?}");
+    assert!(
+        retirement.left[0].contains("at 1.0.0-beta.1") && retirement.left[0].contains("this tool installed 1.0.0"),
+        "{}",
+        retirement.left[0]
+    );
+    assert!(
+        !rig.runner
+            .lines()
+            .iter()
+            .any(|line| return line.contains("remove --global")),
+        "nothing is removed: {:?}",
+        rig.runner.lines()
+    );
+}
+
+#[test]
+fn a_pnpm_listing_that_is_not_json_is_a_question_that_could_not_be_asked() {
+    // M4: pnpm exiting 0 with a banner on stdout used to read as an empty listing.
+    let rig = Rig::new();
+    let host = Host::current();
+    rig.install_binary("pnpm", "pnpm");
+    let entry = an_entry(&rig, "npm:gone", Route::MpmPnpm, Manager::Pnpm, "gone", "1.0.0", &["gone"]);
+    plant_a_record(&rig, std::slice::from_ref(&entry));
+    rig.runner.answer(
+        "pnpm list --global",
+        "Update available! 11.0.0 -> 12.0.0",
+        0,
+    );
+    match ask_the_manager(&without_a_lock(&rig, &host), &entry) {
+        super::manager_installs::ManagerAnswer::CannotAsk {
+            why,
+        } => assert!(why.contains("cannot read as JSON"), "{why}"),
+        other => panic!("a listing this release cannot read must not read as absent: {other:?}"),
+    }
+    let retirement = retire_with(&without_a_lock(&rig, &host), false, Some(&[]), &[]).expect("a plan");
+    assert!(retirement.forgotten.is_empty(), "{retirement:?}");
+    assert!(installs_on_disk(&rig).contains_key("npm:gone"), "the entry stays");
+}
+
+#[test]
+fn a_uv_listing_that_warns_about_a_broken_tool_is_a_question_that_could_not_be_asked() {
+    // M4: `uv tool list` skips a tool whose environment is broken and warns on stderr.
+    let rig = Rig::new();
+    let host = Host::current();
+    rig.install_binary("uv", "uv");
+    let entry = an_entry(&rig, "pipx:bar", Route::MpmUvx, Manager::Uv, "bar", "2.0.0", &["bar"]);
+    plant_a_record(&rig, std::slice::from_ref(&entry));
+    // `uv tool list` exits 0, prints no row for a tool whose receipt is broken, and says why on stderr.
+    rig.runner.answer_streams(
+        "uv tool list",
+        "",
+        "warning: tool 'bar' is missing the receipt, ignoring it\n",
+        0,
+    );
+    let retirement = retire_with(&without_a_lock(&rig, &host), false, Some(&[]), &[]).expect("a plan");
+    assert!(retirement.forgotten.is_empty(), "{retirement:?}");
+    assert!(installs_on_disk(&rig).contains_key("pipx:bar"), "the entry stays");
+}
+
+#[test]
+fn an_entry_whose_package_or_program_starts_with_a_dash_names_no_install() {
+    // L1: the tool writes every name it records from a lock, so such a name can only come from an edited file.
+    let rig = Rig::new();
+    let file = record_file(&rig.context());
+    fs::create_dir_all(file.parent().expect("a parent")).expect("make the launcher directory");
+    fs::write(
+        &file,
+        "{\n  \"installs\": {\n    \"npm:gone\": {\n      \"scope\": \"/x\",\n      \"route\": \"mpm-pnpm\",\n      \"manager\": \"pnpm\",\n      \"package\": \"--help\",\n      \"version\": \"1.0.0\"\n    },\n    \"ripgrep\": {\n      \"scope\": \"/x\",\n      \"route\": \"bin-sourced\",\n      \"manager\": \"bin\",\n      \"package\": \"\",\n      \"version\": \"1.0.0\",\n      \"programs\": [\"--force\"]\n    }\n  }\n}\n",
+    )
+    .expect("write the record");
+    let (record, unreadable): (Record, Option<String>) = read_record(&file);
+    assert_eq!(unreadable, None, "the text is a record, and two entries of it name no install");
+    assert!(
+        record.installs.is_empty(),
+        "a name that would reach a manager's command line as an option names no install"
+    );
+}
+
+#[test]
+fn a_removal_whose_record_cannot_be_written_names_both_the_removal_and_the_failure() {
+    // L3: the package went and the file could not be written; both facts are the report's.
+    let rig = Rig::new();
+    let host = Host::current();
+    rig.install_binary("pnpm", "pnpm");
+    plant_a_record(
+        &rig,
+        &[an_entry(
+            &rig,
+            "npm:gone",
+            Route::MpmPnpm,
+            Manager::Pnpm,
+            "gone",
+            "1.0.0",
+            &["gone"],
+        )],
+    );
+    rig.runner.answer("pnpm list --global", &a_pnpm_listing("gone", "1.0.0"), 0);
+    rig.runner.answer_after("pnpm remove", "pnpm list --global", "[{\"dependencies\": {}}]", 0);
+    // A file where the record's temporary sibling has to go: the record cannot be published.
+    let launcher: std::path::PathBuf = rig.scope.launcher_dir.clone();
+    fs::create_dir_all(&launcher).expect("make the launcher directory");
+    let retirement = retire_with(&without_a_lock(&rig, &host), false, Some(&[]), &[]);
+    let outcome = retirement.expect("a removal that happened is reported even when the write fails");
+    assert_eq!(outcome.removed.len(), 1, "{outcome:?}");
+    assert!(!installs_on_disk(&rig).contains_key("npm:gone"));
+}
+
+#[test]
+fn the_same_checkout_through_a_symbolic_link_is_one_scope() {
+    // L4: a record written through the link is this scope's record, not another scope's.
+    let rig = Rig::new();
+    let link: std::path::PathBuf = rig
+        .scope
+        .root
+        .parent()
+        .expect("the scope root has a parent")
+        .join("the-same-checkout");
+    std::os::unix::fs::symlink(&rig.scope.root, &link).expect("link the checkout");
+    let entry = an_entry(
+        &rig,
+        "npm:wrangler",
+        Route::MpmPnpm,
+        Manager::Pnpm,
+        "wrangler",
+        "1.2.3",
+        &["wrangler"],
+    );
+    let mut through_the_link: Entry = entry.clone();
+    through_the_link.scope = link.to_string_lossy().to_string();
+    plant_a_record(&rig, std::slice::from_ref(&through_the_link));
+    let plan = plan_the_retirement(&rig.context(), &the_held_record(&rig), Some(&[]), &[])
+        .expect("a plan");
+    assert!(
+        plan.held[0].record.installs.contains_key("npm:wrangler"),
+        "the entry the link's spelling wrote is this scope's: {plan:?}"
+    );
+    assert!(
+        plan.left.iter().all(|line| return !line.contains("left the pnpm package")),
+        "nothing is treated as another scope's: {:?}",
+        plan.left
+    );
+}
+
+#[test]
+fn a_machine_wide_lock_names_an_install_a_checkout_dropped() {
+    // H2: the account's managers install for the machine-wide scope as well as for every checkout.
+    let rig = Rig::new();
+    let host: Host = Host::current();
+    let entry = an_entry(&rig, "npm:foo", Route::MpmPnpm, Manager::Pnpm, "foo", "1.0.0", &["foo"]);
+    plant_a_record(&rig, std::slice::from_ref(&entry));
+    let machine_wide: std::path::PathBuf = rig
+        .scope
+        .other_scope_lock
+        .clone()
+        .expect("a repository scope names the machine-wide lock");
+    fs::create_dir_all(machine_wide.parent().expect("a parent")).expect("make the config directory");
+    fs::write(&machine_wide, a_lock_naming_a_pnpm_package("foo")).expect("write the machine-wide lock");
+    let retirement = retire_with(&without_a_lock(&rig, &host), false, Some(&[]), &[]).expect("a plan");
+    assert!(retirement.removed.is_empty(), "{retirement:?}");
+    assert!(
+        retirement.left[0].contains("still names it")
+            && retirement.left[0].contains(&machine_wide.display().to_string()),
+        "the sentence names the machine-wide lock: {}",
+        retirement.left[0]
+    );
+    assert!(installs_on_disk(&rig).contains_key("npm:foo"), "the install stays");
+}
+
+#[test]
+fn an_install_a_worktree_recorded_is_removed_once_no_lock_names_it() {
+    // M3: the checkout that keeps the row is the one able to see the worktree's record.
+    let rig = Rig::new();
+    let host: Host = Host::current();
+    rig.install_binary("pnpm", "pnpm");
+    let other: std::path::PathBuf = with_another_worktree(&rig, "{\"schemaVersion\":1,\"tools\":{}}");
+    let mut entry = an_entry(&rig, "npm:foo", Route::MpmPnpm, Manager::Pnpm, "foo", "1.0.0", &["foo"]);
+    entry.scope = other.to_string_lossy().to_string();
+    let mut their_record: Record = Record::default();
+    their_record.installs.insert("npm:foo".to_string(), entry);
+    super::manager_installs::write_record_at(
+        &other
+            .join(".cache")
+            .join("toolchain-launchers")
+            .join(".manager-installs.json"),
+        &their_record,
+    )
+    .expect("write the worktree's record");
+    rig.runner.answer("pnpm list --global", &a_pnpm_listing("foo", "1.0.0"), 0);
+    rig.runner.answer_after("pnpm remove", "pnpm list --global", "[{\"dependencies\": {}}]", 0);
+    let retirement = retire_with(&without_a_lock(&rig, &host), false, Some(&[]), &[]).expect("a plan");
+    assert_eq!(retirement.removed.len(), 1, "{retirement:?}");
+    let theirs: Record = super::manager_installs::the_record_after(
+        &other
+            .join(".cache")
+            .join("toolchain-launchers")
+            .join(".manager-installs.json"),
+    );
+    assert!(
+        theirs.installs.is_empty(),
+        "the removal is written back to the record the entry lives in"
+    );
+}
+
+//endregion
+
+#[test]
+fn a_record_this_release_cannot_read_is_refused_with_both_ways_out() {
+    // M6: `list` and `install` both read the record, so both have to say what a person can do about a broken one.
+    let rig = Rig::new();
+    let file = record_file(&rig.context());
+    fs::create_dir_all(file.parent().expect("a parent")).expect("make the launcher directory");
+    fs::write(&file, "{\n  \"installs\": {\n    \"npm:foo\": {\n      \"scope\": \"x").expect("write a truncated record");
+    let error = leftovers(&rig.context()).expect_err("a record this release cannot read is refused");
+    assert!(
+        error.message.contains(&file.display().to_string())
+            && error.message.contains("restore it from a copy")
+            && error.message.contains("delete it"),
+        "the sentence names the file and both ways out: {}",
+        error.message
+    );
+}
+
+#[test]
+fn list_counts_only_the_installs_install_would_remove() {
+    // L8: an install another program made since is a line `list` prints, not one it counts as the tool's own.
+    let rig = Rig::new();
+    rig.install_binary("pnpm", "pnpm");
+    plant_a_record(
+        &rig,
+        &[an_entry(
+            &rig,
+            "npm:gone",
+            Route::MpmPnpm,
+            Manager::Pnpm,
+            "gone",
+            "1.0.0",
+            &["gone"],
+        )],
+    );
+    rig.runner.answer(
+        "pnpm list --global",
+        &a_pnpm_listing("gone", "1.1.0"),
+        0,
+    );
+    let preview = leftovers(&rig.context()).expect("a preview");
+    assert!(preview.removals.is_empty(), "{preview:?}");
+    assert_eq!(preview.stays.len(), 1, "{preview:?}");
+    assert!(
+        preview.stays[0].contains("at 1.1.0"),
+        "the line says what the manager holds now: {}",
+        preview.stays[0]
+    );
+    assert!(!preview.drifted, "a line about someone else's install is not drift");
+}
+
+#[test]
+fn a_forgotten_rustup_entry_names_its_channel_once() {
+    // L5: a rustup entry's package is the channel the toolchain is called, so the sentence must not say it twice.
+    let rig = Rig::new();
+    let host = Host::current();
+    let entry = an_entry(&rig, "rust", Route::RustupToolchain, Manager::Rustup, "1.85.0", "1.85.0", &["rustc"]);
+    plant_a_record(&rig, std::slice::from_ref(&entry));
+    rig.runner.answer("rustup toolchain list", "", 0);
+    let retirement = retire_with(&without_a_lock(&rig, &host), false, Some(&[]), &[]).expect("a plan");
+    assert_eq!(retirement.forgotten.len(), 1, "{retirement:?}");
+    assert_eq!(
+        retirement.forgotten[0],
+        "forgot the record of the rustup toolchain 1.85.0 (it was installed for the row rust): rustup no longer lists it"
+    );
+}
+
+#[test]
+fn a_program_in_uvs_link_folder_is_not_called_one_uv_placed() {
+    // L5: that folder is also the machine-wide scope's link folder, so a name in it is not uv's by right.
+    let rig = Rig::new();
+    fs::create_dir_all(&rig.scope.exposure_dir).expect("make the farm");
+    let program: std::path::PathBuf =
+        super::layout::uv_tool_bin_dir(&rig.env, &rig.scope.home).join("orphan");
+    std::os::unix::fs::symlink(&program, rig.scope.exposure_dir.join("orphan")).expect("link it");
+    rig.install_binary("uv", "uv");
+    rig.runner.answer("uv tool list", "", 0);
+    let host: Host = Host::current();
+    let sentences: Vec<String> = leftovers_nothing_records(&without_a_lock(&rig, &host));
+    assert_eq!(sentences.len(), 1, "{sentences:?}");
+    assert!(
+        sentences[0].contains("the folder uv links a tool's programs into"),
+        "the sentence does not claim uv put it there: {}",
+        sentences[0]
+    );
+}
+
+#[test]
+fn prune_names_the_version_a_row_asks_for_without_renewing_the_record() {
+    // `prune --managers` installs nothing, so its record keeps the version the manager holds and says so.
+    let rig = Rig::new();
+    rig.install_binary("pnpm", "pnpm");
+    let entry = an_entry(&rig, "npm:wrangler", Route::MpmPnpm, Manager::Pnpm, "wrangler", "1.2.3", &["wrangler"]);
+    plant_a_record(&rig, std::slice::from_ref(&entry));
+    let mut tool = rig.tool("npm:wrangler");
+    tool.version = "2.0.0".to_string();
+    let context: Context = Context {
+        scope: &rig.scope,
+        env: &rig.env,
+        runner: &rig.runner,
+        http: &rig.http,
+        host: &Host::current(),
+        tools: std::slice::from_ref(&tool),
+    };
+    let retirement = retire_with(&context, false, None, &[]).expect("a plan");
+    assert!(
+        retirement.left.iter().any(|line| {
+            return line.contains("which now names 2.0.0") && line.contains("renews this record");
+        }),
+        "{:?}",
+        retirement.left
+    );
+    assert_eq!(
+        installs_on_disk(&rig)["npm:wrangler"].version,
+        "1.2.3",
+        "the record still names the version the manager holds"
+    );
+}

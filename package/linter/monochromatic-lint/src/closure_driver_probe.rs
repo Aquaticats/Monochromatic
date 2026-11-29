@@ -26,12 +26,15 @@
 //! function driverUnresolved(cargo: Path, scratch: Path, version: string): string | undefined; // throws string
 //! ```
 
-/// Import the variable that keeps `rustup` from installing a toolchain,
-/// and the reading of cargo's own error line that the resolve probe shares with the dependency probe.
-use crate::closure_cargo::{
-    RUSTUP_INSTALLS_NOTHING,
-    answer_reports_a_cold_cache,
-    cargo_error_line,
+/// Import the variable that keeps `rustup` from installing a toolchain.
+use crate::closure_cargo::RUSTUP_INSTALLS_NOTHING;
+/// Import the reading of cargo's own answer that the resolve probe shares with the dependency probe,
+///  and the whole-answer helper its message quotes with.
+use crate::closure_offline_answer::{
+    OfflineCause,
+    OfflineStop,
+    offline_stop,
+    whole_answer,
 };
 /// Import native paths for the directories and programs the facts name.
 use std::path::{
@@ -305,7 +308,15 @@ pub(crate) fn active_toolchain(
                 output.status
             )
         };
-        if let Some(absence) = uninstalled_toolchain(said.as_str()) {
+        // What: the kind, and the refusal that names the command and its status beside the words.
+        // Why: the person who reads a skip has to know which command said that a toolchain is not installed,
+        // otherwise rustup's sentence is quoted with no speaker.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return notInstalled(withRefusal(absence, refusal));
+        // ```
+        if let Some(absence) = uninstalled_toolchain(said.as_str(), refusal.as_str()) {
             return Err(ToolchainGap::NotInstalled(absence));
         }
         return Err(ToolchainGap::Unreadable(refusal));
@@ -385,23 +396,35 @@ fn quote_answer(stderr: &str) -> String {
 ///  `custom toolchain '<name>' specified in override file '<path>' is not installed` (`src/config.rs:722`),
 ///  and `the default toolchain does not describe an installed toolchain`
 ///  (`src/toolchain.rs:104`).
+///  The kind is read from rustup's own words,
+///  and the reason the caller quotes is `refusal`,
+///  which names the command that failed and its status beside those words.
 ///  A failure that merely holds the words,
 ///  such as a path with `is not installed` in it,
 ///  names no kind at all and stays a check that could not be made.
+///  rustup 1.29.3 builds the same `specifies an uninstalled toolchain` ending for a toolchain file
+///  (`src/toolchain.rs:100`) and for a directory override
+///  (`ActiveSource::OverrideDb`,
+///  `src/toolchain.rs:96`),
+///  which no toolchain file describes,
+///  so the kind cannot say which of the two the directory has.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function uninstalledToolchain(answer: string): Uninstalled | undefined;
+/// function uninstalledToolchain(answer: string, refusal: string): Uninstalled | undefined;
 /// ```
-fn uninstalled_toolchain(answer: &str) -> Option<Uninstalled> {
+fn uninstalled_toolchain(
+    answer: &str,
+    refusal: &str,
+) -> Option<Uninstalled> {
     if answer.contains("specified in override file") && answer.contains("is not installed") {
-        return Some(Uninstalled::Custom(String::from(answer)));
+        return Some(Uninstalled::Custom(String::from(refusal)));
     }
     if answer.contains("does not describe an installed toolchain") {
-        return Some(Uninstalled::Default(String::from(answer)));
+        return Some(Uninstalled::Default(String::from(refusal)));
     }
     if answer.contains("specifies an uninstalled toolchain") {
-        return Some(Uninstalled::Selected(String::from(answer)));
+        return Some(Uninstalled::Selected(String::from(refusal)));
     }
     return None;
 }
@@ -502,9 +525,9 @@ fn prepare_probe(
 ///  so no configuration of the repository applies,
 ///  and it is told not to install a toolchain either,
 ///  because a `cargo` reached through rustup's proxy installs the toolchain a directory's file names.
-///  A failure whose line says the cache is cold is reported as that cold cache;
+///  A cause the offline copy fills is reported as that gap;
 ///  any other failure is returned as a check that could not be made,
-///  quoting the line.
+///  quoting the whole of cargo's answer.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -536,13 +559,27 @@ fn resolve_probe(
     if output.status.success() {
         return Ok(None);
     }
-    // Cargo prints progress notes such as "Locking 81 packages" before its error, so the first error line is read.
-    let said: String = cargo_error_line(String::from_utf8_lossy(&output.stderr).as_ref());
-    if !answer_reports_a_cold_cache(said.as_str()) {
+    // Cargo prints progress notes such as "Locking 81 packages" before its error, so the whole answer is read.
+    let stderr: String = String::from_utf8_lossy(&output.stderr).into_owned();
+    let stop: OfflineStop = offline_stop(stderr.as_str());
+    // What: a requirement no cached version matches is the cold cache here too.
+    // Why: this crate pins `dylint_driver` at exactly cargo-dylint's version and has no lockfile,
+    // so the only thing a missing version can mean is a cached index that the warm command refreshes.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const cold = stop.cause === 'missing' || stop.cause === 'no-version';
+    // ```
+    let cold: bool = matches!(
+        stop.cause,
+        OfflineCause::Missing | OfflineCause::NoVersionMatches
+    );
+    if !cold {
         return Err(format!(
-            "`cargo metadata --offline` on the throwaway driver crate failed ({}) without saying that the cache is cold, so this is not a crate this machine can fetch: {said}",
-            output.status
+            "`cargo metadata --offline` on the throwaway driver crate failed ({}) and cargo's answer names no crate, archive or version the offline copy lacks, so this is not a crate this machine can fetch:\n{}",
+            output.status,
+            whole_answer(stderr.as_str())
         ));
     }
-    return Ok(Some(said));
+    return Ok(Some(stop.line));
 }

@@ -56,21 +56,36 @@ use crate::merge_second_pass::{
     is_attributes_path,
 };
 use crate::merge_second_pass_finish::{
-    finish,
     plan_finish,
     split_cmdline,
 };
+/// The finish a resolved operation is ended by,
+/// and the words of one that failed.
+use crate::merge_second_pass_finish_step::finishing;
 use crate::merge_second_pass_tree::announce;
+/// What a second pass leaves for the caller that ends the operation,
+/// and the words a finish that failed adds.
+pub(crate) use crate::merge_second_pass_worktree_resolution::{
+    Resolution,
+    UnfinishedOperation,
+    WhatAFailedFinishLeft,
+    the_words_of_a_failed_finish,
+};
 use crate::merge_second_pass_worktree_unchanged::{
     Held,
     held_paths,
 };
 use crate::merge_second_pass_worktree_words::{
     closing_words,
-    ending_command,
     moved_words,
-    unfinished_words,
     unreadable_words,
+};
+/// The words a control of the unfinished report reads,
+/// which the resolution file writes.
+#[cfg(test)]
+use crate::merge_second_pass_worktree_words::{
+    ending_command,
+    unfinished_words,
 };
 use crate::path_bytes::path_message_text;
 use crate::transaction_git::GitContext;
@@ -115,36 +130,39 @@ pub(super) use crate::merge_second_pass_worktree_words::LINE_PREFIX;
 /// ```ts
 /// async function resolveAfter(watch: Watch | undefined, forward: CoordinatedForward, code: number, stderr: Writable): Promise<void>;
 /// ```
-pub fn resolve_after(
+pub(crate) fn resolve_after(
     watched: Option<&Watch>,
     forward: &CoordinatedForward,
     code: i32,
     stderr: &mut dyn Write,
-) -> Option<i32> {
-    let watch = watched?;
+    finishes: &mut crate::merge_second_pass_finish_nesting::FinishingDepth,
+) -> Resolution {
+    let Some(watch) = watched else {
+        return Resolution::Nothing;
+    };
     if code == 0 {
-        return None;
+        return Resolution::Nothing;
     }
     let Some(layout) = layout_of(forward) else {
         debug(
             TAG,
             "the layout cannot be read in process after the command; no second pass",
         );
-        return None;
+        return Resolution::Nothing;
     };
     let Some(entries) = index_entries(&layout) else {
         debug(
             TAG,
             "the index cannot be read in process after the command; no second pass",
         );
-        return None;
+        return Resolution::Nothing;
     };
     let created: BTreeSet<Vec<u8>> = conflicted_paths(entries.as_slice())
         .difference(&watch.unmerged_before)
         .cloned()
         .collect();
     if created.is_empty() {
-        return None;
+        return Resolution::Nothing;
     }
     let conflicts: Vec<Conflict> = conflicts_of_index(entries.as_slice(), &created);
     // What the worktree held at the moment the command left these conflicts, read before the merge looks at any stage: an edit made while the merge runs must not become the baseline it is compared with.
@@ -189,10 +207,10 @@ pub fn resolve_after(
         stderr,
     )) {
         Ok(Some(found)) => found,
-        Ok(None) => return None,
+        Ok(None) => return Resolution::Nothing,
         Err(refusal) => {
             warn(TAG, format!("the second merge pass could not be run, so the conflicts stay as Git left them: {refusal}").as_str());
-            return None;
+            return Resolution::Nothing;
         }
     };
     let installed: Vec<Merged> = parts.files;
@@ -223,6 +241,7 @@ pub fn resolve_after(
                 forward.environment.as_slice(),
                 layout.git_dir.as_path(),
                 configured.as_slice(),
+                finishes,
             ),
             // A setting that cannot be read is no set of options, and the finish is then not made.
             Ok(None) | Err(_) => None,
@@ -266,45 +285,29 @@ pub fn resolve_after(
             format!("standard error did not take the list of merged files: {error}").as_str(),
         );
     }
-    let plan = planned?;
-    let ended: i32 = finish(
-        &plan,
-        &forward.command,
-        forward.environment.as_slice(),
-        stderr,
-    );
-    if ended != 0 {
-        // The ending step's words are its own; the merge changed before it ran, and the person must be told what the index holds now.
-        // An index that cannot be read again is not a clean one, so the line says the state could not be read.
-        let mut conflicted_now: Option<Vec<String>> = None;
-        if let Some(entries_after) = index_entries(&layout) {
-            let mut left_now: Vec<String> = Vec::new();
-            for path in conflicted_paths(entries_after.as_slice()) {
-                left_now.push(path_message_text(path.as_slice()));
-            }
-            conflicted_now = Some(left_now);
-        }
-        let ending: &'static str = ending_command(layout.git_dir.as_path(), operation.as_str());
-        let after: String = format!(
-            "{}\n",
-            unfinished_words(
-                operation.as_str(),
-                listed.as_str(),
-                conflicted_now.as_deref(),
-                ending
-            )
-        );
-        if let Err(error) = stderr.write_all(after.as_bytes()) {
-            debug(
-                TAG,
-                format!(
-                    "standard error did not take the line about the unfinished operation: {error}"
-                )
-                .as_str(),
-            );
-        }
-    }
-    return Some(ended);
+    let Some(plan) = planned else {
+        return Resolution::Nothing;
+    };
+    // What: the finish runs as a step of the top level, so the pass answers with what the words of a failed finish read.
+    // Why:  The commit and the continuation are commands only the top level runs; the index of a failed finish is read after it answers, never now.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const word = command.word(); return { finishing: finishing(plan, prefix, word, environment), listed, operation, layout };
+    // ```
+    return Resolution::Handed(Box::new(UnfinishedOperation {
+        finishing: Box::new(finishing(
+            plan,
+            forward.command.arguments[..forward.command.subcommand_index].to_vec(),
+            forward.command.word().to_vec(),
+            forward.environment.clone(),
+        )),
+        left: WhatAFailedFinishLeft {
+            listed,
+            operation,
+            layout,
+        },
+    }));
 }
 
 /// What:

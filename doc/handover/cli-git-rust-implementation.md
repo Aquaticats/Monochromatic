@@ -1753,7 +1753,9 @@ Written 2026-11-28T19:22:56-05:00.
   A Claude Sonnet second-pass read of it runs.
 - The session-start hook's bundle was rebuilt in the main checkout,
   and `mise run toolchain:update:daily:status` there prints the failed run of 18:02:22 with its journal command.
-  The daily update runs next at 2026-11-29T00:26:04-05:00,
+  The daily update runs next between 00:00 and 02:00 on 2026-11-29
+  (the timer adds a random delay of up to two hours and rolls it again whenever it re-arms,
+  so `systemctl --user list-timers toolchain-daily-update.timer` is read and no minute is recorded),
   on the plan-present path again,
   since the machine-wide plan was restored.
 - What the reads round handed on was posted:
@@ -2195,6 +2197,243 @@ Written 2026-11-28T21:34:05-05:00.
   the launcher runs from source,
   and the first round started after the merge of `00b8578686` got its short link.
 
+#### Started and done between 21:40 and the writing of this section
+
+Written 2026-11-28T21:55:53-05:00.
+
+- Three more answers of the owner,
+  each recorded with its words in
+  `doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md` or
+  `doc/decision/mvm-gains-an-ovhcloud-backend-billed-by-the-second.md`:
+  a create without the numbers gets 4 vCPUs and 8 GiB on every backend (`55266bd89e`);
+  two forces destroy an unproved clone's origin snapshot wherever it stands,
+  which the owner chose against the session's ranking (`1b34064291`);
+  and,
+  asked where the wrapper's test binaries are built,
+  the owner chose none of the options and gave a rule,
+  "Wherever results in fewest total minutes overall to build and release features.",
+  with the OVHcloud budget no constraint (`1b34064291`).
+  By the measurements at hand that is building outside the guest,
+  and a round is measuring the routes that could take fewer minutes still.
+  The section's other four questions were not asked and stand as picks with the veto open in the same record.
+- Merged,
+  each after its report was read whole:
+  `bb2ee9dd5f` (`mvm sizes`);
+  `0fdded5bda` (crate split round five:
+  the two recursions hand the next command to the top level);
+  `fdac154e3f` (forced act round two:
+  the forced arm's table has its one caller,
+  and the layout rule blocks the wiring as the design drew it).
+  On `main` after them:
+  `native:check` exit 0 twice,
+  `lint:sidecar-compiles` exit 0,
+  and the modules crate split round five touched,
+  `430 tests run: 430 passed, 11097 skipped`.
+- Not merged:
+  the first round on issue 6700.
+  It made every guest task name the local backend in its own command,
+  which shadows an exported `MVM_BACKEND`,
+  so the form every guest brief gives,
+  `MVM_BACKEND=ovh mise run ...`,
+  would have driven a local guest.
+  A second round takes the word out of the tasks and turns the control round.
+- The whole gate on `1a2583c6d1` passed:
+  `12858 tests run: 12858 passed (5 slow), 52 skipped`
+  (`doc/troubleshooting/git-policy-cli-container-gate-on-a-zfs-host.md`).
+  The next started at 21:53:43 on `0fdded5bda`
+  (log `~/temp/agent/gate/gpc-gate-wrapper-next-alpha-on-0fdded5bda-20261128T215343-0500.log`)
+  and is the first to cover the stage reaping and crate split round five.
+- `monochromatic-lint` `0.5.2-alpha.30` was published at about 21:41.
+  Run beside the installed release over seven packages and four document folders,
+  its exit status is the same in each and it reports no processing failure;
+  it reports 97,085 findings of the line-break class where the installed release reports 97,015.
+  It is left to the daily update to install.
+- Three second-pass reads were read.
+  The revised build-outside section:
+  no High,
+  seven Medium,
+  eleven Low.
+  The cleanup proposal:
+  four High,
+  eleven Medium,
+  ten Low,
+  and a revision round runs.
+  `mpm-shadow` `0.2.7-alpha.25`:
+  one High by its brief's definition and of low likelihood,
+  one Medium,
+  five Low;
+  no release of `mpm-shadow` is made tonight.
+- The forced act's wiring is taken by the way that adds no allow-list line:
+  the arm is threaded down from the crate root as a seam,
+  the session's pick with the veto open,
+  in a round started at 21:55:09.
+- Filed:
+  issue 6702
+  (`mvm`:
+  a clone drops `--server-type` silently,
+  and a run's refusal names an option `run` does not take).
+- Waiting for the owner at the next dialog,
+  on the guests' path:
+  `mvm` itself,
+  and the MCP tools through it,
+  still take the local backend when none is named.
+
+#### Corrections and one finding, written 2026-11-28T22:01:47-05:00
+
+- The commit that added the section before this one is titled "the evening to 22:05";
+  the clock read 21:56 when it was written.
+  The section's own "Written" line is the clock's.
+- The Claude Sonnet second pass of the stage reaping (merge `0f31ac0d9f`,
+  issue 6699) was read whole.
+  One High:
+  the first command in a worktree whose add was interrupted finishes the owed copy under the dead add's own claim,
+  and another command's reaping then judges that claim by the dead maker and removes the stage being filled.
+  The commit before the merge kept such a stage,
+  so `main` holds a regression no release carries.
+  Four Medium and five Low stand beside it.
+  The fourteen stages on this machine are all abandoned and would be removed correctly.
+  No wrapper release is made until a round has fixed the High and a whole gate covers the fix.
+- The owner's rule on where test binaries are built is a criterion,
+  not an acceptance:
+  the measured design and the section's four other questions go to the owner before any helper or driver is built.
+  The decision record's two sentences that said otherwise are corrected.
+- The pre-merge scan for a billed round's labels now carries the prefix `fm` beside `gb`,
+  `rf`,
+  `ma` and `os`:
+  each billed brief names its own prefix,
+  and the scan's list is taken from the briefs of the rounds still unmerged.
+
+#### Started and done between 22:00 and the writing of this section
+
+Written 2026-11-28T22:15:13-05:00.
+Every time in this section was read from a command's output.
+
+- Merged,
+  each after its report was read whole:
+  `d3e91c5c63` at 22:08:08
+  (`cargo-shadow`:
+  the cleanup reads every dependency file of a tree before it removes the tree,
+  and eleven findings of the read of `0.1.5-alpha.21` are fixed);
+  `10f266ed43` at 22:09:50
+  (issue 6701,
+  closed by it:
+  a create the guest recipe's bound kills removes the machine it asked for,
+  and a name that reads as an option is refused);
+  `f573442372` at 22:10:07
+  (`monochromatic-lint`:
+  the findings of the read of `0.5.2-alpha.29`);
+  `6e5afdd632`
+  (the open picks of twenty-three rounds,
+  moved into `doc/handover/questions-for-the-owner.md`).
+  That last merge carries its title alone:
+  the command that wrote its message file was refused whole by a command guard,
+  and the retry did not write the file again.
+  Its message stands as a comment on the commit.
+- `cargo-shadow` `0.1.5-alpha.22` was published at 2026-11-29T03:11:53Z.
+  Its archive agrees with the release's own checksums file,
+  the lock was moved to it by name and it is installed (`1d6f2c0a2b`).
+  Its dry run,
+  the service's own command plus `--dry-run` in the service's own working directory,
+  runs in the unit `cargo-shadow-alpha-22-lean-dry-run-in-the-checkout-2026-11-28`
+  and writes to this session's scratch;
+  a first start outside the repository ended at once,
+  because `lean run` finds its checkouts from the directory it is started in.
+  A Claude Sonnet second pass of the release runs.
+  The cleanup service stays stopped and disabled until the dry run lists neither of the two named trees
+  and neither it nor that read names another removal that should not happen.
+- Filed:
+  issue 6703
+  (the stage reaping removes a stage another command is filling,
+  and removes without looking at what stands at the name),
+  with a fix round started at 22:03:31;
+  issue 6704
+  (the releases of `monochromatic-lint` carry no checksums file),
+  with a round started at 22:07:05 beside a round on issue 6409
+  (the Pi driver package's own lint and type checks).
+- On `main` after forced act round two,
+  the source guard and the forced arm's modules:
+  `382 tests run: 382 passed, 11148 skipped`.
+- The linter built from `main` is being run beside the released `0.5.2-alpha.30` over seven packages and four document folders
+  before `0.5.2-alpha.31` is released,
+  because the daily update installs whatever release is newest.
+- Comments on commits,
+  each a correction:
+  on `86a7133013`
+  (its title names a time the clock had not reached);
+  on `e01bbb5b29`
+  ("rds" for "reds" in its message);
+  and two on `3e93682149`,
+  the first of which was wrong.
+  It repeated a round's report,
+  which said the message misnames a constant,
+  without reading the message,
+  which names no such constant;
+  the second retracts it.
+- A round reported that commands it started late failed with `No such file or directory`
+  on paths under its long scratch folder name,
+  for files that were there before and after.
+  Nothing explains it yet.
+
+#### Started and done between 22:16 and the writing of this section
+
+Written 2026-11-28T22:24:22-05:00.
+Every time in this section was read from a command's output.
+
+- The whole gate on `0fdded5bda` ran every test green,
+  `12873 tests run: 12873 passed (7 slow), 52 skipped`,
+  and failed its Clippy step on eleven errors the crate split's fifth round wrote
+  (`doc/troubleshooting/git-policy-cli-container-gate-on-a-zfs-host.md`).
+  Issue 6705 is filed and a round fixes it,
+  started at 22:21:02.
+  The three other rounds that change the wrapper's Rust were told through their inboxes to leave those eleven findings alone,
+  and each message was delivered.
+- Merged,
+  each after its report was read whole:
+  `a2d9019e88` at 22:20:20
+  (`mvm`:
+  a create that writes neither number gets 4 vCPUs and 8 GiB on every backend);
+  `af4df12193` at 22:20:27
+  (`mpm-shadow`:
+  the findings of the read of `0.2.7-alpha.24`;
+  on `main` after it `1099 tests run: 1099 passed, 6 skipped`);
+  `a4cffe6940` at 22:22:29
+  (issue 6700,
+  closed by it:
+  a guest run that names no backend is refused,
+  and no guest task names one;
+  the ZFS package's tooling checks and the wrapper's guest-backend unit file exit 0 on `main`).
+- The merge of the open picks before these went in with a scan that printed what it found and merged anyway.
+  It found one address,
+  `192.0.2.10`,
+  which is a documentation address in a test.
+  The scan now refuses the merge when it finds an address outside the documentation and private ranges,
+  an identifier,
+  a provider's host name,
+  key material,
+  or a label the live listing holds.
+- `monochromatic-lint` `0.5.2-alpha.31` was dispatched at 22:16:03,
+  after the linter built from `main` gave the same exit status and the same findings as the released `0.5.2-alpha.30`
+  over seven packages and four document folders.
+  Its version commit landed at 22:17:05.
+- The second pass of `monochromatic-lint` `0.5.2-alpha.30` was read:
+  no High,
+  four Medium,
+  five Low,
+  none of which shows on this repository's files today.
+  A round on them started at 22:17:49.
+- `mpm-shadow` is not released tonight.
+  The merge on `main` widens what a full install reads and removes
+  (the record of every worktree),
+  and the read of `0.2.7-alpha.25` found that a lock a run cannot read ends an install that succeeded with status 1.
+  A round on that read started at 22:23:55,
+  and its transcript of a many-worktree fixture is read before the next release is installed.
+- Started at 22:23:55 beside it:
+  a round on issue 6702,
+  and a round that makes `mvm` itself refuse a command that names no backend.
+  That last one is the session's pick with the owner's veto open:
+  the owner's answer named the guest recipe,
+  and the same omission still makes a local guest through `mvm create`.
+
 #### What this afternoon taught about running the work
 
 - While a crate's release runs,
@@ -2318,38 +2557,43 @@ at most four a call.
 
 ### Rounds running
 
-At 2026-11-28T21:34:05-05:00 these Pi rounds have a run folder and no end:
+At 2026-11-28T22:15:13-05:00 these Pi rounds have a run folder and no end:
 
-- `cargo-shadow-alpha-21-read-every-dependency-file-of-a-tree-is-read-and-every-finding-is-fixed-or-answered`
-- `crate-split-run-this-next-the-two-recursions-hand-the-next-command-to-the-top-level`
+- `cargo-publish-every-release-that-uploads-archives-writes-its-checksums-file-and-a-check-fails-when-one-does-not`
+- `cargo-shadow-cleanup-proposal-revised-against-its-gate-read-the-dependants-decision-and-the-copied-tree`
 - `daily-update-a-rust-crates-check-takes-the-rust-bound-and-a-timed-out-check-keeps-the-error-it-saw`
 - `fuzz-sidecars-name-their-base-image-as-the-record-decides-and-both-smoke-campaigns-build-again`
-- `guest-recipe-refuses-to-start-when-no-backend-is-named`
-- `monochromatic-lint-alpha-29-read-a-cold-git-source-is-a-cold-cache-and-a-check-that-could-not-be-made-names-its-remedy`
+- `git-policy-cli-the-stage-reaping-never-removes-a-stage-a-live-command-is-filling-and-looks-before-it-removes`
+- `guest-tasks-name-no-backend-so-the-runs-own-word-decides-and-omission-is-refused`
 - `mpm-shadow-alpha-24-read-a-moved-row-whose-install-failed-keeps-what-works-and-every-finding-is-fixed-or-answered`
 - `mvm-cli-a-create-without-numbers-gets-four-vcpus-and-eight-gib-on-every-backend`
-- `zfs-fixture-recipe-a-create-its-bound-kills-leaves-no-machine`
-- `zfs-forced-act-round-2-the-removals-command-path-hands-two-forces-to-the-forced-arm`
+- `subagent-driver-the-packages-own-lint-and-type-checks-pass-on-main-and-in-a-fresh-worktree`
+- `the-route-with-the-fewest-minutes-for-a-guest-round-measured-with-rented-money-no-object`
+- `zfs-forced-act-the-arm-is-threaded-down-from-the-crate-root-so-two-forces-reach-it`
 - `zfs-guest-arms-run-on-the-merged-tree-after-the-evenings-removal-merges`
 - `zfs-two-forces-destroy-the-origin-snapshot-of-a-clone-the-wrapper-could-not-prove`
 
 A round started in the last minutes may still be making its worktree and is then not in this list.
 
 Beside them,
-four Claude Sonnet second-pass reads,
+two Claude Sonnet second-pass reads,
 each writing `keep/review.md` in a folder of its own under `~/temp/agent/`:
-`mpm-shadow-alpha-25-release-read-2026-11-28`,
-`gate-read-of-the-revised-section-on-test-binaries-built-outside-the-guest-2026-11-28`,
-`gate-read-of-the-proposal-that-cargo-shadow-removes-a-build-unit-whole-by-age-2026-11-28`
-and `second-pass-read-of-the-stage-reaping-before-a-release-carries-it-2026-11-28`;
-a read of `monochromatic-lint` `0.5.2-alpha.30` is owed once that release is published.
-The whole gate on `main` at `1a2583c6d1` runs.
+`monochromatic-lint-alpha-30-release-read-2026-11-28`
+and `cargo-shadow-alpha-22-release-read-2026-11-28`.
+The whole gate on `main` at `0fdded5bda` runs.
+The dry run of `cargo-shadow` `0.1.5-alpha.22` runs in its own unit and removes nothing.
 The cleanup service `cargo-shadow-lean.service` is stopped and disabled.
-1 rented machine was alive at this writing,
-while two rounds that rent machines were running.
-The daily update's timer fires next at 2026-11-29T00:26:04-05:00.
+3 rented machines were alive at this writing,
+while three rounds that rent machines were running.
+The daily update's timer fires next between 00:00 and 02:00 on 2026-11-29:
+its unit file sets `RandomizedDelaySec=2h`,
+and the minute `systemctl --user list-timers toolchain-daily-update.timer` prints moved once already this evening.
+No round is started and no merge is made in the main checkout while its unit runs;
+the test is `systemctl --user show toolchain-daily-update.service --property=ActiveState --value`
+answering `active` or `activating`,
+read at the head of every round start and merge from midnight on.
 The root unit that copies the old NVMe's live files still runs.
-The home had 1378 GiB free at this writing.
+The home had 1377 GiB free at this writing.
 
 Each Pi round's brief is at `~/temp/agent/pi-runs/<round>-prompt.md`,
 its run under `~/temp/agent/pi-runs/<round>-<number>`,
@@ -2359,6 +2603,9 @@ whose `endReason` is `idle` when it ended on its own.
 A round that ended is found by listing every summary by its time,
 not by waiting for the next one:
 four rounds ended between two waits at about 21:07 and were found only by such a listing.
+A running round is steered by a file in its run folder's `inbox/`,
+written under a name that starts with a dot and then renamed;
+the feed's `inbox` line says whether it was delivered.
 
 ### How work is run side by side
 

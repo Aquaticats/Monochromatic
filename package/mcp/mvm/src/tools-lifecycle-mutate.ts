@@ -36,7 +36,7 @@ export const createTool: ToolEntry = defineTool({
   name: 'create_vm',
   entry: {
     description:
-      'Creates and starts a new VM on the selected backend. libvirt supports ubuntu (default), fedora, alpine, windows, or a custom template name; hetzner supports ubuntu/debian/fedora/rocky/centos/alma or a literal Hetzner image slug; ovh takes an image shorthand or a catalogue name. Windows libvirt VMs take 15-30 minutes on first creation. `vcpus` and `memory` ask for floors: libvirt gives exactly those, Hetzner takes the smallest server type with at least both, and OVHcloud the cheapest size that fits, or its smallest numbers when no hourly price can be read. A clone keeps the source size, so `from` cannot be combined with either floor, and `server_type` names a size outright, so it cannot be combined with them either.',
+      'Creates and starts a new VM on the selected backend. libvirt supports ubuntu (default), fedora, alpine, windows, or a custom template name; hetzner supports ubuntu/debian/fedora/rocky/centos/alma or a literal Hetzner image slug; ovh takes an image shorthand or a catalogue name. Windows libvirt VMs take 15-30 minutes on first creation. `vcpus` and `memory` ask for floors: libvirt gives exactly those, Hetzner takes the smallest server type with at least both, and OVHcloud the cheapest size that fits, or the smallest numbers when no hourly price can be read. A call that writes neither of them is given the default floors of 4 vCPUs and 8 GiB on every backend, and the answer says the floors were the default\'s and what the machine costs. A clone keeps the source size, so `from` cannot be combined with either floor, and `server_type` names a size outright, so it cannot be combined with them either.',
     schema: strictArguments({
       name: requiredString(
         'VM name (alphanumeric, hyphens, underscores; hetzner additionally forbids underscores)',
@@ -52,10 +52,10 @@ export const createTool: ToolEntry = defineTool({
         'Hetzner location or comma-separated fallback series (e.g. fsn1,nbg1), or OVHcloud regions (e.g. bhs5); ignored by the libvirt backend',
       ),
       vcpus: optionalPositiveInteger(
-        'Fewest virtual CPUs the machine may have. libvirt gives exactly this many; Hetzner takes the smallest server type with at least this many; OVHcloud the cheapest size that fits, or its smallest numbers when no hourly price can be read',
+        'Fewest virtual CPUs the machine may have. libvirt gives exactly this many; Hetzner takes the smallest server type with at least this many; OVHcloud the cheapest size that fits, or the smallest numbers when no hourly price can be read. Omit both this and memory to be given the default floors of 4 vCPUs and 8 GiB; writing this alone leaves the memory floor unset',
       ),
       memory: optionalPositiveInteger(
-        'Least memory the machine may have, in gibibytes. libvirt gives exactly this much; Hetzner takes the smallest server type with at least this much; OVHcloud the cheapest size that fits, or its smallest numbers when no hourly price can be read',
+        'Least memory the machine may have, in gibibytes. libvirt gives exactly this much; Hetzner takes the smallest server type with at least this much; OVHcloud the cheapest size that fits, or the smallest numbers when no hourly price can be read. Omit both this and vcpus to be given the default floors of 4 vCPUs and 8 GiB; writing this alone leaves the vCPU floor unset',
       ),
       backend: BACKEND_ARGUMENT,
     },),

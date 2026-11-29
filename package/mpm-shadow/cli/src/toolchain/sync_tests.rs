@@ -67,6 +67,20 @@ fn shadow_bin_dir(rig: &Rig) -> std::path::PathBuf {
     return current_link(&rig.scope.toolchain_root, "monochromatic-mpm-shadow").join("bin");
 }
 
+/// The programs started for this test that are not the repository's worktree list.
+/// Why:
+/// a full sync reads the record of every worktree Git reports,
+/// which asks `git` once,
+/// and a control about what the managers are asked should not have to name it.
+fn manager_calls(rig: &Rig) -> Vec<String> {
+    return rig
+        .runner
+        .lines()
+        .into_iter()
+        .filter(|line| return !line.starts_with("git -C "))
+        .collect();
+}
+
 #[test]
 fn staging_tools_come_first_in_staging_order_then_the_rest_in_lock_order() {
     let lock = sample_lock();
@@ -446,8 +460,8 @@ fn a_second_sync_of_a_current_machine_installs_nothing() {
     assert!(report.installed.is_empty());
     assert_eq!(report.unchanged, vec!["cargo:fd-find".to_string()]);
     assert!(
-        rig.runner.calls().is_empty(),
-        "the installed version is read from disk"
+        manager_calls(&rig).is_empty(),
+        "the installed version is read from disk, and no manager is asked"
     );
 }
 
@@ -463,7 +477,10 @@ fn sync_skips_tools_limited_to_other_operating_systems() {
     };
     let report = sync_tools(&rig.context(), None);
     assert!(report.installed.is_empty() && report.unchanged.is_empty() && report.failed.is_empty());
-    assert!(rig.runner.calls().is_empty());
+    assert!(
+        manager_calls(&rig).is_empty(),
+        "no manager is asked for a row this host does not install"
+    );
 }
 
 #[test]

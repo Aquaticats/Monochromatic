@@ -23,31 +23,31 @@ measurements it repeats are in
 
 ```sh
 # package/zfs/request-to-openzfs-kernel-device: run from anywhere in the repository
-mise run //package/zfs/request-to-openzfs-kernel-device:e2e -- all
-mise run //package/zfs/request-to-openzfs-kernel-device:e2e -- create --name my-guest
-mise run //package/zfs/request-to-openzfs-kernel-device:e2e -- prepare --name my-guest
-mise run //package/zfs/request-to-openzfs-kernel-device:e2e -- run --name my-guest
-mise run //package/zfs/request-to-openzfs-kernel-device:e2e -- record --name my-guest
-mise run //package/zfs/request-to-openzfs-kernel-device:e2e -- destroy --name my-guest
+mise run //package/zfs/request-to-openzfs-kernel-device:e2e -- all --backend ovh
+mise run //package/zfs/request-to-openzfs-kernel-device:e2e -- create --backend ovh --name my-guest
+mise run //package/zfs/request-to-openzfs-kernel-device:e2e -- prepare --backend ovh --name my-guest
+mise run //package/zfs/request-to-openzfs-kernel-device:e2e -- run --backend ovh --name my-guest
+mise run //package/zfs/request-to-openzfs-kernel-device:e2e -- record --backend ovh --name my-guest
+mise run //package/zfs/request-to-openzfs-kernel-device:e2e -- destroy --backend ovh --name my-guest
 # the step 3 arm, on a guest the two steps above prepared:
-mise run //package/zfs/request-to-openzfs-kernel-device:e2e -- wrapper --name my-guest
-mise run //package/zfs/request-to-openzfs-kernel-device:e2e -- arm --name my-guest
+mise run //package/zfs/request-to-openzfs-kernel-device:e2e -- wrapper --backend ovh --name my-guest
+mise run //package/zfs/request-to-openzfs-kernel-device:e2e -- arm --backend ovh --name my-guest
 # the step 4 attach arm, on the same guest:
-mise run //package/zfs/request-to-openzfs-kernel-device:e2e -- zfs-attach-pool --name my-guest
-mise run //package/zfs/request-to-openzfs-kernel-device:e2e -- zfs-attach-arm --name my-guest
-mise run //package/zfs/request-to-openzfs-kernel-device:e2e -- zfs-gate-arm --name my-guest
-mise run //package/zfs/request-to-openzfs-kernel-device:e2e -- zfs-gate-version-arm --name my-guest
-mise run //package/zfs/request-to-openzfs-kernel-device:e2e -- zfs-gate-change-arm --name my-guest
+mise run //package/zfs/request-to-openzfs-kernel-device:e2e -- zfs-attach-pool --backend ovh --name my-guest
+mise run //package/zfs/request-to-openzfs-kernel-device:e2e -- zfs-attach-arm --backend ovh --name my-guest
+mise run //package/zfs/request-to-openzfs-kernel-device:e2e -- zfs-gate-arm --backend ovh --name my-guest
+mise run //package/zfs/request-to-openzfs-kernel-device:e2e -- zfs-gate-version-arm --backend ovh --name my-guest
+mise run //package/zfs/request-to-openzfs-kernel-device:e2e -- zfs-gate-change-arm --backend ovh --name my-guest
 # the step 7 arms (the intent property, the receipt and the nudge), in this order, on the same guest:
-mise run //package/zfs/request-to-openzfs-kernel-device:e2e -- zfs-protocol-pool --name my-guest
-mise run //package/zfs/request-to-openzfs-kernel-device:e2e -- zfs-protocol-arm --name my-guest
-mise run //package/zfs/request-to-openzfs-kernel-device:e2e -- zfs-protocol-teardown --name my-guest
-mise run //package/zfs/request-to-openzfs-kernel-device:e2e -- zfs-protocol-record --name my-guest
+mise run //package/zfs/request-to-openzfs-kernel-device:e2e -- zfs-protocol-pool --backend ovh --name my-guest
+mise run //package/zfs/request-to-openzfs-kernel-device:e2e -- zfs-protocol-arm --backend ovh --name my-guest
+mise run //package/zfs/request-to-openzfs-kernel-device:e2e -- zfs-protocol-teardown --backend ovh --name my-guest
+mise run //package/zfs/request-to-openzfs-kernel-device:e2e -- zfs-protocol-record --backend ovh --name my-guest
 # the step 16 snapshot-batch arm, on the same guest:
-mise run //package/zfs/request-to-openzfs-kernel-device:e2e -- zfs-batch-pool --name my-guest
-mise run //package/zfs/request-to-openzfs-kernel-device:e2e -- zfs-batch-arm --name my-guest
-mise run //package/zfs/request-to-openzfs-kernel-device:e2e -- zfs-batch-teardown --name my-guest
-mise run //package/zfs/request-to-openzfs-kernel-device:e2e -- zfs-batch-record --name my-guest
+mise run //package/zfs/request-to-openzfs-kernel-device:e2e -- zfs-batch-pool --backend ovh --name my-guest
+mise run //package/zfs/request-to-openzfs-kernel-device:e2e -- zfs-batch-arm --backend ovh --name my-guest
+mise run //package/zfs/request-to-openzfs-kernel-device:e2e -- zfs-batch-teardown --backend ovh --name my-guest
+mise run //package/zfs/request-to-openzfs-kernel-device:e2e -- zfs-batch-record --backend ovh --name my-guest
 ```
 
 The four `zfs-protocol-*` steps are the step 7 arm of
@@ -73,6 +73,12 @@ The run's own log names are `step7-pool.log`,
   on the backend this run names (see "The backend the guest is made on"),
   and refuses a name `mvm list` already reports,
   so a run never takes over a guest another run holds.
+  A create that the bound kills,
+  and one that fails after its provider was asked for a machine,
+  both destroy that machine by the name the run asked for,
+  on the same backend,
+  and read the listing until it no longer shows the name
+  (see "A create that fails leaves no machine").
 - `prepare` checks the guest runs the plan's kernel release,
   stops and masks the image's unattended-upgrade services and timers,
   waits for the `dpkg` lock they may still hold,
@@ -119,9 +125,9 @@ The run's own log names are `step7-pool.log`,
   so a failed run leaves nothing running,
   and attempts `record` first when its own `create` returned,
   which pulls both suite logs when a run reached both suites;
-  a `create` that threw is never followed by `destroy`,
-  because the guest is then either absent or not this run's to remove,
-  and the run says so instead.
+  a `create` that threw removed the machine it had asked for itself,
+  so `all` destroys nothing of its own then,
+  and a machine that removal could not take is named in the create's own failure.
   `--keep-guest` skips the destruction,
   so a failed run's guest can be inspected and its logs pulled by hand.
   `--log-dir <dir>` moves the logs (default
@@ -142,10 +148,44 @@ The recipe takes its backend from one place,
 `e2e/guest-backend.ts`,
 which reads what `mvm` itself reads:
 `--backend`,
-then the `MVM_BACKEND` environment variable,
-then `libvirt`.
-A run that names nothing makes the local guest it always made,
-and the module holds what each backend answers for the facts a guest step meets:
+then the `MVM_BACKEND` environment variable.
+A run that names neither is refused there,
+before any step reaches a guest:
+`no backend named: the guest recipe drives libvirt, ovh, and MVM_BACKEND or --backend must name one of those`.
+The owner decided on 2026-11-28 that a guest starts only when its backend is named
+(`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
+"The guest recipe refuses to start when no backend is named"),
+after a round whose script had not set the variable made a guest on the project's machine,
+so neither a local guest nor a rented machine can start by omission.
+
+No task of this package names a backend:
+the `e2e` task's command is the recipe alone,
+so the run's own word decides and nothing decides for it.
+`mise` hands the run's own environment to that command,
+so the variable a run exports reaches the recipe,
+and the recipe's own command line wins over it.
+Both runs below therefore make one machine on OVHcloud,
+which is where this project's guests run since 2026-11-28:
+
+```sh
+# package/zfs/request-to-openzfs-kernel-device: the word in the environment, reaching the recipe through the task
+MVM_BACKEND=ovh mise run //package/zfs/request-to-openzfs-kernel-device:e2e -- create --name my-guest
+# package/zfs/request-to-openzfs-kernel-device: the same machine, named on the recipe's own command line
+mise run //package/zfs/request-to-openzfs-kernel-device:e2e -- create --backend ovh --name my-guest
+```
+
+A step whose subject is a reboot or a power cut is not among the examples:
+those steps refuse on `ovh` (the paragraph below names them),
+and the local guest they would need is one no round makes since 2026-11-28
+(`doc/decision/mvm-gains-an-ovhcloud-backend-billed-by-the-second.md`).
+
+`mvm` itself still answers `libvirt` for a run that names nothing
+(`DEFAULT_BACKEND_KIND`),
+and this recipe does not follow that default:
+its own check reads `mvm`'s declaration out of
+`package/mvm/cli/src/backend/registry.ts` and holds the refusal against it.
+
+The module holds what each backend answers for the facts a guest step meets:
 
 - the guest's hostname,
   which is the name the run gave on `libvirt`
@@ -211,8 +251,11 @@ made `b3-16` in `BHS5` from the image `Ubuntu 24.04`
 (the size `mvm`'s own README names as an example of a larger flavour;
 the guest's own processor count and memory were not read before it was destroyed)
 (the recipe's own run,
-and then a wrapper driver's through its `mise` task with
-`MVM_BACKEND=ovh`),
+and then a wrapper driver's through its `mise` task with `MVM_BACKEND=ovh`,
+which the task passed on then and passes on now:
+the tasks named `libvirt` for one round of that branch and name none since,
+so a run of one on OVHcloud names `MVM_BACKEND=ovh` in the environment the task's command inherits
+or `--backend ovh` on the recipe's or the driver's own command line),
 prepared one (kernel `6.8.0-136-generic`,
 OpenZFS 2.4.4 built in the guest),
 ran the step 4 attach arm on the first (6 passed,
@@ -222,6 +265,98 @@ Its timings and what it refused first are in
 `package/git-policy/cli/e2e/README.md`,
 "The recipe's first OVHcloud run".
 The run is unapproved and non-final.
+
+## A create that fails leaves no machine
+
+A create asks a provider for a whole machine,
+and OVHcloud bills one until it is deleted,
+so the project's standing bounds say each machine is deleted by the run that made it
+([`doc/decision/mvm-gains-an-ovhcloud-backend-billed-by-the-second.md`](../../../../doc/decision/mvm-gains-an-ovhcloud-backend-billed-by-the-second.md),
+"A standing yes for billed runs").
+`mvm`'s own create deletes what it made when it fails,
+but a create this recipe kills never reaches that code.
+One did:
+an `mvm create` of a `b3-8-flex` machine in the round of 2026-11-28 outlasted the 120 s bound that every host
+command used to share,
+the step ended in `spawnSync mvm ETIMEDOUT`,
+and the machine the provider had already been asked for stood until that round destroyed it by hand
+(issue 6701;
+the error text is
+[`gb-r1-create-killed-by-the-recipe-bound.txt`](../../../../doc/planning/mvm-guest-memory-held-for-a-rounds-life-evidence/gb-r1-create-killed-by-the-recipe-bound.txt)).
+
+The create now runs under a bound of its own,
+`CREATE_BOUNDS.createMs` in [`create-the-machine-step.ts`](create-the-machine-step.ts),
+300 s and three times the slowest create this repository recorded:
+88,129 ms on `ovh` for a `b3-8-flex` machine
+([`gb-i2-inside-lock-steps.txt`](../../../../doc/planning/mvm-guest-memory-held-for-a-rounds-life-evidence/gb-i2-inside-lock-steps.txt)),
+then 83,028 ms,
+81,493 ms,
+75 s,
+68 s,
+64,016 ms,
+and 9,825 ms on `libvirt`.
+What it rests on,
+and what a bound half as long and twice as long would have done on those creates,
+is in that constant's own comment.
+The 120 s every other host command gets is unchanged.
+
+Every way a create can fail after it started now ends in a removal:
+the bound killing it,
+the command exiting non-zero,
+and the folder a cloud guest's pushed files land in failing once the machine exists.
+The removal asks `mvm destroy` for the name the run asked for,
+on the backend the run resolved,
+and then reads the listing again every three seconds until it no longer shows that name,
+for at most a minute (`CREATE_BOUNDS.listingMs` between the first read and the last):
+each read is one host command under the bound those get,
+so a listing that is merely slow is read rather than killed by the removal's own budget.
+The step still ends in the create's own failure,
+which now also says what became of the machine:
+that `mvm` destroyed it and no listing shows it;
+that no listing shows it though the destroy did not exit 0,
+with the warning that a request the provider had not listed yet can appear later
+and the command that reads the listing;
+that a listing could not be read,
+so whether the machine is there is unknown,
+with the same command;
+or exactly which name is left on which backend,
+in which state the listing gave it,
+and the one command that removes it.
+
+A name the recipe cannot vouch for is refused before any command is started,
+because the word `--all` would make the removal ask `mvm --backend ovh destroy --all`,
+which deletes every machine that `mvm` owns on that backend
+(`package/mvm/cli/src/index-parsers-cmds.ts`,
+`destroyAllParser`).
+
+A machine a provider is still building can refuse a delete it would take a minute later.
+The removal asks for the destroy once and reads the listing for a minute,
+because a second ask would need a state a listing alone does not prove,
+and it names the command rather than guessing at the provider's build time.
+What a real provider answers a delete of a building instance is not measured,
+so the refusal the stand-in gives there says in itself that it is made up.
+
+[`create-the-machine-step.check.ts`](create-the-machine-step.check.ts) and
+[`what-a-failed-create-leaves.check.ts`](what-a-failed-create-leaves.check.ts)
+hold the step and its removal on this host without a guest,
+against [`fixture.stand-in-mvm.ts`](fixture.stand-in-mvm.ts),
+once per state a create can end in:
+a create its bound kills,
+one that fails after the provider took it,
+one whose folder step failed,
+one that never asked for a machine,
+a destroy a provider refuses while the machine is building,
+a name a listing already holds,
+a name that reads as an option,
+a machine the provider lets go two reads later,
+a listing that cannot be read,
+and a create that works.
+[`running-the-create-step.ts`](running-the-create-step.ts) writes each run's controls and drives the step,
+with a `PATH` that holds the stand-in and the `node` its shebang needs and nothing else,
+so a missing stand-in fails instead of reaching a real `mvm`.
+`mise run //package/zfs/request-to-openzfs-kernel-device:test:tooling` runs it with the other host-side checks,
+and `mise run //package/zfs/request-to-openzfs-kernel-device:oxlint:paths -- <files>` lints the TypeScript beside this
+crate by path.
 
 ## `prepare` in a guest that is already prepared
 

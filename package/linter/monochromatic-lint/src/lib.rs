@@ -59,6 +59,9 @@ mod closure_driver_probe;
 mod closure_findings;
 /// The per-package prerequisite manifest of the closure check.
 mod closure_manifest;
+/// What a failed offline cargo answer says,
+///  and the messages the dependency probe makes of it.
+mod closure_offline_answer;
 /// Grouping of the files that select the closure check by owning package.
 mod closure_packages;
 /// Machine prerequisite checks of the closure check.

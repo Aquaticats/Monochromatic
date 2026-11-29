@@ -33,8 +33,9 @@ use crate::{
         CompilerCheck,
         ProbeFailure,
         cargo_program,
+        compiler_check,
+        compiler_program_for,
         dylint_probe,
-        rustc_dev_missing,
     },
     closure_driver::{
         DriverGaps,
@@ -177,6 +178,31 @@ pub fn run_closure_step_at(
     cargo: &Path,
     site: &DriverSite,
 ) -> ClosureOutcome {
+    return run_closure_step_at_with(plans, cwd, fix, cargo, site, compiler_program_for(cargo));
+}
+
+/// What:
+///  Run the closure check with a given `cargo`,
+///  driver facts and compiler program.
+/// Why:
+///  The compiler is its own parameter so a control can pass a stand-in
+///  and reach the arm that reads a compiler which exists and cannot answer,
+///  which the machine's own name for `cargo` otherwise decides.
+///  Nothing means the machine's compiler is not the one to ask,
+///  which is the case when a replacement `cargo` stands for the whole toolchain.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function runClosureStepAtWith(plans: FilePlan[], cwd: Path, fix: boolean, cargo: Path, site: DriverSite, compiler: Path | undefined): ClosureOutcome;
+/// ```
+pub fn run_closure_step_at_with(
+    plans: &[FilePlan],
+    cwd: &Path,
+    fix: bool,
+    cargo: &Path,
+    site: &DriverSite,
+    compiler: Option<&Path>,
+) -> ClosureOutcome {
     let mut outcome: ClosureOutcome = ClosureOutcome::default();
     if fix {
         outcome.notes.push(format!("{RULE} is not run under --fix"));
@@ -216,17 +242,20 @@ pub fn run_closure_step_at(
     let mut compiler_sentence: Option<String> = None;
     let machine_gap: Option<String> = match &probe {
         Err(failure) => Some(failure.reason().to_string()),
-        Ok(_) => match rustc_dev_missing(cargo) {
-            CompilerCheck::Ready => None,
-            CompilerCheck::Missing(reason) => Some(reason),
-            CompilerCheck::Unreadable(reason) => {
-                outcome
-                    .notes
-                    .push(format!("the compiler check did not run: {reason}"));
-                compiler_sentence =
-                    Some(format!("The compiler check could not be made: {reason}. "));
-                None
-            }
+        Ok(_) => match compiler {
+            None => None,
+            Some(program) => match compiler_check(program) {
+                CompilerCheck::Ready => None,
+                CompilerCheck::Missing(reason) => Some(reason),
+                CompilerCheck::Unreadable(reason) => {
+                    outcome
+                        .notes
+                        .push(format!("the compiler check did not run: {reason}"));
+                    compiler_sentence =
+                        Some(format!("The compiler check could not be made: {reason}. "));
+                    None
+                }
+            },
         },
     };
     if let Some(reason) = machine_gap {

@@ -18,11 +18,21 @@
 //!  `doc/planning/cli-git-zfs-forced-removal-holders-ended-and-caller-spared-design.md`,
 //!  accepted with its V10 answer "Stop that unit" by
 //!  `doc/decision/cli-git-zfs-step-17-forced-and-cancelled-removal-designs-accepted.md`.
-//!  Nothing in this folder is reached by a person's command:
-//!  the removal's command path ends no holder and offers no `--force`
-//!  (`doc/decision/cli-git-zfs-step-17-forced-and-cancelled-removal-designs-accepted.md`),
-//!  no sentence of a release offers `--force`,
-//!  and the only callers are this folder's controls and the guest arms.
+//!  Nothing in this folder ends a holder,
+//!  and no command reaches it:
+//!  its table has one caller of its own
+//!  (`the_holders_a_force_ends.rs`),
+//!  which asks it what each holder's kind owes and makes no ending.
+//!  The removal's command path cannot reach that caller yet:
+//!  the removal's own folder may not use this one,
+//!  because this one already uses the removal's folder for its plan's shapes,
+//!  and the crate's folder-uses rule tolerates that loop,
+//!  and lets a round remove a use and never add one.
+//!  No sentence of a release offers `--force`,
+//!  the endings themselves are what the rounds still owed build,
+//!  and the guest arms are what shows the act against a real pool.
+//!  A person's two-force command ends no holder,
+//!  so the count and the door are this round's whole finding.
 //!  The cancelled removal and the `cancel-worktree-removal` command are the sibling design's and not built
 //!  here.
 //!  Every ending this folder would make is gated twice:
@@ -32,7 +42,7 @@
 //!  which is set (`forced_arm_numbers.rs`).
 //!  A kind the evidence does not show keeps the ending the decision gives it,
 //!  and its row names the arm still owed;
-//!  no command reaches this folder,
+//!  no ending of any kind is made,
 //!  so nothing ends a holder.
 //!
 //! Files in this folder,
@@ -151,6 +161,12 @@
 //! - `the_refusal_sentences.rs`:
 //!   the sentences a forced removal prints,
 //!   other than the service-manager one.
+//! - `the_holders_a_force_ends.rs`:
+//!   the table's one caller:
+//!   the holders a removal's scan names,
+//!   the kind this build names each by,
+//!   the table's answer for that kind,
+//!   and the sentence this build answers while it makes no ending.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -257,6 +273,9 @@ pub mod the_acts_journal_lines;
 
 /// The sentences a forced removal prints.
 pub mod the_refusal_sentences;
+
+/// The holders a two-force removal reaches this folder by.
+pub mod the_holders_a_force_ends;
 
 /// The fixture the forced act's guest arm runs in.
 #[cfg(test)]
@@ -490,6 +509,16 @@ pub use the_copy_taken_out_of_a_namespace::{
     NamespaceCopy,
     Ready,
     WayOut,
+};
+/// The table's one caller,
+/// which a two-force removal's holders would be handed to.
+pub use the_holders_a_force_ends::{
+    AHolderItCannotEnd,
+    AHolderTheScanNamed,
+    TheEndingsItMade,
+    TheForcedArmThisBuildHas,
+    TheHoldersAForceAsksAbout,
+    TheHoldersAForceEnds,
 };
 /// The kernel's mount table as the act reads it.
 pub use the_mount_table_the_act_reads::{

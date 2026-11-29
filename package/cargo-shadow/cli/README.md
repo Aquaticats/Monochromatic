@@ -1480,17 +1480,37 @@ Six mechanisms
   its rule heads name the origin's outputs,
   and nothing it lists names its own workspace,
   so it is judged as a tree nothing identifies and waits twenty-one days.
-  Every lead of a tree is read,
+  Every dependency-information file of every profile directory of a tree is read,
   in one sorted order the file system's listing cannot change,
+  nothing counts them,
   and one lead that exists keeps the tree:
-  a tree whose first file lists a source that is gone and whose second lists one that is there is a live tree
-  (Medium 3 of the alpha.20 read).
-  The prerequisite is read with the file's own escaping and no other:
+  a tree whose first file lists a source that is gone and whose last lists one that is there is a live tree
+  (Medium 3 of the alpha.20 read,
+  and Medium 1 of the alpha.21 read,
+  where a tree was removed after the reader had read only its first three hundred files).
+  The two bounds the read keeps are one file's bytes and the pass's own deadline:
+  a file longer than `DEPENDENCY_FILE_BYTES` (4 MiB,
+  thirteen times the largest one this account's base held on 2026-11-28)
+  and a read the deadline stopped leave the tree kept under its own reason,
+  which names the file and why it was not read,
+  because a removal is decided only by leads every file of the tree was read for.
+  The prerequisite is read with every producer's escaping:
   a backslash and a space are one space in a path,
   and a tab or a no-break space is part of the name it is inside,
-  because neither producer escapes it and a cut at it answers a fragment of a path.
+  because rustc escapes neither and a cut at it answers a fragment of a path;
+  `$$`,
+  `\#` and a backslash before a tab are answered as the readings a C compiler's own escaping gives the same bytes
+  (GCC's `munge`,
+  clang's `PrintFilename`),
+  and a rule a compiler broke after a backslash is read as one rule.
   The bytes are kept as they are,
-  so a name that is not UTF-8 is the name the file system holds.
+  so a path reaches the file system as the file holds it.
+  A name that is not UTF-8 cannot be read out of such a file on this account's ZFS pool,
+  where such a name cannot exist,
+  and rustc writes the replacement character for one before the bytes ever reach the file
+  (`to_string_lossy`,
+  `compiler/rustc_interface/src/passes.rs`),
+  so the reader's byte-for-byte answer is a property of the reader and not a case this account can reach.
   A token that ends in a backslash is read both ways,
   as the first half of an escaped space and as a path whose own last character is a backslash,
   and the file system says which of the two names a file
@@ -1520,7 +1540,8 @@ Six mechanisms
   A tree that went between the listing and the judgement is kept as one that was gone before it was judged,
   rather than read as idle since the epoch
   (Low C of the same read).
-  What a twenty-four-hour cleanup of the build folder would leave is named under "What a twenty-four-hour cleanup of the build folder would change".
+  What a deletion inside the build folder leaves is named under "What a deletion inside the build folder changes";
+  the account's twenty-four-hour cleanup of that folder is suspended.
 - D,
   retention of verification run records under `target/verification`:
   records (`RECORD_PREFIXES` in `src/lean_run_records.rs` names every program of this repository that writes one,
@@ -1627,11 +1648,16 @@ so a data volume an occasional `--rm` container mounts looks dangling between tw
 and the line that removes one names its creation time and says that creation and not last use is what was read
 (Medium 4 of the alpha.20 read,
 amended 2026-11-28).
-Every reference of an image is asked again with `podman image inspect` just before it is removed,
+Every reference of an image is asked again with `podman image inspect` just before a line about it is printed,
 and only the references that still name the judged id are asked for:
 the listing a judgement is made from may be up to `LIST_LIMIT` old,
 and a build that moved a tag in between would have made `rmi repo:tag` remove the fresh image
-(Low 9 of the same read).
+(Low 9 of the alpha.20 read).
+The question reads and changes nothing,
+so a dry run asks it too:
+its image lines are the ones the real pass prints for the same listing,
+and an image whose tag moved is named as kept rather than as one the pass would remove
+(Low 7 of the alpha.21 read).
 A pass whose list Podman could not be asked for says so in its summary and removes nothing of that kind,
 rather than counting nought as though it had looked.
 
@@ -1643,12 +1669,20 @@ scans no process,
 empties no trash folder and finishes no earlier run's deletion.
 `would remove` is therefore an upper bound:
 a real pass takes the locks and scans `/proc` and may keep a tree this list names.
-Every kept tree is counted by the kind of reason it was kept for
-(`kept by reason: 9 what identifies it is gone, and its period has not passed; 4 its workspace is there, ...`),
-and `--why-tree <path>` prints that one tree's own sentence
+Every kept tree is counted by the kind of reason it was kept for,
+and a tree nothing identifies has a count of its own rather than the phrase a tree whose workspace is gone has
+(`kept by reason: 9 what names it is gone or retired, and its period has not passed; 2 nothing identifies its workspace, and its period has not passed; 4 its workspace is there, ...`;
+Low 6 of the alpha.21 read).
+`--why-tree <path>` prints that one tree's own sentence
 (`why <path>: kept, because ...`),
-where a path that is no tree of the base says so instead
-(Low 4 of the alpha.20 read).
+for any spelling of the path a shell completes:
+a link,
+a trailing slash and a `..` all name the tree the pass judged,
+a tree a dry run would remove says `would remove` where a real pass says `removed`,
+a tree the deadline stopped the pass before says so rather than that it is no tree of the base,
+and a path that is no tree of the base says that
+(Low 4 of the alpha.20 read,
+Low 5 of the alpha.21 read).
 It cannot show what a real pass does after it removes an origin:
 a dry run claims nothing,
 so a tree it keeps because another tree is still there can read as abandoned in the pass that removes that other tree,
@@ -1660,25 +1694,38 @@ and `profile directories with a running or queued build` is always zero there be
 It records no position for the next run to continue from,
 which is why its last line never offers one.
 
-### What a twenty-four-hour cleanup of the build folder would change
+### What a deletion inside the build folder changes, and why nothing deletes on a timer now
 
-**No cleanup deletes files by age in this folder today.**
-The account's 24-hour rule was written and then suspended before it ever ran,
-at 2026-11-28T20:11:29-05:00
+**The account's twenty-four-hour cleanup of the build folder is suspended,
+and it never ran.**
+The owner allowed it on 2026-11-28 (recorded at 2026-11-28T19:16:37-05:00)
 (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
-"The 24-hour rule is suspended,
-and age-based removal is to be proposed inside the cleanup tool"),
-and the page that proposes what replaces it is
-`doc/planning/cargo-shadow-cleanup-removes-a-build-unit-whole-by-age.md`.
-Every passage below describes what `lean` does with what a rule of that kind leaves in the folder,
-and it holds from the first run of such a rule.
-A rule of that kind deletes files inside trees that are in use as much as inside abandoned ones,
-and the dataset keeps no access times,
-so a tree that is read every day and rewritten never is deleted too.
-Which kinds of tree `lean run` removes is unchanged:
-the owner's answer left "whether `cargo-shadow lean` still removes build trees once this rule does" open,
-so `lean` still removes them,
-and this section says what it does with what the rule leaves.
+"The 24-hour cleanup of cargo's build folder is allowed its lock")
+and suspended it the same evening at 2026-11-28T20:11:29-05:00,
+before its first run,
+in the answer "Suspend,
+propose it in lean" of the same record
+(section "The 24-hour rule is suspended,
+and age-based removal is to be proposed inside the cleanup tool").
+`~/.config/user-tmpfiles.d/cargo-build.conf` holds only that answer's comment,
+so nothing empties `~/.cargo/build` on a timer,
+and two dry runs made on either side of that date meet the same trees,
+their records and their ages.
+Age-based removal is a proposal under decision
+(`doc/planning/cargo-shadow-cleanup-removes-a-build-unit-whole-by-age.md`),
+not behaviour,
+and this tool builds none of it.
+
+The section below is kept because a file can still go from a build folder without a timer,
+and because the states it names are what `lean run` does with a tree it meets in one:
+a person deleting an old folder,
+another tool,
+or a rule decided later.
+Read "the rule" below as any such deletion.
+A case it does not decide is `lean`'s own removal:
+`lean` still removes the trees this file's sections above say it removes,
+decided by a ledger and by every dependency-information file of the tree,
+never by a file's age.
 
 - A tree whose ledger and dependency-information files are gone is one nothing identifies,
   and it goes twenty-one days after its last write
@@ -1689,19 +1736,18 @@ and this section says what it does with what the rule leaves.
   The folder is mostly a skeleton by then,
   so what a pass removes is far less than it would have been.
 
-- A ledger the rule deleted is written again by the next cargo run through the shadow,
+- A ledger a deletion took is written again by the next cargo run through the shadow,
   because `leave_ledger` skips the write only when the record already names this workspace
   (`src/lean_keyed_folder.rs`;
   state `s1` and Medium A of that read).
-  A ledger file the rule emptied is written again for the same reason,
+  A ledger file such a deletion emptied is written again for the same reason,
   and one left by another workspace is replaced
   (state `s4`).
 
 - A tree whose ledger names a folder that exists and is empty is kept while that folder is there
   (state `s3`,
   Low B of that read).
-  The rule deletes that ledger a day after it was written,
-  so the state ends then and the tree becomes one nothing identifies.
+  With the ledger gone the state ends and the tree becomes one nothing identifies.
   The same holds for the guard a ledger gives another tree:
   the tree that records a workspace inside another tree is kept while the record is there,
   and with the record gone both are judged on idleness
@@ -1709,22 +1755,27 @@ and this section says what it does with what the rule leaves.
   What guards a live workspace inside a tree once every record is gone is the process scan of a running build and nothing else,
   which is why the next run through the shadow rewriting the record matters.
 
-- A tree whose dependency-information file survives lists only sources that were rewritten within a day,
-  so it is either a live tree or a tree far inside its idle period,
-  and its lead keeps it while that source exists
-  (states `s6` and `s9`).
+- A tree whose dependency-information files survive lists the sources its builds were made from,
+  and every one of those files is read:
+  a source that exists keeps the tree,
+  and a file that cannot be read whole keeps it too,
+  with a line naming the file
+  (states `s6` and `s9`,
+  Medium 1 of the alpha.21 read).
 
-- The tree directory's own time can be refreshed by the rule's deletions in it,
+- A deletion inside a tree can refresh the tree directory's own time,
   and idleness is read from that time,
   so a tree can wait for one pass after the last deletion in it
   (state `s7`,
   Low C of that read).
 
-- A dry run made before the first run of such a rule and one made after it are not comparable:
-  the trees,
-  their records and their ages are different,
-  so a change of the count between two such runs is the rule's and not a change of this tool's
-  (Medium B of that read).
+- Two dry runs are comparable as long as nothing was deleted between them:
+  with the rule suspended,
+  a count that moves between two runs made a day apart is this tool's change or a build's,
+  not a timer's
+  (Medium B of that read,
+  and Medium 2 of the alpha.21 read,
+  which found this section still saying the rule was in force).
 
 ### The order a run takes its mechanisms in
 
