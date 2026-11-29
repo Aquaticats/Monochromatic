@@ -63,19 +63,31 @@ use crate::merge_second_pass_finish::{
 /// and the words of one that failed.
 use crate::merge_second_pass_finish_step::finishing;
 use crate::merge_second_pass_tree::announce;
+/// What a second pass leaves for the caller that ends the operation,
+/// and the words a finish that failed adds.
+pub(crate) use crate::merge_second_pass_worktree_resolution::{
+    Resolution,
+    UnfinishedOperation,
+    WhatAFailedFinishLeft,
+    the_words_of_a_failed_finish,
+};
 use crate::merge_second_pass_worktree_unchanged::{
     Held,
     held_paths,
 };
 use crate::merge_second_pass_worktree_words::{
     closing_words,
-    ending_command,
     moved_words,
-    unfinished_words,
     unreadable_words,
 };
+/// The words a control of the unfinished report reads,
+/// which the resolution file writes.
+#[cfg(test)]
+use crate::merge_second_pass_worktree_words::{
+    ending_command,
+    unfinished_words,
+};
 use crate::path_bytes::path_message_text;
-use crate::repo_read_layout::RepoLayout;
 use crate::transaction_git::GitContext;
 use std::collections::{
     BTreeMap,
@@ -296,121 +308,6 @@ pub(crate) fn resolve_after(
             layout,
         },
     }));
-}
-
-/// What:
-///  What a second pass leaves for the caller that ends the operation.
-/// Why:
-///   The pass either changed nothing this caller must end,
-///   or planned a finish whose commands only the top level runs.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type Resolution = { nothing: true } | { handed: UnfinishedOperation };
-/// ```
-pub(crate) enum Resolution {
-    /// Nothing more follows,
-    /// and what the pass said is the whole of its account.
-    Nothing,
-    /// The operation is ended by a finish,
-    /// which hands its commands up.
-    Handed(Box<UnfinishedOperation>),
-}
-
-/// What:
-///  The finish of a stopped operation,
-///  and what the words of a finish that failed read.
-/// Why:
-///   A commit that fails leaves the operation stopped,
-///   and the person must be told what the index holds now and how to go on,
-///   which is a read of the index after the finish answered,
-///   never before it ran.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type UnfinishedOperation = { finishing: Finishing; listed: string; operation: string; layout: RepoLayout };
-/// ```
-pub(crate) struct UnfinishedOperation {
-    /// The finish that ends the operation.
-    pub(crate) finishing: Box<crate::merge_second_pass_finish_step::Finishing>,
-    /// What the words of a failed finish read,
-    /// kept from the pass's own frame.
-    pub(crate) left: WhatAFailedFinishLeft,
-}
-
-/// What:
-///  What the words of a finish that failed read.
-/// Why:
-///   Those words list what the pass staged,
-///   name the operation,
-///   and read the index again once the finish answered,
-///  so the three travel with the finish until it does.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type WhatAFailedFinishLeft = { listed: string; operation: string; layout: RepoLayout };
-/// ```
-pub(crate) struct WhatAFailedFinishLeft {
-    /// The paths the second pass staged,
-    /// which the words of a failed finish list.
-    pub(crate) listed: String,
-    /// The operation's own name,
-    /// which those words begin with.
-    pub(crate) operation: String,
-    /// The repository layout,
-    /// whose index is read again once the finish answered.
-    pub(crate) layout: RepoLayout,
-}
-
-/// What:
-///  The words a finish that failed adds:
-///  what the index holds now,
-///  and the command that ends the operation.
-/// Why:
-///   The ending step's words are its own,
-///   and the merge changed before it ran,
-///   so the person must be told what the index holds now;
-///   an index that cannot be read again is not a clean one,
-///   so the line says the state could not be read.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function theWordsOfAFailedFinish(unfinished, ended, stderr): void
-/// ```
-pub(crate) fn the_words_of_a_failed_finish(
-    left: &WhatAFailedFinishLeft,
-    ended: i32,
-    stderr: &mut dyn Write,
-) {
-    if ended == 0 {
-        return;
-    }
-    let mut conflicted_now: Option<Vec<String>> = None;
-    if let Some(entries_after) = index_entries(&left.layout) {
-        let mut left_now: Vec<String> = Vec::new();
-        for path in conflicted_paths(entries_after.as_slice()) {
-            left_now.push(path_message_text(path.as_slice()));
-        }
-        conflicted_now = Some(left_now);
-    }
-    let ending: &'static str =
-        ending_command(left.layout.git_dir.as_path(), left.operation.as_str());
-    let after: String = format!(
-        "{}\n",
-        unfinished_words(
-            left.operation.as_str(),
-            left.listed.as_str(),
-            conflicted_now.as_deref(),
-            ending
-        )
-    );
-    if let Err(error) = stderr.write_all(after.as_bytes()) {
-        debug(
-            TAG,
-            format!("standard error did not take the line about the unfinished operation: {error}")
-                .as_str(),
-        );
-    }
 }
 
 /// What:

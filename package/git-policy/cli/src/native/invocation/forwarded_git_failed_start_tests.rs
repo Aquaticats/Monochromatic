@@ -36,6 +36,11 @@ use crate::child_test_process::{
     ChildTest,
     finished,
 };
+use crate::entry::drive;
+use crate::entry::{
+    Ending,
+    Pending,
+};
 use crate::forwarded_command::{
     ResolvedCommand,
     Route,
@@ -50,11 +55,6 @@ use crate::test_support::{
     isolated_overlay,
     remove,
     repository,
-};
-use crate::what_the_top_level_does_next::the_loop::drive;
-use crate::what_the_top_level_does_next::what_a_step_answers::{
-    Ending,
-    Pending,
 };
 use crate::worktree_identity::resolve_worktree_identity;
 use std::ffi::{

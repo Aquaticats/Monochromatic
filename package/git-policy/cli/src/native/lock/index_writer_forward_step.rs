@@ -33,39 +33,32 @@
 
 /// The command a step hands the top level to run next.
 use crate::a_command_to_run_next::NextCommand;
-/// The second measurement of an abort or a skip,
-/// owed immediately before Git starts.
-use crate::abort_recheck::recheck_before_the_command;
-/// The status a usage, configuration or wrapper failure ends with.
-use crate::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE;
-/// The watch of a branch a command that adds commits may have moved,
-/// and the hand-over it makes.
+/// The watch of a branch a command that adds commits may have moved.
 #[cfg(unix)]
-use crate::auto_push_trigger::{
-    TipWatch,
-    hand_over_if_ahead,
-    try_watch_tip,
-};
+use crate::auto_push_trigger::TipWatch;
 /// Changed rules text is compiled after a command that moves the worktree.
 use crate::entry_rules_text_change_warm::{
     RulesTextMark,
     mark_rules_text,
-};
-/// The command a forwarded action resolved to.
-use crate::forwarded_command::ResolvedCommand;
-/// Ending this process the way Git ended, and becoming Git.
-use crate::forwarding::{
-    end_as_git_ended,
-    replace_process_with_real_git,
 };
 /// What became of the command itself,
 /// and the run that reads it.
 use crate::index_writer_forward::{
     BeforeTheSecondPass,
     CoordinatedForward,
-    CoordinatedRun,
     run_coordinated_forward,
     swept_after_a_merge,
+};
+#[cfg(not(unix))]
+use crate::index_writer_forward_after_the_run::TipWatch;
+/// What the run reads before its command,
+/// what it does on that command's status,
+/// and the two functions that decide it.
+use crate::index_writer_forward_after_the_run::{
+    adds_commits,
+    after_the_run,
+    the_end_of_the_run,
+    watch_forward,
 };
 /// How many finishes are entered and have not answered.
 use crate::merge_second_pass_finish_nesting::FinishingDepth;
@@ -84,25 +77,10 @@ use crate::merge_second_pass_worktree::{
     resolve_after,
     the_words_of_a_failed_finish,
 };
-/// The record a decision about a hand-over leaves.
-use crate::push_trigger_log::{
-    Decision,
-    Origin,
-    Outcome,
-    record_decision,
-};
 /// The branch as the merge found it,
 /// for the sweep after it landed.
 use crate::transaction_git::GitContext;
-/// A settled or plain run of the forwarded command.
-use crate::worktree_copy_forward::run_forwarded_git;
-/// Where the worktree and its repository are.
-use crate::worktree_identity::WorktreeIdentity;
 use crate::worktree_landed_after_a_merge::LandedWindow;
-/// Standard error as a writable stream,
-/// and native paths.
-use std::io::Write;
-use std::path::PathBuf;
 
 /// What:
 ///  What the coordinated run is doing,
@@ -172,285 +150,6 @@ pub(crate) enum CoordinatedStep {
         /// What the run goes on with once that command answered.
         resume: Box<CoordinatedForwardStep>,
     },
-}
-
-/// What:
-///  Whether a resolved command adds commits to the branch that the owner wants pushed like a commit:
-/// a merge,
-/// a pull,
-/// a
-///  cherry-pick,
-/// a revert or an applied patch.
-/// Why:
-///   A rebase is left out,
-/// because a rebased branch would need a forced push;
-/// the tip check then also leaves out the
-///  rebase a pull runs.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function addsCommits(command: ResolvedGitCommand): boolean;
-/// ```
-fn adds_commits(command: &ResolvedCommand) -> bool {
-    return command.is_builtin()
-        && matches!(
-            command.word(),
-            b"merge" | b"pull" | b"cherry-pick" | b"revert" | b"am"
-        );
-}
-
-/// The command word a trigger record names.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const word = command.word().toString();
-/// ```
-fn trigger_command(command: &ResolvedCommand) -> String {
-    return String::from_utf8_lossy(command.word()).into_owned();
-}
-
-/// Without file system readers for this platform,
-/// no branch is watched.
-#[cfg(not(unix))]
-struct TipWatch;
-
-/// Without file system readers for this platform,
-/// no branch is watched.
-#[cfg(not(unix))]
-fn watch_forward(_forward: &CoordinatedForward) -> Option<TipWatch> {
-    return None;
-}
-
-/// Without file system readers for this platform,
-/// nothing is handed over.
-#[cfg(not(unix))]
-fn hand_over_if_ahead(
-    _watch: &TipWatch,
-    _command: &str,
-    _stderr: &mut dyn Write,
-) {
-}
-
-/// What:
-///  The branch watch of a coordinated forward,
-///  started in the worktree the command runs in.
-/// A watch that cannot start leaves a record naming the step,
-/// in the common Git directory the wrapper already resolved.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function watchForward(forward: CoordinatedForward): TipWatch | undefined;
-/// ```
-#[cfg(unix)]
-fn watch_forward(forward: &CoordinatedForward) -> Option<TipWatch> {
-    let (root, common): (PathBuf, PathBuf) = match &forward.identity {
-        WorktreeIdentity::MainWorktree {
-            worktree_root,
-            common_dir,
-            ..
-        }
-        | WorktreeIdentity::LinkedWorktree {
-            worktree_root,
-            common_dir,
-            ..
-        } => (worktree_root.clone(), common_dir.clone()),
-        WorktreeIdentity::OutsideWorktree
-        | WorktreeIdentity::BareRepository {
-            ..
-        } => return None,
-    };
-    return match try_watch_tip(
-        root.as_path(),
-        forward.real_git.as_path(),
-        forward.overlay.as_slice(),
-        forward.environment.as_slice(),
-    ) {
-        Ok(watch) => Some(watch),
-        Err(declined) => {
-            // The watch could not start, so no branch is known; the worktree is.
-            let git_dir: PathBuf = match &forward.identity {
-                WorktreeIdentity::MainWorktree {
-                    git_dir,
-                    ..
-                }
-                | WorktreeIdentity::LinkedWorktree {
-                    git_dir,
-                    ..
-                } => git_dir.clone(),
-                WorktreeIdentity::OutsideWorktree
-                | WorktreeIdentity::BareRepository {
-                    ..
-                } => common.clone(),
-            };
-            record_decision(&Decision {
-                common_dir: Some(common.as_path()),
-                origin: Some(Origin {
-                    worktree: root.as_path(),
-                    git_dir: git_dir.as_path(),
-                }),
-                command: trigger_command(&forward.command).as_str(),
-                outcome: Outcome::Declined,
-                reason: declined.reason,
-                detail: declined.detail.as_str(),
-                branch: None,
-            });
-            None
-        }
-    };
-}
-
-/// What:
-///  What runs once the coordinated command has ended:
-///  the rules text is compiled again when a worktree-moving command changed it,
-///  and a branch a commit-adding command moved is pushed when the policy says so.
-/// Why:
-///   Both are the wrapper's work after Git,
-///  and neither may turn a made command into a failed one,
-///  so every answer of them is only printed or recorded.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function afterTheRun(forward, watch, rulesMark, code): number
-/// ```
-fn after_the_run(
-    forward: &CoordinatedForward,
-    watch: Option<&TipWatch>,
-    rules_mark: Option<&RulesTextMark>,
-    code: i32,
-) -> i32 {
-    if code == 0
-        && let Some(mark) = rules_mark
-    {
-        let _asked: bool = mark.ask_if_changed();
-    }
-    if let Some(found) = watch {
-        if code == 0 {
-            hand_over_if_ahead(
-                found,
-                trigger_command(&forward.command).as_str(),
-                &mut std::io::stderr(),
-            );
-        } else {
-            // The watch holds the branch and its tip from before the command, which a reader needs to tell which merge failed.
-            record_decision(&Decision {
-                common_dir: Some(found.common_dir()),
-                origin: Some(found.origin()),
-                command: trigger_command(&forward.command).as_str(),
-                outcome: Outcome::Declined,
-                reason: "command-failed",
-                detail: format!(
-                    "Git exited with status {code}; {} was at {} before the command",
-                    found.branch_ref(),
-                    found.tip_before()
-                )
-                .as_str(),
-                branch: Some(found.branch_ref()),
-            });
-        }
-    }
-    return code;
-}
-
-/// What:
-///  The status a coordinated run ends with when nothing more follows:
-///  a status passes through,
-///  a signal ends this process the way it ended Git,
-///  a failed run prints what it explains,
-///  and a run that needed no coordination either runs as a child or becomes Git itself.
-/// Why:
-///   Everything the command itself decided is answered here,
-///  before the second pass is asked and before a finish is entered.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function theEndOfTheRun(run, forward, watch, rulesMark): number
-/// ```
-fn the_end_of_the_run(
-    run: CoordinatedRun,
-    forward: &CoordinatedForward,
-    watch: Option<&TipWatch>,
-    rules_mark: Option<&RulesTextMark>,
-) -> i32 {
-    let code: i32 = match run {
-        CoordinatedRun::Ran(code) => code,
-        CoordinatedRun::Killed(signal) => end_as_git_ended(signal),
-        CoordinatedRun::Failed {
-            stderr,
-            code,
-        } => {
-            // Terminal output error: the words of the failure are advisory; the status carries the result.
-            let _said = std::io::stderr().write_all(stderr.as_bytes());
-            code
-        }
-        CoordinatedRun::NotCoordinated if watch.is_some() => {
-            return after_the_run(
-                forward,
-                watch,
-                rules_mark,
-                crate::invocation::entry_run_forwarded_actions::finish_forwarded(
-                    run_forwarded_git(
-                        forward.real_git.as_path(),
-                        forward.arguments.as_slice(),
-                        forward.overlay.as_slice(),
-                        None,
-                    ),
-                ),
-            );
-        }
-        CoordinatedRun::NotCoordinated => {
-            // The same second measurement the plain forward makes, immediately before the process becomes Git.
-            let refusal: Option<String> = recheck_before_the_command();
-            if let Some(text) = refusal.as_deref() {
-                // Terminal output error: the refusal's own words are what the person reads.
-                let _said = std::io::stderr().write_all(text.as_bytes());
-                return crate::action::REJECTED_EXIT_CODE;
-            }
-            // What: A typed network command whose remote ssh carries relays Git's error stream here too; the
-            //       coordination is not what decides it, so the relay asks before the process becomes Git.
-            // Why:  A `pull` outside the coordination's reach is still one of the four commands the decision covers.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // const relayed = relayWhenSshCarries(git, argv, env, 'person'); if (relayed?.ran !== undefined) return relayed.ran;
-            // ```
-            #[cfg(unix)]
-            match crate::typed_network_command_relay::relay_when_ssh_carries(
-                forward.real_git.as_path(),
-                forward.arguments.as_slice(),
-                forward.overlay.as_slice(),
-                crate::hooks_off::StartOwner::Person,
-            ) {
-                Some(Ok(ending)) => return ending.exit_code(),
-                Some(Err(error)) => {
-                    // Terminal output error: the status carries the result.
-                    let _said = std::io::stderr().write_all(
-                        format!(
-                            "monochromatic-git-policy-cli: cannot start {}: {error}\n",
-                            forward.real_git.display()
-                        )
-                        .as_bytes(),
-                    );
-                    return ENGINE_FAILURE_EXIT_CODE;
-                }
-                None => {}
-            }
-            let error: std::io::Error = replace_process_with_real_git(
-                forward.real_git.as_path(),
-                forward.arguments.as_slice(),
-                forward.overlay.as_slice(),
-            );
-            // Terminal output error: the status carries the result; the process could not become Git.
-            let _said = std::io::stderr().write_all(
-                format!(
-                    "monochromatic-git-policy-cli: cannot start {}: {error}\n",
-                    forward.real_git.display()
-                )
-                .as_bytes(),
-            );
-            ENGINE_FAILURE_EXIT_CODE
-        }
-    };
-    return after_the_run(forward, watch, rules_mark, code);
 }
 
 /// What:

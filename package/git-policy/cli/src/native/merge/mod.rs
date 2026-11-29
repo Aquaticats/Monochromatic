@@ -406,6 +406,9 @@
 //! - `merge_second_pass_worktree_remerge.rs`:
 //!   the awaited re-merge of the conflicts a stopped operation created,
 //!   and the install of every file no other command moved.
+//! - `merge_second_pass_worktree_resolution.rs`:
+//!   what a second pass leaves for the caller that ends the operation,
+//!   and what the words of a finish that failed read.
 //! - `merge_second_pass_worktree.rs`:
 //!   the word-level second pass after a forwarded merge,
 //!   rebase,
@@ -476,6 +479,11 @@ pub mod merge_second_pass_tree_attributes;
 /// The word-level second pass for merges computed from objects,
 /// and the attribute tree those merges read.
 pub mod merge_second_pass_tree;
+
+/// The word-level second pass after a forwarded merge,
+/// rebase,
+/// cherry-pick or revert that Git stopped with a conflict.
+pub mod merge_second_pass_worktree_resolution;
 
 /// The word-level second pass after a forwarded merge,
 /// rebase,

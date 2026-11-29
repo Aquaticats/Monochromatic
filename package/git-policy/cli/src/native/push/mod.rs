@@ -297,9 +297,16 @@
 //!   the commits and trees the destination lacks.
 //! - `push_stacking.rs`:
 //!   the marker a push carries when it is the push of an integrated merge.
+//! - `push_stacking_the_command_itself.rs`:
+//!   the push a person typed,
+//!   run as a child,
+//!   and what its ending leaves for an integration.
 //! - `stacked_merge_push.rs`:
 //!   the command that pushes a merge an integration made,
 //!   built for the top level to plan and run.
+//! - `auto_push_reconcile_run.rs`:
+//!   one reconcile run of a rejected push,
+//!   answered step by step.
 //! - `the_stacking_of_a_failed_push.rs`:
 //!   an explicit push that lost a race,
 //!   as a step:
@@ -364,6 +371,15 @@ mod push_minimum_rate_socket_tests;
 /// The command that pushes a merge an integration made,
 /// built for the top level to plan and run.
 pub mod stacked_merge_push;
+
+/// The push a person typed,
+/// run as a child,
+/// and what its ending leaves for an integration.
+pub mod push_stacking_the_command_itself;
+
+/// One reconcile run of a rejected push,
+/// answered step by step.
+pub mod auto_push_reconcile_run;
 
 /// An explicit push that lost a race,
 /// as a step that hands the push of its merge up.

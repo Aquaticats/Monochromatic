@@ -36,12 +36,6 @@ pub mod effective_target;
 /// The per-invocation decision the thin executable performs.
 pub mod entry;
 
-/// What the top level does next:
-/// the value a step hands up,
-/// how a command it handed up is run,
-/// and the one loop that runs it.
-pub(crate) mod what_the_top_level_does_next;
-
 /// Plans what a forwarded Git command does:
 /// plain forward,
 /// settled worktree copy,

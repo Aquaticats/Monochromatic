@@ -57,23 +57,12 @@ use crate::auto_push_reconcile_plan::{
 /// and its error type.
 use crate::auto_push_single_flight::{
     PushAttempt,
-    PushGit,
     SingleFlightError,
-    run_query,
 };
-/// The environment of a Git child.
-use crate::child_environment::environment_with_overlay;
 /// The table-driven read of a push's options.
 use crate::command_push::stackable_option_tokens;
 /// The diagnostic log of the wrapper.
 use crate::diagnostic_log::debug;
-/// The check that the upload can start,
-/// what the upload sends,
-/// and its run.
-use crate::lfs_interactive::{
-    InteractiveUpload,
-    upload_first,
-};
 /// The destination and object names the push would send.
 use crate::manual_push_probe::{
     PushUpdate,
@@ -81,11 +70,6 @@ use crate::manual_push_probe::{
 };
 /// The command that pushes the merge through this process's own gates.
 use crate::stacked_merge_push::gated_merge_push;
-/// The settled or plain run of the forwarded command.
-use crate::worktree_copy_forward::{
-    ForwardedRun,
-    run_forwarded_git,
-};
 /// Owned OS strings for Git arguments.
 use std::ffi::OsString;
 /// Standard error as a writable stream.
@@ -93,6 +77,12 @@ use std::io::Write;
 
 /// Tag used for diagnostics from this module.
 const TAG: &str = "monochromatic-git-policy-cli";
+
+/// Controls for the stacking of a failed push,
+/// against real repositories and bare remotes.
+#[cfg(test)]
+#[path = "push_stacking_tests.rs"]
+mod tests;
 
 /// What:
 ///  The stacking loop's state,
@@ -166,28 +156,14 @@ pub(crate) enum StackingStep {
 }
 
 /// How the push the person typed ended,
-/// and what an integration of its failure needs.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type PushOutcome = { ended: number } | { failed: { git: PushGit; prefix: string[]; region: string[]; code: number } };
-/// ```
-enum PushOutcome {
-    /// The stacking is over with this status.
-    Ended(i32),
-    /// The push failed, and its integration may apply.
-    Failed {
-        /// The coordinator's Git,
-        /// built from the invocation the push ran in.
-        git: PushGit,
-        /// The global options before `push`.
-        prefix: Vec<OsString>,
-        /// The arguments after `push`.
-        region: Vec<OsString>,
-        /// The status Git exited with.
-        code: i32,
-    },
-}
+/// what an integration of its failure needs,
+/// and the run of that push itself.
+use crate::push_stacking_the_command_itself::{
+    PushOutcome,
+    already_holds_its_object,
+    checked_out_branch,
+    the_push_itself,
+};
 
 /// What the integration decides before it starts.
 ///
@@ -200,141 +176,6 @@ enum BeforeTheIntegration {
     Ended(i32),
     /// The integration runs.
     Integrating(Box<Integrating>),
-}
-
-/// What:
-///  Run the push the person typed,
-///  and say whether its failure is one this file integrates.
-/// Why:
-///   The wrapper must outlive Git to look at its status;
-/// nothing is buffered,
-/// so Git's own output is what the person sees.
-///  A push stacking does not take over ends exactly the way native Git's caller sees it:
-/// the status it exited with,
-/// or the signal that ended it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function thePushItself(forward): PushOutcome
-/// ```
-fn the_push_itself(forward: &crate::action::PushForward) -> PushOutcome {
-    let (Some(prefix), Some(region)) = (
-        forward.arguments.get(..forward.subcommand_index),
-        forward.arguments.get(forward.subcommand_index + 1..),
-    ) else {
-        return PushOutcome::Ended(1);
-    };
-    // The parent uploads the LFS objects first, as one child of its own; the push, the probe and the merge push below
-    //  carry no hook and start from the unchanged arguments.
-    if forward.lfs
-        && let Some(code) = upload_first(&InteractiveUpload {
-            prefix,
-            region,
-            real_git: forward.real_git.as_path(),
-            environment: forward.environment.as_slice(),
-            overlay: forward.overlay.as_slice(),
-            settings: forward.lfs_settings.as_deref(),
-            destination: forward.lfs_destination.as_ref(),
-        })
-    {
-        return PushOutcome::Ended(code);
-    }
-    // What: The death by a signal is kept beside the status the stacking decision reads.
-    // Why:  A push the person's Git was killed in failed, and the stacking decision takes a status, so a shell's 128 +
-    //       the signal is what it reads; a push stacking does not take over must still end the way native Git's caller
-    //       sees it, so the signal itself is kept for that end
-    //       (`doc/planning/cli-git-entry-and-service-lifecycle-route-findings-on-main.md`, finding 4 of the round-4 review).
-    let mut signalled: Option<i32> = None;
-    let code: i32 = match run_forwarded_git(
-        forward.real_git.as_path(),
-        forward.arguments.as_slice(),
-        forward.overlay.as_slice(),
-        forward.copy.as_deref(),
-    ) {
-        ForwardedRun::Ran(0) => return PushOutcome::Ended(0),
-        ForwardedRun::Ran(code) => code,
-        ForwardedRun::Killed(signal) => {
-            signalled = Some(signal);
-            crate::forwarding::SIGNAL_EXIT_BASE + signal
-        }
-        ForwardedRun::Failed {
-            stderr,
-            code,
-        } => {
-            // Terminal output error: there is nowhere left to report a failure to write a diagnostic.
-            let _written = std::io::stderr().write_all(stderr.as_bytes());
-            return PushOutcome::Ended(code);
-        }
-    };
-    // A push stacking does not integrate keeps the death of its Git: the caller's `wait` sees the signal and a shell
-    //  reports 128 + the signal, as the plain forward's caller does.
-    let ended: i32 = match signalled {
-        Some(signal) => crate::forwarding::end_as_git_ended(signal),
-        None => code,
-    };
-    if !forward.stack {
-        return PushOutcome::Ended(ended);
-    }
-    // The directory the command was started in, which the forward carried; nothing to name leaves the status as it is.
-    let Some(cwd) = forward.start_directory.clone() else {
-        return PushOutcome::Ended(code);
-    };
-    let git = PushGit {
-        real_git: forward.real_git.clone(),
-        cwd,
-        environment: environment_with_overlay(
-            forward.environment.as_slice(),
-            forward.overlay.as_slice(),
-        ),
-        lfs: false,
-    };
-    return PushOutcome::Failed {
-        git,
-        prefix: prefix.to_vec(),
-        region: region.to_vec(),
-        code,
-    };
-}
-
-/// What:
-///  Whether one update of a re-probed push finds its destination already holding the object it sends.
-/// Why:
-///   A destination that holds the value an update sends leaves nothing to publish,
-/// so a failed push whose every update is like that delivered everything it was asked to.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const alreadyHoldsItsObject = (update) => update.remoteOid === update.localOid;
-/// ```
-fn already_holds_its_object(update: &PushUpdate) -> bool {
-    return update.remote_oid == update.local_oid;
-}
-
-/// What:
-///  The branch HEAD names,
-/// or nothing for a detached HEAD.
-/// Why:
-///   The branch follows the published merge when it can;
-/// a detached HEAD stays where it is.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// (await git(['symbolic-ref', '--quiet', 'HEAD'])).stdout.trim() || undefined
-/// ```
-fn checked_out_branch(git: &PushGit) -> Option<String> {
-    let arguments: Vec<OsString> = ["symbolic-ref", "--quiet", "HEAD"]
-        .iter()
-        .map(OsString::from)
-        .collect();
-    let output = run_query(git, &arguments).ok()?;
-    if output.code != Some(0) {
-        return None;
-    }
-    let name = String::from_utf8_lossy(&output.stdout).trim().to_owned();
-    if name.is_empty() {
-        return None;
-    }
-    return Some(name);
 }
 
 /// What:
@@ -353,7 +194,10 @@ fn checked_out_branch(git: &PushGit) -> Option<String> {
 /// ```ts
 /// function beforeTheIntegration(failed): BeforeTheIntegration
 /// ```
-fn before_the_integration(failed: PushOutcome) -> BeforeTheIntegration {
+fn before_the_integration(
+    failed: PushOutcome,
+    stderr: &mut dyn Write,
+) -> BeforeTheIntegration {
     let PushOutcome::Failed {
         git,
         prefix,
@@ -397,7 +241,7 @@ fn before_the_integration(failed: PushOutcome) -> BeforeTheIntegration {
         );
         // Terminal output error: the report is advisory; the exit status already carries the result.
         let _written = writeln!(
-            std::io::stderr(),
+            stderr,
             "{}the remote already holds everything this push sends; nothing is left to push, so the push succeeds.",
             run_line_prefix("push")
         );
@@ -458,6 +302,7 @@ fn before_the_integration(failed: PushOutcome) -> BeforeTheIntegration {
 fn continue_the_integration(
     mut integrating: Box<Integrating>,
     answered: Option<i32>,
+    stderr: &mut dyn Write,
 ) -> StackingStep {
     let next: Result<ReconcileStep, SingleFlightError> = match answered {
         Some(code) => enter_the_runtime(integrating.reconciling.answer(PushAttempt {
@@ -470,13 +315,19 @@ fn continue_the_integration(
     let next: ReconcileStep = match next {
         Ok(step) => step,
         Err(error) => {
-            return StackingStep::Done(the_words_of_a_stopped_integration(&integrating, error));
+            return StackingStep::Done(the_words_of_a_stopped_integration(
+                &integrating,
+                error,
+                stderr,
+            ));
         }
     };
     return match next {
-        ReconcileStep::Done(integrated) => {
-            StackingStep::Done(the_words_of_an_integration(&integrating, integrated))
-        }
+        ReconcileStep::Done(integrated) => StackingStep::Done(the_words_of_an_integration(
+            &integrating,
+            integrated,
+            stderr,
+        )),
         ReconcileStep::PushMerge {
             destination,
             merge_oid,
@@ -511,10 +362,13 @@ fn continue_the_integration(
 fn the_words_of_an_integration(
     integrating: &Integrating,
     integrated: Result<Integrated, SingleFlightError>,
+    stderr: &mut dyn Write,
 ) -> i32 {
     let integrated: Integrated = match integrated {
         Ok(integrated) => integrated,
-        Err(error) => return the_words_of_a_stopped_integration(integrating, error),
+        Err(error) => {
+            return the_words_of_a_stopped_integration(integrating, error, stderr);
+        }
     };
     return match integrated {
         Integrated::NotDivergent(_) => integrating.ended,
@@ -522,7 +376,7 @@ fn the_words_of_an_integration(
             let text: &str = attempt.output.trim();
             if !text.is_empty() {
                 // Terminal output error: the report is advisory; the exit status already carries the result.
-                let _written = writeln!(std::io::stderr(), "{text}");
+                let _written = writeln!(stderr, "{text}");
             }
             return i32::try_from(attempt.exit_code).unwrap_or(1);
         }
@@ -545,6 +399,7 @@ fn the_words_of_an_integration(
 fn the_words_of_a_stopped_integration(
     integrating: &Integrating,
     error: SingleFlightError,
+    stderr: &mut dyn Write,
 ) -> i32 {
     debug(TAG, &format!("stacking the failed push stopped: {error}"));
     let plan: &Reconcile = integrating.reconciling.plan();
@@ -553,13 +408,10 @@ fn the_words_of_a_stopped_integration(
     let kept: &str = plan.local.as_str();
     // Terminal output error: the report is advisory; the exit status already carries the result.
     let _written = writeln!(
-        std::io::stderr(),
+        stderr,
         "{}the integration of {remote}/{} into {} did not finish, so {remote}/{} may or may not have taken the merge; \
          {kept} is kept in this repository either way. What stopped it:\n{error}",
-        wording.line_prefix,
-        wording.short,
-        wording.merged_into,
-        wording.short
+        wording.line_prefix, wording.short, wording.merged_into, wording.short
     );
     return integrating.ended;
 }
@@ -575,11 +427,12 @@ fn the_words_of_a_stopped_integration(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function stackingStep(state: StackingState, answered?: number): StackingStep
+/// function stackingStep(state: StackingState, answered?: number, stderr): StackingStep
 /// ```
 pub(crate) fn stacking_step(
     state: StackingState,
     answered: Option<i32>,
+    stderr: &mut dyn Write,
 ) -> StackingStep {
     return match state {
         StackingState::TheCommandItself(forward) => {
@@ -588,14 +441,16 @@ pub(crate) fn stacking_step(
                 PushOutcome::Ended(code) => StackingStep::Done(code),
                 PushOutcome::Failed {
                     ..
-                } => match before_the_integration(ending) {
+                } => match before_the_integration(ending, stderr) {
                     BeforeTheIntegration::Ended(code) => StackingStep::Done(code),
                     BeforeTheIntegration::Integrating(integrating) => {
-                        continue_the_integration(integrating, None)
+                        continue_the_integration(integrating, None, stderr)
                     }
                 },
             }
         }
-        StackingState::Integrating(integrating) => continue_the_integration(integrating, answered),
+        StackingState::Integrating(integrating) => {
+            continue_the_integration(integrating, answered, stderr)
+        }
     };
 }
