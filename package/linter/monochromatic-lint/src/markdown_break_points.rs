@@ -10,6 +10,9 @@
 //! // Scan prose once, checking only bounded abbreviation suffixes and the following whitespace run.
 //! ```
 
+/// Import the paragraph's folded inline nodes,
+///  so one walk of a paragraph answers every pair of its lines.
+use crate::markdown_paragraph_prose::ParagraphProse;
 /// Import the parsed document,
 ///  because the position a break lands at is the tree's answer and not a run of characters.
 use crate::markdown_prose_context::delimiter_tail;
@@ -109,33 +112,21 @@ fn last_break_point(
 ///  and past an emphasis, a strong emphasis or a strikethrough that ends there;
 ///  only the parsed tree says which of those characters closes something,
 ///  so `*held,*` completes a break past its `*` and `held,*` breaks straight after the `,`.
+///  The holder is asked of the paragraph's folded runs,
+///  which answer it from a cursor that only moves forward,
+///  so a paragraph of many lines is read once and not once for every pair.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function breakPosition(context: MarkdownSource, paragraph: number, at: number): number | undefined;
+/// function breakPosition(context: MarkdownSource, prose: ParagraphProse, at: number): number | undefined;
 /// ```
 fn break_position(
     context: &MarkdownSource,
-    paragraph: u32,
+    prose: &mut ParagraphProse,
     at: usize,
 ) -> Option<usize> {
-    // Every text node below the paragraph, where the rule reads break points from.
-    let nodes: Vec<u32> = match context.text_nodes(paragraph) {
-        Ok(found) => found,
-        // A child-index cycle is a defect of this crate; the rule reports the document's structure itself.
-        Err(_) => return None,
-    };
-    // `Option<u32>` is `Some(id)` for the text node that covers the break point and `None` before one is found.
-    let mut holder: Option<u32> = None;
-    for id in nodes {
-        let (start, end): (usize, usize) = context.offsets(id);
-        if start <= at && at < end {
-            holder = Some(id);
-            break;
-        }
-    }
     // `?` hands the absence to the caller at once: no text node holds a break point there.
-    let node: u32 = holder?;
+    let node: u32 = prose.text_at(at)?;
     let (node_start, node_end): (usize, usize) = context.offsets(node);
     // The break point is ASCII, so the byte after it starts a character of its own text node.
     let slice: &str = context.slice(node);
@@ -163,20 +154,25 @@ fn break_position(
 ///  `*held,*` ends with a `*` that closes an emphasis, where `held,*` ends with a star that closes nothing.
 ///  A delimiter chain that reaches past the stretch keeps the line too,
 ///  because the space a join writes would then stand inside the delimited text, where it is a separator.
+///  A sentence's own end is a boundary whatever markup follows it on that line:
+///  a footnote reference and an inline tag hold no word,
+///  so a line that ends after the period and carries only those still ends at its break point,
+///  and a join there would merge two sentences that no rule then reports.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function endsAtBreakPoint(context: MarkdownSource, paragraph: number, start: number, end: number): boolean {
+/// function endsAtBreakPoint(context: MarkdownSource, prose: ParagraphProse, start: number, end: number): boolean {
 ///   const at = lastBreakPoint(context.source, start, end);
 ///   if (at === undefined) return false;
-///   const position = breakPosition(context, paragraph, at);
+///   const position = breakPosition(context, prose, at);
 ///   if (position === undefined) return false;
-///   return position >= end;
+///   if (position >= end) return true;
+///   return !prose.carriesProse(context, position, end);
 /// }
 /// ```
 pub(crate) fn ends_at_break_point(
     context: &MarkdownSource,
-    paragraph: u32,
+    prose: &mut ParagraphProse,
     start: usize,
     end: usize,
 ) -> bool {
@@ -184,10 +180,14 @@ pub(crate) fn ends_at_break_point(
     let Some(at) = last_break_point(context.source.as_str(), start, end) else {
         return false;
     };
-    let Some(position) = break_position(context, paragraph, at) else {
+    let Some(position) = break_position(context, prose, at) else {
         return false;
     };
-    return position >= end;
+    if position >= end {
+        return true;
+    }
+    // The rest of the line is markup the reader reads no word from, so the break point is still its end.
+    return !prose.carries_prose(context, position, end);
 }
 
 /// Only written word boundaries permit breaks;

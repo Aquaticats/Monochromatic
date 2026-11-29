@@ -3561,3 +3561,92 @@ so it is the whole of what remains of step 4.
 The nineteen inheriting contexts also have no control of their own yet:
 each site answers `nothing()` except the landing's own,
 and no control reads the bound of an upkeep step.
+
+## What the round after this one built: run this next
+
+Written on 2026-11-29 after the round
+and unapproved and non-final like the rest of this file,
+so it is to be read with it.
+The round's branch is
+`refactor/git-policy-cli-crate-split-run-this-next-the-two-recursions-hand-the-next-command-to-the-top-level`,
+made from `main`,
+and its own record,
+with every pick and every cost,
+is `doc/planning/cli-git-crate-split-round-5-run-this-next.md`.
+Its report is the run's own and is not committed here.
+
+Section 8 is built,
+so the whole of step 4 is,
+and both in-process recursions are gone.
+The two values section 8 named are one command and one name:
+
+- `foundation::a_command_to_run_next::NextCommand` holds `arguments` and
+  `environment`,
+  and is what a step hands the top level.
+  It is in `foundation` beside `Finished`,
+  not in the program folder this file's section 8 named,
+  because `src/native/invocation` is a group folder
+  whose files are allow-listed one by one.
+- `Finished` keeps this file's `standard_output` and `standard_error`,
+  so section 8's `code`,
+  `stdout` and `stderr` are refused,
+  and there is one name.
+
+The push half:
+`gated_merge_push` answers a `NextCommand` and plans and runs nothing,
+`Reconciling` answers `ReconcileStep` one attempt at a time,
+and `stacking_step` carries `StackingState` by value.
+The thread,
+the channel and `BridgedReconcile` are deleted:
+the merge push runs between two steps of the run,
+on the caller's own thread and outside the runtime.
+
+The merge half:
+`resolving_after`
+(`merge_second_pass_worktree::resolve_after`) answers `Resolution`:
+nothing,
+or the finish the operation is ended by.
+`finishing_step` hands up the commit and then the continuation,
+each with its own way back.
+`coordinated_step` carries the second pass's watch,
+the branch as a merge found it,
+the tip watch and the rules mark,
+and runs,
+in this order,
+the words of a finish that failed,
+the sweep after a merge landed,
+and the two after-run steps.
+`run_coordinated_forward` is cut at the point its own status is known and
+answers `BeforeTheSecondPass`.
+
+The budget is a depth the loop carries,
+`FinishingDepth`,
+entered when a finish is entered and left when it answers,
+and `plan_finish` refuses a spent budget exactly as it did.
+
+The top level runs every command a step hands up in one loop,
+with a stack for a handed-up command that stops and hands one up.
+`run_nested_process` is deleted,
+and `plan_invocation` and that loop are named only from
+`src/native/invocation/`.
+
+What no reading settled and this round answered:
+
+- how much of the merge path's own controls assumed a status returned:
+  eleven controls read `run_coordinated_forward`'s answer,
+  and each now reads `BeforeTheSecondPass`;
+  the finish as a whole has no direct control,
+  and the twenty-three `binary_word_merge_finish_tests` controls run it through
+  the built executable.
+- where `run_coordinated_forward` is cut:
+  after the command ran and before the second pass reads what it left,
+  so the watch and the merge window travel with the step.
+
+The cost this round paid is one file:
+the loop cannot live in a folder of its own
+(see the round-5 record),
+so `entry.rs` holds the planner,
+the step vocabulary,
+the action each invocation performs,
+and the loop,
+and its `rust/max-lines` finding counts 627 code lines where it counted 404.

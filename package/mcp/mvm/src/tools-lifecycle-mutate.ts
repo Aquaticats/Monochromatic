@@ -115,25 +115,36 @@ export const createTool: ToolEntry = defineTool({
          Backend resolved from the optional `backend` arg, env, or default.
          */
         const backend = await backendFromArgs(args,);
-        await (from !== undefined
-          ? backend.clone({
-            destination: name,
-            source: from,
-          },)
-          : backend.create({
+        /**
+         The line naming the size the machine was made with, which is the line the
+         CLI prints for the same create. A clone keeps its source's size and made no
+         size choice of its own, so it names none.
+         */
+        let sizeLine = '';
+        if (from === undefined) {
+          sizeLine = (await backend.create({
             name,
             ...(image !== undefined ? { image, } : {}),
             ...(serverType !== undefined ? { serverType, } : {}),
             ...(location !== undefined ? { location, } : {}),
             ...(vcpus !== undefined ? { vcpus, } : {}),
             ...(memoryGiB !== undefined ? { memoryGiB, } : {}),
-          },));
+          },)).sizeLine;
+        }
+        else {
+          await backend.clone({
+            destination: name,
+            source: from,
+          },);
+        }
         /**
          Trailing fragment appended to the success message to disclose clone provenance when applicable.
          */
         const suffix = from !== undefined ? ` (cloned from ${from})` : '';
         return textResponse(
-          `VM ${name} created${suffix} and started. Use exec_in_vm to run commands inside it.`,
+          `VM ${name} created${suffix} and started.${
+            (sizeLine === '') ? ' ' : `\n${sizeLine}\n`
+          }Use exec_in_vm to run commands inside it.`,
         );
       }
       catch (err: unknown) {

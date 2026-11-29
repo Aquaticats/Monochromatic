@@ -374,6 +374,15 @@ and merge `95f65ed945` is where the one-shot `run` started handing both numbers 
 Where a path is given,
 the sentence was checked against that file.
 
+Read again at 2026-11-28T21:20:09-05:00 from the branch
+`feat/mvm-cli-sizes-lists-what-fits-an-ask-with-whole-hour-prices-and-a-refusal-names-the-nearest-sizes`,
+whose commits `6b33e33fe8` (the CLI) and `8cf891fb01` (the MCP server) build what
+"`mvm sizes`" below describes,
+and that pass corrected the two paragraphs this build made wrong:
+a refusal now names the sizes nearest the ask with their whole hourly prices,
+and the answer an MCP caller gets carries the create's own size line.
+Unapproved and non-final.
+
 ### `mvm create NAME --vcpus N --memory M`
 
 Both options exist on all three backends (`package/mvm/cli/src/index-parsers-cmds.ts`),
@@ -399,17 +408,21 @@ Issue 6664 recorded the older wording and is closed.
   the ones whose `vcpus` and `ram` are both at least the ask,
   priced by the public order catalogue,
   cheapest first,
-  and the first that boots a matching image is created (`package/mvm/cli/src/backend/ovh/provisioning.ts`,
-  `package/mvm/cli/src/backend/ovh/flavors.ts`).
+  and the first that boots a matching image is created (`package/mvm/cli/src/backend/ovh/create-plan.ts`,
+  `package/mvm/cli/src/backend/ovh/flavors.ts`);
+  that file is the resolution a create and the size listing both read.
   The price is read **once per create**,
   before the region loop,
   and a create that cannot read it falls back to the numbers alone and says so (`package/mvm/cli/src/backend/ovh/read-price-choice.ts`).
   A size the catalogue publishes no hourly price for is never a candidate.
-  The line naming the size,
-  its numbers and its hourly price is logged on the sized walk only (`provisioning.ts`,
-  `chooseFlavorAndImage`);
-  a create with neither number logs the flavour and its numbers with no price,
-  and reads the prices first anyway.
+  The size, its numbers, whether it is a flexible twin and its whole hourly price
+  are logged on both walks (`backend/ovh/create-plan.ts`,
+  `describePlannedMachine`),
+  and the same line is what the create answers with.
+  The resolution a create runs before it makes anything is `planOvhCreate` in
+  `backend/ovh/create-plan.ts`,
+  and `backend/ovh/provisioning.ts` now only ensures the key, makes the plan's
+  first candidate and waits until it answers,
   The typed number is compared with `ram` as it stands (`flavor.ram >= request.memoryGiB`),
   with no conversion,
   which is Decision 6's second option.
@@ -497,6 +510,42 @@ libvirt from the size mvm wrote into the machine's own metadata,
 OVHcloud from the flavour record the instance names,
 and Hetzner from the server type.
 A libvirt guest made before mvm recorded sizes shows no size at all.
+
+### `mvm sizes`
+
+Exists on all three backends (`src/sizes.ts` for libvirt,
+`backend/hetzner/sizes.ts`,
+`backend/ovh/lifecycle.ts`'s `ovhSizes`),
+takes `--vcpus`, `--memory`, `--server-type`, `--location` and `--image`,
+prints what a create with those arguments would take and makes nothing.
+It is the create's own resolution called up to the point before anything is made:
+`planOvhCreate` on OVHcloud,
+`typesThatFit` on Hetzner,
+`guestAllocation` on libvirt.
+On OVHcloud it prints the sizes that fit,
+cheapest first by the whole hour the catalogue bills,
+marking the one a create would take;
+on Hetzner it prints the types that fit,
+cheapest first by Hetzner's own hourly gross price,
+marking the type a create's own walk takes;
+on libvirt it prints the single guest a create allocates and that it bills nothing.
+It prints at most four rows,
+a number recorded at `LISTED_SIZES` in `backend/sizes-listing.ts` and explained
+there,
+and the header says how many sizes fit in all.
+A failed price read lists by the numbers and says so,
+which is what a create does with the same failed read.
+The MCP server exposes the same command as `list_sizes`.
+
+Two controls hold the mark to the create:
+`backend/ovh/sizes.unit.test.ts` runs a listing and a create against one stand-in
+and compares the marked size with the flavor identifier the create sent,
+and `backend/hetzner/sizes.unit.test.ts` compares the mark with
+`chooseServerTypeName`,
+the walk a create reads.
+The three reads against the real catalogue printed in this round's report are
+public prices and size names only,
+and they made nothing.
 
 ### `mvm --backend ovh update`
 
@@ -1576,6 +1625,22 @@ the measure (stated vCPUs then memory,
 but not whether a memory-first measure was weighed),
 and whether a guest smaller than the ask is announced as such.
 
+Taken 2026-11-28T21:20:09-05:00,
+with the veto open:
+the coordinating session took this decision,
+under the owner's instruction for the session and not as the owner's answer,
+and the build it stands on is commit `6b33e33fe8`.
+What is built is the refusal this section's recommended option describes:
+`NoSizeFitsError.nearest` names the sizes closest to the ask,
+each with what it holds,
+which way it is off and,
+when the price read answered,
+its whole hourly price,
+and the command exits nonzero having created nothing.
+A size is named at most three times (`NEAREST_SIZES_NAMED` in
+`package/mvm/cli/src/backend/size-request.ts`).
+The owner's veto is open.
+
 ### 3. How does a person see the size and its price before money is spent?
 
 **The question**,
@@ -1587,15 +1652,14 @@ so that a person and an unattended agent both learn what will be spent?
 What is built today:
 the OVHcloud CLI create logs one line before creating,
 naming the flavour,
-its numbers and its hourly price,
-and it prints that line only on the sized walk (`package/mvm/cli/src/backend/ovh/provisioning.ts`,
-`chooseFlavorAndImage`);
-a create with neither number prints only its creating line,
-with the flavour and its numbers and no price,
-although it reads the prices before it looks at whether a number was asked;
+its numbers,
+whether it is a flexible twin and its whole hourly price,
+on both walks (`package/mvm/cli/src/backend/ovh/create-plan.ts`,
+`describePlannedMachine`),
+and answers with that same line;
 the Hetzner create logs the type and its numbers with no price;
-the MCP `create_vm` answers `VM <name> created and started` with no size;
-there is no `--preview` and no `mvm sizes`.
+the MCP `create_vm` and `run_in_vm` answer with the create's own size line;
+there is no `--preview`, and `mvm sizes` exists on all three backends.
 Both printed lines call the catalogue's number "GiB",
 which the measured unit says it is not.
 
@@ -1694,6 +1758,20 @@ and whether it names the sizes the family rule left out.
 A yes to the preview flag leaves undecided:
 whether `run` gets it,
 and whether the preview's own read is cached.
+
+Taken 2026-11-28T21:20:09-05:00,
+with the veto open:
+the coordinating session took this decision,
+under the owner's instruction for the session and not as the owner's answer,
+and the build it stands on is commits `6b33e33fe8` (the CLI) and
+`8cf891fb01` (the MCP server).
+What is built is the create's own line on both walks,
+`mvm sizes` on all three backends reading the create's own resolution
+(`planOvhCreate`, `typesThatFit`, `guestAllocation`),
+the marked size held to the create's own by two control cases,
+and the same line carried in the answer an MCP caller gets.
+Not taken, and still available: a `--preview` flag on `create` and `run`.
+The owner's veto is open.
 
 ### 4. Which size among those that fit?
 

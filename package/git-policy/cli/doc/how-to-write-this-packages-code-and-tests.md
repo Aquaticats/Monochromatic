@@ -33,6 +33,17 @@ run each module you touched threaded
 default threads,
 guest arms skipped)
 and name the run's `test result` line.
+Run also the module of every control that asserts the answer or the words you changed,
+wherever it lives:
+search `src/native` for the sentence or for the step's call with `rg`,
+and run each module the search finds beside the modules you touched,
+whatever type the commit carries.
+On 2026-11-28 a change to what an unforced removal answers left controls of another folder,
+`invocation::entry::slot_refusal_spellings`,
+failing on `main` (issue 6697),
+because the round that made it ran only the modules whose files it had edited;
+and a commit typed as documentation rewrote a sentence the release prints,
+which a control of that sentence's own module pinned.
 The `test-only-switches` feature is what lets a control arm a `CLI_GIT_TEST_ONLY_*` variable,
 which a build without it never reads (`foundation/test_only_switches.rs`);
 `native:test:host` and the gate pass it,

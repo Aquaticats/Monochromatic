@@ -18,6 +18,10 @@ MCP server that exposes [mvm](../../mvm/cli/) VM management operations to AI age
    or its smallest numbers when no hourly price can be read.
    `from` clones an existing VM and keeps its size,
    so a floor beside `from` is refused.
+   The answer names the size the machine was made with, in the line the CLI
+   prints for the same create,
+   because a caller that never sees that line would otherwise learn only that
+   something was created.
 - **destroy_vm**:
    force-stops and deletes a VM by name,
    or all managed VMs when `all` is true.
@@ -26,6 +30,16 @@ MCP server that exposes [mvm](../../mvm/cli/) VM management operations to AI age
 - **exec_in_vm**:
    runs a shell command inside a running VM (guest agent for libvirt,
    SSH for hetzner)
+- **list_sizes**:
+   what a create with the same arguments would take,
+   and what an hour of it costs,
+   without creating anything.
+   Mirrors the CLI's `mvm sizes`:
+   on libvirt the exact numbers a guest is allocated,
+   on hetzner the server types that fit ordered by their own hourly price with
+   the smallest marked,
+   and on ovh the sizes that fit ordered cheapest first by the whole hour
+   OVHcloud bills with the one a create would take marked
 - **run_in_vm**,
    **push_to_vm**,
    **pull_from_vm**,
