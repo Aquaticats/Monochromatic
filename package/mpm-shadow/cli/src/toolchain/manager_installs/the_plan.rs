@@ -17,15 +17,24 @@
 //! and that something else's install stays.
 //! A row that is still declared but now asks for another install is the one case a lock cannot answer:
 //! its old install may leave only when the run that installs the new one succeeded,
-//! so an install run passes the rows that failed and `prune --managers`,
+//! so an install run passes the rows it installed and the rows that failed,
+//! and `prune --managers`,
 //! which installs nothing,
-//! passes none.
+//! passes no run at all.
+//! The record is renewed only for a row this run itself installed:
+//! a version a person put there is not this tool's to record,
+//! and an entry that named it would be removed as this tool's on the night its row leaves
+//! (the second-pass read of `0.2.7-alpha.25`, F2).
+//! A known lock the run could not read keeps every entry it would otherwise judge,
+//! and the run says which lock it could not read and what that kept
+//! (the same read, F1).
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! type PlannedRemoval = { file: string; entry: Entry; because: RemovalBecause };
 //! type Plan = { held: HeldRecord[]; removals: PlannedRemoval[]; left: string[]; forgotten: string[] };
-//! export function planTheRetirement(ctx: Context, held: HeldRecord[], failedIds: string[] | undefined, extraLocks: string[]): Plan;  // throws
+//! export function planTheRetirement(ctx: Context, held: HeldRecord[], thisRun: ThisRun | undefined, extraLocks: string[]): Plan;  // throws
+//! type ThisRun = { installed: string[]; failed: string[] };
 //! export function leftovers(ctx: Context): Preview;  // throws
 //! ```
 
@@ -41,6 +50,7 @@ use self::the_entries_it_judges::{
     Slot,
     the_row_of,
     this_run_failed_it,
+    this_run_installed_it,
 };
 
 /// Re-exports what `list` prints,
@@ -101,6 +111,7 @@ use super::the_manager_answer::{
 /// Imports the sentences for what stays and what left.
 use super::the_sentences::{
     the_changed_sentence,
+    the_install_is_not_this_tools_sentence,
     the_forgotten_sentence,
     the_held_sentence,
     the_install_the_row_asks_for,
@@ -111,6 +122,7 @@ use super::the_sentences::{
     the_replacement_needs_install_sentence,
     the_row_moved_sentence,
     the_unasked_sentence,
+    the_unreadable_lock_sentence,
 };
 /// Imports what the known locks still name.
 use super::what_the_known_locks_name::{
@@ -191,6 +203,9 @@ pub struct Plan {
     /// One sentence per entry the manager no longer lists at all,
     /// which is only forgotten.
     pub forgotten: Vec<String>,
+    /// How many entries stay only because a known lock still names them or still declares their row,
+    /// which `list`'s summary counts apart from drift.
+    pub kept_by_a_lock: usize,
 }
 
 /// What `list` prints about the record:
@@ -212,6 +227,32 @@ pub struct Preview {
     pub stays: Vec<String>,
     /// Whether any install the tool would remove is still there.
     pub drifted: bool,
+    /// How many recorded installs stay only because a known lock still names them,
+    /// which the summary names so `tools in sync` is not read as `nothing of the sort is installed`.
+    pub kept: usize,
+}
+
+/// What:
+/// What this run's own install step did,
+/// which only an install run can say.
+/// Why:
+/// Two questions need it and a lock cannot answer either:
+/// whether a row's new install was made, which is what lets the old one leave,
+/// and whether this tool put the version there, which is what a record may be renewed on.
+/// `prune --managers` and `list` pass nothing,
+/// because neither installs anything.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type ThisRun = { installed: string[]; failed: string[] };
+/// ```
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub struct ThisRun<'a> {
+    /// The rows this run's install or reconcile completed.
+    pub installed: &'a [String],
+    /// The rows whose install failed,
+    /// which are kept whether or not they still ask for the same install.
+    pub failed: &'a [String],
 }
 
 /// What:
@@ -244,9 +285,14 @@ fn the_lock_still_asks(
         // The package is the tool a pnpm or uv row installs, so a row that names another package asks for
         // another install; its version may move under the same package and the row has not left.
         Manager::Pnpm | Manager::Uv => package_name(tool) == entry.package,
-        // A rustup row names a channel, which the daily update moves; the row still asks for a toolchain through
-        // rustup, and the `bin` CLI's programs are what its entry names.
-        Manager::Rustup | Manager::Bin => true,
+        // What: a rustup row asks for the channel it names now.
+        // Why: a channel is a toolchain of its own, so a row that moved from `nightly-2026-11-27` to
+        //  `nightly-2026-11-28` or from `1.80.0` to `1.81.0` asks for another install,
+        //  and the one it left stays on the machine in no record otherwise
+        //  (the second-pass read of `0.2.7-alpha.25`, F5).
+        Manager::Rustup => tool.rustup_channel() == entry.package,
+        // The `bin` CLI's programs are what its entry names, and one entry is decided as a whole.
+        Manager::Bin => true,
     };
 }
 
@@ -331,7 +377,7 @@ fn the_listing_is_the_recorded_one(
 pub fn plan_the_retirement(
     ctx: &Context,
     held: &[HeldRecord],
-    failed_ids: Option<&[String]>,
+    this_run: Option<ThisRun<'_>>,
     extra_locks: &[PathBuf],
 ) -> Result<Plan, ToolchainError> {
     // What: every scope root whose record this run reads, resolved, so an entry of one of them is judged from
@@ -383,11 +429,12 @@ pub fn plan_the_retirement(
                 continue;
             };
             if the_lock_still_asks(row, entry) {
-                // What: the row still asks for this install, so it stays; only an install this run succeeded at
+                // What: the row still asks for this install, so it stays; only an install this run made
                 //  brings the record to the row's new version.
                 // Why: a row whose version moved has not left, and a record renewed while the install failed would
-                //  claim a version the manager does not hold.
-                if this_run_failed_it(failed_ids, id) {
+                //  claim a version the manager does not hold, while one renewed for a version this tool never
+                //  installed would claim an install a person made.
+                if this_run_failed_it(this_run, id) {
                     plan.left.push(the_held_sentence(
                         entry,
                         "this run's install of its row failed, so what is there is not removed this time",
@@ -396,13 +443,25 @@ pub fn plan_the_retirement(
                     continue;
                 }
                 let brought: Entry = the_entry_brought_to(entry, row);
-                if failed_ids.is_none() {
-                    // What: `prune --managers` installs nothing, so it cannot say the version the row now names is
-                    //  on the machine; the record keeps naming what the manager holds.
+                if this_run.is_none() {
+                    // What: `prune --managers` and `list` install nothing, so neither can say the version the row
+                    //  now names is on the machine; the record keeps naming what the manager holds.
                     // Why: a record renewed to a version nothing installed would name an install that is not there.
                     if brought != *entry {
                         plan.left
                             .push(the_record_waits_for_install_sentence(entry, &brought));
+                    }
+                    installs.insert(id.clone(), entry.clone());
+                    continue;
+                }
+                if !this_run_installed_it(this_run, id) {
+                    // What: the row is at a version this run did not install, so its record keeps naming what this
+                    //  tool put there and the line says where the install now comes from.
+                    // Why: following the row here would make a person's own install the record's,
+                    //  and a later run would remove it as this tool's.
+                    if brought != *entry {
+                        plan.left
+                            .push(the_install_is_not_this_tools_sentence(entry, &brought));
                     }
                     installs.insert(id.clone(), entry.clone());
                     continue;
@@ -416,7 +475,7 @@ pub fn plan_the_retirement(
             // What: the row is still declared and now asks for another install, so this one is superseded.
             // Why: removing it before the new install succeeded would leave the row with nothing,
             //  and `prune --managers` installs nothing, so it has no proof either.
-            if this_run_failed_it(failed_ids, id) {
+            if this_run_failed_it(this_run, id) {
                 plan.left.push(the_held_sentence(
                     entry,
                     "this run's install of its row failed, so what is there is not removed this time",
@@ -424,8 +483,24 @@ pub fn plan_the_retirement(
                 installs.insert(id.clone(), entry.clone());
                 continue;
             }
-            if failed_ids.is_none() {
+            if this_run.is_none() {
                 plan.left.push(the_replacement_needs_install_sentence(entry, row));
+                installs.insert(id.clone(), entry.clone());
+                continue;
+            }
+            if !this_run_installed_it(this_run, id) {
+                // What: the row asks for another install that was already there, so this run made nothing and the
+                //  old install stays, named.
+                // Why: a channel can be on the machine before this scope's run reaches it (another checkout or a
+                //  person installed it), and removing the one this tool made on the strength of an install it did
+                //  not make is the proof the row-move rule needs and does not have here.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // if (!thisRunInstalledIt(thisRun, id)) { plan.kept.push(theInstallIsNotThisToolsSentence(entry, theEntryBroughtTo(entry, row))); continue; }
+                // ```
+                plan.left
+                    .push(the_install_is_not_this_tools_sentence(entry, &the_entry_brought_to(entry, row)));
                 installs.insert(id.clone(), entry.clone());
                 continue;
             }
@@ -485,16 +560,35 @@ pub fn plan_the_retirement(
         return Ok(plan);
     }
     let locks: KnownLocks = known_locks(ctx.scope, ctx.runner, extra_locks)?;
-    let named: NamedInstalls = named_installs(&locks)?;
+    let named: NamedInstalls = named_installs(&locks, ctx.host.family)?;
+    if !named.unreadable.is_empty() {
+        // What: every entry this run would have judged stays, because a lock nobody could read may ask for it.
+        // Why: reading an unreadable lock as naming nothing is what would let a removal take what it protects,
+        //  and a state one worktree is in must not fail a night whose installs all succeeded.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // for (const one of judged) { plan.keep(one.entry, one.slot); plan.left.push(theUnreadableLockSentence(one.entry, named.unreadable)); }
+        // return plan;
+        // ```
+        for one in judged {
+            plan.keep(&one.entry, one.slot);
+            plan.left
+                .push(the_unreadable_lock_sentence(&one.entry, &named.unreadable));
+        }
+        return Ok(plan);
+    }
     for one in judged {
         if let Some(lock) = named.naming(&one.entry) {
             plan.keep(&one.entry, one.slot);
             plan.left.push(the_lock_names_it_sentence(&one.entry, lock));
+            plan.kept_by_a_lock += 1;
             continue;
         }
         if !one.own && named.declares_the_row(&one.entry.id).is_some() {
             plan.keep(&one.entry, one.slot);
             plan.left.push(the_lock_declares_the_row_sentence(&one.entry));
+            plan.kept_by_a_lock += 1;
             continue;
         }
         if one.entry.manager == Manager::Rustup && is_a_dated_nightly(&one.entry.package) {

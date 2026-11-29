@@ -832,15 +832,17 @@ fn a_rust_row_whose_channel_moved_keeps_the_earlier_toolchain() {
             .exists(),
         "the earlier toolchain is still on the machine, for `cargo-shadow lean` to judge"
     );
+    // F2: the second channel was already on the machine when this checkout's lock moved (the other worktree
+    // installed it), so this run installed nothing and the record keeps naming the toolchain this tool made. The
+    // line says where the install now comes from, so the state is not silent.
     assert!(
-        fixture.record_of(&fixture.root).contains(SECOND_CHANNEL)
-            && !fixture.record_of(&fixture.root).contains(FIRST_CHANNEL),
-        "the record follows the row: {}",
+        fixture.record_of(&fixture.root).contains(FIRST_CHANNEL),
+        "the record keeps naming the toolchain this tool installed: {}",
         fixture.record_of(&fixture.root)
     );
     assert!(
-        moved_text.contains("the record follows it"),
-        "the run says the record follows the row: {moved_text}"
+        moved_text.contains("this tool installed nothing for it"),
+        "the run says the install was already there: {moved_text}"
     );
 }
 
@@ -1078,3 +1080,129 @@ fn a_row_moved_to_another_route_whose_install_fails_keeps_the_install_it_had() {
         "the record names the install the row asks for now and nothing it replaced: {record}"
     );
 }
+
+//region F1: a night whose installs all succeeded does not fail on a lock it could not read
+
+/// What:
+/// The scope's record file,
+/// which is where a stale entry lives.
+/// Why:
+/// The state F1 is about needs an entry whose row the lock no longer declares,
+/// and only the record can hold one.
+const RECORD_PATH: [&str; 3] = [".cache", "toolchain-launchers", ".manager-installs.json"];
+
+#[test]
+fn a_known_lock_that_cannot_be_read_leaves_the_install_and_exits_zero() {
+    // F1: `npm:wrangler` is installed and recorded, the checkout's lock drops its row, and the other worktree's
+    // lock is in the middle of a merge. Before this, `install`, `list` and `prune --managers` all exited 1 and the
+    // daily update's repository group could not land anything until a person repaired that worktree.
+    let fixture = Fixture::new();
+    fixture.write_scope(&fixture.root, FIRST_CHANNEL, &[PNPM_ROW]);
+    fixture.write_scope(&fixture.other, FIRST_CHANNEL, &[PNPM_ROW]);
+    let first: Output = fixture.run(&fixture.root, &["install"]);
+    let first_text: String = text(&first.stdout) + &text(&first.stderr);
+    assert_eq!(first.status.code(), Some(0), "{first_text}");
+    assert!(
+        fixture.record_of(&fixture.root).contains(PNPM_ROW),
+        "the install of the row is recorded: {} {first_text}",
+        fixture.record_of(&fixture.root)
+    );
+    // The row leaves this checkout's lock, so its recorded install is stale and the run has to read the other
+    // worktree's lock to judge it. That lock is in the middle of a merge.
+    fixture.write_scope(&fixture.root, FIRST_CHANNEL, &[]);
+    let conflicted: &str = "<<<<<<< HEAD\n{\"schemaVersion\":1,\"tools\":{}}\n=======\n{\"schemaVersion\":1,\"tools\":{}}\n>>>>>>> origin/main\n";
+    fs::write(fixture.other.join(LOCK_FILE_NAME), conflicted).expect("write the conflicted lock");
+    fixture.forget_calls();
+
+    let installed: Output = fixture.run(&fixture.root, &["install"]);
+    let installed_text: String = text(&installed.stdout) + &text(&installed.stderr);
+    assert_eq!(
+        installed.status.code(),
+        Some(0),
+        "a night whose installs all succeeded does not fail on a lock it could not read: {installed_text}"
+    );
+    assert!(
+        installed_text.contains("is not JSON")
+            && installed_text.contains(&fixture.other.join(LOCK_FILE_NAME).display().to_string())
+            && installed_text.contains("nothing it might still ask for is removed"),
+        "the line names the lock and what kept the install: {installed_text}"
+    );
+    assert!(
+        !fixture.calls().iter().any(|call| return call.starts_with("pnpm remove")),
+        "nothing is removed: {:?}",
+        fixture.calls()
+    );
+    assert!(
+        fixture.record_of(&fixture.root).contains(PNPM_ROW),
+        "the install nobody proved unwanted stays: {}",
+        fixture.record_of(&fixture.root)
+    );
+
+    let listed: Output = fixture.run(&fixture.root, &["list"]);
+    let listed_text: String = text(&listed.stdout) + &text(&listed.stderr);
+    assert_eq!(listed.status.code(), Some(0), "{listed_text}");
+    assert!(listed_text.contains("is not JSON"), "{listed_text}");
+
+    let pruned: Output = fixture.run(&fixture.root, &["prune", "--managers", "--dry-run"]);
+    let pruned_text: String = text(&pruned.stdout) + &text(&pruned.stderr);
+    assert_eq!(pruned.status.code(), Some(0), "{pruned_text}");
+    assert!(pruned_text.contains("is not JSON"), "{pruned_text}");
+
+    // What: the same three verbs once the worktree's lock is readable again.
+    // Why: the control above would also pass if nothing were ever removed, and the point is that the removal
+    //  happens as soon as the lock can say whether it wants the install.
+    fs::write(
+        fixture.other.join(LOCK_FILE_NAME),
+        fs::read(fixture.root.join(LOCK_FILE_NAME)).expect("the checkout's lock"),
+    )
+    .expect("write a readable lock");
+    fixture.forget_calls();
+    let after: Output = fixture.run(&fixture.root, &["install"]);
+    let after_text: String = text(&after.stdout) + &text(&after.stderr);
+    assert_eq!(after.status.code(), Some(0), "{after_text}");
+    assert!(
+        fixture.calls().iter().any(|call| return call == "pnpm remove --global wrangler"),
+        "the install leaves once no lock names it and every lock can be read: {:?}",
+        fixture.calls()
+    );
+}
+
+#[test]
+fn a_locked_worktree_whose_directory_is_gone_keeps_the_install_and_names_a_remedy_that_works() {
+    // F1's other state, and the one whose words were wrong: `git worktree prune` leaves a locked entry alone and
+    // `install` takes no `--lock`.
+    let fixture = Fixture::new();
+    fixture.write_scope(&fixture.root, FIRST_CHANNEL, &[PNPM_ROW]);
+    fixture.write_scope(&fixture.other, FIRST_CHANNEL, &[PNPM_ROW]);
+    let first: Output = fixture.run(&fixture.root, &["install"]);
+    let first_text: String = text(&first.stdout) + &text(&first.stderr);
+    assert_eq!(first.status.code(), Some(0), "{first_text}");
+    fixture.write_scope(&fixture.root, FIRST_CHANNEL, &[]);
+    // A locked entry whose directory is gone, which is what a killed `git worktree add` or an unmounted disk
+    // leaves.
+    git(&fixture.root, &["worktree", "lock", "--reason", "on a disk that is not mounted", fixture.other.to_str().expect("utf-8")]);
+    let away: PathBuf = fixture.directory.path().join("the-other-worktree-away");
+    fs::rename(&fixture.other, &away).expect("move the worktree's directory away");
+    fixture.forget_calls();
+
+    let installed: Output = fixture.run(&fixture.root, &["install"]);
+    let installed_text: String = text(&installed.stdout) + &text(&installed.stderr);
+    assert_eq!(
+        installed.status.code(),
+        Some(0),
+        "a lock behind a missing directory holds the removal and does not fail the run: {installed_text}"
+    );
+    assert!(
+        installed_text.contains(&fixture.other.join(LOCK_FILE_NAME).display().to_string())
+            && installed_text.contains("`git worktree unlock")
+            && !installed_text.contains("--lock"),
+        "the remedy works from a shell and names no option `install` does not take: {installed_text}"
+    );
+    assert!(
+        fixture.record_of(&fixture.root).contains(PNPM_ROW),
+        "the install stays: {}",
+        fixture.record_of(&fixture.root)
+    );
+}
+
+//endregion

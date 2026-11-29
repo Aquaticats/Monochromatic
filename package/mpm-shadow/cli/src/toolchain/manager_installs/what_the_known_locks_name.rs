@@ -13,8 +13,14 @@
 //! The locks are read as text rather than through this crate's lock decoder
 //! because another worktree may sit on a commit whose lock format this release refuses,
 //! and a lock read as naming nothing is a lock that protects nothing.
-//! A row this file cannot read is refused instead,
-//! which keeps every install.
+//! A lock this file cannot read is carried out as `UnreadableLock` rather than refused:
+//! the run keeps every install such a lock might have asked for,
+//! says which lock it could not read and what that kept,
+//! and goes on,
+//! because a state one worktree is in must not fail a night whose installs all succeeded
+//! (the second-pass read of `0.2.7-alpha.25`, F1).
+//! A `--lock` file the caller named is the one refusal that stays:
+//! a person typed that path, and a file that is not there is a mistake only they can repair.
 //! A caller imports from `manager_installs` and never from this file.
 //!
 //! In TS you'd write (pseudocode):
@@ -50,8 +56,16 @@ use super::super::error::ToolchainError;
 use super::super::observe::the_name_a_row_installs;
 /// Imports `Request` from `super::super::request`.
 use super::super::request::Request;
-/// Imports the known locks the registry of lock files is held in.
-use super::super::worktrees::KnownLocks;
+/// Imports the known locks the registry of lock files is held in,
+// and the shape of a lock the run could not read.
+use super::super::worktrees::{
+    KnownLocks,
+    UnreadableLock,
+};
+// Imports the OS family a row may be restricted to,
+// and the rule that says whether a row applies on this machine.
+use super::super::layout::applies_to_family;
+use super::super::model::OsFamily;
 /// Imports the managers a name belongs to.
 use super::the_record::Manager;
 
@@ -96,6 +110,9 @@ pub struct NamedInstalls {
     /// Every row id some known lock declares,
     /// with the lock that declares it.
     ids: BTreeMap<String, PathBuf>,
+    /// Every known lock this run could not read,
+    /// with the words about it.
+    pub unreadable: Vec<UnreadableLock>,
 }
 
 /// The methods of `NamedInstalls`.
@@ -137,7 +154,16 @@ impl NamedInstalls {
     pub fn naming(&self, entry: &super::the_record::Entry) -> Option<&PathBuf> {
         return match entry.manager {
             Manager::Pnpm => self.pnpm.get(&entry.package),
-            Manager::Uv => self.uv.get(&entry.package),
+            // What: a uv tool is looked up by its lower-case name.
+            // Why: uv normalises a tool's name (`uv tool install Bar` makes the tool `bar`), so a lock that spells
+            //  the package the way the person asked for it names the tool this entry records, and a case
+            //  difference is not another install.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // Manager.Uv => self.uv.get(entry.package.toLowerCase())
+            // ```
+            Manager::Uv => self.uv.get(&entry.package.to_lowercase()),
             Manager::Rustup => self.rustup.get(&entry.package),
             Manager::Bin => {
                 for program in &entry.programs {
@@ -153,22 +179,32 @@ impl NamedInstalls {
 }
 
 /// What:
-/// The installs every known lock names.
+/// The installs every known lock names,
+/// and the ones the run could not read.
 /// Why:
 /// The two lists differ in what an absent lock means.
 /// A lock git reported may be gone by the time it is read,
 /// so a missing one names none;
 /// a lock a caller named with `--lock` may not be missing,
 /// because reading it as naming nothing would let a removal take what it protects.
-/// A lock that exists and cannot be read is refused,
-/// which keeps every install this run would otherwise judge.
+/// A lock that exists and cannot be read is not refused:
+/// it comes back in `unreadable`, and the plan keeps every entry it would otherwise judge,
+/// so nothing is removed on the silence of a lock nobody could read.
+/// A row whose `os` names another family names no install on this machine,
+/// which is the question the decoded lock asks before it installs anything.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function namedInstalls(locks: KnownLocks): NamedInstalls  // throws
+/// export function namedInstalls(locks: KnownLocks, family: OsFamily | undefined): NamedInstalls  // throws
 /// ```
-pub fn named_installs(locks: &KnownLocks) -> Result<NamedInstalls, ToolchainError> {
-    let mut named: NamedInstalls = NamedInstalls::default();
+pub fn named_installs(
+    locks: &KnownLocks,
+    family: Option<OsFamily>,
+) -> Result<NamedInstalls, ToolchainError> {
+    let mut named: NamedInstalls = NamedInstalls {
+        unreadable: locks.unreadable.clone(),
+        ..NamedInstalls::default()
+    };
     let mut to_read: Vec<(&PathBuf, bool)> = locks
         .discovered
         .iter()
@@ -179,26 +215,75 @@ pub fn named_installs(locks: &KnownLocks) -> Result<NamedInstalls, ToolchainErro
         let text: String = match fs::read_to_string(file) {
             Ok(text) => text,
             Err(error) if error.kind() == ErrorKind::NotFound && !named_by_the_caller => continue,
+            // What: a lock the caller named, which is not there.
+            // Why: the path came from a person's own command line, and only they can say which file they meant.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // Err(error) if (namedByTheCaller) => throw new Error(`the --lock file ${file} cannot be read: ${error}; no manager install was removed`);
+            // ```
             Err(error) if named_by_the_caller => {
                 return Err(ToolchainError::failure(format!(
                     "the --lock file {} cannot be read: {error}; no manager install was removed",
                     file.display()
                 )));
             }
+            // What: a lock git reported that exists and cannot be read.
+            // Why: it may ask for any install, so the plan keeps every entry it judges and says which file to fix.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // Err(error) => { named.unreadable.push({ file, state: `cannot be read (${error})`, remedy: 'check that the file is readable by this account' }); continue; }
+            // ```
             Err(error) => {
-                return Err(ToolchainError::failure(format!(
-                    "cannot read the lock {}: {error}; no manager install was removed",
-                    file.display()
-                )));
+                named.unreadable.push(UnreadableLock {
+                    file: file.clone(),
+                    state: format!("cannot be read ({error})"),
+                    remedy: "check that this account may read it".to_string(),
+                });
+                continue;
             }
         };
-        let in_lock: NamesInLock = names_in_lock(&text, file)?;
+        // What: what the lock's text names, or why it names nothing this run can trust.
+        // Why: a lock caught between create and write, or one holding merge-conflict markers, is a state a person
+        //  repairs; it is not proof that nothing is wanted.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // let inLock: NamesInLock;
+        // try { inLock = namesInLock(text, file, family); }
+        // catch (error) { named.unreadable.push({ file, state: error.message, remedy: '...' }); continue; }
+        // ```
+        let in_lock: NamesInLock = match names_in_lock(&text, file, family) {
+            Ok(parsed) => parsed,
+            Err(error) => {
+                named.unreadable.push(UnreadableLock {
+                    file: file.clone(),
+                    state: error.message,
+                    remedy: the_remedy_for_a_lock_that_is_not_a_lock(),
+                });
+                continue;
+            }
+        };
         for (manager, name) in in_lock.installs {
             let map: &mut BTreeMap<String, PathBuf> = match manager {
                 Manager::Pnpm => &mut named.pnpm,
+                // What: a uv tool is stored under its lower-case name.
+                // Why: uv normalises the name it installs a tool as, so `pipx:Bar` in one lock and `bar` in the
+                //  record are one tool, and `naming` asks for the lower-case spelling.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // Manager.Uv => &mut named.uv,  // keyed with name.toLowerCase() below
+                // ```
                 Manager::Uv => &mut named.uv,
                 Manager::Rustup => &mut named.rustup,
                 Manager::Bin => &mut named.bin,
+            };
+            let name: String = if manager == Manager::Uv {
+                name.to_lowercase()
+            } else {
+                name
             };
             // The first lock that names an install is the one a sentence about it names, so a person is sent to one
             // file rather than to whichever of several was read last.
@@ -209,6 +294,22 @@ pub fn named_installs(locks: &KnownLocks) -> Result<NamedInstalls, ToolchainErro
         }
     }
     return Ok(named);
+}
+
+/// What:
+/// What a person does about a lock whose text this release cannot read.
+/// Why:
+/// The two shapes of that state are the same repair from a person's side:
+/// a lock in the middle of a merge is finished or put back,
+/// and a lock cut short or emptied is rewritten by the next `mpm-shadow lock` in that checkout.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theRemedyForALockThatIsNotALock(): string
+/// ```
+fn the_remedy_for_a_lock_that_is_not_a_lock() -> String {
+    return "finish or abort the merge or edit that left it so, or run `mpm-shadow lock` in that checkout to write             it again"
+        .to_string();
 }
 
 /// What:
@@ -240,30 +341,39 @@ pub struct NamesInLock {
 /// Why:
 /// Only the rows of the four manager routes name an install this file judges,
 /// and a row of another route names nothing this file judges;
-/// a row of one of those routes that cannot be read is refused,
+/// a row of one of those routes that cannot be read is an error whose words say what is wrong with the text,
 /// because a removal made on a guessed name would take something this tool cannot show it installed.
+/// A row whose `os` excludes this machine's family names no install here:
+/// the decoded lock never installs it, so a worktree whose lock is the only one naming it asks for nothing here.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function namesInLock(text: string, file: string): NamesInLock  // throws
+/// export function namesInLock(text: string, file: string, family: OsFamily | undefined): NamesInLock  // throws
 /// ```
 pub fn names_in_lock(
     text: &str,
     file: &Path,
+    family: Option<OsFamily>,
 ) -> Result<NamesInLock, ToolchainError> {
     let origin: String = file.display().to_string();
+    // What: the parsed text, or the words about why it is not JSON.
+    // Why: this message ends up in a sentence that already names the file, so it starts with `is` and never repeats
+    //  the path.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const lock: unknown = JSON.parse(text);  // a throw becomes `is not JSON: ${message}`
+    // ```
     let lock: Value = match serde_json::from_str(text) {
         Ok(value) => value,
         Err(error) => {
-            return Err(ToolchainError::failure(format!(
-                "{origin} is not JSON: {error}; no manager install was removed"
-            )));
+            return Err(ToolchainError::failure(format!("is not JSON: {error}")));
         }
     };
     let Some(tools) = lock.get("tools").and_then(Value::as_object) else {
-        return Err(ToolchainError::failure(format!(
-            "{origin} has no `tools` object; no manager install was removed"
-        )));
+        return Err(ToolchainError::failure(
+            "has no `tools` object, so it names no install".to_string(),
+        ));
     };
     let mut named: Vec<(Manager, String)> = Vec::new();
     let mut rows: Vec<String> = Vec::new();
@@ -271,14 +381,12 @@ pub fn names_in_lock(
         rows.push(id.clone());
         let Some(object) = row.as_object() else {
             return Err(ToolchainError::failure(format!(
-                "{origin}: tools.{id} is not an object, so the install it names cannot be told; \
-                 no manager install was removed"
+                "holds tools.{id}, which is not an object, so the install it names cannot be told"
             )));
         };
         let Some(route) = object.get("route").and_then(Value::as_str) else {
             return Err(ToolchainError::failure(format!(
-                "{origin}: tools.{id} has no `route` text, so the install it names cannot be told; \
-                 no manager install was removed"
+                "holds tools.{id}, which has no `route` text, so the install it names cannot be told"
             )));
         };
         let Some((manager, _route)) = MANAGER_ROUTES
@@ -287,6 +395,17 @@ pub fn names_in_lock(
         else {
             continue;
         };
+        // What: whether this row installs on this machine at all.
+        // Why: a row for another family is never installed here, so the lock holding it asks for nothing on this
+        //  machine, and keeping an install for it would keep it for ever.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (!appliesToFamily(theRowsOs(object), family)) continue;
+        // ```
+        if !applies_to_family(&the_os_the_row_names(id, object)?, family) {
+            continue;
+        }
         match manager {
             Manager::Pnpm | Manager::Uv => {
                 named.push((*manager, the_package_the_row_installs(id, object, &origin)?));
@@ -303,6 +422,47 @@ pub fn names_in_lock(
         installs: named,
         rows,
     });
+}
+
+/// What:
+/// The OS families a row is restricted to,
+/// or `None` when it names none and so applies everywhere.
+/// Why:
+/// A row for another family is one the decoded lock skips,
+/// so the raw reader has to skip it too or the two disagree about what a worktree asks for.
+/// A family name this release does not know is an error rather than a row read as applying here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theOsTheRowNames(id: string, row: object, origin: string): OsFamily[] | undefined  // throws
+/// ```
+fn the_os_the_row_names(
+    id: &str,
+    row: &Map<String, Value>,
+) -> Result<Option<Vec<OsFamily>>, ToolchainError> {
+    let Some(declared) = row.get("os") else {
+        return Ok(None);
+    };
+    let Some(names) = declared.as_array() else {
+        return Err(ToolchainError::failure(format!(
+            "holds tools.{id}.os, which is not a list of operating systems"
+        )));
+    };
+    let mut families: Vec<OsFamily> = Vec::new();
+    for name in names {
+        let Some(text) = name.as_str() else {
+            return Err(ToolchainError::failure(format!(
+                "holds tools.{id}.os, which lists something that is not an operating system name"
+            )));
+        };
+        let Some(family) = OsFamily::parse(text) else {
+            return Err(ToolchainError::failure(format!(
+                "holds tools.{id}.os, which names {text:?}, and this release knows only linux, macos and windows"
+            )));
+        };
+        families.push(family);
+    }
+    return Ok(Some(families));
 }
 
 /// What:
@@ -330,7 +490,7 @@ fn the_package_the_row_installs(
     }
     let Some(request_text) = row.get("request").and_then(Value::as_str) else {
         return Err(ToolchainError::failure(format!(
-            "{origin}: tools.{id} names no package and has no `request` text; no manager install was removed"
+            "{origin}: tools.{id} names no package and has no `request` text"
         )));
     };
     let request: Request = match Request::parse(request_text) {
@@ -338,7 +498,7 @@ fn the_package_the_row_installs(
         Err(why) => {
             return Err(ToolchainError::failure(format!(
                 "{origin}: tools.{id} has a request this release cannot read ({why}), \
-                 so the package it installs cannot be told; no manager install was removed"
+                 so the package it installs cannot be told"
             )));
         }
     };
@@ -371,8 +531,7 @@ fn the_channel_the_row_names(
     return match row.get("version").and_then(Value::as_str) {
         Some(version) if !version.is_empty() => Ok(version.to_string()),
         _ => Err(ToolchainError::failure(format!(
-            "{origin}: tools.{id} names no rustup channel: it has no `packageId` and no `version` text; \
-             no manager install was removed"
+            "{origin}: tools.{id} names no rustup channel: it has no `packageId` and no `version` text"
         ))),
     };
 }
@@ -400,15 +559,14 @@ fn the_programs_the_row_declares(
     };
     let Some(names) = declared.as_array() else {
         return Err(ToolchainError::failure(format!(
-            "{origin}: tools.{id}.bins is not a list of program names; no manager install was removed"
+            "{origin}: tools.{id}.bins is not a list of program names"
         )));
     };
     let mut programs: Vec<String> = Vec::new();
     for name in names {
         let Some(text) = name.as_str() else {
             return Err(ToolchainError::failure(format!(
-                "{origin}: tools.{id}.bins holds something that is not a program name; \
-                 no manager install was removed"
+                "{origin}: tools.{id}.bins holds something that is not a program name"
             )));
         };
         programs.push(text.to_string());

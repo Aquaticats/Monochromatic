@@ -131,7 +131,12 @@ fn a_lock_in_either_format_names_its_binstall_crates() {
 }
 
 #[test]
-fn the_worktree_list_gives_each_lock_and_refuses_for_a_missing_directory_that_is_not_prunable() {
+fn the_worktree_list_gives_each_lock_and_names_a_worktree_it_could_not_read() {
+    // What: the three shapes the worktree list can be in: a directory that is there, one git would prune, and one
+    //  git lists while its directory is missing and it does not prune.
+    // Why: a lock behind a missing directory cannot be read, and whether git would prune the entry says nothing
+    //  about whether that checkout still wants what its lock asked for, so both are carried out as unreadable
+    //  and the remedy differs between them: `git worktree prune` does nothing to a locked entry.
     let rig = Rig::new();
     let alive = rig._directory.path().join("alive");
     fs::create_dir_all(&alive).expect("make");
@@ -140,20 +145,39 @@ fn the_worktree_list_gives_each_lock_and_refuses_for_a_missing_directory_that_is
         alive.display()
     );
     rig.runner.answer("git -C", &porcelain, 0);
-    let files = worktree_lock_files(&rig.runner, &rig.scope.root).expect("lists");
+    let (files, unreadable) = worktree_lock_files(&rig.runner, &rig.scope.root).expect("lists");
     assert_eq!(files, vec![alive.join("toolchain.lock.json")]);
+    assert_eq!(unreadable.len(), 1, "{unreadable:?}");
+    assert!(
+        unreadable[0].file.starts_with("/gone/and/prunable"),
+        "{:?}",
+        unreadable[0].file
+    );
+    assert!(
+        unreadable[0].remedy.contains("git worktree prune"),
+        "a prunable entry is cleared by prune: {}",
+        unreadable[0].remedy
+    );
 
     let unmounted = Rig::new();
     unmounted.runner.answer(
         "git -C",
-        "worktree /mnt/offline/tree\nHEAD abc\ndetached\n\n",
+        "worktree /mnt/offline/tree\nHEAD abc\ndetached\nlocked on a disk that is not mounted\n\n",
         0,
     );
-    let error = worktree_lock_files(&unmounted.runner, &unmounted.scope.root).expect_err("refuses");
+    let (files, unreadable) = worktree_lock_files(&unmounted.runner, &unmounted.scope.root).expect("lists");
+    assert!(files.is_empty(), "{files:?}");
     assert!(
-        error.message.contains("/mnt/offline/tree")
-            && error.message.contains("nothing was deleted"),
-        "{error}"
+        unreadable[0].refusal().contains("/mnt/offline/tree")
+            && unreadable[0].refusal().contains("nothing was deleted"),
+        "{:?}",
+        unreadable[0]
+    );
+    assert!(
+        unreadable[0].remedy.contains("git worktree unlock")
+            && !unreadable[0].remedy.contains("`git worktree prune`"),
+        "a locked entry is not cleared by prune, so the remedy is unlock and remove: {}",
+        unreadable[0].remedy
     );
 
     let failing = Rig::new();

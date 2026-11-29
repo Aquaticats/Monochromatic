@@ -32,6 +32,8 @@ use super::a_dated_nightly_belongs_to_lean::is_a_dated_nightly;
 
 /// Imports the path type the naming lock is printed from.
 use std::path::Path;
+/// Imports the shape of a lock the run could not read.
+use super::super::worktrees::UnreadableLock;
 
 /// What:
 /// The line a removal prints:
@@ -404,6 +406,10 @@ pub(super) fn the_row_moved_sentence(
 /// The retirement of a dated nightly has one owner,
 /// whose test is stricter than a lock and than this record,
 /// so this crate forgets its entry rather than uninstall the toolchain another command must decide about.
+/// The sentence says that lean has to be run,
+/// because nothing on this machine starts it on a schedule:
+/// a person who reads "retired by lean" and waits for a night would keep every night's toolchain
+/// (the second-pass read of `0.2.7-alpha.25`, F6).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -412,7 +418,8 @@ pub(super) fn the_row_moved_sentence(
 pub(super) fn the_lean_retires_it_sentence(entry: &Entry) -> String {
     return format!(
         "forgot the record of the {} {} (it was installed for the row {}): a dated nightly toolchain is retired by \
-         `cargo-shadow lean` once no checkout pins it, so this tool leaves it alone",
+         `cargo-shadow lean` once no checkout pins it, when that command runs, and nothing starts it for you, \
+         so this tool leaves it alone",
         entry.manager.what(),
         the_name_of_entry(entry),
         entry.id
@@ -438,6 +445,82 @@ pub(super) fn the_held_sentence(
         "left the {} {} {} alone: {why}",
         entry.manager.what(),
         the_name_of_entry(entry),
+        entry.version
+    );
+}
+
+/// What:
+/// The line for a recorded install a known lock could not be read about,
+/// which therefore stays.
+/// Why:
+/// Nothing proved the install unwanted:
+/// the lock may ask for it and nobody could see,
+/// so the entry stays and the sentence names the file, what is wrong with it and the remedy that works for it
+/// (the second-pass read of `0.2.7-alpha.25`, F1).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theUnreadableLockSentence(entry: Entry, unreadable: UnreadableLock[]): string
+/// ```
+pub(super) fn the_unreadable_lock_sentence(
+    entry: &Entry,
+    unreadable: &[UnreadableLock],
+) -> String {
+    let first: &UnreadableLock = match unreadable.first() {
+        Some(lock) => lock,
+        // A caller passes this function only when at least one lock could not be read, so an empty list is a defect
+        // in the caller and not a state a person reads about.
+        None => unreachable!(),
+    };
+    // What: how many other locks have the same problem, so a person knows one repair is not the whole job.
+    // Why: a nightly that met three unreadable locks would otherwise name one and hide two.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const others = unreadable.length - 1;
+    // const andOthers = others === 0 ? '' : ` (and ${others} more lock${others === 1 ? '' : 's'} could not be read)`;
+    // ```
+    let others: usize = unreadable.len() - 1;
+    let and_others: String = if others == 0 {
+        String::new()
+    } else {
+        format!(", and {others} more lock{} could not be read", if others == 1 { "" } else { "s" })
+    };
+    return format!(
+        "left the {} {} alone: the lock {} {}, so nothing it might still ask for is removed{}; {}",
+        entry.manager.what(),
+        the_name_and_version(entry),
+        first.file.display(),
+        first.state,
+        and_others,
+        first.remedy
+    );
+}
+
+/// What:
+/// The line for a recorded install whose row now names a version this run did not install.
+/// Why:
+/// The version on the machine was put there by a person or by another checkout,
+/// so the record keeps naming what this tool installed,
+/// and the sentence says so rather than let a person believe the record followed the row
+/// (the second-pass read of `0.2.7-alpha.25`, F2).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theInstallIsNotThisToolsSentence(entry: Entry, after: Entry): string
+/// ```
+pub(super) fn the_install_is_not_this_tools_sentence(
+    entry: &Entry,
+    after: &Entry,
+) -> String {
+    return format!(
+        "left the {} {} alone: the lock still declares the row {}, which now names {}, and that install was already \
+         there, so this tool installed nothing for it and the record keeps naming {}; a manager listing the other \
+         version is not this tool's to remove",
+        entry.manager.what(),
+        the_name_of_entry(entry),
+        entry.id,
+        after.version,
         entry.version
     );
 }

@@ -20,8 +20,10 @@
 /// Imports `Context` from `super::super::context`.
 use super::super::context::Context;
 /// Imports what the record of manager installs is retired through,
-/// and the scan for the programs no record names.
+/// the scan for the programs no record names,
+/// and the shape of what this run's install step did.
 use super::super::manager_installs::{
+    ThisRun,
     leftovers_nothing_records,
     retire_with,
 };
@@ -56,6 +58,19 @@ pub(super) fn retire_the_manager_installs(
         .iter()
         .map(|(id, _)| return id.clone())
         .collect();
+    // What: what this run's own install step did, which is what a record may be renewed on and what a replaced
+    //  install may leave on.
+    // Why: the record's version has to be a version this tool put there, so an install a person made is never
+    //  recorded as this tool's and never removed as its own.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const thisRun = { installed: report.installed, failed: failedIds };
+    // ```
+    let this_run: ThisRun = ThisRun {
+        installed: &report.installed,
+        failed: &failed_ids,
+    };
     // What: the programs a manager placed for a name no row declares and no record names, named and left.
     // Why: the rebuild that follows removes those names' links,
     //  so this is the last moment the folder still shows where each program is.
@@ -67,7 +82,7 @@ pub(super) fn retire_the_manager_installs(
     report
         .manager_installs_left
         .extend(leftovers_nothing_records(ctx));
-    match retire_with(ctx, false, Some(&failed_ids), &[]) {
+    match retire_with(ctx, false, Some(this_run), &[]) {
         Ok(retirement) => {
             report.removed_manager_installs = retirement.removed;
             report.manager_installs_left.extend(retirement.left);

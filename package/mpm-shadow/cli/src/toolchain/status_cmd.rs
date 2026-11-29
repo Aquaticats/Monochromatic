@@ -230,9 +230,12 @@ fn counted(
 /// The summary is what a person reads first,
 /// and a run that took a row out of the plan read `60 tools in sync` while the package was still on `PATH`;
 /// the count of what is still installed belongs in that line.
-/// Only the installs the tool would remove are counted there:
+/// Only the installs the tool would remove are counted as drift:
 /// a line about an install another program made since is one the tool leaves,
 /// and calling it an install this tool made for a row that left would be false.
+/// An install a known lock still names is counted in a clause of its own,
+/// because `install` leaves it and a person who reads `tools in sync` alone would not know it is there
+/// (the second-pass read of `0.2.7-alpha.25`, F3).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -300,6 +303,23 @@ fn with_the_leftovers(
             counted(unrecorded.len(), "program", "programs")
         ));
     }
+    // What: the installs this tool made for a row that has left and `install` will not remove, in a clause of their
+    //  own.
+    // Why: they are named one line each above, and a summary that read `tools in sync` alone left a person
+    //  believing nothing of the sort was installed.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (preview.kept > 0) clauses.push(`${counted(preview.kept, 'install', 'installs')} this tool made for a row that has left stay because a known lock still names them`);
+    // ```
+    if preview.kept > 0 {
+        clauses.push(format!(
+            "{} this tool made for a row that has left {} because a known lock still names {}",
+            counted(preview.kept, "install", "installs"),
+            if preview.kept == 1 { "stays" } else { "stay" },
+            if preview.kept == 1 { "it" } else { "them" }
+        ));
+    }
     // What: the report's own summary when nothing counted is still installed.
     // Why: a line about an install this tool leaves is not a count,
     //  and a summary speaking of "still installed beside the drifted tools" would be about nothing.
@@ -313,7 +333,8 @@ fn with_the_leftovers(
         rebuilt.push('\n');
         return rebuilt;
     }
-    let are: &str = if preview.removals.len() + unrecorded.len() == 1 {
+    let counted_kinds: usize = preview.removals.len() + unrecorded.len() + preview.kept;
+    let are: &str = if counted_kinds == 1 {
         "is"
     } else {
         "are"
@@ -325,7 +346,8 @@ fn with_the_leftovers(
         ));
     } else {
         rebuilt.push_str(&format!(
-            "toolchain list: {total} tools in sync with toolchain.lock.json, but {} {are} still installed; `install` removes what it recorded and names the rest\n",
+            "toolchain list: {total} tools in sync with toolchain.lock.json, but {} {are} still installed; \
+             `install` removes what it recorded for a row that has left and names the rest\n",
             clauses.join(" and ")
         ));
     }
