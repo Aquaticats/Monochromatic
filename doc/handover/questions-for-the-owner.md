@@ -107,6 +107,10 @@ each its own answer:
   which destroys nothing.
 - Nothing on record says what the freed space becomes.
   The 64 GiB zram writeback partition and the 128 GiB swap partition are in use by this system and are not in question.
+  zram swap itself depends on the writeback partition:
+  a boot without it waits 90 s and has no zram at all
+  (`doc/troubleshooting/desktop-freezes-while-many-agent-runs-thrash-zram-swap.md`,
+  "Every boot waited 90 s for the mapping and came up without zram0").
 
 What the session would do on a plain yes,
 stated so that the yes covers it:
