@@ -1,0 +1,25 @@
+[Unit]
+Description=Watch this machine for every sign of a CPU or memory error it can show
+Documentation=file://%h/Monochromatic/package/hardware-error/watch/README.md
+# No start limit: whatever makes a start fail, the unit retries every thirty seconds instead of ending in a
+# failed state, and the owner is told by the journal rather than by a unit that gave up.
+StartLimitIntervalSec=0
+
+[Service]
+# The manager does not read the shell's PATH: `env` finds `node` on the user manager's own PATH, which
+# ~/.config/environment.d/ can extend, so the unit follows whichever Node the machine installs.
+ExecStart=/usr/bin/env node %h/Monochromatic/package/hardware-error/watch/src/bin/watch.ts
+Restart=on-failure
+RestartSec=30
+# The watcher holds one journal follower and one counter pass; 256M is many times what either needs, and the
+# cap keeps a runaway reader from competing with the machine it is watching.
+MemoryMax=256M
+# Optional root-only sources, each unset here: uncomment a line only after a command that can read that source
+# is on this machine, and read the README section "What this watcher cannot see" first. A command named here
+# runs at every start, and the drive and pool commands' output is recorded verbatim for a person to read.
+#Environment=HARDWARE_ERROR_WATCH_KERNEL_BUFFER_COMMAND=dmesg --color=never
+#Environment=HARDWARE_ERROR_WATCH_DRIVE_ERROR_LOG_COMMAND=smartctl --quietmode=silent --xall /dev/nvme0
+#Environment=HARDWARE_ERROR_WATCH_POOL_ERROR_COUNTERS_COMMAND=zpool status --x zpcachyos
+
+[Install]
+WantedBy=default.target
