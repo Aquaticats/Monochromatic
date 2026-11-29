@@ -24,6 +24,16 @@
 //!  lies outside the act's namespaces,
 //!  way 7 otherwise,
 //!  and a refusal where neither fits.
+//!  One refusal of this list is a route instead under two forces:
+//!  a holder that is the command's own session or one of its ancestors is refused by the read the
+//!  command itself makes,
+//!  because a command cannot end the session it prints into,
+//!  and it is handed to the act by the read the detached child makes
+//!  (`the_detached_child.rs`),
+//!  because that child is in neither the recorded session nor the recorded ancestry and its own walk
+//!  is what the project's fifth answer of 2026-11-28 gives the act.
+//!  Every other refusal here stays a refusal in both reads:
+//!  the detach is the way past the protected set and no other state.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -216,6 +226,15 @@ pub struct PreflightReads<'a> {
     /// if any,
     /// with which half of the set holds it.
     pub protected: Option<(i32, SparedBy)>,
+    /// Whether these reads are the detached child's own,
+    /// which sits in neither the recorded session nor the recorded ancestry of the command that
+    /// asked.
+    /// Why:
+    ///  The child is the process the project's fifth answer makes the requester,
+    ///  and it is beneath none of the processes the command's own protected set names,
+    ///  so the set those reads spare is the one set this read may end.
+    ///  A command's own read refuses it.
+    pub detached: bool,
     /// Every read the preflight could not make,
     /// and every namespace the scan could not read,
     /// one sentence each.
@@ -267,6 +286,13 @@ pub struct ForcedPlan {
     /// The locked holders' own units the act stops first,
     /// in the order they were recorded.
     pub units_to_stop: Vec<ALockedHoldersUnit>,
+    /// The holder the command's own session or an ancestor put in the way,
+    /// which the detached child ends and which a command's own read refuses.
+    /// Why:
+    ///  The act must say which holder it ends for this reason,
+    ///  and the value is the refusal's own two fields,
+    ///  so a report that names the half of the set cannot disagree with what was decided.
+    pub protected_holder: Option<(i32, SparedBy)>,
 }
 
 /// What:
@@ -290,11 +316,25 @@ pub struct ForcedPlan {
 /// const route = plan.wayEight && reads.handleRecorded ? 'in-place-by-the-handle' : 'slave-move-and-unmount';
 /// ```
 pub fn plan_the_forced_removal(reads: &PreflightReads<'_>) -> Result<ForcedPlan, ForcedRefusal> {
+    // What: the protected set is the one refusal two forces turn into a route, and only for the read the detached child
+    //       makes.
+    // Why:  a command that ends the session it prints into has no reader for its own answer, so the child that is in
+    //       neither that session nor that ancestry is what makes the ending lawful; every other read still refuses.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let endsTheProtected = undefined;
+    // if (reads.protected) { if (!reads.detached) throw protectedHolds(reads.protected); endsTheProtected = reads.protected; }
+    // ```
+    let mut protected_holder: Option<(i32, SparedBy)> = None;
     if let Some((holder, spared_by)) = reads.protected {
-        return Err(ForcedRefusal::ProtectedHolds {
-            holder,
-            spared_by,
-        });
+        if !reads.detached {
+            return Err(ForcedRefusal::ProtectedHolds {
+                holder,
+                spared_by,
+            });
+        }
+        protected_holder = Some((holder, spared_by));
     }
     if !reads.blind.is_empty() {
         return Err(ForcedRefusal::Blind {
@@ -376,6 +416,7 @@ pub fn plan_the_forced_removal(reads: &PreflightReads<'_>) -> Result<ForcedPlan,
         // unitsToStop: reads.lockedUnits,
         // ```
         units_to_stop: reads.locked_units.to_vec(),
+        protected_holder,
     });
 }
 

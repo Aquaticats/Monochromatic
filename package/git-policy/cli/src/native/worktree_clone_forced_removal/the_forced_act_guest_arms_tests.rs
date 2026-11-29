@@ -1723,6 +1723,8 @@ fn phase_taskless(fixture: &Fixture) -> String {
         copy: &copy_row,
         handled: handled.as_slice(),
         protected: None,
+        // The guest arm asks the preflight the way the act's own caller does and never the way the detached child does.
+        detached: false,
         blind: &[],
         unenterable: &[],
         locked: &[],
