@@ -3183,8 +3183,8 @@ one placement per run:
 
 The threading,
 from the crate root to the removal's completion.
-`src/native/main.rs` builds `TheForcedArmThisBuildHas` and hands it to
-`invocation::entry::run_process`,
+`src/native/main.rs` builds `TheForcedArmThisBuildHas`,
+which it hands to `invocation::entry::run_process`,
 which carries it through `drive`,
 `ask`,
 `run_an_invocation`,
@@ -3218,8 +3218,7 @@ its kind,
 the ending the table gives it and the arm that kind still owes,
 while making no ending.
 Eight wiring controls in
-`src/native/worktree_clone_removal_proof_and_plan/removal_completion_forced_arm_tests.rs`
-drive a whole removal over the scripted pool:
+`src/native/worktree_clone_removal_proof_and_plan/removal_completion_forced_arm_tests.rs` drive a whole removal over the scripted pool:
 two forces hand a holder to the arm,
 this build's arm stops the removal with its sentence while nothing is ended and nothing destroyed,
 an arm's refusal is the removal's own stop,
@@ -3250,15 +3249,13 @@ in `removal_completion_tests.rs`:
 
 - a plan that cannot be read while the clone is gone:
   the plan file holds text the grammar refuses and the pool answers no identity for the clone,
-  and `a_plan_that_cannot_be_read_while_the_clone_is_gone_stops_the_removal`
-  holds the stop,
+  and `a_plan_that_cannot_be_read_while_the_clone_is_gone_stops_the_removal` holds the stop,
   the plan it names,
   and that nothing was unmounted or destroyed.
 - a lock that could not be deleted:
   a folder stands where the lock file belongs,
   which is the one shape the unlink refuses on,
-  and `a_persons_lock_that_cannot_be_deleted_stops_the_removal`
-  holds that the unlink's own failure is the stop,
+  and `a_persons_lock_that_cannot_be_deleted_stops_the_removal` holds that the unlink's own failure is the stop,
   that the sentence says the lock could not be deleted,
   and that the removal deleted nothing.
 
@@ -3548,13 +3545,10 @@ and no round here touches it.
 - The round that built round 2 by threading the arm down from the crate root
   (`a16c6f684f` and the commit after it):
   round 2's own paragraph rewritten from a block to what was built,
-  the seam's shapes moved to `foundation` with the linter's answer for each
-  placement,
+  the seam's shapes moved to `foundation` with the linter's answer for each placement,
   the threading named frame by frame,
-  the seven wiring controls and the two host controls the round before it
-  could not write,
-  each sentence about a command reaching no holder replaced with what is true
-  now,
+  the eight wiring controls and the two host controls the round before it could not write,
+  every sentence about a command reaching no holder replaced with what is true now,
   and this entry.
   Its way is a pick the coordinating session made with the owner's veto open,
   and the other way it measured,
