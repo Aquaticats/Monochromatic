@@ -63,27 +63,42 @@ function offersInstances(region: OvhRegion,): boolean {
 }
 
 /**
- Puts the regions nearest the account's API host first, then the rest, each group
+ Puts the regions on the account's own continent first, then the rest, each group
  in name order.
 
  The API host says where the account is served and not where a machine runs
- (`OVH_ENDPOINT`, read by {@link resolveEndpointRoot}), and a machine on the same
- continent as that host answers this machine's SSH commands and file transfers in
- fewer seconds than one across an ocean: the round measured on 2026-11-29 puts a
- create until SSH answers at a ratio of
- `<report>` in Europe against Canada, and a file's push and pull at
- `<report>`. Within a continent the measured difference is not resolved, so name
- order there keeps the fallback fixed and readable rather than invented.
+ (`OVH_ENDPOINT`, read by {@link resolveEndpointRoot}), and its continent is what
+ groups the regions.
+
+ What decides the minutes is the create until SSH answers, then a file's push and
+ pull. Measured on 2026-11-29, one arm per group of regions, each arm in the same
+ round as a Canadian control arm, every machine the same 2 vCPU and 8 GiB size:
+
+ - the create until SSH answers took 85 s, 89 s and 93 s in `BHS5`, the control
+   arm, 67 s, 89 s and 107 s in `RBX-A`, a single-zone European region, and 69 s,
+   81 s and 95 s in `EU-WEST-PAR`, a three-zone European region;
+ - a 4 KiB file's push took 8 s, 10 s and 11 s in the control arm, 10 s, 11 s and
+   12 s in `RBX-A` and 9 s, 12 s and 13 s in `EU-WEST-PAR`; its pull took 9 s,
+   12 s and 12 s, 9 s, 10 s and 12 s, and 9 s, 11 s and 13 s;
+ - so `RBX-A` stands at 0.72 to 1.20 of the control's create, 0.93 to 1.26 of its
+   push and 0.80 to 1.08 of its pull, and `EU-WEST-PAR` at 0.81 to 1.07, 0.79 to
+   1.54 and 0.74 to 1.45, while the control arm against itself spreads 1.10 on
+   the create and 1.37 on the push and the pull.
+
+ No group is faster than another beyond that spread, so the order is not what
+ decides minutes today, and this one is picked because it needs nothing kept up to
+ date: both fields come from the provider, so a region OVHcloud adds later is
+ placed without a measurement or a table of names.
 
  A host this build knows no continent for puts every region in one group, so the
  default list is name order and nothing else.
-
+ 
  @param details - region records from `GET /cloud/project/{serviceName}/region/{regionName}`
-
+ 
  @param endpointRoot - the API root the project is read through, as the environment names it
-
+ 
  @returns the default regions, nearest continent first
-
+ 
  @example
  ```ts
  orderRegions({ details, endpointRoot: 'https://ca.api.ovh.com' });
@@ -101,7 +116,7 @@ export function orderRegions({
    */
   const preferred = ENDPOINT_CONTINENTS[endpointRoot] ?? [];
   return details
-    .toSorted(function nearestThenName(
+    .toSorted(function ownContinentThenName(
       left,
       right,
     ) {

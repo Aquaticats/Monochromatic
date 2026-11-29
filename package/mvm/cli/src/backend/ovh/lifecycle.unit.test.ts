@@ -1593,6 +1593,7 @@ await describe({
         const steps: OvhRegionStep[] = [];
         for await (const step of walkCreateRegions({
           location: 'bhs5,gra9',
+          overrideFlag: undefined,
           request: { memoryGiB: 8, vcpus: 4, },
           rl: recordingLogger(said,),
         },)) {

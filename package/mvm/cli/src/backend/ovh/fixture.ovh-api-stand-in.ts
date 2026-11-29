@@ -910,6 +910,8 @@ export function instanceAnswer({
  
  @param name - catalogue name
  
+ @param region - region the image is offered in
+ 
  @param status - image status
  
  @param user - login account the image names
@@ -930,6 +932,7 @@ export function imageAnswer({
   minDisk = 10,
   minRam = 1_024,
   name = 'Ubuntu 24.04',
+  region = 'bhs5',
   status = 'active',
   tags,
   user = 'ubuntu',
@@ -941,6 +944,7 @@ export function imageAnswer({
   readonly minDisk?: number;
   readonly minRam?: number;
   readonly name?: string;
+  readonly region?: string;
   readonly status?: string;
   readonly tags?: readonly string[];
   readonly user?: string;
@@ -949,7 +953,7 @@ export function imageAnswer({
   return {
     id,
     name,
-    region: 'bhs5',
+    region,
     type: 'image',
     status,
     visibility,

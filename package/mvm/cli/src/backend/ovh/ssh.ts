@@ -61,7 +61,8 @@ const CONNECT_TIMEOUT_S = 10;
 /**
  How long to wait for SSH to answer after an instance reports itself running.
  Unmeasured against OVHcloud: taken from the Hetzner backend's equivalent and
- corrected once the billed test reports what a Canadian instance needs.
+ corrected once the billed test reports what an instance in the first region of
+ the default list needs.
  */
 const SSH_READY_TIMEOUT_MS = 120_000;
 

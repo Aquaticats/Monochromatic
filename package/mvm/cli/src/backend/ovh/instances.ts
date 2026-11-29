@@ -52,7 +52,8 @@ const POLL_INTERVAL_MS = 3_000;
 /**
  How long to wait for an instance to report itself running. Unmeasured against
  OVHcloud: taken from the Hetzner backend's action timeout and corrected once
- the billed test reports what a Canadian instance needs.
+ the billed test reports what an instance of the first region of the default list
+ needs.
  */
 const RUNNING_TIMEOUT_MS = 300_000;
 

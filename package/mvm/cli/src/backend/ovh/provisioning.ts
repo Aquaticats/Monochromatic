@@ -175,7 +175,12 @@ export async function provisionInstance({
       candidate: taken,
       plan,
     },);
-    rl.info(sizeLine,);
+    // One line says what was chosen and where it will stand, so a create that
+    // walked over other regions says which one took it without a reader joining
+    // two lines.
+    rl.info(
+      `${sizeLine}; the first region whose quota holds it is ${plan.region}`,
+    );
     rl.info(
       `creating ${fullName} (flavor ${taken.flavor
         .name}, image ${taken.image
