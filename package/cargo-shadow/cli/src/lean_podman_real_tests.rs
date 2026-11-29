@@ -85,7 +85,11 @@ fn a_reference_that_names_no_image_is_an_answer_and_any_other_refusal_is_not() {
             Ok(None),
         ),
         // The storage error's own words, which are in the installed `podman` 6.2.1 binary.
-        ("no-such-image", "Error: no such image: localhost/gate:s1", Ok(None)),
+        (
+            "no-such-image",
+            "Error: no such image: localhost/gate:s1",
+            Ok(None),
+        ),
         // The word `podman rmi` uses when it does not know an id, which `image inspect` does not print: it is a refusal the reader
         // must not read as "gone", so the image is kept.
         ("image-not-known", "Error: image not known", Err(())),
@@ -97,7 +101,8 @@ fn a_reference_that_names_no_image_is_an_answer_and_any_other_refusal_is_not() {
         match expected {
             Ok(nothing) => assert_eq!(answer, Ok(nothing), "{name}"),
             Err(()) => {
-                let refusal: String = answer.expect_err("a refusal the reader does not understand is not an answer");
+                let refusal: String =
+                    answer.expect_err("a refusal the reader does not understand is not an answer");
                 assert!(refusal.contains("image not known"), "{name}: {refusal}");
             }
         }

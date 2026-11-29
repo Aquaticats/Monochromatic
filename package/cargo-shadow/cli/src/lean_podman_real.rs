@@ -58,6 +58,22 @@ pub const REMOVE_LIMIT: Duration = Duration::from_secs(900);
 pub const INSPECT_LIMIT: Duration = Duration::from_secs(120);
 
 /// What:
+/// `impl Default for RealPodman` is Podman as the search path finds it.
+/// Why:
+/// A run uses the `podman` on its `PATH`, as every other program it starts,
+/// and a value every field of which has a default should say so as `Default` does.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const realPodman = (): RealPodman => ({ program: 'podman' });
+/// ```
+impl Default for RealPodman {
+    fn default() -> RealPodman {
+        return RealPodman::running(std::path::Path::new("podman"));
+    }
+}
+
+/// What:
 /// `fn short_id(text: &str) -> String` is an image id as the judgement holds it:
 /// the first twelve characters with any `sha256:` prefix taken off.
 /// Why:
@@ -102,10 +118,7 @@ fn short_id(text: &str) -> String {
 /// ```ts
 /// const NOT_AN_IMAGE = ['no such image', 'no such object'];
 /// ```
-pub const NOT_AN_IMAGE: [&str; 2] = [
-    "no such image",
-    "no such object",
-];
+pub const NOT_AN_IMAGE: [&str; 2] = ["no such image", "no such object"];
 
 /// What Podman is asked for the containers of any state:
 /// `--all` covers the stopped ones,
@@ -133,21 +146,6 @@ pub struct RealPodman {
 
 /// Real Podman as this account installs it.
 impl RealPodman {
-    /// What:
-    /// `pub fn new() -> RealPodman` is Podman as the search path finds it.
-    /// Why:
-    /// A run uses the `podman` on its `PATH`, as every other program it starts.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// const realPodman = (): RealPodman => ({ program: 'podman' });
-    /// ```
-    pub fn new() -> RealPodman {
-        return RealPodman {
-            program: std::path::PathBuf::from("podman"),
-        };
-    }
-
     /// What:
     /// `pub fn running(program: &Path) -> RealPodman` is the real reader run against the program given.
     /// Why:
@@ -364,7 +362,8 @@ impl PodmanApi for RealPodman {
             rerun: String::from("cargo-shadow lean"),
         };
         return match output_within(
-            Command::new(&self.program).args(["image", "inspect", "--format", "{{.Id}}", reference]),
+            Command::new(&self.program)
+                .args(["image", "inspect", "--format", "{{.Id}}", reference]),
             None,
             &bound,
         ) {

@@ -185,7 +185,9 @@ fn why_kept(
             continue;
         }
         return match &outcome.verdict {
-            TreeVerdict::Keep(kept) => format!("  why {}: kept, because {}", asked.display(), kept.why),
+            TreeVerdict::Keep(kept) => {
+                format!("  why {}: kept, because {}", asked.display(), kept.why)
+            }
             // What: the verb a real pass and a dry run print is the one each of them did, so the same sentence is not printed for two
             // different outcomes.
             // Why: a dry run printed a removed tree's reason with no verb, and read as a removal that had happened

@@ -289,11 +289,7 @@ fn c_readings(written: &[u8]) -> Vec<Vec<u8>> {
             }
         }
     }
-    return if changed {
-        vec![reading]
-    } else {
-        Vec::new()
-    };
+    return if changed { vec![reading] } else { Vec::new() };
 }
 
 /// What:
@@ -368,12 +364,9 @@ fn paths_a_rule_lists(line: &[u8]) -> Vec<PathBuf> {
     // ```ts
     // const from = line.findIndex((b) => b !== 0x20 && b !== 0x09);
     // ```
-    let Some(from) = line
-        .iter()
-        .position(|byte| {
-            return *byte != SEPARATOR && *byte != b'\t';
-        })
-    else {
+    let Some(from) = line.iter().position(|byte| {
+        return *byte != SEPARATOR && *byte != b'\t';
+    }) else {
         return Vec::new();
     };
     if line[from] == b'#' {
@@ -457,10 +450,11 @@ pub(super) fn leads_in(
     // const buffer = readSmallBytes(dependencyFile, DEPENDENCY_FILE_BYTES + 1);
     // if (buffer.length > DEPENDENCY_FILE_BYTES) throw new Error(`longer than ${DEPENDENCY_FILE_BYTES} bytes`);
     // ```
-    let buffer: Vec<u8> = match read_small_bytes(dependency_file, DEPENDENCY_FILE_BYTES.saturating_add(1)) {
-        Ok(bytes) => bytes,
-        Err(error) => return Err(error.to_string()),
-    };
+    let buffer: Vec<u8> =
+        match read_small_bytes(dependency_file, DEPENDENCY_FILE_BYTES.saturating_add(1)) {
+            Ok(bytes) => bytes,
+            Err(error) => return Err(error.to_string()),
+        };
     if buffer.len() > DEPENDENCY_FILE_BYTES {
         return Err(format!(
             "it is longer than the {DEPENDENCY_FILE_BYTES} bytes one dependency-information file may hold and be read whole"

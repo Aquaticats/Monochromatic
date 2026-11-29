@@ -24,16 +24,32 @@ use std::{
 use clap::ValueEnum;
 
 use crate::cli::MechanismName;
+use crate::lean_build_trees::list_trees;
+use crate::lean_build_trees::{
+    SourceScopes,
+    Tree,
+    TreeKind,
+};
 use crate::lean_command::mechanism_of;
 use crate::lean_guard::GuardEnvironment;
 use crate::lean_identity::{
     Deadline,
     now_seconds,
 };
+use crate::lean_idle_trees::{
+    IdlePolicy,
+    KEEP_CAUSES,
+    KeepCause,
+    KeepReason,
+    TreeOutcome,
+    TreeVerdict,
+    collect_idle_trees,
+};
 use crate::lean_progress::{
     LongPass,
     Progress,
 };
+use crate::lean_run::retired_toolchain_names;
 use crate::lean_run::{
     Mechanism,
     MechanismReport,
@@ -45,26 +61,11 @@ use crate::lean_run::{
     run_mechanism,
     run_order,
 };
-use crate::lean_build_trees::{
-    SourceScopes,
-    Tree,
-    TreeKind,
-};
+use crate::lean_run_trees::TreeTally;
 use crate::lean_run_trees::{
     counted_by_cause,
     tree_report,
     trees_in_order,
-};
-use crate::lean_run::retired_toolchain_names;
-use crate::lean_run_trees::TreeTally;
-use crate::lean_idle_trees::{
-    IdlePolicy,
-    KeepCause,
-    KEEP_CAUSES,
-    KeepReason,
-    TreeOutcome,
-    TreeVerdict,
-    collect_idle_trees,
 };
 use crate::lean_test_support::{
     DAY,
@@ -73,7 +74,6 @@ use crate::lean_test_support::{
     make_tree,
     real_environment,
 };
-use crate::lean_build_trees::list_trees;
 use crate::test_scratch::scratch;
 
 /// What:
@@ -87,9 +87,7 @@ use crate::test_scratch::scratch;
 /// ```
 fn keyed(toolchain: &str) -> Tree {
     return Tree {
-        path: PathBuf::from(format!(
-            "/base/toolchain/{toolchain}/ab/00000000000001"
-        )),
+        path: PathBuf::from(format!("/base/toolchain/{toolchain}/ab/00000000000001")),
         kind: TreeKind::Keyed(String::from(toolchain)),
     };
 }
@@ -122,7 +120,10 @@ fn a_keyed_folder_spelled_with_the_target_triple_is_not_retired_while_its_short_
         HashSet::from([String::from("nightly-2026-11-01")])
     );
     assert_eq!(
-        retired_toolchain_names(&[keyed("nightly-2026-11-01-x86_64-unknown-linux-gnu")], &pinned),
+        retired_toolchain_names(
+            &[keyed("nightly-2026-11-01-x86_64-unknown-linux-gnu")],
+            &pinned
+        ),
         HashSet::from([String::from("nightly-2026-11-01-x86_64-unknown-linux-gnu")])
     );
 }
@@ -201,13 +202,20 @@ fn a_dry_run_counts_the_kept_trees_by_reason_and_answers_for_a_named_one() {
     // The named tree's own sentence, and a plain answer for a path that is no tree of the base.
     assert!(
         lines.iter().any(|line| {
-            return line.starts_with(&format!("  why {}: kept, because its workspace", present.display()));
+            return line.starts_with(&format!(
+                "  why {}: kept, because its workspace",
+                present.display()
+            ));
         }),
         "{said}"
     );
     assert!(
         lines.iter().any(|line| {
-            return line == &format!("  why {}: it is not one of the trees of this base", nowhere.display());
+            return line
+                == &format!(
+                    "  why {}: it is not one of the trees of this base",
+                    nowhere.display()
+                );
         }),
         "{said}"
     );
@@ -321,9 +329,9 @@ fn a_named_tree_is_answered_however_its_path_is_spelled_and_a_pass_that_stopped_
     let nowhere: PathBuf = root.path().join("not-a-tree-of-this-base");
     let other: Vec<String> = report(&base, vec![nowhere]);
     assert!(
-        other
-            .iter()
-            .any(|line| { return line.contains("it is not one of the trees of this base"); }),
+        other.iter().any(|line| {
+            return line.contains("it is not one of the trees of this base");
+        }),
         "{other:?}"
     );
     // A tree the deadline stopped the pass before is not "no tree of this base": the position starts after it, so it is not judged
@@ -384,17 +392,33 @@ fn a_pass_counts_every_cause_it_can_keep_a_tree_for() {
         unidentified_idle_seconds: 21 * DAY,
     };
     // Its workspace is gone and it is a day idle: inside the period a gone workspace waits.
-    let within: PathBuf = make_tree(&base, "ab/00000000000021", Some(&root.path().join("gone-one")));
+    let within: PathBuf = make_tree(
+        &base,
+        "ab/00000000000021",
+        Some(&root.path().join("gone-one")),
+    );
     // Nothing identifies it, and it is a day idle.
     let unidentified: PathBuf = make_tree(&base, "ab/00000000000022", None);
     // A dependency file names a source that is there.
-    let source: PathBuf = root.path().join("live-workspace").join("src").join("lib.rs");
+    let source: PathBuf = root
+        .path()
+        .join("live-workspace")
+        .join("src")
+        .join("lib.rs");
     fs::create_dir_all(source.parent().expect("source directory")).expect("source directory");
     fs::write(&source, b"").expect("source");
     let present_prerequisite: PathBuf = make_tree(&base, "ab/00000000000023", None);
-    unit_file(&present_prerequisite, "alpha", &format!("/out/alpha.d: {}\n", source.display()));
+    unit_file(
+        &present_prerequisite,
+        "alpha",
+        &format!("/out/alpha.d: {}\n", source.display()),
+    );
     // A ledger names a workspace that is there.
-    let _present_workspace: PathBuf = make_tree(&base, "ab/00000000000024", Some(&root.path().join("live-workspace")));
+    let _present_workspace: PathBuf = make_tree(
+        &base,
+        "ab/00000000000024",
+        Some(&root.path().join("live-workspace")),
+    );
     // A dependency file is longer than the read's bound, so its leads were not all weighed.
     let unread: PathBuf = make_tree(&base, "ab/00000000000025", None);
     let mut long: String = format!("/out/long.d: {}\n", source.display());
@@ -468,7 +492,10 @@ fn a_pass_counts_every_cause_it_can_keep_a_tree_for() {
         }
     }
     // A cause a pass counts nowhere is a tree whose reason a reader never sees, so every cause is counted here by a tree kept for it.
-    assert!(missing.is_empty(), "counted nowhere: {missing:?} in {counted:?} from {outcomes:?}");
+    assert!(
+        missing.is_empty(),
+        "counted nowhere: {missing:?} in {counted:?} from {outcomes:?}"
+    );
     // What: the counts are of the trees the pass kept, and of nothing else.
     // Why: a count that is short of the kept trees leaves a reader one tree's reason short, and one that is over counts a tree the
     // pass did not keep.
@@ -484,7 +511,12 @@ fn a_pass_counts_every_cause_it_can_keep_a_tree_for() {
         })
         .count();
     assert_eq!(
-        counted.iter().map(|(_, count)| { return *count; }).sum::<usize>(),
+        counted
+            .iter()
+            .map(|(_, count)| {
+                return *count;
+            })
+            .sum::<usize>(),
         kept,
         "the counts are of kept trees: {counted:?} from {outcomes:?}"
     );
@@ -508,14 +540,16 @@ fn a_keyed_folder_spelled_short_is_not_retired_while_a_long_pin_names_it() {
     // const pinned = new Set(['nightly-2026-11-16-x86_64-unknown-linux-gnu']);
     // assert.deepEqual(retiredToolchainNames([keyed('nightly-2026-11-16')], pinned), new Set());
     // ```
-    let pinned: HashSet<String> = HashSet::from([String::from("nightly-2026-11-16-x86_64-unknown-linux-gnu")]);
+    let pinned: HashSet<String> =
+        HashSet::from([String::from("nightly-2026-11-16-x86_64-unknown-linux-gnu")]);
     assert!(
         retired_toolchain_names(&[keyed("nightly-2026-11-16")], &pinned).is_empty(),
         "a long pin names the short folder"
     );
     // A folder spelled with one triple is another directory, so a pin of a second triple does not name it: the folder goes, which
     // is the control that the spelling test above is not "any pin keeps any folder".
-    let other_triple: HashSet<String> = HashSet::from([String::from("nightly-2026-11-16-aarch64-apple-darwin")]);
+    let other_triple: HashSet<String> =
+        HashSet::from([String::from("nightly-2026-11-16-aarch64-apple-darwin")]);
     assert!(
         retired_toolchain_names(
             &[keyed("nightly-2026-11-16-x86_64-unknown-linux-gnu")],

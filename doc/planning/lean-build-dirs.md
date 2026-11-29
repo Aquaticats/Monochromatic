@@ -1263,14 +1263,41 @@ and it waits the period a tree nothing identifies waits
 (twenty-one days,
 not seven).
 
-A tree whose first file lists a source that is gone and whose second lists one that is there is a live tree:
-every lead of a tree is read,
+A tree whose first file lists a source that is gone and whose last lists one that is there is a live tree:
+every dependency-information file of every profile directory of a tree is read,
 in a sorted order the file system's listing cannot change,
+nothing counts the files,
 and one lead that exists keeps the tree.
+The two bounds the read keeps are one file's bytes and the pass's own deadline:
+a file longer than `DEPENDENCY_FILE_BYTES` (4 MiB,
+thirteen times the largest file this account's base held on 2026-11-28)
+and a read the deadline stopped leave the tree kept under its own reason,
+which names the file and why it was not read,
+because a tree is removed on its leads only when every file of it was read
+(Medium 1 of the alpha.21 read,
+which replayed two trees of this account that the released binary removed after reading their first three hundred files).
 A token that ends in a backslash has two readings
 (an escaped space,
 and a path whose own last character is a backslash),
 and the file system says which one names a file.
+A prerequisite written by a C compiler is read as well as one rustc wrote:
+`$$`,
+`\#` and a backslash before a tab are answered as further readings of the same bytes,
+and a rule broken after a backslash is read as one rule
+(Low 10 of the alpha.21 read).
+
+The base is excluded however it is spelled.
+`SourceScopes` keeps the base as the configuration names it and the base the file system resolves it to,
+because a base reached through a link is one directory with two names,
+and a build output named by the other spelling was read as a workspace source
+(Low 1 of the alpha.21 read).
+
+A profile directory is found by a Cargo lock file or by one of the four directories Cargo writes inside one.
+One with no lock file is still locked,
+scanned and timed like any other,
+and nothing proves it quiescent,
+so its tree is kept and the line says why
+(Low 4 of the alpha.21 read).
 
 State `s9` of the alpha.20 read reached the same defect by deleting the origin's file rather than the tree,
 and its own fixture put the origin outside the build base,
@@ -1280,28 +1307,42 @@ A prerequisite of a copy outside the base is still a lead,
 and a gone one removes the tree seven days after its last write,
 which is what a path outside the base has always meant.
 
-#### What the twenty-four-hour cleanup of the build folder changes for `lean` (amended 2026-11-28)
+#### What a deletion inside the build folder changes for `lean`, and the suspended twenty-four-hour rule (amended 2026-11-28)
 
-The owner's answer of 2026-11-28
+**The account's twenty-four-hour cleanup of the build folder is suspended and never ran.**
+The owner allowed it on 2026-11-28 (that answer is recorded at 2026-11-28T19:16:37-05:00)
 (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
-"The 24-hour cleanup of cargo's build folder is allowed its lock") makes the account's daily cleanup delete every file under `~/.cargo/build` that was not rewritten in twenty-four hours,
-from 2026-11-29T18:31:45-05:00,
-in trees in use as much as in abandoned ones,
-on a dataset with no access times.
-The same record leaves open "whether `cargo-shadow lean` still removes build trees once this rule does",
-so nothing about which kinds `lean` removes changed,
-and what the rule changes is what `lean` meets:
+"The 24-hour cleanup of cargo's build folder is allowed its lock")
+and suspended it the same evening at 2026-11-28T20:11:29-05:00,
+before its first run,
+in the answer "Suspend,
+propose it in lean" of that record
+(section "The 24-hour rule is suspended,
+and age-based removal is to be proposed inside the cleanup tool").
+`~/.config/user-tmpfiles.d/cargo-build.conf` holds only that answer's comment,
+nothing empties `~/.cargo/build` on a timer,
+and the dry run this file's own text had said had to be made before that date was made after it
+(2026-11-28T21:12:07-05:00).
+Age-based removal is a proposal under decision,
+`doc/planning/cargo-shadow-cleanup-removes-a-build-unit-whole-by-age.md`,
+and this tool builds none of it.
+Two dry runs are comparable while nothing is deleted between them,
+so a count that moves is this tool's change or a build's and not a timer's
+(Medium 2 of the alpha.21 read,
+which found this section still saying the rule was in force).
+
+A file can still go from a build folder without a timer,
+and what that changes is what `lean` meets:
 - the ledgers,
-dependency-information files and lock files of a tree that no shadowed cargo run touched in a day are deleted,
+dependency-information files and lock files of a tree that no shadowed cargo run touched are gone,
 so such a tree is one nothing identifies and goes twenty-one days after its last write;
 - a ledger is written again by the next cargo run through the shadow,
 because the write is skipped only when the record already names this workspace;
-- a ledger that names an existing empty folder keeps its tree while that folder is there,
-and the rule ends that state a day after the ledger was written;
-- a tree directory whose entries the rule deletes can have its own time refreshed,
+- a ledger that names an existing empty folder keeps its tree while that folder is there;
+- a tree directory whose entries a deletion takes can have its own time refreshed,
 so a tree can wait one more pass;
-- and the accounts taken before the rule ran and after it are not comparable,
-which is why the dry run the handover owed had to be made before 2026-11-29T18:31:45-05:00.
+- and the kinds of tree `lean` removes are decided by ledgers and by every dependency-information file of a tree,
+never by a file's age.
 
 A volume's age,
 and the removal of an image whose tag a build moved,

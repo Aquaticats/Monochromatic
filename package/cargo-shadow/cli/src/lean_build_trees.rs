@@ -54,13 +54,11 @@ use crate::lean_text::{
     name_of,
 };
 
-/// The source scopes a lead is read with.
-mod source_scopes;
 /// The dependency information a lead is read from.
 mod dependency_information;
+/// The source scopes a lead is read with.
+mod source_scopes;
 
-/// Re-exports where a tree's sources can lie.
-pub use self::source_scopes::SourceScopes;
 /// Re-exports the size of the read a lead is taken from.
 pub use self::dependency_information::DEPENDENCY_FILE_BYTES;
 /// Imports the two readers a tree's workspace is found with.
@@ -68,6 +66,8 @@ use self::dependency_information::{
     lead_files,
     leads_in,
 };
+/// Re-exports where a tree's sources can lie.
+pub use self::source_scopes::SourceScopes;
 
 /// Directory names inside a profile directory,
 /// never entered when looking for profile directories.
@@ -76,9 +76,6 @@ const INSIDE_PROFILE: [&str; 5] = ["build", "deps", "incremental", ".fingerprint
 /// How deep below a tree its profile directories can be (`<triple>/debug`,
 /// `dylint/debug`).
 const PROFILE_DEPTH: usize = 3;
-
-
-
 
 /// Which layout a tree is in.
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -440,10 +437,12 @@ pub fn workspace_of(
         // ```
         let found: Vec<PathBuf> = match leads_in(&tree.path, scopes, &file) {
             Ok(leads) => leads,
-            Err(why) => return Workspace::Unread {
-                file,
-                why,
-            },
+            Err(why) => {
+                return Workspace::Unread {
+                    file,
+                    why,
+                };
+            }
         };
         for source in found {
             // What: `!missing(&source)` keeps the tree for a source that is there or cannot be shown to be gone.

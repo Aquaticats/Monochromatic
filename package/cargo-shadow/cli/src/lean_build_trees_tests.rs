@@ -37,7 +37,7 @@ use crate::lean_build_trees::{
     list_trees,
     workspace_of,
 };
-use crate::lean_keyed_folder::workspace_key;
+use crate::lean_identity::Deadline;
 use crate::lean_idle_trees::{
     IdlePolicy,
     KeepCause,
@@ -45,7 +45,7 @@ use crate::lean_idle_trees::{
     TreeVerdict,
     collect_idle_trees,
 };
-use crate::lean_identity::Deadline;
+use crate::lean_keyed_folder::workspace_key;
 use crate::lean_test_support::{
     DAY,
     NOW,
@@ -197,7 +197,11 @@ fn unit_dependency_file(
     profile: &Path,
     package: &str,
 ) -> PathBuf {
-    let out: PathBuf = profile.join("build").join(package).join("00000000000000bb").join("out");
+    let out: PathBuf = profile
+        .join("build")
+        .join(package)
+        .join("00000000000000bb")
+        .join("out");
     fs::create_dir_all(&out).expect("out directory");
     return out.join(format!("{package}.d"));
 }
@@ -376,7 +380,8 @@ fn registry_source(
         .join(name)
         .join("src")
         .join("lib.rs");
-    fs::create_dir_all(source.parent().expect("source directory")).expect("registry source directory");
+    fs::create_dir_all(source.parent().expect("source directory"))
+        .expect("registry source directory");
     fs::write(&source, b"").expect("registry source");
     return source;
 }
@@ -412,7 +417,10 @@ fn copied_trees_dependency_file(
     registry: &Path,
 ) -> String {
     let unit: &str = "anstream/29efc37809d10bfd";
-    let dep_info: String = format!("{}/debug/build/{unit}/out/anstream-29efc37809d10bfd.d", tree.display());
+    let dep_info: String = format!(
+        "{}/debug/build/{unit}/out/anstream-29efc37809d10bfd.d",
+        tree.display()
+    );
     let rmeta: String = format!(
         "{}/debug/build/{unit}/out/libanstream-29efc37809d10bfd.rmeta",
         copied_from.display()
@@ -451,14 +459,20 @@ fn copied_trees_out_dir_file(
     tree: &Path,
     registry: &Path,
 ) -> String {
-    let out_dir: String = format!("{}/debug/build/serde_core/71ee63e2cba13ab5/out", copied_from.display());
+    let out_dir: String = format!(
+        "{}/debug/build/serde_core/71ee63e2cba13ab5/out",
+        copied_from.display()
+    );
     let dep_info: String = format!(
         "{}/debug/build/serde_core/746f96b46072504d/out/serde_core-746f96b46072504d.d",
         tree.display()
     );
     let source: String = registry.display().to_string();
     let mut text: String = String::new();
-    text.push_str(&rule(&dep_info, &[&source, &format!("{out_dir}/private.rs")]));
+    text.push_str(&rule(
+        &dep_info,
+        &[&source, &format!("{out_dir}/private.rs")],
+    ));
     text.push_str(&empty_rule(&source));
     text.push_str(&format!("# env-dep:OUT_DIR={out_dir}\n"));
     return text;
@@ -502,8 +516,11 @@ fn ledger(
 ) {
     fs::write(
         tree.join(".cargo-shadow-workspace"),
-        format!("{}
-", root.display()),
+        format!(
+            "{}
+",
+            root.display()
+        ),
     )
     .expect("the ledger");
 }
@@ -542,7 +559,10 @@ fn a_ledger_written_for_another_workspace_is_no_record_of_a_keyed_folder() {
     // A folder keyed for the live workspace holding a ledger copied from a gone one: the name and the record disagree.
     let folder: PathBuf = keyed_folder(&base, "nightly-2026-11-16", &live);
     ledger(&folder, &gone);
-    assert_eq!(keyed_at(&base, &folder, "nightly-2026-11-16"), Workspace::Unidentified);
+    assert_eq!(
+        keyed_at(&base, &folder, "nightly-2026-11-16"),
+        Workspace::Unidentified
+    );
     // The control: a folder keyed for the gone workspace holding its own record is believed, and the tree is removable.
     let named: PathBuf = keyed_folder(&base, "nightly-2026-11-16", &gone);
     ledger(&named, &gone);
@@ -583,7 +603,13 @@ fn a_registry_source_under_a_cargo_home_that_is_not_the_default_is_no_lead() {
         &rule(&head, &[&collected_away.display().to_string()]),
     );
     // The fixture's registry is the default one, so a source under another cargo home was read as a workspace source.
-    assert_eq!(workspace_at(&base, &tree), Workspace::Lead { source: collected_away.clone(), file: dependency_file(&tree, "alpha") });
+    assert_eq!(
+        workspace_at(&base, &tree),
+        Workspace::Lead {
+            source: collected_away.clone(),
+            file: dependency_file(&tree, "alpha")
+        }
+    );
     // What: `SourceScopes::new(&base, &elsewhere)` is the scopes of a run whose CARGO_HOME is that other folder.
     // Why: The run was given that cargo home, and the registry under it is the registry whose sources Cargo deletes.
     //
@@ -631,7 +657,8 @@ fn a_prerequisite_under_the_build_base_is_no_lead_whether_or_not_it_exists() {
         .join("71ee63e2cba13ab5")
         .join("out")
         .join("private.rs");
-    fs::create_dir_all(private.parent().expect("the origin's output directory")).expect("out directory");
+    fs::create_dir_all(private.parent().expect("the origin's output directory"))
+        .expect("out directory");
     fs::write(&private, b"").expect("the file the build wrote");
     written(
         &dependency_file(&with_the_file, "serde_core"),
@@ -642,8 +669,8 @@ fn a_prerequisite_under_the_build_base_is_no_lead_whether_or_not_it_exists() {
         &copied_trees_out_dir_file(&origin, &without_the_file, &registry),
     );
     // What: `fs::remove_file` takes the origin's `OUT_DIR` file away before the copy is judged.
-    // Why: The 24-hour cleanup of the build folder deletes exactly that file without removing the origin tree, and the copy
-    // must not read its absence as its own abandonment.
+    // Why: A deletion inside the build folder takes exactly that file without removing the origin tree, and the copy must not read
+    // its absence as its own abandonment.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -652,16 +679,24 @@ fn a_prerequisite_under_the_build_base_is_no_lead_whether_or_not_it_exists() {
     fs::remove_file(&private).expect("remove the origin's file");
     // A prerequisite under the base names a build output and never a workspace source, so neither copy is identified by it.
     assert_eq!(workspace_at(&base, &with_the_file), Workspace::Unidentified);
-    assert_eq!(workspace_at(&base, &without_the_file), Workspace::Unidentified);
+    assert_eq!(
+        workspace_at(&base, &without_the_file),
+        Workspace::Unidentified
+    );
 }
 
 #[test]
-fn a_copy_whose_only_prerequisite_was_its_origin_is_kept_at_ten_days_and_goes_by_the_unidentified_period() {
+fn a_copy_whose_only_prerequisite_was_its_origin_is_kept_at_ten_days_and_goes_by_the_unidentified_period()
+ {
     let root = scratch();
     let base: PathBuf = root.path().join("base");
     let registry: PathBuf = registry_source(root.path(), "serde_core-1.0.0");
     // The origin is a tree whose workspace is gone, so a pass removes it seven days after its last write.
-    let origin: PathBuf = make_tree(&base, "ab/00000000000034", Some(&root.path().join("gone-origin")));
+    let origin: PathBuf = make_tree(
+        &base,
+        "ab/00000000000034",
+        Some(&root.path().join("gone-origin")),
+    );
     let copy: PathBuf = make_tree(&base, "ab/00000000000035", None);
     written(
         &dependency_file(&copy, "serde_core"),
@@ -707,7 +742,10 @@ fn a_prerequisite_with_a_tab_or_a_no_break_space_names_the_file_that_holds_it() 
         // ```ts
         // writeFileSync(file, rule(head, [String(source)]));
         // ```
-        written(&dependency_file(&tree, "alpha"), &rule(&head, &[&source.display().to_string()]));
+        written(
+            &dependency_file(&tree, "alpha"),
+            &rule(&head, &[&source.display().to_string()]),
+        );
         age_everything(&tree, NOW - 60 * DAY);
         assert_eq!(
             workspace_at(&base, &tree),
@@ -734,7 +772,12 @@ fn a_prerequisite_whose_last_character_is_a_backslash_names_the_file_that_holds_
     fs::create_dir_all(&named).expect("the directory");
     let source: PathBuf = named.join("name\\");
     fs::write(&source, b"").expect("the source");
-    let plain: PathBuf = root.path().join("sources").join("plain").join("src").join("lib.rs");
+    let plain: PathBuf = root
+        .path()
+        .join("sources")
+        .join("plain")
+        .join("src")
+        .join("lib.rs");
     fs::create_dir_all(plain.parent().expect("source directory")).expect("source directory");
     fs::write(&plain, b"").expect("the source");
     let head: String = format!("{}/alpha.d", tree.display());
@@ -771,14 +814,13 @@ fn a_lead_that_exists_keeps_the_tree_whichever_file_the_file_system_lists_first(
     for (key, gone_first) in [("00000000000044", true), ("00000000000045", false)] {
         let tree: PathBuf = make_tree(&base, &format!("ab/{key}"), None);
         for (package, gone_here) in [("alpha", gone_first), ("beta", !gone_first)] {
-            let source: &Path = if gone_here {
-                &gone
-            } else {
-                &existing
-            };
+            let source: &Path = if gone_here { &gone } else { &existing };
             written(
                 &dependency_file(&tree, package),
-                &rule(&format!("{}/{}", tree.display(), package), &[&source.display().to_string()]),
+                &rule(
+                    &format!("{}/{}", tree.display(), package),
+                    &[&source.display().to_string()],
+                ),
             );
         }
         age_everything(&tree, NOW - 60 * DAY);
@@ -804,7 +846,10 @@ fn a_tree_whose_every_lead_is_gone_is_removed_so_the_controls_above_can_see_a_re
     for package in ["alpha", "beta"] {
         written(
             &dependency_file(&tree, package),
-            &rule(&format!("{}/{}", tree.display(), package), &[&gone.display().to_string()]),
+            &rule(
+                &format!("{}/{}", tree.display(), package),
+                &[&gone.display().to_string()],
+            ),
         );
     }
     age_everything(&tree, NOW - 60 * DAY);
@@ -855,7 +900,11 @@ fn a_prerequisite_with_an_escaped_space_names_one_path_that_holds_the_space() {
     let root = scratch();
     let base: PathBuf = root.path().join("base");
     let tree: PathBuf = make_tree(&base, "ab/00000000000023", None);
-    let source: PathBuf = root.path().join("a spaced crate").join("src").join("lib.rs");
+    let source: PathBuf = root
+        .path()
+        .join("a spaced crate")
+        .join("src")
+        .join("lib.rs");
     fs::create_dir_all(source.parent().expect("source directory")).expect("source directory");
     fs::write(&source, b"").expect("source");
     // What: `source.display()` is the path with a space in it; `escaped` is that space written the way both producers write
@@ -964,7 +1013,10 @@ fn a_dependency_file_that_is_not_a_regular_file_keeps_the_tree() {
     let gone: PathBuf = root.path().join("gone").join("lib.rs");
     written(
         &file,
-        &rule(&format!("{}/alpha.d", tree.display()), &[&gone.display().to_string()]),
+        &rule(
+            &format!("{}/alpha.d", tree.display()),
+            &[&gone.display().to_string()],
+        ),
     );
     // A directory where the file was: the reader opens without waiting and takes a regular file only, so this is a file it cannot
     // read, and the tree is kept rather than judged on the rules of the other files.
@@ -1000,12 +1052,14 @@ fn an_existing_lead_in_the_301st_file_of_a_deps_folder_keeps_the_tree() {
     // except the three hundred and first in sorted order, which names the one that is there.
     for index in 0..700 {
         let name: String = format!("a{index:03}");
-        let listed: &Path = if index == 300 {
-            &existing
-        } else {
-            &gone
-        };
-        written(&deps_file(&profile, &name), &rule(&deps_head(&profile, &name), &[&listed.display().to_string()]));
+        let listed: &Path = if index == 300 { &existing } else { &gone };
+        written(
+            &deps_file(&profile, &name),
+            &rule(
+                &deps_head(&profile, &name),
+                &[&listed.display().to_string()],
+            ),
+        );
     }
     // What: `lead_files` sorts, so the file that names the existing source is three hundred and one files into the reader; a
     // reader that stops at 300 of them answers a gone source.
@@ -1041,12 +1095,14 @@ fn an_existing_lead_in_the_last_of_seven_hundred_files_keeps_the_tree() {
     let gone: PathBuf = root.path().join("deleted").join("src").join("lib.rs");
     for index in 0..700 {
         let name: String = format!("a{index:03}");
-        let listed: &Path = if index == 699 {
-            &existing
-        } else {
-            &gone
-        };
-        written(&deps_file(&profile, &name), &rule(&deps_head(&profile, &name), &[&listed.display().to_string()]));
+        let listed: &Path = if index == 699 { &existing } else { &gone };
+        written(
+            &deps_file(&profile, &name),
+            &rule(
+                &deps_head(&profile, &name),
+                &[&listed.display().to_string()],
+            ),
+        );
     }
     // The one existing lead is the last file of the tree: a reader that stops at any count short of all of them answers a gone
     // source and removes a live tree.
@@ -1077,12 +1133,14 @@ fn four_identical_trees_with_seven_hundred_files_get_one_verdict() {
         let profile: PathBuf = tree.join("debug");
         for index in 0..700 {
             let name: String = format!("a{index:03}");
-            let listed: &Path = if index == 0 {
-                &existing
-            } else {
-                &gone
-            };
-            written(&deps_file(&profile, &name), &rule(&deps_head(&profile, &name), &[&listed.display().to_string()]));
+            let listed: &Path = if index == 0 { &existing } else { &gone };
+            written(
+                &deps_file(&profile, &name),
+                &rule(
+                    &deps_head(&profile, &name),
+                    &[&listed.display().to_string()],
+                ),
+            );
         }
         copies.push(tree);
     }
@@ -1133,7 +1191,10 @@ fn a_second_profile_directory_whose_files_alone_name_an_existing_source_keeps_th
     // profile directory removed a tree that names the workspace it was built for.
     written(
         &dependency_file(&tree, "alpha"),
-        &rule(&format!("{}/alpha.d", tree.display()), &[&gone.display().to_string()]),
+        &rule(
+            &format!("{}/alpha.d", tree.display()),
+            &[&gone.display().to_string()],
+        ),
     );
     written(
         &unit_dependency_file(&release, "beta"),
@@ -1179,7 +1240,8 @@ fn a_prerequisite_under_the_base_is_no_lead_however_either_of_them_is_spelled() 
         .join("71ee63e2cba13ab5")
         .join("out")
         .join("private.rs");
-    fs::create_dir_all(private.parent().expect("the origin's output directory")).expect("out directory");
+    fs::create_dir_all(private.parent().expect("the origin's output directory"))
+        .expect("out directory");
     fs::write(&private, b"").expect("the file the build wrote");
     let registry: PathBuf = registry_source(root.path(), "serde_core-1.0.0");
     written(
@@ -1214,11 +1276,7 @@ fn a_prerequisite_a_c_compiler_escaped_names_the_file_that_holds_it() {
     // ```ts
     // for (const [name, written] of [['dollar', 'a$$b'], ['hash', 'a\\#b'], ['tab', 'a\\\tb']]) { const source = join(root, name, 'lib.rs'); mkdirSync(dirname(source), { recursive: true }); writeFileSync(source, ''); }
     // ```
-    let names: [(&str, &str); 3] = [
-        ("dollar", "a$$b"),
-        ("hash", "a\\#b"),
-        ("tab", "a\\\tb"),
-    ];
+    let names: [(&str, &str); 3] = [("dollar", "a$$b"), ("hash", "a\\#b"), ("tab", "a\\\tb")];
     for (key, (directory, written_name)) in names.iter().enumerate() {
         let tree: PathBuf = make_tree(&base, &format!("ab/0000000000007{key}"), None);
         let plain: String = match *directory {
@@ -1414,7 +1472,11 @@ fn a_prerequisite_that_exists_is_shown_whole_in_the_reason_it_is_kept_for() {
     let root = scratch();
     let base: PathBuf = root.path().join("base");
     let tree: PathBuf = make_tree(&base, "ab/00000000000029", None);
-    let source: PathBuf = root.path().join("a spaced: workspace").join("src").join("lib.rs");
+    let source: PathBuf = root
+        .path()
+        .join("a spaced: workspace")
+        .join("src")
+        .join("lib.rs");
     fs::create_dir_all(source.parent().expect("source directory")).expect("source directory");
     fs::write(&source, b"").expect("source");
     let file: PathBuf = dependency_file(&tree, "alpha");

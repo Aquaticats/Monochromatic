@@ -178,7 +178,10 @@ fn a_refused_uninstall_says_the_route_was_refused_and_never_that_the_toolchain_w
         &Deadline::after(Duration::from_secs(60)),
         &mut log,
     );
-    assert!(path.exists(), "nothing removed a directory it could not uninstall");
+    assert!(
+        path.exists(),
+        "nothing removed a directory it could not uninstall"
+    );
     assert!(
         matches!(&verdicts[0].1, ToolchainVerdict::Skip(why) if why.contains("no delegated control group can be had now")),
         "{verdicts:?}"

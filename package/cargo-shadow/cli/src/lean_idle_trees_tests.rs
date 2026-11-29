@@ -592,7 +592,12 @@ fn close(
 fn a_profile_directory_without_a_lock_file_keeps_the_tree_and_its_writes_are_read() {
     let root = scratch();
     let base: PathBuf = root.path().join("base");
-    let tree: PathBuf = aged_tree(&base, "ab/00000000000015", &root.path().join("gone"), 30 * DAY);
+    let tree: PathBuf = aged_tree(
+        &base,
+        "ab/00000000000015",
+        &root.path().join("gone"),
+        30 * DAY,
+    );
     // What: the `debug` directory keeps the four directories Cargo writes there and no lock file at all, which is what a profile
     // directory looks like after a rule or a person deleted its locks.
     // Why: a profile directory was found by its lock file alone, so this one was invisible to the lock, to the idle figure and to the
@@ -623,11 +628,9 @@ fn a_profile_directory_without_a_lock_file_keeps_the_tree_and_its_writes_are_rea
     // utimesSync(fresh, NOW - 60, NOW - 60);
     // ```
     set_time(&fresh, NOW - 60);
-    let activity: i64 = crate::lean_build_trees::last_activity(
-        &tree,
-        &Deadline::after(Duration::from_secs(60)),
-    )
-    .expect("the activity is read");
+    let activity: i64 =
+        crate::lean_build_trees::last_activity(&tree, &Deadline::after(Duration::from_secs(60)))
+            .expect("the activity is read");
     assert!(
         activity > NOW - HOUR,
         "the write in the deps folder is the tree's last activity: {activity}"
@@ -640,7 +643,10 @@ fn a_profile_directory_without_a_lock_file_keeps_the_tree_and_its_writes_are_rea
         other => panic!("{other:?} {log:?}"),
     };
     assert!(why.contains("no Cargo lock file"), "{why}");
-    assert!(tree.exists(), "a profile directory nothing proves quiescent keeps its tree");
+    assert!(
+        tree.exists(),
+        "a profile directory nothing proves quiescent keeps its tree"
+    );
 }
 
 #[test]

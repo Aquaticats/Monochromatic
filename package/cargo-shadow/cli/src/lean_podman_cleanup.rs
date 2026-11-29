@@ -36,10 +36,10 @@
 
 /// The streaming log line.
 use crate::lean_run_report::emit;
-/// The set the current sources' words are held in.
-use std::collections::HashSet;
 /// The writer of a time a person reads.
 use crate::time_text::format_iso_millis;
+/// The set the current sources' words are held in.
+use std::collections::HashSet;
 
 /// The five questions the judgement asks of Podman's lists.
 mod image_checks;
@@ -176,7 +176,8 @@ pub fn clean_podman(
                         }
                         Ok(None) => {
                             if gone.is_none() {
-                                gone = Some(format!("the reference {reference} names no image now"));
+                                gone =
+                                    Some(format!("the reference {reference} names no image now"));
                             }
                         }
                         Err(reason) => {
@@ -299,9 +300,9 @@ pub fn clean_podman(
                 }
             }
         }
-        Err(reason) => outcome
-            .failures
-            .push(format!("podman could not list volumes, so no volume was judged: {reason}")),
+        Err(reason) => outcome.failures.push(format!(
+            "podman could not list volumes, so no volume was judged: {reason}"
+        )),
     }
     return outcome;
 }

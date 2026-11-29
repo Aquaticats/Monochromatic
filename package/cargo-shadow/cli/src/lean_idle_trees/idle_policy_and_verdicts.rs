@@ -129,13 +129,21 @@ impl KeepCause {
     /// ```
     pub fn words(self) -> &'static str {
         return match self {
-            KeepCause::WithinItsPeriod => "what names it is gone or retired, and its period has not passed",
-            KeepCause::UnidentifiedWithinItsPeriod => "nothing identifies its workspace, and its period has not passed",
-            KeepCause::PrerequisitePresent => "a prerequisite its dependency information lists is there",
+            KeepCause::WithinItsPeriod => {
+                "what names it is gone or retired, and its period has not passed"
+            }
+            KeepCause::UnidentifiedWithinItsPeriod => {
+                "nothing identifies its workspace, and its period has not passed"
+            }
+            KeepCause::PrerequisitePresent => {
+                "a prerequisite its dependency information lists is there"
+            }
             KeepCause::WorkspacePresent => "its workspace is there, or cannot be shown to be gone",
             KeepCause::UnreadInformation => "its dependency information could not be read whole",
             KeepCause::HoldsAWorkspace => "another tree's workspace lies inside it",
-            KeepCause::GuardsAnotherTree => "its record is what keeps another tree from being removed",
+            KeepCause::GuardsAnotherTree => {
+                "its record is what keeps another tree from being removed"
+            }
             KeepCause::GoneBeforeJudged => "it was gone before it was judged",
         };
     }

@@ -208,8 +208,8 @@ pub fn keyed_build_dir(
 /// Why:
 /// Mechanism C removes a folder only when the workspace it names is gone,
 /// and the ledger is the only record of it.
-/// The account's 24-hour cleanup of the build folder deletes every file not rewritten in 24 hours,
-/// the ledger among them,
+/// Any deletion inside the build folder can take the ledger,
+/// the one the owner allowed and suspended on 2026-11-28 among others,
 /// so a ledger that is gone,
 /// empty,
 /// or left by a workspace other than the one this folder is keyed for is written again by the next cargo run through the

@@ -268,14 +268,7 @@ fn a_volume_line_names_the_creation_time_and_says_that_creation_is_what_was_read
         created,
     }];
     let mut log: Vec<String> = Vec::new();
-    let outcome: PodmanOutcome = clean_podman(
-        &fake,
-        &HashSet::new(),
-        GRACE,
-        NOW,
-        false,
-        &mut log,
-    );
+    let outcome: PodmanOutcome = clean_podman(&fake, &HashSet::new(), GRACE, NOW, false, &mut log);
     assert_eq!(outcome.volumes, vec![String::from("0123abcd0123abcd")]);
     let line: &String = log
         .iter()
@@ -325,7 +318,9 @@ fn a_tag_a_build_moved_before_the_removal_is_kept_and_the_line_says_why() {
     );
     assert!(
         log.iter().any(|line| {
-            return line.starts_with("keeping image aaa111: the reference localhost/gate:s1 now names the image bbb222");
+            return line.starts_with(
+                "keeping image aaa111: the reference localhost/gate:s1 now names the image bbb222",
+            );
         }),
         "{log:?}"
     );
@@ -336,8 +331,14 @@ fn a_tag_a_build_moved_before_the_removal_is_kept_and_the_line_says_why() {
         image("ccc333", "localhost/gate", "s0", DAY),
     ]);
     let mut second_log: Vec<String> = Vec::new();
-    let removed: PodmanOutcome =
-        clean_podman(&unchanged, &HashSet::new(), GRACE, NOW, false, &mut second_log);
+    let removed: PodmanOutcome = clean_podman(
+        &unchanged,
+        &HashSet::new(),
+        GRACE,
+        NOW,
+        false,
+        &mut second_log,
+    );
     assert_eq!(removed.images, vec![String::from("aaa111")], "{removed:?}");
     assert_eq!(
         unchanged.removal_calls.borrow().len(),
@@ -369,10 +370,9 @@ fn a_dry_run_asks_the_tag_again_and_says_would_keep_where_it_would_not_remove() 
     let dry: PodmanOutcome = clean_podman(&fake, &HashSet::new(), GRACE, NOW, true, &mut log);
     assert!(dry.images.is_empty(), "{dry:?}");
     assert!(
-        fake.inspect_calls
-            .borrow()
-            .iter()
-            .any(|reference| { return reference == "localhost/gate:s1"; }),
+        fake.inspect_calls.borrow().iter().any(|reference| {
+            return reference == "localhost/gate:s1";
+        }),
         "a dry run asks the tag again: {:?}",
         fake.inspect_calls.borrow()
     );
@@ -384,7 +384,9 @@ fn a_dry_run_asks_the_tag_again_and_says_would_keep_where_it_would_not_remove() 
     );
     assert!(
         log.iter().any(|line| {
-            return line.starts_with("keeping image aaa111: the reference localhost/gate:s1 now names the image bbb222");
+            return line.starts_with(
+                "keeping image aaa111: the reference localhost/gate:s1 now names the image bbb222",
+            );
         }),
         "{log:?}"
     );
@@ -395,7 +397,14 @@ fn a_dry_run_asks_the_tag_again_and_says_would_keep_where_it_would_not_remove() 
         image("ccc333", "localhost/gate", "s0", DAY),
     ]);
     let mut second_log: Vec<String> = Vec::new();
-    let would: PodmanOutcome = clean_podman(&unchanged, &HashSet::new(), GRACE, NOW, true, &mut second_log);
+    let would: PodmanOutcome = clean_podman(
+        &unchanged,
+        &HashSet::new(),
+        GRACE,
+        NOW,
+        true,
+        &mut second_log,
+    );
     assert_eq!(would.images, vec![String::from("aaa111")], "{would:?}");
     assert!(
         second_log.iter().any(|line| {

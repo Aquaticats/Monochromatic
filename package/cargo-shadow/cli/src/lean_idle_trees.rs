@@ -189,10 +189,7 @@ pub fn collect_idle_trees(
         // for (const path of sweep.left) emit(`left ${path} in ${trash}: its name is not one this tool's claims have`);
         // ```
         for path in &sweep.deleted {
-            emit(
-                log,
-                format!("finished an earlier run's claim in {path}"),
-            );
+            emit(log, format!("finished an earlier run's claim in {path}"));
         }
         for path in &sweep.left {
             emit(

@@ -469,9 +469,7 @@ fn judge(
     // if (pin !== undefined) return { keep: `a checkout's lock or rustup's settings pin ${pin}` };
     // ```
     if let Some(pin) = pinned_name_naming(pinned, short, toolchain.directory_name.as_str()) {
-        return ToolchainVerdict::Keep(format!(
-            "a checkout's lock or rustup's settings pin {pin}"
-        ));
+        return ToolchainVerdict::Keep(format!("a checkout's lock or rustup's settings pin {pin}"));
     }
     for name in [short, toolchain.directory_name.as_str()] {
         if environment_names.contains(name) {
@@ -544,7 +542,10 @@ fn judge(
         Ok(()) => {
             emit(
                 log,
-                format!("retired toolchain {} ({bytes} bytes)", toolchain.directory_name),
+                format!(
+                    "retired toolchain {} ({bytes} bytes)",
+                    toolchain.directory_name
+                ),
             );
             ToolchainVerdict::Retired {
                 bytes,
