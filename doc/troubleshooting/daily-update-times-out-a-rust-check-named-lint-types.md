@@ -111,7 +111,7 @@ not about the compile's speed.
 
 ## What the update does now
 
-Fixed 2026-11-29 in `package/monorepo-task/core-exec` for issue 6692.
+Fixed 2026-11-28T21:32:59-05:00 in `package/monorepo-task/core-exec` for issue 6692.
 The two papers this record proposed are not the ones taken:
 the kind comes from what a check's task runs,
 and the record keeps a stopped check's first error.
@@ -140,7 +140,7 @@ and asks what a check runs before it asks what the check is called:
   and it is a Rust check.
 - A command that names neither tool takes the kind its task name gives it,
   as every check did before.
-  On 2026-11-29 no check of the repository's 266 needed that answer.
+  On 2026-11-28 no check of the repository's 266 needed that answer.
 
 The bounds keep their measured values
 (`src/daily-update-check-bounds.ts`):
@@ -159,7 +159,8 @@ daily-update: checking 266 package checks before the update: 47 rust and 219 typ
 
 ### The checks this gives the Rust bound
 
-Measured 2026-11-29 with the built discovery over `mise tasks ls --all --json`
+Measured 2026-11-28T21:38:36-05:00 with the built discovery over the listing
+`mise tasks ls --all --json` printed at 2026-11-28T21:24:28-05:00
 (3338 tasks and 266 checks).
 Before this change 32 checks were Rust,
 all of them named `lint:clippy`;

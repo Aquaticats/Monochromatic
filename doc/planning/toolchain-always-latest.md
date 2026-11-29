@@ -762,7 +762,7 @@ On 2026-11-07 that was 31 Rust crates and 218 TypeScript packages;
 `ssg/aquati.cat`,
 three `test-fixture` packages and
 `zip-writer/core`).
-On 2026-11-29 the same listing gave 266 checks,
+On 2026-11-28 the same listing gave 266 checks,
 47 of them Rust and 219 TypeScript,
 of which 15 were a Rust compile named `lint:types`.
 

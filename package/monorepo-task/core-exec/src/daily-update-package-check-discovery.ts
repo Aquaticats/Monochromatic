@@ -34,7 +34,7 @@ export const TYPESCRIPT_CHECK_TASK = 'lint:types';
 /**
  What kind a check of each task name is when its command names neither the Rust toolchain nor `tsc`.
 
- This is the fallback only. On 2026-11-29, 15 of the repository's 266 checks were a Rust compile named `lint:types`,
+ This is the fallback only. On 2026-11-28, 15 of the repository's 266 checks were a Rust compile named `lint:types`,
  and one check named `lint:types` was the `tsc` run of a package whose directory also holds a `Cargo.toml`
  (`package/git-policy/cli`).
  */
