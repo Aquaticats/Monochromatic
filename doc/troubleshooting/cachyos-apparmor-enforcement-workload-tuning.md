@@ -3783,3 +3783,56 @@ through a rotation that rewrote the file once more and two pushes through `git-l
 
 A helper that stores a credential anywhere else under the account's home meets the same denial.
 The rule names this one file on purpose.
+
+## Batch of 2026-11-29T18:05:22-05:00: Git may run a test's stand-in program under a round's `tests-run` folder
+
+### What was denied
+
+The audit log,
+three times on 2026-11-29,
+for controls of the Git wrapper that hand Git a stand-in signing program kept under the round's own scratch folder:
+
+```text
+apparmor="DENIED" operation="exec" class="file" profile="git" name="/home/user/temp/agent/<run scratch>/tests-run/beside/process-1468342/native-unit-1468342-17-ar-signer-fails/stand-in-gpg" comm="git" requested_mask="x" denied_mask="x"
+```
+
+The two other lines differ only in the folder below `tests-run/`.
+The same controls pass when the test binary keeps its fixtures under the shared build folder,
+which the local file's `owner @{HOME}/.cargo/build/** mix,` covers;
+a round that runs its tests with a fixture root of its own under `~/temp/agent` met the denial.
+The lines were found in the rotated log `/var/log/audit/audit.log.1`,
+not in the current one:
+a search of `audit.log` alone answered none.
+
+### What was applied
+
+Appended to `/etc/apparmor.d/local/git`,
+with a dated comment,
+and loaded with `apparmor_parser --replace /etc/apparmor.d/git`:
+
+```text
+owner @{HOME}/temp/agent/**/tests-run/** mix,
+```
+
+A copy of the file as it stood is `/etc/apparmor.d/local/git.before-a-tests-stand-in-may-run-2026-11-29`.
+
+### Proof
+
+In a throwaway repository with a home and a runtime folder of its own,
+`git -c gpg.program=<scratch>/tests-run/proof/stand-in-gpg tag --sign` was run before and after,
+with a stand-in that writes a marker file and ends 1.
+Before the rule:
+one new denial line of the shape quoted here,
+and no marker file.
+After the reload:
+no new denial line,
+and the marker file was there.
+Git ended with `error: unable to sign the tag` both times,
+before because it could not start the program and after because the stand-in ends 1 by design.
+
+### What it leaves
+
+A fixture program kept anywhere else under `~/temp/agent` that Git must run meets the same denial.
+The rule names the `tests-run` folder,
+which is where the wrapper's test support puts a run's fixtures,
+and the `hooks` rule beside it covers a fixture repository's hooks.

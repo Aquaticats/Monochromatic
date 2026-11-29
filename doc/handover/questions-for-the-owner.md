@@ -23,6 +23,20 @@ so any of them can be undone.
 Unapproved and non-final.
 Each is undone by saying so.
 
+- The hold of 2026-11-18 on heavy worktree use no longer binds rounds outside the ZFS route,
+  and the 64 is the limit for rounds of every kind
+  (taken 2026-11-29T18:12:03-05:00;
+  `doc/decision/heavy-worktree-use-waits-for-the-zfs-route.md`,
+  its last section,
+  quotes the words it is read from:
+  the 64,
+  "parallelize better" twice,
+  and the rounds outside the ZFS route that the owner ordered on 2026-11-29).
+  The way not taken:
+  the hold stands for such rounds,
+  which would have stopped every round ordered that day.
+  This is the first question of the page on the order of worktree adds (issue 6563);
+  its other six still wait.
 - The push after a commit refuses a branch whose upstream has another name,
   as Git's own `push.default=simple` does (issue 6715).
   Twice in two days a branch made from `origin/main` wrote `main` at its first commit.
@@ -570,27 +584,199 @@ that read names a removal that should not happen
 a round is fixing it,
 and the release after it is dry-run and read again first.
 
-### The eleven decisions of the cleanup's removal by age
+### The thirteen questions of the cleanup's removal by age
 
-`doc/planning/cargo-shadow-cleanup-removes-a-build-unit-whole-by-age.md` was revised against its gate read and now asks eleven questions,
-in the order they depend on each other.
-A second gate read of the revision wrote its text at 2026-11-28T23:08:59-05:00.
-Its verdict is that the page is not ready to be put to the owner,
-with 7 High,
-11 Medium and 14 Low findings,
-so these questions are not asked yet.
-The findings stand in that page,
-in the reader's words and not yet applied,
-under the heading "What the second gate read found in this revision,
-not yet applied".
-A revision against them was not started:
-it is the morning's work.
-Question six,
-the bar itself,
-carries no recommendation:
-the owner's words name a day,
-the samples cannot order the bars for this folder,
-and every other bar departs from those words.
+`doc/planning/cargo-shadow-cleanup-removes-a-build-unit-whole-by-age.md` carries thirteen questions,
+revised against its third gate read at `main` `c3bff2f326`.
+That read found 4 High,
+13 Medium and 11 Low findings and its verdict was that the questions were not ready to be put to the owner;
+its findings stand in the page in its own words,
+each with the revision's verdict,
+under "What the third gate read found,
+and what this revision did with it".
+The figures behind every count stand with their scripts in `doc/planning/cargo-shadow-cleanup-removes-a-build-unit-whole-by-age-figures/`.
+
+Two questions block a first build:
+five,
+what "not built for a day" reads,
+and six,
+whether a file's status-change time floors it.
+
+One question must be answered before the cleanup service is switched on,
+whether or not the proposal is built:
+two,
+whether the tree pass keeps the rule that removes a whole tree once its dated nightly is one no checkout pins.
+The service is disabled.
+The owner's condition for switching it on is in
+`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`:
+a release whose dry run lists neither of the two trees that record names,
+with neither that dry run nor its read naming another removal that should not happen.
+The second-pass read of `0.1.5-alpha.24` names two such removals,
+so the service stays off,
+and switching it on arms that rule.
+
+**1.
+What goes with a unit.**
+A:
+one build unit,
+fingerprint and outputs together,
+in both layouts,
+with nothing stored and nothing changed for good.
+B:
+a whole tree,
+once nothing in it was written for the day,
+which also answers question 2 and moots 3,
+5,
+6,
+9 and 11.
+Ranking A > B.
+
+**2.
+The tree rule.**
+A:
+keep it as it ships,
+including the arm that removes every tree under a nightly no checkout pins,
+seven days after that nightly's last pin leaves.
+B:
+keep it without that arm,
+so a tree stays while its workspace exists,
+and the toolchain step of the same pass still uninstalls the nightly.
+C:
+drop the tree rule,
+so the units pass is the only rule.
+Ranking A > B > C.
+
+**3.
+Is there an age rule at all.**
+A:
+add it as a third planner,
+after the sweep and before the cap.
+B:
+replace the sweep with it and keep the caps.
+C:
+keep today's two rules and add no age rule,
+which moots 4,
+7,
+8,
+9 and 11.
+Ranking A > C > B.
+
+**4.
+Does the bar reach a checkout's own `target/` directory.**
+A:
+the shared build folder only,
+which is what the owner's words name.
+B:
+both,
+which puts a deletion inside a working tree.
+Not ordered:
+nothing measured B's object.
+
+**5.
+What "not built for a day" reads.**
+A:
+the unit's own last build,
+as the tool reads it today.
+B:
+its last use,
+through cargo's `mtime-on-use` experiment,
+which pauses deletion by age for one whole bar after the switch.
+Ranking B > A.
+
+**6.
+Does a file's status-change time floor that reading.**
+A:
+no floor.
+B:
+the newer of the reading and the file's status-change time,
+which keeps a copied tree's units for one bar.
+Ranking B > A.
+
+**7.
+What the day is.**
+A:
+one day,
+which is the owner's own word.
+B:
+three days.
+C:
+seven days,
+which is the grace the sweep and the caps already use.
+Ranking withdrawn;
+what would order it is a folder-wide scan at each number,
+or a record of the gap between two builds of one tree.
+
+**8.
+May one run name a different day.**
+A:
+one number and no override.
+B1:
+an override a dry run may use.
+B2:
+the same,
+honoured by a real run too.
+Ranking B1 > B2 > A.
+
+**9.
+What happens to a unit another unit links against.**
+A:
+nothing;
+the units above it rebuild.
+B:
+remove only when no unit within the day depends on it.
+C:
+remove it together with the units above it.
+Ranking A > B > C.
+
+**10.
+Which lock.**
+A:
+the profile directory's lock files,
+taken without waiting,
+and a busy directory skipped.
+B:
+the same locks with a bounded wait.
+C:
+no lock,
+the process scan alone.
+D:
+no lock,
+the lock table read before each claim.
+C and D amend the owner's answer "under cargo's own lock";
+ranking A > B > D > C.
+
+**11.
+Does the bar reach incremental state.**
+A:
+leave it.
+B:
+extend the bar to an incremental directory whose own write is older than it.
+Not ordered:
+the cost of losing one was measured nowhere.
+
+**12.
+What a person can read afterwards.**
+A:
+the journal line only,
+as today.
+B:
+a per-pass record with what the pass left.
+C:
+B's record with a per-tree summary first.
+Ranking C > B > A.
+
+**13.
+Trees that hold nothing but the shadow's ledger file.**
+A:
+leave both as they are.
+B:
+let the tree pass remove a tree that holds only a ledger,
+once it is idle.
+C:
+stop leaving a ledger where nothing was built,
+which reaches no tree that already exists.
+Ranking B > A > C;
+the question can wait.
 
 ### Answered on 2026-11-29: the `nfs-utils` udev rule
 
@@ -803,60 +989,63 @@ because a dialog holds the session and no round merges until it is answered
 ### The 60 s bound on the Git calls `cargo-shadow` makes before a command (issue 6555)
 
 `doc/planning/cargo-shadow-bound-on-the-git-calls-before-a-command.md`,
-revised on 2026-11-29 against a gate read of that day,
-with each of the read's findings carried into the page.
-Four questions,
-in the order they must be answered.
+revised on 2026-11-29 against a gate read of that day.
+A second gate read of the revised page returned the same day
+(a Claude Sonnet second pass of the same vendor):
+two High,
+eleven Medium and eleven Low,
+and its verdict is that the four questions are not ready to be put to the owner.
+This entry was rewritten 2026-11-29T18:02:09-05:00 from that read,
+because the read found the entry itself wrong in three places.
 
-1.  Does the repository's Git wrapper belong inside this bound?
-    (Before any work:
-    most of each read's time is the wrapper's own.)
-    A read starts `git` from `PATH`;
-    on 2026-11-29 that cost 76.5 ms to 77.5 ms of an 85.5 ms lockfile read,
-    against Git's own 8 ms to 9 ms.
-    The wrapper may also make a worktree's owed copy before a command,
-    under a six-minute ceiling,
-    inside a three-second one.
-    Options:
-    the wrapper stops copying before a read-only query (first),
-    start real Git for these four reads (second),
-    stay on the wrapper (third).
-2.  What should end one of these calls?
-    Options:
-    the meter with a ceiling (first),
-    the meter with none (second),
-    a wall clock of 11 minutes (third),
-    the 60 s of today (last).
-    A number would follow the wrapper's recorded derivation,
-    five times the longest measured reading rounded up to a whole minute,
-    unless you say otherwise.
-3.  What should a stopped call lead to?
-    Three outcomes are shipped today and they are not one policy.
-    Options:
-    refuse both reads (first),
-    refuse only the lockfile read (second),
-    leave today's warning and widening (last).
-4.  May a cache of base lockfiles exist,
-    and who removes it?
-    (Can wait:
-    on the path the recorded stops took it saves at most one `git show`.)
-    Options:
-    no cache (first),
-    a cache removed by `lean` (second),
-    a cache removed by its own rule (third).
+What the read found wrong here:
 
-What is work and not a question:
-logging the reader's decline reason,
+- The figures this entry gave for the wrapper's share of a lockfile read were one day's reading subtracted from another day's,
+  stated as a fact.
+  No figure is given here until a measurement taken in one round,
+  with its control and its range,
+  replaces them.
+- It said the first question had to be answered before any work.
+  That is not so:
+  the work listed under "What starts without an answer" needs none.
+- Its options were labels.
+  An option says how it works and what it gives up before it is put to the owner.
+
+What starts without an answer,
+by the read's own item-by-item check of the page's work list:
+logging the reason the reader declines,
 which would have named `extensions.worktreeConfig` on the first run;
-reading `config.worktree` so the files answer the base,
+reading `config.worktree` so the files answer the base read,
 which is the fix the issue names;
-telling an absent lockfile from an unreadable one before any refusal can be built;
 giving the silent `git check-ignore` stop a voice;
-carrying the 2026-11-29 measurement beside the shipped limit;
-and the acceptance evidence a real heavy day would give,
-since synthetic load is banned.
+and carrying the 2026-11-29 measurement beside the shipped limit.
+The record holds 49 stops,
+44 of them the base read that this work removes,
+so the questions are about stops that may mostly go once it is built and measured.
+A round for that work is owed.
 
-A second gate read of the revised page runs before any of the four is put to the owner.
+The questions that remain,
+in the order the read gives:
+
+1.  What ends one of these calls
+    (the page's second question).
+    It is the one question a change of the bound needs.
+    Before it is asked the page must put the number's rule,
+    and the two parameters of the option that judges a call by its progress,
+    inside the question,
+    each with where it comes from.
+2.  Whether the repository's Git wrapper belongs inside this bound
+    (the page's first question),
+    asked only if wrapper work or an opt-out is wanted.
+    Before it is asked the page must state the wrapper's share from one round's measurement,
+    name the opt-out the wrapper already has (`--no-worktree-copy`),
+    and correct the reason its ranking gives.
+3.  What a stopped call leads to
+    (the page's third question),
+    after the work lands and after a design that tells an absent lockfile from an unreadable one.
+4.  Whether a cache of base lockfiles may exist
+    (the page's fourth question),
+    which the page says can wait.
 
 ### An ignored-state copy owed to a worktree that is gone (issue 6557)
 
@@ -931,20 +1120,89 @@ Questions 2 to 4 wait for a narrow revision of those passages.
 ### How starts from several launchers order their worktree adds (issue 6563)
 
 `doc/planning/pi-driver-order-of-worktree-adds-across-launchers.md`.
+Revised 2026-11-29 against a gate read of that day.
 It reads the morning of 2026-11-27 from what the machine left and starts no add of its own.
-Its ranking is A > B > C > D > E:
+
+Its ranking is A > G > F > B > C1 > D > C2 > E:
 A is an add cheap enough to need no order,
 which is what the ZFS route does for a worktree,
-and it says the copy of ignored files is 89% to 99% of an add that returned;
+and the copy of ignored files is 22.1% to 98.6% of the adds that returned on 2026-11-27;
+G stops an add being killed while it is working;
+F makes a list's own adds take turns,
+which needs no figure;
 B moves that copy off the add's waiting path;
-D and E are a claim per add or one queue.
-Its first question is whether any rule about starts is wanted at all,
-or whether the answer is the hold of 2026-11-18 read again
-("We shouldn't use worktrees heavily before we implement the zfs parts for the git wrapper."),
-and it notes that a bound on overlapping adds needs a figure nobody has measured,
-and that measuring it would mean starting overlapping adds on purpose,
-which is synthetic load and needs your word.
-Its second is when the checkout's move to its own dataset runs and what holds until then.
+D and E are a claim per add or one queue,
+and E is barred by `AGENTS.md` rule `NLK` as the rules stand.
+
+What is in force today:
+the coordinating session starts rounds in one list
+and starts a further list only when `ps -eo args=` shows no `git worktree add` in flight
+(`doc/handover/cli-git-rust-implementation.md:3409-3413`).
+It is a habit,
+not code and not a decision record.
+No add has been recorded as killed at its bound since 2026-11-27.
+
+Question 1 was taken on 2026-11-29 from the owner's later words,
+with the veto open
+(the "Veto open" section of that day in this file):
+the hold no longer binds rounds outside the ZFS route.
+
+The seven questions,
+in the order they must be answered:
+
+1. Does the hold of 2026-11-18 still bind work that is not the ZFS route's own,
+   and how wide may worktree work run?
+   Answers:
+   the hold stands for other work;
+   the hold no longer binds and the 64 is the limit;
+   or leave it as it is,
+   unanswered.
+2. Has a moment come for moving the checkout onto its own dataset?
+   Answers:
+   yes,
+   as soon as the preconditions are met;
+   no,
+   at a moment you name;
+   or leave it as it is.
+3. What holds the order of adds today,
+   and what should hold it?
+   Answers:
+   leave the coordinator's habit as it is;
+   record it as the project's rule;
+   make the driver keep it inside a list (Option F);
+   a count every launcher takes (Option D);
+   or no order at all.
+4. Is the second attempt of an add worth keeping,
+   and should its bound stay a wall clock?
+   Answers:
+   keep both;
+   drop the retry;
+   a bound on silence (Option G);
+   a bound that grows with the crowd (Option C2).
+5. Should the copy of ignored files leave the add's waiting path before the migration (Option B)?
+   Answers:
+   yes;
+   no,
+   wait for the migration;
+   or leave it as it is.
+6. How long may a copy that one command did not start hold on,
+   today 360 seconds?
+7. Should the wrapper's ten-second `--help` preflight stay a wall clock?
+
+Work this page does not ask you about,
+because it needs no figure and no decision:
+an add killed at its bound says how many adds were in flight and what the host's I/O pressure was;
+the launcher removes what its own last attempt left;
+and the refused-preflight message should name a busy host beside a wrong link.
+
+Sibling questions in this file that bear on it:
+issue 6555's bound on the Git calls before a command,
+which offers judging a call by its progress;
+and issue 6557's ignored-state copy owed to a worktree that is gone.
+The owner answered on 2026-11-29 that a stage folder whose maker is gone is deleted whole,
+which wrapper `0.6.1-alpha.56` does;
+the page still says no release carries that reaping,
+which was true when it was written and is not true of `0.6.1-alpha.56`.
 
 ### A push the server refuses with GH009 (issue 6559)
 

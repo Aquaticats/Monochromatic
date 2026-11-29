@@ -1788,6 +1788,39 @@ because OVHcloud does not make instance names unique,
 and a second machine of that name would make every later lookup on it
 ambiguous.
 
+### A read that fails while a create or a clone waits
+
+A create reads one instance every three seconds until it reports `ACTIVE`,
+for at most five minutes,
+and a clone reads the image of its own snapshot the same way until that image is `active`,
+for at most two minutes;
+a clone's own new machine is then waited for exactly as a create's machine is.
+A read either of them cannot answer is read again the same way the destroy's wait reads a failed read of the project's listing:
+it is said at `warn` with OVHcloud's own words and the interval the wait uses next,
+it changes nothing about the state the last answering read gave,
+and it is read again inside the bound the wait already had.
+The statuses that may be read again are the ones [Usage](#usage) lists for the destroy's wait,
+and the reads that may not are the same refusals:
+a 401 or a 403 ends a create or a clone at once,
+with OVHcloud's own message,
+and makes no second read.
+An answer whose body is not the instance or the image this backend reads counts as a read that failed,
+because it says nothing about the machine or the image.
+
+At its five minutes a create's wait names the instance,
+the status the last read that answered gave it,
+every read that failed and with what,
+that OVHcloud bills an instance until it is deleted,
+and `mvm --backend ovh list`.
+A create that cannot finish then deletes its instance,
+and when that delete also fails the error says the instance keeps being billed and prints `mvm --backend ovh destroy <name>`.
+At its two minutes a clone's snapshot wait says the same of its image and boots the snapshot anyway,
+so OVHcloud's own answer,
+not a status this backend cannot enumerate,
+is what reports an image that is not usable.
+A snapshot whose delete fails is named with the bill it keeps every month and with `mvm --backend ovh destroy --all`,
+the command that sweeps it.
+
 ### Regions and quota
 
 Every region of the project that can take an instance is in the default list:

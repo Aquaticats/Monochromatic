@@ -215,3 +215,40 @@ Two defects of the watcher seen at that start,
 both for a round:
 its `SOURCES-NOT-GIVEN` line names `kernel-buffer` although a command for it was given and ran,
 and one kernel line read from both the journal and the buffer is recorded twice.
+
+## The watcher restarted on its merged fixes, 2026-11-29T17:22:59-05:00
+
+Unapproved and non-final.
+Written 2026-11-29T18:02:25-05:00 by the session that ran it.
+
+The round that fixed the watcher's sources line,
+its doubled kernel line,
+its stop control and its refused append merged into `main` as `c2620bcc48`.
+The installed unit file was already the repository's
+(`cmp` of `package/hardware-error/watch/systemd/hardware-error-watch.service` against
+`~/.config/systemd/user/hardware-error-watch.service` answered equal),
+so the one step was:
+
+```sh
+systemctl --user restart hardware-error-watch.service
+```
+
+`systemctl` printed its warning that the unit's files changed on disk;
+the package's README says what that warning leaves true.
+The old process logged `WATCHER-STOPPED received SIGTERM; nothing is watching until it restarts`,
+and the new one's first lines read:
+
+```text
+SOURCES-READ journal-kernel,journal-coredump,interrupts,machine-check-sysfs,pcie-aer,reset-heartbeat,kernel-buffer,acpi-error-tables
+SOURCES-NOT-GIVEN drive-error-log,zfs-pool-errors
+SOURCES-ABSENT edac,mcelog-device,rasdaemon
+SOURCES-NOT-PERMITTED pstore
+RESET same-boot: the watcher restarted inside boot ...: its last heartbeat was 2026-11-29T22:22:55.344Z, 4 s before the restart
+```
+
+So `kernel-buffer` is now named as read,
+which the drop-in's `sudo --non-interactive dmesg` gives it,
+and the sources it lacks are the two it was given no command for.
+`matches.jsonl` held 127 lines after the restart,
+none with `"verdict":"attested"`:
+the restart's look back added no line for a kernel record it already held.
