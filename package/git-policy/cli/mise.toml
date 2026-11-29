@@ -208,6 +208,13 @@ description = "Fail when a sidecar crate beside this package (package/git-policy
 # build resolves this package's manifests, never the versions its lock records.
 run = "node bin/native-sidecar-locks.ts"
 
+[tasks."lint:sidecar-compiles"]
+description = "Fail when a sidecar crate beside this package (package/git-policy/cli.fuzz) no longer compiles against the types this package publishes; the sidecar's own `lint:types` shows the whole compile"
+# The shared `lint` template runs every direct `lint:*` child of this package, so a published type that leaves a sidecar
+# uncompilable now fails the same run that changed it, instead of waiting for the root `lint` to reach the sidecar's own
+# `lint` or for a CI run on `main` that nothing in this repository reads (issue 6683).
+run = "node bin/native-sidecar-compiles.ts"
+
 [tasks."lint:types"]
 extends = "lint:types"
 

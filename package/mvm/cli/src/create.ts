@@ -7,24 +7,24 @@ import {
   NO_SEED_ISO,
 } from './cloud-init.ts';
 import {
-  DEFAULT_DISK_SIZE,
-  DEFAULT_MEMORY_MIB,
-  DEFAULT_VCPUS,
-  MEBIBYTES_PER_GIBIBYTE,
   SHARED_DIR_NAME,
   validateName,
   VMS_DIR,
-  WINDOWS_DISK_SIZE,
 } from './config.ts';
 import { domainXml, } from './domain-xml.ts';
 import { exec, } from './exec.ts';
+import {
+  describeGuestAllocation,
+  guestAllocation,
+  guestOfImage,
+} from './guest-allocation.ts';
 import { chooseFileTransferRoute, } from './file-transfer-route.ts';
 import { writeVmMeta, } from './meta.ts';
 import {
-  CUSTOM_GUEST_DEFAULTS,
   DEFAULT_IMAGE,
   resolveImage,
 } from './registry.ts';
+import type { CreatedMachine, } from './backend/types.ts';
 import { qemuImg, } from './qemu-img.ts';
 import { ensureTemplate, } from './template.ts';
 import { waitForGuestAgent, } from './virsh-wait.ts';
@@ -110,6 +110,8 @@ async function setWindowsHostname({
 
  @param vcpus - Virtual CPUs the guest gets, or omitted for the default
 
+ @returns the line naming what the guest was allocated
+
  @throws Error on invalid name, unknown image, or disk creation failure
 
  @example
@@ -131,7 +133,7 @@ export async function create({
   readonly memoryGiB?: number;
   readonly name: string;
   readonly vcpus?: number;
-},): Promise<void> {
+},): Promise<CreatedMachine> {
   validateName(name,);
   /**
    Logger scoped to this create call so step logs are namespaced.
@@ -169,10 +171,7 @@ export async function create({
   /**
    Guest config (osFamily, shell, etc.); falls back to {@link CUSTOM_GUEST_DEFAULTS} for custom templates.
    */
-  const guest = resolved.kind
-    === 'registry'
-    ? resolved.spec
-    : CUSTOM_GUEST_DEFAULTS;
+  const guest = guestOfImage({ resolved, });
 
   /**
    New VM's qcow2 path; created with the resolved template as a backing file.
@@ -182,10 +181,15 @@ export async function create({
     'disk.qcow2',
   );
   /**
-   Disk capacity for the new VM; Windows needs a larger image so it gets bumped up.
+   The numbers and the disk this guest is allocated, read from one place so the
+   line below and the domain cannot disagree.
    */
-  const diskSize = guest.osFamily
-    === 'windows' ? WINDOWS_DISK_SIZE : DEFAULT_DISK_SIZE;
+  const allocation = guestAllocation({
+    guest,
+    ...((memoryGiB === undefined) ? {} : { memoryGiB, }),
+    ...((vcpus === undefined) ? {} : { vcpus, }),
+  });
+  rl.info(`this guest gets ${describeGuestAllocation({ allocation, },)}`,);
 
   rl.info('creating disk from template image...',);
   await qemuImg({
@@ -198,7 +202,7 @@ export async function create({
       '-F',
       'qcow2',
       diskPath,
-      diskSize,
+      allocation.diskSize,
     ],
   },);
 
@@ -235,10 +239,10 @@ export async function create({
    */
   const xml = domainXml({
     diskPath,
-    memoryMiB: memoryGiB === undefined ? DEFAULT_MEMORY_MIB : (memoryGiB * MEBIBYTES_PER_GIBIBYTE),
+    memoryMiB: allocation.memoryMiB,
     name,
     osFamily: guest.osFamily,
-    vcpus: vcpus ?? DEFAULT_VCPUS,
+    vcpus: allocation.vcpus,
     ...(fileTransfer === 'virtiofs' ? { sharedDir, } : {}),
     ...(seedIso !== NO_SEED_ISO ? { seedIsoPath: seedIso, } : {}),
   },);
@@ -267,6 +271,7 @@ export async function create({
     },);
   }
   rl.info(`VM ${name} is ready. Connect with: mvm shell ${name}`,);
+  return { sizeLine: describeGuestAllocation({ allocation, },), };
 }
 
 //endregion Create

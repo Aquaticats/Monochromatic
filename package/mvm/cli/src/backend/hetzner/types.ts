@@ -154,6 +154,33 @@ export type HetznerServerType = {
 
 //endregion Server type
 
+//region Pricing
+
+/**
+ The account's own pricing header, from `GET /pricing`: the currency every price
+ the API states is quoted in, and the VAT rate those gross prices include.
+
+ Read only to name a currency beside a figure a listing prints; no price is
+ computed from it.
+ 
+ @example
+ ```ts
+ const pricing: HetznerPricing = { currency: 'EUR', vat_rate: '19.00' };
+ ```
+ */
+export type HetznerPricing = {
+  /**
+   Currency the prices are expressed in, coded according to ISO 4217.
+   */
+  readonly currency: string;
+  /**
+   VAT rate used for calculating prices with VAT.
+   */
+  readonly vat_rate: string;
+};
+
+//endregion Pricing
+
 //region Action
 
 /**

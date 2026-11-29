@@ -20,6 +20,7 @@
 //! ```ts
 //! // cargo-git.ts
 //! export function theBinsThePlanDeclaresThatAreMissing(tool: LockedTool, directory: string): string[];
+//! export function aCargoRecordSaysTheBuildFinished(tool: LockedTool, directory: string): boolean;
 //! export function theBuildIsFinished(tool: LockedTool, versionDirectory: string): boolean;
 //! export function noInstallFromThisBuild(tool: LockedTool, directory: string, missing: string[]): ToolchainError;
 //! export function publishTheFinishedBuild(tool: LockedTool, staging: string, versionDirectory: string): void;
@@ -36,6 +37,10 @@ use super::archive_staging::{
     publish_staged,
     write_completion_marker_without_a_digest,
 };
+/// Imports cargo's own record reader,
+/// the file a build from a Git source leaves under its root,
+/// from `super::cargo_record`.
+use super::cargo_record::read_recorded_installs;
 /// Imports `ToolchainError` from `super::error`.
 use super::error::ToolchainError;
 /// Imports the bounded search for one executable below a directory.
@@ -60,7 +65,7 @@ use super::observe::package_name;
 /// const WHAT_A_LATER_INSTALL_DOES_WITH_A_FINISHED_BUILD =
 ///   'A later install of that version builds it again rather than publishing that copy, ...';
 /// ```
-pub(crate) const WHAT_A_LATER_INSTALL_DOES_WITH_A_FINISHED_BUILD: &str = "A later install of that version builds it again rather than publishing that copy, because nothing hashed those bytes before the build finished; prune --toolchain removes that directory once the process that made it has ended, and an install in another process namespace does not judge that name and leaves the copy where it is";
+pub(crate) const WHAT_A_LATER_INSTALL_DOES_WITH_A_FINISHED_BUILD: &str = "A later install of that version builds it again rather than publishing that copy, because nothing hashed those bytes before the build finished; no install publishes or removes that directory, prune --toolchain removes it once the process that made it has ended, and that prune names the one it cannot judge and leaves it";
 
 /// What:
 /// The executables the plan declares for `tool` that `directory` does not hold.
@@ -111,6 +116,50 @@ pub fn the_build_is_finished(
 }
 
 /// What:
+/// Whether cargo's own record says a build of `tool` finished in `directory`,
+/// and the directory still holds every program the plan declares:
+/// `.crates.toml` names the crate with every one of them,
+/// and each of them is still found there as an executable file.
+/// Why:
+/// A version directory an earlier release left for this route carries no completion marker,
+/// because that marker is this release's,
+/// so `list` reads it as absent and the first install after upgrading rebuilds a tool that works.
+/// Cargo writes that record only after it moved every program into place
+/// (`cargo_install::install_one` copies the binaries into a staging directory under the root,
+/// renames them into `bin`,
+/// and saves the tracker last),
+/// so a populated record naming the crate,
+/// beside every declared program,
+/// is a finished build rather than a killed one:
+/// a killed build leaves the two record files empty,
+/// because the tracker creates them before it compiles anything.
+/// A record that names a program the directory no longer holds is not this,
+/// so a lost program still costs a rebuild (`the_build_is_finished` asks the same of a marked copy).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function aCargoRecordSaysTheBuildFinished(tool: LockedTool, directory: string): boolean
+/// ```
+pub fn a_cargo_record_says_the_build_finished(
+    tool: &LockedTool,
+    directory: &Path,
+) -> bool {
+    let crate_name: String = package_name(tool);
+    for install in read_recorded_installs(directory) {
+        if install.crate_name != crate_name {
+            continue;
+        }
+        for name in &tool.declaration.bins {
+            if !install.bins.contains(name) {
+                return false;
+            }
+        }
+        return the_bins_the_plan_declares_that_are_missing(tool, directory).is_empty();
+    }
+    return false;
+}
+
+/// What:
 /// The failure of a `cargo install --git` that exited 0 but wrote none of the executables the plan declares.
 /// Why:
 /// Nothing of such a build is exposed,
@@ -133,7 +182,7 @@ pub fn no_install_from_this_build(
         named.push(format!("`{name}`"));
     }
     return ToolchainError::failure(format!(
-        "`cargo install --git` exited 0 for {} at the locked version {} (tool {}), but {} then holds none of the executables the plan declares ({}); \
+        "`cargo install --git` exited 0 for {} at the locked version {} (tool {}), but {} then does not hold every executable the plan declares ({}); \
          a build from a Git source writes one executable per program into the `bin` directory of the root it is given, so the plan's `bins` for {} must \
          name programs the crate holds. Nothing was installed from that build: no version's name was given to it and the exposure folder links none of them",
         package_name(tool),
@@ -149,9 +198,11 @@ pub fn no_install_from_this_build(
 /// Gives the version's name the build that finished in `staging`,
 /// writing the completion marker last.
 /// Why:
-/// The marker is what makes the version's name a finished build rather than a directory some process may still be writing,
-/// and the publish is the archive route's own,
-/// so a copy another install published in the instant between is kept and this one is dropped.
+/// The marker is what makes the version's name a finished build rather than a directory some process may still be writing.
+/// The publish is the archive route's own,
+/// with every program the plan declares as the question it asks of a copy already at the version's name,
+/// so a copy another install published in the instant between is kept and this one is dropped,
+/// while a copy that lost a declared program is replaced instead of making every later run throw its build away.
 /// A publish that fails keeps the finished build under the hidden name this run holds it at,
 /// and the failure ends with what a later install does with it.
 ///
@@ -166,14 +217,16 @@ pub fn publish_the_finished_build(
 ) -> Result<(), ToolchainError> {
     write_completion_marker_without_a_digest(staging, &tool.declaration.id, &tool.version)?;
     // What: the archive route's publish,
-    //  which keeps a finished copy another install put at the version's name and drops this one.
-    // Why: two installs of one version at once must leave the version finished once, not once each.
+    //  which keeps a copy another install put at the version's name only when it holds every declared program,
+    //  and drops this one then.
+    // Why: the question `list` asks of the version's name and the question the publish asks of it must be the same,
+    //  or a marked copy that lost a program reads drift while every install throws its fresh build away.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // publishStaged(staging, versionDirectory, '');
+    // publishStaged(staging, versionDirectory, tool.bins);
     // ```
-    if let Err(error) = publish_staged(staging, version_dir, "") {
+    if let Err(error) = publish_staged(staging, version_dir, &tool.declaration.bins) {
         return Err(ToolchainError::failure(format!(
             "{}. {WHAT_A_LATER_INSTALL_DOES_WITH_A_FINISHED_BUILD}",
             error.message

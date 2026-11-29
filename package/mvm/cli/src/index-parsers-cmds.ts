@@ -198,6 +198,35 @@ export const createCmd: SubcommandParser = command(
 
 /**
  TODO: deprecate Optique
+ Parser for `sizes [--vcpus COUNT] [--memory GIB]` -- prints what a create with the
+ same arguments would take, without creating anything
+ */
+export const sizesCmd: SubcommandParser = command(
+  'sizes',
+  map(
+    object({
+      image: imageOption,
+      serverType: serverTypeOption,
+      location: locationOption,
+      vcpus: vcpusOption,
+      memory: memoryOption,
+    },),
+    function toSizesArgs(v,): MvmArgs {
+      return {
+        cmd: 'sizes',
+        ...(v.image !== undefined ? { image: v.image, } : {}),
+        ...(v.serverType !== undefined ? { serverType: v.serverType, } : {}),
+        ...(v.location !== undefined ? { location: v.location, } : {}),
+        ...(v.vcpus !== undefined ? { vcpus: v.vcpus, } : {}),
+        ...(v.memory !== undefined ? { memoryGiB: v.memory, } : {}),
+      };
+    },
+  ),
+  { brief: message`Print what a create with the same arguments would take, and what it costs, without making anything`, },
+);
+
+/**
+ TODO: deprecate Optique
  Parser for `shell <name>`
  */
 export const shellCmd: SubcommandParser = command(
@@ -368,72 +397,6 @@ export const updateCmd: SubcommandParser = command(
     },
   ),
   { brief: message`Re-download and rebuild all template images`, },
-);
-
-/**
- TODO: deprecate Optique
- Value parser for file path arguments, displayed as PATH in help.
- */
-const path = string({ metavar: 'PATH', },);
-
-/**
- TODO: deprecate Optique
- Parser for `push <name> <hostPath> <guestPath>` -- copy file from host into VM.
- */
-export const pushCmd: SubcommandParser = command(
-  'push',
-  map(
-    object({
-      name: argument(name,),
-      hostPath: argument(path,),
-      guestPath: argument(path,),
-    },),
-    function toPushArgs(
-      v: {
-        readonly name: string;
-        readonly hostPath: string;
-        readonly guestPath: string;
-      },
-    ): MvmArgs {
-      return {
-        cmd: 'push',
-        name: v.name,
-        hostPath: v.hostPath,
-        guestPath: v.guestPath,
-      };
-    },
-  ),
-  { brief: message`Copy a file from the host into a running VM`, },
-);
-
-/**
- TODO: deprecate Optique
- Parser for `pull <name> <guestPath> <hostPath>` -- copy file from VM to host.
- */
-export const pullCmd: SubcommandParser = command(
-  'pull',
-  map(
-    object({
-      name: argument(name,),
-      guestPath: argument(path,),
-      hostPath: argument(path,),
-    },),
-    function toPullArgs(
-      v: {
-        readonly name: string;
-        readonly guestPath: string;
-        readonly hostPath: string;
-      },
-    ): MvmArgs {
-      return {
-        cmd: 'pull',
-        name: v.name,
-        guestPath: v.guestPath,
-        hostPath: v.hostPath,
-      };
-    },
-  ),
-  { brief: message`Copy a file from a running VM to the host`, },
 );
 
 //endregion Subcommand parsers

@@ -59,6 +59,7 @@ use crate::worktree_copy_stage_claim_record::{
     CONTAINER_HEX_PREFIX,
     OWNER_LINE_PREFIX,
 };
+use crate::worktree_copy_stage_maker_record::record_stage_maker;
 use std::path::{
     Path,
     PathBuf,
@@ -257,6 +258,21 @@ fn claim_stage_for_writing(
         RecordWrite::Unflushed => {
             write_atomic_unsynced(path.as_path(), text.as_bytes(), "stage claim")?
         }
+    }
+    // The process that made the stage is recorded beside the claim, published whole by one rename and flushed by nobody:
+    // it decides later whether a stage a kill left may be removed once that process is gone, so losing it costs the
+    // report of that folder and never a byte of anyone's (`worktree_copy_stage_maker_record.rs`). A record whose
+    // identity cannot be spelled is written not at all, and the claim's own owner line decides.
+    if let Err(error) = record_stage_maker(path.as_path(), container.as_path(), owner) {
+        crate::diagnostic_log::debug(
+            "worktreeCopyStageClaim",
+            format!(
+                "the process that made the stage {} could not be recorded ({}); the claim's own owner line decides whether it is gone",
+                container.display(),
+                error.0
+            )
+            .as_str(),
+        );
     }
     return Ok(StageClaim {
         path,

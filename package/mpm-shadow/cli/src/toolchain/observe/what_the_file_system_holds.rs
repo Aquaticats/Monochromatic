@@ -50,6 +50,8 @@ use super::super::layout::{
 use super::super::model::LockedTool;
 /// Imports `Scope` from `super::super::scope`.
 use super::super::scope::Scope;
+/// Imports the question whether a finished copy lost a program its own record names.
+use super::super::the_programs_a_finished_install_recorded::a_recorded_program_is_missing;
 
 /// The cargo install root of the crate's version directory,
 /// for the cargo-binstall route (never `cargo binstall --list` or `$CARGO_HOME`,
@@ -172,9 +174,17 @@ fn version_directory_names(tool_root: &Path) -> Vec<String> {
 /// The tool's own install directory,
 /// for the routes that leave no record elsewhere (archive,
 /// rustup-components):
-/// the locked version when its directory exists,
-/// otherwise the first other version directory,
+/// the locked version when its directory exists and holds every program its record names,
+/// otherwise the first other version directory that does,
 /// otherwise `None`.
+/// Why:
+/// An archive install writes the programs it placed into the version directory's record,
+/// because the directory alone says nothing about which of the plan's programs the archive held;
+/// a copy that lost one is drift the next install replaces
+/// (issue 6682's second ask,
+/// M3 of the second-pass read of `0.2.7-alpha.23`).
+/// A copy an earlier release left carries no record,
+/// and is read as the directory alone was.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -186,11 +196,34 @@ pub(super) fn observe_version_directory(
 ) -> Option<String> {
     let tool_root: PathBuf =
         tool_directory(&ctx.scope.toolchain_root, &tool.declaration.id).ok()?;
-    let names: Vec<String> = version_directory_names(&tool_root);
-    if names.contains(&tool.version) {
-        return Some(tool.version.clone());
+    let mut candidates: Vec<String> = vec![tool.version.clone()];
+    for name in version_directory_names(&tool_root) {
+        if name != tool.version {
+            candidates.push(name);
+        }
     }
-    return names.into_iter().next();
+    for name in candidates {
+        let Ok(directory) =
+            tool_install_dir(&ctx.scope.toolchain_root, &tool.declaration.id, &name)
+        else {
+            continue;
+        };
+        if !directory.is_dir() {
+            continue;
+        }
+        // What: whether a program this install placed is gone from the copy.
+        // Why: such a copy is unfinished, so the next install replaces it rather than reading it as ok.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (aRecordedProgramIsMissing(directory) !== undefined) continue;
+        // ```
+        if a_recorded_program_is_missing(&directory).is_some() {
+            continue;
+        }
+        return Some(name);
+    }
+    return None;
 }
 
 /// Whether the `bin` directory of one Go-installed version holds what `go install` writes there:

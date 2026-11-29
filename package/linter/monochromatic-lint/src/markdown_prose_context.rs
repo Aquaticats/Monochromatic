@@ -204,6 +204,45 @@ pub(crate) fn continuation_indent(
     return format!("{base}{own}");
 }
 
+/// What:
+///  The column the host file shows before the words of the line that holds `at`,
+///  counted as the characters that line writes.
+/// Why:
+///  A join keeps the line its fragment stands on,
+///  so the joined line begins at that line's own column;
+///  the paragraph's first continuation indent is no answer for a later line,
+///  because the old hard wrap left every line its own indent,
+///  and a line indented deeper than the first continuation keeps that depth
+///  when the line ending after it is joined away.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function lineColumn(context, paragraph, at): number; // "  " then "      " becomes 6 for the deeper line
+/// ```
+pub(crate) fn line_column(
+    context: &MarkdownSource,
+    paragraph: u32,
+    at: usize,
+) -> usize {
+    let (start, _): (usize, usize) = context.offsets(paragraph);
+    let source: &str = context.source.as_str();
+    let mut line_start: usize = start;
+    if at > start
+        && let Some(ending) = source[start..at].rfind(['\n', '\r'])
+    {
+        line_start = start + ending + 1;
+    }
+    if line_start == start {
+        // The paragraph's own line carries the marker the host writes before it,
+        //  which `continuation_prefix` spells as the column that marker reaches.
+        return continuation_prefix(context, paragraph).chars().count();
+    }
+    return source[line_start..]
+        .chars()
+        .take_while(|character| return *character == ' ' || *character == '\t')
+        .count();
+}
+
 /// Container-prefix and paragraph-ancestry controls are test-only.
 #[cfg(test)]
 #[path = "markdown_prose_context_tests.rs"]

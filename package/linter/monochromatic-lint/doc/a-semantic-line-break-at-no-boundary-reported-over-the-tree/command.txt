@@ -6,8 +6,15 @@ The owner declares completion.
 
 Every command ran from the worktree root of the round that built the class,
 `/home/user/Monochromatic/.claude/worktrees/pi-monochromatic-lint-a-line-break-at-no-boundary-is-reported-as-a-class-of-its-own-at-warn`,
-on the merge of `origin/main` into that branch, as the branch's log names it,
-on 2026-11-28 between 19:20 and 20:05 by the clock of the machine.
+on the merge of `origin/main` into that branch, as the branch's log names it.
+
+The window those commands ran in is not recorded here and cannot be:
+this file was committed at 2026-11-28T19:17:39-05:00 (`f6b447cfe7`) before the runs it
+describes, and the files that carry their figures were committed at 19:23:35 (`11cc7d7b1e`,
+`counts.txt`) and 19:29:12 (`8e9f28269d`, `cost.txt`).
+So the runs landed between 19:17:39 and 19:23:35 by the clock of the machine,
+which is what the branch's own commits say, and no clock of the runs themselves is kept.
+The window this file used to name, 19:20 to 20:05, was written before the runs and is wrong.
 
 `E` below is the folder this file sits in,
 and `S` is the round's scratch folder, which is not kept.
