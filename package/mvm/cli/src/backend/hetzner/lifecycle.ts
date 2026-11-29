@@ -16,9 +16,10 @@ import { tagged, } from '@monochromatic-dev/logger-core/ts';
 import { VM_PREFIX, } from '../../config.ts';
 import type { VmInfo, } from '../../list.ts';
 import {
-  describeSizeRequest,
-  isEmptySizeRequest,
+  floorsInEffect,
   memoryGiBArgument,
+  overrideWords,
+  refuseNamedSizeOnClone,
   refuseSizeAndOverride,
   sizeRequest,
   vcpusArgument,
@@ -43,16 +44,18 @@ import {
   MVM_LABEL_SELECTOR,
   MVM_LABEL_VALUE,
   resolveLocations,
+  SERVER_TYPE_ENV,
   serverTypeOverride,
   validateHetznerName,
 } from './config.ts';
 import { resolveHetznerImage, } from './images.ts';
 import {
   chooseServerTypeName,
-  NOT_SIZED,
   resolveCheapestServerType,
 } from './server-types.ts';
-import { describeServerType, } from './server-type-words.ts';
+import { HETZNER_CLONE_OVERRIDE_OPTIONS, } from './server-type-fit.ts';
+import { describeChosenMachine, } from './size-line.ts';
+import { priceCurrency, } from './server-type-price.ts';
 import { ensureSshKeyId, } from './ssh-key.ts';
 import { waitForSsh, } from './ssh.ts';
 import type {
@@ -222,6 +225,9 @@ export async function createWithFallback(
  
  @param name - VM name without the mvm- prefix
  
+ @param overrideFlag - the option the calling command parses to name a size
+ outright, or omitted when it parses none
+ 
  @param serverType - per-invocation server type override
  
  @throws Error on invalid name, unsupported image, or exhausted locations
@@ -238,6 +244,7 @@ export async function hetznerCreate(
     location,
     memoryGiB,
     name,
+    overrideFlag,
     serverType,
     vcpus,
   }: {
@@ -246,6 +253,7 @@ export async function hetznerCreate(
     readonly memoryGiB?: number;
     readonly serverType?: string;
     readonly location?: string;
+    readonly overrideFlag?: string;
     readonly vcpus?: number;
   },
 ): Promise<CreatedMachine> {
@@ -274,38 +282,54 @@ export async function hetznerCreate(
    */
   const explicitType = serverTypeOverride(serverType,);
   /**
-   The floors this create set; empty when it set none, which keeps the cheapest
-   type the walk it has always been.
+   The floors this create wrote; empty when it wrote neither number, which the
+   walk fills with the default floors.
    */
   const request: SizeRequest = sizeRequest({
     memoryGiB: memoryGiBArgument(memoryGiB,),
     vcpus: vcpusArgument(vcpus,),
   },);
+  /**
+   How the calling command can name a type outright: the flag it parses, if it
+   parses one, and the environment variable every command reads.
+   */
+  const overrideOptions = overrideWords({
+    environmentVariable: SERVER_TYPE_ENV,
+    flag: overrideFlag,
+  },);
   refuseSizeAndOverride({
     override: explicitType,
-    overrideOptions: '--server-type or MVM_HCLOUD_SERVER_TYPE',
+    overrideOptions,
     request,
   },);
   /**
-   Server type to provision: the override, the smallest type that meets the
-   floors, or the cheapest non-deprecated type offered in the target locations
+   Server type to provision: the override, or the smallest type that meets the
+   floors in effect, which the default fills when the caller wrote neither number
    (the image is by name, so any architecture matches).
    */
   const chosen = await chooseServerTypeName({
     explicitType,
     locations,
+    overrideOptions,
     request,
   },);
   /**
+   Whether the default set the floors this machine meets, which decides whether the
+   line names the hour as well as the size.
+   */
+  const { fromDefault, } = chosen.floors;
+  /**
    The line naming the size this create makes, which the answer an MCP caller gets
    also carries. A type a person named is made exactly as typed and has no record
-   this walk read, so its line says only which type it is.
+   this walk read, so its line says only which type it is; a walk the default floors
+   set says so and names the hour, so a caller who wrote no number sees what was
+   chosen for them and what it costs.
    */
-  const sizeLine = (chosen.record === NOT_SIZED)
-    ? `server type ${chosen.serverTypeName}, named outright and made as typed`
-    : (isEmptySizeRequest({ request, },)
-      ? `the cheapest server type the locations offer is ${describeServerType(chosen.record,)}`
-      : `size ${describeSizeRequest({ request, },)} fits ${describeServerType(chosen.record,)}`);
+  const sizeLine = describeChosenMachine({
+    chosen,
+    currency: (fromDefault) ? await priceCurrency({ rl, },) : '',
+    locations,
+  },);
   rl.info(sizeLine,);
   /**
    Created server plus boot action, after location fallback.
@@ -427,18 +451,28 @@ async function provisionFromSnapshot(
    */
   const locations = resolveLocations();
   /**
-   Explicit server-type override, or `''` to pick the cheapest type.
+   Explicit server-type override, or `''` to pick a type.
    */
   const explicitType = serverTypeOverride();
   /**
-   Server type for the clone: the override, or the cheapest non-deprecated
-   type of the snapshot's architecture (the snapshot image is arch-specific).
+   The floors a clone picks its type by: a clone takes no numbers of its own, so a
+   clone that picks a type is given the default floors.
+   */
+  const cloneFloors = floorsInEffect({
+    named: explicitType !== '',
+    request: {},
+  },);
+  /**
+   Server type for the clone: the override, or the cheapest non-deprecated type of
+   the snapshot's architecture (the snapshot image is arch-specific) that meets the
+   floors in effect.
    */
   const serverTypeName = (explicitType !== '')
     ? explicitType
     : await resolveCheapestServerType({
       architecture,
       locations,
+      request: cloneFloors.request,
     },);
   /**
    Destination server provisioned from the snapshot image.
@@ -464,6 +498,9 @@ async function provisionFromSnapshot(
  
  @param destination - destination VM name without the mvm- prefix
  
+ @param serverType - size a caller named outright for the clone, which a clone
+ cannot be made at
+ 
  @param source - source VM name without the mvm- prefix
  
  @throws Error on invalid name, missing source, or provisioning failure
@@ -476,12 +513,20 @@ async function provisionFromSnapshot(
 export async function hetznerClone(
   {
     destination,
+    serverType,
     source,
   }: {
     readonly destination: string;
+    readonly serverType?: string;
     readonly source: string;
   },
 ): Promise<void> {
+  // Refused before the source is read, so a clone that cannot honour a size never
+  // snapshots anything that would bill for it.
+  refuseNamedSizeOnClone({
+    serverType,
+    words: HETZNER_CLONE_OVERRIDE_OPTIONS,
+  },);
   validateHetznerName(destination,);
   /**
    Logger scoped to this clone so steps are namespaced.

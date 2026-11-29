@@ -18,6 +18,138 @@ or where the likely pick is unclear.
 The non-destructive choices the session made itself are listed at the end,
 so any of them can be undone.
 
+## Open: what waits for the owner's return, written before the shutdown the owner asked for (recorded 2026-11-28T23:01:03-05:00)
+
+Unapproved and non-final.
+At about 2026-11-28T22:57-05:00 the owner typed:
+
+> Let everything already in flight finish and shutdown the system whenever it's a good time for you.
+> I'm going to sleep.
+
+So nothing here was asked through the question tool,
+which would have waited on a sleeping owner for good.
+The session's reading of those words,
+its own and open to correction:
+start nothing new,
+let what runs end,
+merge and record it,
+and power the machine off once nothing runs,
+no rented machine is alive and everything is pushed.
+What the session left unstarted for the morning is in
+`doc/handover/cli-git-rust-implementation.md`.
+
+### May the old NVMe's partitions be formatted, and what do they become
+
+The copy of the old drive's live files onto the 860 ended at 2026-11-28T22:45:19-05:00 with status 0
+(`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
+"That fact was wrong,
+and the copy shows what is true").
+An earlier statement of this session was wrong and is withdrawn there:
+the old home's 1.3 TiB was in the live tree,
+and it is copied,
+9,515,576 regular files of home and 1304 GiB of disk blocks in the user's folder on the 860.
+
+Three things a format would destroy,
+each its own answer:
+
+- The Btrfs file system on the 1 TiB and 689.1 GiB partitions,
+  one file system on two devices.
+  Its live trees are copied.
+  What is not copied is the history:
+  the 27 read-only snapshots of home,
+  with older versions of files and files deleted since each was taken.
+  That was the owner's choice of 2026-11-28 ("Live files only").
+- The 100 MiB FAT partition and the 2 GiB ext4 partition,
+  by their sizes and types the old system's boot files.
+  They were never part of a question and are not copied.
+  They can be copied onto the 860 first by the same read-only mount,
+  which destroys nothing.
+- Nothing on record says what the freed space becomes.
+  The 64 GiB zram writeback partition and the 128 GiB swap partition are in use by this system and are not in question.
+
+What the session would do on a plain yes,
+stated so that the yes covers it:
+copy the two small partitions onto the 860,
+then discard the Btrfs members and leave them empty and unformatted until a use is named.
+It formats nothing before the owner answers.
+
+### Does `mvm` itself refuse a command that names no backend
+
+The owner chose that the guest recipe refuses a run that names no backend ("Refuse to start (Recommended)"),
+and that is on `main`.
+`mvm create <name>`,
+and an MCP tool call that names no backend,
+still take the local backend.
+The session started a round that makes `mvm` itself refuse,
+as its own extension of that answer.
+The round's branch is not merged:
+it changes what every session's `mvm` and MCP calls do,
+and the owner's answer named only the recipe.
+
+- Yes:
+  the branch merges;
+  every `mvm` command that needs a backend and every MCP call must name one,
+  `mvm list` among them.
+- No:
+  the branch is dropped;
+  a local guest can still start by omission through `mvm` itself.
+
+### May guest rounds name a size above `b3-8-flex`
+
+The owner's earlier answer was "Cheapest that fits (Recommended)",
+and guest rounds name `b3-8-flex`.
+On "Budget on OVH Cloud is no constraint."
+the session let the arms of one measuring round name larger sizes,
+on its own reading.
+Whether rounds in general may do so is the owner's to say.
+The measuring round's report says whether a larger size takes fewer minutes;
+its figures are added under this heading when it ends.
+
+### Should the build-folder cleanup weigh a tree's relative prerequisites
+
+`cargo-shadow` `0.1.5-alpha.22` reads every dependency file of a tree.
+That put trees at the seven-day bar which the old cap had held at twenty-one days:
+a tree whose only absolute lead is gone,
+while its own sources are listed relative to the compiler's directory,
+which the reader cannot resolve.
+The rule as written removes such a tree seven days after its last write.
+The second-pass read of the release says the evidence that such a tree lives is in its files and unread.
+The dry run's count of such trees is added under this heading when it ends.
+
+The same read leaves the pass's clock open for the second time:
+a clock stepped weeks forward puts every tree past its bar at once,
+and closing that changes the record's shape.
+
+The cleanup service is stopped and disabled.
+It stays so:
+that read names a removal that should not happen
+(a toolchain pinned only in one form of a `rust-toolchain` file),
+a round is fixing it,
+and the release after it is dry-run and read again first.
+
+### The eleven decisions of the cleanup's removal by age
+
+`doc/planning/cargo-shadow-cleanup-removes-a-build-unit-whole-by-age.md` was revised against its gate read and now asks eleven questions,
+in the order they depend on each other.
+A second gate read of the revision runs;
+its verdict is added under this heading when it ends.
+Question six,
+the bar itself,
+carries no recommendation:
+the owner's words name a day,
+the samples cannot order the bars for this folder,
+and every other bar departs from those words.
+
+### The measured route for a guest round's test binaries
+
+The owner's rule:
+"Wherever results in fewest total minutes overall to build and release features."
+By the measurements at hand that is building outside the guest.
+A round is measuring the routes that might take fewer minutes still.
+Nothing is built before the owner accepts a measured design,
+as the option chosen when the proposal was reopened says.
+The round's result is added under this heading when it ends.
+
 ## Open: five questions the reads and rounds of the late evening of 2026-11-28 raised (recorded 2026-11-28T20:37:00-05:00)
 
 Unapproved and non-final.

@@ -207,11 +207,11 @@ pub async fn reconcile_divergent_push_awaiting(
         match next {
             ReconcileStep::Done(integrated) => return attempt_of(integrated),
             ReconcileStep::PushMerge {
-                destination,
+                destination: step_destination,
                 merge_oid,
             } => {
                 let pushed: PushAttempt =
-                    (push_merge.push_merge_awaiting(&destination, merge_oid.as_str())).await?;
+                    (push_merge.push_merge_awaiting(&step_destination, merge_oid.as_str())).await?;
                 next = reconciling.answer(pushed).await?;
             }
         }

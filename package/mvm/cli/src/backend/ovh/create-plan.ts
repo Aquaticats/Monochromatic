@@ -19,10 +19,12 @@
 import type { Logger, } from '@monochromatic-dev/logger-core/ts';
 
 import {
-  describeSizeRequest,
-  isEmptySizeRequest,
+  describeFloors,
+  floorsInEffect,
   NoSizeFitsError,
+  overrideWords,
   refuseSizeAndOverride,
+  type SizeFloors,
   type SizeRequest,
 } from '../size-request.ts';
 import type { NO_PRICE, } from './catalog-prices.ts';
@@ -32,6 +34,7 @@ import {
 } from './api-resources.ts';
 import {
   DEFAULT_IMAGE,
+  FLAVOR_ENV,
   flavorOverride,
 } from './config.ts';
 import {
@@ -61,17 +64,17 @@ import type {
  How a create came to the size it takes, which decides how its own line words the
  choice and how the list command's first row is introduced.
  
- `sized` is a caller that asked for numbers, so every size that meets both floors
- is a candidate and the first is taken. `named` is a caller that named a size
- outright, which is made exactly as typed. `smallest` is a caller that asked for
- nothing, so the smallest size mvm may pick without being told one is taken.
+ `sized` is a caller that wrote a number, and also a caller that wrote neither and
+ was given the default floors: either way every size that meets both floors is a
+ candidate and the first is taken. `named` is a caller that named a size
+ outright, which is made exactly as typed.
  
  @example
  ```ts
  const kind: CreateKind = 'sized';
  ```
  */
-export type CreateKind = 'named' | 'sized' | 'smallest';
+export type CreateKind = 'named' | 'sized';
 
 /**
  One machine a create could make in the plan's region: the size, the image it
@@ -108,14 +111,15 @@ export type OvhCreateCandidate = {
  
  @example
  ```ts
- const plan: OvhCreatePlan = { asked: 'at least 2 vCPUs', candidates: [candidate], ... };
+ const plan: OvhCreatePlan = { candidates: [candidate], floors, ... };
  ```
  */
 export type OvhCreatePlan = {
   /**
-   What the caller asked, described back, or `nothing` when it asked for no number.
+   The floors the caller's arguments came to, and whether they were the default's:
+   a create that wrote neither number is given them, and both commands say so.
    */
-  readonly asked: string;
+  readonly floors: SizeFloors;
   /**
    The machines the caller's arguments allow, in the order a create tries them;
    the first one is the machine a create makes.
@@ -215,13 +219,20 @@ export function describePlannedMachine({
     candidate,
     plan,
   },);
-  if (plan.kind === 'sized') {
-    return `size ${plan.asked} fits ${machine}`;
-  }
   if (plan.kind === 'named') {
     return `the size named outright, made as typed, is ${machine}`;
   }
-  return `the smallest size mvm picks without being told one is ${machine}`;
+  // A create that wrote neither number says so where a person reads the size, so
+  // nobody has to guess where four vCPUs and 8 GiB came from.
+  /**
+   Whether the default set the floors, which word the line differently from a
+   caller's own ask.
+   */
+  const { fromDefault, } = plan.floors;
+  if (fromDefault) {
+    return `${describeFloors(plan.floors,)} fit ${machine}`;
+  }
+  return `size ${describeFloors(plan.floors,)} fits ${machine}`;
 }
 
 //endregion Describing the machine a plan takes
@@ -257,20 +268,24 @@ type RegionAnswer =
 /**
  Resolves the machines one region can make for a request, without making any.
  
- A request with no number takes the smallest in-stock size of a family mvm may
- pick without being told one, then the image it can boot. A request with a number
- takes every size that meets both floors, ordered as the price read decided, and
- each candidate's image is resolved so the list can say what would boot.
+ A caller that names a size outright gets that size, then the image it can boot. A
+ caller that wrote a floor, and a caller that wrote neither and was given the
+ default floors, get every size that meets both floors, ordered as the price read
+ decided, and each candidate's image is resolved so the list can say what would
+ boot.
+ 
+ @param floors - the floors in effect, which are the caller's own or the default's
  
  @param image - image shorthand such as `ubuntu`, or omitted for `ubuntu`
  
  @param override - per-invocation flavor name or identifier, or `''` for none
  
+ @param overrideOptions - how the calling command can name a size outright, which
+ a refusal spells out
+ 
  @param priceChoice - the hourly prices, or the record that they could not be read
  
  @param region - region to resolve in
- 
- @param request - the floors the caller set
  
  @param rl - logger for the regions a create walks past
  
@@ -280,37 +295,39 @@ type RegionAnswer =
  
  @example
  ```ts
- const answer = await regionPlan({ override: '', priceChoice, region: 'bhs5', request: { vcpus: 2 }, rl });
+ const answer = await regionPlan({ floors, override: '', priceChoice, region: 'bhs5', rl });
  ```
  */
 async function regionPlan({
+  floors,
   image,
   override,
+  overrideOptions,
   priceChoice,
   region,
-  request,
   rl,
 }: {
+  readonly floors: SizeFloors;
   readonly image?: string;
   readonly override: string;
+  readonly overrideOptions: string;
   readonly priceChoice: PriceChoice;
   readonly region: string;
-  readonly request: SizeRequest;
   readonly rl: Logger;
 },): Promise<RegionAnswer> {
   /**
    Image shorthand this create asked for.
    */
   const shorthand = image ?? DEFAULT_IMAGE;
-  if (isEmptySizeRequest({ request, },)) {
+  if (override !== '') {
     try {
       /**
-       Smallest in-stock size of a family mvm may pick without being told one, or
-       the size a person named outright.
+       The size a person named outright, made as typed, which no floor accompanies.
        */
       const flavor = await resolveFlavor({
+        override,
+        overrideOptions,
         region,
-        ...((override === '') ? {} : { override, }),
       },);
       return {
         kind: 'plan',
@@ -332,7 +349,7 @@ async function regionPlan({
     }
     catch (error: unknown) {
       if (error instanceof NoSizeFitsError) {
-        rl.info(`${region} has no size mvm may pick without being told one, trying the next region`,);
+        rl.info(`${region} has no size that fits what was named, trying the next region`,);
         return {
           kind: 'refused',
           reason: error,
@@ -350,15 +367,15 @@ async function regionPlan({
    */
   const images = await listImages({ region, },);
   /**
-   Sizes that meet the request, in the order the price read put them, or the
-   refusal that says why the region can give none of them.
+   Sizes that meet the floors in effect, in the order the price read put them, or
+   the refusal that says why the region can give none of them.
    */
   const answer = await flavorsThatFitOrRefusal({
+    overrideOptions,
     priceChoice,
     region,
-    request,
+    request: floors.request,
     rl,
-    ...((override === '') ? {} : { override, }),
   },);
   if (answer.kind === 'refused') {
     return answer;
@@ -437,6 +454,9 @@ type FitAnswer =
  A region that can give none is one a create walks past, so this reads no further
  than the region's own lists and says so rather than failing the whole command.
  
+ @param overrideOptions - how the calling command can name a size outright, which
+ the refusal this answers with spells out
+ 
  @param priceChoice - the hourly prices, or the record that they could not be read
  
  @param region - region to resolve in
@@ -444,8 +464,6 @@ type FitAnswer =
  @param request - the floors the caller set
  
  @param rl - logger for the regions a create walks past
- 
- @param override - per-invocation flavor name or identifier, or omitted
  
  @returns the sizes that fit, in the order a create tries them, or {@link NO_FIT}
  
@@ -455,13 +473,13 @@ type FitAnswer =
  ```
  */
 async function flavorsThatFitOrRefusal({
-  override,
+  overrideOptions,
   priceChoice,
   region,
   request,
   rl,
 }: {
-  readonly override?: string;
+  readonly overrideOptions: string;
   readonly priceChoice: PriceChoice;
   readonly region: string;
   readonly request: SizeRequest;
@@ -470,10 +488,10 @@ async function flavorsThatFitOrRefusal({
   try {
     return {
       fit: await resolveFlavorsThatFit({
+        overrideOptions,
         priceChoice,
         region,
         request,
-        ...((override === undefined) ? {} : { override, }),
       },),
       kind: 'fit',
     };
@@ -501,7 +519,12 @@ async function flavorsThatFitOrRefusal({
  
  @param location - per-invocation region or comma-separated fallback series, or omitted
  
- @param request - the floors the caller set
+ @param overrideFlag - the option the calling command parses to name a size
+ outright, or omitted when it parses none, so a refusal names only the ways that
+ command has
+ 
+ @param request - the floors the caller wrote, possibly neither, which the default
+ fills when the caller wrote no number at all
  
  @param rl - logger for the price read and the regions a create walks past
  
@@ -519,12 +542,14 @@ async function flavorsThatFitOrRefusal({
 export async function planOvhCreate({
   image,
   location,
+  overrideFlag,
   request,
   rl,
   serverType,
 }: {
   readonly image?: string;
   readonly location?: string;
+  readonly overrideFlag: string | undefined;
   readonly request: SizeRequest;
   readonly rl: Logger;
   readonly serverType?: string;
@@ -533,13 +558,30 @@ export async function planOvhCreate({
    Size the environment or the command line names outright, `''` for none.
    */
   const override = flavorOverride(serverType,);
+  /**
+   How the calling command can name a size outright: the flag it parses, if it
+   parses one, and the environment variable every command reads.
+   */
+  const overrideOptions = overrideWords({
+    environmentVariable: FLAVOR_ENV,
+    flag: overrideFlag,
+  },);
   refuseSizeAndOverride({
     override,
-    overrideOptions: '--server-type or MVM_OVH_FLAVOR',
+    overrideOptions,
     request,
   },);
   /**
-   Regions to try, in fallback order, each with the same request.
+   The floors in effect: the caller's own, or the two the default sets because the
+   caller wrote neither number. A size named outright is made as typed, so no
+   floor accompanies it.
+   */
+  const floors = floorsInEffect({
+    named: override !== '',
+    request,
+  },);
+  /**
+   Regions to try, in fallback order, each with the same floors.
    */
   const regions = await resolveRegions(location,);
   /**
@@ -557,10 +599,11 @@ export async function planOvhCreate({
      */
     // oxlint-disable-next-line no-await-in-loop -- sequential so a region that can give nothing falls through to the next
     const answer = await regionPlan({
+      floors,
       override,
+      overrideOptions,
       priceChoice,
       region,
-      request,
       rl,
       ...((image === undefined) ? {} : { image, }),
     },);
@@ -580,15 +623,13 @@ export async function planOvhCreate({
       );
     }
     return {
-      asked: describeSizeRequest({ request, },),
       candidates: [
         taken,
         ...others,
       ],
       currency: (priceChoice.kind === 'priced') ? priceChoice.currency : '',
-      kind: (override === '')
-        ? ((isEmptySizeRequest({ request, },)) ? 'smallest' : 'sized')
-        : 'named',
+      floors,
+      kind: (override === '') ? 'sized' : 'named',
       order: answer.order,
       region,
       twinsOutOfStock: answer.twinsOutOfStock,
@@ -596,12 +637,13 @@ export async function planOvhCreate({
   }
   if (refusals.length > 0) {
     /**
-     What the regions could not give: the floors asked back, or, when no number
-     was asked, the kind of size a create that names none takes.
+     What the regions could not give, in the words the caller's own line would use:
+     the floors in effect, or, when a size was named and nothing in stock answered
+     to it, the kind of size a create that names none takes.
      */
-    const wanted = isEmptySizeRequest({ request, },)
-      ? 'a size mvm picks without being told one'
-      : describeSizeRequest({ request, },);
+    const wanted = (override === '')
+      ? describeFloors(floors,)
+      : 'the size named outright';
     throw new Error(
       `no region among ${regions.join(', ',)} can give ${wanted}: ${
         refusals.map(function oneRefusal(refusal: { readonly message: string; },) {

@@ -166,7 +166,7 @@ fn plain_git_merge_push(
             command
                 .environment
                 .iter()
-                .map(|(name, value)| (name, value)),
+                .map(|(name, value)| return (name, value)),
         )
         .status()
         .expect("plain Git publishes the merge");

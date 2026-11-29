@@ -192,7 +192,7 @@ fn run_the_managers(
         reached =
             reached.and_the_line_after(crate::notices::report_line(&format!("toolchain prune: {line}")));
     }
-    return match retire_with(&context, dry_run, &[], extra_locks) {
+    return match retire_with(&context, dry_run, None, extra_locks) {
         Ok(retirement) => {
             for line in retirement
                 .forgotten

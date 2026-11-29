@@ -205,7 +205,7 @@ await describe({
           memoryGiB: 8,
           vcpus: 2,
         },);
-        expect(answer.lines[0],).toContain('2 server types are sold with shared cores and fit at least 2 cores and at least 8 GB of memory',);
+        expect(answer.lines[0],).toContain('2 server types are sold with shared cores and fit at least 2 vCPUs and at least 8 GiB of memory',);
         expect(answer.lines[0],).toContain('cheapest first',);
         // cx23 is too small, so cx33 and cx43 fit; cx33 is both cheapest and
         // smallest, so the mark is on the first row.
@@ -255,14 +255,42 @@ await describe({
       },
     },),
     it({
-      name: 'prints the one type a create with no numbers takes',
+      name: 'prints the type the default floors select, and says the floors are the default\'s',
       fn: async () => {
         using _token = withToken();
         using _standIn = installStandIn();
         const answer = await hetznerSizes({ location: LOCATIONS.join(',',), },);
-        expect(answer.lines[0],).toContain('a create with no numbers takes the cheapest type the locations offer',);
-        expect(answer.lines,).toHaveLength(2,);
-        expect(answer.lines[1],).toMatch(/^\* cx23 /,);
+        // A listing with no numbers is the listing a create with no numbers would
+        // take, so its header names the floors the default set and where they came
+        // from rather than leaving them to the reader.
+        expect(answer.lines[0],).toContain(
+          'fit the default\'s floors of at least 4 vCPUs and at least 8 GiB of memory (the caller wrote no number)',
+        );
+        expect(answer.lines,).toHaveLength(1 + 2,);
+        // cx23 has two cores and 4 GB, so it misses the default floors; cx33 is the
+        // smallest type that meets both and is the one marked.
+        expect(answer.lines[1]?.startsWith('* cx33 '),).toBe(true,);
+        expect(answer.lines[1],).toContain(TAKEN_MARK,);
+        expect(answer.lines.join('\n',),).not.toContain('cx23',);
+      },
+    },),
+    it({
+      name: 'names the type the create walk chooses for a create that writes neither number',
+      fn: async () => {
+        using _token = withToken();
+        using _standIn = installStandIn();
+        /**
+         The type the create's own walk chooses when the caller wrote no number.
+         */
+        const chosen = await chooseServerTypeName({
+          explicitType: '',
+          locations: LOCATIONS,
+          request: {},
+        },);
+        // The default floors reached the create's walk: cx23 is offered and cheap
+        // and is no longer what a numberless create takes.
+        expect(chosen.serverTypeName,).toBe('cx33',);
+        expect(chosen.floors.fromDefault,).toBe(true,);
       },
     },),
     it({

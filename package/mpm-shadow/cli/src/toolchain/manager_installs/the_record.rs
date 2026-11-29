@@ -1,5 +1,6 @@
 //! What:
 //! The record of what this tool installed for a row through a package manager,
+//! the installs a later install of the same row superseded,
 //! and the write one successful install makes to it.
 //! Why:
 //! A manager keeps its own listing,
@@ -8,44 +9,64 @@
 //! So the tool writes down what it asked a manager to install,
 //! with the row it was for and the version it saw come back,
 //! and a later run removes only what that record names.
+//! A row that moves to another route,
+//! package or rustup channel leaves the install it had;
+//! that install is kept under `superseded` so a later run still knows it made it,
+//! which is what lets it be removed once the row's new install succeeded.
 //! A new worktree starts as a snapshot of the checkout it was made from,
 //! `.cache` included,
-//! so every entry says which scope recorded it and a run acts only on its own scope's entries.
+//! so every entry says which scope recorded it,
+//! and a run judges another scope's worktree record as well as its own.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! type Manager = 'pnpm' | 'uv' | 'rustup' | 'bin';
 //! type Entry = { id: string; scope: string; route: string; manager: Manager; package: string; version: string; programs: string[] };
-//! type Record = Map<string, Entry>;
+//! type Record = { installs: Map<string, Entry>; superseded: Entry[] };
+//! type HeldRecord = { file: string; root: string; record: Record };
 //! export function recordAnInstall(ctx: Context, tool: LockedTool): void;  // throws
+//! export function heldRecords(ctx: Context): HeldRecord[];  // throws
 //! ```
 
 /// The file name of the record,
 /// inside the scope's launcher directory,
 /// beside `.postinstall-links.json`.
-const RECORD_FILE_NAME: &str = ".manager-installs.json";
+pub(super) const RECORD_FILE_NAME: &str = ".manager-installs.json";
 
-/// The JSON key holding the entries,
+/// The JSON key holding the installs the current rows asked for,
 /// as an object of tool id to entry.
-const INSTALLS_KEY: &str = "installs";
+pub(super) const INSTALLS_KEY: &str = "installs";
+
+/// The JSON key holding the installs a later install of the same row superseded,
+/// as a list of entries.
+pub(super) const SUPERSEDED_KEY: &str = "superseded";
+
+/// What the record's text is read and written through,
+/// and the records one run judges.
+mod the_text_of_the_file;
+/// The record of every checkout of this repository.
+mod the_records_a_run_judges;
+
+/// Re-exports the text reader and writer,
+/// and the warning an unreadable record earns.
+pub use self::the_text_of_the_file::{
+    read_record,
+    the_unreadable_record_sentence,
+    write_record,
+    write_record_at,
+};
+/// Re-exports the records one run judges.
+pub use self::the_records_a_run_judges::held_records;
 
 /// Imports the sorted map the entries are held in.
 use std::collections::BTreeMap;
-/// Imports `fs` from `std`.
+/// Imports `fs` from `std`,
+/// for the physical spelling of a scope root.
 use std::fs;
-/// Imports `ErrorKind` from `std::io`,
-/// which tells "nothing is recorded yet" from "the record cannot be read".
-use std::io::ErrorKind;
 /// Imports what this file uses from `std::path`.
 use std::path::{
     Path,
     PathBuf,
-};
-
-/// Imports `Map` and `Value` from `serde_json`.
-use serde_json::{
-    Map,
-    Value,
 };
 
 /// Imports `Context` from `super::context`.
@@ -60,8 +81,6 @@ use super::super::model::LockedTool;
 use super::super::observe::compared_with_lock;
 /// Imports `package_name` from `super::observe`.
 use super::super::observe::package_name;
-/// Imports `write_atomically` from `super::publish`.
-use super::super::publish::write_atomically;
 
 /// What:
 /// The program that installed a payload this tool asked for:
@@ -239,9 +258,74 @@ pub struct Entry {
     pub programs: Vec<String>,
 }
 
-/// Every recorded install of one scope,
-/// keyed by tool id.
-pub type Record = BTreeMap<String, Entry>;
+/// What:
+/// Whether another entry names the same install this one does:
+/// the same manager holding the same package,
+/// and (for the `bin` CLI) the same programs.
+/// Why:
+/// A row that only moves its version has not changed what the manager installs,
+/// so its entry is replaced in place;
+/// a row that moves its route,
+/// package or channel asks for an install of its own,
+/// and the one it had is superseded.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theSameInstall(a: Entry, b: Entry): boolean
+/// ```
+pub fn the_same_install(
+    a: &Entry,
+    b: &Entry,
+) -> bool {
+    return a.manager == b.manager && a.package == b.package && a.programs == b.programs;
+}
+
+/// What:
+/// Every record of one scope:
+/// the installs the rows of its lock asked for,
+/// and the installs a later install of the same row superseded.
+/// Why:
+/// One map cannot hold both,
+/// because a row has one install at a time and the entry that install replaces must survive the write,
+/// or the install it names is never removed by anything.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Record = { installs: Map<string, Entry>; superseded: Entry[] };
+/// ```
+#[derive(Clone, Debug, Default, Eq, PartialEq)]
+pub struct Record {
+    /// One entry per row this tool installed for,
+    /// keyed by tool id.
+    pub installs: BTreeMap<String, Entry>,
+    /// The installs a later install of the same row replaced,
+    /// in the order they were replaced.
+    pub superseded: Vec<Entry>,
+}
+
+/// What:
+/// One record file a run reads,
+/// the scope root that owns it,
+/// and its text read as a record.
+/// Why:
+/// What a manager installed is one install for the whole account,
+/// so a checkout sees the install a worktree recorded only by reading that worktree's record;
+/// the file has to travel with the record so a removal can be written where the entry lives.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type HeldRecord = { file: string; root: string; record: Record };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct HeldRecord {
+    /// The record file,
+    /// as this run read it.
+    pub file: PathBuf,
+    /// The scope root the file belongs to.
+    pub root: PathBuf,
+    /// What the file holds.
+    pub record: Record,
+}
 
 /// The record file of a scope.
 pub fn record_file(ctx: &Context) -> PathBuf {
@@ -249,191 +333,62 @@ pub fn record_file(ctx: &Context) -> PathBuf {
 }
 
 /// What:
-/// The recorded installs,
-/// and a warning when the record exists but cannot be read,
-/// in which case nothing is retired this run.
+/// The record file of a repository worktree,
+/// from this scope's own launcher directory:
+/// the same relative path under that worktree's root.
 /// Why:
-/// A missing record means this tool has recorded no install in this scope,
-/// which is the state before this release;
-/// an unreadable one is a fault a person has to see,
-/// and reading it as empty would make every recorded install invisible.
+/// A worktree is a checkout of the same repository,
+/// so its record sits where this scope's does;
+/// a scope whose launcher directory is outside its root (the machine-wide one) has no such file to read.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function readRecord(file: string): [Record, string | undefined]
+/// function recordFileUnder(ctx: Context, root: string): string | undefined
 /// ```
-pub fn read_record(file: &Path) -> (Record, Option<String>) {
-    let text: String = match fs::read_to_string(file) {
-        Ok(text) => text,
-        Err(error) if error.kind() == ErrorKind::NotFound => {
-            return (Record::new(), None);
-        }
-        Err(error) => {
-            return (
-                Record::new(),
-                Some(format!(
-                    "cannot read {}, so no manager install is retired: {error}",
-                    file.display()
-                )),
-            );
-        }
-    };
-    return decode_record(&text, file);
-}
-
-/// What:
-/// The recorded installs the JSON text holds,
-/// and the warning a text that is not a record of them earns.
-/// Why:
-/// The text comes from a file this tool writes,
-/// so a text that is not that record means someone edited it,
-/// and no entry of it can be trusted to name an install.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function decodeRecord(text: string, file: string): [Record, string | undefined]
-/// ```
-fn decode_record(
-    text: &str,
-    file: &Path,
-) -> (Record, Option<String>) {
-    let mut record: Record = Record::new();
-    let parsed: Option<Value> = serde_json::from_str(text).ok();
-    let held: Option<&Map<String, Value>> = parsed
-        .as_ref()
-        .and_then(|value| return value.get(INSTALLS_KEY))
-        .and_then(Value::as_object);
-    let Some(entries) = held else {
-        return (
-            record,
-            Some(format!(
-                "{} is not a record of manager installs, so no manager install is retired",
-                file.display()
-            )),
-        );
-    };
-    for (id, value) in entries {
-        if let Some(entry) = decode_entry(id, value) {
-            record.insert(id.clone(), entry);
-        }
-    }
-    return (record, None);
-}
-
-/// What:
-/// One entry read from its JSON object,
-/// or `None` for an object this tool cannot read as one.
-/// Why:
-/// An entry that cannot be read names no install,
-/// and a removal made on a guessed manager or package would touch something this tool cannot show it installed.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function decodeEntry(id: string, value: unknown): Entry | undefined
-/// ```
-fn decode_entry(
-    id: &str,
-    value: &Value,
-) -> Option<Entry> {
-    let object: &Map<String, Value> = value.as_object()?;
-    let text = |key: &str| return object.get(key).and_then(Value::as_str).map(str::to_string);
-    let scope: String = text("scope")?;
-    let route: Route = Route::parse(&text("route")?)?;
-    let manager: Manager = Manager::parse(&text("manager")?)?;
-    let version: String = text("version")?;
-    let package: String = text("package").unwrap_or_default();
-    let mut programs: Vec<String> = Vec::new();
-    for program in object
-        .get("programs")
-        .and_then(Value::as_array)
-        .unwrap_or(&Vec::new())
-    {
-        if let Some(name) = program.as_str() {
-            programs.push(name.to_string());
-        }
-    }
-    return Some(Entry {
-        id: id.to_string(),
-        scope,
-        route,
-        manager,
-        package,
-        version,
-        programs,
-    });
-}
-
-/// What:
-/// The record as the JSON text this tool publishes.
-/// Why:
-/// The file is read by people as well as by this tool,
-/// so it is pretty-printed,
-/// and its keys are written in one fixed order so a diff reads as a change of entries and nothing else.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function renderRecord(record: Record): string  // throws
-/// ```
-fn render_record(record: &Record) -> Result<String, ToolchainError> {
-    let mut entries: Map<String, Value> = Map::new();
-    for (id, entry) in record {
-        let mut object: Map<String, Value> = Map::new();
-        object.insert("scope".to_string(), Value::String(entry.scope.clone()));
-        object.insert(
-            "route".to_string(),
-            Value::String(entry.route.as_str().to_string()),
-        );
-        object.insert(
-            "manager".to_string(),
-            Value::String(entry.manager.as_str().to_string()),
-        );
-        object.insert("package".to_string(), Value::String(entry.package.clone()));
-        object.insert("version".to_string(), Value::String(entry.version.clone()));
-        let mut programs: Vec<Value> = Vec::new();
-        for program in &entry.programs {
-            programs.push(Value::String(program.clone()));
-        }
-        object.insert("programs".to_string(), Value::Array(programs));
-        entries.insert(id.clone(), Value::Object(object));
-    }
-    let mut root: Map<String, Value> = Map::new();
-    root.insert(INSTALLS_KEY.to_string(), Value::Object(entries));
-    return match serde_json::to_string_pretty(&Value::Object(root)) {
-        Ok(text) => Ok(format!("{text}\n")),
-        Err(error) => Err(ToolchainError::failure(format!(
-            "cannot render the record of manager installs: {error}"
-        ))),
-    };
-}
-
-/// What:
-/// Publishes `record` as this scope's record.
-/// Why:
-/// A reader sees the old record or the new one,
-/// never half of each,
-/// and a scope whose launcher directory does not exist yet gets it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function writeRecord(ctx: Context, record: Record): void  // throws
-/// ```
-pub fn write_record(
+pub(super) fn record_file_under(
     ctx: &Context,
-    record: &Record,
-) -> Result<(), ToolchainError> {
-    let file: PathBuf = record_file(ctx);
-    let text: String = render_record(record)?;
-    if let Some(parent) = file.parent()
-        && let Err(error) = fs::create_dir_all(parent)
-    {
-        return Err(ToolchainError::failure(format!(
-            "cannot create {}: {error}",
-            parent.display()
-        )));
-    }
-    return write_atomically(&file, &text);
+    root: &Path,
+) -> Option<PathBuf> {
+    let suffix: &Path = ctx.scope.launcher_dir.strip_prefix(&ctx.scope.root).ok()?;
+    return Some(root.join(suffix).join(RECORD_FILE_NAME));
 }
 
+/// What:
+/// The root a path names with every symbolic link resolved,
+/// or the path as it is spelled when it cannot be resolved.
+/// Why:
+/// The same checkout reached through a symbolic link is one scope,
+/// and a record that judged it by the spelling would call its own entries another scope's
+/// and erase them on the next write.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function physicalPath(path: string): string
+/// ```
+pub fn physical_path(path: &Path) -> PathBuf {
+    return fs::canonicalize(path).unwrap_or_else(|_| return path.to_path_buf());
+}
+
+/// What:
+/// Whether a record's `scope` text names this scope.
+/// Why:
+/// A record written before this rule holds the spelling the run was started with,
+/// which may be the symbolic link's,
+/// so the two spellings are compared with every link resolved rather than as text.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function thisScope(scopeText: string, root: string): boolean
+/// ```
+pub fn this_scope(
+    scope_text: &str,
+    root: &Path,
+) -> bool {
+    if scope_text == root.to_string_lossy() {
+        return true;
+    }
+    return physical_path(Path::new(scope_text)) == physical_path(root);
+}
 /// What:
 /// The entry an install of `tool` records,
 /// or `None` for a route whose payload this record does not cover.
@@ -483,7 +438,7 @@ pub fn the_entry_of(
     }
     return Some(Entry {
         id: tool.declaration.id.clone(),
-        scope: ctx.scope.root.to_string_lossy().to_string(),
+        scope: physical_path(&ctx.scope.root).to_string_lossy().to_string(),
         route: tool.declaration.route,
         manager,
         package,
@@ -499,6 +454,8 @@ pub fn the_entry_of(
 /// so a package that was already at its locked version,
 /// installed by a person or by an earlier release,
 /// is never recorded as this tool's and is never removed later.
+/// An entry the new install replaces is kept under `superseded`,
+/// because the install it names is still on the machine and only this file can say the tool made it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -516,6 +473,15 @@ pub fn record_an_install(
     if let Some(warning) = unreadable {
         return Err(ToolchainError::failure(warning));
     }
-    record.insert(entry.id.clone(), entry);
+    if let Some(old) = record.installs.get(&entry.id).cloned()
+        && !the_same_install(&old, &entry)
+        && !record
+            .superseded
+            .iter()
+            .any(|kept| return kept.id == old.id && the_same_install(kept, &old))
+    {
+        record.superseded.push(old);
+    }
+    record.installs.insert(entry.id.clone(), entry);
     return write_record(ctx, &record);
 }

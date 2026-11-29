@@ -716,13 +716,25 @@ recorded here so the owner can change it.
 Each check is the package's own `mise` task,
 run from the repository root as `mise run //package/<path>:<task>`.
 
-- Rust crates:
-  `lint:clippy`,
-  which compiles the crate and runs Clippy with warnings denied.
-  A compile break from a compiler or dependency move shows here and nowhere sooner.
-- TypeScript packages:
-  `lint:types`,
+What kind a check is comes from what its task runs,
+never from the task's name
+(`doc/troubleshooting/daily-update-times-out-a-rust-check-named-lint-types.md`):
+
+- A check whose command names the Rust toolchain
+  (`cargo`,
+  `clippy`,
+  `nextest`,
+  `rustc` or `rustup`),
+  including in a task it runs through `mise run`,
+  is a Rust check.
+  Its task is usually `lint:clippy`,
+  which compiles the crate and runs Clippy with warnings denied;
+  a compile break from a compiler or dependency move shows here and nowhere sooner.
+- A check whose command names only `tsc` is a TypeScript check.
+  Its task is usually `lint:types`,
   the package's `tsc` run through `task-tsc`.
+- A package that carries both tasks has two checks,
+  and each is read on its own.
 - Packages with neither task are not checked.
 - Not checked:
   tests,
@@ -750,6 +762,9 @@ On 2026-11-07 that was 31 Rust crates and 218 TypeScript packages;
 `ssg/aquati.cat`,
 three `test-fixture` packages and
 `zip-writer/core`).
+On 2026-11-28 the same listing gave 266 checks,
+47 of them Rust and 219 TypeScript,
+of which 15 were a Rust compile named `lint:types`.
 
 ### Before and after, in the same checkout
 
@@ -767,8 +782,12 @@ three `test-fixture` packages and
     failed then passed is recovered;
     passed then passed is unchanged;
     anything else,
-    including a check that timed out or never started because the pass ran out of time,
+    including a check that never started because the pass ran out of time,
     is unknown.
+    A check stopped at its time bound is read as what it printed:
+    one that printed an error counts as a failure on that side,
+    because that error line is what it saw,
+    and one that printed none stays unknown.
     An unknown check never gets an issue.
 
 The baseline is measured in the same checkout,
@@ -882,6 +901,13 @@ transient unit with `CPUQuota=400%`,
   longest failing 452 seconds (`ide/app`,
   a container build);
   four times the longest.
+  Measured again 2026-11-29 on the cold compile of the fuzz sidecar
+  (`cargo check --all-targets --locked --offline`,
+  335 packages resolved):
+  213 s at `CPUQuota=200%` and 584 s at `CPUQuota=66%`,
+  the share one check of six gets from the service's 400%,
+  which is where the ten-minute TypeScript bound used to stop it
+  (`doc/troubleshooting/daily-update-times-out-a-rust-check-named-lint-types.md`).
 - TypeScript check:
   10 minutes.
   Measured on 218 packages:

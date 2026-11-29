@@ -16,12 +16,13 @@ import {
 import {
   cargoLockMoves,
   causeOf,
-  checksFromTaskNames,
+  checksFromTasks,
   compareChecks,
   dailyUpdateGroups,
   firstErrorOf,
   type CheckResult,
   type FirstError,
+  type ListedTask,
   NO_ERROR_IN_OUTPUT,
   issueMarker,
   MAXIMUM_MOVE_LINES,
@@ -32,11 +33,14 @@ import {
   renderIssue,
   runChecks,
   runUpdateWithChecks,
+  taskCommandOf,
   toolchainLockMoves,
   CHECK_PASS_DEADLINE_MS,
   LISTED_ISSUE_LINES,
   RUST_CHECK_PARALLEL,
+  RUST_CHECK_TIMEOUT_MS,
   TYPESCRIPT_CHECK_PARALLEL,
+  TYPESCRIPT_CHECK_TIMEOUT_MS,
 } from '../dist/final/node/testing.mjs';
 import { parseNotificationLog, } from './daily-update-notification-recorder-fixture.ts';
 import {
@@ -77,6 +81,25 @@ function onlyFirst<Value,>(values: readonly Value[],): Value {
 }
 
 /**
+ The listing `mise tasks ls --all --json` makes for these task names, with no command text.
+
+ A task with no command text names neither the Rust toolchain nor `tsc`, so its check takes its kind from the task's
+ name; a control that wants the command to decide the kind gives one.
+
+ @param taskNames - full task names
+
+ @returns the listing
+ */
+function listingOf(taskNames: readonly string[],): readonly ListedTask[] {
+  return taskNames.map(function listed(name,) {
+    return {
+      name,
+      command: '',
+    };
+  },);
+}
+
+/**
  The first error in an output, failing the test when there is none.
 
  @param output - check output
@@ -113,6 +136,23 @@ const ZBUS_BREAK_OUTPUT = [
  The first error of that output.
  */
 const ZBUS_ERROR: FirstError = errorIn(ZBUS_BREAK_OUTPUT,);
+
+/**
+ What the sidecar printed before the daily update stopped it at its bound on 2026-11-28.
+
+ Copied from the two lines `doc/troubleshooting/daily-update-times-out-a-rust-check-named-lint-types.md` records for
+ that run (issue 6692); the location lines and the closing summary of a real rustc output are left out because the
+ record quotes those two lines only, and no assertion here rests on them.
+ */
+const SIDECAR_TIMEOUT_OUTPUT = [
+  'error[E0063]: missing field `commit_correction` in initializer of `FindingEvent`',
+  'error[E0063]: missing field `common_directory_outside_a_worktree` in initializer of `RepositoryLocation`',
+].join('\n',);
+
+/**
+ The first error of that output.
+ */
+const SIDECAR_TIMEOUT_ERROR: FirstError = errorIn(SIDECAR_TIMEOUT_OUTPUT,);
 
 /**
  A Cargo lock text with a given zbus version and one unrelated crate.
@@ -218,7 +258,7 @@ const LOCK_AFTER: string = toolchainLock({ rust: 'nightly-2026-11-07', zig: '0.1
  @returns the result
  */
 function redResult(pass: string,): CheckResult {
-  const check: PackageCheck = onlyFirst(checksFromTaskNames({ taskNames: [`//${pass}:lint:clippy`,], },),);
+  const check: PackageCheck = onlyFirst(checksFromTasks({ tasks: listingOf([`//${pass}:lint:clippy`,],), },),);
   return {
     check,
     status: 'failed',
@@ -233,20 +273,20 @@ await describe({
   name: 'what the daily update reports about the packages it breaks',
   children: [
     describe({
-      name: checksFromTaskNames.name,
+      name: checksFromTasks.name,
       children: [
         it({
           name: 'gives a Rust crate its Clippy task and a TypeScript package its types task, and ignores other tasks',
           fn: async () => {
-            const checks = checksFromTaskNames({
-              taskNames: [
+            const checks = checksFromTasks({
+              tasks: listingOf([
                 '//package/a/b:lint:clippy',
                 '//package/a/b:build',
                 '//package/c/d:lint:types',
                 '//package/c/d:lint:oxlint',
                 '//package/e/f:build',
                 '//:lint:types',
-              ],
+              ],),
             },);
             expect(checks.map((check,) => [check.package, check.kind, check.task,],),).toEqual([
               ['package/a/b', 'rust', 'lint:clippy',],
@@ -257,12 +297,12 @@ await describe({
         it({
           name: 'checks both kinds of a package that has both tasks, in a stable order, with a finite time bound each',
           fn: async () => {
-            const checks = checksFromTaskNames({
-              taskNames: [
+            const checks = checksFromTasks({
+              tasks: listingOf([
                 '//package/z/z:lint:types',
                 '//package/a/b:lint:types',
                 '//package/a/b:lint:clippy',
-              ],
+              ],),
             },);
             expect(checks.map((check,) => `${check.package}:${check.task}`,),).toEqual([
               'package/a/b:lint:clippy',
@@ -273,6 +313,120 @@ await describe({
               expect(Number.isFinite(check.timeoutMs,),).toBe(true,);
               expect(check.timeoutMs,).toBeGreaterThan(0,);
             }
+          },
+        },),
+        it({
+          name: 'takes the kind from what the check runs, so a Rust compile named types gets the Rust bound and the tsc'
+            + ' run in a directory that also holds a Cargo.toml keeps the TypeScript one',
+          fn: async () => {
+            const checks = checksFromTasks({
+              tasks: [
+                // package/git-policy/cli.fuzz/mise.toml, `lint:types`: the compile that timed out in issue 6692.
+                {
+                  name: '//package/git-policy/cli.fuzz:lint:types',
+                  command: 'cargo check --all-targets --locked --offline\ncargo clippy --all-targets --locked --offline -- -D warnings',
+                },
+                // package/git-policy/cli/mise.toml extends the repository's `lint:types` task template (mise.toml,
+                // `[task_templates."lint:types"]`), which mise resolves to this tsc run for a directory that also
+                // holds a Cargo.toml.
+                {
+                  name: '//package/git-policy/cli:lint:types',
+                  command: "node --input-type=module-typescript -e\nrunWorkspaceNode('package/monorepo-task/core-exec', 'tsc-filter', ['--build'])",
+                },
+                // package/browserslist/core-rust/mise.toml, `lint:types`: a directory with the same three files as
+                // package/git-policy/cli, whose check is Rust.
+                {
+                  name: '//package/browserslist/core-rust:lint:types',
+                  command: 'cargo check\ncargo clippy --release --all-targets -- -D warnings',
+                },
+                // package/music-player/android-app/mise.toml, `lint:clippy`: the Rust crate sits in a `rust` folder,
+                // so no Cargo.toml stands in the package directory, and the compile runs from a node dispatcher.
+                {
+                  name: '//package/music-player/android-app:lint:clippy',
+                  command: '{{vars.android_clippy_dispatch}}\nrunAndroidClippy(["clippy", "--release", "--all-targets", "--", "--deny", "warnings"])\n',
+                },
+              ],
+            },);
+            expect(checks.map((check,) => [check.package, check.kind, check.timeoutMs,],),).toEqual([
+              ['package/browserslist/core-rust', 'rust', RUST_CHECK_TIMEOUT_MS,],
+              ['package/git-policy/cli', 'typescript', TYPESCRIPT_CHECK_TIMEOUT_MS,],
+              ['package/git-policy/cli.fuzz', 'rust', RUST_CHECK_TIMEOUT_MS,],
+              ['package/music-player/android-app', 'rust', RUST_CHECK_TIMEOUT_MS,],
+            ],);
+          },
+        },),
+        it({
+          name: 'follows a task that runs other tasks, and gives a check that compiles Rust in any of them the Rust bound',
+          fn: async () => {
+            const checks = checksFromTasks({
+              tasks: [
+                // package/zfs/request-to-openzfs-kernel-device/mise.toml: `lint:types` names two tasks of its own.
+                {
+                  name: '//package/zfs/request-to-openzfs-kernel-device:lint:types',
+                  command: 'mise run lint:types:crate\nmise run lint:types:tooling',
+                },
+                {
+                  name: '//package/zfs/request-to-openzfs-kernel-device:lint:types:crate',
+                  command: 'cargo check\ncargo clippy --release --all-targets -- -D warnings',
+                },
+                {
+                  name: '//package/zfs/request-to-openzfs-kernel-device:lint:types:tooling',
+                  command: 'tsc --noEmit --project tsconfig.json',
+                },
+                // A check that names a task of another package is read through that task too.
+                {
+                  name: '//package/a/b:lint:types',
+                  command: 'mise run //package/c/d:compile',
+                },
+                {
+                  name: '//package/c/d:compile',
+                  command: 'cargo build --locked',
+                },
+              ],
+            },);
+            expect(checks.map((check,) => [check.package, check.kind,],),).toEqual([
+              ['package/a/b', 'rust',],
+              ['package/zfs/request-to-openzfs-kernel-device', 'rust',],
+            ],);
+          },
+        },),
+        it({
+          name: 'takes the kind from the task name when the command names neither the Rust toolchain nor tsc',
+          fn: async () => {
+            const checks = checksFromTasks({ tasks: listingOf(['//package/t/p:lint:clippy', '//package/t/p:lint:types',],), },);
+            expect(checks.map((check,) => [check.task, check.kind, check.timeoutMs,],),).toEqual([
+              ['lint:clippy', 'rust', RUST_CHECK_TIMEOUT_MS,],
+              ['lint:types', 'typescript', TYPESCRIPT_CHECK_TIMEOUT_MS,],
+            ],);
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: taskCommandOf.name,
+      children: [
+        it({
+          name: 'reads a listed task as the shell it runs with and every line of its run, one per line',
+          fn: async () => {
+            expect(
+              taskCommandOf({
+                name: '//package/git-policy/cli.fuzz:lint:types',
+                shell: null,
+                run: ['cargo check --all-targets --locked --offline', 'cargo clippy --all-targets',],
+              },),
+            ).toBe('cargo check --all-targets --locked --offline\ncargo clippy --all-targets',);
+            expect(
+              taskCommandOf({ name: '//package/a/b:lint:types', shell: 'node --input-type=module-typescript -e', run: [], },),
+            ).toBe('node --input-type=module-typescript -e',);
+          },
+        },),
+        it({
+          name: 'answers nothing for a task that names no command, or for a value that is no task at all',
+          fn: async () => {
+            expect(taskCommandOf({ name: '//package/a/b:lint', depends: ['lint:types',], run: null, },),).toBe('',);
+            expect(taskCommandOf({ name: '//package/a/b:lint', run: [1,], },),).toBe('',);
+            expect(taskCommandOf(null,),).toBe('',);
+            expect(taskCommandOf('a task',),).toBe('',);
           },
         },),
       ],
@@ -339,7 +493,7 @@ await describe({
         it({
           name: 'names a check newly red only when it passed before and fails after',
           fn: async () => {
-            const check = onlyFirst(checksFromTaskNames({ taskNames: ['//package/a/b:lint:clippy',], },),);
+            const check = onlyFirst(checksFromTasks({ tasks: listingOf(['//package/a/b:lint:clippy',],), },),);
             /**
              Builds a result with a status.
              */
@@ -359,9 +513,76 @@ await describe({
           },
         },),
         it({
+          name: 'treats a check stopped at its bound after printing an error as what it is, and a stop that printed none as unknown',
+          fn: async () => {
+            /**
+             The sidecar's own check: a Rust compile bounded by the Rust kind.
+             */
+            const check = onlyFirst(checksFromTasks({
+              tasks: [
+                {
+                  name: '//package/git-policy/cli.fuzz:lint:types',
+                  command: 'cargo check --all-targets --locked --offline',
+                },
+              ],
+            },),);
+            /**
+             Every result the comparison has to tell apart.
+             */
+            const results: Readonly<Record<'failed' | 'passed' | 'stoppedWithError' | 'stoppedWithoutError', CheckResult>> = {
+              passed: {
+                check,
+                status: 'passed',
+                seconds: 3,
+              },
+              failed: {
+                check,
+                status: 'failed',
+                seconds: 3,
+              },
+              stoppedWithError: {
+                check,
+                status: 'timed-out',
+                seconds: 600.5,
+                firstError: SIDECAR_TIMEOUT_ERROR,
+              },
+              stoppedWithoutError: {
+                check,
+                status: 'timed-out',
+                seconds: 600.5,
+              },
+            };
+            const stoppedWithError = results.stoppedWithError;
+            const stoppedWithoutError = results.stoppedWithoutError;
+            /**
+             The verdict the comparison gives one pair of results.
+             */
+            const verdictOf = (earlier: CheckResult, later: CheckResult,): string | undefined =>
+              compareChecks({ before: [earlier,], after: [later,], },)[0]?.verdict;
+            expect({
+              newlyRed: verdictOf(results.passed, stoppedWithError,),
+              alreadyRed: verdictOf(stoppedWithError, stoppedWithError,),
+              recovered: verdictOf(stoppedWithError, results.passed,),
+              redBeforeFailedAfter: verdictOf(results.failed, stoppedWithError,),
+              noErrorBefore: verdictOf(stoppedWithoutError, results.passed,),
+              noErrorAfter: verdictOf(results.passed, stoppedWithoutError,),
+            },).toEqual({
+              newlyRed: 'newly-red',
+              alreadyRed: 'already-red',
+              recovered: 'recovered',
+              redBeforeFailedAfter: 'already-red',
+              noErrorBefore: 'unknown',
+              noErrorAfter: 'unknown',
+            },);
+            expect(compareChecks({ before: [results.passed,], after: [stoppedWithError,], },)[0]?.reason,).toBe(
+              'passed before the update and was stopped at its time bound after printing an error',
+            );
+          },
+        },),
+        it({
           name: 'cannot tell when either side timed out, never ran or is missing, and says why',
           fn: async () => {
-            const check = onlyFirst(checksFromTaskNames({ taskNames: ['//package/a/b:lint:clippy',], },),);
+            const check = onlyFirst(checksFromTasks({ tasks: listingOf(['//package/a/b:lint:clippy',],), },),);
             const result = (status: CheckResult['status'],): CheckResult => ({ check, status, seconds: 1, });
             for (
               const [before, after,] of [
@@ -737,12 +958,52 @@ await describe({
               tracked: {},
               checks: Object.fromEntries(names.map((name,) => [name, { before: PASSES, after: PASSES, },],),),
             },);
-            const checks = checksFromTaskNames({ taskNames: names, },);
+            const checks = checksFromTasks({ tasks: listingOf(names,), },);
             const results = await runChecks({ effects: checkEffects, checks, deadlineAt: CHECK_PASS_DEADLINE_MS, log: () => undefined, },);
             expect(results.length,).toBe(checks.length,);
             expect(results.every((result,) => result.status === 'passed',),).toBe(true,);
             expect(world.maximumInFlight,).toBeLessThanOrEqual(RUST_CHECK_PARALLEL + TYPESCRIPT_CHECK_PARALLEL,);
             expect(world.maximumInFlight,).toBeGreaterThan(1,);
+          },
+        },),
+        it({
+          name: 'keeps the first error a check printed before its time bound stopped it, and names it on the journal line',
+          fn: async () => {
+            /**
+             Lines the pass wrote to the journal.
+             */
+            const lines: string[] = [];
+            /**
+             The check that stopped, named as the journal names it.
+             */
+            const stoppedCheck = '//package/git-policy/cli.fuzz:lint:types';
+            const { checkEffects, } = fixture({
+              tracked: {},
+              checks: {
+                [stoppedCheck]: {
+                  before: {
+                    exitCode: 1,
+                    timedOut: true,
+                    seconds: 600.5,
+                    output: SIDECAR_TIMEOUT_OUTPUT,
+                  },
+                  after: PASSES,
+                },
+              },
+            },);
+            const [result,] = await runChecks({
+              effects: checkEffects,
+              checks: checksFromTasks({
+                tasks: [{ name: stoppedCheck, command: 'cargo check --all-targets --locked --offline', },],
+              },),
+              deadlineAt: CHECK_PASS_DEADLINE_MS,
+              log: (line,) => lines.push(line,),
+            },);
+            expect(result?.status,).toBe('timed-out',);
+            expect(result?.firstError,).toEqual(SIDECAR_TIMEOUT_ERROR,);
+            expect(lines,).toEqual([
+              `check timed-out in 600.5 s: package/git-policy/cli.fuzz lint:types (${SIDECAR_TIMEOUT_ERROR.code})`,
+            ],);
           },
         },),
         it({
@@ -761,7 +1022,7 @@ await describe({
             },);
             const results = await runChecks({
               effects: checkEffects,
-              checks: checksFromTaskNames({ taskNames: names, },),
+              checks: checksFromTasks({ tasks: listingOf(names,), },),
               deadlineAt: 1,
               log: () => undefined,
             },);
@@ -850,6 +1111,39 @@ await describe({
             expect(result.exitCode,).toBe(0,);
             expect(result.checks.newlyRed.map((entry,) => entry.check.package,),).toEqual(['package/a/b',],);
             expect(result.checks.alreadyRed.map((entry,) => entry.check.package,),).toEqual(['package/c/d',],);
+          },
+        },),
+        it({
+          name: 'gives a Rust compile named lint:types the Rust bound and the tsc run beside a Cargo.toml the TypeScript one',
+          fn: async () => {
+            const { effects, checkEffects, world, } = fixture({
+              tracked: { 'toolchain.lock.json': LOCK_BEFORE, },
+              checks: {
+                '//package/git-policy/cli.fuzz:lint:types': { before: PASSES, after: PASSES, },
+                '//package/git-policy/cli:lint:types': { before: PASSES, after: PASSES, },
+              },
+              commands: {
+                '//package/git-policy/cli.fuzz:lint:types': 'cargo check --all-targets --locked --offline',
+                '//package/git-policy/cli:lint:types':
+                  "runWorkspaceNode('package/monorepo-task/core-exec', 'tsc-filter', ['--build'])",
+              },
+              edits: { 'mise run toolchain:update': { 'toolchain.lock.json': LOCK_AFTER, }, },
+            },);
+            await runUpdateWithChecks({
+              effects,
+              checkEffects,
+              groups: dailyUpdateGroups({ globalLockPath: FIXTURE_GLOBAL_LOCK, },),
+            },);
+            expect(
+              world.checksRun.filter(function isBaseline(run,) {
+                return run.pass === 'before';
+              },)
+                .map((run,) => [run.key, run.kind, run.timeoutMs,],)
+                .toSorted(),
+            ).toEqual([
+              ['//package/git-policy/cli.fuzz:lint:types', 'rust', RUST_CHECK_TIMEOUT_MS,],
+              ['//package/git-policy/cli:lint:types', 'typescript', TYPESCRIPT_CHECK_TIMEOUT_MS,],
+            ],);
           },
         },),
         it({
@@ -960,6 +1254,44 @@ await describe({
             },);
             expect(world.ghCalls.some((call,) => call.args[1] === 'create',),).toBe(false,);
             expect(world.ghCalls.find((call,) => call.args[1] === 'comment',)?.args[2],).toBe('9',);
+          },
+        },),
+        it({
+          name: 'opens an issue for the check that printed an error and was stopped at its bound, naming the error',
+          fn: async () => {
+            const { effects, checkEffects, world, } = fixture({
+              tracked: {
+                'toolchain.lock.json': LOCK_BEFORE,
+                'package/git-policy/cli.fuzz/Cargo.lock': cargoLock('5.19.0',),
+              },
+              checks: {
+                '//package/git-policy/cli.fuzz:lint:types': {
+                  before: PASSES,
+                  after: {
+                    exitCode: 1,
+                    timedOut: true,
+                    seconds: 600.5,
+                    output: SIDECAR_TIMEOUT_OUTPUT,
+                  },
+                },
+              },
+              commands: { '//package/git-policy/cli.fuzz:lint:types': 'cargo check --all-targets --locked --offline', },
+              edits: {
+                'mise run toolchain:update': { 'toolchain.lock.json': LOCK_AFTER, },
+                'mise exec -- cargo-shadow update': { 'package/git-policy/cli.fuzz/Cargo.lock': cargoLock('6.2.1',), },
+              },
+            },);
+            const result = await runUpdateWithChecks({
+              effects,
+              checkEffects,
+              groups: dailyUpdateGroups({ globalLockPath: FIXTURE_GLOBAL_LOCK, },),
+            },);
+            expect(result.checks.newlyRed.map((entry,) => entry.check.package,),).toEqual(['package/git-policy/cli.fuzz',],);
+            expect(result.checks.unknown,).toEqual([],);
+            const creates = world.ghCalls.filter((call,) => call.args[1] === 'create',);
+            expect(creates.length,).toBe(1,);
+            expect(creates[0]?.stdin,).toContain(SIDECAR_TIMEOUT_ERROR.code,);
+            expect(creates[0]?.stdin,).toContain('`zbus` 5.19.0 to 6.2.1',);
           },
         },),
         it({

@@ -103,6 +103,10 @@ export const THE_POOLS: readonly ArmPool[] = [
     pool: 'removalforce11',
     root: 'removal-force-arm-11',
   },
+  {
+    pool: 'removalforce12',
+    root: 'removal-force-arm-12',
+  },
 ];
 
 /**
