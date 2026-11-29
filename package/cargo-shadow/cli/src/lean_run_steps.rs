@@ -357,14 +357,46 @@ pub fn run_podman(
         &mut log,
     );
     let verb: &str = if dry_run { "would remove" } else { "removed" };
-    let mut lines: Vec<String> = vec![format!(
-        "podman: {verb} {} images and {} volumes; {} images were gone with another one of this run; kept {} images and {} volumes",
-        outcome.images.len(),
-        outcome.volumes.len(),
-        outcome.gone_with_another.len(),
-        outcome.kept_images.len(),
-        outcome.kept_volumes.len()
-    )];
+    // What: the summary says which of the two lists Podman never answered, and counts only what was judged.
+    // Why: a pass whose lists could not be asked read as a pass that had looked and found nothing to do (Low 1 of the
+    // alpha.20 read).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const unasked = [!outcome.imagesListed ? 'images' : '', !outcome.volumesListed ? 'volumes' : ''].filter(Boolean);
+    // ```
+    let mut unasked: Vec<&str> = Vec::new();
+    if !outcome.images_listed {
+        unasked.push("images");
+    }
+    if !outcome.volumes_listed {
+        unasked.push("volumes");
+    }
+    let mut lines: Vec<String> = Vec::new();
+    if unasked.is_empty() {
+        lines.push(format!(
+            "podman: {verb} {} images and {} volumes; {} images were gone with another one of this run; kept {} images and {} volumes; a volume's creation, never its last use, is the age it was judged on",
+            outcome.images.len(),
+            outcome.volumes.len(),
+            outcome.gone_with_another.len(),
+            outcome.kept_images.len(),
+            outcome.kept_volumes.len()
+        ));
+    } else {
+        lines.push(format!(
+            "podman: this pass judged no {} at all, because Podman could not be asked for the list; nothing of that kind was removed and the failures are named below",
+            unasked.join(" and no ")
+        ));
+        let judged: String = format!(
+            "{verb} {} images and {} volumes; {} images were gone with another one of this run; kept {} images and {} volumes",
+            outcome.images.len(),
+            outcome.volumes.len(),
+            outcome.gone_with_another.len(),
+            outcome.kept_images.len(),
+            outcome.kept_volumes.len()
+        );
+        lines.push(format!("  what this pass did judge: {judged}"));
+    }
     for failure in &outcome.failures {
         lines.push(format!("  podman failure: {failure}"));
     }
