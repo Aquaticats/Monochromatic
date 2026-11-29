@@ -37,10 +37,16 @@ use crate::lean_text::{
     extension_is,
     read_small_bytes,
 };
-/// The owners of a path and of a name that may not be text.
+/// The owners of a path and of a name that may not be text,
+/// and the file system the stamp of a file is read from.
 use std::{
     ffi::OsString,
-    os::unix::ffi::OsStringExt,
+    fs,
+    io,
+    os::unix::{
+        ffi::OsStringExt,
+        fs::MetadataExt,
+    },
     path::{
         Path,
         PathBuf,
@@ -442,14 +448,13 @@ pub struct Leads {
     pub lists_relative_prerequisites: bool,
 }
 
-/// What:
 /// `pub(super) fn leads_in(tree: &Path, scopes: &SourceScopes, dependency_file: &Path) -> Result<Leads, String>` is every path a
 /// rule of a
 /// dependency-information file lists that names a source outside the tree,
 /// the build base,
 /// the registry,
 /// git and the toolchains,
-/// and how many of them named a path that is not absolute.
+/// and whether one of them named a path that is not absolute.
 /// Why:
 /// Each is a lead to the workspace the tree was built for,
 /// and the read of the file waits on nothing:
@@ -462,6 +467,44 @@ pub struct Leads {
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function leadsIn(tree: string, scopes: SourceScopes, dependencyFile: string): string[]  // throws when unread
+/// ```
+/// What:
+/// `fn stamp_of(path: &Path) -> io::Result<(u64, i64, i64)>` is a file's length and modification time,
+/// as one value a read compares with the same value read again.
+/// Why:
+/// A file a build is writing while the pass reads it can end in the middle of a path,
+/// and a path read from half a line names nothing or names another file
+/// (Low 4 of the alpha.22 read).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const stampOf = (path: string): [number, number, number] => { const s = lstatSync(path); return [s.size, s.mtimeMs, 0]; };
+/// ```
+fn stamp_of(path: &Path) -> io::Result<(u64, i64, i64)> {
+    let metadata: fs::Metadata = fs::symlink_metadata(path)?;
+    return Ok((metadata.len(), metadata.mtime(), metadata.mtime_nsec()));
+}
+
+/// What:
+/// `pub(super) fn leads_in(tree: &Path, scopes: &SourceScopes, dependency_file: &Path) -> Result<Leads, String>` is every path a
+/// rule of a
+/// dependency-information file lists that names a source outside the tree,
+/// the build base,
+/// the registry,
+/// git and the toolchains,
+/// and whether one of them named a path that is not absolute.
+/// Why:
+/// Each is a lead to the workspace the tree was built for,
+/// and the read of the file waits on nothing:
+/// a dependency-information file is a name inside a build tree,
+/// so a pipe or a device at it must not hold the pass,
+/// and the whole file is read, because a rule the reader never reached is a lead it never weighed.
+/// `Err` is the reason the file could not be read whole,
+/// and a tree with one such file is kept rather than judged on the leads the other files name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function leadsIn(tree: string, scopes: SourceScopes, dependencyFile: string): Leads  // throws when unread
 /// ```
 pub(super) fn leads_in(
     tree: &Path,
@@ -477,11 +520,41 @@ pub(super) fn leads_in(
     // const buffer = readSmallBytes(dependencyFile, DEPENDENCY_FILE_BYTES + 1);
     // if (buffer.length > DEPENDENCY_FILE_BYTES) throw new Error(`longer than ${DEPENDENCY_FILE_BYTES} bytes`);
     // ```
+    // What: `stamp_of` is read before the file and again after it, and a file whose length or time moved was not read whole.
+    // Why: a build script writing the file while the pass reads it leaves a path cut in the middle, which names nothing or names
+    // another file, and the leads of that file were never weighed (Low 4 of the alpha.22 read).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const before = stampOf(dependencyFile);  // throws when the file cannot be stamped
+    // ```
+    let before: (u64, i64, i64) = match stamp_of(dependency_file) {
+        Ok(found) => found,
+        Err(error) => return Err(error.to_string()),
+    };
     let buffer: Vec<u8> =
         match read_small_bytes(dependency_file, DEPENDENCY_FILE_BYTES.saturating_add(1)) {
             Ok(bytes) => bytes,
             Err(error) => return Err(error.to_string()),
         };
+    // What: `crate::failpoints::change_the_file_during_its_read` appends a byte to a file a control armed for this.
+    // Why: the change has to land between the read and the stamp after it, which no test can time from outside.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // changeTheFileDuringItsRead(dependencyFile);
+    // ```
+    #[cfg(test)]
+    crate::failpoints::change_the_file_during_its_read(dependency_file);
+    let after: (u64, i64, i64) = match stamp_of(dependency_file) {
+        Ok(found) => found,
+        Err(error) => return Err(error.to_string()),
+    };
+    if before != after {
+        return Err(String::from(
+            "it changed while it was read, so the rules it holds were not read whole",
+        ));
+    }
     if buffer.len() > DEPENDENCY_FILE_BYTES {
         return Err(format!(
             "it is longer than the {DEPENDENCY_FILE_BYTES} bytes one dependency-information file may hold and be read whole"
@@ -531,29 +604,22 @@ pub(super) fn leads_in(
             lists_relative_prerequisites = true;
             continue;
         }
-        for path in std::iter::once(primary).chain(others.iter()) {
-            let path: PathBuf = path.clone();
-            let _ = &path;
-        // What: `path.has_root()` asks whether the path starts at the file system's root, and `starts_with(tree)` whether it lies
-        // inside the tree that holds the file; a relative one is left out.
-        // Why: A relative prerequisite is named against the directory the compiler ran in, not against the tree
-        // (`translate_dep_info` in cargo's `src/compiler/output_depinfo.rs` writes the paths as `rustc` saw them, relative to its
-        // working directory), and this reader cannot resolve one from a dependency-information file inside a build tree.
-        // So a tree whose only prerequisites are relative names no lead and is one nothing identifies, which waits the longer period:
-        // the reading errs toward keeping, and the sentence that said a relative name is inside the tree's own output was not true
-        // (Low 11 of the alpha.21 read).
+        // What: every reading of this prerequisite is answered, and the file system says which of them names a file.
+        // Why: a path that ends in a backslash has two readings, and a C compiler's escaping gives the same bytes another path
+        // (Medium 2 of the alpha.20 read and Low 10 of the alpha.21 read).
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // if (!path.startsWith('/') || path.startsWith(`${tree}/`)) continue;
+        // for (const path of [primary, ...others]) { if (path.startsWith(tree)) continue; if (!scopes.namesAWorkspaceSource(path)) continue; leads.push(path); }
         // ```
-        if path.starts_with(tree) {
-            continue;
-        }
-        if !scopes.names_a_workspace_source(&path) {
-            continue;
-        }
-            leads.push(path);
+        for path in std::iter::once(primary).chain(others.iter()) {
+            if path.starts_with(tree) {
+                continue;
+            }
+            if !scopes.names_a_workspace_source(path) {
+                continue;
+            }
+            leads.push(path.clone());
         }
     }
     return Ok(Leads {

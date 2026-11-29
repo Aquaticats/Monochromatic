@@ -1754,3 +1754,45 @@ fn a_directory_holding_only_examples_is_a_profile_directory() {
     );
     assert!(!profiles.contains(&plain), "{profiles:?}");
 }
+
+/// Low 4 of the alpha.22 read:
+/// a dependency-information file was read once with nothing asking whether it was read whole,
+/// so a file a build script is writing could end in the middle of a path,
+/// and a cut path names nothing and reads as a gone lead.
+/// The file's length and time are read before it and after it,
+/// and a file that moved between the two answers as one the pass did not read.
+/// The change is planted by a failpoint between the read and the stamp after it,
+/// which is the only place a reader can see it,
+/// and the control reads the same file with nothing changing it.
+#[test]
+fn a_dependency_file_that_changes_while_it_is_read_keeps_the_tree() {
+    let root = scratch();
+    let base: PathBuf = root.path().join("base");
+    let tree: PathBuf = make_tree(&base, "ab/00000000000006", None);
+    let gone: PathBuf = root.path().join("gone/src/lib.rs");
+    let file: PathBuf = dependency_file(&tree, "alpha");
+    written(
+        &file,
+        &rule(&format!("{}/alpha.d", tree.display()), &[&gone.display().to_string()]),
+    );
+    crate::failpoints::arm_a_file_that_changes_while_it_is_read(&file);
+    match workspace_at(&base, &tree) {
+        Workspace::Unread {
+            file: named,
+            why,
+        } => {
+            assert_eq!(named, file, "the answer names the file that moved");
+            assert!(
+                why.contains("changed while it was read"),
+                "the answer says the file moved while it was read: {why}"
+            );
+        }
+        other => panic!("a file that moved under the read was not read whole: {other:?}"),
+    }
+    // The control: the same file with nothing changing it answers the lead its rule names.
+    let read: Workspace = workspace_at(&base, &tree);
+    assert!(
+        matches!(read, Workspace::Lead { .. }),
+        "an unchanged file is read whole and names its lead: {read:?}"
+    );
+}

@@ -103,6 +103,10 @@ thread_local! {
     /// or `None` on an ordinary run.
     static LISTING_FAILS_AT_OF: RefCell<Option<(std::path::PathBuf, std::ffi::OsString)>> =
         const { RefCell::new(None) };
+    /// The one dependency-information file whose next read on this thread has one byte appended to it while it is read,
+    /// when a control armed one,
+    /// or `None` on an ordinary run.
+    static FILE_CHANGES_WHILE_READ: RefCell<Option<std::path::PathBuf>> = const { RefCell::new(None) };
     /// How many trees the idle-trees pass has read and how many it must read before the clock reads as past its deadline,
     /// when a control armed the clock (`arm_lean_clock_after_trees`),
     /// or `None` on an ordinary run.
@@ -650,6 +654,49 @@ pub(crate) fn listing_that_fails_at(directory: &Path) -> Option<std::ffi::OsStri
         }
         return pending.take().map(|(_armed, entry)| return entry);
     });
+}
+
+/// What:
+/// `pub fn arm_a_file_that_changes_while_it_is_read(path: &Path)` makes the next read of exactly this file on this thread append one
+/// byte to it after the bytes were read and before their stamp is read again.
+/// Why:
+/// A build script rewriting a dependency-information file while the pass reads it cannot be timed from outside a test build,
+/// and the reader has to answer that it did not read the file whole.
+/// The arm writes to the file, so the control measures the read's own comparison rather than a flag beside it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function armAFileThatChangesWhileItIsRead(path: string): void
+/// ```
+pub fn arm_a_file_that_changes_while_it_is_read(path: &Path) {
+    FILE_CHANGES_WHILE_READ.with(|slot| {
+        *slot.borrow_mut() = Some(path.to_path_buf());
+    });
+}
+
+/// What:
+/// `pub(crate) fn change_the_file_during_its_read(path: &Path)` appends one byte to the file a control armed, and disarms it.
+/// Why:
+/// The change has to land between the read and the stamp that follows it, which is the only place the reader can see it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function changeTheFileDuringItsRead(path: string): void
+/// ```
+pub(crate) fn change_the_file_during_its_read(path: &Path) {
+    let armed: Option<std::path::PathBuf> = FILE_CHANGES_WHILE_READ.with(|slot| {
+        let mut pending = slot.borrow_mut();
+        let matches: bool = pending.as_deref() == Some(path);
+        if matches { return pending.take(); }
+        return None;
+    });
+    let Some(armed) = armed else {
+        return;
+    };
+    if let Ok(mut file) = std::fs::OpenOptions::new().append(true).open(&armed) {
+        use std::io::Write;
+        let _ = file.write_all(b" ");
+    }
 }
 
 /// What:

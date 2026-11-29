@@ -1307,6 +1307,10 @@ and one five levels down is still not seen,
 which Cargo does not write.
 The activity read answers a folder it could not list the same way,
 so a tree whose writes nobody could see is skipped rather than timed.
+A file's length and modification time are read before it and after it:
+a file that moved between the two answers as one that was not read whole,
+because a build script writing it can leave a path cut in the middle
+(Low 4 of the alpha.22 read).
 A token that ends in a backslash has two readings
 (an escaped space,
 and a path whose own last character is a backslash),

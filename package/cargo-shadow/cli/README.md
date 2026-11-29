@@ -1513,6 +1513,10 @@ Six mechanisms
   which Cargo does not write.
   The activity read answers a folder it could not list the same way,
   so a tree whose writes nobody could see is skipped rather than timed.
+  A file's length and modification time are read before it and after it,
+  and a file that moved between the two answers as one the pass did not read whole,
+  because a build script writing it can leave a path cut in the middle that names nothing and reads as a gone lead
+  (Low 4 of the same read).
   The prerequisite is read with every producer's escaping:
   a backslash and a space are one space in a path,
   and a tab or a no-break space is part of the name it is inside,
