@@ -2036,6 +2036,94 @@ so those three arms measured no repair in this guest and their ratios prove noth
 the arm's own log is what says so,
 and nothing of this round's brief covers it.
 
+### The slot-state driver's marker list and its step, 2026-11-29T07:17:59-05:00
+
+This is issue 6711:
+the slot-state arm's two removal answers,
+the marker list the driver greps out of that arm's log,
+and the control that now holds the two together on the host.
+It is one guest,
+made and destroyed by the round,
+prepared by the recipe,
+and built from a fresh build of `4c6d3d1c85ce6b378f5b3e04f1fd024c617561bb`,
+whose branch was merged with `origin/main` at `7935651326fe4457757841505b1da4798caa8ef7` after the run.
+Nothing here is approved or final:
+the owner declares completion,
+and what was checked is the step named below.
+
+The create's own line named the size it took,
+and the line is abridged here because a committed record names no machine identifier:
+
+```text
+[info] [2026-11-29T11:12:23.680Z] [mvm] [ovhCreate] creating <the machine's name> (flavor b3-8-flex, image Ubuntu 24.04) in <the project's region>
+```
+
+The guest booted kernel `6.8.0-136-generic`.
+Its preparation built and loaded the module in it,
+and `guest-build.log` records both answers as `zfs-2.4.4-1` and `zfs-kmod-2.4.4-1`.
+
+The steps' own wall times,
+each from `date --iso-8601=seconds` at that step's start and end:
+
+- the recipe's `create` ran from 2026-11-29T06:12:09-05:00 to 2026-11-29T06:13:34-05:00;
+- the recipe's `prepare` ran from 2026-11-29T06:13:45-05:00 to 2026-11-29T06:24:45-05:00;
+- `e2e:zfs-slot-state`'s `run` ran from 2026-11-29T07:17:59-05:00 to 2026-11-29T07:27:01-05:00;
+- the recipe's `destroy` ran from 2026-11-29T07:30:27-05:00 to 2026-11-29T07:30:58-05:00.
+
+The arm's own result line was `test result: ok. 1 passed`,
+with no `SKIPPED` line in its log,
+and the step ended zero.
+These are the marker lines `slot-state-arm.log` holds,
+in the order the arm printed them:
+
+```text
+SLOT-STATE mounted class=mounted managed clone dataset=git-policy-cli-slot-state/step8/monochromatic-git-worktree-clone-datasets/one
+SLOT-STATE record-behind-mount class=cannot be proved
+MOVE-REFUSAL mounted cause=bound
+MOVE-REFUSAL mounted git=refused-busy
+MOVE-REFUSAL wrapper-mounted cause=bound status=refused
+SLOT-STATE unmounted class=known unmounted clone intent=mount-requested
+MOVE-REFUSAL unmounted cause=bound
+MOVE-REFUSAL wrapper-unmounted cause=bound status=refused
+MOVE-REFUSAL unmounted git=succeeded
+PRUNE-POINTER intact registration=kept
+PRUNE-POINTER restored registration=kept
+REPAIR damaged registration=stands
+SLOT-STATE pending-add class=pending add
+SLOT-STATE pending-removal class=pending removal
+REPAIR pruned registration=gone
+SLOT-STATE scene slot=removal class=known unmounted clone intent=unmount-requested
+REMOVAL wrapper class=known-unmounted-clone force=none status=refused clone=stands
+REMOVAL wrapper class=known-unmounted-clone force=one status=removed clone=gone records=gone
+SLOT-STATE scene slot=aliased-removal class=known unmounted clone intent=unmount-requested
+REMOVAL wrapper-through-a-shell-alias class=known-unmounted-clone status=removed clone=gone records=gone
+SLOT-STATE done
+```
+
+Both answers of the unmounted clone's removal are above,
+which is what the list had lost before the round:
+the unforced refusal and the removal one force makes.
+
+Two plants showed the step red for the two ways an arm and its list can disagree,
+and neither was committed.
+
+- The arm made to fail:
+  one assertion in the guest's build of the arm read the unforced removal's exit as `0` where the wrapper refuses with `1`.
+  The step ended 1 at the arm,
+  and its log holds the arm's own line:
+  ``assertion `left == right` failed: an unforced removal of an unmounted clone is refused: `git worktree remove` is refused: the clone bound to the slot `removal` is unmounted from its slot, ... one force passes this refusal.``
+  with `left: Some(1)` and `right: Some(0)`,
+  and `test result: FAILED. 0 passed; 1 failed`.
+- A marker taken out of the arm:
+  the guest's build no longer printed `PRUNE-POINTER intact registration=kept`,
+  so the arm passed with `test result: ok. 1 passed` and the step failed at its marker check.
+  The step's own message for that run was one line and no more,
+  `mvm exec exited 1; see guest-slot-state.log`,
+  because the check was a bare `grep --quiet` whose failure ended the guest's script.
+  The check now says the line it did not find,
+  and the same plant run again with that change ended 1 with
+  `the slot-state arm printed no line holding: PRUNE-POINTER intact registration=kept`.
+
 ## Guest work that runs longer than the agent's safe length
 
 A guest command of a driver's step runs in a process group of its own,
