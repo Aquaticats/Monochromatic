@@ -153,6 +153,12 @@ the commit the installed `cargo 1.102.0-nightly (ae8f06eb4 2026-11-21)` reports:
   which is the end of the build
   (`src/compiler/layout.rs:261-290`,
   `open_rw_exclusive_create(".cargo-build-lock", ...)`).
+  The order is visible in the build's own code:
+  `BuildRunner::compile` prepares the units,
+  and so takes the lock,
+  at `src/compiler/build_runner/mod.rs:179`,
+  through `prepare_units` at `:436`,
+  and computes the fingerprints in the loop after it at `:192-195`.
   The function's own doc says,
   "will block if the directory is already locked" (`src/compiler/layout.rs:225`).
 - The lock is `flock`:
@@ -170,9 +176,9 @@ the commit the installed `cargo 1.102.0-nightly (ae8f06eb4 2026-11-21)` reports:
   and the folder is local ZFS.
 - A second lock lives beside it:
   `<target-dir>/<profile>/.cargo-lock`,
-  taken shared,
+  which is taken shared,
   and `.cargo-artifact-lock`,
-  all exclusively and only when the caller asks for it
+  which is taken exclusively and only when the caller asks for it
   (`src/compiler/layout.rs:286-305`).
   A full `cargo clean` takes no lock at all and removes both the artifact and build directories
   (`src/ops/cargo_clean.rs:128-139`);
@@ -344,9 +350,11 @@ two come from this round's reading.
 A removal of one unit,
 under the profile's lock,
 with a process scan,
-leaves 1 and 2 unanswered only in the sense that they cannot happen:
-the lock excludes 1 for cooperating builds,
-and 2 needs a split the unit granularity never makes.
+answers 1 and 2 in the strongest way available:
+1 cannot happen for a cooperating build,
+because the lock excludes it,
+and 2 needs a split between a unit's fingerprint and its output,
+which the unit granularity never makes.
 It answers 3 only if something else keeps a fresh copy's units,
 and 4 only by luck of timing.
 
@@ -561,7 +569,7 @@ Of the units a one-day bar removes,
 and at three days or beyond,
 none of the removed units is in a tree written within a day.
 
-### What the four figures say together
+### What the three samples say together
 
 - A one-day bar is not a small step past a week:
   on sample 3 it removes 147.03 GiB where a three-day bar removes 10.39 GiB,
@@ -690,9 +698,10 @@ it makes the daily cost disappear for trees in daily use,
 because the units those trees use are the units it keeps.
 **Cons.**
 It depends on an unstable flag being honoured on this machine's nightly cargo,
-and it is silently absent wherever a build does not read that configuration,
-which is exactly the case where a wrong answer is expensive (a copied tree,
-a container build).
+and it is silently absent wherever a build does not read that configuration
+(a build that bypasses the shadow,
+a container build),
+where its answer falls back to last build.
 A person reading the folder can no longer tell "compiled" from "used" from the file's mtime,
 which is a loss of evidence for anyone debugging a rebuild.
 
@@ -902,6 +911,9 @@ delete.
 **What it changes for good.**
 Nothing;
 it is the shipped protocol.
+A dry run takes no lock at all,
+because the removal returns before the guard is asked,
+so a dry run's answer is an upper bound on what a real pass would remove.
 **What it gives up.**
 A busy profile directory waits for the next pass,
 which the progress record and the service's minute-long pause make cheap,
@@ -1066,8 +1078,9 @@ Sample 3:
 and no unit removed from a tree written within a day.
 **Pros.**
 It keeps every unit a build wrote in the last three days,
-which covers a weekend and the machine's own worktrees' idle median of 5.4 days for the units a build actually used;
-the daily cold-rebuild cost drops to nothing on the trees measured here.
+which covers a weekend and a tree a person builds in every few days;
+the daily cold-rebuild cost drops to nothing on the trees measured here,
+where a one-day bar removed 5.25 GiB of units from trees builds wrote to that same day.
 **Cons.**
 The folder remains several days of builds per tree,
 and on this machine that is most of the 3.2 TiB.
@@ -1520,8 +1533,10 @@ a tree copied from another:
     so one build in the copy protects them,
     and a copy nobody builds in is exactly the one nothing needs;
   - a rule that exempts a tree whose own ledger was written within the bar would protect the copy at its creation,
-    and nothing in this proposal provides it,
-    because the wrapper's clone keeps the ledger's time too.
+    and nothing in this proposal provides it:
+    the wrapper keeps every file's time,
+    so a copy's ledger is as old as its origin's,
+    and this round found no timestamp in a build tree that says when the tree was made.
   Whatever is chosen,
   the first pass after a copy is the pass that decides whether copies are warm,
   and the record of that pass (decision 7) is where a person would see it.
@@ -1665,6 +1680,11 @@ and decision 3 is the lock itself.
   that rests on the plan's probe of 2026-11-04.
 - The service's own journal was not read,
   and no unit of the service was started.
+- No pass was run beside a concurrent build,
+  so what a skipped directory costs across a series of passes is not measured;
+  the plan's 0.52 s per profile directory and its five-hour bound are the only figures.
+- Whether the wrapper's copy of a host build tree reuses its units was not observed in a copy this round read;
+  it rests on cargo's source and on the wrapper's own stated reason for keeping times.
 
 ## What this page's figures rest on
 
