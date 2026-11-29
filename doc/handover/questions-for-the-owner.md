@@ -18,6 +18,60 @@ or where the likely pick is unclear.
 The non-destructive choices the session made itself are listed at the end,
 so any of them can be undone.
 
+## Veto open: what the coordinating session took on 2026-11-29 without asking (recorded 2026-11-29T06:26:56-05:00)
+
+Unapproved and non-final.
+Each is undone by saying so.
+
+- The push after a commit refuses a branch whose upstream has another name,
+  as Git's own `push.default=simple` does (issue 6715).
+  Twice in two days a branch made from `origin/main` wrote `main` at its first commit.
+  A round builds the refusal.
+  The way not taken:
+  keep pushing to the upstream whatever its name,
+  which is what the README says today.
+- The Dylint driver's first questions,
+  taken from "Rust nightly should always be latest."
+  and the daily update that runs again:
+  the lock's dated name,
+  a toolchain file generated from the lock,
+  the lint task's own environment,
+  and the lint task warming the driver.
+  A round builds them.
+  The ways not taken are the proposal's other answers,
+  in `doc/planning/monochromatic-lint-who-provides-the-dylint-driver-and-what-a-skipped-rule-returns.md`.
+- The journal's cap goes from the distribution's 50M to 4G at journald's next start,
+  by one file under `/etc/systemd/journald.conf.d/`
+  (`doc/troubleshooting/journald-50m-cap-of-cachyos-settings-drops-early-boot-lines-within-half-an-hour.md`).
+  Undo:
+  delete that file.
+- The old NVMe's two small boot partitions were neither copied nor erased,
+  on the reading that "no need to even preserve old boot parts" strikes the copy and orders no erasure.
+- `nfs-utils` was removed alone:
+  its three dependencies that nothing else requires (`rpcbind`,
+  `nfsidmap`,
+  `gssproxy`) stay installed.
+- The linter reads the lockfile to judge a cold git source (merged 2026-11-29,
+  `ed23f5ecb1`):
+  a lock that pins a revision of the source stays a skip,
+  and a lock that pins none,
+  or no lockfile,
+  ends with status 2 and names `cargo fetch` without `--locked`.
+  The ways not taken,
+  with what each costs,
+  are in `package/linter/monochromatic-lint/doc/second-pass-reads-of-released-versions.md`.
+- `mvm destroy` removes the machine's folder under the account's store with whatever its `shared` folder holds,
+  and prints how many files went (merged 2026-11-29 for issue 6717).
+  The way not taken:
+  keep a folder whose `shared` folder holds anything and name it for a person,
+  which is the state the issue was filed about.
+  The same merge makes a push to a name this host keeps no machine record for a refusal,
+  and adds `mvm <backend> leftovers`,
+  which names the folders no listing carries and removes nothing.
+- An interim counter poll runs beside the hardware watch's journal follower
+  (`doc/runbook/hardware-error-watch-on-this-machine.md`),
+  until the round that builds the watcher as repository code is merged and installed.
+
 ## Open: what waits for the owner's return, written before the shutdown the owner asked for (recorded 2026-11-28T23:01:03-05:00)
 
 Unapproved and non-final.
@@ -38,79 +92,13 @@ no rented machine is alive and everything is pushed.
 What the session left unstarted for the morning is in
 `doc/handover/cli-git-rust-implementation.md`.
 
-### May the old NVMe's partitions be formatted, and what do they become
+### Answered on 2026-11-29: the old NVMe's Btrfs file system, and `mvm` with no backend
 
-The copy of the old drive's live files onto the 860 ended at 2026-11-28T22:45:19-05:00 with status 0
-(`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
-"That fact was wrong,
-and the copy shows what is true").
-An earlier statement of this session was wrong and is withdrawn there:
-the old home's 1.3 TiB was in the live tree,
-and it is copied,
-9,515,576 regular files of home and 1304 GiB of disk blocks in the user's folder on the 860.
-
-Three things a format would destroy,
-each its own answer:
-
-- The Btrfs file system on the 1 TiB and 689.1 GiB partitions,
-  one file system on two devices.
-  Its live trees are copied.
-  What is not copied is the history:
-  the 27 read-only snapshots of home,
-  with older versions of files and files deleted since each was taken.
-  That was the owner's choice of 2026-11-28 ("Live files only").
-- The 100 MiB FAT partition and the 2 GiB ext4 partition,
-  by their sizes and types the old system's boot files.
-  They were never part of a question and are not copied.
-  They can be copied onto the 860 first by the same read-only mount,
-  which destroys nothing.
-- Nothing on record says what the freed space becomes.
-  The 64 GiB zram writeback partition and the 128 GiB swap partition are in use by this system and are not in question.
-  zram swap itself depends on the writeback partition:
-  a boot without it waits 90 s and has no zram at all
-  (`doc/troubleshooting/desktop-freezes-while-many-agent-runs-thrash-zram-swap.md`,
-  "The boots of 2026-11-29 waited 90 s for the mapping and came up without zram0").
-
-What the session would do on a plain yes,
-stated so that the yes covers it:
-copy the two small partitions onto the 860,
-then discard the Btrfs members and leave them empty and unformatted until a use is named.
-It formats nothing before the owner answers.
-
-### Does `mvm` itself refuse a command that names no backend
-
-The owner chose that the guest recipe refuses a run that names no backend ("Refuse to start (Recommended)"),
-and that is on `main`.
-`mvm create <name>`,
-and an MCP tool call that names no backend,
-still take the local backend.
-The session started a round that makes `mvm` itself refuse,
-as its own extension of that answer.
-The round's branch is not merged:
-it changes what every session's `mvm` and MCP calls do,
-and the owner's answer named only the recipe.
-
-- Yes:
-  the branch merges;
-  every `mvm` command that needs a backend and every MCP call must name one,
-  `mvm list` among them.
-- No:
-  the branch is dropped;
-  a local guest can still start by omission through `mvm` itself.
-
-The round ended at 2026-11-28T23:23:35-05:00,
-and its branch stands unmerged on `origin`:
-`feat/mvm-cli-a-command-that-names-no-backend-is-refused-and-names-both-ways-of-naming-one`.
-What a yes brings beyond the two lines of the choice:
-the MCP tools' `backend` argument becomes required,
-and the variable a server process inherits is no fallback there.
-The built binary's words for a command that names nothing are
-`mvm: no backend named: mvm drives hetzner, libvirt, ovh, and MVM_BACKEND or --backend must name one of those`.
-One unit test in a file the round did not touch failed in four of its six whole-suite runs and passed alone
-(`cli-session-daemon.unit.test.ts`,
-the retry inside its deadline).
-What the round chose stands at this file's end,
-in its report's words.
+Both headings that stood here were asked through the question tool on 2026-11-29 and are answered:
+`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`.
+The old drive's two Btrfs partitions are discarded and empty,
+and what their space becomes is not decided.
+`mvm` itself refuses a command that names no backend since the merge `14185915d0`.
 
 ### A round rebuilt the local `mvm` image cache and started a local guest, by accident
 
@@ -155,27 +143,385 @@ whether the Windows template is built again
 (the standing word is to ignore Windows until told otherwise),
 and whether the downloaded files stay.
 
+### Are a guest round's test binaries built outside the guest
+
+The owner's rule:
+"Wherever results in fewest total minutes overall to build and release features.
+Budget on OVH Cloud is no constraint."
+(`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`).
+Nothing is built before the owner accepts a measured design,
+because that record says "so no helper and no driver change is built until the owner accepts the measured design through a
+question".
+This is the one question that blocks the others.
+
+Today all eighteen drivers under `package/git-policy/cli/e2e/` compile their Rust test binaries inside the rented machine.
+The measured part is "The route with the fewest minutes" in
+`doc/planning/mvm-guest-memory-held-for-a-rounds-life.md`,
+with its step tables and logs in the folder beside it,
+and a gate read of 2026-11-29 revised it:
+see "What the gate read found in this part" there.
+Every figure is one driver's one arm,
+the lock driver's `zfs_managed_lock_guest`,
+one test of 1,397;
+the seventeen other drivers' outside builds are unmeasured.
+
+One round of that arm,
+billed machine minutes,
+one run each on `b3-8-flex`:
+inside,
+the crate built in the guest at one job:
+32.2 and 32.3,
+and 29.3 in an earlier round of the same shape;
+outside,
+the crate built in a container on this machine at one job:
+13.0,
+13.9,
+15.2 and 16.4.
+
+Ways:
+
+- Outside for one driver at a time,
+  the lock driver first (Recommended).
+  How:
+  a helper issues `podman run --cpus 4` when the round issues its create,
+  the artifacts tarball is pushed into the machine,
+  and the arm starts the pushed test binary.
+  Stores for good:
+  a container build a commit on this machine,
+  its image,
+  the tarball in the round's log folder,
+  and one helper each
+  driver calls.
+  Gives up:
+  the guest's own build of the target its arm runs,
+  and any claim for a driver not measured:
+  each of the other seventeen
+  keeps its route until its own build is measured.
+  Example:
+  `fm-o6`,
+  16.4 minutes against `fm-i1`'s 32.2,
+  its arm green in 0.61 s with fifteen `LOCK` lines.
+  `gb-r1` shows the other side:
+  an 836.5 s build the round waited 81 ms for,
+  so a build that does not fit the window is no saving.
+- Keep building inside.
+  How:
+  unchanged;
+  each guest compiles its own target behind a 6 GiB swap file.
+  Stores for good:
+  nothing.
+  Gives up:
+  15.8 to 24.0 minutes a round of the lock driver's arm.
+  Example:
+  `fm-i1` and `fm-i2`,
+  32.2 and 32.3 minutes.
+- Outside for every driver at once.
+  How:
+  the same helper from all eighteen drivers,
+  with one build of the wider target set.
+  Stores for good:
+  eighteen call sites,
+  130,564,120 bytes of artifacts a commit,
+  and one crate path every driver moves to.
+  Gives up:
+  each driver's narrowed target,
+  2.22 times the narrowed build's wall time,
+  9.60 GiB of this machine at the build's peak,
+  and the evidence:
+  no heavier driver's outside build was measured at any job count (the forced act's one-job build was 18m 09s at
+  7.48 GiB).
+  Example:
+  the wider build ran once,
+  516.5 s,
+  and no guest ran it.
+
+Ranking:
+outside for one driver at a time > keep building inside > outside for every driver at once,
+because the first is 15.8 to 24.0 minutes fewer a round for the driver measured and changes one driver at a time,
+the second is the route every driver ran and puts no claim at risk,
+and the third delivers no minutes beyond the first for seventeen of the eighteen drivers and spends 2.22 times the wall time and
+9.60 GiB of this host on a build no guest has run.
+
+What a yes leaves to this session,
+and not to the owner:
+a second and third round of `fm-o7`'s shape alternating with `fm-o6`'s,
+the job count of the container build (two against four),
+and the `mvm` clone's 404,
+which is a defect of our own tool and is work here.
+
 ### May guest rounds name a size above `b3-8-flex`
 
+Not needed before work starts,
+and written here so both questions travel together.
 The owner's earlier answer was "Cheapest that fits (Recommended)",
-and guest rounds name `b3-8-flex`.
-On "Budget on OVH Cloud is no constraint."
-the session let the arms of one measuring round name larger sizes,
-on its own reading.
-Whether rounds in general may do so is the owner's to say.
-The measuring round ended at 2026-11-29T02:58-05:00,
-and its figures were added 2026-11-29T03:02:28-05:00.
-For the lock driver's arm,
-in minutes of billed machine time and one run each:
-on `b3-8-flex` the inside build took 32.2 and the outside build 16.4;
-on `b3-16-flex`,
-with four build jobs,
-the inside build took 14.9 and the outside build 8.2.
-So the larger size takes fewer minutes on both routes.
-What it costs beside the money:
-the project's 44000 MiB quota holds two `b3-16-flex` machines where it holds five `b3-8-flex` ones.
-On `b3-8-flex` more build jobs buy nothing,
-because the build already ends before the machine's preparation does.
+and guest rounds name `b3-8-flex`,
+whose own words are "A round whose arm does not fit says so and takes the next flexible size up."
+One measuring round's arms named larger sizes on the session's own reading of the owner's rule.
+
+What each size delivers,
+from the same part's windows and the regions' own quotas.
+The owner's words of 2026-11-29 open every region to `mvm`,
+and "The quotas are the bound (Recommended)" replaces
+"at most six alive at once" with the provider's quota in each region.
+The two states:
+
+- Canada alone,
+  which is where a create lands today (the any-region walk is being built,
+  `mvm-cli-the-ovhcloud-backend-makes-a-machine-in-any-region-that-has-room-and-finds-it-again-wherever-it-stands`):
+  44 GB binds first,
+  five `b3-8-flex` places or two `b3-16-flex`.
+  One round alone takes 16.4 minutes (`fm-o6`),
+  15.2,
+  13.9 or 13.0,
+  against 8.2 (`fm-o7`).
+  At a full house:
+  0.305 to 0.384 rounds a minute against 0.244,
+  which is eighteen equal rounds in 59.0 or 46.9 minutes against 73.7.
+- Across the regions together,
+  once that round has merged:
+  each region's memory binds first,
+  and the project holds 29 small places (five in Canada,
+  three in each other region)
+  and 10 large ones (two in Canada,
+  one in each other).
+  At a full house:
+  1.769 to 2.228 rounds a minute (106.1 to 133.7 an hour) against 1.222 (73.3 an hour),
+  which is eighteen equal rounds in 10.2,
+  9.4 or 8.1 minutes against 14.7.
+
+Ways:
+
+- Rounds name `b3-8-flex`,
+  with the existing escape (Recommended).
+  How:
+  unchanged.
+  Stores for good:
+  nothing new.
+  Gives up:
+  8.2 minutes for one round alone,
+  and 4000 MiB of Canada's quota that no machine of either size can use.
+  Example:
+  `fm-o6`'s 16.4 minutes,
+  and five such machines at a full Canadian quota delivering 0.305 rounds a minute.
+- A round may name `b3-16-flex` where its build needs four cores.
+  How:
+  the round's brief or task command names the size.
+  Stores for good:
+  one value in each brief or task command,
+  and a rule for which rounds qualify.
+  Gives up:
+  two of the five Canadian places for every round that needs them,
+  so more than two such rounds wait there where five small
+  ones would run,
+  and across the regions one of ten places where a small round takes one of twenty-nine.
+  Example:
+  `fm-o7`'s 8.2 minutes,
+  one run of one driver's arm.
+- Every round names `b3-16-flex`.
+  How:
+  the same value in every round.
+  Stores for good:
+  the same,
+  for every round.
+  Gives up:
+  two of the five Canadian places on every round,
+  so eighteen equal rounds there take 73.7 minutes against 59.0,
+  and across the regions 14.7 minutes against 10.2,
+  9.4 or 8.1;
+  the guarantee that a round fits the smallest size;
+  and about 1.8 times the money an hour,
+  which the owner's rule does not weigh.
+  Example:
+  two machines hold 32000 of 44000 MiB in Canada,
+  and ten hold 160 GB of the project's 244 GB across the regions.
+
+Ranking:
+rounds name `b3-8-flex` with the escape > a round may name `b3-16-flex` where its build needs it > every round names
+`b3-16-flex`,
+in both states.
+The first is the only option whose figure is a rate as well as a window:
+five Canadian places at 0.305 to 0.384 rounds a minute beat
+two at 0.244,
+and across the regions twenty-nine small places at 1.769 to 2.228 beat ten large ones at 1.222;
+its windows also rest on four committed runs,
+where the other options' 8.2 minutes is one run.
+The second keeps five Canadian places for the rounds that fit and spends two only where a build needs them,
+and across the regions
+spends one of ten only where needed,
+where the third spends them on every round and still takes 8.2 minutes.
+
+Owed before this is worth deciding:
+the count of rounds that waited for room in a recent day,
+or one batch of five rounds of `fm-o6`'s shape started together,
+with each round's wait logged;
+and the any-region walk's merge,
+after which the second state is the one a round meets.
+
+### May a machine be kept alive between rounds
+
+Not needed before work starts:
+it needs a design first,
+and this is that design's terms.
+The standing yes says a machine is "each deleted by the run that made it",
+and a kept machine needs that bound changed.
+The count of machines is no longer a bound of ours,
+since the quotas are the provider's in each region.
+Computed,
+such a round takes 4.3 minutes against `fm-o7`'s 8.2;
+measured,
+`fm-s1`'s kept round with the build inside took 18.5
+minutes.
+Neither is a billed window for the kept state:
+the machine bills while it stands,
+between rounds too.
+
+Ways:
+
+- The bound stands (Recommended).
+  How:
+  unchanged;
+  each round creates its machine,
+  prepares it and destroys it.
+  Stores for good:
+  nothing.
+  Gives up:
+  3.9 minutes a round against the computed kept round,
+  and 844.8 s of create and preparation paid by every round.
+  Example:
+  `fm-o7`,
+  8.2 minutes,
+  every machine of that round destroyed by name.
+- One prepared machine is kept alive.
+  How:
+  prepared once and kept;
+  each round pushes its source,
+  builds in a container on this machine or inside,
+  and runs its arm on it,
+  with no create,
+  no preparation and no delete.
+  What a yes changes for good,
+  each a term the standing yes does not have:
+  its upkeep,
+  CA$2.35 a day on `b3-8-flex` or CA$4.31 on `b3-16-flex`,
+  idle hours included;
+  what one round leaves for the next,
+  the pools,
+  clones and locks the next round starts from,
+  which makes the pool step a cleanup step,
+  and no such cleanup was measured;
+  who destroys it and when,
+  since only a run may delete a machine today,
+  so a yes must name a keeper,
+  and the duty to "delete leftovers
+  when a round ends and before I end a turn" then reaches a machine every round shares;
+  its share of the quota,
+  one of five places in Canada at 8000 MiB or one of three in each other region;
+  and 844.8 s to make again when the preparation changes.
+  Gives up:
+  "each deleted by the run that made it",
+  the isolation a round has today,
+  and whatever one round's locks cost the next.
+  Example:
+  `fm-s1`,
+  18.5 minutes measured with the build inside,
+  and 4.3 minutes computed with the outside build.
+
+Ranking:
+the bound stands > a kept machine,
+because the first delivers 8.2 measured minutes with every machine destroyed by its run,
+and the second delivers 4.3 computed minutes that never ran end to end,
+against a state that bills every hour it stands and hands one
+round's pools and locks to the next.
+
+Owed before it is worth deciding:
+one end-to-end round on a kept machine with the outside build,
+and a cleanup step for one round's
+pools and locks.
+
+### May a snapshot of a prepared machine be kept at the provider
+
+Not needed before work starts:
+our own tool is broken here first,
+and the object bills monthly.
+`mvm` has the means (`mvm create --from <source>`) and on this project it does not work:
+both attempts stopped at
+`mvm: OVHcloud GET /v1/cloud/project/<project>/image/<instance id> answered 404: Object not found`,
+2.2 s after each snapshot request.
+Known from the source:
+that read is inside `waitForSnapshotReady`,
+which has no answer for a 404 and gives up at 120 s;
+`ovhClone` deletes its snapshot as its scope exits;
+and `ovhDestroyAll` sweeps every `mvm-` snapshot.
+Hypothesis,
+untestable without a call to the provider:
+that the 404 means "not listed yet".
+The provider's guide,
+in the part's own quotation,
+says snapshots are
+"billed at a flat rate per GB per month,
+regardless of the original instance and image type",
+against the standing yes's "hourly billing and never monthly".
+
+Ways:
+
+- No snapshot is kept (Recommended).
+  How:
+  nothing changes;
+  each round repeats the preparation.
+  Stores for good:
+  nothing.
+  Gives up:
+  nothing measured;
+  the preparation stays 370.8 s of `fm-o7`'s 491.1 s and 671.3 to 833.8 s on `b3-8-flex`.
+  Example:
+  `fm-o7`,
+  8.2 minutes,
+  of which the preparation is 370.8 s.
+- One snapshot is kept and rounds boot from it.
+  How:
+  prepared once,
+  snapshotted,
+  kept,
+  and each round's create boots its image,
+  after four pieces of work:
+  a read that waits on a 404,
+  a wait that fits a 50 GB image,
+  a command that keeps the snapshot,
+  and an exemption from `destroy --all`'s sweep.
+  Stores for good:
+  an image at the provider that outlives its round,
+  billed per GB per month over its 50 GB (a rate no record read here
+  holds),
+  a keeper,
+  and one more image in the project's list,
+  which held 52,
+  listed in the region it stands in.
+  Gives up:
+  "hourly billing and never monthly",
+  and 3.4 to 3.7 minutes of billed window computed,
+  or 4.3 minutes on the clock from the
+  build's issue,
+  which is the kept machine's own 4.3.
+  Example:
+  the two 404s above,
+  2.2 s after each snapshot request.
+
+Ranking:
+no snapshot > a kept snapshot,
+because the first keeps the bound as the owner wrote it and costs nothing that is not already paid every round,
+and the second delivers no fewer minutes on the clock than the kept machine does (4.3 against 4.3),
+bills monthly whatever the rounds
+do,
+and needs four pieces of work before any figure can be measured at all.
+
+The clone's 404 is not part of this question:
+it is a defect of our own tool,
+and its diagnosis is the first of the four pieces.
+
+Carried over on 2026-11-29T07:08:42-05:00 from the report of the round that revised the part,
+which merged as `9a5ef68dbb`,
+in place of the two entries that stood here.
+One more gate read comes before the first of these is put to the owner.
 
 ### Should the build-folder cleanup weigh a tree's relative prerequisites
 
@@ -246,68 +592,11 @@ the owner's words name a day,
 the samples cannot order the bars for this folder,
 and every other bar departs from those words.
 
-### The measured route for a guest round's test binaries
+### Answered on 2026-11-29: the `nfs-utils` udev rule
 
-The owner's rule:
-"Wherever results in fewest total minutes overall to build and release features."
-By the measurements at hand that is building outside the guest.
-A round is measuring the routes that might take fewer minutes still.
-Nothing is built before the owner accepts a measured design,
-as the option chosen when the proposal was reopened says.
-The round's result,
-added 2026-11-29T03:02:28-05:00:
-the fewest minutes that ran end to end is the outside build at four jobs on `b3-16-flex`,
-8.2 minutes of billed machine time for the lock driver's arm,
-against 32.2 for today's inside build on `b3-8-flex` and 16.4 for the outside build on `b3-8-flex`.
-It ran once,
-and its arm passed.
-The measured part is "The route with the fewest minutes" in
-`doc/planning/mvm-guest-memory-held-for-a-rounds-life.md`,
-with its step tables and logs in the folder beside it.
-
-Two routes are faster on paper and were not taken,
-and each is the owner's to open:
-
-- A machine kept alive between rounds,
-  with the outside build:
-  about 4.3 minutes,
-  computed from measured steps.
-  The standing bound "each deleted by the run that made it" keeps it out,
-  and the quota bounds how many could be kept.
-- A preparation kept as a snapshot at the provider:
-  a floor of 2.0 minutes,
-  not measurable today,
-  because `mvm`'s clone stops when it reads the snapshot it has just asked for and deletes the snapshot as it ends.
-  That is a defect of `mvm` and no bound.
-
-So what this heading asks is four things,
-each its own answer:
-whether the outside build at four jobs on `b3-16-flex` is the route;
-whether rounds may name `b3-16-flex`,
-which is the heading on sizes;
-whether the deletion bound changes for a kept machine;
-and whether `mvm`'s clone is fixed so that a kept snapshot can be measured.
-No gate read of the measured part has been made yet,
-and one comes before the question tool.
-
-### Should anything change about the `nfs-utils` udev rule
-
-Added 2026-11-28T23:17:11-05:00,
-passed on from another session of the owner's that worked on this machine the same night;
-this session checked none of it.
-That session found that each start of a rootless `podman` container holds the udev queue for about ten seconds,
-through `nfsrahead` waiting for a FUSE mount it cannot see,
-and that this made `pacman`'s udev hook time out on 2026-11-28,
-harmlessly.
-Its record is `doc/troubleshooting/nfsrahead-holds-a-udev-event-ten-seconds-for-a-mount-udev-cannot-see.md`.
-The ways it names stand there under "Candidate workarounds (none applied or tested)",
-each with its tradeoff:
-mask the rule,
-remove `nfs-utils`,
-skip the `pacman` hook's trigger and settle,
-or change nothing.
-None is applied,
-and each of the first three changes the host's system configuration.
+The package is removed and its read-ahead rule masked,
+by the owner's own answer:
+`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`.
 
 ## Open: five questions the reads and rounds of the late evening of 2026-11-28 raised (recorded 2026-11-28T20:37:00-05:00)
 
@@ -363,22 +652,11 @@ leave it;
 one finding for each file;
 a cap with a count of what was left out.
 
-### Nine shapes Git removes without a force and the wrapper's cleanliness proof refuses
+### Answered on 2026-11-29: nine shapes Git removes without a force
 
-Measured with Git 2.56.1 by the round on issue 6689:
-a clean worktree in the middle of a bisect,
-an assume-unchanged entry,
-a skip-worktree entry,
-an unpopulated gitlink,
-an unborn `HEAD`,
-a `HEAD` kept in a reftable store,
-an untracked file under `status.showUntrackedFiles=no`,
-a held `index.lock`,
-and a rebase stopped at an `edit` or `exec` step with a clean tree.
-Each is refused in its own words now and passed by one force.
-Whether any of them should be removed without a force,
-as Git does,
-is not decided.
+The owner chose "Follow Git for four":
+`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`.
+A round builds it.
 
 ### What a refused route does to the exit status of a cleanup pass
 
@@ -545,9 +823,17 @@ It counted 20 stage folders under `.claude/worktrees/`,
 42,628 MiB by `du` at 2026-11-27T03:56:10-05:00,
 most of them left by the starts of that morning whose `git worktree add` was killed at its bound (issue 6563).
 Its questions are under "What only the owner can answer" in the document.
-Until this is answered the folders stay:
-the wrapper says to remove them by hand once nothing needs them,
-and the coordinator has not removed any.
+That paragraph is the state of 2026-11-27 and no longer holds (noted 2026-11-29T06:55:09-05:00):
+fourteen folders stood on 2026-11-29,
+26,656 MiB,
+and the wrapper's `0.6.1-alpha.56` deletes a stage whose maker is proved gone.
+The owner chose "Let them go (Recommended)" for those fourteen on 2026-11-29
+(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+"The fourteen leftover stage folders go with the wrapper's next install").
+A gate read of 2026-11-29 found the proposal not ready,
+and a round is revising it:
+`cli-git-owed-ignored-state-copy-of-a-removed-worktree-revised-against-its-gate-read-with-what-changed-since-and-questions-that-stand-alone`.
+Its questions come to the owner once that revision has merged.
 
 ### How starts from several launchers order their worktree adds (issue 6563)
 
@@ -569,25 +855,79 @@ Its second is when the checkout's move to its own dataset runs and what holds un
 
 ### A push the server refuses with GH009 (issue 6559)
 
-`doc/planning/cli-git-push-refused-by-the-server-with-gh009.md`.
-Its ranking is B > E > C > A > D:
-B gives the refusal the bounded retry GH006 already gets (five tries over two and a half minutes),
-E is one more try after the first pause.
-Its questions:
-whether a `GH009` refusal gets a bound and which;
-whether one rule should cover both shapes of the refusal,
-the readable `GH009` and the unreadable `(failed)` decline;
-whether the record should name GitHub's documented remedy above the server's words;
-and whether a client-side upload check is wanted at all,
-since no refused push of this boot referenced an LFS object.
+`doc/planning/cli-git-push-refused-by-the-server-with-gh009.md`,
+revised 2026-11-29 against its gate read.
+Nothing in it is a decision,
+it changes no code,
+and the owner declares completion.
 
+What the page says about today.
+A readable refusal arrives with the reason `pre-receive hook declined`,
+and the wrapper reads that reason as a decline the service must not retry
+(owner decision,
+2026-11-03),
+unless the push's output also holds GitHub's `GH006` words.
+A refusal whose reason is a bare `failed` is retried with no count.
+Every push the service makes already uploads the LFS objects it references,
+so a refusal of a push that references none is not the cause GitHub's page names.
+One timed clearance is an upper bound of `204` seconds:
+one `git push origin main` with nothing changed landed the merge of 2026-11-27T17:43:56.
 
-## Open: five choices the rounds of 2026-11-27 left, recorded 2026-11-27T05:47:00-05:00 and revised 2026-11-27T06:24:00-05:00
+Its ranking is C > B > E > A,
+and option D is no longer an answer to this question:
+it repeated B's retry,
+so it is now question 4,
+an upload laid on top of any answer.
 
-Each comes from one round's report,
-restated here because the reports are scratch and expire.
-The rankings are the rounds',
-except where one is marked the coordinator's.
+The questions,
+in the order they must be answered.
+
+1. What should the service do with a readable `GH009` refusal:
+   stay final and rewrite the record (A),
+   one more try after the first pause,
+   about `14` seconds (E),
+   five tries over about two and a half minutes,
+   the last about `164` seconds after the
+   refusal (B),
+   or the schedule every unclassified refusal gets,
+   with pauses up to ten minutes,
+   until the push lands or something moves the branch (C)?
+   C tells nobody and pushes every ten minutes while the branch stays refused;
+   B's bound ends inside the one timed interval;
+   A leaves the publication to a person's hand push,
+   which the handover already asks a session to make for `main`.
+2. Should a plan born of a bare `(failed)` refusal be bounded too:
+   with whatever count question 1 gives and the same last-try rule,
+   left uncounted as it is today,
+   or the readable shape made uncounted instead?
+   `46` of the `49` recorded bare refusals were followed by a later landed push of the
+   branch,
+   which is not shown to be the retry itself.
+3. If question 1 is not C,
+   what should the stop record name besides the server's words:
+   that a push by hand has cleared every refusal whose end the record holds,
+   the server's words alone,
+   or also GitHub's page's steps,
+   `git lfs install` and `git lfs push --all origin`,
+   whose page names no error code and whose cause no measured push had?
+4. Should the service offer the repository's LFS objects again on a refusal,
+   `git lfs push --all <remote>`:
+   no,
+   once before the first try,
+   or before every try?
+
+Not the owner's:
+accepting the sightings,
+which the LFS note records,
+its one-time marks on the figures of a boot's journal that is no longer retained,
+and the tabulation of the two shapes by target ref and by whether the ref was new on origin.
+The page's "Work that is not the owner's" lists them,
+and its "What a person can check" names the script that checks every quotation and citation.
+
+Carried over on 2026-11-29T07:05:13-05:00 from the report of the round that revised the page,
+which merged as `ea372227ed`.
+The page's ranking changed in that revision,
+so one more gate read comes before these are put to the owner.
 
 ### Where a merge the word-level pass finished says so (issue 6529)
 
@@ -11026,6 +11366,12 @@ Kept files a file in this repository cites by path:
 none.
 
 ### A stage whose worktree add is provably dead is reaped, and one that cannot be judged is named
+
+Answered in part on 2026-11-29 (noted 2026-11-29T06:54:52-05:00):
+the owner chose "Let them go (Recommended)" for the fourteen folders that stood,
+recorded in `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+"The fourteen leftover stage folders go with the wrapper's next install".
+The rule for a later folder is still open and comes with the revised owed-copy proposal.
 
 Round:
 `git-policy-cli-a-stage-whose-worktree-add-is-provably-dead-is-reaped-and-one-that-cannot-be-judged-is-named`.

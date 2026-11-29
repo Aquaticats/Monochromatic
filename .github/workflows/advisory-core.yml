@@ -89,10 +89,13 @@ jobs:
           sudo apt-get install -y --no-install-recommends pkg-config
       - name: Set up node, pnpm and the task CLI
         uses: ./.github/actions/task-cli-setup
+      # Every tool the profile below needs comes from its own row in toolchain.lock.json: file-enforcer, mpm-shadow and
+      # cargo-shadow for the drift checks, monochromatic-lint for the changed-file lint step, and cargo nextest for the two
+      # Rust unit profiles. No version is typed here, and nothing is compiled (AGENTS.md rule CM7).
       - name: Install the repository tools
         uses: ./.github/actions/repo-tools-setup
         with:
-          tools: file-enforcer mpm-shadow cargo-shadow
+          tools: file-enforcer mpm-shadow cargo-shadow monochromatic-lint nextest
       # Committed outputs (CLAUDE.md, LICENSE, LICENSES, crate manifests, rust-catalog.toml and every other file no
       # .gitignore matches) are checked before anything regenerates them, so a drift is reported instead of repaired
       # (doc/decision/file-enforcer-rust-rewrite.md, "Cutover"; doc/runbook/rust-dependencies.md).
@@ -203,7 +206,13 @@ jobs:
           if ! git cat-file -e "$base^{commit}" 2>/dev/null; then
             git fetch --no-tags --depth=1 origin "$base" || true
           fi
-          mapfile -t files < <(git diff --name-only "$base" "${{ github.sha }}" -- '*.md' '*.mdx' '*.rs' 2>/dev/null || true)
+          # The files `monochromatic-lint` reads as YAML: the workflows and the composite actions, whose shell rules are
+          # ratcheted in the configuration file beside them. A workflow or action that changes is linted here, so a step
+          # that breaks a `shell/` rule fails the pull request that writes it instead of `main` (issue 6706: the
+          # wrapper's release smoke step held a third pipe for three days that way).
+          mapfile -t files < <(git diff --name-only "$base" "${{ github.sha }}" \
+            -- '*.md' '*.mdx' '*.rs' '.github/workflows/*.yml' '.github/workflows/*.yaml' \
+            '.github/actions/**/action.yml' '.github/actions/**/action.yaml' 2>/dev/null || true)
           if [ "${#files[@]}" -eq 0 ]; then
             echo "No changed static files"
             echo "skip=true" >> "$GITHUB_OUTPUT"

@@ -2,21 +2,34 @@
  Shared backend resolution for MCP tool handlers.
  
  Routes through the same `resolveBackendKind` + `selectBackend` path the CLI
- uses, so the default, `MVM_BACKEND` env, and unknown-kind handling are
+ uses, so `MVM_BACKEND`, unknown-kind handling, and the platform guard are
  identical and never bypassed.
+ 
+ The difference from the CLI is where the word comes from: a tool call has no command line, so
+ the `backend` argument is the only thing that may name a backend, and it must be given. The
+ variable a server process inherits is not a decision by the caller, and a call that leaned on it
+ would make a machine on a backend its transcript never named.
  
  @module
  */
 
 import {
   type Backend,
+  BACKENDS,
   resolveBackendKind,
   selectBackend,
 } from '@monochromatic-dev/mvm-cli/ts';
 import {
-  type OptionalDescribedString,
-  optionalString,
+  type DescribedString,
+  requiredString,
 } from './tool-arguments.ts';
+
+/**
+ Every kind a call may name, alphabetical and joined as the refusal below lists them.
+ */
+const KIND_LIST: string = Object.keys(BACKENDS,)
+  .sort()
+  .join(', ',);
 
 /**
  Reusable `backend` argument shared by every mvm tool so the per-invocation contract
@@ -26,22 +39,26 @@ import {
  value must reach {@link resolveBackendKind}, which reports what it could not resolve.
  Narrowing it here would turn that into a schema rejection naming no backend at all.
  
+ Required, not optional: there is no default backend, so a call that leaves it out is refused
+ by the advertised schema rather than resolved to a backend the caller never chose.
+ 
  @example
  ```ts
  strictArguments({ backend: BACKEND_ARGUMENT });
  ```
  */
-export const BACKEND_ARGUMENT: OptionalDescribedString = optionalString(
-  'Backend to target: libvirt (default, local KVM, Linux only), hetzner (Hetzner Cloud; requires HCLOUD_TOKEN) or ovh (OVHcloud Public Cloud; requires OVH_ENDPOINT, OVH_APPLICATION_KEY, OVH_APPLICATION_SECRET, OVH_CONSUMER_KEY and MVM_OVH_PROJECT_ID). There is no record of which backend a VM lives on, so pass the same backend used at create to every follow-up call.',
+export const BACKEND_ARGUMENT: DescribedString = requiredString(
+  `Backend to target, which every call must name: ${KIND_LIST}. There is no default, and a call that names none is refused. There is no record of which backend a VM lives on, so pass the same backend used at create to every follow-up call.`,
 );
 
 /**
- Resolves the backend from a tool's `backend` argument via
- {@link resolveBackendKind} and {@link selectBackend}.
+ Resolves the backend a tool call names in its `backend` argument.
  
- @param args - raw tool arguments; the optional `backend` string is read
+ @param args - raw tool arguments; the required `backend` string is read
  
  @returns selected backend implementation
+ 
+ @throws Error when the call names no backend, naming the argument and the kinds there are
  
  @throws Error when `backend` names an unknown kind or is unavailable on this platform
  
@@ -55,8 +72,14 @@ export function backendFromArgs(
   args: Readonly<Record<string, unknown>>,
 ): Promise<Backend> {
   /**
-   Optional per-invocation backend selector; absence falls back to env/default.
+   The argument's own words; empty when the call gave none, which is the one thing this
+   refusal reports rather than the variable a server process happens to hold.
    */
-  const raw = ((typeof args.backend) === 'string') ? args.backend : undefined;
+  const raw = ((typeof args.backend) === 'string') ? args.backend : '';
+  if (raw === '') {
+    throw new Error(
+      `no backend named: every mvm tool call names one with its \`backend\` argument, one of ${KIND_LIST}`,
+    );
+  }
   return selectBackend(resolveBackendKind(raw,),);
 }
