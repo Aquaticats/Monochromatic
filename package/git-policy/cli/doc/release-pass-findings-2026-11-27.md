@@ -3166,6 +3166,99 @@ and a control cannot make a directory of another uid without root.
   `tz-system`,
   named with the measurement above it.
 
+### The points of the two alpha.55 reads, one line each
+
+The read of this release counted the points of the two alpha.55 reads that its predecessor,
+`4c12613fd1`,
+had called half closed,
+open or not re-examined.
+Each line below says whether a round is on it today.
+The lines keep the alpha.55 read's own finding numbers,
+and their state is what `1a5a5db0a8` printed.
+
+- The alpha.55 read's L3,
+  two forces delete a person's lock before steps that can still stop and no stop says so,
+  was half closed:
+  a round is on it today,
+  this one,
+  which made the words say what each step did before it stopped and holds both sides with a control.
+- The alpha.55 read's L7,
+  a trailing separator naming the slot where Git refuses it,
+  was not re-examined:
+  it needs a round,
+  and this one did not take it up.
+- The alpha.55 read's "no change" M2,
+  the linked linter's Markdown change that no merge owns,
+  was half closed:
+  it needs a round,
+  and this one answered only where a release's contents are recorded,
+  which is Medium 2 above.
+- The alpha.55 read's "no change" L1,
+  Linux-only modules named without a gate,
+  was not re-examined:
+  it needs a round,
+  and this one did not take it up.
+- The alpha.55 read's "no change" L2,
+  the published surface,
+  was not re-examined:
+  it needs a round,
+  and this one did not take it up.
+- The alpha.55 read's "no change" L8,
+  the allow list's reasons,
+  was not re-examined:
+  it needs a round,
+  and this one did not take it up,
+  and its lint runs added no entry to `layout-allow-list/`.
+- The alpha.55 read's "no change" L7,
+  a blocking write of the opening line before the removal,
+  was open and unchanged at `worktree_removal_said_before_it_runs.rs:186`:
+  it needs a round,
+  and this one did not take it up.
+
+### The checks this round ran
+
+Each red and green named above is a run of the commit beside it,
+in a scope of its own with its memory,
+processor time,
+task count and I/O weight capped,
+under the package's own host test task.
+The round kept every failing run's output in its scratch `keep/`,
+and the sentence each one failed on is quoted above.
+
+- Before the first fix:
+  each new control failed against the release code,
+  and the two controls the read said would stay green stayed green beside it.
+- After the fixes and before the merge of `origin/main`:
+  `352 tests run: 352 passed, 11247 skipped`,
+  over the touched modules,
+  the modules of every control that reads a sentence this round changed,
+  and `source_guard`.
+- After the merge of `origin/main`,
+  `cargo fmt --check` printed nothing,
+  `native:clippy` finished with no warning,
+  and the same set ran 351 passed and 1 failed.
+  The failure is `source_guard::nothing_becomes_nameable_from_outside_tests::the_list_of_published_names_holds_every_published_name_and_no_other`,
+  and it belongs to `main`:
+  the list it reads,
+  `items_nameable_from_outside_release.txt`,
+  is byte-identical to `origin/main`'s,
+  `origin/main`'s `push/push_progress.rs:178` publishes `enum Patience`,
+  and that same list still names the item under `push::push_deadline_and_patience_settings` at its line 6255,
+  a file `origin/main` no longer defines it in.
+  This round changed no file either side of that comparison reads,
+  so it reports the disagreement instead of guessing the reason each line should carry.
+- The repository linter,
+  run from the worktree's root over every file this round changed:
+  no finding on a line this round wrote,
+  and no entry added to `layout-allow-list/`.
+- Each changed Markdown file rendered once with `pandoc --from=gfm --to=html5`,
+  and the part this round added read back from the rendering.
+- The probe of the reaping,
+  against the built wrapper in a fixture of its own,
+  in both directions:
+  which commands meet a stage at all,
+  and what a claim of another PID namespace says inside its patience and past it.
+
 ### What this round did not run, and why
 
 - Any ZFS route:
