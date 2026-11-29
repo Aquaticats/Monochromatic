@@ -1714,7 +1714,7 @@ a unit such a build used can still be removed while in use.
 In the toy workspace,
 `cargo build` with the experiment off wrote nothing at all,
 and with it on wrote `fingerprint/bin-toy-app` and nothing else.
-The toolchain pinned today holds 13,086 units (sample 2);
+The toolchain sample 2 measured holds 13,086 units;
 under B every one of them gains one write every time a build uses it.
 **Pros.**
 It answers the question a cleaner has,
