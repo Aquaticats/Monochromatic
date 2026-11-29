@@ -14,7 +14,10 @@
 use std::{
     collections::HashSet,
     fs,
-    path::PathBuf,
+    path::{
+        Path,
+        PathBuf,
+    },
     time::Duration,
 };
 
@@ -42,6 +45,14 @@ use crate::lean_run::{
     run_mechanism,
     run_order,
 };
+use crate::lean_build_trees::{
+    SourceScopes,
+    Tree,
+    TreeKind,
+};
+use crate::lean_run_trees::tree_report;
+use crate::lean_run_trees::trees_in_order;
+use crate::lean_run::retired_toolchain_names;
 use crate::lean_run_trees::TreeTally;
 use crate::lean_test_support::{
     DAY,
@@ -49,6 +60,141 @@ use crate::lean_test_support::{
     make_tree,
 };
 use crate::test_scratch::scratch;
+
+/// What:
+/// `fn keyed(toolchain: &str) -> Tree` is a keyed tree whose folder names a toolchain.
+/// Why:
+/// The retirement of a toolchain is decided from the folder names of the trees that carry them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const keyed = (toolchain: string): Tree => ({ path: `/base/toolchain/${toolchain}/ab/00000000000001`, kind: { toolchain } });
+/// ```
+fn keyed(toolchain: &str) -> Tree {
+    return Tree {
+        path: PathBuf::from(format!(
+            "/base/toolchain/{toolchain}/ab/00000000000001"
+        )),
+        kind: TreeKind::Keyed(String::from(toolchain)),
+    };
+}
+
+#[test]
+fn a_keyed_folder_spelled_with_the_target_triple_is_not_retired_while_its_short_name_is_pinned() {
+    // What: `pinned` holds the short name a checkout's lock writes, and the folder is spelled with the whole triple.
+    // Why: The shim reaches rustup by either spelling, so the pin is a pin of that nightly whichever spelling the folder has
+    // (Low 2 of the alpha.20 read).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const pinned = new Set(['nightly-2026-11-16']);
+    // const folder = keyed('nightly-2026-11-16-x86_64-unknown-linux-gnu');
+    // ```
+    let pinned: HashSet<String> = HashSet::from([String::from("nightly-2026-11-16")]);
+    let folder: Tree = keyed("nightly-2026-11-16-x86_64-unknown-linux-gnu");
+    assert!(
+        retired_toolchain_names(&[folder.clone()], &pinned).is_empty(),
+        "the pinned nightly's folder is not retired"
+    );
+    // The short spelling is not retired either, which is the case that already held.
+    assert!(
+        retired_toolchain_names(&[keyed("nightly-2026-11-16")], &pinned).is_empty(),
+        "the short spelling of a pinned nightly is not retired"
+    );
+    // The positive control: a dated nightly nobody pins is retired in either spelling.
+    assert_eq!(
+        retired_toolchain_names(&[keyed("nightly-2026-11-01")], &pinned),
+        HashSet::from([String::from("nightly-2026-11-01")])
+    );
+    assert_eq!(
+        retired_toolchain_names(&[keyed("nightly-2026-11-01-x86_64-unknown-linux-gnu")], &pinned),
+        HashSet::from([String::from("nightly-2026-11-01-x86_64-unknown-linux-gnu")])
+    );
+}
+
+/// What:
+/// `fn report(base: &Path, why: Vec<PathBuf>) -> Vec<String>` is a dry run's lines over one fixture base.
+/// Why:
+/// The lines are what a person reads, and a control holds them against what the pass decided.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const report = (base: string, why: string[]): string[] => treeReport(treesInOrder(base), 0, { dryRun: true, only: ['trees'], deadline: 120, start: '/', whyTrees: why }, Deadline.after(120), realEnvironment(), sourceScopes(base, join(dirname(base), '.cargo')), new Set()).lines;
+/// ```
+fn report(
+    base: &Path,
+    why: Vec<PathBuf>,
+) -> Vec<String> {
+    let options: RunOptions = RunOptions {
+        dry_run: true,
+        only: vec![Mechanism::Trees],
+        deadline: Duration::from_secs(120),
+        start: PathBuf::from("/"),
+        why_trees: why,
+    };
+    let trees: Vec<Tree> = trees_in_order(base);
+    let scopes: SourceScopes = SourceScopes::new(
+        base,
+        &base.parent().expect("the fixture root").join(".cargo"),
+    );
+    return tree_report(
+        &trees,
+        0,
+        &options,
+        &Deadline::after(Duration::from_secs(120)),
+        &GuardEnvironment::real(),
+        &scopes,
+        &HashSet::new(),
+    )
+    .lines;
+}
+
+#[test]
+fn a_dry_run_counts_the_kept_trees_by_reason_and_answers_for_a_named_one() {
+    let root = scratch();
+    let base: PathBuf = root.path().join("base");
+    let alive: PathBuf = root.path().join("a-workspace-that-exists");
+    fs::create_dir_all(&alive).expect("the workspace");
+    // One tree is kept because its workspace exists, whatever its age; one because it has not been idle long enough.
+    let present: PathBuf = make_tree(&base, "ab/00000000000001", Some(&alive));
+    let young: PathBuf = make_tree(&base, "ab/00000000000002", Some(&root.path().join("gone")));
+    let removable: PathBuf = make_tree(&base, "ab/00000000000003", Some(&root.path().join("gone")));
+    age_everything(&present, now_seconds() - 90 * DAY);
+    age_everything(&young, now_seconds() - 60);
+    age_everything(&removable, now_seconds() - 90 * DAY);
+    let nowhere: PathBuf = root.path().join("not-a-tree-of-this-base");
+    let lines: Vec<String> = report(&base, vec![present.clone(), nowhere.clone()]);
+    let said: String = lines.join("\n");
+    // The count names both kinds of reason, so a reader can see why the rest stayed.
+    assert!(
+        said.contains("1 its workspace is there, or cannot be shown to be gone"),
+        "{said}"
+    );
+    assert!(
+        said.contains("1 what identifies it is gone, and its period has not passed"),
+        "{said}"
+    );
+    // The named tree's own sentence, and a plain answer for a path that is no tree of the base.
+    assert!(
+        lines.iter().any(|line| {
+            return line.starts_with(&format!("  why {}: kept, because its workspace", present.display()));
+        }),
+        "{said}"
+    );
+    assert!(
+        lines.iter().any(|line| {
+            return line == &format!("  why {}: it is not one of the trees of this base", nowhere.display());
+        }),
+        "{said}"
+    );
+    // A dry run says plainly what it cannot show, because a real pass removes an origin before it judges the copies after it.
+    assert!(
+        lines.iter().any(|line| {
+            return line.contains("cannot show what a real pass does after it removes an origin");
+        }),
+        "{said}"
+    );
+}
 
 #[test]
 fn a_run_starts_with_the_cheap_mechanisms_and_ends_with_the_units_pass() {
@@ -97,6 +243,7 @@ fn every_mechanism_the_command_line_names_is_in_the_order() {
 fn a_partly_removed_tree_is_counted_apart_from_a_removed_one_and_a_skipped_one() {
     let tally: TreeTally = TreeTally {
         judged: 3,
+        kept_by_cause: crate::lean_idle_trees::KEEP_CAUSES.iter().map(|cause| (*cause, 0)).collect(),
         given: 10,
         removed: 1,
         bytes: 1 << 30,
@@ -148,6 +295,7 @@ fn a_trees_pass_continues_after_the_recorded_tree_and_starts_at_the_front_withou
         only: vec![Mechanism::Trees],
         deadline: Duration::from_secs(120),
         start: root.path().to_path_buf(),
+        why_trees: Vec::new(),
     };
     let environment: GuardEnvironment = GuardEnvironment::real();
     let pinned: HashSet<String> = HashSet::new();
@@ -234,6 +382,7 @@ fn the_units_pass_continues_after_the_recorded_profile_directory() {
         only: vec![Mechanism::Units],
         deadline: Duration::from_secs(120),
         start: root.path().to_path_buf(),
+        why_trees: Vec::new(),
     };
     let environment: GuardEnvironment = GuardEnvironment::real();
     let pinned: HashSet<String> = HashSet::new();
@@ -327,6 +476,7 @@ fn a_resumed_trees_pass_keeps_a_tree_that_holds_a_workspace_recorded_before_its_
         only: vec![Mechanism::Trees],
         deadline: Duration::from_secs(120),
         start: root.path().to_path_buf(),
+        why_trees: Vec::new(),
     };
     let environment: GuardEnvironment = GuardEnvironment::real();
     let pinned: HashSet<String> = HashSet::new();
@@ -389,20 +539,46 @@ fn a_resumed_trees_pass_keeps_a_tree_that_holds_a_workspace_recorded_before_its_
     );
 }
 
+/// What:
+/// `fn runner(dry_run: bool) -> RunOptions` is the options of a run that only takes the trees pass.
+/// Why:
+/// The note is written from the run's own options, so a control needs a whole set of them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const runner = (dryRun: boolean): RunOptions => ({ dryRun, only: ['trees'], deadline: 120, start: '.' });
+/// ```
+fn runner(dry_run: bool) -> RunOptions {
+    return RunOptions {
+        dry_run,
+        only: vec![Mechanism::Trees],
+        deadline: Duration::from_secs(120),
+        start: PathBuf::from("/state/checkout"),
+        why_trees: Vec::new(),
+    };
+}
+
 #[test]
 fn a_dry_run_that_passes_its_deadline_claims_no_recorded_place() {
     // A dry run removes nothing and saves no position (`lean_run.rs`, the `options.dry_run` arm of the save),
     // so its last line must not say that a place was recorded.
     let state: PathBuf = PathBuf::from("/state/cargo-shadow");
-    let dry: String = deadline_note(true, Some(&state));
+    // What: the note is handed the run's own options, never a boolean beside them.
+    // Why: a call site that passed a literal could say the wrong sentence, and there is no literal to pass here.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const dry = deadlineNote({ ...options, dryRun: true }, state);
+    // ```
+    let dry: String = deadline_note(&runner(true), Some(&state));
     assert!(!dry.contains("lean-progress"), "{dry}");
     assert!(dry.contains("records no position"), "{dry}");
     // A run that removes does record it, and its line says where.
-    let removing: String = deadline_note(false, Some(&state));
+    let removing: String = deadline_note(&runner(false), Some(&state));
     assert!(
         removing.contains(&state.join("lean-progress").display().to_string()),
         "{removing}"
     );
     // Without a state directory neither sentence offers a place.
-    assert!(!deadline_note(false, None).contains("lean-progress"));
+    assert!(!deadline_note(&runner(false), None).contains("lean-progress"));
 }

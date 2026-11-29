@@ -25,6 +25,7 @@ use crate::lean_removal::{
     claim_into_trash,
     delete_claimed,
     delete_claimed_as,
+    delete_within,
     item_of,
     modes_named,
     widened_mode,
@@ -42,6 +43,67 @@ const DEPTHS: [usize; 3] = [1, 2, 3];
 
 use crate::lean_test_support::length_bytes;
 use crate::test_scratch::scratch;
+
+/// What:
+/// `fn an_entry_on_another_device_than_the_claimed_tree_is_left_and_named()` puts a claimed tree on a device the walk is told is
+/// not the tree's,
+/// which is what a mount inside a claimed tree looks like,
+/// and requires the walk to leave it and name it.
+/// Why:
+/// A mount inside a claimed tree is somebody else's file system,
+/// and a walk that entered it would empty the mount point and lose what the mount holds
+/// (Low 8 of the alpha.20 read).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('an entry on another device than the claimed tree is left and named', () => { ... });
+/// ```
+#[test]
+fn an_entry_on_another_device_than_the_claimed_tree_is_left_and_named() {
+    let root = scratch();
+    let tree: PathBuf = root.path().join("tree");
+    fs::create_dir_all(tree.join("inner")).expect("tree");
+    fs::write(tree.join("inner").join("file"), vec![1_u8; 4096]).expect("file");
+    let item: Item = item_of(&tree).expect("identity");
+    let claimed: PathBuf = claim_into_trash(&item, &root.path().join("trash"), 1).expect("claim");
+    // What: `fs::metadata("/proc").dev()` is the device number of a file system this fixture is not on, which is what a mount
+    // inside a claimed tree looks like to the walk.
+    // Why: the control needs a device number that is certainly another one, and no mount is made for it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const anotherDevice = lstatSync('/proc').dev;
+    // ```
+    let another_device: u64 = fs::metadata("/proc").expect("the procfs").dev();
+    assert_ne!(another_device, item.identity.device, "the fixture is not on the procfs");
+    let outcome = delete_within(&claimed, another_device, geteuid().as_raw(), length_bytes);
+    let deleted: Deleted = match outcome {
+        Err(Refusal::PartlyRemoved {
+            deleted,
+            ..
+        }) => deleted,
+        other => panic!("a claimed tree on another device than the walk's is a partial removal: {other:?}"),
+    };
+    assert!(
+        claimed.join("inner").join("file").exists(),
+        "nothing under an entry of another device is removed"
+    );
+    assert!(
+        deleted.remaining.iter().any(|reason| reason.contains("is on device")),
+        "the removal says which entry it left and on which device: {deleted:?}"
+    );
+    // What: the same claim deleted with its own device is removed whole.
+    // Why: the control above proves nothing about the boundary unless the boundary is what stops it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const removed = deleteWithin(claimed, item.identity.device, uid, lengthBytes);
+    // ```
+    let own_device: Result<Deleted, Refusal> =
+        delete_within(&claimed, item.identity.device, geteuid().as_raw(), length_bytes);
+    assert!(own_device.is_ok(), "{own_device:?}");
+    assert!(!claimed.exists(), "the claimed tree goes when the device is its own");
+}
 
 #[test]
 fn an_item_is_claimed_and_deleted_and_its_bytes_are_reported() {

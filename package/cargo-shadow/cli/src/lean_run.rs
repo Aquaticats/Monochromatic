@@ -104,23 +104,27 @@ use self::report_and_context::say;
 pub(crate) use self::retired_toolchains::retired_toolchain_names;
 
 /// What:
-/// `pub(crate) fn deadline_note(dry_run: bool, state: Option<&Path>) -> String` is the last line of a run whose deadline passed.
+/// `pub(crate) fn deadline_note(options: &RunOptions, state: Option<&Path>) -> String` is the last line of a run whose deadline
+/// passed.
 /// Why:
 /// It is one sentence with one place to get wrong,
 /// so a control can hold what it says against what the run did:
 /// a run that removes records where the two long passes stopped,
-/// and a dry run records no position at all (`run_lean` saves none when `dry_run` holds),
+/// and a dry run records no position at all (`run_lean` saves none when the run's own options say it is a dry run),
 /// so its line must not offer a place the next run would start from.
+/// The options are taken whole and not as a boolean beside them,
+/// so a call site cannot pass a literal that says the other thing
+/// (Low 7 of the alpha.20 read).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function deadlineNote(dryRun: boolean, state: string | undefined): string
+/// export function deadlineNote(options: RunOptions, state: string | undefined): string
 /// ```
 pub(crate) fn deadline_note(
-    dry_run: bool,
+    options: &RunOptions,
     state: Option<&Path>,
 ) -> String {
-    if dry_run {
+    if options.dry_run {
         return String::from(
             "the run's deadline passed: what was not reached waits for the next run; a dry run records no position, so the next run starts where this one did",
         );
@@ -244,7 +248,7 @@ pub fn run_lean(options: &RunOptions) -> i32 {
     if deadline.passed() {
         say(
             &mut summary,
-            vec![deadline_note(options.dry_run, state.as_deref())],
+            vec![deadline_note(options, state.as_deref())],
         );
     }
     return 0;

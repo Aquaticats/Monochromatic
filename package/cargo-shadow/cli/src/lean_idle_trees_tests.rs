@@ -392,7 +392,7 @@ fn a_tree_that_holds_another_trees_workspace_is_kept_until_that_one_goes() {
     let inner: PathBuf = aged_tree(&base, "ab/0000000000000a", &inner_workspace, 5 * DAY);
     let first = collect(&base, &[], false);
     assert!(
-        matches!(verdict_of(&first, &outer), TreeVerdict::Keep(ref why) if why.contains("lies inside")),
+        matches!(verdict_of(&first, &outer), TreeVerdict::Keep(ref why) if why.why.contains("lies inside")),
         "{first:?}"
     );
     assert!(matches!(
@@ -608,7 +608,7 @@ fn a_retired_tree_is_kept_while_its_record_guards_a_live_workspace_inside_anothe
     );
     let first: Vec<TreeOutcome> = collect(&base, &["nightly-old"], false);
     assert!(
-        matches!(verdict_of(&first, &outer), TreeVerdict::Keep(ref why) if why.contains("lies inside")),
+        matches!(verdict_of(&first, &outer), TreeVerdict::Keep(ref why) if why.why.contains("lies inside")),
         "{first:?}"
     );
     assert!(

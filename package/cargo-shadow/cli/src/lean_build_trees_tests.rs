@@ -36,6 +36,7 @@ use crate::lean_build_trees::{
     list_trees,
     workspace_of,
 };
+use crate::lean_keyed_folder::workspace_key;
 use crate::lean_idle_trees::{
     IdlePolicy,
     TreeOutcome,
@@ -376,6 +377,140 @@ fn copied_trees_out_dir_file(
     text.push_str(&empty_rule(&source));
     text.push_str(&format!("# env-dep:OUT_DIR={out_dir}\n"));
     return text;
+}
+
+/// What:
+/// `fn keyed_folder(base: &Path, toolchain: &str, named_by_its_name: &Path) -> PathBuf` makes a keyed folder whose own name is the
+/// key of one workspace and answers where it is.
+/// Why:
+/// The shadow names a keyed folder after the workspace it was made for,
+/// so a fixture that holds a ledger of another workspace has to say which workspace the name was made from.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const keyedFolder = (base: string, toolchain: string, namedByItsName: string): string => { const [shard, key] = workspaceKey(namedByItsName); const tree = join(base, 'toolchain', toolchain, shard, key); mkdirSync(join(tree, 'debug'), { recursive: true }); writeFileSync(join(tree, 'debug', '.cargo-lock'), ''); return tree; };
+/// ```
+fn keyed_folder(
+    base: &Path,
+    toolchain: &str,
+    named_by_its_name: &Path,
+) -> PathBuf {
+    let (shard, key) = workspace_key(named_by_its_name);
+    let tree: PathBuf = base.join("toolchain").join(toolchain).join(shard).join(key);
+    fs::create_dir_all(tree.join("debug")).expect("the profile directory");
+    fs::write(tree.join("debug").join(".cargo-lock"), b"").expect("the lock file");
+    return tree;
+}
+
+/// What:
+/// `fn ledger(tree: &Path, root: &Path)` writes the record the shadow leaves in a keyed folder.
+/// Why:
+/// A ledger is the only thing that says which workspace a keyed folder was made for.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const ledger = (tree: string, root: string): void => { writeFileSync(join(tree, '.cargo-shadow-workspace'), `${root}\n`); };
+/// ```
+fn ledger(
+    tree: &Path,
+    root: &Path,
+) {
+    fs::write(
+        tree.join(".cargo-shadow-workspace"),
+        format!("{}
+", root.display()),
+    )
+    .expect("the ledger");
+}
+
+/// What:
+/// `fn keyed_at(base: &Path, path: &Path, toolchain: &str) -> Workspace` is what a keyed folder's records say about its workspace.
+/// Why:
+/// The kind of tree decides whether its ledger is checked against the key its own name carries.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const keyedAt = (base: string, path: string, toolchain: string): Workspace => workspaceOf({ path, kind: { toolchain } }, fixtureScopes(base));
+/// ```
+fn keyed_at(
+    base: &Path,
+    path: &Path,
+    toolchain: &str,
+) -> Workspace {
+    return workspace_of(
+        &Tree {
+            path: path.to_path_buf(),
+            kind: TreeKind::Keyed(String::from(toolchain)),
+        },
+        &fixture_scopes(base),
+    );
+}
+
+#[test]
+fn a_ledger_written_for_another_workspace_is_no_record_of_a_keyed_folder() {
+    let root = scratch();
+    let base: PathBuf = root.path().join("base");
+    let live: PathBuf = root.path().join("a-live-workspace");
+    fs::create_dir_all(&live).expect("the live workspace");
+    let gone: PathBuf = root.path().join("gone-never-created");
+    // A folder keyed for the live workspace holding a ledger copied from a gone one: the name and the record disagree.
+    let folder: PathBuf = keyed_folder(&base, "nightly-2026-11-16", &live);
+    ledger(&folder, &gone);
+    assert_eq!(keyed_at(&base, &folder, "nightly-2026-11-16"), Workspace::Unidentified);
+    // The control: a folder keyed for the gone workspace holding its own record is believed, and the tree is removable.
+    let named: PathBuf = keyed_folder(&base, "nightly-2026-11-16", &gone);
+    ledger(&named, &gone);
+    assert_eq!(
+        keyed_at(&base, &named, "nightly-2026-11-16"),
+        Workspace::Known(gone.clone())
+    );
+    // The live folder stays at ten days, where the workspace-gone period would have removed it.
+    age_everything(&base, NOW - 10 * DAY);
+    let (outcomes, _) = collected(&base);
+    assert!(
+        matches!(verdict_for(&outcomes, &folder), TreeVerdict::Keep(_)),
+        "{outcomes:?}"
+    );
+    assert!(
+        matches!(verdict_for(&outcomes, &named), TreeVerdict::Removed { .. }),
+        "{outcomes:?}"
+    );
+}
+
+#[test]
+fn a_registry_source_under_a_cargo_home_that_is_not_the_default_is_no_lead() {
+    let root = scratch();
+    let base: PathBuf = root.path().join("base");
+    let elsewhere: PathBuf = root.path().join("cargo-home-elsewhere");
+    let tree: PathBuf = make_tree(&base, "ab/00000000000051", None);
+    // Cargo's own garbage collection removes old registry sources, so one that is gone is no evidence about a workspace.
+    let collected_away: PathBuf = elsewhere
+        .join("registry")
+        .join("src")
+        .join("index.crates.io-1949cf8c6b5b557f")
+        .join("alpha-0.1.0")
+        .join("src")
+        .join("lib.rs");
+    let head: String = format!("{}/alpha.d", tree.display());
+    written(
+        &dependency_file(&tree, "alpha"),
+        &rule(&head, &[&collected_away.display().to_string()]),
+    );
+    // The fixture's registry is the default one, so a source under another cargo home was read as a workspace source.
+    assert_eq!(workspace_at(&base, &tree), Workspace::Lead { source: collected_away.clone(), file: dependency_file(&tree, "alpha") });
+    // What: `SourceScopes::new(&base, &elsewhere)` is the scopes of a run whose CARGO_HOME is that other folder.
+    // Why: The run was given that cargo home, and the registry under it is the registry whose sources Cargo deletes.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const scopes = sourceScopes(base, elsewhere);
+    // ```
+    let scopes: SourceScopes = SourceScopes::new(&base, &elsewhere);
+    assert_eq!(
+        workspace_of(&tree_at(&tree), &scopes),
+        Workspace::Unidentified,
+        "a registry source under this run's cargo home is no lead"
+    );
 }
 
 #[test]
@@ -779,7 +914,7 @@ fn a_prerequisite_that_exists_is_shown_whole_in_the_reason_it_is_kept_for() {
     age_everything(&tree, NOW - 60 * DAY);
     let (outcomes, log) = collected(&base);
     let why: String = match verdict_for(&outcomes, &tree) {
-        TreeVerdict::Keep(why) => why.clone(),
+        TreeVerdict::Keep(kept) => kept.why.clone(),
         other => panic!("{other:?}"),
     };
     assert!(why.contains(&format!("{source:?}")), "{why}");
