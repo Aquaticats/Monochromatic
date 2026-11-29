@@ -7,9 +7,9 @@ which OVHcloud accepts,
 and then ends nonzero while the instance is still deleting:
 
 ```text
-[info] [2026-11-29T12:29:48.433Z] [mvm] [ovhDestroy] destroying ql-lineage-arms (id <the instance's identifier>)
-[info] [2026-11-29T12:29:48.772Z] [mvm] [ovhDestroy] OVHcloud accepted the delete of ql-lineage-arms; waiting for the project's listing to let it go
-[info] [2026-11-29T12:29:53.072Z] [mvm] [waitUntilDeleted] instance ql-lineage-arms is DELETING
+[info] [2026-11-29T12:29:48.433Z] [mvm] [ovhDestroy] destroying <the machine's name> (id <the instance's identifier>)
+[info] [2026-11-29T12:29:48.772Z] [mvm] [ovhDestroy] OVHcloud accepted the delete of <the machine's name>; waiting for the project's listing to let it go
+[info] [2026-11-29T12:29:53.072Z] [mvm] [waitUntilDeleted] instance <the machine's name> is DELETING
 mvm: OVHcloud GET /v1/cloud/project/<project>/instance answered 500: Internal server error
 ```
 
@@ -27,6 +27,8 @@ and the wait ends there,
 before its own deadline,
 with the machine still deleting.
 
+The machine's own name stands in angle brackets here,
+because a committed record names no machine identifier.
 The provider answers `500` on a listing while an instance of the project is in `DELETING`:
 that is what the one captured run shows,
 five seconds after the delete was accepted and while its status line read `DELETING`.
