@@ -20,11 +20,13 @@
 //! const bytes = (seed: Seed): Uint8Array => concat(le(seed.answers), joinNul(seed.arguments));
 //! ```
 
-/// The answers' bit constants, and the width a seed spends on them.
+/// The answers' bit constants,
+/// and the width a seed spends on them.
 use crate::controls::Mode;
 
 /// What:
-///  One seed: its file's name,
+///  One seed:
+///  its file's name,
 ///  the answers it asks for,
 ///  and the arguments it spells.
 /// Why:
@@ -84,7 +86,8 @@ impl Seed {
     }
 
     /// What:
-    ///  The bytes of this seed: its answers little endian in the mode's own width,
+    ///  The bytes of this seed:
+    ///  its answers little endian in the mode's own width,
     ///  then its arguments NUL separated.
     /// Why:
     ///   This is the one place a seed's bytes are decided,
@@ -110,7 +113,8 @@ impl Seed {
 }
 
 /// What:
-///  Every seed, ordered by name.
+///  Every seed,
+///  ordered by name.
 /// Why:
 ///   The writer and the control read this one list,
 ///  so neither can spell a scenario the other does not hold.

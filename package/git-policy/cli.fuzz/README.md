@@ -465,7 +465,13 @@ The subject's `lint:sidecar-locks`
 fails on a lock that fell behind,
 and the subject's container gate runs the same check before it builds anything;
 the root `lint` still reaches this package's own `lint`,
-which compiles the targets against the subject.
+which compiles the targets against the subject,
+and the subject's own `lint` compiles this package with `lint:sidecar-compiles`
+(`package/git-policy/cli/bin/native-sidecar-compile-check.ts`),
+so a type the subject publishes that moves fails the subject's own lint in the run that moved it
+(issue 6683:
+two fields moved and this package did not compile on `main` for two days,
+while only the workflow below was red).
 `mise run //package/git-policy/cli.fuzz:lock:members` records the versions again,
 and `lock:subject` seeds this lock from the subject's,
 so both lock the same registry versions.
