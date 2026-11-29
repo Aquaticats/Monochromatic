@@ -293,8 +293,7 @@ impl Ending {
     ///  The word a report or a sentence names this ending by.
     /// Why:
     ///  A person reads an ending rather than its variant,
-    ///  and the sentence a removal prints about a holder names the ending the
-    ///  table gives that holder's kind,
+    ///  and the sentence a removal prints about a holder names the ending the table gives that holder's kind,
     ///  so the spelling is written once beside the variants.
     ///
     /// In TS you'd write (pseudocode):
