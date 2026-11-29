@@ -360,8 +360,8 @@ and Clippy after it adds a Clippy compile from cold and about half a second when
 (three warm rounds:
 492 ms,
 470 ms and 1538 ms).
-Both are `lint:*` children of the same package,
-so the wrapper's `lint` and the root `lint` reach both,
+Both of the wrapper's sidecar tasks are `lint:*` children of the same package,
+so the wrapper's `lint` runs them and the root `lint` reaches them through it,
 and the sidecar's own `lint` still compiles it a second time in a root run,
 where the second compile is warm and costs seconds.
 
@@ -402,7 +402,10 @@ lists its newest success at `2026-11-26T17:02:02Z`
 head `1755e4d894`,
 which holds neither `4b93e55708` nor `fa29175b9e`,
 since `git merge-base --is-ancestor <commit> 1755e4d894` answers 1 for each),
-and every one of the 271 runs after it failed or was cancelled,
-129 failures and 141 cancellations and no success.
+and every one of the 274 runs after it failed or was cancelled,
+132 failures and 142 cancellations and no success
+(`gh run list --workflow=git-policy-cli-fuzz.yml --limit 400`,
+read at 2026-11-28T20:02:47-05:00,
+whose oldest run is `2026-11-25T01:30:48Z`).
 A red run on `main` opens no issue and names no file a person reads,
 so the sidecar stayed uncompilable for two days with a check on it running all along.
