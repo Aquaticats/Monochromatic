@@ -13,8 +13,11 @@
 //!  "Who ends each kind of holder").
 //!  The waits the act needs have values
 //!  (`forced_arm_numbers.rs`),
-//!  and no command reaches this folder,
-//!  so nothing ends a holder of any kind yet.
+//!  and the table has one caller of its own,
+//!  which asks it for each holder a two-force removal met and makes no ending
+//!  (`the_holders_a_force_ends.rs`),
+//!  and no command reaches that caller,
+//!  so nothing ends a holder of any kind in this build.
 //!  Every answer here names its evidence in one constant beside it,
 //!  so a reader can see which sentence of which log the ending rests on,
 //!  and the answers no round shows say which arm is still owed.
@@ -283,6 +286,33 @@ pub fn ending_of(kind: HolderKind) -> Result<KindEvidence, MissingKind> {
     return Err(MissingKind {
         kind,
     });
+}
+
+impl Ending {
+    /// What:
+    ///  The word a report or a sentence names this ending by.
+    /// Why:
+    ///  A person reads an ending rather than its variant,
+    ///  and the sentence a removal prints about a holder names the ending the
+    ///  table gives that holder's kind,
+    ///  so the spelling is written once beside the variants.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const word = endingWord(row.ending);
+    /// ```
+    pub(super) fn word(self) -> &'static str {
+        return match self {
+            Ending::EndBlockersThenUnmount => "end-the-blockers-and-then-unmount",
+            Ending::UnmountInPlaceByHandle => "unmount-in-place-by-the-handle",
+            Ending::MakeTheParentASlaveThenMoveAndUnmount => {
+                "slave-the-parent-and-move-and-unmount"
+            }
+            Ending::StopTheAccountsOwnUnitThenGoOn => "stop-the-accounts-own-unit-and-go-on",
+            Ending::EnterAndTakeTheCopyOut => "enter-and-take-the-copy-out",
+            Ending::Refuse(word) => word.word(),
+        };
+    }
 }
 
 /// What:

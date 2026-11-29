@@ -217,6 +217,24 @@ process::a_service_unit_stopped_through_the_accounts_manager struct TheUnitsStop
 worktree_clone_forced_removal::holder_preflight field ForcedPlan::units_to_stop
 worktree_clone_forced_removal::holder_preflight field PreflightReads::locked_units
 
+# New code of the forced act's round 2, published because the arm's table has its one caller and that caller answers a
+#       removal's holders while it makes no ending, one reason per name:
+#   <commit> feat(git-policy-cli): the forced arm's table has its one caller, and the wiring it waits on is measured
+#   publishes the caller the table has never had, the request a removal hands over, the answer this build gives, and
+#   the seam a removal's whole order would reach it through
+worktree_clone_forced_removal::the_holders_a_force_ends trait TheHoldersAForceEnds
+worktree_clone_forced_removal::the_holders_a_force_ends struct TheHoldersAForceAsksAbout
+worktree_clone_forced_removal::the_holders_a_force_ends field TheHoldersAForceAsksAbout::slot
+worktree_clone_forced_removal::the_holders_a_force_ends field TheHoldersAForceAsksAbout::dataset
+worktree_clone_forced_removal::the_holders_a_force_ends field TheHoldersAForceAsksAbout::holders
+worktree_clone_forced_removal::the_holders_a_force_ends struct AHolderTheScanNamed
+worktree_clone_forced_removal::the_holders_a_force_ends field AHolderTheScanNamed::at
+worktree_clone_forced_removal::the_holders_a_force_ends field AHolderTheScanNamed::task
+worktree_clone_forced_removal::the_holders_a_force_ends struct TheEndingsItMade
+worktree_clone_forced_removal::the_holders_a_force_ends field TheEndingsItMade::lines
+worktree_clone_forced_removal::the_holders_a_force_ends struct AHolderItCannotEnd
+worktree_clone_forced_removal::the_holders_a_force_ends field AHolderItCannotEnd::said
+worktree_clone_forced_removal::the_holders_a_force_ends struct TheForcedArmThisBuildHas
 # The rest of the surface 0.6.1-alpha.47 already had.
 # What: every entry below was nameable at 68af165851 (0.6.1-alpha.47) with the same kind and name: an item declared
 #       `pub` in a module the chain reached, or a `pub` field or method of a type published then. The release that
