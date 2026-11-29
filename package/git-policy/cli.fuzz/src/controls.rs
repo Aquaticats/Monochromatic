@@ -69,7 +69,8 @@ use git_policy_cli::repository_facts_abort_discard::{
     DiscardBaseline,
 };
 use git_policy_cli::repository_location::RepositoryLocation;
-/// The operation a guarded form ends, and the commit a skip writes back.
+/// The operation a guarded form ends,
+/// and the commit a skip writes back.
 use git_policy_cli::rule_abort_operation::{
     AbortOperation,
     OperationEnd,
@@ -122,7 +123,8 @@ use std::ffi::{
     OsStr,
     OsString,
 };
-/// `size_of` is the width of the mode's own type, in bytes.
+/// `size_of` is the width of the mode's own type,
+/// in bytes.
 use std::mem::size_of;
 /// `PathBuf` is an owned filesystem path of raw bytes.
 use std::path::{
@@ -500,7 +502,8 @@ pub struct FixedFacts {
     ///  for whichever pathspecs were asked about.
     pub selection: StagedSelection,
     /// Whether the operation a guarded abort or skip form ends waits;
-    ///  when it does not, `abort_discard` answers that Git refuses the form itself.
+    ///  when it does not,
+    ///  `abort_discard` answers that Git refuses the form itself.
     pub operation_waits: bool,
     /// Whether the person's own work stands in the worktree an abort would write over.
     pub worktree_work: bool,
@@ -622,7 +625,8 @@ impl RepositoryFacts for FixedFacts {
 
     /// What:
     ///  Answer with the directory whose `.git` is the repository's common directory:
-    ///  the main checkout of the linked worktree, or the worktree itself.
+    ///  the main checkout of the linked worktree,
+    ///  or the worktree itself.
     /// Why:
     ///   A refusal of a shared remote setting names the checkout that owns the file,
     ///  and the fake location puts that file at `<main>/.git/config`,
@@ -780,7 +784,8 @@ impl RepositoryFacts for FixedFacts {
 }
 
 /// What:
-///  The answers one frontier run gives its repository, as bits of one unsigned integer.
+///  The answers one frontier run gives its repository,
+///  as bits of one unsigned integer.
 /// Why:
 ///   The fuzzer chooses them and the seeds carry them,
 ///  so both need one width to read and write:
@@ -794,7 +799,8 @@ impl RepositoryFacts for FixedFacts {
 /// ```
 pub type Mode = u16;
 
-/// The bytes an input spends on its mode, which is the width of `Mode` itself.
+/// The bytes an input spends on its mode,
+/// which is the width of `Mode` itself.
 pub const MODE_BYTES: usize = size_of::<Mode>();
 
 /// What:
@@ -970,7 +976,8 @@ const PUSH_DRY_RUN_STARTS: &[&[u8]] = &[b"--dr"];
 const PUSH_DRY_RUN_LETTER: u8 = b'n';
 
 /// What:
-///  `GIT_FATAL_STATUS` is the exit status Git gives a fatal error, 128;
+///  `GIT_FATAL_STATUS` is the exit status Git gives a fatal error,
+///  128;
 ///  `i32` is the 32-bit signed integer a child's status is read into,
 ///  where the sibling `i64` is wider than any status and the sibling `u8` cannot hold a negative one.
 /// Why:
