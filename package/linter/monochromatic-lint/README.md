@@ -478,8 +478,13 @@ the lint itself.
 ### Machine requirements and skips
 
 The check needs the shared nightly toolchain with `rustc-dev`,
-`cargo-dylint` and `dylint-link`.
-Without them,
+`cargo-dylint` and `dylint-link`,
+and a `cargo` on the `PATH` the linter inherits that is a rustup proxy.
+The driver's build removes `RUSTUP_TOOLCHAIN` and expects the proxy to put it back,
+so a `PATH` whose first `cargo` is a wrapper that is not a proxy fails every Rust package
+with `Error: environment variable not found: RUSTUP_TOOLCHAIN` in the linker's own words
+(`doc/troubleshooting/dylint-driver-build-needs-a-rustup-proxy-cargo.md`).
+Without the tools,
 or without `cargo` itself,
 every package is skipped with one warning finding each.
 The only evidence of a missing `cargo-dylint` is cargo's own `no such command` for `dylint`.
