@@ -576,3 +576,156 @@ and any other machine that uploads needs a token of its own first.
 It ran on 2026-11-29 between 17:17 and 17:19 (-05:00);
 the steps and each check's answer are in `doc/troubleshooting/lfs-credential-in-url.md`,
 "The per-machine Worker went live on 2026-11-29".
+
+## IPv6 on this machine: a repair unit keeps the VPN client's IPv6 rules right, and the two block rules are added
+
+Unapproved and non-final.
+Recorded 2026-11-29T17:42:43-05:00.
+
+The owner typed,
+on 2026-11-29 between 17:23 and 17:27 (-05:00),
+after a session reported that IPv6 from this machine reached nothing:
+
+> Fix ipv6.
+
+What was found and changed stands in the handover until its troubleshooting record lands
+(a round writes `doc/troubleshooting/ivpn-3-15-split-tunnel-rules-built-before-an-ipv6-route-send-ipv6-out-with-the-tunnels-source.md`).
+In one sentence:
+the VPN client (IVPN 3.15.15,
+inverse split tunnel) built its firewall rules before the Wi-Fi link had an IPv6 default route,
+its script then wrote the IPv6 rule that rewrites the source address with the interface name `1`,
+and every program outside the VPN's group sent IPv6 with the tunnel's private source address.
+
+Two questions followed through the question tool,
+answered about 2026-11-29T17:38-05:00.
+
+### What keeps it fixed
+
+Three options were offered:
+"Repair unit (Recommended)",
+"Make IVPN rebuild" and
+"By hand when it recurs".
+
+The owner chose:
+
+> Repair unit (Recommended)
+
+What the option's own text said,
+which is what the yes covers:
+a small package in this repository,
+built by a round and installed as a root timer;
+once a minute it reads the IPv6 default route and IVPN's IPv6 chains;
+when the chains name an interface that does not exist,
+it rewrites them to what IVPN's own script writes for the real interface,
+and logs one line;
+it refuses and says so when the chains do not look like IVPN's;
+it stores one unit,
+one timer and one script under `/etc`;
+it gives up to a minute of dead IPv6 after each rebuild,
+and is one more thing to remove once IVPN fixes its script.
+
+What the yes does not cover,
+because the option did not say it:
+any change to IVPN's own files,
+any command that makes IVPN reconnect or rebuild,
+and any rule for IPv4.
+
+### The two IPv6 block rules
+
+The same slip left out,
+for IPv6 only,
+the two rules that drop the packets of the programs chosen for the VPN while the VPN is not connected
+(the client's setting `No-VPN connectivity : Not allowed`).
+Two options were offered:
+"Add the two rules (Recommended)" and
+"Leave the firewall as it is".
+
+The owner chose:
+
+> Add the two rules (Recommended)
+
+What the option's own text said:
+two commands insert "drop packets of the VPN-only group" into IVPN's IPv6 output and input chains,
+the same text as the IPv4 rules,
+and they last until IVPN next rebuilds its rules.
+
+What happened when it ran,
+which the owner is told in the same turn:
+the client rebuilt its own rules at 17:39:15 and 17:39:38 while the session worked,
+this time with an IPv6 route present,
+and wrote both rules itself.
+The session's insert at 17:39:16 doubled them,
+its removal of the doubles at 17:39:45 took the client's own rule,
+and it put one back in each chain at 17:40:04.
+For those nineteen seconds the IPv6 chains lacked the block rule by the session's hand.
+At 17:40:04 the IPv6 chains read the same as the IPv4 ones,
+line for line.
+
+## The VPN's handshake: OpenSnitch's own shipped rule for localhost is switched on
+
+Unapproved and non-final.
+Recorded 2026-11-29T18:00:17-05:00.
+
+The owner typed,
+on 2026-11-29 about 17:41 (-05:00):
+
+> It looks like my IVPN doesn't connect?
+
+and then "I just enabled logging."
+and,
+at about 17:57,
+"The VPN just connected."
+
+What was found,
+which a troubleshooting record is to hold with its sources:
+the VPN client's WireGuard tunnel sends its handshake to the client's own local V2Ray proxy on loopback;
+OpenSnitch queues every new UDP packet,
+could give these no program,
+and for a packet with no program its code reads no rule and denies whenever its UI is connected;
+so the tunnel had received nothing all day.
+A test rule of the session's,
+loopback UDP to the proxy's port and nothing else,
+was followed four seconds later by the tunnel's first received bytes and by `VPN : CONNECTED` at 17:55:07.
+
+One question followed through the question tool,
+with three options:
+"Enable shipped rule (Recommended)",
+"Turn on InterceptUnknown" and
+"Keep the test rule only".
+
+The owner chose:
+
+> Enable shipped rule (Recommended)
+
+What the option's own text said,
+which is what the yes covers:
+OpenSnitch ships,
+switched off,
+a rule named "allow localhost connections" in its own firewall file `/etc/opensnitchd/system-fw.json`;
+the session switches it on,
+keeping a copy of the file as it was;
+IPv4 packets to `127.0.0.0/8` then skip OpenSnitch's queue;
+the session removes its test rule and reconnects once with `ivpn connect -last` to prove a fresh connection passes.
+It gives up that loopback connections no longer appear in OpenSnitch's event list,
+and that its deny rules no longer apply to loopback,
+where they already lost to the owner's rule `000-allow-localhost`.
+
+What the yes does not cover:
+`InterceptUnknown`,
+any other rule of that file,
+and any change to the VPN client's settings.
+
+It ran at 2026-11-29T17:59:44-05:00:
+one field of the file changed (`"Enabled": false` to `true`,
+by `diff`),
+the copy is `/etc/opensnitchd/system-fw.json.before-allow-localhost-was-enabled-2026-11-29`,
+and OpenSnitch's chain held `ip daddr 127.0.0.0-127.255.255.255 accept` ahead of its queue rule three seconds later.
+The session's test rule was removed at 18:00:01 (none left in the chain),
+`ivpn connect -last` then answered `VPN : CONNECTED` with `Connected : 2026-11-29 18:00:03 -0500 EST`,
+two seconds after it was asked,
+on a proxy port other than the one the test rule had named,
+and the tunnel link had received bytes.
+So a fresh connection passes on the shipped rule alone.
+Not shown yet:
+a connection made at boot,
+which the next boot shows.
