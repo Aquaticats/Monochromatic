@@ -286,13 +286,46 @@ pub enum Ledger {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export const readLedgerAnswer = (folder: string): Ledger => { try { const text = readSmallText(join(folder, LEDGER_FILE), LEDGER_BYTES); const line = text.split('\n')[0]; if (line.trim() === '') return { unread: { file: join(folder, LEDGER_FILE), why: 'it holds no line naming a workspace' } }; return { named: line }; } catch (error) { return error.code === 'ENOENT' ? { absent: true } : { unread: { file: join(folder, LEDGER_FILE), why: String(error) } }; } };
+/// export const readLedgerAnswer = (folder: string): Ledger => { try { const text = readSmallText(join(folder, LEDGER_FILE), LEDGER_BYTES); const line = text.split('\n')[0]; if (line.trim() === '') return { unread: { file: join(folder, LEDGER_FILE), why: 'it holds no line naming a workspace' } }; return { named: line }; } catch (error) { if (error.code !== 'ENOENT') return { unread: { file: join(folder, LEDGER_FILE), why: String(error) } }; const entry = lstatSync(join(folder, LEDGER_FILE), { throwIfNoEntry: false }); return entry === undefined ? { absent: true } : { unread: { file: join(folder, LEDGER_FILE), why: 'no file is there at the name, and an entry is' } }; } };
 /// ```
 pub fn read_ledger_answer(folder: &Path) -> Ledger {
     let path: PathBuf = folder.join(LEDGER_FILE);
     let text: String = match read_small_text(&path, LEDGER_BYTES) {
         Ok(found) => found,
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ledger::Absent,
+        // What: `io::ErrorKind::NotFound` from the read is asked again with `fs::symlink_metadata`, which follows no link.
+        // Why: the read follows a link, so a link that names nothing answers as a name that is not there; the record is there, and
+        // a ledger nothing could read is no evidence that the workspace is gone
+        // (Medium 3 of the second-pass read of `0.1.5-alpha.24`).
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (error.kind === 'NotFound') return symlinkMetadataMissing(path) ? { absent: true } : { unread: { file: path, why: 'it is a link that names nothing' } };
+        // ```
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+            return match fs::symlink_metadata(&path) {
+                Err(also_missing) if also_missing.kind() == std::io::ErrorKind::NotFound => Ledger::Absent,
+                Ok(entry) => Ledger::Unread {
+                    // What: `entry.file_type().is_symlink()` says whether the entry at the name is a link rather than a file.
+                    // Why: the sentence a person reads says which state the name is in, and a link that names nothing and a file
+                    // that vanished between two calls are both a record that is there and could not be read.
+                    //
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // why: entry.isSymbolicLink() ? 'it is a symbolic link that names nothing' : 'no file was read at it',
+                    // ```
+                    file: path,
+                    why: if entry.file_type().is_symlink() {
+                        String::from("it is a symbolic link that names nothing")
+                    } else {
+                        String::from("no file was read at it, and an entry is there")
+                    },
+                },
+                Err(denied) => Ledger::Unread {
+                    file: path,
+                    why: denied.to_string(),
+                },
+            };
+        }
         Err(error) => {
             return Ledger::Unread {
                 file: path,

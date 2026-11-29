@@ -9,6 +9,7 @@ use std::{
     cell::RefCell,
     collections::HashSet,
     fs,
+    os::unix::fs::PermissionsExt,
     path::{
         Path,
         PathBuf,
@@ -46,6 +47,18 @@ use crate::test_scratch::scratch;
 
 /// The grace period of these tests.
 const GRACE: i64 = 5 * DAY;
+
+/// The nightly a checkout's `toolchain.lock.json` names.
+const LOCKED: &str = "nightly-2026-11-71";
+
+/// The nightly an environment record names.
+const FROM_ENVIRONMENT: &str = "nightly-2026-11-72";
+
+/// The nightly a `rust-toolchain` file names.
+const FROM_FILE: &str = "nightly-2026-11-73";
+
+/// The nightly a directory outside a workspace's members names.
+const OUTSIDE_THE_MEMBERS: &str = "nightly-2026-11-74";
 
 /// What:
 /// `no_fallback` is the fallback settings file of a fixture,
@@ -1104,4 +1117,227 @@ fn a_lock_between_the_old_bound_and_the_new_one_is_read_and_one_past_the_new_one
     assert!(line.contains(&lock.display().to_string()), "{line}");
     assert!(line.contains("1048576"), "{line}");
     assert!(!past.names.contains(pinned), "{:?}", past.names);
+}
+
+/// What:
+/// `fn keyed_for(base: &Path, toolchain: &str, workspace: &Path, ledger: Option<&str>) -> PathBuf` makes the keyed folder the
+/// shadow would make for a workspace and answers it.
+/// Why:
+/// A keyed folder's name is the key of the workspace it was made for,
+/// so a fixture that names a workspace is placed where the shadow places it,
+/// and its record is what the pin reader follows.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const keyedFor = (base: string, toolchain: string, workspace: string, ledger?: string): string => { const [shard, key] = workspaceKey(workspace); const tree = join(base, 'toolchain', toolchain, shard, key); mkdirSync(join(tree, 'debug'), { recursive: true }); if (ledger !== undefined) writeFileSync(join(tree, '.cargo-shadow-workspace'), `${ledger}\n`); return tree; };
+/// ```
+fn keyed_for(
+    base: &Path,
+    toolchain: &str,
+    workspace: &Path,
+    ledger: Option<&str>,
+) -> PathBuf {
+    let (shard, key) = workspace_key(workspace);
+    let tree: PathBuf = base.join("toolchain").join(toolchain).join(shard).join(key);
+    fs::create_dir_all(tree.join("debug")).expect("the keyed folder");
+    if let Some(text) = ledger {
+        fs::write(
+            tree.join(".cargo-shadow-workspace"),
+            format!("{text}\n"),
+        )
+        .expect("the record");
+    }
+    return tree;
+}
+
+#[test]
+fn a_workspace_a_ledger_names_pins_through_its_lock_and_its_environment_record() {
+    let root = scratch();
+    let base: PathBuf = root.path().join("base");
+    // What: two workspaces no `git worktree add` registered, each known to the pass only through the ledger of its keyed folder:
+    // the first pins its nightly in `toolchain.lock.json`, the second in `.cache/toolchain.env.json`.
+    // Why: those two are the pins of an unregistered clone of this repository, and the pass read only the two `rust-toolchain` names
+    // for a workspace a ledger names, so the clone's nightly was retired and its tree removed while the line said the workspace
+    // exists (High 2 of the second-pass read of `0.1.5-alpha.24`).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const locked = join(root, 'clone-lock'); writeFileSync(join(locked, 'toolchain.lock.json'), JSON.stringify({ tools: { rust: { version: LOCKED } } }));
+    // ```
+    let locked: PathBuf = root.path().join("clone-lock");
+    fs::create_dir_all(&locked).expect("the clone");
+    fs::write(
+        locked.join("toolchain.lock.json"),
+        format!("{{\"tools\":{{\"rust\":{{\"version\":\"{LOCKED}\"}}}}}}"),
+    )
+    .expect("the lock");
+    keyed_for(&base, "nightly-2026-11-60", &locked, Some(&locked.display().to_string()));
+    let recorded: PathBuf = root.path().join("clone-env");
+    fs::create_dir_all(recorded.join(".cache")).expect("the clone");
+    fs::write(
+        recorded.join(".cache").join("toolchain.env.json"),
+        format!("{{\"RUSTUP_TOOLCHAIN\":\"{FROM_ENVIRONMENT}\"}}"),
+    )
+    .expect("the environment record");
+    keyed_for(&base, "nightly-2026-11-61", &recorded, Some(&recorded.display().to_string()));
+    let pins: Pins = pinned_by(
+        &[],
+        &root.path().join("no-settings.toml"),
+        Some(&base),
+        &no_fallback(root.path()),
+    );
+    assert!(pins.names.contains(LOCKED), "{:?}", pins.names);
+    assert!(pins.names.contains(FROM_ENVIRONMENT), "{:?}", pins.names);
+    assert_eq!(pins.named_by(LOCKED), vec![locked.join("toolchain.lock.json")]);
+    assert_eq!(
+        pins.named_by(FROM_ENVIRONMENT),
+        vec![recorded.join(".cache").join("toolchain.env.json")]
+    );
+    // The control: the same shape with a `rust-toolchain.toml`, which the release read too.
+    let named: PathBuf = root.path().join("clone-toml");
+    fs::create_dir_all(&named).expect("the clone");
+    fs::write(
+        named.join("rust-toolchain.toml"),
+        format!("[toolchain]\nchannel = \"{FROM_FILE}\"\n"),
+    )
+    .expect("the pin file");
+    keyed_for(&base, "nightly-2026-11-62", &named, Some(&named.display().to_string()));
+    let second: Pins = pinned_by(
+        &[],
+        &root.path().join("no-settings.toml"),
+        Some(&base),
+        &no_fallback(root.path()),
+    );
+    assert!(second.names.contains(FROM_FILE), "{:?}", second.names);
+}
+
+#[test]
+fn a_pin_in_a_member_directory_below_the_workspace_root_the_ledger_records_is_read() {
+    let root = scratch();
+    let base: PathBuf = root.path().join("base");
+    // What: a workspace whose manifest names `crates/*` as its members, and a pin file in one member's directory.
+    // Why: a build of a member runs in the member's directory, so rustup reads that pin and the pass did not, and the nightly it
+    // names was retired (Medium 1 of the second-pass read of `0.1.5-alpha.24`).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const workspace = join(root, 'workspace'); mkdirSync(join(workspace, 'crates', 'm'), { recursive: true }); writeFileSync(join(workspace, 'Cargo.toml'), '[workspace]\nmembers = ["crates/*"]\n');
+    // ```
+    let workspace: PathBuf = root.path().join("workspace");
+    let member: PathBuf = workspace.join("crates").join("m");
+    fs::create_dir_all(&member).expect("the member");
+    fs::write(
+        workspace.join("Cargo.toml"),
+        "[workspace]\nmembers = [\"crates/*\"]\n",
+    )
+    .expect("the manifest");
+    fs::write(member.join("Cargo.toml"), "[package]\nname = \"m\"\n").expect("the member's manifest");
+    fs::write(
+        member.join("rust-toolchain.toml"),
+        format!("[toolchain]\nchannel = \"{FROM_FILE}\"\n"),
+    )
+    .expect("the pin file");
+    keyed_for(&base, "nightly-2026-11-63", &workspace, Some(&workspace.display().to_string()));
+    let pins: Pins = pinned_by(
+        &[],
+        &root.path().join("no-settings.toml"),
+        Some(&base),
+        &no_fallback(root.path()),
+    );
+    assert!(pins.names.contains(FROM_FILE), "{:?}", pins.names);
+    assert_eq!(pins.named_by(FROM_FILE), vec![member.join("rust-toolchain.toml")]);
+    // The control: a directory the manifest does not name is not read, so the reader follows the manifest rather than the tree.
+    let outside: PathBuf = workspace.join("vendor").join("x");
+    fs::create_dir_all(&outside).expect("the directory outside the member list");
+    fs::write(
+        outside.join("rust-toolchain.toml"),
+        format!("[toolchain]\nchannel = \"{OUTSIDE_THE_MEMBERS}\"\n"),
+    )
+    .expect("the pin file outside the members");
+    let second: Pins = pinned_by(
+        &[],
+        &root.path().join("no-settings.toml"),
+        Some(&base),
+        &no_fallback(root.path()),
+    );
+    assert!(!second.names.contains(OUTSIDE_THE_MEMBERS), "{:?}", second.names);
+    // A manifest that cannot be read names no member, so every dated nightly is kept and the line names it.
+    fs::write(workspace.join("Cargo.toml"), "this is not toml [").expect("a manifest that is not TOML");
+    let third: Pins = pinned_by(
+        &[],
+        &root.path().join("no-settings.toml"),
+        Some(&base),
+        &no_fallback(root.path()),
+    );
+    let why: String = third.unread_reason().expect("a manifest nothing could read");
+    assert!(why.contains(&workspace.join("Cargo.toml").display().to_string()), "{why}");
+}
+
+#[test]
+fn a_ledger_that_cannot_be_read_keeps_every_dated_nightly_and_the_line_names_it() {
+    let root = scratch();
+    let base: PathBuf = root.path().join("base");
+    // What: a keyed folder whose record is there and denies every read of it, and whose workspace's own pin file names a nightly.
+    // Why: the pin files of a workspace are read through its record, so a record nothing could read hid the workspace's own pin and
+    // the nightly was retired although the workspace still builds with it (Medium 2 of the second-pass read of `0.1.5-alpha.24`).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const tree = keyedFor(base, 'nightly-2026-11-64', workspace, 'the workspace'); chmodSync(join(tree, '.cargo-shadow-workspace'), 0o000);
+    // ```
+    let workspace: PathBuf = root.path().join("hidden-workspace");
+    fs::create_dir_all(&workspace).expect("the workspace");
+    fs::write(
+        workspace.join("rust-toolchain.toml"),
+        format!("[toolchain]\nchannel = \"{FROM_FILE}\"\n"),
+    )
+    .expect("the pin file");
+    let tree: PathBuf = keyed_for(&base, "nightly-2026-11-64", &workspace, Some(&workspace.display().to_string()));
+    let ledger: PathBuf = tree.join(".cargo-shadow-workspace");
+    fs::set_permissions(&ledger, fs::Permissions::from_mode(0o000)).expect("mode");
+    let pins: Pins = pinned_by(
+        &[],
+        &root.path().join("no-settings.toml"),
+        Some(&base),
+        &no_fallback(root.path()),
+    );
+    fs::set_permissions(&ledger, fs::Permissions::from_mode(0o600)).expect("mode");
+    let why: String = pins.unread_reason().expect("a record nothing could read");
+    assert!(why.contains(&ledger.display().to_string()), "{why}");
+    assert!(
+        why.contains("the ledger of a keyed folder"),
+        "the line says which kind of file it was: {why}"
+    );
+    let trees: Vec<Tree> = vec![Tree {
+        path: tree,
+        kind: TreeKind::Keyed(String::from("nightly-2026-11-64")),
+    }];
+    assert!(
+        retired_toolchain_names(&trees, &pins).is_empty(),
+        "no nightly is retired while a ledger may hide the pin file of its workspace"
+    );
+}
+
+#[test]
+fn the_line_that_keeps_a_nightly_names_the_file_that_wrote_it() {
+    let root = scratch();
+    // What: one checkout whose `rust-toolchain.toml` names a nightly.
+    // Why: the keep line named the nightly alone, so a pin file left behind above a gone workspace was found only by searching four
+    // kinds of place for it (Low 2 of the second-pass read of `0.1.5-alpha.24`).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const pins = pinsOf(root, 'checkout', 'rust-toolchain.toml', `[toolchain]\nchannel = "${FROM_FILE}"\n`);
+    // ```
+    let pins: Pins = pins_of(
+        root.path(),
+        "checkout",
+        "rust-toolchain.toml",
+        &format!("[toolchain]\nchannel = \"{FROM_FILE}\"\n"),
+    );
+    assert_eq!(
+        pins.named_by(FROM_FILE),
+        vec![root.path().join("checkout").join("rust-toolchain.toml")]
+    );
+    assert!(pins.named_by("nightly-2026-11-99").is_empty());
 }

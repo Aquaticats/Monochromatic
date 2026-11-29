@@ -145,11 +145,17 @@ export const GENERAL_PROTECTION: RegExp = /general protection fault/u;
 export const BAD_INSTRUCTION: RegExp = /invalid opcode|illegal instruction/u;
 /* oxlint-enable no-restricted-syntax/no-regex */
 
-/* oxlint-disable no-restricted-syntax/no-regex -- Anchored at the line start with two bounded digit runs and fixed text, one scan of one line. */
+/* oxlint-disable no-restricted-syntax/no-regex -- Anchored at the line start with two bounded digit runs, one optional signal number and its name, and fixed text, one scan of one line. */
 /**
- systemd-coredump's record of a process that died on a signal.
+ systemd-coredump's record of a process that died on a signal, with the user number and, when the record
+ says it, the signal that ended the process and the name it spells for that signal.
+
+The groups are what the screen's rule reads: which signal ended the process, and which account it ran
+under. The signal number and name stay optional, because the record has a form that names neither, and the
+screen shows such a record rather than guess which signal it was.
  */
-export const FATAL_SIGNAL: RegExp = /^Process \d+ \([^)]*\) of user \d+ (?:terminated abnormally with signal|dumped core)/u;
+export const FATAL_SIGNAL: RegExp =
+  /^Process \d+ \((?<comm>[^)]*)\) of user (?<uid>\d+) (?:terminated abnormally with signal(?: (?<signal>\d+)\/(?<signalName>[^,\s]+))?|dumped core)/u;
 /* oxlint-enable no-restricted-syntax/no-regex */
 
 /* oxlint-disable no-restricted-syntax/no-regex -- Fixed text, case-insensitive, one scan of one line. */

@@ -118,27 +118,60 @@ That errs toward keeping.
 ## Which directories the pass reads a pin from, and which it cannot
 
 `pinned_by` builds one pin set for both mechanisms that use it,
-and it reads the pin files of four kinds of directory:
+and it reads the pin files of five kinds of directory:
 
 - the root of every registered checkout,
   which the pass has always read;
 - every folder above every registered checkout,
   which is the part of rustup's walk a build at the checkout root makes (`pins_in_ancestors_of`);
 - the workspace every keyed folder of the base records,
-  and every folder above it
-  (`pins_in_workspaces_of`):
-  the ledger names the directory the build that wrote that folder ran in,
+  read with the same four pin files a registered checkout has
+  (`src/lean_rustup_toolchains/pins/pin_sources.rs`,
+  `pins_in`):
+  its `toolchain.lock.json`,
+  its `.cache/toolchain.env.json`,
+  and the two `rust-toolchain` names.
+  The ledger names the workspace root the build's start directory resolved to
+  (`find_cargo_root`,
+  `src/workspace.rs`),
+  not that start directory itself,
   so a workspace below a checkout root,
   another repository and an unregistered clone are all known this way when someone has built in
   them through this Cargo home,
-  and no checkout list is asked;
+  and no checkout list is asked.
+  Those four files are the pins of an unregistered clone of this repository,
+  whose lock or environment record is the only pin it has
+  (High 2 of the second-pass read of `0.1.5-alpha.24`);
+  a past release read only the two `rust-toolchain` names here;
+- the member directories that workspace's `Cargo.toml` names,
+  under `[workspace] members` and `default-members`,
+  with `*`,
+  `?` and `**` expanded as cargo expands them
+  (`pin_sources/workspace_members.rs`):
+  a build of a member runs in the member's directory,
+  which is where rustup reads the pin for that build,
+  and a pin placed there was retired before
+  (Medium 1 of the same read).
+  A member directory the manifest does not name is not read,
+  and a manifest that cannot be read or is not TOML keeps every dated nightly with its path in the line,
+  because it may name one that would have been read;
 - rustup's own settings file,
   read as TOML so that an override whose key holds `=` keeps its value,
   and the fallback settings file named by `RUSTUP_OVERRIDE_UNIX_FALLBACK_SETTINGS` or `/etc/rustup/settings.toml`.
 
-Each of these is a way `lean run` can know of a pin.
-The four ways it cannot are these,
-and each is a nightly the retirement rule used to treat as unpinned:
+A keyed folder whose ledger is there and could not be read hides the pin files of its workspace,
+so every dated nightly is kept for it,
+and the line names the ledger and says it is one
+(Medium 2 of the same read).
+A symbolic link at the ledger's name that names nothing is that state and not an absent record
+(Medium 3 of the same read),
+and a folder the pass may not search is the same freeze through the pin files inside it
+(Medium 4 of the same read).
+Each workspace root is read once for the whole base,
+so a checkout with many keyed folders pays for its lock once.
+
+The ways it cannot are these,
+and each is a nightly the retirement rule treats as unpinned:
 
 - **`+toolchain` and `RUSTUP_TOOLCHAIN` given to a build.**
   They are not records:

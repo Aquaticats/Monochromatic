@@ -1497,3 +1497,94 @@ fn a_removal_on_a_retired_toolchain_says_whether_the_workspace_exists() {
         other => panic!("{other:?}"),
     }
 }
+
+#[test]
+fn a_keyed_folder_whose_ledger_cannot_be_read_is_kept_before_the_retired_toolchain_arm() {
+    let root = scratch();
+    let base: PathBuf = root.path().join("base");
+    let workspace: PathBuf = root.path().join("live-workspace");
+    fs::create_dir_all(&workspace).expect("the workspace");
+    let tree: PathBuf = aged_tree(&base, "toolchain/nightly-2026-11-16/ab/00000000000081", &workspace, 10 * DAY);
+    // What: the ledger a keyed folder holds, at a mode that denies every read of it.
+    // Why: the tree is judged under a retired toolchain, and the arm that keeps a tree whose record could not be read was asked
+    // after the retired one, so a tree the pass could not judge was removed on a retirement although the record said otherwise
+    // (Medium 2 of the second-pass read of `0.1.5-alpha.24`).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // chmodSync(join(tree, LEDGER_FILE), 0o000);
+    // ```
+    let ledger: PathBuf = tree.join(LEDGER_FILE);
+    fs::set_permissions(&ledger, fs::Permissions::from_mode(0o000)).expect("mode");
+    let outcomes: Vec<TreeOutcome> = collect(&base, &["nightly-2026-11-16"], true);
+    fs::set_permissions(&ledger, fs::Permissions::from_mode(0o600)).expect("mode");
+    match verdict_of(&outcomes, &tree) {
+        TreeVerdict::Keep(kept) => {
+            assert_eq!(kept.cause, KeepCause::UnreadInformation, "{kept:?}");
+            assert!(kept.why.contains(&ledger.display().to_string()), "{}", kept.why);
+            assert!(
+                kept.why.contains("could not be read"),
+                "the line says the record was not read: {}",
+                kept.why
+            );
+        }
+        other => panic!("a tree whose record nothing could read is kept: {other:?}"),
+    }
+    // The control: the same folder with a readable record and a gone workspace under a retired toolchain goes.
+    let second: Vec<TreeOutcome> = collect(&base, &["nightly-2026-11-16"], true);
+    assert!(
+        matches!(verdict_of(&second, &tree), TreeVerdict::Removed { .. }),
+        "{second:?}"
+    );
+}
+
+#[test]
+fn a_removal_on_a_retired_toolchain_says_whether_the_workspace_is_gone_or_unknown() {
+    let root = scratch();
+    let base: PathBuf = root.path().join("base");
+    let gone: PathBuf = root.path().join("gone-workspace");
+    let retired: &[&str] = &["nightly-2026-11-16"];
+    let named_by_its_ledger: PathBuf = aged_tree(&base, "toolchain/nightly-2026-11-16/ab/00000000000082", &gone, 10 * DAY);
+    // What: a keyed folder from before the record whose dependency information names one source that is gone.
+    // Why: the line a person reads said nothing when the workspace was gone and when nothing named it, and silence read as "the
+    // workspace is gone" for both (Low 4 of the second-pass read of `0.1.5-alpha.24`).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const led = aged_tree(base, 'toolchain/nightly-x/ab/00000000000083', gone, 10 * DAY); rmSync(join(led, LEDGER_FILE)); writeDepFile(led, gone);
+    // ```
+    let named_by_its_leads: PathBuf = make_tree(&base, "toolchain/nightly-2026-11-16/ab/00000000000083", None);
+    let file: PathBuf = named_by_its_leads
+        .join("debug")
+        .join("build")
+        .join("alpha")
+        .join("00000000000000aa")
+        .join("out")
+        .join("alpha.d");
+    fs::create_dir_all(file.parent().expect("the unit's out folder")).expect("out folder");
+    fs::write(&file, format!("o: {}/src/lib.rs\n", gone.display())).expect("dependency information");
+    age_everything(&named_by_its_leads, NOW - 10 * DAY);
+    let outcomes: Vec<TreeOutcome> = collect(&base, retired, true);
+    let ledger_line: String = match verdict_of(&outcomes, &named_by_its_ledger) {
+        TreeVerdict::Removed {
+            reason,
+            ..
+        } => reason,
+        other => panic!("{other:?}"),
+    };
+    assert!(
+        ledger_line.contains(&format!("its workspace {} is gone", gone.display())),
+        "the line says the workspace is gone: {ledger_line}"
+    );
+    let lead_line: String = match verdict_of(&outcomes, &named_by_its_leads) {
+        TreeVerdict::Removed {
+            reason,
+            ..
+        } => reason,
+        other => panic!("{other:?}"),
+    };
+    assert!(
+        lead_line.contains("its workspace is unknown"),
+        "the line says nothing names the workspace: {lead_line}"
+    );
+}

@@ -2111,3 +2111,200 @@ fn a_keyed_folder_whose_ledger_cannot_be_read_is_kept_and_the_answer_names_it() 
         "{outcomes:?}"
     );
 }
+
+#[test]
+fn the_leading_fragment_of_an_escaped_space_path_names_no_lead() {
+    let root = scratch();
+    let base: PathBuf = root.path().join("base");
+    // What: a registry source and a toolchain library under a directory whose own name holds a space, written the way both
+    // producers write one (a backslash and a space).
+    // Why: the first token of such a path is the absolute path up to the space with the backslash still on it, and the exclusions
+    // that make a registry source no lead sit after the space, so that fragment was a lead and a tree nothing identifies was removed
+    // at the seven-day bar on a name no build listed (High 1 of the second-pass read of `0.1.5-alpha.24`).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const home = join(root, 'my home'); const registry = join(home, '.cargo/registry/src/index/foo-1.0/src/lib.rs');
+    // ```
+    let home: PathBuf = root.path().join("my home");
+    let registry: PathBuf = home
+        .join(".cargo")
+        .join("registry")
+        .join("src")
+        .join("index.crates.io-1949cf8c6b5b557f")
+        .join("foo-1.0")
+        .join("src")
+        .join("lib.rs");
+    fs::create_dir_all(registry.parent().expect("registry source directory"))
+        .expect("registry source directory");
+    fs::write(&registry, b"").expect("registry source");
+    let escaped: String = registry.display().to_string().replace(' ', "\\ ");
+    let from_home: PathBuf = make_tree(&base, "ab/00000000000201", None);
+    written(
+        &dependency_file(&from_home, "alpha"),
+        &rule(
+            &format!("{}/alpha.d", from_home.display()),
+            &[&escaped],
+        ),
+    );
+    age_everything(&from_home, NOW - 5 * DAY);
+    let (outcomes, log) = collected(&base);
+    assert_eq!(
+        workspace_at(&base, &from_home),
+        Workspace::Unidentified,
+        "{} {log:?}",
+        from_home.display()
+    );
+    match verdict_for(&outcomes, &from_home) {
+        TreeVerdict::Keep(kept) => assert_eq!(
+            kept.cause,
+            KeepCause::UnidentifiedWithinItsPeriod,
+            "{}",
+            from_home.display()
+        ),
+        other => panic!("{} got {other:?}", from_home.display()),
+    }
+    // The control: a token a file really is there at is still a lead, which is the reading the fragments exist for.
+    let live: PathBuf = root.path().join("live-workspace").join("odd\\");
+    fs::create_dir_all(live.parent().expect("the workspace")).expect("the workspace");
+    fs::write(&live, b"").expect("a file whose own last character is a backslash");
+    let with_file: PathBuf = make_tree(&base, "ab/00000000000204", None);
+    written(
+        &dependency_file(&with_file, "alpha"),
+        &rule(
+            &format!("{}/alpha.d", with_file.display()),
+            &[&live.display().to_string()],
+        ),
+    );
+    age_everything(&with_file, NOW - 5 * DAY);
+    assert_eq!(
+        workspace_at(&base, &with_file),
+        Workspace::Lead {
+            source: live,
+            file: dependency_file(&with_file, "alpha"),
+            lists_relative_prerequisites: false,
+        },
+        "{log:?}"
+    );
+    let (second, second_log) = collected(&base);
+    assert!(
+        matches!(verdict_for(&second, &with_file), TreeVerdict::Keep(_)),
+        "{second:?} {second_log:?}"
+    );
+}
+
+#[test]
+fn a_live_file_whose_name_ends_in_a_backslash_is_the_last_tokens_reading() {
+    let root = scratch();
+    let base: PathBuf = root.path().join("base");
+    // What: the only prerequisite of a rule is a live file whose own name ends in a backslash.
+    // Why: the bytes are the same as the start of an escaped space, so the rule was read as one continued line, the backslash was
+    // dropped, and the tree was removed on the path before it, which is gone (Low 6 of the second-pass read of `0.1.5-alpha.24`).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const live = join(root, 'live-workspace', 'odd\\');
+    // ```
+    let live: PathBuf = root.path().join("live-workspace").join("odd\\");
+    fs::create_dir_all(live.parent().expect("the workspace")).expect("the workspace");
+    fs::write(&live, b"").expect("a file whose own last character is a backslash");
+    let tree: PathBuf = make_tree(&base, "ab/00000000000211", None);
+    let file: PathBuf = dependency_file(&tree, "alpha");
+    written(
+        &file,
+        &rule(&format!("{}/alpha.d", tree.display()), &[&live.display().to_string()]),
+    );
+    age_everything(&tree, NOW - 5 * DAY);
+    let (outcomes, log) = collected(&base);
+    assert_eq!(
+        workspace_at(&base, &tree),
+        Workspace::Lead {
+            source: live.clone(),
+            file,
+            lists_relative_prerequisites: false,
+        },
+        "{log:?}"
+    );
+    assert!(
+        matches!(verdict_for(&outcomes, &tree), TreeVerdict::Keep(_)),
+        "{outcomes:?}"
+    );
+    // The control: the same bytes with nothing at the name are a fragment and no lead, and the tree goes only on the reading the
+    // rule's own continuation gives it, which is the path without the backslash and is gone.
+    let gone: PathBuf = root.path().join("gone-workspace").join("odd\\");
+    let other: PathBuf = make_tree(&base, "ab/00000000000212", None);
+    written(
+        &dependency_file(&other, "alpha"),
+        &rule(
+            &format!("{}/alpha.d", other.display()),
+            &[&gone.display().to_string()],
+        ),
+    );
+    age_everything(&other, NOW - 5 * DAY);
+    let (second, second_log) = collected(&base);
+    let without_the_backslash: PathBuf = root.path().join("gone-workspace").join("odd");
+    match workspace_at(&base, &other) {
+        Workspace::Lead {
+            source,
+            ..
+        } => assert_eq!(source, without_the_backslash, "{second_log:?}"),
+        found => panic!("{} got {found:?}", other.display()),
+    }
+    assert!(
+        matches!(verdict_for(&second, &other), TreeVerdict::Removed { .. }),
+        "{second:?}"
+    );
+}
+
+#[test]
+fn the_leading_fragment_of_a_path_inside_a_build_base_with_a_space_names_no_lead() {
+    let root = scratch();
+    // What: the build base itself is a directory whose name holds a space, so every path written inside it starts with the absolute
+    // fragment up to the space, backslash and all.
+    // Why: that fragment is not under the base as the reader compares it, and it holds none of the exclusions, so a file of another
+    // tree of the base became a lead of this one and the tree went at seven days (High 1 of the second-pass read of
+    // `0.1.5-alpha.24`).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const base = join(root, 'my base');
+    // ```
+    let base: PathBuf = root.path().join("my base");
+    fs::create_dir_all(&base).expect("the base");
+    let origin: PathBuf = make_tree(&base, "cd/00000000000202", None);
+    let inside_origin: PathBuf = origin
+        .join("debug")
+        .join("build")
+        .join("alpha")
+        .join("00000000000000aa")
+        .join("out")
+        .join("generated.rs");
+    fs::create_dir_all(inside_origin.parent().expect("out directory")).expect("out directory");
+    fs::write(&inside_origin, b"").expect("a file of the origin tree");
+    let escaped: String = inside_origin.display().to_string().replace(' ', "\\ ");
+    let copy: PathBuf = make_tree(&base, "cd/00000000000203", None);
+    written(
+        &dependency_file(&copy, "alpha"),
+        &rule(
+            &format!("{}/alpha.d", copy.display()),
+            &[&escaped],
+        ),
+    );
+    age_everything(&copy, NOW - 5 * DAY);
+    let (outcomes, log) = collected(&base);
+    assert_eq!(
+        workspace_at(&base, &copy),
+        Workspace::Unidentified,
+        "{} {log:?}",
+        copy.display()
+    );
+    match verdict_for(&outcomes, &copy) {
+        TreeVerdict::Keep(kept) => assert_eq!(
+            kept.cause,
+            KeepCause::UnidentifiedWithinItsPeriod,
+            "{}",
+            copy.display()
+        ),
+        other => panic!("{} got {other:?}", copy.display()),
+    }
+}

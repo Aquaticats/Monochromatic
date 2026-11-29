@@ -1,5 +1,10 @@
 // The shapes shared by the watcher, its readers and the command that answers "anything so far?".
 
+import type {
+  SCREEN_COUNTED,
+  URGENCY_CRITICAL,
+  URGENCY_NORMAL,
+} from './constants.ts';
 import type { Found, } from './found.ts';
 
 /**
@@ -176,6 +181,18 @@ export type JournalRecord = {
 export type Verdict = 'attested' | 'observed' | 'lookalike';
 
 /**
+ The two urgencies a finding is shown to the owner at.
+ */
+export type ShownScreen = typeof URGENCY_CRITICAL | typeof URGENCY_NORMAL;
+
+/**
+ What a finding does with the owner's screen: shown at an urgency, or counted and shown to nobody.
+ A counted finding is still appended to the matches log with its verdict and the reason it was read that
+ way; the since-boot answer counts it and prints its line.
+ */
+export type Screen = ShownScreen | typeof SCREEN_COUNTED;
+
+/**
  What the classifier made of one entry: the verdict, the kind of sign, and why.
  */
 export type Classification = {
@@ -232,6 +249,17 @@ export type Finding = {
    Container the line came out of, when known.
    */
   readonly container?: string;
+  /**
+   What this finding did with the owner's screen when it was written: critical or normal when it was shown
+   at that urgency, and `counted` when it was written here and shown to nobody. Absent from a record the
+   watcher wrote before it decided this way, which was shown at the urgency its verdict takes.
+   */
+  readonly screen?: Screen;
+  /**
+   Why a counted finding was not shown, in words a reader can act on, so the log alone says what the screen
+   was spared and for which fact.
+   */
+  readonly screenWhy?: string;
 } & Classification;
 
 /**

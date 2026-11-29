@@ -340,18 +340,27 @@ fn judge(
     if let Some(why) = pinned.unread_reason() {
         return ToolchainVerdict::Keep(why);
     }
-    // What: `pinned_name_naming` answers a pin that names this toolchain under either spelling, with or without its triple.
+    // What: `pinned_name_naming` answers a pin that names this toolchain under either spelling, with or without its triple, and
+    // `named_by` answers the files that wrote it.
     // Why: a pin of `nightly-2026-11-16-x86_64-unknown-linux-gnu` names the folder `nightly-2026-11-16`
-    // (Low 2 of the alpha.21 read).
+    // (Low 2 of the alpha.21 read),
+    // and the line named the nightly alone, so a person looking for a `rust-toolchain.toml` left behind in a folder above a gone
+    // workspace had to search four kinds of place for it
+    // (Low 2 of the second-pass read of `0.1.5-alpha.24`).
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // const pin = pinnedNameNaming(pinned.names, [short, toolchain.directoryName]);
-    // if (pin !== undefined) return { keep: `a pin file of a checkout, a workspace, a folder above either, or rustup's settings names it: ${pin}` };
+    // if (pin !== undefined) return { keep: `a pin file of a checkout, a workspace, a folder above either, or rustup's settings names it: ${pin}${held}" };
     // ```
     if let Some(pin) = pinned_name_naming(&pinned.names, short, toolchain.directory_name.as_str()) {
+        let files: Vec<PathBuf> = pinned.named_by(&pin);
+        let held: String = match files.first() {
+            Some(file) => format!(", written in {}", file.display()),
+            None => String::new(),
+        };
         return ToolchainVerdict::Keep(format!(
-            "a pin file of a checkout, a workspace, a folder above either, or rustup's settings names it: {pin}"
+            "a pin file of a checkout, a workspace, a folder above either, or rustup's settings names it: {pin}{held}"
         ));
     }
     for name in [short, toolchain.directory_name.as_str()] {

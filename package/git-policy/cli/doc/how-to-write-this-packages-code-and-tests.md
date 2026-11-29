@@ -383,6 +383,30 @@ and the module of three heartbeat controls failed all three (issue 6497);
 the registry refuses a second live hold of one point and names the composition the control must make,
 so a control that names one point twice fails at its own first line instead of in another control's wait.
 
+## A control that wants a namespace of its own holds in the gate's container
+
+A control that starts a child under `unshare`,
+with the flags `--user --map-root-user --pid --fork --mount --propagation private`,
+mounts the procfs of the new PID namespace itself,
+with `proc -o subset=pid`,
+and never asks `unshare` for `--mount-proc`:
+the gate's container overmounts parts of its own `/proc`
+(`/proc/sys` read-only among them,
+and locked against unmounting),
+so the kernel's visibility check refuses a full procfs mount in a user namespace there
+(`FS_USERNS_MOUNT_RESTRICTED`,
+`proc(5)` "Mount restrictions",
+and `doc/troubleshooting/a-procfs-of-its-own-is-refused-in-the-gates-container.md`),
+and a control that needs a number of the namespace's choosing asks for it at the task's own creation
+with `clone3(2)`'s `set_tid`,
+because `subset=pid` shows no `/proc/sys` and so no `/proc/sys/kernel/ns_last_pid`
+(`blocker_end_tests.rs`).
+A control that wants a full procfs,
+or a writable `/proc/sys`,
+fails in the gate's container
+or skips where its code lets a refusal pass;
+the round that writes one measures it there before it reports.
+
 ## One fixture folder per test
 
 A test takes its folder from `testing/test_support.rs`.

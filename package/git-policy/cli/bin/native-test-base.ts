@@ -88,6 +88,22 @@ export const browserslistDataLockPath: string = resolve(
 const browserslistDataLockArgument = 'BROWSERSLIST_DATA_LOCK';
 
 /**
+ Name of the build argument that carries the text of the download step's program into the gate base's Containerfile.
+ */
+const browserslistDataDownloadArgument = 'BROWSERSLIST_DATA_DOWNLOAD';
+
+/**
+ Repository path of the download step's program: the program the gate base's build runs to fetch the pinned npm data
+ tarballs, read as text because the Containerfile copies nothing from its build context.
+ */
+export const browserslistDataDownloadPath: string = resolve(
+  import.meta.dirname,
+  '..',
+  'native-test-base',
+  'browserslist-data-download.py',
+);
+
+/**
  Containerfile of the end-to-end suite's base image.
  */
 const endToEndContainerfilePath = resolve(
@@ -512,14 +528,25 @@ export async function ensureTestBase({
     browserslistDataLockPath,
     'utf8',
   );
+  /**
+   Text of the program the download step runs, which the build reads through an argument for the same reason.
+   */
+  const browserslistDataDownloadText = await readFile(
+    browserslistDataDownloadPath,
+    'utf8',
+  );
   return ensureDerivedImage({
     repository: gateRepository,
     containerfilePath: gateContainerfilePath,
     source: source ?? await pullCachyosLatest(),
     limits,
-    // The lock's text is a build argument because the Containerfile copies nothing from its build context, and the tag
-    // names it too: a changed lock builds a new base instead of leaving a cache the new lock no longer matches.
-    buildArguments: [`${browserslistDataLockArgument}=${browserslistDataLockText}`],
+    // Both texts are build arguments because the Containerfile copies nothing from its build context, and the tag names
+    // them too: a changed lock or a changed program builds a new base instead of leaving a cache either one no longer
+    // matches.
+    buildArguments: [
+      `${browserslistDataLockArgument}=${browserslistDataLockText}`,
+      `${browserslistDataDownloadArgument}=${browserslistDataDownloadText}`,
+    ],
   });
 }
 

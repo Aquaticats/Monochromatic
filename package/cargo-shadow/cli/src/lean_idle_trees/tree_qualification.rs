@@ -113,42 +113,13 @@ pub(super) fn qualifies(
         TreeKind::Legacy => false,
     };
     let (needed, why): (i64, String) = match workspace {
-        // What: the reason says whether the workspace the tree records still exists, when it is known.
-        // Why: a dry run showed a live workspace's tree and a gone one's in the same words, so a person could not tell which of the
-        // removals the retired arm makes are of workspaces that are still there
-        // (Low 4 of the alpha.23 read).
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // if (toolchainRetired) return [policy.idleSeconds, `its toolchain is retired${'known' in workspace && !missing(workspace.known) ? ` and its workspace ${workspace.known} exists` : ''}`];
-        // ```
-        _ if toolchain_retired => {
-            let exists: String = match workspace {
-                Workspace::Known(root) if !missing(root) => {
-                    format!(" and its workspace {} exists", root.display())
-                }
-                _ => String::new(),
-            };
-            (
-                policy.idle_seconds,
-                format!("its toolchain is retired{exists}"),
-            )
-        }
-        // What: a tree whose dependency information could not be read whole is kept, and the reason names the file and why.
-        // Why: its leads are what would decide a removal, and a file the reader did not read may name a source that exists
-        // (Medium 1 of the alpha.21 read).
-        // The retired toolchain above is judged first:
-        // a tree under a toolchain nothing pins cannot be built again whatever its leads name,
-        // so its own retirement is the stronger reason.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // case 'unread': return { no: { cause: 'unread-information', why: `the dependency information in ${file} could not be read whole: ${why}` } };
-        // ```
         // What: a tree whose ledger is there and could not be read is kept, and the reason names the ledger and why.
         // Why: the folder's own name proves it was made for some workspace, and a ledger nothing could read is no evidence that the
         // workspace is gone, so one gone prerequisite must not decide the removal of a live workspace's cache
         // (Medium 4 of the alpha.23 read).
+        // It is asked before the retired-toolchain arm too, because a toolchain nothing pins does not decide a tree the pass could
+        // not judge: the arm after it removed such a tree on a retirement while the record said this one was asked first
+        // (Medium 2 of the second-pass read of `0.1.5-alpha.24`).
         //
         // In TS you'd write (pseudocode):
         // ```ts
@@ -165,6 +136,39 @@ pub(super) fn qualifies(
                 ),
             });
         }
+        // What: the reason says whether the workspace the tree records still exists, when it is known.
+        // Why: a dry run showed a live workspace's tree and a gone one's in the same words, so a person could not tell which of the
+        // removals the retired arm makes are of workspaces that are still there
+        // (Low 4 of the alpha.23 read).
+        // Silence read as "the workspace is gone" for a tree whose workspace is gone and for one nothing names, so the line says
+        // which of the three states it is in
+        // (Low 4 of the second-pass read of `0.1.5-alpha.24`).
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (toolchainRetired) return [policy.idleSeconds, `its toolchain is retired${workspaceState(workspace)}`];
+        // ```
+        _ if toolchain_retired => {
+            let state: String = match workspace {
+                Workspace::Known(root) if missing(root) => {
+                    format!(" and its workspace {} is gone", root.display())
+                }
+                Workspace::Known(root) => format!(" and its workspace {} exists", root.display()),
+                _ => String::from(" and its workspace is unknown"),
+            };
+            (policy.idle_seconds, format!("its toolchain is retired{state}"))
+        }
+        // What: a tree whose dependency information could not be read whole is kept, and the reason names the file and why.
+        // Why: its leads are what would decide a removal, and a file the reader did not read may name a source that exists
+        // (Medium 1 of the alpha.21 read).
+        // The retired toolchain above is judged first:
+        // a tree under a toolchain nothing pins cannot be built again whatever its leads name,
+        // so its own retirement is the stronger reason.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // case 'unread': return { no: { cause: 'unread-information', why: `the dependency information in ${file} could not be read whole: ${why}` } };
+        // ```
         Workspace::Unread { .. } | Workspace::UnreadFolder { .. } => {
             let Some(reason) = stopped_by_the_deadline(workspace) else {
                 panic!("a workspace that was not read whole is kept for that reason");

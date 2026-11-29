@@ -74,6 +74,95 @@ export const CONTAINER_ABORT_COMPANION: JournalRecord = {
 };
 
 /**
+ systemd-coredump's record of the `strace` a repository test aborts on purpose, captured from this machine's
+ system journal at 2026-11-29T22:46:36.560015Z: the Git wrapper's release gate ran in a rootless container in
+ those minutes.
+ */
+export const CONTAINER_STRACE_ABORT_RECORD: JournalRecord = {
+  message: 'Process 3761929 (strace) of user 100999 terminated abnormally with signal 6/ABRT, processing...',
+  transport: 'journal',
+  at: '2026-11-29T22:46:36.560015Z',
+  comm: 'systemd-coredum',
+};
+
+/**
+ systemd-coredump's record of the owner's own browser ending itself on SIGABRT, captured from this machine's
+ system journal at 2026-11-29T22:57:35.461082Z: user 1000 is the owner's own account, below the subordinate
+ range `/etc/subuid` declares, so this record is the owner's own program and not a container's.
+ */
+export const OWNER_BROWSER_ABORT_RECORD: JournalRecord = {
+  message: 'Process 3945603 (chrome) of user 1000 terminated abnormally with signal 6/ABRT, processing...',
+  transport: 'journal',
+  at: '2026-11-29T22:57:35.461082Z',
+  comm: 'systemd-coredum',
+};
+
+/**
+ A process of a rootless container's account faulting on memory, as a stand-in: this machine's retained
+ journal holds no signal 11 record (measured 2026-11-29 with
+ `journalctl --system --since=2026-11-25T00:00:00-05:00 --lines=60000`, which held none), so this line is
+ built the way `/usr/lib/systemd/systemd-coredump` of systemd 262 writes one, whose format string is
+ `Process %i (%s) of user %u terminated abnormally with signal %i/%s, processing...`
+ (`src/coredump/coredump-kernel-helper.c:49` at v262). Its process number and time are made up, as a
+ boundary input is.
+ */
+export const CONTAINER_SEGFAULT_RECORD: JournalRecord = {
+  message: 'Process 3804242 (git_policy_cli-) of user 100999 terminated abnormally with signal 11/SEGV, processing...',
+  transport: 'journal',
+  at: '2026-11-29T23:00:00.000000Z',
+  comm: 'systemd-coredum',
+};
+
+/**
+ An ordinary program of the owner's own account faulting on memory, as a stand-in, built the way
+ systemd 262's coredump helper writes one (see `CONTAINER_SEGFAULT_RECORD` for the format string and the
+ search that found no such record on this machine). Its process number and time are made up.
+ */
+export const OWNER_SEGFAULT_RECORD: JournalRecord = {
+  message: 'Process 424242 (node) of user 1000 terminated abnormally with signal 11/SEGV, processing...',
+  transport: 'journal',
+  at: '2026-11-29T23:00:01.000000Z',
+  comm: 'systemd-coredum',
+};
+
+/**
+ An ordinary program of the owner's own account taking a bus error, as a stand-in, built the way
+ systemd 262's coredump helper writes one (see `CONTAINER_SEGFAULT_RECORD` for the format string and the
+ search that found no such record on this machine). Its process number and time are made up.
+ */
+export const OWNER_BUS_ERROR_RECORD: JournalRecord = {
+  message: 'Process 424243 (chrome) of user 1000 terminated abnormally with signal 7/BUS, processing...',
+  transport: 'journal',
+  at: '2026-11-29T23:00:02.000000Z',
+  comm: 'systemd-coredum',
+};
+
+/**
+ systemd-coredump's final record of a process of the owner's own account, in the form that names no signal:
+ the message is `Process %i (%s) of user %u %s` with `dumped core.` for the last part
+ (`src/coredump/coredump-submit.c:709` at v262). A stand-in: this machine's journal holds no such record, and
+ the process number and time are made up.
+ */
+export const OWNER_DUMPED_CORE_RECORD: JournalRecord = {
+  message: 'Process 424244 (node) of user 1000 dumped core.',
+  transport: 'journal',
+  at: '2026-11-29T23:00:03.000000Z',
+  comm: 'systemd-coredum',
+};
+
+/**
+ The same final form for a process of a rootless container's account, as a stand-in, built the way
+ systemd 262's coredump submission writes it (see `OWNER_DUMPED_CORE_RECORD`). Its process number and time
+ are made up.
+ */
+export const CONTAINER_DUMPED_CORE_RECORD: JournalRecord = {
+  message: 'Process 424245 (git_policy_cli-) of user 100999 dumped core.',
+  transport: 'journal',
+  at: '2026-11-29T23:00:04.000000Z',
+  comm: 'systemd-coredum',
+};
+
+/**
  A decoded machine check, written the way `print_mce` in arch/x86/kernel/cpu/mce/core.c writes it. A
  stand-in: this machine has no such capture, because it has had no machine check.
  */
