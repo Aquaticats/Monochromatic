@@ -1,0 +1,258 @@
+//! Unit tests of a build from a Git source:
+//! what a failed build leaves,
+//! what a finished one leaves,
+//! what `list` reads of both,
+//! and what an install whose bins resolve nowhere says.
+//! Every run goes against a recording fake runner inside a disposable scope,
+//! and the assertions name the program lines that ran,
+//! which proves nothing reached a real cargo.
+
+use std::fs;
+use std::path::PathBuf;
+
+use super::archive_staging::{
+    COMPLETE_MARKER,
+    staging_dir_of,
+};
+use super::context::Context;
+use super::fakes::{
+    FakeRunner,
+    Rig,
+    write_executable,
+};
+use super::fakes_cargo::{
+    fake_git_build,
+    finish_install,
+};
+use super::install::install_tool;
+use super::layout::tool_install_dir;
+use super::model::{
+    Request,
+    Route,
+};
+use super::observe::observe_tool;
+use super::runner::RunRequest;
+use super::sync::{
+    SyncReport,
+    sync_tools,
+};
+
+/// The revision the fixture's git request pins.
+const REVISION: &str = "abc123";
+
+/// A rig whose lock holds one tool,
+/// installed from a Git source at a pinned revision.
+/// Why:
+/// The issue's state is one such tool:
+/// nothing else of the sample plan may run a program or write a directory in these tests.
+fn one_tool_built_from_a_git_source() -> Rig {
+    let mut rig: Rig = Rig::new();
+    rig.lock
+        .tools
+        .retain(|tool| return tool.declaration.id == "cargo:fd-find");
+    let tool = &mut rig.lock.tools[0];
+    tool.declaration.route = Route::CargoGit;
+    tool.declaration.request =
+        Request::parse(&format!("git:https://git.example/repo@ref:{REVISION}")).expect("parses");
+    return rig;
+}
+
+/// The directory one build of the fixture's tool writes into.
+fn the_versions_directory(rig: &Rig) -> PathBuf {
+    return tool_install_dir(&rig.scope.toolchain_root, "cargo:fd-find", "1.2.3")
+        .expect("a plain directory name");
+}
+
+/// The effect a finished `cargo install --root <directory>` has on disk:
+/// the crate's binaries below `bin` and cargo's own record beside them.
+fn a_build_that_finishes() -> Box<dyn Fn(&RunRequest)> {
+    return fake_git_build(&["fd"]);
+}
+
+/// Every request the runner recorded for the build,
+/// as its program and arguments.
+fn build_lines(runner: &FakeRunner) -> Vec<String> {
+    return runner
+        .lines()
+        .into_iter()
+        .filter(|line| return line.starts_with("cargo install --git"))
+        .collect();
+}
+
+/// A context over the rig's own scope whose runner is another,
+/// so a second run of the same scope starts the build again with a different answer.
+fn context_with<'a>(
+    rig: &'a Rig,
+    runner: &'a FakeRunner,
+) -> Context<'a> {
+    return Context {
+        scope: &rig.scope,
+        env: &rig.env,
+        runner,
+        http: &rig.http,
+        host: &rig.host,
+        tools: &rig.lock.tools,
+    };
+}
+
+#[test]
+fn a_failed_build_from_a_git_source_leaves_nothing_at_the_versions_name() {
+    let rig: Rig = one_tool_built_from_a_git_source();
+    rig.runner
+        .fail("cargo install --git", "error: failed to fetch");
+    let error = install_tool(&rig.context(), &rig.lock.tools[0]).expect_err("the build fails");
+    assert!(error.message.contains("failed to fetch"), "{error}");
+    assert_eq!(
+        build_lines(&rig.runner).len(),
+        1,
+        "the build was started once"
+    );
+    assert!(
+        !the_versions_directory(&rig).exists(),
+        "a build that failed leaves no directory a later run can take for an installed tool"
+    );
+}
+
+#[test]
+fn a_version_directory_a_failed_build_left_is_not_a_tool_list_counts_as_installed() {
+    let rig: Rig = one_tool_built_from_a_git_source();
+    fs::create_dir_all(the_versions_directory(&rig))
+        .expect("make the directory an earlier release's failed build left");
+    assert_eq!(
+        observe_tool(&rig.context(), &rig.lock.tools[0]),
+        None,
+        "an empty directory named for the revision is no install"
+    );
+}
+
+#[test]
+fn a_hidden_build_left_by_a_kill_is_not_a_tool_list_counts_as_installed() {
+    let rig: Rig = one_tool_built_from_a_git_source();
+    let staging: PathBuf = staging_dir_of(&the_versions_directory(&rig));
+    write_executable(&staging.join("bin").join("fd"));
+    fs::write(staging.join(COMPLETE_MARKER), "cargo:fd-find 1.2.3\n")
+        .expect("write the marker a finished build carries");
+    assert_eq!(
+        observe_tool(&rig.context(), &rig.lock.tools[0]),
+        None,
+        "a build that was never given the version's name is no install"
+    );
+}
+
+#[test]
+fn a_version_directory_with_the_programs_and_no_marker_is_absent() {
+    let rig: Rig = one_tool_built_from_a_git_source();
+    let version_dir: PathBuf = the_versions_directory(&rig);
+    finish_install(&version_dir, "fd-find", "1.2.3", &["fd"]);
+    assert_eq!(
+        observe_tool(&rig.context(), &rig.lock.tools[0]),
+        None,
+        "a version directory an earlier release left carries no marker, so the next install builds it once more"
+    );
+}
+
+#[test]
+fn a_finished_build_is_given_the_versions_name_with_the_bins_the_plan_declares() {
+    let rig: Rig = one_tool_built_from_a_git_source();
+    rig.runner
+        .on("cargo install --git", a_build_that_finishes());
+    install_tool(&rig.context(), &rig.lock.tools[0]).expect("installed");
+    let version_dir: PathBuf = the_versions_directory(&rig);
+    assert!(
+        version_dir.join("bin").join("fd").is_file(),
+        "the build stands at the version's name"
+    );
+    assert_eq!(
+        observe_tool(&rig.context(), &rig.lock.tools[0]),
+        Some("1.2.3".to_string()),
+        "what the plan exposes is there, so the tool is installed"
+    );
+    assert!(
+        !staging_dir_of(&version_dir).exists(),
+        "the hidden build directory is gone once it was published"
+    );
+}
+
+#[test]
+fn a_build_that_holds_none_of_the_declared_bins_is_no_install() {
+    let rig: Rig = one_tool_built_from_a_git_source();
+    rig.runner.answer("cargo install --git", "", 0);
+    let error = install_tool(&rig.context(), &rig.lock.tools[0])
+        .expect_err("a build with no declared bin is no install");
+    assert!(
+        error.message.contains("fd"),
+        "the failure names the bin the crate was to hold: {error}"
+    );
+    assert!(
+        !the_versions_directory(&rig).exists(),
+        "nothing is given the version's name"
+    );
+}
+
+#[test]
+fn a_second_install_builds_again_after_the_first_ones_build_failed() {
+    let rig: Rig = one_tool_built_from_a_git_source();
+    rig.runner
+        .fail("cargo install --git", "error: failed to fetch");
+    let first: SyncReport = sync_tools(&rig.context(), None);
+    assert_eq!(first.failed.len(), 1, "{first:?}");
+    assert!(
+        !rig.scope.exposure_dir.join("fd").exists(),
+        "nothing is exposed after the failed build"
+    );
+    assert_eq!(
+        first.not_installed.len(),
+        1,
+        "the tool counts as not installed: {first:?}"
+    );
+    assert!(
+        first.missing_bins.is_empty(),
+        "the bin is named with the tool that is not installed, not as an unresolved link: {first:?}"
+    );
+    let building: FakeRunner = FakeRunner::new();
+    building.on("cargo install --git", a_build_that_finishes());
+    let second: SyncReport = sync_tools(&context_with(&rig, &building), None);
+    assert_eq!(
+        build_lines(&building).len(),
+        1,
+        "the second install starts the build the first one did not finish"
+    );
+    assert_eq!(second.installed, vec!["cargo:fd-find".to_string()]);
+    assert!(second.missing_bins.is_empty(), "{second:?}");
+    assert!(second.not_installed.is_empty(), "{second:?}");
+    assert!(
+        the_versions_directory(&rig)
+            .join("bin")
+            .join("fd")
+            .is_file(),
+        "the second build's copy is at the version's name"
+    );
+}
+
+#[test]
+fn a_tool_that_is_not_installed_and_whose_bin_resolves_nowhere_counts_as_failed() {
+    let rig: Rig = one_tool_built_from_a_git_source();
+    fs::create_dir_all(the_versions_directory(&rig))
+        .expect("make the directory an earlier release's failed build left");
+    let report: SyncReport = sync_tools(&rig.context(), None);
+    assert_eq!(
+        report.failed.len(),
+        1,
+        "a tool whose install did not happen counts as not installed: {report:?}"
+    );
+    assert_eq!(report.unchanged, Vec::<String>::new(), "{report:?}");
+    assert_eq!(
+        report.not_installed.len(),
+        1,
+        "the report says the tool counts as not installed: {report:?}"
+    );
+    assert!(
+        report.not_installed[0].contains("the bin fd")
+            && report.not_installed[0].contains("counts as not installed"),
+        "the sentence names the program the plan declares: {report:?}"
+    );
+    assert!(
+        report.missing_bins.is_empty(),
+        "the bin is named with the tool that is not installed, not as an unresolved link: {report:?}"
+    );
+}

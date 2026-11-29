@@ -1,14 +1,18 @@
 //! What:
-//! The completion marker an archive install writes last,
+//! The completion marker a finished install writes last,
 //! the facts it records,
 //! and the question whether a lock vouches for the copy it sits in.
 //! Why:
 //! The marker is what tells a finished copy from a truncated unpacking
 //! (`archive_staging` says why that matters),
-//! and the fact that lets a later install publish that copy instead of downloading the archive again.
-//! A marker this build writes records the tool,
+//! and,
+//! for an archive,
+//! the fact that lets a later install publish that copy instead of downloading the archive again.
+//! A marker this build writes for an archive records the tool,
 //! the version and the archive's SHA-256;
-//! a marker an earlier build wrote records the first two and no digest,
+//! one it writes for a build from a Git source records the tool and the version and no digest,
+//! because nothing was hashed before that build finished (`cargo_git`),
+//! and a marker an earlier build wrote records the first two and no digest,
 //! so no lock can vouch for it and its copy is never published.
 //!
 //! In TS you'd write (pseudocode):
@@ -74,8 +78,9 @@ pub(crate) struct CopyRecord {
 /// What:
 /// What a completion marker says about the copy it sits in.
 /// Why:
-/// The marker written by this build records the archive's SHA-256 as well as the tool and version,
-/// while a marker an earlier build wrote records only the tool and version,
+/// The marker written for an archive records the archive's SHA-256 as well as the tool and version,
+/// while the one written for a build from a Git source records only the tool and version,
+/// as does one an earlier build wrote,
 /// and those two answers mean different things to a publish.
 ///
 /// In TS you'd write (pseudocode):
@@ -86,7 +91,7 @@ pub(crate) struct CopyRecord {
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub(crate) enum CompleteMarker {
-    /// This build wrote it,
+    /// This build wrote it for an archive,
     /// and it records the archive's SHA-256.
     Vouched {
         /// The tool the copy was unpacked for.
@@ -96,7 +101,8 @@ pub(crate) enum CompleteMarker {
         /// The SHA-256 the download matched before the copy was unpacked.
         archive_sha256: String,
     },
-    /// An earlier build wrote it,
+    /// A build from a Git source wrote it,
+    /// or an earlier build did,
     /// naming only the tool and version.
     Unvouched {
         /// The tool the copy was unpacked for.
@@ -138,6 +144,37 @@ pub fn write_complete_marker(
         &marker,
         format!("{tool_id} {version} sha256:{archive_sha256}\n"),
     ) {
+        return Err(ToolchainError::failure(format!(
+            "cannot write {}: {error}",
+            marker.display()
+        )));
+    }
+    return Ok(());
+}
+
+/// What:
+/// Writes the completion marker into `dir` without a digest;
+/// call it after everything else in the install has been checked.
+/// Why:
+/// A build from a Git source is not unpacked from an archive,
+/// so nothing was hashed before it finished,
+/// and the marker records only what that build can vouch for:
+/// the tool and the version the finished directory holds.
+/// No lock vouches for such a copy,
+/// so no later install publishes it,
+/// while the marker still says the copy is whole (`is_finished`).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function writeCompletionMarkerWithoutADigest(dir: string, toolId: string, version: string): void;
+/// ```
+pub fn write_completion_marker_without_a_digest(
+    dir: &Path,
+    tool_id: &str,
+    version: &str,
+) -> Result<(), ToolchainError> {
+    let marker: PathBuf = dir.join(COMPLETE_MARKER);
+    if let Err(error) = fs::write(&marker, format!("{tool_id} {version}\n")) {
         return Err(ToolchainError::failure(format!(
             "cannot write {}: {error}",
             marker.display()
