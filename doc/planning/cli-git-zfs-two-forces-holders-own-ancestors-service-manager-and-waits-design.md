@@ -3527,8 +3527,11 @@ and every call it makes was taken from the kernel's manual pages read for this r
 process group leader,
 which is why the call is in the child and never in the parent;
 `fork(2)` gives the child a copy of the memory and the descriptor table,
-and, in a parent that holds more than one thread, allows only async-signal-safe calls until an
-`execve(2)`, which this child never makes;
+and,
+in a parent that holds more than one thread,
+allows only async-signal-safe calls until an
+`execve(2)`,
+which this child never makes;
 `signal(7)` gives `SIGHUP`'s default action as terminate and a child a copy of its parent's
 dispositions;
 and `credentials(7)` says a new session has no controlling terminal until its leader opens one.
@@ -3550,7 +3553,8 @@ detached child makes,
 and stays `ProtectedHolds` for the read a command makes.
 Every other refusal of that list still refuses in both reads,
 which is what `detaching_passes_no_other_refusal` holds.
-The child's own file, the set the request records and the line it says its session through sit in
+The child's own file,
+the set the request records and the line it says its session through sit in
 three files,
 because one file that held all of it passed the linter's code-line limit,
 and the line's file and the child's use each other in one direction only,
@@ -3562,7 +3566,8 @@ waits for it and ends it on every path.
 
 What no release call takes yet.
 The plan the child rereads is written by the removal's order
-(`removal_entry.rs`, `enter_the_removal_with_force`),
+(`removal_entry.rs`,
+`enter_the_removal_with_force`),
 and no round of this list calls the act from there,
 so `removal_command_path.rs` records where the fork belongs,
 between the entry's return and the order's first act,
@@ -3601,7 +3606,8 @@ plan's own place,
 with its own identity read from the kernel and its answer filed where a person can read it;
 a preflight whose protected set is the one state two forces turn into a route,
 held by a control that shows every other refusal still refusing;
-and the place the fork belongs, named in the command path's own doc.
+and the place the fork belongs,
+named in the command path's own doc.
 
 Touches of this round as built:
 `src/native/worktree_clone_forced_removal/the_detached_child.rs`,
@@ -3622,7 +3628,8 @@ and this paragraph.
 
 Waits for:
 rounds 2 and 3,
-and **6671 and 6672**, which have landed:
+and **6671 and 6672**,
+which have landed:
 the child rereads the plan it was handed through the plan's own reader,
 and the round that wires the act stands on the two fixes that made a forced removal reach its
 destroy over a plan it was sent past and over a reused clone name.
