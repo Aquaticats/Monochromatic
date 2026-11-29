@@ -1894,6 +1894,41 @@ Found and not yet filed or done:
 - The hosted runner's twelvefold slowdown of one Git step is unexplained;
   the step itself is cheap now.
 
+#### Three answers of the owner between 20:05 and 20:11, and what stands now
+
+Written 2026-11-28T20:12:15-05:00.
+Each is recorded with its text in
+`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`.
+
+- The cleanup service stays off until `cargo-shadow`'s next alpha,
+  which holds the fix for copied trees.
+  Then:
+  install,
+  dry run,
+  switch on,
+  and set the first real pass's tree removals beside the dry run's.
+- The two machine names stay in the history of `66ec1ac03a`;
+  the file holds a count.
+  Every listing of rented machines masks the name column from now on.
+- The 24-hour rule for `~/.cargo/build` is suspended since 20:11:29,
+  before it ever ran.
+  Any earlier passage of this file that says the build-folder cleanup deletes by age describes a state that is over.
+  Owed:
+  a proposal for removal of a build unit by age inside `cargo-shadow`'s cleanup,
+  a gate read of it,
+  and the owner's answer.
+
+Also merged in this stretch,
+each after its report was read whole:
+`b4bd24d3d3` (the measurement behind the third answer)
+and `1225c5fd97` (issue 6693,
+closed:
+the linter's closure control read a record its stand-in never wrote;
+the released linter is not affected).
+The second-pass read of `mpm-shadow` `0.2.7-alpha.23` found one High:
+a build from a Git source is thrown away when the version's folder holds its marker and lacks a declared program,
+and the install reports success.
+
 #### What this afternoon taught about running the work
 
 - While a crate's release runs,
