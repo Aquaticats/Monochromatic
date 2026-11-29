@@ -1326,6 +1326,15 @@ Red,
 with the released reading put back:
 `a-subfolder: rustup reads a pin here, so the pass has to: {}`
 (`keep/evidence/medium1-red-with-the-released-reading.txt`).
+The fallback settings file was read without a test at first,
+which is a gap this round closed rather than carried:
+`a_nightly_rustups_fallback_settings_names_is_kept` names its nightly in a fallback file of its own,
+the control hands the read an empty one and finds the nightly unpinned,
+and under the read pointed at a path that does not exist it fails with
+`a nightly rustup's fallback settings names is a pin: {}`
+(`keep/evidence/fallback-red-with-the-read-removed.txt`).
+That file is an input of `pinned_by` now,
+so the test needs no change to this process's environment.
 
 ### Medium 2: one bound for every pin file, and the lock within 487 bytes of it
 
