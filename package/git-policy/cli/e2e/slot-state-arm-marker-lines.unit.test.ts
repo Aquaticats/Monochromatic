@@ -281,59 +281,68 @@ await describe({
         const lines = printedLines(ARM_SOURCE,);
         expect(lines.length,)
           .toBeGreaterThan(0,);
-        for (const marker of SLOT_STATE_ARM_MARKERS) {
-          expect(
-            linesNamedBy({
+        /**
+         The markers no line of the arm prints, which an empty list is what a passing run shows.
+         */
+        const unnamed = SLOT_STATE_ARM_MARKERS
+          .filter(function namesNothing(marker: string,): boolean {
+            return linesNamedBy({
               marker,
               lines,
-            },),
-            `no line of the arm prints ${marker}`,
-          )
-            .not
-            .toHaveLength(0,);
-        }
+            },)
+              .length === 0;
+          },);
+        expect(unnamed,)
+          .toEqual([],);
       },
     },),
     it({
       name: 'every line the arm prints is named by a marker',
       fn: async () => {
-        for (const line of printedLines(ARM_SOURCE,)) {
-          /**
-           The markers that name this line.
-           */
-          const named = SLOT_STATE_ARM_MARKERS
-            .filter(function namesTheLine(marker: string,): boolean {
-              return linesNamedBy({
-                marker,
-                lines: [line,],
-              },)
-                .length > 0;
-            },);
-          expect(
-            named,
-            `the arm prints ${line} and no marker names it`,
-          )
-            .not
-            .toHaveLength(0,);
-        }
+        /**
+         The printed lines no marker names, which an empty list is what a passing run shows.
+         */
+        const unnamed = printedLines(ARM_SOURCE,)
+          .filter(function namesNothing(line: string,): boolean {
+            return SLOT_STATE_ARM_MARKERS
+              .every(function missesTheLine(marker: string,): boolean {
+                return linesNamedBy({
+                  marker,
+                  lines: [line,],
+                },)
+                  .length === 0;
+              },);
+          },);
+        expect(unnamed,)
+          .toEqual([],);
       },
     },),
     it({
       name: 'both answers of the unmounted clone\'s removal are named',
       fn: async () => {
-        for (const line of THE_TWO_REMOVAL_LINES) {
-          expect(SLOT_STATE_ARM_MARKERS,)
-            .toContain(line,);
-          expect(
-            linesNamedBy({
+        /**
+         The two removal lines the list does not hold, which an empty list is what a passing run shows.
+         */
+        const unlisted = THE_TWO_REMOVAL_LINES
+          .filter(function isNotListed(line: string,): boolean {
+            return !(SLOT_STATE_ARM_MARKERS as readonly string[])
+              .includes(line,);
+          },);
+        expect(unlisted,)
+          .toEqual([],);
+        /**
+         The two removal lines the arm no longer prints, which an empty list is what a passing run shows.
+         */
+        const unprinted = THE_TWO_REMOVAL_LINES
+          .filter(function isNotPrinted(line: string,): boolean {
+            return linesNamedBy({
               marker: line,
               lines: printedLines(ARM_SOURCE,),
-            },),
-            `the arm no longer prints ${line}`,
-          )
-            .not
-            .toHaveLength(0,);
-        }
+            },)
+              .length === 0;
+          },);
+        expect(unprinted,)
+          .toEqual([],);
       },
     },),
     it({
