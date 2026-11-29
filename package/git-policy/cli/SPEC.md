@@ -5858,8 +5858,7 @@ and the slot's per-slot claim is its first step and its last:
 5. The folder the handler's unmount binds,
    made here before anything is asked:
    `<the pinned account's .cache>/monochromatic-git-policy-cli-staging-<guid>`,
-   where `<guid>` is the clone's canonical GUID as the pool answers it for the name the
-   add's record holds,
+   where `<guid>` is the clone's canonical GUID as the pool answers it for the name the add's record holds,
    which is the GUID the handler opens the folder for and files its receipt under,
    at mode `0700`,
    only after the `user-cache` pin check,
@@ -5890,8 +5889,7 @@ and the slot's per-slot claim is its first step and its last:
    and the answer verified against the request,
    which is filed under that same GUID:
    a removal of a clone the proof passed is the add's own clone,
-   and a removal forced past a proof that could not pass names the object the pool
-   answered,
+   and a removal forced past a proof that could not pass names the object the pool answered,
    because the name the record holds may have been reused.
 6. The destruction plan,
    published after the unmount is proved,
@@ -6086,8 +6084,7 @@ and `README.md`'s passage says the same in a person's words):
   which proves the clone by the record's GUID against the pool,
   destroys the clone and its snapshots from the pool's own list,
   and removes that plan file with the run's records;
-  a plans folder this route cannot make and a plan it cannot publish refuse for
-  every force count,
+  a plans folder this route cannot make and a plan it cannot publish refuse for every force count,
   and their sentence offers none.
   It refuses a person's lock and a clone the wrapper cannot prove,
   each naming two forces,

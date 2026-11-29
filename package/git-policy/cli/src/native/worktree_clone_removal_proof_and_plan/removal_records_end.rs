@@ -67,12 +67,9 @@ pub struct RecordsGone {
 ///  Which clone this run destroyed,
 ///  as the records it settles afterwards may tell it.
 /// Why:
-///  The steps after the head destroy compare the plan with the binding the add
-///  wrote,
-///  and a binding that names another clone is a new slot's work rather than this
-///  removal's leftover.
-///  A removal that destroyed a clone the pool answered with another GUID cannot
-///  pass that comparison and must not:
+///  The steps after the head destroy compare the plan with the binding the add wrote,
+///  and a binding that names another clone is a new slot's work rather than this removal's leftover.
+///  A removal that destroyed a clone the pool answered with another GUID cannot pass that comparison and must not:
 ///  the plan records the object the pool answered,
 ///  the binding records the one the add wrote,
 ///  and the slot's claim is what proves the binding is still this removal's.
@@ -188,8 +185,7 @@ pub fn remove_the_removal_records(
 /// Why:
 ///  A binding that names another clone is a new slot's,
 ///  and the plan's own condition refuses to remove it or itself in that state.
-///  A removal whose clone the pool answered with another GUID knows the binding's
-///  clone fields cannot match,
+///  A removal whose clone the pool answered with another GUID knows the binding's clone fields cannot match,
 ///  so it requires the slot's own path and nothing else;
 ///  the plan's line about the GUIDs is what tells a person which object went.
 ///

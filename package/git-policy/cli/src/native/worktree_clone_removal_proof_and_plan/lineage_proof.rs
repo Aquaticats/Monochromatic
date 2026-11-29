@@ -95,14 +95,11 @@ pub struct ProvenIdentities {
 /// What:
 ///  The names the pool answered for one proved clone and its origin.
 /// Why:
-///  A plan copies the objects this run destroys and the names they are filed
-///  under,
+///  A plan copies the objects this run destroys and the names they are filed under,
 ///  and a forced proof of a clone the wrapper cannot prove finds that clone's
 ///  origin under another name than the add recorded,
-///  so the names travel beside the identities rather than being read from the
-///  record again.
-///  A proof that compares every identity with the record answers the record's own
-///  three names,
+///  so the names travel beside the identities rather than being read from the record again.
+///  A proof that compares every identity with the record answers the record's own three names,
 ///  so neither way in has to be asked which it was.
 ///
 /// In TS you'd write (pseudocode):

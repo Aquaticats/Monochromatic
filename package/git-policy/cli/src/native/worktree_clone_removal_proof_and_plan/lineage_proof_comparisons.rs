@@ -1,7 +1,6 @@
 //! What:
 //!  The comparisons one lineage proof makes:
-//!  every live object against the clone's own creation group and the
-//!  origin-side inventory,
+//!  every live object against the clone's own creation group and the origin-side inventory,
 //!  and one pool reply as the pair a removal compares.
 //! Why:
 //!  They are the rules the two proofs share,
@@ -31,8 +30,7 @@ use crate::worktree_clone_removal_proof_and_plan::removal_stop::RemovalStop;
 ///  each snapshot newer than the clone,
 ///  and no object carrying a GUID the origin side recorded.
 /// Why:
-///  A promoted clone's snapshot list holds the transferred origin names at or below the origin
-///  snapshot's group,
+///  A promoted clone's snapshot list holds the transferred origin names at or below the origin snapshot's group,
 ///  and item 13 saw a bookmark travel with an unchanged tuple,
 ///  so the transaction group and the origin-side GUIDs are the two facts that tell inherited history
 ///  from a clone's own.

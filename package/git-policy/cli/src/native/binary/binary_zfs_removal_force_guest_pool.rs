@@ -227,8 +227,7 @@ impl Arm {
     ///  The report a removal prints is compared with the pool's list and not
     ///  with a list the arm wrote,
     ///  so the arm holds the answer the pool gave at that moment.
-    ///  An arm that reads the list after its clone was destroyed asks about a
-    ///  dataset the pool does not hold,
+    ///  An arm that reads the list after its clone was destroyed asks about a dataset the pool does not hold,
     ///  and a dataset that is gone holds no snapshot:
     ///  the reading is the empty list and not a refusal of `zfs list`.
     ///

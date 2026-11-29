@@ -1,6 +1,5 @@
 //! What:
-//!  The shapes one removal's entry is made over and the step it takes with the
-//!  plan that stands:
+//!  The shapes one removal's entry is made over and the step it takes with the plan that stands:
 //!  the proof and loss those steps leave,
 //!  and what the entry does with a plan that already stands.
 //! Why:

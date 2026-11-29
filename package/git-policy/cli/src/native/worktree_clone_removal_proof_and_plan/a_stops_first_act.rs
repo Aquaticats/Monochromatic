@@ -3,8 +3,7 @@
 //!  a person's lock two forces deleted,
 //!  and any other act of force the removal made.
 //! Why:
-//!  The report a finished removal writes is the only other place those acts are
-//!  said,
+//!  The report a finished removal writes is the only other place those acts are said,
 //!  and a stop is what the person gets instead,
 //!  so each act is named ahead of the stop's own sentence.
 //!  They sit beside the sentences rather than inside one arm of them,

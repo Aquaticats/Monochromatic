@@ -137,10 +137,8 @@ impl RemovalClock for ScriptedClock {
 ///  the intent's own nonce and the GUID the control states.
 /// Why:
 ///  The control's own subject is another step,
-///  so it answers a GUID it names and the removal verifies the answer against
-///  the GUID it named itself;
-///  the control that asserts which GUID a removal names is
-///  `removal_staging_folder_over_a_reused_name_tests`.
+///  so it answers a GUID it names and the removal verifies the answer against the GUID it named itself;
+///  the control that asserts which GUID a removal names is `removal_staging_folder_over_a_reused_name_tests`.
 pub struct ADoneUnmount {
     /// The GUID the answer carries.
     pub clone_guid: DatasetGuid,
@@ -581,8 +579,7 @@ pub fn complete_with_the_moment(
 /// Why:
 ///  The order makes the folder before it asks for an unmount,
 ///  and a forced removal passes refusals a plain one meets,
-///  so a control that is about either hands in both answers and reads them after
-///  the removal.
+///  so a control that is about either hands in both answers and reads them after the removal.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

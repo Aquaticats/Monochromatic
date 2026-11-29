@@ -266,8 +266,7 @@ pub fn enter_the_removal_with_force(
 }
 
 /// What:
-///  The entry a forced start takes when the destruction plan it was sent past
-///  cannot be read.
+///  The entry a forced start takes when the destruction plan it was sent past cannot be read.
 /// Why:
 ///  The owner answered on 2026-11-28 that one force goes past such a plan:
 ///  "it proves the clone by the record's GUID against the pool,
@@ -300,8 +299,7 @@ pub(crate) fn enter_the_removal_past_a_plan(
 ///  and the plan this run writes.
 /// Why:
 ///  The three ways into the order share every step but the plan's own read,
-///  so one body keeps the refusals in one order and the ways in name only the
-///  step they differ in.
+///  so one body keeps the refusals in one order and the ways in name only the step they differ in.
 ///
 /// # Throws
 /// The check that refused,

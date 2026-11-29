@@ -459,8 +459,7 @@ fn a_pool_that_cannot_prove_the_absence_of_a_gone_head_names_the_finish_pass() {
 /// Why:
 ///  The control plants the record through the removal's own writer first and then
 ///  takes out every line after the first,
-///  so the file is one this build's reader refuses rather than text a control
-///  made up,
+///  so the file is one this build's reader refuses rather than text a control made up,
 ///  and the control asserts the reader's own words for it.
 ///
 /// In TS you'd write (pseudocode):
@@ -482,11 +481,9 @@ fn a_plan_that_stops_before_its_header(fixture: &RemovalFixture) -> PathBuf {
 
 /// What:
 ///  A plan whose own file refuses is gone past by one force and by two,
-///  and the run that goes past it reads it no second time and refuses nothing
-///  on it.
+///  and the run that goes past it reads it no second time and refuses nothing on it.
 /// Why:
-///  The refusal without force prints a sentence promising that one force goes
-///  past the plan,
+///  The refusal without force prints a sentence promising that one force goes past the plan,
 ///  and a guest round met that same refusal again with one force and with two
 ///  because the entry read the file a second time
 ///  (issue 6671).

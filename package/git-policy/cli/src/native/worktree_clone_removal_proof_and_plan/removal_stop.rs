@@ -113,8 +113,7 @@ impl BookmarkRefusalReason {
 ///  Which use of a destruction plan was refused.
 /// Why:
 ///  One force goes past a plan whose own bytes refuse,
-///  and no force count passes a folder this route could not make or a plan it
-///  could not publish:
+///  and no force count passes a folder this route could not make or a plan it could not publish:
 ///  those are this run's own writes,
 ///  so the sentence that names them must not offer a force that cannot help
 ///  (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
@@ -517,10 +516,8 @@ pub enum RemovalStop {
     /// What force did before this removal stopped,
     /// in the order it did it,
     /// and the stop it then took.
-    /// A run that destroyed a clone without a proof prints the line naming both
-    /// GUIDs here when it stops,
-    /// because the report that prints it is written only by a removal that
-    /// finishes.
+    /// A run that destroyed a clone without a proof prints the line naming both GUIDs here when it stops,
+    /// because the report that prints it is written only by a removal that finishes.
     TheActsOfForceBeforeTheStop {
         /// The lines the report would have printed,
         /// in order.

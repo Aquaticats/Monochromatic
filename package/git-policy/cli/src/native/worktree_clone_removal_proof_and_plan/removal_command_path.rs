@@ -101,8 +101,7 @@ impl TheRemovalAnswer {
 ///  whose example reads `2026-11-22T18:28:41-05:00`),
 ///  and the plan's `started=` field writes the same one
 ///  (`started_moment.rs`).
-///  So this file reads it through one function that its control calls the same
-///  way the command does,
+///  So this file reads it through one function that its control calls the same way the command does,
 ///  and a change of the clock is caught there rather than in a guest.
 ///  A run reads the moment twice:
 ///  here for the origin cleanup record,
