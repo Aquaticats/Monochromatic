@@ -1778,6 +1778,61 @@ Written 2026-11-28T19:22:56-05:00.
 - AppArmor:
   the `git` profile's `ssh` subprofile may send and receive `SIGHUP` among its own kind (19:22:10).
 
+#### Started and done between 19:25 and 19:30, and what is owed at the next wake
+
+Written 2026-11-28T19:28:41-05:00.
+
+- Merged after its report was read whole:
+  `7330e36f03` (every place that hands `systemd-run` a command turns its expansion off).
+  The Pi driver's launchers carry the switch,
+  and the first batch started through them came up.
+- A round measures what cargo does with a build folder the 24-hour rule has partly emptied,
+  and with one emptied while a build runs
+  (`measure-what-cargo-does-with-a-build-folder-a-cleanup-by-age-has-partly-emptied-and-one-emptied-mid-build`,
+  since 19:27:54).
+  The owner was told the cost is cold builds and not broken trees;
+  that was read from how cargo works and not measured.
+  If an arm ends in a build that fails,
+  the owner is asked again before 2026-11-29T18:31:45-05:00.
+- The round on issue 6691 was told the bound from the other side:
+  two forces still remove a clone the wrapper cannot prove,
+  so its fix refuses an inherited snapshot and an origin-side hit and nothing else;
+  if the two readings cannot be made once the proof has failed,
+  it builds nothing and returns the question.
+- The reader of `cargo-shadow` `0.1.5-alpha.20` was asked how `lean` judges a tree the 24-hour rule has partly
+  emptied.
+
+Owed at the next wake,
+in this order:
+
+- Read `df` for the home.
+  It read 1493 GiB free at this writing and 1,518 GiB at 19:10,
+  with rounds building and nothing cleaning yet.
+- List every round's `summary.json` by time against the rounds already read,
+  and read each ended round's report whole before its merge.
+- The section on building test binaries outside the guest has drawn High findings on each of its three reads.
+  When its revision round ends:
+  merge it,
+  then one Claude Sonnet read of that round's diff and of the three High findings only.
+  If a High still stands,
+  the trade goes to the owner as it is,
+  with the measured figures,
+  and the section is not revised again.
+- The cleanup service:
+  the dry run in the unit's own mode must show a verdict for each kind the unit removes;
+  a kind with none is run alone.
+  Then the release's read,
+  then the enable.
+
+A rule the session settled for its scans of a branch's added lines:
+a systemd invocation identifier is the random name of one run of one unit on this machine and is not masked;
+a machine identifier,
+a provider's identifier,
+an address and a key are.
+One such identifier is in a test fixture on `main` since `ebe5ed0e20`,
+and two evidence files of the guest-memory proposal are being masked by a round that was briefed before this rule;
+both are harmless.
+
 #### What this afternoon taught about running the work
 
 - While a crate's release runs,

@@ -1,0 +1,83 @@
+# The commands behind `counts.txt` and `cost.txt`
+
+Status:
+unapproved and non-final.
+The owner declares completion.
+
+Every command ran from the worktree root of the round that built the class,
+`/home/user/Monochromatic/.claude/worktrees/pi-monochromatic-lint-a-line-break-at-no-boundary-is-reported-as-a-class-of-its-own-at-warn`,
+on the merge of `origin/main` into that branch, as the branch's log names it,
+on 2026-11-28 between 19:20 and 20:05 by the clock of the machine.
+
+`E` below is the folder this file sits in,
+and `S` is the round's scratch folder, which is not kept.
+
+## The counted run
+
+One run, whose output `counts.txt` counts:
+
+```sh
+cd -- <the worktree root>
+systemd-run --user --scope --slice=agent-work.slice \
+  --property=MemoryMax=6G --property=CPUQuota=400% --property=TasksMax=256 \
+  --property=IOWeight=1 --property=RuntimeMaxSec=1200 \
+  python3 package/linter/monochromatic-lint/doc/a-semantic-line-break-at-no-boundary-reported-over-the-tree/measure.py \
+    'round1 arm-C built repository-markdown-rules' "$S/the-counted-run.jsonl" -- \
+    ./package/linter/monochromatic-lint/target/release/monochromatic-lint \
+    --config package/linter/monochromatic-lint/doc/a-semantic-line-break-at-no-boundary-reported-over-the-tree/repository-markdown-rules.jsonc .
+```
+
+The binary is the release build the package's own task makes:
+
+```sh
+mise run //package/linter/monochromatic-lint:build
+```
+
+Counting the run's output, by code and by file:
+
+```sh
+python3 - "$S/the-counted-run.jsonl" <<'PY'
+import json, collections, sys
+counts = collections.Counter()
+files = collections.defaultdict(set)
+with open(sys.argv[1], 'rb') as handle:
+    for raw in handle:
+        row = json.loads(raw)
+        counts[row['code']] += 1
+        files[row['code']].add(row['filename'])
+for code, number in counts.most_common():
+    print(code, number, len(files[code]))
+PY
+```
+
+## The interleaved cost series
+
+Six rounds, three arms in each,
+each arm one run of the tree,
+each in its own scope with the caps above,
+and the arms' order inside a round is A, B, C:
+
+```sh
+for round in 1 2 3 4 5 6; do
+  python3 "$E/measure.py" "round$round arm-A installed control-configuration" /dev/null -- \
+    /home/user/Monochromatic/.cache/toolchain-bin/monochromatic-lint --config "$E/control-configuration.jsonc" .
+  python3 "$E/measure.py" "round$round arm-B built control-configuration" /dev/null -- \
+    ./package/linter/monochromatic-lint/target/release/monochromatic-lint --config "$E/control-configuration.jsonc" .
+  python3 "$E/measure.py" "round$round arm-C built repository-markdown-rules" /dev/null -- \
+    ./package/linter/monochromatic-lint/target/release/monochromatic-lint --config "$E/repository-markdown-rules.jsonc" .
+done
+```
+
+Each `python3` runs inside `systemd-run --user --scope --slice=agent-work.slice`
+with the same five properties, and `measure.py` is the file beside this one:
+it records the wall clock and `getrusage(RUSAGE_CHILDREN)`'s peak for its one waited-for child.
+
+## The two configurations
+
+- `repository-markdown-rules.jsonc`: the repository's Markdown blocks copied from
+  `../../../monochromatic-lint.config.jsonc`, including the class at `warn`.
+- `control-configuration.jsonc`: the same file without the one entry this round adds,
+  which is the configuration the installed linter accepts.
+
+Neither file selects a Rust or a shell rule, and neither runs the closure check,
+so a run measures the Markdown rules over every Markdown file and every Rust doc comment.

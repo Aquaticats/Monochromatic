@@ -345,13 +345,17 @@ mod fixture_executable;
 pub(crate) use fixture_executable::executable;
 
 /// The writer of a fixture file under a new inode,
+/// and the reading of whether two names reach one object,
 /// shared with the binary-level controls.
 #[cfg(unix)]
 #[path = "fixture_inode.rs"]
 mod fixture_inode;
 
 #[cfg(unix)]
-pub(crate) use fixture_inode::renew_inode;
+pub(crate) use fixture_inode::{
+    renew_inode,
+    the_same_object,
+};
 
 /// The sinks a control reads a notice from,
 /// in a file of their own.
