@@ -305,7 +305,7 @@ and a script beside the page's own report checks every one.
   Held.
   Every journal figure is marked as a one-time reading with the command that took it,
   the figures that can be taken again are taken again below,
-  and the five commits whose ids the repository records are listed with what each one's push carried.
+  and the six commits whose ids the repository records are listed with what each one's push carried.
 - M4,
   the options' examples show where each starts,
   not what it ends in,
@@ -670,9 +670,11 @@ interleaved with the readable ones and often within the same minute:
 `01:25:57` with `01:27:29`.
 The interleaving is consistent with one condition of GitHub's and is not proof of it.
 
-The boot also holds `70` lines saying a push will be tried again,
-which is not the same count as the `61` retried records and cannot be reconciled with it now,
-because the journal is gone.
+The boot's journal also held `70` lines about a planned retry,
+which is not the same count as the `61` records whose outcome is `retrying`;
+what the difference between the two counts was cannot be told now,
+because the journal is gone,
+so this page uses the `61` alone.
 
 ### What the refused pushes carried
 
@@ -700,8 +702,11 @@ finding no LFS pointer blob in any of them,
 and the other eight cannot be rechecked now.
 
 Of the refusals this repository names a commit for,
-there are five:
-two readable ones and the three bare ones of 2026-11-26.
+there are six:
+three readable ones,
+`634b29b15e` of 2026-10-15,
+`0bd15253d5` and `0f69dbfe93`,
+and the three bare ones of 2026-11-26.
 
 - `0bd15253d5`,
   the refusal of 2026-11-27T01:26:26,
@@ -711,6 +716,10 @@ two readable ones and the three bare ones of 2026-11-26.
   the refusal of 2026-11-27T17:43:56,
   six commits,
   thirty-five changed files;
+- `634b29b15e`,
+  the refusal of 2026-10-15,
+  one commit,
+  two changed files;
 - `f4e8d2fb9b`,
   `95f72f6d3b` and `bbc1d4d626`,
   the three bare refusals of 2026-11-26T19:44:26,
@@ -718,9 +727,13 @@ two readable ones and the three bare ones of 2026-11-26.
   of three,
   three and four changed files.
 
-None of the five carries a patterned path or a pointer blob.
-The other twelve readable refusals of the measured boot have no id in any record,
-and cannot be checked.
+None of the six carries a patterned path.
+The gate read rechecked five of them at blob level as well,
+finding no LFS pointer blob in any,
+and the sixth,
+`634b29b15e`,
+changes a handover file and a TypeScript test,
+which `git check-attr filter` reads as `unspecified` for both.
 
 That is the measurement GitHub's documented cause does not fit:
 its LFS integrity check blocks a push whose referenced LFS files were not uploaded,
@@ -1483,7 +1496,9 @@ so it stops pushing that branch until a commit or another command moves the tip.
 Every refusal whose end this repository records cleared:
 fourteen readable ones from the boot of 2026-11-26 onward,
 one of them timed at no more than `204` seconds by the push that landed it,
-and two earlier ones of 2026-10-15 and 2026-11-09 whose ends the LFS note and the protected-branch note record.
+and two earlier ones of 2026-10-15 and 2026-11-09,
+of which [the LFS note][] records the first's landing by a plain push and the
+protected-branch note records only the second's refusal.
 None of those landings was a retry,
 so whether a retry would land one is not measured here.
 
