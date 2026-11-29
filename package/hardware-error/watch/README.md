@@ -434,6 +434,16 @@ inject a disposable home and a disposable state folder,
 and never write under the real `~/.local/state` or put a notification on this machine's screen:
 the program that sends one is passed in,
 and the tests pass a collector.
+
+Two of them control paths no reading of a file can reach.
+`src/watch-stop.unit.test.ts` starts `src/fixtures/watcher-as-a-child.ts` as a process of its own,
+sends that process `SIGTERM`,
+and reads the last line it logged and the status it exited with;
+it ends the process it started on every path,
+including a failed assertion.
+`src/watch.unit.test.ts` runs the watcher over a state folder whose `matches.jsonl` refuses the write,
+with a finding from each reader,
+and reads the `RECORD-FAILED` lines and the heartbeat the run goes on writing.
 The records are either captured from this machine's journal on 2026-11-29 or written the way the kernel source named in `src/classify.ts` writes them,
 and each stand-in says so where it is defined.
 
