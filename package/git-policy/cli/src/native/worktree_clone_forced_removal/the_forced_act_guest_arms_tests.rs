@@ -914,14 +914,14 @@ fn the_other_accounts_ids(fixture: &Fixture) -> (libc::uid_t, libc::gid_t) {
         );
         assert!(made, "the guest makes the second account: {why} {said}");
     }
-    let (read_uid, uid) = fixture.ask("id", &["-u", THE_OTHER_ACCOUNTS_NAME]);
-    let (read_gid, gid) = fixture.ask("id", &["-g", THE_OTHER_ACCOUNTS_NAME]);
+    let (read_uid, uid_text) = fixture.ask("id", &["-u", THE_OTHER_ACCOUNTS_NAME]);
+    let (read_gid, gid_text) = fixture.ask("id", &["-g", THE_OTHER_ACCOUNTS_NAME]);
     assert!(
         read_uid && read_gid,
-        "the second account's two ids are read: {uid} {gid}"
+        "the second account's two ids are read: {uid_text} {gid_text}"
     );
-    let uid: libc::uid_t = uid.trim().parse().expect("a uid is a number");
-    let gid: libc::gid_t = gid.trim().parse().expect("a gid is a number");
+    let uid: libc::uid_t = uid_text.trim().parse().expect("a uid is a number");
+    let gid: libc::gid_t = gid_text.trim().parse().expect("a gid is a number");
     return (uid, gid);
 }
 
@@ -931,8 +931,8 @@ fn the_other_accounts_ids(fixture: &Fixture) -> (libc::uid_t, libc::gid_t) {
 ///  with its working directory inside the clone.
 /// Why:
 ///  The kind is told by whose task holds the clone,
-///  and the account is what a pin needs a privilege this process has and that
-///  account's task does not grant it.
+///  and the account is what a pin needs a privilege this process has,
+///  and that account's task does not grant it.
 ///  The child gives its group and its user up in that order,
 ///  because a process that has left root cannot take a group it is no member of.
 fn hold_as_another_account(
@@ -1025,13 +1025,11 @@ fn the_request_end(
 ///  the request ends the task,
 ///  and the host's unmount and the head destroy follow.
 /// Why:
-///  This is one of the two kinds the two-forces design's fourth round gave one
-///  mechanism,
+///  This is one of the two kinds the two-forces design's fourth round gave one mechanism,
 ///  and no round had ended a task of this kind at all.
-///  What makes it this kind rather than this account's own is the account its task
-///  runs as,
-///  so the phase gives the holder the guest's second account and lets the request's
-///  own read name it.
+///  What makes it this kind rather than this account's own is the account its task runs as,
+///  so the phase gives the holder the guest's second account,
+///  and lets the request's own read name it.
 fn phase_another_accounts_task(fixture: &Fixture) -> String {
     let mut fields: Vec<(&str, &str)> = Vec::new();
     let caller_job: AHolder = a_job_of_the_callers_session();
@@ -1166,8 +1164,8 @@ fn the_unit_is_active(unit: &str) -> bool {
 ///  the request ends the unit's task,
 ///  and the host's unmount and the head destroy follow.
 /// Why:
-///  The owner's answer of 2026-11-28 ends a system unit's task the way it ends
-///  another account's,
+///  The owner's answer of 2026-11-28 ends a system unit's task by the same mechanism,
+///  which is the one another account's task takes,
 ///  and no arm had ended a task of either kind.
 ///  No manager is asked to stop anything:
 ///  the request's own pinned signals are the whole act,

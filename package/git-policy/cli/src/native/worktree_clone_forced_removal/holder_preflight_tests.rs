@@ -5,8 +5,8 @@
 //!  a locked holder refuses before any signal,
 //!  a structural refusal names its namespace and reason,
 //!  the route falls to way 7 where way 8 does not fit,
-//!  and the plan carries the holders the endability read proved, with the kind
-//!  each was named by and the start time its record proved.
+//!  and the plan carries the holders the endability read proved,
+//!  each with the kind it was named by and the start time its record proved.
 
 use crate::process::a_locked_holders_own_unit::ALockedHoldersUnit;
 use crate::worktree_clone_forced_removal::caller_chain_walk::SparedBy;
@@ -304,7 +304,8 @@ fn an_unendable_holder_or_unenterable_namespace_refuses() {
 ///  The act's request names a task by its number and its start time,
 ///  and a signal by number after a proof is a signal to a number,
 ///  so the pair this read proved is what travels to the signal
-///  (`blocker_end.rs`, `end_the_holders_the_request_names`).
+///  (`blocker_end.rs`,
+///  `end_the_holders_the_request_names`).
 ///  A holder the read refused refuses the removal before any plan is made,
 ///  which is what keeps a number no record proved out of the request.
 #[test]

@@ -6,8 +6,7 @@
 //!  the endability read tells a task in an uninterruptible sleep from one it may end,
 //!  the request serves a task of another account and a task of a unit by the one mechanism,
 //!  and the pin names the process rather than its number,
-//!  which a child test holds where the kernel has given the pinned child's number to
-//!  another task.
+//!  which a child test holds where the kernel has given a pinned child's ended number to another task.
 
 use crate::process::member_signalled_through_its_pidfd::{
     Delivered,
@@ -227,8 +226,8 @@ fn a_list_past_the_bound_is_cut() {
 ///  which a user namespace grants its own root).
 const THE_LAST_NUMBER_FILE: &str = "/proc/sys/kernel/ns_last_pid";
 
-/// How many times a control asks the namespace for the same number when two tasks
-/// share one start time.
+/// How many times a control asks the namespace for the same number
+/// when two tasks share one start time.
 /// Why:
 ///  The kernel counts a start time in clock ticks,
 ///  so two tasks inside one tick share one,
@@ -261,8 +260,7 @@ fn a_holder_of(
 }
 
 /// What:
-///  A request naming one holder of the kind another account's task has ends that
-///  task after the ask,
+///  A request naming one holder of the kind another account's task has ends that task after the ask,
 ///  through the pin,
 ///  and records no kill.
 /// Why:
@@ -270,8 +268,7 @@ fn a_holder_of(
 ///  and the task is a child of this account standing in for another account's,
 ///  because a control may signal only a process it started.
 ///  What makes the real kind's ending the same call is the handler's privilege:
-///  `pidfd_send_signal(2)` refuses `EPERM` where the caller may not signal the
-///  task,
+///  `pidfd_send_signal(2)` refuses `EPERM` where the caller may not signal that task,
 ///  so the mechanism reads no account.
 #[test]
 fn a_request_ends_a_task_of_another_account() {
@@ -296,8 +293,8 @@ fn a_request_ends_a_task_of_another_account() {
 ///  ends it with the `SIGKILL` the wait ends at,
 ///  and asks no manager for anything.
 /// Why:
-///  The owner's answer of 2026-11-28 ends a task of a system unit by the same
-///  mechanism as another account's,
+///  The owner's answer of 2026-11-28 ends a task of a system unit by the same mechanism,
+///  which is the one another account's task takes,
 ///  so the one difference this control shows is the wait's other end,
 ///  and nothing here reads a control group or a unit.
 #[test]
@@ -354,8 +351,7 @@ fn a_request_of_a_kind_the_stage_does_not_end_is_refused_whole() {
 ///  A request whose own process has gone ends nothing,
 ///  and names every holder it left.
 /// Why:
-///  The decision of 2026-11-22 keeps a forced request's authority only while the
-///  command that asked lives,
+///  The decision of 2026-11-22 keeps a forced request's authority only while the command that asked lives,
 ///  and a number no task has is a proof of absence rather than an unproven read.
 #[test]
 fn a_request_whose_process_has_gone_sends_nothing() {
@@ -406,8 +402,7 @@ fn a_request_names_a_task_that_has_gone_and_answers_gone() {
 }
 
 /// What:
-///  A holder that is still there when the stage's own wait ends is recorded as
-///  having survived,
+///  A holder that is still there when the stage's own wait ends is recorded as having survived,
 ///  with the kill sent.
 /// Why:
 ///  The stage reads the pin after the kill,
@@ -468,21 +463,23 @@ fn a_request_past_the_scans_bound_is_refused_whole() {
 ///  and the number with the ended child's start time is a pair the pin refuses.
 /// Why:
 ///  This is the rule the round's own mechanism rests on:
-///  `pidfd_send_signal(2)` sends the signal to "a stable reference to a specific
-///  process" and fails with `ESRCH` where "the target process does not exist
-///  (i.e., it has terminated and been waited on)",
-///  while `kill(2)` names a number "that may have been recycled for another
-///  process".
+///  `pidfd_send_signal(2)` sends the signal through "a stable reference to a specific process",
+///  and it fails with `ESRCH` where "the target process" is one that "does not exist",
+///  because it "has terminated and been waited on".
+///  `kill(2)` names a number instead,
+///  and a number is one "that may have been recycled for another process".
 ///  A number comes back only after the kernel hands out every number below it,
-///  so the body runs in a PID namespace of its own and writes
-///  `/proc/sys/kernel/ns_last_pid` to make the namespace hand out the same number
-///  twice;
+///  so the body runs in a PID namespace of its own,
+///  and it writes `/proc/sys/kernel/ns_last_pid` to make the namespace hand out the same number twice.
 ///  `pidfd_send_signal(2)` requires the caller to be in the target's PID namespace
-///  or an ancestor of it, which the body is.
+///  or an ancestor of it,
+///  which the body is.
+///
 /// Limits:
-///  The namespace is the kernel's, not another account's:
-///  what makes the real kind's signal need the handler is privilege rather than
-///  number,
+///  The namespace is the kernel's,
+///  not another account's.
+///  What makes the real kind's signal need the handler is privilege,
+///  not the number,
 ///  and the pin's own rule is the same either way.
 #[test]
 fn the_pin_names_the_process_and_not_its_number() {
@@ -523,8 +520,7 @@ fn the_pin_names_the_process_and_not_its_number() {
 ///  made the number asked for by writing the one below it.
 /// Why:
 ///  The kernel hands out numbers in order,
-///  so the only way to make one come back is to take the namespace's own counter
-///  back to it.
+///  so the only way to make one come back is to take the namespace's own counter back to it.
 fn the_next_number() -> i32 {
     let text: String = std::fs::read_to_string(THE_LAST_NUMBER_FILE)
         .unwrap_or_else(|error| panic!("the namespace's last number is read: {error}"));
@@ -614,7 +610,7 @@ fn a_pinned_childs_number_is_taken() {
     }
     let taken: Blocker =
         taker_record.expect("the taker started in a later clock tick than the pinned child");
-    let mut taker: Child = taker.expect("the taker is running");
+    let mut running: Child = taker.expect("the taker is running");
     println!(
         "the taker has the pinned number: number={} started={}",
         taken.pid, taken.started
@@ -627,7 +623,7 @@ fn a_pinned_childs_number_is_taken() {
     );
     println!("the pin's signal=esrch");
     assert!(
-        taker.try_wait().expect("the taker answers").is_none(),
+        running.try_wait().expect("the taker answers").is_none(),
         "the signal through the pin ended the task that took the number"
     );
     println!("the taker=alive");
@@ -644,8 +640,8 @@ fn a_pinned_childs_number_is_taken() {
         pin.has_ended(),
         "the descriptor says the task it names ended"
     );
-    let _killed_taker: std::io::Result<()> = taker.kill();
-    let _reaped_taker: std::io::Result<std::process::ExitStatus> = taker.wait();
+    let _killed_taker: std::io::Result<()> = running.kill();
+    let _reaped_taker: std::io::Result<std::process::ExitStatus> = running.wait();
 }
 
 //endregion

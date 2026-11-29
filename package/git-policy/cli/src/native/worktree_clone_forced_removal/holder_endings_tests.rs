@@ -3,8 +3,8 @@
 //!  a locked holder that is this account's own unit is stopped through its
 //!  manager,
 //!  the taskless namespace's ending is built and names the round that showed it,
-//!  the two kinds a request ends name the control that showed their ending and the
-//!  arm still owed,
+//!  the two kinds a request ends name the control that showed their ending,
+//!  and name the arm still owed,
 //!  every row names its evidence and its owed arm,
 //!  and a refusal and a unit's stop end no blocker.
 
@@ -93,19 +93,15 @@ fn every_rows_evidence_says_what_is_shown_and_what_is_owed() {
 }
 
 /// What:
-///  The two kinds only another account's privilege reaches say which control showed
-///  their ending,
+///  The two kinds only another account's privilege reaches say which control showed their ending,
 ///  that the task it ended was this account's child in place of one of theirs,
 ///  and which arm is still owed;
-///  and the locked row's owed arm no longer says this removal may never stop a unit
-///  of the system manager.
+///  and the locked row's owed arm no longer says this removal may never stop a unit of the system manager.
 /// Why:
 ///  A person reads a row to learn whether the ending was ever made,
-///  and an ending shown over a child of this account has not been made where the
-///  privilege is what the pin needs,
+///  and an ending shown over a child of this account has not been made where the privilege is what the pin needs,
 ///  so the row says both rather than calling the stand-in the thing itself.
-///  The locked row's clause was true while no mechanism ended a task of a unit of
-///  any manager;
+///  The locked row's clause was true while no mechanism ended a task of a unit of any manager;
 ///  the one mechanism both kinds take makes it false,
 ///  and a row that still said it would be a sentence about code that is no longer there.
 #[test]

@@ -20,12 +20,13 @@
 //!  a control hands it what the reads answered,
 //!  which is how each refusal is shown to be red without its guard.
 //!  One read is the endability of a task rather than of a namespace:
-//!  the holders the endability read proved endable travel through this decision
-//!  with the kind each was named by and with the start time the kernel wrote in
-//!  the same record,
+//!  the holders the endability read proved endable travel through this decision,
+//!  with the kind each was named by,
+//!  and with the start time the kernel wrote in the same record,
 //!  because that pair is what the act's request names a task by,
 //!  and a signal by number after a proof is a signal to a number
-//!  (`blocker_end.rs`, `end_the_holders_the_request_names`).
+//!  (`blocker_end.rs`,
+//!  `end_the_holders_the_request_names`).
 //!  The route is a value rather than an act:
 //!  way 8 where the parent shares with a group of its own and no kept receiver
 //!  lies outside the act's namespaces,
@@ -201,10 +202,10 @@ impl Route {
 /// Why:
 ///  The kind is what the table answers for,
 ///  and the pair is what the act's request names a task by,
-///  so one value carries both from the read that proved it to the signal that
-///  may end it.
-///  A number alone is a number another process can take between the proof and
-///  the signal,
+///  so one value carries both,
+///  from the read that proved it to the signal that may end it.
+///  A number alone is a number another process can take between the proof
+///  and the signal,
 ///  which is why no shape here holds one without the other.
 ///
 /// In TS you'd write (pseudocode):
@@ -277,8 +278,8 @@ pub struct PreflightReads<'a> {
     /// The holders the endability read proved cannot be ended.
     pub unendable: &'a [(i32, String)],
     /// The holders this read proved endable,
-    /// each with the kind it was named by and the start time the kernel wrote
-    /// in the same record,
+    /// each with the kind it was named by,
+    /// and the start time the kernel wrote in the same record,
     /// which is what the act's request names a task by.
     /// Why the kind travels with the pair:
     ///  the act may end a holder of another account and a task of a unit,
@@ -316,8 +317,8 @@ pub struct ForcedPlan {
     /// in the order they were recorded.
     pub units_to_stop: Vec<ALockedHoldersUnit>,
     /// The holders the act may end,
-    /// each with the kind it was named by and the start time that proves its
-    /// number later,
+    /// each with the kind it was named by,
+    /// and the start time that proves its number later,
     /// which is what the act's own request names them by.
     pub holders_the_act_ends: Vec<AHolderProvedEndable>,
 }

@@ -349,8 +349,7 @@ where
 ///  a task of another account and a task of a unit,
 ///  are what this request carries to the root handler's stage.
 ///  The requester is a number and a start time rather than a flag,
-///  because the decision of 2026-11-22 keeps the authority only while the
-///  command that asked lives
+///  because the decision of 2026-11-22 keeps the authority only while the command that asked lives,
 ///  (`doc/decision/cli-git-zfs-forced-removal-authority-and-reach.md`,
 ///  "How long a forced request's authority lasts"),
 ///  and a pin is the one read that proves a number still names that process.
@@ -372,11 +371,10 @@ pub struct TheRequestThatEndsHolders<'a> {
 ///  Why the stage served no part of a request:
 ///  the sentence the act files and a person reads.
 /// Why:
-///  A request the stage may not serve is one where sending any signal would be
-///  an ending the table, the scan's bound or the request's own authority does
-///  not cover,
-///  so nothing is sent and the whole request is refused rather than served in
-///  part.
+///  A request the stage may not serve is one where sending any signal would be an ending,
+///  the table or the scan's bound or the request's own authority does not cover,
+///  so nothing is sent and the whole request is refused whole,
+///  rather than served in part.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -398,33 +396,26 @@ pub struct TheRequestThisCannotServe {
 ///  and `SIGKILL` to a survivor.
 /// Why:
 ///  The pin is the whole of it.
-///  `pidfd_open(2)` makes "a file descriptor that refers to the task referenced
-///  by pid",
-///  and `pidfd_send_signal(2)` sends the signal to that descriptor,
-///  which is "a stable reference to a specific process" where `kill(2)` names a
-///  number that "may have been recycled for another process"
-///  (`pidfd_send_signal(2)`,
-///  NOTES,
-///  and its `ESRCH`, "the target process does not exist (i.e.,
-///  it has terminated and been waited on)").
-///  The number and its start time are proved either side of the open
-///  (`PinnedMember::open`),
-///  and the start time is the kernel's own field
-///  (`proc_pid_stat(5)`,
-///  field 22,
-///  "the time the process started after system boot",
-///  "expressed in clock ticks"),
+///  `pidfd_open(2)` makes a file descriptor that "refers to the task referenced by pid",
+///  and `pidfd_send_signal(2)` sends the signal through that descriptor,
+///  which its NOTES call "a stable reference to a specific process".
+///  `kill(2)` names a number instead,
+///  and a number is one "that may have been recycled for another process".
+///  The same page answers `ESRCH` where "the target process" is one that "does not exist",
+///  because it "has terminated and been waited on".
+///  The number and its start time are proved either side of the open,
+///  which is `PinnedMember::open`,
+///  and the start time is the kernel's own field 22 of `/proc/<pid>/stat`,
+///  whose page `proc_pid_stat(5)` calls it "the time the process started after system boot",
+///  "expressed in clock ticks",
 ///  so a number the kernel gave to another process is never signalled.
-///  The stage's own evidence is the pin's:
-///  a descriptor answers that a task ended without a signal
-///  (`pidfd_open(2)`,
-///  NOTES: readable when the task becomes a zombie, a hangup when it is
-///  reaped),
+///  The stage's own evidence is the pin's,
+///  because a descriptor answers that a task ended without a signal,
+///  which `pidfd_open(2)` words as "readable" when the task becomes a zombie,
+///  and a "hangup event" once it is reaped,
 ///  and it reaches the process it was made for and no other.
-///  A kind the table does not end by ending its blockers refuses the whole
-///  request here,
-///  because a signal sent to a locked holder's task is the ending another round
-///  owns.
+///  A kind the table does not end by ending its blockers refuses the whole request here,
+///  because a signal sent to a locked holder's task is the ending another round owns.
 ///  The authority is the requester's,
 ///  read before every signal and after the wait,
 ///  so a request whose process has gone ends nothing.

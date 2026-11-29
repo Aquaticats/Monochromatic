@@ -26,11 +26,13 @@
 //!  The two kinds only another account's privilege reaches,
 //!  a task of another account and a task of a unit,
 //!  take one mechanism in `blocker_end.rs`:
-//!  the request names each holder by its number, its start time and its kind,
+//!  the request names each holder by its number,
+//!  its start time and its kind,
 //!  the pin is taken before any signal,
-//!  and `SIGTERM`, the wait and `SIGKILL` follow through the descriptor alone.
-//!  That mechanism is shown by two host controls over children this account
-//!  started in place of such tasks,
+//!  and `SIGTERM`,
+//!  the wait and `SIGKILL` follow through the descriptor alone.
+//!  Two host controls show that mechanism,
+//!  over children this account started in place of such tasks,
 //!  and no command reaches it,
 //!  so what its rows record is what those controls showed and not the act.
 //!  The table is data rather than prose so that the wrap-level code has one
@@ -185,11 +187,10 @@ pub const PATH_HOLDER_SHOWN_BY: &str = "this round's guest arm, phases path-hold
 pub const OTHER_SESSION_SHOWN_BY: &str = "this round's guest arm, phases path-holder-terminated and path-holder-killed: a working directory inside the mounted clone, in a session of its own, was asked out and killed, and the host's unmount and the head destroy then answered gone";
 
 /// The evidence a task of another account's own kind has:
-/// the two-forces design's fourth round ran the request that ends such a task
+/// the two-forces design's fourth round ran the request that ends such a task,
 /// against one holder of this kind.
 /// What it rests on:
-///  the control `a_request_ends_a_task_of_another_account` in
-///  `blocker_end_tests.rs`,
+///  the control named `a_request_ends_a_task_of_another_account` in `blocker_end_tests.rs`,
 ///  over a child this account started,
 ///  because no control may signal a task it did not start.
 ///  The task is a stand-in for another account's,
@@ -201,8 +202,7 @@ pub const OTHER_ACCOUNT_SHOWN_BY: &str = "this round's host control `a_request_e
 /// and the holder ignored the ask,
 /// so the row records the wait's other end.
 /// What it rests on:
-///  the control `a_request_kills_a_task_of_a_unit_that_ignores_the_ask` in
-///  `blocker_end_tests.rs`,
+///  the control named `a_request_kills_a_task_of_a_unit_that_ignores_the_ask` in `blocker_end_tests.rs`,
 ///  over a child this account started,
 ///  with no manager asked for anything.
 pub const UNIT_TASK_SHOWN_BY: &str = "this round's host control `a_request_kills_a_task_of_a_unit_that_ignores_the_ask`: the request named one holder of this kind, its pinned `SIGTERM` was ignored, and the wait ended with the `SIGKILL` that ended it; the task was a child this account started in place of a unit's, and no manager was asked for anything";
