@@ -810,6 +810,48 @@ and names `mpm-shadow install --lockfile-only --offline` or `mpm-shadow update <
 and otherwise updates the lock itself:
 it resolves the new entries and writes the plan's other declaration changes.
 
+### Bins the exposure folder links nowhere
+
+After the installers,
+the postinstall links and the exposure rebuild,
+`install` reads every bin the selected rows of the lock declare
+and names each one the exposure folder holds no link for:
+
+```text
+toolchain install: unresolved bins: npm, npx
+```
+
+That line is two cases,
+and the counts and the exit status tell them apart.
+
+- A bin whose tool this run did not install,
+  which is a tool the counts already call failed,
+  is not named in that line.
+  One sentence follows the failures instead,
+  naming the programs the plan asked for:
+
+  ```text
+  toolchain install: cargo:below counts as not installed: the plan declares the bin below for it, the exposure folder links none of them, and this run's install of it did not finish
+  ```
+
+  The run counts the tool as failed,
+  so the command exits 1 and a later run installs it again.
+  That was issue 6682's second run:
+  `0 installed, 63 unchanged, 0 failed` and exit status 0 for two tools no install had made.
+- A bin whose tool this run installed,
+  or found already at its locked version,
+  keeps the line above and changes no status:
+  the install happened,
+  and the program is one no install of that tool can add however often it runs.
+  Those are a `rustup-toolchain` row's program that no component the row declares installs
+  (the row's own rule,
+  under "The plan"),
+  a program a third-party archive does not hold,
+  and a program a crate does not place under its own name.
+  The remedy is the row's declaration:
+  a component the row has to name,
+  or a bin the plan has to correct or drop.
+
 ### Tool environment
 
 A tool's `env` block names environment variables the tool needs in every process that uses it:
@@ -1165,6 +1207,16 @@ and the report prints `toolchain install: locked <id> <version> ...` for each.
   No deadline ends any of those waits.
 - `cargo binstall --no-confirm --root <toolchain root>/cargo/<crate>/<locked> --version <locked> <crate>`
   (see "Cargo tool installs").
+- `cargo install --git <url> --rev <locked revision> --root <hidden directory> <package>`,
+  built in a hidden directory beside the version's name
+  and given that name only when the build has finished
+  (see "A build from a Git source").
+  A build that fails removes the hidden directory and touches nothing at the version's name,
+  and a run killed at any step of it leaves a hidden name that no version scan lists.
+  `list` reads a version of this route as installed when that directory carries the completion marker
+  and holds every executable the plan declares:
+  the directory alone proves nothing,
+  because `cargo install --root` creates it before it fetches anything.
 - `pnpm add --global <package>@<locked>`,
   after which `install` reads the package back with the `pnpm list --global --depth=0 --json` that `list` uses:
   pnpm exits 0 for a package whose links it wrote unreadably,
@@ -1205,6 +1257,11 @@ and the report prints `toolchain install: locked <id> <version> ...` for each.
   only a release archive of this repository is also checked for its first program,
   and only for it does the marker decide whether a version counts as installed.
 - `bin-sourced` tools go through the `bin` CLI.
+- `android-sdk` tools are unpacked from the locked archive into `<install dir>/cmdline-tools/<version>`,
+  and then `android sdk install` runs the packages the plan names.
+  `list` reads the tool as installed when that directory is there and every program the plan declares is found,
+  because the unpacking finishes before the package step runs,
+  so the directory alone says nothing about the packages.
 - A name taken from the plan,
   the lock or a release tag is joined onto the toolchain root,
   so each must be one plain directory name:
@@ -1324,7 +1381,10 @@ cargo binstall --no-confirm --root <toolchain root>/cargo/monochromatic-mpm-shad
   and cargo-binstall's own lock then covers two trees installing one version at once.
 - A directory without a record for the crate is an unfinished install and counts as absent.
   The legacy `$CARGO_HOME/.crates.toml` and `cargo binstall --list` are never read for this route.
-- The `cargo-git` route already installed with `cargo install --git ... --root <tool install dir>` and is unchanged.
+- The `cargo-git` route installs with
+  `cargo install --git <url> --rev <revision> --root <hidden directory> <package>`
+  and gives the version's name the finished build in one rename
+  (see "A build from a Git source").
 - Third-party crates coexist per version:
   each tree's `.cache/toolchain-bin` links the version its own lock names.
 - A tool whose crate name starts with `monochromatic-` (the prefix the registry prune already uses for this
@@ -1347,6 +1407,57 @@ cargo binstall --no-confirm --root <toolchain root>/cargo/monochromatic-mpm-shad
   whatever its tag prefix.
   The plan and lock carry no second list of them.
   See the next section.
+
+### A build from a Git source
+
+`cargo:below` and the tool built from the slint repository came this way,
+both `cargo install --git` builds whose `git fetch` was refused (issue 6682).
+The build is made in a hidden directory beside the version's name:
+
+```text
+<toolchain root>/<install dir name>/.<version>.staging.<process id>.<process start time>.<process namespace>.<boot id>
+```
+
+`cargo install --root <directory>` creates that directory and the `bin` inside it
+before it fetches anything,
+so the version's name is given to a build only when the build has finished:
+
+- The completion marker is written into the hidden directory last,
+  after `cargo install --git` exited 0 and after every executable the plan declares was found there.
+  It records the tool and the version and no digest,
+  because nothing hashed those bytes;
+  no lock vouches for such a copy,
+  so no later install publishes it.
+- The finished build is then given the version's name by the publish the `archive` route uses:
+  one rename where that name is free,
+  and the exchange or the two renames that route describes where an unfinished copy stands there.
+  A finished copy another install published in the instant between is kept,
+  and this run's copy is dropped.
+- A build that fails removes the hidden directory it made,
+  so nothing stands at the version's name and no later run can take the failure for an installed tool.
+- A build that exits 0 but holds none of the executables the plan declares is no install:
+  it fails naming the hidden directory,
+  the programs the plan asks for,
+  and that the plan's `bins` for that tool must name programs the crate holds.
+  Nothing is given the version's name.
+- A publish that fails keeps the finished build under the hidden name,
+  and its failure says what the later install does with it:
+  that install builds the version again rather than publishing those bytes,
+  and `prune --toolchain` removes the directory once the process that made it has ended,
+  while an install in another process namespace leaves it.
+
+`list` reads a version of this route as installed when its directory carries the completion marker
+and holds every executable the plan declares,
+which is the same question the install asks before it gives the version its name.
+An older version directory whose build finished is what `list` names as the installed one
+when the locked version's own directory holds no finished build.
+A version directory an earlier release left for this route carries no marker,
+so the first `install` after upgrading reads it as absent and builds it once more;
+nothing in such a directory tells a finished build from a killed one.
+
+What a kill leaves at each step,
+and what removes it,
+is under "What a kill leaves and what the next install does about it".
 
 ### Repository-published tools keep only the newest version
 
@@ -1508,6 +1619,18 @@ so a copy a kill leaves under it is never published and never removed.
   the version is finished,
   and `.replaced` holds the unfinished copy it replaced,
   which the next install of that tool removes.
+
+A build from a Git source leaves one hidden name too,
+and nothing ever publishes it:
+
+- During the build:
+  `.<version>.staging.<process id>.<start time>.<namespace>.<boot>` beside the version's name holds the build,
+  and the run that made it removes that directory when the build fails.
+  A run killed in it leaves it where it is,
+  and the next install of that version builds again under a name of its own,
+  because no lock vouches for bytes nothing hashed.
+  `prune --toolchain` removes the dead one once it can show that installer ended,
+  and names the one it cannot judge and leaves it.
 
 A hidden copy that holds a finished install is published by the next install of that version,
 downloading nothing,
@@ -2939,6 +3062,10 @@ so a full disk or a pipeline that stopped reading changes what a caller reads an
   download
   or lookup failed,
   or `list` found drift.
+  A tool whose install did not happen is one of those failures:
+  the run counts it as failed,
+  and it names the programs the plan declares for it
+  (see "Bins the exposure folder links nowhere").
   A recovery whose own publish failed is a warning rather than a failure when the lock is satisfied afterwards
   (see "What a kill leaves and what the next install does about it"),
   so that case ends 0.

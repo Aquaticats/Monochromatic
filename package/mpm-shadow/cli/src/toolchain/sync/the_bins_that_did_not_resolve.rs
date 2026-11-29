@@ -1,12 +1,15 @@
 //! What:
 //! What an install says about a declared bin the exposure folder holds no link for,
 //! in the two cases that line had:
-//! a bin whose tool this run did not install, which the run counts as not installed and says so,
-//! and a bin whose tool is installed, which keeps the words the line always had.
+//! a bin whose tool this run did not install,
+//! which the run counts as not installed and says so,
+//! and a bin whose tool is installed,
+//! which keeps the words the line always had.
 //! Why:
 //! The line alone changed no status,
 //! so an install whose tools never got installed ended 0 and the daily update reported a broken machine as healthy
-//! (issue 6682: `0 installed, 63 unchanged, 0 failed` and exit status 0 for two tools whose build was refused).
+//! (issue 6682:
+//! `0 installed, 63 unchanged, 0 failed` and exit status 0 for two tools whose build was refused).
 //! A tool this run did not install is not installed,
 //! whatever the exposure folder says about its bins,
 //! and that is a thing the counts and the status have to carry;
@@ -67,7 +70,7 @@ fn the_install_that_did_not_happen(
     missing: &[String],
 ) -> String {
     return format!(
-        "{} counts as not installed: the plan declares {} for it, the exposure folder links none of them, and this run's install of it did not happen",
+        "{} counts as not installed: the plan declares {} for it, the exposure folder links none of them, and this run's install of it did not finish",
         tool.declaration.id,
         the_bins(missing)
     );
@@ -82,7 +85,8 @@ fn the_install_that_did_not_happen(
 /// and the counts are what a daily run is read by.
 /// A tool counts as installed when this run put it at its version or found it there,
 /// which is the same answer the counts already give;
-/// everything else failed, and a failure is what a later run retries.
+/// everything else failed,
+/// and a failure is what a later run retries.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
