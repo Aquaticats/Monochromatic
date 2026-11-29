@@ -2507,11 +2507,11 @@ and where it differs from that record:
   issues 6671 and 6673 record that this release stops at those two passes.
   It refuses a person's lock and a clone the wrapper cannot prove,
   each naming two forces,
-  the lock's sentence naming `git worktree unlock <slot>` as well.
-  It also waives the rule that refuses a removal leaving a bookmark no snapshot explains,
-  which no answer and no other record states,
-  so one force destroys such a bookmark with the clone where every count refused
-  it before;
+  the lock's sentence naming `git worktree unlock <slot>` as well;
+  it also refuses at a bookmark no live snapshot and no plan line explains,
+  naming every such bookmark and `git worktree remove --force --force <slot>`,
+  and two forces pass that refusal,
+  the report of such a removal naming each bookmark that went with the clone's head;
 - no force refuses the cleanliness refusal and the two states the answers added,
   and it refuses the removal of a clone unmounted from its slot,
   because nothing reads whether that clone's worktree holds changes;
