@@ -61,6 +61,17 @@ mod umask_child_test_support;
 #[path = "../testing/fixture_support_shared_by_both_test_targets.rs"]
 mod fixture_support_shared_by_both_test_targets;
 
+/// The one way a control copies a fixture's Git repository,
+/// written once and included here by `#[path]`
+/// as the unit tests include it:
+/// it keeps every entry's bytes,
+/// mode,
+/// times and links,
+/// and it leaves out an entry that goes while the copy reads it,
+/// which is what a fixture's own `git maintenance run --auto` does to its lock.
+#[path = "../testing/fixture_repository_copy.rs"]
+mod fixture_repository_copy;
+
 /// The destruction plan's writer,
 /// named once here for the plan helper both test targets include by `#[path]`:
 /// that helper reaches these names through `super::`,
