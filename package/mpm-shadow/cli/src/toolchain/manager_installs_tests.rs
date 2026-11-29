@@ -3052,4 +3052,423 @@ fn every_unreadable_lock_is_named_in_a_line_of_its_own() {
     );
 }
 
+#[test]
+fn a_locked_registration_whose_lock_is_not_there_is_a_lock_that_could_not_be_read() {
+    // H1 of the second-pass read of 0.2.7-alpha.27: a managed clone that is not mounted is a registration git
+    // holds locked from its first moment (`package/git-policy/cli/SPEC.md`, "the registration is locked from its
+    // first moment") over a slot folder that shows only the `.git` file git wrote, because the clone's own
+    // `toolchain.lock.json` is inside the clone (`SPEC.md`, "while the clone is unmounted"). git marks a locked
+    // entry prunable in no state (a probe of git 2.56.1 in this round's scratch folder), so the run read the
+    // missing lock as a lock naming nothing and removed the installs only that clone's lock names.
+    let rig = Rig::new();
+    let entry = an_entry(
+        &rig,
+        "npm:foo",
+        Route::MpmPnpm,
+        Manager::Pnpm,
+        "foo",
+        "1.0.0",
+        &["foo"],
+    );
+    plant_a_record(&rig, std::slice::from_ref(&entry));
+    rig.runner
+        .answer("pnpm list --global", a_pnpm_listing("foo", "1.0.0").as_str(), 0);
+    rig.runner
+        .answer_after("pnpm remove", "pnpm list --global", "[{\"dependencies\": {}}]", 0);
+    let slot: std::path::PathBuf = rig
+        .scope
+        .root
+        .parent()
+        .expect("the scope root has a parent")
+        .join("a-managed-clone-that-is-not-mounted");
+    fs::create_dir_all(&slot).expect("make the slot");
+    fs::write(
+        slot.join(".git"),
+        "gitdir: /nowhere/.git/worktrees/a-managed-clone-that-is-not-mounted\n",
+    )
+    .expect("write the underlay pointer");
+    rig.runner.answer(
+        "git -C",
+        &format!(
+            "worktree {}\nHEAD abc\nbranch refs/heads/main\n\nworktree {}\nHEAD def\ndetached\nlocked managed clone\n",
+            rig.scope.root.display(),
+            slot.display()
+        ),
+        0,
+    );
+    let host: Host = Host::current();
+    let retirement = retire_with(&without_a_lock(&rig, &host), false, Some(an_install_run_nobody_failed()), &[])
+        .expect("a locked registration is a line, not a failure");
+    assert!(
+        retirement.removed.is_empty(),
+        "what the clone's lock may name stays: {retirement:?}"
+    );
+    assert!(
+        retirement.left.iter().any(|line| {
+            return line.contains("is behind the worktree")
+                && line.contains("locked")
+                && line.contains("`git worktree unlock ");
+        }),
+        "the line says the registration is locked and gives the remedy for that state: {:?}",
+        retirement.left
+    );
+    assert!(
+        !questions_asked(&rig).iter().any(|line| return line.contains("remove")),
+        "the manager is not asked to remove anything: {:?}",
+        rig.runner.lines()
+    );
+}
+
+#[test]
+fn a_channel_installed_for_another_target_is_not_the_toolchain_the_record_names() {
+    // M1 of the second-pass read of 0.2.7-alpha.27: the record names a channel, and `rustup toolchain uninstall
+    // <channel>` resolves that name against the host (`src/cli/rustup_mode.rs`, `toolchain_remove`, which resolves
+    // with `cfg.default_host_tuple()`), so it takes only the host's directory; a listing row of the same channel
+    // for another target is another toolchain. Read as listed, the removal ran, took nothing, and every later
+    // `install` ended non-zero on a read-back that still found the sibling (a real rustup 1.29.3 in this round's
+    // probe removed only `1.80.0-x86_64-unknown-linux-gnu` and left `1.80.0-x86_64-unknown-linux-musl` listed).
+    let host_tuple: &str = "x86_64-unknown-linux-gnu";
+    let rig = Rig::new();
+    rig.runner.answer(
+        "rustup show",
+        &format!("Default host: {host_tuple}\nrustup home:  /nowhere\n\ninstalled toolchains\n"),
+        0,
+    );
+    let entry = an_entry(
+        &rig,
+        "rust",
+        Route::RustupToolchain,
+        Manager::Rustup,
+        "nightly",
+        "nightly",
+        &["rustc"],
+    );
+    rig.runner.answer(
+        "rustup toolchain list",
+        &a_rustup_listing_of(&["nightly-x86_64-unknown-linux-musl".to_string()]),
+        0,
+    );
+    let sibling_only: ManagerAnswer = ask_the_manager(&without_a_lock(&rig, &Host::current()), &entry);
+    assert_eq!(
+        sibling_only,
+        ManagerAnswer::Absent,
+        "another target of the channel is not the toolchain the record names"
+    );
+    // The control: the host's own toolchain is the entry's, whether or not the sibling is there too.
+    for (names, listed) in [
+        (vec!["nightly-x86_64-unknown-linux-gnu".to_string()], true),
+        (
+            vec![
+                "nightly-x86_64-unknown-linux-gnu".to_string(),
+                "nightly-x86_64-unknown-linux-musl".to_string(),
+            ],
+            true,
+        ),
+    ] {
+        let control = Rig::new();
+        control.runner.answer(
+            "rustup show",
+            &format!("Default host: {host_tuple}\nrustup home:  /nowhere\n\ninstalled toolchains\n"),
+            0,
+        );
+        control
+            .runner
+            .answer("rustup toolchain list", &a_rustup_listing_of(&names), 0);
+        let answer: ManagerAnswer = ask_the_manager(&without_a_lock(&control, &Host::current()), &entry);
+        assert_eq!(
+            answer == ManagerAnswer::Absent,
+            !listed,
+            "{names:?} answered {answer:?}"
+        );
+    }
+}
+
+#[test]
+fn a_recorded_channel_spelled_with_the_hosts_target_is_the_toolchain_that_row_installed() {
+    // L2 of the second-pass read of 0.2.7-alpha.27: a hand-written row that spells the channel with the host's own
+    // target (`1.80.0-x86_64-unknown-linux-gnu`) is the toolchain rustup installed for it, because that name
+    // resolves to itself (`PartialToolchainDesc::resolve` fills only the parts the name leaves out). Read as no
+    // channel, the record was forgotten under the words "rustup no longer lists it" and the toolchain stayed.
+    let rig = Rig::new();
+    rig.runner.answer(
+        "rustup show",
+        "Default host: x86_64-unknown-linux-gnu\nrustup home:  /nowhere\n\ninstalled toolchains\n",
+        0,
+    );
+    let spelled: &str = "1.80.0-x86_64-unknown-linux-gnu";
+    let entry = an_entry(
+        &rig,
+        "rust",
+        Route::RustupToolchain,
+        Manager::Rustup,
+        spelled,
+        spelled,
+        &["rustc"],
+    );
+    plant_a_record(&rig, std::slice::from_ref(&entry));
+    rig.runner.answer(
+        "rustup toolchain list",
+        &a_rustup_listing_of(&[spelled.to_string()]),
+        0,
+    );
+    rig.runner
+        .answer_after("rustup toolchain uninstall", "rustup toolchain list", "no installed toolchains\n", 0);
+    let host: Host = Host::current();
+    let retirement = retire_with(&without_a_lock(&rig, &host), false, Some(an_install_run_nobody_failed()), &[])
+        .expect("a plan");
+    assert_eq!(
+        retirement.removed.len(),
+        1,
+        "the toolchain the row installed leaves with its row: {retirement:?}"
+    );
+    assert!(
+        retirement.forgotten.is_empty(),
+        "nothing is forgotten under the words `rustup no longer lists it`: {retirement:?}"
+    );
+}
+
+#[test]
+fn a_prunable_registration_whose_lock_is_there_is_read_and_keeps_what_it_names() {
+    // L6 of the second-pass read of 0.2.7-alpha.27: a worktree whose `.git` file is gone but whose
+    // `toolchain.lock.json` is there is marked prunable by git, and the run refused the state as a lock that
+    // "cannot be read" without opening the file. The file is there and readable, so its names are what decides,
+    // and the line says which lock still asks for the install rather than that nobody could read it.
+    let rig = Rig::new();
+    let entry = an_entry(
+        &rig,
+        "npm:foo",
+        Route::MpmPnpm,
+        Manager::Pnpm,
+        "foo",
+        "1.0.0",
+        &["foo"],
+    );
+    plant_a_record(&rig, std::slice::from_ref(&entry));
+    rig.runner
+        .answer("pnpm list --global", a_pnpm_listing("foo", "1.0.0").as_str(), 0);
+    rig.runner
+        .answer_after("pnpm remove", "pnpm list --global", "[{\"dependencies\": {}}]", 0);
+    let other: std::path::PathBuf = rig
+        .scope
+        .root
+        .parent()
+        .expect("the scope root has a parent")
+        .join("another-worktree");
+    fs::create_dir_all(&other).expect("make the other worktree");
+    fs::write(other.join("toolchain.lock.json"), a_lock_naming_a_pnpm_package("foo"))
+        .expect("write the other lock");
+    rig.runner.answer(
+        "git -C",
+        &format!(
+            "worktree {}\nHEAD abc\n\nworktree {}\nHEAD def\ndetached\nprunable gitdir file points to non-existent location\n",
+            rig.scope.root.display(),
+            other.display()
+        ),
+        0,
+    );
+    let host: Host = Host::current();
+    let retirement = retire_with(&without_a_lock(&rig, &host), false, Some(an_install_run_nobody_failed()), &[])
+        .expect("a prunable registration whose lock is there is read, not refused");
+    assert!(retirement.removed.is_empty(), "{retirement:?}");
+    assert!(
+        retirement
+            .left
+            .iter()
+            .any(|line| return line.contains("still names it")),
+        "the lock that is there is the one that keeps the install: {:?}",
+        retirement.left
+    );
+    assert!(
+        !retirement
+            .left
+            .iter()
+            .any(|line| return line.contains("cannot be read")),
+        "a lock the run did not open is not one it could not read: {:?}",
+        retirement.left
+    );
+}
+
+#[test]
+fn the_remedy_for_a_lock_that_is_not_json_works_in_a_mid_merge_worktree_and_outside_a_checkout() {
+    // L1 of the second-pass read of 0.2.7-alpha.27: the remedy named `git restore -- toolchain.lock.json`, which
+    // git refuses while the path is unmerged (`path 'toolchain.lock.json' is unmerged`, exit 1), and named a
+    // checkout for the machine-wide lock, which is in no checkout at all (`not a git repository`, exit 128).
+    // `git merge --abort` and `git checkout HEAD -- <path>` both put a readable lock back here (this round's
+    // fixture runs), and a lock outside a checkout is put back from the copy its owner keeps.
+    let rig = Rig::new();
+    let entry = an_entry(
+        &rig,
+        "npm:foo",
+        Route::MpmPnpm,
+        Manager::Pnpm,
+        "foo",
+        "1.0.0",
+        &["foo"],
+    );
+    plant_a_record(&rig, std::slice::from_ref(&entry));
+    rig.runner
+        .answer("pnpm list --global", a_pnpm_listing("foo", "1.0.0").as_str(), 0);
+    let conflicted: std::path::PathBuf = rig
+        .scope
+        .root
+        .parent()
+        .expect("the scope root has a parent")
+        .join("a-worktree-mid-merge");
+    fs::create_dir_all(&conflicted).expect("make the worktree");
+    fs::write(
+        conflicted.join("toolchain.lock.json"),
+        "{\n<<<<<<< HEAD\n  \"tools\": {}\n=======\n  \"tools\": {}\n>>>>>>> other\n}\n",
+    )
+    .expect("write the conflicted lock");
+    rig.runner.answer(
+        "git -C",
+        &format!(
+            "worktree {}\nHEAD abc\n\nworktree {}\nHEAD def\ndetached\n",
+            rig.scope.root.display(),
+            conflicted.display()
+        ),
+        0,
+    );
+    let host: Host = Host::current();
+    let retirement = retire_with(&without_a_lock(&rig, &host), false, Some(an_install_run_nobody_failed()), &[])
+        .expect("an unreadable lock is a line, not a failure");
+    let line: &String = retirement
+        .left
+        .iter()
+        .find(|line| return line.contains("is not JSON"))
+        .expect("the line about the conflicted lock");
+    assert!(
+        line.contains("`git merge --abort`"),
+        "the remedy that works while the path is unmerged is named: {line}"
+    );
+    assert!(
+        line.contains(&format!(
+            "`git checkout HEAD -- {}`",
+            conflicted.join("toolchain.lock.json").display()
+        )),
+        "the other command that puts the committed copy back is named, with its path: {line}"
+    );
+    assert!(
+        line.contains("machine-wide"),
+        "the state of a lock that is in no checkout is named: {line}"
+    );
+}
+
+#[test]
+fn two_locks_that_spell_one_rustup_toolchain_two_ways_name_the_same_toolchain() {
+    // L4 of the second-pass read of 0.2.7-alpha.27, not a regression: rustup resolves `stable`, `stable-gnu` and
+    // `stable-x86_64-unknown-linux-gnu` to one directory (`PartialToolchainDesc::resolve`, which fills every part
+    // the name leaves out from the host tuple), so a lock that spells the toolchain another way still asks for the
+    // one the record names. Compared by exact text, the checkout's row leaving removed the toolchain that other
+    // lock still names.
+    let rig = Rig::new();
+    rig.runner.answer(
+        "rustup show",
+        "Default host: x86_64-unknown-linux-gnu\nrustup home:  /nowhere\n\ninstalled toolchains\n",
+        0,
+    );
+    let entry = an_entry(
+        &rig,
+        "rust",
+        Route::RustupToolchain,
+        Manager::Rustup,
+        "stable",
+        "stable",
+        &["rustc"],
+    );
+    plant_a_record(&rig, std::slice::from_ref(&entry));
+    rig.runner.answer(
+        "rustup toolchain list",
+        &a_rustup_listing_of(&["stable-x86_64-unknown-linux-gnu".to_string()]),
+        0,
+    );
+    let other: std::path::PathBuf = rig
+        .scope
+        .root
+        .parent()
+        .expect("the scope root has a parent")
+        .join("another-worktree");
+    fs::create_dir_all(&other).expect("make the other worktree");
+    fs::write(
+        other.join("toolchain.lock.json"),
+        "{\"schemaVersion\":1,\"tools\":{\"rust\":{\"request\":\"rust@stable\",\"version\":\"stable-gnu\",\
+         \"route\":\"rustup-toolchain\",\"packageId\":\"stable-gnu\",\"bins\":[\"rustc\"]}}}",
+    )
+    .expect("write the other lock");
+    rig.runner.answer(
+        "git -C",
+        &format!(
+            "worktree {}\nHEAD abc\n\nworktree {}\nHEAD def\ndetached\n",
+            rig.scope.root.display(),
+            other.display()
+        ),
+        0,
+    );
+    let host: Host = Host::current();
+    let retirement = retire_with(&without_a_lock(&rig, &host), false, Some(an_install_run_nobody_failed()), &[])
+        .expect("a plan");
+    assert!(
+        retirement.removed.is_empty(),
+        "the toolchain the other lock names stays: {retirement:?}"
+    );
+    assert!(
+        retirement
+            .left
+            .iter()
+            .any(|line| return line.contains("still names it")),
+        "the line names the lock that spells it the other way: {:?}",
+        retirement.left
+    );
+    // The control: `1.80` and `1.80.0` are two toolchains, so the other lock does not name this one.
+    let different = Rig::new();
+    let one_eighty = an_entry(
+        &different,
+        "rust",
+        Route::RustupToolchain,
+        Manager::Rustup,
+        "1.80.0",
+        "1.80.0",
+        &["rustc"],
+    );
+    plant_a_record(&different, std::slice::from_ref(&one_eighty));
+    different.runner.answer("rustup show", "Default host: x86_64-unknown-linux-gnu\n", 0);
+    different.runner.answer(
+        "rustup toolchain list",
+        &a_rustup_listing_of(&["1.80.0-x86_64-unknown-linux-gnu".to_string()]),
+        0,
+    );
+    different
+        .runner
+        .answer_after("rustup toolchain uninstall", "rustup toolchain list", "no installed toolchains\n", 0);
+    let elsewhere: std::path::PathBuf = different
+        .scope
+        .root
+        .parent()
+        .expect("the scope root has a parent")
+        .join("another-worktree");
+    fs::create_dir_all(&elsewhere).expect("make the other worktree");
+    fs::write(
+        elsewhere.join("toolchain.lock.json"),
+        "{\"schemaVersion\":1,\"tools\":{\"rust\":{\"request\":\"rust@1.80\",\"version\":\"1.80\",\
+         \"route\":\"rustup-toolchain\",\"packageId\":\"1.80\",\"bins\":[\"rustc\"]}}}",
+    )
+    .expect("write the other lock");
+    different.runner.answer(
+        "git -C",
+        &format!(
+            "worktree {}\nHEAD abc\n\nworktree {}\nHEAD def\ndetached\n",
+            different.scope.root.display(),
+            elsewhere.display()
+        ),
+        0,
+    );
+    let control = retire_with(&without_a_lock(&different, &host), false, Some(an_install_run_nobody_failed()), &[])
+        .expect("a plan");
+    assert_eq!(
+        control.removed.len(),
+        1,
+        "another toolchain is not the recorded one: {control:?}"
+    );
+}
+
 //endregion
