@@ -6979,10 +6979,9 @@ and its stage is removed only with both proofs:
 the record `<identifier>.made` beside the claim names the container whose creation it recorded,
 its lines being `stage=<the container's bytes in lowercase hexadecimal>`,
 `object=<device:inode:birth seconds:birth nanoseconds>` when the identity is recorded,
-and
-`written=<seconds>.<nanoseconds>`,
-with `snapshotParent=<the source's UUID>` and `after=<the transaction the creation must follow>` on a record written
-before the snapshot exists,
+and `written=<seconds>.<nanoseconds>`,
+with `snapshotParent=<the source's UUID>` and `after=<the transaction the creation must follow>`
+on a record written before the snapshot exists,
 and the object at the container's name is still that identity,
 and no entry of the folder is born after the record's `written` instant
 except the ones the wrapper itself writes there after that instant:
@@ -6998,7 +6997,55 @@ or that is not the identity at the name keeps the stage:
 the notice names the stage,
 the reason nothing in it was changed,
 and the commands that remove it (`btrfs subvolume delete` for a snapshot,
-`rm -r` otherwise).
+`chmod -R u+w` and `rm -r` for a plain folder).
+A stage an add left with no `<identifier>.made` record beside its claim,
+which is every stage a plain copy fills before its first journal stands,
+is decided instead by the record of the process that made it,
+`<identifier>.maker` beside the claim:
+its lines are `stage=<the container's bytes in lowercase hexadecimal>`,
+`pid=<the process that took the claim>`,
+and `identity=<its birth identity>#<the boot>#<the PID namespace number>#<the machine ID>`,
+each part after the first left out when its writer could not read it,
+and it is written only when the boot and the PID namespace were read.
+The stage goes only when that process is proved gone,
+by the rule that judges every holder in this repository
+(`holder_identity_parts_and_the_readers_own_facts.rs`,
+`what_a_reader_makes_of_a_holders_identity.rs`):
+a process of another boot of this machine is gone,
+and one of another PID namespace,
+of another machine,
+or of a boot this command cannot place on its own machine is unknown and is never taken for dead.
+A deletion reads one part more strictly than a lock does:
+a record naming no PID namespace,
+and a claim whose own token names none,
+leave the process number with no table this command can look in,
+so the stage is kept and the reason says which part was missing.
+A record another release wrote names the process,
+its start and its PID namespace and no boot,
+and its number and its start decide as they always did.
+A process proved gone removes the folder whole,
+in the words that name the process and say the boot or the start that proved it;
+anything a person put there since goes with it,
+which the notice says.
+A stage a command of this wrapper is filling is never removed,
+whoever the claim beside it names:
+`<identifier>.<owner>.taking` in the journal root names the one command that copies into one destination,
+and while a marker's owner runs,
+the stage it holds is kept and named.
+The marker's name carries its owner,
+so a command killed while it filled leaves a marker nothing holds,
+and the stage becomes removable again.
+A symbol link,
+a folder of another account,
+or a path that is not its own canonical path at the stage's name is kept,
+because a stage is a private directory this wrapper made;
+the notice names what stands there.
+A stage a pending journal names is never removed,
+because the journal's recovery resumes that copy from it,
+and the journal is asked for at each claim so a journal written while a pass runs is seen.
+A stage whose removal the filesystem refuses is kept and named,
+and the pass goes on with the next claim;
+nothing there was changed.
 A folder holding an entry born after the recorded instant that is not one of the wrapper's own is kept the same way and
 named by the entry,
 because nothing there says whether the wrapper's own interrupted write or a person's copy put it there,

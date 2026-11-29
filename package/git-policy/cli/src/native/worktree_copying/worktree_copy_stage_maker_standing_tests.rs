@@ -270,6 +270,30 @@ fn a_record_another_release_wrote_is_decided_by_the_number_and_the_start() {
     remove(root.as_path());
 }
 
+/// A claim an earlier release wrote names a process of this boot with no boot part,
+/// so its number and its start decide,
+/// and a process that runs is a maker that keeps the stage even though the number could have been a dead add's.
+#[test]
+fn an_earlier_releases_claim_naming_a_live_process_is_running() {
+    let (root, common, destination) = scene("maker-standing-earlier-release-live");
+    let owner: crate::worktree_copy_owner::CopyOwner = current_copy_owner().expect("owner");
+    let claim: StageClaim =
+        claim_stage_for_add_as(common.as_path(), destination.as_path(), &owner).expect("claim");
+    // An earlier release wrote no record beside the claim, so the claim's own token is all a reader has.
+    std::fs::remove_file(maker_record_beside_claim(claim.path.as_path()))
+        .expect("a release that wrote no such record");
+    let standing: MakerStanding = maker_standing(claim.path.as_path()).expect("judged");
+    assert_eq!(
+        standing,
+        MakerStanding::Running {
+            pid: owner.pid
+        },
+        "a number and a start this boot still carries are a process that runs"
+    );
+    claim.release().expect("released");
+    remove(root.as_path());
+}
+
 /// A claim that names no process at all decides nothing,
 /// and the folder it names stays for the person.
 #[test]
@@ -441,8 +465,9 @@ fn this_readers_view() -> ReaderView<'static> {
 }
 
 /// A maker this release recorded,
-/// whose record is then written again with `identity` in place of its own,
-/// as another machine's, another boot's or another shape's record would be.
+/// whose record is then written again with `identity` in place of its own:
+/// the shape of a record of another machine,
+/// another boot or another kind of text.
 fn claim_whose_record_names(
     name: &str,
     identity: &str,
@@ -539,8 +564,8 @@ fn a_record_whose_namespace_is_not_the_kind_of_text_a_namespace_is_not_judged() 
 /// A claim whose own token names no PID namespace is not read as this command's namespace,
 /// because a process number without a namespace names no process table at all.
 ///
-/// The shape is a release that could read its own process number and not its namespace, and every release since 2026-11-03
-/// writes the third field of a token even when it is empty.
+/// The shape is a release that could read its own process number and not its namespace,
+/// and every release since 2026-11-03 writes the third field of a token even when it is empty.
 #[test]
 fn a_claim_that_names_no_namespace_is_not_judged() {
     let (root, common, destination) = scene("maker-standing-no-scope");

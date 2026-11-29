@@ -184,11 +184,12 @@ pub(crate) fn take_the_copy(
 ///  as the markers in the journal root say.
 /// Why:
 ///   A marker is the one record of exactly one live command working on one destination,
-/// and its owner is in its own name;
+/// and its owner is in its own name,
 /// so a reaping that meets a stage under a dead add's claim asks this before it judges anything,
 /// and a live filler keeps the stage whoever the claim names.
 /// A marker whose owner cannot be judged is not read as a dead one's:
-/// what it holds is a folder being written, so nothing is removed on a guess.
+/// what it holds is a folder being written,
+/// so nothing is removed on a guess.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -203,7 +204,9 @@ pub(crate) fn the_command_filling_the_stage(
     };
     let identifier: String = stem.to_string_lossy().into_owned();
     for mark in taking_marks_of(root, identifier.as_str())? {
-        let token: Option<String> = match std::fs::read_to_string(mark.as_path()) {
+        // A marker is a file this wrapper wrote, and it is read through the plain reader so a pipe at its name cannot
+        // wait: the same reason the take above reads its own markers that way.
+        let token: Option<String> = match crate::plain_file::read_plain_text(mark.as_path()) {
             Ok(text) => Some(text.trim().to_string()),
             Err(_unreadable) => None,
         };
