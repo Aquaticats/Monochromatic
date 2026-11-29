@@ -2044,8 +2044,11 @@ All five library arms ran in one `cargo nextest run` carrying `--no-fail-fast`,
 and the refusal arm ran in its own `native_binary` run after them.
 The step ended 1 and named both red arms and the lines each did not print,
 which is what its driver's own reading says now.
-The guest was a `b3-8-flex` OVHcloud instance;
-its create's line read
+The guest was a `b3-8-flex` OVHcloud instance,
+and its own name stands in angle brackets below and in the lines quoted,
+because a committed record names no machine identifier,
+as the record above does.
+Its create's line read
 `flavor b3-8-flex (2 vCPUs, 8000 MiB (7.81 GiB) of memory, which OVHcloud lists as 8 GiB, 50 GB of disk), image Ubuntu 24.04`;
 the guest answered `Ubuntu 24.04.4 LTS` and kernel `6.8.0-136-generic`,
 and its preparation built and loaded OpenZFS `2.4.4-1`,
@@ -2068,14 +2071,14 @@ in the order the arms printed them:
 CANCEL destroyed=zfsstep17cancel/clones/fix-flaky-test@sanoid-hourly-2026-11-22_03 plan=kept mounted=at-its-slot
 CANCEL already-cancelled=reported plan=removed requests=0
 CANCEL done
-FINISH guest=mvm-ql-lineage-arms pool=zfsstep16finish
+FINISH guest=<the guest's name> pool=zfsstep16finish
 FINISH step=arm-1-build
 FINISH step=arm-1-enter
 FINISH left=head-gone registration=standing binding=standing
 FINISH step=arm-2-enter
 FINISH settled=registration records=removed plan=removed claim=released lines=2
 FINISH done
-COMPLETION guest=mvm-ql-lineage-arms pool=zfsstep16completion
+COMPLETION guest=<the guest's name> pool=zfsstep16completion
 COMPLETION step=arm-1-build
 COMPLETION step=arm-1-enter
 COMPLETION mounted=refused sent=0 snapshot=kept
@@ -2090,7 +2093,7 @@ COMPLETION step=arm-4-first-enter
 COMPLETION step=arm-4-second-enter
 COMPLETION resume=finished requests=0 registration=settled
 COMPLETION done marks=0
-DESTRUCTION guest=mvm-ql-lineage-arms pool=zfsstep15destruction
+DESTRUCTION guest=<the guest's name> pool=zfsstep15destruction
 DESTRUCTION step=fixture-open
 DESTRUCTION step=arm-1-build
 DESTRUCTION step=arm-1-enter
@@ -2106,7 +2109,7 @@ DESTRUCTION step=arm-4-enter
 DESTRUCTION head-check=refused cause=origin-marked-for-deferred-destroy plan=kept registration=kept
 DESTRUCTION step=arm-5-build
 DESTRUCTION step=arm-5-enter
-REMOVAL guest=mvm-ql-lineage-arms pool=zfsstep14
+REMOVAL guest=<the guest's name> pool=zfsstep14
 REMOVAL healthy=entered snapshots=1 bookmarks=0
 REMOVAL promoted=refused cause="origin-is-not-the-recorded-one" protected=survived
 REMOVAL reverse-promotion=proved origin=zfsstep14/checkout@origin
