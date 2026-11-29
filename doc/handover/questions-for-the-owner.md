@@ -18,6 +18,43 @@ or where the likely pick is unclear.
 The non-destructive choices the session made itself are listed at the end,
 so any of them can be undone.
 
+## Veto open: what the coordinating session took on 2026-11-29 without asking (recorded 2026-11-29T06:26:56-05:00)
+
+Unapproved and non-final.
+Each is undone by saying so.
+
+- The push after a commit refuses a branch whose upstream has another name,
+  as Git's own `push.default=simple` does (issue 6715).
+  Twice in two days a branch made from `origin/main` wrote `main` at its first commit.
+  A round builds the refusal.
+  The way not taken:
+  keep pushing to the upstream whatever its name,
+  which is what the README says today.
+- The Dylint driver's first questions,
+  taken from "Rust nightly should always be latest."
+  and the daily update that runs again:
+  the lock's dated name,
+  a toolchain file generated from the lock,
+  the lint task's own environment,
+  and the lint task warming the driver.
+  A round builds them.
+  The ways not taken are the proposal's other answers,
+  in `doc/planning/monochromatic-lint-who-provides-the-dylint-driver-and-what-a-skipped-rule-returns.md`.
+- The journal's cap goes from the distribution's 50M to 4G at journald's next start,
+  by one file under `/etc/systemd/journald.conf.d/`
+  (`doc/troubleshooting/journald-50m-cap-of-cachyos-settings-drops-early-boot-lines-within-half-an-hour.md`).
+  Undo:
+  delete that file.
+- The old NVMe's two small boot partitions were neither copied nor erased,
+  on the reading that "no need to even preserve old boot parts" strikes the copy and orders no erasure.
+- `nfs-utils` was removed alone:
+  its three dependencies that nothing else requires (`rpcbind`,
+  `nfsidmap`,
+  `gssproxy`) stay installed.
+- An interim counter poll runs beside the hardware watch's journal follower
+  (`doc/runbook/hardware-error-watch-on-this-machine.md`),
+  until the round that builds the watcher as repository code is merged and installed.
+
 ## Open: what waits for the owner's return, written before the shutdown the owner asked for (recorded 2026-11-28T23:01:03-05:00)
 
 Unapproved and non-final.
