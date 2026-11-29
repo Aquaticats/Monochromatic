@@ -218,6 +218,7 @@ pub fn run_lean(options: &RunOptions) -> i32 {
             checkouts: &checkouts,
             pinned: &pinned,
             base: base.as_deref(),
+            cargo_home: &cargo_home,
             rustup_home: &rustup_home,
             progress: &progress,
         };

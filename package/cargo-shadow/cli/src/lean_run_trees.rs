@@ -23,6 +23,7 @@ use std::{
 
 /// The trees of the host build base.
 use crate::lean_build_trees::{
+    SourceScopes,
     Tree,
     list_trees,
 };
@@ -146,7 +147,7 @@ fn by_path(
 }
 
 /// What:
-/// `pub(crate) fn tree_report(trees: &[Tree], start: usize, options: &RunOptions, deadline: &Deadline, environment: &GuardEnvironment, base: &Path, pinned: &HashSet<String>) -> MechanismReport`
+/// `pub(crate) fn tree_report(trees: &[Tree], start: usize, options: &RunOptions, deadline: &Deadline, environment: &GuardEnvironment, scopes: &SourceScopes, pinned: &HashSet<String>) -> MechanismReport`
 /// runs mechanism C from the recorded position and returns its summary lines and where it stopped.
 /// Why:
 /// It reports removed trees by count and size,
@@ -160,7 +161,7 @@ fn by_path(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function treeReport(trees: Tree[], start: number, options: RunOptions, deadline: Deadline, env: GuardEnvironment, base: string, pinned: Set<string>): MechanismReport
+/// function treeReport(trees: Tree[], start: number, options: RunOptions, deadline: Deadline, env: GuardEnvironment, scopes: SourceScopes, pinned: Set<string>): MechanismReport
 /// ```
 pub(crate) fn tree_report(
     trees: &[Tree],
@@ -168,7 +169,7 @@ pub(crate) fn tree_report(
     options: &RunOptions,
     deadline: &Deadline,
     environment: &GuardEnvironment,
-    base: &Path,
+    scopes: &SourceScopes,
     pinned: &HashSet<String>,
 ) -> MechanismReport {
     let retired: HashSet<String> = retired_toolchain_names(trees, pinned);
@@ -182,7 +183,7 @@ pub(crate) fn tree_report(
     let collection = collect_idle_trees(
         chosen,
         earlier,
-        base,
+        scopes,
         &retired,
         &policy,
         environment,

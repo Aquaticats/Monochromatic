@@ -32,17 +32,15 @@
 
 /// The streaming log line.
 use crate::lean_run_report::emit;
-/// Paths and sets.
+/// The paths and sets it keeps.
 use std::{
     collections::HashSet,
-    path::{
-        Path,
-        PathBuf,
-    },
+    path::PathBuf,
 };
 
 /// The tree readers.
 use crate::lean_build_trees::{
+    SourceScopes,
     Tree,
     Workspace,
     last_activity,
@@ -105,12 +103,12 @@ use self::workspace_guards::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function collectIdleTrees(trees: Tree[], earlier: Tree[], base: string, retired: Set<string>, policy: IdlePolicy, env: GuardEnvironment, now: number, dryRun: boolean, deadline: Deadline, log: string[]): TreeCollection
+/// export function collectIdleTrees(trees: Tree[], earlier: Tree[], scopes: SourceScopes, retired: Set<string>, policy: IdlePolicy, env: GuardEnvironment, now: number, dryRun: boolean, deadline: Deadline, log: string[]): TreeCollection
 /// ```
 pub fn collect_idle_trees(
     trees: &[Tree],
     earlier: &[Tree],
-    base: &Path,
+    scopes: &SourceScopes,
     retired: &HashSet<String>,
     policy: &IdlePolicy,
     environment: &GuardEnvironment,
@@ -131,7 +129,15 @@ pub fn collect_idle_trees(
     // and whether the tree itself qualifies.
     let mut workspaces: Vec<Workspace> = Vec::with_capacity(trees.len());
     for tree in trees {
-        let found: Workspace = workspace_of(&tree.path);
+        // What: `workspace_of(tree, scopes)` is handed the tree itself, so the ledger of a keyed folder can be checked
+        // against the key its folder's name carries.
+        // Why: A ledger written for another workspace is no record of this one, and believing it removed a live tree.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const found = workspaceOf(tree, scopes);
+        // ```
+        let found: Workspace = workspace_of(tree, scopes);
         if let Workspace::Known(root) = &found {
             roots.push((tree.path.clone(), root.clone()));
         }
@@ -147,7 +153,15 @@ pub fn collect_idle_trees(
             ),
         );
     }
-    let trash: PathBuf = base.join(TRASH_DIRECTORY_NAME);
+    // What: `scopes.base().join(TRASH_DIRECTORY_NAME)` is the trash folder the claimed tree is moved into, which must be on the
+    // same file system as the base.
+    // Why: The claim is an atomic rename, and a rename across file systems is a copy that can be interrupted.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const trash = join(scopes.base, TRASH_DIRECTORY_NAME);
+    // ```
+    let trash: PathBuf = scopes.base().join(TRASH_DIRECTORY_NAME);
     if !dry_run {
         let sweep = empty_trash(&trash);
         if !sweep.modes_added.is_empty() {

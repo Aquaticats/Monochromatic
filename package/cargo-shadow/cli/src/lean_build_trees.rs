@@ -9,11 +9,13 @@
 //! and each of those facts comes from here.
 //! A tree has a ledger file when the shadow keyed it (`lean_keyed_folder.rs`).
 //! A tree from before that has none,
-//! so a lead is read from the first prerequisite a rule of a dependency-information file lists
-//! that names a source outside the tree,
+//! so a lead is read from the prerequisites the rules of its dependency-information files list
+//! that name a source outside the tree,
+//! the build base,
 //! the registry,
 //! git and toolchain directories:
 //! a rule's head names an output the build wrote and never a source a tree was built from,
+//! a prerequisite under the build base is another build output and not a source either,
 //! a lead is not ownership,
 //! and such a tree is judged on idleness as well.
 //!
@@ -24,8 +26,12 @@
 
 /// Files and directories.
 use std::{
+    ffi::OsString,
     fs,
-    os::unix::fs::MetadataExt,
+    os::unix::{
+        ffi::OsStringExt,
+        fs::MetadataExt,
+    },
     path::{
         Path,
         PathBuf,
@@ -33,11 +39,15 @@ use std::{
 };
 
 /// The deadline of walks and the lock file name.
-use crate::lean_identity::Deadline;
+use crate::lean_identity::{
+    Deadline,
+    missing,
+};
 /// The ledger and the keyed directory name.
 use crate::lean_keyed_folder::{
     KEYED_DIRECTORY,
     read_ledger,
+    workspace_key,
 };
 /// Imports the names this file uses from `crate::lean_lock_probe`.
 use crate::lean_lock_probe::LOCK_FILE_NAMES;
@@ -65,7 +75,7 @@ const LEAD_FILES: usize = 300;
 const LEAD_BYTES: usize = 4_096;
 
 /// What:
-/// `const RULE_HEAD_AND_PREREQUISITES: &str = ": "` is what stands between a rule's head and the paths it lists:
+/// `const RULE_HEAD_AND_PREREQUISITES: &[u8] = b": "` is what stands between a rule's head and the paths it lists:
 /// a colon and one space.
 /// Why:
 /// Both producers write a rule as its head,
@@ -82,11 +92,27 @@ const LEAD_BYTES: usize = 4_096;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const RULE_HEAD_AND_PREREQUISITES = ': ';
+/// const RULE_HEAD_AND_PREREQUISITES = Buffer.from(': ');
 /// ```
-const RULE_HEAD_AND_PREREQUISITES: &str = ": ";
+const RULE_HEAD_AND_PREREQUISITES: [u8; 2] = [b':', b' '];
 
-/// Path fragments of sources that are not a workspace.
+/// The one byte both producers use to separate prerequisites,
+/// and the one they escape with a backslash.
+const SEPARATOR: u8 = b' ';
+
+
+
+/// Path fragments of sources that are not a workspace,
+/// beside the two that come from the `CARGO_HOME` of the run.
+/// Why:
+/// A registry source is a lead to a directory Cargo's own garbage collection deletes,
+/// and a toolchain is no workspace at all,
+/// so neither may decide whether a tree is abandoned.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const NOT_A_WORKSPACE = ['/.cargo/registry/', '/.cargo/git/', '/rustlib/', '/.rustup/', '/toolchains/'];
+/// ```
 const NOT_A_WORKSPACE: [&str; 5] = [
     "/.cargo/registry/",
     "/.cargo/git/",
@@ -94,6 +120,122 @@ const NOT_A_WORKSPACE: [&str; 5] = [
     "/.rustup/",
     "/toolchains/",
 ];
+
+/// What:
+/// `pub struct SourceScopes` is where a tree's sources can lie:
+/// the build base every tree is under,
+/// and the path fragments of the registry,
+/// the git checkouts and the toolchains.
+/// Why:
+/// A prerequisite under the build base names a file a build wrote into some tree,
+/// never a workspace source,
+/// and a tree copied from another tree lists its origin's `OUT_DIR` files as prerequisites:
+/// a lead read from one made a live copy look abandoned the moment the origin or that file went
+/// (Medium 1 of the alpha.20 read).
+/// The registry fragments come from the `CARGO_HOME` the run was given,
+/// because a cargo home spelled otherwise than `~/.cargo` was read as sources
+/// (Low 5 of the same read).
+pub struct SourceScopes {
+    /// The build base.
+    base: PathBuf,
+    /// The path fragments whose sources are not a workspace.
+    not_a_workspace: Vec<String>,
+}
+
+/// The reader's answer to where a source lies.
+impl SourceScopes {
+    /// What:
+    /// `pub fn new(base: &Path, cargo_home: &Path) -> SourceScopes` is the scopes of one pass over a base.
+    /// Why:
+    /// The base and the cargo home are read once and every judgement of the pass shares them.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// export const sourceScopes = (base: string, cargoHome: string): SourceScopes => ({ base, notAWorkspace: [`${cargoHome}/registry/`, `${cargoHome}/git/`, ...NOT_A_WORKSPACE] });
+    /// ```
+    pub fn new(
+        base: &Path,
+        cargo_home: &Path,
+    ) -> SourceScopes {
+        // What: `format!("{}/registry/", cargo_home.display())` is the directory registry sources are under, with a slash on each
+        // side so that a name that merely starts with those letters cannot match.
+        // Why: A cargo home that is not `~/.cargo` puts them somewhere the fixed fragments below never match.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const fragments = [`${cargoHome}/registry/`, `${cargoHome}/git/`, ...NOT_A_WORKSPACE];
+        // ```
+        let mut fragments: Vec<String> = vec![
+            format!("{}/registry/", cargo_home.display()),
+            format!("{}/git/", cargo_home.display()),
+        ];
+        for fragment in NOT_A_WORKSPACE {
+            // What: `fragments.iter().any(|known| known == fragment)` asks whether the cargo home already spelled this fragment.
+            // Why: A run whose cargo home is `~/.cargo` would otherwise hold the same fragment twice.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (!fragments.includes(fragment)) fragments.push(fragment);
+            // ```
+            if !fragments.iter().any(|known| known == fragment) {
+                fragments.push(String::from(fragment));
+            }
+        }
+        return SourceScopes {
+            base: base.to_path_buf(),
+            not_a_workspace: fragments,
+        };
+    }
+
+    /// Where the build base is.
+    pub fn base(&self) -> &Path {
+        return &self.base;
+    }
+
+    /// What:
+    /// `fn names_a_workspace_source(&self, path: &Path) -> bool` says whether a prerequisite names a source a tree could have
+    /// been built for,
+    /// which is a path outside the build base,
+    /// the registry and the toolchains.
+    /// Why:
+    /// A path under the build base is a build output,
+    /// so it says nothing about a workspace and may never decide that a tree is abandoned.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const namesAWorkspaceSource = (scopes: SourceScopes, path: string): boolean => !(path === scopes.base || path.startsWith(`${scopes.base}/`)) && !scopes.notAWorkspace.some((f) => path.includes(f));
+    /// ```
+    fn names_a_workspace_source(
+        &self,
+        path: &Path,
+    ) -> bool {
+        // What: `path.starts_with(&self.base)` compares whole path components, so `/x/build-other` does not start with `/x/build`.
+        // Why: A fragment match would read a sibling directory of the base as the base itself.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (path === scopes.base || path.startsWith(`${scopes.base}/`)) return false;
+        // ```
+        if path.starts_with(&self.base) {
+            return false;
+        }
+        let text: String = path.display().to_string();
+        for fragment in &self.not_a_workspace {
+            // What: `text.contains(fragment)` asks whether the fragment appears anywhere in the path, which is how the fixed
+            // fragments have always been read.
+            // Why: A registry source is named by a path whose middle holds the fragment, whatever the tree root is.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (text.includes(fragment)) return false;
+            // ```
+            if text.contains(fragment.as_str()) {
+                return false;
+            }
+        }
+        return true;
+    }
+}
 
 /// Which layout a tree is in.
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -312,76 +454,144 @@ pub fn last_activity(
 }
 
 /// What:
-/// `fn unescaped_paths(listed: &str) -> Vec<String>` is the paths a rule lists after its colon,
-/// with the escape both producers write undone.
+/// `fn paths_of(listed: &[u8]) -> Vec<PathBuf>` is the paths one rule lists after its colon,
+/// every way the bytes can be read.
 /// Why:
-/// A space inside a path is written as a backslash and a space,
-/// and nothing else is escaped
+/// Both producers escape the ASCII space and nothing else,
+/// a space inside a path being written as a backslash and a space
 /// (rustc `compiler/rustc_interface/src/passes.rs:573-577`,
 /// cargo `src/compiler/output_depinfo.rs:16-20`),
-/// so a token that ends in a backslash is half a path and the space it escaped is the cut between two tokens.
-/// Cargo's own reader of these files joins such a token to the next one with a space in between
+/// so a tab or a no-break space inside a path is part of that path,
+/// and a reader that cuts the line at every run of whitespace answers a fragment of it that names nothing.
+/// A token that ends in a backslash has two readings:
+/// the first half of an escaped space, which Cargo's own reader joins to the next token with a space
 /// (`src/compiler/fingerprint/dep_info.rs:416-427`),
-/// and a path read without that join names no file any file system holds.
-/// A token whose trailing backslash has nothing after it is what a read that stopped inside a path leaves,
-/// so it is dropped rather than answered as a path with a backslash on its end.
+/// and a path whose own last character is a backslash,
+/// which the same bytes spell and which the join turns into a name no file system holds.
+/// Both are answered, in that order,
+/// and which of them names a file is left to the file system,
+/// because a live source read as gone removes a tree.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function unescapedPaths(listed: string): string[]
+/// const pathsOf = (listed: Buffer): string[] => {
+///   const tokens = listed.toString('latin1').split(' ').filter((t) => t.length > 0);
+///   const paths: string[] = [];
+///   let index = 0;
+///   while (index < tokens.length) {
+///     const joined: string[] = [];
+///     const fragments: string[] = [];
+///     let ambiguous = false;
+///     let closed = false;
+///     while (index < tokens.length) {
+///       const token = tokens[index++];
+///       if (token.endsWith('\\')) {
+///         ambiguous = true;
+///         fragments.push(token);
+///         joined.push(token.slice(0, -1));
+///         if (index === tokens.length) break;
+///         joined.push(' ');
+///         continue;
+///       }
+///       fragments.push(token);
+///       joined.push(token);
+///       closed = true;
+///       break;
+///     }
+///     if (!closed) break;
+///     paths.push(joined.join(''));
+///     if (ambiguous) paths.push(...fragments);
+///   }
+///   return paths;
+/// };
 /// ```
-fn unescaped_paths(listed: &str) -> Vec<String> {
-    // What: `listed.split_whitespace()` is the rule's text cut at every run of spaces, tabs and newlines.
-    // Why: The producers separate prerequisites with one space, and a cut at a space is the only splitting they need.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const tokens: string[] = listed.split(/\s+/).filter((token) => token.length > 0);
-    // ```
-    let tokens: Vec<&str> = listed.split_whitespace().collect();
-    let mut paths: Vec<String> = Vec::new();
+fn paths_of(listed: &[u8]) -> Vec<PathBuf> {
+    let mut tokens: Vec<&[u8]> = Vec::new();
+    for token in listed.split(|byte| *byte == SEPARATOR) {
+        if !token.is_empty() {
+            tokens.push(token);
+        }
+    }
+    let mut paths: Vec<PathBuf> = Vec::new();
     let mut index: usize = 0;
     while index < tokens.len() {
-        let mut path: String = String::new();
-        // Whether the path is whole: a token that ends in the escape names half a path.
-        let mut whole: bool = false;
+        let mut joined: Vec<u8> = Vec::new();
+        let mut fragments: Vec<Vec<u8>> = Vec::new();
+        let mut ambiguous: bool = false;
+        let mut closed: bool = false;
         while index < tokens.len() {
-            let token: &str = tokens[index];
+            let token: &[u8] = tokens[index];
             index += 1;
-            match token.strip_suffix('\\') {
-                Some(before) => {
-                    path.push_str(before);
-                    // What: `index == tokens.len()` means nothing follows the escape.
-                    // Why: The read stopped inside this path, so the rest of it is not here and the fragment names nothing.
+            match token.split_last() {
+                Some((byte, before)) if *byte == b'\\' => {
+                    // What: `before.to_vec()` with a backslash put back is this token as it was written, which is one reading of
+                    // the path it is half of.
+                    // Why: A path whose own last character is a backslash is spelled exactly like the first half of a space
+                    // escaped with one.
                     //
                     // In TS you'd write (pseudocode):
                     // ```ts
-                    // if (index === tokens.length) break;
+                    // ambiguous = true; fragments.push(token);
                     // ```
+                    ambiguous = true;
+                    let mut fragment: Vec<u8> = before.to_vec();
+                    fragment.push(b'\\');
+                    fragments.push(fragment);
+                    joined.extend_from_slice(before);
                     if index == tokens.len() {
+                        // What: `closed` stays false here only while the escape has nothing after it.
+                        // Why: The read of a file that stopped inside this path leaves a fragment that names nothing, and a
+                        // fragment of a path must never decide that a tree is abandoned.
+                        //
+                        // In TS you'd write (pseudocode):
+                        // ```ts
+                        // break;
+                        // ```
                         break;
                     }
-                    path.push(' ');
+                    joined.push(SEPARATOR);
                 }
-                None => {
-                    path.push_str(token);
-                    whole = true;
+                _ => {
+                    fragments.push(token.to_vec());
+                    joined.extend_from_slice(token);
+                    closed = true;
                     break;
                 }
             }
         }
-        if !whole {
+        if !closed {
             return paths;
         }
-        paths.push(path);
+        // What: `OsString::from_vec` keeps the bytes as they are,
+        // so a name that is not UTF-8 is the name the file system holds rather than a replacement character.
+        // Why: A path read through a lossy conversion names no file, so an existing source would look gone.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // paths.push(joined.join(''));
+        // ```
+        paths.push(PathBuf::from(OsString::from_vec(joined)));
+        if ambiguous {
+            // What: `fragments` is the other reading of the same bytes: each token kept as it was written, backslashes and all,
+            // so a path whose own last character is a backslash is named by the first of them.
+            // Why: The joined reading names a file no file system holds for such a path, and a live source read as gone removes a
+            // tree (Medium 2 of the alpha.20 read).
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // paths.push(...fragments);
+            // ```
+            for fragment in fragments {
+                paths.push(PathBuf::from(OsString::from_vec(fragment)));
+            }
+        }
     }
     return paths;
 }
 
 /// What:
-/// `fn prerequisites_of(line: &str) -> Vec<String>` is the paths one line of a dependency-information file lists
-/// after its rule's colon,
-/// with their escaping undone.
+/// `fn paths_a_rule_lists(line: &[u8]) -> Vec<PathBuf>` is the paths one line of a dependency-information file lists after its
+/// rule's colon.
 /// Why:
 /// A lead is a prerequisite of a rule and never a rule's head.
 /// A tree copied from another tree names the tree it was copied from in its rule heads,
@@ -395,50 +605,73 @@ fn unescaped_paths(listed: &str) -> Vec<String> {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function prerequisitesOf(line: string): string[]
+/// function pathsARuleLists(line: Buffer): string[]
 /// ```
-fn prerequisites_of(line: &str) -> Vec<String> {
-    // What: `line.trim_start().starts_with('#')` asks whether the line is one of rustc's comments.
-    // Why: A comment is not a rule, whatever its text holds after a colon.
+fn paths_a_rule_lists(line: &[u8]) -> Vec<PathBuf> {
+    // What: `line.iter().position(|byte| *byte != b' ' && *byte != b'\t')` skips the spaces before a rule's head.
+    // Why: A rule is written at the start of its line, and a comment is recognised before anything else is read.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (line.trimStart().startsWith('#')) return [];
+    // const from = line.findIndex((b) => b !== 0x20 && b !== 0x09);
     // ```
-    if line.trim_start().starts_with('#') {
-        return Vec::new();
-    }
-    // What: `line.find(RULE_HEAD_AND_PREREQUISITES)` is the byte index of the colon and space that end a head,
-    // and `None` means the line names a head and lists nothing.
-    // Why: Only the text after that pair is a prerequisite.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const separator = line.indexOf(RULE_HEAD_AND_PREREQUISITES);
-    // ```
-    let Some(separator) = line.find(RULE_HEAD_AND_PREREQUISITES) else {
+    let Some(from) = line
+        .iter()
+        .position(|byte| *byte != SEPARATOR && *byte != b'\t')
+    else {
         return Vec::new();
     };
-    // What: `&line[separator + RULE_HEAD_AND_PREREQUISITES.len()..]` is the rule's text after the pair; both bytes are ASCII,
-    // so the index falls on a character boundary.
-    // Why: That is the only part of the line a prerequisite can be in.
+    if line[from] == b'#' {
+        return Vec::new();
+    }
+    // What: `line.windows(2).position(|pair| pair == RULE_HEAD_AND_PREREQUISITES)` is where the colon and the space that end a
+    // head are, and nothing means the line names a head and lists nothing.
+    // Why: Only the text after that pair is a prerequisite, and a head may itself hold a colon (a path with one in it).
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const listed = line.slice(separator + RULE_HEAD_AND_PREREQUISITES.length);
+    // const at = line.findIndex((_, i) => line[i] === 0x3a && line[i + 1] === 0x20);
+    // if (at < 0) return [];
     // ```
-    let listed: &str = &line[separator + RULE_HEAD_AND_PREREQUISITES.len()..];
-    return unescaped_paths(listed);
+    let Some(at) = line
+        .windows(RULE_HEAD_AND_PREREQUISITES.len())
+        .position(|pair| pair == RULE_HEAD_AND_PREREQUISITES)
+    else {
+        return Vec::new();
+    };
+    return paths_of(&line[at + RULE_HEAD_AND_PREREQUISITES.len()..]);
 }
 
 /// What:
-/// `fn lead_in(tree: &Path, dependency_file: &Path) -> Option<PathBuf>` is the first prerequisite a rule of a
-/// dependency-info file lists
-/// outside the tree,
+/// `fn lines_of(text: &[u8]) -> Vec<&[u8]>` is a file's text cut into lines,
+/// with the carriage return of a Windows line ending taken off.
+/// Why:
+/// A rule is a line,
+/// and both producers' files are read here as bytes so that a name that is not UTF-8 stays the name it is.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const linesOf = (text: Buffer): Buffer[] => text.toString('latin1').split('\n').map((line) => Buffer.from(line.endsWith('\r') ? line.slice(0, -1) : line, 'latin1'));
+/// ```
+fn lines_of(text: &[u8]) -> Vec<&[u8]> {
+    let mut lines: Vec<&[u8]> = Vec::new();
+    for line in text.split(|byte| *byte == b'\n') {
+        match line.split_last() {
+            Some((b'\r', before)) => lines.push(before),
+            _ => lines.push(line),
+        }
+    }
+    return lines;
+}
+
+/// What:
+/// `fn leads_in(tree: &Path, scopes: &SourceScopes, dependency_file: &Path) -> Vec<PathBuf>` is every path a rule of a
+/// dependency-information file lists that names a source outside the tree,
+/// the build base,
 /// the registry,
 /// git and the toolchains.
 /// Why:
-/// It is a lead to the workspace the tree was built for,
+/// Each is a lead to the workspace the tree was built for,
 /// and the read of the file waits on nothing:
 /// a dependency-information file is a name inside a build tree,
 /// so a pipe or a device at it must not hold the pass,
@@ -446,69 +679,80 @@ fn prerequisites_of(line: &str) -> Vec<String> {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function leadIn(tree: string, dependencyFile: string): string | undefined
+/// function leadsIn(tree: string, scopes: SourceScopes, dependencyFile: string): string[]
 /// ```
-fn lead_in(
+fn leads_in(
     tree: &Path,
+    scopes: &SourceScopes,
     dependency_file: &Path,
-) -> Option<PathBuf> {
-    let buffer: Vec<u8> = read_small_bytes(dependency_file, LEAD_BYTES).ok()?;
-    let count: usize = buffer.len();
-    let read: String = String::from_utf8_lossy(&buffer).to_string();
-    // A read that filled the buffer may have cut the last token in two:
-    // a cut path names nothing and would look gone,
-    // so the text is taken only up to the last whitespace.
-    let text: &str = if count == LEAD_BYTES {
-        match read.rfind(char::is_whitespace) {
-            Some(end) => &read[..end],
-            None => "",
-        }
-    } else {
-        &read
+) -> Vec<PathBuf> {
+    let Ok(buffer) = read_small_bytes(dependency_file, LEAD_BYTES) else {
+        return Vec::new();
     };
-    // What: `text.lines()` walks the file one rule at a time, because a rule is a line.
-    // Why: A head is the text before a rule's colon, so a reader that walks lines never meets a head among the paths it
-    // considers.
+    // What: `buffer.len() < LEAD_BYTES` says whether the whole file was read.
+    // Why: A read that filled the buffer may have cut its last rule in two, and half a rule names nothing.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // for (const line of text.split('\n')) {
+    // const whole = buffer.length < LEAD_BYTES;
     // ```
-    for line in text.lines() {
-        for path in prerequisites_of(line) {
-            if !path.starts_with('/') || Path::new(&path).starts_with(tree) {
+    let whole: bool = buffer.len() < LEAD_BYTES;
+    // What: `text` is the buffer cut back to the last whole line, or to the last space when it holds no line ending at all.
+    // Why: A rule cut in two is not a rule, and the tokens before it are whole ones.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const text = whole ? buffer : buffer.slice(0, buffer.lastIndexOf('\n') + 1 || buffer.lastIndexOf(' '));
+    // ```
+    let text: &[u8] = if whole {
+        &buffer
+    } else {
+        match buffer.iter().rposition(|byte| *byte == b'\n') {
+            Some(end) => &buffer[..=end],
+            None => match buffer.iter().rposition(|byte| *byte == SEPARATOR) {
+                Some(end) => &buffer[..end],
+                None => &[],
+            },
+        }
+    };
+    let mut leads: Vec<PathBuf> = Vec::new();
+    for line in lines_of(text) {
+        for path in paths_a_rule_lists(line) {
+            // What: `path.has_root()` asks whether the path starts at the file system's root, which is the one spelling a
+            // prerequisite of a rule has; a relative one is a name inside the tree's own output and names no workspace.
+            // Why: Only an absolute path can be checked against the file system from anywhere.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (!path.startsWith('/') || path.startsWith(`${tree}/`)) continue;
+            // ```
+            if !path.has_root() || path.starts_with(tree) {
                 continue;
             }
-            let mut excluded: bool = false;
-            for fragment in NOT_A_WORKSPACE {
-                if path.contains(fragment) {
-                    excluded = true;
-                }
-            }
-            if excluded {
+            if !scopes.names_a_workspace_source(&path) {
                 continue;
             }
-            return Some(PathBuf::from(path));
+            leads.push(path);
         }
     }
-    return None;
+    return leads;
 }
 
 /// What:
-/// `pub fn workspace_of(tree: &Path) -> Workspace` says which workspace a tree was built for.
+/// `fn lead_files(tree: &Path) -> Vec<PathBuf>` is the dependency-information files of a tree a lead is read from,
+/// in one order.
 /// Why:
-/// The ledger is authoritative;
-/// the dependency information is a lead;
-/// otherwise nothing identifies the tree.
+/// A lead is read from the first bytes of each of them,
+/// and the order must not be the file system's:
+/// two files of one directory came back in different orders on this host (`doc/directory-listing-order.md`),
+/// and a pass whose verdict turned on which came first would answer differently on the same tree
+/// (Medium 3 of the alpha.20 read).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function workspaceOf(tree: string): Workspace
+/// const leadFiles = (tree: string): string[] => profileDirsOf(tree).flatMap((profile) => [...buildOuts(profile), ...deps(profile)]).sort().slice(0, LEAD_FILES);
 /// ```
-pub fn workspace_of(tree: &Path) -> Workspace {
-    if let Some(root) = read_ledger(tree) {
-        return Workspace::Known(root);
-    }
+fn lead_files(tree: &Path) -> Vec<PathBuf> {
     let mut files: Vec<PathBuf> = Vec::new();
     for profile in profile_dirs_of(tree) {
         for package in directories_of(&profile.join("build")) {
@@ -533,15 +777,117 @@ pub fn workspace_of(tree: &Path) -> Workspace {
             }
         }
     }
-    for file in files.iter().take(LEAD_FILES) {
-        if let Some(source) = lead_in(tree, file) {
-            return Workspace::Lead {
-                source,
-                file: file.clone(),
+    files.sort();
+    files.truncate(LEAD_FILES);
+    return files;
+}
+
+/// What:
+/// `fn ledger_of(tree: &Tree) -> Option<PathBuf>` is the workspace root the ledger names,
+/// when the ledger is this tree's own record.
+/// Why:
+/// A keyed folder's own name is the key of the workspace it was made for
+/// (`workspace_key`),
+/// so a ledger whose root hashes to another key was written for another workspace and says nothing about this folder
+/// (Low 3 of the alpha.20 read).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const ledgerOf = (tree: Tree): string | undefined => {
+///   const root = readLedger(tree.path);
+///   if (root === undefined) return undefined;
+///   if (tree.kind.layout !== 'keyed') return root;
+///   const [shard, key] = workspaceKey(root);
+///   return basename(dirname(tree.path)) === key && basename(dirname(dirname(tree.path))) === shard ? root : undefined;
+/// };
+/// ```
+fn ledger_of(tree: &Tree) -> Option<PathBuf> {
+    let root: PathBuf = read_ledger(&tree.path)?;
+    match &tree.kind {
+        TreeKind::Legacy => {
+            // What: A tree of Cargo's own template is named by a hash of a configuration, never by a workspace key.
+            // Why: A ledger in one is the record of whatever wrote it, and there is nothing in the name to check it against.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // return root;
+            // ```
+            return Some(root);
+        }
+        TreeKind::Keyed(_) => {
+            let (shard, key) = workspace_key(&root);
+            // What: `tree.path` is `<base>/toolchain/<toolchain>/<shard>/<key>`, so the folder itself carries the key and its parent
+            // carries the shard.
+            // Why: Those two names are what the shadow computed from the workspace root, and a ledger of another workspace cannot
+            // match them.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const sharded = dirname(tree.path);
+            // ```
+            let Some(sharded) = tree.path.parent() else {
+                return None;
+            };
+            return if name_of(&tree.path) == key && name_of(sharded) == shard {
+                Some(root)
+            } else {
+                None
             };
         }
     }
-    return Workspace::Unidentified;
+}
+
+/// What:
+/// `pub fn workspace_of(tree: &Tree, scopes: &SourceScopes) -> Workspace` says which workspace a tree was built for.
+/// Why:
+/// The ledger is authoritative;
+/// the dependency information is a lead;
+/// otherwise nothing identifies the tree.
+/// Every lead of the tree is read,
+/// and one that exists keeps the tree,
+/// because a tree whose first file lists a source that is gone and whose second lists one that is there is a live tree
+/// (Medium 3 of the alpha.20 read).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function workspaceOf(tree: Tree, scopes: SourceScopes): Workspace
+/// ```
+pub fn workspace_of(
+    tree: &Tree,
+    scopes: &SourceScopes,
+) -> Workspace {
+    if let Some(root) = ledger_of(tree) {
+        return Workspace::Known(root);
+    }
+    let mut unheld: Option<(PathBuf, PathBuf)> = None;
+    for file in lead_files(&tree.path) {
+        for source in leads_in(&tree.path, scopes, &file) {
+            // What: `!missing(&source)` keeps the tree for a source that is there or cannot be shown to be gone.
+            // Why: A lead is the only evidence a tree from before the ledger has, and a live source read as gone removes a tree.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (!missing(source)) return { lead: { source, file } };
+            // if (unheld === undefined) unheld = { source, file };
+            // ```
+            if !missing(&source) {
+                return Workspace::Lead {
+                    source,
+                    file,
+                };
+            }
+            if unheld.is_none() {
+                unheld = Some((source, file.clone()));
+            }
+        }
+    }
+    return match unheld {
+        Some((source, file)) => Workspace::Lead {
+            source,
+            file,
+        },
+        None => Workspace::Unidentified,
+    };
 }
 
 /// The tests of what a tree's dependency information names.

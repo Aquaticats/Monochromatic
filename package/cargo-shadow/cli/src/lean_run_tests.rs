@@ -162,6 +162,7 @@ fn a_trees_pass_continues_after_the_recorded_tree_and_starts_at_the_front_withou
             checkouts: &checkouts,
             pinned: &pinned,
             base: Some(&base),
+            cargo_home: &root.path().join(".cargo"),
             rustup_home: root.path(),
             progress: &progress,
         };
@@ -195,6 +196,7 @@ fn a_trees_pass_continues_after_the_recorded_tree_and_starts_at_the_front_withou
             checkouts: &checkouts,
             pinned: &pinned,
             base: Some(&base),
+            cargo_home: &root.path().join(".cargo"),
             rustup_home: root.path(),
             progress: &Progress::default(),
         };
@@ -246,6 +248,7 @@ fn the_units_pass_continues_after_the_recorded_profile_directory() {
             checkouts: &checkouts,
             pinned: &pinned,
             base: Some(&base),
+            cargo_home: &root.path().join(".cargo"),
             rustup_home: root.path(),
             progress: &progress,
         };
@@ -338,6 +341,7 @@ fn a_resumed_trees_pass_keeps_a_tree_that_holds_a_workspace_recorded_before_its_
             checkouts: &checkouts,
             pinned: &pinned,
             base: Some(&base),
+            cargo_home: &root.path().join(".cargo"),
             rustup_home: root.path(),
             progress: &progress,
         };
