@@ -5855,6 +5855,8 @@ and the slot's per-slot claim is its first step and its last:
 5. The folder the handler's unmount binds,
    made here before anything is asked:
    `<the pinned account's .cache>/monochromatic-git-policy-cli-staging-<guid>`,
+   where `<guid>` is the clone's canonical GUID as the pool answers it for the name the add's record holds,
+   which is the GUID the handler opens the folder for and files its receipt under,
    at mode `0700`,
    only after the `user-cache` pin check,
    through
@@ -5881,7 +5883,11 @@ and the slot's per-slot claim is its first step and its last:
    in a sentence naming that step.
    Then the removal intent,
    the durable `unmount` property on the clone under a fresh nonce,
-   and the answer verified against the request.
+   and the answer verified against the request,
+   which is filed under that same GUID:
+   a removal of a clone the proof passed is the add's own clone,
+   and a removal forced past a proof that could not pass names the object the pool answered,
+   because the name the record holds may have been reused.
 6. The destruction plan,
    published after the unmount is proved,
    and the printed list of names to be lost.
@@ -6115,10 +6121,13 @@ and `README.md`'s passage says the same in a person's words):
   and destroy the dataset the slot's record names even when the pool's answer does not match the record.
   They also go past a destruction plan that cannot be read and a clone an earlier unmount left on the staging folder,
   which is the same pass one force makes.
-  The lock is the only one of those that finishes in this release:
-  issue 6671 records that the forced start re-reads the plan it was sent past and stops there,
-  issue 6672 records that a clone whose name was reused waits out an unmount that never comes,
-  and issue 6673 records that the handler does not finish an unmount of a clone standing on its staging folder.
+  A clone the pool answered with another GUID under the record's name finishes here:
+  the removal finds the staging folder and the receipt by the pool's answer,
+  records the pool's own names and identities in its plan,
+  leaves the checkout's snapshot the cleanup would have destroyed,
+  and prints the dataset it destroyed with both GUIDs,
+  in the report and in the sentence that stops a run after that destroy.
+  Issue 6673 records that the handler does not finish an unmount of a clone standing on its staging folder.
   The live proof two forces use runs the record's four proof checks,
   and the two it reads by judging the pool's own list refuse at every count:
   a snapshot created at or before the clone's own transaction group refuses as history the clone inherited,
@@ -6129,7 +6138,13 @@ and `README.md`'s passage says the same in a person's words):
 - One force goes past Git's own cleanliness refusal,
   past a destruction plan that cannot be read,
   and past a clone an earlier unmount left on the staging folder where the record's GUID proves it;
-  issues 6671 and 6673 record that this release stops at those two passes.
+  issue 6673 records that this release stops at the second of those passes.
+  A plan whose own bytes cannot be read is gone past by one force,
+  which proves the clone by the record's GUID against the pool,
+  destroys the clone and its snapshots from the pool's own list,
+  and removes that plan file with the run's records;
+  a plans folder this route cannot make and a plan it cannot publish refuse for every force count,
+  and their sentence offers none.
   It refuses a person's lock,
   a clone the wrapper cannot prove,
   and a bookmark no live snapshot and no plan line explains,

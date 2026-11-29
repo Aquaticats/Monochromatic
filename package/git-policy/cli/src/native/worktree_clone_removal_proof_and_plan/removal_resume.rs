@@ -32,6 +32,7 @@ use crate::worktree_clone_mount_protocol::clone_mount_intent::{
     IntentReading,
     read_intent,
 };
+use crate::worktree_clone_mount_protocol::dataset_guid::DatasetGuid;
 use crate::worktree_clone_removal_proof_and_plan::loss_names::NamesToBeLost;
 use crate::worktree_clone_removal_proof_and_plan::plan_publication::PlanFolder;
 use crate::worktree_clone_removal_proof_and_plan::plan_reading::read_an_existing_plan;
@@ -41,7 +42,6 @@ use crate::worktree_clone_removal_proof_and_plan::removal_clock::RemovalClock;
 use crate::worktree_clone_removal_proof_and_plan::removal_entry::{
     EnteredRemoval,
     EnteringTheRemoval,
-    PreparedRemoval,
     RemovalEntry,
     ThePreparedInputs,
     enter_the_removal_with_force,
@@ -50,6 +50,10 @@ use crate::worktree_clone_removal_proof_and_plan::removal_entry::{
 use crate::worktree_clone_removal_proof_and_plan::removal_entry_facts::{
     facts_of,
     refuse_a_plan_of_another_clone,
+};
+use crate::worktree_clone_removal_proof_and_plan::removal_entry_types::{
+    PreparedRemoval,
+    WhatTheEntryDoesWithAPlan,
 };
 use crate::worktree_clone_removal_proof_and_plan::removal_force::RemovalForce;
 use crate::worktree_clone_removal_proof_and_plan::removal_forced_acts::ForcedActs;
@@ -69,7 +73,10 @@ use crate::worktree_clone_removal_proof_and_plan::removal_start_inputs::{
     TheStart,
     TheStartingRemoval,
 };
-use crate::worktree_clone_removal_proof_and_plan::removal_stop::RemovalStop;
+use crate::worktree_clone_removal_proof_and_plan::removal_stop::{
+    RemovalStop,
+    WhatThePlanCouldNotDo,
+};
 use crate::worktree_clone_removal_proof_and_plan::unmount_request::{
     ExpectedUnmount,
     RemovalIntent,
@@ -152,6 +159,7 @@ pub fn start_the_removal_with_force(
                         slot: String::from(entry.slot),
                         path: plan_path,
                         refusal,
+                        what_the_plan_could_not_do: WhatThePlanCouldNotDo::BeRead,
                     });
                 }
                 return the_forced_start_past_a_plan(request, &recorded, plan_path.as_path());
@@ -279,7 +287,7 @@ pub fn adopt_the_removal(request: &TheStartingRemoval<'_>) -> Result<EnteredRemo
                 force: request.force,
                 forced_before: ForcedActs::nothing(),
             },
-            false,
+            WhatTheEntryDoesWithAPlan::AdoptsOneThatStands,
         )?;
     let Some(mut plan) = standing else {
         return Err(RemovalStop::APlanStands {
@@ -288,18 +296,26 @@ pub fn adopt_the_removal(request: &TheStartingRemoval<'_>) -> Result<EnteredRemo
         });
     };
     refuse_the_live_intent(request.probe, plan.facts.clone_dataset.as_str())?;
+    // What: the clone the handler will name, which the pool answered for the name the add's record holds.
+    // Why: the handler opens the staging folder and files its receipt from the dataset it verified in the pool, so a
+    //  removal that named the record's GUID makes a folder nothing opens over a reused name and waits for an answer
+    //  filed under another (issue 6672).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const cloneGuid = prepared.proven.identities.clone.guid;
+    // ```
+    let clone_guid: DatasetGuid = prepared.proven.identities.clone.guid;
     // The handler's unmount turn opens this folder before anything else, so the wrapper makes it before it asks.
-    request
-        .staging
-        .make_the_folder(prepared.recorded.clone_guid)?;
+    request.staging.make_the_folder(clone_guid)?;
     let intent: RemovalIntent = RemovalIntent::fresh()?;
     let answer = request
         .unmount
-        .request_the_unmount(&intent.mount_intent())?;
+        .request_the_unmount(&intent.mount_intent(), clone_guid)?;
     let proof: UnmountProof = verify_the_answer(
         &answer,
         &ExpectedUnmount {
-            clone_guid: prepared.recorded.clone_guid,
+            clone_guid,
             nonce: intent.nonce.clone(),
         },
     )?;
@@ -319,6 +335,7 @@ pub fn adopt_the_removal(request: &TheStartingRemoval<'_>) -> Result<EnteredRemo
                 entry.common_dir,
             ),
             refusal,
+            what_the_plan_could_not_do: WhatThePlanCouldNotDo::HaveItsFolderMade,
         };
     })?;
     let plan_path: PathBuf = folder.publish(&plan).map_err(|refusal| {
