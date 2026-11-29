@@ -219,7 +219,7 @@ worktree_clone_forced_removal::holder_preflight field PreflightReads::locked_uni
 
 # New code of the forced act's round 2, published because the arm's table has its one caller and that caller answers a
 #       removal's holders while it makes no ending, one reason per name:
-#   <commit> feat(git-policy-cli): the forced arm's table has its one caller, and the wiring it waits on is measured
+#   46b1656f1c feat(git-policy-cli): the forced arm's table has its one caller, and the wiring it waits on is measured
 #   publishes the caller the table has never had, the request a removal hands over, the answer this build gives, and
 #   the seam a removal's whole order would reach it through
 worktree_clone_forced_removal::the_holders_a_force_ends trait TheHoldersAForceEnds
