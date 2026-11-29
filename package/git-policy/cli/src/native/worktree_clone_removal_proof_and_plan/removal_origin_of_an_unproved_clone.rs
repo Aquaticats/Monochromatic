@@ -3,6 +3,7 @@
 //!  snapshot that clone was made from:
 //!  after the clone's head goes,
 //!  the snapshot the clone's own `origin` property named is destroyed,
+//!  on whatever dataset of the pool it stands,
 //!  when no other clone depends on it.
 //! Why:
 //!  The owner answered on 2026-11-28 that two forces destroy that snapshot too
@@ -11,9 +12,14 @@
 //!  after the clone's destroy,
 //!  "the removal destroys the snapshot the clone's origin property named,
 //!  when no other clone depends on it",
-//!  knowing that "a snapshot is destroyed without proof that the wrapper made it"
-//!  and that a clone a person made by hand from a snapshot of their own loses that
-//!  snapshot for good.
+//!  and the same day's later answer widened it to "any origin,
+//!  wherever it is":
+//!  "on whatever dataset of the pool it stands".
+//!  The owner chose it knowing what it costs:
+//!  "a snapshot is destroyed without proof that the wrapper made it",
+//!  so a clone a person made by hand from a snapshot of their own,
+//!  another repository's or their own data,
+//!  loses that snapshot for good.
 //!  The name is the plan's,
 //!  which the live proof read from the clone's own `origin` property before the destroy,
 //!  and never the name the add's record holds,

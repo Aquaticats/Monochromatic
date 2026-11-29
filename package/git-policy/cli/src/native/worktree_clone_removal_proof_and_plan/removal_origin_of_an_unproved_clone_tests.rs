@@ -650,22 +650,20 @@ fn a_refused_request_leaves_the_snapshot_and_the_slot_is_still_removed() {
 }
 
 /// What:
-///  A clone whose `origin` is a snapshot of another dataset than the checkout's own
-///  keeps that snapshot,
-///  and the report names it and says why.
+///  A clone whose `origin` is a snapshot of another dataset of the pool loses that
+///  snapshot too,
+///  and the report names it as destroyed.
 /// Why:
-///  The owner's answer of 2026-11-28 was given to a snapshot of the checkout's own
-///  dataset,
-///  the one an add of this wrapper takes,
-///  and a clone a person made by hand can be made from a snapshot of any dataset of
-///  the pool.
-///  The answer does not cover that,
-///  so this removal asks the pool for nothing there:
-///  the snapshot stays,
-///  and the wider reading, that an origin is destroyed wherever it stands,
-///  waits for the owner.
+///  The owner answered on 2026-11-28 that the removal destroys the snapshot the
+///  clone's origin property named "on whatever dataset of the pool it stands, when
+///  no other clone depends on it",
+///  knowing that a clone a person made by hand from a snapshot of their own loses
+///  that snapshot for good.
+///  So an origin snapshot on a dataset this repository does not own is asked for
+///  like any other,
+///  and the request names the pool that dataset's name fixes.
 #[test]
-fn an_origin_on_another_dataset_is_not_asked_for_and_the_report_names_it() {
+fn an_origin_on_another_dataset_is_asked_for_and_the_report_names_it_destroyed() {
     let origins: TheOriginsDataset = TheOriginsDataset {
         name: String::from(ANOTHER_CHECKOUT_DATASET),
         guid: guid(ANOTHER_CHECKOUT_DATASET_GUID),
@@ -674,18 +672,26 @@ fn an_origin_on_another_dataset_is_not_asked_for_and_the_report_names_it() {
     let the: AScene =
         a_scene_over_a_reused_name("an-origin-off-the-checkout", TheLiveOrigin::free(), origins);
     let done: TheRemovalDone = run_the_scene(&the, RemovalForce::of_count(2))
-        .expect("two forces destroy the clone even when its origin is on another dataset");
+        .expect("two forces destroy the clone and the snapshot its origin named");
     let said: String = done.text();
     assert!(
-        !asked_for(&the, live.as_str()),
-        "the snapshot of another dataset was never asked for: {:?}",
+        asked_for(&the, live.as_str()),
+        "the snapshot of another dataset was asked for: {:?}",
         the.device.when.borrow()
     );
     assert!(
-        said.contains(format!("the snapshot `{live}`").as_str())
-            && said.contains(ANOTHER_CHECKOUT_DATASET)
-            && said.contains("the checkout's own dataset"),
-        "the report names the snapshot, the dataset it is on, and why it stayed: {said}"
+        the.device
+            .when
+            .borrow()
+            .iter()
+            .filter(|(name, _)| return name == &live)
+            .all(|(_, head_had_gone)| return *head_had_gone),
+        "it was asked for only after the clone's head went: {:?}",
+        the.device.when.borrow()
+    );
+    assert!(
+        said.contains(format!("the origin cleanup destroyed the snapshot `{live}`").as_str()),
+        "the report names the snapshot this run destroyed: {said}"
     );
     assert_eq!(
         done.head,
