@@ -242,12 +242,13 @@ pub fn run_lean(options: &RunOptions) -> i32 {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const pinned = pinnedBy(checkouts, join(rustupHome, 'settings.toml'), base);
+    // const pinned = pinnedBy(checkouts, join(rustupHome, 'settings.toml'), base, fallbackSettingsPath());
     // ```
     let pinned: Pins = crate::lean_rustup_toolchains::pinned_by(
         &checkouts,
         &rustup_home.join("settings.toml"),
         base.as_deref(),
+        &crate::lean_rustup_toolchains::fallback_settings_path(),
     );
     for mechanism in run_order(&options.only) {
         let context: RunContext = RunContext {

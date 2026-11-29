@@ -45,12 +45,18 @@ mod pins;
 
 /// Re-exports the pin set the retirement asks about,
 /// the read that builds it,
-/// and the answer a pin of either spelling gives.
+/// the answer a pin of either spelling gives,
+/// and the path of rustup's fallback settings file,
+/// which the read takes as an input so a test can name its own.
 pub use self::pins::{
     Pins,
     pinned_by,
     pinned_name_naming,
 };
+
+/// Re-exports the path of rustup's fallback settings file,
+/// which the read takes as an input.
+pub(crate) use self::pins::fallback_settings_path;
 
 /// Files,
 /// sets,

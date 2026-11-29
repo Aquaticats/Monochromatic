@@ -47,6 +47,21 @@ use crate::test_scratch::scratch;
 /// The grace period of these tests.
 const GRACE: i64 = 5 * DAY;
 
+/// What:
+/// `no_fallback` is the fallback settings file of a fixture,
+/// which names no toolchain unless a test writes one.
+/// Why:
+/// rustup reads its fallback settings file after the user's,
+/// and a test that is not about that file says so by handing the read an empty one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const noFallback = (root: string): string => join(root, 'no-fallback-settings.toml');
+/// ```
+fn no_fallback(root: impl AsRef<Path>) -> PathBuf {
+    return root.as_ref().join("no-fallback-settings.toml");
+}
+
 /// The triple rustup adds to a directory name.
 const TRIPLE: &str = "x86_64-unknown-linux-gnu";
 
@@ -185,7 +200,7 @@ fn pins_of(
     let directory: PathBuf = root.join(checkout);
     fs::create_dir_all(&directory).expect("the checkout");
     fs::write(directory.join(file), text).expect("the pin file");
-    return pinned_by(&[directory], &root.join("no-settings.toml"), None);
+    return pinned_by(&[directory], &root.join("no-settings.toml"), None, &no_fallback(root));
 }
 
 /// What:
@@ -378,6 +393,7 @@ fn a_channel_line_with_a_comment_or_single_quotes_pins_its_nightly() {
         &[double_quoted, single_quoted, plain],
         &root.path().join("no-settings"),
         None,
+        &no_fallback(root.path()),
     );
     assert!(
         pinned.files_not_read.is_empty(),
@@ -403,7 +419,12 @@ fn a_channel_line_with_a_comment_or_single_quotes_pins_its_nightly() {
         "[toolchain]\n# channel = \"nightly-2026-11-05\"\npath = \"/somewhere\"\n",
     )
     .expect("toolchain file");
-    let second: Pins = pinned_by(&[unrelated], &root.path().join("no-settings"), None);
+    let second: Pins = pinned_by(
+        &[unrelated],
+        &root.path().join("no-settings"),
+        None,
+        &no_fallback(root.path()),
+    );
     assert!(
         !second.names.contains("nightly-2026-11-05"),
         "a commented-out channel pins nothing: {:?}",
@@ -427,7 +448,12 @@ fn a_nightly_a_checkouts_lock_pins_is_kept() {
         "{\"tools\":{\"rust\":{\"version\":\"nightly-2026-11-01\"}}}",
     )
     .expect("lock");
-    let pinned: Pins = pinned_by(&[checkout], &root.path().join("no-settings.toml"), None);
+    let pinned: Pins = pinned_by(
+        &[checkout],
+        &root.path().join("no-settings.toml"),
+        None,
+        &no_fallback(root.path()),
+    );
     assert!(pinned.names.contains("nightly-2026-11-01"));
     let names: Vec<&str> = pinned.names.iter().map(String::as_str).collect();
     let (verdicts, asked) = retire(root.path(), &names);
@@ -448,7 +474,7 @@ fn a_nightly_only_a_checkouts_environment_file_names_is_kept_and_so_are_rustups_
     .expect("environment file");
     let settings: PathBuf = root.path().join("settings.toml");
     fs::write(&settings, "default_toolchain = \"nightly-2026-10-12\"\n\n[overrides]\n\"/some/dir\" = \"nightly-2026-10-13\"\n").expect("settings");
-    let pinned: Pins = pinned_by(&[checkout], &settings, None);
+    let pinned: Pins = pinned_by(&[checkout], &settings, None, &no_fallback(root.path()));
     for name in [
         "nightly-2026-10-31",
         "nightly-2026-10-12",
@@ -456,6 +482,46 @@ fn a_nightly_only_a_checkouts_environment_file_names_is_kept_and_so_are_rustups_
     ] {
         assert!(pinned.names.contains(name), "{name}");
     }
+}
+
+/// Medium 1 of the alpha.23 read:
+/// rustup's fallback settings file is the last place a default toolchain is named,
+/// and a nightly it names is one nothing may retire.
+#[test]
+fn a_nightly_rustups_fallback_settings_names_is_kept() {
+    let root = scratch();
+    let kept: PathBuf = toolchain(root.path(), "nightly-2026-11-02", 30 * DAY);
+    let settings: PathBuf = root.path().join("no-settings.toml");
+    // What: the fallback file names the nightly and the user's settings file names nothing.
+    // Why: rustup reads the fallback file exactly when the user's has no default toolchain,
+    // so this is the shape in which the fallback file decides.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // writeFileSync(fallback, 'default_toolchain = "nightly-2026-11-02"\n'); const pins = pinnedBy([], settings, undefined, fallback);
+    // ```
+    let fallback: PathBuf = root.path().join("fallback.toml");
+    fs::write(&fallback, "default_toolchain = \"nightly-2026-11-02\"\n").expect("the fallback settings file");
+    let pinned: Pins = pinned_by(&[], &settings, None, &fallback);
+    assert!(
+        pinned.names.contains("nightly-2026-11-02"),
+        "a nightly rustup's fallback settings names is a pin: {:?}",
+        pinned.names
+    );
+    let names: Vec<&str> = pinned.names.iter().map(String::as_str).collect();
+    let (verdicts, asked) = retire(root.path(), &names);
+    assert!(asked.is_empty(), "{verdicts:?}");
+    assert!(kept.exists(), "the nightly the fallback file names is kept");
+    // The control: the same file empty leaves the nightly retired,
+    // so the test can see the difference between reading the file and not reading it.
+    let empty: PathBuf = root.path().join("empty-fallback.toml");
+    fs::write(&empty, "").expect("an empty fallback settings file");
+    let unpinned: Pins = pinned_by(&[], &settings, None, &empty);
+    assert!(
+        !unpinned.names.contains("nightly-2026-11-02"),
+        "a fallback file naming nothing pins nothing: {:?}",
+        unpinned.names
+    );
 }
 
 #[test]
@@ -619,7 +685,12 @@ fn a_pin_file_this_pass_cannot_read_keeps_every_dated_nightly_and_the_line_names
         } else {
             fs::write(&pin_file, text).expect("the pin file");
         }
-        let pins: Pins = pinned_by(&[directory], &root.path().join("no-settings.toml"), None);
+        let pins: Pins = pinned_by(
+            &[directory],
+            &root.path().join("no-settings.toml"),
+            None,
+            &no_fallback(root.path()),
+        );
         assert_eq!(
             pins.files_not_read.len(),
             1,
@@ -785,7 +856,8 @@ fn a_pin_rustup_reads_outside_a_checkouts_root_keeps_the_nightly_it_names() {
     .iter()
     .enumerate()
     {
-        let root: PathBuf = scratch().path().join(format!("case-{index}"));
+        let case_scratch: tempfile::TempDir = scratch();
+        let root: PathBuf = case_scratch.path().join(format!("case-{index}"));
         // What: `checkout` is the repository the pass was started in, which is one registered checkout.
         // Why: every shape but the second has a workspace the checkout list does not hold, and only a ledger names it.
         //
@@ -837,7 +909,12 @@ fn a_pin_rustup_reads_outside_a_checkouts_root_keeps_the_nightly_it_names() {
         };
         let (base, tree) = keyed_folder_of(&root.join("records"), pinned, &workspace);
         let settings: PathBuf = root.join("no-settings.toml");
-        let pins: Pins = pinned_by(std::slice::from_ref(&checkout), &settings, Some(&base));
+        let pins: Pins = pinned_by(
+            std::slice::from_ref(&checkout),
+            &settings,
+            Some(&base),
+            &no_fallback(&root),
+        );
         assert!(
             pins.names.contains(pinned),
             "{shape}: rustup reads a pin here, so the pass has to: {:?}",
@@ -855,7 +932,8 @@ fn a_pin_rustup_reads_outside_a_checkouts_root_keeps_the_nightly_it_names() {
         // ```ts
         // const controlRoot = scratch().path().join(`case-${index}-control`); const controlCheckout = join(controlRoot, 'repo'); mkdirSync(controlCheckout, { recursive: true });
         // ```
-        let control_root: PathBuf = scratch().path().join(format!("case-{index}-control"));
+        let control_scratch: tempfile::TempDir = scratch();
+        let control_root: PathBuf = control_scratch.path().join(format!("case-{index}-control"));
         let control_checkout: PathBuf = control_root.join("repo");
         fs::create_dir_all(&control_checkout).expect("the control's checkout");
         let quiet: PathBuf = control_root.join("workspace-with-no-pin");
@@ -864,7 +942,12 @@ fn a_pin_rustup_reads_outside_a_checkouts_root_keeps_the_nightly_it_names() {
         assert_eq!(
             retired_toolchain_names(
                 std::slice::from_ref(&quiet_tree),
-                &pinned_by(std::slice::from_ref(&control_checkout), &settings, Some(&quiet_base))
+                &pinned_by(
+                    std::slice::from_ref(&control_checkout),
+                    &settings,
+                    Some(&quiet_base),
+                    &no_fallback(&root),
+                )
             ),
             HashSet::from([String::from(pinned)]),
             "{shape}: with no pin naming it, the nightly is retired"
@@ -880,7 +963,12 @@ fn a_pin_rustup_reads_outside_a_checkouts_root_keeps_the_nightly_it_names() {
         assert_eq!(
             retired_toolchain_names(
                 std::slice::from_ref(&other_tree),
-                &pinned_by(std::slice::from_ref(&control_checkout), &settings, Some(&other_base))
+                &pinned_by(
+                    std::slice::from_ref(&control_checkout),
+                    &settings,
+                    Some(&other_base),
+                    &no_fallback(&root),
+                )
             ),
             HashSet::from([String::from(pinned)]),
             "{shape}: a pin naming another nightly leaves this one retired"
@@ -910,7 +998,7 @@ fn an_override_whose_directory_name_holds_an_equals_sign_pins_its_nightly() {
         ),
     )
     .expect("an override keyed by a directory whose name holds an equals sign");
-    let pins: Pins = pinned_by(&[], &settings, Some(&base));
+    let pins: Pins = pinned_by(&[], &settings, Some(&base), &no_fallback(root.path()));
     assert!(
         pins.names.contains(pinned),
         "the value of an override is the nightly it pins, whatever the key spells: {:?}",
@@ -929,7 +1017,7 @@ fn an_override_whose_directory_name_holds_an_equals_sign_pins_its_nightly() {
     )
     .expect("an override with a plain key");
     assert!(
-        pinned_by(&[], &plain, Some(&base)).names.contains(pinned),
+        pinned_by(&[], &plain, Some(&base), &no_fallback(root.path())).names.contains(pinned),
         "the control pins the same nightly"
     );
     let other: PathBuf = root.path().join("other.toml");
@@ -941,7 +1029,7 @@ fn an_override_whose_directory_name_holds_an_equals_sign_pins_its_nightly() {
     assert_eq!(
         retired_toolchain_names(
             std::slice::from_ref(&tree),
-            &pinned_by(&[], &other, Some(&base))
+            &pinned_by(&[], &other, Some(&base), &no_fallback(root.path()))
         ),
         HashSet::from([String::from(pinned)]),
         "a file naming another nightly leaves this one retired"
@@ -991,7 +1079,7 @@ fn a_lock_between_the_old_bound_and_the_new_one_is_read_and_one_past_the_new_one
     // ```
     for size in [65_049_usize, 65_537, 1_048_576] {
         fs::write(&lock, lock_of(size)).expect("the lock");
-        let pins: Pins = pinned_by(std::slice::from_ref(&checkout), &settings, None);
+        let pins: Pins = pinned_by(std::slice::from_ref(&checkout), &settings, None, &no_fallback(root.path()));
         assert!(
             pins.files_not_read.is_empty(),
             "a lock of {size} bytes is a lock this pass reads: {:?}",
@@ -1005,7 +1093,7 @@ fn a_lock_between_the_old_bound_and_the_new_one_is_read_and_one_past_the_new_one
     }
     // The control: one byte past the bound is refused, and the line a person reads names the file, its size and the bound.
     fs::write(&lock, lock_of(1_048_577)).expect("the lock past the bound");
-    let past: Pins = pinned_by(std::slice::from_ref(&checkout), &settings, None);
+    let past: Pins = pinned_by(std::slice::from_ref(&checkout), &settings, None, &no_fallback(root.path()));
     assert_eq!(
         past.files_not_read.len(),
         1,

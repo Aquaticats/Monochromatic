@@ -147,12 +147,15 @@ mod pin_sources;
 /// Imports the three walks the pin set is built with,
 /// and the reading of rustup's own settings files.
 use self::pin_sources::{
-    fallback_settings_path,
     pins_in,
     pins_in_ancestors_of,
     pins_in_workspaces_of,
     pins_of_settings,
 };
+
+/// Re-exports the path of rustup's fallback settings file,
+/// so the pass names it once and a test can hand the read its own.
+pub(crate) use self::pin_sources::fallback_settings_path;
 
 /// A name counts as a pin only when it starts with this:
 /// a candidate is a dated nightly,
@@ -505,12 +508,13 @@ impl Pins {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function pinnedBy(checkouts: string[], settings: string): Pins
+/// export function pinnedBy(checkouts: string[], settings: string, base: string | undefined, fallbackSettings: string): Pins
 /// ```
 pub fn pinned_by(
     checkouts: &[PathBuf],
     settings: &Path,
     base: Option<&Path>,
+    fallback_settings: &Path,
 ) -> Pins {
     let mut pins: Pins = Pins::from_names(&HashSet::new());
     for checkout in checkouts {
@@ -543,20 +547,19 @@ pub fn pinned_by(
         PinText::NotRead(why) => pins.not_read(settings, &why),
         PinText::Text(text) => pins_of_settings(&text, &mut pins, settings),
     }
-    // What: `fallback_settings_path()` is the settings file rustup reads when the user's has no default toolchain.
+    // What: `fallback_settings` is the settings file rustup reads when the user's has no default toolchain.
     // Why: a default named there selects the toolchain of every build with no pin of its own,
     // so a nightly it names is one nothing may retire
     // (Medium 1 of the alpha.23 read).
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const fallback = process.env.RUSTUP_OVERRIDE_UNIX_FALLBACK_SETTINGS ?? '/etc/rustup/settings.toml'; const read = pinFileText(fallback); if ('text' in read) pinsOfSettings(read.text, pins, fallback); else if ('notRead' in read) pins.notRead(fallback, read.notRead);
+    // const read = pinFileText(fallbackSettings); if ('text' in read) pinsOfSettings(read.text, pins, fallbackSettings); else if ('notRead' in read) pins.notRead(fallbackSettings, read.notRead);
     // ```
-    let fallback: PathBuf = fallback_settings_path();
-    match pin_file_text(&fallback) {
+    match pin_file_text(fallback_settings) {
         PinText::Absent => {}
-        PinText::NotRead(why) => pins.not_read(&fallback, &why),
-        PinText::Text(text) => pins_of_settings(&text, &mut pins, &fallback),
+        PinText::NotRead(why) => pins.not_read(fallback_settings, &why),
+        PinText::Text(text) => pins_of_settings(&text, &mut pins, fallback_settings),
     }
     return pins;
 }

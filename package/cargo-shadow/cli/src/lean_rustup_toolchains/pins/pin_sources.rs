@@ -158,7 +158,7 @@ pub(super) fn pins_in(
 /// ```ts
 /// const fallbackSettingsPath = (): string => process.env.RUSTUP_OVERRIDE_UNIX_FALLBACK_SETTINGS ?? '/etc/rustup/settings.toml';
 /// ```
-pub(super) fn fallback_settings_path() -> PathBuf {
+pub(crate) fn fallback_settings_path() -> PathBuf {
     return std::env::var_os("RUSTUP_OVERRIDE_UNIX_FALLBACK_SETTINGS")
         .map(PathBuf::from)
         .unwrap_or_else(|| {
