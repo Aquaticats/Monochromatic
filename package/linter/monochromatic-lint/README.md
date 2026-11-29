@@ -2816,7 +2816,7 @@ and a break planted in the same source was reported in the same run.
 
 ### Line breaks at no boundary
 
-`markdown/line-break-at-no-boundary` reports a line break inside a paragraph
+`markdown/semantic-line-breaks-at-no-boundary` reports a line break inside a paragraph
 that stands where `markdown/semantic-line-breaks` finds no prose break-point character before it,
 and that rule reports nothing for one today.
 The class is the owner's answer of 2026-11-28,
@@ -2838,10 +2838,13 @@ A paragraph `markdown/semantic-line-breaks` also reports a break in is walked li
 because the class is the shape of a break and what a join can do with it.
 
 The rule carries an identifier of its own,
-which is why it reports at `warn` while `markdown/semantic-line-breaks` stays at `error`,
-and its message names the break,
-the two lines a join would put on one line,
-and that the rule has no fix yet.
+which is why it reports at `warn` while `markdown/semantic-line-breaks` stays at `error`.
+Its message says the break is at no semantic boundary and that joining the two lines repairs it,
+names both lines,
+and says the rule has no fix yet.
+The finding sits at the break as a span of no length,
+which is the older rule's own shape,
+and one finding is printed for each break.
 No fix ships with it:
 joining the two lines is a whitespace-class fix the owner planned for a later release.
 
@@ -2889,7 +2892,7 @@ via
 A line's first word is matched as the survey that counted these breaks matched it:
 the first whitespace-separated token of the line's prose after any quote markers,
 with every leading and trailing character that is neither alphanumeric nor a hyphen removed,
-compared after lowercasing.
+compared without regard to ASCII case and lowered only for a word outside ASCII.
 So `And,` and `"which"` are permitted while `android` and `and--` are not.
 
 Every other kind of break is reported like any other:
@@ -2899,10 +2902,11 @@ a link or an image;
 the line before the break ends in a closing bracket or a quote;
 and the line before the break ends in a dash,
 which `AGENTS.md` rule WR2 forbids in prose at all.
-A permitted kind wins when one break is both:
-a line ending in a closing bracket whose next line opens `or` is not reported,
-because the owner's answers say such a break is never reported,
-and the survey classes a break by the line after it before it asks about the line before it.
+A break of a reported kind and of a permitted kind at once is reported:
+a line ending in a closing bracket whose next line opens `or` is a finding,
+so a permitted kind never silences a reported one.
+The way not taken lets the permitted kind win,
+which costs the finding about the line the report already names.
 
 The severity is the configuration's and not the rule's.
 This repository selects the rule at `warn`,

@@ -1,5 +1,5 @@
 //! What:
-//!  The kinds of line break `markdown/line-break-at-no-boundary` never reports.
+//!  The kinds of line break that decide whether `markdown/semantic-line-breaks-at-no-boundary` reports.
 //! Why:
 //!  The owner's answers of 2026-11-28 permit two kinds and leave every other kind reported
 //!  (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
@@ -7,16 +7,19 @@
 //!  and both permitted kinds are read from the first token of the line after the break,
 //!  exactly as the survey that counted them classed each break
 //!  (`doc/a-survey-of-line-breaks-at-no-semantic-boundary/`).
-//!  The kinds read from the line before the break,
-//!  a dash and a closing bracket or quote,
-//!  are reported and need no test here,
-//!  because a permitted kind wins over them:
-//!  the owner's two answers say such a break is never reported.
+//!  The kinds read from the line before the break are a dash and a closing bracket or a quote,
+//!  and a break that is of a reported kind and of a permitted kind at once is reported:
+//!  that is the session's pick with the veto open,
+//!  and its way not taken lets a permitted kind silence a reported one.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! // isPermitted(nextLine) => boolean
+//! // permitted(nextLine) => boolean; endsInAReportedKind(previousLine) => boolean
 //! ```
+
+/// Import the one set of characters that closes a bracket or a quote,
+///  which the line before the break decides a reported kind by.
+use crate::markdown_break_points::closing;
 
 /// What:
 ///  The 31 words whose line-opening break the owner permitted,
@@ -36,6 +39,19 @@ pub(crate) const PERMITTED_WORDS: [&str; 31] = [
     "when", "where", "which", "who", "whom", "whose", "that", "if", "unless", "until", "since",
     "as", "before", "after", "whether", "than", "then", "plus", "versus", "via",
 ];
+
+/// What:
+///  The dashes whose line-ending break is reported,
+///  because `AGENTS.md` rule WR2 forbids every one of them in prose.
+/// Why:
+///  The set is the survey's `dash` class,
+///  and a line ending in one of them is a reported kind whatever the next line opens.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const DASHES = ['--', '\u2014', '\u2013'];
+/// ```
+const DASHES: [&str; 3] = ["--", "\u{2014}", "\u{2013}"];
 
 /// What:
 ///  A line's prose,
@@ -83,7 +99,8 @@ fn opens_parenthesis(text: &str) -> bool {
 ///  The comparison is the survey's:
 ///  the first whitespace-separated token of the line's prose,
 ///  with every leading and trailing character that is neither alphanumeric nor `-` removed,
-///  compared after lowercasing,
+///  compared without regard to ASCII case,
+///  and lowered only for a word outside ASCII,
 ///  so `And,` and `"which"` count while `android` and `and--` do not.
 ///
 /// In TS you'd write (pseudocode):
@@ -112,13 +129,12 @@ fn opens_permitted_word(text: &str) -> bool {
 }
 
 /// What:
-///  Whether the rule reports nothing for a break before this line.
+///  Whether the line after a break opens a kind the owner permitted.
 /// Why:
-///  Both permitted kinds are read from the line after the break alone.
-///  So a permitted kind wins over a reported kind of the same break,
-///  which is a line before it that ends in a dash,
-///  a closing bracket or a quote,
-///  and neither kind is tested again here.
+///  Both permitted kinds are read from the line after the break alone,
+///  and this answer says nothing about the line before it:
+///  a break of a permitted kind and of a reported kind at once is reported,
+///  which the rule decides by asking `ends_in_a_reported_kind` first.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -127,6 +143,30 @@ fn opens_permitted_word(text: &str) -> bool {
 pub(crate) fn permitted(next_line: &str) -> bool {
     let text: &str = prose(next_line);
     return opens_parenthesis(text) || opens_permitted_word(text);
+}
+
+/// What:
+///  Whether the line before a break ends in one of the reported kinds:
+///  a dash,
+///  or a closing bracket or a quote.
+/// Why:
+///  A break of one of these kinds and of a permitted kind at once is reported,
+///  which is the session's pick with the veto open,
+///  so the rule asks this before it lets a permitted kind keep the break out.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function endsInAReportedKind(previousLine: string): boolean;
+/// ```
+pub(crate) fn ends_in_a_reported_kind(previous_line: &str) -> bool {
+    let text: &str = prose(previous_line);
+    if DASHES.iter().any(|dash| return text.ends_with(dash)) {
+        return true;
+    }
+    let Some(last): Option<char> = text.chars().next_back() else {
+        return false;
+    };
+    return closing(last);
 }
 
 /// Kind-reading controls are test-only.

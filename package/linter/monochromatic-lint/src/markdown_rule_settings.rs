@@ -120,9 +120,9 @@ pub struct MarkdownRuleSettings {
     pub no_pipe_tables: Option<Severity>,
     /// `markdown/semantic-line-breaks`.
     pub semantic_line_breaks: Option<Severity>,
-    /// `markdown/line-break-at-no-boundary`,
+    /// `markdown/semantic-line-breaks-at-no-boundary`,
     ///  the class of a break a join can repair that no prose break point stands before.
-    pub line_break_at_no_boundary: Option<Severity>,
+    pub semantic_line_breaks_at_no_boundary: Option<Severity>,
     /// `markdown/lfs-image-url`,
     ///  with its compiled exclusions.
     pub lfs_image_url: Option<LfsSetting>,
@@ -214,7 +214,9 @@ pub fn markdown_rule_settings(rules: &JsoncValue) -> Result<MarkdownRuleSettings
             "markdown/link-image-style" => result.link_image_style = severity,
             "markdown/no-pipe-tables" => result.no_pipe_tables = severity,
             "markdown/semantic-line-breaks" => result.semantic_line_breaks = severity,
-            "markdown/line-break-at-no-boundary" => result.line_break_at_no_boundary = severity,
+            "markdown/semantic-line-breaks-at-no-boundary" => {
+                result.semantic_line_breaks_at_no_boundary = severity
+            }
             "markdown/lfs-image-url" => {
                 // Patterns are compiled even when the rule is off, so a disabled rule cannot hide an invalid option.
                 let compiled: PathPatterns = match PathPatterns::new(exclude.as_slice()) {

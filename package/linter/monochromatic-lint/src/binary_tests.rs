@@ -4880,11 +4880,11 @@ fn write_generated_tree(
 ///  A rule shipped at `warn` changes no exit status on its own,
 ///  and the warning limit counts its findings like any other warning.
 #[test]
-fn a_line_break_at_no_boundary_changes_no_exit_status_until_the_warning_limit() {
+fn the_class_at_no_boundary_changes_no_exit_status_until_the_warning_limit() {
     let fixture: Fixture = Fixture::new();
     fixture.write(
         CONFIG,
-        r#"[{ "files": ["**/*.md"], "rules": { "markdown/line-break-at-no-boundary": { "severity": "warn" } } }]"#,
+        r#"[{ "files": ["**/*.md"], "rules": { "markdown/semantic-line-breaks-at-no-boundary": { "severity": "warn" } } }]"#,
     );
     fixture.write(
         "warn.md",
@@ -4893,7 +4893,7 @@ fn a_line_break_at_no_boundary_changes_no_exit_status_until_the_warning_limit() 
     let unchecked: Run = run(&fixture.path, &["warn.md"], b"");
     assert_eq!(
         located(unchecked.stdout.as_str()),
-        ["warn.md markdown/line-break-at-no-boundary 1 42"]
+        ["warn.md markdown/semantic-line-breaks-at-no-boundary 1 42"]
     );
     assert_eq!(unchecked.status, 0);
     assert_eq!(
@@ -4923,7 +4923,7 @@ fn a_file_holds_a_finding_of_the_semantic_rule_and_of_this_class() {
         CONFIG,
         r#"[{ "files": ["**/*.md"], "rules": {
   "markdown/semantic-line-breaks": { "severity": "error" },
-  "markdown/line-break-at-no-boundary": { "severity": "warn" }
+  "markdown/semantic-line-breaks-at-no-boundary": { "severity": "warn" }
 } }]"#,
     );
     // One paragraph the sibling rule reports a break in, and one it reports nothing in.
@@ -4936,9 +4936,9 @@ fn a_file_holds_a_finding_of_the_semantic_rule_and_of_this_class() {
         located(both.stdout.as_str()),
         [
             "both.md markdown/semantic-line-breaks 1 9",
-            "both.md markdown/line-break-at-no-boundary 1 21",
-            "both.md markdown/line-break-at-no-boundary 2 4",
-            "both.md markdown/line-break-at-no-boundary 5 42",
+            "both.md markdown/semantic-line-breaks-at-no-boundary 1 21",
+            "both.md markdown/semantic-line-breaks-at-no-boundary 2 4",
+            "both.md markdown/semantic-line-breaks-at-no-boundary 5 42",
         ]
     );
     assert_eq!(both.status, 1);
@@ -4955,11 +4955,11 @@ fn a_file_holds_a_finding_of_the_semantic_rule_and_of_this_class() {
 /// The break quoted here is the proposal's own,
 /// from `package/git-policy/cli/src/native/service/wait_ceilings.rs` line 192.
 #[test]
-fn a_line_break_at_no_boundary_reaches_a_rust_doc_comment() {
+fn the_class_at_no_boundary_reaches_a_rust_doc_comment() {
     let fixture: Fixture = Fixture::new();
     fixture.write(
         CONFIG,
-        r#"[{ "files": ["**/*.md"], "rules": { "markdown/line-break-at-no-boundary": { "severity": "warn" } } },
+        r#"[{ "files": ["**/*.md"], "rules": { "markdown/semantic-line-breaks-at-no-boundary": { "severity": "warn" } } },
 { "files": ["**/*.rs"], "rules": { "rust/max-lines": { "severity": "error", "max": 300 } } }]"#,
     );
     fixture.write(
@@ -4969,7 +4969,7 @@ fn a_line_break_at_no_boundary_reaches_a_rust_doc_comment() {
     let doc: Run = run(&fixture.path, &["doc.rs"], b"");
     assert_eq!(
         located(doc.stdout.as_str()),
-        ["doc.rs markdown/line-break-at-no-boundary 1 16"]
+        ["doc.rs markdown/semantic-line-breaks-at-no-boundary 1 16"]
     );
     assert_eq!(doc.status, 0);
 }

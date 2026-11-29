@@ -26,7 +26,6 @@ use crate::{
     },
     markdown_lfs_context::LfsImageContext,
     markdown_lfs_image_url::lfs_image_url,
-    markdown_line_break_at_no_boundary::line_break_at_no_boundary,
     markdown_links::{
         link_image_style,
         no_bare_urls,
@@ -34,6 +33,7 @@ use crate::{
     markdown_punctuation::no_trailing_punctuation,
     markdown_rule_settings::MarkdownRuleSettings,
     markdown_semantic_breaks::semantic_line_breaks,
+    markdown_semantic_breaks_at_no_boundary::semantic_line_breaks_at_no_boundary,
     markdown_source::MarkdownSource,
     markdown_tables::no_pipe_tables,
 };
@@ -95,8 +95,8 @@ pub fn check_markdown_rules(
     if let Some(severity) = settings.semantic_line_breaks {
         findings.extend(semantic_line_breaks(document, severity));
     }
-    if let Some(severity) = settings.line_break_at_no_boundary {
-        findings.extend(line_break_at_no_boundary(document, severity));
+    if let Some(severity) = settings.semantic_line_breaks_at_no_boundary {
+        findings.extend(semantic_line_breaks_at_no_boundary(document, severity));
     }
     if let Some(setting) = &settings.lfs_image_url
         && let Some(context) = lfs

@@ -82,7 +82,7 @@ const UNFIXABLE_MARKDOWN: [&str; 6] = [
     "markdown/no-duplicate-heading",
     "markdown/single-h1",
     "markdown/no-emphasis-as-heading",
-    "markdown/line-break-at-no-boundary",
+    "markdown/semantic-line-breaks-at-no-boundary",
 ];
 
 /// Rust rules no inline directive can suppress:

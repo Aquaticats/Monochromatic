@@ -16,6 +16,7 @@
 ///  and the prose reader a quoted line is classified by.
 use super::{
     PERMITTED_WORDS,
+    ends_in_a_reported_kind,
     permitted,
     prose,
 };
@@ -159,6 +160,27 @@ fn a_quoted_line_is_classed_by_its_prose() {
     assert!(permitted("   >   and then the runner."));
     assert!(!permitted("> `keep/` holds them."));
     assert_eq!(prose("> >  the words  "), "the words");
+}
+
+/// A line before the break names a reported kind when it ends in a dash
+///  or in a closing bracket or a quote,
+///  which is what keeps a permitted kind from silencing it.
+#[test]
+fn a_line_before_the_break_names_a_reported_kind_at_its_dash_or_its_closer() {
+    for line in [
+        "The alternative --",
+        "the em dash \u{2014}",
+        "the en dash \u{2013}",
+        "a closing bracket)",
+        "a closing quote\"",
+        "\u{201d}",
+        "\u{203a}",
+    ] {
+        assert!(ends_in_a_reported_kind(line), "{line}");
+    }
+    for line in ["a plain word", "a spoken apostrophe", "a hyphen-", "  ", ""] {
+        assert!(!ends_in_a_reported_kind(line), "{line}");
+    }
 }
 
 /// A line holding only spacing names no kind.

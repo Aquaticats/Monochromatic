@@ -218,7 +218,7 @@ pub const RULES: &[RuleInfo] = &[
         suppressible: true,
     },
     RuleInfo {
-        id: "markdown/line-break-at-no-boundary",
+        id: "markdown/semantic-line-breaks-at-no-boundary",
         fixable: false,
         fix_class: None,
         options: &[],

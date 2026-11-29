@@ -276,11 +276,7 @@ pub mod markdown_lfs_patterns;
 mod markdown_lfs_sha256;
 /// Lexical classification of image destinations.
 mod markdown_lfs_target;
-/// A line break at no prose break point that a join can repair,
-///  reported as a class of its own.
-#[doc(hidden)]
-pub mod markdown_line_break_at_no_boundary;
-/// The kinds of line break `markdown/line-break-at-no-boundary` never reports.
+/// The kinds of line break that decide whether the class at no boundary reports.
 mod markdown_line_break_kinds;
 /// Internal link normalization checks.
 #[doc(hidden)]
@@ -303,6 +299,10 @@ pub mod markdown_rule_settings;
 ///  delimiter and block guards.
 #[doc(hidden)]
 pub mod markdown_semantic_breaks;
+/// A line break at no prose break point that a join can repair,
+///  reported as a class of its own.
+#[doc(hidden)]
+pub mod markdown_semantic_breaks_at_no_boundary;
 /// Internal native Markdown/MDX parser interface.
 #[doc(hidden)]
 pub mod markdown_source;

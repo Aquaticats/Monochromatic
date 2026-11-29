@@ -261,7 +261,7 @@
       // The owner lifted the hold on 2026-11-28 and let the class of a break at no boundary report
       // (doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md,
       // "Which kinds of line break may stay unreported"). No fix joins the two lines yet, so the class starts at warn.
-      "markdown/line-break-at-no-boundary": {
+      "markdown/semantic-line-breaks-at-no-boundary": {
         "severity": "warn",
       },
       "markdown/lfs-image-url": {
@@ -346,7 +346,7 @@
       "markdown/semantic-line-breaks": {
         "severity": "off",
       },
-      "markdown/line-break-at-no-boundary": {
+      "markdown/semantic-line-breaks-at-no-boundary": {
         "severity": "off",
       },
     },
