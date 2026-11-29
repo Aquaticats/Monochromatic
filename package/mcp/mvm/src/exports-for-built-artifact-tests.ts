@@ -32,6 +32,7 @@ export {
   pullTool,
   pushTool,
 } from './tools-transfer.ts';
+export { sizesTool, } from './tools-sizes.ts';
 
 //endregion Tool entries
 

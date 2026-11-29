@@ -27,6 +27,7 @@ import {
   ovhDestroy,
   ovhDestroyAll,
   ovhList,
+  ovhSizes,
 } from './lifecycle.ts';
 import { ovhUpdate, } from './update.ts';
 
@@ -50,5 +51,6 @@ export const ovhBackend: Backend = {
   pushFile: ovhPush,
   run: ovhRun,
   shell: ovhShell,
+  sizes: ovhSizes,
   update: ovhUpdate,
 };

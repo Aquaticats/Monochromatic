@@ -42,6 +42,12 @@ const ASKED_MEMORY_GIB = 8;
 const GUEST_COMMAND = 'uname -a';
 
 /**
+ The size line the stand-in create answers with, standing for what a real backend
+ says it made.
+ */
+const THE_SIZE_LINE = 'size at least 4 vCPUs fits a stand-in machine';
+
+/**
  Result the stand-in exec answers with, standing for a guest's own output.
  */
 const EXEC_RESULT: ExecResult = {
@@ -96,6 +102,8 @@ function recordingOps(): { readonly ops: EphemeralOps; readonly recorded: Record
     ops: {
       create: async function create(args,) {
         recorded.creates.push(args,);
+        // The line a real create answers with, which the run carries to its caller.
+        return { sizeLine: THE_SIZE_LINE, };
       },
       clone: async function clone(args,) {
         recorded.clones.push(args,);
@@ -128,7 +136,9 @@ await describe({
           ops,
           vcpus: ASKED_VCPUS,
         },);
-        expect(result,).toBe(EXEC_RESULT,);
+        expect(result.result,).toBe(EXEC_RESULT,);
+        // The line naming the machine the command ran in reaches the caller.
+        expect(result.created.sizeLine,).toBe(THE_SIZE_LINE,);
         const [created,] = recorded.creates;
         expect(created?.memoryGiB,).toBe(ASKED_MEMORY_GIB,);
         expect(created?.vcpus,).toBe(ASKED_VCPUS,);
@@ -158,7 +168,7 @@ await describe({
       name: 'clones when a source machine was named and no floor was asked',
       fn: async () => {
         const { ops, recorded, } = recordingOps();
-        await ephemeralRun({
+        const result = await ephemeralRun({
           command: GUEST_COMMAND,
           from: 'base-01',
           ops,
@@ -167,6 +177,8 @@ await describe({
         expect(recorded.clones,).toHaveLength(1,);
         expect(recorded.clones[0]?.source,).toBe('base-01',);
         expect(recorded.execs[0]?.name,).toBe(recorded.clones[0]?.destination,);
+        // A clone keeps its source's size and made no size choice, so it names none.
+        expect(result.created.sizeLine,).toBe('',);
       },
     },),
     it({
