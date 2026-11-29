@@ -1,0 +1,536 @@
+#!/usr/bin/env node
+// A stand-in `mvm`, for holding the guest recipe's create and its removal on a host.
+//
+// What:  answers the four `mvm` verbs the guest recipe starts (`list`, `create`, `destroy`, `exec`) from a folder of
+//        its own, and appends every call to that folder's `calls.txt`.
+// Why a stand-in: the recipe's defect is what it does when `mvm create` is killed after a provider has been asked for a
+//        machine, and renting one to show it is exactly what the standing bounds forbid a check from doing. No claim
+//        about real `mvm` behaviour rests on this file: the check that reads it says so, and the one message it prints
+//        that a real `mvm` has never answered (a provider refusing a delete) says so where it is defined.
+// The shapes it copies, and where each was copied from:
+//        `list` rows are `package/mvm/cli/src/cli.ts:218` (no machines) and `:235` (one row: the name padded to the
+//        column the real one uses, then the state, then the size in parentheses); the message for a destroy of a name
+//        the project does not hold is `package/mvm/cli/src/backend/ovh/instances.ts:141`.
+//
+// Usage: mvm [--backend <kind>] <list|create|destroy|exec> [...]
+//        Every path it reads is under `MVM_STAND_IN_ROOT`, and the control files a scenario writes are always there:
+//        an empty one is the control a scenario did not set.
+
+import {
+  appendFile,
+  mkdir,
+  readFile,
+  writeFile,
+} from 'node:fs/promises';
+import { join, } from 'node:path';
+import { setTimeout as wait, } from 'node:timers/promises';
+
+//region The words of one call
+
+/**
+ The name column the real `mvm list` pads to (`package/mvm/cli/src/cli.ts`).
+ */
+const NAME_COLUMN_WIDTH = 24;
+
+/**
+ What `Array#indexOf` answers for a word the call does not name, so the comparison needs no bare `-1`.
+ */
+const NOT_AMONG_THE_WORDS = -1;
+
+/**
+ The verbs this stand-in answers, which are the ones the recipe starts for a create and a removal.
+ */
+const VERBS: readonly string[] = [
+  'list',
+  'create',
+  'destroy',
+  'exec',
+];
+
+/**
+ Read the last word of a call that is not its verb, which is the name it is about.
+
+ @param words - the words this stand-in was started with
+
+ @param theVerb - the verb among them
+
+ @returns the last word that is not the verb, or nothing when every word is
+ */
+function theNameIn({
+  words,
+  theVerb,
+}: {
+  readonly words: readonly string[];
+  readonly theVerb: string;
+},): string {
+  /**
+   Those words last first, so the name is the first of them that is not the verb.
+   */
+  const reversed = words.toReversed();
+  return reversed.find(function anotherWord(word: string,): boolean {
+    return word !== theVerb;
+  },) ?? '';
+}
+
+/**
+ Read the backend a call names, which is the word beside `--backend`.
+
+ A real `mvm` resolves its backend from the same word (`package/mvm/cli/src/backend/registry.ts`), so this stand-in
+ answers the verbs it is given without interpreting them further.
+
+ @param words - the words this stand-in was started with
+
+ @returns the backend word, or nothing when the call names no backend
+ */
+function backendWordIn({ words, }: { readonly words: readonly string[] },): string {
+  /**
+   Where `--backend` stands among those words, or -1 when the call names none.
+   */
+  const at = words.indexOf('--backend',);
+  if (at === NOT_AMONG_THE_WORDS)
+    return '';
+  /**
+   The word after `--backend`, when the call has one.
+   */
+  const besideAt = at + 1;
+  /**
+   The word beside `--backend`, when the call has one.
+   */
+  const beside = words[besideAt];
+  if (beside === undefined)
+    return '';
+  return beside;
+}
+
+/**
+ The words this stand-in was started with, after the program's own name.
+ */
+const args: readonly string[] = process
+  .argv
+  .slice(2,);
+
+/**
+ The backend word this call names, which is what a real `mvm` would have dispatched on.
+ */
+const backendWord = backendWordIn({ words: args, },);
+
+/**
+ The verb of this call, when the words name one this stand-in answers.
+ */
+const verb = args.find(function isAVerb(word: string,): boolean {
+  return VERBS.includes(word,);
+},);
+
+/**
+ The name this call is about, which is the last word that is not the verb.
+ */
+const name = theNameIn({
+  words: args,
+  theVerb: verb ?? '',
+},);
+
+//endregion The words of one call
+
+//region The folder this stand-in answers from
+
+/**
+ The environment this stand-in was started with, read once.
+ */
+const environment = process.env;
+
+/**
+ The folder every control file and the machine store live in, or nothing when the run named none.
+ */
+const root = environment.MVM_STAND_IN_ROOT ?? '';
+
+/**
+ Where the machine store lives, one machine per line.
+ */
+const STORE = join(
+  root,
+  'machines.txt',
+);
+
+/**
+ Where every call is appended, one line per call.
+ */
+const CALLS = join(
+  root,
+  'calls.txt',
+);
+
+/**
+ Read a control file, which a scenario always writes and leaves empty for nothing.
+
+ @param controlName - the control file's name under {@link root}
+
+ @returns its trimmed text, empty when the scenario set nothing
+ */
+async function control({ controlName, }: { readonly controlName: string },): Promise<string> {
+  /**
+   Where this control file lives, under the stand-in's own folder.
+   */
+  const at = join(
+    root,
+    controlName,
+  );
+  return (await readFile(
+    at,
+    'utf8',
+  )).trim();
+}
+
+/**
+ Read a control file that holds a number, or the fallback when the scenario set nothing.
+
+ @param controlName - the control file's name under {@link root}
+
+ @param fallback - the number to answer when the scenario set nothing
+
+ @returns the number the control file holds
+ */
+async function controlNumber({
+  controlName,
+  fallback,
+}: {
+  readonly controlName: string;
+  readonly fallback: number;
+},): Promise<number> {
+  /**
+   The text this control file holds, empty when the scenario set nothing.
+   */
+  const text = await control({ controlName, },);
+  return (text === '') ? fallback : Number(text,);
+}
+
+//endregion The folder this stand-in answers from
+
+//region The machine store
+
+/**
+ One machine this stand-in holds, in the shape `mvm list` reports one.
+ */
+type Machine = {
+  /**
+   The name the run gave the machine.
+   */
+  readonly name: string;
+  /**
+   The state the backend would report, such as `active` or `building`.
+   */
+  readonly state: string;
+  /**
+   The virtual CPUs the machine runs.
+   */
+  readonly vcpus: number;
+  /**
+   The memory the machine holds, in gibibytes.
+   */
+  readonly memoryGiB: number;
+};
+
+/**
+ Read the machine store, one `<name> <state> <vcpus> <memoryGiB>` line per machine.
+
+ A stand-in's own shape rather than `mvm`'s: the real store is libvirt's or a provider's, and no claim about either
+ rests on this file. A person reading it sees every machine the scenario says this stand-in holds.
+
+ @returns every machine the scenario says this stand-in holds
+ */
+async function readStore(): Promise<readonly Machine[]> {
+  /**
+   Every machine the store's text names, in the order it lists them.
+   */
+  const machines: Machine[] = [];
+  for (const line of (await readFile(
+    STORE,
+    'utf8',
+  )).split('\n',)) {
+    /**
+     The four fields of one line: the name a run gave, the state, the vCPUs and the memory.
+     */
+    const [
+      eachName = '',
+      state = '',
+      vcpus = '0',
+      memoryGiB = '0',
+    ] = line.trim()
+      .split(' ',);
+    if (eachName !== '') {
+      machines.push({
+        name: eachName,
+        state,
+        vcpus: Number(vcpus,),
+        memoryGiB: Number(memoryGiB,),
+      },);
+    }
+  }
+  return machines;
+}
+
+/**
+ Write the machine store, replacing it whole.
+
+ @param machines - every machine this stand-in holds after the call
+ */
+async function writeStore({ machines, }: { readonly machines: readonly Machine[] },): Promise<void> {
+  /**
+   One line per machine, in the store's own shape.
+   */
+  const lines = machines.map(function oneLine(machine: Machine,): string {
+    return `${machine.name} ${machine.state} ${String(machine.vcpus,)} ${String(machine.memoryGiB,)}`;
+  },);
+  await writeFile(
+    STORE,
+    `${lines.join('\n',)}\n`,
+  );
+}
+
+/**
+ Write one control file the stand-in itself records, so a later call of the same run can read what an earlier one did.
+
+ @param controlName - the control file's name under {@link root}
+
+ @param text - what it holds from now on
+ */
+async function writeControl({
+  controlName,
+  text,
+}: {
+  readonly controlName: string;
+  readonly text: string;
+},): Promise<void> {
+  await writeFile(
+    join(
+      root,
+      controlName,
+    ),
+    text,
+  );
+}
+
+/**
+ Append one call to the log the check reads.
+
+ @param callArgs - the arguments this stand-in was started with
+ */
+async function record({ callArgs, }: { readonly callArgs: readonly string[] },): Promise<void> {
+  await mkdir(
+    root,
+    {
+      recursive: true,
+    },
+  );
+  await appendFile(
+    CALLS,
+    `${callArgs.join(' ',)}\n`,
+  );
+}
+
+//endregion The machine store
+
+//region The verbs
+
+if (root === '') {
+  console.error('stand-in mvm: MVM_STAND_IN_ROOT names no folder',);
+  process.exit(64,);
+}
+
+await record({ callArgs: args, },);
+
+/**
+ The machines the scenario starts this call from.
+ */
+const machines = await readStore();
+
+/**
+ The machine this call is about, or nothing when the store holds none of that name.
+ */
+const held = machines.find(function sameName(machine: Machine,): boolean {
+  return machine.name === name;
+},);
+
+if (verb === 'list') {
+  /**
+   What the listing answers instead, and whether it answers it at all, once a destroy was asked for.
+   */
+  const failureAfterDestroy = await control({ controlName: 'list-exit-after-destroy', },);
+  if (failureAfterDestroy !== '') {
+    /**
+     Whether a destroy was already asked for in this scenario.
+     */
+    const afterDestroy = await control({ controlName: 'destroy-attempted', },);
+    if (afterDestroy === 'yes') {
+      console.error(`stand-in mvm: this listing cannot answer (${failureAfterDestroy})`,);
+      process.exit(Number(failureAfterDestroy,),);
+    }
+  }
+  /**
+   How many listings this scenario wants the machine to survive, or `0` for one that never goes.
+   */
+  const survives = await controlNumber({
+    controlName: 'disappear-after-listings',
+    fallback: 0,
+  },);
+  /**
+   The machines this listing reports, which are none once the scenario's count is reached.
+   */
+  let listed = machines;
+  if (survives > 0) {
+    /**
+     How many listings this stand-in has answered so far, this one included.
+     */
+    const answered = (await controlNumber({
+      controlName: 'listings-seen',
+      fallback: 0,
+    },)) + 1;
+    await writeControl({
+      controlName: 'listings-seen',
+      text: String(answered,),
+    },);
+    if (answered >= survives) {
+      listed = [];
+      await writeStore({ machines: [], },);
+    }
+  }
+  if (listed.length === 0) {
+    // The real `mvm` writes this to standard error and still exits 0 (`package/mvm/cli/src/cli.ts:218`).
+    console.error('no VMs found',);
+    process.exit(0,);
+  }
+  for (const machine of listed) {
+    /**
+     The name padded to the column the real `mvm list` pads to.
+     */
+    const column = machine
+      .name
+      .padEnd(NAME_COLUMN_WIDTH,);
+    console.log(`${column} ${machine.state}  (${String(machine.vcpus,)} vCPUs, ${String(machine.memoryGiB,)} GiB)`,);
+  }
+  process.exit(0,);
+}
+
+if (verb === 'create') {
+  /**
+   The state the scenario says the machine reaches once this create answers.
+   */
+  const reached = (await control({ controlName: 'create-state', },)) || 'active';
+  /**
+   Whether the provider had taken the request, which is a machine this call records before it answers.
+   */
+  const records = (await control({ controlName: 'create-records-machine', },)) === 'yes';
+  /**
+   What this create exits with, which is the status the scenario asked for.
+   */
+  const exitCode = await controlNumber({
+    controlName: 'create-exit',
+    fallback: 0,
+  },);
+  /**
+   The machines this stand-in holds after this create: the recorded one replacing any of that name.
+   */
+  const building: readonly Machine[] = (records)
+    ? [
+      ...machines.filter(function anotherName(machine: Machine,): boolean {
+        return machine.name !== name;
+      },),
+      {
+        name,
+        state: 'building',
+        vcpus: 2,
+        memoryGiB: 8,
+      },
+    ]
+    : machines;
+  if (records)
+    await writeStore({ machines: building, },);
+  /**
+   Milliseconds this create takes, which a scenario sets past the bound it is testing.
+   */
+  const milliseconds = await controlNumber({
+    controlName: 'create-sleep-ms',
+    fallback: 0,
+  },);
+  if (milliseconds > 0)
+    await wait(milliseconds,);
+  if (records) {
+    await writeStore({
+      machines: building.map(function reachedState(machine: Machine,): Machine {
+        return (machine.name === name)
+          ? {
+            ...machine,
+            state: reached,
+          }
+          : machine;
+      },),
+    },);
+  }
+  /**
+   What this create says before it answers, which a scenario sets to show a provider's own refusal.
+   */
+  const createSaid = await control({ controlName: 'create-message', },);
+  if (createSaid !== '')
+    console.error(createSaid,);
+  process.exit(exitCode,);
+}
+
+if (verb === 'destroy') {
+  if (args.includes('--all',)) {
+    // A real `mvm --backend <kind> destroy --all` deletes every machine that tool owns
+    // (`package/mvm/cli/src/cli.ts`, the `args.all` branch). A stand-in that answered it would show the recipe wiping
+    // machines it never asked for, so it refuses and the check reads the refusal as a refusal.
+    console.error('stand-in mvm: this stand-in never destroys every machine',);
+    process.exit(64,);
+  }
+  await writeControl({
+    controlName: 'destroy-attempted',
+    text: 'yes',
+  },);
+  if (held === undefined) {
+    // The cloud backend's own words for a name the project holds no machine under
+    // (`package/mvm/cli/src/backend/ovh/instances.ts:141`); the local backend's are made up, because the check that
+    // reads this file asks only what the recipe says beside them.
+    console.error(
+      (backendWord === 'ovh')
+        ? `no mvm-managed OVHcloud instance named ${name}`
+        : `stand-in mvm: no machine named ${name} on the ${backendWord} backend`,
+    );
+    process.exit(1,);
+  }
+  /**
+   What this destroy answers instead of removing the machine, which a scenario sets to a provider's refusal.
+   */
+  const refusal = await control({ controlName: 'destroy-refusal', },);
+  if (refusal !== '') {
+    // Made up: no real provider has answered this recipe's delete of a building machine, so this refusal stands for
+    // one that has never been captured, and the check reads it as a stand-in rather than as provider behaviour.
+    console.error(refusal,);
+    process.exit(1,);
+  }
+  await writeStore({
+    machines: machines.filter(function anotherName(machine: Machine,): boolean {
+      return machine.name !== name;
+    },),
+  },);
+  console.log(`[info] destroying ${name}`,);
+  console.log(`[info] VM ${name} destroyed and gone from the project's listing`,);
+  process.exit(0,);
+}
+
+if (verb === 'exec') {
+  /**
+   What this command says before it answers, which a scenario sets to fail the folder step after a create.
+   */
+  const execSaid = await control({ controlName: 'exec-message', },);
+  if (execSaid !== '')
+    console.error(execSaid,);
+  process.exit(await controlNumber({
+    controlName: 'exec-exit',
+    fallback: 0,
+  },),);
+}
+
+console.error(`stand-in mvm: no verb among ${VERBS.join(', ',)} in: ${args.join(' ',)}`,);
+process.exit(64,);
+
+//endregion The verbs
