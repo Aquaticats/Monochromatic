@@ -1311,7 +1311,9 @@ await describe({
       name: 'a create that names no number says on its line that the size OVHcloud lists no twin for is taken as it is',
       fn: async ctx => {
         await using _env = await installEnv();
-        using _standIn = installStandIn(routed(createRoutes(),),);
+        using _standIn = installStandIn(
+          routed(createRoutes(),),
+        );
         /**
          Everything the create printed while it chose and made the machine.
          */
@@ -1330,7 +1332,7 @@ await describe({
           .join('\n',);
         expect(printed,).toContain('capture-probe',);
         expect(printed,).toContain(
-          'flavor d2-2 with 1 vCPUs, 2000 MiB (1.95 GiB) of memory, which OVHcloud lists as 2 GiB, 20 GB of disk',
+          'the smallest size mvm picks without being told one is d2-2 (1 vCPUs, 2000 MiB (1.95 GiB) of memory, which OVHcloud lists as 2 GiB, 20 GB of disk)',
         );
         expect(printed,).toContain(
           ', and OVHcloud lists no flexible twin for it, so it is taken as it is',
@@ -1392,7 +1394,7 @@ await describe({
               .join(' ',);
           },)
           .join('\n',);
-        expect(printed,).toContain('flavor b3-16 with 4 vCPUs, 16000 MiB (15.63 GiB) of memory',);
+        expect(printed,).toContain('the size named outright, made as typed, is b3-16 (4 vCPUs, 16000 MiB (15.63 GiB) of memory',);
         expect(printed,).not.toContain('the flexible twin of');
         expect(printed,).not.toContain('lists no flexible twin');
       },
@@ -1451,14 +1453,16 @@ await describe({
               .join(' ',);
           },)
           .join('\n',);
-        expect(printed,).toContain('flavor b3-16-flex with 4 vCPUs, 16000 MiB (15.63 GiB) of memory',);
+        expect(printed,).toContain('the size named outright, made as typed, is b3-16-flex (4 vCPUs, 16000 MiB (15.63 GiB) of memory',);
       },
     },),
     it({
       name: 'a clone names the size it made and says whether that size is a twin',
       fn: async ctx => {
         await using _env = await installEnv();
-        using _standIn = installStandIn(routed(cloneRoutes(),),);
+        using _standIn = installStandIn(
+          routed(cloneRoutes(),),
+        );
         /**
          Everything the clone printed while it made the machine.
          */
