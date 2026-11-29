@@ -475,29 +475,63 @@ pub(super) fn the_unreadable_lock_sentence(
         // in the caller and not a state a person reads about.
         None => unreachable!(),
     };
-    // What: how many other locks have the same problem, so a person knows one repair is not the whole job.
-    // Why: a nightly that met three unreadable locks would otherwise name one and hide two.
+    // What: how many locks there are, so a person learns that one repair is not the whole job.
+    // Why: naming one lock and calling the others "N more" left the other files and their own remedies unnamed, and a
+    //  person repairs one lock per night (the second-pass read of `0.2.7-alpha.26`, L2); with several, this line
+    //  gives the count and each lock is named in a line of its own by `the_unreadable_locks_sentences`.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const others = unreadable.length - 1;
-    // const andOthers = others === 0 ? '' : ` (and ${others} more lock${others === 1 ? '' : 's'} could not be read)`;
+    // const several = unreadable.length > 1;
+    // if (several) return `left the ... alone: ${n} known locks could not be read, so nothing they might still ask for is removed; each is named below`;
     // ```
-    let others: usize = unreadable.len() - 1;
-    let and_others: String = if others == 0 {
-        String::new()
-    } else {
-        format!(", and {others} more lock{} could not be read", if others == 1 { "" } else { "s" })
-    };
+    let several: bool = unreadable.len() > 1;
+    if several {
+        return format!(
+            "left the {} {} alone: {} known locks could not be read, so nothing they might still ask for is \
+             removed; each is named below",
+            entry.manager.what(),
+            the_name_and_version(entry),
+            unreadable.len()
+        );
+    }
     return format!(
-        "left the {} {} alone: the lock {} {}, so nothing it might still ask for is removed{}; {}",
+        "left the {} {} alone: the lock {} {}, so nothing it might still ask for is removed; {}",
         entry.manager.what(),
         the_name_and_version(entry),
         first.file.display(),
         first.state,
-        and_others,
         first.remedy
     );
+}
+
+/// What:
+/// One line per known lock the run could not read,
+/// naming the file,
+/// what is wrong with it and the remedy that works for it.
+/// Why:
+/// A run that meets several of them would otherwise say how many there are and never say which:
+/// the entry lines carry the count,
+/// and these carry the files and their repairs,
+/// one lock to a line so a person can work through them
+/// (the second-pass read of `0.2.7-alpha.26`,
+/// L2).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theUnreadableLocksSentences(unreadable: UnreadableLock[]): string[]
+/// ```
+pub(super) fn the_unreadable_locks_sentences(unreadable: &[UnreadableLock]) -> Vec<String> {
+    let mut lines: Vec<String> = Vec::new();
+    for lock in unreadable {
+        lines.push(format!(
+            "a known lock could not be read: the lock {} {}; {}",
+            lock.file.display(),
+            lock.state,
+            lock.remedy
+        ));
+    }
+    return lines;
 }
 
 /// What:

@@ -18,6 +18,7 @@ use super::manager_installs::{
     Entry,
     HeldRecord,
     Manager,
+    ManagerAnswer,
     Record,
     ask_the_manager,
     leftovers,
@@ -1032,9 +1033,20 @@ fn a_bin_program_is_read_back_from_the_listing_the_route_uses() {
 /// which is what rustup itself prints (`src/cli/rustup_mode.rs`,
 /// `list_toolchains`).
 fn a_rustup_listing(channels: &[&str]) -> String {
+    return a_rustup_listing_of(&channels
+        .iter()
+        .map(|channel| return format!("{channel}-x86_64-unknown-linux-gnu"))
+        .collect::<Vec<String>>());
+}
+
+/// What `rustup toolchain list` prints for `names`,
+/// each row exactly as the caller spells it,
+/// for the rows a real rustup prints without a host triple or under a name another channel shares a prefix with.
+fn a_rustup_listing_of(names: &[String]) -> String {
     let mut text: String = String::new();
-    for channel in channels {
-        text.push_str(&format!("{channel}-x86_64-unknown-linux-gnu\n"));
+    for name in names {
+        text.push_str(name);
+        text.push('\n');
     }
     return text;
 }
@@ -1206,6 +1218,15 @@ fn with_another_worktree(
         0,
     );
     return directory;
+}
+
+/// A lock naming one uv tool under `package`,
+/// as another checkout would have written it.
+fn a_lock_naming_a_uv_package(package: &str) -> String {
+    return format!(
+        "{{\"schemaVersion\":1,\"tools\":{{\"pipx:{package}\":{{\"request\":\"pipx:{package}@2.0.0\",\"version\":\"2.0.0\",\
+         \"route\":\"mpm-uvx\",\"bins\":[\"{package}\"]}}}}}}"
+    );
 }
 
 /// A lock naming one pnpm package,
@@ -1640,8 +1661,20 @@ fn a_lock_that_cannot_be_read_names_the_other_locks_too_when_there_are_more() {
     );
     let host: Host = Host::current();
     let retirement = retire_with(&without_a_lock(&rig, &host), false, None, &[]).expect("a line, not a failure");
+    // What: both files, each in a line of its own, and a count that sends a person to those lines.
+    // Why: the round that wrote this asked only that a person know the night will stop again at the next one; naming
+    //  the second file at all is what the second-pass read of `0.2.7-alpha.26` (L2) found missing, so the count and
+    //  the two lines are what this control now holds.
+    for directory in [&first, &second] {
+        let file: String = directory.join("toolchain.lock.json").display().to_string();
+        assert!(
+            retirement.left.iter().any(|line| return line.contains(&file)),
+            "{file} is named: {:?}",
+            retirement.left
+        );
+    }
     assert!(
-        retirement.left[0].contains("and 1 more lock could not be read"),
+        retirement.left[0].contains("2 known locks could not be read"),
         "{}",
         retirement.left[0]
     );
@@ -2718,6 +2751,303 @@ fn the_two_copies_of_the_dates_lean_retires_are_one_file() {
     assert_eq!(
         here, lean,
         "the two copies of the list of names lean retires have to be the same list"
+    );
+}
+
+//endregion
+
+//region A rustup channel is named by the toolchain it resolves to, and a uv tool by uv's own name rule
+
+#[test]
+fn a_rustup_listing_names_a_channel_only_by_the_toolchain_that_channel_resolves_to() {
+    // M1 of the second-pass read of 0.2.7-alpha.26: a row whose channel is a bare or numbered name was taken for
+    // present by any listing row that began with `<channel>-`, so a dated nightly beside the bare `nightly`, or
+    // `1.80.0-beta.1` beside `1.80.0`, left the toolchain removed and every later `install` failing.
+    // rustup installs a channel as `<channel>[-<date>]-<host triple>` and prints that name (`src/dist/mod.rs`,
+    // `ToolchainDesc`'s `Display`, and its `ParsedToolchainDesc` regex; a real listing in
+    // `keep/evidence/rustup-real-invocations.txt`), so only the text after the channel and its date may be a host
+    // triple, and `1.80.0-beta.1` is a channel of its own rather than a target of `1.80.0`.
+    let cases: [(&str, &[&str], bool); 7] = [
+        ("nightly", &["nightly-x86_64-unknown-linux-gnu"], true),
+        (
+            "nightly",
+            &[
+                "nightly-x86_64-unknown-linux-gnu",
+                "nightly-2026-11-16-x86_64-unknown-linux-gnu",
+            ],
+            true,
+        ),
+        ("nightly", &["nightly-2026-11-16-x86_64-unknown-linux-gnu"], false),
+        ("1.80.0", &["1.80.0-x86_64-unknown-linux-gnu"], true),
+        (
+            "1.80.0",
+            &[
+                "1.80.0-beta.1-x86_64-unknown-linux-gnu",
+                "1.80.0-x86_64-unknown-linux-gnu",
+            ],
+            true,
+        ),
+        ("1.80.0", &["1.80.0-beta.1-x86_64-unknown-linux-gnu"], false),
+        ("nightly", &["nightly-mytoolchain"], false),
+    ];
+    for (channel, listing, listed) in cases {
+        let rig = Rig::new();
+        let entry = an_entry(
+            &rig,
+            "rust",
+            Route::RustupToolchain,
+            Manager::Rustup,
+            channel,
+            channel,
+            &["rustc"],
+        );
+        let names: Vec<String> = listing.iter().map(|name| return (*name).to_string()).collect();
+        rig.runner
+            .answer("rustup toolchain list", &a_rustup_listing_of(&names), 0);
+        let answer: ManagerAnswer = ask_the_manager(&without_a_lock(&rig, &Host::current()), &entry);
+        assert_eq!(
+            answer == ManagerAnswer::Absent,
+            !listed,
+            "{channel:?} against {listing:?} answered {answer:?}"
+        );
+    }
+}
+
+#[test]
+fn a_uv_tool_another_worktree_spells_with_an_underscore_or_a_dot_is_the_tool_the_record_names() {
+    // M2: uv folds every run of `-`, `_` and `.` into one hyphen and lower-cases the rest (`crates/uv-normalize`,
+    // `normalize`, kept in `keep/evidence/uv-real-invocations.txt`), so `foo_bar`, `foo.bar` and `Foo_Bar` all name
+    // the tool `foo-bar` a checkout recorded. Only the lower-case half was applied before, so the checkout's row
+    // leaving removed the tool another worktree's lock still names.
+    for spelling in ["foo_bar", "foo.bar", "Foo_Bar"] {
+        let rig = Rig::new();
+        rig.install_binary("uv", "uv");
+        // What: the listing uv gives for the recorded tool and for nothing else.
+        // Why: a uv that lists nothing for a name it does not hold would make every case below read as "forgotten"
+        //  rather than "kept because a lock names it", and the control at the end of this test is the other name.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // rig.runner.answer('uv tool list', 'foo-bar v2.0.0\n- foo-bar\n', 0);
+        // ```
+        rig.runner.answer("uv tool list", "foo-bar v2.0.0\n- foo-bar\n", 0);
+        let entry = an_entry(
+            &rig,
+            "pipx:foo-bar",
+            Route::MpmUvx,
+            Manager::Uv,
+            "foo-bar",
+            "2.0.0",
+            &["foo-bar"],
+        );
+        plant_a_record(&rig, std::slice::from_ref(&entry));
+        let other: std::path::PathBuf = with_another_worktree(&rig, &a_lock_naming_a_uv_package(spelling));
+        let host: Host = Host::current();
+        let retirement = retire_with(&without_a_lock(&rig, &host), false, Some(an_install_run_nobody_failed()), &[])
+            .expect("a plan");
+        assert!(
+            retirement.removed.is_empty(),
+            "{spelling}: the tool another lock names must stay: {retirement:?}"
+        );
+        assert!(
+            retirement.left[0].contains("still names it")
+                && retirement.left[0].contains(&other.join("toolchain.lock.json").display().to_string()),
+            "{spelling}: the line names the lock that still asks for it: {}",
+            retirement.left[0]
+        );
+    }
+    // The control: a name uv folds to something else is another tool, and the install leaves.
+    let rig = Rig::new();
+    rig.install_binary("uv", "uv");
+    let entry = an_entry(
+        &rig,
+        "pipx:foo-bar",
+        Route::MpmUvx,
+        Manager::Uv,
+        "foo-bar",
+        "2.0.0",
+        &["foo-bar"],
+    );
+    plant_a_record(&rig, std::slice::from_ref(&entry));
+    let _other: std::path::PathBuf = with_another_worktree(&rig, &a_lock_naming_a_uv_package("bar"));
+    rig.runner
+        .answer("uv tool list", "foo-bar v2.0.0\n- foo-bar\n", 0);
+    rig.runner
+        .answer_after("uv tool uninstall", "uv tool list", "No tools installed", 0);
+    let host: Host = Host::current();
+    let retirement = retire_with(&without_a_lock(&rig, &host), false, Some(an_install_run_nobody_failed()), &[])
+        .expect("a plan");
+    assert_eq!(
+        retirement.removed.len(),
+        1,
+        "another uv tool is not the recorded one: {retirement:?}"
+    );
+}
+
+#[test]
+fn a_listed_worktree_whose_directory_holds_no_git_is_a_lock_that_could_not_be_read() {
+    // M3: a registered worktree whose directory is an empty mount point (its disk is not mounted) has no lock to
+    // read, and the run read that as a lock declaring nothing, so it removed the installs only that worktree's lock
+    // names. git still lists the entry and marks it prunable, and the directory holds no `.git` entry, which is the
+    // one sign an unmounted disk and a directory a person emptied share.
+    let rig = Rig::new();
+    let entry = an_entry(
+        &rig,
+        "npm:foo",
+        Route::MpmPnpm,
+        Manager::Pnpm,
+        "foo",
+        "1.0.0",
+        &["foo"],
+    );
+    plant_a_record(&rig, std::slice::from_ref(&entry));
+    rig.runner
+        .answer("pnpm list --global", a_pnpm_listing("foo", "1.0.0").as_str(), 0);
+    rig.runner
+        .answer_after("pnpm remove", "pnpm list --global", "[{\"dependencies\": {}}]", 0);
+    let mount_point: std::path::PathBuf = rig
+        .scope
+        .root
+        .parent()
+        .expect("the scope root has a parent")
+        .join("an-unmounted-disk");
+    fs::create_dir_all(&mount_point).expect("make the empty mount point");
+    rig.runner.answer(
+        "git -C",
+        &format!(
+            "worktree {}\nHEAD abc\n\nworktree {}\nHEAD def\ndetached\nprunable gitdir file points to non-existent location\n",
+            rig.scope.root.display(),
+            mount_point.display()
+        ),
+        0,
+    );
+    let host: Host = Host::current();
+    let retirement = retire_with(&without_a_lock(&rig, &host), false, Some(an_install_run_nobody_failed()), &[])
+        .expect("an empty mount point is a line, not a failure");
+    assert!(
+        retirement.removed.is_empty(),
+        "what the worktree's lock may name stays: {retirement:?}"
+    );
+    assert!(
+        retirement.left.iter().any(|line| {
+            return line.contains("marks prunable while its directory is still there")
+                && line.contains("git worktree prune");
+        }),
+        "the line says what the directory is and the remedy that clears the entry: {:?}",
+        retirement.left
+    );
+    assert!(
+        !questions_asked(&rig).iter().any(|line| return line.contains("remove")),
+        "nothing is removed: {:?}",
+        rig.runner.lines()
+    );
+    // The control: a directory with no `.git` that git does not list is not a worktree of this repository at all,
+    // so its absence still names nothing.
+    let unlisted: Rig = Rig::new();
+    unlisted.install_binary("pnpm", "pnpm");
+    plant_a_record(
+        &unlisted,
+        &[an_entry(
+            &unlisted,
+            "npm:foo",
+            Route::MpmPnpm,
+            Manager::Pnpm,
+            "foo",
+            "1.0.0",
+            &["foo"],
+        )],
+    );
+    let emptied: std::path::PathBuf = unlisted
+        .scope
+        .root
+        .parent()
+        .expect("the scope root has a parent")
+        .join("a-directory-a-person-emptied");
+    fs::create_dir_all(&emptied).expect("make the emptied directory");
+    unlisted.runner.answer(
+        "git -C",
+        &format!("worktree {}\nHEAD abc\n", unlisted.scope.root.display()),
+        0,
+    );
+    unlisted
+        .runner
+        .answer("pnpm list --global", a_pnpm_listing("foo", "1.0.0").as_str(), 0);
+    unlisted
+        .runner
+        .answer_after("pnpm remove", "pnpm list --global", "[{\"dependencies\": {}}]", 0);
+    let retirement = retire_with(&without_a_lock(&unlisted, &host), false, Some(an_install_run_nobody_failed()), &[])
+        .expect("a plan");
+    assert_eq!(
+        retirement.removed.len(),
+        1,
+        "a path git does not list names nothing: {retirement:?}"
+    );
+}
+
+#[test]
+fn every_unreadable_lock_is_named_in_a_line_of_its_own() {
+    // L2: with several unreadable locks the line for each kept install named the first and said "and N more locks
+    // could not be read", so the other files and their own remedies were never named.
+    let rig = Rig::new();
+    let by_pnpm = an_entry(
+        &rig,
+        "npm:foo",
+        Route::MpmPnpm,
+        Manager::Pnpm,
+        "foo",
+        "1.0.0",
+        &["foo"],
+    );
+    let by_uv = an_entry(
+        &rig,
+        "pipx:bar",
+        Route::MpmUvx,
+        Manager::Uv,
+        "bar",
+        "2.0.0",
+        &["bar"],
+    );
+    plant_a_record(&rig, &[by_pnpm, by_uv]);
+    let parent: &std::path::Path = rig.scope.root.parent().expect("the scope root has a parent");
+    let conflicted: std::path::PathBuf = parent.join("a-worktree-mid-merge");
+    let cut: std::path::PathBuf = parent.join("a-worktree-with-a-cut-lock");
+    let gone: std::path::PathBuf = parent.join("a-locked-worktree-with-no-directory");
+    fs::create_dir_all(&conflicted).expect("make the worktree mid-merge");
+    fs::create_dir_all(&cut).expect("make the worktree with the cut lock");
+    fs::write(
+        conflicted.join("toolchain.lock.json"),
+        "{\n<<<<<<< HEAD\n  \"tools\": {}\n=======\n  \"tools\": {}\n>>>>>>> other\n}\n",
+    )
+    .expect("write the conflicted lock");
+    fs::write(cut.join("toolchain.lock.json"), "{\"tools\":{\"npm:foo\":{\"req").expect("write the cut lock");
+    rig.runner.answer(
+        "git -C",
+        &format!(
+            "worktree {}\nHEAD abc\n\nworktree {}\nHEAD def\n\nworktree {}\nHEAD ghi\n\nworktree {}\nHEAD jkl\ndetached\nlocked on a disk that is not mounted\n",
+            rig.scope.root.display(),
+            conflicted.display(),
+            cut.display(),
+            gone.display()
+        ),
+        0,
+    );
+    let host: Host = Host::current();
+    let retirement = retire_with(&without_a_lock(&rig, &host), false, Some(an_install_run_nobody_failed()), &[])
+        .expect("three unreadable locks are lines, not a failure");
+    assert!(retirement.removed.is_empty(), "{retirement:?}");
+    for directory in [&conflicted, &cut, &gone] {
+        let file: String = directory.join("toolchain.lock.json").display().to_string();
+        let named: usize = retirement
+            .left
+            .iter()
+            .filter(|line| return line.contains(&file))
+            .count();
+        assert_eq!(named, 1, "{file} is named in one line of its own: {:?}", retirement.left);
+    }
+    assert!(
+        !retirement.left.iter().any(|line| return line.contains("more lock")),
+        "a count of unnamed locks is what L2 named: {:?}",
+        retirement.left
     );
 }
 

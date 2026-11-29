@@ -28,6 +28,10 @@ use super::super::runner::{
 };
 /// Imports `find_bin_under` from `super::super::layout`.
 use super::super::layout::find_bin_under;
+/// Imports the channel a listed rustup toolchain's name stands for.
+use super::what_a_rustup_name_names::the_channel_a_listed_toolchain_names;
+/// Imports uv's own name rule.
+use super::the_uv_name::the_uv_name;
 /// Imports what this file reads a listing with.
 use super::super::parse_output::{
     global_pnpm_versions,
@@ -208,7 +212,10 @@ fn the_warning_in(stderr: &str) -> Option<String> {
 /// Why:
 /// The listing names each toolchain by the name rustup installed it as,
 /// which carries the host triple the channel does not (`nightly-2026-10-30-x86_64-unknown-linux-gnu`),
-/// so a row's channel matches a name that is equal to it or followed by `-` and a suffix;
+/// so a row's channel matches a name whose channel text is that channel,
+/// with the name's target tuple after it;
+/// a name that merely begins with the channel is another toolchain (a dated nightly beside the bare `nightly`,
+/// `1.80.0-beta.1` beside `1.80.0`),
 /// and a listing that fails is a question that could not be asked rather than an absent toolchain.
 ///
 /// In TS you'd write (pseudocode):
@@ -217,7 +224,7 @@ fn the_warning_in(stderr: &str) -> Option<String> {
 ///   if (!outcome.succeeded()) return { kind: 'cannot-ask', why: failedQuestion(Manager.Rustup, outcome) };
 ///   for (const row of outcome.stdout.split('\n')) {
 ///     const name = row.trim().split(/\s+/)[0];
-///     if (name === entry.package || name.startsWith(`${entry.package}-`)) return { kind: 'listed', version: entry.package };
+///     if (theChannelAListedToolchainNames(name) === entry.package) return { kind: 'listed', version: entry.package };
 ///   }
 ///   return { kind: 'absent' };
 /// }
@@ -231,12 +238,14 @@ fn the_rustup_answer(
             why: the_failed_question(Manager::Rustup, outcome),
         };
     }
-    let prefix: String = format!("{}-", entry.package);
     for row in outcome.stdout.split('\n') {
         let Some(name) = row.split_whitespace().next() else {
             continue;
         };
-        if name == entry.package || name.starts_with(&prefix) {
+        let Some(named) = the_channel_a_listed_toolchain_names(name) else {
+            continue;
+        };
+        if named == entry.package {
             return ManagerAnswer::Listed {
                 version: entry.package.clone(),
             };
@@ -290,7 +299,7 @@ fn the_answer_from(
         Manager::Bin => parse_bin_list(&outcome.stdout),
         Manager::Rustup => BTreeMap::new(),
     };
-    if entry.manager == Manager::Uv && !listed.contains_key(&entry.package.replace('-', "_")) {
+    if entry.manager == Manager::Uv && !listed.contains_key(&the_uv_name(&entry.package)) {
         // What: a uv listing that exits 0, warns on stderr and prints no row for the tool.
         // Why: `uv tool list` skips a tool whose environment or receipt is broken and says so on stderr
         //  (`crates/uv-tool-commands/src/list.rs`), so a missing row after a warning is not proof the tool is gone.
@@ -333,8 +342,8 @@ fn the_answer_from(
         return ManagerAnswer::Absent;
     }
     let key: String = match entry.manager {
-        // A uv tool is keyed by its package name with `-` turned into `_`.
-        Manager::Uv => entry.package.replace('-', "_"),
+        // A uv tool is keyed by the name uv knows it by: every run of `-`, `_` and `.` is one hyphen.
+        Manager::Uv => the_uv_name(&entry.package),
         Manager::Pnpm => entry.package.clone(),
         Manager::Bin | Manager::Rustup => String::new(),
     };

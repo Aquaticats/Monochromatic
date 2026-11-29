@@ -70,6 +70,8 @@ use super::super::layout::applies_to_family;
 use super::super::model::OsFamily;
 /// Imports the managers a name belongs to.
 use super::the_record::Manager;
+/// Imports uv's own name rule, so a lock and the record agree about which tool a name is.
+use super::the_uv_name::the_uv_name;
 
 /// The route text a lock row holds for each manager that installs outside the toolchain root,
 /// in declaration order;
@@ -156,16 +158,17 @@ impl NamedInstalls {
     pub fn naming(&self, entry: &super::the_record::Entry) -> Option<&PathBuf> {
         return match entry.manager {
             Manager::Pnpm => self.pnpm.get(&entry.package),
-            // What: a uv tool is looked up by its lower-case name.
-            // Why: uv normalises a tool's name (`uv tool install Bar` makes the tool `bar`), so a lock that spells
-            //  the package the way the person asked for it names the tool this entry records, and a case
-            //  difference is not another install.
+            // What: a uv tool is looked up by the name uv knows it by.
+            // Why: uv folds every run of `-`, `_` and `.` into one hyphen and lower-cases the rest, so a lock that
+            //  spells the tool `foo_bar` or `foo.bar` names the tool this entry records as `foo-bar`; a comparison
+            //  by lower case alone read three tools where uv reads one (the second-pass read of `0.2.7-alpha.26`,
+            //  M2).
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // Manager.Uv => self.uv.get(entry.package.toLowerCase())
+            // Manager.Uv => self.uv.get(theUvName(entry.package))
             // ```
-            Manager::Uv => self.uv.get(&entry.package.to_lowercase()),
+            Manager::Uv => self.uv.get(&the_uv_name(&entry.package)),
             Manager::Rustup => self.rustup.get(&entry.package),
             Manager::Bin => {
                 for program in &entry.programs {
@@ -271,28 +274,28 @@ pub fn named_installs(
         for (manager, name) in in_lock.installs {
             let map: &mut BTreeMap<String, PathBuf> = match manager {
                 Manager::Pnpm => &mut named.pnpm,
-                // What: a uv tool is stored under its lower-case name.
-                // Why: uv normalises the name it installs a tool as, so `pipx:Bar` in one lock and `bar` in the
-                //  record are one tool, and `naming` asks for the lower-case spelling.
+                // What: a uv tool is stored under the name uv knows it by.
+                // Why: uv normalises the name it installs a tool under, so `pipx:Bar` in one lock and `bar` in the
+                //  record are one tool, and `naming` asks for that same text.
                 //
                 // In TS you'd write (pseudocode):
                 // ```ts
-                // Manager.Uv => &mut named.uv,  // keyed with name.toLowerCase() below
+                // Manager.Uv => &mut named.uv,  // keyed with theUvName(name) below
                 // ```
                 Manager::Uv => &mut named.uv,
                 Manager::Rustup => &mut named.rustup,
                 Manager::Bin => &mut named.bin,
             };
-            // What: the key this name is stored under, which is the lower-case spelling for a uv tool.
+            // What: the key this name is stored under, which is uv's own name for a tool.
             // Why: the map is keyed by what `naming` asks with, and shadowing the loop's own binding would make the
             //  line below read as if it stored the name the lock spelled.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // const key = manager === Manager.Uv ? name.toLowerCase() : name;
+            // const key = manager === Manager.Uv ? theUvName(name) : name;
             // ```
             let key: String = if manager == Manager::Uv {
-                name.to_lowercase()
+                the_uv_name(&name)
             } else {
                 name
             };
@@ -312,15 +315,22 @@ pub fn named_installs(
 /// Why:
 /// The two shapes of that state are the same repair from a person's side:
 /// a lock in the middle of a merge is finished or put back,
-/// and a lock cut short or emptied is rewritten by the next `mpm-shadow lock` in that checkout.
+/// and a lock cut short or emptied is put back from the commit that holds it,
+/// which is the one repair that needs no network and no lock this run could not read:
+/// `mpm-shadow update` writes the lock from the plan,
+/// but it reads the lock first and refuses on the same text,
+/// and no verb of this tool rewrites a lock it cannot read
+/// (the second-pass read of `0.2.7-alpha.26`,
+/// L1,
+/// which found no `lock` command behind the sentence this replaces).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function theRemedyForALockThatIsNotALock(): string
 /// ```
 fn the_remedy_for_a_lock_that_is_not_a_lock() -> String {
-    return "finish or abort the merge or edit that left it so, or restore it from a commit; `mpm-shadow lock` in \
-that checkout writes it again from its plan"
+    return "finish or abort the merge or edit that left it so, or put the committed copy back with `git restore -- \
+toolchain.lock.json` in that checkout"
         .to_string();
 }
 

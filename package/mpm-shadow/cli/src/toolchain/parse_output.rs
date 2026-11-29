@@ -22,6 +22,9 @@ use serde_json::Value;
 /// Imports `BTreeMap` from `std::collections`.
 use std::collections::BTreeMap;
 
+/// Imports uv's own name rule, which this listing is keyed by.
+use super::manager_installs::the_uv_name;
+
 /// The characters a release tag's name prefix may hold before its `-v<digit>` (`bun-v1.3.14`).
 fn is_tag_prefix_character(character: char) -> bool {
     return character.is_ascii_alphanumeric()
@@ -182,11 +185,14 @@ pub fn parse_bin_list(output: &str) -> BTreeMap<String, String> {
 /// What:
 /// Parses `uv tool list`:
 /// `name vX.Y.Z` rows (indented `- bin` rows are skipped),
-/// keyed by the name with `-`
-///           turned into `_` so a package id matches however uv spells it.
+/// keyed by the name uv knows the tool by.
 /// Why:
-/// uv normalizes package names;
-/// the lookup normalizes the same way.
+/// uv folds every run of `-`, `_` and `.` into one hyphen and lower-cases the rest
+/// (`crates/uv-normalize/src/lib.rs`,
+/// `normalize`),
+/// so a record that names the tool another way has to be looked up under the same text;
+/// one rule serves the listing, the record and the raw lock reader
+/// (`manager_installs::the_uv_name`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -202,7 +208,7 @@ pub fn parse_uv_tool_list(output: &str) -> BTreeMap<String, String> {
         let (Some(name), Some(token)) = (words.next(), words.next()) else {
             continue;
         };
-        let key: String = name.replace('-', "_");
+        let key: String = the_uv_name(name);
         let version: String = if token.len() > 1 && token.starts_with('v') {
             token[1..].to_string()
         } else {

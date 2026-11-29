@@ -180,8 +180,42 @@ pub fn worktree_lock_files(
     let mut files: Vec<PathBuf> = Vec::new();
     let mut unreadable: Vec<UnreadableLock> = Vec::new();
     for worktree in listed {
+        let lock: PathBuf = worktree.directory.join("toolchain.lock.json");
+        // What: the entry of a worktree git marks prunable while its directory is still there.
+        // Why: git calls an entry prunable when the `.git` file the entry points at is gone, and that is exactly what
+        //  an unmounted disk (a ZFS clone whose disk is not mounted, on this machine) and a directory a person
+        //  emptied leave behind; reading the missing lock there as a lock that declares nothing removed the installs
+        //  only that worktree's lock names (the second-pass read of `0.2.7-alpha.26`, M3). The two states cannot be
+        //  told apart from here, so both keep what the lock may name and the line says which two they are.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (worktree.directory.isDir() && worktree.prunable) { ...unreadable...; continue; }
+        // ```
+        if worktree.directory.is_dir() && worktree.prunable {
+            // What: the state, which says the directory is there and is not a checkout any more.
+            // Why: a person reading it has to see that the disk may simply not be mounted, or that the worktree was
+            //  emptied, and that this run kept everything either way.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const state = `is behind the worktree ${dir}, which git lists and marks prunable while its directory is still there (an empty directory is what an unmounted disk and a worktree a person emptied both leave), so it cannot be read`;
+            // ```
+            let state: String = format!(
+                "is behind the worktree {}, which git lists and marks prunable while its directory is still there \
+                 (an empty directory is what an unmounted disk and a worktree a person emptied both leave), so it \
+                 cannot be read",
+                worktree.directory.display()
+            );
+            unreadable.push(UnreadableLock {
+                file: lock,
+                state,
+                remedy: "mount that disk if the worktree is on one, or run `git worktree prune` if it is gone"
+                    .to_string(),
+            });
+            continue;
+        }
         if !worktree.directory.is_dir() {
-            let lock: PathBuf = worktree.directory.join("toolchain.lock.json");
             // What: the entry git reports whose directory is not there, in one of the two states git knows.
             // Why: a locked entry is waiting for a disk to come back, and `git worktree prune` leaves it alone;
             //  an unlocked one is a checkout git would prune, and it could equally be on a disk that is not mounted.
@@ -230,7 +264,7 @@ pub fn worktree_lock_files(
             });
             continue;
         }
-        files.push(worktree.directory.join("toolchain.lock.json"));
+        files.push(lock);
     }
     return Ok((files, unreadable));
 }
