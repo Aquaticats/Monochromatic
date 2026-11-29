@@ -18,6 +18,54 @@ or where the likely pick is unclear.
 The non-destructive choices the session made itself are listed at the end,
 so any of them can be undone.
 
+## Waiting off the priority path: OpenSnitch's kernel module is built for an older kernel (recorded 2026-11-29T18:28:50-05:00)
+
+Unapproved and non-final.
+It waits here because the owner's priority is guests on OVHcloud,
+and the VPN connects meanwhile through OpenSnitch's shipped loopback rule,
+which the owner chose on 2026-11-29.
+
+What was found
+(`doc/troubleshooting/opensnitch-drops-a-packet-it-can-name-no-process-for-while-its-ui-is-connected.md`,
+"Why the probe holds no record of the tunnel's handshake" and "What the host answered"):
+the installed `opensnitch-ebpf-module-git` object was compiled on 2026-11-18 against the headers of kernel `7.3.5-1`.
+Kernel `7.3.6` moved one field of the packet structure,
+so the probe that records a tunnel's own packets reads the wrong field on the running `7.3.6-3`
+and records them under ports that are not theirs.
+OpenSnitch then cannot name a program for a WireGuard tunnel's packets.
+
+The question,
+when it is asked:
+may the module be rebuilt against the running kernel's headers,
+installed,
+and `opensnitchd` restarted?
+
+- Rebuild and restart.
+  How:
+  the AUR recipe is built again with the LLVM 22 route of
+  `doc/troubleshooting/opensnitch-ebpf-module-clang-23-needs-llvm-22.md`,
+  the package is installed with `pacman`,
+  and the daemon is restarted so that it loads the new object.
+  What it changes for good:
+  one system package of the firewall.
+  What it gives up:
+  for the seconds of the restart nothing is intercepted,
+  because the queue rule lets packets pass while no daemon listens;
+  and the same rebuild is owed after every kernel upgrade that moves the field,
+  which nothing does automatically today.
+- Leave it.
+  How:
+  nothing changes;
+  the shipped loopback rule keeps the VPN's own handshake out of the queue.
+  What it gives up:
+  a WireGuard tunnel whose endpoint is not on loopback is still dropped while the OpenSnitch UI is connected,
+  and OpenSnitch's events name no program for any tunnel's packets.
+
+Ranking:
+rebuild > leave,
+because the rebuild restores what the probe is for on every tunnel,
+where leaving it covers only a tunnel that reaches its server through a local proxy.
+
 ## Veto open: what the coordinating session took on 2026-11-29 without asking (recorded 2026-11-29T06:26:56-05:00)
 
 Unapproved and non-final.

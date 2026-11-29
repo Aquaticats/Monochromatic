@@ -427,6 +427,49 @@ with `kernel.bpf_stats_enabled` set,
 `bpftool prog show name kprobe__iptunnel_xmit` reports `run_cnt`,
 which rises only if the program runs.
 
+### What the host answered, 2026-11-29T18:28:50-05:00
+
+Run by the coordinating session with `sudo`,
+after the round that wrote this record ended,
+with the tunnel connected through the shipped loopback rule and sending its keepalives.
+Every answer is a count or a field's offset;
+no address,
+port or key was printed.
+
+- The first command's shape answered empty:
+  of the map's 62 entries,
+  none had both port fields zero,
+  and none was keyed by the tunnel's real source port and the proxy's real port,
+  which is the key the daemon looks up.
+  A second read thirty seconds later,
+  of 262 entries,
+  found none keyed by the real source port with any destination port,
+  and none keyed by the real destination port with any source port.
+- So the second command decided it.
+  `bpftool perf list` names the program as attached:
+  `prog_id 74 kprobe func iptunnel_xmit offset 0`.
+  With `kernel.bpf_stats_enabled` set for 32 seconds and then put back to 0,
+  the tunnel link sent 2 packets (`/sys/class/net/<tunnel link>/statistics/tx_packets`)
+  and `run_cnt` of `kprobe__iptunnel_xmit` rose by 2;
+  `kprobe__udp_sendmsg` rose by 140 in the same seconds.
+- `pahole -C sk_buff /sys/kernel/btf/vmlinux` on the running `7.3.6-3-cachyos`:
+  `transport_header` at offset 178,
+  `mac_header` at 182,
+  `alloc_cpu` at 184.
+
+So the probe is attached and runs once for every packet the tunnel sends,
+and it writes no key under either of the packet's ports:
+it reads the field at offset 182,
+which the running kernel gives to `mac_header`,
+and the key it writes carries whatever lies where that offset points.
+That is the third candidate of "Why the probe holds no record of the tunnel's handshake",
+measured,
+and it rules out the one source could not:
+the program does run.
+What was not read is the key the probe does write,
+since telling it from the map's other entries needs the ports it wrote,
+which are not the packet's.
+
 ## Verification
 
 ### Versions under test
