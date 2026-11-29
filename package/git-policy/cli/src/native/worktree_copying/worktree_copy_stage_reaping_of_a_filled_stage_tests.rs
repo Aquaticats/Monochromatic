@@ -101,6 +101,62 @@ fn a_stage_a_live_command_is_filling_is_kept() {
     remove(root.as_path());
 }
 
+/// A stage another live process is filling is kept,
+/// and the line names that process.
+///
+/// What holds it:
+///  the marker in the journal root is judged by its own owner,
+///  and the owner here is a process this control started and ended by the handle it holds,
+///  never its own thread: the marker of one command keeps a stage from another command's reaping
+///  (issue 6703).
+#[test]
+fn a_stage_another_live_process_is_filling_is_kept() {
+    let (root, common, destination) = scene("reap-filled-by-another-process");
+    let claim: StageClaim =
+        the_claim_of_an_interrupted_add(common.as_path(), destination.as_path());
+    half_filled_stage(claim.container());
+    let container: PathBuf = claim.container().to_path_buf();
+    // What: a process of its own that holds the marker, ended by the handle this control holds.
+    // Why:  the regression the marker answers is a stage one command fills read by another command's reaping, so a
+    //  marker whose owner is this test's own thread would leave that shape uncontrolled.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const filler = spawnOwnedQuiet(new Command('sleep').arg(THE_HOLD_SECONDS));
+    // ```
+    let mut command: std::process::Command = std::process::Command::new("sleep");
+    command.arg(THE_HOLD_SECONDS);
+    let mut filler: std::process::Child =
+        crate::test_support::spawn_owned_quiet(&mut command).expect("a filler process");
+    let filler_pid: i64 = i64::from(filler.id());
+    let owner: CopyOwner = crate::worktree_copy_owner::copy_owner_of_process(filler.id())
+        .expect("the filler's identity");
+    let marker: PathBuf = journal_root(common.as_path()).join(format!(
+        "{}.{}.taking",
+        claim.identifier(),
+        owner.token()
+    ));
+    std::fs::write(marker.as_path(), owner.token().as_bytes()).expect("the filler's marker");
+    let notices: Vec<String> = reap_abandoned_stages(common.as_path()).expect("reaped");
+    filler
+        .kill()
+        .expect("the filler is ended by the handle this control holds");
+    filler.wait().expect("the filler is reaped");
+    assert!(
+        container.exists(),
+        "a live command fills this stage, whoever the claim names: {notices:?}"
+    );
+    assert!(
+        notices.iter().any(|notice: &String| {
+            return notice.contains("the command filling it")
+                && notice.contains(format!("process {filler_pid}").as_str())
+                && !notice.contains("removed the stage");
+        }),
+        "the line names the process that fills it: {notices:?}"
+    );
+    remove(root.as_path());
+}
+
 /// A stage whose filling command died is removable again,
 /// so a marker no process holds can never keep a folder for ever.
 ///
@@ -231,6 +287,80 @@ fn a_record_whose_claim_cannot_be_looked_up_is_kept() {
         "a record whose claim cannot be looked up is not swept"
     );
     assert!(maker.exists(), "the record still stands");
+    remove(root.as_path());
+}
+
+/// A stage a pending journal names is kept even when the claim beside it is an add's and its maker is gone,
+/// because the journal's own recovery resumes that copy.
+///
+/// What holds it:
+///  the reaping asks at the claim whether a pending journal names the stage,
+///  and a journal written for it is never a stage this pass removes.
+/// [`THE_HOLD_SECONDS`] is the argument a control's filler sleeps with, so a filler that outlives its control is a
+/// minute of sleep and never a loop.
+const THE_HOLD_SECONDS: &str = "60";
+
+/// A stage whose name is reached through a link above it is kept with what it holds,
+/// because the name must be the stage's own canonical path and not only a plain last component.
+///
+/// What holds it:
+///  `assert_private_path` compares the name's canonical path with the name itself,
+///  so a stage reached through a linked parent is refused even when the last component is a directory this account owns.
+///  A control that planted a link at the final component alone would stay green while that check was narrowed
+///  (the alpha.56 read's L8).
+#[test]
+fn a_stage_reached_through_a_link_above_it_is_kept_and_what_it_holds_stands() {
+    let (root, common, destination) = scene("reap-link-above-the-name");
+    let claim: StageClaim =
+        the_claim_of_an_interrupted_add(common.as_path(), destination.as_path());
+    let container: PathBuf = claim.container().to_path_buf();
+    // What: the folder the stage's name really reaches, standing somewhere else.
+    // Why:  the last component is a plain directory this account made, and only the path above it is a link, which is
+    //  the shape a check of the last component alone lets through.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const elsewhere = root.join('somebody-elses-folder');
+    // ```
+    let elsewhere: PathBuf = root.join("somebody-elses-folder");
+    create_private_directory(elsewhere.as_path()).expect("the other folder");
+    create_private_directory(
+        elsewhere
+            .join(container.file_name().expect("a name"))
+            .as_path(),
+    )
+    .expect("the stage's real folder");
+    std::fs::write(
+        elsewhere
+            .join(container.file_name().expect("a name"))
+            .join("a-file"),
+        b"not the wrapper's",
+    )
+    .expect("a file inside it");
+    let parent: PathBuf = container
+        .parent()
+        .expect("the worktrees folder")
+        .to_path_buf();
+    std::fs::remove_dir(parent.as_path()).expect("the empty folder beside the destination");
+    symlink(elsewhere.as_path(), parent.as_path())
+        .expect("a link where the destination parent was");
+    let notices: Vec<String> = reap_abandoned_stages(common.as_path()).expect("reaped");
+    assert!(
+        elsewhere
+            .join(container.file_name().expect("a name"))
+            .join("a-file")
+            .exists(),
+        "the file the name reaches never goes: {notices:?}"
+    );
+    assert!(
+        notices.iter().any(|notice: &String| {
+            return notice.contains("was not changed")
+                && notice.contains("does not hold a private directory of this account")
+                && !notice.contains("chmod -R u+w");
+        }),
+        "the line says what the name reaches: {notices:?}"
+    );
+    std::fs::remove_file(parent.as_path()).expect("the link goes before the fixture");
     remove(root.as_path());
 }
 
