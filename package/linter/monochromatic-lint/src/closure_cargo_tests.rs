@@ -368,7 +368,8 @@ fn a_git_checkout_a_lock_pins_stays_a_cold_cache() {
         ("metadata.stderr", GIT_CHECKOUT_OFFLINE),
         (
             "Cargo.lock",
-            lock_with_source(git_lock_source(GIT_SOURCE_URL, GIT_SOURCE_REVISION).as_str()).as_str(),
+            lock_with_source(git_lock_source(GIT_SOURCE_URL, GIT_SOURCE_REVISION).as_str())
+                .as_str(),
         ),
     ]);
     let manifest: PathBuf = stub.directory.join("Cargo.toml");
@@ -401,9 +402,9 @@ fn a_git_checkout_a_lock_pins_stays_a_cold_cache() {
 #[test]
 fn a_git_checkout_a_lock_pins_another_revision_is_no_cold_cache() {
     let other: String = String::from("1").repeat(GIT_SOURCE_REVISION.len());
-    let other_url: String = String::from(
-        "file:///home/user/temp/agent/alpha29-scratch/cargo-fixtures/gitdep?rev=",
-    ) + other.as_str();
+    let other_url: String =
+        String::from("file:///home/user/temp/agent/alpha29-scratch/cargo-fixtures/gitdep?rev=")
+            + other.as_str();
     let stub = scenario(&[
         ("metadata.status", "101"),
         ("metadata.stderr", GIT_CHECKOUT_OFFLINE),
@@ -501,7 +502,10 @@ fn a_git_reference_a_lock_does_not_pin_is_no_cold_cache() {
 ///  measured on 2026-11-29 in a throwaway cargo home with cargo 1.102.0-nightly (`39eba940b`)).
 /// The url is the one the answer's own `unable to update <url>` line names,
 ///  and the revision is the commit the lock pins.
-fn git_lock_source(url: &str, revision: &str) -> String {
+fn git_lock_source(
+    url: &str,
+    revision: &str,
+) -> String {
     return format!("source = \"git+{url}#{revision}\"\n");
 }
 
@@ -544,7 +548,8 @@ fn a_name_no_index_holds_is_named_beside_the_cold_index() {
     };
     assert!(reason.contains("cargo fetch --locked"), "{reason}");
     assert!(
-        reason.contains("not one any index holds") && reason.contains("a mistyped dependency reads"),
+        reason.contains("not one any index holds")
+            && reason.contains("a mistyped dependency reads"),
         "the arm a fetch cannot fill is named: {reason}"
     );
     assert!(
@@ -660,7 +665,10 @@ fn a_phrase_on_a_line_cargo_did_not_print_is_no_cause() {
             panic!("{label}: a line cargo did not print as a cause is no cold cache");
         };
         assert!(reason.contains("invalid float"), "{label}: {reason}");
-        assert!(!reason.contains("cargo fetch --locked"), "{label}: {reason}");
+        assert!(
+            !reason.contains("cargo fetch --locked"),
+            "{label}: {reason}"
+        );
     }
 }
 
@@ -693,7 +701,10 @@ fn a_lockfile_refusal_wins_over_a_phrase_in_a_path() {
 fn a_cold_phrase_in_a_path_is_no_cold_cache() {
     let stub = scenario(&[
         ("metadata.status", "101"),
-        ("metadata.stderr", A_MANIFEST_ERROR_IN_A_FOLDER_HOLDING_A_COLD_PHRASE),
+        (
+            "metadata.stderr",
+            A_MANIFEST_ERROR_IN_A_FOLDER_HOLDING_A_COLD_PHRASE,
+        ),
     ]);
     let manifest: PathBuf = stub.directory.join("Cargo.toml");
     let Dependencies::Unreadable(reason) = dependencies_missing(&stub.cargo, &manifest) else {
@@ -755,9 +766,8 @@ fn each_cause_is_read_from_its_own_answer() {
     // What: the coloured answer behind a wrapper's own line, which is the state the strip exists for.
     // Why: alpha.30 and alpha.31 both read a line before cargo's unless the escapes come off first,
     // and no control held that until this round.
-    let wrapped: String = format!(
-        "cargo-shadow: warning: ignoring RUSTUP_TOOLCHAIN=/x\n{COLOURED_COLD_REGISTRY}"
-    );
+    let wrapped: String =
+        format!("cargo-shadow: warning: ignoring RUSTUP_TOOLCHAIN=/x\n{COLOURED_COLD_REGISTRY}");
     let stopped: OfflineStop = offline_stop(wrapped.as_str());
     assert_eq!(stopped.cause, OfflineCause::Missing, "{stopped:?}");
     assert_eq!(

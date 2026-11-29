@@ -51,7 +51,12 @@ fn a_lockfile_that_pins_the_revision_answers_yes() {
 #[test]
 fn a_lockfile_that_pins_another_revision_answers_no() {
     let other: String = String::from("0".repeat(ANSWERED_REVISION.len()));
-    assert!(!pins_git_source(pinned_lock().as_str(), format!("{ANSWERED_URL}#").replace(ANSWERED_REVISION, other.as_str()).as_str()));
+    assert!(!pins_git_source(
+        pinned_lock().as_str(),
+        format!("{ANSWERED_URL}#")
+            .replace(ANSWERED_REVISION, other.as_str())
+            .as_str()
+    ));
 }
 
 /// A lockfile that names the source and pins nothing answers no.
@@ -77,7 +82,10 @@ fn a_fragment_is_dropped_and_a_url_without_one_is_kept() {
         without_fragment("file:///g?rev=6ad0#6ad0"),
         "file:///g?rev=6ad0"
     );
-    assert_eq!(without_fragment("file:///g?branch=side"), "file:///g?branch=side");
+    assert_eq!(
+        without_fragment("file:///g?branch=side"),
+        "file:///g?branch=side"
+    );
 }
 
 /// The nearest lockfile at or above a package is the one asked about,

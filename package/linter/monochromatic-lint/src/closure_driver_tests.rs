@@ -557,7 +557,9 @@ fn a_custom_toolchain_override_is_offered_the_link_that_creates_it() {
         NEEDED,
         "WARM",
     ) else {
-        panic!("a directory override naming a toolchain that is not linked is a missing prerequisite");
+        panic!(
+            "a directory override naming a toolchain that is not linked is a missing prerequisite"
+        );
     };
     assert!(
         reason.contains("`rustup toolchain link <name> <toolchain directory>`"),

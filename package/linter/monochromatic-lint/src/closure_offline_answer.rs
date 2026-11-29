@@ -461,15 +461,16 @@ pub(crate) fn offline_stop(stderr: &str) -> OfflineStop {
             };
         }
     }
-    let cause: OfflineCause = if said.contains(NO_MATCHING_PACKAGE) || said.contains(FAILED_TO_DOWNLOAD) {
-        OfflineCause::Missing
-    } else if said.contains(NO_MATCHING_VERSION) {
-        OfflineCause::NoVersionMatches
-    } else {
-        OfflineCause::Other
-    };
+    let cold_cause: OfflineCause =
+        if said.contains(NO_MATCHING_PACKAGE) || said.contains(FAILED_TO_DOWNLOAD) {
+            OfflineCause::Missing
+        } else if said.contains(NO_MATCHING_VERSION) {
+            OfflineCause::NoVersionMatches
+        } else {
+            OfflineCause::Other
+        };
     return OfflineStop {
-        cause,
+        cause: cold_cause,
         line: said,
         git_source: None,
     };

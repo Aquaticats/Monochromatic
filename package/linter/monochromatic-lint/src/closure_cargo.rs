@@ -18,6 +18,12 @@
 //! function runDylint(cargo: Path, library: Path, manifest: Path, setup: PackageSetup): Output; // throws string
 //! ```
 
+/// Import the lockfile a git answer is measured against.
+use crate::closure_lockfile::{
+    lockfile_at_or_above,
+    pins_git_source,
+    without_fragment,
+};
 /// Import what an offline answer says and the two messages it earns.
 use crate::closure_offline_answer::{
     OfflineCause,
@@ -26,12 +32,6 @@ use crate::closure_offline_answer::{
     offline_stop,
     unreadable_message,
     whole_answer,
-};
-/// Import the lockfile a git answer is measured against.
-use crate::closure_lockfile::{
-    lockfile_at_or_above,
-    pins_git_source,
-    without_fragment,
 };
 /// Import the package setup that adds variables and arguments to the run.
 use crate::closure_probe::PackageSetup;
