@@ -3,8 +3,10 @@
 The first part is the round of 2026-11-27 over `0.6.1-alpha.48`.
 The part about the alpha.52 second pass is the round of 2026-11-28
 over `0.6.1-alpha.52`.
-The last part is the round of 2026-11-28 that fixed a removal no real pool could
-finish in `0.6.1-alpha.53` and `0.6.1-alpha.54`.
+The part about the removal no real pool could finish is the round of 2026-11-28
+over `0.6.1-alpha.53` and `0.6.1-alpha.54`.
+The last part is the round of 2026-11-28 that kept the forced removal's two
+promises in `0.6.1-alpha.54`.
 Each part is unapproved and non-final.
 
 ## The alpha.48 release passes
@@ -2644,3 +2646,247 @@ with `MemoryMax`,
   used `sudo` or started a service manager.
 - No whole container gate,
   no mutation campaign and no independent review.
+
+## The forced removal one release promised, and the two stops a person met
+
+Round of 2026-11-28,
+unapproved and non-final,
+fixing issues 6671 and 6672.
+Only the owner declares it complete.
+
+### What the release promised
+
+`monochromatic-git-policy-cli-v0.6.1-alpha.54` is the one alpha that carries the
+force gradation:
+`git ls-tree --name-only monochromatic-git-policy-cli-v0.6.1-alpha.54
+package/git-policy/cli/src/native/worktree_clone_removal_proof_and_plan/`
+lists
+`removal_force.rs`,
+`removal_forced_acts.rs` and
+`removal_forced_start.rs`,
+and the same command on the `-alpha.53` and `-alpha.52` tags lists none of the
+three.
+That release made both promises this part is about:
+
+- `removal_force_refusal_sentences.rs:44` in it printed,
+  to a person whose slot holds a destruction plan that cannot be read:
+  "One force goes past this plan:
+  `git worktree remove --force {slot}` proves the
+  clone by the record's GUID against the pool,
+  destroys the clone and its
+  snapshots from the pool's own list,
+  and deletes the plan file."
+- `SPEC.md` and `README.md` in it,
+  following the owner's "Two force does everything.
+  One force - you pick.",
+  said that two forces pass every refusal the removal has,
+  the staging folder's among them.
+
+Both are sentences about the release the person had,
+and that release did neither.
+The two releases before it promised nothing here,
+because they carried no force count at all.
+
+### What a person met
+
+A slot whose destruction plan stops before its header met that same sentence again,
+for `git worktree remove --force <slot>` and for `--force --force`,
+exit `1` both times,
+and the plan's bytes still where they were.
+The guest of this round printed,
+for both counts and 0.53 s into the command:
+
+```text
+the destruction plan at <plan file> stops before the header fields it declares in its bytes, where it holds `1 of 19 header lines`. Nothing was destroyed by this refusal, and this plan is neither moved nor deleted. ... One force goes past this plan: `git worktree remove --force fix-flaky-test` proves the clone by the record's GUID against the pool, ...
+```
+
+Two forces over a slot whose clone name had been reused waited thirty seconds and
+stopped with
+
+```text
+the unmount step `receipt` did not prove the clone absent (no result for this request was filed within 30000 milliseconds, so the mount was not confirmed in the caller's view. ...)
+```
+
+while the handler's own sweep line,
+one a second,
+said
+
+```text
+refused <checkout>/<slot> slot=<slot> step=staging-folder: the staging folder monochromatic-git-policy-cli-staging-<the pool's GUID> could not be opened without crossing a mount: No such file or directory (os error 2). Nothing was bound or moved, and the wrapper creates that folder before a removal asks the handler to bind it
+```
+
+### Cause A: the forced start read the plan again
+
+`removal_resume::start_the_removal_with_force` handed an unreadable plan to
+`removal_forced_start::the_forced_start_past_a_plan`,
+which entered `removal_entry::enter_the_removal_with_force`.
+That entry's first read was the standing plan
+(`prepare_the_removal_over_a_plan`),
+so the run refused with `RemovalStop::PlanUnreadable` before it proved anything,
+and the force count decided only which entry was reached,
+never what the entry read.
+
+The step that decides what an entry does with a standing plan is
+`removal_entry::WhatTheEntryDoesWithAPlan` now:
+a fresh entry refuses one,
+a resumed removal adopts one,
+and `enter_the_removal_past_a_plan`,
+which only the forced start calls,
+reads none.
+The plan this run writes takes the unreadable file's name,
+and `ForcedActs::the_unreadable_plan` already named that file for the records'
+end,
+which removes it after the destruction that makes removing it safe.
+
+### Cause B: the wrapper named the clone by the add's record and the handler by the pool's
+
+Read in the guest of this round over arm 3,
+with everything below the guest's own output.
+The handler's unmount turn opens
+`<the account's cache>/monochromatic-git-policy-cli-staging-<guid>`,
+where the GUID is the one it verified in the pool for the name the slot's record
+holds
+(`sweep_unmount_under_the_claim.rs`,
+`expected.guid = verified.dataset`),
+and it files its receipt under that same GUID
+(`sweep_one_clone_answers.rs`,
+`dataset: verified.dataset`).
+The removal named the other side of the same record:
+`removal_entry.rs` and `removal_resume.rs` both called
+`request.staging.make_the_folder(prepared.recorded.clone_guid)`,
+and `LiveRemovalUnmount::open` captured the record's GUID for its wait.
+
+In one arm-3 run the binding record held
+
+```text
+cloneGuid=18266244429673246826
+```
+
+the account's cache during that run's wait held one folder,
+
+```text
+monochromatic-git-policy-cli-staging-6977187712291190599
+```
+
+(that run's binding held `cloneGuid=6977187712291190599` a look later),
+and the handler's line for the run read
+
+```text
+step=staging-folder: the staging folder monochromatic-git-policy-cli-staging-587102416898361705 could not be opened ...
+```
+
+So the wrapper made a folder nothing opens and waited for a receipt no handler
+files under that name,
+while the handler answered `cancelled` at `staging-folder` about a folder the
+wrapper believed it had made.
+
+That is also why the round that found this could not settle it by planting either
+GUID's folder:
+the folder was one of two names the removal had to agree with the handler on.
+The other was the receipt's dataset,
+which the removal compares with the GUID it asked under
+(`unmount_request::verify_the_answer`),
+and a planted folder alone left that comparison failing.
+
+The removal now takes the clone from
+`prepared.proven.identities.clone.guid`,
+the identity the proof read live and the one `facts_of` already wrote into the
+plan,
+and the unmount seam states it:
+`RemovalUnmount::request_the_unmount` takes the dataset the answer must be filed
+under,
+and `LiveRemovalUnmount` waits for that receipt rather than one captured when it
+opened.
+
+### The steps after the destroy that compared the record with the plan
+
+Naming the live clone at the folder and the receipt got the guest's arms 2 and 3
+past their unmount,
+and each then stopped one step further on:
+
+- arm 3 stopped at the deferred-origin check with
+  "the clone `<clone>` names `<checkout>@...-origin-<nonce>-again` as its origin,
+  and this removal recorded `<checkout>@...-origin-<nonce>`":
+  `facts_of` took the clone's name and both origin fields from the add's record
+  while taking every identity from the pool's answer,
+  so the plan held one name of one object with another object's GUID.
+  `ProvenRemoval` carries `ProvenNames` now,
+  the three names the pool answered for the objects this run destroys,
+  and a proof that compares every identity with the record answers the record's
+  own three names.
+- the same arm then stopped at the settle with
+  "the clone is proved destroyed,
+  and the settle stopped at `the managed lock`
+  (the destruction proof names the clone `<clone>`
+  and the record names `<clone>`,
+  so nothing was released)":
+  the proof is built from the plan's clone and the lock's release compares it
+  with the binding's,
+  and over a reused name those are two objects.
+  The absence check that opens the settle proves the name answers nothing,
+  so both GUIDs are gone and the lock is the add's own;
+  `WhichCloneThisRunDestroyed` names the two cases and the settle builds its
+  proof from the clone the binding names in the second one.
+- two steps destroyed something the record does not authorize if left as they
+  stood.
+  The origin cleanup destroys the checkout's snapshot the clone was made from on
+  the add's word,
+  and a clone the pool answered with another GUID is not the one that word is
+  about,
+  so such a run attempts no origin cleanup and its report says so;
+  and the records' end removes a binding that names this slot when the clone was
+  destroyed without a proof,
+  where it still refuses a binding of another slot or another clone.
+
+### Why no host control saw either
+
+- The entry's controls answer a scripted pool and never read a plan folder after a
+  forced start,
+  so nothing entered a removal over a file whose bytes refuse.
+- Every unmount a control answered was filed for the GUID that control stated,
+  and every removal named the record's GUID,
+  so the two agreed by construction in every control.
+  No control stated the handler's rule,
+  that the answer's dataset is the pool's answer,
+  over a clone whose record and pool disagree.
+
+### What now holds it
+
+- `removal_staging_folder::over_a_reused_name_tests::a_reused_names_removal_with_two_forces_reaches_its_destroy`
+  runs a whole removal with two forces over a pool that answers another GUID,
+  and reads the removal's own report for the dataset,
+  the batch,
+  the head,
+  the plan,
+  the binding,
+  the origin cleanup it did not attempt,
+  and both GUIDs.
+- `removal_resume::tests::a_forced_start_goes_past_a_plan_it_cannot_read` plants a
+  grammatical plan through the removal's own writer,
+  takes out every line after the version line,
+  and asks `start_the_removal_with_force` with one force and with two.
+  It asserts the start's own answer,
+  the file the run carries for the records' end,
+  the line that names it,
+  and that the file holds the plan the run wrote.
+  On the tree before this round it stopped with the sentence the release printed.
+- `removal_staging_folder::over_a_reused_name_tests::a_reused_names_removal_makes_the_folder_the_handler_opens`
+  states the pool's answer once and reads it from both of the handler's facts:
+  the folder it opens first and the dataset it files the receipt under.
+  On the tree before this round it read
+  `left: [DatasetGuid { value: <the record's GUID> }]` against
+  `right: [DatasetGuid { value: <the pool's GUID> }]`,
+  and with that claim held aside it stopped at `answer-dataset`.
+- The guest arms of the forced removal ran on the merged tree,
+  and their lines are in the round's report.
+
+### What is open
+
+- The forced arm that ends other holders is still not switched on,
+  so no release yet makes two forces pass another process's hold.
+- The thirty-second wait a person met is
+  `mount_request_wait::PROVISIONAL_MOUNT_REQUEST_DEADLINE`,
+  and this round left it as it stands.
+- A removal over a reused name whose handler reads the pool again between the
+  removal's proof and its own answer can still meet the two names apart;
+  no measurement of this round shows that window.

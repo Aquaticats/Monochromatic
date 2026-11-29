@@ -107,6 +107,8 @@
 //! - `removal_reads.rs`:
 //!   the pool reads the proof makes,
 //!   as a seam with one live implementation over the binding.
+//! - `lineage_proof_comparisons.rs`:
+//!   the rules both proofs judge one inventory by.
 //! - `lineage_proof.rs`:
 //!   the three checks,
 //!   the origin-side comparison and the refusal each makes.
@@ -187,6 +189,7 @@ pub mod canonical_decimal;
 pub mod fresh_holder_scan;
 pub mod holder_report;
 pub mod lineage_proof;
+mod lineage_proof_comparisons;
 pub mod loss_names;
 pub mod plan_attempt_parse;
 pub mod plan_bounds;

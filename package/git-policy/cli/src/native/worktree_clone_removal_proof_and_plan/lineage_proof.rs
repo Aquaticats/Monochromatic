@@ -32,17 +32,12 @@
 //! const proven = proveTheLineage(reads, recorded);
 //! ```
 
-use crate::worktree_clone_binding_record::binding_inventory::{
-    EntryKind,
-    InventoryRecord,
-};
+use crate::worktree_clone_binding_record::binding_inventory::InventoryRecord;
 use crate::worktree_clone_mount_protocol::dataset_guid::DatasetGuid;
+use crate::worktree_clone_removal_proof_and_plan::lineage_proof_comparisons::prove_every_object_belongs;
 use crate::worktree_clone_removal_proof_and_plan::plan_record::PlanSnapshot;
 use crate::worktree_clone_removal_proof_and_plan::removal_identities::RecordedBinding;
-use crate::worktree_clone_removal_proof_and_plan::removal_inventory::{
-    LiveInventory,
-    LiveObject,
-};
+use crate::worktree_clone_removal_proof_and_plan::removal_inventory::LiveInventory;
 use crate::worktree_clone_removal_proof_and_plan::removal_reads::RemovalPoolReads;
 use crate::worktree_clone_removal_proof_and_plan::removal_stop::RemovalStop;
 use crate::worktree_removal_deferred_origin_check::origin_mark::{
@@ -392,73 +387,6 @@ pub fn prove_the_live_lineage(
             origin_snapshot: String::from(origin_snapshot_name.as_str()),
         },
     });
-}
-
-/// What:
-///  Whether every live object is the clone's own:
-///  each snapshot newer than the clone,
-///  and no object carrying a GUID the origin side recorded.
-/// Why:
-///  A promoted clone's snapshot list holds the transferred origin names at or below the origin
-///  snapshot's group,
-///  and item 13 saw a bookmark travel with an unchanged tuple,
-///  so the transaction group and the origin-side GUIDs are the two facts that tell inherited history
-///  from a clone's own.
-///
-/// # Throws
-/// The first object that is not the clone's own,
-/// which is the one a person needs to see.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// proveEveryObjectBelongsToTheClone(inventory, recorded, originInventory);
-/// ```
-fn prove_every_object_belongs(
-    inventory: &LiveInventory,
-    recorded: &RecordedBinding,
-    origin_inventory: &InventoryRecord,
-) -> Result<(), RemovalStop> {
-    for object in &inventory.objects {
-        if object.kind == EntryKind::Snapshot && object.createtxg <= recorded.clone_createtxg {
-            return Err(RemovalStop::TransferredHistory {
-                clone: recorded.clone_dataset.clone(),
-                snapshot: object.full_name(),
-                createtxg: object.createtxg,
-                clone_createtxg: recorded.clone_createtxg,
-            });
-        }
-        if let Some(held) = origin_side_hit(object, origin_inventory) {
-            return Err(RemovalStop::OriginSideHit {
-                kind: object.kind,
-                name: object.full_name(),
-                guid: held.guid,
-            });
-        }
-    }
-    return Ok(());
-}
-
-/// What:
-///  The origin-side inventory's entry one live object's GUID matches,
-///  whatever its kind.
-/// Why:
-///  Item 13 saw the bookmark move with an unchanged tuple,
-///  so a comparison that read only snapshots would miss the very object it measured.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const hit = originInventory.entries.find(e => e.guid === object.guid);
-/// ```
-fn origin_side_hit(
-    object: &LiveObject,
-    origin_inventory: &InventoryRecord,
-) -> Option<crate::worktree_clone_binding_record::binding_inventory::InventoryEntry> {
-    for entry in &origin_inventory.entries {
-        if entry.guid == object.guid {
-            return Some(entry.clone());
-        }
-    }
-    return None;
 }
 
 /// One identity read,
