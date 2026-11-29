@@ -8,11 +8,6 @@ import {
 } from '../../cli/bin/container-limits.ts';
 
 /**
- Same installed Rust runtime image as the linter's fuzz sidecar; the targets are pure and need no Git.
- */
-export const baseImage = '62ba2f7ce22ba9bc501110d3452c7ae814fba367c46f7eea3629a79286353884';
-
-/**
  Concurrent worktrees set GIT_POLICY_NATIVE_IMAGE_TAG so one snapshot never runs another's image.
  */
 const imageTag = process.env

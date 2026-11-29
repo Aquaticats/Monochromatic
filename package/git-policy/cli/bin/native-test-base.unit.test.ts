@@ -1,5 +1,5 @@
 import { createHash, } from 'node:crypto';
-import { readFile, } from 'node:fs/promises';
+import { readdir, readFile, } from 'node:fs/promises';
 import { join, } from 'node:path';
 
 import {
@@ -8,6 +8,11 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
+import {
+  baseImageInstructions,
+  baseImageNameProblem,
+  containerfileBaseProblem,
+} from './native-fuzz-base-image.ts';
 import { testBaseTag, browserslistDataLockPath, } from './native-test-base.ts';
 
 /**
@@ -59,6 +64,78 @@ const derivedContainerfiles = [
     'concurrent-commits.Containerfile',
   ),
 ] as const;
+
+/**
+ The base image the fuzz sidecars used to pin by ID, copied from the issue that found both campaigns unable to build
+ (issue 6694): a Debian Rust image no repository code builds, which left this host's store.
+ */
+const pinnedFuzzBaseImage = '62ba2f7ce22ba9bc501110d3452c7ae814fba367c46f7eea3629a79286353884';
+
+/**
+ `bin` folders of the Rust fuzz sidecars, relative to the package root: the modules that write their Containerfiles.
+ */
+const fuzzSidecarBinFolders = [
+  join(
+    '..',
+    'cli.fuzz',
+    'bin',
+  ),
+  join(
+    '..',
+    '..',
+    'linter',
+    'monochromatic-lint.fuzz',
+    'bin',
+  ),
+] as const;
+
+/**
+ Spellings of a pinned base image, and what each one is, as the fuzz sidecars must never hold one.
+ */
+const pinnedBaseSpellings: readonly { readonly pattern: RegExp; readonly what: string; }[] = [
+  {
+    pattern: /(?<![0-9a-z])[0-9a-f]{64}(?![0-9a-z])/u,
+    what: 'a bare image ID',
+  },
+  {
+    pattern: /@sha256:/u,
+    what: 'a digest',
+  },
+  {
+    pattern: /FROM /u,
+    what: 'a base instruction of its own',
+  },
+];
+
+/**
+ Lines of a module that are prose rather than code: comments, in TypeScript or in a Containerfile the module writes.
+
+ @param line - one line of a source module
+
+ @returns true for a line whose first character starts a comment
+ */
+function isComment(line: string,): boolean {
+  /**
+   The line without the indentation before its first token.
+   */
+  const trimmed = line.trimStart();
+  return trimmed.startsWith('//') || trimmed.startsWith('*') || trimmed.startsWith('/*');
+}
+
+/**
+ A Containerfile text of the shape the record asks for, with one more instruction added.
+
+ @param extra - lines a test adds after the base instructions
+
+ @returns the Containerfile text, ending in a newline
+ */
+function containerfileWith(extra: readonly string[],): string {
+  return [
+    ...baseImageInstructions(),
+    ...extra,
+    '',
+  ].join('\n');
+}
 
 await describe({
   name: testBaseTag.name,
@@ -239,6 +316,162 @@ await describe({
           expect(text.includes('@sha256:')).toBe(false);
         },
       });
+    }),
+  ],
+});
+
+await describe({
+  name: 'fuzz sidecar base image naming',
+  children: [
+    it({
+      name: `${baseImageInstructions.name} is the ARG and FROM pair the container base decision writes`,
+      fn: async () => {
+        expect(baseImageInstructions()).toEqual([
+          'ARG CACHYOS_IMAGE=docker.io/cachyos/cachyos:latest',
+          'FROM ${CACHYOS_IMAGE}',
+        ]);
+      },
+    }),
+    describe({
+      name: baseImageNameProblem.name,
+      children: [
+        it({
+          name: 'accepts every CachyOS reference the resolver may return, on its latest tag',
+          fn: async () => {
+            for (const base of [
+              'docker.io/cachyos/cachyos-v4:latest',
+              'docker.io/cachyos/cachyos-v3:latest',
+              'docker.io/cachyos/cachyos:latest',
+            ])
+              expect(baseImageNameProblem({ base, })).toBeUndefined();
+          },
+        }),
+        it({
+          name: 'refuses the bare image ID both fuzz campaigns pinned, and says it is an ID',
+          fn: async () => {
+            expect(baseImageNameProblem({ base: pinnedFuzzBaseImage, }))
+              .toContain('is a bare image ID');
+          },
+        }),
+        it({
+          name: 'refuses a tag other than latest, another registry, and a digest',
+          fn: async () => {
+            expect(baseImageNameProblem({ base: 'docker.io/cachyos/cachyos:1.0', }))
+              .toContain('is not one of the CachyOS images the resolver names on the latest tag');
+            expect(baseImageNameProblem({ base: 'docker.io/library/ubuntu:24.04', }))
+              .toContain('is not one of the CachyOS images the resolver names on the latest tag');
+            expect(baseImageNameProblem({
+              base: `docker.io/cachyos/cachyos-v4@sha256:${pinnedFuzzBaseImage}`,
+            })).toContain('carries a digest');
+          },
+        }),
+      ],
+    }),
+    describe({
+      name: containerfileBaseProblem.name,
+      children: [
+        it({
+          name: 'accepts a Containerfile that names its base through the argument alone',
+          fn: async () => {
+            expect(containerfileBaseProblem({
+              containerfile: 'Containerfile',
+              text: containerfileWith(['COPY bin /fuzz/bin',]),
+            })).toBeUndefined();
+          },
+        }),
+        it({
+          name: 'refuses the pinned ID as a stage base, as the issue wrote it',
+          fn: async () => {
+            expect(containerfileBaseProblem({
+              containerfile: 'Containerfile',
+              text: `FROM ${pinnedFuzzBaseImage}\nCOPY bin /fuzz/bin\n`,
+            })).toContain('does not name its base with ARG CACHYOS_IMAGE');
+          },
+        }),
+        it({
+          name: 'refuses a second stage whose base is written out',
+          fn: async () => {
+            expect(containerfileBaseProblem({
+              containerfile: 'Containerfile',
+              text: containerfileWith([
+                'FROM docker.io/cachyos/cachyos:latest',
+                'COPY bin /fuzz/bin',
+              ],),
+            })).toContain('base instructions');
+          },
+        }),
+        it({
+          name: 'refuses a digest and a bare ID anywhere else in the file',
+          fn: async () => {
+            expect(containerfileBaseProblem({
+              containerfile: 'Containerfile',
+              text: containerfileWith([
+                'COPY bin /fuzz/bin',
+                `RUN ["echo", "docker.io/cachyos/cachyos-v4@sha256:${pinnedFuzzBaseImage}"]`,
+              ],),
+            })).toContain('carries a digest');
+            expect(containerfileBaseProblem({
+              containerfile: 'Containerfile',
+              text: containerfileWith([
+                'COPY bin /fuzz/bin',
+                `COPY ${pinnedFuzzBaseImage} /fuzz/bin/base`,
+              ],),
+            })).toContain('holds a bare image ID');
+          },
+        }),
+      ],
+    }),
+    it({
+      name: 'every block of a fuzz sidecar that writes a Containerfile takes the base from the shared module, and none pins one',
+      fn: async () => {
+        for (const folder of fuzzSidecarBinFolders) {
+          /**
+           Directory of one sidecar's verification scripts.
+           */
+          const directory = join(
+            import.meta.dirname,
+            '..',
+            folder,
+          );
+          /**
+           The sidecar's script file names, in the directory's own order.
+           */
+          const names = await readdir(directory,);
+          expect(names.length,).toBeGreaterThan(0,);
+          /**
+           Text of every script that names the base module, and how many do, so a sidecar that lost the import fails.
+           */
+          let importingScripts = 0;
+          for (const name of names) {
+            if (!name.endsWith('.ts'))
+              continue;
+            /**
+             Text of one script.
+             */
+            const text = await readFile(
+              join(
+                directory,
+                name,
+              ),
+              'utf8',
+            );
+            if (text.includes('native-fuzz-base-image.ts'))
+              importingScripts += 1;
+            for (const { pattern, what, } of pinnedBaseSpellings) {
+              for (const line of text.split('\n')) {
+                if (isComment(line,))
+                  continue;
+                expect(
+                  pattern.test(line,)
+                    ? `${folder}/${name}: ${what}: ${line.trim()}`
+                    : undefined,
+                ).toBeUndefined();
+              }
+            }
+          }
+          expect(importingScripts,).toBeGreaterThan(0,);
+        }
+      },
     }),
   ],
 });

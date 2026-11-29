@@ -16,12 +16,17 @@ import {
   defaultContainerLimits,
 } from '../../cli/bin/container-limits.ts';
 import {
+  type FuzzBaseImage,
+  baseImageInstructions,
+  fuzzBaseImage,
+  refusePinnedContainerfile,
+} from '../../cli/bin/native-fuzz-base-image.ts';
+import {
   NativeVerificationError,
   runCommand,
 } from '../../cli/bin/native-verification-process.ts';
 import { buildInstrumentedTargets } from './fuzz-build.ts';
 import {
-  baseImage,
   buildMemory,
   maxInputBytes,
   runImage,
@@ -56,16 +61,23 @@ await mkdir(
 /**
  Build the run image holding only the instrumented binaries, corpus and dictionaries.
 
+ Fuzz execution needs nothing but the image's C library, so this build stays offline: the base tag is already on the
+ host from the campaign's one pull, and the resolver's reference reaches the Containerfile as a build argument.
+
  @param source - this package's directory
 
  @param context - build context
+
+ @param base - the resolved base image and the arguments that hand it to the Containerfile
  */
 async function buildRunImage({
   source,
   context,
+  base,
 }: {
   readonly source: string;
   readonly context: string;
+  readonly base: FuzzBaseImage;
 }): Promise<void> {
   await cp(
     join(
@@ -89,27 +101,35 @@ async function buildRunImage({
     ),
     { recursive: true },
   );
+  /**
+   The Containerfile text, checked against the record's base rule before podman reads it.
+   */
+  const text = [
+    '# Fuzz execution has no compiler, registry, repository, home, or credential mounts.',
+    ...baseImageInstructions(),
+    'COPY bin /fuzz/bin',
+    'COPY corpus /fuzz/corpus',
+    'COPY dictionary /fuzz/dictionary',
+    `RUN ${JSON.stringify([
+      'mkdir',
+      '--parents',
+      ...targets.map(function artifactDirectory(target) {
+        return `/fuzz/artifacts/${target.name}`;
+      }),
+    ])}`,
+    'WORKDIR /fuzz',
+    '',
+  ].join('\n');
+  refusePinnedContainerfile({
+    containerfile: 'Run.Containerfile',
+    text,
+  });
   await writeFile(
     join(
       context,
       'Run.Containerfile',
     ),
-    [
-      '# Fuzz execution has no compiler, registry, repository, home, or credential mounts.',
-      `FROM ${baseImage}`,
-      'COPY bin /fuzz/bin',
-      'COPY corpus /fuzz/corpus',
-      'COPY dictionary /fuzz/dictionary',
-      `RUN ${JSON.stringify([
-        'mkdir',
-        '--parents',
-        ...targets.map(function artifactDirectory(target) {
-          return `/fuzz/artifacts/${target.name}`;
-        }),
-      ])}`,
-      'WORKDIR /fuzz',
-      '',
-    ].join('\n'),
+    text,
   );
   await runCommand({
     command: 'podman',
@@ -118,6 +138,7 @@ async function buildRunImage({
       '--network=none',
       '--http-proxy=false',
       '--pull=never',
+      ...base.buildArguments,
       ...buildLimitArguments(defaultContainerLimits),
       '--tag',
       runImage,
@@ -205,6 +226,10 @@ await using context = await mkdtempDisposable(join(
   'git-policy-cli-fuzz-',
 ));
 /**
+ The CachyOS image this host's CPU runs, on its latest tag, which both images of this campaign start from.
+ */
+const base = await fuzzBaseImage({ imageName: 'git-policy-cli-fuzz', });
+/**
  Directory under the package's `target/` that keeps the evidence of every campaign.
  */
 const outputRoot = join(
@@ -228,6 +253,7 @@ await buildInstrumentedTargets({
   context: context.path,
   evidence,
   compiler,
+  base,
 });
 await writeFile(
   join(
@@ -236,7 +262,8 @@ await writeFile(
   ),
   `${JSON.stringify(
     {
-      baseImage,
+      baseImage: base.image,
+      baseImageId: base.id,
       compilerVersion,
       targets: targets.map(function targetName(target) {
         return target.name;
@@ -272,6 +299,7 @@ else {
   await buildRunImage({
     source,
     context: context.path,
+    base,
   });
   console.log(`Fuzz evidence: ${evidence}`);
   /**
