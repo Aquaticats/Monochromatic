@@ -25,6 +25,11 @@ export type VmInfo = {
   readonly name: string;
   readonly state: string;
   /**
+   Place the machine stands in, for a backend whose machines stand in more than
+   one: a cloud region's public name, or absent when the backend has one place.
+   */
+  readonly region?: string;
+  /**
    Memory the guest was given, in gibibytes, or absent when the backend cannot
    tell.
    */

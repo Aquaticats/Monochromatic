@@ -1,14 +1,19 @@
 /**
  Which regions an operation may use, and in what order.
 
- The default list is the project's own: every region the API reports whose
- `countryCode` is Canada's, whose status is `UP`, and whose `services` hold an
- `instance` service that is `UP`, in name order. The country comes from that
- field alone, so a region whose name suggests a country it is not in is never
- selected, and no region name is written into this source. The service matters
- because a project also lists regions that offer storage only, under names that
- differ from an instance region's by a digit, and OVHcloud answers 404 to a
- flavor list for one of those.
+ The default list is the project's own: every region the API reports whose status
+ is `UP` and whose `services` hold an `instance` service that is `UP`, whatever
+ its country, in the order {@link orderRegions} gives. No region name is written
+ into this source: the country and the continent come from the API's own fields.
+ The service matters because a project also lists regions that offer storage
+ only, under names that differ from an instance region's by a digit, and
+ OVHcloud answers 404 to a flavor list for one of those.
+
+ The owner's words of 2026-11-29 open every region to this backend
+ (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+ "`mvm` on OVHcloud may make its machines in any region"), so the country no
+ longer selects anything and a project whose own region fills up falls through to
+ another.
 
  An explicit `--location`, then a comma series in `MVM_OVH_REGIONS`, replaces the
  default list, in that order, as the Hetzner backend's location reading does.
@@ -21,11 +26,13 @@ import {
   listRegionNames,
 } from './api-resources.ts';
 import {
-  CANADA_COUNTRY_CODE,
+  ENDPOINT_CONTINENTS,
+  ENDPOINT_ENV,
   envRegions,
   parseRegions,
   REGION_INSTANCE_SERVICE,
   REGION_STATUS_UP,
+  resolveEndpointRoot,
   SERVICE_STATUS_UP,
 } from './config.ts';
 import type { OvhRegion, } from './types.ts';
@@ -56,39 +63,95 @@ function offersInstances(region: OvhRegion,): boolean {
 }
 
 /**
- Keeps the regions a create may use by default: those the API reports as
- Canadian, up, and offering an instance service that is up, in name order so
- the fallback order never depends on the order OVHcloud happens to answer in.
- 
+ Puts the regions nearest the account's API host first, then the rest, each group
+ in name order.
+
+ The API host says where the account is served and not where a machine runs
+ (`OVH_ENDPOINT`, read by {@link resolveEndpointRoot}), and a machine on the same
+ continent as that host answers this machine's SSH commands and file transfers in
+ fewer seconds than one across an ocean: the round measured on 2026-11-29 puts a
+ create until SSH answers at a ratio of
+ `<report>` in Europe against Canada, and a file's push and pull at
+ `<report>`. Within a continent the measured difference is not resolved, so name
+ order there keeps the fallback fixed and readable rather than invented.
+
+ A host this build knows no continent for puts every region in one group, so the
+ default list is name order and nothing else.
+
  @param details - region records from `GET /cloud/project/{serviceName}/region/{regionName}`
- 
- @returns selected region names, ascending
- 
+
+ @param endpointRoot - the API root the project is read through, as the environment names it
+
+ @returns the default regions, nearest continent first
+
  @example
  ```ts
- selectDefaultRegions({ details }); // ['bhs5', 'gra9']
+ orderRegions({ details, endpointRoot: 'https://ca.api.ovh.com' });
+ ```
+ */
+export function orderRegions({
+  details,
+  endpointRoot,
+}: {
+  readonly details: readonly OvhRegion[];
+  readonly endpointRoot: string;
+},): readonly string[] {
+  /**
+   Continents the account's own host sits on, empty when this build knows none.
+   */
+  const preferred = ENDPOINT_CONTINENTS[endpointRoot] ?? [];
+  return details
+    .toSorted(function nearestThenName(
+      left,
+      right,
+    ) {
+      /**
+       Whether the left region stands on the account's own continent.
+       */
+      const leftNear = preferred.includes(left.continentCode,);
+      /**
+       Whether the right region stands on the account's own continent.
+       */
+      const rightNear = preferred.includes(right.continentCode,);
+      if (leftNear !== rightNear) {
+        return leftNear ? (-1) : 1;
+      }
+      return left.name.localeCompare(right.name,);
+    },)
+    .map(function regionName(region,) {
+      return region.name;
+    },);
+}
+
+/**
+ Keeps the regions a create may use by default: those the API reports as up and
+ offering an instance service that is up, nearest the account's host first.
+
+ @param details - region records from `GET /cloud/project/{serviceName}/region/{regionName}`
+
+ @param endpointRoot - the API root the project is read through
+
+ @returns selected region names, nearest continent first and then by name
+
+ @example
+ ```ts
+ selectDefaultRegions({ details, endpointRoot: 'https://ca.api.ovh.com' });
+ // ['bhs5', 'de1', 'gra11']
  ```
  */
 export function selectDefaultRegions({
   details,
+  endpointRoot,
 }: {
   readonly details: readonly OvhRegion[];
+  readonly endpointRoot: string;
 },): readonly string[] {
-  return details
-    .filter(function isUsableCanadian(region,) {
-      return (region.countryCode === CANADA_COUNTRY_CODE)
-        && (region.status === REGION_STATUS_UP)
-        && offersInstances(region,);
-    },)
-    .map(function regionName(region,) {
-      return region.name;
-    },)
-    .toSorted(function byName(
-      left,
-      right,
-    ) {
-      return left.localeCompare(right,);
-    },);
+  return orderRegions({
+    details: details.filter(function isUsable(region,) {
+      return (region.status === REGION_STATUS_UP) && offersInstances(region,);
+    },),
+    endpointRoot,
+  },);
 }
 
 //endregion Selection
@@ -98,7 +161,7 @@ export function selectDefaultRegions({
 /**
  Reads every region of the project and keeps the default ones.
  
- @returns the project's Canadian, up regions in name order
+ @returns the project's up regions that offer instances, nearest continent first
  
  @throws Error when the project offers no such region
  
@@ -119,12 +182,19 @@ export async function listDefaultRegions(): Promise<readonly string[]> {
     return getRegion({ regionName: name, },);
   },),);
   /**
-   Default list built from the field that decides the country, never from a name.
+   API root this project is read through, which decides which continent is nearest.
    */
-  const selected = selectDefaultRegions({ details, },);
+  const endpointRoot = resolveEndpointRoot(process.env[ENDPOINT_ENV],);
+  /**
+   Default list built from the fields that decide it, never from a name.
+   */
+  const selected = selectDefaultRegions({
+    details,
+    endpointRoot,
+  },);
   if (selected.length === 0) {
     throw new Error(
-      `the project holds no region whose countryCode is "${CANADA_COUNTRY_CODE}" , whose status is ${REGION_STATUS_UP} and which offers an "${REGION_INSTANCE_SERVICE}" service that is ${SERVICE_STATUS_UP}; set --location or MVM_OVH_REGIONS to name regions yourself`,
+      `the project holds no region whose status is ${REGION_STATUS_UP} and which offers an "${REGION_INSTANCE_SERVICE}" service that is ${SERVICE_STATUS_UP}; set --location or MVM_OVH_REGIONS to name regions yourself`,
     );
   }
   return selected;
@@ -132,7 +202,7 @@ export async function listDefaultRegions(): Promise<readonly string[]> {
 
 /**
  Resolves the ordered region fallback list from an explicit override, the
- environment, or the project's own Canadian regions.
+ environment, or the project's own regions.
  
  @param override - per-invocation comma-separated regions, or `undefined`
  
@@ -143,7 +213,7 @@ export async function listDefaultRegions(): Promise<readonly string[]> {
  @example
  ```ts
  await resolveRegions('bhs5,gra9'); // ['bhs5', 'gra9']
- await resolveRegions(undefined);   // the project's Canadian regions
+ await resolveRegions(undefined);   // the project's own regions
  ```
  */
 export function resolveRegions(override?: string,): Promise<readonly string[]> {

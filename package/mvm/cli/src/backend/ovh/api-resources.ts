@@ -326,6 +326,27 @@ export function listSshKeys(): Promise<readonly OvhSshKey[]> {
 }
 
 /**
+ Deletes one public key, from `DELETE /cloud/project/{serviceName}/sshkey/{keyId}`.
+ 
+ @param keyId - key identifier
+ 
+ @example
+ ```ts
+ await deleteSshKey({ keyId: 'key-1' });
+ ```
+ */
+export function deleteSshKey({
+  keyId,
+}: {
+  readonly keyId: string;
+},): Promise<void> {
+  return ovhRequest<void>({
+    method: 'DELETE',
+    path: projectPath(`/sshkey/${encodeURIComponent(keyId,)}`,),
+  },);
+}
+
+/**
  Uploads one public key, from `POST /cloud/project/{serviceName}/sshkey`.
  No region is sent, so OVHcloud places the key in every region of the project.
  

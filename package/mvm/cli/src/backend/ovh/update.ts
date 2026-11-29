@@ -2,10 +2,14 @@
  OVHcloud image and quota reporting.
 
  OVHcloud manages images server-side, so there is nothing to download or bake
- locally. `update` validates the keys and reports, per Canadian region, the
- smallest flavor in stock, how many active images the region offers, and how much
- of the instance quota is in use. The quota is the number to read before a heavy
- run: a create refused for quota fails before any instance exists.
+ locally. `update` validates the keys and reports, for every region of the default
+ list, the smallest flavor in stock, how many active images the region offers, and
+ what the region's instance quota holds: instances, cores and memory, each as what
+ is used of what may be used.
+
+ That quota is the number to read before a heavy run, and the one a create reads
+ itself before it makes anything (`./room.ts`). It is OVHcloud's, per region, and
+ the three numbers are what a create refused for quota has run out of.
 
  @module
  */
@@ -87,18 +91,25 @@ async function describeRegion({
     ? 'no flavor in stock'
     : `${smallest.id} (${String(smallest.vcpus,)} vCPU, ${String(smallest.ram,)} GiB)`;
   /**
-   Quota text, or a statement that the API reported none.
+   Quota text: the three numbers that decide whether a create has room, or a
+   statement that the API reported none.
    */
   const quotaText = (quota === undefined)
     ? 'quota not reported'
-    : `${String(quota.usedInstances,)} of ${String(quota.maxInstances,)} instances used`;
+    : `${String(quota.usedInstances,)} of ${String(quota.maxInstances,)} instances, ${
+      String(quota.usedCores,)
+    } of ${String(quota.maxCores,)} cores and ${String(quota.usedRAM,)} of ${
+      String(quota.maxRam,)
+    } MB of memory used`;
   return `${region}: ${flavorText}, ${String(images.length,)} active images, ${quotaText}`;
 }
 
 /**
- Validates the keys and reports what the project offers in its Canadian regions.
+ Validates the keys and reports what the project offers in every region of the
+ default list, whatever its country.
  
- @throws Error naming the first missing key
+ @throws Error naming the first missing key, or when the project has no region a
+ create may use
  
  @example
  ```ts
@@ -115,7 +126,7 @@ export async function ovhUpdate(): Promise<void> {
   },);
   requireCredentials();
   /**
-   Regions the default fallback list holds, read from the project's own country codes.
+   Regions the default fallback list holds, read from the project's own regions.
    */
   const regions = await listDefaultRegions();
   /**
@@ -132,7 +143,7 @@ export async function ovhUpdate(): Promise<void> {
     },);
   },),);
   rl.info(
-    `OVHcloud manages images server-side; ${String(regions.length,)} Canadian regions in this project, nothing to build locally.`,
+    `OVHcloud manages images server-side; ${String(regions.length,)} regions in this project, in the order a create tries them, nothing to build locally.`,
   );
   for (const line of lines) {
     rl.info(line,);

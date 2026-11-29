@@ -354,11 +354,31 @@ export { flavorMeetingFloors, } from './backend/ovh/clone-size.ts';
 export {
   describeCandidate,
   describePlannedMachine,
+  noRegionCanGiveMessage,
+  planOfStep,
   planOvhCreate,
+  refusedRegionLine,
+  walkCreateRegions,
   type CreateKind,
   type OvhCreateCandidate,
   type OvhCreatePlan,
+  type OvhCreateResolution,
+  type OvhRegionStep,
 } from './backend/ovh/create-plan.ts';
+/**
+ Whether a region's quota can hold a machine, and whether a create's refusal was
+ the provider's quota, exposed for built-artifact verification.
+
+ @internal
+ */
+export {
+  roomFor,
+  roomsByRegion,
+  type RoomNumber,
+  type RoomVerdict,
+} from './backend/ovh/room.ts';
+export { quotaRefusal, } from './backend/ovh/quota-refusal.ts';
+export { safeDeleteUploadedKey, } from './backend/ovh/discarding.ts';
 /**
  OVHcloud exec and file transfer, exposed for built-artifact verification.
 
@@ -375,6 +395,7 @@ export {
  */
 export {
   listDefaultRegions,
+  orderRegions,
   resolveRegions,
   selectDefaultRegions,
 } from './backend/ovh/regions.ts';

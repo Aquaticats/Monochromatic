@@ -244,6 +244,11 @@ async function dispatch(): Promise<void> {
       const NAME_COL_WIDTH = 24;
       vms.forEach(function printVm(vm: ReadonlyDeep<(typeof vms)[number]>,) {
         /**
+         The place the machine stands in, when the backend has more than one, so
+         one listing says where each machine is.
+         */
+        const region = (vm.region === undefined) ? '' : `  in ${vm.region}`;
+        /**
          The size the machine was made with, as two clauses the terminal can
          compare down the column, empty when the backend cannot tell.
          */
@@ -253,7 +258,7 @@ async function dispatch(): Promise<void> {
         ].join(', ',);
         console.log(
           `${vm.name
-            .padEnd(NAME_COL_WIDTH,)} ${vm.state}${(size === '') ? '' : `  (${size})`}`,
+            .padEnd(NAME_COL_WIDTH,)} ${vm.state}${(size === '') ? '' : `  (${size})`}${region}`,
         );
       },);
     }

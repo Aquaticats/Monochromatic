@@ -2,17 +2,22 @@
  Getting an instance up and reachable: the size and image choice, the region
  fallback, and the wait until SSH answers as the account the image itself names.
 
- A create makes nothing until the whole resolution has answered: the region
- fallback, the flavor list and the hourly prices are read, the size and the image
- are chosen, and only then is the key ensured and the instance created. So a
- region that can give nothing is walked past before any request that would create
- something or leave a key behind, and a refusal leaves the project as it was.
- Everything after the create runs under one guard: if it fails, the instance is
- deleted before the failure is reported.
+ A create makes nothing until a whole region has answered: its quota, its flavor
+ list, the hourly prices and the image are read, and the size is chosen, all
+ before the key is ensured and the instance requested. So a region that can give
+ nothing, or whose quota cannot hold the size, is walked past before any request
+ that would create something or leave a key behind.
+
+ A region whose quota was taken by another run between that read and the create
+ is one OVHcloud refuses; the walk carries on to the next region, and a walk that
+ makes no machine at all deletes the key it uploaded, so a refused create leaves
+ the project as it found it. Everything after a create runs under one guard: if it
+ fails, the instance is deleted before the failure is reported.
 
  @module
  */
 
+import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import {
   tagged,
   type Logger,
@@ -23,9 +28,16 @@ import type { SizeRequest, } from '../size-request.ts';
 import {
   describePlannedMachine,
   makePlannedMachine,
-  planOvhCreate,
+  noRegionCanGiveMessage,
+  planOfStep,
+  walkCreateRegions,
+  type OvhCreateResolution,
+  type OvhRegionStep,
 } from './create-plan.ts';
-import { failedProvisionError, } from './discarding.ts';
+import {
+  failedProvisionError,
+  safeDeleteUploadedKey,
+} from './discarding.ts';
 import {
   assertNameIsNotDeleting,
   instanceImageUser,
@@ -33,6 +45,7 @@ import {
   publicIpv4,
   waitUntilRunning,
 } from './instances.ts';
+import { quotaRefusal, } from './quota-refusal.ts';
 import { ensureSshKeyId, } from './ssh-key.ts';
 import { waitForSsh, } from './ssh.ts';
 import type {
@@ -83,9 +96,9 @@ export type SshTarget = {
  
  @param serverType - per-invocation flavor name or identifier, or omitted
  
- @returns the instance as OVHcloud answers the create, and the line naming the size it was made with
+ @returns the instance as OVHcloud answers the create, the region it stands in, and the line naming the size it was made with
  
- @throws Error when a size is named beside a floor, when no region has a flavor in stock or a size that fits, or when the image matches nothing
+ @throws Error when a size is named beside a floor, when no region has room for what was asked, a flavor in stock or a size that fits, or when the image matches nothing
  
  @example
  ```ts
@@ -110,6 +123,7 @@ export async function provisionInstance({
   readonly serverType?: string;
 },): Promise<{
   readonly instance: OvhInstance;
+  readonly region: string;
   readonly sizeLine: string;
 }> {
   /**
@@ -118,53 +132,106 @@ export async function provisionInstance({
   const fullName = `${VM_PREFIX}${name}`;
   await assertNameIsNotDeleting({ name, },);
   /**
-   Everything this create would make, read before anything exists: the region, the
-   size, its price and the image it boots.
+   Regions the walk found no room in, and regions whose create OVHcloud refused
+   for the quota, in the order the walk met them, for the refusal when no region
+   gives the machine.
    */
-  const plan = await planOvhCreate({
+  const refusals: Extract<OvhRegionStep, { readonly kind: 'refused'; }>[] = [];
+  /**
+   What every step of this walk shares, read from the first step it yielded.
+   */
+  let resolution: OvhCreateResolution | undefined;
+  /**
+   The key this walk ensured, and whether it uploaded it: a walk that creates no
+   machine deletes the key it uploaded so the project is as it was found.
+   */
+  let key: { readonly id: string; readonly uploaded: boolean; } | undefined;
+  for await (const step of walkCreateRegions({
     overrideFlag,
     request,
     rl,
     ...((image === undefined) ? {} : { image, }),
     ...((location === undefined) ? {} : { location, }),
     ...((serverType === undefined) ? {} : { serverType, }),
-  },);
-  /**
-   The machine the plan takes, which is the first it would try.
-   */
-  const [taken,] = plan.candidates;
-  /**
-   The line naming the size, its numbers and what an hour of it costs, which the
-   list command and the answer an MCP caller gets both carry.
-   */
-  const sizeLine = describePlannedMachine({
-    candidate: taken,
-    plan,
-  },);
-  rl.info(sizeLine,);
-  rl.info(
-    `creating ${fullName} (flavor ${taken.flavor
-      .name}, image ${taken.image
-        .name}) in ${plan.region}`,
-  );
-  /**
-   Key identifier injected into the instance so SSH can connect afterwards,
-   ensured only once a size and an image have been chosen.
-   */
-  const sshKeyId = await ensureSshKeyId();
-  /**
-   Instance OVHcloud created; from here on a failure has to delete it.
-   */
-  const instance = await makePlannedMachine({
-    candidate: taken,
-    name: fullName,
-    region: plan.region,
-    sshKeyId,
-  },);
-  return {
-    instance,
-    sizeLine,
-  };
+  },)) {
+    resolution ??= step.resolution;
+    if (step.kind === 'refused') {
+      refusals.push(step,);
+      continue;
+    }
+    /**
+     Everything this region would make: the size, its price and the image it boots.
+     */
+    const plan = planOfStep({ step, },);
+    /**
+     The machine the plan takes, which is the first it would try.
+     */
+    const [taken,] = plan.candidates;
+    /**
+     The line naming the size, its numbers and what an hour of it costs, which the
+     list command and the answer an MCP caller gets both carry.
+     */
+    const sizeLine = describePlannedMachine({
+      candidate: taken,
+      plan,
+    },);
+    rl.info(sizeLine,);
+    rl.info(
+      `creating ${fullName} (flavor ${taken.flavor
+        .name}, image ${taken.image
+          .name}) in ${plan.region}`,
+    );
+    /**
+     The project's key, ensured only once a size with room and its image are
+     known; one key serves every region, so it is uploaded once per walk.
+     */
+    key ??= await ensureSshKeyId();
+    try {
+      /**
+       Instance OVHcloud created; from here on a failure has to delete it.
+       */
+      // oxlint-disable-next-line no-await-in-loop -- one create per region, taken only when no earlier region could hold it
+      const instance = await makePlannedMachine({
+        candidate: taken,
+        name: fullName,
+        region: plan.region,
+        sshKeyId: key.id,
+      },);
+      return {
+        instance,
+        region: plan.region,
+        sizeLine,
+      };
+    }
+    catch (error: unknown) {
+      if (!quotaRefusal({ error, },)) {
+        throw error;
+      }
+      rl.info(
+        `OVHcloud refused the create in ${plan.region} for its quota (${caughtValueText(error,)}); trying the next region`,
+      );
+      refusals.push({
+        kind: 'refused',
+        line: caughtValueText(error,),
+        region: plan.region,
+        resolution: step.resolution,
+        why: 'room',
+      },);
+    }
+  }
+  if (resolution === undefined) {
+    throw new Error('the region walk yielded no region at all, which this build does not expect',);
+  }
+  if ((key !== undefined) && key.uploaded) {
+    await safeDeleteUploadedKey({
+      keyId: key.id,
+      rl,
+    },);
+  }
+  throw new Error(noRegionCanGiveMessage({
+    resolution,
+    steps: refusals,
+  },),);
 }
 
 //endregion Provisioning

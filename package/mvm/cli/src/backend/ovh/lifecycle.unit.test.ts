@@ -31,6 +31,8 @@ import {
   ovhExec,
   ovhList,
   SERVER_TYPE_FLAG,
+  walkCreateRegions,
+  type OvhRegionStep,
 } from '../../../dist/final/node/index.mjs';
 import {
   cloudPath,
@@ -43,12 +45,14 @@ import {
   instanceAnswer,
   jsonAnswer,
   matching,
+  quotaAnswer,
   regionAnswer,
   routedAnswers as routed,
   sshCalls,
   sshKeyAnswer,
   withEnv,
 } from './fixture.ovh-api-stand-in.ts';
+import type { Logger, } from '@monochromatic-dev/logger-core/ts';
 
 //region Stand-in answers
 
@@ -157,6 +161,50 @@ function cloneRoutes(): Routes {
 }
 
 //endregion Routes
+
+//region Recording logger
+
+/**
+ A logger that keeps every message it is given, so a test can read what a walk
+ said about the regions it passed.
+
+ @param said - list the messages are appended to, in order
+
+ @returns a {@link Logger} whose level methods append and whose flush resolves
+
+ @example
+ ```ts
+ const said: string[] = [];
+ await ovhCreate({ name: 'dev', rl: recordingLogger(said) });
+ ```
+ */
+function recordingLogger(said: string[],): Logger {
+  return {
+    debug: function record(message: string,): void {
+      said.push(message,);
+    },
+    error: function record(message: string,): void {
+      said.push(message,);
+    },
+    fatal: function record(message: string,): void {
+      said.push(message,);
+    },
+    flush: function flushed(): Promise<void> {
+      return Promise.resolve();
+    },
+    info: function record(message: string,): void {
+      said.push(message,);
+    },
+    trace: function record(message: string,): void {
+      said.push(message,);
+    },
+    warn: function record(message: string,): void {
+      said.push(message,);
+    },
+  };
+}
+
+//endregion Recording logger
 
 //region Priced catalogue stand-ins
 
@@ -1284,6 +1332,114 @@ await describe({
       },
     },),
 
+    it({
+      name: 'a destroy finds a machine standing in a region outside the one the project is searched from first',
+      fn: async () => {
+        await using _env = await installEnv();
+        using standIn = installStandIn(routed({
+          [`GET ${cloudPath('/instance',)}`]: [
+            jsonAnswer([instanceAnswer({
+              id: 'instance-dev',
+              name: 'mvm-dev',
+              region: 'eu-west-par',
+            },),],),
+            jsonAnswer([],),
+          ],
+          [`DELETE ${cloudPath('/instance/instance-dev',)}`]: [new Response(null, { status: 204, },),],
+        },),);
+        await ovhDestroy({ name: 'dev', },);
+        expect(matching({
+          calls: standIn.calls,
+          method: 'DELETE',
+          path: cloudPath('/instance/instance-dev',),
+        },),).toHaveLength(1,);
+        // The listing that let the machine go is the project's own, read without a
+        // region named, so a machine in any region is found by its recorded name.
+        expect(standIn.calls.filter(function listingReads(call,) {
+          return call.method === 'GET' && call.path === cloudPath('/instance',);
+        },),).toHaveLength(2,);
+      },
+    },),
+    it({
+      name: 'destroy --all reaches every region of the project and deletes only the names that begin mvm-',
+      fn: async () => {
+        await using _env = await installEnv();
+        using standIn = installStandIn(routed({
+          [`GET ${cloudPath('/instance',)}`]: [
+            jsonAnswer([
+              instanceAnswer({
+                id: 'instance-dev',
+                name: 'mvm-dev',
+                region: 'bhs5',
+              },),
+              instanceAnswer({
+                id: 'instance-build',
+                name: 'mvm-build',
+                region: 'eu-west-par',
+              },),
+              instanceAnswer({
+                id: 'instance-web',
+                name: 'web-1',
+                region: 'gra11',
+              },),
+            ],),
+            jsonAnswer([],),
+          ],
+          [`DELETE ${cloudPath('/instance/instance-dev',)}`]: [new Response(null, { status: 204, },),],
+          [`DELETE ${cloudPath('/instance/instance-build',)}`]: [new Response(null, { status: 204, },),],
+          [`DELETE ${cloudPath('/instance/instance-web',)}`]: [new Response(null, { status: 204, },),],
+          [`GET ${cloudPath('/snapshot',)}`]: [jsonAnswer([
+            imageAnswer({
+              id: 'snapshot-mvm',
+              name: 'mvm-clone-dev-dev-2',
+            },),
+            imageAnswer({
+              id: 'snapshot-foreign',
+              name: 'nightly-backup',
+            },),
+          ],),],
+          [`DELETE ${cloudPath('/snapshot/snapshot-mvm',)}`]: [new Response(null, { status: 204, },),],
+          [`DELETE ${cloudPath('/snapshot/snapshot-foreign',)}`]: [new Response(null, { status: 204, },),],
+        },),);
+        await ovhDestroyAll();
+        /**
+         Every instance the sweep deleted, by identifier.
+         */
+        const deletedInstances = matching({
+          calls: standIn.calls,
+          method: 'DELETE',
+          path: cloudPath('/instance/instance-dev',),
+        },).length + matching({
+          calls: standIn.calls,
+          method: 'DELETE',
+          path: cloudPath('/instance/instance-build',),
+        },).length;
+        expect(deletedInstances,).toBe(2,);
+        // The machine of the second region was deleted by the same sweep, so the
+        // sweep is not scoped to one region.
+        expect(matching({
+          calls: standIn.calls,
+          method: 'DELETE',
+          path: cloudPath('/instance/instance-build',),
+        },),).toHaveLength(1,);
+        expect(matching({
+          calls: standIn.calls,
+          method: 'DELETE',
+          path: cloudPath('/instance/instance-web',),
+        },),).toHaveLength(0,);
+        expect(matching({
+          calls: standIn.calls,
+          method: 'DELETE',
+          path: cloudPath('/snapshot/snapshot-mvm',),
+        },),).toHaveLength(1,);
+        expect(matching({
+          calls: standIn.calls,
+          method: 'DELETE',
+          path: cloudPath('/snapshot/snapshot-foreign',),
+        },),).toHaveLength(0,);
+      },
+    },),
+
     //endregion Destroy
 
     //region Destroy all
@@ -1402,6 +1558,297 @@ await describe({
     },),
 
     //endregion Destroy all
+    //region Every region, and the room each one has
+
+    it({
+      name: 'a region whose quota is full is walked past with a line naming the number it lacked, before its flavor list is read',
+      fn: async () => {
+        await using _env = await installEnv();
+        using standIn = installStandIn(routed({
+          ...createRoutes(),
+          [`GET ${cloudPath('/quota',)}`]: [jsonAnswer([
+            quotaAnswer({
+              maxInstances: 3,
+              region: 'bhs5',
+              usedInstances: 3,
+            },),
+            quotaAnswer({ region: 'gra9', },),
+          ],),],
+          [`GET ${cloudPath('/flavor',)}?region=gra9`]: [jsonAnswer([...catalogueFlavors(),],),],
+          [`GET ${cloudPath('/image',)}?region=gra9`]: [jsonAnswer([imageAnswer({
+            region: 'gra9',
+          },),],),],
+          [`POST ${cloudPath('/instance',)}`]: [jsonAnswer(instanceAnswer({
+            region: 'gra9',
+            status: 'BUILD',
+          },),),],
+        },),);
+        /**
+         Every message the walk said, so the line about the full region can be read.
+         */
+        const said: string[] = [];
+        /**
+         The steps of a walk over the two regions, in order.
+         */
+        const steps: OvhRegionStep[] = [];
+        for await (const step of walkCreateRegions({
+          location: 'bhs5,gra9',
+          request: { memoryGiB: 8, vcpus: 4, },
+          rl: recordingLogger(said,),
+        },)) {
+          steps.push(step,);
+        }
+        expect(steps,).toHaveLength(2,);
+        expect(steps[0],).toMatchObject({
+          kind: 'refused',
+          region: 'bhs5',
+          why: 'room',
+        },);
+        /**
+         The line the full region was walked past with.
+         */
+        const firstStep = steps[0];
+        expect(firstStep !== undefined && firstStep.kind === 'refused' ? firstStep.line : '',)
+          .toBe('region bhs5 has no room for another instance: instances: 3 of 3 used',);
+        expect(steps[1],).toMatchObject({
+          kind: 'plan',
+          region: 'gra9',
+        },);
+        expect(said.join('\n',),).toContain('region bhs5 has no room for another instance: instances: 3 of 3 used');
+        // A full region costs no flavor or image read: the count alone says no.
+        expect(matching({
+          calls: standIn.calls,
+          method: 'GET',
+          path: `${cloudPath('/flavor',)}?region=bhs5`,
+        },),).toHaveLength(0,);
+        expect(matching({
+          calls: standIn.calls,
+          method: 'GET',
+          path: `${cloudPath('/image',)}?region=bhs5`,
+        },),).toHaveLength(0,);
+      },
+    },),
+    it({
+      name: 'a create makes its machine in the first region whose quota holds it and nothing at all in a full one',
+      fn: async () => {
+        await using _env = await installEnv();
+        using standIn = installStandIn(routed({
+          ...createRoutes(),
+          [`GET ${cloudPath('/quota',)}`]: [jsonAnswer([
+            quotaAnswer({
+              maxInstances: 3,
+              region: 'bhs5',
+              usedInstances: 3,
+            },),
+            quotaAnswer({ region: 'gra9', },),
+          ],),],
+          [`GET ${cloudPath('/flavor',)}?region=gra9`]: [jsonAnswer([...catalogueFlavors(),],),],
+          [`GET ${cloudPath('/image',)}?region=gra9`]: [jsonAnswer([imageAnswer({
+            region: 'gra9',
+          },),],),],
+          [`POST ${cloudPath('/instance',)}`]: [jsonAnswer(instanceAnswer({
+            region: 'gra9',
+            status: 'BUILD',
+          },),),],
+        },),);
+        await ovhCreate({
+          location: 'bhs5,gra9',
+          memoryGiB: 8,
+          name: 'dev',
+          vcpus: 4,
+        },);
+        /**
+         Every instance the create asked for, in the order it asked.
+         */
+        const created = matching({
+          calls: standIn.calls,
+          method: 'POST',
+          path: cloudPath('/instance',),
+        },);
+        expect(created,).toHaveLength(1,);
+        expect((created[0]?.body as { readonly region: string; } | undefined)?.region,).toBe('gra9',);
+        // The full region's own lists were never read, so nothing was resolved to
+        // make there and nothing was made there.
+        expect(matching({
+          calls: standIn.calls,
+          method: 'GET',
+          path: `${cloudPath('/flavor',)}?region=bhs5`,
+        },),).toHaveLength(0,);
+      },
+    },),
+    it({
+      name: 'every region full is one refusal naming each region and what each lacked, and says whose quota it is and which command shows it',
+      fn: async () => {
+        await using _env = await installEnv();
+        using standIn = installStandIn(routed({
+          ...createRoutes(),
+          [`GET ${cloudPath('/quota',)}`]: [jsonAnswer([
+            quotaAnswer({
+              maxInstances: 3,
+              region: 'bhs5',
+              usedInstances: 3,
+            },),
+            quotaAnswer({
+              maxCores: 6,
+              region: 'gra9',
+              usedCores: 6,
+            },),
+          ],),],
+          [`GET ${cloudPath('/flavor',)}?region=gra9`]: [jsonAnswer([...catalogueFlavors(),],),],
+          [`GET ${cloudPath('/image',)}?region=gra9`]: [jsonAnswer([imageAnswer({
+            region: 'gra9',
+          },),],),],
+        },),);
+        /**
+         What the create threw.
+         */
+        const thrown = await errorFrom({
+          run: () => ovhCreate({
+            location: 'bhs5,gra9',
+            memoryGiB: 8,
+            name: 'dev',
+            vcpus: 4,
+          },),
+        },);
+        /**
+         The refusal's message, which a person reads.
+         */
+        const message = caughtValueText(thrown,);
+        expect(message,).toContain('no region among bhs5, gra9 can give at least 4 vCPUs and at least 8 GiB of memory');
+        expect(message,).toContain('region bhs5 has no room for another instance: instances: 3 of 3 used');
+        expect(message,).toContain('region gra9 has no room for d2-8 (4 vCPUs, 8 GiB): cores: 6 of 6 used');
+        expect(message,).toContain('The quota is OVHcloud\'s, per region; `mvm --backend ovh update` reports it for every region of the list.');
+        // Nothing was created and no key was uploaded: the quota said no first.
+        expect(matching({
+          calls: standIn.calls,
+          method: 'POST',
+          path: cloudPath('/instance',),
+        },),).toHaveLength(0,);
+        expect(matching({
+          calls: standIn.calls,
+          method: 'POST',
+          path: cloudPath('/sshkey',),
+        },),).toHaveLength(0,);
+      },
+    },),
+    it({
+      name: 'a create OVHcloud refuses for quota after the room read moves to the next region and leaves no instance in the refused one',
+      fn: async () => {
+        await using _env = await installEnv();
+        using standIn = installStandIn(routed({
+          ...createRoutes(),
+          [`GET ${cloudPath('/quota',)}`]: [jsonAnswer([
+            quotaAnswer({ region: 'bhs5', },),
+            quotaAnswer({ region: 'gra9', },),
+          ],),],
+          [`GET ${cloudPath('/image',)}?region=bhs5`]: [jsonAnswer([imageAnswer({},),],),],
+          [`GET ${cloudPath('/flavor',)}?region=gra9`]: [jsonAnswer([...catalogueFlavors(),],),],
+          [`GET ${cloudPath('/image',)}?region=gra9`]: [jsonAnswer([imageAnswer({
+            region: 'gra9',
+          },),],),],
+          [`POST ${cloudPath('/instance',)}`]: [
+            failureAnswer({
+              errorCode: 'QUOTA_EXCEEDED',
+              message: 'You have reached your quota for this region',
+              status: 403,
+            },),
+            jsonAnswer(instanceAnswer({
+              region: 'gra9',
+              status: 'BUILD',
+            },),),
+          ],
+        },),);
+        await ovhCreate({
+          location: 'bhs5,gra9',
+          memoryGiB: 8,
+          name: 'dev',
+          vcpus: 4,
+        },);
+        /**
+         Every instance request the create made, in order.
+         */
+        const created = matching({
+          calls: standIn.calls,
+          method: 'POST',
+          path: cloudPath('/instance',),
+        },);
+        expect(created.map(function regionOfCall(call,) {
+          return (call.body as { readonly region: string; }).region;
+        },),).toEqual(['bhs5', 'gra9',],);
+        // The refused region has no machine to delete: nothing was created there,
+        // so nothing is sent to delete anything.
+        expect(matching({
+          calls: standIn.calls,
+          method: 'DELETE',
+          path: cloudPath('/instance/instance-1',),
+        },),).toHaveLength(0,);
+        // One key serves both regions: it is uploaded once, not once per region.
+        expect(matching({
+          calls: standIn.calls,
+          method: 'POST',
+          path: cloudPath('/sshkey',),
+        },),).toHaveLength(1,);
+      },
+    },),
+    it({
+      name: 'a create refused for quota in every region deletes the key it uploaded and reports every region',
+      fn: async () => {
+        await using _env = await installEnv();
+        using standIn = installStandIn(routed({
+          ...createRoutes(),
+          [`GET ${cloudPath('/quota',)}`]: [jsonAnswer([
+            quotaAnswer({ region: 'bhs5', },),
+            quotaAnswer({ region: 'gra9', },),
+          ],),],
+          [`GET ${cloudPath('/image',)}?region=bhs5`]: [jsonAnswer([imageAnswer({},),],),],
+          [`GET ${cloudPath('/flavor',)}?region=gra9`]: [jsonAnswer([...catalogueFlavors(),],),],
+          [`GET ${cloudPath('/image',)}?region=gra9`]: [jsonAnswer([imageAnswer({
+            region: 'gra9',
+          },),],),],
+          [`POST ${cloudPath('/instance',)}`]: [
+            failureAnswer({
+              errorCode: 'QUOTA_EXCEEDED',
+              message: 'You have reached your quota for this region',
+              status: 403,
+            },),
+            failureAnswer({
+              errorCode: 'QUOTA_EXCEEDED',
+              message: 'You have reached your quota for this region',
+              status: 403,
+            },),
+          ],
+          [`DELETE ${cloudPath('/sshkey/key-1',)}`]: [new Response(null, { status: 204, },),],
+        },),);
+        /**
+         What the create threw.
+         */
+        const thrown = await errorFrom({
+          run: () => ovhCreate({
+            location: 'bhs5,gra9',
+            memoryGiB: 8,
+            name: 'dev',
+            vcpus: 4,
+          },),
+        },);
+        /**
+         The refusal's message, which a person reads.
+         */
+        const message = caughtValueText(thrown,);
+        expect(message,).toContain('region bhs5: OVHcloud POST /v1/cloud/project/<project>/instance answered 403');
+        expect(message,).toContain('region gra9: OVHcloud POST /v1/cloud/project/<project>/instance answered 403');
+        expect(message,).toContain('You have reached your quota for this region');
+        // The key this create uploaded is deleted, so a create that made no
+        // machine leaves the project as it found it.
+        expect(matching({
+          calls: standIn.calls,
+          method: 'DELETE',
+          path: cloudPath('/sshkey/key-1',),
+        },),).toHaveLength(1,);
+      },
+    },),
+
+    //endregion Every region, and the room each one has
+
     //region Listing
 
     it({
@@ -1444,12 +1891,14 @@ await describe({
           {
             memoryGiB: 4,
             name: 'dev',
+            region: 'bhs5',
             state: 'active',
             vcpus: 2,
           },
           {
             memoryGiB: 8,
             name: 'build',
+            region: 'bhs5',
             state: 'active',
             vcpus: 2,
           },
@@ -1461,6 +1910,76 @@ await describe({
             path: `${cloudPath('/flavor',)}?region=bhs5`,
           },).length,
         ).toBe(1,);
+      },
+    },),
+    it({
+      name: 'one listing shows the machines of two regions, each with its region',
+      fn: async () => {
+        await using _env = await installEnv();
+        using standIn = installStandIn(routed({
+          [`GET ${cloudPath('/instance',)}`]: [jsonAnswer([
+            instanceAnswer({
+              flavorId: 'flavor-bhs',
+              id: 'instance-dev',
+              name: 'mvm-dev',
+              region: 'bhs5',
+            },),
+            instanceAnswer({
+              flavorId: 'flavor-par',
+              id: 'instance-build',
+              name: 'mvm-build',
+              region: 'eu-west-par',
+            },),
+          ],),],
+          [`GET ${cloudPath('/flavor',)}?region=bhs5`]: [jsonAnswer([
+            flavorAnswer({
+              id: 'flavor-bhs',
+              name: 'b3-8-flex',
+              ram: 8,
+              vcpus: 2,
+            },),
+          ],),],
+          [`GET ${cloudPath('/flavor',)}?region=eu-west-par`]: [jsonAnswer([
+            flavorAnswer({
+              id: 'flavor-par',
+              name: 'c3-8-flex',
+              ram: 8,
+              region: 'eu-west-par',
+              vcpus: 4,
+            },),
+          ],),],
+        },),);
+        expect(await ovhList(),).toEqual([
+          {
+            memoryGiB: 8,
+            name: 'dev',
+            region: 'bhs5',
+            state: 'active',
+            vcpus: 2,
+          },
+          {
+            memoryGiB: 8,
+            name: 'build',
+            region: 'eu-west-par',
+            state: 'active',
+            vcpus: 4,
+          },
+        ],);
+        // One read of the project's listing answers for both regions, and each
+        // region's own flavor list is read once.
+        expect(standIn.calls.filter(function listingReads(call,) {
+          return call.method === 'GET' && call.path === cloudPath('/instance',);
+        },),).toHaveLength(1,);
+        expect(matching({
+          calls: standIn.calls,
+          method: 'GET',
+          path: `${cloudPath('/flavor',)}?region=bhs5`,
+        },),).toHaveLength(1,);
+        expect(matching({
+          calls: standIn.calls,
+          method: 'GET',
+          path: `${cloudPath('/flavor',)}?region=eu-west-par`,
+        },),).toHaveLength(1,);
       },
     },),
     it({
@@ -1479,6 +1998,7 @@ await describe({
         },),);
         expect(await ovhList(),).toEqual([{
           name: 'dev',
+          region: 'bhs5',
           state: 'active',
         },],);
       },

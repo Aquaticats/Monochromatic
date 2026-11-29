@@ -27,7 +27,6 @@ import {
 } from '../../../dist/final/node/index.mjs';
 import {
   cloudPath,
-  errorFrom,
   failureAnswer,
   flavorAnswer,
   imageAnswer,
@@ -203,7 +202,7 @@ await describe({
           memoryGiB: 7,
           vcpus: 2,
         },);
-        expect(answer.lines[0],).toContain('region bhs5 on OVHcloud',);
+        expect(answer.lines[0],).toContain('- region bhs5: ',);
         expect(answer.lines[0],).toContain('cheapest first by the whole hour OVHcloud bills',);
         // Four sizes fit (d2-8, b2-7 and its twin are absent from this catalogue,
         // so d2-8, b3-16 and its twin), and the listing prints at most four rows.
@@ -246,7 +245,7 @@ await describe({
         // A listing with no numbers is the listing a create with no numbers would
         // take, so its header names the floors the default set and where they came
         // from rather than leaving them to the reader.
-        expect(answer.lines[0],).toContain('region bhs5 on OVHcloud',);
+        expect(answer.lines[0],).toContain('- region bhs5: ',);
         expect(answer.lines[0],).toContain(
           '2 sizes fit the default\'s floors of at least 4 vCPUs and at least 8 GiB of memory (the caller wrote no number)',
         );
@@ -312,23 +311,21 @@ await describe({
       },
     },),
     it({
-      name: 'names the nearest sizes and their prices when nothing fits',
+      name: 'answers a region that can give nothing with the nearest sizes, their prices and the ways a size is named, rather than failing the whole listing',
       fn: async () => {
         await using _env = await installEnv();
         using standIn = installStandIn(routed(catalogueRoutes(),),);
         /**
-         What the refusal threw.
+         The listing of a region no size can meet.
          */
-        const thrown = await errorFrom({
-          run: () => ovhSizes({
-            location: REGION,
-            vcpus: 8,
-          },),
+        const answer = await ovhSizes({
+          location: REGION,
+          vcpus: 8,
         },);
         /**
-         The refusal's message, which a person reads.
+         The one line the region's refusal prints, which a person reads.
          */
-        const message = (thrown as Error).message;
+        const message = answer.lines.join('\n',);
         expect(message,).toContain('nothing region bhs5 on OVHcloud can be made with at least 8 vCPUs',);
         // The nearest size named with its numbers, the way it is off, and its hour.
         expect(message,).toContain('the 3 sizes nearest the ask are: d2-8 (4 vCPUs, 8000 MiB (7.81 GiB) of memory',);
@@ -336,6 +333,7 @@ await describe({
         expect(message,).toContain('CAD per hour counting the instance, its public IPv4 address and its local storage, excluding tax',);
         // The GPU size is named as the largest the family rule left out.
         expect(message,).toContain('t1-45',);
+        expect(answer.lines,).toHaveLength(1,);
         expect(standIn.calls.filter(function isWrite(call,) {
           return call.method !== 'GET';
         },),).toHaveLength(0,);
@@ -343,22 +341,20 @@ await describe({
     },),
 
     it({
-      name: 'refuses with the ways the calling command names a size, which its own option is part of',
+      name: 'names the option the calling command parses among the ways a size is named, when a region can give nothing',
       fn: async () => {
         await using _env = await installEnv();
         using standIn = installStandIn(routed(catalogueRoutes(),),);
         /**
-         What the refusal threw, for a listing whose caller parses an option named the
-         way the MCP tool names it.
+         The listing of a region no size can meet, for a caller that parses an
+         option named the way the MCP tool names it.
          */
-        const thrown = await errorFrom({
-          run: () => ovhSizes({
-            location: REGION,
-            overrideFlag: '`server_type`',
-            vcpus: 8,
-          },),
+        const answer = await ovhSizes({
+          location: REGION,
+          overrideFlag: '`server_type`',
+          vcpus: 8,
         },);
-        expect((thrown as Error).message,).toContain('name a size outright with `server_type` or MVM_OVH_FLAVOR',);
+        expect(answer.lines.join('\n',),).toContain('name a size outright with `server_type` or MVM_OVH_FLAVOR',);
         // A listing reads and writes nothing.
         expect(standIn.calls.filter(function isWrite(call,) {
           return call.method !== 'GET';
