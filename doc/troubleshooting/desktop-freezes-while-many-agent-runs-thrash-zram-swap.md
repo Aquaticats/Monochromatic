@@ -1553,6 +1553,8 @@ What it gives up:
 systemd counts the mapping ready whenever it has a name,
 including a moment in which device-mapper has it suspended;
 nothing but zram uses it.
+Asked at 2026-11-29T05:17:53-05:00 whether to keep this rule or drop the writeback instead,
+the owner answered "Keep the udev rule (Recommended)".
 What it leaves as it was:
 zram swap still depends on the old NVMe's `p7`,
 so a boot without that partition still waits 90 s and has no zram.
