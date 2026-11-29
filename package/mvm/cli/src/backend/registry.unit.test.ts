@@ -12,10 +12,14 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import {
+  BACKENDS,
+  BACKEND_ENV_VAR,
+  BACKEND_FLAG,
   isBackendAvailable,
   resolveBackendKind,
   selectBackend,
 } from '../../dist/final/node/index.mjs';
+import * as mvmPackage from '../../dist/final/node/index.mjs';
 
 /**
  Sets an env var for the duration of a `using` scope, restoring it after.
@@ -60,10 +64,49 @@ await describe({
   concurrency: 1,
   children: [
     it({
-      name: 'resolveBackendKind defaults to libvirt with no flag or env',
+      name: 'resolveBackendKind refuses a command that names no backend',
       fn: async () => {
-        using _env = withEnv('MVM_BACKEND', undefined,);
-        expect(resolveBackendKind(),).toBe('libvirt',);
+        using _env = withEnv(BACKEND_ENV_VAR, undefined,);
+        expect(() => resolveBackendKind(),).toThrow('no backend named',);
+      },
+    },),
+    it({
+      name: 'the refusal names both ways of naming a backend and every kind there is',
+      fn: async () => {
+        using _env = withEnv(BACKEND_ENV_VAR, undefined,);
+        /**
+         What the refusal said, read once, so each claim below rests on the words a person
+         reads rather than on a second call.
+         */
+        let said = '';
+        try {
+          resolveBackendKind();
+        }
+        catch (caught) {
+          said = String(caught,);
+        }
+        expect(said,).toContain(BACKEND_ENV_VAR,);
+        expect(said,).toContain(BACKEND_FLAG,);
+        for (const kind of Object.keys(BACKENDS,)) {
+          expect(said,).toContain(kind,);
+        }
+      },
+    },),
+    it({
+      name: 'resolveBackendKind refuses an empty flag and an empty variable alike',
+      fn: async () => {
+        using _env = withEnv(BACKEND_ENV_VAR, '',);
+        expect(() => resolveBackendKind('',),).toThrow('no backend named',);
+      },
+    },),
+    it({
+      name: 'resolveBackendKind declares no default kind of its own',
+      fn: async () => {
+        // A command that names nothing must be refused rather than filled in, so the module
+        // holds no fallback kind a future call site could reach for.
+        using _env = withEnv(BACKEND_ENV_VAR, undefined,);
+        expect(() => resolveBackendKind(),).toThrow('no backend named',);
+        expect(Object.hasOwn(mvmPackage, 'DEFAULT_BACKEND_KIND',),).toBe(false,);
       },
     },),
     it({

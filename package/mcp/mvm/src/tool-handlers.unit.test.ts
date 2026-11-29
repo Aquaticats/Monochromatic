@@ -308,6 +308,53 @@ const SPOILED_ARGUMENT_CASES: readonly {
 
 //endregion Handler calls that carry no usable argument
 
+//region Handler calls that name no backend
+
+/**
+ One handler call per tool that resolves a backend, carrying the arguments its schema requires
+ and no `backend` at all.
+
+ The server validates arguments before dispatch, so a call like these is normally refused on the
+ advertised schema; these cases are what a caller that skipped it meets, and they hold that the
+ handler never resolves a backend the call did not name.
+ */
+const NO_BACKEND_CASES: readonly {
+  readonly args: Readonly<Record<string, unknown>>;
+  readonly tool: ToolEntry;
+}[] = [
+  { args: {}, tool: listTool, },
+  { args: {}, tool: updateTool, },
+  { args: {}, tool: sizesTool, },
+  { args: { name: 'dev-01', }, tool: createTool, },
+  { args: { name: 'dev-01', }, tool: destroyTool, },
+  {
+    args: {
+      name: 'dev-01',
+      command: 'uname -a',
+    },
+    tool: execTool,
+  },
+  { args: { command: 'uname -a', }, tool: runTool, },
+  {
+    args: {
+      name: 'dev-01',
+      hostPath: 'artifact.txt',
+      guestPath: '/root/artifact.txt',
+    },
+    tool: pushTool,
+  },
+  {
+    args: {
+      name: 'dev-01',
+      guestPath: '/etc/hostname',
+      hostPath: 'pulled-hostname.txt',
+    },
+    tool: pullTool,
+  },
+];
+
+//endregion Handler calls that name no backend
+
 using registryEntry = fakeBackendInstalled();
 
 await describe({
@@ -377,6 +424,40 @@ await describe({
     },),
 
     //endregion Argument refusal
+
+    //region No backend named: the refusal names the argument, and no backend is resolved
+
+    ...NO_BACKEND_CASES.map(function mapNoBackend(noBackendCase,) {
+      return it({
+        name: `${noBackendCase.tool.name} refuses a call that names no backend`,
+        fn: async () => {
+          const response = await noBackendCase.tool.handler(noBackendCase.args,);
+
+          expect(response.isError,).toBe(true,);
+          expect(firstText(response,),).toContain('no backend named',);
+          // Naming the argument is what tells a caller which field to fill in; the kinds are
+          // what it may write there.
+          expect(firstText(response,),).toContain('backend',);
+          for (const kind of Object.keys(BACKENDS,)) {
+            expect(firstText(response,),).toContain(kind,);
+          }
+        },
+      },);
+    },),
+
+    it({
+      name: 'refuses an empty backend argument rather than filling it in',
+      fn: async () => {
+        // A client that sends the argument empty has named no backend, and the variable a
+        // server process inherited is not that client's choice.
+        const response = await listTool.handler({ backend: '', },);
+
+        expect(response.isError,).toBe(true,);
+        expect(firstText(response,),).toContain('no backend named',);
+      },
+    },),
+
+    //endregion No backend named
 
     //region create_vm: create fresh or clone, and what each path forwards
 
