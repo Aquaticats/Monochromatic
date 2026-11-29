@@ -17,13 +17,25 @@ extends = "watch:build:js"
 extends = "watch:build:js:node"
 
 [tasks.lint]
-extends = "lint"
+description = "Type check this package and lint it, each after the build both read"
+# Not the shared fanout template: that starts its two children at once, and each child builds before it reads, so two builds would write
+# one `dist` while the other reader reads it, which is the false failure the two tasks below were given a build to prevent.
+run = ["mise run lint:types", "mise run lint:oxlint"]
 
 [tasks."lint:types"]
 extends = "lint:types"
+# The type check reads the declarations beside `dist/final/node/index.mjs`, which 74 of the 77 unit test files import, so it passes or
+# fails by what was last built rather than by the sources it is asked about: a fresh worktree's `dist` is a copy of the main
+# checkout's ignored build and is often older than the branch, where this task failed on files the branch never touched (issue 6409).
+# `build:js:node` is the task that writes that folder, named as the sibling packages `package/rss/app` and
+# `package/doodle-widget/app` name it for their own type checks.
+depends = ["build:js:node"]
 
 [tasks."lint:oxlint"]
 extends = "lint:oxlint"
+# The same stale copy reaches the type-aware rules, which resolve the same imports, so every name an older build lacks becomes an
+# unsafe value and the task, which exits 1 on any warning, fails on files the branch never touched (issue 6409).
+depends = ["build:js:node"]
 
 [tasks."format:oxlint"]
 extends = "format:oxlint"
