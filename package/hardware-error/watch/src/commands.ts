@@ -21,18 +21,26 @@ import {
 } from './found.ts';
 
 /**
- What a command printed and whether it succeeded.
+ What a command printed and whether it answered.
  */
 export type CommandResult = {
-  /**
-   Whether the command ran to a successful end.
-   */
-  readonly ok: boolean;
   /**
    Its standard output and standard error, together, cut to the cap.
    */
   readonly text: string;
-};
+} & (
+  | Readonly<{ ok: true }>
+    | Readonly<{
+      /**
+       Whether the command ran to a successful end.
+       */
+      ok: false;
+      /**
+       Why it did not answer: the status it exited with, or the signal or start failure that ended it.
+       */
+      why: string;
+    }>
+);
 
 /**
  Finds a command on a search path, the way `command -v` does.
@@ -101,7 +109,7 @@ export async function commandPath({
  
  @param signal - aborts the command; it is killed when the signal fires
  
- @returns whether it succeeded, and what it printed
+ @returns what it printed, and either that it answered or why it did not
 
  @example
  ```ts
@@ -119,10 +127,13 @@ export async function runCommand({
    The program and its arguments, as the list is spelled.
    */
   const [program, ...args] = words;
-  if (program === undefined) return {
-    ok: false,
-    text: '',
-  };
+  if (program === undefined) {
+    return {
+      ok: false,
+      why: 'it has no program to run',
+      text: '',
+    };
+  }
   /**
    The command's process.
    */
@@ -181,9 +192,10 @@ export async function runCommand({
     function settle(resolve,) {
       child.once(
         'error',
-        function unrun() {
+        function unrun(error: Error,) {
           resolve({
             ok: false,
+            why: `it could not be started: ${String(error,)}`,
             text: output.text,
           },);
         },
@@ -195,13 +207,28 @@ export async function runCommand({
             'abort',
             abortChild,
           );
+          /**
+           What it printed, before the cap.
+           */
+          const printed = output.text;
+          /**
+           What it printed, cut to the cap.
+           */
+          const text = printed.slice(
+            0,
+            MAX_COMMAND_OUTPUT_BYTES,
+          );
+          if (code === 0) {
+            resolve({
+              ok: true,
+              text,
+            },);
+            return;
+          }
           resolve({
-            ok: code === 0,
-            text: output.text
-              .slice(
-              0,
-              MAX_COMMAND_OUTPUT_BYTES,
-              ),
+            ok: false,
+            why: code === null ? 'it was ended by a signal before it exited' : `it exited ${String(code,)}`,
+            text,
           },);
         },
       );

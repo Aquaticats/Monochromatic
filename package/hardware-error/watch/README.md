@@ -226,7 +226,13 @@ with `MCP` labelled as the polling timer),
 the machine-check switches,
 every finding since the boot began grouped by tier and kind,
 every lookalike count,
-every source read and every source not given with the reason,
+every source in each of the states the start found (read,
+whose command failed,
+not given,
+absent,
+refused,
+with nothing to read),
+with the reason beside every one that was not read,
 and one closing sentence.
 
 It exits 1 when at least one finding was recorded and 0 when none was,
@@ -248,7 +254,7 @@ install -Dm644 \
   "${HOME}/.config/systemd/user/hardware-error-watch.service"
 systemctl --user enable --now hardware-error-watch.service
 
-# Read the first lines: what was read, what was withheld, and what the boot before looks like.
+# Read the first lines: what was read, what failed and why, what was withheld, and what the boot before looks like.
 systemctl --user status hardware-error-watch.service
 journalctl --user --unit hardware-error-watch.service --lines 40
 ```

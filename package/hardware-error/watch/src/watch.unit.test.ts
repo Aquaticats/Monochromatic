@@ -4,6 +4,7 @@ import {
   writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
+import type { Logger, } from '@monochromatic-dev/logger-core/ts';
 import { setTimeout as delay, } from 'node:timers/promises';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import {
@@ -29,6 +30,7 @@ import { watch, } from './watch.ts';
 import type {
   Finding,
   JournalRecord,
+  WatchState,
 } from './types.ts';
 
 /**
@@ -83,6 +85,65 @@ function oneShotJournal(records: readonly JournalRecord[],): JournalReader {
 }
 
 /**
+ A logger that keeps every line a run logged, so a test reads what the watcher said.
+ 
+ @param lines - the list the lines are appended to
+ 
+ @returns the logger
+
+ @example
+ ```ts
+ const said: string[] = [];
+ await runWatch({ records: [], notifications, stateDir, log: said, },);
+ ```
+ */
+function loggerInto(lines: string[],): Logger {
+  /**
+   Keeps one line, at whichever level the watcher logged it.
+   
+   @param message - the line
+   
+   @example
+   ```ts
+   keep('WATCHER-STARTED boot ...',);
+   ```
+   */
+  function keep(message: string,): void {
+    lines.push(message,);
+  }
+
+  return {
+    debug: keep,
+    error: keep,
+    fatal: keep,
+    info: keep,
+    trace: keep,
+    warn: keep,
+    flush: function flush(): Promise<void> {
+      return Promise.resolve();
+    },
+  };
+}
+
+/**
+ The state one run wrote, as the since-boot answer and the next start read it.
+ 
+ @param stateDir - the state folder the run wrote to
+ 
+ @returns the state the run wrote
+
+ @example
+ ```ts
+ const state = await stateIn(stateDir,);
+ ```
+ */
+async function stateIn(stateDir: string,): Promise<WatchState> {
+  return JSON.parse(
+    await readFile(join(stateDir, 'state.json',), 'utf8',),
+  ) as WatchState;
+}
+
+/**
  The findings one run recorded, read out of the matches log it wrote.
 
  @param stateDir - the state folder the run wrote to
@@ -128,12 +189,14 @@ async function runWatch({
   stateDir,
   journal,
   kernelBufferCommand,
+  log,
 }: Readonly<{
   records: readonly JournalRecord[];
   notifications: Notification[];
   stateDir: string;
   journal?: JournalReader;
   kernelBufferCommand?: string;
+  log?: string[];
 }>): Promise<void> {
   /**
    Ends the run after a moment, so the follower and the counter pass both stop.
@@ -169,6 +232,7 @@ async function runWatch({
       notifications.push(notification,);
     },
     counterIntervalMs: 60_000,
+    ...(log === undefined ? {} : { l: loggerInto(log,), }),
   },);
   clearTimeout(ending,);
 }
@@ -541,6 +605,101 @@ await describe({
                 '2026-11-29T11:01:25.715Z',
                 '2026-11-29T11:08:55.000Z',
               ],);
+          },
+        },),
+        it({
+          name: 'names the kernel buffer among the sources it read when the command the unit named answered, on the start line and in the state',
+          fn: async function bufferRead() {
+            /**
+             This test's own disposable folder.
+             */
+            await using folder = await mkdtempDisposable(join(scratchRoot(), 'watch-source-read-',),);
+            /**
+             The recorded buffer output the optional command prints.
+             */
+            const bufferText = join(folder.path, 'kernel-buffer.txt',);
+            await writeFile(bufferText, `${CLOCKSOURCE_TIMEOUT_BUFFER_LINE}\n`, 'utf8',);
+            /**
+             What the run logged.
+             */
+            const said: string[] = [];
+            /**
+             The notifications the run sent, which this test does not read.
+             */
+            const notifications: Notification[] = [];
+            await runWatch({
+              records: [],
+              notifications,
+              stateDir: join(folder.path, 'state',),
+              kernelBufferCommand: `/usr/bin/cat ${bufferText}`,
+              log: said,
+            },);
+            /**
+             The start line naming the sources that were read.
+             */
+            const readLine = said.find((line,) => line.startsWith('SOURCES-READ',),);
+            expect(readLine,).toContain('kernel-buffer',);
+            /**
+             The start line naming the sources this start was not given.
+             */
+            const withheldLine = said.find((line,) => line.startsWith('SOURCES-NOT-GIVEN',),);
+            expect(withheldLine ?? '',).not.toContain('kernel-buffer',);
+            /**
+             The source inventory the run wrote, which the since-boot answer reads.
+             */
+            const state = await stateIn(join(folder.path, 'state',),);
+            /**
+             The buffer's report in that inventory.
+             */
+            const buffer = state.sources.find((source,) => source.id === 'kernel-buffer',);
+            expect(buffer?.state,).toBe('read',);
+          },
+        },),
+        it({
+          name: 'names a command that failed as a source that failed, with the command\'s own words, on the start line and in the state',
+          fn: async function bufferFailed() {
+            /**
+             This test's own disposable folder.
+             */
+            await using folder = await mkdtempDisposable(join(scratchRoot(), 'watch-source-failed-',),);
+            /**
+             What the run logged.
+             */
+            const said: string[] = [];
+            /**
+             The notifications the run sent, which this test does not read.
+             */
+            const notifications: Notification[] = [];
+            await runWatch({
+              records: [],
+              notifications,
+              stateDir: join(folder.path, 'state',),
+              // A command the account can run that cannot read the file it is pointed at, which is how a buffer
+              // reader without the privilege to read the buffer answers.
+              kernelBufferCommand: `/usr/bin/cat ${join(folder.path, 'no-such-buffer.txt',)}`,
+              log: said,
+            },);
+            /**
+             The start line naming the source whose command failed.
+             */
+            const failedLine = said.find((line,) => line.startsWith('SOURCES-FAILED',),);
+            expect(failedLine,).toContain('kernel-buffer',);
+            expect(failedLine,).toContain('exited 1',);
+            /**
+             The start line naming the sources this start was not given.
+             */
+            const withheldLine = said.find((line,) => line.startsWith('SOURCES-NOT-GIVEN',),);
+            expect(withheldLine ?? '',).not.toContain('kernel-buffer',);
+            /**
+             The source inventory the run wrote.
+             */
+            const state = await stateIn(join(folder.path, 'state',),);
+            /**
+             The buffer's report in that inventory.
+             */
+            const buffer = state.sources.find((source,) => source.id === 'kernel-buffer',);
+            expect(buffer?.state,).toBe('failed',);
+            expect(buffer?.detail,).toContain('No such file or directory',);
           },
         },),
       ],

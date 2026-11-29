@@ -360,6 +360,17 @@ and present.
 
 ## The inventory the watcher prints at every start
 
+Every source is named in one of the states a start can find it in:
+read,
+failed when the command the unit named for it did not answer,
+not given when nothing was given to the start for it,
+absent when this kernel or this machine does not have it,
+and refused or empty for the two rare cases.
+Only a source nothing was given for is not given;
+a command that answered is read,
+whatever an account's own privileges would have allowed,
+and a command that failed is named with what it printed.
+
 Measured state on this machine on 2026-11-29,
 as the since-boot command prints it:
 

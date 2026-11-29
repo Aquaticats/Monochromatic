@@ -10,6 +10,8 @@ export { readMachineCheckTree, } from './machine-check-tree.ts';
 export { readAerCounters, } from './pci-aer-counters.ts';
 export {
   machineCheckFolders,
+  NO_OPTIONAL_READS,
+  SOURCE_STATE_ORDER,
+  sourcesWithState,
   surveySources,
-  withheldRootSources,
 } from './survey.ts';

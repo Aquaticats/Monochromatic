@@ -45,8 +45,8 @@ import {
 import {
   machineCheckCpuCount,
   readBootTail,
-  readKernelBuffer,
-  recordCommandOutput,
+  readOptionalCommands,
+  recordOptionalReads,
 } from './start-reads.ts';
 import { surveySources, } from './sources/index.ts';
 import {
@@ -151,6 +151,20 @@ export async function startRun({
     root: paths.machineCheckRoot,
   },);
   /**
+   The moment this start took the optional commands' output, which a line with no stamp of its own is dated
+   by.
+   */
+  const optionalAt = new Date().toISOString();
+  /**
+   What each optional command the unit named gave, read before the start line is written so the line can say
+   whether the source answered, failed, or was never given.
+   */
+  const optional = await readOptionalCommands({
+    paths,
+    at: optionalAt,
+    bootTimeSeconds: clock.bootTimeSeconds,
+  },);
+  /**
    Every source, as this start found it.
    */
   const reports = await surveySources({
@@ -159,6 +173,7 @@ export async function startRun({
     commandPath: commandPathOf,
     machineCheckCpus: cpus,
     bootTailLines: bootTail.length,
+    optional,
   },);
   /**
    The moment this start's journal lookback begins at.
@@ -238,37 +253,12 @@ export async function startRun({
       uptimeSeconds: clock.uptimeSeconds,
     } satisfies Heartbeat,
   },);
-  if (paths.optional
-    .kernelBuffer
-    !== undefined) {
-    await readKernelBuffer({
-      context,
-      words: paths.optional
-        .kernelBuffer,
-      at: startedAt,
-      bootTimeSeconds: clock.bootTimeSeconds,
-    },);
-  }
-  if (paths.optional
-    .driveErrorLog
-    !== undefined) {
-    await recordCommandOutput({
-      context,
-      words: paths.optional
-        .driveErrorLog,
-      at: startedAt,
-    },);
-  }
-  if (paths.optional
-    .poolErrorCounters
-    !== undefined) {
-    await recordCommandOutput({
-      context,
-      words: paths.optional
-        .poolErrorCounters,
-      at: startedAt,
-    },);
-  }
+  // The optional commands have already run, so that the start line could say what each gave; their findings
+  // are recorded here, after the start's own lines, in the order the sources were read.
+  await recordOptionalReads({
+    context,
+    reads: optional,
+  },);
   if (reset.verdict === 'previous-boot-unclean') {
     /**
      The finding a reset without a clean shutdown deserves.

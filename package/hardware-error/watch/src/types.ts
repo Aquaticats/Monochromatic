@@ -1,5 +1,7 @@
 // The shapes shared by the watcher, its readers and the command that answers "anything so far?".
 
+import type { Found, } from './found.ts';
+
 /**
  A command the unit may name but that the watcher must not assume: a root-only source it can be handed.
  */
@@ -18,6 +20,40 @@ export type OptionalCommands = {
    */
   readonly poolErrorCounters?: readonly string[];
 };
+
+/**
+ The sources whose reader is a command the unit may name, unset by default because each needs root.
+ */
+export type OptionalSourceId = 'kernel-buffer' | 'drive-error-log' | 'zfs-pool-errors';
+
+/**
+ What a start's run of one optional command gave: the findings it printed, or why it did not answer.
+ */
+export type OptionalRead =
+  | Readonly<{
+    /**
+     Whether the command ran to a successful end.
+     */
+    answered: true;
+    /**
+     Every finding its output held, in the order the command printed them.
+     */
+    findings: readonly Finding[];
+  }>
+    | Readonly<{
+      answered: false;
+      /**
+       Why it did not answer, in the command's own words where it has any.
+       */
+      why: string;
+    }>;
+
+/**
+ What a start's run of each optional command gave, keyed by the source it feeds.
+ A source whose entry is the absence had no command named for it, which is a different fact from a command
+ that ran and failed.
+ */
+export type OptionalReads = Readonly<Record<OptionalSourceId, Found<OptionalRead>>>;
 
 /**
  Every path and command the watcher uses, resolved from the environment at each start.
@@ -285,9 +321,11 @@ export type SourceReport = {
    */
   readonly privilege: 'account' | 'root';
   /**
-   What the start found: `read`, `absent`, `not-permitted`, `not-configured`, or `not-given`.
+   What the start found: `read` when a source was read, `failed` when the command the unit named for it did
+   not answer, `absent` when this kernel or machine does not have it, `not-given` when nothing was given to
+   the start for it, and `not-permitted` or `not-configured` for a refused read or one with nothing to read.
    */
-  readonly state: 'read' | 'absent' | 'not-permitted' | 'not-configured' | 'not-given';
+  readonly state: 'read' | 'failed' | 'absent' | 'not-permitted' | 'not-configured' | 'not-given';
   /**
    One sentence naming how to make it readable, or why it cannot be.
    */

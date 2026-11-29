@@ -19,9 +19,12 @@ import {
 } from '../read-tree.ts';
 import {
   found,
+  NOT_FOUND,
   type Found,
 } from '../found.ts';
 import type {
+  OptionalRead,
+  OptionalReads,
   Paths,
   SourceReport,
 } from '../types.ts';
@@ -180,6 +183,101 @@ async function probeHost({
 }
 
 /**
+ The order a start names the states of its sources in: what it read, what went wrong, what it was not given,
+ what this machine does not have, and the two rare answers a refused read and an empty one take.
+ */
+export const SOURCE_STATE_ORDER: readonly SourceReport['state'][] = [
+  'read',
+  'failed',
+  'not-given',
+  'absent',
+  'not-permitted',
+  'not-configured',
+] as const satisfies readonly SourceReport['state'][];
+
+/**
+ Nothing was named: what a reader that runs none of the optional commands (the since-boot answer, on a boot
+ the watcher left no state for) has to say about them.
+ */
+export const NO_OPTIONAL_READS: OptionalReads = {
+  'kernel-buffer': NOT_FOUND,
+  'drive-error-log': NOT_FOUND,
+  'zfs-pool-errors': NOT_FOUND,
+};
+
+/**
+ Says what one optional source's report is, from what the start's run of its command gave.
+ 
+ @param read - what the command gave, or the absence when the unit named none
+ 
+ @param whenNotGiven - what to say when the unit named no command for this source
+ 
+ @param whenAnswered - what to say when the command answered
+ 
+ @returns the state the source is in, and the sentence the inventory holds
+
+ @example
+ ```ts
+ optionalReport({ read: undefined, whenNotGiven: 'set the variable', whenAnswered: 'read', },);
+ ```
+ */
+function optionalReport({
+  read,
+  whenNotGiven,
+  whenAnswered,
+}: Readonly<{
+  read: Found<OptionalRead>;
+  whenNotGiven: string;
+  whenAnswered: string;
+}>): Readonly<{
+  state: SourceReport['state'];
+  detail: string;
+}> {
+  if (!read.found) {
+    return {
+      state: 'not-given',
+      detail: whenNotGiven,
+    };
+  }
+  /**
+   What the command gave.
+   */
+  const gave = read.value;
+  if (!gave.answered) {
+    return {
+      state: 'failed',
+      detail: `the command the unit named did not answer: ${gave.why}`,
+    };
+  }
+  return {
+    state: 'read',
+    detail: whenAnswered,
+  };
+}
+
+/**
+ Says what a start that was given no command for the kernel's buffer can say about it.
+ 
+ @param restrict - the value of `dmesg_restrict`, or the absence when it could not be read
+ 
+ @returns the sentence the inventory holds
+
+ @example
+ ```ts
+ bufferNotGiven({ found: true, value: 1 },);
+ ```
+ */
+function bufferNotGiven(restrict: Found<number>,): string {
+  if (restrict.found && (restrict.value === 0)) {
+    return 'dmesg_restrict is 0, so a dmesg this account ran would read the buffer, and the watcher reads it only through a command the unit names: set HARDWARE_ERROR_WATCH_KERNEL_BUFFER_COMMAND to one';
+  }
+  if (restrict.found) {
+    return `dmesg_restrict is ${String(restrict.value,)} on this machine, so an account gets "read kernel buffer failed: Operation not permitted"; set HARDWARE_ERROR_WATCH_KERNEL_BUFFER_COMMAND in the unit to a command that can read the buffer`;
+  }
+  return 'dmesg_restrict could not be read, so this start cannot say whether a dmesg this account ran would work; set HARDWARE_ERROR_WATCH_KERNEL_BUFFER_COMMAND in the unit to a command that can read the buffer';
+}
+
+/**
  Inventories every source of a CPU or memory sign.
  
  @param tree - the host being read
@@ -192,11 +290,13 @@ async function probeHost({
  
  @param bootTailLines - records the previous boot's tail read returned
  
+ @param optional - what a start's run of each optional command gave; a source that is not a key had no command named for it
+ 
  @returns one report per source, in the order the README lists them
 
  @example
  ```ts
- await surveySources({ tree, paths, commandPath, machineCheckCpus, bootTailLines, },);
+ await surveySources({ tree, paths, commandPath, machineCheckCpus, bootTailLines, optional: {}, },);
  ```
  */
 export async function surveySources({
@@ -205,12 +305,14 @@ export async function surveySources({
   commandPath,
   machineCheckCpus,
   bootTailLines,
+  optional,
 }: Readonly<{
   tree: TreeReader;
   paths: Paths;
   commandPath: (name: string) => Promise<Found<string>>;
   machineCheckCpus: Found<number>;
   bootTailLines: number;
+  optional: OptionalReads;
 }>): Promise<readonly SourceReport[]> {
   /**
    What the cheap probes found.
@@ -224,13 +326,31 @@ export async function surveySources({
    */
   const hasJournalctl = (await commandPath('journalctl',)).found;
   /**
-   Whether the kernel's ring buffer can be read from an account, as the `dmesg_restrict` value decides.
+   Whether `smartctl` is on the account's path, which decides whether a drive's error log is a source this
+   machine has at all when the unit names no command for it.
    */
-  const bufferReadable = probes.dmesgRestrict
-    .found
-    && (probes.dmesgRestrict
-      .value
-      === 0);
+  const hasSmartctl = (await commandPath('smartctl',)).found;
+  /**
+   What the unit's command for a drive's own error log gave, when it named one.
+   */
+  const driveRead = optional['drive-error-log'];
+  /**
+   The drive-error-log report: the unit's command decides it, and `smartctl`'s presence decides the one
+   answer its absence would take.
+   */
+  const driveReport: Readonly<{
+    state: SourceReport['state'];
+    detail: string;
+  }> = (!driveRead.found) && (!hasSmartctl)
+    ? {
+      state: 'absent',
+      detail: 'smartctl is not installed and the unit named no command for this source, so nothing on this machine reads a drive\'s own error log',
+    }
+    : optionalReport({
+      read: driveRead,
+      whenNotGiven: 'smartctl is installed but needs root to open the device; set HARDWARE_ERROR_WATCH_DRIVE_ERROR_LOG_COMMAND to a command that can read it',
+      whenAnswered: 'the command the unit named answered, so its output is recorded verbatim as one finding for a person to read',
+    },);
   return [
     {
       id: 'journal-kernel',
@@ -308,16 +428,13 @@ export async function surveySources({
     {
       id: 'kernel-buffer',
       what: 'The kernel\'s ring buffer, which holds lines the journal\'s retention dropped',
-      reader: 'dmesg (the `klogctl` read), or an optional command the unit names',
+      reader: 'the command the unit names for it (`dmesg`, or `sudo --non-interactive dmesg`), because `dmesg` needs root to read the buffer while `dmesg_restrict` is 1',
       privilege: 'root',
-      state: bufferReadable ? 'read' : 'not-given',
-      detail: bufferReadable
-        ? 'dmesg_restrict is 0, so the buffer is read at start'
-        : probes.dmesgRestrict
-          .found
-          ? `dmesg_restrict is ${String(probes.dmesgRestrict
-            .value,)} on this machine, so an account gets "read kernel buffer failed: Operation not permitted"; set HARDWARE_ERROR_WATCH_KERNEL_BUFFER_COMMAND to a command that can read it`
-          : `dmesg_restrict could not be read, so this start cannot say whether dmesg would work; set HARDWARE_ERROR_WATCH_KERNEL_BUFFER_COMMAND to a command that can read the buffer`,
+      ...optionalReport({
+        read: optional['kernel-buffer'],
+        whenNotGiven: bufferNotGiven(probes.dmesgRestrict,),
+        whenAnswered: 'the command the unit named answered, so every line it printed was classified as the kernel\'s own record and carries the kernel\'s own stamp',
+      },),
     },
     {
       id: 'acpi-error-tables',
@@ -333,16 +450,18 @@ export async function surveySources({
       what: 'A drive\'s own error log and media-error count, which a wrong memory path can raise without the kernel logging anything',
       reader: 'smartctl --xall on the device, or an optional command the unit names',
       privilege: 'root',
-      state: (await commandPath('smartctl',)).found ? 'not-given' : 'absent',
-      detail: 'smartctl is installed but needs root to open the device; set HARDWARE_ERROR_WATCH_DRIVE_ERROR_LOG_COMMAND to a command that can read it',
+      ...driveReport,
     },
     {
       id: 'zfs-pool-errors',
       what: 'The pool\'s own checksum and I/O error counters and its event log',
       reader: 'zpool status and zpool events through libzfs, or an optional command the unit names',
       privilege: 'root',
-      state: 'not-given',
-      detail: 'libzfs opens /dev/zfs, which an account cannot open; the watcher reads the pool\'s kernel log lines instead and leaves the counters to an optional command (HARDWARE_ERROR_WATCH_POOL_ERROR_COUNTERS_COMMAND)',
+      ...optionalReport({
+        read: optional['zfs-pool-errors'],
+        whenNotGiven: 'libzfs opens /dev/zfs, which an account cannot open; the watcher reads the pool\'s kernel log lines instead and leaves the counters to an optional command (HARDWARE_ERROR_WATCH_POOL_ERROR_COUNTERS_COMMAND)',
+        whenAnswered: 'the command the unit named answered, so its output is recorded verbatim as one finding for a person to read',
+      },),
     },
     {
       id: 'mcelog-device',
@@ -364,21 +483,29 @@ export async function surveySources({
 }
 
 /**
- Names the root-only sources this start was not given, for the start line.
+ Names the sources in one state, in the inventory's own order, for the start's lines and the since-boot answer.
  
  @param reports - the start's inventory
  
- @returns the ids of root-only sources whose state is not `read`
+ @param state - the state whose sources are wanted
+ 
+ @returns their ids
 
  @example
  ```ts
- withheldRootSources(reports,); // ['pstore', 'kernel-buffer']
+ sourcesWithState({ reports, state: 'not-given', },); // ['pstore', 'kernel-buffer']
  ```
  */
-export function withheldRootSources(reports: readonly SourceReport[],): readonly string[] {
+export function sourcesWithState({
+  reports,
+  state,
+}: Readonly<{
+  reports: readonly SourceReport[];
+  state: SourceReport['state'];
+}>): readonly string[] {
   return reports
-    .filter(function isWithheld(report,) {
-      return (report.privilege === 'root') && (report.state !== 'read');
+    .filter(function isInState(report,) {
+      return report.state === state;
     },)
     .map(function toId(report,) {
       return report.id;
