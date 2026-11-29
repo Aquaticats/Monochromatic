@@ -42,6 +42,10 @@ use crate::markdown_source::MarkdownSource;
 /// Import the node kind catalog the rule reads paragraphs and text nodes by.
 use satteri_ast::mdast::MdastNodeType;
 
+/// The rule's own identifier,
+///  which the host's projection reads so a quoted listing reports no finding of it.
+pub(crate) const ID: &str = "markdown/semantic-line-breaks";
+
 /// Whether a character is whitespace to a JavaScript `trim`,
 ///  which the rule this one replaces used:
 ///  the byte order mark counts as whitespace there and the next-line control does not.
@@ -87,11 +91,7 @@ pub fn semantic_line_breaks(
         let ancestors: Vec<u32> = match context.ancestors(*id) {
             Ok(chain) => chain,
             Err(error) => {
-                findings.push(structure_failure(
-                    context,
-                    "markdown/semantic-line-breaks",
-                    error,
-                ));
+                findings.push(structure_failure(context, ID, error));
                 return findings;
             }
         };
@@ -163,7 +163,7 @@ pub fn semantic_line_breaks(
                 });
             }
             let mut diagnostic: Diagnostic = Diagnostic::new(
-                "markdown/semantic-line-breaks",
+                ID,
                 severity,
                 String::from("A line break belongs here, after a prose break-point character."),
                 context.filename.clone(),

@@ -1,0 +1,44 @@
+The rendered-text check on the copies, and its positive control
+===============================================================
+
+Method
+------
+
+The 212 Markdown files of the 274 the rule reports were copied twice,
+before and after the fixer ran,
+at the same repository-relative paths under two scratch folders.
+Each copy was rendered on its own with
+
+    pandoc --from=gfm --to=html5 "<copy>" --output "<copy>.html"
+
+pandoc 3.11,
+and the two renderings of each file were compared byte for byte with `cmp --silent`.
+
+Result
+------
+
+files rendered:                       212
+files whose rendered HTML differs:      0
+
+So on this population the fixer changed no rendered text.
+
+The positive control
+--------------------
+
+A comparison that can never show a difference proves nothing,
+so one copy was changed on purpose before the second render:
+a `///` doc-comment line inside a fenced Rust listing was split in two,
+and a `>` was put in front of a `pub const` line inside the same fence.
+Both edits are the shapes the fixer's recorded defects describe.
+`cmp` reported a difference for that file,
+so the comparison does see a changed rendering.
+
+What the check does not cover
+-----------------------------
+
+The 62 Rust files are not rendered:
+pandoc has no Rust mode,
+and the doc comments are read through the linter's own extraction.
+For those, `fixer-prose-words.txt` compares the prose word stream of the doc comments
+with the `///` and `//!` markers folded away,
+which is the closest equivalent this round could run.

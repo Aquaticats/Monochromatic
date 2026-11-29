@@ -238,7 +238,8 @@ The gate's image installs it:
 `bin/build-git-test-image.ts` lists
 it among the tools the tests start.
 This host has installed it since later that day
-(`pacman -Q strace` answers `strace 7.3-1`, 2026-11-25),
+(`pacman -Q strace` answers `strace 7.3-1`,
+2026-11-25),
 so the arms that prove the rule above reach the absence through a fixture `PATH`
 rather than through the host's own program.
 
@@ -310,7 +311,9 @@ be made.
   and a control prints one line naming itself and passes only when that run
 states the absence is known
   (`CLI_GIT_STRACE_ABSENT_ACKNOWLEDGED`);
-  an acknowledged run's line, which `--success-output=final` brings into a green gate's log, reads:
+  an acknowledged run's line,
+  which `--success-output=final` brings into a green gate's log,
+  reads:
 
 ```text
 STRACE CONTROL NOT RUN: stop-lock-push-slow-cleanup (no strace on PATH, and CLI_GIT_STRACE_ABSENT_ACKNOWLEDGED states that this run has none; the container gate image installs strace)
@@ -329,7 +332,8 @@ STRACE CONTROL NOT RUN: stop-lock-push-slow-cleanup (no strace on PATH, and CLI_
   The three controls passed here in 0.00 s each,
   printing such a line in a run that acknowledged the absence
   (`keep/green-lock-controls-alone-without-a-tracer.log`).
-  The host itself now installs `strace` 7.3 (`pacman -Q strace`, 2026-11-25),
+  The host itself now installs `strace` 7.3 (`pacman -Q strace`,
+  2026-11-25),
   so the arms that prove the rule use a fixture `PATH` that holds no program of that name rather than removing the host's.
 
 ### What is not claimed

@@ -69,6 +69,12 @@ verbatim and in the order given:
   and "other profile settings (split-debuginfo,
   strip,
   codegen-units) should be off-limits too".
+  The owner answered three questions about those words on 2026-11-28:
+  the two `[profile.dev]` lines of 2026-11-13 stand,
+  this repository's six path crates are not the dependencies the words name,
+  and the compiler's own code generation unit count is not the change they forbid
+  (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
+  "The wrapper's development profile and the cleanup service").
 
 Reading of "Full on tokio" used here:
 everything in the wrapper that waits on input or output,

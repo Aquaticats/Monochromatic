@@ -108,7 +108,8 @@ const resourceDir = clangDirs[clangDirs.length - 1]
 // returns { ...process.env, BINDGEN_EXTRA_CLANG_ARGS: `-resource-dir=${resourceDir}`, ... }
 ```
 
-That glob was too wide, and on 2026-11-26 it cost a round a failed build on CachyOS with clang 23.1.5:
+That glob was too wide,
+ and on 2026-11-26 it cost a round a failed build on CachyOS with clang 23.1.5:
  the clang package also installs its analyzer driver scripts beside the version directory,
  so `globSync('/usr/lib/clang/*')` returned the seven paths `/usr/lib/clang/23`,
  `analyze-c++`,

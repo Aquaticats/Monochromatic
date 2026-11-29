@@ -1,0 +1,31 @@
+build/git-policy-cli-wrapper-development-profile-takes-form-d-incremental-data-for-its-own-units-only: doc/planning/git-policy-cli-full-tokio.md
+docs/decision-form-only-prose-and-moved-path-notes: doc/decision/cargo-build-dir-host-cache.md doc/decision/container-base-distro.md doc/decision/slint-ide-0x-scope.md
+docs/prose-rules-issues-1749-1748-1717-1715-1693-1686: doc/handover/file-manager-gtk-build.md doc/runbook/repository-on-the-860-drive-guided-runner.md doc/troubleshooting/bash-c-started-by-node-reads-bashrc.md doc/troubleshooting/git-policy-cli-stop-lock-controls-wait-on-order-not-time.md doc/troubleshooting/git-policy-cli-unit-test-watchdog-judges-progress.md doc/troubleshooting/git-policy-cli-worktree-copy-stamp-control-wait-on-order-not-time.md
+docs/vm-builder-cli-readme-matches-its-code: package/vm-builder/cli/README.md
+feat/agent-branch-landing-cli: .agents/skills/pi-as-subagent/SKILL.md
+feat/pi-shared-subagent-driver-review-briefs-demand-what-was-read-and-run-and-a-review-that-ran-nothing-is-started-again: .agents/skills/pi-as-subagent/SKILL.md
+feat/pi-shared-subagent-driver-run-management: .agents/skills/pi-as-subagent/SKILL.md
+feat/pi-shared-subagent-driver-start-gate-holds-a-machine-wide-cap-on-agents-and-a-floor-for-the-runs-folder-drive: .agents/skills/pi-as-subagent/SKILL.md
+fix/git-policy-cli-gate-script-unit-test-builds-its-throwaway-checkout-without-the-installed-wrapper: doc/troubleshooting/git-policy-cli-service-units-of-deleted-worktrees.md
+fix/git-policy-cli-issue-6293-private-runtime-directory-is-the-boundary-and-a-push-to-no-remote-ends-at-once: .agents/skills/pi-as-subagent/SKILL.md doc/troubleshooting/git-policy-cli-service-units-of-deleted-worktrees.md
+fix/git-policy-cli-landed-removal-never-destroys-a-nested-repository-a-detached-worktree-a-late-commit-or-a-hidden-edit: doc/planning/git-policy-cli-cleans-up-after-its-own-worktrees.md
+fix/git-policy-cli-landed-removal-passes-every-control-main-passes-shell-aliases-forwarded-unread-and-three-removal-names-settled: doc/planning/git-policy-cli-cleans-up-after-its-own-worktrees.md
+fix/git-policy-cli-push-stopped-at-its-window-ends-within-its-bound: doc/planning/cli-git-no-unbounded-waits.md doc/troubleshooting/sigkill-does-not-end-a-process-in-uninterruptible-sleep.md
+fix/git-policy-cli-review-findings-worktree-trash-hand-over-round-231: .agents/skills/pi-as-subagent/SKILL.md doc/agent/drive-pi-as-a-coding-subagent.md doc/planning/cli-git-commit-latency-under-many-agents.md doc/planning/cli-git-no-unbounded-waits.md doc/planning/cli-git-worktree-add-cost-of-its-trash.md doc/planning/git-policy-cli-btrfs-transaction-waits.md doc/planning/git-policy-cli-old-branches-judged-2026-11-11.md doc/planning/neuralwatt-pi-plugin.md doc/planning/qwen-token-plan-individual-provider.md doc/troubleshooting/btrfs-a-subvolume-with-a-child-cannot-be-destroyed.md doc/troubleshooting/cli-git-arbitrary-bytes-in-messages-paths-and-ref-names.md doc/troubleshooting/cli-git-require-root-refuses-a-tools-git-question.md doc/troubleshooting/git-policy-cli-service-units-of-deleted-worktrees.md doc/troubleshooting/git-policy-cli-unit-test-watchdog-judges-progress.md doc/troubleshooting/native-binary-tests-hit-the-shared-bound-under-host-load.md package/dsh-plugin/neuralwatt/README.md package/dsh-plugin/qwen-token-plan-individual/README.md package/dsh-plugin/qwen-token-plan-individual/doc/lint/sequential-awaits.md
+fix/git-policy-cli-worktree-removal-a-process-table-it-could-not-read-is-never-nothing-works-there: doc/planning/git-policy-cli-cleans-up-after-its-own-worktrees.md
+fix/jsonc-edit-core-delete-past-end-reports-an-error: package/jsonc-edit/core-ts/README.md
+fix/kv-store-core-rejects-empty-keys: package/kv-store/core/DECISION.fs-backend.md
+fix/linter-monochromatic-lint-a-line-broken-inside-a-blockquote-carries-its-marker: package/linter/monochromatic-lint/src/markdown_semantic_breaks_tests.rs package/linter/monochromatic-lint/src/markdown_source.rs
+fix/linter-monochromatic-lint-fix-follows-what-oxlint-means-by-fix: package/linter/monochromatic-lint/src/binary_tests.rs package/linter/monochromatic-lint/src/edits.rs package/linter/monochromatic-lint/src/run_command_whitespace_fix_tests.rs
+fix/pi-shared-subagent-driver-pool-limits-a-caller-names-reach-the-unit-a-batch-runs-in-and-every-pool-rule-has-a-test-that-fails-without-it: .agents/skills/pi-as-subagent/SKILL.md
+fix/pi-shared-subagent-driver-runs-survive-a-concurrency-429: .agents/skills/pi-as-subagent/SKILL.md doc/troubleshooting/README.md
+fix/search-shadow-cap-unbounded-rg-output: package/search-shadow/cli/README.md
+fix/vmsync-cli-shared-jsonc-parser-and-explained-name-refusal: package/vmsync/cli/README.md
+fix/wg-cli-quicker-new-exemptions-apply-themselves: package/wg/cli-quicker/README.md
+fix/wg-lifecycle-six-reproduced-findings-are-answered-on-main: package/wg/cli-quicker/README.md
+integrate/git-policy-cli-pass-58-a-landed-removal-never-destroys-git-work: doc/planning/git-policy-cli-cleans-up-after-its-own-worktrees.md
+refactor/git-policy-cli-tokio-landing-two-slices-brought-onto-main-and-the-batch-body-converted: doc/planning/git-policy-cli-full-tokio.md
+refactor/repo-singular-folder-names: doc/decision/slint-ide-0x-scope.md
+test/linter-mutation-survivors: package/linter/monochromatic-lint/src/markdown_break_points.rs
+test/wg-privileged-tests-run-in-a-virtual-machine-and-never-on-the-host: package/wg/cli-quicker/README.md
+worktree-agent-ab3dd6294f9d91284: doc/planning/cli-git-resident-service.md

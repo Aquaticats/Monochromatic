@@ -798,6 +798,163 @@ removed 201 journals and left 22 entries in `~/.local/state/monochromatic-git-po
 deleted on 2026-11-27;
 what this record uses from it is stated here).
 
+#### Since 2026-11-28 the rules name the launcher, and the update owns the link
+
+Written 2026-11-28T17:25:12-05:00.
+This subsection replaces the fix stated in this section's first paragraphs,
+which stay as the record of 2026-11-25 to 2026-11-28.
+The owner chose on 2026-11-28 that the rules follow the toolchain's launcher
+(`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
+"The AppArmor rules follow the toolchain's launcher for the wrapper"),
+because the daily toolchain update,
+turned back on that day,
+rewrites the link at every run.
+
+The launcher is one program,
+hard-linked once per tool under `.cache/toolchain-launchers/`.
+Started as `monochromatic-git-policy-cli`,
+it reads `monochromatic-git-policy-cli.launch` beside it
+and starts the locked build under
+`~/.local/share/monochromatic-dev/toolchain/cargo-monochromatic-git-policy-cli/current/`,
+where `current` is a link to the version's folder.
+
+Appended at 2026-11-28T17:24:15-05:00:
+
+```text
+# /etc/apparmor.d/local/git
+owner @{HOME}/Monochromatic/.cache/toolchain-launchers/monochromatic-git-policy-cli rix,
+owner @{HOME}/Monochromatic/.cache/toolchain-launchers/monochromatic-git-policy-cli.launch r,
+owner @{HOME}/.local/share/monochromatic-dev/toolchain/cargo-monochromatic-git-policy-cli/{,**} r,
+owner @{HOME}/.local/share/monochromatic-dev/toolchain/cargo-monochromatic-git-policy-cli/*/monochromatic-git-policy-cli-*/monochromatic-git-policy-cli rix,
+```
+
+```text
+# /etc/apparmor.d/local/gh
+owner @{HOME}/Monochromatic/.cache/toolchain-launchers/monochromatic-git-policy-cli px -> git,
+```
+
+Both profiles parsed with `apparmor_parser --skip-kernel-load --skip-cache` before anything was loaded,
+and `apparmor_parser --replace /etc/apparmor.d/git /etc/apparmor.d/gh` loaded them at 17:24:32.
+
+The proof used a scratch folder whose `git` links to the launcher,
+put first in `PATH` for one `gh repo view --json name --jq .name` in the main checkout:
+
+- before the reload,
+  with the lines already in the files:
+  exit 1,
+  `failed to run git: fork/exec <scratch>/bin/git: permission denied`,
+  which is the failure this section records;
+- after the reload:
+  exit 0,
+  the repository's name.
+
+The launcher run by its own path answered
+`monochromatic-git-policy-cli 0.6.1-alpha.44, shadowing git at /usr/bin/git`,
+the version the lock named at that moment.
+The kernel log of those two minutes held no denial for either profile.
+What the proof does not show:
+a wrapper started through the launcher by a hook or a test under Git's profile,
+and the launcher after the update has moved `current` to a newer version;
+both are read from the first denials,
+if any,
+after the update's install.
+
+The two lines that name the build of 2026-11-22 stay in both files.
+
+#### Since 2026-11-28 the machine-wide launcher, cargo's Git database and the launcher's lock
+
+Written 2026-11-28T18:50:08-05:00.
+The machine-wide toolchain plan was restored on 2026-11-28,
+and its row for the wrapper makes the link `~/.local/bin/git`
+(`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
+"Link,
+rules first (Recommended)").
+The link names the machine-wide launcher,
+`~/.local/share/monochromatic-dev/toolchain-global/launchers/monochromatic-git-policy-cli`,
+whose `.launch` file names the same build the repository's launcher starts and the machine-wide lock.
+
+Appended to `/etc/apparmor.d/local/git` at 2026-11-28T18:20:59-05:00,
+before the install that made the link:
+
+```text
+# /etc/apparmor.d/local/git
+owner @{HOME}/.local/share/monochromatic-dev/toolchain-global/launchers/monochromatic-git-policy-cli rix,
+owner @{HOME}/.local/share/monochromatic-dev/toolchain-global/launchers/monochromatic-git-policy-cli.launch r,
+owner @{HOME}/.local/share/monochromatic-dev/toolchain-global/cargo-monochromatic-git-policy-cli/{,**} r,
+owner @{HOME}/.local/share/monochromatic-dev/toolchain-global/cargo-monochromatic-git-policy-cli/*/monochromatic-git-policy-cli-*/monochromatic-git-policy-cli rix,
+```
+
+and to `/etc/apparmor.d/local/gh` at the same time:
+
+```text
+# /etc/apparmor.d/local/gh
+owner @{HOME}/.local/share/monochromatic-dev/toolchain-global/launchers/monochromatic-git-policy-cli px -> git,
+```
+
+Appended to `/etc/apparmor.d/local/git` at 2026-11-28T18:35:19-05:00:
+
+```text
+# /etc/apparmor.d/local/git
+owner @{HOME}/.cargo/git/ rw,
+owner @{HOME}/.cargo/git/** rwlk -> @{HOME}/.cargo/git/**,
+```
+
+The reason is a measured failure.
+cargo fetches a tool or a dependency that comes from a Git source by running `git fetch` inside its own database
+folder,
+`~/.cargo/git/db/<source>`,
+with `GIT_DIR` naming it.
+The profile allowed no read there,
+so Git answered `fatal: not a git repository`,
+cargo answered `failed to clone into`,
+and two tools of the machine-wide plan failed to install.
+The audit log holds the denials:
+`open` for reading on `HEAD` nineteen times and on `config` four times.
+Asked read-only before the change,
+the system's own `git rev-parse --git-dir` called a database cargo had filled on an earlier day no repository;
+after the reload it printed the folder.
+
+Appended to `/etc/apparmor.d/local/git` at 2026-11-28T18:37:35-05:00:
+
+```text
+# /etc/apparmor.d/local/git
+owner @{HOME}/.config/monochromatic-dev/toolchain/toolchain.lock.json r,
+```
+
+The machine-wide launcher reads the lock its `.launch` file names before it starts the wrapper.
+The proof of the link met that denial once,
+and the clone still succeeded,
+because the launcher goes on without the lock.
+
+The proof,
+at 2026-11-28T18:36:31-05:00 and again after the last rule:
+`gh repo clone` of a public repository into a scratch folder outside the repository,
+with a `PATH` on which the first `git` is `~/.local/bin/git`,
+status 0 both times;
+`log` and `status` through the link read the clone;
+and the audit log holds no denial of the `gh` or `git` profile after 18:37:35.
+
+Two checks of that evening proved nothing and are corrected here.
+After the launcher change of 17:24 and after the reload of 18:20 the session read the kernel log
+(`journalctl --dmesg`) and reported no denial.
+That log shows none on this machine whatever happens,
+as this record's section on reading denials says,
+so those two readings could not have shown one.
+Read from the audit log,
+the window from 17:24 to 18:45 holds these denials of other profiles,
+none of which was acted on:
+
+- `lsb-release` refused to read and to start the search shadow's program,
+  eleven times each:
+  something runs `lsb_release` with a `PATH` on which `rg` or `grep` is the repository's shadow.
+- `systemd-coredump` refused to read the program of a crashed process,
+  `node` and `rust-lld` of the toolchain,
+  so those crash records lack what that read gives.
+- `systemd-tmpfiles` refused a lock on the folders of `~/.cargo/build`,
+  268 times at 18:31.
+- `git//ssh` refused to send and to receive a signal,
+  twice each at 17:32.
+
 ### Helium and Git
 
 Helium uses the real `net.imput.helium` configuration and cache variables.
@@ -1828,6 +1985,24 @@ Tradeoff of the read rules:
 `systemd-analyze` may read the account's user unit files and the user manager's runtime unit folders,
 which is what a `--user` verify is for;
 it gains no write there.
+
+### The install that left the timer off
+
+A verify that fails stops `mise run toolchain:timer:install` after it has written both units,
+so the timer stays off while the files are in place
+(recorded in `doc/planning/toolchain-always-latest.md`,
+"The twelve days the timer was off").
+On 2026-11-17 this happened before the rules above existed,
+and the install said nothing about the written units or the disabled timer.
+Since 2026-11-28 the install writes one report naming the unit folder,
+the step that failed,
+the timer that is not enabled,
+and the command that finishes,
+and a session start says a disabled timer or a stale toolchain lock
+(`doc/planning/toolchain-always-latest.md`,
+"Saying it where a person meets it").
+The rule above is still what a verify needs on this installation:
+without it the install fails at the verification and reports the failure.
 
 ### What would show the proposal right
 
@@ -2914,7 +3089,8 @@ a search capped at two lines first hid it.
 
 This section was written by the round that built the `ovh` backend,
 at 2026-11-28T03:18:50-05:00,
-under the heading "Eighteenth batch: ssh-keygen may write only under ~/.ssh".
+under the heading "Eighteenth batch:
+ssh-keygen may write only under ~/.ssh".
 The cryptsetup batch of 01:50:04 already holds that number,
 so the coordinating session renumbered this one when it applied the rules,
 and added "What was applied" at its end.

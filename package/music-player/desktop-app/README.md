@@ -894,8 +894,8 @@ channels),
 the title's box is sized by a hidden bold copy,
 and the new content fades in over 150 ms.
 Slint 1.19 makes every animation honour the system's reduced-motion setting,
-and only the Windows backend reports that setting: `i-slint-backend-winit` 1.19.1
-`windows_settings.rs` reads `SPI_GETCLIENTAREAANIMATION`
+and only the Windows backend reports that setting:
+`i-slint-backend-winit` 1.19.1 `windows_settings.rs` reads `SPI_GETCLIENTAREAANIMATION`
 (the "Animation effects" switch under Settings,
 Accessibility,
 Visual effects)
@@ -1754,8 +1754,15 @@ fallback is compiled out entirely (it is gated `#[cfg(unix)]`).
 
 ## Owner answers of 2026-11-10
 
-- Asked how the music player's design pages should carry React (issue 1441), the owner answered at
-  2026-11-10T08:16:10-05:00: "Bundle everything". So React, ReactDOM and Babel come along, and the fonts
+- Asked how the music player's design pages should carry React (issue 1441),
+  the owner answered at
+  2026-11-10T08:16:10-05:00:
+  "Bundle everything".
+  So React,
+  ReactDOM and Babel come along,
+  and the fonts
   switch to the shipped ones.
-- Asked which of the two FLAC profilers to keep (issue 1464), the owner answered at
-  2026-11-10T08:16:10-05:00: "Keep only the Rust one (Recommended)".
+- Asked which of the two FLAC profilers to keep (issue 1464),
+  the owner answered at
+  2026-11-10T08:16:10-05:00:
+  "Keep only the Rust one (Recommended)".

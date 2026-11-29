@@ -1,7 +1,9 @@
 //! Resolves configured Linux hwmon channels and reports their highest sample.
 
 /// What
-/// Imports I/O, paths and the filesystem. `Path` borrows a path and `PathBuf` owns one.
+/// Imports I/O,
+/// paths and the filesystem.
+/// `Path` borrows a path and `PathBuf` owns one.
 /// Why
 /// Borrow configured directories when scanning and own the resolved input paths across samples.
 /// TypeScript pseudocode
@@ -19,7 +21,8 @@ use std::{
 };
 
 /// What
-/// A struct groups two owned strings. `String` owns bytes that would only be borrowed by `&str`.
+/// A struct groups two owned strings.
+/// `String` owns bytes that would only be borrowed by `&str`.
 /// Why
 /// Keep the chip and channel names after the argument parser drops its input.
 /// TypeScript pseudocode
@@ -154,7 +157,8 @@ fn find_on_chip(
     return Ok(());
 }
 
-/// Resolve every configured selector. Multiple matches contribute to the highest reading.
+/// Resolve every configured selector.
+/// Multiple matches contribute to the highest reading.
 pub fn find_inputs(
     root: &Path,
     selectors: &[Sensor],

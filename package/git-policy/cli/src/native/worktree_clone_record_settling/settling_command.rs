@@ -20,6 +20,12 @@
 //!  the slot,
 //!  the origin cleanup record,
 //!  and the plan folder.
+//!  A pool's answer about the clone stops the run before the sixth,
+//!  and a refusal about a destruction plan is what sends a person to this
+//!  command,
+//!  so that stop reads the plan folder for its words and names the plan's file,
+//!  its reader's reason and the slot the forced removal takes
+//!  (issue 6675).
 //!  This release's management grammar admits the command,
 //!  and the sentences that name this command send a person to it.
 //!
@@ -55,7 +61,11 @@ use crate::worktree_clone_record_settling::settling_record::{
     confirm_the_record,
     read_the_record,
 };
-use crate::worktree_clone_record_settling::settling_refusal::SettlingStop;
+use crate::worktree_clone_record_settling::settling_refusal::{
+    SettlingStop,
+    TheAbsenceBesideThePlan,
+    ThePlanNobodyCouldRead,
+};
 use crate::worktree_clone_record_settling::settling_removals::{
     RemovalsGone,
     RemovalsToMake,
@@ -72,6 +82,7 @@ use crate::worktree_clone_record_settling::settling_slot::{
 use crate::worktree_clone_record_settling::settling_standing_records::{
     a_standing_origin_cleanup,
     a_standing_plan,
+    an_unreadable_plan_beside_the_clone,
 };
 use crate::worktree_clone_record_settling::settling_steps::{
     SettlingStep,
@@ -330,9 +341,22 @@ pub fn settle_the_records_of_a_slot(
         record.recorded.clone_dataset.as_str(),
         record.recorded.clone_guid,
     );
-    if let Some(stop) = presence.stop_sentence() {
-        return Err(stop);
+    if presence.stops() {
+        // What the plan folder holds for this clone, which a stop at the pool's answer must name, because a refusal
+        // about that plan is what sends a person to this command.
+        let beside: Option<ThePlanNobodyCouldRead> = an_unreadable_plan_beside_the_clone(
+            common_dir,
+            &record.recorded,
+            request.slot.as_str(),
+        );
+        return Err(presence
+            .stop_sentence(beside)
+            .expect("a stopping presence says why it stopped"));
     }
+    // What the pool proved about the clone, which the sentence about a plan nobody can read needs.
+    let absence: TheAbsenceBesideThePlan = presence
+        .absence_beside_a_plan()
+        .expect("a presence that does not stop proved or could not prove the absence");
     let registration: PathBuf = registration_path(common_dir, &record);
     let slot: TheSlot = read_the_slot(
         record.recorded.slot_path.as_path(),
@@ -343,7 +367,7 @@ pub fn settle_the_records_of_a_slot(
     refuse_a_slot_of_another_registration(&slot, &record)?;
     let cleanup: Option<OriginCleanupRecord> =
         a_standing_origin_cleanup(common_dir, &record.recorded)?;
-    let plan: Option<DestructionPlan> = a_standing_plan(common_dir, &record.recorded)?;
+    let plan: Option<DestructionPlan> = a_standing_plan(common_dir, &record.recorded, absence)?;
     let facts: TheOrderFacts = TheOrderFacts {
         checkout_begun: slot.a_checkout_has_begun(),
         plan_stands: plan.is_some(),

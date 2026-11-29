@@ -44,6 +44,294 @@ They aren't the most serious issues right now."
 The rule,
 its history and the count it stands at are in `doc/planning/repository-linter-stays-at-zero.md`.
 
+## The count on 2026-11-28, and what clears it
+
+One run of the installed linter,
+`0.5.2-alpha.25`,
+over a worktree of `main` at `c20340be962cd9bee011f0dc8f89248e37fce2af`,
+started 2026-11-28T17:24:06-05:00 and ended at 17:24:12,
+reports 34,365 findings of `markdown/semantic-line-breaks` in 274 files,
+every one at `error`.
+That is 136,897 fewer than the 171,262 the 2026-11-07 run reported,
+20.07% of that count,
+and the same run holds 34,623 findings of every rule against the earlier 174,916.
+The run,
+its command,
+and every figure below are in
+`doc/planning/line-break-count-of-2026-11-28-and-what-clears-it/`.
+None of it is approved,
+and this round cleared nothing.
+
+The hold of 2026-11-04 on these findings was lifted on 2026-11-28,
+and the decision records what that means:
+"today's findings become work again at `error`"
+(`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
+"The hold on the semantic line break findings is lifted").
+So the count above is the queue,
+and the rounds below are the order that clears it.
+
+### What the run read, and what it left out
+
+The command is `monochromatic-lint` with no path,
+which walks `.` from the worktree's root under the repository's own ignore rules,
+in one `systemd-run --user --scope --slice=agent-work.slice` scope capped at 12 GiB.
+It read 3,574 tracked Markdown files,
+36 MDX files,
+7,136 Rust files,
+whose doc comments this rule judges as prose,
+and the workflow YAML whose shell steps another rule reads.
+
+The count is not the repository's,
+because the walk left out:
+
+- `.claude/`,
+  ignored at the repository root,
+  so no worktree under `.claude/worktrees/` was read,
+  and this worktree holds no nested one;
+- what else `.gitignore` hides:
+  `node_modules`,
+  `.cache`,
+  `dist`,
+  `.terraform`,
+  1,009 Markdown files of a tool's own scratch folder `.slopo.local.dir`,
+  31 `*.local.*` Markdown files,
+  and the ignored copies of the skills under `.claude/skills` and `.factory/skills`;
+- the configuration's `ignored-trees`:
+  `package-paused/` and its 49 tracked Markdown files,
+  `package-deprecated/`,
+  `.out-of-scope/`,
+  and the four fuzz seeds;
+- every TypeScript doc comment,
+  because the linter reads Rust,
+  Markdown,
+  MDX and YAML only
+  (`package/linter/monochromatic-lint/src/run_paths.rs`,
+  `Language::processor`),
+  and no finding of the run names a file of another extension.
+
+A tracked generated file is read like any other,
+because the walk cannot tell one from a hand-written file.
+
+### The counts
+
+A finding is one place a line break belongs,
+not one line:
+one line can hold several,
+and ten of the files show more findings than they have lines.
+By top folder,
+`doc/` holds 30,189 in 168 files,
+`package/` 4,098 in 104,
+`.agents/skills` 78 in 2,
+and no file at the repository's root.
+By package,
+`package/linter/monochromatic-lint` holds 3,114 in 42 files,
+`package/pi-plugin/rate-limit-fallback` 528 in 5,
+`package/browser-selector/desktop-app` 76 in 6,
+`package/cpu-temperature/cli` 59 in 7,
+`package/agent-harness-shared/shell-command-analyzer` 56 in 1,
+`package/garage-file-sync/linux-client` 54 in 1,
+`package/file-enforcer/core-rust` 27 in 5,
+`package/pi-plugin/guardrail` 24 in 1,
+`package/search-shadow/cli` 20 in 5,
+`package/git-policy/cli.fuzz` 19 in 5,
+and 25 further packages hold between 1 and 18 each.
+The files under `doc/` belong to no package,
+so they are counted by family:
+`doc/planning` 19,481 in 45 files,
+`doc/audit` 7,479 in 10,
+`doc/troubleshooting` 2,459 in 73,
+`doc/decision` 452 in 26,
+`doc/research` 185 in 3,
+`doc/handover` 125 in 8,
+`doc/runbook` 6 in 2,
+and `doc/agent` 2 in 1.
+By kind of file,
+33,854 findings sit in 212 Markdown files and 511 in the doc comments of 62 Rust files,
+and none in MDX or any other kind.
+95 files hold more findings than a tenth of their lines,
+72 more than a quarter and 36 more than a half,
+again because a finding counts a place and not a line.
+
+Two folders hold most of the queue:
+`doc/planning` and `doc/audit` together hold 26,960 of the 34,365.
+The ten largest files are:
+
+- `doc/planning/cli-git-zfs-staging-under-cache-design.md`,
+  3,491 findings over 2,257 lines;
+- `doc/planning/cli-git-zfs-start-probe-design.md`,
+  3,135 over 2,282;
+- `doc/planning/cli-git-zfs-worktree-design-proposal.md`,
+  2,871 over 2,258;
+- `doc/planning/cli-git-zfs-runtime-layout-checker-design.md`,
+  2,817 over 4,401;
+- `doc/planning/cli-git-zfs-checkout-boot-mount-provider-and-ordering-design.md`,
+  2,302 over 2,845;
+- `doc/planning/cli-git-typed-network-command-next-step-at-a-new-host-key-design.md`,
+  1,783 over 2,453;
+- `doc/audit/tech-recursive-file-watcher-for-garage-bisync-vet-2026-11-25-5b780144.md`,
+  1,676 over 1,935;
+- `doc/audit/tech-rust-crate-for-openzfs-vet-2026-11-18-discovery-records.md`,
+  964 over 1,895;
+- `doc/audit/tech-recursive-file-watcher-for-garage-bisync-vet-2026-11-25-5b780144.targeted-evidence/onchange.md`,
+  938 over 1,323;
+- `doc/audit/tech-recursive-file-watcher-for-garage-bisync-vet-2026-11-25-5b780144.targeted-evidence/watchexec.md`,
+  866 over 1,100.
+
+Six of the ten are `doc/planning` design records and four are `doc/audit` records,
+so a plan that starts with the largest files starts in those two folders.
+
+### What the fixer does to them
+
+Copies of the 274 files,
+at their own repository-relative paths with the repository's configuration at the copies' root,
+were fixed with `--fix` in a scratch folder and never in the tree.
+A control run on the untouched copies reports the tree's own 34,365,
+so the copies are the tree for this question.
+The fixer changed all 274,
+left 273 with no finding,
+and left one holding 64:
+`doc/planning/cli-git-zfs-root-modes-in-the-one-wrapper-executable-design.md`.
+Those 64 are the only 64 findings of this rule in the whole tree whose line sits inside a fenced code block,
+they sit in a fenced Rust listing the record quotes,
+and "Two linter behaviors that make a clean run harder" above already names that shape:
+the fixer "breaks `///` doc comments inside fenced Rust listings".
+The other 396 findings in that file are prose,
+and the fixer clears them.
+
+What it changes besides whitespace:
+264 of the 274 copies keep the same prose word stream once the `///` and `//!` markers are folded away.
+The other ten differ by a `>` and nothing else,
+194 markers across the ten,
+because the fixer adds the blockquote marker to each line it breaks inside a quotation.
+Two of the ten open with quoted text:
+`doc/planning/claude-code-bash-caller-timeout-cap.md` with the owner's words,
+and `doc/audit/tech-recursive-file-watcher-for-garage-bisync-vet-2026-11-25-5b780144.targeted-evidence/watchexec.md`
+with its stopped-run note.
+The form of both changes and their words stay.
+
+Rendered text:
+the 212 Markdown copies were rendered with `pandoc --from=gfm --to=html5` before and after,
+and no file's rendering differs,
+with a positive control showing that a break inserted inside a fenced listing is seen.
+The fixer's three recorded defects did not fire here:
+two of the 212 files hold a `///` line inside a fence and 38 hold a URL inside a code span,
+and neither changed,
+and no file in the tree holds a pipe table,
+because `markdown/no-pipe-tables` reports nothing in the same run.
+That is a fact about this population and not a repair of the defects.
+2026-11-28,
+after the `0.5.2-alpha.25` run above:
+the three defects were repaired before that run was made,
+by `1aea3c84d2`,
+`eae8b994b7` and `32cf800a91` (2026-11-07),
+so the run found no shape they damage for the reason those guards exist,
+not only because this population is free of such shapes;
+"What became of the three behaviors" below names each commit and its control.
+The `64` findings are the one thing that closure left:
+the rule reported them and could not fix them,
+and `cd9ead3f3c` (2026-11-28T17:47:11-05:00) reports none of them,
+so `--fix` leaves that file with no finding of the rule at all.
+
+The price is size:
+the 274 files hold 206,847 lines before the fix and 239,450 after,
+so the sweep adds 32,603 lines,
+about one per finding it clears.
+
+### The order that clears them
+
+Each round is one folder,
+cleared by `monochromatic-lint --fix <folder>` on a branch of its own,
+against two checks a script can make:
+the linter reports no finding of the rule on any file the round touched,
+and every touched Markdown file renders as it did with `pandoc --from=gfm --to=html5`.
+The order runs from the rounds nothing holds to the rounds a branch holds:
+
+1. `doc/audit`,
+   7,479 findings in 10 files,
+   which no branch changes.
+2. `doc/planning` minus eleven files,
+   18,610 findings in 34,
+   leaving out the ten files a branch changes and the one file the fixer cannot finish.
+3. `doc/troubleshooting` minus eleven files,
+   2,325 in 62.
+4. `doc/decision` minus three files,
+   437 in 23,
+   which is also the round where the answer of 2026-11-10 governs:
+   "form-only prose fixes,
+   and moved-path notes only",
+   and the render comparison is exactly that test.
+5. `doc/research`,
+   `doc/handover` and `doc/runbook` minus two files,
+   312 in 11.
+6. The 28 Markdown files of the other packages that no branch holds,
+   773 findings,
+   with each package's own `mise run` gates before its commit.
+7. The 26 Rust files of those packages,
+   167 findings in their doc comments,
+   where the marker folding above is the extra check and the package's tests must pass.
+
+Two rounds wait,
+and neither waits for a person to read prose:
+
+- `package/linter/monochromatic-lint`,
+  3,114 findings in 42 files,
+  waits because another round is in the fixer's own code,
+  and six of its files are on branches as well.
+- `.agents/skills`,
+  78 findings in 2 files,
+  waits for eight branches:
+  `pi-as-subagent/SKILL.md` alone holds 74 of them and is changed by
+  `feat/agent-branch-landing-cli`,
+  three `feat/pi-shared-subagent-driver-*` branches,
+  two `fix/pi-shared-subagent-driver-*` branches,
+  `fix/git-policy-cli-issue-6293-*`
+  and `fix/git-policy-cli-review-findings-worktree-trash-hand-over-round-231`.
+
+One round needs an eye rather than a command,
+and it is one file:
+`doc/planning/cli-git-zfs-root-modes-in-the-one-wrapper-executable-design.md`,
+whose 64 remaining findings sit in a quoted Rust listing.
+Clearing them by hand means breaking a `///` line inside a fenced listing,
+which is the fixer's own recorded defect,
+so that round waits for the defect's repair,
+or for the owner to say the quoted listing may be reflowed.
+That is why the file is not in round 2.
+
+### What a sweep of a held folder costs
+
+Of the 328 branches on `origin`,
+31 change at least one of the 274 files,
+over 61 branch-and-file pairs and 43 distinct files,
+and those 43 files hold 727 findings,
+2.1% of the queue.
+A sweep of a folder one of them holds makes that branch conflict at its next merge,
+and the conflict is in the file the branch exists to change,
+so its author must resolve text a robot rewrote,
+and the branch's own version then arrives with unbroken wraps,
+which dirties the file again and asks for a second sweep.
+The rounds above therefore clear the files no branch touches first,
+and each held file joins its folder's round in the week its branch lands or is deleted:
+411 findings of `doc/planning`,
+134 of `doc/troubleshooting`,
+15 of `doc/decision`,
+one of `doc/handover`,
+three of `doc/runbook`,
+two of `doc/agent`,
+and 44 in eight package README files,
+which is 610 findings in 35 files.
+The `package/linter/monochromatic-lint` round holds its own 43,
+and the skills round its 74.
+
+Two things this leaves open.
+The dates of the 31 branches run from 2026-10-05 to 2026-11-28,
+and no record says a branch untouched for weeks still holds its files;
+this round counted every branch on the remote and deleted none.
+And the fixer breaks at every place it finds,
+one clause per line,
+which is tidier than some hand-wrapped prose here and less readable than other;
+whether that is the house style is the owner's to say,
+since MD1 asks for a break at a semantic boundary and not for the shortest line.
+
 ## Why nothing caught it
 
 Four separate gaps each let the count grow,
@@ -136,6 +424,145 @@ and these behaviors showed up in the files it was refused for:
 
 These belong in the linter package,
 and are listed in the report of the branch that fixed the findings.
+
+### What became of the three behaviors
+
+Status:
+written 2026-11-28 by the round that built a control for each of the three behaviors;
+unapproved and non-final,
+and the owner declares completion.
+
+The passage above says where they belong and does not say whether they were closed.
+All three are closed in the linter's own source,
+each with a whole-invocation control that was committed red before its fix:
+`e8fc88dd65` at 2026-11-07T14:59:24-05:00,
+`package/linter/monochromatic-lint/src/run_command_whitespace_fix_tests.rs`.
+
+- The `///` doc comments inside fenced Rust listings:
+  `1aea3c84d2` (2026-11-07T15:09:21-05:00) withholds the line-break fix there,
+  so no comment marker is written into a quotation,
+  and `cd9ead3f3c` (2026-11-28T17:47:11-05:00) reports no finding of the rule there either,
+  so a file holding a listing comes clean and a second run writes the same bytes.
+- The URL that sits inside a code span:
+  `eae8b994b7` (2026-11-07T15:09:20-05:00) offers no wrap when the link text holds a backtick,
+  and a URL the parser read as a code span is no link at all,
+  so neither `--fix` nor `--fix-content` wraps one.
+- The pipe table:
+  `32cf800a91` (2026-11-07T15:09:21-05:00) removed the HTML rewrite,
+  and `markdown/no-pipe-tables` reports without a fix.
+
+A fourth behavior of the same round,
+a blockquote line break that added a `>` token,
+is closed by `1507b0a483` (2026-11-07T15:09:21-05:00).
+
+The rendered-text question was measured again on 2026-11-28,
+on copies of the `3,638` files under `doc/`
+of the tree merged with `origin/main` at `1f2803e94d`,
+and with the built `0.5.2-alpha.26`:
+`monochromatic-lint --fix` changed `188` of them,
+and `pandoc --from=gfm --to=html5` rendered all `188` identically before and after,
+as did `pandoc --from=gfm --to=plain`;
+a second `--fix` over the fixed copy changed no byte and left no finding of the rule.
+`--fix-content` over a fresh copy changed the same `188` files,
+and rendered `6` of them differently in HTML and `4` in plain text,
+all from two content fixes of other rules:
+`markdown/commands-show-output` deleting a prompt `$ ` from four prompt-only console blocks,
+and `markdown/fenced-code-language` adding a language word to two fences.
+Plain `--fix` applies neither,
+which is the class split this page's option B asked for.
+
+The inserted line's indent is the paragraph's own,
+as the package README says:
+a paragraph whose first continuation line is indented by one space gets lines that begin with one space,
+and the rule accepts that shape,
+so it is not a finding and this round swept none of it.
+Counted 2026-11-28 with a script over every `doc/**/*.md` file and over `AGENTS.md`,
+prose lines outside fenced blocks whose first column is a space and whose second is not:
+`59,263` in `925` of the `2,813` Markdown files under `doc/`,
+and `1,248` of the `1,997` lines of `AGENTS.md`
+(counted inside fenced blocks as well,
+`doc/` holds `61,145` such lines).
+
+### What the rounds of 2026-11-28 cleared
+
+Written 2026-11-28T18:50:08-05:00 by the coordinating session,
+from the reports of the rounds,
+each read whole before its branch was merged.
+Unapproved and non-final.
+The rounds' scratch folders expire;
+the figures here and in each merge's commits are what stays.
+
+Each round ran `--fix` by path on the files no open branch changes,
+and checked every file four ways:
+the rule reports nothing,
+no other rule reports more,
+the file renders byte for byte as before,
+and its words are the same in the same order.
+No file failed a check and none was restored.
+
+- `doc/decision`:
+  23 files,
+  437 findings,
+  merged as `bb6c66e5a9`.
+  Three files an open branch changes are left,
+  with 15 findings.
+- `doc/audit`:
+  10 files,
+  7,479 findings,
+  merged as `eef051cf0b`.
+  Nothing is left.
+- `doc/planning`:
+  33 files,
+  18,605 findings,
+  merged as `eb63177459`.
+  Twelve files are left with 876 findings:
+  ten an open branch changes,
+  the quoted Rust listing of the root modes design,
+  and one a round beside it was editing.
+  The fixer added 164 quotation markers in six files;
+  rendering did not change.
+- `doc/research`,
+  `doc/handover` and `doc/runbook`:
+  11 files,
+  312 findings,
+  merged as `4bc5a13a58`.
+  Two files an open branch changes are left,
+  with 4 findings.
+- `doc/troubleshooting`:
+  61 files,
+  2,324 findings,
+  merged as `b844837a72`.
+  Eleven files an open branch changes are left,
+  with 134 findings.
+- The Markdown files of packages:
+  26 files,
+  772 findings,
+  merged as `60c5f6e564`.
+  Ten files an open branch changes are left,
+  with 45 findings,
+  and `package/monorepo-task/core-exec/README.md` with one.
+- The Rust doc comments of packages:
+  22 files,
+  153 findings,
+  merged as `106838562e`.
+  The four files of `package/git-policy/cli.fuzz` are left,
+  with 14 findings,
+  because that crate does not compile on `main`.
+- The linter's own package is left to its rounds:
+  3,114 findings in 42 files,
+  344 of them in Rust files.
+
+The fixer's round merged as `c7f2eda61b`:
+the rule now reports nothing inside a fenced listing,
+which takes the root modes design's findings away without a fix.
+That is the round's pick,
+with the owner's veto open.
+
+Still unanswered,
+and raised by every one of these rounds:
+whether one clause on a line,
+which is where the fixer breaks,
+is the house style.
 
 ## Options
 
@@ -290,6 +717,8 @@ and C closes the Rust,
 workflow and bypass gaps.
 Option B becomes worth reconsidering after the linter stops changing quoted rustdoc,
 code spans and pipe tables.
+On 2026-11-28 it has stopped;
+the commits and the measurement are under "What became of the three behaviors".
 
 ## Open questions for the owner
 

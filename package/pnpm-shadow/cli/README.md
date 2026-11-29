@@ -156,7 +156,9 @@ because the notice follows pnpm's text.
   no real `pnpm` found on `PATH`.
 - `126`:
   the real `pnpm` was found but could not be started
-  (or, checked while open, turned out to be a shadow).
+  (or,
+  checked while open,
+  turned out to be a shadow).
 
 The real pnpm is the first executable named `pnpm` on `PATH` that does not resolve to this binary
 and that no earlier shadow instance in the same chain already picked (see "Launchers and the loop guard").

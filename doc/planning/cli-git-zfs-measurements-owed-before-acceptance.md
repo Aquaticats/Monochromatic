@@ -3595,7 +3595,8 @@ Enable/disable user lingering for one or more users\&. If enabled for a specific
 So the step runs `loginctl enable-linger root`,
 waits for `user@0.service` to be `active`,
 and reads `systemctl --user is-system-running` through the runtime directory and
-the bus the manager listens on (`/run/user/0`, `unix:path=/run/user/0/bus`).
+the bus the manager listens on (`/run/user/0`,
+`unix:path=/run/user/0/bus`).
 `loginctl show-user root --property=Linger --value` answered `yes`.
 
 ### How many times the state is made, and what each reading answered
@@ -3641,7 +3642,8 @@ What each line is:
   after the copy's parent was made a slave inside that namespace,
   because `util-linux`'s `umount` prints `not mounted` for that same `EINVAL`
   and a program's phrasing is not the kernel's answer.
-- `after-state=inactive`, `after-namespace=gone` and `after-tasks=gone` are
+- `after-state=inactive`,
+  `after-namespace=gone` and `after-tasks=gone` are
   `systemctl --user is-active`,
   the presence of `/proc/<pid>/ns/mnt`,
   and the task's own `/proc/<pid>/cgroup`,
@@ -3679,7 +3681,8 @@ FORCEDACT phase=locked-holder-stopped-through-its-unit manager=running owner=ano
   The hand-made holder of the earlier arm refused way 7 at its unmount instead,
   and the two shapes disagree there.
 - `checkout-after=unmounted` is the phase taking its own checkout mount out of the
-  guest's root namespace again, so the pool is not left busy.
+  guest's root namespace again,
+  so the pool is not left busy.
 - `stop-wait=refused:T_stop` is `the_stop_wait` refusing,
   because the wait has no value in this build.
 - `stopped=forced-act-holder.service` and `stopped-namespace=mnt:[4026532400]`
@@ -3692,7 +3695,8 @@ FORCEDACT phase=locked-holder-stopped-through-its-unit manager=running owner=ano
   which is context and not a finding.
 
 The run that produced this line built the crate in `39m 22s` and the whole arm
-took `34.99 s`, with every one of the eight phases in its log.
+took `34.99 s`,
+with every one of the eight phases in its log.
 `keep/forced-act-arm-run-final.log` is that log,
 and `keep/forced-act-arm-run-before-the-way-7-assertion-was-widened.log` is the
 run before it,

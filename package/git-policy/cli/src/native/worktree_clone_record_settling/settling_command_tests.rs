@@ -29,6 +29,7 @@ use crate::worktree_clone_record_settling::settling_refusal::SettlingStop;
 use crate::worktree_clone_record_settling::settling_request::SettlingRequest;
 use crate::worktree_clone_record_settling::settling_steps::SettlingStep;
 use monochromatic_zfs_request_to_openzfs_kernel_device::NvList;
+use std::path::PathBuf;
 
 /// The clone's dataset name the fixture record carries.
 const CLONE: &str = "tank/monochromatic-git-worktree-clone-datasets/topic";
@@ -446,4 +447,149 @@ fn the_pool_is_asked_about_the_clone_and_the_parent() {
     let asked: Vec<String> = reads.probe.reads.borrow().clone();
     assert_eq!(asked.first().map(String::as_str), Some(CLONE));
     let _ = NvList::new();
+}
+
+/// What:
+///  The plan a control plants through the removal's own writer
+///  and then makes unreadable,
+///  by taking out the one header line its reader needs.
+/// Why:
+///  A control whose subject is a plan nobody can read must plant a plan somebody
+///  could,
+///  or it would test the reader's first line rather than the state
+///  (`doc/how-to-write-this-packages-code-and-tests.md`,
+///  "A plan a control plants comes from the removal's writer").
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const path = publishAPlanNobodyCanRead(fixture);
+/// ```
+fn publish_a_plan_nobody_can_read(made: &TheFixture) -> PathBuf {
+    use crate::worktree_clone_binding_record::registration_home::plans_folder;
+    use crate::worktree_clone_removal_proof_and_plan::plan_words::HeadWord;
+    // The destruction plan a removal's first write leaves, published by the writer that reads it back.
+    let _lost: String = publish_the_plan(made, HeadWord::Present);
+    // The file the writer filed it under, which is its clone's GUID.
+    let path: PathBuf = plans_folder(made.common.as_path()).join(a_guid(CLONE_GUID).file_name());
+    // The plan's own bytes, as the writer left them.
+    let whole: String = std::fs::read_to_string(path.as_path()).expect("the plan's bytes read");
+    // The same bytes without the header line that records the head destroy's state.
+    let kept: String = whole
+        .lines()
+        .filter(|line| return !line.starts_with("head="))
+        .map(|line| return format!("{line}\n"))
+        .collect();
+    std::fs::write(path.as_path(), kept.as_bytes()).expect("the plan writes without its head word");
+    return path;
+}
+
+/// What:
+///  The state a refusal about a destruction plan sends a person into:
+///  the clone answers the pool and the plan cannot be read.
+/// Why:
+///  That refusal names this command as the way on,
+///  so this command's answer must name the plan's file and the one command
+///  that goes past it,
+///  beside what it says of the clone
+///  (issue 6675,
+///  arm `4a` of the forced removal's guest arms).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(refused.sentence()).toContain(planPath);
+/// expect(refused.sentence()).toContain('git worktree remove --force topic');
+/// ```
+#[test]
+fn a_clone_that_stands_beside_a_plan_nobody_can_read_names_the_plan() {
+    let (made, _unused) = ready("settling-command-stands-beside-a-plan");
+    // The plan whose file cannot be read and standing beside the clone.
+    let plan: PathBuf = publish_a_plan_nobody_can_read(&made);
+    let reads: TheReads = TheReads {
+        probe: ScriptedProbe::answering(vec![(CLONE, an_identity(CLONE_GUID, 121_294))]),
+        table: ScriptedMountTable::holding(&[]),
+    };
+    // The stop a standing clone is.
+    let refused = settle_the_records_of_a_slot(made.common.as_path(), &ask(), &reads.borrowed())
+        .expect_err("a standing clone refuses");
+    assert!(
+        matches!(refused, SettlingStop::TheCloneStillStands { .. }),
+        "{refused:?}"
+    );
+    // The sentence a person reads, which is the whole answer.
+    let sentence: String = refused.sentence();
+    assert!(
+        sentence.contains(&format!("the destruction plan at {}", plan.display())),
+        "the answer names the plan's file: {sentence}"
+    );
+    assert!(
+        sentence.contains("cannot be read"),
+        "the answer says the plan cannot be read: {sentence}"
+    );
+    assert!(
+        sentence.contains("nothing was settled"),
+        "the answer says nothing was settled: {sentence}"
+    );
+    assert!(
+        sentence.contains("`git worktree remove --force topic`"),
+        "the answer names the one command that goes past the plan: {sentence}"
+    );
+    assert!(
+        sentence.contains("so its absence is not proved and nothing was settled"),
+        "the answer still says what it read of the clone: {sentence}"
+    );
+    assert!(binding_path(&made).exists(), "nothing was removed");
+    assert!(made.slot_path.join(".git").exists(), "the pointer stands");
+}
+
+/// What:
+///  The state arm `4d` holds:
+///  the plan cannot be read and the clone the record names is gone.
+/// Why:
+///  One force and two forces refuse that plan as well,
+///  so the sentence must say plainly that this release has no route through the
+///  state and what a person does then,
+///  instead of sending them to a command that refuses
+///  (issue 6675,
+///  arm `4d` of the forced removal's guest arms).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(refused.sentence()).toContain('no route through this state');
+/// ```
+#[test]
+fn a_plan_nobody_can_read_with_the_clone_gone_says_the_release_has_no_route() {
+    let (made, reads) = ready("settling-command-plan-nobody-can-read");
+    // The plan whose file cannot be read, with the pool answering for no clone.
+    let plan: PathBuf = publish_a_plan_nobody_can_read(&made);
+    // The stop this command prints at its sixth read.
+    let refused = settle_the_records_of_a_slot(made.common.as_path(), &ask(), &reads.borrowed())
+        .expect_err("a plan nobody can read refuses");
+    assert!(
+        matches!(refused, SettlingStop::ThePlanCouldNotBeRead { .. }),
+        "{refused:?}"
+    );
+    // The sentence a person reads, which is the whole answer.
+    let sentence: String = refused.sentence();
+    assert!(
+        sentence.contains(&format!("the destruction plan at {}", plan.display())),
+        "the answer names the plan's file: {sentence}"
+    );
+    assert!(
+        sentence.contains("cannot be read"),
+        "the answer says why it read no plan: {sentence}"
+    );
+    assert!(
+        sentence.contains("nothing was settled"),
+        "the answer says nothing was settled: {sentence}"
+    );
+    assert!(
+        sentence.contains("no route through this state"),
+        "the answer says plainly that this release has no route: {sentence}"
+    );
+    assert!(
+        sentence.contains("keep the plan's file"),
+        "the answer says what a person does then: {sentence}"
+    );
+    assert!(plan.exists(), "nothing removed a plan it cannot read");
+    assert!(binding_path(&made).exists(), "the binding stands");
 }

@@ -11,7 +11,8 @@
 //!  "Step 17",
 //!  and `doc/planning/cli-git-zfs-forced-removal-holders-ended-and-caller-spared-design.md`,
 //!  "Who ends each kind of holder").
-//!  The waits the act needs ship with no value,
+//!  The waits the act needs have values
+//!  (`forced_arm_numbers.rs`),
 //!  and no command reaches this folder,
 //!  so nothing ends a holder of any kind yet.
 //!  Every answer here names its evidence in one constant beside it,

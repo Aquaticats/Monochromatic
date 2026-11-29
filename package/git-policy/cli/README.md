@@ -2749,7 +2749,9 @@ and deciding between a re-registration at a commit a person names and removing t
 `git monochromatic-git-policy-cli doctor` prints the same reports for each slot a record names once plan step 18
 wires its checks.
 The route's checks are built in `src/native/health/doctor_zfs_route/` and no command reaches them in this
-release:
+release,
+and the gather of the machine's own route facts is built in `src/native/machine_route_facts/`,
+reached by no command either:
 `doctor` reaches none of them,
 except the add route's own call to the delegation and the dataset checks,
 so a receipt,
@@ -2789,6 +2791,48 @@ or only the records when a checkout has begun there
 "The settling command").
 It takes one operand and two flags and has no `--help` of its own,
 so the sentences that name it send a person to a command that answers.
+A refusal about a destruction plan that cannot be read names this command,
+so the command's own answer names that plan too:
+with the clone still in the pool it reads
+"the clone `<dataset>` answers the pool with GUID `<guid>`,
+so its absence is not proved and nothing was settled;
+the destruction plan at `<plan file>` names this clone and cannot be read (`<what the plan's reader said>`),
+which is the plan a refusal sent you here about,
+and this run stopped at the clone before its sixth read,
+the one that decides whether the records may be settled,
+reached that plan.
+Nothing was changed.
+Ways forward:
+`git worktree remove --force <slot>` goes past the plan:
+it proves the clone by the record's GUID against the pool,
+destroys the clone and its snapshots from the pool's own list,
+and deletes the plan's file with the slot's records;
+the same command without force meets the plan's own refusal,
+and this command settles nothing while the clone stands."
+With the clone gone it reads
+"the destruction plan `<plan file>` names this clone and cannot be read (`<what the plan's reader said>`),
+so nothing was settled.
+Nothing was changed.
+That file may hold the only record of what an earlier run destroyed,
+and no command of this wrapper settles from a plan it cannot read.
+A forced removal deletes such a plan unread,
+but it proves the clone by the record's GUID against the pool first,
+and the pool answers neither the recorded name nor its GUID here,
+so one force and two forces refuse this same plan and this command is that refusal:
+this release has no route through this state.
+What a person does then:
+keep the plan's file and read it,
+because it may be the only record of what the destruction took;
+nothing of this wrapper removes it while no clone answers for the record,
+and whether it may go is a person's decision rather than a command's,
+and the slot keeps refusing the next add while it stands."
+That second state is the one state among them that no command of this release
+leaves,
+and the project chose its refusal with the owner's veto open.
+A pool listing the wrapper could not read leaves the absence unproved,
+and then the same stop says so instead of claiming a route:
+it names the plan's file and the reader's reason,
+and names the pool's answer for the clone's name as the read that failed.
 
 #### The boot and shutdown units, built and reached by no command
 
@@ -7419,6 +7463,18 @@ mise run //package/git-policy/cli:native:install -- --dry-run <version>
 - `native:check` type-checks every target.
   `native:clippy` lints every target with warnings denied.
   `native:build` writes the debug executable to `package/git-policy/cli/target/debug/monochromatic-git-policy-cli`.
+- A development or test build writes incremental data for this crate's own units and for no other crate's,
+  which is what makes the rebuild after an edit cheap:
+  `[profile.dev.package.monochromatic-git-policy-cli] incremental = true` sits beside
+  `[profile.dev] incremental = false` in `Cargo.toml`,
+  which is form D of the proposal
+  `doc/planning/cli-git-development-profile-after-the-move-to-the-new-drive.md`,
+  taken as its pick with the owner's veto open
+  (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
+  "The wrapper's development profile and the cleanup service").
+  The six repository path crates and every registry crate keep none,
+  and the gate's image and the guests' release builds set their own settings,
+  so neither of those is reached by these two tables.
 - This package has no `rustfmt` check,
   unlike the Rust packages that carry a `lint:rustfmt` task,
   and its sources are not laid out as `cargo fmt` would write them:
