@@ -118,7 +118,8 @@ remain in scope.
 ## Timeout policy
 
 The caller-timeout and bare-sleep conditions in this section are superseded
-by "Amendment of 2026-11-27: caller timeouts are clamped and leading sleeps are prefixed".
+by "Amendment of 2026-11-27:
+caller timeouts are clamped and leading sleeps are prefixed".
 
 For an eligible main-agent Bash call,
 the hook supplies `timeout: 1000` only when all of these hold:
@@ -155,7 +156,8 @@ not a workload measurement.
 ## Sleep and filter behavior
 
 The bare-sleep exemption in this section is superseded
-by "Amendment of 2026-11-27: caller timeouts are clamped and leading sleeps are prefixed".
+by "Amendment of 2026-11-27:
+caller timeouts are clamped and leading sleeps are prefixed".
 
 The existing bare numeric-sleep exemption remains exactly as implemented.
 Chained sleeps are eligible.
@@ -243,7 +245,8 @@ The final review's missing derived measurement file was created from the raw unw
 ## Implementation requirements
 
 The bare-sleep requirement in this list is superseded
-by "Amendment of 2026-11-27: caller timeouts are clamped and leading sleeps are prefixed".
+by "Amendment of 2026-11-27:
+caller timeouts are clamped and leading sleeps are prefixed".
 
 - Add the synchronous startup registration and event dispatch without requiring the startup `model` field.
 - Replace the old forcing helper and tests,

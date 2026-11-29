@@ -17,6 +17,10 @@
 //! and `<subcommand>.stdout`,
 //! `.stderr` and `.status` answer for every other package.
 //!  Every call appends one line to `calls.log`.
+//!  The same program answers `rustup show active-toolchain` in the controls of the driver check,
+//!  and it answers that call only when `RUSTUP_AUTO_INSTALL` is `0`:
+//!  rustup 1.28.1 and later install the toolchain a directory's file names when that variable is not `0`,
+//!  so a probe that could start an install fails this stand-in loudly instead of a control passing.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -88,14 +92,18 @@ fn main() {
     let mut environment: String = String::new();
     // Only the real run is asked about its environment: a probe inherits the test runner's variables (the gate
     // container exports CARGO_NET_OFFLINE for every process), which says nothing about the code under test.
+    // A `show` call is the driver check's own probe, so its one variable is what the control asserts.
     let observed: &[&str] = if subcommand == "dylint" {
         &[
             "DYLINT_RUSTFLAGS",
             "CARGO_NET_OFFLINE",
+            "RUSTUP_AUTO_INSTALL",
             "CARGO_BUILD_BUILD_DIR",
             "QMAKE",
             "STUB_MARKER",
         ]
+    } else if subcommand == "show" {
+        &["RUSTUP_AUTO_INSTALL"]
     } else {
         &[]
     };
@@ -110,6 +118,32 @@ fn main() {
         .open(directory.join("calls.log"))
         .expect("the call log opens");
     writeln!(log, "{subcommand}|{}|{environment}", arguments.join(" ")).expect("the call log is written");
+    // What: answer a `show` call only when the probe told `rustup` not to install a missing toolchain.
+    // Why: rustup 1.28.1 and later install the toolchain the directory's file names in that case
+    // (`src/config.rs`,
+    // `should_auto_install`),
+    // so this stand-in reports the install the probe would have started
+    // rather than answering as a machine where one already happened.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (subcommand === 'show' && (process.env.RUSTUP_AUTO_INSTALL ?? '1') !== '0') {
+    //   console.error('stub rustup: the probe would start an install');
+    //   process.exit(3);
+    // }
+    // ```
+    if subcommand == "show" {
+        let allowed: bool = match std::env::var("RUSTUP_AUTO_INSTALL") {
+            Ok(value) => value != "0",
+            Err(_) => true,
+        };
+        if allowed {
+            eprintln!(
+                "stub rustup: the probe would start an install, because RUSTUP_AUTO_INSTALL is not 0"
+            );
+            std::process::exit(3);
+        }
+    }
     let default_stdout: &str = if subcommand == "metadata" { "{}" } else { "" };
     let stdout: String =
         answer(&directory, &subcommand, &package, "stdout").unwrap_or(String::from(default_stdout));

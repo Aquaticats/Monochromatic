@@ -1,6 +1,8 @@
 # guardrail
 
-PreToolUse hook that guards Agent, Bash, and file-editing tool calls with five checks:
+PreToolUse hook that guards Agent,
+Bash,
+and file-editing tool calls with five checks:
 resume polling prevention,
 `bun test` blocking,
 process-name wait loop blocking,
@@ -83,7 +85,8 @@ The handler implements denial responses for five cases:
 ## Literal deletion paths
 
 The rule this enforces is the repository's:
-deletion commands as issued never contain environment variables (`$HOME`, `${DIR}`),
+deletion commands as issued never contain environment variables (`$HOME`,
+`${DIR}`),
 because an unset or empty variable widens what gets deleted.
 What the rule covers is the owner's decision in
 [`doc/decision/literal-rm-guard-in-claude-code-and-pi.md`][the-record]:
@@ -96,7 +99,8 @@ plus every target that collapsed to a broader path than it looks like,
 with globs and `~` left allowed.
 The check lives in
 `@monochromatic-dev/agent-harness-shared-shell-command-analyzer`
-as `findLiteralRmPaths`, `findLiteralRmPathsInCommand`,
+as `findLiteralRmPaths`,
+`findLiteralRmPathsInCommand`,
 and `literalRmPathFindingsAddedToScriptFile`,
 beside `invokesBunTest`,
 and the shared package's README lists every form it reads and every form it does not.
@@ -108,8 +112,14 @@ and the shared package's README lists every form it reads and every form it does
    `rmdir`,
    `unlink` or
    `shred`,
-   including one behind a program wrapper (`sudo`, `env`, `timeout`, `systemd-run`,
-   `flock`, `nice`, `command`, `xargs`),
+   including one behind a program wrapper (`sudo`,
+   `env`,
+   `timeout`,
+   `systemd-run`,
+   `flock`,
+   `nice`,
+   `command`,
+   `xargs`),
    one written in a here-document body,
    one inside a `bash -c` string or an `eval` or `ssh` command line,
    one inside a function body,
@@ -121,12 +131,19 @@ and the shared package's README lists every form it reads and every form it does
    a path holding `//`,
    or a path with a segment `undefined` or `null`,
    and one inside a script file the command hands a shell
-   (`bash deploy.sh`, `source env.sh`, or `./cleanup` with a shell shebang),
+   (`bash deploy.sh`,
+   `source env.sh`,
+   or `./cleanup` with a shell shebang),
    read from disk relative to the call's working directory.
 - **Write**:
    a write of a shell script,
    judged by the text it leaves.
-   A script is recognized by `.sh`, `.bash`, `.zsh`, `.ksh`, `.dash`, or `.bats`,
+   A script is recognized by `.sh`,
+   `.bash`,
+   `.zsh`,
+   `.ksh`,
+   `.dash`,
+   or `.bats`,
    or by a first line that asks for a shell.
    The same family and the same collapsed targets are refused there.
 - **Edit** and **MultiEdit**:
@@ -154,7 +171,8 @@ A command a code-mode script assembles in JavaScript is not read:
 `Bash` call whose `command` is the assembled text,
 and that call is refused when the assembled text still holds the unreadable path
 and allowed when it does not.
-Deletions an interpreter performs (`python3 -c`, `node -e`) are not read at all.
+Deletions an interpreter performs (`python3 -c`,
+`node -e`) are not read at all.
 The shared analyzer README lists the rest.
 
 ### Globs and the home-folder tilde stay allowed

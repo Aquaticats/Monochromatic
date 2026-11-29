@@ -14,7 +14,8 @@
 use rustc_hir::def_id::DefId;
 /// Import the lint context that gives access to compiler queries.
 use rustc_lint::LateContext;
-/// Import the caller-bounds iterator, the method that walks the accessor `caller_bounds` returns.
+/// Import the caller-bounds iterator,
+/// the method that walks the accessor `caller_bounds` returns.
 /// Also import clause kinds (the compiler's name for where-clauses and bounds) and type kinds.
 use rustc_middle::ty::{
     CallerBoundsIterator,

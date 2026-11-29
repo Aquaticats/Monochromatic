@@ -112,6 +112,15 @@ a path beside a job after a start that spent `DISCOVERY_BOUND` is no route.
 The refusal says it stops the call,
 and the call stops before anything is started,
 so no lockfile is changed and the person's command does not run with `--locked` added.
+Amended on 2026-11-28 by the round that answered the alpha.19 read:
+the refusal is asked of any start that did not succeed and left a job on the slice,
+not of a start that spent the bound alone,
+because a start that lost its client before the bound leaves a job too
+(that read's Medium 1,
+measured in its container:
+`0.1.5-alpha.19` waited 29.85 s to 29.97 s behind a stop of 30 s in 6 of 6 calls of itself and of its copy).
+The state was a stand-in's,
+and no real trigger for it was staged.
 
 What the round that answered it measured
 (2026-11-28,
@@ -128,7 +137,7 @@ every call meeting the state):
   29.584 s,
   29.579 s and 29.375 s,
   on the delegated route.
-- the answering branch:
+- `0.1.5-alpha.19`'s binary:
   exit 1,
   10.027 s,
   10.036 s and 10.026 s,
@@ -468,7 +477,203 @@ so the join rewrote neither of them:
   which the Medium round's change leaves as it was:
   that refusal is asked only where the start spent the bound and the job is still queued.
 
-A round that refuses a path beside a job after a start that ended inside its bound,
-or that asks again after a start that spent its bound,
-reddens them,
-which is what they are for.
+A round that asks again after a start that spent its bound reddens `a_start_that_spent_its_bound_is_not_put_again`,
+which is what it is for.
+The first sentence of the pair named above was not borne out for a start that failed inside its bound:
+the refusal lives in the failed-start branch,
+and a path beside a job after such a start is still the route,
+which the alpha.19 read named as its Medium 1.
+Its round made that refusal the rule for any failed start beside a job,
+which reddens
+`...::a_path_beside_a_job_after_a_successful_start_is_taken_as_the_route` only for a start that did not succeed
+(that control stages a successful start,
+and the round left it green),
+and added the controls the read's six edits would have left green.
+
+## The alpha.19 read: a start that lost its client before its bound, and six edits the controls would have left green
+
+The read was a same-vendor second pass over `0.1.5-alpha.19`
+(sha256 `68c99142`),
+so a second pass and not an independent review.
+It raised no High finding,
+one Medium one and six Low ones,
+and it verified the two merges and the release commit that made the release.
+Its measurements were made in its own rootless container
+(a user manager of its own,
+systemd 262.2),
+through stand-ins over that manager and through both released binaries on this host.
+This section is written by the round that answered it,
+so it says what the read found and what the answer changed,
+not only what the released binary showed.
+That round's branch is
+`fix/cargo-shadow-cargo-shadow-alpha-19-read-a-start-that-lost-its-client-says-so-and-the-refusal-says-what-it-left`,
+and its measurements,
+its controls and its open items are in
+`doc/the-route-question-that-is-asked-again-when-one-ask-fails.md`.
+
+### Medium 1: a start that queued its job and lost its client before the bound was waited out
+
+The read staged a start that reached the manager,
+queued its own job and lost its client at 9.3 s,
+beside a stop of 30 s.
+The refusal the release asks for was decided by the start's own clock
+(`if spent && a_job_is_queued`),
+so that start ended inside the bound,
+the path beside its own queued job was taken as the route,
+and the call waited the stop out:
+29.85 s to 29.97 s in 6 of 6 calls of the release and of its byte-identical copy,
+and the same in `0.1.5-alpha.18`.
+A start that never reached the manager at all,
+beside the person's own queued stop,
+was refused by the manager at once in all three arms,
+because the scope's transaction meets that stop and is refused as destructive.
+So the wait needs the job the call's own start left:
+it is a job of the call's own start,
+and not a stop alone,
+that the launcher waits out.
+It rated the finding Medium and its own chance of being met low,
+because it needs a stop job on the slice and a start that loses its client at once,
+and it staged no real trigger.
+
+What changed:
+the refusal is asked of any start that did not succeed and left a job on the slice,
+and the start's clock no longer decides it.
+A start that failed with a transport's words,
+or one that spent the bound,
+leaves the same queued job behind,
+and a scope made beside that job waits for it with no bound of this tool's.
+The controls are
+`control_group_route_discovery::asking_again_tests::a_start_that_lost_its_client_before_its_bound_leaves_no_route_beside_the_job_it_left_queued`,
+which reddens under the edit that asks the refusal only for a start that spent its bound,
+and `...::a_path_beside_no_job_after_a_start_that_spent_its_bound_is_the_route`,
+which holds the other side of the condition.
+A successful start beside a job is still the route,
+which `...::a_path_beside_a_job_after_a_successful_start_is_taken_as_the_route` holds.
+
+### Low 1: the refusal said nothing was started
+
+The call's own `systemctl --user start app.slice` is a `replace`-mode job,
+so it can still be queued on the slice when the refusal prints,
+and the stop it replaced is the person's.
+The read measured `app.slice start waiting` in `list-jobs` right after all 28 of its refused calls,
+and the slice active again at the stop plus 3 s in 15 of 15 calls of one state.
+
+What changed:
+the refusal's words name the start the call asked for,
+and the sentence after them says the call ran none of the person's command and left the lockfiles as it found them,
+instead of saying that nothing was started.
+The `RouteRefused` variant's own documentation says the same.
+Whether the call should cancel its own queued job is open:
+cancelling it does not bring the person's stop back,
+and no measurement here covers what a person would want after a refused call.
+
+### Low 2: the refusal's reach and its cost were in no record
+
+The read measured `update --dry-run` and `update` meeting the same words and the same status 1,
+every shadowed cargo command refused with none of the person's command run,
+and a stop of 12 s refused a second or so before it would have ended.
+It read the rest from the source:
+the refusal goes through the one bounded call every program of the process uses,
+so the git reads,
+`lean` and `tighten` meet it too.
+
+What changed:
+`doc/the-route-question-that-is-asked-again-when-one-ask-fails.md` now has a section on what a refused call does and does not do,
+naming that reach with the file each caller reads the refusal in,
+and the cost of a stop a second longer than the bound.
+The git reads and `lean` were not staged by the read (git could not make a repository in its container),
+and the section says so.
+
+### Low 3: the name check is a name check, and the root-group sentence held on this host alone
+
+The read staged a real `/app.slice` made by its container's system manager.
+Both releases took it as the route,
+reported the delegated route and left the program they started alive,
+where the same call on the real route left none.
+It also built a container whose cgroup namespace root has `cgroup.kill`,
+where the answer `/` was refused by the name and not by the check the records named.
+
+What changed:
+the package document's sentence about the root group now says which host it holds for,
+`names_the_slice`'s own documentation says what the check does not decide and what that costs,
+the Open list carries the consequence with the read's counts,
+and a unit control,
+`...::a_reported_group_is_the_slice_only_where_its_last_component_is_the_slice_s_name`,
+holds the reading against a trailing slash,
+a component that only ends with the slice's name,
+a name that only appears on the way,
+the root group and another unit's group.
+Whether the check should compare the account is still open.
+
+### Low 4: seven edits the controls would have left green
+
+The read argued,
+from the controls' source,
+that seven edits to the release code redden no control:
+the `spent &&` and the `&& a_job_is_queued` of the refusal,
+a sleep long on every attempt but the first,
+three of the four transport phrases,
+the last-component reading behind a `contains`,
+the route cache keeping a refusal without its flag,
+and the `!spent` of the answer after a start whose ask after it failed.
+It applied no edit,
+and its brief forbade running the suite.
+
+What changed:
+each of the seven now has a control that reddens under it,
+and this round applied each edit,
+ran its control,
+and restored the file:
+
+- `a_start_that_lost_its_client_before_its_bound_leaves_no_route_beside_the_job_it_left_queued` for the first;
+- `a_path_beside_no_job_after_a_start_that_spent_its_bound_is_the_route` for the second;
+- `the_pauses_of_the_asking_again_are_no_longer_than_the_pause_the_call_site_sleeps` now bounds the sum of the gaps
+  as well as each of them,
+  which is the figure the records name,
+  so a sleep long on three of four attempts reddens it;
+- `the_manager_answered_a_start_tells_its_refusal_from_a_moment_and_from_other_words` walks every phrase the list holds,
+  each inside a start failure that also names the slice,
+  which is the only shape that reaches the list;
+- `a_reported_group_is_the_slice_only_where_its_last_component_is_the_slice_s_name` holds the reading itself;
+- `round_nine_tests::the_route_cache_keeps_a_refusal_that_stops_the_call` carries a refusal with its flag into the cache
+  and requires a later caller to be stopped by it;
+- `a_start_that_spent_its_bound_and_the_ask_after_it_failing_is_not_put_again` stages the one state the `!spent` decides.
+
+Each failing message is quoted in that round's report.
+
+### Low 5 and Low 6: the sentences and the clock of the refusal
+
+Low 5 named record sentences that said more than the code does:
+"it starts nothing" (Low 1),
+the root-group sentence (Low 3),
+the bound's "refused by that bound rather than waited for" (Medium 1),
+the closing paragraph of the alpha.18 section,
+a comment for an arm that returns the same text as the arm after it,
+and "this release" and "this branch" where a person holding a release cannot follow them.
+All but the arm were corrected:
+the sentences now state what the code does,
+the arm's comment was removed with the arm itself (the arm after it returns the same text),
+and a release is named by the release it became.
+Low 6 named the discovery's three program starts:
+the bound is one program's,
+so a refusal comes after the bound or after two more when the manager stalls,
+which the README and `DISCOVERY_BOUND`'s own documentation now say.
+
+### What this round left open
+
+- The account a reported control group belongs to
+  (the Open list's own item,
+  with the read's counts).
+- Whether a refused call should cancel the start job it queued,
+  which does not bring the person's stop back.
+- Whether the refusal should stop `update`,
+  shadow mode,
+  the git reads and `lean` as it stops `install`,
+  and whether a stop a second longer than the bound should be refused rather than finished.
+- The git reads and `lean` under a refused route,
+  which the read could not stage
+  (no git repository in its container)
+  and this round did not stage either.
+- A real trigger for a start that reaches the manager and loses its client before the bound:
+  the state is a stand-in's,
+  in the read's container and in this round's control.

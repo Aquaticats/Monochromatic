@@ -399,7 +399,7 @@ fn a_lead_from_dependency_information_is_judged_by_whether_its_source_exists() {
         .expect("dependency information");
         age_everything(tree, NOW - 60 * DAY);
     }
-    assert!(matches!(workspace_of(&kept), Workspace::Lead(_)));
+    assert!(matches!(workspace_of(&kept), Workspace::Lead { .. }));
     let outcomes = collect(&base, &[], false);
     assert!(
         matches!(verdict_of(&outcomes, &kept), TreeVerdict::Keep(_)),

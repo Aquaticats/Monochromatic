@@ -57,10 +57,12 @@ pub(super) fn bin_verb(
     env: &EnvMap,
 ) -> i32 {
     // Plain output is what `pnpm bin` prints: the directory the executables are linked into.
+    // The path is the whole product of this run, so a report that did not reach standard output whole
+    // is the command's failure.
     if !matches.get_flag("json") {
-        crate::notices::report_line(&scope.exposure_dir.display().to_string());
+        let reached = crate::notices::report_line(&scope.exposure_dir.display().to_string());
         warn_older_locks("bin", scope);
-        return 0;
+        return reached.the_status_when_the_report_is_the_only_product(0);
     }
     // Only the plan is read: the IDE sandbox may run this before any lock exists.
     let outcome = match read_plan(&scope.plan_file) {
@@ -69,9 +71,9 @@ pub(super) fn bin_verb(
     };
     return match outcome {
         Ok(document) => {
-            crate::notices::report(&render_bin_paths(&document));
+            let reached = crate::notices::report(&render_bin_paths(&document));
             warn_older_locks("bin", scope);
-            0
+            reached.the_status_when_the_report_is_the_only_product(0)
         }
         Err(error) => report(&error),
     };

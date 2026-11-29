@@ -51,7 +51,10 @@ the root-owned file under the ZED hook's name.
 Asked what the file under the ZED hook's name accepts beyond ZED's start with no argument.
 Ranked A over B over C.
 
-The answer: "A: also --help, --version (Recommended)".
+The answer:
+"A:
+also --help,
+--version (Recommended)".
 
 So `<file>` alone runs the clone-mount sweep,
 `<file> --help` and `<file> --version` print,
@@ -64,7 +67,9 @@ Asked the word every unit line,
 adoption command and person's root-mode command spells after `monochromatic-git-policy-cli`.
 Ranked `zfs-root` over `clone-mounts` over `mount` over `root`.
 
-The answer: "A: zfs-root (Recommended)".
+The answer:
+"A:
+zfs-root (Recommended)".
 
 ### What root's install folder holds (choice 3)
 
@@ -75,7 +80,10 @@ over one file named `mount-git-worktree-clone-datasets`,
 over one file named for the wrapper,
 over a copy or link per name.
 
-The answer: "A: one file, hook's name (Recommended)".
+The answer:
+"A:
+one file,
+hook's name (Recommended)".
 
 So the folder holds one root-owned regular file under the hook's name,
 ZED's entry `/etc/zfs/zed.d/<that name>` is a link to it,
@@ -89,7 +97,9 @@ over after the panic hook and the environment,
 over the top of `run_process`,
 over inside `plan_invocation`.
 
-The answer: "A: first lines of main (Recommended)".
+The answer:
+"A:
+first lines of main (Recommended)".
 
 ### What `--version` and the refusals say (choice 5)
 
@@ -98,7 +108,9 @@ Ranked the typed words,
 over keeping `mount-git-worktree-clone-datasets`,
 over the wrapper's name.
 
-The answer: "C: the typed words (Recommended)".
+The answer:
+"C:
+the typed words (Recommended)".
 
 So `--version` prints `monochromatic-git-policy-cli zfs-root` and the version,
 every root-mode refusal opens with `monochromatic-git-policy-cli zfs-root:`,
@@ -110,7 +122,9 @@ the line carries choice 2's word.
 Asked whether the account's `PATH` keeps a short name for root modes.
 Ranked none over a name the toolchain links.
 
-The answer: "A: none (Recommended)".
+The answer:
+"A:
+none (Recommended)".
 
 So `doctor` prints the root-owned path and the words to type.
 
@@ -121,7 +135,9 @@ its keep-descriptor switch,
 `MONOCHROMATIC_VERBOSE` and `MONOCHROMATIC_WARN`.
 Ranked keeping them over compiling them out.
 
-The answer: "A: keep them (Recommended)".
+The answer:
+"A:
+keep them (Recommended)".
 
 ### The record mode's word (choice 8)
 
@@ -131,7 +147,9 @@ option E,
 in `doc/decision/cli-git-zfs-step-10-reach-plan-text-grants-and-migration-timing.md`).
 Ranked `record-checkout` over `record-route` over `checkout-record`.
 
-The answer: "A: record-checkout (Recommended)".
+The answer:
+"A:
+record-checkout (Recommended)".
 
 ### What replaces a checkout's record after a restore (choice 9)
 
@@ -143,7 +161,9 @@ over a bare `--replace`,
 over the ordinary command replacing,
 over deleting the record and recording again.
 
-The answer: "E: --replace <kernel's GUID> (Recommended)".
+The answer:
+"E:
+--replace <kernel's GUID> (Recommended)".
 
 So `record-checkout --checkout <path>` refuses `checkout-record-differs` while the record differs,
 printing both GUIDs and the exact `--replace <the kernel's GUID>` to run;
@@ -156,7 +176,9 @@ Asked what a root-mode start prints if the program panics,
 when a panic message can hold a dataset name or a checkout path and lands in root's journal.
 Ranked the wrapper's payload-free hook over Rust's default hook.
 
-The answer: "A: payload-free hook (Recommended)".
+The answer:
+"A:
+payload-free hook (Recommended)".
 
 ### The probe's deadline variable in the release (choice 11)
 
@@ -166,7 +188,9 @@ Ranked compiling it out,
 over keeping it and recording a raised bound in the verdict,
 over keeping it as it is.
 
-The answer: "A: compile it out (Recommended)".
+The answer:
+"A:
+compile it out (Recommended)".
 
 So the release uses the shipped bound whatever the variable says,
 and the guest arms that raise it build the probe with a Cargo feature.

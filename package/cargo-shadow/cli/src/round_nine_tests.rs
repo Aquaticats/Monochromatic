@@ -44,6 +44,7 @@ use crate::cgroup_test_support::{
 };
 use crate::control_group::{
     ControlGroup,
+    GroupUnavailable,
     Identity,
     Route,
     RouteSettings,
@@ -511,6 +512,61 @@ fn the_route_cache_does_not_make_a_caller_wait_for_a_discovery_in_flight() {
             })
             .is_ok(),
         "the answer was not kept"
+    );
+}
+
+/// Acceptance row V6 (8a F3),
+/// the production cache and a refusal that stops the call:
+/// the answer a process keeps is the whole refusal,
+/// not only its words,
+/// so a later caller of the same process is stopped by it too.
+/// Why it is a control and not a comment:
+/// the cache was compiled out of the test build before 2026-11-28,
+/// and no control carried a refusal with `stops_the_call` into it,
+/// so an answer stored without that flag stayed green:
+/// the first run of the process was refused and a later run took the weaker path
+/// (E6 of Low 4,
+/// a same-vendor second read of `0.1.5-alpha.19`).
+#[test]
+fn the_route_cache_keeps_a_refusal_that_stops_the_call() {
+    static CACHE: RouteCache = RouteCache::new();
+    // What:     `first` is the answer the cache stores: a refusal of the kind that stops the call.
+    // Why:      The refusal's flag is the fact this control is about, and it is the part an answer stored as words alone loses.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const first = cache.getOrDiscover(() => { throw { reason: 'the stand-in refused the route', stopsTheCall: true } })
+    // ```
+    let first: Result<Route, GroupUnavailable> = CACHE.get_or_discover(&|| {
+        return Err(GroupUnavailable {
+            reason: "the stand-in refused the route".to_string(),
+            stops_the_call: true,
+        });
+    });
+    assert!(
+        first.is_err_and(|refusal| return refusal.stops_the_call),
+        "the discovery's own refusal reached the cache without the flag that stops a call"
+    );
+    // What:     `later` is a second caller's answer, whose own discovery would succeed.
+    // Why:      An answer that is a route here is the cached refusal having lost the flag, which is what a call after the first one
+    //           would take the weaker path on.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const later = cache.getOrDiscover(() => someRoute())
+    // ```
+    let later: Result<Route, GroupUnavailable> = CACHE.get_or_discover(&|| {
+        return Ok(some_route());
+    });
+    let refusal: GroupUnavailable =
+        later.expect_err("a later caller of the process was not stopped by the refusal the cache kept");
+    assert!(
+        refusal.stops_the_call,
+        "the refusal the cache kept lost the flag that stops a call, so a later run of the process takes the weaker path: {refusal}"
+    );
+    assert_eq!(
+        refusal.reason, "the stand-in refused the route",
+        "the refusal the cache kept is not the one the first caller's discovery answered"
     );
 }
 

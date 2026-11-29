@@ -247,28 +247,24 @@ impl CargoRunner for RealCargo {
             // // Err(error) is  throw error;   (the caller sees it as a returned value)
             // ```
             // Macro `format!`: builds or prints text (or a list) from a template.
-            // What:     `Err(error @ RunError::RouteRefused { .. })` is the route refused before anything started: the words name
-            //           the program and the bound, and the install step stops the command for them instead of adding `--locked`.
-            // Why:      Wrapping them in "could not start" would hide which program answered and would read as an operational
-            //           failure of the cargo call (Medium 1 of the alpha.18 read).
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // catch (error) { if (error.kind === 'routeRefused') throw new Error(String(error)) }
-            // ```
-            Err(
-                error @ RunError::RouteRefused {
-                    ..
-                },
-            ) => return Err(error.to_string()),
             Err(RunError::Io(error)) => {
                 return Err(format!(
                     "could not start {}: {error}",
                     self.program.display()
                 ));
             }
-            // `Err(...)`: builds the success or the failure variant of a `Result`.
-            // `.to_string()`/`.to_owned()`: copies the text into a new owned `String`.
+            // What:     `Err(timed_out) => return Err(timed_out.to_string())` forwards every other failure as its own words: the
+            //           error's `Display` text, copied into an owned `String`.
+            // Why:      Only a program that could not be started at all is wrapped in "could not start" above; the rest already
+            //           name what happened and which program, and the refusal of a route is one of them, recognised by the install
+            //           step from the opening of its words rather than from a variant here (`ROUTE_REFUSED_OPENING`). Wrapping it
+            //           in "could not start" would hide which program answered and would read as an operational failure of the
+            //           cargo call (Medium 1 of the alpha.18 read).
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // throw new Error(String(error))
+            // ```
             Err(timed_out) => return Err(timed_out.to_string()),
         };
         let stdout: String = String::from_utf8_lossy(&output.stdout).to_string();

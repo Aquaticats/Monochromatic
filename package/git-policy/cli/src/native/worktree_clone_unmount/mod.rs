@@ -84,6 +84,12 @@
 //! - `staged_unmount_held.rs`:
 //!   the two unmounts a held descriptor takes,
 //!   with the topmost read before each and the transition check after it.
+//! - `staged_unmount_recovery_outcome.rs`:
+//!   the two values the staged-folder recovery is written in.
+//! - `staged_unmount_recovery_reads.rs`:
+//!   the reads the staged-folder recovery makes before it acts.
+//! - `staged_unmount_recovery_calls.rs`:
+//!   the two mount calls the staged-folder recovery makes.
 //! - `staged_unmount_recovery.rs`:
 //!   the finish of an interrupted unmount from the record's handle.
 //! - `staged_unmount.rs`:
@@ -179,6 +185,22 @@ pub mod staged_unmount_held;
 
 /// The finish of an interrupted unmount from the record's handle.
 pub mod staged_unmount_recovery;
+/// The two mount calls the staged-folder recovery makes:
+/// the clone taken down there and then the bind,
+/// and a leftover bind unbound.
+#[cfg(target_os = "linux")]
+pub mod staged_unmount_recovery_calls;
+/// The two values the staged-folder recovery is written in:
+/// what one later sweep reads,
+/// and what the recovery answered.
+#[cfg(target_os = "linux")]
+pub mod staged_unmount_recovery_outcome;
+/// The reads the staged-folder recovery makes before it acts:
+/// the reading's words,
+/// the mount a name lands on,
+/// and the proof that nothing stands.
+#[cfg(target_os = "linux")]
+pub mod staged_unmount_recovery_reads;
 
 /// The staging claim one repository keeps.
 pub mod staging_claim;

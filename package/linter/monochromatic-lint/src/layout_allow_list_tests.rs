@@ -1982,6 +1982,23 @@ fn a_refusal_names_the_edit_for_each_character_by_where_it_stands() {
         named_first,
         "Line 1 reads `file-uses src/c d\\u{200c}x on\\u{200b}e.rs -> two.rs`. It names the folder `src/c d\\u{200c}x`, which holds a space: a `file-uses` line sets its five words off with one whitespace character each, so it cannot carry a name that holds one. Rename the folder so its name holds no space: it holds no module file, so no loop of files inside it needs such a line. The line also holds a zero-width non-joiner (`\\u{200c}`) at character 18 of the line, where a reader cannot see it, and 1 more character a reader cannot see, and one of them stands in the name of the folder above, so renaming that folder takes it out: take out the one outside the folder's name, and write a whitespace character where it stood if it stood where one belongs."
     );
+    // What: the folder's character with two characters outside it in the file name.
+    // Why: the sentence that counts the outside characters twice is written once,
+    // and a plain literal there printed the placeholder `{outside}` instead of the count.
+    let two_outside: String = parse_allow_list(
+        format!(
+            "file-uses src/c d{}x on{}e{}.rs -> two.rs\n",
+            '\u{200c}', '\u{200b}', '\u{200d}'
+        )
+        .as_str(),
+        Path::new("allow-list.txt"),
+        fixture.path.as_path(),
+    )
+    .expect_err("no five-word shape carries a folder name that holds whitespace");
+    assert_eq!(
+        two_outside,
+        "Line 1 reads `file-uses src/c d\\u{200c}x on\\u{200b}e\\u{200d}.rs -> two.rs`. It names the folder `src/c d\\u{200c}x`, which holds a space: a `file-uses` line sets its five words off with one whitespace character each, so it cannot carry a name that holds one. Rename the folder so its name holds no space: it holds no module file, so no loop of files inside it needs such a line. The line also holds a zero-width non-joiner (`\\u{200c}`) at character 18 of the line, where a reader cannot see it, and 2 more characters a reader cannot see, and one of them stands in the name of the folder above, so renaming that folder takes it out: take out the 2 outside the folder's name, and write a whitespace character where one stood if it stood where one belongs."
+    );
     // What: the folder the file-name character's line names, which holds a space and no module file.
     // Why: a folder the line names is one the refusal can ask about, so the sentence says every character of it is outside the folder's name.
     std::fs::create_dir_all(fixture.path.join("src/c d"))
