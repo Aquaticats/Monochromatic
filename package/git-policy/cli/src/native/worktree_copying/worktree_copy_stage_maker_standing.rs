@@ -40,7 +40,10 @@ use crate::holder_identity_parts_and_the_readers_own_facts::{
     current_reader_view,
     split_identity,
 };
-use crate::process_identity::process_birth_identity;
+use crate::process_identity::{
+    ProcessIdentityError,
+    process_birth_identity,
+};
 use crate::what_a_reader_makes_of_a_holders_identity::{
     HolderState,
     WhyUnknown,
@@ -54,6 +57,7 @@ use crate::worktree_copy_stage_maker_record::{
     StageMaker,
     maker_record_beside,
 };
+use std::cell::Cell;
 use std::path::Path;
 
 /// What:
@@ -96,18 +100,26 @@ pub(crate) enum MakerStanding {
 }
 
 /// What:
-///  Why the process the record names is gone.
+///  Why the process the record names is gone,
+///  and which of the two shapes of this boot's answer it rests on:
+///  a number no process carries at all,
+///  or a number another process carries with a start that is not the recorded one.
 /// Why:
 ///   An ended boot and a process of this boot that no longer runs are different facts,
 /// and a person who reads the second looks for a process that is there.
+/// The two shapes of that second answer are different facts too:
+///  `ps` shows no process at the number in one of them and a live one in the other,
+///  so a line saying nothing carries the number is untrue where a process stands at it,
+///  and the words say the number is carried by a process whose start is not the maker's.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const why = goneWords(parts); // 'the boot it ran in has ended' | 'no process carries its number and start'
+/// const why = goneWords(parts, view, numberCarriedByAnother); // 'the boot it ran in has ended' | 'no process carries its number and start' | 'another process carries its number with another start'
 /// ```
 fn gone_words(
     parts: &HolderParts<'_>,
     view: &ReaderView<'_>,
+    number_carried_by_another_process: bool,
 ) -> String {
     if let Some(recorded) = parts.boot
         && recorded != view.boot
@@ -116,9 +128,40 @@ fn gone_words(
             "the boot it ran in ({recorded}) has ended, and no process of an ended boot runs"
         );
     }
-    return String::from(
-        "no process of this boot carries its number and the start time its identity names",
-    );
+    return match number_carried_by_another_process {
+        true => String::from(
+            "another process of this boot carries its number, and its start is not the one its identity names",
+        ),
+        false => String::from(
+            "no process of this boot carries its number and the start time its identity names",
+        ),
+    };
+}
+
+/// What:
+///  The platform's answer about the maker's number,
+///  noting whether a process other than the maker carries it.
+/// Why:
+///   The rule answers `Gone` for a number no process carries and for a number another process carries with another start,
+///  and the words a person reads differ between them;
+///  the answer is read once here so the sentence cannot be guessed beside it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const answer = theNumberAndWhoCarriesIt(recordedBirth, carried, pid);
+/// ```
+fn the_number_and_who_carries_it(
+    recorded_birth: &str,
+    carried_by_another: &Cell<bool>,
+    pid: i64,
+) -> Result<Option<String>, ProcessIdentityError> {
+    let answer: Result<Option<String>, ProcessIdentityError> = process_birth_identity(pid);
+    if let Ok(Some(start)) = answer.as_ref()
+        && start.as_str() != recorded_birth
+    {
+        carried_by_another.set(true);
+    }
+    return answer;
 }
 
 /// What:
@@ -289,13 +332,25 @@ pub(crate) fn maker_standing_in(
             });
         }
     };
+    // What: the platform's answer about the maker's number, kept as the rule asks it.
+    // Why: the rule answers `Gone` both for a number nothing carries and for one another process carries with another
+    // start, and a person who reads `ps` sees the difference (the alpha.56 read's L5).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const carried = { anotherProcess: false }; const ask = (pid) => theNumberAndWhoCarriesIt(recorded.birth, carried, pid);
+    // ```
+    let carried_by_another: Cell<bool> = Cell::new(false);
+    let ask = |pid: i64| {
+        return the_number_and_who_carries_it(recorded.birth, &carried_by_another, pid);
+    };
     // `match` on the rule's answer: only a proved-gone maker removes the stage, and each other answer keeps it in words
     // the person reads.
     return Ok(
-        match holder_state_in(Some((maker.pid, recorded)), view, &process_birth_identity) {
+        match holder_state_in(Some((maker.pid, recorded)), view, &ask) {
             HolderState::Gone => MakerStanding::Gone {
                 pid: maker.pid,
-                why: gone_words(&recorded, view),
+                why: gone_words(&recorded, view, carried_by_another.get()),
             },
             HolderState::Running => MakerStanding::Running {
                 pid: maker.pid,

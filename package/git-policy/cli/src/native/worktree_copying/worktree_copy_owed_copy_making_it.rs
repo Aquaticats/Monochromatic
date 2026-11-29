@@ -254,9 +254,16 @@ pub(super) fn finish_one_owed_copy(
         return Ok(None);
     };
     // Said before the first entry is read, so the command that waits for this copy is never silent while it lasts.
+    // The line feed is this write's own: the notices a caller collects are written one per line by `report_recovered`,
+    // and this one is written here, so without it the line the finished copy prints continues the line that said the copy
+    // was being made (the alpha.56 read's L5).
     stderr
         .write_all(
-            finishing_notice(add.destination.as_path(), add.owed.source.as_path()).as_bytes(),
+            format!(
+                "{}\n",
+                finishing_notice(add.destination.as_path(), add.owed.source.as_path())
+            )
+            .as_bytes(),
         )
         .map_err(crate::worktree_copy_error::raw_failure_of)?;
     return match synchronize_created_worktree_noting(

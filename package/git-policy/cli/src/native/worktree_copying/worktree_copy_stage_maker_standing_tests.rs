@@ -144,6 +144,68 @@ fn the_process_a_record_names_and_that_was_killed_is_gone() {
     remove(root.as_path());
 }
 
+/// What:
+///  The identity this host writes for a process,
+///  with its start tick replaced by one the kernel did not print for it.
+/// Why:
+///   A record whose number a live process carries and whose start that process does not is the state a reused number
+///  leaves,
+///  and the words a person reads must say which of the two facts a removal rests on (the alpha.56 read's L5).
+///  The tick is derived from this process's own so the control states no number of its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const identity = aStartTickThisProcessDoesNotHave(); // 'linux:<its own tick + 1>'
+/// ```
+fn a_start_tick_this_process_does_not_have() -> String {
+    let birth: String = crate::process_identity::current_birth_identity().expect("birth");
+    let tick: &str = birth
+        .strip_prefix(crate::process_identity::LINUX_IDENTITY_PREFIX)
+        .expect("a Linux starting tick");
+    let next: u64 = tick.parse::<u64>().expect("a number") + 1;
+    return format!("{}{next}", crate::process_identity::LINUX_IDENTITY_PREFIX);
+}
+
+/// A maker whose number another live process carries is gone,
+/// and the words say the number is carried rather than that nothing carries it.
+///
+/// What holds it:
+///  the rule answers `Gone` for a number another process carries with another start,
+///  and the sentence says which of its two shapes the proof is.
+#[test]
+fn a_maker_whose_number_another_process_carries_is_gone_and_the_words_say_that() {
+    let (root, common, destination) = scene("maker-standing-number-reused");
+    // The number is this control's own, which a live process carries, and the start is one the kernel did not print for
+    // it, which is the record a number the kernel handed out again leaves.
+    let owner: CopyOwner = CopyOwner {
+        pid: i64::from(std::process::id()),
+        birth_identity: a_start_tick_this_process_does_not_have(),
+        pid_namespace: current_pid_namespace(),
+    };
+    let claim: StageClaim =
+        claim_stage_for_add_as(common.as_path(), destination.as_path(), &owner).expect("claim");
+    let standing: MakerStanding = maker_standing(claim.path.as_path()).expect("judged");
+    claim.release().expect("released");
+    match standing {
+        MakerStanding::Gone {
+            pid,
+            why,
+        } => {
+            assert_eq!(pid, owner.pid, "the record names this process's number");
+            assert!(
+                why.contains("another process of this boot carries its number"),
+                "the words say a live process carries the number: {why}"
+            );
+            assert!(
+                !why.contains("no process of this boot carries its number"),
+                "no line says nothing carries a number a live process carries: {why}"
+            );
+        }
+        other => panic!("a maker whose number another process carries is gone: {other:?}"),
+    }
+    remove(root.as_path());
+}
+
 /// A record of another boot on this machine names a process no boot runs any more,
 /// and the machine part is what makes that a proof rather than a guess about another machine.
 #[test]
