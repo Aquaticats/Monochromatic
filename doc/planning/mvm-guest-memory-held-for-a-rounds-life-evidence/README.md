@@ -469,6 +469,8 @@ The 2026-11-29 copies are masked the same way,
 and two container logs of 2026-11-28 had a systemd invocation identifier masked
 where a third already had one.
 The files of the round of 2026-11-29 are masked by one script that applies the same four masks as the copies above,
+and every one of them is named `.log.txt` rather than `.log`,
+for the reason the 2026-11-25 files were: this repository's `.gitignore` ignores `*.log`,
 and a fifth for the project's own 32-character identifier;
 a snapshot's image identifier is masked as `<instance id>`,
 which is the same class of identifier at the provider,
@@ -492,44 +494,44 @@ in the roles the earlier machines' files have:
   that machine's steps in one table,
   with this host's clock before and after each step and its length in milliseconds,
   read out of the round's own step log;
-- `*-mvm-create.log`, `*-mvm-destroy.log`:
+- `*-mvm-create.log.txt`, `*-mvm-destroy.log.txt`:
   `mvm`'s own lines for the create and the destroy,
   which is where a machine's billed window is read from;
 - `*-list-before-create.txt`, `*-list-after-create.txt`, `*-list-after-destroy.txt`:
   the project's listing before the create,
   right after it,
   and after the destroy;
-- `*-guest-facts.log`:
+- `*-guest-facts.log.txt`:
   what the machine answered about itself before its preparation was trusted:
   its hostname,
   its release,
   its kernel,
   its virtual CPU count,
   its `MemTotal` and its processor;
-- `*-guest-prepare.log`, `*-guest-build.log`:
+- `*-guest-prepare.log.txt`, `*-guest-build.log.txt`:
   the ZFS recipe's preparation and the kernel it loaded;
-- `*-guest-crate-build.log`:
+- `*-guest-crate-build.log.txt`:
   the crate's build inside the guest, as a detached script,
   with the guest's own `free` readings and the compiler's `Finished` line;
-- `*-guest-lock-arm.log`, `*-lock-arm.log`:
+- `*-guest-lock-arm.log.txt`, `*-lock-arm.log.txt`:
   the arm as the guest ran it,
   and the same log as this host pulled it back,
   which is what the driver's own marker checks read;
-- `*-guest-lock-arm-direct.log`:
+- `*-guest-lock-arm-direct.log.txt`:
   the arm started from the pushed test binary,
   with the sha256 of the file the guest holds at the binary's path,
   the absence of `cargo` from that step's `PATH`;
-- `*-guest-place.log`, `*-guest-pool.log`:
+- `*-guest-place.log.txt`, `*-guest-pool.log.txt`:
   what the unpack left at the crate path,
   and the pool the arm's clone lives in;
-- `*-guest-memory.log`:
+- `*-guest-memory.log.txt`:
   the machine's own `/proc/meminfo` every five seconds for its life;
 - `*-memory-peaks.txt`:
   the peaks of that file inside the windows the round's steps name,
   read by one script from the file beside it;
 - `*-host-load-before.txt`:
   this machine's load average and free memory when the round started;
-- `*-container-build.log`, `*-container-build.log.peak`, `*-container-out-executables.txt`:
+- `*-container-build.log.txt`, `*-container-build.log.txt.peak`, `*-container-out-executables.txt`:
   a container build's own log, its `memory.peak`, and the executables `cargo` reported.
 
 The machines:

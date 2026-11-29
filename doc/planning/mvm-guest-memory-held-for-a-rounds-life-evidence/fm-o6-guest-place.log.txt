@@ -1,0 +1,3 @@
+bbfa06dcc0a1a18b14cbf2bb78884e6c8442371ba296bd90024d04c9c01fd34b  /opt/git-policy-cli-lock/package/git-policy/cli/target/release/build/monochromatic-git-policy-cli/dd04a0750e508f9a/out/native_binary-dd04a0750e508f9a
+f322ab1e719f2e3bd21b87aa51d382829b47b04a1f27236c1489ea354f89cf50  /opt/git-policy-cli-lock/package/git-policy/cli/target/release/monochromatic-git-policy-cli
+package

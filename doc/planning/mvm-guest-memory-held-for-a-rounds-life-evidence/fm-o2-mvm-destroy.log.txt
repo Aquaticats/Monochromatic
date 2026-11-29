@@ -1,0 +1,4 @@
+[info] [2026-11-29T03:50:45.062Z] [mvm] [ovhDestroy] destroying fm-o2 (id <instance id>)
+[info] [2026-11-29T03:50:45.380Z] [mvm] [ovhDestroy] OVHcloud accepted the delete of fm-o2; waiting for the project's listing to let it go
+[info] [2026-11-29T03:50:48.859Z] [mvm] [waitUntilDeleted] instance fm-o2 is DELETING
+[info] [2026-11-29T03:51:00.653Z] [mvm] [ovhDestroy] VM fm-o2 destroyed and gone from the project's listing
