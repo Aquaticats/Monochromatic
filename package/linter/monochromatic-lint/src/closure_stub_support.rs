@@ -174,7 +174,8 @@ pub(crate) fn calls_beside(program: &Path) -> Vec<String> {
 ///  or nothing when it was never called.
 impl Scenario {
     /// The lines of the record beside the scenario's own `cargo` stand-in.
-    ///  A stand-in linked into a subdirectory keeps its record there instead: read it with `calls_beside`.
+    ///  A stand-in linked into a subdirectory keeps its record there instead:
+    /// read it with `calls_beside`.
     pub(crate) fn calls(&self) -> Vec<String> {
         return calls_beside(self.cargo.as_path());
     }

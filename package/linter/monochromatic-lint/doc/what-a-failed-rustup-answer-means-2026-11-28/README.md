@@ -173,14 +173,14 @@ in a scope with `MemoryMax=12G`,
   because the stub `rustup` refuses to answer a `show` call that could start an install.
   Amended 2026-11-28:
   the package control's failure held no guard,
-  because it read the scenario's own `calls.log` for a line the `rustup` stand-in writes beside
-  itself in `programs/`,
+  because it read the scenario's own record,
+  `calls.log` beside its `cargo` link,
+  for a line the `rustup` stand-in writes beside itself in `programs/`,
   so it failed in every run,
   alone or in the whole suite,
   and the `show|` line it asserts showed in none of them.
   The other two controls did hold the guard.
-  `../a-closure-control-read-a-record-nobody-wrote-2026-11-28/README.md` has the measurement and the
-  fix.
+  `../a-closure-control-read-a-record-nobody-wrote-2026-11-28/README.md` has the measurement and the fix.
 - Low 1:
   the two-outside case of `a_refusal_names_the_edit_for_each_character_by_where_it_stands`.
   With the `format!` arm back as a string literal it fails,

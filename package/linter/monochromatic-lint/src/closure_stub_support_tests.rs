@@ -11,7 +11,8 @@
 //! test('a stand-in linked into a subdirectory records beside itself', () => expect(callsBeside(link)).toEqual([...]));
 //! ```
 
-/// Import the scenario type, its constructor and the reader of a record beside a program.
+/// Import the scenario type,
+///  its constructor and the reader of a record beside a program.
 use super::{
     Scenario,
     calls_beside,
@@ -52,8 +53,11 @@ fn a_stub_started_through_a_link_in_a_subdirectory_records_beside_itself() {
     // ```
     let linked: PathBuf = programs.join("rustup");
     std::fs::hard_link(&stub.cargo, &linked).expect("the stand-in is linked into the subdirectory");
-    std::fs::write(programs.join("dylint-version.stdout"), "cargo-dylint 6.3.0\n")
-        .expect("the answer file beside the link");
+    std::fs::write(
+        programs.join("dylint-version.stdout"),
+        "cargo-dylint 6.3.0\n",
+    )
+    .expect("the answer file beside the link");
     // What: run the link with the arguments that select a subcommand of the stand-in.
     // Why: only a call produces a record line, and `dylint --version` needs no environment.
     //
