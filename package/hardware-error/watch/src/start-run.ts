@@ -20,6 +20,7 @@ import {
 } from './constants.ts';
 import { readCounters, } from './counters.ts';
 import {
+  found,
   NOT_FOUND,
   type Found,
 } from './found.ts';
@@ -172,7 +173,7 @@ export async function startRun({
     paths,
     commandPath: commandPathOf,
     machineCheckCpus: cpus,
-    bootTailLines: bootTail.length,
+    bootTailLines: found(bootTail.length,),
     optional,
   },);
   /**

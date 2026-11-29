@@ -19,6 +19,7 @@ import {
   MILLISECONDS_PER_SECOND,
 } from './constants.ts';
 import {
+  NOT_FOUND,
   pairsOf,
   type Found,
 } from './found.ts';
@@ -382,7 +383,7 @@ export async function sinceBoot({
           found: true,
           value: cpus.length,
         },
-      bootTailLines: 0,
+      bootTailLines: NOT_FOUND,
       optional: NO_OPTIONAL_READS,
     },)
     : state.sources;

@@ -22,8 +22,11 @@ import {
   NOT_FOUND,
   type Found,
 } from '../found.ts';
+import {
+  bufferNotGiven,
+  optionalReport,
+} from './optional-source-reports.ts';
 import type {
-  OptionalRead,
   OptionalReads,
   Paths,
   SourceReport,
@@ -196,88 +199,6 @@ export const SOURCE_STATE_ORDER: readonly SourceReport['state'][] = [
 ] as const satisfies readonly SourceReport['state'][];
 
 /**
- Nothing was named: what a reader that runs none of the optional commands (the since-boot answer, on a boot
- the watcher left no state for) has to say about them.
- */
-export const NO_OPTIONAL_READS: OptionalReads = {
-  'kernel-buffer': NOT_FOUND,
-  'drive-error-log': NOT_FOUND,
-  'zfs-pool-errors': NOT_FOUND,
-};
-
-/**
- Says what one optional source's report is, from what the start's run of its command gave.
- 
- @param read - what the command gave, or the absence when the unit named none
- 
- @param whenNotGiven - what to say when the unit named no command for this source
- 
- @param whenAnswered - what to say when the command answered
- 
- @returns the state the source is in, and the sentence the inventory holds
-
- @example
- ```ts
- optionalReport({ read: undefined, whenNotGiven: 'set the variable', whenAnswered: 'read', },);
- ```
- */
-function optionalReport({
-  read,
-  whenNotGiven,
-  whenAnswered,
-}: Readonly<{
-  read: Found<OptionalRead>;
-  whenNotGiven: string;
-  whenAnswered: string;
-}>): Readonly<{
-  state: SourceReport['state'];
-  detail: string;
-}> {
-  if (!read.found) {
-    return {
-      state: 'not-given',
-      detail: whenNotGiven,
-    };
-  }
-  /**
-   What the command gave.
-   */
-  const gave = read.value;
-  if (!gave.answered) {
-    return {
-      state: 'failed',
-      detail: `the command the unit named did not answer: ${gave.why}`,
-    };
-  }
-  return {
-    state: 'read',
-    detail: whenAnswered,
-  };
-}
-
-/**
- Says what a start that was given no command for the kernel's buffer can say about it.
- 
- @param restrict - the value of `dmesg_restrict`, or the absence when it could not be read
- 
- @returns the sentence the inventory holds
-
- @example
- ```ts
- bufferNotGiven({ found: true, value: 1 },);
- ```
- */
-function bufferNotGiven(restrict: Found<number>,): string {
-  if (restrict.found && (restrict.value === 0)) {
-    return 'dmesg_restrict is 0, so a dmesg this account ran would read the buffer, and the watcher reads it only through a command the unit names: set HARDWARE_ERROR_WATCH_KERNEL_BUFFER_COMMAND to one';
-  }
-  if (restrict.found) {
-    return `dmesg_restrict is ${String(restrict.value,)} on this machine, so an account gets "read kernel buffer failed: Operation not permitted"; set HARDWARE_ERROR_WATCH_KERNEL_BUFFER_COMMAND in the unit to a command that can read the buffer`;
-  }
-  return 'dmesg_restrict could not be read, so this start cannot say whether a dmesg this account ran would work; set HARDWARE_ERROR_WATCH_KERNEL_BUFFER_COMMAND in the unit to a command that can read the buffer';
-}
-
-/**
  Inventories every source of a CPU or memory sign.
  
  @param tree - the host being read
@@ -288,9 +209,9 @@ function bufferNotGiven(restrict: Found<number>,): string {
  
  @param machineCheckCpus - CPUs whose machine-check folder the walk read, or the absence when the tree is
  
- @param bootTailLines - records the previous boot's tail read returned
+ @param bootTailLines - records the previous boot's tail read returned, or the absence when this caller read none
  
- @param optional - what a start's run of each optional command gave; a source that is not a key had no command named for it
+ @param optional - what a start's run of each optional command gave; a source whose entry is the absence had no command named for it
  
  @returns one report per source, in the order the README lists them
 
@@ -311,7 +232,7 @@ export async function surveySources({
   paths: Paths;
   commandPath: (name: string) => Promise<Found<string>>;
   machineCheckCpus: Found<number>;
-  bootTailLines: number;
+  bootTailLines: Found<number>;
   optional: OptionalReads;
 }>): Promise<readonly SourceReport[]> {
   /**
@@ -411,10 +332,12 @@ export async function surveySources({
       what: 'Whether the machine went down without a clean shutdown, and when it was last alive',
       reader: 'this watcher\'s heartbeat file compared with /proc/sys/kernel/random/boot_id, /proc/stat btime and the previous boot\'s journal tail',
       privilege: 'account',
-      state: bootTailLines > 0 ? 'read' : 'not-configured',
-      detail: bootTailLines > 0
-        ? `${String(bootTailLines,)} lines of the previous boot were read; a boot that ends cleanly ends with systemd-shutdown and Journal stopped`
-        : 'the journal holds no previous boot on this machine, so a reset can be dated only from the heartbeat',
+      state: (bootTailLines.found && (bootTailLines.value > 0)) ? 'read' : 'not-configured',
+      detail: bootTailLines.found
+        ? (bootTailLines.value > 0
+          ? `${String(bootTailLines.value,)} lines of the previous boot were read; a boot that ends cleanly ends with systemd-shutdown and Journal stopped`
+          : 'the journal holds no previous boot on this machine, so a reset can be dated only from the heartbeat')
+        : 'this answer read no previous boot\'s journal, so it cannot say how that boot ended; the state a start wrote carries the verdict it reached',
     },
     {
       id: 'pstore',

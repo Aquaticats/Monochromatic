@@ -90,7 +90,14 @@ await describe({
             expect(report.findings,).toEqual([],);
             expect(report.lines.join('\n',),).toContain('nothing was seen since the boot began',);
             expect(report.lines.join('\n',),).toContain('MCP 12 -> 12 (unchanged) (the polling timer, not errors)',);
-            expect(report.lines.join('\n',),).toContain('sources not given to the watcher:',);
+            /**
+             The whole answer, which the assertions read.
+             */
+            const answer = report.lines.join('\n',);
+            expect(answer,).toContain('sources not given to the watcher:',);
+            // This answer read no previous boot's journal, so it must not claim the journal holds none.
+            expect(answer,).toContain('reset-heartbeat (not-configured): this answer read no previous boot',);
+            expect(answer,).not.toContain('the journal holds no previous boot on this machine',);
             expect(report.lines.join('\n',),).toContain('zfs-pool-errors',);
             expect(report.lines.join('\n',),).toContain('mcelog-device',);
           },

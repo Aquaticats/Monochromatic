@@ -1,7 +1,5 @@
-import {
-  NO_OPTIONAL_READS,
-  surveySources,
-} from './survey.ts';
+import { NO_OPTIONAL_READS, } from './optional-source-reports.ts';
+import { surveySources, } from './survey.ts';
 import { resolvePaths, } from '../paths.ts';
 import { recordedHost, } from '../test-host.ts';
 import { found, NOT_FOUND, type Found, } from '../found.ts';
@@ -56,7 +54,7 @@ async function reportsFor({
       return name === 'smartctl' ? found('/usr/bin/smartctl',) : NOT_FOUND;
     },
     machineCheckCpus: found(1,),
-    bootTailLines: 0,
+    bootTailLines: found(0,),
     optional,
   },);
 }
