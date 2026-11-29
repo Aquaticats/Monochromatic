@@ -6115,8 +6115,11 @@ and where it differs from that record
 and `README.md`'s passage says the same in a person's words):
 
 - Two forces delete a person's lock file and then run the removal,
-  and every stop after that deletion names the lock it left gone,
+  and every stop after that deletion carries the line that names the lock it left gone,
   because the report that names it is written only by a removal that finishes;
+  a stop before that deletion says nothing about the lock,
+  because nothing happened to it,
+  and the lock stands where the person wrote it;
   they replace a lineage proof that failed with the pool's own answer,
   and destroy the dataset the slot's record names even when the pool's answer does not match the record.
   They also go past a destruction plan that cannot be read and a clone an earlier unmount left on the staging folder,
@@ -6143,7 +6146,8 @@ and `README.md`'s passage says the same in a person's words):
   and this line is the whole report of that destruction."
   A snapshot another clone is still made from is not asked for,
   and its line names the snapshot and the count that pins it.
-  Its sentence is the code's own, and a control compares the two
+  Its sentence is the code's own,
+  and a control compares the two
   (`removal_origin_of_an_unproved_clone_tests.rs`):
   the two parts the caller states are written `<the snapshot>` and `<the count>`:
   "the snapshot `<the snapshot>` the destroyed clone's origin property named is still there:
@@ -6404,7 +6408,8 @@ that path publishes the plan's own lines and destroys the origin snapshot,
 so a person's lock refuses it before either.
 Two forces delete the lock file and then run the removal,
 and every stop after that deletion names the lock it left gone,
-as the force section above states.
+as the force section above states;
+a stop before the deletion names nothing about the lock.
 
 What this release does not do:
 

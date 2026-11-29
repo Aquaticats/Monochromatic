@@ -2488,6 +2488,8 @@ and where it differs from that record:
 - two forces delete a person's lock file and then run the removal,
   and every stop after that deletion names the lock it left gone,
   because the report that names it is written only by a removal that finishes;
+  a stop before that deletion says nothing about the lock,
+  which stands where the person wrote it;
   they replace a lineage proof that failed with the pool's own answer,
   and destroy the dataset the slot's record names even when the pool's answer does not match the record.
   They also go past a destruction plan that cannot be read and a clone an earlier unmount left on the staging folder,

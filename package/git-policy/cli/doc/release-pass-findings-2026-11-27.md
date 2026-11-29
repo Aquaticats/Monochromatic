@@ -5,7 +5,9 @@ The part about the alpha.52 second pass is the round of 2026-11-28
 over `0.6.1-alpha.52`.
 The part about the removal no real pool could finish is the round of 2026-11-28
 over `0.6.1-alpha.53` and `0.6.1-alpha.54`.
-The last part is the round of 2026-11-28 that kept the forced removal's two promises in `0.6.1-alpha.54`.
+The part before the last is the round of 2026-11-28 that kept the forced removal's two promises in `0.6.1-alpha.54`.
+The last part is the round of 2026-11-29 over `0.6.1-alpha.56`,
+which answered a second pass over that release.
 Each part is unapproved and non-final.
 
 ## The alpha.48 release passes
@@ -2857,3 +2859,328 @@ and each then stopped one step further on:
 - A removal over a reused name whose handler reads the pool again between the
   removal's proof and its own answer can still meet the two names apart;
   no measurement of this round shows that window.
+
+## The alpha.56 second pass: the reaping's lines, the lock's stops, and three controls that would stay green
+
+Round of 2026-11-29,
+over `0.6.1-alpha.56`,
+unapproved and non-final.
+
+A reader of the same vendor as the coordinating session read that release on 2026-11-29,
+so this is a second pass and not an independent review
+(`doc/agent/self-review.md`).
+Its report stood in a scratch folder that expires a day after its last change,
+and its findings are carried here in its own words so that they outlast it.
+It found no High finding,
+two Mediums and eight Lows,
+and this round answered every one of them but the first,
+which is another round's to put to the owner.
+
+Each finding below states what this round found:
+held and fixed,
+with the control that holds it and the red that control showed without the change;
+not held,
+with what the running wrapper printed;
+or held and left open,
+with what closing it needs.
+Every red and every green named here is a run of the commit beside it.
+
+### Medium 1, the stage a maker is proved gone: not this round's to change
+
+The read's Medium 1 says the release deletes a stage folder whole,
+with no comparison against the source,
+once the record of the process that made it proves that process gone,
+and that the first command in any linked worktree,
+or the first `git worktree add` in the main checkout,
+takes such a folder with everything a person put in it.
+That is what the code does,
+and it is not a rule of this round's to change:
+the owner let the fourteen folders standing on this machine go with the wrapper's next install,
+and the same record says of the rule that "It does not decide the rule for a later folder"
+(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+"The fourteen leftover stage folders go with the wrapper's next install").
+Another round is revising the proposal that puts that rule to the owner,
+so this round moved nothing about when a stage is removed or kept.
+
+What this round did about it is the records:
+the read found no `doc/decision/` file naming that deletion,
+and the decision record above is now named where the records state the rule.
+The README's passage on the reaping still says what goes with the folder
+("anything put into the folder while that process ran goes with it,
+so copy out of a stage whatever you want to keep"),
+and it now says which commands meet the folder at all,
+which is the Low 1 answer below.
+
+### Medium 2, what a release carries beyond its note: answered, and answered where it lives
+
+The read's Medium 2 says the release carried about sixty locked packages that moved and the linter's
+`0.5.2-alpha.26` to `0.5.2-alpha.31`,
+and that its note named neither.
+The note is one line of at most 200 characters
+(`package/crate-release/cli/src/commit-message.ts`,
+`maximumNoteLength`),
+and it is the argument the person hands the release task,
+so nothing that task prints can reach it:
+a step inside the release task runs after the note was typed.
+
+The record of what a release carries is the commits between the release before it and the commit being released,
+which is one merge per round with its subject and its body,
+beside this crate's own records and tests in that range.
+The two facts the note leaves out are read from this crate's `Cargo.toml` and `Cargo.lock` at the two commits:
+the linter row the release links,
+which this crate's own row names and no note repeats,
+and every locked package whose version moved between them.
+`package/crate-release/cli/` owns the note's shape and its length,
+the registry's pin files and the lock directories,
+so a program that printed a range's merges and moved packages for the note's writer belongs there and not here;
+this round named it and left it.
+The README's release passage now says all of this where a person writing a note meets it.
+
+The read's own sentence about what changed is the part this round could not settle from documents:
+the locked packages moved by the owner's daily update of everything at once,
+so the drift is by a recorded policy,
+and whether any of the new crates changes the commit path's behaviour no document says.
+What would settle it is a differential run of the commit path over one index with unusual entries,
+which needs a service manager in a guest.
+
+### Low 1, the README promised a reaping a plain command does not run: held and fixed
+
+The read's Low 1:
+the README said "the next invocation in the repository removes the directory and says so on stderr",
+and a `status --short` in the main checkout neither removes nor prints.
+The code says the same as the read:
+`copy_applies_with` (`worktree_copy_forward.rs`) runs the recovery in the main checkout only for a command that
+creates a worktree or that the ladder serves,
+and for every command in a linked worktree or a bare repository.
+The commands that reap a stage,
+from the source,
+are these:
+
+- every command run in a linked worktree,
+  and every command in a bare repository;
+- a `git worktree add` run in the main checkout;
+- a `git worktree remove` of a worktree slot run in the main checkout,
+  which is the ladder's other form.
+
+A plain command in the main checkout,
+`status`,
+`log` or `commit` among them,
+runs no such pass there.
+
+The README now says that,
+and a probe of the built wrapper confirmed both halves in a throwaway repository:
+a `status --short` in the main checkout left four planted stages standing and printed nothing,
+and a `status --short` in a linked worktree removed the one whose maker its `.maker` record proved gone,
+named it,
+named the one whose claim neither table could place,
+and said nothing of the two whose owners the rule reads as alive.
+
+### Low 2, a stop before the lock's unlink called the lock deleted: held and fixed
+
+The read's Low 2:
+`complete_the_removal` read a person's lock before the order ran and wrapped every stop of it in
+"two forces were given,
+so this removal deleted the lock at ... and it then stopped",
+while the unlink is the entry's own step,
+after the resume read the binding,
+the plan and the clone's absence.
+A stop at one of those reads named a lock the removal never touched,
+and a stop after the unlink printed the deletion twice.
+
+What force did is now carried by the step that did it:
+the entry hands its own list out of a stop,
+the head-gone path wraps its own steps,
+and a cancellation puts back the acts the step had already made.
+`RemovalStop::TheLockWentFirst` and the read of the lock that stood ahead of the order are gone.
+The line the deletion writes also stopped promising a worktree a stopped removal did not remove.
+
+The control is `removal_completion::tests::a_stop_before_the_lock_is_deleted_does_not_say_the_lock_went`:
+two forces,
+a person's lock,
+and a pool that cannot prove the clone's absence.
+Run against the release code before this round,
+it printed the sentence the read quoted and failed on the lock that still stood.
+
+### Low 3, the SPEC quoted a sentence the code does not print: held and fixed
+
+The read's Low 3:
+`SPEC.md` quoted "it is still pinned with the two counts beside it" for a snapshot another clone is still made from,
+and the act prints "it is still pinned (1 other clone(s) are made from it)".
+The quoted words were the design's phrase for the record's two count fields.
+
+The quotation is now the code's own sentence,
+with the two parts the caller states written as `<the snapshot>` and `<the count>`,
+and the words that fill the count are built in one place,
+`origin_cleanup_words::the_count_that_pins_it`,
+so the control can build the same sentence the step does.
+`removal_origin_of_an_unproved_clone::tests::the_sentence_the_spec_quotes_is_the_one_this_code_prints`
+reads `SPEC.md` itself and fails when either side moves.
+It failed twice while this round wrote it,
+once on the quotation marks and once on a count the record had put in backticks,
+which is the drift it is for.
+
+### Low 4, a stage kept with no word: not held, and the record now says why
+
+The read's Low 4:
+"a claim whose owner cannot be judged keeps a stage with no word,
+where the record says such a stage is named",
+and its run used a claim whose token names another PID namespace.
+
+The record does not say that.
+`SPEC.md` states the rule the reaping follows:
+"An owner is alive when a process with its id and its birth identity exists;
+one in a PID namespace the reader cannot see is alive until its item is older than `FOREIGN_OWNER_PATIENCE`",
+which is twice the merge lock ceiling,
+two minutes.
+An owner in another namespace inside those two minutes is therefore alive,
+and a live owner's claim is "left whole and goes on",
+with no line,
+as a running add's own claim is.
+Past the patience the command stops and names the claim file,
+the namespace,
+the host's reading of its age,
+and the exact `rm`.
+A probe of the built wrapper showed both:
+the claim of another namespace was silent and its stage stood,
+and the same claim aged ten minutes made `status --short` exit 2 with that refusal and the `rm`.
+
+The shape the README's sentence does describe is a claim whose own token names no PID namespace,
+and there the maker's record decides the folder:
+a record that can name no process table for the maker's number keeps the stage and says which part was missing,
+which the same probe showed,
+and which `worktree_copy_stage_maker_standing::tests::a_claim_that_names_no_namespace_is_not_judged` holds.
+
+So nothing about the judgement changed.
+What changed is the README:
+its sentence about a claim whose token names no namespace now says that the judgement only decides whether the
+stage is visited and that the `.maker` record decides the folder,
+and a new sentence says that an owner in another PID namespace is read as alive until the patience passes.
+
+### Low 5, two defects in the reaping's lines: held and fixed
+
+The read's Low 5 has two parts.
+
+The line for a maker whose number a live process carries said the process was not running and then,
+in its parenthesis,
+that no process of this boot carries its number.
+The rule answers "gone" for both of those facts,
+so the sentence now says which of the two the proof is:
+"another process of this boot carries its number,
+and its start is not the one its identity names".
+`worktree_copy_stage_maker_standing::tests::a_maker_whose_number_another_process_carries_is_gone_and_the_words_say_that`
+holds it,
+and failed on the old words with the old sentence in its own message.
+
+The line that says a copy is being made was written with no line feed,
+so the line that says it finished began in the middle of it,
+as `… for a copy it did not start.monochromatic-git-policy-cli: finished …`.
+`worktree_copy_owed_copy::tests::the_line_that_says_the_copy_is_being_made_is_a_line_of_its_own` holds it,
+and failed on the joined lines before the write gained its feed.
+
+### Lows 6, 7 and 8, three controls that would stay green: held and fixed
+
+The read named an edit each of three controls would miss,
+and this round made each edit,
+ran the controls,
+and restored.
+Each new control failed against its edit while the older control beside it stayed green,
+which is what the read said would happen.
+
+Low 6,
+the plan's stamp held by shape only.
+The edit is the one the read named:
+`Timestamp::now().to_zoned_datetime(TimeZone::UTC)` in place of `ZonedDateTime::now()`.
+The two older controls stayed green on it,
+and the two new ones failed with `2026-11-29T…+00:00` where the zone said otherwise.
+`started_moment::tests` now holds the field by value:
+`the_stamp_of_a_moment_in_a_zone_west_of_utc_carries_that_zone_s_offset_across_its_change` reads
+`2026-03-08T01:59:59-05:00` one second before a zone's summer time and `2026-03-08T03:00:00-04:00` at it,
+and `the_stamp_of_a_moment_in_a_zone_east_of_utc_carries_that_zone_s_offset` reads `2026-03-08T15:59:59+09:00`.
+The bodies run in a child of the test binary whose `TZ` names the zone,
+because the environment belongs to a process.
+`the_stamp_of` is the one place the field's format is applied,
+so a control can hold the field at an instant the clock is not standing on.
+
+The read's point 1 also said the crate asks jiff for `features = ["std"]` and nothing else,
+so "the offset still comes from `TZ` or `/etc/localtime` of the machine".
+That was true of jiff alone and not of this crate's build:
+the scanner's `gix-date` asks jiff for its default features,
+so `tz-system` was already compiled in and the field already carried the machine's offset.
+Measured 2026-11-29 with jiff 1.0.3 alone,
+features `["std"]`,
+`TZ=Asia/Tokyo`:
+the offset printed was `+00`.
+This crate's own manifest now names `tz-system` as well,
+because a dependency's features are not this crate's promise,
+and the comment above that row says what was measured.
+
+Low 7,
+the live-filler control had no filler that is another process.
+The edit is:
+read a `.taking` marker as live only when it names the reaper's own owner.
+`worktree_copy_stage_claim_reaping::tests::a_stage_another_live_process_is_filling_is_kept` starts a `sleep`,
+writes the marker with that process's own owner token,
+reaps,
+and ends the child by the handle it holds.
+Against the edit it failed on the stage that had been removed,
+with `a_stage_a_live_command_is_filling_is_kept` green beside it.
+
+Low 8,
+the name check's only control planted a link at the last component.
+The edit is:
+refuse only a link at the stage's own name,
+and nothing about the path above it.
+`a_stage_reached_through_a_link_above_it_is_kept_and_what_it_holds_stands` plants the stage's folder in another
+folder and puts the link at the stage's parent,
+so the last component is a plain private directory.
+Against the edit it failed with the file the name reaches gone,
+and `a_link_at_the_stages_name_is_kept_and_what_it_points_at_stands` green beside it.
+
+The read's Low 8 also named a folder of another account in a container run as root.
+That shape stays uncontrolled here:
+this host runs the controls as one account,
+and a control cannot make a directory of another uid without root.
+
+### The records this round changed
+
+- `README.md`,
+  the reaping's passage:
+  which commands meet a stage at all,
+  and what a claim of another PID namespace means.
+- `README.md`,
+  the release passage:
+  what a release carries beyond its note,
+  where that record stands,
+  and what to read before writing a note.
+- `README.md` and `SPEC.md`,
+  the two forces' passage:
+  a stop after the lock's deletion names it,
+  and a stop before the deletion says nothing about a lock that still stands.
+- `SPEC.md`,
+  the origin attempt's passage:
+  the pinned snapshot's sentence is the code's own,
+  and a control compares the two.
+- `src/native/worktree_clone_removal_proof_and_plan/started_moment.rs` and its controls:
+  the field's format is applied in one place a control can reach.
+- `Cargo.toml`:
+  `tz-system`,
+  named with the measurement above it.
+
+### What this round did not run, and why
+
+- Any ZFS route:
+  no command that changes a pool,
+  nothing that opens `/dev/zfs`,
+  no guest.
+  The removal's controls here answer scripted seams.
+- The container gate:
+  a round runs the modules it touched and the controls of every sentence it changed
+  (`how-to-write-this-packages-code-and-tests.md`,
+  "A round runs no whole container gate"),
+  and one gate runs on `main` for each batch of merges.
+- The guest arms,
+  by the same rule.
+- A differential run of the commit path over a new index crate:
+  it needs a service manager in a guest.
+- The real stage folders on this machine:
+  the read was told not to touch them and this round did not either.
