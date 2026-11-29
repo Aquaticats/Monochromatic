@@ -40,7 +40,10 @@ export type PassContext = {
   /**
    Appends the finding to the matches log and shows it, or drops it as a repeat.
    */
-  readonly record: (finding: Finding) => Promise<void>;
+  readonly record: (
+    finding: Finding,
+    options?: Readonly<{ notify?: boolean }>
+  ) => Promise<void>;
   /**
    The lookalikes counted so far, per kind.
    */
@@ -92,9 +95,16 @@ export function findingKey(record: Readonly<{
 export async function handleJournalRecord({
   record,
   context,
+  lookback = false,
 }: Readonly<{
   record: JournalRecord;
   context: PassContext;
+  /**
+   Whether this record comes from a start's read of what the journal already held, rather than from the
+   live follower. A lookback's symptoms are recorded and shown in the log, and never reach the screen: a
+   first start on this machine finds over a hundred container aborts, and none of them is news.
+   */
+  lookback?: boolean;
 }>): Promise<Found<Finding>> {
   /**
    What the classifier made of the line.
@@ -122,7 +132,12 @@ export async function handleJournalRecord({
     ...(record.container === undefined ? {} : { container: record.container, }),
   };
   context.say(finding,);
-  await context.record(finding,);
+  await context.record(
+    finding,
+    {
+      notify: !(lookback && (finding.verdict === 'observed')),
+    },
+  );
   return found(finding,);
 }
 

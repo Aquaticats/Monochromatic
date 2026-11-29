@@ -23,6 +23,7 @@ import {
   MILLISECONDS_PER_SECOND,
   REMEMBERED_FINDINGS,
 } from './constants.ts';
+import { keptLine, } from './classify.ts';
 import {
   followFlags,
   readJournal,
@@ -173,7 +174,10 @@ export type Recorder = {
   /**
    Appends the finding to the matches log and shows it, or drops it as a repeat.
    */
-  readonly record: (finding: Finding) => Promise<void>;
+  readonly record: (
+    finding: Finding,
+    options?: Readonly<{ notify?: boolean }>
+  ) => Promise<void>;
   /**
    Says, at the level a person reads, what happened.
    */
@@ -235,7 +239,10 @@ export function recorderFor({
       if (finding.verdict === 'attested') l.warn(line,);
       else l.info(line,);
     },
-    async record(finding: Finding,): Promise<void> {
+    async record(
+      finding: Finding,
+      options = {},
+    ): Promise<void> {
       /**
        The key that makes one finding the same finding across a restart.
        */
@@ -246,7 +253,11 @@ export function recorderFor({
         path: paths.matchesLog,
         value: finding,
       },);
-      if (notify !== undefined) await notify(notificationFor(finding,),);
+      /**
+       Whether this finding goes to the screen: the caller may say a lookback's symptom does not.
+       */
+      const shown = options.notify !== false;
+      if (shown && (notify !== undefined)) await notify(notificationFor(finding,),);
     },
   };
 }
@@ -335,6 +346,22 @@ export async function watch(options: WatchOptions,): Promise<void> {
     countLookalike: recorder.countLookalike,
   };
   /**
+   Ends the watch when the run's own signal fires.
+   It is installed before the start's reads, because reading a long journal takes seconds and a service
+   stop during them must end the run with a line in the log, not with the signal's default action.
+   */
+  const controller = new AbortController();
+  /**
+   The signal both readers watch, and the start's journal read too.
+   */
+  const signal = options.signal ?? controller.signal;
+  if (options.signal === undefined) {
+    void stopOnSigterm({
+      l,
+      controller,
+    },);
+  }
+  /**
    The state this run carries.
    */
   const {
@@ -346,29 +373,37 @@ export async function watch(options: WatchOptions,): Promise<void> {
     paths,
     journal,
     l,
+    signal,
   },);
   await writeJsonAtomic({
     path: paths.stateFile,
     value: state,
   },);
   /**
-   Ends the watch when the run's own signal fires.
-   */
-  const controller = new AbortController();
-  /**
-   The signal both readers watch.
-   */
-  const signal = options.signal ?? controller.signal;
-  if (options.signal === undefined) {
-    void stopOnSigterm({
-      l,
-      controller,
-    },);
-  }
-  /**
    How often the counters are read.
    */
   const intervalMs = options.counterIntervalMs ?? COUNTER_INTERVAL_MS;
+  /**
+   Hands one record to the classifier, and says so in this run's log when that fails.
+   The readers call it without waiting, so a failure here would otherwise end the process.
+   
+   @param record - one journal entry
+   
+   @example
+   ```ts
+   void handleOne(record,);
+   ```
+   */
+  async function handleOne(record: JournalRecord,): Promise<void> {
+    try {
+      await handleJournalRecord({
+        record,
+        context,
+      },);
+    } catch (error) {
+      l.error(`RECORD-FAILED ${String(error,)}: this line was not recorded: ${keptLine(record.message,)}`,);
+    }
+  }
   /**
    Follows the journal, restarting the reader when it ends.
    */
@@ -379,10 +414,7 @@ export async function watch(options: WatchOptions,): Promise<void> {
         await journal({
           flags: followFlags(),
           onRecord: function handle(record: JournalRecord,) {
-            void handleJournalRecord({
-              record,
-              context,
-            },);
+            void handleOne(record,);
           },
           signal,
         },);

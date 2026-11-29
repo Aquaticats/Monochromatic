@@ -169,6 +169,29 @@ await describe({
           },
         },),
         it({
+          name: 'records a finding on a machine where the state folder does not exist yet, which is every machine before the watcher has run',
+          fn: async function firstRun() {
+            /**
+             This test's own disposable folder, which holds a state folder that is not there yet.
+             */
+            await using folder = await mkdtempDisposable(join(scratchRoot(), 'watch-first-run-',),);
+            /**
+             The notifications the run sent, which this test does not read.
+             */
+            const notifications: Notification[] = [];
+            await runWatch({
+              records: [MACHINE_CHECK,],
+              notifications,
+              stateDir: join(folder.path, 'not-created-yet',),
+            },);
+            /**
+             The log the run wrote into the folder it had to create.
+             */
+            const log = await readFile(join(folder.path, 'not-created-yet', 'matches.jsonl',), 'utf8',);
+            expect(log,).toContain('"kind":"machine-check"',);
+          },
+        },),
+        it({
           name: 'does not record the same line twice when the watcher restarts inside the boot',
           fn: async function noRepeat() {
             /**

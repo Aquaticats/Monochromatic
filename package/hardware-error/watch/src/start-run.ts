@@ -49,9 +49,13 @@ import {
   recordCommandOutput,
 } from './start-reads.ts';
 import { surveySources, } from './sources/index.ts';
+import {
+  keptLine,
+} from './classify.ts';
 import type {
   CounterSnapshot,
   Finding,
+  JournalRecord,
   Paths,
   WatchState,
 } from './types.ts';
@@ -69,11 +73,13 @@ import type {
  
  @param l - the logger
  
+ @param signal - the signal that ends this run
+ 
  @returns the state this run writes, and the counters the first poll compares with
 
  @example
  ```ts
- await startRun({ context, tree, paths, journal, l, },);
+ await startRun({ context, tree, paths, journal, l, signal, },);
  ```
  */
 export async function startRun({
@@ -82,12 +88,14 @@ export async function startRun({
   paths,
   journal,
   l,
+  signal,
 }: Readonly<{
   context: PassContext;
   tree: TreeReader;
   paths: Paths;
   journal: JournalReader;
   l: Logger;
+  signal: AbortSignal;
 }>): Promise<Readonly<{
   state: WatchState;
   previous: CounterSnapshot;
@@ -156,6 +164,9 @@ export async function startRun({
    The moment this start's journal lookback begins at.
    */
   const journalFrom = new Date(Date.now() - (START_LOOKBACK_HOURS * MILLISECONDS_PER_HOUR),).toISOString();
+  // The lookback reads findings before the state is written, so the folder they are appended to has to
+  // exist first: on a machine where the watcher has never run, nothing else creates it.
+  await ensureParentFolder(paths.matchesLog,);
   for (const line of startLines({
     clock,
     counters,
@@ -176,12 +187,13 @@ export async function startRun({
         lines: MAX_LINES_PER_READ,
       },),
       onRecord: function handle(record,) {
-        void handleJournalRecord({
+        void handleLookbackRecord({
           record,
           context,
+          l,
         },);
       },
-      signal: new AbortController().signal,
+      signal,
     },);
   } catch (error) {
     l.warn(`JOURNAL-START-READ-FAILED ${String(error,)}: findings written before this start are not recorded from the journal; the counters and the live follower still run`,);
@@ -218,7 +230,6 @@ export async function startRun({
     resetVerdict: reset.verdict,
     resetDetail: reset.detail,
   };
-  await ensureParentFolder(paths.matchesLog,);
   await writeJsonAtomic({
     path: paths.heartbeat,
     value: {
@@ -290,6 +301,40 @@ export async function startRun({
     state,
     previous,
   };
+}
+
+/**
+ Hands one record from the start's lookback to the classifier, and logs what fails.
+ 
+ @param record - one journal entry
+ 
+ @param context - where findings are recorded
+ 
+ @param l - the logger
+ 
+ @example
+ ```ts
+ void handleLookbackRecord({ record, context, l, },);
+ ```
+ */
+async function handleLookbackRecord({
+  record,
+  context,
+  l,
+}: Readonly<{
+  record: JournalRecord;
+  context: PassContext;
+  l: Logger;
+}>): Promise<void> {
+  try {
+    await handleJournalRecord({
+      record,
+      context,
+      lookback: true,
+    },);
+  } catch (error) {
+    l.error(`RECORD-FAILED ${String(error,)}: this line was not recorded: ${keptLine(record.message,)}`,);
+  }
 }
 
 /**
