@@ -150,6 +150,10 @@ pub mod load;
 /// The check that every declared bin name fits the longest name the exposure folder's file system holds.
 mod the_bin_names_the_exposure_folder_can_hold;
 
+/// The record of which declared programs an archive install placed,
+/// and the question a finished copy answers with it.
+pub mod the_programs_a_finished_install_recorded;
+
 /// What:
 /// The answer to that check's one question,
 /// the folder's name limit,

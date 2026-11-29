@@ -1797,12 +1797,38 @@ or a copy whose origin went in that pass,
 which is the case the read found,
 measured.
 
+### Done under that answer so far
+
+Recorded 2026-11-28T20:37:00-05:00.
+The fix round ended at 20:25 and its report was read whole.
+Its merge is `874699d5a3`:
+a prerequisite under the build base is no lead,
+every lead of a tree is read,
+and one that exists keeps the tree.
+A real pass over an origin and two copies,
+in both path orders,
+removed the origin and kept the copies,
+where the released `0.1.5-alpha.20` removed all three.
+`cargo-shadow` `0.1.5-alpha.21` was released,
+the repository lock moved to it by name (`56ac7e45e9`)
+and it is the installed program.
+A dry run in the service's own mode and a second-pass read of the release were started at about 20:33.
+The service is still stopped and disabled.
+It goes on once both are read,
+unless the read names a removal that should not happen,
+in which case the owner is asked again.
+The reason for waiting on the read as well as on the dry run:
+the release before this one made the same claim,
+and it was a read after the release that found it false.
+
 ## Two machine names in a pushed commit: "Leave the history (Recommended)"
 
 Recorded 2026-11-28T20:12:15-05:00.
 The handover commit `66ec1ac03a` wrote the names of two rented machines into
 `doc/handover/cli-git-rust-implementation.md`,
 against the session's own rule that keeps a machine's name out of every committed file.
+(That rule was narrowed by the owner at 2026-11-28T21:13:29-05:00:
+section "A destroyed machine's label may stay in evidence" of this record.)
 `dcd66c31da` replaced them with a count six minutes later.
 The names are labels a round chose,
 printed by the listing without the `mvm-` prefix the provider's side carries
@@ -1896,3 +1922,247 @@ is unchanged.
 - Whether the cleanup service keeps its other rule for build trees,
   a worktree gone and seven idle days,
   beside removal by age.
+
+## A destroyed machine's label may stay in evidence: "Destroyed labels stay (Recommended)"
+
+Recorded 2026-11-28T21:13:29-05:00.
+
+### What the owner was not told before
+
+When the owner answered "Leave the history (Recommended)" about two machine names in a handover commit,
+this record called the rule "the session's own rule that keeps a machine's name out of every committed file".
+`main` did not keep that rule then.
+`doc/planning/mvm-guest-memory-held-for-a-rounds-life-evidence/` held 30 files named after the labels rounds gave
+their rented machines,
+and `doc/planning/mvm-guest-memory-held-for-a-rounds-life.md` held 41 lines with such labels,
+all merged between 2026-11-28T08:37:48-05:00 and 2026-11-28T18:25:17-05:00,
+before that answer.
+The coordinating session had merged them and did not say so when it asked.
+A scan of a later round's branch found the same kind of label again
+(8 labels on 67 added lines and in 8 new file names,
+7 of them already on `main`,
+every machine destroyed and none in the provider's listing at the time of the scan),
+and the merge was held until the owner was asked.
+
+### The answer
+
+The owner was asked what the rule covers,
+ranked destroyed machines' labels stay,
+then neutral labels from now on,
+then rename everything,
+and answered:
+
+> How:
+> the rule becomes:
+> never the label of a machine that is alive,
+> and never an address,
+> provider identifier,
+> project,
+> account or key;
+> a round's own label for a machine it has destroyed may appear in evidence.
+> The waiting round merges as it is and main's 30 files stay.
+> Stores for good:
+> those labels in the public repository,
+> with their sizes,
+> times and prices.
+> Gives up:
+> a reader learns what rounds called machines that no longer exist
+> (the provider's side called each mvm-<label>).
+> Ranks first:
+> nothing identifying is stored and the evidence keeps one naming.
+
+### What the rule is now
+
+- The label of a machine that is alive goes into no committed file,
+  no record and no issue.
+- An address,
+  a provider's identifier,
+  a project,
+  an account and a key go into none of them,
+  whatever became of the machine.
+- A round's own label for a machine it has destroyed may appear in evidence.
+- Every listing of rented machines is still printed with its name column masked.
+
+Before a round that rented a machine is merged,
+its added lines,
+its new file names and its commit messages are scanned in one command for addresses,
+identifiers,
+keys and provider host names,
+and every label in them is set against the provider's listing at that moment:
+a label the listing still holds comes out before the merge.
+The scan of this round had left the labels out of its first pass,
+and only a second pass found them.
+
+### Done under that answer
+
+The held round merged as `9a70541054`.
+
+## The guest recipe refuses to start when no backend is named: "Refuse to start (Recommended)"
+
+Recorded 2026-11-28T21:13:29-05:00.
+
+### What happened
+
+The round whose revision merged as `9a70541054` made its first attempt on this machine:
+a guest of this project ran on the local libvirt backend for about two and a half minutes,
+by the round's own report,
+against the decision that all guest work runs on OVHcloud.
+The round destroyed it by name.
+The coordinating session listed the local guests at 2026-11-28T21:00:40-05:00 and found none.
+
+The cause is in `package/git-policy/cli/bin/mvm-guest-backend.ts`:
+`resolveGuestBackend` hands back the `libvirt` backend when neither `--backend` nor `MVM_BACKEND` names one
+(`DEFAULT_GUEST_BACKEND_KIND = 'libvirt'`),
+and the round's own script had not set the variable.
+
+### The answer
+
+The owner was asked what the recipe does when no backend is named,
+ranked refuse,
+then default to OVHcloud,
+then keep the local default,
+and answered:
+
+> How:
+> the recipe throws unless MVM_BACKEND or --backend names a backend,
+> and its message names both.
+> Changes for good:
+> every driver run and test that relied on the unnamed default must name libvirt or ovh.
+> Gives up:
+> one more word for a person who wants a local guest.
+> Ranks first:
+> neither a local guest nor a rented machine can start by omission.
+
+### Done, and what the same round's report leaves open
+
+Issue 6700 holds the defect and the answer.
+The same report names two more things,
+neither decided by this answer:
+
+- The ZFS fixture recipe bounds every host command at 120 s,
+  and a create that outlasted the bound was killed while the provider's machine stayed,
+  until the round destroyed it by name.
+  Issue 6701 holds it.
+- `mvm create` with no numbers took the backend's own smallest ask and not the size guest rounds name.
+  That is evidence for the open decision of the sizes proposal,
+  what a create without the numbers gets.
+
+## Two forces destroy the origin snapshot of a clone the wrapper could not prove: "Destroy it too"
+
+Recorded 2026-11-28T21:13:29-05:00.
+
+### The case
+
+`git worktree remove --force --force <slot>` over a clone whose name was reused,
+where the pool answers another GUID than the slot's record,
+destroys that clone since `c5e631b502`
+(section "How far force reaches" of this record).
+A clone is made from a snapshot on the checkout.
+For a clone the wrapper can prove is its own,
+the removal also cleans that origin snapshot up.
+For the unproved clone the build of `c5e631b502` attempts no origin cleanup:
+the snapshot stays,
+and the report says that none was attempted.
+
+### The answer
+
+The owner was asked whether two forces destroy that snapshot too.
+The coordinating session ranked leaving it first,
+because the wrapper cannot attribute the snapshot to its own add
+and a destroyed snapshot cannot be brought back.
+The owner chose the other option:
+
+> How:
+> after the clone's destroy,
+> the removal destroys the snapshot the clone's origin property named,
+> when no other clone depends on it.
+> Changes for good:
+> a snapshot is destroyed without proof that the wrapper made it.
+> Gives up:
+> if a person made that clone by hand from a snapshot of their own,
+> that snapshot is lost for good.
+> Ranks second:
+> nothing is left behind,
+> at the price of an unrecoverable loss in the hand-made case.
+
+### What the answer leaves undecided
+
+- What the report says of a snapshot another clone still depends on.
+  The option's own words destroy it only "when no other clone depends on it",
+  so such a snapshot stays;
+  whether the removal names it and its dependants is the build's pick,
+  open to the owner's veto.
+- Whether a bookmark made from that snapshot goes with it.
+- Whether the checkout's other snapshots,
+  which the build of `c5e631b502` leaves,
+  are touched.
+  The answer names one snapshot,
+  the one the clone's origin property named.
+
+## The cleanup service stays off until the tool reads every dependency file: "Fix the cap first (Recommended)"
+
+Recorded 2026-11-28T21:26:58-05:00.
+
+### What stood before the question
+
+By the answer "After the next alpha (Recommended)" of this record,
+`cargo-shadow-lean.service` stayed stopped and disabled until the next release was installed and dry-run.
+`cargo-shadow` `0.1.5-alpha.21` is that release.
+Its dry run in the service's own mode ended at 2026-11-28T21:12:07-05:00:
+it judged every one of 16,800 build trees and would remove 209 of them (56.46 GiB by disk blocks),
+no image,
+no volume and no toolchain.
+Every one of the 209 was idle for seven days or longer.
+104 name a workspace in a worktree whose folder is gone.
+105 name a source file that is gone,
+89 of them in a worktree of this repository whose folder is gone and 16 in scratch under `~/temp`.
+
+The coordinating session had recorded that the service goes on unless the release's second-pass read names a removal
+that should not happen.
+The read names one kind.
+`package/cargo-shadow/cli/src/lean_build_trees/dependency_information.rs` reads at most 300 dependency files of a tree
+(`LEAD_FILES`),
+so a tree whose first 300 files name a source that is gone is removed although later files name sources that exist.
+The reader replayed two real trees of this account through the released program and both were removed:
+`~/.cargo/build/0a/3bfbb92db6d7c3` and `~/.cargo/build/0b/90145823060507`,
+idle 8.78 and 9.98 days by the reader's own reading of the idle figure.
+Both are in the dry run's list,
+1.1 GiB together.
+The reader counted this shape in 4 of 379 older-layout trees it sampled.
+A tree removed that way costs one cold rebuild.
+
+The read also restates what the owner decided on 2026-11-07 and this release did not change:
+a Podman volume no container mounts is removed by its creation age.
+
+### The answer
+
+The owner was asked what happens now,
+ranked fix the cap first,
+then on now,
+then off until the proposal on removal by age is decided,
+and answered:
+
+> How:
+> the service stays off.
+> A round makes the tool read every dependency file of a tree (or keep a tree it could not read whole),
+> corrects the README's passage that still says the 24-hour rule is in force,
+> each with a control;
+> I release the next alpha,
+> install it,
+> dry-run it,
+> and check that the two named trees are no longer listed.
+> Then I switch the service on without asking again,
+> unless that dry run or its read names another removal that should not happen.
+> Changes for good:
+> nothing is removed meanwhile.
+> Gives up:
+> nothing cleans for some more hours while rounds keep building.
+
+### What ends the wait
+
+The service goes on when all of these hold,
+and the owner is asked again when the third does not:
+
+- the next release of `cargo-shadow` is installed;
+- its dry run in the service's own mode lists neither of the two named trees;
+- neither that dry run nor that release's second-pass read names another removal that should not happen.

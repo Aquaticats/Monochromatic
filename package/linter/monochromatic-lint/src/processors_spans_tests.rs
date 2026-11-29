@@ -20,6 +20,8 @@ use super::{
     finding,
     inputs,
 };
+/// The work counts the host index's cost control reads.
+use crate::counted_work;
 /// Inspect mapped labels and severities exactly as an output engine would.
 use crate::diagnostic::{
     Diagnostic,
@@ -318,4 +320,51 @@ fn processors_host_range_seam_refuses_malformed_spans() {
     assert_eq!(crate::processors_spans::host_range(mapping, 2, 3), None);
     // Past the end of the virtual text.
     assert_eq!(crate::processors_spans::host_range(mapping, 2, 99), None);
+}
+
+/// A host file's position index is built once for every finding projected through it,
+///  and that one build reads the host's bytes once.
+/// The control reads the bytes the builds covered,
+///  so a projection that built an index for each finding would cover the host's size times its findings here.
+/// The counts are the crate's own:
+///  a control that timed the projection would read this machine's load.
+#[test]
+fn a_host_file_s_position_index_is_built_once_for_every_finding() {
+    let mut host: String = String::from("//! Alpha beta gamma.\n");
+    for index in 0..20 {
+        host.push_str(format!("/// Line {index} of the module docs.\n").as_str());
+    }
+    host.push_str("pub fn item() {}\n");
+    let documents: Vec<VirtualSource> = inputs(host.as_str(), ProcessorLanguage::Rust);
+    assert!(
+        documents.len() > 1,
+        "the host holds one doc comment at least"
+    );
+    counted_work::reset();
+    let mut projected: usize = 0;
+    for document in &documents {
+        let reported: Diagnostic = finding(document, 0, 4);
+        if document
+            .project_diagnostic(reported)
+            .expect("a mapped label")
+            .is_some()
+        {
+            projected += 1;
+        }
+    }
+    // The positive control: a count of one index answers nothing if no finding reached the host.
+    assert!(projected > 1, "the projection answered no finding");
+    assert_eq!(
+        counted_work::host_indexes(),
+        1,
+        "the host's index was built more than once for {} findings",
+        projected
+    );
+    assert_eq!(
+        counted_work::host_index_bytes(),
+        host.len(),
+        "the builds covered {} bytes of a {} byte host",
+        counted_work::host_index_bytes(),
+        host.len()
+    );
 }

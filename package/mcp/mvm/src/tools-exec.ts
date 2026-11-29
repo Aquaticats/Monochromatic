@@ -122,15 +122,22 @@ export const runTool: ToolEntry = defineTool({
          */
         const backend = await backendFromArgs(args,);
         /**
-         Execution result holding stdout, stderr, and exit code; formatted into the response below.
+         The ephemeral machine's answer: the command's output, and the line naming
+         the size of the machine it ran in.
          */
-        const result = await backend.run({
+        const { created, result, } = await backend.run({
           command,
           ...(from !== undefined ? { from, } : {}),
           ...(vcpus !== undefined ? { vcpus, } : {}),
-          ...(memoryGiB !== undefined ? { memoryGiB, } : {}),
+          ...((memoryGiB === undefined) ? {} : { memoryGiB, }),
         },);
-        return textResponse(formatExecResult(result,),);
+        /**
+         The command's own output, which every caller reads first.
+         */
+        const output = formatExecResult(result,);
+        return textResponse(
+          (created.sizeLine === '') ? output : `${created.sizeLine}\n\n${output}`,
+        );
       }
       catch (err: unknown) {
         return errorResponse({

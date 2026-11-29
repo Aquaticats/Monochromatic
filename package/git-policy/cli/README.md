@@ -2492,10 +2492,12 @@ and where it differs from that record:
   and destroy the dataset the slot's record names even when the pool's answer does not match the record.
   They also go past a destruction plan that cannot be read and a clone an earlier unmount left on the staging folder,
   which is the same pass one force makes.
-  The lock is the only one of those that finishes in this release:
-  issue 6671 records that the forced start re-reads the plan it was sent past and stops there,
-  issue 6672 records that a clone whose name was reused waits out an unmount that never comes,
-  and issue 6673 records that the handler does not finish an unmount of a clone standing on its staging folder.
+  A clone the pool answered with another GUID under the record's name finishes here:
+  the removal names the clone the handler names,
+  keeps the checkout's other snapshots,
+  and prints the dataset it destroyed with both GUIDs,
+  in the report and in the sentence that stops a run after that destroy.
+  Issue 6673 records that the handler does not finish an unmount of a clone standing on its staging folder.
   The live proof two forces use runs the record's four proof checks,
   and the two it reads by judging the pool's own list refuse at every count:
   a snapshot created at or before the clone's own transaction group refuses as history the clone inherited,
@@ -2503,12 +2505,17 @@ and where it differs from that record:
   and an object the origin-side inventory the add recorded also holds refuses as a hit on the origin side,
   naming that object and its GUID.
   A clone whose identity differs therefore goes only with the snapshots it made itself;
-- one force goes past Git's own cleanliness refusal (a worktree holding modified or untracked files,
+- one force goes past Git's own cleanliness refusal (the worktree at the slot is not proven clean,
+  whichever kind stopped the proof,
   which Git itself refuses only while the count is zero,
   `builtin/worktree.c`'s `if (!force) check_clean_worktree(wt, av[0])`),
   and past a destruction plan that cannot be read,
   and past a clone an earlier unmount left on the staging folder where the record's GUID proves it;
-  issues 6671 and 6673 record that this release stops at those two passes.
+  issue 6673 records that this release stops at the second of those passes.
+  A plan whose own bytes cannot be read is gone past by one force,
+  and a plans folder this route cannot make or a plan it cannot publish refuses,
+  which no force count passes,
+  and its sentence says so.
   It refuses a person's lock and a clone the wrapper cannot prove,
   each naming two forces,
   the lock's sentence naming `git worktree unlock <slot>` as well;
@@ -2534,6 +2541,50 @@ and where it differs from that record:
   the deferred-origin checks and the holder scans,
   the settle and the removal's own records.
 
+No force reads the files at the slot before anything is written,
+through this crate's own cleanliness proof,
+because Git runs its own proof only while the count is zero and this route answers before Git does.
+The sentence a person reads is chosen by the kind the proof answered,
+so a worktree with nothing modified in it is never told it holds modified or untracked files,
+and each kind names what a person ends it with:
+
+- a merge,
+  a cherry-pick,
+  a revert,
+  a bisect,
+  a rebase or a sequence of picks is in progress:
+  the sentence names that operation and the command that ends it,
+  such as `git -C <slot> bisect reset` for a bisect and `git -C <slot> merge --abort` for a merge;
+- another Git command holds the slot's index lock:
+  the sentence says so and asks for the removal again once that command has finished;
+- an entry is marked skip-worktree or assume-unchanged:
+  the sentence names the flag and `git -C <slot> update-index --no-skip-worktree` or
+  `git -C <slot> update-index --no-assume-unchanged`;
+- an entry is an intent-to-add entry or the index holds a staged change:
+  the sentence names that state and the command that commits it or takes it out of the index;
+- an entry is an unmerged conflict:
+  the sentence names the conflict and the abort of the operation that made it;
+- a submodule stands in the index or in the commit:
+  the sentence says nothing here reads what the submodule's own worktree holds;
+- the proof cannot be made at all,
+  because `HEAD` is unborn,
+  is kept in a reftable store,
+  or names something the reader does not know:
+  the sentence says the removal could not prove the worktree clean and gives that reason,
+  with `git -C <slot> status` as what a person reads next;
+- a tracked file changed,
+  an untracked file no ignore rule covers is there,
+  or a recorded time no longer proves anything:
+  the sentence names that state.
+
+Each of those sentences ends with `git worktree remove --force <slot>` as the one force that passes it,
+and says that nothing was removed and Git did not run.
+Which shapes refuse is unchanged:
+where this proof refuses a worktree that Git's own removal would delete,
+it still refuses,
+in the kind's own words,
+and issue 6689 records the nine shapes where it is the stricter of the two.
+
 A holder is ended by no force count:
 the stop points below cancel the removal and put the clone back,
 which the round that would pass a holder has not built.
@@ -2550,6 +2601,8 @@ The removal then takes the slot's per-slot claim,
 proves the lineage,
 makes the folder the handler's unmount binds,
 files the `unmount` request and waits for its verified answer,
+both under the clone's GUID as the pool answers it for the name the add's record holds,
+which is the GUID the handler opens that folder for and files its receipt under,
 writes the destruction plan,
 and sends the clone's own snapshots in requests split by one 64 KiB budget,
 with a fresh all-namespace holder scan and the marked-origin check before each,
@@ -7331,6 +7384,7 @@ The ignored-state copy into a new linked worktree stages its files in a `.cli-gi
 beside the new worktree,
 which can hold gigabytes.
 The wrapper records that directory's name in the common Git directory before it creates it,
+and records the process that took that name beside it in a `.maker` record,
 so a copy that was killed while staging cannot leak it:
 the next invocation in the repository removes the directory and says so on stderr.
 A directory a `git worktree add` was snapshotting into is removed the same way once the record written beside its name
@@ -7342,11 +7396,31 @@ the identity the add's record holds for it proves it,
 Git's own pointer goes,
 a file that arrived there meanwhile moves into the worktree it belongs to,
 and the folder goes once it is empty,
-so a swap interrupted before that cleanup leaves no folder you are told to remove yourself;
-a directory the wrapper cannot prove that way stays,
-is named on every command with the reason,
-and is yours to look at and remove by hand,
-and only when no `git` command is running in that repository.
+so a swap interrupted before that cleanup leaves no folder you are told to remove yourself.
+A stage a plain copy fills has no record of an object its creation made,
+and the process that took its name decides it instead:
+the `.maker` record names that process by its number,
+its start,
+its boot and its PID namespace,
+a process of a boot that has ended is gone,
+one of another PID namespace is never taken for dead,
+and only a process proved gone lets the folder go.
+That is what removes a stage whose add was killed long ago:
+not the passing of time but the proof that nothing of that add runs.
+The line that says so names the process,
+and anything put into the folder while that process ran goes with it,
+so copy out of a stage whatever you want to keep.
+A directory whose maker still runs,
+whose identity this command cannot compare,
+or whose `.maker` record a kill cut short,
+stays and is named with the reason and with the command that removes it.
+Deleting one of those by hand never waits for the repository to fall quiet:
+only the command that claimed the stage writes there or reads it,
+so the condition is that the process the line names is gone,
+never that no `git` command runs.
+A stage a pending journal names is not one of those,
+because the next command resumes that copy from it,
+and its journal settles it without a person.
 A copy also writes the registration it was made for inside that directory before its first file,
 so the next command can tell a stage its own copy left,
 which it removes and fills again,
@@ -7356,8 +7430,8 @@ A directory holding nothing but that record,
 or the part of it a kill inside its write left,
 is a stage of that copy too,
 because no ignored file of the source is there yet.
-Delete a `.cli-git-worktree-copy-*` directory by hand only when no `git` command is running in that repository.
-
+Delete a `.cli-git-worktree-copy-*` directory by hand whenever the process the line for it names is not running,
+and never wait for the repository to be quiet first.
 Each file the copy installs reaches its destination name only when it holds the source's bytes and permission bits.
 It is filled in a file the filesystem has given no name,
 or in a `.monochromatic-git-policy-cli-partial-*` file of its own where the filesystem has none,
@@ -8314,6 +8388,7 @@ mise run //package/git-policy/cli:native:install -- --dry-run 0.6.1-alpha.10
 mise run //package/git-policy/cli:lint
 mise run //package/git-policy/cli:lint:monochromatic-lint
 mise run //package/git-policy/cli:lint:sidecar-locks
+mise run //package/git-policy/cli:lint:sidecar-compiles
 mise run //:format:monochromatic-lint -- package/git-policy/cli
 ```
 
@@ -8360,6 +8435,28 @@ mise run //:format:monochromatic-lint -- package/git-policy/cli
   `mise run //package/git-policy/cli.fuzz:lock:members`
   records the versions again,
   and the container gate runs the same check before it builds anything.
+- `lint:sidecar-compiles` fails when a sidecar crate beside this package
+  (`package/git-policy/cli.fuzz`)
+  no longer compiles against the types this package publishes
+  (`bin/native-sidecar-compile-check.ts`).
+  It runs the sidecar's own first command,
+  `cargo check --all-targets --locked --offline`,
+  in the sidecar's directory,
+  and prints cargo's first error line with the sidecar's `lint:types` task,
+  which shows the whole compile.
+  A sidecar builds this package's types into its own targets,
+  so a published type that moves breaks it while this package's own tests stay green;
+  the lock check above compares lockfiles and cannot see that,
+  and the two fields of issue 6683 stood on `main` for two days
+  with only the `git-policy-cli-fuzz` workflow red,
+  which no check of this repository reads.
+  Measured on 2026-11-29 in three warm rounds alternating with the lock check:
+  4466 ms,
+  3375 ms and 2846 ms for this task beside 5122 ms,
+  4803 ms and 3507 ms for the lock check,
+  a spread the added compile stays inside;
+  with no build directory it is one cold compile of the sidecar's 335-package graph,
+  213 s at `CPUQuota=200%` and 584 s at 66%.
 
 ### Merging main into a branch that edited doc comments
 

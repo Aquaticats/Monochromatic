@@ -439,8 +439,10 @@ and checks each package once:
    with a warning finding,
    when a prerequisite is missing (see "Prerequisite manifest").
 2. It runs `cargo dylint --path <library> --manifest-path <Cargo.toml> -- --locked --message-format json`
-   with `CARGO_NET_OFFLINE=true` and `DYLINT_RUSTFLAGS` set to request `avoidable_closure` and
-   `unfulfilled_lint_expectations` as warnings.
+   with `CARGO_NET_OFFLINE=true`,
+   `RUSTUP_AUTO_INSTALL=0`,
+   `DYLINT_RUSTFLAGS` set to request `avoidable_closure`,
+   and `unfulfilled_lint_expectations` as warnings.
    Every other variable is inherited,
    so the toolchain and build-directory settings of the caller reach the child `cargo`,
    and a package's setup may add the ones its own build needs.
@@ -495,15 +497,27 @@ and its message names the package and the command that fixes the gap:
 {"code":"rust/avoidable-closure","severity":"warn","filename":"package/x/Cargo.toml","message":"rust/avoidable-closure skipped package/x: ..."}
 ```
 
-The linter never fetches,
-and it installs no toolchain.
-Every process the closure check starts through `cargo`,
+The linter never fetches.
+It installs no toolchain:
+every process it starts through `cargo`,
 `rustc` or `rustup` carries `RUSTUP_AUTO_INSTALL=0`,
+the semantic engine's `rustc --print sysroot` among them,
 which `rustup` 1.28.1 and later read as "do not install the toolchain this directory's file names",
 and every `cargo` run is offline besides.
+The variable stops more than a missing toolchain:
+`rustup` also adds the components and targets that a toolchain file lists,
+and Dylint's own `rustup` calls inherit it through `cargo dylint`,
+so an installed toolchain that lacks a listed component is reported by the build instead of completed.
+`0.5.2-alpha.27` covered the closure check and started the semantic engine's `rustc` without the variable;
+this round added it there.
 Dylint resolves the dependencies of every platform in a lockfile,
 so a package whose cargo cache is cold is skipped with the command that fills it:
 `cargo fetch --locked` in the package directory.
+A `cargo metadata --offline --locked` failure that says anything else,
+such as a manifest cargo cannot parse or a lockfile it refuses to update,
+fails that package at its `Cargo.toml` with status `2`,
+quoting cargo's first error line,
+because fetching fills no such gap.
 The same holds for the Dylint driver,
 which `cargo dylint` keeps once per toolchain
 (in `DYLINT_DRIVER_PATH`,
@@ -518,30 +532,47 @@ when the driver is absent or older than `cargo-dylint`,
 resolves a throwaway crate that pins `dylint_driver` offline in a scratch directory under the per-user cache directory
 (`XDG_CACHE_HOME`,
 or `.cache` in the home directory).
-If that fails,
+When that fails with cargo's own words that a crate or an index entry is not in the cache,
 every package of the library is skipped with the exact command that fills the caches,
 `env --unset=CARGO_NET_OFFLINE cargo dylint --path <library> --manifest-path <manifest> -- --locked`,
 which the owner runs once with network access,
 and again after each `cargo-dylint` upgrade.
+A resolve probe that fails without saying that,
+such as a `cargo` rustup cannot choose or a manifest it cannot parse,
+is a check that could not be made instead:
+the cause is kept,
+and a package the run then leaves unchecked fails at its `Cargo.toml` with status `2`,
+quoting cargo's line.
+The phrases that decide it are cargo's own,
+and `doc/cargo-offline-failure-answers-2026-11-28/README.md` records each with the offline failure it was captured
+from.
 A library whose own `rust-toolchain.toml` names a toolchain this machine has not installed is a missing prerequisite,
 and the amendment of 2026-11-07 gives a missing prerequisite a skip:
 one warning finding per package,
 which names the library,
 quotes `rustup`'s own words,
-and gives the command that fills the gap,
-`rustup toolchain install` in the library's directory.
+and gives the command that fills the gap.
+That command follows the kind of toolchain `rustup` names:
+`rustup toolchain install` in the library's directory for an official toolchain its file names,
+`rustup toolchain link` for a custom toolchain,
+which an install cannot create,
+and `rustup toolchain install` for this machine's default toolchain,
+which a directory that names no toolchain selects.
 No driver can exist for a toolchain that is not installed,
 so nothing of that library is checked and the record says so.
-The check takes that state from `rustup`'s own answer that the toolchain is not installed,
+The check takes that state from `rustup`'s own answer that one of those three toolchains is not installed,
 and from nothing else:
 `0.5.2-alpha.26` called every non-zero answer of `rustup show active-toolchain` "not installed",
 so a toolchain file it could not read,
 a directory that selects no toolchain at all,
 and a download error after a progress note were each skipped with exit status `0`
 and an install command that fills none of them.
-A `rustup` that cannot run at all keeps that skip with `mise run toolchain:install`,
-because no toolchain of the machine can be named without it,
-as does a `rustup` that runs and names no toolchain.
+A `rustup` that is not installed keeps that skip with `mise run toolchain:install`,
+because no toolchain of the machine can be named without it.
+A `rustup` that exists and cannot start,
+and one that exits `0` naming no toolchain,
+are checks that could not be made instead:
+nothing on the machine is known to be absent.
 Every other state is a check that could not be made:
 
 - `rustup show active-toolchain` failed without saying that a toolchain is not installed:
@@ -551,7 +582,7 @@ Every other state is a check that could not be made:
   or the answer is empty;
 - no known driver directory,
   no known cache directory,
-  or a resolve probe that fails;
+  or a resolve probe that fails without saying that the cache is cold;
 - `cargo dylint --version` printed no readable version.
 
 Those states skip nothing and show only under `--debug`,
@@ -2729,7 +2760,8 @@ let names: Vec<String> = users
 ```
 
 The semantic engine requires an existing Cargo workspace file and installed matching `rust-src`.
-It does not install toolchains or fetch dependencies.
+It does not install toolchains or fetch dependencies,
+and its `rustc --print sysroot` carries `RUSTUP_AUTO_INSTALL=0` like every other process the linter starts.
 The host chooses source-only or generated-source preparation;
 repository JSONC cannot provide executable commands.
 Syntax-only rules do not load a Cargo workspace.
@@ -2871,32 +2903,54 @@ and a break planted in the same source was reported in the same run.
 
 ### Line breaks at no boundary
 
-`markdown/semantic-line-breaks-at-no-boundary` reports a line break inside a paragraph
-that stands where `markdown/semantic-line-breaks` finds no prose break-point character before it,
-and that rule reports nothing for one today.
+`markdown/semantic-line-breaks-at-no-boundary` reports a line break inside a paragraph whose line ends at no prose break point.
 The class is the owner's answer of 2026-11-28,
-which lifted the hold on the semantic line break findings and let the class be built
-(`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
+which lifted the hold on the semantic line break findings and let the class be built (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
 "The hold on the semantic line break findings is lifted").
+
+A line ends at a boundary when its last word ends at one of the rule's break points,
+and markup after that break point does not move the boundary:
+a line that ends a sentence and then carries a footnote reference (`.[^note]`) or an inline element (`.<sup>1</sup>`) is no break of this class,
+because the join its message would offer merges two sentences that no rule then reports.
+A line that ends in `e.g.`,
+`etc.` or `...` is a boundary here too,
+although `markdown/semantic-line-breaks` never breaks after an abbreviation or an ellipsis:
+the proposal counts that ending as a boundary and states the undercount it leaves,
+in the passage that defines a break at no boundary (`doc/planning/monochromatic-lint-a-line-break-at-no-semantic-boundary-is-or-is-not-a-finding.md`).
 
 A break is reported only when joining its two lines is one the shipped join's guards allow,
 within the host line's 120 characters,
-which is predicate `B` of
-`doc/planning/monochromatic-lint-a-line-break-at-no-semantic-boundary-is-or-is-not-a-finding.md`.
-That bound counts the marker and the indent the host file writes,
-so a Rust doc comment's joined line is measured as the comment's own line is.
+which is predicate `B` of `doc/planning/monochromatic-lint-a-line-break-at-no-semantic-boundary-is-or-is-not-a-finding.md`.
+That bound counts the column the joined line is written at:
+the marker and the indent the host file writes before a Rust doc comment's text,
+the marker of a list item or a quotation the paragraph sits in,
+and the line's own indent,
+which the old hard wrap often left deeper than the paragraph's first continuation line.
 A break the join's other guards refuse is not reported:
 a hard break,
 a following line that opens a block construct,
 and a joined line at 120 characters or more.
+A continuation line of a block quote is refused by that construct guard,
+and so is a following line that starts with `<` or `|`:
+a join would have to delete a marker,
+so predicate `B` leaves those breaks out of the class.
 A paragraph `markdown/semantic-line-breaks` also reports a break in is walked like any other,
 because the class is the shape of a break and what a join can do with it.
+So is a footnote definition's own paragraph,
+and so is a paragraph that is one tag-like element,
+which that rule skips:
+the survey counted both kinds as breaks inside a paragraph.
 
 The rule carries an identifier of its own,
 which is why it reports at `warn` while `markdown/semantic-line-breaks` stays at `error`.
-Its message says the break is at no semantic boundary and that joining the two lines repairs it,
+Its message says the break is at no semantic boundary and that joining the two lines repairs this break,
 names both lines,
+says what a join leaves standing,
 and says the rule has no fix yet.
+What it leaves standing is a dash at the break,
+which stays in the joined line,
+and a later break of the same paragraph that the longer line can take past the 120 bound,
+which silences that break's own finding instead of repairing it.
 The finding sits at the break as a span of no length,
 which is the older rule's own shape,
 and one finding is printed for each break.
@@ -2949,6 +3003,11 @@ the first whitespace-separated token of the line's prose after any quote markers
 with every leading and trailing character that is neither alphanumeric nor a hyphen removed,
 compared without regard to ASCII case and lowered only for a word outside ASCII.
 So `And,` and `"which"` are permitted while `android` and `and--` are not.
+The two kinds a next line can name are read in the survey's order,
+which asks for a span before it asks for a word:
+a line that opens a span around a listed word,
+such as `` `and` something `` or `**or** follows`,
+is the reported span kind and not the permitted conjunction kind.
 
 Every other kind of break is reported like any other:
 the line after the break opens a code span,
@@ -2965,17 +3024,18 @@ which costs the finding about the line the report already names.
 
 The severity is the configuration's and not the rule's.
 This repository selects the rule at `warn`,
-so a finding of this class leaves a run's exit status at `0`,
-and `--max-warnings <N>` fails that run only when the count of warnings exceeds `N`,
+so a finding of this class leaves a run's exit status at `0` for a caller that passes no warning count.
+A caller that passes `--max-warnings <N>` fails its run when the count of warnings exceeds `N`,
 which `exit_status` in `src/run_output.rs` applies to every warning,
-`--quiet` and `--silent` included.
+`--quiet` and `--silent` included,
+so a task that passes `--max-warnings 0` fails on this class alone;
+`package/git-policy/cli`'s own `lint` task is such a caller.
 At `error` the same finding would fail the run with `1`.
 `--fix` changes nothing for a finding of this class.
 
 ## LFS image URLs
 
-`markdown/lfs-image-url` rewrites a relative image link to an LFS-tracked file
-into the object URL built from the repository's `.lfsconfig` endpoint,
+`markdown/lfs-image-url` rewrites a relative image link to an LFS-tracked file into the object URL built from the repository's `.lfsconfig` endpoint,
 and reports an object URL whose target is missing or stale.
 The repository root is the nearest ancestor holding `.lfsconfig`,
 and the search stops at the top of the checkout the file belongs to:
@@ -2986,8 +3046,7 @@ because Git gives it none of that checkout's attributes.
 Tracking comes from the root `.gitattributes`,
 resolved the way Git resolves an attribute:
 each line's own `filter` assignment counts from left to right and the last matching line wins,
-so `filter=lfs` tracks a path and every other assignment
-(`filter=other`,
+so `filter=lfs` tracks a path and every other assignment (`filter=other`,
 `filter`,
 `filter=`,
 `-filter`,
@@ -3013,8 +3072,7 @@ so a mistyped path cannot read a device or a disk image into memory;
 this repository's own `.gitattributes` is 774 bytes,
 its `.lfsconfig` 61 bytes and its largest tracked image 3,380,183 bytes (measured 2026-11-25),
 about a fifth of the default.
-An image over the bound is a `core/processing-failure` finding that names the file
-and says to raise `max-image-bytes`:
+An image over the bound is a `core/processing-failure` finding that names the file and says to raise `max-image-bytes`:
 
 ```jsonc
 // monochromatic-lint.config.jsonc

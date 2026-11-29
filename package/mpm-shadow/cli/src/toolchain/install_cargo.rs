@@ -22,15 +22,20 @@ use std::path::PathBuf;
 
 /// Imports the hidden name a build is made under,
 /// the removal of what a failed attempt left,
-/// and the question what the plan declares that the build holds.
+/// the question what the plan declares that the build holds,
+/// and the marker the adopted build of an earlier release is given.
 use super::archive_staging::{
     discard_path,
     staging_dir_of,
+    write_completion_marker_without_a_digest,
 };
 /// Imports `no_archive_failure` from `super::binstall_no_archive`.
 use super::binstall_no_archive::no_archive_failure;
-/// Imports what a build that finished is measured by and how it is published.
+/// Imports what a build that finished is measured by,
+/// the record that says an earlier release's build finished,
+/// and how a finished build is published.
 use super::cargo_git::{
+    a_cargo_record_says_the_build_finished,
     no_install_from_this_build,
     publish_the_finished_build,
     the_bins_the_plan_declares_that_are_missing,
@@ -212,6 +217,23 @@ pub fn install_cargo_git(
     // ```ts
     // const staging = stagingDirOf(installDir);
     // ```
+    // What: the version's name already holds a build an earlier release made, which this run adopts.
+    // Why: that release wrote no completion marker,
+    //  so the tool reads as absent and would be rebuilt from source once on every machine after upgrading,
+    //  while cargo's own record and every declared program tell a finished build from a killed one
+    //  (`a_cargo_record_says_the_build_finished` says why the record can be trusted).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (aCargoRecordSaysTheBuildFinished(tool, installDir)) { writeCompletionMarkerWithoutADigest(installDir, tool.id, tool.version); return; }
+    // ```
+    if a_cargo_record_says_the_build_finished(tool, &install_dir) {
+        return write_completion_marker_without_a_digest(
+            &install_dir,
+            &tool.declaration.id,
+            &tool.version,
+        );
+    }
     let staging: PathBuf = staging_dir_of(&install_dir);
     // A leftover of a killed run that had this process id would be built into.
     discard_path(&staging);

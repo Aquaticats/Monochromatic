@@ -27,6 +27,96 @@ export type BackendKind = 'hetzner' | 'libvirt' | 'ovh';
 
 //endregion Backend kind
 
+//region What a machine cost and held
+
+/**
+ What a create made, in the words the line it printed uses, so a caller that
+ never sees that line (an MCP client) is told the size as well as the name.
+ 
+ @example
+ ```ts
+ const made: CreatedMachine = { sizeLine: 'size at least 2 vCPUs fits d2-8 (4 vCPUs, ...)' };
+ ```
+ */
+export type CreatedMachine = {
+  /**
+   One line naming the size the machine was made with, how much it holds and what
+   an hour of it costs, or the empty string for a clone, which keeps the source's
+   own size and made no size choice of its own.
+   */
+  readonly sizeLine: string;
+};
+
+/**
+ A one-shot run's guest output together with the machine the run made.
+ 
+ @example
+ ```ts
+ const outcome: RunOutcome = { created: { sizeLine: '...' }, result: { exitCode: 0, stderr: '', stdout: 'x' } };
+ ```
+ */
+export type RunOutcome = {
+  /**
+   What the ephemeral machine was made with, before it is destroyed.
+   */
+  readonly created: CreatedMachine;
+  /**
+   Captured stdout, stderr, and exit code of the command the guest ran.
+   */
+  readonly result: ExecResult;
+};
+
+/**
+ What a backend's `sizes` answers: the whole listing, one printed line per entry,
+ built from the same resolution a create runs so the two cannot disagree.
+ 
+ @example
+ ```ts
+ const answer: SizesAnswer = { lines: ['* d2-8 (4 vCPUs, ...)  <- the one a create would take'] };
+ ```
+ */
+export type SizesAnswer = {
+  /**
+   The listing's lines, in the order the command prints them.
+   */
+  readonly lines: readonly string[];
+};
+
+/**
+ How a caller asks what a create would take, which is the same set of numbers a
+ create takes and nothing else: no name, since nothing is made.
+ 
+ @example
+ ```ts
+ const ask: SizesRequest = { memoryGiB: 8, vcpus: 2 };
+ ```
+ */
+export type SizesRequest = {
+  /**
+   Image the create would boot, which decides the disk on this host and which
+   sizes on a cloud can boot it.
+   */
+  readonly image?: string;
+  /**
+   Location series or regions the create would try, in fallback order.
+   */
+  readonly location?: string;
+  /**
+   Least memory asked for, in gibibytes, or absent when none was asked.
+   */
+  readonly memoryGiB?: number;
+  /**
+   Size named outright, which makes the size rather than the floors decide.
+   */
+  readonly serverType?: string;
+  /**
+   Fewest virtual CPUs asked for, or absent when none was asked.
+   */
+  readonly vcpus?: number;
+};
+
+//endregion What a machine cost and held
+
 //region Backend operations
 
 /**
@@ -47,6 +137,9 @@ export type Backend = {
    
    @param args - Name, optional image, cloud-only server type / location, and
    the size floors a caller asked for
+   
+   @returns what the machine was made with, in the words the create's own line
+   uses
    */
   readonly create: (args: {
     readonly name: string;
@@ -64,7 +157,7 @@ export type Backend = {
      none.
      */
     readonly vcpus?: number;
-  },) => Promise<void>;
+  },) => Promise<CreatedMachine>;
 
   /**
    Clones an existing VM into a new one.
@@ -108,13 +201,26 @@ export type Backend = {
    
    @param args - Command to run, optional source VM to clone from, and the size
    floors a caller asked for
+   
+   @returns the command's output and what the machine was made with
    */
   readonly run: (args: {
     readonly command: string;
     readonly from?: string;
     readonly memoryGiB?: number;
     readonly vcpus?: number;
-  },) => Promise<ExecResult>;
+  },) => Promise<RunOutcome>;
+
+  /**
+   Prints what a create with the same arguments would take, without making
+   anything: the sizes that fit with their whole hourly prices, the one a create
+   would take marked, or what this host would allocate.
+   
+   @param args - the same floors, named size and location a create takes
+   
+   @returns the listing's lines
+   */
+  readonly sizes: (args: SizesRequest,) => Promise<SizesAnswer>;
 
   /**
    Copies a file from the host into a VM.

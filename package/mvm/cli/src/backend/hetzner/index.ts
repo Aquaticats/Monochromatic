@@ -23,6 +23,7 @@ import {
   hetznerDestroyAll,
   hetznerList,
 } from './lifecycle.ts';
+import { hetznerSizes, } from './sizes.ts';
 import { hetznerUpdate, } from './update.ts';
 
 /**
@@ -45,5 +46,6 @@ export const hetznerBackend: Backend = {
   pushFile: hetznerPush,
   run: hetznerRun,
   shell: hetznerShell,
+  sizes: hetznerSizes,
   update: hetznerUpdate,
 };

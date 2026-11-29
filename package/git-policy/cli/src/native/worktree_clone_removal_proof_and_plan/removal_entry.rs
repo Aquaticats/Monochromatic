@@ -57,6 +57,7 @@
 //! ```
 
 use crate::subvolume::fs_beneath::ObjectId;
+use crate::worktree_clone_mount_protocol::dataset_guid::DatasetGuid;
 use crate::worktree_clone_removal_proof_and_plan::bookmark_rule::{
     explanations_of,
     refuse_the_unexplained_bookmarks,
@@ -80,6 +81,10 @@ use crate::worktree_clone_removal_proof_and_plan::removal_entry_facts::{
     refuse_a_plan_of_another_clone,
     the_proof_with_force,
 };
+use crate::worktree_clone_removal_proof_and_plan::removal_entry_types::{
+    PreparedRemoval,
+    WhatTheEntryDoesWithAPlan,
+};
 use crate::worktree_clone_removal_proof_and_plan::removal_force::RemovalForce;
 use crate::worktree_clone_removal_proof_and_plan::removal_forced_acts::ForcedActs;
 use crate::worktree_clone_removal_proof_and_plan::removal_identities::{
@@ -90,7 +95,10 @@ use crate::worktree_clone_removal_proof_and_plan::removal_identities::{
 };
 use crate::worktree_clone_removal_proof_and_plan::removal_reads::RemovalPoolReads;
 use crate::worktree_clone_removal_proof_and_plan::removal_staging_folder::RemovalStagingFolder;
-use crate::worktree_clone_removal_proof_and_plan::removal_stop::RemovalStop;
+use crate::worktree_clone_removal_proof_and_plan::removal_stop::{
+    RemovalStop,
+    WhatThePlanCouldNotDo,
+};
 use crate::worktree_clone_removal_proof_and_plan::unmount_request::{
     ExpectedUnmount,
     RemovalIntent,
@@ -254,6 +262,57 @@ pub fn enter_the_removal(
 pub fn enter_the_removal_with_force(
     request: &EnteringTheRemoval<'_>
 ) -> Result<EnteredRemoval, RemovalStop> {
+    return enter_the_removal_over(request, WhatTheEntryDoesWithAPlan::RefusesOneThatStands);
+}
+
+/// What:
+///  The entry a forced start takes when the destruction plan it was sent past cannot be read.
+/// Why:
+///  The owner answered on 2026-11-28 that one force goes past such a plan:
+///  "it proves the clone by the record's GUID against the pool,
+///  destroys the clone and its snapshots from the pool's own list,
+///  deletes the unreadable plan file"
+///  (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`).
+///  So this way in neither reads the file nor refuses one that stands:
+///  the plan this run writes takes the unreadable file's name,
+///  and the acts the start carried name it for the records' end.
+///
+/// # Throws
+/// Every check the other way in makes,
+/// with the object it named and the sentence a person reads.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const entered = enterTheRemovalPastAPlan({ entry, reads, unmount, clock, force, forcedBefore });
+/// ```
+pub(crate) fn enter_the_removal_past_a_plan(
+    request: &EnteringTheRemoval<'_>
+) -> Result<EnteredRemoval, RemovalStop> {
+    return enter_the_removal_over(request, WhatTheEntryDoesWithAPlan::ReadsNoPlan);
+}
+
+/// What:
+///  One entry over what it may do with a plan that stands:
+///  the reads,
+///  the unmount,
+///  the verified answer,
+///  and the plan this run writes.
+/// Why:
+///  The three ways into the order share every step but the plan's own read,
+///  so one body keeps the refusals in one order and the ways in name only the step they differ in.
+///
+/// # Throws
+/// The check that refused,
+/// with the object it named and the sentence a person reads.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const entered = enterTheRemovalOver(request, whatTheEntryDoesWithAPlan);
+/// ```
+fn enter_the_removal_over(
+    request: &EnteringTheRemoval<'_>,
+    what_the_plan_does: WhatTheEntryDoesWithAPlan,
+) -> Result<EnteredRemoval, RemovalStop> {
     let prepared: PreparedRemoval = prepare_the_removal_over_a_plan(
         &ThePreparedInputs {
             entry: request.entry,
@@ -261,21 +320,29 @@ pub fn enter_the_removal_with_force(
             force: request.force,
             forced_before: request.forced_before.clone(),
         },
-        true,
+        what_the_plan_does,
     )
     .map(|(prepared, _standing)| return prepared)?;
+    // What: the clone the handler will name, which the pool answered for the name the add's record holds.
+    // Why: the handler opens the staging folder and files its receipt from the dataset it verified in the pool, so a
+    //  removal that named the record's GUID makes a folder nothing opens over a reused name and waits for an answer
+    //  filed under another (issue 6672).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const cloneGuid = prepared.proven.identities.clone.guid;
+    // ```
+    let clone_guid: DatasetGuid = prepared.proven.identities.clone.guid;
     // The handler's unmount turn opens this folder before anything else, so the wrapper makes it before it asks.
-    request
-        .staging
-        .make_the_folder(prepared.recorded.clone_guid)?;
+    request.staging.make_the_folder(clone_guid)?;
     let intent: RemovalIntent = RemovalIntent::fresh()?;
     let answer = request
         .unmount
-        .request_the_unmount(&intent.mount_intent())?;
+        .request_the_unmount(&intent.mount_intent(), clone_guid)?;
     let proof: UnmountProof = verify_the_answer(
         &answer,
         &ExpectedUnmount {
-            clone_guid: prepared.recorded.clone_guid,
+            clone_guid,
             nonce: intent.nonce.clone(),
         },
     )?;
@@ -300,13 +367,15 @@ pub fn enter_the_removal_with_force(
                     request.entry.common_dir,
                 ),
                 refusal,
+                what_the_plan_could_not_do: WhatThePlanCouldNotDo::HaveItsFolderMade,
             };
         })?;
     let plan_path: PathBuf = folder.publish(&plan).map_err(|refusal| {
         return RemovalStop::PlanUnreadable {
             slot: String::from(request.entry.slot),
-            path: folder.path().join(prepared.recorded.clone_guid.file_name()),
+            path: folder.path().join(clone_guid.file_name()),
             refusal,
+            what_the_plan_could_not_do: WhatThePlanCouldNotDo::BePublished,
         };
     })?;
     return Ok(EnteredRemoval {
@@ -353,7 +422,7 @@ pub(super) fn prepare_the_removal(
                 force: RemovalForce::none(),
                 forced_before: ForcedActs::nothing(),
             },
-            true,
+            WhatTheEntryDoesWithAPlan::RefusesOneThatStands,
         )?;
     return Ok(prepared);
 }
@@ -390,6 +459,8 @@ pub(super) struct ThePreparedInputs<'a> {
 ///  The fresh entry refuses a standing plan and a resumed removal adopts one,
 ///  and both take the same reads in the same order,
 ///  so the refusal cannot name one check here and another there.
+///  A forced start past a plan it could not read reads none at all,
+///  and such a run refuses nothing on a file it never read.
 ///  Force joins these steps in two places:
 ///  a lock two forces delete,
 ///  whose line the report prints,
@@ -403,11 +474,11 @@ pub(super) struct ThePreparedInputs<'a> {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const [prepared, standing] = prepareTheRemovalOverAPlan(request, true);
+/// const [prepared, standing] = prepareTheRemovalOverAPlan(request, whatTheEntryDoesWithAPlan);
 /// ```
 pub(super) fn prepare_the_removal_over_a_plan(
     request: &ThePreparedInputs<'_>,
-    refuse_a_standing_plan: bool,
+    what_the_plan_does: WhatTheEntryDoesWithAPlan,
 ) -> Result<(PreparedRemoval, Option<DestructionPlan>), RemovalStop> {
     let entry: &RemovalEntry<'_> = request.entry;
     let recorded: RecordedBinding = read_the_recorded_binding(entry.common_dir, entry.slot)?;
@@ -421,22 +492,36 @@ pub(super) fn prepare_the_removal_over_a_plan(
     }
     let registration: ObjectId = prove_the_adds_registration(entry.common_dir, &recorded)?;
     let origin_inventory = read_the_origin_inventory(entry.common_dir, &recorded)?;
-    let standing: Option<DestructionPlan> =
-        read_an_existing_plan(entry.common_dir, recorded.clone_guid).map_err(|refusal| {
-            return RemovalStop::PlanUnreadable {
-                slot: String::from(entry.slot),
-                path: crate::worktree_clone_binding_record::registration_home::plans_folder(
-                    entry.common_dir,
-                )
-                .join(recorded.clone_guid.file_name()),
-                refusal,
-            };
-        })?;
+    // What: the plan that stands, and nothing when this way in reads no plan.
+    // Why: a forced start was sent past a file its own reader refuses, so reading it again here is the stop that
+    //  promise says it does not make (issue 6671).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const standing = whatThePlanDoes === 'reads-no-plan' ? undefined : readAnExistingPlan(commonDir, cloneGuid);
+    // ```
+    let standing: Option<DestructionPlan> = match what_the_plan_does {
+        WhatTheEntryDoesWithAPlan::ReadsNoPlan => None,
+        WhatTheEntryDoesWithAPlan::RefusesOneThatStands
+        | WhatTheEntryDoesWithAPlan::AdoptsOneThatStands => {
+            read_an_existing_plan(entry.common_dir, recorded.clone_guid).map_err(|refusal| {
+                return RemovalStop::PlanUnreadable {
+                    slot: String::from(entry.slot),
+                    path: crate::worktree_clone_binding_record::registration_home::plans_folder(
+                        entry.common_dir,
+                    )
+                    .join(recorded.clone_guid.file_name()),
+                    refusal,
+                    what_the_plan_could_not_do: WhatThePlanCouldNotDo::BeRead,
+                };
+            })?
+        }
+    };
     let history: RemovalHistory = history_of(standing.as_ref());
     if let Some(plan) = &standing {
         // The plan's own identities must be this clone's before its tuples explain a bookmark.
         refuse_a_plan_of_another_clone(plan, &recorded)?;
-        if refuse_a_standing_plan {
+        if what_the_plan_does == WhatTheEntryDoesWithAPlan::RefusesOneThatStands {
             let path: PathBuf =
                 crate::worktree_clone_binding_record::registration_home::plans_folder(
                     entry.common_dir,
@@ -503,32 +588,6 @@ pub(super) fn prepare_the_removal_over_a_plan(
         },
         standing,
     ));
-}
-
-/// What:
-///  One removal's proof and loss,
-///  with the identities that stage proved and the acts force made.
-/// Why:
-///  The entry writes its plan from exactly these values and the reading prints them,
-///  so neither can hold a clone of one reading and an origin of another.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type Prepared = { recorded; registration; proven; lost; forced };
-/// ```
-pub(super) struct PreparedRemoval {
-    /// The add's record as the removal read it.
-    pub(super) recorded: RecordedBinding,
-    /// The registration's live identity,
-    /// which the plan's `admin` field records.
-    pub(super) registration: ObjectId,
-    /// The proof's identities,
-    /// inventory and own snapshots.
-    pub(super) proven: ProvenRemoval,
-    /// The names a removal would lose.
-    pub(super) lost: NamesToBeLost,
-    /// What this run did only because of a force.
-    pub(super) forced: ForcedActs,
 }
 
 /// Controls stay out of the release executable.

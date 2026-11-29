@@ -49,12 +49,15 @@ import {
 import { resolveHetznerImage, } from './images.ts';
 import {
   chooseServerTypeName,
-  describeServerType,
   NOT_SIZED,
   resolveCheapestServerType,
 } from './server-types.ts';
+import { describeServerType, } from './server-type-words.ts';
 import { ensureSshKeyId, } from './ssh-key.ts';
 import { waitForSsh, } from './ssh.ts';
+import type {
+  CreatedMachine,
+} from '../types.ts';
 import type {
   HetznerAction,
   HetznerServer,
@@ -245,7 +248,7 @@ export async function hetznerCreate(
     readonly location?: string;
     readonly vcpus?: number;
   },
-): Promise<void> {
+): Promise<CreatedMachine> {
   validateHetznerName(name,);
   /**
    Logger scoped to this create so steps are namespaced.
@@ -293,11 +296,17 @@ export async function hetznerCreate(
     locations,
     request,
   },);
-  if (chosen.sized !== NOT_SIZED) {
-    rl.info(
-      `size ${describeSizeRequest({ request, },)} fits ${describeServerType(chosen.sized,)}`,
-    );
-  }
+  /**
+   The line naming the size this create makes, which the answer an MCP caller gets
+   also carries. A type a person named is made exactly as typed and has no record
+   this walk read, so its line says only which type it is.
+   */
+  const sizeLine = (chosen.record === NOT_SIZED)
+    ? `server type ${chosen.serverTypeName}, named outright and made as typed`
+    : (isEmptySizeRequest({ request, },)
+      ? `the cheapest server type the locations offer is ${describeServerType(chosen.record,)}`
+      : `size ${describeSizeRequest({ request, },)} fits ${describeServerType(chosen.record,)}`);
+  rl.info(sizeLine,);
   /**
    Created server plus boot action, after location fallback.
    */
@@ -319,6 +328,7 @@ export async function hetznerCreate(
   rl.info(
     `VM ${name} is ready at ${ip}. Connect with: mvm --backend hetzner shell ${name}`,
   );
+  return { sizeLine, };
 }
 
 //endregion Create

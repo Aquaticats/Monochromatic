@@ -109,6 +109,30 @@ impl BookmarkRefusalReason {
 /// ```ts
 /// type Stop = { kind: ... };
 /// ```
+/// What:
+///  Which use of a destruction plan was refused.
+/// Why:
+///  One force goes past a plan whose own bytes refuse,
+///  and no force count passes a folder this route could not make or a plan it could not publish:
+///  those are this run's own writes,
+///  so the sentence that names them must not offer a force that cannot help
+///  (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
+///  "One force").
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type WhatThePlanCouldNotDo = 'be read' | 'have its folder made' | 'be published';
+/// ```
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum WhatThePlanCouldNotDo {
+    /// The plan that stands for this clone was read and its bytes refused.
+    BeRead,
+    /// The folder this repository's plans are filed in could not be made.
+    HaveItsFolderMade,
+    /// The plan this run wrote could not be published at its own name.
+    BePublished,
+}
+
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum RemovalStop {
     /// The add's binding record for this slot could not be read.
@@ -262,14 +286,20 @@ pub enum RemovalStop {
         path: PathBuf,
     },
     /// The destruction plan could not be read,
-    /// and this removal carried no force to go past it.
+    /// or this run could not write its own,
+    /// and this removal carried no force to go past the file that stands.
     PlanUnreadable {
         /// The slot the plan belongs to.
         slot: String,
-        /// The plan's file.
+        /// The plan's file,
+        /// or the folder the run could not make.
         path: PathBuf,
-        /// Why it was not read.
+        /// Why it was not read,
+        /// or why this run's own plan could not be written.
         refusal: PlanRefusal,
+        /// What the plan was wanted for,
+        /// which decides whether a force is a way through.
+        what_the_plan_could_not_do: WhatThePlanCouldNotDo,
     },
     /// The clone the add recorded cannot be proved,
     /// and this removal carried less than two forces.
@@ -482,6 +512,18 @@ pub enum RemovalStop {
     TheLockWentFirst {
         /// The lock's file two forces deleted.
         lock: PathBuf,
+        /// The stop the removal then took.
+        then: Box<RemovalStop>,
+    },
+    /// What force did before this removal stopped,
+    /// in the order it did it,
+    /// and the stop it then took.
+    /// A run that destroyed a clone without a proof prints the line naming both GUIDs here when it stops,
+    /// because the report that prints it is written only by a removal that finishes.
+    TheActsOfForceBeforeTheStop {
+        /// The lines the report would have printed,
+        /// in order.
+        lines: Vec<String>,
         /// The stop the removal then took.
         then: Box<RemovalStop>,
     },

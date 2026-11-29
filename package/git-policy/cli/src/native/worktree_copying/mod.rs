@@ -159,6 +159,10 @@
 //! - `a_bound_slots_removal_sentences.rs`:
 //!   every sentence a bound slot's removal prints when it refuses,
 //!   from the record no reader may act on to the clone unmounted from its slot.
+//! - `a_worktrees_cleanliness_sentence.rs`:
+//!   the sentence a bound slot's removal prints,
+//!   where the worktree at the slot is not proven clean,
+//!   chosen by the kind the cleanliness proof answered.
 //! - `worktree_removal_of_a_bound_clone.rs`:
 //!   what a `git worktree remove` of a slot a whole managed clone is bound to does:
 //!   the removal,
@@ -222,6 +226,15 @@
 //!   the durable record of the object one stage's creation made:
 //!   its identity,
 //!   and the instant the wrapper last wrote into it.
+//! - `worktree_copy_stage_maker_record.rs`:
+//!   the durable record of the process that took a stage claim:
+//!   its process id,
+//!   and its identity in the spelling every holder of this wrapper carries.
+//! - `worktree_copy_stage_maker_standing.rs`:
+//!   what that record says about the process now:
+//!   gone,
+//!   running,
+//!   or nothing this command can compare.
 //! - `worktree_copy_stage_claim_swept_files.rs`:
 //!   the two sweeps of the journal root that remove files rather than stages,
 //!   kept beside the reaping so that file stays under the line limit.
@@ -578,6 +591,19 @@ pub mod worktree_copy_stage_made_object;
 #[cfg(target_os = "linux")]
 pub mod worktree_copy_stage_entries_the_record_accounts_for;
 
+/// The durable record of the process that took a stage claim:
+/// its process id,
+/// and its identity in the spelling every holder of this wrapper carries.
+#[cfg(unix)]
+pub mod worktree_copy_stage_maker_record;
+
+/// What that record says about the process now:
+/// gone,
+/// running,
+/// or nothing this command can compare.
+#[cfg(unix)]
+pub mod worktree_copy_stage_maker_standing;
+
 /// What the filesystem says about the snapshot a command recorded before making it:
 /// the source it is taken from,
 /// and the transaction that creation must be later than.
@@ -751,6 +777,12 @@ pub mod worktree_removal_said_before_it_runs;
 /// line bound.
 #[cfg(unix)]
 pub mod a_bound_slots_removal_sentences;
+
+/// The sentence one `git worktree remove` of a bound slot prints,
+/// where the worktree at that slot is not proven clean,
+/// chosen by the kind the proof answered.
+#[cfg(unix)]
+pub mod a_worktrees_cleanliness_sentence;
 
 /// What a `git worktree remove` of a slot a whole managed clone is bound to does,
 /// with the slot's state printed beside it.

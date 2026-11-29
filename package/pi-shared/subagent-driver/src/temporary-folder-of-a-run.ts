@@ -1,11 +1,18 @@
 /**
- The folder one run's Pi writes its temporary files in, made inside the run folder before the first start.
+ The folder one run's Pi writes its temporary files in, made inside the run folder before the first start, and the short path the
+ programs that run is started with are handed for it.
 
  Pi keeps a tool output too long for a result in a file under the folder `os.tmpdir()` names
  (`dist/utils/output-files.js:16` in `@earendil-works/pi-coding-agent` 1.5.2), which is `/tmp` unless an environment variable
  names another folder. This machine keeps scratch out of `/tmp`: a reboot wipes it, and every brief sends scratch to
  `${HOME}/temp/agent`. So a run's Pi is given a folder of its own inside the run folder, with mode `0700`, and the variables that
  name it, so no caller passes `TMPDIR` by hand and one run's files live in one folder.
+
+ The variables name a link to that folder rather than the folder itself, because a program that binds a unix socket under its
+ temporary folder fails when the path reaches the hundred and eight bytes a socket path holds, and the folder's own path inside the
+ run folder is longer than that for every round of this machine whose name is long: Chrome keeps its singleton socket there, so a
+ round could not start `agent-browser` at all (`short-path-to-the-temporary-folder-of-a-run.ts`). The files a program writes still
+ land in the run folder, and the folder keeps its name and its place there.
 
  The folder is made, then read without following anything: a link or anything else that is not a folder under the name is refused
  before any mode is set through it. An entry traded for a link between that reading and the mode set is followed by the mode set,
@@ -23,9 +30,20 @@ import {
   lstat,
   mkdir,
 } from 'node:fs/promises';
+import { homedir, } from 'node:os';
 import { join, } from 'node:path';
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
-import { noteTheTemporaryFolderThatCannotBeMade, } from './a-start-that-ended-before-pi.ts';
+import type { PiRecord, } from './driver-types.ts';
+import { SCRATCH_ROOT_VARIABLE, } from './driver-constants.ts';
+import { AGENT_SCRATCH_FOLDER_PARTS, } from './scratch-folder-of-a-run.ts';
+import {
+  noteTheShortPathThatCannotBeMade,
+  noteTheTemporaryFolderThatCannotBeMade,
+} from './a-start-that-ended-before-pi.ts';
+import {
+  ShortPathNotMadeError,
+  shortPathToTheTemporaryFolderOfARun,
+} from './short-path-to-the-temporary-folder-of-a-run.ts';
 
 //region The folder
 
@@ -205,13 +223,13 @@ export type TemporaryFolderVariables = Readonly<Record<(typeof TEMPORARY_FOLDER_
 /**
  Names one folder in every variable a program reads its temporary folder from.
 
- @param folder - the folder the variables name
+ @param folder - the folder the variables name, which for a run is the short path that stands for its temporary folder
 
  @returns the value of each variable
 
  @example
  ```ts
- const variables = variablesNamingTemporaryFolder({ folder: '/runs/copy-route-4/temporary-files-pi-wrote', },);
+ const variables = variablesNamingTemporaryFolder({ folder: '/home/user/temp/agent/temporary-folder-links/9f2c1ab3d4e5', },);
  ```
  */
 export function variablesNamingTemporaryFolder({ folder, }: { readonly folder: string },): TemporaryFolderVariables {
@@ -224,36 +242,134 @@ export function variablesNamingTemporaryFolder({ folder, }: { readonly folder: s
 
 //endregion The variables that name it
 
+
+//region The folder every run's scratch lives in
+
 /**
- Makes the folder this run's Pi writes its temporary files in, and leaves the line that says how the start ended when it cannot be
- made.
+ The folder every run's scratch lives in, which rule `ATH` names as `${HOME}/temp/agent` unless a test names a folder of its own.
 
- @param runFolder - the run's own folder
+ The short path a program is handed for a run's temporary files is made inside this folder, so its own length is what a program's
+ socket has to live with.
 
- @returns the temporary folder's path
+ @param environment - the driver's own environment, whose home and whose test seam name the folder
 
- @throws TemporaryFolderNotMadeError when the folder cannot be made, after the line is written
+ @returns the folder, which is absolute when the home is
 
  @example
  ```ts
- const folder = await temporaryFolderOfTheRun({ runFolder: '/runs/a-1', },);
+ const root = scratchRootOf({ environment: process.env });
+ ```
+ */
+export function scratchRootOf({ environment, }: { readonly environment: Readonly<NodeJS.ProcessEnv> },): string {
+  return environment[SCRATCH_ROOT_VARIABLE]
+    ?? join(
+      environment.HOME ?? homedir(),
+      ...AGENT_SCRATCH_FOLDER_PARTS,
+    );
+}
+
+//endregion The folder every run's scratch lives in
+
+//region What the feed says about the folder
+
+/**
+ Notes on the feed that a program keeping a socket under this run's temporary folder will fail, which the run starts through.
+
+ The note is written only when a socket could not be bound under the short path, so a run whose folder has room for one says nothing
+ about it.
+
+ @param note - where the run's feed takes a record
+
+ @param temporary - what the folder and its short path are, and the problem a socket answered when there was one
+
+ @example
+ ```ts
+ noteSocketProblemOfTheTemporaryFolder({ note, temporary: { folder: '/runs/a-1/temporary-files-pi-wrote', shortFolder: '/home/a/temp/agent/temporary-folder-links/9f2c', socketProblem: 'ENAMETOOLONG' } });
+ ```
+ */
+export function noteSocketProblemOfTheTemporaryFolder({
+  note,
+  temporary,
+}: {
+  readonly note: (entry: PiRecord,) => void;
+  readonly temporary: {
+    readonly folder: string;
+    readonly shortFolder: string;
+    readonly socketProblem?: string
+  };
+},): void {
+  if (temporary.socketProblem === undefined) {
+    return;
+  }
+  note({
+    kind: 'temporaryFolder',
+    folder: temporary.folder,
+    shortFolder: temporary.shortFolder,
+    socketProblem: temporary.socketProblem,
+  },);
+}
+
+//endregion What the feed says about the folder
+
+/**
+ Makes the folder this run's Pi writes its temporary files in, gives it the short path its programs are handed, and leaves the line
+ that says how the start ended when either cannot be made.
+
+ @param runFolder - the run's own folder
+
+ @param scratchRoot - the folder every run's scratch lives in, which the short path's folder of links is made inside
+
+ @returns the folder the files are written in, the short path a program started by the run is handed for it, and what a socket
+ bound at a browser's depth under that path answered when it was refused
+
+ @throws TemporaryFolderNotMadeError when the folder cannot be made, after the line is written
+
+ @throws ShortPathNotMadeError when no short path can be made for it, after the line is written
+
+ @example
+ ```ts
+ const made = await temporaryFolderOfTheRun({ runFolder: '/runs/a-1', scratchRoot: '/home/a/temp/agent' },);
  ```
  */
 export async function temporaryFolderOfTheRun({
   runFolder,
+  scratchRoot,
 }: {
   readonly runFolder: string;
-},): Promise<string> {
+  readonly scratchRoot: string;
+},): Promise<{
+  readonly folder: string;
+  readonly shortFolder: string;
+  readonly socketProblem?: string
+}> {
   try {
     /**
      What making the folder answered.
      */
     const made = await makeTemporaryFolderOfARun({ runFolder, },);
-    return made.folder;
+    /**
+     The short path a program started by this run is handed for that folder.
+     */
+    const short = await shortPathToTheTemporaryFolderOfARun({
+      temporaryFolder: made.folder,
+      scratchRoot,
+    },);
+    return {
+      folder: made.folder,
+      shortFolder: short.path,
+      // Absent when a socket was bound under the short path, so a caller reads a warning rather than a nullish member.
+      ...((short.socketProblem === undefined) ? {} : { socketProblem: short.socketProblem, }),
+    };
   }
   catch (error) {
     if (error instanceof TemporaryFolderNotMadeError) {
       await noteTheTemporaryFolderThatCannotBeMade({
+        runFolder,
+        detail: error.message,
+      },);
+    }
+    if (error instanceof ShortPathNotMadeError) {
+      await noteTheShortPathThatCannotBeMade({
         runFolder,
         detail: error.message,
       },);

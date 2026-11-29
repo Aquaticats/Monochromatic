@@ -44,6 +44,8 @@ use crate::version::compare_versions;
 
 /// Imports `has_complete_marker` from `super::archive_staging`.
 use super::archive_staging::has_complete_marker;
+/// Imports the question whether a finished copy lost a program its own record names.
+use super::the_programs_a_finished_install_recorded::a_recorded_program_is_missing;
 /// Imports `CURRENT_LINK_NAME` from `super::cargo_installs`.
 use super::cargo_installs::CURRENT_LINK_NAME;
 /// Imports `ToolchainError` from `super::error`.
@@ -152,6 +154,39 @@ pub fn is_finished(
     return first_bin.is_empty() || find_bin_under(version_dir, first_bin).is_some();
 }
 
+/// What:
+/// Whether the copy at a version's name is one a publish may keep:
+/// it carries the completion marker,
+/// and every one of `programs` is still found in it.
+/// An empty slice asks for the marker alone,
+/// which is what a route that names no program has to ask.
+/// Why:
+/// The publish that gives a version its name needs this question about the copy standing there,
+/// and a marker alone is not enough for a route that declares programs:
+/// a person who deleted or made non-executable a declared program would otherwise see every later
+/// install discard the fresh build and report success while `list` read drift for ever
+/// (`archive_staging` names the failure,
+/// and the Git route passes every declared program).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function isFinishedHolding(versionDir: string, programs: string[]): boolean
+/// ```
+pub fn is_finished_holding(
+    version_dir: &Path,
+    programs: &[String],
+) -> bool {
+    if !has_complete_marker(version_dir) {
+        return false;
+    }
+    for program in programs {
+        if find_bin_under(version_dir, program).is_none() {
+            return false;
+        }
+    }
+    return true;
+}
+
 /// Orders two version names newest first.
 fn newest_first<T: AsRef<str>>(
     left: &T,
@@ -200,6 +235,7 @@ pub fn newest_installed_archive(
         // A listed name is a plain directory name, so the path is always built.
         if let Ok(directory) = tool_install_dir(toolchain_root, id, &name)
             && is_finished(&directory, first_bin)
+            && a_recorded_program_is_missing(&directory).is_none()
         {
             return Some(name);
         }

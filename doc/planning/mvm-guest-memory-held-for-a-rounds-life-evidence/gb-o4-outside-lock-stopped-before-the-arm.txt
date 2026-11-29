@@ -1,4 +1,4 @@
-# The outside arm's run that stopped before its arm, 2026-11-28T22:17-05:00
+# The outside arm's run that stopped before its arm, 2026-11-28T22:17Z
 #
 # Guest gb-o4 ran a b3-8-flex machine's create, preparation and both pushes, and then the round's own unpack
 # step failed: it unpacked the artifacts tarball but not the source tree, so tar found no crate path. The

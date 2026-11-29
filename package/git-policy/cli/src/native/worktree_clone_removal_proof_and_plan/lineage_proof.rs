@@ -97,6 +97,31 @@ pub struct ProvenIdentities {
 }
 
 /// What:
+///  The names the pool answered for one proved clone and its origin.
+/// Why:
+///  A plan copies the objects this run destroys and the names they are filed under,
+///  and a forced proof of a clone the wrapper cannot prove finds that clone's
+///  origin under another name than the add recorded,
+///  so the names travel beside the identities rather than being read from the record again.
+///  A proof that compares every identity with the record answers the record's own three names,
+///  so neither way in has to be asked which it was.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type ProvenNames = { cloneDataset: string; originDataset: string; originSnapshot: string };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub(crate) struct ProvenNames {
+    /// The clone dataset's name,
+    /// which is the name the add's record holds.
+    pub(crate) clone_dataset: String,
+    /// The origin dataset's live name.
+    pub(crate) origin_dataset: String,
+    /// The origin snapshot's live name.
+    pub(crate) origin_snapshot: String,
+}
+
+/// What:
 ///  What the lineage proof leaves a removal holding:
 ///  the identities,
 ///  the whole live inventory,
@@ -108,7 +133,7 @@ pub struct ProvenIdentities {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type ProvenRemoval = { identities: ProvenIdentities; inventory: LiveInventory; ownSnapshots: PlanSnapshot[] };
+/// type ProvenRemoval = { identities: ProvenIdentities; inventory: LiveInventory; ownSnapshots: PlanSnapshot[]; names: ProvenNames };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct ProvenRemoval {
@@ -119,6 +144,8 @@ pub struct ProvenRemoval {
     /// The clone's own snapshots,
     /// which are the plan's tuples.
     pub own_snapshots: Vec<PlanSnapshot>,
+    /// The names the pool answered for the objects this run destroys.
+    pub(crate) names: ProvenNames,
 }
 
 /// What:
@@ -260,6 +287,11 @@ pub fn prove_the_lineage(
         },
         inventory,
         own_snapshots,
+        names: ProvenNames {
+            clone_dataset: recorded.clone_dataset.clone(),
+            origin_dataset: recorded.origin_dataset.clone(),
+            origin_snapshot: recorded.origin_snapshot.clone(),
+        },
     });
 }
 
@@ -364,6 +396,11 @@ pub fn prove_the_live_lineage(
         },
         inventory,
         own_snapshots: every,
+        names: ProvenNames {
+            clone_dataset: recorded.clone_dataset.clone(),
+            origin_dataset: String::from(origin_dataset_name),
+            origin_snapshot: String::from(origin_snapshot_name.as_str()),
+        },
     });
 }
 
