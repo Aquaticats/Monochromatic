@@ -1,17 +1,21 @@
 //! What:
 //! The worktrees of the repository,
 //! as `git worktree list --porcelain` reports them,
-//! and the lock file of each.
+//! the lock file of each,
+//! and the locks the toolchain judges what is shared by.
 //! Why:
 //! The cleanup of unnamed versions reads each worktree's lock,
+//! the retirement of a manager install asks whether any of those locks still names it,
 //! and the cleanup of old copies reads each worktree's link directories;
-//! both ask git the same question.
+//! all three ask git the same question,
+//! so the list of known locks is written once here and read by both of the first two.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! // worktrees.ts
 //! export function listedWorktrees(runner: Runner, root: string): { directory: string; prunable: boolean }[]  // throws
 //! export function worktreeLockFiles(runner: Runner, root: string): string[]  // throws
+//! export function knownLocks(scope: Scope, runner: Runner, extra: string[]): KnownLocks  // throws
 //! ```
 
 /// Imports what this module uses from `std::path`.
@@ -27,6 +31,11 @@ use super::runner::{
     RunOutcome,
     RunRequest,
     Runner,
+};
+/// Imports the scope whose kind decides whether the worktrees are read.
+use super::scope::{
+    Scope,
+    ScopeKind,
 };
 
 /// One worktree `git worktree list --porcelain` reports.
@@ -117,4 +126,60 @@ pub fn worktree_lock_files(
         files.push(worktree.directory.join("toolchain.lock.json"));
     }
     return Ok(files);
+}
+
+/// What:
+/// The locks a decision about what a scope shares with the rest of the machine reads:
+/// the locks git reported,
+/// and the files a caller named.
+/// Why:
+/// The two lists differ in what an absent file means.
+/// A lock `git worktree list` reported may be gone by the time it is read,
+/// so a missing one names none;
+/// a lock named with `--lock` may not be missing,
+/// because reading it as naming nothing would let a deletion take what it protects.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type KnownLocks = { discovered: string[]; explicit: string[] };
+/// ```
+#[derive(Clone, Debug, Default, Eq, PartialEq)]
+pub struct KnownLocks {
+    /// This scope's own lock,
+    /// then the lock of every worktree git reports.
+    pub discovered: Vec<PathBuf>,
+    /// Every lock a caller named,
+    /// which may not be missing.
+    pub explicit: Vec<PathBuf>,
+}
+
+/// What:
+/// Every lock the toolchain root's cleanup and the retirement of a manager install judge an install by:
+/// this scope's own lock,
+/// the `toolchain.lock.json` of every worktree `git worktree list --porcelain` reports,
+/// and each file given with `--lock`.
+/// Why:
+/// What a manager installs under its own home is one install for the whole account,
+/// used by the machine-wide scope and by every checkout,
+/// so only the same list of locks the version cleanup already reads can say whether it is still wanted.
+/// A machine-wide scope has no worktrees to ask git about,
+/// so only a repository scope reads them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function knownLocks(scope: Scope, runner: Runner, extra: string[]): KnownLocks  // throws
+/// ```
+pub fn known_locks(
+    scope: &Scope,
+    runner: &dyn Runner,
+    extra_locks: &[PathBuf],
+) -> Result<KnownLocks, ToolchainError> {
+    let mut discovered: Vec<PathBuf> = vec![scope.lock_file.clone()];
+    if scope.kind == ScopeKind::Repo {
+        discovered.extend(worktree_lock_files(runner, &scope.root)?);
+    }
+    return Ok(KnownLocks {
+        discovered,
+        explicit: extra_locks.to_vec(),
+    });
 }

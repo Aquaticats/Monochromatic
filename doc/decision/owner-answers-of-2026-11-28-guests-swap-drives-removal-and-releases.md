@@ -1827,6 +1827,8 @@ Recorded 2026-11-28T20:12:15-05:00.
 The handover commit `66ec1ac03a` wrote the names of two rented machines into
 `doc/handover/cli-git-rust-implementation.md`,
 against the session's own rule that keeps a machine's name out of every committed file.
+(That rule was narrowed by the owner at 2026-11-28T21:13:29-05:00:
+section "A destroyed machine's label may stay in evidence" of this record.)
 `dcd66c31da` replaced them with a count six minutes later.
 The names are labels a round chose,
 printed by the listing without the `mvm-` prefix the provider's side carries
@@ -1920,3 +1922,179 @@ is unchanged.
 - Whether the cleanup service keeps its other rule for build trees,
   a worktree gone and seven idle days,
   beside removal by age.
+
+## A destroyed machine's label may stay in evidence: "Destroyed labels stay (Recommended)"
+
+Recorded 2026-11-28T21:13:29-05:00.
+
+### What the owner was not told before
+
+When the owner answered "Leave the history (Recommended)" about two machine names in a handover commit,
+this record called the rule "the session's own rule that keeps a machine's name out of every committed file".
+`main` did not keep that rule then.
+`doc/planning/mvm-guest-memory-held-for-a-rounds-life-evidence/` held 30 files named after the labels rounds gave
+their rented machines,
+and `doc/planning/mvm-guest-memory-held-for-a-rounds-life.md` held 41 lines with such labels,
+all merged between 2026-11-28T08:37:48-05:00 and 2026-11-28T18:25:17-05:00,
+before that answer.
+The coordinating session had merged them and did not say so when it asked.
+A scan of a later round's branch found the same kind of label again
+(8 labels on 67 added lines and in 8 new file names,
+7 of them already on `main`,
+every machine destroyed and none in the provider's listing at the time of the scan),
+and the merge was held until the owner was asked.
+
+### The answer
+
+The owner was asked what the rule covers,
+ranked destroyed machines' labels stay,
+then neutral labels from now on,
+then rename everything,
+and answered:
+
+> How:
+> the rule becomes:
+> never the label of a machine that is alive,
+> and never an address,
+> provider identifier,
+> project,
+> account or key;
+> a round's own label for a machine it has destroyed may appear in evidence.
+> The waiting round merges as it is and main's 30 files stay.
+> Stores for good:
+> those labels in the public repository,
+> with their sizes,
+> times and prices.
+> Gives up:
+> a reader learns what rounds called machines that no longer exist
+> (the provider's side called each mvm-<label>).
+> Ranks first:
+> nothing identifying is stored and the evidence keeps one naming.
+
+### What the rule is now
+
+- The label of a machine that is alive goes into no committed file,
+  no record and no issue.
+- An address,
+  a provider's identifier,
+  a project,
+  an account and a key go into none of them,
+  whatever became of the machine.
+- A round's own label for a machine it has destroyed may appear in evidence.
+- Every listing of rented machines is still printed with its name column masked.
+
+Before a round that rented a machine is merged,
+its added lines,
+its new file names and its commit messages are scanned in one command for addresses,
+identifiers,
+keys and provider host names,
+and every label in them is set against the provider's listing at that moment:
+a label the listing still holds comes out before the merge.
+The scan of this round had left the labels out of its first pass,
+and only a second pass found them.
+
+### Done under that answer
+
+The held round merged as `9a70541054`.
+
+## The guest recipe refuses to start when no backend is named: "Refuse to start (Recommended)"
+
+Recorded 2026-11-28T21:13:29-05:00.
+
+### What happened
+
+The round whose revision merged as `9a70541054` made its first attempt on this machine:
+a guest of this project ran on the local libvirt backend for about two and a half minutes,
+by the round's own report,
+against the decision that all guest work runs on OVHcloud.
+The round destroyed it by name.
+The coordinating session listed the local guests at 2026-11-28T21:00:40-05:00 and found none.
+
+The cause is in `package/git-policy/cli/bin/mvm-guest-backend.ts`:
+`resolveGuestBackend` hands back the `libvirt` backend when neither `--backend` nor `MVM_BACKEND` names one
+(`DEFAULT_GUEST_BACKEND_KIND = 'libvirt'`),
+and the round's own script had not set the variable.
+
+### The answer
+
+The owner was asked what the recipe does when no backend is named,
+ranked refuse,
+then default to OVHcloud,
+then keep the local default,
+and answered:
+
+> How:
+> the recipe throws unless MVM_BACKEND or --backend names a backend,
+> and its message names both.
+> Changes for good:
+> every driver run and test that relied on the unnamed default must name libvirt or ovh.
+> Gives up:
+> one more word for a person who wants a local guest.
+> Ranks first:
+> neither a local guest nor a rented machine can start by omission.
+
+### Done, and what the same round's report leaves open
+
+Issue 6700 holds the defect and the answer.
+The same report names two more things,
+neither decided by this answer:
+
+- The ZFS fixture recipe bounds every host command at 120 s,
+  and a create that outlasted the bound was killed while the provider's machine stayed,
+  until the round destroyed it by name.
+  Issue 6701 holds it.
+- `mvm create` with no numbers took the backend's own smallest ask and not the size guest rounds name.
+  That is evidence for the open decision of the sizes proposal,
+  what a create without the numbers gets.
+
+## Two forces destroy the origin snapshot of a clone the wrapper could not prove: "Destroy it too"
+
+Recorded 2026-11-28T21:13:29-05:00.
+
+### The case
+
+`git worktree remove --force --force <slot>` over a clone whose name was reused,
+where the pool answers another GUID than the slot's record,
+destroys that clone since `c5e631b502`
+(section "How far force reaches" of this record).
+A clone is made from a snapshot on the checkout.
+For a clone the wrapper can prove is its own,
+the removal also cleans that origin snapshot up.
+For the unproved clone the build of `c5e631b502` attempts no origin cleanup:
+the snapshot stays,
+and the report says that none was attempted.
+
+### The answer
+
+The owner was asked whether two forces destroy that snapshot too.
+The coordinating session ranked leaving it first,
+because the wrapper cannot attribute the snapshot to its own add
+and a destroyed snapshot cannot be brought back.
+The owner chose the other option:
+
+> How:
+> after the clone's destroy,
+> the removal destroys the snapshot the clone's origin property named,
+> when no other clone depends on it.
+> Changes for good:
+> a snapshot is destroyed without proof that the wrapper made it.
+> Gives up:
+> if a person made that clone by hand from a snapshot of their own,
+> that snapshot is lost for good.
+> Ranks second:
+> nothing is left behind,
+> at the price of an unrecoverable loss in the hand-made case.
+
+### What the answer leaves undecided
+
+- What the report says of a snapshot another clone still depends on.
+  The option's own words destroy it only "when no other clone depends on it",
+  so such a snapshot stays;
+  whether the removal names it and its dependants is the build's pick,
+  open to the owner's veto.
+- Whether a bookmark made from that snapshot goes with it.
+- Whether the checkout's other snapshots,
+  which the build of `c5e631b502` leaves,
+  are touched.
+  The answer names one snapshot,
+  the one the clone's origin property named.

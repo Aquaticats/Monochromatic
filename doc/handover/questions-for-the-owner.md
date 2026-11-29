@@ -23,6 +23,11 @@ so any of them can be undone.
 Unapproved and non-final.
 None is on the path of the stated priority,
 so each waits here until asked through the question tool.
+A sixth,
+on the forced removal over a clone the wrapper could not prove,
+was answered at 2026-11-28T21:13:29-05:00:
+`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
+"Two forces destroy the origin snapshot of a clone the wrapper could not prove".
 The rounds named are merged unless a line says otherwise,
 and their own reports expire with their scratch folders.
 
