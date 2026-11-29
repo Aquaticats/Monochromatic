@@ -6604,6 +6604,9 @@ the sentence stops where the file does and a line here says so.
 What each round fixed,
 what it checked,
 its commits and its findings that are already issues are not repeated here.
+A report's own list of open items is carried only where an item asks the owner something,
+names a later round or names the coordinating session;
+an open item that names none of those is not repeated here.
 
 An address,
 a machine or project identifier and a run-made machine name are words in angle brackets
