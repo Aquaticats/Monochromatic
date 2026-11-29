@@ -142,7 +142,8 @@ pub(super) fn diverged(
 /// made by the one copy every fixture repository takes:
 /// an entry that goes while the copy reads it costs the copy nothing,
 /// which a fixture's own `git maintenance run --auto` makes necessary
-/// (its lock file comes and goes under a copy, issue 6685).
+/// (its lock file comes and goes under a copy,
+/// issue 6685).
 pub(super) fn copy_of(
     fixture: &Fixture,
     from: &Path,

@@ -136,7 +136,8 @@ fn pinned(command: &mut Command) {
 /// so both copies hold the same objects and the same configuration,
 /// made by the one copy every fixture repository takes,
 /// and failing with a message that names the copy when it takes longer than `NATIVE_GIT_BOUND_SECONDS`.
-///  The copy has no child process to end, so the bound is measured around it rather than put in front of it:
+///  The copy has no child process to end,
+/// so the bound is measured around it rather than put in front of it:
 /// a copy that is merely slow fails here,
 /// and one that is stuck is the run's own bound's to end.
 pub(super) fn copy_beside(

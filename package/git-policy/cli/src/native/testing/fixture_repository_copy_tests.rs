@@ -1,7 +1,8 @@
 //! What:
 //!  The controls of the one way a control copies a fixture's Git repository:
 //!  that a file which goes between the listing of its directory and its own read costs the copy nothing,
-//!  and that the copy keeps the modes, the times and the links of what it copied.
+//!  and that the copy keeps the modes,
+//!  the times and the links of what it copied.
 //! Why:
 //!  Issue 6685 is the first of the two:
 //!  `cp --archive` failed a control's whole copy on `.git/objects/maintenance.lock`,
@@ -45,7 +46,8 @@ use std::path::{
 };
 
 /// What:
-///  `MetadataExt` adds `mode`, `mtime` and their nanoseconds to `Metadata`;
+///  `MetadataExt` adds `mode`,
+///  `mtime` and their nanoseconds to `Metadata`;
 ///  `PermissionsExt` builds a mode to set,
 ///  and `symlink` makes a symbolic link,
 ///  whose siblings are `hard_link` and `rename`.
@@ -275,7 +277,8 @@ fn the_copy_keeps_the_modes_the_times_and_the_links() {
 }
 
 /// What:
-///  Set one entry's permission bits, named by its path.
+///  Set one entry's permission bits,
+///  named by its path.
 /// Why:
 ///  The control states the mode the copy has to keep,
 ///  so no umask of this host decides what the comparison is about.

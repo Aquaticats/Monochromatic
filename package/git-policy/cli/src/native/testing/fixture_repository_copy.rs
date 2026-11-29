@@ -94,7 +94,9 @@ use std::io;
 use std::os::unix::ffi::OsStrExt;
 
 /// What:
-///  `MetadataExt` adds `mode`, `atime`, `mtime` and their nanoseconds to `Metadata`;
+///  `MetadataExt` adds `mode`,
+///  `atime`,
+///  `mtime` and their nanoseconds to `Metadata`;
 ///  `symlink` makes a symbolic link,
 ///  whose siblings are `hard_link` (a second name for one file) and `rename`.
 /// Why:
@@ -164,14 +166,16 @@ pub(crate) type AfterAListing<'a> = &'a mut dyn FnMut(&Path);
 ///  times and symbolic links,
 ///  and leaving out an entry that goes before it is read.
 /// Why:
-///   The clean checkout a control compares against, or the second copy of a fixture's repository,
+///   The clean checkout a control compares against,
+///  or the second copy of a fixture's repository,
 ///  has to be the repository the fixture's Git made.
 ///  `after_a_listing` is the only step a control adds,
 ///  and every fixture copy passes `None`.
 /// # Panics
 ///  When an entry cannot be read or written for any reason but going away,
 ///  with the path it failed at and the operating system's words;
-///  and when the source holds something that is not a file, a directory or a symbolic link.
+///  and when the source holds something that is not a file,
+///  a directory or a symbolic link.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -192,7 +196,8 @@ pub(crate) fn copy_a_fixture_repository(
 
 /// What:
 ///  The copy as it runs:
-///  the step a control installed, if any.
+///  the step a control installed,
+///  if any.
 /// Why:
 ///  The step is a `FnMut` and each nested copy borrows it,
 ///  so it has to live in one place for the whole walk rather than in an argument of its own.
@@ -202,7 +207,8 @@ pub(crate) fn copy_a_fixture_repository(
 /// class TheCopy { afterAListing?: (listed: string) => void; }
 /// ```
 struct TheCopy<'a> {
-    /// The step between a listing and the reading of its entries, or nothing for a fixture copy.
+    /// The step between a listing and the reading of its entries,
+    /// or nothing for a fixture copy.
     after_a_listing: Option<AfterAListing<'a>>,
 }
 
@@ -410,8 +416,10 @@ impl TheCopy<'_> {
     /// What:
     ///  Give the open copy the original's permission bits and then its times.
     /// Why:
-    ///  The mode first, because a mode that drops the write bit is the state the copy is finished in,
-    ///  and the times last, because changing the mode moves the change time and not the modification time.
+    ///  The mode first,
+    ///  because a mode that drops the write bit is the state the copy is finished in,
+    ///  and the times last,
+    ///  because changing the mode moves the change time and not the modification time.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -468,7 +476,9 @@ impl TheCopy<'_> {
 ///  Whether a failed read found the entry gone rather than unreadable.
 /// Why:
 ///  An entry removed after its directory was listed is not an error of the copy,
-///  while every other failure (a permission, a read error, a full disk) is.
+///  while every other failure (a permission,
+///  a read error,
+///  a full disk) is.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
