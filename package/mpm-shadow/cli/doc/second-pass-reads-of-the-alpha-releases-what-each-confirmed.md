@@ -3156,8 +3156,16 @@ First shipped:
 (the merges `2ba4fa505d`,
 `af4df12193` and `a6002716c3` are ancestors of its release commit `ea62e3434a` and none is an ancestor of
 `0.2.7-alpha.25`'s `a2c2c974eb`);
-this round's changes first ship in the release the owner makes next,
-which is not published.
+this round's changes first ship in `0.2.7-alpha.27`,
+whose release commit is `997efdbf10`,
+made at 2026-11-29T18:06:27Z,
+and which carries all three of them.
+Its tag `monochromatic-mpm-shadow-v0.2.7-alpha.27` is at `768f810981`.
+The line read "the release the owner makes next,
+which is not published",
+from that round until this release,
+and that is the stale reading the alpha.27 read's L8 named;
+this line is what this release's own check was meant to bring up to date.
 
 Status:
 **unapproved and non-final**.
@@ -3570,8 +3578,14 @@ not changed:
   which this round fixed above.
   The `README.md` sentence the read checked,
   "a night whose installs all succeeded is a night that succeeded",
-  is about unreadable locks and says nothing about these two;
-  the README now says so in the same place.
+  is about unreadable locks and says nothing about these two.
+  This paragraph said "the README now says so in the same place",
+  and the alpha.27 read found no such change in that passage (L7):
+  the diff of `ea62e3434a..997efdbf10` holds no line about the two states there,
+  and neither does the list of passages this round changed.
+  Both states are named in the README where they were named before this round:
+  the bullet on a removal the manager refuses,
+  and the bullet on a record this release cannot read.
 
 ### The README's passages this round changed
 
@@ -3636,4 +3650,538 @@ and the four verbs neither arm ran (`update`,
   the bare `prune`,
   and every archive,
   cargo-git or network install route.
+- Windows and macOS.
+
+## The alpha.27 read: an unmounted locked clone keeps its installs, a channel is resolved with the host tuple, and every finding fixed or answered (read written 2026-11-29T14:01:49-05:00)
+
+First shipped:
+none of this round's changes is in a published release yet
+(`0.2.7-alpha.27`'s release commit `997efdbf10` is where the round began,
+and this round's commits come after it);
+they first ship in the release the owner makes next,
+whose release commit must bring this line up to date,
+which is the check `README.md`'s section "What a release note must hold" prescribes.
+
+Status:
+**unapproved and non-final**.
+The pass read `0.2.7-alpha.27` from 2026-11-29T13:17:26-05:00 to 14:01:49-05:00,
+ran the released archive on stand-ins for `pnpm`,
+`uv`,
+`rustup`,
+the `bin` CLI and `cargo`,
+and named one High (H1),
+one Medium (M1) and eight Lows (L1 to L8).
+It was another agent of the same vendor as the coordinating session,
+so a second pass and not an independent review,
+and its folder expires a day after its last change:
+its findings are carried here in its own words,
+and every red and green below is this round's own,
+on fixtures of a throwaway `HOME`,
+`XDG_CACHE_HOME`,
+`XDG_CONFIG_HOME`,
+`XDG_DATA_HOME`,
+`XDG_STATE_HOME`,
+`XDG_RUNTIME_DIR`,
+`TMPDIR`,
+`CARGO_HOME`,
+`RUSTUP_HOME`,
+`PNPM_HOME`,
+`UV_TOOL_DIR` and `UV_TOOL_BIN_DIR`,
+a fixture repository whose `git` had its own `HOME` and `XDG_RUNTIME_DIR`,
+stand-in managers only,
+one process per run in its own capped scope,
+and no real package manager,
+network or toolchain folder.
+The red arm of every finding is this round's build before its changes,
+kept beside the fixtures while the round ran;
+the released `0.2.7-alpha.27` archive was downloaded from its GitHub release,
+checked against its release's `sha256sums.txt`,
+and used only for the healthy comparison below.
+
+### What the read found, in its own words
+
+High 1,
+Medium 1,
+Low 8.
+The read's own list follows,
+copied as it stands,
+so the backticks and the line breaks in it are the read's.
+
+```text
+- H1 (High): an unmounted managed clone, as the wrapper's own design leaves it (a registration locked from its first moment,
+  a slot folder that shows only the underlay `.git` pointer, no lock file), and the locked empty mount point, are read as a lock
+  that names nothing, so `install`, the real `prune --managers` and the real `prune --toolchain` remove what only that worktree's
+  lock names. The release closes only an unlocked, prunable, empty directory, which that design does not produce. Not a
+  regression. Evidence `s20-real-stub_only_locked-a27.txt`, `s20-real-empty_locked-a27.txt`.
+- M1 (Medium): a bare or numbered rustup channel row that leaves while the same channel is installed for **another target** makes
+  `install` end 1 on every run, after its installs succeeded. The release closes the dated, beta and custom-name siblings and not
+  this one. Not a regression. Evidence `s23-bare-beside-other-target-a27.txt`, `s21-rustup-rows-matrix-a27.txt`.
+- L1 (Low): the remedy `git restore -- toolchain.lock.json` is refused by git in a mid-merge worktree (the README's "ordinary
+  case") and names a checkout that does not exist for the machine-wide lock. Evidence `s24-midmerge-a27.txt`,
+  `s27-mid-merge-candidate-remedies.txt`, `s24-machinewide-a27.txt`.
+- L2 (Low, regression): a rustup row whose channel text carries the host's own target (`1.80.0-x86_64-unknown-linux-gnu`) was
+  removed with its row by alpha.26; alpha.27 forgets the record with the false words "rustup no longer lists it" and leaves the
+  toolchain installed. Evidence `s21-rustup-rows-matrix-a27.txt`, `s21-summary-counts.txt`.
+- L3 (Low, partly new): the rustup name reader takes a version followed directly by a tuple (`1.80.0linux`) and a trailing hyphen
+  (`nightly-`) for the channel; rustup treats both as custom names. Evidence `s21-summary-counts.txt`.
+- L4 (Low, not a regression): two locks that spell one rustup toolchain two ways (`stable`, `stable-gnu`) are compared by exact
+  text, so the toolchain another lock names is removed. Evidence `s26-one-rustup-toolchain-two-spellings-a27.txt`.
+- L5 (Low): a uv row whose packageId carries an extra or a version (`foo-bar[baz]`, `foo-bar==2.0.0`) names the tool by uv's own
+  rule, and alpha.27 removes the tool; no release can install that row, so no working lock is hurt. Evidence
+  `s22-uv-name-pairs-a27.txt`, `s22b-a-row-whose-package-id-carries-an-extra-or-a-version-installs-or-not.txt`.
+- L6 (Low, unaccounted change): `prune --toolchain` now refuses (exit 1) for every prunable worktree entry whose directory stands,
+  including one whose lock is readable; the record says the round did not run `prune --toolchain`, and the line says the lock
+  "cannot be read" where it is there. Evidence `s20-probe-gitfilegone_lockthere-a27.txt`, `s20-summary.txt`.
+- L7 (Low, record): the record says the README now says, in the same place, that two states still end `install` non-zero; the
+  README diff holds no such change. Evidence `survey/readme-and-record-lines-for-l7-and-l8.txt`.
+- L8 (Low, record): at the release commit the record's section on the alpha.26 read still says its changes first ship in "the
+  release the owner makes next, which is not published", so the README's own pre-release check cannot pass by reading.
+  Evidence `survey/readme-and-record-lines-for-l7-and-l8.txt`.
+```
+
+The read's two questions,
+in its words,
+are whether an alpha.27 `install` can end non-zero after every install succeeded,
+and whether alpha.27 can remove an install a lock still names.
+Its answers were yes to both:
+the second in the two locked states of H1,
+for `install`,
+`prune --managers` and `prune --toolchain`.
+This round's answer is no to both:
+the locked states keep what their lock may name,
+and a channel installed for another target ends `install` 0.
+
+### What rustup prints, and how it names a toolchain with a target
+
+Run:
+real `rustup 1.29.3 (2026-11-11)` on this machine in a throwaway `RUSTUP_HOME` whose `toolchains/` folder held
+`1.80.0-x86_64-unknown-linux-gnu`,
+`1.80.0-beta.1-x86_64-unknown-linux-gnu`,
+`nightly-2026-11-16-x86_64-unknown-linux-gnu` and `nightly-mytoolchain`.
+`rustup show` printed,
+as its first line,
+`Default host: x86_64-unknown-linux-gnu`,
+then `rustup home:  <the throwaway folder>` and one row per installed toolchain;
+`rustup toolchain list` printed the four names,
+`nightly-mytoolchain` exactly as it is,
+and `rustup toolchain uninstall 1.80.0` printed two lines,
+`info: uninstalling toolchain 1.80.0-x86_64-unknown-linux-gnu` and `info: toolchain 1.80.0-x86_64-unknown-linux-gnu
+uninstalled`,
+and left `1.80.0-beta.1-x86_64-unknown-linux-gnu` and the rest listed.
+A second throwaway `RUSTUP_HOME` holding only `1.80.0-x86_64-unknown-linux-musl` showed the state M1 describes:
+`rustup toolchain uninstall 1.80.0` removed `1.80.0-x86_64-unknown-linux-gnu` and the musl row stayed listed,
+and `rustup toolchain uninstall 1.80.0-x86_64-unknown-linux-musl` was needed to remove that one.
+
+Read from rustup's own source (tag `1.29.3`):
+`src/cli/rustup_mode.rs`,
+`show`,
+writes `Default host: ` and then `cfg.default_host_tuple()`,
+and `toolchain_remove` in the same file resolves every name it is given with `cfg.default_host_tuple()`
+before `Toolchain::ensure_removed`,
+so the tuple `show` prints is the tuple `uninstall` resolves with.
+`src/dist/mod.rs`,
+`ParsedToolchainDesc`'s regex,
+reads `<channel>[-<date>][-<target>]` where the target after a hyphen is one character or more,
+`PartialToolchainDesc::resolve` fills every part a name leaves out from that host tuple
+(`host.arch`,
+`host.os`,
+`host.env`),
+and `ToolchainDesc`'s `Display` writes the resolved name back.
+`src/dist/target_tuple.rs`,
+`PartialTargetTuple::new`,
+accepts a tuple only when each of its parts is a name from `src/dist/target_tuple/known.rs`.
+`src/config.rs`,
+`list_toolchains`,
+collects the names of the directories under `toolchains/` that parse as a toolchain name,
+and `src/cli/common.rs`,
+`list_toolchains`,
+prints `toolchain.to_string()` with ` (active, default)`,
+` (default)` or ` (active)` after it.
+
+### H1: a locked registration is a lock that could not be read
+
+Held,
+and fixed.
+The red,
+on this round's build before its changes,
+on the state the wrapper's own design leaves
+(a slot folder holding only the `.git` file git wrote,
+its registration locked,
+no `toolchain.lock.json`):
+`list` ended 1 with `leftover  would remove` for both stale installs,
+`prune --managers` removed both,
+`prune --toolchain` deleted the cargo version folder only that lock names,
+and `list` then ended 0 with the installs gone.
+The same in the state where the slot is an empty directory and the registration is locked.
+The mechanism:
+`git worktree list --porcelain` prints `locked <reason>` and never `prunable` for a locked entry
+(a probe of git 2.56.1 in this round printed exactly that in every locked state,
+including the slot holding only the `.git` file and the slot whose directory is gone),
+so the state the alpha.26 round fixed never covered it:
+that round saw a prunable entry whose directory stands,
+and a locked registration is never prunable.
+A lock file that is not there was read as one that names nothing.
+`ListedWorktree` now carries `locked`,
+and a locked entry whose lock file is not there is carried as a lock the run could not read:
+every install it would have judged stays,
+and its line names both readings and the remedy for a locked entry.
+Green,
+with the same fixtures:
+`list` and `prune --managers --dry-run` end 0 and say
+`left the pnpm package foo 1.0.0 alone: the lock <the clone's lock> is behind the worktree <the slot>, which git lists as locked and whose toolchain.lock.json is not there (a managed clone that is not mounted keeps only the `.git` file git wrote in its slot, and a worktree a person emptied keeps nothing), so it cannot be read, so nothing it might still ask for is removed; mount that disk if the worktree is on one, or run `git worktree unlock <the slot>` and then `git worktree remove <the slot>` if it is gone`,
+the real `prune --managers` removes nothing,
+the real `prune --toolchain` refuses with the same words and `nothing was deleted`,
+and the installs and the cargo version folder stand.
+Controls,
+each run with both arms:
+a healthy registered worktree keeps everything;
+a locked entry whose directory is gone keeps everything and names unlock-and-remove;
+an unlocked entry whose directory stands and is empty keeps everything and names the two readings it cannot tell apart;
+the unlocked empty directory after `git worktree prune` removes what nothing names,
+which is the recorded design.
+
+### What tells an unmounted clone from a worktree a person emptied on purpose
+
+The registration's own lock,
+which git prints.
+A managed clone that is not mounted is a registration the wrapper locks from its first moment and keeps locked through
+unmounts,
+and its lock file lives inside the clone,
+so the slot holds the `.git` file git wrote and nothing else.
+A worktree a person emptied is not locked,
+and git marks its entry prunable because the `.git` file the entry points at is gone.
+So the two states that a person cannot tell apart by looking at the directory are told apart here by the flag:
+a locked registration whose lock file is not there keeps what its lock may name,
+and an unlocked prunable registration whose directory stands keeps it too,
+because an unmounted disk that is not a managed clone looks exactly like a worktree a person emptied.
+Where nothing tells them apart,
+the installs stay:
+that is the rule the alpha.26 round wrote for the unlocked state,
+and this round wrote it for the locked one.
+
+### M1: a channel is checked by the toolchain it resolves to on this host
+
+Held,
+and fixed.
+The red,
+on this round's build before its changes,
+in three variants and with three controls:
+a bare `nightly` beside `nightly-x86_64-unknown-linux-musl`,
+`1.80.0` beside `1.80.0-aarch64-unknown-linux-gnu`,
+and `stable` whose host toolchain a person had already removed beside `stable-x86_64-unknown-linux-musl`:
+the first `install` ran `rustup toolchain uninstall nightly`,
+which took only the host directory,
+then ended 1 with
+`exited 0 for the rustup toolchain nightly (installed for the row rust), but rustup still lists it at nightly`,
+and the second `install` ended 1 again.
+Green after the change:
+all three end 0 on both runs,
+the sibling toolchain stays installed,
+and the third leaves `forgot the record of the rustup toolchain stable (it was installed for the row rust): rustup no longer lists it`,
+which is true of the toolchain that row installed.
+The controls keep their answers:
+the bare `nightly` beside a dated nightly ends 0 and removes the host toolchain,
+a custom-named neighbour (`nightly-mytoolchain`,
+`nightly-a-b-c`,
+`stable-x86_64-foo`) ends 0,
+and the bare `nightly` alone ends 0.
+The mechanism:
+`the_rustup_answer` asked whether any listing row's channel text was the entry's channel,
+and a row of another target has the same channel text;
+`rustup toolchain uninstall <channel>` resolves the name against the host,
+so it never removes the sibling,
+and the read-back found the sibling and failed the row.
+Now,
+once the listing has answered,
+the run asks `rustup show` for the default host tuple (with `RUSTUP_AUTO_INSTALL=0`,
+as every rustup question here is asked),
+resolves the entry's channel with it,
+and answers `listed` only when the listing holds that directory name.
+What it costs:
+one more `rustup show` per rustup entry this run judges,
+and a `rustup show` whose first line this release cannot read falls back to the channel text alone,
+which is the answer every release before this one gave.
+
+The matrix the read built,
+run again with both arms:
+123 pairs of one recorded channel and one listing row,
+each in an account of its own,
+with the oracle being the directory `rustup toolchain uninstall <channel>` resolves to on this host.
+The build before this round read the row as rustup does in 79 pairs and this round's build in 122;
+43 pairs were wrong before and are right now,
+40 of them a row of another target of the channel (eight target shapes in four channels) or a channel with a bare
+trailing hyphen,
+and 3 a name that resolves to the toolchain it spells (L2).
+No pair is right before and wrong now,
+and in no pair does this round say listed while `rustup` would not remove the row and `install` end 1.
+The one pair that reads as absent in both arms is a dated nightly's own row,
+forgotten for `cargo-shadow lean` by design before any manager is asked.
+
+### L1: the remedy names commands that work where it is printed
+
+Held,
+and fixed.
+The red,
+on this round's build before its changes:
+the line for a lock that is not JSON ended
+`put the committed copy back with `git restore -- toolchain.lock.json` in that checkout`,
+and in a worktree in the middle of a merge git refused it
+(`error: path 'toolchain.lock.json' is unmerged`,
+exit 1),
+while for the machine-wide lock the same words pointed at a folder that is no repository
+(`fatal: not a git repository`,
+exit 128).
+Green after the change:
+the line ends
+`finish the merge and commit it, or abort it with `git merge --abort`, or put the committed copy back with `git checkout HEAD -- <the lock>` where that checkout is; the machine-wide lock, which is in no checkout, is put back from the copy you keep of it`,
+and both commands were run where the line says:
+`git merge --abort` in that worktree ended 0 and the lock was read again
+(`left the pnpm package foo 1.0.0 alone: the lock <the lock> still names it`),
+and `git checkout HEAD -- toolchain.lock.json` in a second account with the same conflict ended 0,
+left `git status --short` empty,
+and the lock was read again.
+What it costs:
+the sentence is longer,
+and a lock outside a checkout still needs its owner to keep a copy of it.
+
+### L2: a channel spelled with the host's own target is the toolchain that row installed
+
+Held,
+and fixed by M1's resolution,
+which is why the read put it here.
+The red,
+on this round's build before its changes:
+a recorded `1.80.0-x86_64-unknown-linux-gnu` whose row left was forgotten with
+`forgot the record of the rustup toolchain 1.80.0-x86_64-unknown-linux-gnu (it was installed for the row rust): rustup no longer lists it`,
+while the toolchain stood installed.
+Green after the change:
+the same account removes it with
+`removed the rustup toolchain 1.80.0-x86_64-unknown-linux-gnu (it was installed for the row rust, which no row of the lock declares any more)`.
+The mechanism:
+the row's channel text was compared with the entry's package,
+and a name spelled with the host's own triple has that triple as its channel text's target,
+so it matched no entry;
+resolving the name with the host tuple gives the name itself,
+because `PartialToolchainDesc::resolve` fills only the parts the name leaves out.
+
+### L3: a channel needs the hyphen and a target rustup would read
+
+Held,
+and fixed.
+The red,
+on this round's build before its changes:
+`1.80.0linux`,
+`1.80.0x86_64-unknown-linux-gnu`,
+`1.80.0-beta.1linux`,
+`nightly-`,
+`stable-` and `1.80.0-` were each read as the channel before the text,
+so a custom toolchain named that way kept the channel's toolchain looking installed and `install` ended 1 on every run.
+Green after the change:
+each of them reads as no channel at all,
+which is what rustup reads,
+because `ParsedToolchainDesc`'s pattern needs the hyphen before the date or the target and one character or more after it.
+The controls keep their answers:
+`1.80.0-x86_64-unknown-linux-gnu`,
+`nightly-x86_64-unknown-linux-gnu` and `nightly-2026-11-16-x86_64-unknown-linux-gnu` are still their channels' toolchains.
+
+### L4: two locks that spell one toolchain two ways name one toolchain
+
+Held,
+and fixed.
+The red,
+on this round's build before its changes:
+a checkout that recorded `stable` removed the toolchain
+(`removed the rustup toolchain stable (...)`) while another registered worktree's lock named `stable-gnu`,
+and again while it named `stable-x86_64-unknown-linux-gnu`;
+and a checkout that recorded `1.80.0` removed it while another lock named `1.80.0-x86_64-unknown-linux-gnu`.
+Green after the change:
+each of those keeps the toolchain with
+`left the rustup toolchain stable alone: the lock <the other lock> still names it (it was installed for the row rust)`.
+The control keeps its answer:
+`1.80.0` against `1.80` are two directories,
+so the toolchain is removed as it was.
+The mechanism:
+a lock's rustup channel is now stored,
+and an entry's channel looked up,
+by the directory rustup resolves the name to with the host tuple,
+which is the same key M1 answers with.
+What it costs:
+the host tuple is asked only when this run judges a rustup entry that is not a dated nightly,
+so a dated nightly keeps the recorded design that `cargo-shadow lean` owns its retirement without this tool asking
+rustup about it,
+and a run that only judges pnpm or uv entries asks nothing.
+
+### L5: an extra or a version in a uv packageId is answered from the record, not fixed
+
+Both held as the read found it,
+and answered from the rule that decided it:
+a uv tool is compared by the name uv itself uses (`README.md`,
+the bullet on the known locks,
+which the alpha.26 round wrote for its M2),
+and uv's `normalize` refuses `foo-bar[baz]` and `foo-bar==2.0.0` outright,
+so neither is a name a uv tool is filed under.
+This round ran a row whose own checkout spells its packageId that way:
+`install` ended 1 and recorded nothing,
+with the tool present under the name uv had filed it,
+so no lock this tool wrote can hold such a text,
+and the removal the read built removes the tool only for a hand-written lock that no run could have installed.
+What it costs:
+a hand-written lock that names a requirement instead of a name still loses the tool its early text names;
+the alternative is to read extras and specifiers out of a packageId,
+which would claim an install this tool never made and make `install` accept a row it refuses today.
+
+### L6: a lock file that is there is read, and the refusal that stays is recorded
+
+Held,
+and fixed in the part that was false,
+recorded in the part that was intended.
+The red,
+on this round's build before its changes,
+on a worktree whose `.git` file was gone and whose `toolchain.lock.json` stood:
+the entry is prunable,
+and both the entry's line and `prune --toolchain` said the lock
+`is behind the worktree <the worktree>, which git lists and marks prunable ... so it cannot be read`,
+while the file was there and readable;
+`prune --toolchain --dry-run` ended 1 where the release before ended 0,
+and the real `prune --toolchain` deleted nothing.
+Green after the change:
+a lock file that is there is handed to the reader whatever state git marks the entry in,
+so the same state says
+`left the pnpm package foo 1.0.0 alone: the lock <the lock> still names it (it was installed for the row npm:foo)`,
+and `prune --toolchain --dry-run` ends 0 with `nothing to delete`.
+What stays,
+and is recorded here for the first time:
+`prune --toolchain` refuses,
+with `nothing was deleted`,
+for every state whose lock cannot be read,
+which now includes a locked registration whose lock file is not there and an unlocked prunable entry whose
+directory stands.
+The release before deleted the cargo version folder on the silence of an empty mount point;
+that was the behaviour the alpha.26 round wrote away for the manager retirement and did not say it had for
+`prune --toolchain`.
+The reason it refuses is the one the whole file is about:
+a lock read as naming nothing is a lock that protects nothing,
+and this command deletes directories,
+so a person at a terminal is told which state to repair rather than having versions deleted on a directory that is
+there with no lock in it.
+What it costs:
+a worktree a person emptied on purpose keeps its cargo version folders until `git worktree prune` clears the entry,
+and then the next run removes what nothing names.
+
+### L7: the record no longer claims a README change that is not there
+
+Held,
+and answered in the record rather than in the README.
+The read found the paragraph above the alpha.26 section's L4 saying "the README now says so in the same place",
+where the README holds no such change:
+the diff of `ea62e3434a..997efdbf10` has no line about the two states in that passage,
+and neither does the list of passages that round changed.
+That paragraph now says what is true:
+both states are named in the README where they were named before that round,
+in the bullet on a removal the manager refuses and the bullet on a record this release cannot read.
+No behaviour changed for this finding.
+
+### L8: the alpha.26 section's "first shipped" line now names the release that shipped it
+
+Held,
+and answered in the record.
+At the release commit the alpha.26 section still said its changes first ship in "the release the owner makes next,
+which is not published".
+`0.2.7-alpha.27`'s release commit `997efdbf10` carries all three of that round's changes
+(they are ancestors of it),
+so that line now names `0.2.7-alpha.27` and its release commit,
+and says what the stale reading was.
+The check `README.md` prescribes is a reading of this file,
+so it can pass now,
+and this round's own section carries the same shape:
+it names the release the owner makes next,
+and that release's commit must bring it up to date.
+
+### Changes no record accounts for, answered
+
+The read's last section named three changes the alpha.26 round's record did not account for.
+Each is answered here.
+
+- `prune --toolchain` refusing for a prunable entry whose directory stands:
+  answered in L6 above,
+  with the false part fixed and the intended part recorded.
+- The visible effect of the `uv_key` change in `observe/what_a_program_prints.rs`:
+  a row whose uv package is spelled with a capital,
+  an underscore or a dot now installs where the release before ended 1
+  with "`uv tool list` then reports Foo_Bar absent".
+  That is the half of the alpha.26 round's M2 that its record did not announce,
+  and it is announced here:
+  uv's own name rule is the one comparison every uv name in this crate goes through,
+  and the observer that reads `uv tool list` asks by it,
+  so the route that verifies a uv install and the retirement that asks about it agree.
+  This round ran the alpha.27 arm of that row with the spellings `Foo_Bar` and `foo.bar`:
+  `install` ended 0,
+  the record kept the row's own spelling,
+  and `uv tool state` held the tool under the name uv files it by.
+  The alpha.26 arm is the read's own observation,
+  and this round did not re-run that release.
+  It is a good change with no repair behind it.
+- Nothing else:
+  `Cargo.toml` and `Cargo.lock` changed by the version alone in that release,
+  so no dependency moved.
+
+### The README's passages this round changed
+
+- A rustup row's channel is resolved with the host tuple `rustup show` prints,
+  which is the tuple `rustup toolchain uninstall` resolves with,
+  so another target of the same channel is another toolchain,
+  a row that spells the channel with the host's own triple is the toolchain it installed,
+  and a name whose channel is not followed by a hyphen and a target is a custom name.
+- A known lock's rustup channel is compared by the directory rustup resolves it to,
+  so `stable`,
+  `stable-gnu` and `stable-x86_64-unknown-linux-gnu` are one toolchain.
+- A registered worktree git lists as locked and whose lock file is not there is a lock that could not be read,
+  with its line and its two remedies,
+  and the lock flag is named as what tells it from a worktree a person emptied.
+- A lock file that is there is read whatever state git marks its entry in,
+  and `prune --toolchain` refuses for the states whose lock cannot be read.
+- The remedy for a lock that is not JSON names two commands that work while the path is unmerged,
+  `git merge --abort` and `git checkout HEAD -- <the lock>`,
+  says `git restore` is refused there,
+  and says the machine-wide lock is in no checkout.
+
+### The released binary against this round's build, on a healthy fixture
+
+Both arms ran the same scenario in accounts of the same layout:
+a checkout that installed `npm:foo` and `pipx:bar` through stand-ins,
+a second registered worktree whose lock is readable and names everything,
+then `install`,
+`list`,
+`prune --managers --dry-run` and `install` again.
+Compared after normalising the account path and the binary label:
+no difference at all,
+in the lines printed or in the exit statuses.
+The probe that shows the comparison can see a difference is the state H1 is about,
+a locked registration whose slot holds only the `.git` file:
+the released binary prints `leftover  would remove` for both installs,
+ends `list` 1,
+and removes both,
+while this round's build keeps both,
+names the clone's lock,
+and ends `list` 0.
+What this does not show:
+any state the fixes were not written for,
+and the verbs neither arm ran (`update`,
+`outdated`,
+`verify-archive` and the bare `prune`).
+
+### What this round did not run
+
+- A real `pnpm`,
+  `uv`,
+  `bin` or `cargo`,
+  and no network from any build of the tool.
+- An actual unmounted ZFS clone:
+  the slot was a fixture directory holding what Git records of one (the `.git` file git wrote,
+  the entry locked),
+  and no ZFS command and no mount ran.
+- The wrapper's own add that registers such a clone,
+  read from `package/git-policy/cli/SPEC.md` and the planning document instead.
+- The daily update,
+  whose use of `install` as a hard step this round also took from the read.
 - Windows and macOS.
