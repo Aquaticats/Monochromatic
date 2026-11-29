@@ -44,7 +44,8 @@ the placement above keeps the build as it is.
 
 ## What is not known
 
-- Whether every cross-module function reference is affected, or only some.
+- Whether every cross-module function reference is affected,
+  or only some.
   One function in one package was observed.
   `PROVIDER_POOLS` and `poolNamed` crossed the same chunk boundary and were imported correctly,
   so the failure is not "any binding from another module".

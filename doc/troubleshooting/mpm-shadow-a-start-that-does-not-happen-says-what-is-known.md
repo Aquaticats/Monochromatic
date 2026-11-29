@@ -158,7 +158,8 @@ with what a shell does for each:
   a start whose argument pointers are bad,
   which a shell does not build,
   so a hand run cannot repeat it
-  (from `man 2 execve`, not measured).
+  (from `man 2 execve`,
+  not measured).
 - `ENOTDIR` and `EISDIR`:
   numbers 20 and 21;
   the shell repeats them.

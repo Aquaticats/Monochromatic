@@ -51,7 +51,11 @@ const LEADING_FLAGS: &[&str] = &["-H", "-L", "-P", "-E", "-X", "-d", "-s", "-x"]
 
 /// What:
 /// `const VALUE_FLAGS: &[&str]` is a private constant list of the `find` and `bfs` options that take the argument
-/// after them as a value (a pattern, a number, a path, a name), never as an option of their own.
+/// after them as a value (a pattern,
+/// a number,
+/// a path,
+/// a name),
+/// never as an option of their own.
 /// `&[&str]` is a borrowed read-only list of string slices (the siblings are `Vec<&str>` / `[&str; 36]`).
 /// Why:
 /// The next argument of `find . -name --help` is the pattern spelled `--help`,
@@ -130,7 +134,8 @@ fn flag_takes_a_value(token: &str) -> bool {
 
 /// What:
 /// `fn value_positions(arguments: &[String]) -> Vec<bool>` declares a private function returning one answer per
-/// argument: `true` when that argument is the value of the option before it.
+/// argument:
+/// `true` when that argument is the value of the option before it.
 /// Why:
 /// Both the information-flag exemption and the `-maxdepth` reading need the same answer,
 /// and a value must never be read as an option.

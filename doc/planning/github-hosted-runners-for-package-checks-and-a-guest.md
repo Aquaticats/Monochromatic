@@ -119,14 +119,25 @@ The recommended option is named with what its recommendation rests on.
 2.  **Where should the wrapper's container gate run?**
     Recommended:
     on a hosted runner per batch,
-    with a red re-run locally (option 2 of 3),
-    after one trial run of the gate on a runner.
-    **Inferred**:
-    no gate has run on a runner,
-    so a green batch's verdict would rest on an unmeasured image and kernel for the first time;
-    the local re-run is what keeps a red explainable.
+    with a red re-run locally (option 2 of 3).
+    **Measured on 2026-11-28**:
+    one trial run of the gate on a hosted runner reached the gate's own verdict line,
+    `gate-exit-status=1`,
+    after the suite's own `Summary [1174.720s] 12787 tests run: 12786 passed (9 slow), 1 failed, 52 skipped`,
+    with the runner's image,
+    kernel,
+    podman,
+    CPU level,
+    memory,
+    disk and both containers' memory peaks recorded in "The trial run of 2026-11-28".
+    **Still inferred**:
+    that a green gate is reachable on a runner,
+    because both runs that ran the suite were red,
+    and which side of the wrapper's own 120-second bound the one repeating failure belongs to;
+    the local re-run is still what keeps a red explainable.
     A yes puts a workflow file on `main`,
-    dispatched by the session once per batch;
+    dispatched by the session once per batch,
+    carrying what the trial showed the job needs beyond the gate's own task;
     it does not change what a release waits for,
     which decision 2 states.
 3.  **Should the wrapper's ZFS guest arms gain a hosted second path?**
@@ -167,15 +178,14 @@ The recommended option is named with what its recommendation rests on.
 
 Which of these wait for a trial:
 
-- decision 2 waits:
-  both hosted options follow one trial run of the gate on a runner,
-  and the trial is the session's own step (see "The trial of the container gate").
-  It is a workflow file on a branch of this repository,
-  started by a push to that branch:
-  it spends free hosted minutes,
-  adds no required check and no trigger on `main`,
-  and the session reads its log and records its figures here before any option of decision 2 is chosen.
-- all the others can be answered now.
+- none any more.
+  The trial decision 2 waited for has run:
+  six pushes of one workflow file on a branch,
+  the sixth reaching the gate's own verdict line,
+  with its figures in "The trial run of 2026-11-28".
+  What decision 2 waits for now is the owner's choice.
+- every other question could be answered before it,
+  and still can.
 
 Two things this file settles itself,
 and does not ask:
@@ -803,24 +813,32 @@ not the gate.
 
 ### What a gate on a runner must still answer
 
-No record shows any of the following working on a fresh runner,
-and this round measured none of them because none can be measured without a hosted run:
+The trial run of 2026-11-28 answered all of the following on a fresh runner,
+and "The trial run of 2026-11-28" records each answer with the line it printed:
 
 - the `docker.io` pull of the CachyOS base image,
+  at `cachyos-v4` on one machine and `cachyos-v3` on another,
   and its anonymous pull is counted per address,
-  whose limit no record here reads,
-  then a `pacman` transaction with network access;
+  whose limit no record here reads;
+- the `pacman` transaction with network access,
+  which the derived base image's build ran in 19 seconds on each of the two full runs;
 - `cargo-shadow lean records target/verification` inside the worktree;
-- the cgroup read at `/sys/fs/cgroup/.../libpod-<id>.scope` on a runner whose user manager differs;
+- the cgroup read at `/sys/fs/cgroup/.../libpod-<id>.scope` on a runner whose user manager differs,
+  which the peaks reader made for both containers;
 - container user `1000:1000` against the runner's user 1001 and its `/home/runner` workspace;
 - the host seccomp profile edit,
-  and the runner's kernel version,
-  which the trial never printed (this host runs `7.3.5-2-cachyos`,
-  and its podman is 6.2.1 against the runner's 5.7.0);
+  derived from `/usr/share/containers/seccomp.json` with no write to it;
+- the runner's kernel version,
+  `7.0.0-1020-azure`,
+  against this host's `7.3.5-2-cachyos`,
+  and the runner's podman 5.7.0 against this host's 6.2.1;
 - which CPU level the base image resolves to there,
   because `-v4` needs AVX-512 and `-v3` AVX2,
-  and the trial's three processor models were not read for either;
-- the gate's disk footprint.
+  and a machine with AVX-512 got `x86-64-v4 (supported, searched)` while one without it got `cachyos-v3`;
+- the gate's disk footprint,
+  7.76 GB and 7.81 GB of images on the two full runs.
+
+What those runs did not settle is listed under "What one run does not show" in that subsection.
 
 ## The trial of the container gate
 
@@ -850,7 +868,9 @@ because a dispatch of a file that exists only on a branch cannot start
 releases run in CI,
 "Limits").
 The trial's own push also starts every other workflow of this repository whose filters match that branch,
-which the trial's record did not check.
+which the first trial's record did not check and this round's did:
+a parse of every `.github/workflows/*.yml` finds every `push` trigger filtered to `main`,
+so a push to the trial branch started nothing but the trial's own workflow.
 
 The trial the decision-2 options rest on:
 
@@ -868,6 +888,549 @@ The trial the decision-2 options rest on:
 - read once,
   against the figures in this file,
   and recorded before any option of decision 2 is chosen.
+
+### The trial run of 2026-11-28
+
+The trial took six pushes,
+and the sixth is the run this trial is read from:
+`46198745678`,
+2026-11-28T22:51:41Z,
+a `push` to `trial/hosted-runner-container-gate-2026-11-28`,
+ending on the gate's own last line,
+`gate-exit-status=1`,
+with one failing test.
+Each of the five before it stopped on something the job lacked,
+and each stop is the workflow file's and not the gate's:
+
+- `46194765184`,
+  2026-11-28T22:04:16Z,
+  commit `55acf10414`:
+  the job asked `task-run` for the gate's task,
+  and `task-run` reads `task.ts` files,
+  which the wrapper's package does not have.
+  It stopped in five seconds with `task-cli: missing task file:` and the absolute path of
+  `package/git-policy/cli/task.ts` after it.
+  The gate's own unit runs the task with `mise`,
+  so the job installs mise.
+- `46195110340`,
+  2026-11-28T22:08:15Z,
+  commit `f46985e99a`:
+  the gate reached its sidecar lock check and refused,
+  because the job had fetched only the wrapper's locked crates while the fuzz sidecar's lock names `libfuzzer-sys`,
+  which was not in the registry cache:
+  `cli.fuzz: its Cargo.lock no longer agrees with cli/Cargo.lock`.
+- `46195363977`,
+  2026-11-28T22:11:08Z,
+  commit `0f63dd6b33`:
+  the gate's own pull refused,
+  `Pulling docker.io/cachyos/cachyos-v4:latest failed (status 125) and the host holds no copy. Error: unknown flag: --policy`,
+  because that job ran on `ubuntu-24.04`,
+  whose podman is 4.9.3 and has no `--policy` on `pull`.
+- `46195788134`,
+  2026-11-28T22:16:06Z,
+  commit `14c40329ea`:
+  with the image pulled by the job,
+  the gate's pull failed with its documented warning and the gate went on to build the derived base,
+  where buildah read the Containerfile's `RUN <<'PY'` heredoc as a step with no body and then `Build error: Unknown instruction: "IMPORT"`.
+  Same image,
+  same reason:
+  podman 4.9.3.
+- `46196169797`,
+  2026-11-28T22:20:38Z,
+  commit `23c0ebadcd`:
+  on `ubuntu-latest`,
+  whose podman is 5.7.0,
+  the gate ran to its summary and then the step ended with `Process completed with exit code 1` and no verdict line at all,
+  because GitHub runs a `shell: bash` step as `bash -e` and the failing pipeline ended the script before it read the gate's status.
+- `46198745678`,
+  2026-11-28T22:51:41Z,
+  commit `7d1edff8e9`:
+  the run read here.
+
+Two of the six,
+`46196169797` and `46198745678`,
+ran the whole gate:
+the derived base image,
+the test image,
+the suite and Clippy.
+The four before them never started a container.
+
+#### What the runner was
+
+Run `46198745678`'s own prints,
+from its steps "Print the runner before the gate" and "Print the runner after the gate":
+
+- image `ubuntu-26.04`,
+  kernel release `7.0.0-1020-azure`;
+- processor `AMD EPYC 7763 64-Core Processor`,
+  four CPUs,
+  `VT-x`,
+  no AVX-512 among the CPU flags,
+  and the loader's report `x86-64-v4` with no `(supported, searched)` beside `x86-64-v3 (supported, searched)`,
+  so the repository's resolver chose `docker.io/cachyos/cachyos-v3:latest`;
+- podman 5.7.0,
+  buildah 1.42.1,
+  `cgroupManager: systemd`,
+  `cgroupControllers` of `cpu`,
+  `memory` and `pids` with no `io`,
+  and `seccompEnabled: true` at `/usr/share/containers/seccomp.json`;
+- `MemTotal` 15,983 MiB,
+  `MemAvailable` 14,888 MiB,
+  and 3,071 MiB of swap with none of it used;
+- free disk on `/`:
+  145G of size and 86G available (41 percent used) before the free-disk step,
+  105G available (28 percent) after it,
+  and 97G available (34 percent) after the gate;
+- the images after the gate:
+  `cachyos/cachyos-v3` 1.22 GB,
+  the derived base 2.21 GB and the test image 4.33 GB,
+  7.76 GB together.
+
+The run before it,
+`46196169797`,
+landed on a different machine and a different CPU level:
+`Intel(R) Xeon(R) Platinum 8370C`,
+with AVX-512,
+the loader reporting `x86-64-v4 (supported, searched)`,
+`cachyos-v4` (1.24 GB),
+a derived base of 2.23 GB,
+a test image of 4.34 GB and `MemAvailable` 14,892 MiB,
+with the same kernel release and the same podman.
+So the runner's processor is not one model,
+and the resolver took the level each machine could run.
+
+#### Each step, from the run's own timestamps
+
+Run `46198745678`,
+step start to step end as GitHub recorded them:
+
+- Set up job,
+  2026-11-28T22:51:44Z to 22:51:45Z,
+  one second;
+- Checkout,
+  22:51:45Z to 22:52:12Z,
+  27 seconds;
+- Print the runner before the gate,
+  22:52:12Z to 22:52:24Z,
+  12 seconds;
+- Free disk space on the runner,
+  22:52:24Z to 22:54:06Z,
+  102 seconds;
+- Set up node,
+  pnpm and the task CLI,
+  22:54:06Z to 22:54:18Z,
+  12 seconds;
+- Install the repository tools,
+  Install mise and Resolve the pinned Rust toolchain,
+  each under two seconds;
+- Install the pinned Rust toolchain,
+  22:54:19Z to 22:54:29Z,
+  10 seconds;
+- Fetch the locked crates,
+  22:54:29Z to 22:54:32Z,
+  three seconds;
+- Pull the CachyOS base image at this CPU's level,
+  22:54:32Z to 22:54:47Z,
+  15 seconds;
+- Run the gate,
+  22:54:47Z to 23:22:12Z,
+  27 minutes 25 seconds;
+- Print the runner after the gate,
+  23:22:12Z to 23:22:14Z,
+  two seconds.
+
+Inside the gate's own log,
+from its own timestamps:
+`cargo-shadow lean records target/verification` at 22:54:49Z,
+the derived base image's `COMMIT` at 22:55:08Z,
+the test image's `COMMIT` at 23:02:20Z,
+the suite's first test at 23:02:29Z,
+nextest's summary at 23:22:04Z and the verdict line at 23:22:12Z.
+The Clippy container's cgroup took its last sample at 23:08:43Z,
+so Clippy ran about six minutes beside the suite.
+
+#### The gate's own lines
+
+```text
+# run 46198745678, the step "Run the gate", from its own log
+    Starting 12787 tests across 4 binaries (52 tests skipped)
+     Summary [1174.720s] 12787 tests run: 12786 passed (9 slow), 1 failed, 52 skipped
+gate-exit-status=1
+```
+
+The `gate-exit-status=` value is the gate task's own exit status,
+which the file writes the way `package/git-policy/cli/bin/native-gate-unit.ts` writes it.
+It is `1` and not the `2` of the example under decision 2 option 2,
+because the number is whatever the failing step returns and a red suite returns `1`.
+
+#### Both containers' `memory.peak`
+
+`bin/native-gate-container-peaks.ts` followed the gate's log,
+read each container's own `libpod-*.scope` every 500 ms,
+and printed its own last line,
+`3079 samples of suite, clippy written to /home/runner/work/_temp/container-gate-peaks.jsonl; every container ended`.
+The step "Print the runner after the gate" read their maxima:
+
+```text
+# run 46198745678, the step "Print the runner after the gate"
+clippy container: memory.peak 5610471424 bytes, memory.max 8589934592 bytes, oom_kill 0, 741 samples
+suite container: memory.peak 1145188352 bytes, memory.max 4294967296 bytes, oom_kill 0, 2340 samples
+```
+
+So the suite's container peaked at 1,092.3 MiB of its 4,096 MiB bound and Clippy's at 5,350.9 MiB of its 8,192 MiB bound,
+and neither bound killed anything.
+Both scopes were read at `/sys/fs/cgroup/user.slice/user-1001.slice/user@1001.service/user.slice/libpod-<id>.scope`,
+which is the path `bin/native-gate-container-cgroup-memory.ts` builds,
+on a runner whose user manager is the runner image's own.
+
+#### Every failure, by name
+
+Run `46198745678` failed one test,
+and its log holds the assertion and the reason:
+
+```text
+# run 46198745678, the step "Run the gate"
+    thread 'landing::service_object_questions_left_to_git::tests::a_request_too_large_for_one_command_line_reaches_git' (53867) panicked at src/native/landing/service_object_questions_left_to_git_tests.rs:307:5:
+    assertion `left == right` failed: a request this large still reaches Git
+      left: None
+     right: Some(true)
+```
+
+That log's own warning line names what happened to the Git step the test waits for:
+the step `ran for 120 seconds, the longest the wrapper lets one step run, and was ended`,
+so the landing had no answer to give.
+
+Run `46196169797` failed the same test at 120.232 s and one more,
+`merge_isolation::a_clean_index_conflict_is_native_gits` (0.676 s),
+whose log holds a fixture copy that found `maintenance.lock` gone:
+
+```text
+# run 46196169797, the step "Run the gate"
+    cp: cannot stat '/work/package/git-policy/cli/target/gate-fixtures/process-288179/native-binary-288179-0-merge-clean-index-conflict/wrapped/.git/objects/maintenance.lock': No such file or directory
+    thread 'merge_isolation::a_clean_index_conflict_is_native_gits' (288183) panicked at src/native/binary/binary_merge_isolation_tests.rs:155:5:
+    the copy of "/work/package/git-policy/cli/target/gate-fixtures/process-288179/native-binary-288179-0-merge-clean-index-conflict/wrapped" failed
+```
+
+That test passed in the next run,
+so it reads as a raced copy of a fixture that `git maintenance` is writing in,
+not a verdict about the wrapper on a runner.
+The four stops listed at the start of this subsection are failures of the job,
+and each is named there with the line it printed.
+
+#### Beside this machine
+
+Each figure this file already held,
+and the run's own beside it:
+
+- kernel release:
+  the runner `7.0.0-1020-azure`,
+  this host `7.3.5-2-cachyos`;
+- podman:
+  the runner 5.7.0 on `ubuntu-latest` and 4.9.3 on `ubuntu-24.04`,
+  this host 6.2.1;
+- processor:
+  the runner one of `AMD EPYC 7763` and `Intel Xeon Platinum 8370C`,
+  four CPUs each,
+  this host an `AMD Ryzen 9 7950X` with 32 threads;
+- the CPU level the base image needs:
+  the machine with AVX-512 reported `x86-64-v4 (supported, searched)` and ran `cachyos-v4`,
+  the machine without it reported `x86-64-v4` alone and ran `cachyos-v3`,
+  and this host reports `x86-64-v4 (supported, searched)`;
+- `MemAvailable` at job start:
+  the runner 14,888 MiB,
+  against the four first-trial runs' 15,159,
+  15,170,
+  15,104 and 14,922 MiB,
+  and this host's 22,524 MiB measured at 2026-11-28T17:03:50-05:00 under other sessions' work;
+- free disk:
+  the runner 105G available after its free-disk step and 97G after the gate,
+  this host 1.6T available on a 1.7T pool;
+- the gate's images:
+  the runner 7.76 GB from three images,
+  this host's eleven gate images of 4.32 to 4.36 GB,
+  derived bases of 2.22 to 2.27 GB and the pulled base of 1.24 GB;
+- the suite:
+  the runner `Summary [1174.720s] 12787 tests run: 12786 passed (9 slow), 1 failed, 52 skipped`,
+  this host `Summary [1104.852s] 12517 tests run: 12517 passed (6 slow), 51 skipped` on an older commit of the same crate,
+  whose test count the crate has since raised;
+- the suite's container peak:
+  the runner 1,092.3 MiB,
+  this host 1,486.0 MiB,
+  both inside the 4,096 MiB bound;
+- Clippy's container peak:
+  the runner 5,350.9 MiB,
+  this host 5,278.7 MiB at the highest of its five gates of 2026-11-27,
+  both inside the 8,192 MiB bound;
+- the gate's own length:
+  the runner 27 minutes 25 seconds,
+  this host 20.4 to 41.8 minutes over twelve logs,
+  median 26.1,
+  with two recorded unit runs of 20 minutes 36 seconds and 21 minutes 43 seconds;
+- the image build's memory:
+  unmeasured on the runner,
+  because the peaks reader watches the suite's container and Clippy's and not the build's,
+  against this host's measured compile peak of 5,363.4 MiB.
+
+#### What one run does not show
+
+- Whether the failing test is the runner's or the wrapper's.
+  It failed in both runs that reached the suite,
+  at 120.2 and 120.3 seconds,
+  against a wrapper bound of 120 seconds,
+  and it passed in this host's gates;
+  nothing here says which side of that bound is wrong.
+- Whether a green gate is reachable on a runner.
+  Both runs that ran the suite were red,
+  one on two tests and one on one.
+- The gate's length on a green run:
+  both were red and both ended at the suite's summary.
+- The image build's own peak memory.
+- The disk the containers write beside their images,
+  which this run did not press.
+- Anything about a second machine at once:
+  the two runs that ran the suite went one after the other,
+  so the `MemAvailable` figures are one job's on an otherwise idle runner.
+- Whether the anonymous pull of the base image meets a Docker Hub limit,
+  which a trial of one run per machine cannot reach.
+- How the gate behaves when its containers are killed at their bounds,
+  which this scenario does not meet.
+
+#### Which other workflows the push started, and what the accident left
+
+A push to `trial/hosted-runner-container-gate-2026-11-28` starts no workflow of `main`:
+every `push` trigger in the repository names `branches: ['main']`,
+which a parse of every file under `.github/workflows/` with `python3` and `yaml.safe_load` prints file by file.
+The six pushes therefore started only the trial's own workflow,
+whose runs are the six above.
+
+The trial's first commit reached `main` by accident,
+and this file records it because the branch's own record is where a later round looks.
+The branch was made in the round's worktree with `git switch --create trial/hosted-runner-container-gate-2026-11-28 origin/main --no-enforce-worktree-branch`,
+which set its upstream to `origin/main`,
+and this repository's commit service pushes a commit to the branch its branch tracks.
+Four workflows of `main` started on it at 2026-11-28T22:04:10Z,
+all concluded `success`,
+and none of them publishes or writes:
+`advisory-core`,
+`catalog-specifiers`,
+`forbidden-strings` and `Scorecard supply-chain security`.
+The coordinating session removed the file from `main` in `9b13b58e21`,
+2026-11-28T22:11:40Z.
+A branch made this way for a trial is made with `--no-track` instead,
+and the check before a commit is that `git rev-parse --abbrev-ref '@{upstream}'` names that same branch.
+
+#### The workflow file, quoted whole
+
+This is the file run `46198745678` ran,
+whose `sha256sum` is `4689dfd5d59a08a251a7e72acac24dda5c125e17514bbd2bf6480c10597a7145`.
+The trial branch and this file were deleted from GitHub once the run was read,
+so the file lives here.
+
+```yaml
+# .github/workflows/hosted-runner-container-gate-trial.yml, the whole file
+# One trial run of the wrapper's container gate on a GitHub-hosted runner, asked for by
+# doc/planning/github-hosted-runners-for-package-checks-and-a-guest.md, "The trial of the container gate".
+#
+# This file exists on the trial branch `trial/hosted-runner-container-gate-2026-11-28` and nowhere else, starts on a push
+# to that branch alone, adds no required check, reads the repository and writes nothing. It is deleted with the branch
+# once its run has been read, so the run's record quotes it whole.
+name: hosted runner trial of the container gate
+
+on:
+  push:
+    branches: ['trial/hosted-runner-container-gate-2026-11-28']
+
+# The default token, read-only: no secret, no write, no attestation.
+permissions:
+  contents: read
+
+concurrency:
+  group: hosted-runner-container-gate-trial-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gate:
+    name: the wrapper's container gate on a hosted runner
+    # The gate needs a podman of 5 or later: its base Containerfile uses a `RUN <<'PY'` heredoc, which the buildah of
+    # ubuntu-24.04's podman 4.9.3 reads as a step with no body and then chokes on (run 46195788134: `/bin/sh: line 1:
+    # warning: here-document at line 1 delimited by end-of-file` and `Build error: Unknown instruction: "IMPORT"`), and
+    # its own pull uses `podman pull --policy=newer`, which 4.9.3 does not know (run 46195363977). The earlier trial of
+    # 2026-11-28 measured podman 5.7.0 on this label, so the trial runs where the gate can run at all. The free-disk step
+    # below is still the one ide-release.yml's container job carries.
+    runs-on: ubuntu-latest
+    # This host's gate ran 20 to 42 minutes; a runner adds a cold derived base image build with network, cold layers of
+    # the test image, a cold cargo registry and the tool installs above. Each of the gate's two checks stops itself at its
+    # own 60-minute bound (bin/native-gate-checks.ts), so four hours bound a step that hangs instead of the six-hour default.
+    timeout-minutes: 240
+    steps:
+    - name: Checkout
+      uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+      with:
+        fetch-depth: 1
+        persist-credentials: false
+
+    # The gate's own source reads the base image for this host's CPU level out of the loader's report
+    # (package/test-harness/core-matrix/src/cachyos-image.ts, which runs `/lib64/ld-linux-x86-64.so.2 --help`), so the same
+    # report is printed here, before anything installs.
+    - name: Print the runner before the gate
+      shell: bash
+      run: |
+        set -euo pipefail
+        uname --kernel-release
+        uname --machine
+        nproc
+        lscpu | grep --extended-regexp 'Architecture|Model name|Virtualization|^CPU\(s\):|^Flags'
+        /lib64/ld-linux-x86-64.so.2 --help | grep --extended-regexp 'x86-64-v[234]' || true
+        podman --version
+        podman info
+        podman pull --help | grep --extended-regexp -- '--policy' || echo 'this runner podman pull has no --policy option'
+        free --mebi
+        df --human-readable /
+
+    # Copied from .github/workflows/ide-release.yml, step "Free disk space on the runner": the preinstalled Android SDK,
+    # .NET, GHC and CodeQL bundles are not used by this job, and the gate's images take several GB.
+    - name: Free disk space on the runner
+      run: |
+        set -euo pipefail
+        df --human-readable /
+        sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /opt/hostedtoolcache/CodeQL
+        df --human-readable /
+
+    # From .github/workflows/advisory-core.yml, steps "Set up node, pnpm and the task CLI" and "Install the repository
+    # tools": the task CLI and the pinned Node and pnpm, then the prebuilt binaries this repository publishes.
+    # `cargo-shadow` is the gate task's first step (`cargo-shadow lean records target/verification`).
+    - name: Set up node, pnpm and the task CLI
+      uses: ./.github/actions/task-cli-setup
+
+    - name: Install the repository tools
+      uses: ./.github/actions/repo-tools-setup
+      with:
+        tools: cargo-shadow
+
+    # The gate's task is a `mise.toml` task, and `task-run`, the node-native task CLI every other workflow on `main`
+    # uses, reads `task.ts` files only: a run that asks it for this task stops at once with `task-cli: missing task file:
+    # package/git-policy/cli/task.ts` (run 46194765184, step "Run the gate"). So mise itself is installed here, at the
+    # version this round's machine runs, from its own release artifact with the digest of the artifact recorded beside
+    # it, because no workflow on `main` installs mise and this repository's actions allow-list is not a trial's to change.
+    - name: Install mise, the runner the gate's task needs
+      shell: bash
+      env:
+        MISE_VERSION: v2026.11.14
+        MISE_DIGEST: 6fa596291e9758106f761fea4f8e7fac6c3e7ff4714d5c0b9a76e16068db14f6
+      run: |
+        set -euo pipefail
+        url="https://github.com/jdx/mise/releases/download/${MISE_VERSION}/mise-${MISE_VERSION}-linux-x64"
+        curl --fail --silent --show-error --location --output "$RUNNER_TEMP/mise" "$url"
+        echo "${MISE_DIGEST}  ${RUNNER_TEMP}/mise" | sha256sum --check --strict
+        chmod 755 "$RUNNER_TEMP/mise"
+        echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+        "$RUNNER_TEMP/mise" --version
+
+    # From .github/workflows/git-policy-cli-fuzz.yml, steps "Resolve the pinned Rust toolchain", "Install the pinned Rust
+    # toolchain" and "Fetch the locked crates". The gate starts `cargo vendor --offline` and `cargo metadata --offline`
+    # on the host, so every locked crate must be in the registry cache first, and its Clippy step mounts the sysroot of
+    # the locked toolchain and refuses when that sysroot holds no Clippy, which the minimal profile alone does not install.
+    - name: Resolve the pinned Rust toolchain
+      run: jq --raw-output '"RUST_TOOLCHAIN=\(.tools.rust.version)"' toolchain.lock.json >> "$GITHUB_ENV"
+
+    - name: Install the pinned Rust toolchain
+      run: |
+        rustup toolchain install "$RUST_TOOLCHAIN" --profile minimal --component clippy --no-self-update
+        rustup default "$RUST_TOOLCHAIN"
+
+    # The fuzz sidecar's lock is fetched too, not only the wrapper's: before it builds anything the gate compares the
+    # sidecar's resolution with the wrapper's (bin/native-sidecar-lock-check.ts), and run 46195110340 stopped there with
+    # `cli.fuzz: its Cargo.lock no longer agrees with cli/Cargo.lock` because `cargo` was refused the sidecar's lock with
+    # `no matching package named libfuzzer-sys found`, a crate only the sidecar's own lock names. git-policy-cli-fuzz.yml
+    # fetches both for the same reason.
+    - name: Fetch the locked crates
+      run: |
+        cargo fetch --locked --manifest-path package/git-policy/cli/Cargo.toml
+        cargo fetch --locked --manifest-path package/git-policy/cli.fuzz/Cargo.toml
+
+    # The gate's own base-image pull cannot work on this image: bin/native-test-base.ts pulls with
+    # `podman pull --quiet --policy=newer`, and this runner's podman is 4.9.3, whose `pull` has no `--policy` (run
+    # 46195363977: `Error: unknown flag: --policy`, status 125, and the host held no copy). The gate tolerates a failed
+    # pull whenever the host already holds the image (bin/native-test-base.ts prints `continuing with the copy the host
+    # holds, which may not be the registry's latest`), so this job pulls the image first, at the level the repository's
+    # own resolver picks for this CPU, and the gate's own log then says what it found. The pull's duration lands in this
+    # step, not in the gate's.
+    - name: Pull the CachyOS base image at this CPU's level
+      shell: bash
+      run: |
+        set -euo pipefail
+        image=$(node package/test-harness/core-matrix/src/bin/cachyos-image.ts --image-name git-policy-cli-native-test-base)
+        echo "base image for this CPU: $image"
+        podman pull "$image"
+        podman images --format '{{.Repository}}:{{.Tag}} {{.Size}}'
+
+    # The gate, as package/git-policy/cli's own gate unit runs it (bin/native-gate-unit.ts, `gateTask` and
+    # `gateUnitShellCommand`): `mise run //package/git-policy/cli:native:test:container -- --pids-limit 1024`, the status
+    # captured, and the verdict as the line this step ends with. A refused gate must therefore not end the script early:
+    # GitHub runs a `shell: bash` step as `bash --noprofile --norc -e -o pipefail {0}`, and run 46196169797 ended at the
+    # failing pipeline with no verdict line printed at all, so `set +e` is turned back on below.
+    #
+    # The reader beside it is bin/native-gate-container-peaks.ts, the reader this package added for the 2026-11-27 suite
+    # peak measurement: a `--rm` container's cgroup goes with the container, so both containers' `memory.peak` is read
+    # while they run, never after. Its 500 ms interval is not the default 100 ms because the gate is what this run
+    # measures and four vCPUs are all it has: `memory.peak` is the kernel's own high-water mark, so a wider interval
+    # does not lose the figure, only the moment it was reached.
+    - name: Run the gate
+      id: gate
+      shell: bash
+      env:
+        # Hosted runners do not delegate the cgroup io controller, so the block-layer weight is left out
+        # (ide-release.yml, "The one refusal the repository has already recorded").
+        CONTAINER_LIMIT_DISK_WEIGHT: 'off'
+      run: |
+        set -uo pipefail
+        set +e
+        gate_log="$RUNNER_TEMP/container-gate.log"
+        peaks_file="$RUNNER_TEMP/container-gate-peaks.jsonl"
+        node package/git-policy/cli/bin/native-gate-container-peaks.ts \
+          --log "$gate_log" --out "$peaks_file" --interval-ms 500 --deadline-seconds 8400 &
+        peaks_pid=$!
+        mise run //package/git-policy/cli:native:test:container -- --pids-limit 1024 2>&1 | tee "$gate_log"
+        gate_status=${PIPESTATUS[0]}
+        wait "$peaks_pid"
+        echo "peaks reader exit status: $?"
+        printf '\ngate-exit-status=%s\n' "$gate_status"
+        exit "$gate_status"
+
+    # The trial's own figures, printed after the gate whether it passed or refused: `always()` is what lets a refused gate
+    # still hand over what the runner is and what its containers held.
+    - name: Print the runner after the gate
+      if: always()
+      shell: bash
+      run: |
+        set -uo pipefail
+        gate_log="$RUNNER_TEMP/container-gate.log"
+        peaks_file="$RUNNER_TEMP/container-gate-peaks.jsonl"
+        echo "--- the gate log's own lines: the evidence directory, the summary and the verdict"
+        grep --extended-regexp '^Native wrapper verification evidence|^Summary \[|^Clippy |gate-exit-status=' "$gate_log" || true
+        echo "--- both containers, memory.peak from the kernel's own accounting while they ran"
+        if [ -s "$peaks_file" ]; then
+          wc --lines "$peaks_file"
+          jq --slurp --raw-output 'group_by(.role)[]
+            | (.[0].role) as $role
+            | (map(.peakBytes) | map(select(. != null)) | max) as $peak
+            | (map(.maxBytes) | map(select(. != null)) | first) as $bound
+            | (map(.events.oom_kill) | map(select(. != null)) | max) as $kills
+            | "\($role) container: memory.peak \($peak) bytes, memory.max \($bound) bytes, oom_kill \($kills), \(length) samples"' \
+            "$peaks_file" || true
+          jq --slurp --raw-output 'group_by(.role)[] | "\(.[0].role) container: cgroup read \(.[0].cgroupPath), last sample \(.[-1].readAt), ended \(.[-1].end)"' \
+            "$peaks_file" || true
+        else
+          echo "no peak sample was written: $peaks_file is absent or empty"
+        fi
+        echo '--- the runner after the gate'
+        uname --kernel-release
+        podman --version
+        podman info
+        podman images
+        free --mebi
+        df --human-readable /
+```
 
 ## The guest arms
 
@@ -1066,7 +1629,20 @@ and its figures are recorded here before that answer is read as settled.
 ## Unknowns a hosted gate carries
 
 Named here so the trial's prints can answer them,
-and so nothing in the decisions rests on them:
+and so nothing in the decisions rests on them.
+The trial run of 2026-11-28 answered these,
+which its own subsection records:
+the anonymous pull of the base image
+(`cachyos-v4` 1.24 GB on one machine and `cachyos-v3` 1.22 GB on another),
+the pull's duration,
+the CPU level each machine resolved to,
+the cgroup read at `/sys/fs/cgroup/user.slice/user-1001.slice/user@1001.service/user.slice/libpod-<id>.scope`,
+container user `1000:1000` against the runner's user 1001,
+the seccomp profile the gate derives from `/usr/share/containers/seccomp.json`,
+the runner's kernel release,
+and the gate's disk footprint.
+What is still open is the list at the end of that subsection,
+not this one.
 
 - **the cache cap.**
   GitHub's cache is 10 GB per repository on this plan,
@@ -1104,15 +1680,18 @@ and so nothing in the decisions rests on them:
   The gate's base image is `docker.io/cachyos/cachyos-v4:latest` on a CPU with AVX-512
   and `cachyos-v3` otherwise ([the base distro record][base distro record]),
   and the resolver picks on the host that builds and runs it.
-  The four trial runs saw three processor models and no AVX-512 reading,
-  so which level a runner's CPU can run,
-  and whether a `-v4` image starts there at all,
-  is what the trial's `--help` reading of `/lib64/ld-linux-x86-64.so.2` would print.
+  The four first-trial runs saw three processor models and no AVX-512 reading.
+  The trial run of 2026-11-28 answered it:
+  the machine with AVX-512 reported `x86-64-v4 (supported, searched)` and ran the `cachyos-v4` image,
+  and the machine without it reported `x86-64-v4` with no `(supported, searched)` beside it and ran `cachyos-v3`.
 - **the anonymous pull of the base image.**
   `native-test-base.ts` pulls `docker.io/cachyos/cachyos-v4:latest` on every run,
   and Docker Hub counts anonymous pulls per address,
   so a runner starting many gate jobs at once may meet a limit this file did not read.
-  A trial that prints the pull's answer would settle it.
+  The trial run of 2026-11-28 pulled the image twice,
+  once per machine,
+  and the two pull steps took 15 and 12 seconds,
+  which settles nothing about many jobs at once and settles that one job's pull works.
 - **the gate's share of the night's memory pressure.**
   This proposal moves,
   at most,
@@ -1465,7 +2044,10 @@ one gate on main per batch" over "gate only at a release" and "no gates",
 with "A round runs no whole gate of its own" (the same record).
 
 The two hosted options follow the trial in "The trial of the container gate",
-and neither is available until it has run.
+and that trial has run:
+one hosted run reached the gate's own verdict line on 2026-11-28,
+so both options are available,
+and each says what the run measured and what it left unmeasured.
 Both put a workflow file on `main`,
 which the session adds and dispatches once per batch:
 its actions are pinned by full SHA from this repository's allow-list,
@@ -1508,29 +2090,39 @@ or any task that needs this machine's service manager;
 the btrfs controls are a release step (`native:release:host-controls`),
 so they are not lost from the gate because they were never in it.
 It cannot tell a runner's fault from a product fault in a red,
-and a fresh runner's first run builds the derived base with network and cold layers.
+which the trial shows twice over:
+one run failed a test at the wrapper's own 120-second bound,
+and another failed a test on a fixture copy that the next run passed.
+A fresh runner's first run also builds the derived base with network and cold layers,
+which the trial measured at 19 seconds on each of its two full runs.
 
 Cost:
-20 to 42 hosted minutes per batch as this host's spread stands,
-unmeasured on a runner,
+the trial's two full runs took 26 minutes 3 seconds and 27 minutes 25 seconds of job time each,
+against this host's 20.4 to 41.8 minutes,
 free;
 one workflow file to keep in step with the gate's own tasks,
-and the trial run before it can be trusted.
+which the trial showed must install mise,
+fetch the fuzz sidecar's lock beside the wrapper's,
+pull the base image where the gate's own pull cannot,
+run on an image whose podman is 5 or later,
+and end on the gate's status even when the gate refuses.
 
 Example:
 a batch of six merges ends at 11:20;
 the session dispatches the gate at 11:21;
-the log's last two lines have to be this host's own,
-`Summary [1104.852s] 12517 tests run: 12517 passed (6 slow), 51 skipped` and `gate-exit-status=0`.
-No run has printed them on a runner;
-that is what the trial asks for,
-and a runner's suite may take longer than these 1,104.9 seconds.
+the log's last lines have to be the gate's own,
+nextest's summary and `gate-exit-status=<n>`.
+The trial's run printed `Summary [1174.720s] 12787 tests run: 12786 passed (9 slow), 1 failed, 52 skipped` and
+`gate-exit-status=1`,
+which is a red;
+no run has yet printed a green one on a runner.
 
 What a yes leaves undecided:
 whether the gate's evidence manifest (`native-gate-manifest.ts`,
 written into `target/verification/<run-id>/`)
 and its verdict reader `native:gate:verdict` stay on this machine,
-and what a red on an image nobody has run means.
+what a red on an image nobody has run means,
+and whether the one failure that repeated on a runner is the wrapper's or the runner's.
 
 #### Option 2: both run, the hosted one first and the local one on a red
 
@@ -1557,8 +2149,11 @@ and one rule for which of them decides.
 Example:
 the hosted gate is red on a merge touching the removal code;
 the session starts `native:gate:main-tip` on that tip;
-its log ends `gate-exit-status=2` with the same failing test,
+its log ends with the same failing test and the local gate's own status,
 so the fix round starts from the local log.
+The trial shows what that rule is for:
+one of its two reds failed a test at the wrapper's own 120-second bound,
+and the other failed a test that the next run passed.
 
 What a yes leaves undecided:
 who decides a hosted red is suspect,
@@ -1600,8 +2195,14 @@ counting a red only where its verdict is one this repository has measured:
   both move a green batch's gate off the machine;
   on a red,
   option 2 delivers a verdict from the path that has measured this gate (1,104.9 s of suite,
-  12,517 tests),
-  where option 1 delivers one from an image and kernel nobody here has run.
+  12,517 tests at the commit of that figure),
+  where option 1 delivers one from an image nobody here has run a green on.
+  The trial of 2026-11-28 sharpened this reason and did not move it:
+  a hosted run of this gate now delivers a red whose suite takes 1,174.7 s over 12,787 tests,
+  and one of its two reds was a test that failed at the wrapper's own 120-second bound and another a test the next run
+  passed,
+  so a hosted red is still a thing to explain,
+  not yet a verdict.
 - 1 over 3:
   option 1 moves the whole gate off the machine on every green batch,
   which option 3 never does,
@@ -2209,13 +2810,16 @@ Combinations that look sealed and are not:
 
 ## What this round did not measure
 
-- Anything on a hosted runner:
-  no workflow was dispatched,
-  no file under `.github/` was edited,
-  and no workflow file was added.
-- The gate's wall time,
-  disk footprint,
-  kernel and podman behaviour on a runner.
+- Anything on a hosted runner beyond the gate's own trial:
+  no other workflow was dispatched,
+  no other file under `.github/` was edited,
+  and no hosted guest was tried.
+  What one run of the gate does not show is listed in "The trial run of 2026-11-28",
+  under the heading that says so.
+- Whether a green gate is reachable on a runner,
+  because both trial runs that ran the suite were red.
+- Whether the one failure that repeated on a runner is the wrapper's or the runner's,
+  which needs the same test run on this host at the same commit.
 - Whether OpenZFS builds and loads in a nested guest on a runner,
   and how long its recipe takes.
 - Whether a required status check refused the release bot's bump,

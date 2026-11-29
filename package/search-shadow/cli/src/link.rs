@@ -91,14 +91,17 @@ pub struct LinkReport {
     /// The links removed because their real tool is gone.
     pub removed: Vec<PathBuf>,
     /// The entries of a shadowed name that stay in place because they are not shadow links
-    /// (somebody's own file, directory or link).
+    /// (somebody's own file,
+    /// directory or link).
     pub left_alone: Vec<PathBuf>,
 }
 
 /// What:
 /// `fn is_a_shadow_link(link_path: &Path, own_real_path: &Path) -> bool` declares a private function that answers
 /// whether the entry at `link_path` is a link a shadow may replace:
-/// one that resolves to `own_real_path`, this program's own resolved path, or to a shadow of any version.
+/// one that resolves to `own_real_path`,
+/// this program's own resolved path,
+/// or to a shadow of any version.
 /// Why:
 /// The link directory is any directory the user names,
 /// so an entry of a shadowed name may be somebody's own file or link,

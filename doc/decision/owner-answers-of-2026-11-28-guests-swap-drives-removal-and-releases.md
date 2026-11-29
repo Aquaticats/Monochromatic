@@ -1380,3 +1380,203 @@ The file is written once the install has ended and the folder exists.
 - Whether rounds may call the machine-wide tools.
   Until that is decided no brief names one.
 - What follows for the machine-wide plan once issue 6316 is built.
+
+### What was done under the three answers
+
+Recorded 2026-11-28T18:50:08-05:00.
+
+- The link.
+  The first install ended at 2026-11-28T18:30:55-05:00 and made `~/.local/bin/git`,
+  which names the machine-wide launcher of the wrapper;
+  run through the link the program answers `0.6.1-alpha.55`.
+  The proof ran at 18:36:31:
+  `gh repo clone` of a public repository into a scratch folder outside this repository,
+  with a `PATH` on which the first `git` is the link,
+  ended with status 0,
+  and `log` and `status` through the link read the clone.
+  The audit log held one denial during it,
+  the launcher's read of `~/.config/monochromatic-dev/toolchain/toolchain.lock.json`;
+  a rule for it was added at 18:37:35,
+  a second clone ended with status 0,
+  and the log holds no denial of the `gh` or `git` profile since.
+- The tools.
+  Of 63 tools the first install installed 56,
+  found 5 as they were,
+  and failed 2,
+  both builds from a Git source.
+  The cause was an AppArmor rule of this machine:
+  the `git` profile denied reading cargo's Git database,
+  23 denials in the audit log.
+  The profile was widened at 18:35:19 and the tool built from the slint repository then installed.
+- The folder on `PATH`.
+  `~/.config/fish/conf.d/monochromatic-machine-wide-toolchain-tools-after-the-systems-own.fish` was written at 18:38:05.
+  Read back in a fresh fish,
+  the folder is the last entry of `PATH`,
+  behind `/usr/bin`:
+  `gh`,
+  `git-lfs`,
+  `rustup`,
+  `deno` and `go` resolve to the system's,
+  and `crush` resolves to the folder.
+- Two things the option's text got wrong,
+  found by that reading.
+  `kopia`,
+  which the text gave as a tool the system lacks,
+  is the system's here.
+  And not every tool of the plan is exposed in that folder:
+  a tool installed through pnpm or through `uv` is linked by its own manager into pnpm's global folder or into
+  `~/.local/bin`,
+  both of which stood ahead of `/usr/bin` on `PATH` before this day.
+  So two names the install wrote on 2026-11-28 are found ahead of a system program of the same name,
+  `copilot` and `yt-dlp`,
+  beside `git`,
+  which the second answer decided.
+  That is not what "Behind the system's copies" says,
+  and it is open:
+  the owner has not been asked whether those two stay.
+- A defect found on the way,
+  filed as issue 6682:
+  a build that failed left a folder a later run took for an installed tool.
+- A check that could not have shown what it was asked.
+  Twice that evening the session read the kernel log for AppArmor denials and reported none.
+  On this machine a denial is written to the audit log,
+  as `doc/troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md` already said.
+  Every count in this section is from the audit log,
+  and `AGENTS.md` gained the rule `AAQ`.
+
+### "Remove `below`."
+
+Typed by the owner at about 2026-11-28T18:46-05:00,
+after the session printed that `cargo:below` had failed again.
+
+What the owner had been shown:
+with the Git fetch working,
+`cargo:below` failed in its build script at the plan's pinned revision,
+a C error in its eBPF sources under clang 23,
+and the system's package repositories hold no `below`.
+The session had also tried the newest upstream revision in a scratch root,
+with and without upstream's lock file,
+and it failed in another crate.
+One thing the owner was not shown before the instruction:
+the plan's own comment above the row recorded a way to build it under clang 23,
+an override of one compiler warning and the stable toolchain,
+with `doc/troubleshooting/below-global-install.md` named beside it.
+The install applies neither,
+which is why the build failed here.
+
+What was done:
+the row and the four comment lines above it were taken out of
+`~/.config/monochromatic-dev/toolchain/toolchain.plan.jsonc` at 2026-11-28T18:46:58-05:00;
+the update and the install then ran,
+the lock holds no row for it,
+and `list` reads 62 tools in sync.
+The folder the failed build had left was removed.
+The removed lines are kept in the session's scratch,
+which expires,
+and they are also in the drive copy of the old plan.
+
+## The line-break class: seven things the answers left open, taken with the veto open
+
+Recorded 2026-11-28T18:54:11-05:00.
+Picks of the session's,
+unapproved,
+each with the owner's veto open.
+The proposal,
+`doc/planning/monochromatic-lint-a-line-break-at-no-semantic-boundary-is-or-is-not-a-finding.md`,
+took the owner's answers on 2026-11-28 and named seven things those answers did not decide,
+each with its ways and the way its round would take.
+The session takes each as the proposal's round proposed it:
+
+- The class's rule is named `markdown/semantic-line-breaks-at-no-boundary`.
+  The way not taken is a shorter name without the older rule's name inside it,
+  which costs a reader of the rule list the sight of the two rules side by side.
+- The block of the configuration that turns the older rule off for the notices file turns the class off there too.
+  The way not taken is a block of its own,
+  which costs a second place to keep in step for one file.
+- A finding says the break is at no semantic boundary and that joining repairs it.
+  The ways not taken promise a command the first release does not yet have,
+  or carry the listed words into every finding.
+- A finding sits at the break,
+  as a span of no length,
+  which is the older rule's own shape.
+- A break that is of a reported kind and of a permitted kind at once is reported.
+  The way not taken lets a permitted kind silence a reported one.
+- The listed conjunctions live in one constant,
+  with a test that pins it and the package's record beside it.
+  The way not taken is a data file,
+  which costs a second thing to ship and to read at start.
+- One finding is printed for each break.
+  The round that builds the class measures the size of a whole run's output first,
+  and a cap or one finding for each file comes back as a question if that size is not usable.
+
+### Three answers on what the restore left
+
+Recorded 2026-11-28T19:09:26-05:00.
+Asked together at about 2026-11-28T19:00-05:00,
+because each rests on something the owner had not been shown when the earlier answer was given.
+
+- The link.
+  The earlier question said the wrapper "checks and then runs `/usr/bin/git`".
+  It did not say that the wrapper pushes a commit on its own,
+  which `AGENTS.md` rule `APQ` states for a clone of someone else's repository.
+  Told that,
+  and that the session had read the rule and had not run a commit in another repository to watch it,
+  the owner chose "Keep the link (Recommended)":
+
+  > How:
+  > nothing changes.
+  > Every `git` of this account outside this repository is the wrapper;
+  > a commit in a repository with a remote is pushed after it lands unless that clone's push URL is disabled.
+  > Gives up:
+  > a commit in someone else's repository goes out as soon as it is made,
+  > if you have push rights there and forgot to disable it.
+
+  The survey behind "rules first":
+  of the files under `/etc/apparmor.d`,
+  five include the shared Git rules or name `git` as a program to start.
+  Three belong to profiles that are enforced
+  (`git` itself with its shared rule file,
+  and `gh`),
+  one is in complain mode (`dkms`),
+  and one is a shared rule file no loaded profile uses (`devrun`).
+  Only `gh` and `git` were proved by a run.
+- `below`.
+  Shown that the plan's comment had recorded a way to build it,
+  the owner chose "Stay removed (Recommended)":
+
+  > How:
+  > nothing more.
+  > The removed lines stay in the copy of the old plan on the 860 drive,
+  > and I add a line to `doc/troubleshooting/below-global-install.md` that the row was removed on 2026-11-28 and why.
+  > Gives up:
+  > no `below` on this machine.
+
+  The line is written,
+  as that file's section "The row left the machine-wide plan at 2026-11-28T18:46:58-05:00",
+  with the removed lines themselves.
+- The two tools ahead of the system's.
+  The owner chose "Take both out (Recommended)":
+
+  > How:
+  > I remove the rows for `npm:@github/copilot` and `yt-dlp` from the machine-wide plan,
+  > run the update and install,
+  > and remove what the two managers linked
+  > (`pnpm remove --global` and `uv tool uninstall`,
+  > each for that one package)
+  > if the install leaves them.
+  > CachyOS's `copilot` and `yt-dlp` are then the ones found.
+  > Gives up:
+  > the newest versions of those two;
+  > you get what CachyOS ships.
+
+  Done:
+  the two rows left the plan at 2026-11-28T19:00:47-05:00;
+  the update and the install ran and `list` reads 60 tools in sync;
+  the install removed its own two links and left what pnpm and `uv` had installed,
+  so both were removed with the two commands the option names at 19:01:54;
+  and `copilot` and `yt-dlp` each resolve to `/usr/bin` alone.
+
+  A gap this showed in the toolchain tool:
+  it has no way to take a tool out.
+  A row that leaves the plan leaves the lock,
+  and what a manager installed for it stays installed and stays on `PATH`.

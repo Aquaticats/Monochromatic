@@ -446,8 +446,10 @@ The ZFS ARC was far below its ceiling at 21:00:
 `size` 6123719120 against `c_max` 65146339328 and `c_min` 2069377536.
 Its peak and its reclaim behaviour were not measured,
 so that reading rules out a full cache rather than a cache contribution.
-(Note of 2026-11-25: a later reading measured the ARC giving back 17.6 GB while the kernel swapped;
-see "`zfs_arc_sys_free`, from 2.16 GiB to 8 GiB".)
+(Note of 2026-11-25:
+a later reading measured the ARC giving back 17.6 GB while the kernel swapped;
+see "`zfs_arc_sys_free`,
+from 2.16 GiB to 8 GiB".)
 
 ### The owner's position, and the measurements beside it
 
@@ -608,17 +610,29 @@ what it does not show is that they prevent a repeat.
 ### Catalog: a rising stall from one capped container, at 2026-11-24T19:20:00-05:00
 
 The all-task memory stall rose while the host had memory to spare.
-Readings of `/proc/pressure/memory`, `some` line, in order:
-avg10 4.82, avg60 3.91, avg300 2.35;
-then avg10 5.14, avg60 4.84, avg300 2.92;
-then, at 2026-11-24T19:23:08-05:00, avg10 1.21, avg60 2.79, avg300 2.87, falling.
+Readings of `/proc/pressure/memory`,
+`some` line,
+in order:
+avg10 4.82,
+avg60 3.91,
+avg300 2.35;
+then avg10 5.14,
+avg60 4.84,
+avg300 2.92;
+then,
+at 2026-11-24T19:23:08-05:00,
+avg10 1.21,
+avg60 2.79,
+avg300 2.87,
+falling.
 `free --mebi` gave 27,529 to 30,132 MiB available across those readings,
 and zram held 6.5G of swap.
 
 One cgroup carried the stall.
 Each user cgroup's own `memory.pressure` with a nonzero avg10 was listed:
 the image build container of a whole wrapper gate
-(`crun-buildah-buildah3181108216.scope`, started by `podman build --memory=2g --cpu-quota=400000`)
+(`crun-buildah-buildah3181108216.scope`,
+started by `podman build --memory=2g --cpu-quota=400000`)
 read avg10 6.48 and avg60 4.79 at `memory.current` 2,047 MiB against `memory.max` 2,147,483,648 bytes,
 while it compiled the crate's tests (`cargo nextest run --no-run`);
 `app.slice` above it read 3.88 and 2.55 only because it contains that container,
@@ -640,13 +654,16 @@ The 2 GiB cap of the gate's image build is the repository's shared test-containe
 and no measurement of that build's memory is recorded.
 That measurement now exists,
 and the cap it sized is gone from the build:
-see "The capped build's stall, measured and given its own bound, 2026-11-24T19:51-05:00" below.
+see "The capped build's stall,
+measured and given its own bound,
+2026-11-24T19:51-05:00" below.
 
 ### The capped build's stall, measured and given its own bound, 2026-11-24T19:51-05:00
 
 The container the catalogue above names is the gate's image build,
 and its 2 GiB was the repository's shared test-container default rather than a measurement of that build.
-Three arms of the same build, one `podman build --no-cache` each at the gate's four compile jobs,
+Three arms of the same build,
+one `podman build --no-cache` each at the gate's four compile jobs,
 with every build container's own cgroup read every 250 ms,
 measured what the steps need:
 
@@ -658,16 +675,22 @@ measured what the steps need:
   29.8 s of stall,
   and 197.1 s to finish.
 
-The build now has a bound of its own, 8 GiB, 1.53 times that measured peak,
+The build now has a bound of its own,
+8 GiB,
+1.53 times that measured peak,
 separate from the suite's and Clippy's 2 GiB,
 and `--memory <size>` bounds both for a host that has less to give (issue 6455).
 A second round measured the same 2 GiB killing rather than slowing a test compile it ran in a `podman run`
-container, where the test `rustc` died with `signal: 9, SIGKILL` at `--cpus=4` and at `--cpus=2` and the same command
-compiled and ran at `--memory=4g` (that round's comment on issue 6455, 2026-11-24),
+container,
+where the test `rustc` died with `signal: 9, SIGKILL` at `--cpus=4` and at `--cpus=2` and the same command
+compiled and ran at `--memory=4g` (that round's comment on issue 6455,
+2026-11-24),
 so the shared default was too small for this compile on either side of the gate.
 `doc/planning/git-policy-cli-cachyos-test-containers.md`,
-"The image build's own memory bound, measured 2026-11-24",
-holds the arms, their ratios and the arithmetic.
+"The image build's own memory bound,
+measured 2026-11-24",
+holds the arms,
+their ratios and the arithmetic.
 
 ### A lib-test recompile under the gate's 2 GiB cap, at 2026-11-24T20:12:35-05:00
 
@@ -677,15 +700,19 @@ and a run container of it mounted one worktree's crate sources read-only over th
 image's own,
 so the wrapper's subject layer recompiled there as it does in a gate's image
 build.
-With `--memory=2g`, the `rustc` that compiles the crate's lib test was killed by
+With `--memory=2g`,
+the `rustc` that compiles the crate's lib test was killed by
 the kernel (`signal: 9, SIGKILL`) before any test ran,
 at `--cpus=4` and again at `--cpus=2`;
 the same command with `--memory=4g --cpus=4` compiled and ran,
 `Summary 8 tests run: 8 passed` under a filter for one module.
-Two arms ran each way, a control before its fix and after it,
-and only the compile failed at the 2 GiB bound, never a test.
+Two arms ran each way,
+a control before its fix and after it,
+and only the compile failed at the 2 GiB bound,
+never a test.
 Each run was its own `systemd-run --user` scope with a fixture tmpfs and
-`CLI_GIT_TEST_ROOT`, the gate's own fixture layout.
+`CLI_GIT_TEST_ROOT`,
+the gate's own fixture layout.
 The logs are in
 `~/temp/agent/fix-preflight-dirty-source-test-without-dev-zfs-2026-11-24/keep/`
 (scratch,
@@ -1053,7 +1080,8 @@ until the comparison in "The comparison that would verify the change" exists.
 
 The owner,
 on 2026-11-25 while many build rounds started at once:
-"If you think ZFS ARC is the problem, feel free to change ARC config."
+"If you think ZFS ARC is the problem,
+feel free to change ARC config."
 
 What the ARC did,
 read on 2026-11-25 with OpenZFS `2.4.4-1` (`/sys/module/zfs/version`),
@@ -1065,10 +1093,13 @@ read on 2026-11-25 with OpenZFS `2.4.4-1` (`/sys/module/zfs/version`),
   "The larger of all_system_memory - 1 GiB and 5/8 × all_system_memory".
 - Its free-memory target was the default,
   `arc_sys_free` 2316412032 (2.16 GiB).
-  The same page: "The target number of bytes the ARC should leave as free memory on the system."
-- Since boot the kernel had swapped 1508725136 pages out and 1119591931 in (`/proc/vmstat` `pswpout`, `pswpin`),
+  The same page:
+  "The target number of bytes the ARC should leave as free memory on the system."
+- Since boot the kernel had swapped 1508725136 pages out and 1119591931 in (`/proc/vmstat` `pswpout`,
+  `pswpin`),
   about 5.6 TiB and 4.2 TiB at 4 KiB a page,
-  into the one swap device, `/dev/zram0` (zstd),
+  into the one swap device,
+  `/dev/zram0` (zstd),
   whose `mm_stat` peak use of memory was 20963995648 bytes.
 - Between two readings at 2026-11-25T13:21-05:00 and 13:23:43-05:00,
   the ARC fell from `size` 22414649728 to 4753788496
@@ -1084,9 +1115,11 @@ read on 2026-11-25 with OpenZFS `2.4.4-1` (`/sys/module/zfs/version`),
 The reading first drawn from these numbers was that the kernel and the ARC both began reclaiming
 only once free memory was under about 2.2 GiB,
 so the kernel's share went to swap while the ARC still held cache.
-That reading was wrong as a cause of the swapping, and the readings after the change disproved it:
+That reading was wrong as a cause of the swapping,
+and the readings after the change disproved it:
 
-- Between 2026-11-25T13:23:43-05:00 and 13:37:01-05:00, `pswpout` rose by 8069492 pages (30.8 GiB)
+- Between 2026-11-25T13:23:43-05:00 and 13:37:01-05:00,
+  `pswpout` rose by 8069492 pages (30.8 GiB)
   while the ARC was down to 3.1 GiB and `MemFree` read 37.9 GiB.
 - Over 120 seconds from 13:38:08-05:00 (`date +%s` 1795631888 to 1795632008),
   17.41 GiB went out to swap and 10.64 GiB came back,
@@ -1101,7 +1134,8 @@ That reading was wrong as a cause of the swapping, and the readings after the ch
 The Normal zone then held 9196486 free pages against a `high` watermark of 408439,
 and `/proc/buddyinfo` showed no free block of order 9 or 10 (2 MiB and up).
 That points at transparent hugepages instead;
-see "Transparent hugepage defrag and proactive compaction, 2026-11-25".
+see "Transparent hugepage defrag and proactive compaction,
+2026-11-25".
 The ARC setting stays,
 by the owner's answer "Keep 8 GiB (Recommended)",
 as room for one guest to start from free memory,
@@ -1115,7 +1149,8 @@ echo 8589934592 | sudo --non-interactive tee /sys/module/zfs/parameters/zfs_arc_
 cat /sys/module/zfs/parameters/zfs_arc_sys_free
 ```
 
-Both printed `8589934592`, and `arc_sys_free` in `/proc/spl/kstat/zfs/arcstats` read the same.
+Both printed `8589934592`,
+and `arc_sys_free` in `/proc/spl/kstat/zfs/arcstats` read the same.
 8 GiB is one `mvm` guest's memory (7.75 GiB),
 so a guest can start from free memory without the kernel reclaiming for it.
 The ARC can still grow into whatever nothing else uses;
@@ -1142,7 +1177,10 @@ the `tmpfiles.d` line needs no rebuild.
 What has not been shown:
 whether swap traffic and the memory stall fall under the same load.
 The comparison owed is the one "The comparison that would verify the change" describes,
-with these counters (`pswpout`, `allocstall_*`, `/proc/pressure/memory` `total`, the ARC's `size`)
+with these counters (`pswpout`,
+`allocstall_*`,
+`/proc/pressure/memory` `total`,
+the ARC's `size`)
 read over windows of comparable work before and after 13:24:47.
 To undo it,
 write the old value back (`2316412032`) and remove the `tmpfiles.d` file.
@@ -1153,20 +1191,26 @@ What the host ran:
 `/sys/kernel/mm/transparent_hugepage/enabled` `[always]`,
 `defrag` `[defer+madvise]` (set by CachyOS's `/usr/lib/tmpfiles.d/thp.conf` line 3,
 under the comment "Improve performance for applications that use tcmalloc"),
-and `vm.compaction_proactiveness` 0, which no file in `/etc/sysctl.d`, `/usr/lib/sysctl.d` or `/etc/sysctl.conf` sets,
+and `vm.compaction_proactiveness` 0,
+which no file in `/etc/sysctl.d`,
+`/usr/lib/sysctl.d` or `/etc/sysctl.conf` sets,
 so this kernel boots with it.
 The kernel's own text at v7.3,
 `Documentation/admin-guide/mm/transhuge.rst`:
-`defer+madvise` "will enter direct reclaim and compaction like ``always``, but only for regions that have used
-madvise(MADV_HUGEPAGE); all other regions will wake kswapd in the background to reclaim pages and wake kcompactd to
+`defer+madvise` "will enter direct reclaim and compaction like ``always``,
+but only for regions that have used
+madvise(MADV_HUGEPAGE);
+all other regions will wake kswapd in the background to reclaim pages and wake kcompactd to
 compact memory";
-and `Documentation/admin-guide/sysctl/vm.rst`: "Setting it to 0 disables proactive compaction."
+and `Documentation/admin-guide/sysctl/vm.rst`:
+"Setting it to 0 disables proactive compaction."
 Since boot,
-7685445 of 9661022 hugepage faults had fallen back to small pages (`thp_fault_fallback`, `thp_fault_alloc`),
+7685445 of 9661022 hugepage faults had fallen back to small pages (`thp_fault_fallback`,
+`thp_fault_alloc`),
 and at about 2026-11-25T13:43-05:00 `/proc/buddyinfo` held no free Normal-zone block of order 9 or 10.
 
-The owner chose "Madvise and compaction" (`defrag` `madvise`, `compaction_proactiveness` 20)
-from a question that ranked `madvise` alone first,
+The owner chose "Madvise and compaction" (`defrag` `madvise`,
+`compaction_proactiveness` 20) from a question that ranked `madvise` alone first,
 with the condition that it is kept only if the reclaim and swap rates drop.
 Four windows of 120 seconds,
 each after five seconds on its setting,
@@ -1177,17 +1221,34 @@ deleted on 2026-11-27;
 what this record uses from it is stated here):
 
 1.  A from 13:45:51-05:00:
-    `pgsteal_kswapd` 23.70 GiB, `pswpout` 18.22 GiB, `pswpin` 12.17 GiB, stall 5.0 s,
-    hugepage faults 7659 allocated and 59520 fallen back, 4448 order-9 blocks free at the end.
+    `pgsteal_kswapd` 23.70 GiB,
+    `pswpout` 18.22 GiB,
+    `pswpin` 12.17 GiB,
+    stall 5.0 s,
+    hugepage faults 7659 allocated and 59520 fallen back,
+    4448 order-9 blocks free at the end.
 2.  B from 13:47:56-05:00:
-    `pgsteal_kswapd` 0.16 GiB, `pswpout` 0.03 GiB, `pswpin` 1.99 GiB, stall 0.0 s,
-    42681 allocated and 17658 fallen back, 3286 free at the end.
+    `pgsteal_kswapd` 0.16 GiB,
+    `pswpout` 0.03 GiB,
+    `pswpin` 1.99 GiB,
+    stall 0.0 s,
+    42681 allocated and 17658 fallen back,
+    3286 free at the end.
 3.  A from 13:50:02-05:00:
-    `pgsteal_kswapd` 0.00 GiB, `pswpout` 0.00 GiB, `pswpin` 0.73 GiB, stall 0.0 s,
-    68677 allocated and 0 fallen back, 3309 free at the end.
+    `pgsteal_kswapd` 0.00 GiB,
+    `pswpout` 0.00 GiB,
+    `pswpin` 0.73 GiB,
+    stall 0.0 s,
+    68677 allocated and 0 fallen back,
+    3309 free at the end.
 4.  B from 13:52:07-05:00:
-    `pgsteal_kswapd` 0.47 GiB, `pgsteal_direct` 0.16 GiB, `pswpout` 0.00 GiB, stall 0.4 s,
-    30588 allocated and 16798 fallen back, 683 compaction stalls, 216 free at the end.
+    `pgsteal_kswapd` 0.47 GiB,
+    `pgsteal_direct` 0.16 GiB,
+    `pswpout` 0.00 GiB,
+    stall 0.4 s,
+    30588 allocated and 16798 fallen back,
+    683 compaction stalls,
+    216 free at the end.
 
 What the windows show:
 the reclaim and swap stopped when the setting changed,
@@ -1204,9 +1265,15 @@ because compaction's result outlasts its window and makes A after B no control;
 and whether the rates stay down as builds fragment memory again over hours.
 
 One longer reading under the chosen setting,
-from 2026-11-25T13:59:11-05:00 to 14:29:11-05:00 (1800 s, eight build rounds running, `keep/long-window.txt`):
-`pgsteal_kswapd` 19.39 GiB, `pgsteal_direct` 3.51 GiB, `pswpout` 9.53 GiB, `pswpin` 3.87 GiB,
-stall 5.3 s, 5987 compaction stalls,
+from 2026-11-25T13:59:11-05:00 to 14:29:11-05:00 (1800 s,
+eight build rounds running,
+`keep/long-window.txt`):
+`pgsteal_kswapd` 19.39 GiB,
+`pgsteal_direct` 3.51 GiB,
+`pswpout` 9.53 GiB,
+`pswpin` 3.87 GiB,
+stall 5.3 s,
+5987 compaction stalls,
 and 296285 hugepage faults allocated against 588196 fallen back.
 Per 120 seconds that is about 1.29 GiB reclaimed by kswapd and 0.64 GiB swapped out,
 against window 1's 23.70 GiB and 18.22 GiB;
@@ -1315,25 +1382,36 @@ the first of those now exists.
 
 ### The partition
 
-The old NVMe (`nvme0n1`, an SPCC M.2 drive at 3% used after 111 TB written and 11,119 power-on hours, `smartctl --attributes`)
-held a two-device btrfs (`bazzite_bazzite`, `p6` and `p2`, both LUKS2) with 7 GiB unallocated.
-From 2026-11-25T14:30:24-05:00, in a root unit with private mounts:
-`btrfs balance start -musage=20` moved 59 of 1796 chunks (devid 1 then 19.02 GiB unallocated, at 14:50:05),
+The old NVMe (`nvme0n1`,
+an SPCC M.2 drive at 3% used after 111 TB written and 11,119 power-on hours,
+`smartctl --attributes`) held a two-device btrfs (`bazzite_bazzite`,
+`p6` and `p2`,
+both LUKS2) with 7 GiB unallocated.
+From 2026-11-25T14:30:24-05:00,
+in a root unit with private mounts:
+`btrfs balance start -musage=20` moved 59 of 1796 chunks (devid 1 then 19.02 GiB unallocated,
+at 14:50:05),
 and `btrfs filesystem resize 1:-66G` moved 46 data chunks at about 21 s each
 and printed `Resize device id 1 (/dev/dm-0) from 881.10GiB to 815.10GiB` at 15:06:34.
 Before the table changed:
 devid 1's superblock read `total_bytes 875207589888`
 and the device tree held no extent at or beyond it.
 `btrfs filesystem show --raw` is no progress reading during a shrink,
-because it reads the on-disk superblock, which the shrink writes only at its end.
+because it reads the on-disk superblock,
+which the shrink writes only at its end.
 `sfdisk` refuses a disk with any open mapping ("This disk is currently in use"),
 so both mappings were closed before the new table went in:
 `p6` keeps its start (2152962048) with 1713616896 sectors,
 and `p7` is 134217728 sectors (64 GiB) from 3866578944,
-PARTUUID `4762e2b4-dd7b-4505-8161-6e989d53e40c`, type Linux data, so nothing swaps on it raw.
-`p6` reopened maps 877355073536 bytes over btrfs's 875207589888, superblock checksum `[match]`.
-The tables before, intended and as written, and the LUKS2 header area, are in
-`~/temp/agent/old-nvme-p6-shrink-for-zram-writeback-2026-11-25/keep/`
+PARTUUID `4762e2b4-dd7b-4505-8161-6e989d53e40c`,
+type Linux data,
+so nothing swaps on it raw.
+`p6` reopened maps 877355073536 bytes over btrfs's 875207589888,
+superblock checksum `[match]`.
+The tables before,
+intended and as written,
+and the LUKS2 header area,
+are in `~/temp/agent/old-nvme-p6-shrink-for-zram-writeback-2026-11-25/keep/`
 (scratch,
 deleted on 2026-11-27;
 what this record uses from it is stated here).
@@ -1350,8 +1428,11 @@ so nothing written back outlives a power-off.
 zram0 held 31.41 GiB of pages in 11.04 GiB of RAM at 15:02,
 and a backing device is set only on an unsized device,
 so giving zram0 one now needs a `swapoff` that pulls all of it back into RAM.
-Instead `zram1` was added (`hot_add`) with `backing_dev` the mapping, `compressed_writeback` on, `zstd`,
-zram0's size, and swap priority 110 over zram0's 100,
+Instead `zram1` was added (`hot_add`) with `backing_dev` the mapping,
+`compressed_writeback` on,
+`zstd`,
+zram0's size,
+and swap priority 110 over zram0's 100,
 so new swap-outs land where idle pages can leave RAM while zram0 drains as its pages are read.
 A positive control wrote zram1's pages back through the mapping:
 `bd_stat` went from `0 0 0` to `723160 3517 726722` (pages of 4 KiB),
@@ -1361,16 +1442,19 @@ For the next boot,
 `/etc/systemd/zram-generator.conf.d/50-zram0-writeback-to-old-nvme.conf` sets zram0's `writeback-device`,
 and `/etc/systemd/system/systemd-zram-setup@zram0.service.d/50-compressed-writeback.conf` turns on
 `compressed_writeback` before the generator sizes the device
-(the kernel takes it only on an unsized device, `Documentation/admin-guide/blockdev/zram.rst` at v7.3,
+(the kernel takes it only on an unsized device,
+`Documentation/admin-guide/blockdev/zram.rst` at v7.3,
 and zram-generator 1.2.1 has no option for it).
 The generator run into a scratch folder makes zram0's setup `BindsTo=` and `After=`
 `dev-mapper-old\x2dnvme\x2dzram\x2dwriteback.device` (`src/generator.rs` `handle_zram_bindings` at v1.2.1),
-so a boot without the old drive's mapping sets up no zram swap at all: that is the cost of this order.
+so a boot without the old drive's mapping sets up no zram swap at all:
+that is the cost of this order.
 
 ### The hourly writeback and its budget
 
 `zram-idle-writeback.timer` runs `zram-idle-writeback.service` 15 minutes after boot and every 15 minutes after
-(hourly with a 4 GiB budget until 2026-11-25T15:27-05:00, shortened so idle pages leave RAM sooner at the same daily ceiling),
+(hourly with a 4 GiB budget until 2026-11-25T15:27-05:00,
+shortened so idle pages leave RAM sooner at the same daily ceiling),
 on every zram device with a backing device:
 the budget refilled to 262144 pages (1 GiB),
 `echo 900 > idle` marking pages untouched for 15 minutes,
@@ -1383,98 +1467,160 @@ so 278410 of the 726722 pages written had been read back from disk;
 an age threshold is what keeps hot pages in RAM.
 
 What writeback does not do is raise how many builds fit at once.
-At 2026-11-25T15:25:14-05:00, with seven build rounds running, `MemAvailable` was 1928 MiB and the stall rising,
+At 2026-11-25T15:25:14-05:00,
+with seven build rounds running,
+`MemAvailable` was 1928 MiB and the stall rising,
 but the largest user was a one-off `btrfs check` at its 16 GiB cap;
-once it stopped, at 15:27:04, `MemAvailable` read 22343 MiB and the stall avg10 0.02.
+once it stopped,
+at 15:27:04,
+`MemAvailable` read 22343 MiB and the stall avg10 0.02.
 The rounds then sat at 0.03 to 2.40 GiB each and had peaked at 7.15 to 7.97 GiB while compiling (`memory.peak`).
 That compile peak is the limit:
-memory the compiler needs at once, which swap cannot stand in for without slowing the build,
-and zram's own RAM (5.73 GiB on zram0, which gets no backing device until a reboot, and 4.16 GiB on zram1) is the most writeback can return.
+memory the compiler needs at once,
+which swap cannot stand in for without slowing the build,
+and zram's own RAM (5.73 GiB on zram0,
+which gets no backing device until a reboot,
+and 4.16 GiB on zram1) is the most writeback can return.
 
 The largest holder is neither builds nor zram.
 At 2026-11-25T15:52-05:00 `/proc/meminfo` read `Shmem: 26250 MiB` while every visible tmpfs held about 380 MiB and SysV
 segments 0.02 GiB;
 the cgroups' `memory.stat` `shmem` field put 26.28 GiB of it in `user@1000.service/app.slice/mvm-libvirt-session.service`,
-and `mvm` listed four guests, each of a live round.
-A guest gets 8 GiB (`package/mvm/cli/README.md`), a guest with a virtiofs shared directory gets shared memory backing
+and `mvm` listed four guests,
+each of a live round.
+A guest gets 8 GiB (`package/mvm/cli/README.md`),
+a guest with a virtiofs shared directory gets shared memory backing
 (the same README),
-and the rounds build the wrapper inside the guest (a 7.45 GiB build peak, the round guest note),
+and the rounds build the wrapper inside the guest (a 7.45 GiB build peak,
+the round guest note),
 so each guest held about 6.57 GiB of the host for its round's whole life.
 What would return it is measured by its own round (`pi-mvm-guest-memory-held-for-a-rounds-life`):
-free page reporting, dropping the guest's cache after an arm, smaller guests running a host-built binary,
-guests without virtiofs so KSM could merge pages, and destroying guests between arms.
+free page reporting,
+dropping the guest's cache after an arm,
+smaller guests running a host-built binary,
+guests without virtiofs so KSM could merge pages,
+and destroying guests between arms.
 
 A build's peak is one process.
 Read-only sampling between 2026-11-25T15:44:03-05:00 and 15:56:20-05:00 of builds other sessions ran
-(a same-vendor research pass, not an independent review)
+(a same-vendor research pass,
+not an independent review)
 put the largest `rustc` of a round at the wrapper crate's test harness (`--test --emit=dep-info,link`),
 6147 to 6562 MiB resident;
-the same unit in check mode peaked at 4084 to 4192 MiB, clippy's at 4295 to 4379 MiB,
+the same unit in check mode peaked at 4084 to 4192 MiB,
+clippy's at 4295 to 4379 MiB,
 the crate without its tests in check mode at 1621 to 1657 MiB,
 and the `forbidden-strings` build script's run at 3756 MiB in every worktree where its output is not fresh.
-From the Cargo, rustc and sccache sources it read, it inferred that `sccache` refuses a test unit (no crate type)
+From the Cargo,
+rustc and sccache sources it read,
+it inferred that `sccache` refuses a test unit (no crate type)
 and that a shared build directory shares nothing for this crate,
 whose unit ids hash its path dependencies outside the workspace by absolute path;
-that fewer jobs can act only on code generation, since the front end is serial;
+that fewer jobs can act only on code generation,
+since the front end is serial;
 and that only compiling less of the crate per round acts on the front end.
-The dev profile already sets `debug = "line-tables-only"` and `incremental = false`, and the linker is already `rust-lld`.
-These effects are inferred, not measured;
+The dev profile already sets `debug = "line-tables-only"` and `incremental = false`,
+and the linker is already `rust-lld`.
+These effects are inferred,
+not measured;
 `pi-rust-build-memory-peak-arms` measures them one build at a time against an interleaved control,
 into `package/git-policy/cli/doc/development-profile-measurements.md`.
 
 ### Swap capacity was never short; the writeback to disk was capped (2026-11-25T16:20-05:00 to 16:40-05:00)
 
 At 16:20 `MemAvailable` read 13 MiB and memory pressure "full" avg10 7.45,
-yet `swapon --show` gave zram1 (the only swap) 63151 MiB with 28381 MiB used, so capacity was not the limit.
-zram keeps swapped pages compressed in RAM: zram1 held 26944 MiB of pages in 7025 MiB of RAM.
+yet `swapon --show` gave zram1 (the only swap) 63151 MiB with 28381 MiB used,
+so capacity was not the limit.
+zram keeps swapped pages compressed in RAM:
+zram1 held 26944 MiB of pages in 7025 MiB of RAM.
 The writeback that moves idle pages to the old NVMe ran at most 1 GiB (262144 pages) every 15 minutes:
-`bd_stat` writes rose by exactly 262144 a run (988866, 1251010, 1513154),
+`bd_stat` writes rose by exactly 262144 a run (988866,
+1251010,
+1513154),
 and each run ended with `echo: write error: Input/output error`,
-which is the kernel ending a writeback whose `writeback_limit` reached 0, not a device fault.
+which is the kernel ending a writeback whose `writeback_limit` reached 0,
+not a device fault.
 One run at 4 GiB freed 1640 MiB of zram's RAM (7472 to 5832 MiB);
-then, on the owner's "Don't worry about wear to the old nvme. I can buy new drives when it breaks.",
+then,
+on the owner's "Don't worry about wear to the old nvme.
+I can buy new drives when it breaks.",
 `/etc/systemd/system/zram-idle-writeback.service` dropped the limit (`writeback_limit_enable` 0)
-and writes every page idle for 5 minutes, every 5 minutes (`zram-idle-writeback.timer`).
-Its first unlimited run, ending about 16:45, took zram1's RAM from 5859 MiB to 2469 MiB
+and writes every page idle for 5 minutes,
+every 5 minutes (`zram-idle-writeback.timer`).
+Its first unlimited run,
+ending about 16:45,
+took zram1's RAM from 5859 MiB to 2469 MiB
 with 19934 MiB of its 28685 MiB of pages then on the NVMe,
-and `MemAvailable` read 20170 MiB after it, against 13 MiB at 16:20.
+and `MemAvailable` read 20170 MiB after it,
+against 13 MiB at 16:20.
 
-The caps were per unit, never total:
-each round's service had `MemoryMax=24G`, and the build scopes rounds start sat in `app.slice`, outside it.
-`~/.config/systemd/user/agent-work.slice` now holds every round, gate and agent scope
-(the round launcher and gate runner pass `--slice=agent-work.slice`, and the writer-round rules tell agents to),
+The caps were per unit,
+never total:
+each round's service had `MemoryMax=24G`,
+and the build scopes rounds start sat in `app.slice`,
+outside it.
+`~/.config/systemd/user/agent-work.slice` now holds every round,
+gate and agent scope
+(the round launcher and gate runner pass `--slice=agent-work.slice`,
+and the writer-round rules tell agents to),
 so agent work is counted in one place.
 It carried `MemoryHigh=30G` for about fifteen minutes;
-the owner removed it ("I paid for the whole machine, I'm going to use the whole machine"), and it has no ceiling now.
+the owner removed it ("I paid for the whole machine,
+I'm going to use the whole machine"),
+and it has no ceiling now.
 
 ### A stall at 20:12 was memory, with the writeback in its wake (2026-11-25T20:12-05:00 to 20:30-05:00)
 
 The owner saw the whole desktop stall and suspected writeback to the old NVMe.
-At 20:12 `MemAvailable` read 4444 MiB, the ARC sat at `c_min`, memory "full" avg60 was 26.94 and IO "full" avg60 25.98, load 107.
-Ordinary file writeback was not it: `Dirty` 16 MiB, `Writeback` 0.
+At 20:12 `MemAvailable` read 4444 MiB,
+the ARC sat at `c_min`,
+memory "full" avg60 was 26.94 and IO "full" avg60 25.98,
+load 107.
+Ordinary file writeback was not it:
+`Dirty` 16 MiB,
+`Writeback` 0.
 The largest user was the read-only btrfs check of the old NVMe's data partition,
-20479 MiB at its `MemoryMax` plus 15318 MiB in zram, `memory.max` reached 341460 times,
-and it caused 30759 of the host's 48119 swap-ins a second (its `workingset_refault_anon` against `/proc/vmstat` `pswpin`, over 5 s).
+20479 MiB at its `MemoryMax` plus 15318 MiB in zram,
+`memory.max` reached 341460 times,
+and it caused 30759 of the host's 48119 swap-ins a second (its `workingset_refault_anon` against `/proc/vmstat` `pswpin`,
+over 5 s).
 Over the partition's life to 20:13 the zram backing partition had served 26746226 reads at a mean wait of 0.29 ms
-and 41804838 writes at 0.92 ms, and a 5 s sample outside a writeback run showed the old drive 8% busy.
-While the check thrashed, each writeback run took 17 to 43 s and wrote 1.8 to 3.1 GiB
-(`bd_stat` writes 41328082 at 20:08:43 to 41804838 at 20:13:19, and 821869 pages in the run before),
+and 41804838 writes at 0.92 ms,
+and a 5 s sample outside a writeback run showed the old drive 8% busy.
+While the check thrashed,
+each writeback run took 17 to 43 s and wrote 1.8 to 3.1 GiB
+(`bd_stat` writes 41328082 at 20:08:43 to 41804838 at 20:13:19,
+and 821869 pages in the run before),
 and read back up to 1552772 pages between two runs.
-On the owner's answer the check was stopped at about 20:21; `MemAvailable` read 21918 MiB minutes later and memory "full" avg10 0.00,
-and the runs after it wrote 20759 and then 289 pages, each finishing within the second it started.
-So the stall was memory, and how much the heavy writeback runs added to it is not shown by these numbers:
+On the owner's answer the check was stopped at about 20:21;
+`MemAvailable` read 21918 MiB minutes later and memory "full" avg10 0.00,
+and the runs after it wrote 20759 and then 289 pages,
+each finishing within the second it started.
+So the stall was memory,
+and how much the heavy writeback runs added to it is not shown by these numbers:
 the means span hours and the 5 s sample fell between runs.
-A sampler records the minute after each run's start and a control minute 150 s later, for three hours from 20:31,
+A sampler records the minute after each run's start and a control minute 150 s later,
+for three hours from 20:31,
 in `~/temp/agent/zram-writeback-stall-sampling-2026-11-25/keep/writeback-runs-and-control-minutes.log`
 (scratch,
 deleted on 2026-11-27;
 what this record uses from it is stated here),
 so the next heavy runs real load brings are measured against their own control.
-By 21:09 it held seven runs, which wrote between 56 thousand and 1.4 million pages each (`bd_stat` writes 43211870 at 20:34:03 to 46312496 at 21:04:17).
-Over the 467 sampled seconds of run minutes, IO "full" avg10 averaged 1.89 against 0.50 over 420 seconds of control minutes, and memory "full" 1.11 against 0.43;
-the old drive was 45% busy against 15%, and 90 to 99% busy in the seconds a run wrote 47 to 68 MiB/s, when IO "full" read 2.2 to 2.4.
-The largest reading, IO "full" 42.16 at 21:03:52, fell inside the run that ended 21:04:17 but in a second when the partition wrote nothing and the old drive was 3% busy,
-so the drive's own writes do not explain it; what does is not measured (one reading: the writeback holding zram1 while swap-ins wait on it, which these counters cannot show).
+By 21:09 it held seven runs,
+which wrote between 56 thousand and 1.4 million pages each (`bd_stat` writes 43211870 at 20:34:03 to 46312496 at 21:04:17).
+Over the 467 sampled seconds of run minutes,
+IO "full" avg10 averaged 1.89 against 0.50 over 420 seconds of control minutes,
+and memory "full" 1.11 against 0.43;
+the old drive was 45% busy against 15%,
+and 90 to 99% busy in the seconds a run wrote 47 to 68 MiB/s,
+when IO "full" read 2.2 to 2.4.
+The largest reading,
+IO "full" 42.16 at 21:03:52,
+fell inside the run that ended 21:04:17 but in a second when the partition wrote nothing and the old drive was 3% busy,
+so the drive's own writes do not explain it;
+what does is not measured (one reading:
+the writeback holding zram1 while swap-ins wait on it,
+which these counters cannot show).
 Control minutes peaked at 5.17.
 
 The sampler ended at 2026-11-25T23:32:05-05:00 with 36 run minutes,
@@ -1494,8 +1640,10 @@ So the writeback to the old drive's partition shows no stall these readings can 
 the earlier seven-run difference was the spread of a short sample,
 and the machine's stalls come from memory pressure whichever minute they fall in.
 
-A misreading to avoid: `systemctl --user show <scope> --property=MemoryMax` prints `infinity` for a scope that has already
-ended, because it reports defaults for a unit it no longer has;
+A misreading to avoid:
+`systemctl --user show <scope> --property=MemoryMax` prints `infinity` for a scope that has already
+ended,
+because it reports defaults for a unit it no longer has;
 read `memory.max` in the scope's cgroup instead.
 
 ### What AppArmor would have stopped
@@ -1505,13 +1653,18 @@ and only a dry run and a probe found them:
 it could not read `/etc/systemd/zram-generator.conf.d/` (`Permission denied (os error 13)` from the generator),
 and the kernel's open of the mapping when `--setup-device` writes `backing_dev` was denied as `open /dev/dm-0 wr`.
 A throwaway `zram2` with a config line only under `/run` showed the second:
-error 13 before the rule, and error 16 (busy, since `zram1` holds the mapping) after it.
-Both rules are the eleventh batch's, in `doc/troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md`.
+error 13 before the rule,
+and error 16 (busy,
+since `zram1` holds the mapping) after it.
+Both rules are the eleventh batch's,
+in `doc/troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md`.
 
 ### Left
 
 `btrfs check --readonly` of the old filesystem and growing devid 1 into its 2 GiB margin
-run from a waiting command, after this step, on the owner's word.
+run from a waiting command,
+after this step,
+on the owner's word.
 
 ## A swap partition on the old NVMe, set up 2026-11-28
 

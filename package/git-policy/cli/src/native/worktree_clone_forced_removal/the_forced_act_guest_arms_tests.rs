@@ -28,10 +28,9 @@
 //!  `NS_GET_USERNS` on the holder's namespace,
 //!  and the pinned `SIGTERM`,
 //!  wait and `SIGKILL` of the signal stage.
-//!  The wait and the heartbeat are a harness's provisional values,
-//!  recorded with the run and shipped by nothing:
-//!  the release's constants have
-//!  no value until step 22 measures them.
+//!  The wait and the heartbeat here are a harness's provisional values,
+//!  recorded with the run and shipped by nothing,
+//!  and the release's own are `forced_arm_numbers.rs`'s.
 //!  A run on this machine prints one `SKIPPED` line,
 //!  which the recipe reads as a failure when it meant the arm to run.
 //!
@@ -740,8 +739,8 @@ fn the_forced_act_guest_arm_tests() {
         "nothing was unmounted before the stop: {stopped_unit}"
     );
     assert!(
-        stopped_unit.contains("stop-wait=refused:T_stop"),
-        "the release's own stop wait has no value: {stopped_unit}"
+        stopped_unit.contains("stop-wait=a-value"),
+        "the release's own stop wait has a value: {stopped_unit}"
     );
     assert!(
         stopped_unit.contains("stopped=forced-act-holder.service"),
