@@ -186,7 +186,8 @@ await describe({
         expect(result.resultType,).toBe('complete',);
         expect(result.supportedVersions,).toEqual([PROTOCOL_VERSION,],);
         expect(result.capabilities,).toEqual({ tools: {}, },);
-        expect(result.instructions,).toContain('backend',);
+        expect(result.instructions,).toContain('must name its `backend` argument',);
+        expect(result.instructions,).toContain('there is no default',);
         expect((typeof result.ttlMs),).toBe('number',);
         expect(result.cacheScope,).toBe('private',);
       },
@@ -267,7 +268,7 @@ await describe({
         expect(schema?.anyOf,).toHaveLength(2,);
         expect(schema?.anyOf?.map(function requiredOf(branch,) {
           return branch.required;
-        },),).toEqual([['name',], ['all',],],);
+        },),).toEqual([['name', 'backend',], ['all', 'backend',],],);
         // Strict branches are what make the union exclusive: without them a bag carrying
         // both targets would satisfy each branch instead of neither.
         expect(schema?.anyOf?.every(function isStrict(branch,): boolean {
@@ -275,6 +276,67 @@ await describe({
         },),).toBe(true,);
       },
     },),
+    it({
+      name: 'requires the backend argument in every advertised schema',
+      fn: async () => {
+        /** Replies to a lone listing request. */
+        const replies = await exchange({
+          requests: [{
+            jsonrpc: '2.0',
+            id: 9,
+            method: 'tools/list',
+            params: REQUEST_META,
+          },],
+        },);
+        const result = replies[0]?.result as {
+          tools: readonly {
+            name: string;
+            inputSchema: {
+              required?: readonly string[];
+              anyOf?: readonly { required?: readonly string[]; }[];
+            };
+          }[];
+        };
+        expect(result.tools.length,).toBeGreaterThan(0,);
+        for (const tool of result.tools) {
+          /**
+           One `required` list per branch, or the root's own when the schema is not a union.
+           */
+          const requiredLists = tool.inputSchema.anyOf?.map(function branchRequired(branch,) {
+            return branch.required ?? [];
+          },) ?? [tool.inputSchema.required ?? [],];
+          for (const required of requiredLists) {
+            expect(required,).toContain('backend',);
+          }
+        }
+      },
+    },),
+
+    it({
+      name: 'refuses a tool call that names no backend, naming the argument',
+      fn: async () => {
+        // The schema is what every client sees and what the server validates against, so a
+        // call that names no backend is refused here rather than resolved to one.
+        /** Replies to one call whose arguments omit `backend`. */
+        const replies = await exchange({
+          requests: [{
+            jsonrpc: '2.0',
+            id: 10,
+            method: 'tools/call',
+            params: {
+              ...REQUEST_META,
+              name: 'list_vms',
+              arguments: {},
+            },
+          },],
+        },);
+        const { error, } = replies[0] as { error: { code: number; message: string; }; };
+        expect(error.code,).toBe(JSON_RPC_INVALID_PARAMS,);
+        expect(error.message,).toContain('backend',);
+        expect(replies[0]?.result,).toBeUndefined();
+      },
+    },),
+
     it({
       name: 'refuses a request declaring a revision it does not implement',
       fn: async () => {

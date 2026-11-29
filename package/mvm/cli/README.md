@@ -11,10 +11,42 @@ Clone replaces snapshot needs.
 ## Backends
 
 mvm selects a backend per invocation with `--backend <kind>` (or the
-`MVM_BACKEND` env var);
- it defaults to `libvirt`.
+`MVM_BACKEND` env var),
+ and every command that needs a backend must name one.
+There is no default:
+a command that names neither is refused before any backend is asked anything,
+with the words
 
-- **libvirt** (default):
+```text
+no backend named: mvm drives hetzner, libvirt, ovh, and MVM_BACKEND or --backend must name one of those
+```
+
+The owner's answer of 2026-11-28 refused to let a guest start by omission
+(`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
+"The guest recipe refuses to start when no backend is named"),
+and the command follows the same rule as its recipe:
+neither a local guest nor a rented machine starts because a word was left out.
+Commands that ask nothing of a backend keep working without one:
+`mvm --help`,
+`mvm <subcommand> --help`,
+and the usage error a malformed command line gets.
+
+This project's own rounds make their guests on `ovh` since 2026-11-28
+(`doc/decision/mvm-gains-an-ovhcloud-backend-billed-by-the-second.md`),
+so an example to copy for making a guest names it:
+
+```sh
+# package/mvm/cli: a rented machine, named on the command line
+mvm --backend ovh create dev-01
+```
+
+The examples below name `libvirt`,
+which is what their subject is:
+the local backend's images,
+serial console,
+and guest agent.
+
+- **libvirt**:
    local QEMU/KVM virtual machines.
    Linux only.
 - **hetzner**:
@@ -89,35 +121,40 @@ to follow-up commands (`exec`,
 
 ## Usage
 
+These examples name `libvirt`,
+the local backend whose images,
+console and guest agent they show;
+see [Backends](#backends) for where this project makes its own guests.
+
 ```sh
 # Create a new VM (downloads Ubuntu 24.04 LTS cloud image on first run)
-mvm create dev-01
+mvm --backend libvirt create dev-01
 
 # Create a VM with a different image
-mvm create --image fedora build-box
-mvm create --image alpine lightweight
-mvm create --image windows win-box
+mvm --backend libvirt create --image fedora build-box
+mvm --backend libvirt create --image alpine lightweight
+mvm --backend libvirt create --image windows win-box
 
 # Connect to a running VM (auto-login serial console, Ctrl+] to disconnect)
-mvm shell dev-01
+mvm --backend libvirt shell dev-01
 
 # List all managed VMs
-mvm list
+mvm --backend libvirt list
 
 # See what a create would take, and what an hour of it costs, without making one
 mvm --backend ovh sizes --vcpus 2 --memory 8
 
 # Clone a VM (full disk copy, new hostname via cloud-init)
-mvm create --from dev-01 dev-02
+mvm --backend libvirt create --from dev-01 dev-02
 
 # Destroy a VM and all its storage
-mvm destroy dev-01
+mvm --backend libvirt destroy dev-01
 ```
 
 Or via mise:
 
 ```sh
-mise run //package/mvm/cli:run -- create dev-01
+mise run //package/mvm/cli:run -- --backend libvirt create dev-01
 mise run //package/mvm/cli:run -- create --image fedora build-box
 mise run //package/mvm/cli:run -- create --image windows win-box
 ```
@@ -231,8 +268,8 @@ or the smallest numbers when no hourly price can be read.
 and makes nothing:
 
 ```sh
-mvm sizes
-mvm sizes --vcpus 2 --memory 8
+mvm --backend libvirt sizes
+mvm --backend libvirt sizes --vcpus 2 --memory 8
 mvm --backend ovh sizes --vcpus 4 --memory 8
 ```
 
@@ -367,7 +404,7 @@ A libvirt guest gets exactly the numbers asked:
 
 ```sh
 # package/mvm/cli/README.md -- two vCPUs and 4 GiB of memory
-mvm create --vcpus 2 --memory 4 dev-01
+mvm --backend libvirt create --vcpus 2 --memory 4 dev-01
 ```
 
 That defines a domain with two vCPUs and `4096` MiB.
@@ -1090,7 +1127,7 @@ the VM gets a `shared/` directory on the host,
 mounted in the guest at `/mnt/shared` (Linux) or `Z:\` (Windows).
 Push copies the host file into that directory and pull reads from it.
 Only the file name of the guest path is used:
-`mvm push dev-01 ./setup.sh /any/dir/setup.sh` puts the file at `/mnt/shared/setup.sh`.
+`mvm --backend libvirt push dev-01 ./setup.sh /any/dir/setup.sh` puts the file at `/mnt/shared/setup.sh`.
 
 ### Guest agent
 
@@ -1144,12 +1181,12 @@ built:
 # What the guest reads: sh -c grep MemTotal /proc/meminfo; nproc
 # So it runs "sh -c grep" first, then "nproc" as a separate command: not both
 # commands inside one sh -c.
-mvm exec dev-01 -- sh -c 'grep MemTotal /proc/meminfo; nproc'
+mvm --backend libvirt exec dev-01 -- sh -c 'grep MemTotal /proc/meminfo; nproc'
 
 # package/mvm/cli/README.md
 # What the guest reads: sh -c "grep MemTotal /proc/meminfo; nproc"
 # One quoted argument reaches "sh -c", so both commands run inside it.
-mvm exec dev-01 -- 'sh -c "grep MemTotal /proc/meminfo; nproc"'
+mvm --backend libvirt exec dev-01 -- 'sh -c "grep MemTotal /proc/meminfo; nproc"'
 ```
 
 `mvm run` builds the same line from its own words after `--`,
@@ -1157,7 +1194,7 @@ so the two spellings behave the same way there.
 A command with no `;`,
 `|`,
 `&&` or quoting of its own reads the same either way,
-which is why `mvm exec dev-01 -- uname -a` needs no second thought.
+which is why `mvm --backend libvirt exec dev-01 -- uname -a` needs no second thought.
 
 - Every command first prints a marker line that mvm removes from the output.
   The guest agent finds a finished command by process ID alone,
@@ -1654,7 +1691,10 @@ To use an image not in the built-in registry:
 3. Shut down the guest cleanly
 4. Place the resulting qcow2 disk image in `~/.local/share/mvm/images/` with a descriptive name
    (e.g. `my-custom.qcow2`)
-5. Create VMs from it with `mvm create --image my-custom dev-01`
+5. Create VMs from it with `mvm --backend libvirt create --image my-custom dev-01`
+
+A custom template is the local backend's own:
+a cloud backend boots an image from its catalogue instead.
 
 mvm uses the custom template as a qcow2 backing file directly,
  skipping the

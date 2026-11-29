@@ -38,79 +38,13 @@ no rented machine is alive and everything is pushed.
 What the session left unstarted for the morning is in
 `doc/handover/cli-git-rust-implementation.md`.
 
-### May the old NVMe's partitions be formatted, and what do they become
+### Answered on 2026-11-29: the old NVMe's Btrfs file system, and `mvm` with no backend
 
-The copy of the old drive's live files onto the 860 ended at 2026-11-28T22:45:19-05:00 with status 0
-(`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
-"That fact was wrong,
-and the copy shows what is true").
-An earlier statement of this session was wrong and is withdrawn there:
-the old home's 1.3 TiB was in the live tree,
-and it is copied,
-9,515,576 regular files of home and 1304 GiB of disk blocks in the user's folder on the 860.
-
-Three things a format would destroy,
-each its own answer:
-
-- The Btrfs file system on the 1 TiB and 689.1 GiB partitions,
-  one file system on two devices.
-  Its live trees are copied.
-  What is not copied is the history:
-  the 27 read-only snapshots of home,
-  with older versions of files and files deleted since each was taken.
-  That was the owner's choice of 2026-11-28 ("Live files only").
-- The 100 MiB FAT partition and the 2 GiB ext4 partition,
-  by their sizes and types the old system's boot files.
-  They were never part of a question and are not copied.
-  They can be copied onto the 860 first by the same read-only mount,
-  which destroys nothing.
-- Nothing on record says what the freed space becomes.
-  The 64 GiB zram writeback partition and the 128 GiB swap partition are in use by this system and are not in question.
-  zram swap itself depends on the writeback partition:
-  a boot without it waits 90 s and has no zram at all
-  (`doc/troubleshooting/desktop-freezes-while-many-agent-runs-thrash-zram-swap.md`,
-  "The boots of 2026-11-29 waited 90 s for the mapping and came up without zram0").
-
-What the session would do on a plain yes,
-stated so that the yes covers it:
-copy the two small partitions onto the 860,
-then discard the Btrfs members and leave them empty and unformatted until a use is named.
-It formats nothing before the owner answers.
-
-### Does `mvm` itself refuse a command that names no backend
-
-The owner chose that the guest recipe refuses a run that names no backend ("Refuse to start (Recommended)"),
-and that is on `main`.
-`mvm create <name>`,
-and an MCP tool call that names no backend,
-still take the local backend.
-The session started a round that makes `mvm` itself refuse,
-as its own extension of that answer.
-The round's branch is not merged:
-it changes what every session's `mvm` and MCP calls do,
-and the owner's answer named only the recipe.
-
-- Yes:
-  the branch merges;
-  every `mvm` command that needs a backend and every MCP call must name one,
-  `mvm list` among them.
-- No:
-  the branch is dropped;
-  a local guest can still start by omission through `mvm` itself.
-
-The round ended at 2026-11-28T23:23:35-05:00,
-and its branch stands unmerged on `origin`:
-`feat/mvm-cli-a-command-that-names-no-backend-is-refused-and-names-both-ways-of-naming-one`.
-What a yes brings beyond the two lines of the choice:
-the MCP tools' `backend` argument becomes required,
-and the variable a server process inherits is no fallback there.
-The built binary's words for a command that names nothing are
-`mvm: no backend named: mvm drives hetzner, libvirt, ovh, and MVM_BACKEND or --backend must name one of those`.
-One unit test in a file the round did not touch failed in four of its six whole-suite runs and passed alone
-(`cli-session-daemon.unit.test.ts`,
-the retry inside its deadline).
-What the round chose stands at this file's end,
-in its report's words.
+Both headings that stood here were asked through the question tool on 2026-11-29 and are answered:
+`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`.
+The old drive's two Btrfs partitions are discarded and empty,
+and what their space becomes is not decided.
+`mvm` itself refuses a command that names no backend since the merge `14185915d0`.
 
 ### A round rebuilt the local `mvm` image cache and started a local guest, by accident
 
