@@ -466,6 +466,126 @@ await describe({
       },
     },),
     it({
+      name: 'a create that writes neither number takes the size the default floors select and says whose floors they are',
+      fn: async ctx => {
+        await using _env = await installEnv();
+        using standIn = installStandIn(routed({
+          ...createRoutes(),
+          [`GET ${cloudPath('/flavor',)}?region=bhs5`]: [jsonAnswer([
+            flavorAnswer({
+              disk: 25,
+              id: 'd2-2',
+              ram: 2,
+              vcpus: 1,
+            },),
+            flavorAnswer({
+              disk: 50,
+              id: 'c3-4',
+              ram: 4,
+              vcpus: 2,
+            },),
+            flavorAnswer({
+              disk: 50,
+              id: 'd2-8',
+              ram: 8,
+              vcpus: 4,
+            },),
+          ],),],
+        },),);
+        /**
+         Everything the create printed while it chose and made the machine.
+         */
+        const info = ctx.sinon.stub(console, 'info',);
+        info.returns(undefined,);
+        await ovhCreate({ name: 'dev', },);
+        const [created,] = matching({
+          calls: standIn.calls,
+          method: 'POST',
+          path: cloudPath('/instance',),
+        },);
+        if (created === undefined) {
+          throw new Error('expected one create call',);
+        }
+        // The default floors reached the walk: four vCPUs and 8 GiB are what a
+        // caller who wrote neither number is now given, so d2-2 and c3-4 are
+        // too small.
+        expect((created.body as { readonly flavorId: string; }).flavorId,).toBe('d2-8',);
+        /**
+         Every line the create printed, as one text.
+         */
+        const printed = info.args
+          .map(function asText(args,) {
+            return args.map(String,)
+              .join(' ',);
+          },)
+          .join('\n',);
+        expect(printed,).toContain(
+          'the default\'s floors of at least 4 vCPUs and at least 8 GiB of memory, since the caller wrote neither number, fit d2-8 (',
+        );
+      },
+    },),
+    it({
+      name: 'a create that writes one number alone is left to that floor, not the other',
+      fn: async ctx => {
+        await using _env = await installEnv();
+        using standIn = installStandIn(routed({
+          ...createRoutes(),
+          [`GET ${cloudPath('/flavor',)}?region=bhs5`]: [jsonAnswer([
+            flavorAnswer({
+              disk: 25,
+              id: 'd2-2',
+              ram: 2,
+              vcpus: 1,
+            },),
+            flavorAnswer({
+              disk: 25,
+              id: 'd2-4',
+              ram: 4,
+              vcpus: 2,
+            },),
+            flavorAnswer({
+              disk: 50,
+              id: 'd2-8',
+              ram: 8,
+              vcpus: 4,
+            },),
+          ],),],
+        },),);
+        /**
+         Everything the create printed while it chose and made the machine.
+         */
+        const info = ctx.sinon.stub(console, 'info',);
+        info.returns(undefined,);
+        await ovhCreate({
+          name: 'dev',
+          vcpus: 1,
+        },);
+        const [created,] = matching({
+          calls: standIn.calls,
+          method: 'POST',
+          path: cloudPath('/instance',),
+        },);
+        if (created === undefined) {
+          throw new Error('expected one create call',);
+        }
+        // One number is the caller's own ask: the memory floor the default sets
+        // for a caller who wrote neither does not apply, so the smallest size
+        // with one vCPU is taken.
+        expect((created.body as { readonly flavorId: string; }).flavorId,).toBe('d2-2',);
+        /**
+         Every line the create printed, as one text.
+         */
+        const printed = info.args
+          .map(function asText(args,) {
+            return args.map(String,)
+              .join(' ',);
+          },)
+          .join('\n',);
+        expect(printed,).toContain('size at least 1 vCPUs fits d2-2',);
+        expect(printed,).not.toContain('the default\'s floors',);
+      },
+    },),
+    it({
       name: 'a create whose floors only a GPU size meets refuses and creates nothing',
       fn: async () => {
         await using _env = await installEnv();
