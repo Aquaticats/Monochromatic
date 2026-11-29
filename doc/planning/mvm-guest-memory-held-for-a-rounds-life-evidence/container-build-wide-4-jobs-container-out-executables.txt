@@ -1,0 +1,6 @@
+/opt/git-policy-cli-lock/package/git-policy/cli/target/debug/build/monochromatic-git-policy-cli/056c2e153d98d0ae/out/git_policy_cli-056c2e153d98d0ae
+/opt/git-policy-cli-lock/package/git-policy/cli/target/release/build/monochromatic-git-policy-cli/678d51c0b3313269/out/native_candidates-678d51c0b3313269
+/opt/git-policy-cli-lock/package/git-policy/cli/target/release/build/monochromatic-git-policy-cli/9651d6acdee6683e/out/git_policy_cli-9651d6acdee6683e
+/opt/git-policy-cli-lock/package/git-policy/cli/target/release/build/monochromatic-git-policy-cli/a5dcabd33eb2a495/out/monochromatic_git_policy_cli-a5dcabd33eb2a495
+/opt/git-policy-cli-lock/package/git-policy/cli/target/release/build/monochromatic-git-policy-cli/dd04a0750e508f9a/out/native_binary-dd04a0750e508f9a
+/opt/git-policy-cli-lock/package/git-policy/cli/target/release/monochromatic-git-policy-cli

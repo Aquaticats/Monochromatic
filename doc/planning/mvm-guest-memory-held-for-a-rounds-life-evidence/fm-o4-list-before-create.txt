@@ -1,0 +1,1 @@
+ma-removal-arms          active  (2 vCPUs, 8 GiB)

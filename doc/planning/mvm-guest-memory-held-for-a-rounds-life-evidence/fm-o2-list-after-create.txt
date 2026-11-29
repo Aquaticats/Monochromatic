@@ -1,0 +1,2 @@
+fm-o2                    active  (2 vCPUs, 8 GiB)
+ma-removal-arms          active  (2 vCPUs, 8 GiB)
