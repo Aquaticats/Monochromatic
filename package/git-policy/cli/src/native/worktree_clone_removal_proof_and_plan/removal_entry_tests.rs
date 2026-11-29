@@ -500,8 +500,9 @@ fn two_forces_pass_a_bookmark_nothing_explains_and_the_loss_names_it() {
 ///  The removal lineage guest arm's first scene leaves its plan standing for the scene after it,
 ///  and that scene met `APlanStands` before it read a bookmark (issue 6722).
 ///  The order reads the plan before it enters and adopts one that stands
-///  (`removal_resume::start_the_removal_with_force`), so a fresh entry meets a plan that stands only where its
-///  caller skipped that read, and the rule a fresh entry reaches is the rule with no plan standing.
+///  (`removal_resume::start_the_removal_with_force`),
+///  so a fresh entry meets a plan that stands only where its caller skipped that read,
+///  and the rule a fresh entry reaches is the rule with no plan standing.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
