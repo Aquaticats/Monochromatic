@@ -106,7 +106,9 @@ fn joined_under_host(
 const DEEPER_INDENT: &str = "      ";
 
 /// The following word that makes a line holding this fragment as wide as it is asked to be,
-///  counted as the join counts it: the fragment, one space and the word.
+///  counted as the join counts it:
+///  the fragment,
+///  one space and the word.
 fn following_word_of_width(width: usize) -> String {
     // The fragment every width fixture joins, and the one space the join writes beside it.
     let fragment: &str = "the";
@@ -195,7 +197,8 @@ fn a_join_that_would_pass_the_limit_is_declined() {
 }
 
 /// A line exactly as wide as the limit is over it,
-///  because the limit is the widest line the rule may write: `width >= JOINED_LINE_LIMIT` declines.
+///  because the limit is the widest line the rule may write:
+///  `width >= JOINED_LINE_LIMIT` declines.
 #[test]
 fn a_joined_line_exactly_at_the_limit_is_declined() {
     let at_limit: String = format!(
@@ -310,7 +313,8 @@ fn the_host_prefix_is_part_of_the_width() {
 
 /// A line holding two or more breaks that ends at a sentence end keeps its line,
 ///  so the sentence after it is not joined onto it.
-/// The line is the second-pass read's own, whose fix merged two sentences.
+/// The line is the second-pass read's own,
+///  whose fix merged two sentences.
 #[test]
 fn a_multi_break_line_ending_at_a_sentence_and_a_footnote_keeps_its_line() {
     let source: &str = "alpha, beta, end.[^1]\nSecond sentence starts here.\n\n[^1]: a.\n";
@@ -342,7 +346,8 @@ fn a_multi_break_line_ending_at_a_sentence_and_a_marker_keeps_its_line() {
 
 /// A line ending at a sentence end and then markup keeps its line,
 ///  because the fix's own break-point answer reads the sentence end in the prose.
-/// A footnote label holding a break-point character, a tag's attribute and a comment
+/// A footnote label holding a break-point character,
+///  a tag's attribute and a comment,
 ///  each left the release before this round joining the next sentence onto the line;
 ///  the plain two-word fragment below is the positive control that this fixer still joins.
 #[test]
@@ -461,7 +466,8 @@ fn each_answer_belongs_to_its_fragment_and_crlf_is_removed_whole() {
     );
 }
 
-/// A star, an underscore or a bracket that closes nothing is not where the rule breaks,
+/// A star,
+///  an underscore or a bracket that closes nothing is not where the rule breaks,
 ///  so the fragment joins the line that continues its clause,
 ///  which is what a run of delimiter characters alone cannot tell.
 #[test]

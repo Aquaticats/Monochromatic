@@ -3,11 +3,11 @@
 //!  folded once into the byte ranges its words stand in.
 //! Why:
 //!  The break-point answer asks which text node holds one byte,
-//!  and whether the rest of a line holds a character a reader reads as words;
-//!  asking the tree for either for every pair of lines
-//!  walks the paragraph's whole subtree for every pair,
-//!  so a paragraph holding an inline node in every line
-//!  cost the square of its length
+//!  and whether the rest of a line holds a character a reader reads as words.
+//!  Asking the tree for either question walks the paragraph's whole subtree,
+//!  once for every pair of lines,
+//!  so a paragraph holding an inline node in every line costs the square of its length,
+//!  which one fold avoids
 //!  (`AGENTS.md` rule RG2 asks for one linear pass over unbounded input).
 //!  One fold answers both questions,
 //!  and each answer finds the run it starts at by binary search,
@@ -37,14 +37,13 @@ use std::collections::BTreeSet;
 ///  A void element closes nothing,
 ///  so a start tag of one leaves the words after it outside every element;
 ///  the list is the standard's own,
-///  copied from
-///  <https://html.spec.whatwg.org/multipage/syntax.html#void-elements>
-///  on 2026-11-29,
+///  copied from <https://html.spec.whatwg.org/multipage/syntax.html#void-elements> on 2026-11-29,
 ///  and not remembered.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const VOID_ELEMENTS = ['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr'];
+/// const VOID_ELEMENTS = ['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input',
+///   'link', 'meta', 'source', 'track', 'wbr'];
 /// ```
 const VOID_ELEMENTS: &[&str] = &[
     "area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track",
@@ -90,7 +89,8 @@ fn element_name(rest: &str) -> Option<String> {
 ///  or nothing where the span is no start tag.
 /// Why:
 ///  A start tag has the shape `<name`,
-///  a comment, a declaration and a processing instruction do not,
+///  a comment,
+///  a declaration and a processing instruction do not,
 ///  and a self-closing tag closes itself where it stands.
 ///
 /// In TS you'd write (pseudocode):
@@ -282,7 +282,8 @@ impl ParagraphProse {
                     }
                 }
                 MdastNodeType::Text => {
-                    // A mark stands in an element's tags or in a link, and a reader reads it as a mark unless it holds a letter.
+                    // A mark stands in an element's tags or in a link,
+                    //  and a reader reads it as a mark unless it holds a letter.
                     let marked: bool = !open.is_empty() || inside_a_link(context, *id);
                     let prose: bool = !marked || holds_a_letter(context.slice(*id));
                     runs.push(ProseRun {
@@ -392,7 +393,8 @@ impl ParagraphProse {
                 return false;
             }
             if run.prose {
-                // Only the bytes the question names decide, so a run that began before `from` answers for its tail alone.
+                // Only the bytes the question names decide,
+                //  so a run that began before `from` answers for its tail alone.
                 let low: usize = from.max(run.start);
                 let high: usize = to.min(run.end);
                 let text: &str = context.slice(run.node);

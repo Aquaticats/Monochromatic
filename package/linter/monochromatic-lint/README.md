@@ -2960,6 +2960,21 @@ A line ends at a boundary when its last word ends at one of the rule's break poi
 and markup after that break point does not move the boundary:
 a line that ends a sentence and then carries a footnote reference (`.[^note]`) or an inline element (`.<sup>1</sup>`) is no break of this class,
 because the join its message would offer merges two sentences that no rule then reports.
+The sentence end is read in the prose, so a break-point character inside a footnote label (`.[^fn:1]`),
+a tag's attribute (`.<sup id="fn:1">`), a comment or a link's destination hides no sentence end before it,
+and a break point inside a code span is no break point of this rule at all.
+A tag that never closes hides no word either:
+a start tag opens an element only when a later end tag of the same paragraph names it,
+and the void elements of the HTML standard (`br`, `img`, `hr`, `wbr` and the rest) open nothing,
+so the words after `<br>` or after a stray `<T>` are words a reader reads.
+Words inside an element that does close are words when the text node holding them carries a letter:
+`Press the key. <b>Ctrl C copies it</b>` is prose and a break of this class,
+while a marker such as `<sup>1</sup>`, whose text holds a digit and no letter, is no word,
+which is what the sentence about a footnote reference and an inline element above rests on.
+That reading of words inside a closed element is the round of 2026-11-29's pick, with the owner's veto open,
+and the readings it was picked over are measured in
+`doc/second-pass-reads-of-released-versions.md`,
+"The sentence end is read in the prose".
 A line that ends in `e.g.`,
 `etc.` or `...` is a boundary here too,
 although `markdown/semantic-line-breaks` never breaks after an abbreviation or an ellipsis:

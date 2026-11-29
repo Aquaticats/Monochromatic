@@ -74,8 +74,8 @@ fn words_after_the_period(source: &str) -> bool {
 ///  Whether the bytes after a one-line fixture's sentence period carry a word,
 ///  measured to the paragraph's own end.
 /// Why:
-///  A number between two tags is one text node, and a fixture whose remainder runs to the
-///  paragraph's end keeps that node from merging with a later line's words,
+///  A number between two tags is one text node,
+///  and a fixture whose remainder runs to the paragraph's end keeps that node from merging with a later line's words,
 ///  which is what lets the tag question decide alone.
 ///
 /// In TS you'd write (pseudocode):
@@ -138,7 +138,8 @@ fn a_closed_element_that_holds_letters_carries_words() {
     ));
 }
 
-/// A void element holds no end tag, so the words after it stand outside every element.
+/// A void element holds no end tag,
+/// so the words after it stand outside every element.
 /// The tag list is the HTML standard's own.
 #[test]
 fn a_void_element_leaves_the_words_after_it_outside() {
@@ -211,7 +212,8 @@ fn a_start_tag_that_never_closes_leaves_the_words_after_it_outside() {
     ));
 }
 
-/// The same question asked twice, and a question about an earlier byte than the one before it,
+/// The same question asked twice,
+///  and a question about an earlier byte than the one before it,
 ///  answer exactly what the first ask answered.
 /// The release before this round moved one forward-only cursor from both questions,
 ///  so a second question about a line's own break point found no text node there,
@@ -254,7 +256,9 @@ fn a_question_asked_again_or_earlier_gets_the_same_answer() {
 }
 
 /// The last break point of a line is read from the paragraph's prose,
-///  so a break-point character inside a footnote label, a tag's attribute, a comment,
+///  so a break-point character inside a footnote label,
+///  a tag's attribute,
+///  a comment,
 ///  or a link's destination is no sentence end and hides none.
 #[test]
 fn the_last_break_point_of_a_line_is_read_from_the_prose() {
@@ -335,7 +339,8 @@ fn a_paragraph_of_many_lines_is_folded_once_and_asked_in_one_pass() {
         ));
     }
     // One fold visits each node once, each question steps each run once, and each search halves the runs,
-    // so the work grows with the paragraph and not with its square: doubling the lines may not multiply a count by four.
+    // so the work grows with the paragraph and not with its square:
+    // doubling the lines may not multiply a count by four.
     for pair in counts.windows(2) {
         let (shorter, longer) = (pair[0], pair[1]);
         assert_eq!(longer.0, shorter.0 * 2);
