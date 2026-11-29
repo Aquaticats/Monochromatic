@@ -1,0 +1,498 @@
+//! What:
+//!  The child that takes a forced act out of the session of the command that asked for it:
+//!  the one line it and its parent speak through a pipe,
+//!  the fork,
+//!  the session it starts,
+//!  the directory outside the clone it changes to,
+//!  the hang-up signal it ignores,
+//!  the identity it records itself by,
+//!  the plan it rereads,
+//!  and the receipt and the progress file a person reads once the shell is gone.
+//! Why:
+//!  The project's fifth answer of 2026-11-28,
+//!  "Detach first",
+//!  says the removal "forks;
+//!  the child starts its own session,
+//!  changes to a directory outside the clone,
+//!  ignores SIGHUP,
+//!  records itself as the requester and makes the act;
+//!  the parent exits"
+//!  (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
+//!  "The removal detaches itself before it ends its own session").
+//!  The two things the act ends may be the session it was started from and the processes
+//!  above it,
+//!  so the process that ends them must be in neither:
+//!  `setsid(2)` makes the caller the leader of a new session and of a new process group,
+//!  its session and group numbers both its own process number,
+//!  and "The calling process will be the only process in the new process group and in the new
+//!  session."
+//!  The same page refuses the call from a process group leader ("EPERM ... Thus,
+//!  in particular,
+//!  setsid() fails if the calling process is already a process group leader")
+//!  and gives the way that always works:
+//!  "call fork(2) and have the parent _exit(3),
+//!  while the child (which by definition can't be a
+//!  process group leader) calls setsid()".
+//!  A new session "has no controlling terminal" (`setsid(2)`),
+//!  and a controlling terminal is established only "when the session leader first opens a
+//!  terminal" (`credentials(7)`),
+//!  so no terminal hang-up has a claim on the child;
+//!  the ignored hang-up is the second wall for a call that opens one anyway,
+//!  because `SIGHUP`'s default action is to terminate the process (`signal(7)`) and a child
+//!  "inherits a copy of its parent's signal dispositions" (`signal(7)`).
+//!  The fork itself is `fork(2)`'s:
+//!  the child's parent is the command,
+//!  its memory and its descriptor table are copies,
+//!  its number is its own and names no process group and no session that existed before it.
+//!  What travels with the request is `RecordedAncestry`:
+//!  the session leader and every ancestor of the command,
+//!  each by process number and start time,
+//!  so the number the kernel gave that process once is never taken for it again
+//!  (`/proc/<pid>/stat`'s field 22,
+//!  which the record reader in this folder already parses).
+//!  Gotcha:
+//!  `fork(2)` says that after a fork in a multithreaded program "the child can safely call only
+//!  async-signal-safe functions ... until such time as it calls execve(2)",
+//!  and this child runs the act without an exec,
+//!  exactly as this crate's other forked act does (`mount_namespace_child.rs`,
+//!  which forks for `setns` and runs the act there).
+//!  A round that can make the child an `execve` of the wrapper owes that change;
+//!  until then the four calls below are the async-signal-safe ones the page allows and the act
+//!  after them is the risk the crate already carries.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! const child = detach(handed, rereadThePlan, (request) => makeTheAct(request));   // the parent's handle
+//! // the line it says that handle through, and the handle itself, are `the_line_the_child_says_its_session_in.rs`'s
+//! ```
+
+use crate::worktree_clone_forced_removal::caller_property::{
+    CallerIdentity,
+    the_requester_of_this_process,
+};
+use crate::worktree_clone_forced_removal::forced_receipt::{
+    FilingRefusal,
+    TheActsAnswer,
+    file_the_receipt,
+};
+use crate::worktree_clone_forced_removal::forced_removal_words::RefusalWord;
+use crate::worktree_clone_forced_removal::removal_progress_file::ProgressFile;
+use crate::worktree_clone_forced_removal::the_childs_report::ChildRefusal;
+use crate::worktree_clone_forced_removal::the_line_the_child_says_its_session_in::{
+    TheDetachedChild,
+    close,
+    end_now,
+    read_one_line,
+    read_the_session_line,
+    says_what_stopped_it,
+    writes_the_session_it_started,
+};
+use crate::worktree_clone_forced_removal::the_recorded_set_a_forced_act_may_end::RecordedAncestry;
+use crate::worktree_clone_mount_protocol::clone_mount_receipt::ReceiptOutcome;
+use crate::worktree_clone_mount_protocol::clone_mount_receipts_folder::ReceiptsFolder;
+use crate::worktree_clone_mount_protocol::dataset_guid::DatasetGuid;
+use std::os::fd::RawFd;
+use std::path::Path;
+
+// What:     the directory the child changes to, and the one line it writes before it acts.
+// Why:      each is a word this module's callers and controls read back, so each is written once.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const THE_OUTSIDE_DIRECTORY = '/';
+// const THE_SESSION_LINE = 'session';
+// ```
+
+/// The tree the kernel's process records are read under.
+/// Why:
+///  The child reads its own record through it,
+///  and the command reads its own through the same value before it forks,
+///  so one name says where both reads look.
+pub(crate) const THE_RECORDS_ROOT: &str = "/proc";
+
+/// The directory the detached child changes to,
+/// which is outside every clone because it is the root of the file system.
+/// Why:
+///  The design asks for "a directory outside the clone" and names no path;
+///  the round that measured the detach changed to `/` and kept working
+///  (`keep/arm-session-death.log`,
+///  `cwd=/`),
+///  and no worktree clone can stand at a mount's own root,
+///  so `/` is outside every clone this wrapper makes.
+pub(crate) const THE_OUTSIDE_DIRECTORY: &str = "/";
+
+/// What:
+///  The plan the removal wrote before it forked,
+///  named by the folder its file is in and the clone whose GUID names the file.
+/// Why:
+///  The child "rereads the plan it was handed"
+///  (`doc/planning/cli-git-zfs-two-forces-holders-own-ancestors-service-manager-and-waits-design.md`,
+///  "Round 7"),
+///  because the parent's copy is a memory the fork copied and the file is what stands after the
+///  parent is gone:
+///  so the request carries where the file is and never its bytes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type ThePlanToReread = { commonDir: string; dataset: { fileName(): string } };
+/// ```
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct ThePlanToReread<'a> {
+    /// The checkout whose plans folder holds the file.
+    pub(crate) common_dir: &'a Path,
+    /// The clone whose GUID names the file.
+    pub(crate) dataset: DatasetGuid,
+}
+
+/// What:
+///  Everything the parent hands the child:
+///  what it recorded of the caller's session and ancestors,
+///  the plan to reread,
+///  the two files a person reads afterwards,
+///  the identity the command read of itself before it forked,
+///  and the directory to change to.
+/// Why:
+///  The child is a copy of the parent's memory,
+///  so the request is the one value that says what the act is about,
+///  and a control builds the same value over fixture files to hold what the child does.
+///  The command's own identity travels because the parent's record is the one read that stops
+///  answering once the command exits:
+///  the child records itself as the requester and the command as its parent,
+///  and only the command's start time had to be read while the command still lived.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type TheHandedRequest = { ancestry; plan; receipts; progress; command; outside: string };
+/// ```
+#[derive(Clone, Debug)]
+pub(crate) struct TheHandedRequest<'a> {
+    /// The session and ancestors the act may end.
+    pub(crate) ancestry: &'a RecordedAncestry,
+    /// The plan the child rereads.
+    pub(crate) plan: ThePlanToReread<'a>,
+    /// The folder the child files its answer in.
+    pub(crate) receipts: &'a ReceiptsFolder,
+    /// The progress file the child publishes its stages in.
+    pub(crate) progress: &'a ProgressFile,
+    /// The command's own identity,
+    /// read before the fork,
+    /// which carries the request's nonce and the boot the writing runs in.
+    pub(crate) command: &'a CallerIdentity,
+    /// The directory the child changes to.
+    pub(crate) outside: &'a Path,
+}
+
+/// What:
+///  What the child holds when it makes the act:
+///  the request it was handed,
+///  the identity it recorded itself by,
+///  and the plan it reread.
+/// Why:
+///  The act's caller must not be able to act on the parent's copy of the plan,
+///  and it must not be able to name a requester other than the process that will run until the
+///  act's last step,
+///  so both arrive as values the child made.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type TheChildsRequest<Plan> = { handed; requester: CallerIdentity; plan: Plan };
+/// ```
+#[derive(Debug)]
+pub(crate) struct TheChildsRequest<'a, Plan> {
+    /// What the parent handed the child.
+    pub(crate) handed: &'a TheHandedRequest<'a>,
+    /// The child's own identity,
+    /// which is what the request records.
+    pub(crate) requester: CallerIdentity,
+    /// The plan the child reread from its file.
+    pub(crate) plan: Plan,
+}
+
+/// What:
+///  Fork one child that takes the act out of this command's session and makes it.
+/// Why:
+///  The parent's own session may be one the act ends,
+///  so the act runs in a process that is in neither the recorded session nor the recorded
+///  ancestry,
+///  and the parent returns as soon as it has read the session the child started.
+///  The child rereads the plan from its file rather than reading the parent's copy,
+///  records itself as the requester,
+///  publishes the act's first stage and its heartbeat,
+///  makes the act,
+///  and files the receipt a person reads once the shell is gone.
+///
+/// # Errors
+/// The pipe or the fork was refused,
+/// the child wrote no line the parent can read as the session it started,
+/// or the child ended before it said which session it started.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const child = detach(handed, rereadThePlan, (request) => act(request));
+/// ```
+pub(crate) fn detach<Plan, Reread, Act>(
+    handed: &TheHandedRequest<'_>,
+    reread: Reread,
+    act: Act,
+) -> Result<TheDetachedChild, ChildRefusal>
+where
+    Reread: FnOnce(&ThePlanToReread<'_>) -> Result<Plan, String>,
+    Act: FnOnce(&TheChildsRequest<'_, Plan>) -> TheActsAnswer,
+{
+    let mut ends: [libc::c_int; 2] = [0; 2];
+    // SAFETY: `ends` is a live two-element array the call fills with the two descriptors it makes.
+    let piped: libc::c_int = unsafe { libc::pipe2(ends.as_mut_ptr(), libc::O_CLOEXEC) };
+    if piped != 0 {
+        return Err(ChildRefusal {
+            calling: "pipe2",
+            errno: std::io::Error::last_os_error().raw_os_error(),
+            said: String::from("the pipe the child says which session it started through"),
+        });
+    }
+    let read_end: RawFd = ends[0];
+    let write_end: RawFd = ends[1];
+    // SAFETY: `fork` takes no argument, and the child below runs its own copy of this process.
+    let child: libc::pid_t = unsafe { libc::fork() };
+    if child < 0 {
+        close(read_end);
+        close(write_end);
+        return Err(ChildRefusal {
+            calling: "fork",
+            errno: std::io::Error::last_os_error().raw_os_error(),
+            said: String::from("one child whose own session the act runs in"),
+        });
+    }
+    if child == 0 {
+        close(read_end);
+        makes_its_own_session(handed, write_end, reread, act);
+    }
+    close(write_end);
+    let said: Vec<u8> = read_one_line(read_end);
+    close(read_end);
+    let line: &str = match std::str::from_utf8(said.as_slice()) {
+        Ok(line) => line,
+        Err(_error) => {
+            return Err(ChildRefusal {
+                calling: "read",
+                errno: None,
+                said: String::from("the line the child wrote is not text"),
+            });
+        }
+    };
+    return read_the_session_line(child, line);
+}
+
+/// What:
+///  The four calls the child makes before it acts,
+///  the line it writes to its parent,
+///  and then the act itself.
+/// Why:
+///  `setsid` is here and not in the parent because a process group leader cannot make a session,
+///  and the three calls after it are what makes the child independent of the terminal that is
+///  about to die.
+/// Gotcha:
+///  This function never returns:
+///  a child that returned would run a second copy of the act's caller,
+///  so every path ends in `_exit`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function makesItsOwnSession(handed, report, reread, act): never;
+/// ```
+fn makes_its_own_session<Plan, Reread, Act>(
+    handed: &TheHandedRequest<'_>,
+    report: RawFd,
+    reread: Reread,
+    act: Act,
+) -> !
+where
+    Reread: FnOnce(&ThePlanToReread<'_>) -> Result<Plan, String>,
+    Act: FnOnce(&TheChildsRequest<'_, Plan>) -> TheActsAnswer,
+{
+    // SAFETY: `setsid` takes no argument and touches no memory of this process.
+    let session: libc::pid_t = unsafe { libc::setsid() };
+    if session < 0 {
+        says_what_stopped_it(
+            report,
+            "setsid",
+            std::io::Error::last_os_error().raw_os_error(),
+        );
+        end_now(1);
+    }
+    let outside: std::ffi::CString =
+        match std::ffi::CString::new(handed.outside.as_os_str().as_encoded_bytes()) {
+            Ok(text) => text,
+            Err(_error) => {
+                says_what_stopped_it(report, "CString::new", Some(libc::EINVAL));
+                end_now(1);
+            }
+        };
+    // SAFETY: the bytes are this call's own NUL-terminated copy of the directory's name.
+    if unsafe { libc::chdir(outside.as_ptr()) } != 0 {
+        says_what_stopped_it(
+            report,
+            "chdir",
+            std::io::Error::last_os_error().raw_os_error(),
+        );
+        end_now(1);
+    }
+    // SAFETY: `signal` takes a signal number and a disposition and touches no memory of ours.
+    let _ignored: libc::sighandler_t = unsafe { libc::signal(libc::SIGHUP, libc::SIG_IGN) };
+    writes_the_session_it_started(report);
+    close(report);
+    let answer: TheActsAnswer = makes_the_act(handed, reread, act);
+    let _filed: Result<(), FilingRefusal> = file_the_receipt(handed.receipts, &answer);
+    end_now(if answer.outcome == ReceiptOutcome::Done {
+        0
+    } else {
+        1
+    });
+}
+
+/// What:
+///  Reread the plan,
+///  record this child as the requester,
+///  publish the act's first stage,
+///  and make the act.
+/// Why:
+///  The order is the design's:
+///  the plan is reread before anything acts on it,
+///  the requester the property names is the process that will run until the act's last step,
+///  and the first stage is published before the act reads anything so a person watching the
+///  folder sees which stage it reached.
+///  A step that refuses files the receipt with what stopped it and makes no act.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function makesTheAct(handed, reread, act): TheActsAnswer;   // refused steps answer 'failed'
+/// ```
+fn makes_the_act<Plan, Reread, Act>(
+    handed: &TheHandedRequest<'_>,
+    reread: Reread,
+    act: Act,
+) -> TheActsAnswer
+where
+    Reread: FnOnce(&ThePlanToReread<'_>) -> Result<Plan, String>,
+    Act: FnOnce(&TheChildsRequest<'_, Plan>) -> TheActsAnswer,
+{
+    let plan: Plan = match reread(&handed.plan) {
+        Ok(plan) => plan,
+        // What: a plan the child could not reread is a read the act could not make, which is the design's
+        //       `holder-blind`.
+        // Why:  the receipt's grammar refuses a failed answer that names no step, and the act's own vocabulary is
+        //       round 9's, so this takes the nearest word the design already gives rather than a new one.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return whatTheChildCouldNotDo(handed, RefusalWord.HolderBlind, None);
+        // ```
+        Err(_said) => {
+            return what_the_child_could_not_do(handed, RefusalWord::HolderBlind, None);
+        }
+    };
+    // SAFETY: `getpid` takes no argument and reads one number.
+    let number: i32 = unsafe { libc::getpid() };
+    let requester: CallerIdentity = match the_requester_of_this_process(
+        handed.command.nonce.clone(),
+        Path::new(THE_RECORDS_ROOT),
+        number,
+    ) {
+        // What: the child's own number and start time, and the command as the parent the property records.
+        // Why:  the child's own recorded parent stops answering the moment the command exits, and the start time that
+        //  proves the number is the command's was read while the command lived.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // { pid: own.pid, started: own.started, parent: handed.command.pid, parentStarted: handed.command.started }
+        // ```
+        Ok(own) => CallerIdentity {
+            nonce: handed.command.nonce.clone(),
+            pid: own.pid,
+            started: own.started,
+            parent: handed.command.pid,
+            parent_started: handed.command.started,
+            boot: own.boot,
+        },
+        // What: a requester the kernel no longer answers for is the design's `caller-gone`.
+        // Why:  the property must name a live process, and a removal whose requester cannot be proved is the state
+        //       that word already describes.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return whatTheChildCouldNotDo(handed, RefusalWord.CallerGone, None);
+        // ```
+        Err(_refusal) => {
+            return what_the_child_could_not_do(handed, RefusalWord::CallerGone, None);
+        }
+    };
+    // What: the act's first stage and the heartbeat that keeps it moving, which ends with this value.
+    // Why:  the wrapper that would have watched the file is gone, so the file is a person's and a later command's,
+    //  and a stage that never moved again would read as an act that stopped.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const writing = handed.progress.answering(handed.command.nonce.clone()).begin();
+    // ```
+    let writing: Option<crate::worktree_clone_forced_removal::ProgressWriting> = match handed
+        .progress
+        .answering(handed.command.nonce.clone())
+        .begin()
+    {
+        Ok(writing) => Some(writing),
+        // What: a progress file that cannot be written leaves the receipt as the act's only trace, and the act goes
+        //       on: the file is a watcher's and never the answer's authority.
+        // Why:  the receipt lives in the same folder, so a folder that refused this write refuses that one too, and a
+        //       child that stopped here would answer nothing at all.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // Err(_refusal) => None,
+        // ```
+        Err(_refusal) => None,
+    };
+    let answer: TheActsAnswer = act(&TheChildsRequest {
+        handed,
+        requester,
+        plan,
+    });
+    if let Some(still_running) = writing {
+        let _finished = still_running.finish();
+    }
+    return answer;
+}
+
+/// What:
+///  File the receipt for a step of the child that could not go on,
+///  and answer what the child's own answer then is.
+/// Why:
+///  A child that stopped before the act has no other trace:
+///  the parent has returned,
+///  the terminal the command was started from may be gone,
+///  and the receipt is the one file a person reads afterwards.
+///  The receipt's grammar refuses a failed answer that names no step,
+///  so each step names the word the design already gives it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function whatTheChildCouldNotDo(handed, word, errno): TheActsAnswer;   // filed here
+/// ```
+fn what_the_child_could_not_do(
+    handed: &TheHandedRequest<'_>,
+    word: RefusalWord,
+    errno: Option<i32>,
+) -> TheActsAnswer {
+    let answer: TheActsAnswer = TheActsAnswer {
+        dataset: handed.plan.dataset,
+        nonce: handed.command.nonce.clone(),
+        outcome: ReceiptOutcome::Failed,
+        failed_step: Some(word),
+        errno,
+    };
+    let _filed = file_the_receipt(handed.receipts, &answer);
+    return answer;
+}
+
+/// Controls stay out of the release executable.
+#[cfg(test)]
+#[path = "the_detached_child_tests.rs"]
+mod tests;

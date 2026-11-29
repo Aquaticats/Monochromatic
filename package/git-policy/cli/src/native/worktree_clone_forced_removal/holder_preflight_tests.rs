@@ -5,8 +5,11 @@
 //!  a locked holder refuses before any signal,
 //!  a structural refusal names its namespace and reason,
 //!  the route falls to way 7 where way 8 does not fit,
-//!  and the plan carries the holders the endability read proved,
-//!  each with the kind it was named by and the start time its record proved.
+//!  the plan carries the holders the endability read proved,
+//!  each with the kind it was named by and the start time its record proved,
+//!  and the protected set is a refusal for the command's own read and a route for the detached
+//!  child's,
+//!  while every other refusal stays a refusal in both.
 
 use crate::process::a_locked_holders_own_unit::ALockedHoldersUnit;
 use crate::worktree_clone_forced_removal::caller_chain_walk::SparedBy;
@@ -97,6 +100,7 @@ impl Fixture {
             copy: &self.copy,
             handled: self.handled.as_slice(),
             protected: None,
+            detached: false,
             blind: &[],
             unenterable: &[],
             locked: &[],
@@ -343,4 +347,151 @@ fn the_plan_carries_the_holders_the_endability_read_proved() {
         }
     );
     assert_eq!(refused.word(), RefusalWord::HolderUnendable);
+}
+
+/// What:
+///  The detached child's own read hands the holder that is the command's session or an ancestor to
+///  the act,
+///  and the route and every other read are what they were.
+/// Why:
+///  The fifth answer of 2026-11-28 gives this one state to the detach and no other,
+///  so the child must be handed the holder it is there to end and must not take anything else with it.
+#[test]
+fn the_detached_child_hands_the_protected_holder_to_the_act() {
+    let fixture: Fixture = Fixture::new();
+    let mut reads: PreflightReads<'_> = fixture.reads();
+    reads.detached = true;
+    reads.protected = Some((4242, SparedBy::Ancestor));
+    let plan: ForcedPlan = plan_the_forced_removal(&reads)
+        .expect("the child's own read hands the protected holder to the act");
+    assert_eq!(
+        plan.protected_holder,
+        Some((4242, SparedBy::Ancestor)),
+        "the act is told which holder and which half of the set put it in the way"
+    );
+    assert_eq!(
+        plan.route,
+        Route::InPlaceByTheHandle,
+        "the route the act takes is decided by the mounts and not by the protected set"
+    );
+    let mut clean: PreflightReads<'_> = fixture.reads();
+    clean.detached = true;
+    assert_eq!(
+        plan_the_forced_removal(&clean)
+            .expect("a clean read the child makes")
+            .protected_holder,
+        None,
+        "a read that found no protected holder hands the act none"
+    );
+}
+
+/// What:
+///  Every other refusal of the preflight still refuses when the read is the detached child's own.
+/// Why:
+///  Detaching passes the protected set and nothing else,
+///  so a read the act cannot make,
+///  a holder the kernel locked,
+///  a namespace it cannot enter,
+///  a parent that is not the checkout's,
+///  a structure it refuses and a holder it cannot end are all
+///  still refusals,
+///  and a change that let any of them through would be a state the answer never gave away.
+#[test]
+fn detaching_passes_no_other_refusal() {
+    let blind: [String; 1] = [String::from("a namespace could not be read")];
+    let unenterable: [String; 1] = [String::from("mnt:gone")];
+    let locked: [(String, String); 1] =
+        [(String::from("mnt:u"), String::from("a sandbox of its own"))];
+    let elsewhere: [String; 1] = [String::from("mnt:u")];
+    let structural: [(String, &'static str); 1] =
+        [(String::from("mnt:u"), "a mount under the copy")];
+    let unendable: [(i32, String); 1] = [(4242, String::from("a kernel thread"))];
+    let cases: [(
+        &str,
+        &[String],
+        &[(String, String)],
+        &[String],
+        &[(String, &'static str)],
+        &[(i32, String)],
+        RefusalWord,
+    ); 6] = [
+        (
+            "a blind read",
+            &blind,
+            &[],
+            &[],
+            &[],
+            &[],
+            RefusalWord::HolderBlind,
+        ),
+        (
+            "a namespace the act cannot enter",
+            &[],
+            &[],
+            &unenterable,
+            &[],
+            &[],
+            RefusalWord::HolderUnendable,
+        ),
+        (
+            "a locked holder that is no unit of ours",
+            &[],
+            &locked,
+            &[],
+            &[],
+            &[],
+            RefusalWord::HolderLocked,
+        ),
+        (
+            "a parent that is not the checkout's",
+            &[],
+            &[],
+            &[],
+            &[],
+            &[],
+            RefusalWord::HolderUnendable,
+        ),
+        (
+            "a structure the design refuses",
+            &[],
+            &[],
+            &[],
+            &structural,
+            &[],
+            RefusalWord::HolderUnendable,
+        ),
+        (
+            "a holder the endability read proved cannot be ended",
+            &[],
+            &[],
+            &[],
+            &[],
+            &unendable,
+            RefusalWord::HolderUnendable,
+        ),
+    ];
+    for (what, a_blind_read, a_locked_holder, not_enterable, a_structure, unendable_here, word) in
+        cases
+    {
+        let fixture: Fixture = Fixture::new();
+        let mut reads: PreflightReads<'_> = fixture.reads();
+        reads.detached = true;
+        reads.blind = a_blind_read;
+        reads.locked = a_locked_holder;
+        reads.unenterable = not_enterable;
+        reads.parents_not_the_checkout = if what == "a parent that is not the checkout's" {
+            &elsewhere
+        } else {
+            &[]
+        };
+        reads.structural = a_structure;
+        reads.unendable = unendable_here;
+        let refused: ForcedRefusal = plan_the_forced_removal(&reads)
+            .expect_err("the detached child's read refuses this state too");
+        assert_eq!(
+            refused.word(),
+            word,
+            "detaching must not pass {what}: {refused:?}"
+        );
+    }
 }

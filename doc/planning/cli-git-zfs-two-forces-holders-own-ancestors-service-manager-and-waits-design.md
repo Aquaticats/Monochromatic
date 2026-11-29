@@ -3691,33 +3691,127 @@ and no removal finishes in it.
 
 ### Round 7: the removal detaches itself before it ends its own session
 
-Touches:
-a new `the_detached_child.rs` and its tests,
+Built.
+Unapproved and non-final.
+
+What this round built,
+and what its controls hold.
+`src/native/worktree_clone_forced_removal/the_detached_child.rs` is the child the fifth answer
+describes,
+and every call it makes was taken from the kernel's manual pages read for this round:
+`setsid(2)` makes the caller the leader of a session and a group of its own and refuses `EPERM` to a
+process group leader,
+which is why the call is in the child and never in the parent;
+`fork(2)` gives the child a copy of the memory and the descriptor table,
+and,
+in a parent that holds more than one thread,
+allows only async-signal-safe calls until an
+`execve(2)`,
+which this child never makes;
+`signal(7)` gives `SIGHUP`'s default action as terminate and a child a copy of its parent's
+dispositions;
+and `credentials(7)` says a new session has no controlling terminal until its leader opens one.
+What travels with the request is `RecordedAncestry`:
+the session the command was started in,
+its leader,
+and every ancestor,
+each by process number and start time,
+so a number the kernel gave another process after that one ended is never taken for it.
+A leader that has gone,
+or whose number now belongs to a process of another session,
+refuses the detach rather than travelling as a number to signal later.
+The child's traces are the receipt it files and the progress file it publishes,
+and a call that stops it before it can answer says so back through the pipe its parent still reads,
+because the terminal may be gone by then.
+`holder_preflight.rs` turns one refusal into a route:
+the holder that is the command's own session or an ancestor is handed to the act by the read the
+detached child makes,
+and stays `ProtectedHolds` for the read a command makes.
+Every other refusal of that list still refuses in both reads,
+which is what `detaching_passes_no_other_refusal` holds.
+The child's own file,
+the set the request records and the line it says its session through sit in
+three files,
+because one file that held all of it passed the linter's code-line limit,
+and the line's file and the child's use each other in one direction only,
+which the folder's file-order rule holds.
+Thirteen controls hold the child,
+the six reds show which line each one rests on,
+and every control owns its child through the number its own `fork` answered,
+waits for it and ends it on every path.
+
+What no release call takes yet.
+The plan the child rereads is written by the removal's order
+(`removal_entry.rs`,
+`enter_the_removal_with_force`),
+and no round of this list calls the act from there,
+so `removal_command_path.rs` records where the fork belongs,
+between the entry's return and the order's first act,
+and names why it may not call it itself:
+that file may not use the forced folder,
+because the forced folder already uses the removal's folder for its plan's shapes,
+and the crate's folder-uses rule lets a round remove a use and never add one.
+So a person's `git worktree remove --force --force` starts no child,
+detaches nothing and ends nothing after this round,
+and what stops a held two-force removal is still the arm's sentence.
+The preflight has no production caller either,
+as it had none when round 3 left it.
+
+The picks this round made with the owner's veto open,
+and what each cost.
+The child runs the act after `fork` without an `execve`,
+which `fork(2)` allows only async-signal-safe calls before;
+this crate's other forked act (`mount_namespace_child.rs`) has the same shape for `setns`,
+and the cost is the limit stated rather than a feature that cannot work.
+The two steps of the child that can stop it after the pipe is closed take the nearest words the
+design already gives,
+`holder-blind` for a plan it could not reread and `caller-gone` for a requester the kernel no longer
+answers for,
+because the receipt's grammar refuses a failed answer that names no step and the act's words are
+round 9's.
+A progress file that cannot be written leaves the receipt as the act's only trace and the act goes
+on,
+because both live in the same folder and a child that stopped there would answer nothing.
+The new names stay published to the crate and not to another crate,
+under a `dead_code` reason the round that wires the act deletes with its first caller,
+rather than about forty lines of the published-name list for a surface nothing outside reads.
+
+What round 9 can stand on.
+A child that makes an act of its own session over a request that carries the recorded set and the
+plan's own place,
+with its own identity read from the kernel and its answer filed where a person can read it;
+a preflight whose protected set is the one state two forces turn into a route,
+held by a control that shows every other refusal still refusing;
+and the place the fork belongs,
+named in the command path's own doc.
+
+Touches of this round as built:
+`src/native/worktree_clone_forced_removal/the_detached_child.rs`,
+`the_detached_child_tests.rs`,
+`the_recorded_set_a_forced_act_may_end.rs`,
+`the_line_the_child_says_its_session_in.rs`,
+`mod.rs`,
 `caller_property.rs`,
-`the_childs_report.rs`,
-`forced_receipt.rs`,
 `removal_progress_file.rs`,
+`the_childs_report.rs`,
 `holder_preflight.rs`,
-and `removal_command_path.rs`.
-The child starts its own session,
-changes to a directory outside the clone,
-ignores `SIGHUP`,
-records itself as the requester,
-and makes the act,
-while the parent exits.
-Two things travel with the request:
-the recorded session leader and ancestors by process number and start time,
-so the child can end them without being beneath them,
-and the preflight's `ProtectedHolds` becoming a route rather than a refusal.
+`holder_preflight_tests.rs`,
+`the_forced_act_guest_arms_tests.rs`,
+`src/native/worktree_clone_removal_proof_and_plan/removal_command_path.rs`,
+`SPEC.md`'s forced-arm section,
+`README.md`'s forced-arm passage,
+and this paragraph.
 
 Waits for:
 rounds 2 and 3,
-and **6671 and 6672 must land first**:
-the child rereads the plan it was handed,
-and its first write on the way to a destroy is the staging folder of a clone whose name may have been
-reused.
+and **6671 and 6672**,
+which have landed:
+the child rereads the plan it was handed through the plan's own reader,
+and the round that wires the act stands on the two fixes that made a forced removal reach its
+destroy over a plan it was sent past and over a reused clone name.
 Meets the fix rounds:
 6671 and 6672 both.
+
 
 ### Round 8: the destroy is re-asked under `T_release`
 
@@ -3850,6 +3944,17 @@ and no round here touches it.
   and the other way it measured,
   untangling the folder loop first,
   stays work of the crate split.
+- The round that built round 7
+  (the commit that added `the_detached_child.rs`,
+  `2026-11-29`):
+  round 7's paragraph rewritten from its touches to what was built,
+  the kernel pages each call of the child rests on,
+  the set the request records and the leader that refuses the detach,
+  the one refusal the preflight turns into a route and the control that keeps every other one a
+  refusal,
+  the place the fork belongs and why the command path may not call it,
+  the picks this round made with their costs,
+  and this entry.
 - The round that built round 3,
   `8944d318de` (2026-11-29T06:28:55-05:00) and `e62dd78da1` (2026-11-29T06:29:53-05:00):
   round 3's paragraph rewritten from its touches to what was built,
