@@ -8,6 +8,8 @@
 //! // Execute rustc with explicit argv/cwd, validate its absolute paths, and require existing source files.
 //! ```
 
+/// Import the variable that keeps `rustup` from installing the toolchain a directory's file names.
+use crate::closure_cargo::RUSTUP_INSTALLS_NOTHING;
 /// Import the typed setup failure.
 use crate::rust_semantic_error::SemanticError;
 /// Import the backend's absolute UTF-8 path type.
@@ -53,16 +55,52 @@ pub(crate) fn absolute_utf8(path: &Path) -> Result<AbsPathBuf, SemanticError> {
 /// Query only the selected project's compiler;
 ///  missing rust-src is an actionable error,
 ///  not an installation request.
+///  The compiler is `rustc` on `PATH`,
+///  and it is told not to install the toolchain a directory's file names,
+///  because through rustup's proxy it would download one before answering.
 pub fn discover_toolchain(directory: &Path) -> Result<RustToolchain, SemanticError> {
+    return discover_toolchain_with(Path::new("rustc"), directory);
+}
+
+/// What:
+///  Resolve the compiler and the standard-library source of one project through a named compiler program.
+/// Why:
+///  The program is a parameter so a control can point it at a stand-in
+///  and read which variables reached the child,
+///  without changing a process-wide variable;
+///  the shipped call names `rustc` on `PATH`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function discoverToolchainWith(program: Path, directory: Path): RustToolchain;
+/// ```
+pub(crate) fn discover_toolchain_with(
+    program: &Path,
+    directory: &Path,
+) -> Result<RustToolchain, SemanticError> {
     absolute_utf8(directory)?;
-    let output: Output = match Command::new("rustc").args(["--print", "sysroot"]).current_dir(directory).output() {
+    // What: the compiler's own answer, with the variable that keeps rustup from installing a toolchain.
+    // Why: rustup 1.28.1 and later install the toolchain the directory's file names from a proxy,
+    // so a lint of a directory whose toolchain file names an absent toolchain would otherwise download it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const output = run(program, ['--print', 'sysroot'], { cwd: directory, env: { RUSTUP_AUTO_INSTALL: '0' } });
+    // ```
+    let output: Output = match Command::new(program)
+        .args(["--print", "sysroot"])
+        .env(RUSTUP_INSTALLS_NOTHING, "0")
+        .current_dir(directory)
+        .output()
+    {
         Ok(result) => result,
-        Err(error) => return Err(SemanticError::new(format!("Cannot run rustc --print sysroot in {}: {error}. Make that project's Rust toolchain available before semantic checking.", directory.display()).as_str())),
+        Err(error) => return Err(SemanticError::new(format!("Cannot run {} --print sysroot in {}: {error}. Make that project's Rust toolchain available before semantic checking.", program.display(), directory.display()).as_str())),
     };
     if !output.status.success() {
         return Err(SemanticError::new(
             format!(
-                "rustc --print sysroot failed in {} ({}): {}",
+                "{} --print sysroot failed in {} ({}): {}",
+                program.display(),
                 directory.display(),
                 output.status,
                 String::from_utf8_lossy(&output.stderr)
@@ -75,7 +113,8 @@ pub fn discover_toolchain(directory: &Path) -> Result<RustToolchain, SemanticErr
         Err(error) => {
             return Err(SemanticError::new(
                 format!(
-                    "rustc returned a non-UTF-8 sysroot for {}: {error}.",
+                    "{} returned a non-UTF-8 sysroot for {}: {error}.",
+                    program.display(),
                     directory.display()
                 )
                 .as_str(),
@@ -97,3 +136,8 @@ pub fn discover_toolchain(directory: &Path) -> Result<RustToolchain, SemanticErr
         library,
     });
 }
+
+/// Toolchain discovery controls stay outside release artifacts.
+#[cfg(test)]
+#[path = "rust_toolchain_tests.rs"]
+mod tests;

@@ -53,7 +53,10 @@
 //! ```
 
 use crate::transaction_git::GitContext;
-use crate::worktree_clean::check_clean_by_content;
+use crate::worktree_clean::{
+    CleanRefusal,
+    check_clean_by_content,
+};
 use std::path::Path;
 
 /// What:
@@ -89,16 +92,16 @@ pub struct TheSlotToCheck<'a> {
 /// interface TheSlotsCleanliness { theSlotIsClean(places): void; }
 /// ```
 pub trait TheSlotsCleanliness {
-    /// The refusal's reason,
-    /// which is the proof's own words for what it found.
+    /// The refusal the proof answered:
+    /// the kind of state that stopped it and its own words for what it found.
     ///
     /// # Errors
-    /// The first change the proof found,
-    /// in the words of the crate's cleanliness reading.
+    /// The first state the proof found,
+    /// as the crate's cleanliness reading names it.
     fn the_slot_is_clean(
         &self,
         places: &TheSlotToCheck<'_>,
-    ) -> Result<(), String>;
+    ) -> Result<(), CleanRefusal>;
 }
 
 /// What:
@@ -130,7 +133,7 @@ impl TheSlotsCleanliness for TheLiveCleanliness<'_> {
     fn the_slot_is_clean(
         &self,
         places: &TheSlotToCheck<'_>,
-    ) -> Result<(), String> {
+    ) -> Result<(), CleanRefusal> {
         return match check_clean_by_content(
             self.context,
             places.slot,
@@ -138,7 +141,7 @@ impl TheSlotsCleanliness for TheLiveCleanliness<'_> {
             places.common_dir,
         ) {
             Ok(_proof) => Ok(()),
-            Err(refusal) => Err(refusal.reason),
+            Err(refusal) => Err(refusal),
         };
     }
 }

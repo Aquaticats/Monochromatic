@@ -14,6 +14,8 @@
 //! ```
 
 /// The failure rendering for state that cannot be read.
+/// Where the landing a run serves writes the step it is inside.
+use crate::current_step_record::CurrentStepRecord;
 use crate::diagnostics::{
     EngineFailureCode,
     render_engine_failure_with_hint,
@@ -73,6 +75,7 @@ pub(crate) fn recover_dead_merges(
             overlay: input.overlay.to_vec(),
             global_prefix: Vec::new(),
             common_dir: Some(common_dir.clone()),
+            step_record: CurrentStepRecord::nothing(),
         },
         cwd: root.to_path_buf(),
         common_dir,

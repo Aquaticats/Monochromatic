@@ -278,7 +278,8 @@ pub fn run_native_commit_within(
     //  signing and an editor included.
     let step: String = crate::add_timing::git_step_label(arguments.as_slice());
     let cadence: crate::wait_progress::Cadence =
-        crate::child_watch::WatchTerms::for_class(crate::child_class::ChildClass::Object).cadence;
+        crate::child_watch::WatchTerms::for_class(crate::child_class::ChildClass::Object, false)
+            .cadence;
     let snapshot: Option<&crate::config_snapshot::ConfigSnapshot> =
         request.capture.layout.config_snapshot.as_ref();
     let notice: crate::native_commit_waiting_notice::NativeCommitNotice =

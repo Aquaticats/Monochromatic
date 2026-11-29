@@ -30,6 +30,8 @@
 //! the counters are that child's alone.
 
 use super::*;
+/// Where the landing a run serves writes the step it is inside.
+use crate::current_step_record::CurrentStepRecord;
 use crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own;
 use crate::service_index_identity::own_identity;
 use crate::service_index_lock::{
@@ -106,6 +108,7 @@ fn context_of(git_dir: &Path) -> GitContext {
         overlay: Vec::new(),
         global_prefix: Vec::new(),
         common_dir: Some(git_dir.to_path_buf()),
+        step_record: CurrentStepRecord::nothing(),
     };
 }
 

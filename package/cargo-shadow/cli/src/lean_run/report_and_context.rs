@@ -11,7 +11,7 @@
 //! ```ts
 //! type MechanismReport = { lines: string[]; resumeAfter: string | undefined };
 //! function say(summary: string[], lines: string[]): void
-//! type RunContext = { options: RunOptions; deadline: Deadline; environment: GuardEnvironment; checkouts: string[]; pinned: Set<string>; base: string | undefined; rustupHome: string; progress: Progress };
+//! type RunContext = { options: RunOptions; deadline: Deadline; environment: GuardEnvironment; checkouts: string[]; pinned: Set<string>; base: string | undefined; cargoHome: string; rustupHome: string; progress: Progress };
 //! ```
 /// Imports what the caller asked a run for.
 use super::mechanisms_and_options::RunOptions;
@@ -80,6 +80,8 @@ pub(crate) struct RunContext<'a> {
     /// The host build base,
     /// when the Cargo configuration has one.
     pub(crate) base: Option<&'a Path>,
+    /// The cargo home the registry and the git checkouts of this run live under.
+    pub(crate) cargo_home: &'a Path,
     /// The rustup home the toolchains live in.
     pub(crate) rustup_home: &'a Path,
     /// Where the last run stopped in each long pass.

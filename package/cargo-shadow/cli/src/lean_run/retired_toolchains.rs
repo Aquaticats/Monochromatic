@@ -22,6 +22,11 @@ use std::collections::HashSet;
 /// folders exist and that no checkout pins.
 /// Why:
 /// Retiring a toolchain is removing its folder.
+/// A folder may be spelled with the target triple
+/// (`nightly-2026-11-16-x86_64-unknown-linux-gnu`) while the lock pins the short name
+/// (`nightly-2026-11-16`),
+/// and a folder judged by its own name alone was retired although that nightly is pinned
+/// (Low 2 of the alpha.20 read).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -34,8 +39,9 @@ pub(crate) fn retired_toolchain_names(
     let mut retired: HashSet<String> = HashSet::new();
     for tree in trees {
         if let TreeKind::Keyed(name) = &tree.kind
-            && dated_nightly_name(name).is_some()
+            && let Some(short) = dated_nightly_name(name)
             && !pinned.contains(name)
+            && !pinned.contains(&short)
         {
             retired.insert(name.clone());
         }

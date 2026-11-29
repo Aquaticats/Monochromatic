@@ -167,7 +167,7 @@ fn systemctl(arguments: &[&str]) -> Result<String, String> {
             "{what} did not answer within {} s",
             limit.as_secs()
         )),
-        Err(other) => Err(format!("{other:?}")),
+        Err(other) => Err(other.to_string()),
     };
 }
 

@@ -6,6 +6,8 @@
 //!  and with an alternate index.
 
 use super::*;
+/// Where the landing a run serves writes the step it is inside.
+use crate::current_step_record::CurrentStepRecord;
 use crate::test_support::{
     REAL_GIT,
     fixture,
@@ -115,6 +117,7 @@ fn an_alternate_index_is_reported_apart_from_the_real_one() {
         overlay,
         global_prefix: Vec::new(),
         common_dir: None,
+        step_record: CurrentStepRecord::nothing(),
     };
     let arguments: Vec<OsString> = vec![OsString::from("-C"), repo.as_os_str().to_owned()];
     let location: LandingLocation = resolve_landing_location(&context, arguments.as_slice())
@@ -148,6 +151,7 @@ fn a_line_feed_in_the_repository_name_keeps_its_own_paths() {
         overlay,
         global_prefix: Vec::new(),
         common_dir: None,
+        step_record: CurrentStepRecord::nothing(),
     };
     let arguments: Vec<OsString> = vec![OsString::from("-C"), repo.as_os_str().to_owned()];
     let location: LandingLocation = resolve_landing_location(&context, arguments.as_slice())

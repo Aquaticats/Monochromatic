@@ -1,6 +1,8 @@
 //! Controls for the worktree completion records of hook changes and selected corrections.
 
 use super::*;
+/// Where the landing a run serves writes the step it is inside.
+use crate::current_step_record::CurrentStepRecord;
 use crate::direct_fix_install::InstallChange;
 use crate::test_support::{
     REAL_GIT,
@@ -27,6 +29,7 @@ fn context() -> GitContext {
         global_prefix: Vec::new(),
         // The context names no repository, so input files are made in the scratch directory beside the fixtures.
         common_dir: Some(crate::test_support::fixture_root()),
+        step_record: CurrentStepRecord::nothing(),
     };
 }
 

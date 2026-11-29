@@ -13,7 +13,7 @@
 //!  which is what lets the controls pass their own machine
 //!  and change no process-wide variable.
 //!  No command here installs anything:
-//!  `rustup` is told not to install a toolchain its selection names,
+//!  `rustup` and the `cargo` of the resolve probe are told not to install a toolchain their selection names,
 //!  so a library whose toolchain is absent is a state this check reports
 //!  and never a download it starts.
 //!
@@ -26,8 +26,13 @@
 //! function driverUnresolved(cargo: Path, scratch: Path, version: string): string | undefined; // throws string
 //! ```
 
-/// Import the variable that keeps `rustup` from installing a toolchain.
-use crate::closure_cargo::RUSTUP_INSTALLS_NOTHING;
+/// Import the variable that keeps `rustup` from installing a toolchain,
+/// and the reading of cargo's own error line that the resolve probe shares with the dependency probe.
+use crate::closure_cargo::{
+    RUSTUP_INSTALLS_NOTHING,
+    answer_reports_a_cold_cache,
+    cargo_error_line,
+};
 /// Import native paths for the directories and programs the facts name.
 use std::path::{
     Path,
@@ -158,8 +163,8 @@ pub fn parse_version(line: &str) -> Option<(u64, u64, u64)> {
 ///  Why `rustup` could not name the toolchain active in a library directory.
 /// Why:
 ///  Three causes want three different answers:
-///  a `rustup` that cannot answer is installed with the repository's toolchain task,
-///  a selection it reports as not installed is a toolchain the library's own directory installs,
+///  a `rustup` that is not installed is filled by the repository's toolchain task,
+///  a selection it reports as not installed is a toolchain the library's own directory installs or links,
 ///  and every other failed answer names no cause the machine can be told to fill,
 ///  so it stays a check that could not be made and never a skip.
 ///
@@ -167,26 +172,64 @@ pub fn parse_version(line: &str) -> Option<(u64, u64, u64)> {
 /// ```ts
 /// type ToolchainGap =
 ///   | { kind: 'no-rustup'; reason: string }
-///   | { kind: 'not-installed'; reason: string }
+///   | { kind: 'not-installed'; absence: Uninstalled }
 ///   | { kind: 'unreadable'; reason: string };
 /// ```
 #[derive(Debug, Eq, PartialEq)]
 pub(crate) enum ToolchainGap {
-    /// `rustup` cannot be started,
-    ///  or it ran and named no toolchain at all.
+    /// `rustup` is not on this machine at all.
     NoRustup(
         /// What `rustup` answered.
         String,
     ),
-    /// `rustup` answered that the toolchain its selection names is not installed,
-    ///  which is what a toolchain file naming an absent toolchain gives.
+    /// `rustup` answered that a toolchain its selection names is not installed.
     NotInstalled(
-        /// What `rustup` answered.
-        String,
+        /// Which kind of absent toolchain,
+        /// and what it answered.
+        Uninstalled,
     ),
     /// `rustup` failed without saying that a toolchain is not installed,
     ///  so the toolchain of the directory is unknown.
     Unreadable(
+        /// What `rustup` answered.
+        String,
+    ),
+}
+
+/// What:
+///  Which kind of absent toolchain `rustup`'s answer names.
+/// Why:
+///  Each of the three is a missing prerequisite,
+///  and each is filled by a different command:
+///  an official toolchain the directory's own file names by `rustup toolchain install` there,
+///  a custom toolchain by `rustup toolchain link`,
+///  and this machine's default toolchain by installing it.
+///  An answer that names none of them is not a skip.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Uninstalled =
+///   | { kind: 'selected'; reason: string }
+///   | { kind: 'custom'; reason: string }
+///   | { kind: 'default'; reason: string };
+/// ```
+#[derive(Debug, Eq, PartialEq)]
+pub(crate) enum Uninstalled {
+    /// An official toolchain the library's own toolchain file names,
+    ///  which `rustup toolchain install` in that directory installs.
+    Selected(
+        /// What `rustup` answered.
+        String,
+    ),
+    /// A custom toolchain that is linked rather than installed,
+    ///  which `rustup toolchain link` creates.
+    Custom(
+        /// What `rustup` answered.
+        String,
+    ),
+    /// This machine's default toolchain,
+    ///  which `rustup toolchain install` installs.
+    Default(
         /// What `rustup` answered.
         String,
     ),
@@ -227,9 +270,24 @@ pub(crate) fn active_toolchain(
         .output()
     {
         Ok(done) => done,
-        Err(error) => {
+        // What: a `rustup` that is not on this machine, against one that is and did not start.
+        // Why: only the first is a prerequisite the toolchain task fills;
+        // a `rustup` that exists and cannot start is a check that could not be made.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (error.code === 'ENOENT') return { kind: 'no-rustup', reason };
+        // return { kind: 'unreadable', reason };
+        // ```
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
             return Err(ToolchainGap::NoRustup(format!(
                 "`{}` does not run ({error})",
+                rustup.display()
+            )));
+        }
+        Err(error) => {
+            return Err(ToolchainGap::Unreadable(format!(
+                "`{}` did not start ({error})",
                 rustup.display()
             )));
         }
@@ -247,8 +305,8 @@ pub(crate) fn active_toolchain(
                 output.status
             )
         };
-        if answer_reports_an_uninstalled_toolchain(said.as_str()) {
-            return Err(ToolchainGap::NotInstalled(refusal));
+        if let Some(absence) = uninstalled_toolchain(said.as_str()) {
+            return Err(ToolchainGap::NotInstalled(absence));
         }
         return Err(ToolchainGap::Unreadable(refusal));
     }
@@ -257,8 +315,16 @@ pub(crate) fn active_toolchain(
         .next()
     {
         Some(word) => Ok(word.to_string()),
-        None => Err(ToolchainGap::NoRustup(String::from(
-            "`rustup show active-toolchain` printed no toolchain",
+        // What: an answer that succeeded and named no toolchain.
+        // Why: nothing on this machine is known to be absent,
+        // so the toolchain is unknown and the packages are checked rather than skipped.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return { kind: 'unreadable', reason: 'printed no toolchain' };
+        // ```
+        None => Err(ToolchainGap::Unreadable(String::from(
+            "`rustup show active-toolchain` exited 0 and printed no toolchain",
         ))),
     };
 }
@@ -303,27 +369,41 @@ fn quote_answer(stderr: &str) -> String {
 }
 
 /// What:
-///  Whether `rustup`'s own words say that the toolchain its selection names is not installed.
+///  Which kind of absent toolchain `rustup`'s own words name,
+///  or nothing when they name none.
 /// Why:
-///  That is the one failed answer a library's own directory fills with `rustup toolchain install`;
+///  That is the one class of failed answer a library's own directory fills,
+///  and each kind has its own advice;
 ///  every other failure is a check that could not be made.
-///  The phrases are rustup 1.27.1 to 1.29.3's own:
-///  `toolchain '<name>' is not installed` (`src/errors.rs`,
-/// `ToolchainNotInstalled`),
-///  and `override toolchain '<name>' is not installed: ... specifies an uninstalled toolchain`
-///  or `the default toolchain does not describe an installed toolchain`
-///  (`src/toolchain.rs`,
+///  The phrases are rustup 1.29.3's own (`src/toolchain.rs`,
 /// `with_source`,
-///  whose message a failed `show active-toolchain` carries).
+///  whose message a failed `show active-toolchain` carries),
+///  and each was captured from the installed rustup with a scratch home:
+///  `override toolchain '<name>' is not installed: the toolchain file at '<path>' specifies an uninstalled toolchain`
+///  (`doc/closure-check-a-run-that-checked-nothing-2026-11-28/arm-a-before/active-toolchain.txt`,
+///  whose phrase `src/toolchain.rs:100` builds),
+///  `custom toolchain '<name>' specified in override file '<path>' is not installed` (`src/config.rs:722`),
+///  and `the default toolchain does not describe an installed toolchain`
+///  (`src/toolchain.rs:104`).
+///  A failure that merely holds the words,
+///  such as a path with `is not installed` in it,
+///  names no kind at all and stays a check that could not be made.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function answerReportsAnUninstalledToolchain(answer: string): boolean;
+/// function uninstalledToolchain(answer: string): Uninstalled | undefined;
 /// ```
-fn answer_reports_an_uninstalled_toolchain(answer: &str) -> bool {
-    return answer.contains("is not installed")
-        || answer.contains("specifies an uninstalled toolchain")
-        || answer.contains("does not describe an installed toolchain");
+fn uninstalled_toolchain(answer: &str) -> Option<Uninstalled> {
+    if answer.contains("specified in override file") && answer.contains("is not installed") {
+        return Some(Uninstalled::Custom(String::from(answer)));
+    }
+    if answer.contains("does not describe an installed toolchain") {
+        return Some(Uninstalled::Default(String::from(answer)));
+    }
+    if answer.contains("specifies an uninstalled toolchain") {
+        return Some(Uninstalled::Selected(String::from(answer)));
+    }
+    return None;
 }
 
 /// What:
@@ -374,6 +454,11 @@ pub(crate) fn probe_manifest(version: &str) -> String {
 /// Why:
 ///  A resolution that succeeds means `cargo dylint` can build the driver without the network;
 ///  the first error line of cargo's message explains a failure.
+///  A failure that says a crate or an index entry is not in the cache is the one the warm command fills
+///  and is reported as the missing driver;
+///  every other failure is a check that could not be made,
+///  because running the warm command changes nothing about a manifest cargo cannot parse
+///  or a `cargo` rustup cannot choose.
 ///  The crate lives in a directory named for this process and is removed afterwards.
 ///
 /// In TS you'd write (pseudocode):
@@ -410,24 +495,16 @@ fn prepare_probe(
 }
 
 /// What:
-///  Whether a line of Cargo's standard error is an error line.
-/// Why:
-///  A named function can stand in for the closure that `Iterator::find` would run over the lines.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function isErrorLine(line: string): boolean;
-/// ```
-fn is_error_line(line: &&str) -> bool {
-    return line.starts_with("error");
-}
-
-/// What:
 ///  Run the offline resolution of the throwaway crate.
 /// Why:
 ///  The run starts in the crate's directory,
 ///  as the build of `cargo-dylint` does in its own temporary directory,
-///  so no configuration of the repository applies.
+///  so no configuration of the repository applies,
+///  and it is told not to install a toolchain either,
+///  because a `cargo` reached through rustup's proxy installs the toolchain a directory's file names.
+///  A failure whose line says the cache is cold is reported as that cold cache;
+///  any other failure is returned as a check that could not be made,
+///  quoting the line.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -459,17 +536,13 @@ fn resolve_probe(
     if output.status.success() {
         return Ok(None);
     }
-    // Cargo prints progress notes such as "Locking 81 packages" before its error, so the first error line is quoted.
-    let stderr: String = String::from_utf8_lossy(&output.stderr).into_owned();
-    let explanation: &str = stderr
-        .lines()
-        .find(is_error_line)
-        .or(stderr.lines().next())
-        .unwrap_or("none");
-    return Ok(Some(
-        explanation
-            .strip_prefix("error: ")
-            .unwrap_or(explanation)
-            .to_string(),
-    ));
+    // Cargo prints progress notes such as "Locking 81 packages" before its error, so the first error line is read.
+    let said: String = cargo_error_line(String::from_utf8_lossy(&output.stderr).as_ref());
+    if !answer_reports_a_cold_cache(said.as_str()) {
+        return Err(format!(
+            "`cargo metadata --offline` on the throwaway driver crate failed ({}) without saying that the cache is cold, so this is not a crate this machine can fetch: {said}",
+            output.status
+        ));
+    }
+    return Ok(Some(said));
 }

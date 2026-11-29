@@ -58,7 +58,10 @@ use crate::worktree_clone_removal_proof_and_plan::removal_entry::{
 use crate::worktree_clone_removal_proof_and_plan::removal_entry_facts::history_of;
 use crate::worktree_clone_removal_proof_and_plan::removal_reads::RemovalPoolReads;
 use crate::worktree_clone_removal_proof_and_plan::removal_staging_folder::RemovalStagingFolder;
-use crate::worktree_clone_removal_proof_and_plan::removal_stop::RemovalStop;
+use crate::worktree_clone_removal_proof_and_plan::removal_stop::{
+    RemovalStop,
+    WhatThePlanCouldNotDo,
+};
 use crate::worktree_clone_removal_proof_and_plan::unmount_request::RemovalUnmount;
 use crate::worktree_clone_snapshot_batch::request_budget::RequestBudget;
 use crate::worktree_clone_snapshot_batch::snapshot_batch_outcome::BatchOutcome;
@@ -203,6 +206,7 @@ pub fn destroy_the_removal(
                     input.entry.common_dir,
                 ),
                 refusal,
+                what_the_plan_could_not_do: WhatThePlanCouldNotDo::HaveItsFolderMade,
             };
         })?;
     let mut plan: DestructionPlan = entered.plan;

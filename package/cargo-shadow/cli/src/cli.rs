@@ -172,6 +172,11 @@ pub enum LeanAction {
         /// in minutes.
         #[arg(long)]
         deadline_minutes: Option<u64>,
+        /// A tree to print the reason for,
+        /// one line each;
+        /// repeat it for several trees.
+        #[arg(long)]
+        why_tree: Vec<std::path::PathBuf>,
     },
     /// Install the systemd user service that keeps `lean run` running:
     /// each pass ends on its own deadline and the next starts a minute after it.

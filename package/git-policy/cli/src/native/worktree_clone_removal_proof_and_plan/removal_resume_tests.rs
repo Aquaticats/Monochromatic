@@ -3,12 +3,16 @@
 //!  a fresh entry,
 //!  the head-gone path for a clone that is proved gone,
 //!  the settling command's case for a head that was never requested,
-//!  and the live intent an adopted plan needs.
+//!  the live intent an adopted plan needs,
+//!  and the forced start past a plan whose own file refuses.
 //! Why:
 //!  The plan's head word and the clone's own absence decide the path,
 //!  and a plan with no live intent while the head stands is refused
 //!  (`doc/planning/cli-git-zfs-removal-destruction-plan-record-design.md`,
 //!  "Which resume path a removal takes" and "The removal intent").
+//!  A plan whose bytes refuse is gone past by force,
+//!  and the run that goes past it must not read it again
+//!  (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`).
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -22,6 +26,7 @@ use crate::worktree_clone_mount_handler::sweep_dataset_reader::{
 };
 use crate::worktree_clone_removal_proof_and_plan::plan_reading::read_the_plan;
 use crate::worktree_clone_removal_proof_and_plan::plan_record::DestructionPlan;
+use crate::worktree_clone_removal_proof_and_plan::plan_refusal::PlanRefusal;
 use crate::worktree_clone_removal_proof_and_plan::plan_words::HeadWord;
 use crate::worktree_clone_removal_proof_and_plan::removal_completion_fixtures::AStagingFolderAControlAnswers;
 use crate::worktree_clone_removal_proof_and_plan::removal_completion_fixtures::{
@@ -42,8 +47,11 @@ use crate::worktree_clone_removal_proof_and_plan::removal_fixtures::{
     RemovalFixture,
     ScriptedPool,
 };
+use crate::worktree_clone_removal_proof_and_plan::removal_force::RemovalForce;
 use crate::worktree_clone_removal_proof_and_plan::removal_resume::start_the_removal;
+use crate::worktree_clone_removal_proof_and_plan::removal_resume::start_the_removal_with_force;
 use crate::worktree_clone_removal_proof_and_plan::removal_start_inputs::TheStart;
+use crate::worktree_clone_removal_proof_and_plan::removal_start_inputs::TheStartingRemoval;
 use crate::worktree_clone_removal_proof_and_plan::removal_stop::RemovalStop;
 use crate::worktree_removal_deferred_origin_check::fixtures::{
     Answer,
@@ -51,6 +59,7 @@ use crate::worktree_removal_deferred_origin_check::fixtures::{
 };
 use monochromatic_zfs_request_to_openzfs_kernel_device::DatasetIdentity;
 use monochromatic_zfs_request_to_openzfs_kernel_device::NvList;
+use std::path::PathBuf;
 
 /// The slot every control removes.
 const SLOT: &str = "fix-flaky-test";
@@ -442,4 +451,115 @@ fn a_pool_that_cannot_prove_the_absence_of_a_gone_head_names_the_finish_pass() {
         !said.contains("settle-worktree-clone-record"),
         "the settling command refuses a `gone` plan and is not named: {said}"
     );
+}
+
+/// What:
+///  The plan file a removal leaves when its first write stopped after the version line,
+///  which is the state the refusal a person reads quotes as `1 of 19 header lines`.
+/// Why:
+///  The control plants the record through the removal's own writer first and then
+///  takes out every line after the first,
+///  so the file is one this build's reader refuses rather than text a control made up,
+///  and the control asserts the reader's own words for it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const plan = aPlanThatStopsBeforeItsHeader(fixture);
+/// expect(readThePlan(...).refusal).toContain('1 of 19 header lines');
+/// ```
+fn a_plan_that_stops_before_its_header(fixture: &RemovalFixture) -> PathBuf {
+    let path: PathBuf = fixture.plant_a_plan(HeadWord::Present, Vec::new());
+    let text: String = std::fs::read_to_string(path.as_path()).expect("the planted plan reads");
+    let first: &str = text
+        .lines()
+        .next()
+        .expect("a plan holds its own version line");
+    std::fs::write(path.as_path(), format!("{first}\n"))
+        .expect("the plan keeps only its version line");
+    return path;
+}
+
+/// What:
+///  A plan whose own file refuses is gone past by one force and by two,
+///  and the run that goes past it reads it no second time and refuses nothing on it.
+/// Why:
+///  The refusal without force prints a sentence promising that one force goes past the plan,
+///  and a guest round met that same refusal again with one force and with two
+///  because the entry read the file a second time
+///  (issue 6671).
+///  The subject is where the start enters and what it holds afterwards,
+///  so the control asks `start_the_removal_with_force` itself over the real plan
+///  folder rather than the entry over a scripted absence.
+#[test]
+fn a_forced_start_goes_past_a_plan_it_cannot_read() {
+    for count in [1_usize, 2] {
+        let fixture: RemovalFixture =
+            RemovalFixture::healthy(format!("resume-forced-past-a-plan-{count}").as_str());
+        let clone_guid = fixture.recorded().clone_guid;
+        let plan: PathBuf = a_plan_that_stops_before_its_header(&fixture);
+        let refused: PlanRefusal = read_the_plan(fixture.common(), clone_guid)
+            .expect_err("the plan's own bytes refuse this build's reader");
+        assert!(
+            refused
+                .message(plan.as_path())
+                .contains("1 of 19 header lines"),
+            "the file is the state the refusal quotes: {}",
+            refused.message(plan.as_path())
+        );
+        let pool: ScriptedPool = fixture.healthy_pool();
+        let unmount: ADoneUnmount = ADoneUnmount {
+            clone_guid,
+        };
+        let probe: AProbeThatAnswers = AProbeThatAnswers {
+            clone_guid: Some(CLONE_GUID),
+            failure: None,
+        };
+        let at: RemovalEntry<'_> = RemovalEntry {
+            common_dir: fixture.common(),
+            slot: SLOT,
+        };
+        let started: TheStart = start_the_removal_with_force(&TheStartingRemoval {
+            entry: &at,
+            reads: &pool,
+            unmount: &unmount,
+            staging: &AStagingFolderAControlAnswers::making_nothing(),
+            clock: &ScriptedClock,
+            probe: &probe,
+            force: RemovalForce::of_count(count),
+        })
+        .unwrap_or_else(|stop| {
+            panic!(
+                "{count} force(s) go past a plan that cannot be read, and this run stopped instead: {}",
+                stop.message()
+            )
+        });
+        let entered = match started {
+            TheStart::Present {
+                entered,
+            } => entered,
+            TheStart::Gone {
+                ..
+            } => panic!("a clone the pool answers is never the head-gone path"),
+        };
+        assert_eq!(
+            entered.forced.the_unreadable_plan.as_deref(),
+            Some(plan.as_path()),
+            "the run carries the file it went past, so its records remove it"
+        );
+        assert!(
+            entered
+                .forced
+                .lines
+                .iter()
+                .any(|line| return line.contains(plan.display().to_string().as_str())),
+            "the report names the plan the run went past: {:?}",
+            entered.forced.lines
+        );
+        let written: DestructionPlan = read_the_plan(fixture.common(), clone_guid)
+            .expect("the plan this run wrote at the same name reads");
+        assert_eq!(
+            written, entered.plan,
+            "the file the unreadable plan stood in holds this run's own plan"
+        );
+    }
 }
