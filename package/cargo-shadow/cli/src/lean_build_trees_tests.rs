@@ -943,6 +943,91 @@ fn a_prerequisite_with_an_escaped_space_names_one_path_that_holds_the_space() {
 }
 
 #[test]
+fn a_fragment_of_an_escaped_space_prerequisite_names_no_lead() {
+    let root = scratch();
+    let base: PathBuf = root.path().join("base");
+    // What: three trees from before the ledger, each ten days idle, whose one rule lists a path with a space in it written the way
+    // both producers write it (a backslash and a space).
+    // Why: the space is read several ways, and one of those readings is the token after the backslash, which is a relative name
+    // that no rule lists as a prerequisite. Asked of the pass's own working directory it can name a file that is there, or be read
+    // as gone against that directory, and either decides a removal on a name no build listed
+    // (High 1 of the alpha.23 read).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const trees = [fromRegistry, fromOwnTree, withoutSpace];
+    // ```
+    // The registry source is excluded from what a lead may name, so only its escaped reading's fragment can be a lead here.
+    let registry: PathBuf = registry_source(root.path(), "foo bar");
+    let escaped_registry: String = registry.display().to_string().replace(' ', "\\ ");
+    let from_registry: PathBuf = make_tree(&base, "ab/00000000000101", None);
+    written(
+        &dependency_file(&from_registry, "alpha"),
+        &rule(
+            &format!("{}/alpha.d", from_registry.display()),
+            &[&escaped_registry],
+        ),
+    );
+    let from_own_tree: PathBuf = make_tree(&base, "ab/00000000000102", None);
+    let own_out: PathBuf = from_own_tree
+        .join("debug")
+        .join("build")
+        .join("alpha")
+        .join("00000000000000aa")
+        .join("out")
+        .join("my file.rs");
+    fs::create_dir_all(own_out.parent().expect("out directory")).expect("out directory");
+    fs::write(&own_out, b"").expect("a file of the tree");
+    let escaped_out: String = own_out.display().to_string().replace(' ', "\\ ");
+    written(
+        &dependency_file(&from_own_tree, "alpha"),
+        &rule(
+            &format!("{}/alpha.d", from_own_tree.display()),
+            &[&escaped_out],
+        ),
+    );
+    // The control: the same shape without the space, which was never a lead and still is not one.
+    let plain_registry: PathBuf = registry_source(root.path(), "no-space");
+    let without_space: PathBuf = make_tree(&base, "ab/00000000000103", None);
+    written(
+        &dependency_file(&without_space, "alpha"),
+        &rule(
+            &format!("{}/alpha.d", without_space.display()),
+            &[&plain_registry.display().to_string()],
+        ),
+    );
+    // What: five days, which is past this fixture's seven-day bar for a tree with a lead and within its twenty-one-day bar for a
+    // tree nothing identifies.
+    // Why: the two bars are what the finding moves a tree between, so an age between them is the state that shows it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const tree of trees) ageEverything(tree, NOW - 5 * DAY);
+    // ```
+    for tree in [&from_registry, &from_own_tree, &without_space] {
+        age_everything(tree, NOW - 5 * DAY);
+    }
+    let (outcomes, log) = collected(&base);
+    for tree in [&from_registry, &from_own_tree, &without_space] {
+        assert_eq!(
+            workspace_at(&base, tree),
+            Workspace::Unidentified,
+            "{} {log:?}",
+            tree.display()
+        );
+        match verdict_for(&outcomes, tree) {
+            TreeVerdict::Keep(kept) => assert_eq!(
+                kept.cause,
+                KeepCause::UnidentifiedWithinItsPeriod,
+                "{}",
+                tree.display()
+            ),
+            other => panic!("{} got {other:?}", tree.display()),
+        }
+    }
+}
+
+#[test]
 fn a_prerequisite_longer_than_any_real_path_is_read_whole_and_named() {
     let root = scratch();
     let base: PathBuf = root.path().join("base");
