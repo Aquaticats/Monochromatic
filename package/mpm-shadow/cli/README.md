@@ -3097,7 +3097,7 @@ the plan and lock disagree,
   or the only product a verb had,
   the report on standard output,
   did not reach that stream whole.
-  A tool whose install did not happen is one of those failures:
+  A tool whose install did not finish is one of those failures:
   the run counts it as failed,
   and it names the programs the plan declares for it
   (see "Bins the exposure folder links nowhere").
