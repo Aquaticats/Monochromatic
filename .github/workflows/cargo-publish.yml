@@ -2704,22 +2704,26 @@ jobs:
       run: cargo build --release --locked --target ${{ matrix.target }} --bin monochromatic-git-policy-cli
 
     # The wrapper answers `monochromatic-git-policy-cli --help` without a repository, and the root modes answer
-    # `--version` without OpenZFS, so a target that links but cannot start fails here. The first arm proves the one
+    # `--version` without OpenZFS, so a target that links but cannot start fails here. The first route proves the one
     # name selects the modes; the second proves the words do, and both print the line `doctor` and `native:install`
-    # compare. No arm runs a mode, so nothing here needs a pool.
+    # compare, down to the release this job detected in Cargo.toml. No route runs a mode, so nothing here needs a pool.
+    #
+    # The checks are `package/git-policy/cli/bin/native-release-smoke.ts`, tested beside it one route at a time: it
+    # imports `node:`'s modules and its own sources only, so this job still installs nothing, and the Node it runs on is
+    # the one toolchain.lock.json pins rather than whatever the image carries, because the program is TypeScript. The
+    # shell body it replaces needed three pipes, which is one more than this file's `shell/no-pipe` ratchet allows
+    # (issue 6706, `.github/workflows/monochromatic-lint.config.jsonc`).
+    - name: Set up the pinned Node for the smoke step
+      uses: ./.github/actions/task-cli-setup
+      with:
+        install-dependencies: false
+
     - name: Smoke-run the binaries
       shell: bash
       env:
         TARGET: ${{ matrix.target }}
-      run: |
-        set -euo pipefail
-        wrapper="package/git-policy/cli/target/${TARGET}/release/monochromatic-git-policy-cli"
-        help=$("$wrapper" monochromatic-git-policy-cli --help)
-        printf '%s\n' "$help" | grep -q '^Usage: git monochromatic-git-policy-cli'
-        links=$(mktemp -d "${RUNNER_TEMP}/root-modes.XXXXXX")
-        ln -s "$PWD/$wrapper" "$links/history_event-mount_git_worktree_clone_datasets"
-        "$links/history_event-mount_git_worktree_clone_datasets" --version | grep -q '^monochromatic-git-policy-cli zfs-root '
-        "$wrapper" monochromatic-git-policy-cli zfs-root --version | grep -q '^monochromatic-git-policy-cli zfs-root '
+        VERSION: ${{ needs.gpc-detect.outputs.version }}
+      run: node package/git-policy/cli/bin/native-release-smoke.ts --binary "package/git-policy/cli/target/${TARGET}/release/monochromatic-git-policy-cli" --version "$VERSION"
 
     - name: Package binary archive
       id: pkg

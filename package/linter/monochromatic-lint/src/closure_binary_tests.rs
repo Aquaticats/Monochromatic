@@ -315,7 +315,7 @@ fn a_package_without_cargo_toml_runs_nothing() {
 /// A cold cache is a warning finding that names the package and the command that fills the cache,
 /// counts against `--max-warnings` like any warning,
 /// and nothing is fetched.
-/// The answer is cargo 1.102.0-nightly's own (`ede6cefea`),
+/// The answer is cargo 1.102.0-nightly's own (`ae8f06eb4`),
 /// captured from a real offline failure in a throwaway cargo home
 /// (`doc/cargo-offline-failure-answers-2026-11-28/no-matching-package.stderr`,
 /// line 1).
@@ -365,7 +365,7 @@ fn a_cold_cache_is_a_warning_finding_and_exit_zero() {
 /// A dependency probe that fails without naming a crate the cache lacks is a check that could not be made:
 /// the run fails with status `2` at the package's `Cargo.toml`,
 /// quotes cargo's own line and offers no fetch.
-/// The answer is cargo 1.102.0-nightly's own (`ede6cefea`),
+/// The answer is cargo 1.102.0-nightly's own (`ae8f06eb4`),
 /// captured from a real offline failure in a throwaway cargo home
 /// (`doc/cargo-offline-failure-answers-2026-11-28/manifest-parse-error.stderr`,
 /// line 1).
