@@ -76,7 +76,19 @@ none of this round is left.
 The second gate read of 2026-11-28 asked for two measurements under one instrument and one correction:
 option K measured alone and option I measured on a compiler like this host's floating one.
 They are here with two smaller ones.
-Each folder holds the container's whole output in `run.txt` and its logs in `log/`,
+Each folder holds the container's logs in `log/`,
+except `m11-rustup-installs-an-absent-toolchain/`,
+whose `run.txt` is all it holds,
+and each holds the console transcript in `run.txt`,
+except `m2-f2-proxy-cargo/`,
+`m3-f3-skips-with-a-driver-1/`,
+`m3-f3-skips-with-a-driver-2/`,
+and `m5-option-k-end-to-end/`,
+whose transcripts were never committed and whose `log/` folders hold the results.
+The folder `m11-rustup-installs-an-absent-toolchain/` held the name
+`m11-rustup-does-not-install-an-absent-toolchain/` until 2026-11-28T20:19:00-05:00,
+which stated the opposite of what its `run.txt` shows;
+the second-pass read of `0.5.2-alpha.27` found that and this round renamed it.
 and each script was in `scripts/`
 until a round on 2026-11-28 removed the bash scripts,
 as `doc/evidence-scripts-become-typescript-2026-11-28/README.md` records
@@ -121,7 +133,7 @@ printed in each `run.txt`).
 - `m10-skip-statuses/`:
   the three statuses of a skip for both causes,
   with the status lines kept.
-- `m11-rustup-does-not-install-an-absent-toolchain/`:
+- `m11-rustup-installs-an-absent-toolchain/`:
   what `rustup` 1.29.3 does when a directory's `rust-toolchain.toml` names a toolchain it does not
   have.
 - `gate-read-second-2026-11-28/`:

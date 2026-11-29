@@ -86,8 +86,14 @@ read with `gh api repos/rust-lang/rustup/contents/<path>?ref=1.29.3`:
   which `show_active_toolchain` calls after the name:
   it turns `ToolchainNotInstalled` into
   `override toolchain '<name>' is not installed: the toolchain file at '<path>' specifies an uninstalled toolchain`
-  (line 103,
+  (line 108,
   with the cause at line 100).
+  The same file builds the other two phrases the classifier reads:
+  `the directory override for '<path>' specifies an uninstalled toolchain` at line 96
+  and `the default toolchain does not describe an installed toolchain` at line 104.
+- `src/config.rs:722` builds the custom-toolchain refusal,
+  `custom toolchain '<name>' specified in override file '<path>' is not installed`,
+  which names a toolchain that is linked rather than installed.
 - `src/errors.rs:121` is the `ToolchainNotInstalled` message,
   `toolchain '<name>' is not installed{}` followed by a help line that names
   ``rustup toolchain install``.
@@ -112,13 +118,18 @@ says it for a user.
 In code,
 `closure_driver_probe::ToolchainGap` has three causes and `closure_driver::DriverState` decides:
 
-- `NoRustup` (rustup cannot start,
-  or runs and names no toolchain):
+- `NoRustup` (rustup is not installed at all):
   a skip with `mise run toolchain:install`.
-- `NotInstalled` (rustup's answer says a toolchain is not installed,
+- `NotInstalled` (rustup's answer names one of three kinds of uninstalled toolchain,
   in the phrasings above):
-  a skip with `rustup toolchain install` in the library's directory.
-- `Unreadable` (every other failed answer):
+  a skip whose advice follows the kind:
+  `rustup toolchain install` in the library's directory for an official toolchain its file names,
+  `rustup toolchain link` for a custom toolchain,
+  and `rustup toolchain install` for this machine's default toolchain.
+- `Unreadable` (every other failed answer,
+  including a `rustup` that exists and cannot start,
+  one that exits `0` naming no toolchain,
+  and a path that only holds the words of an uninstalled toolchain):
   a check that could not be made;
   the packages run,
   `--debug` notes the cause,
@@ -132,14 +143,56 @@ it removes `RUSTUP_TOOLCHAIN`,
 `CARGO` and `RUSTC`,
 and adds `RUSTUP_AUTO_INSTALL=0`,
 which is the variable rustup itself reads (`src/config.rs:435`).
-The same variable is set on every other process the closure check starts
-(`closure_cargo.rs`:
+The same variable is set on every other process the linter starts through `rustup`,
+`cargo` or `rustc`:
 the `cargo dylint --version` probe,
 the `rustc --print sysroot` read,
-the offline dependency probe and the `cargo dylint` run;
-`closure_probe_platform.rs`:
-`cargo ndk-env`),
-so no process of the check can install a toolchain a directory's file names.
+the offline dependency probe and the `cargo dylint` run of the closure check,
+`cargo ndk-env`,
+and the semantic engine's `rustc --print sysroot`
+(`rust_toolchain.rs`,
+`discover_toolchain`).
+So no process of the linter can install a toolchain a directory's file names.
+The variable also stops the components and targets that a toolchain file lists,
+which rustup adds when the toolchain is already installed,
+and Dylint's own `rustup` calls inherit it through `cargo dylint`.
+Each of those processes has a control that fails when its line is removed:
+`the_version_probe_tells_rustup_not_to_install`,
+`the_compiler_probe_tells_rustup_not_to_install`,
+`the_dependency_probe_tells_rustup_not_to_install`,
+`the_resolve_probe_tells_rustup_not_to_install`,
+`the_ndk_probe_tells_rustup_not_to_install`,
+`the_semantic_engine_tells_rustup_not_to_install`,
+and the two the round before this one added,
+`the_dylint_run_has_the_documented_arguments_and_environment` and
+`a_toolchain_rustup_reports_as_not_installed_is_a_missing_prerequisite`.
+Each ran once with its source line removed and failed there:
+`1 test run: 0 passed, 1 failed`,
+and the stand-in's refusal is the failure's reason.
+
+## A failing cargo resolution
+
+The resolve probe runs `cargo metadata --offline` on the throwaway crate,
+and the dependency probe runs `cargo metadata --offline --locked` on the package.
+A failure of either is read the way a failed rustup answer is:
+cargo's first `error` line decides.
+A line that names a crate or an index entry the offline cache lacks is the skip,
+with the command that fills the cache;
+the phrases are `no matching package named`,
+`failed to select a version for the requirement`,
+and `failed to download`.
+Anything else is a check that could not be made,
+quoting cargo's line.
+The three phrases and the two failures that are not a cold cache are captured in
+`../cargo-offline-failure-answers-2026-11-28/README.md`,
+with the line of cargo's source that builds each.
+`0.5.2-alpha.27` read every failure of both probes as a cold cache,
+so a manifest cargo could not parse was skipped with `cargo fetch --locked`,
+which changes nothing about it.
+The controls are these:
+`a_failure_that_names_no_missing_crate_is_a_check_that_could_not_be_made`,
+`a_dependency_probe_that_names_no_missing_crate_exits_two` and
+`a_resolve_probe_that_names_no_missing_crate_is_a_check_that_could_not_be_made`.
 
 ## The controls, and the output each gives without the fix
 
@@ -198,6 +251,9 @@ in a scope with `MemoryMax=12G`,
   The run above is that probe with the network unreachable,
   which shows the first standard-error line is a progress note and that nothing lands in the scratch `RUSTUP_HOME`.
 - A real `cargo dylint` over a built library:
-  unchanged by this round,
-  and its evidence stays in
+  this round changed that run's environment,
+  because it now carries `RUSTUP_AUTO_INSTALL=0` and its own `rustup` calls inherit it,
+  and no real `cargo dylint` ran with the variable set.
+  What it does with a component or target a toolchain file lists is from rustup's source,
+  and the check's own evidence is recorded in the folder named here:
   `../closure-check-a-run-that-checked-nothing-2026-11-28/`.

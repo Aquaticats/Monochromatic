@@ -70,7 +70,8 @@ downloaded as the source archive of `ede6cefea`:
   `src/workspace/package.rs:420` and `:493`,
   whose cause is `attempting to make an HTTP request` followed by the offline flag that was specified
   (`src/util/network/http.rs:70` to `:74`).
-- `cannot ` followed by `update the lock file` or `create the lock file`,
+- the word `cannot`,
+  then `update the lock file` or `create the lock file`,
   the path,
   and `because` the locked flag `was passed to prevent this`:
   `src/ops/lockfile.rs:58` to `:68`.
