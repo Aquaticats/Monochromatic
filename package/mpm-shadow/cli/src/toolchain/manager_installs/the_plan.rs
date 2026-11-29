@@ -70,7 +70,10 @@ use super::super::observe::{
     package_name,
 };
 /// Imports what this module compares a listed version with.
-use super::super::parse_output::version_matches;
+use super::super::parse_output::{
+    normalize_version,
+    version_matches,
+};
 /// Imports the locks the retirement reads,
 /// from the registry of lock files.
 use super::super::worktrees::{
@@ -275,6 +278,37 @@ fn the_entry_brought_to(
 }
 
 /// What:
+/// Whether the version a manager lists is the one the record names.
+/// Why:
+/// For a pnpm package,
+/// a uv tool and a `bin` program the version is the identity,
+/// so only an equal version is the install this tool made:
+/// a pre-release of the recorded version is another build,
+/// which a person or another program put there,
+/// and it stays.
+/// A rustup channel is written with a host suffix that the lock does not carry
+/// (`nightly-2026-10-21-x86_64-unknown-linux-gnu` for `nightly-2026-10-21`),
+/// so that one is compared with the suffix rule.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theListingIsTheRecordedOne(manager: Manager, listed: string, recorded: string): boolean {
+///   if (manager === Manager.Rustup) return versionMatches(listed, recorded);
+///   return normalizeVersion(listed) === normalizeVersion(recorded);
+/// }
+/// ```
+fn the_listing_is_the_recorded_one(
+    manager: Manager,
+    listed: &str,
+    recorded: &str,
+) -> bool {
+    if manager == Manager::Rustup {
+        return version_matches(listed, recorded);
+    }
+    return normalize_version(listed) == normalize_version(recorded);
+}
+
+/// What:
 /// The plan for the records a run reads:
 /// the entries to keep,
 /// the entries to remove,
@@ -332,6 +366,7 @@ pub fn plan_the_retirement(
                         slot: Slot::Installs,
                         entry: entry.clone(),
                         because: RemovalBecause::RowLeft,
+                        own: false,
                     });
                 }
                 continue;
@@ -342,6 +377,7 @@ pub fn plan_the_retirement(
                     slot: Slot::Installs,
                     entry: entry.clone(),
                     because: RemovalBecause::RowLeft,
+                    own: is_own_record,
                 });
                 continue;
             };
@@ -388,6 +424,7 @@ pub fn plan_the_retirement(
                 because: RemovalBecause::Replaced {
                     now: the_install_the_row_asks_for(row),
                 },
+                own: is_own_record,
             });
         }
         for entry in &one.record.superseded {
@@ -400,6 +437,7 @@ pub fn plan_the_retirement(
                         slot: Slot::Superseded,
                         entry: entry.clone(),
                         because: RemovalBecause::RowLeft,
+                        own: false,
                     });
                 }
                 continue;
@@ -419,6 +457,7 @@ pub fn plan_the_retirement(
                     },
                     None => RemovalBecause::RowLeft,
                 },
+                own: is_own_record,
             });
         }
         plan.held.push(HeldRecord {
@@ -441,7 +480,7 @@ pub fn plan_the_retirement(
             plan.left.push(the_lock_names_it_sentence(&one.entry, lock));
             continue;
         }
-        if named.declares_the_row(&one.entry.id).is_some() {
+        if !one.own && named.declares_the_row(&one.entry.id).is_some() {
             plan.keep(&one.entry, one.slot);
             plan.left.push(the_lock_declares_the_row_sentence(&one.entry));
             continue;
@@ -460,7 +499,7 @@ pub fn plan_the_retirement(
             ManagerAnswer::Listed {
                 version,
             } => {
-                if version_matches(&version, &one.entry.version) {
+                if the_listing_is_the_recorded_one(one.entry.manager, &version, &one.entry.version) {
                     plan.removals.push(PlannedRemoval {
                         file: one.file,
                         entry: one.entry,

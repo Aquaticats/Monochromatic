@@ -127,12 +127,16 @@ pub fn ask_the_manager(
             &["list", "--global", "--depth=0", "--json"],
         )),
         Manager::Uv => ctx.run(&ctx.request(&program, &["tool", "list"])),
-        Manager::Rustup => ctx.run(&ctx.rustup_query(&[
-            "which",
-            "--toolchain",
-            &entry.package,
-            "rustc",
-        ])),
+        // What: the whole list of installed toolchains, not a question about one of them.
+        // Why: `rustup which --toolchain <channel> rustc` exits 1 both for a channel that is not installed and for a
+        //  settings file it cannot read, so its failure cannot tell "absent" from "could not be asked";
+        //  the listing exits 0 whenever rustup can answer at all (`src/cli/rustup_mode.rs` `list_toolchains`).
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // case 'rustup': return ctx.run(ctx.rustupQuery(['toolchain', 'list']));
+        // ```
+        Manager::Rustup => ctx.run(&ctx.rustup_query(&["toolchain", "list"])),
         Manager::Bin => {
             let mut request: RunRequest = ctx.request(&program, &["list"]);
             let mut env: BTreeMap<String, String> = ctx.path_env();
@@ -174,6 +178,49 @@ fn the_failed_question(
 }
 
 /// What:
+/// The answer `rustup toolchain list` gave:
+/// whether the entry's channel is one of the toolchains it holds.
+/// Why:
+/// The listing names each toolchain by the name rustup installed it as,
+/// which carries the host triple the channel does not (`nightly-2026-10-30-x86_64-unknown-linux-gnu`),
+/// so a row's channel matches a name that is equal to it or followed by `-` and a suffix;
+/// and a listing that fails is a question that could not be asked rather than an absent toolchain.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theRustupAnswer(entry: Entry, outcome: RunOutcome): ManagerAnswer {
+///   if (!outcome.succeeded()) return { kind: 'cannot-ask', why: failedQuestion(Manager.Rustup, outcome) };
+///   for (const row of outcome.stdout.split('\n')) {
+///     const name = row.trim().split(/\s+/)[0];
+///     if (name === entry.package || name.startsWith(`${entry.package}-`)) return { kind: 'listed', version: entry.package };
+///   }
+///   return { kind: 'absent' };
+/// }
+/// ```
+fn the_rustup_answer(
+    entry: &Entry,
+    outcome: &RunOutcome,
+) -> ManagerAnswer {
+    if !outcome.succeeded() {
+        return ManagerAnswer::CannotAsk {
+            why: the_failed_question(Manager::Rustup, outcome),
+        };
+    }
+    let prefix: String = format!("{}-", entry.package);
+    for row in outcome.stdout.split('\n') {
+        let Some(name) = row.split_whitespace().next() else {
+            continue;
+        };
+        if name == entry.package || name.starts_with(&prefix) {
+            return ManagerAnswer::Listed {
+                version: entry.package.clone(),
+            };
+        }
+    }
+    return ManagerAnswer::Absent;
+}
+
+/// What:
 /// The answer one listing gave,
 /// read the way the route's own observer reads it.
 /// Why:
@@ -193,12 +240,7 @@ fn the_answer_from(
     outcome: &RunOutcome,
 ) -> ManagerAnswer {
     if entry.manager == Manager::Rustup {
-        if outcome.succeeded() {
-            return ManagerAnswer::Listed {
-                version: entry.package.clone(),
-            };
-        }
-        return ManagerAnswer::Absent;
+        return the_rustup_answer(entry, outcome);
     }
     if !outcome.succeeded() {
         return ManagerAnswer::CannotAsk {
@@ -223,6 +265,21 @@ fn the_answer_from(
         Manager::Bin => parse_bin_list(&outcome.stdout),
         Manager::Rustup => BTreeMap::new(),
     };
+    if entry.manager == Manager::Uv && !listed.contains_key(&entry.package.replace('-', "_")) {
+        // What: a uv listing that exits 0, warns on stderr and prints no row for the tool.
+        // Why: `uv tool list` skips a tool whose environment or receipt is broken and says so on stderr
+        //  (`crates/uv-tool-commands/src/list.rs`), so a missing row after a warning is not proof the tool is gone.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (outcome.stderr.trim() !== '') return { kind: 'cannot-ask', why: outcome.stderr.trim() };
+        // ```
+        if !outcome.stderr.trim().is_empty() {
+            return ManagerAnswer::CannotAsk {
+                why: outcome.stderr.trim().to_string(),
+            };
+        }
+    }
     if entry.manager == Manager::Bin {
         // What: the first of the row's programs the listing still holds, and the version it holds it at.
         // Why: the `bin` CLI installs one program per row's declaration and removes them one by one,
@@ -240,6 +297,11 @@ fn the_answer_from(
                     version: version.clone(),
                 };
             }
+        }
+        if !outcome.stderr.trim().is_empty() {
+            return ManagerAnswer::CannotAsk {
+                why: outcome.stderr.trim().to_string(),
+            };
         }
         return ManagerAnswer::Absent;
     }

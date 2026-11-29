@@ -112,6 +112,10 @@ pub(super) struct Judged {
     pub(super) entry: Entry,
     /// Why it is judged.
     pub(super) because: RemovalBecause,
+    /// Whether this run's own lock is the one that declares the row.
+    /// A row of another checkout's lock is that checkout's to replace,
+    /// and this run only keeps the install while the row exists.
+    pub(super) own: bool,
 }
 
 /// The methods of `Plan`.
