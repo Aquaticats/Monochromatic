@@ -16,6 +16,17 @@ and `commands.txt` gives the command behind each.
 The exception is `failed-to-select-a-version.stderr`,
 the earlier round's capture of the same phrase from its other arm,
 kept beside the new one because the two are what this folder is about.
+The read of 2026-11-28 then found four git shapes whose answer is a skip a fetch could not end,
+and the round of 2026-11-29 added their captures,
+the refusal `cargo fetch --locked` gives on them,
+and the answers of two further states:
+what a lockfile that pins a missing version prints,
+and what a mistyped crate name prints.
+Those were made by the commit that added them, whose own time is 2026-11-29T06:04:10-05:00
+(`git log --format=%cI`), with cargo 1.102.0-nightly
+(`39eba940b 2026-11-27`),
+in the same scopes and the same offline posture,
+and `commands.txt` gives each command.
 
 ## How each answer was produced
 
@@ -94,6 +105,36 @@ and no other record cites them.
   the cold registry answer with `CARGO_TERM_COLOR=always`,
   whose `error` label stands behind `ESC[1m` and `ESC[91m`,
   so the line does not start with `error`.
+- `git-rev-bumped-cold.stderr`:
+  this repository's own shape.
+  A git dependency pinned by `rev`, a tracked lockfile that pins another revision,
+  and a cargo home that holds no database for the source.
+  `can't checkout from '...': you are in the offline mode (--offline)` on its last line,
+  and nothing about the lockfile.
+  This is the answer whose skip alpha.31 named `cargo fetch --locked` for,
+  and `git-rev-bumped-cold-fetch-locked.stderr` is that command's own answer:
+  it fetches the database and then refuses the lockfile,
+  `cannot update the lock file ... because --locked was passed to prevent this`, status 101.
+- `git-lock-before-dep-cold.stderr`:
+  the same, with a lockfile written before the git dependency was added,
+  whose refusal `cargo fetch --locked` gives is `git-lock-before-dep-cold-fetch-locked.stderr`.
+- `git-no-lockfile-cold.stderr`:
+  the same with no `Cargo.lock` at all.
+- `git-lookup-offline.stderr`:
+  a branch dependency whose warm database holds no such branch,
+  so cargo prints `failed to lookup reference in preexisting repository, and can't check for updates in
+  offline mode (--offline)`.
+  Its lockfile pins no reference, and `cargo fetch --locked` answers with the same lockfile refusal.
+- `git-after-fetch-without-locked.stderr`:
+  what the probe printed after `cargo fetch` without `--locked` on the first shape,
+  which is nothing, with status `0`.
+  The other three shapes ended the same way.
+- `locked-to-a-missing-version.stderr`:
+  a lockfile that pins `libc 0.2.191` against a cached index that stops below it,
+  whose first line carries `(locked to 0.2.191)`.
+- `a-name-no-index-holds.stderr`:
+  a home whose index holds `libc` and a manifest that asks for `libcc`,
+  which prints the same `no matching package named` line a cold index does.
 - `workspace-outsider.stderr`:
   a package below a workspace that does not list it.
   Cargo's remedy stands two lines below its error,
@@ -155,7 +196,13 @@ downloaded as the source archive of `ae8f06eb4`:
   which cargo prints after none of the phrases above.
 
 The first three name something the offline copy lacks,
-which is what `cargo fetch --locked` fills.
+which is what `cargo fetch --locked` fills,
+and so does the git checkout whose lockfile pins the revision it names.
+The git checkout whose lockfile pins none of it is not among them:
+cargo resolves before it fetches,
+so the fetch fills the database and then refuses the lockfile it had to write,
+and only `cargo fetch` without `--locked` ends that state (measured 2026-11-29:
+status 0, and the probe then exited 0 on all four git shapes).
 The last two name something a fetch changes nothing about:
 a lockfile the command was told not to write,
 and a manifest cargo cannot read.
@@ -163,7 +210,12 @@ and a manifest cargo cannot read.
 ## What in the answer tells a cold cache from a lockfile a raise left behind
 
 Nothing in the resolution failure does,
-and the captures say why.
+and the captures say why,
+with one exception this folder's 2026-11-29 captures hold:
+an answer whose line carries `(locked to <version>)`
+(`locked-to-a-missing-version.stderr`)
+says the cache lacks the version the lockfile pins,
+which is the cache arm alone.
 A raised requirement that no offline version satisfies prints
 `failed to select a version for the requirement` (`raised-requirement.stderr`),
 and a cache that lacks the version a lockfile pins prints
@@ -202,7 +254,9 @@ and names one of five causes.
   `stale-lock-file`,
   `lock-would-change`,
   `workspace-outsider`,
-  and `manifest-parse-error` are `Dependencies::Unreadable`:
+  `manifest-parse-error`,
+  and a git checkout whose lockfile pins no revision of the source it names
+  are `Dependencies::Unreadable`:
   the package fails at its `Cargo.toml` with status `2`,
   the message names the state where cargo's own line is not enough,
   and it quotes the whole of cargo's message.
@@ -213,6 +267,27 @@ and names one of five causes.
 The constants the controls hold are the first lines of these captures,
 each cited beside the control that holds it,
 and every control was shown to fail with its phrase or its message taken out.
+The 2026-11-29 round showed that guard by removing each line and running its control
+(`line-filter`, `lock-before-git`, `cold-phrase-backtick`, `locked-to-marker`, `lookup-phrase`,
+`lockfile-measurement`, `incompleteness-sentence` and `stale-message-command`),
+one removal at a time on a clean tree, and restoring the line after each.
+
+## The commands the two lockfile messages name
+
+The message that says the lockfile no longer matches the manifest names
+`cargo metadata --offline`,
+this check's own command without `--locked`.
+Measured 2026-11-29 in a throwaway home whose cached index and archives hold `libc` 0.2.189 and 0.2.191,
+with a lockfile that pins `0.2.189` and a manifest that gained a path dependency:
+`cargo update --offline` moved the pin to `0.2.191`,
+`cargo generate-lockfile --offline` moved it to `0.2.191`,
+and `cargo metadata --offline` wrote the lock and left the pin `0.2.189`.
+All three left a lockfile the probe accepted, so each is a working remedy;
+the first two also change a version the manifest did not ask to change,
+which is why the message names only the third.
+The message for a package with no lockfile names `cargo generate-lockfile --offline`,
+which writes one and downloads nothing (`no-lockfile-generated.Cargo.lock`,
+`no-lockfile-metadata-after-generate.stderr`).
 
 ## What this folder does not hold
 

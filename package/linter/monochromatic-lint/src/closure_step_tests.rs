@@ -149,7 +149,7 @@ fn an_unfulfilled_expectation_is_reported() {
 }
 
 /// A cold cache skips with a warning finding at the package's manifest and runs nothing else.
-/// The answer is cargo 1.102.0-nightly's own (`ede6cefea`),
+/// The answer is cargo 1.102.0-nightly's own (`ae8f06eb4`),
 /// captured from a real offline failure in a throwaway cargo home
 /// (`doc/cargo-offline-failure-answers-2026-11-28/no-matching-package.stderr`,
 /// line 1).

@@ -7,7 +7,10 @@
 //!  One classifier here keeps that reading in one place,
 //!  and every phrase below was captured from a real offline failure in a throwaway cargo home
 //!  (`doc/cargo-offline-failure-answers-2026-11-28/`),
-//!  or taken from the source line named beside it at cargo 1.102.0-nightly (`ae8f06eb4`).
+//!  or taken from the source line named beside it.
+//!  Two cargos made those captures and each file says which:
+//!  1.102.0-nightly (`ae8f06eb4 2026-11-21`) for the 2026-11-28 round
+//!  and 1.102.0-nightly (`39eba940b 2026-11-27`) for the git shapes of 2026-11-29.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

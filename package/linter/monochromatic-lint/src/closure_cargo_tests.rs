@@ -205,7 +205,7 @@ const WORKSPACE_OUTSIDER: &str = "error: current package believes it's in a work
 
 /// A cold registry names the directory and the fetch command,
 /// and runs offline and locked.
-/// The answer is cargo 1.102.0-nightly's own (`ede6cefea`),
+/// The answer is cargo 1.102.0-nightly's own (`ae8f06eb4`),
 /// captured from a real offline failure in a throwaway cargo home
 /// (`doc/cargo-offline-failure-answers-2026-11-28/no-matching-package.stderr`,
 /// line 1).
