@@ -1,7 +1,9 @@
 //! Compiles the picker markup into Rust bindings before Cargo builds the app.
 
-/// What: Cargo runs this entry point before compiling the app.
-/// Why: The app needs typed access to the picker window and its callbacks.
+/// What:
+/// Cargo runs this entry point before compiling the app.
+/// Why:
+/// The app needs typed access to the picker window and its callbacks.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

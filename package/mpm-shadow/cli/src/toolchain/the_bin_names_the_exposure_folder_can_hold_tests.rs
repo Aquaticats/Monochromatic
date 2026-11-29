@@ -436,42 +436,86 @@ fn the_reserve_is_the_widest_temporary_name_a_run_can_write() {
 /// refusal;
 /// no mount-free file system here holds anything but 255,
 /// so the control plants the answer the check asks for.
-/// The planted number is the 143 bytes `README.md` names for eCryptfs;
-/// it stands in for a file system this control cannot mount,
-/// and no claim about a real eCryptfs rests on it.
+/// Two plants that differ from each other and from this machine's own answer are what a number written in
+/// place of that answer cannot survive:
+/// the first is the 143 bytes `README.md` names for eCryptfs,
+/// and the second is one byte more than this machine's own answer,
+/// which a hard-coded 255 would refuse.
+/// Both stand in for a file system this control cannot mount,
+/// and no claim about a real eCryptfs rests on either.
 #[test]
 fn the_name_limit_comes_from_the_file_system_and_not_from_a_number_written_here() {
-    // What: the limit a control plants, which is the one `README.md` names for eCryptfs.
-    // Why: it has to differ from this machine's 255 bytes, or the control could not tell the file system's
-    //  answer from a constant.
+    // What: the reserve the check takes off the limit, which is the same in every arm.
+    // Why: each arm's longest accepted bin is derived from its planted limit and this reserve.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const planted = 143;
-    // ```
-    let planted: u64 = 143;
-    let directory = scratch();
-    // What: the longest bin name that fits the planted limit.
-    // Why: the arm that has to be accepted, and the one byte past it has to be refused.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const most = planted - theBytesATemporaryNameAdds();
+    // const reserve = theBytesATemporaryNameAdds();
     // ```
     let reserve: u64 = u64::try_from(the_bytes_a_temporary_name_adds()).expect("a small reserve");
-    let most: usize = usize::try_from(planted.saturating_sub(reserve))
-        .expect("a name limit this machine holds");
-    let _plant = planting_the_folders_name_limit(planted);
-    let (plan, scope) = a_plan_and_a_scope(&a_bin_name_of(most), directory.path());
-    refuse_bin_names_the_exposure_folder_cannot_hold(&plan, &scope)
-        .expect("the longest bin name the planted limit holds is accepted");
-    let (one_more_plan, one_more_scope) =
-        a_plan_and_a_scope(&a_bin_name_of(most + 1), directory.path());
-    let error = refuse_bin_names_the_exposure_folder_cannot_hold(&one_more_plan, &one_more_scope)
-        .expect_err("one byte past the planted limit is refused");
-    assert!(
-        error.message.contains(&format!("names of at most {planted} bytes")),
-        "the refusal names the limit the file system answered, not a number written here: {}",
-        error.message
-    );
+    let directory = scratch();
+    // What: what this machine's own file system answers, which is the number a hard-coded answer would be.
+    // Why: the second arm plants one byte more, so a 255 written in place of the kernel's answer refuses a
+    //  bin the planted answer holds.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const thisMachines = theLongestNameThere(directory.path());
+    // ```
+    let this_machines: u64 = the_longest_name_there(directory.path());
+    // What: the limits the arms plant: eCryptfs's 143 bytes, and this machine's answer plus one.
+    // Why: the first is the file system `README.md` says the check exists for, and the second is the one a
+    //  number written here cannot pass.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const plantedLimits = [143, thisMachines + 1];
+    // ```
+    let planted_limits: [u64; 2] = [143, this_machines + 1];
+    for planted in planted_limits {
+        // What: the longest bin name that fits the planted limit.
+        // Why: the arm that has to be accepted, and the one byte past it has to be refused.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const most = planted - reserve;
+        // ```
+        let most: usize = usize::try_from(planted.saturating_sub(reserve))
+            .expect("a name limit this machine holds");
+        let _plant = planting_the_folders_name_limit(planted);
+        let (plan, scope) = a_plan_and_a_scope(&a_bin_name_of(most), directory.path());
+        refuse_bin_names_the_exposure_folder_cannot_hold(&plan, &scope).unwrap_or_else(
+            |error| {
+                panic!(
+                    "the longest bin name the planted limit of {planted} bytes holds is accepted: {}",
+                    error.message
+                )
+            },
+        );
+        let (one_more_plan, one_more_scope) =
+            a_plan_and_a_scope(&a_bin_name_of(most + 1), directory.path());
+        let error = refuse_bin_names_the_exposure_folder_cannot_hold(&one_more_plan, &one_more_scope)
+            .expect_err("one byte past the planted limit is refused");
+        assert!(
+            error
+                .message
+                .contains(&format!("names of at most {planted} bytes")),
+            "the refusal names the limit the file system answered ({planted}), not a number written here: {}",
+            error.message
+        );
+    }
+    // What: a file system that answers no names at all, planted for one more arm.
+    // Why: the check has to move up to the directory above rather than refuse every bin against zero, and
+    //  nothing is refused on an answer no file system gave.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const none = plantingTheFoldersNameLimit(0); expect(refuse(plan, scope)).toBeUndefined();
+    // ```
+    let _none = planting_the_folders_name_limit(0);
+    let too_long_here: usize = usize::try_from(this_machines + 1)
+        .expect("a name limit this machine holds, plus one");
+    let (long_plan, long_scope) = a_plan_and_a_scope(&a_bin_name_of(too_long_here), directory.path());
+    refuse_bin_names_the_exposure_folder_cannot_hold(&long_plan, &long_scope)
+        .expect("a file system that answers no names refuses nothing, and the link write's own error is met later");
 }

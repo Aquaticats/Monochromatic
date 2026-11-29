@@ -251,8 +251,10 @@ in an uncommitted change that was reverted before the fix:
   so each child held what it inherited across its own `exec`,
   as the trace in this file found a child doing for 0.8 ms.
 
-Run this, with `CLI_GIT_BTRFS_ABSENT_ACKNOWLEDGED=1`,
-five tests, default threads,
+Run this,
+with `CLI_GIT_BTRFS_ABSENT_ACKNOWLEDGED=1`,
+five tests,
+default threads,
 the test process started afresh:
 
 ```sh
@@ -276,7 +278,8 @@ The failure named what the control wanted and not why it got nothing.
 ### Why the answer was silent
 
 The question itself was already answered with a reason by `ask_git_var_explaining`
-(issue 6541's repair, `repo_read/git_system_config_asking.rs`),
+(issue 6541's repair,
+`repo_read/git_system_config_asking.rs`),
 and the caller that turns it into an answer or nothing threw that reason away:
 
 ```rust
@@ -296,7 +299,9 @@ so `try_request` answered nothing and the control could say only what it wanted.
 ### The repair
 
 - `ask_git_var` says the reason in the wrapper's diagnostics before it answers `None`:
-  the executable, the question, and the start's refusal or the ceiling's sentence,
+  the executable,
+  the question,
+  and the start's refusal or the ceiling's sentence,
   which names the program and its length.
 - the control reads the lines the wrapper wrote for its request (`diagnostic_log::take_lines_written`)
   and puts them into its own failure,
@@ -307,7 +312,9 @@ so `try_request` answered nothing and the control could say only what it wanted.
 - the asking moved into `repo_read/git_system_config_asking.rs`,
   because `repo_read/git_system_config.rs` sat at the linter's 300-line limit.
 
-The same planted change, after the repair, in the same run shape:
+The same planted change,
+after the repair,
+in the same run shape:
 
 ```text
 test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 10769 filtered out; finished in 20.23s
@@ -326,10 +333,12 @@ reads it from a question whose program cannot be started
 
 - The ceiling's sentence travels in the same `Err` the diagnostics print,
   and no control waits two minutes to reach it:
-  the sentence itself is `ceiling_reached_text`'s, asserted by the controls of
+  the sentence itself is `ceiling_reached_text`'s,
+  asserted by the controls of
   `process/child_waited_for_within_a_ceiling_tests.rs`.
 - `repo_read/git_system_config_tests.rs`'s controls that copy or rewrite a fixture Git
-  were moved into children of their own by issue 6541's repair, before this round merged;
+  were moved into children of their own by issue 6541's repair,
+  before this round merged;
   the module run of this round passed after that merge.
 - The ban in `source_guard/no_control_writes_a_fixture_git_in_the_run_tests.rs` still reads only
   `invocation/git_version_cache_tests.rs`,

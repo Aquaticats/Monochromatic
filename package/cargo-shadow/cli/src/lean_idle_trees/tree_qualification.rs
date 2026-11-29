@@ -63,17 +63,21 @@ pub(super) fn qualifies(
             policy.idle_seconds,
             format!("its workspace {} is gone", root.display()),
         ),
-        Workspace::Lead(source) if !missing(source) => {
+        Workspace::Lead {
+            source,
+            file,
+        } if !missing(source) => {
             return Err(format!(
-                "the source {} that its dependency information names exists or cannot be shown to be gone",
-                source.display()
+                "the prerequisite {source:?} that the dependency information in {file:?} lists exists or cannot be shown to be gone"
             ));
         }
-        Workspace::Lead(source) => (
+        Workspace::Lead {
+            source,
+            file,
+        } => (
             policy.idle_seconds,
             format!(
-                "the source {} that its dependency information names is gone (a lead, not proof)",
-                source.display()
+                "the prerequisite {source:?} that the dependency information in {file:?} lists is gone (a lead, not proof)"
             ),
         ),
         Workspace::Unidentified => (

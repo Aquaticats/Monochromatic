@@ -746,7 +746,7 @@ each is shown by a real break at the survey commit,
 and each example is the kind it is shown for.
 The quoted text is the file's own,
 read by
-`figures-the-proposal-derives/the-examples-checked-against-their-files.py`,
+`figures-the-proposal-derives/the-examples-checked-against-their-files.ts`,
 whose output is `the-examples-checked-against-their-files.output.txt` beside it,
 so it is not retyped here.
 
@@ -1212,7 +1212,7 @@ and it does not clear every finding:
   every line of such a clause holds one or two words and ends at no boundary,
   so every line is a finding of both.
   Counted over the `163` Markdown files of `doc/audit` at the survey commit by
-  `figures-the-proposal-derives/forced-clauses-a-rewrap-cannot-clear.py`:
+  `figures-the-proposal-derives/forced-clauses-a-rewrap-cannot-clear.ts`:
   `8,234` clauses of two or more lines,
   `2,331` of them forced,
   `21` forced clauses of three words or fewer,
@@ -1397,6 +1397,19 @@ and neither is the owner's word:
   a new removal fix included,
   has to be shown clear of them,
   and this proposal does not claim they are fixed.
+  2026-11-28:
+  all three are closed,
+  by `1aea3c84d2`,
+  `eae8b994b7` and `32cf800a91`,
+  each with a whole-invocation control in
+  `package/linter/monochromatic-lint/src/run_command_whitespace_fix_tests.rs`,
+  and a fourth behavior of that round,
+  a blockquote break that added a `>` token,
+  by `1507b0a483`;
+  `doc/planning/repository-linter-stays-at-zero.md`,
+  "What became of the three behaviors",
+  names each one and the measured run over copies of `doc/`
+  that found no rendered change under plain `--fix`.
 
 `doc/handover/cli-git-rust-implementation.md` counts the `4,062` sweep,
 at line 2749 of that file at the survey commit,
@@ -1488,7 +1501,7 @@ a break before `and` or before `(` is not its work.
 The two classes the walker finds most of are exactly those two.
 
 A line walker over that file at the survey commit,
-kept as `figures-the-proposal-derives/the-rule-files-prose-walked.py`
+kept as `figures-the-proposal-derives/the-rule-files-prose-walked.ts`
 with its output beside it,
 finds `1,030` breaks inside paragraphs and `21` at no boundary:
 `13` before a conjunction,
@@ -1739,7 +1752,7 @@ and narrows what the class can tell an author about.
 The counts each answer takes out of each predicate,
 from `output.txt`'s per-class rows,
 recomputed by
-`figures-the-proposal-derives/figures-for-each-kinds-answer.py`:
+`figures-the-proposal-derives/figures-for-each-kinds-answer.ts`:
 
 ```text
 kind              A          B          D         F1         F2
@@ -2312,7 +2325,7 @@ said here rather than in a note:
 
 The ranking,
 under "no" to all five kinds and under the answered set,
-from `figures-for-each-kinds-answer.py`:
+from `figures-for-each-kinds-answer.ts`:
 
 ```text
                             no to all five kinds        the answered set
@@ -2920,7 +2933,7 @@ because:
 
 Every figure here is a row of the survey's `output.txt` or a sum or a difference of two of its rows.
 The script that does the arithmetic is
-`figures-the-proposal-derives/figures-for-each-kinds-answer.py`,
+`figures-the-proposal-derives/figures-for-each-kinds-answer.ts`,
 whose second answer set is exactly the answered kinds,
 named there "permit the conjunction and parenthesis kinds".
 This revision reran it over `output.txt`,
@@ -3463,7 +3476,7 @@ and why:
   in a container,
   or against a network service.
 - The revision that wrote the answers into this page ran one command of evidence:
-  `figures-for-each-kinds-answer.py` over `output.txt`,
+  `figures-for-each-kinds-answer.ts` over `output.txt`,
   whose output is unchanged from the kept one.
 
 ## Figures, and where each command and its output are kept
@@ -3477,22 +3490,22 @@ or in `figures-the-proposal-derives/` beside it:
 - The per-kind table,
   the two predicates' counts under each kinds answer,
   the clears and the coverage figures:
-  `figures-the-proposal-derives/figures-for-each-kinds-answer.py`
+  `figures-the-proposal-derives/figures-for-each-kinds-answer.ts`
   and `figures-for-each-kinds-answer.output.txt`.
 - The rule file's `1,030` breaks and its `21`,
   with their classes:
-  `figures-the-proposal-derives/the-rule-files-prose-walked.py`
+  `figures-the-proposal-derives/the-rule-files-prose-walked.ts`
   and `the-rule-files-prose-walked.output.txt`.
 - Each example's class,
   clause width,
   forced flag and word counts,
   and the quoted text as the file holds it:
-  `figures-the-proposal-derives/the-examples-checked-against-their-files.py`
+  `figures-the-proposal-derives/the-examples-checked-against-their-files.ts`
   and `the-examples-checked-against-their-files.output.txt`.
 - The `8,234` clauses,
   the `2,331` forced ones,
   the `21` and the `1`:
-  `figures-the-proposal-derives/forced-clauses-a-rewrap-cannot-clear.py`
+  `figures-the-proposal-derives/forced-clauses-a-rewrap-cannot-clear.ts`
   and `forced-clauses-a-rewrap-cannot-clear.output.txt`.
 - A finding as the installed binary prints it,
   with the fixed text:

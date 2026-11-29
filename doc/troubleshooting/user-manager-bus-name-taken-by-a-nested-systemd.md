@@ -7,7 +7,8 @@ as a child of another agent's session (pid 2477887,
 cgroup `…/app-monochromatic\x2dupdates.slice/wg-quicker-update-app.slice-run\x2dp2476658\x2di316681074.scope.scope/init.scope`).
 systemd asks for `org.freedesktop.systemd1` on the session bus with
 `SD_BUS_NAME_REPLACE_EXISTING|SD_BUS_NAME_ALLOW_REPLACEMENT`
-(`src/core/dbus.c`, line 809 of v262),
+(`src/core/dbus.c`,
+line 809 of v262),
 and the real manager (the main process of `user@1000.service`) never asks for the name back.
 The impostor owned the name for almost three hours,
 until it was killed and the real manager was re-executed
@@ -21,7 +22,9 @@ While it owned the name:
   so its adoptions,
   its scope limits and its leftover sweep talked to two different managers at once.
   A container build was adopted into the impostor's tree,
-  where it shared a 100 % CPU, 1 GiB, 256-task scope,
+  where it shared a 100 % CPU,
+  1 GiB,
+  256-task scope,
   and a Git wrapper release gate compiled on one throttled core for most of an hour
   (`nr_throttled 71282` of `nr_periods 90513`).
 - `systemctl --user status <pid>` printed the impostor's unit for processes that belonged to the real one.
@@ -32,10 +35,12 @@ While it owned the name:
    `pgrep --full 'systemd --user'` shows more than one pid;
    only the main process of `user@<uid>.service` (from `systemctl show --property=MainPID user@<uid>.service`)
    should be there.
-2. Kill the extra pid with `SIGKILL`, never `SIGTERM`:
+2. Kill the extra pid with `SIGKILL`,
+   never `SIGTERM`:
    an impostor manager stops the units it started when it is asked to stop,
    which takes those units with it.
-3. Make the real manager take the name again: `systemctl --user daemon-reexec`,
+3. Make the real manager take the name again:
+   `systemctl --user daemon-reexec`,
    then check `busctl --user call org.freedesktop.DBus /org/freedesktop/DBus org.freedesktop.DBus GetNameOwner s org.freedesktop.systemd1`
    and that `GetConnectionUnixProcessID` of the answer is the manager's pid.
 
@@ -50,7 +55,8 @@ While it owned the name:
   it hears `NameOwnerChanged` for the name (a five-second poll is the backstop),
   kills an owner that is not the manager with `SIGKILL`,
   and asks the manager to take the name again at most once in five minutes.
-  Every action and refusal goes to the log, the journal and the desktop.
+  Every action and refusal goes to the log,
+  the journal and the desktop.
 - `busctl` cannot be used for the private socket at all:
   it is a bus client and answers
   `Call failed: Invalid request descriptor` against it (reproduced on this host),

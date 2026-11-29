@@ -3022,33 +3022,65 @@ Every word this program says of its own goes through one writer in `src/notices.
 the report on standard output,
 the lines about its own work on standard error,
 and the sentence that ends a command that failed.
-A write the stream refuses is dropped,
-and the command ends with the status its own work gave it,
+No write a stream refuses ends the command in the middle of its own steps:
+`install <tool>` names the entries it added to the plan after that write and before the sync,
 so a full disk or a pipeline that stopped reading changes what a caller reads and never what happened.
 
-- A report is written between two of a command's own steps in one case:
-  `install <tool>` names the entries it added to the plan after that write and before the sync.
-  A refused report there leaves the plan changed and the sync still runs,
-  so the command ends on what the sync did rather than on the stream.
-- The same holds for a notice:
-  a warning,
-  a line naming what a run left,
-  and the line a wait past 2 s prints are all courtesy lines,
-  and none of them ends a command.
-- A stream another process left non-blocking that answers "not now" is waited out for up to 1 s
-  (measured against a reader that drains a full pipe:
-  0.082 ms at its slowest in twenty interleaved rounds on 2026-11-28),
-  and what does not fit after that is dropped.
-  A line and its line end are written in one piece,
-  so a notice or a report line is never left without its end.
-  A longer report is written as the text it is,
-  so a stream that refuses it part-way can leave it short.
+- The report is the command's product.
+  A verb whose whole result is the text it prints ends non-zero when that text did not reach standard output whole:
+  `bin`,
+  `bin --json`,
+  `list`,
+  `outdated`,
+  and a `prune --toolchain --dry-run`,
+  which deletes nothing and so has only its list to give.
+  A verb that changed something keeps the status its work gave it:
+  `install`,
+  `update`,
+  `prune`,
+  `prune --toolchain` without `--dry-run`,
+  and `verify-archive`,
+  whose answer is its exit status and whose line is a courtesy beside it.
+- A report that did not arrive whole is named on standard error.
+  One line gives the report's name,
+  how many of its bytes the stream took,
+  and what the stream answered,
+  for example
+  `mpm-shadow: the report on standard output did not reach it whole (0 of 76 bytes): the stream answered No space left on device (os error 28); what it had to say is lost`.
+  A notice's own loss is dropped without a word,
+  because the only channel left for it is the one that refused it.
+- A stream another process left non-blocking that answers "not now" is waited out for up to 1 s,
+  once for that stream and no more:
+  the write that runs out the bound is remembered on the stream it was refused by,
+  and every later write to that stream makes one attempt and drops.
+  A reader that drains a full pipe delivers every line whole and in order;
+  the wait for a pipe whose reader takes whole pages was 0.082 ms at its slowest in twenty interleaved rounds on
+  2026-11-28.
+  A blocking stream whose reader stopped holds the command until that reader reads,
+  which no bound here changes.
+- A line and its line end are written in one piece,
+  so a notice or a report line a stream takes at all is never left without its end.
+  A pipe answers that piece as one write only up to its atomic size,
+  which is 4096 bytes here:
+  a longer sentence,
+  such as a refusal that echoes a long argument or a long list of paths,
+  can be taken in part and left without its end;
+  when it is a report,
+  the line on standard error says how much of it arrived.
+  A report that is several lines is the same:
+  a stream that refuses it part-way can leave it short.
 - The argument parser's own `--version` and `--help` text is written by clap's writer,
-  which drops a refused answer in the same way and is not this module's.
-- The cost:
-  a caller cannot tell that a report was refused.
-  The stream is the only place a program says so,
-  and it is the stream that refused.
+  which is not this module's:
+  it makes no wait at all,
+  so an answer a non-blocking stream refuses is dropped at once rather than retried,
+  and it writes its text in several pieces,
+  so one of those pieces can be cut while the rest is dropped.
+  `--version` and `--help` end 0 in every state of the stream.
+- What a caller can tell.
+  A verb whose only product is its report says so with its status,
+  and every verb says so on standard error when a report was lost;
+  a caller that reads nothing but standard output still cannot,
+  and that is the cost this section names.
   The statuses below are the work's own in every state.
 
 ## Exit codes
@@ -3056,18 +3088,20 @@ so a full disk or a pipeline that stopped reading changes what a caller reads an
 - `0`:
   success.
 - `1`:
-  the plan and lock disagree,
+the plan and lock disagree,
   the lock's digest does not match,
   an install,
-  download
-  or lookup failed,
-  or `list` found drift.
+  download or lookup failed,
+  `list` found drift,
+  `outdated` found a tool that would move,
+  or the only product a verb had,
+  the report on standard output,
+  did not reach that stream whole.
   A tool whose install did not happen is one of those failures:
   the run counts it as failed,
   and it names the programs the plan declares for it
   (see "Bins the exposure folder links nowhere").
-  A recovery whose own publish failed is a warning rather than a failure when the lock is satisfied afterwards
-  (see "What a kill leaves and what the next install does about it"),
+  A recovery whose own publish failed is a warning rather than a failure when the lock is satisfied afterwards (see "What a kill leaves and what the next install does about it"),
   so that case ends 0.
 - `2`:
   a bad command line,

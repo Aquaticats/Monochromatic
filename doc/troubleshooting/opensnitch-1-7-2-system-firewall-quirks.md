@@ -175,7 +175,8 @@ func getExprIP(value string, cmpOp expr.CmpOp) (*[]expr.Any, error) {
 and on `master` at `a1353848ba1b660320e90cefea782c3fba272c00`
 ([master exprs/ip.go:114-127][ip-get-master]).
 Its last change was `a18404fba9` on 2023-07-08,
-"tests: added sys-fw ip and iface tests".
+"tests:
+added sys-fw ip and iface tests".
 
 The session first described this as a `To4()` bug alone.
 That reading was too narrow:
@@ -200,7 +201,8 @@ func (n *Nft) ReloadConfCallback() {
 ```
 
 System rules are inserted at the top of the chain
-(see "Rules are added backwards, each at the top"),
+(see "Rules are added backwards,
+each at the top"),
 so after the reload they all sit ahead of the interception rule that used to be first.
 The rules monitor checks the DNS rule's position
 ([monitor.go:29-34][monitor-check]):

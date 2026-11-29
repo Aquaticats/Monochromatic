@@ -80,21 +80,30 @@ A `/proc/<pid>` entry that is missing is told from a hidden one by the pidfd:
 readable means the process ended,
 not readable means a mount option or another pid namespace hides it,
 and only the first is read as gone.
-The listing has a bound of its own (`LISTING_BOUND` in `src/control_group_stop.rs`), and it is looked at between reads,
-at the top of each group and before each member of it, so a refusal names what it read and says when the bound cut the
+The listing has a bound of its own (`LISTING_BOUND` in `src/control_group_stop.rs`),
+and it is looked at between reads,
+at the top of each group and before each member of it,
+so a refusal names what it read and says when the bound cut the
 rest short,
 never that a member it did not reach can write nothing;
 one read of the walk has no bound of its own.
 The measurement beside the constant is
-`control_group_stop::measure_tests::the_listing_of_a_scope_with_this_many_threads_takes`, ignored by default:
-one member of `N` sleeping threads in a delegated scope, 37.7 microseconds with no thread, 11.6 milliseconds with 1000
-and 29.4 with 3000 (medians of three rounds, measured 2026-11-27).
+`control_group_stop::measure_tests::the_listing_of_a_scope_with_this_many_threads_takes`,
+ignored by default:
+one member of `N` sleeping threads in a delegated scope,
+37.7 microseconds with no thread,
+11.6 milliseconds with 1000
+and 29.4 with 3000 (medians of three rounds,
+measured 2026-11-27).
 
 A refusal whose listing could not be read says so and keeps the members it read before the failure;
 an empty listing is worded as an empty listing;
-a scope whose directory was gone is worded as gone, not as a kernel that reported it empty, and says that its members
+a scope whose directory was gone is worded as gone,
+not as a kernel that reported it empty,
+and says that its members
 were not read and that the manager removes the directory of a scope its last member has left;
-and the process-group reasons state the bound that was waited, or that no stop was tried.
+and the process-group reasons state the bound that was waited,
+or that no stop was tried.
 
 The controls are `control_group_stop::report_tests` (in `src/control_group_stop_report_tests.rs`),
 `bounded_run_containment::refusal_tests` (in `src/bounded_run_containment_refusal_tests.rs`),
@@ -103,8 +112,12 @@ and `control_group_stop::leftover_tests` (in `src/control_group_stop_leftover_te
 which reaches the decision `refusal_of_scope` makes for a member that ended after the listing read it,
 for a listing cut before it read one member and for one cut after it read the first,
 and for a group below the scope that could not be read.
-The first three carry a failpoint of their own, because neither outcome can be held open from outside: the kernel takes a
-process out of `cgroup.procs` and out of `populated` at its last thread's end, so a member can only be read as one that has
+The first three carry a failpoint of their own,
+because neither outcome can be held open from outside:
+the kernel takes a
+process out of `cgroup.procs` and out of `populated` at its last thread's end,
+so a member can only be read as one that has
 ended in the microseconds between the read of the list and the read of its threads,
 and the listing's bound is reached with a clock the control arms rather than with a scope of thousands of threads.
-The group that cannot be read needs no failpoint: a mode of `000` on it makes the read answer `EACCES`.
+The group that cannot be read needs no failpoint:
+a mode of `000` on it makes the read answer `EACCES`.

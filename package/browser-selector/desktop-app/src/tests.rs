@@ -16,8 +16,10 @@ use crate::{
     target,
 };
 
-/// What: Creates an automatically removed scratch directory inside the build directory.
-/// Why: Each test mutates its own fixture on the package's filesystem.
+/// What:
+/// Creates an automatically removed scratch directory inside the build directory.
+/// Why:
+/// Each test mutates its own fixture on the package's filesystem.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -29,8 +31,10 @@ fn fixture() -> anyhow::Result<tempfile::TempDir> {
     return Ok(tempfile::tempdir_in(build)?);
 }
 
-/// What: Checks that a web URL keeps its query and fragment byte for byte.
-/// Why: The picker must forward the supplied address unchanged.
+/// What:
+/// Checks that a web URL keeps its query and fragment byte for byte.
+/// Why:
+/// The picker must forward the supplied address unchanged.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -45,8 +49,10 @@ fn web_url_keeps_escaping_and_fragment() -> anyhow::Result<()> {
     return Ok(());
 }
 
-/// What: Checks both desktop file URI syntax and raw paths containing reserved characters.
-/// Why: A raw `#` would otherwise become a fragment and a literal percent may look like an escape.
+/// What:
+/// Checks both desktop file URI syntax and raw paths containing reserved characters.
+/// Why:
+/// A raw `#` would otherwise become a fragment and a literal percent may look like an escape.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -67,8 +73,10 @@ fn file_path_round_trips_through_desktop_uri() -> anyhow::Result<()> {
     return Ok(());
 }
 
-/// What: Presents one SQLite group next to one legacy profile belonging to a different channel.
-/// Why: The chooser must avoid duplicate aliases and route each name only to its own installation.
+/// What:
+/// Presents one SQLite group next to one legacy profile belonging to a different channel.
+/// Why:
+/// The chooser must avoid duplicate aliases and route each name only to its own installation.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -135,8 +143,12 @@ fn firefox_sqlite_and_legacy_profiles_keep_channel_identity() -> anyhow::Result<
     return Ok(());
 }
 
-/// What: Creates one normal profile, one omitted profile, and an absent profile in Helium metadata.
-/// Why: The launch command needs the directory key while the picker shows the human-readable name.
+/// What:
+/// Creates one normal profile,
+/// one omitted profile,
+/// and an absent profile in Helium metadata.
+/// Why:
+/// The launch command needs the directory key while the picker shows the human-readable name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

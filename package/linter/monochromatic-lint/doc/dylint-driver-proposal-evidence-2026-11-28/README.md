@@ -77,7 +77,10 @@ The second gate read of 2026-11-28 asked for two measurements under one instrume
 option K measured alone and option I measured on a compiler like this host's floating one.
 They are here with two smaller ones.
 Each folder holds the container's whole output in `run.txt` and its logs in `log/`,
-and each script is in `scripts/`.
+and each script was in `scripts/`
+until a round on 2026-11-28 removed the bash scripts,
+as `doc/evidence-scripts-become-typescript-2026-11-28/README.md` records
+(`git show 1ff9550081:<path>` and `git show 3a5f697cae:<path>` read them).
 The image of this round is `localhost/dylint-probe-base:2026-11-28b`,
 built from `docker.io/cachyos/cachyos-v4:latest` with `rustup`,
 `strace`,
@@ -222,13 +225,23 @@ whose excerpts are in `upstream/dylint-v6.4.0-excerpts.txt` with the tarball's s
 
 ## The scripts
 
-`scripts/` holds the in-container script of each measurement of the first two rounds.
+`scripts/` held the in-container script of each measurement of the first two rounds,
+until a round on 2026-11-28 removed them,
+because the repository's rule is that a script is a TypeScript file
+and these ran in containers and scratch folders that no longer exist,
+so no rewrite could be shown to print the same output.
+Their output is kept in the folders of this one;
+their text is at `git show <commit>:<path>`,
+with the commit that added each one listed in
+`doc/evidence-scripts-become-typescript-2026-11-28/README.md`.
 Each was copied into its container and run there;
 the host wrapper that started the container is described above and is not kept,
 because its paths
 name the run's scratch folder.
 
-The third round keeps its host scripts as well,
+The third round kept its host scripts as well,
 in `third-round-2026-11-28/scripts/`,
 because they write the linter configuration and copy the toolchain file the K1 measurement needs,
-and a rerun needs those two files to be the same bytes.
+and a rerun needs those two files to be the same bytes;
+that round's scripts were removed on 2026-11-28 too,
+and the two files they wrote are kept in the measurement folders (`m15a/log/library-file.txt`).
