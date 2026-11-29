@@ -75,8 +75,10 @@ export const ENDPOINT_ROOTS = {
 export type OvhEndpointName = keyof typeof ENDPOINT_ROOTS;
 
 /**
- Endpoint used when neither the environment nor a caller names one: Canada,
- the region the owner's decision names.
+ Endpoint used when neither the environment nor a caller names one: the Canadian
+ host, which says where the account is served and not where a machine runs
+ (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+ "`mvm` on OVHcloud may make its machines in any region").
  */
 export const DEFAULT_ENDPOINT: OvhEndpointName = 'ovh-ca';
 
@@ -84,6 +86,30 @@ export const DEFAULT_ENDPOINT: OvhEndpointName = 'ovh-ca';
  Prefix of a complete API root, which is accepted in place of a name.
  */
 const URL_PREFIX = 'https://';
+
+/**
+ Continents each API host serves its account from, by the schema's
+ `cloud.RegionContinentEnum`, read from the project's own regions on 2026-11-29:
+ `BHS5` answers `NA` and every European region answers `EU`. The United States host
+ answers for a project whose regions this backend has not read, so its group
+ holds both codes the enum gives for that country.
+
+ A region's continent is what says whether a machine it holds answers this
+ machine's SSH commands across an ocean or beside it.
+
+ @example
+ ```ts
+ ENDPOINT_CONTINENTS['https://ca.api.ovh.com']; // ['NA']
+ ```
+ */
+export const ENDPOINT_CONTINENTS: Readonly<Record<string, readonly string[]>> = Object.freeze({
+  [ENDPOINT_ROOTS['ovh-ca']]: ['NA',],
+  [ENDPOINT_ROOTS['ovh-eu']]: ['EU',],
+  [ENDPOINT_ROOTS['ovh-us']]: [
+    'US',
+    'NA',
+  ],
+},);
 
 //endregion Endpoints
 
@@ -118,12 +144,6 @@ export const SCP_COMMAND_ENV = 'MVM_OVH_SCP_COMMAND';
  Image shorthand used when `--image` is absent.
  */
 export const DEFAULT_IMAGE = 'ubuntu';
-
-/**
- ISO 3166-1 alpha-2 code, lowercase as the schema's `countryCode2LettersEnum`
- spells it, of the country whose regions the default fallback list holds.
- */
-export const CANADA_COUNTRY_CODE = 'ca';
 
 /**
  The one region status a create may be attempted in, from the schema's

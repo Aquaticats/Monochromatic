@@ -189,20 +189,30 @@ and the cheapest machine by omission is given up,
 so a caller who wants it writes `--vcpus 1`.
 
 What it looks like on OVHcloud,
-from `mvm --backend ovh sizes` with no numbers on 2026-11-29:
+from `mvm --backend ovh sizes` with no numbers on 2026-11-29,
+cut to the first region and the first two rows of the nine it printed:
 
 ```text
-region BHS5 on OVHcloud: 32 sizes fit the default's floors of at least 4 vCPUs and at least 8 GiB of memory (the caller wrote no number), ordered cheapest first by the whole hour OVHcloud bills; the first 4:
+- region BHS5: 11 sizes fit the default's floors of at least 4 vCPUs and at least 8 GiB of memory (the caller wrote no number), ordered cheapest first by the whole hour OVHcloud bills; the first 4:
 * d2-8 (4 vCPUs, 8000 MiB (7.81 GiB) of memory, which OVHcloud lists as 8 GiB, 50 GB of disk), and OVHcloud lists no flexible twin for it, so it is taken as it is, 0.06392 CAD per hour counting the instance, its public IPv4 address and its local storage, excluding tax  <- the one a create would take
+  c3-8-flex (4 vCPUs, 8000 MiB (7.81 GiB) of memory, which OVHcloud lists as 8 GiB, 50 GB of disk), the flexible twin of c3-8, 0.162085 CAD per hour counting the instance, its public IPv4 address and its local storage, excluding tax
+- region DE1: 5 sizes fit the default's floors of at least 4 vCPUs and at least 8 GiB of memory (the caller wrote no number), ordered cheapest first by the whole hour OVHcloud bills; the first 4:
+  d2-8 (4 vCPUs, 8000 MiB (7.81 GiB) of memory, which OVHcloud lists as 8 GiB, 50 GB of disk), and OVHcloud lists no flexible twin for it, so it is taken as it is, 0.06392 CAD per hour counting the instance, its public IPv4 address and its local storage, excluding tax
 ```
+
+The listing answers for every region of the list,
+in the order a create tries them.
+It marks the size a create would take in the first region whose quota holds one,
+and a region that can give nothing prints what it lacked instead;
+see [Regions and quota](#regions-and-quota) for what that is.
 
 Writing the same floors out,
 `mvm --backend ovh sizes --vcpus 4 --memory 8`,
-prints the same four rows with the same mark on `d2-8`,
+prints the same rows for the same regions with the same mark on `d2-8`,
 and only the header differs:
 
 ```text
-region BHS5 on OVHcloud: 32 sizes fit at least 4 vCPUs and at least 8 GiB of memory, ordered cheapest first by the whole hour OVHcloud bills; the first 4:
+- region BHS5: 11 sizes fit at least 4 vCPUs and at least 8 GiB of memory, ordered cheapest first by the whole hour OVHcloud bills; the first 4:
 ```
 
 A create that writes neither number prints the machine as
@@ -562,15 +572,22 @@ whose answer prices each flavor's hourly plan code
 A flavor record carries no price,
 so this is one extra read,
 made once per create.
+The catalogue read is the one for the subsidiary the API host belongs to:
+`ovh-ca` reads the `CA` answer,
+`ovh-eu` the `FR` one,
+and `ovh-us` the `US` one.
+The host says where the account is served,
+never where a machine runs.
+The figures below are the `CA` answer's own,
+recorded as read on 2026-11-28.
 
 A size the catalogue publishes no hourly price for is never picked,
 so a flavor whose `planCodes.hourly` the answer does not price is not a candidate
 even when it would fit.
-No plan code in that answer carries `flex` at all
-(none of the 2679 Canadian,
-2683 French and 626 American addons of 2026-11-28
-does),
-because a twin carries its plain size's hourly plan code:
+No plan code in that answer carries `flex` at all,
+because a twin carries its plain size's hourly plan code;
+none of the 2679 `CA` addons of 2026-11-28 carries one,
+and neither does any of the 2683 `FR` or 626 `US` addons of that day:
 the project's own `BHS5` flavor list of 2026-11-28 answers
 `b3-16.consumption` for `b3-16-flex`,
 beside 50 GB of disk where `b3-16` states
@@ -603,7 +620,7 @@ and the same answer prices all three:
   `d2-8.consumption`;
 - the public IPv4 address every machine mvm makes reaches the network on,
   `publicip.ip.hour.consumption`,
-  CA$0.00432 per hour in the Canadian answer of 2026-11-28;
+  CA$0.00432 per hour in the `CA` answer of 2026-11-28;
 - local storage,
   which only the Gen 3 families (`b3`,
   `c3`,
@@ -613,7 +630,7 @@ and the same answer prices all three:
   or the zero-priced line the earlier ranges name),
   and the GB it carries is in its own technical blob.
 
-So the Canadian answer of 2026-11-28 gives `b3-16` CA$0.19135 an hour
+So the `CA` answer of 2026-11-28 gives `b3-16` CA$0.19135 an hour
 (its row CA$0.1637,
 the address CA$0.00432,
 and its 100 GB at CA$0.0002333)
@@ -649,14 +666,15 @@ The figure leaves out the tax,
 which every price here excludes,
 and the lines a machine mvm makes does not carry:
 traffic (the answer's own `bandwidth_instance_in` and `bandwidth_instance_out`
-lines are priced 0 in Canada,
+lines are priced 0 in the `CA` answer,
 and mvm adds none of them),
 the Windows licence line only `win-*` flavors list,
 snapshots and volumes a create does not make,
 the 12-month savings plans the page also sells,
 and a local zone's address,
 which has its own variant of the address line,
-priced as the base line in Canada and France that day and differently in the US.
+priced as the base line in the `CA` and `FR` answers that day,
+and differently in the `US` one.
 
 A size whose storage line the answer does not price,
 or whose body states no storage amount,
@@ -690,7 +708,7 @@ none of them stating an
 hour),
 so no size reads as priced on that host and a sized create there refuses naming
 the catalogue.
-The Canadian and French answers state their instance rows by the hour and work.
+The `CA` and `FR` answers state their instance rows by the hour and work.
 
 ```sh
 # package/mvm/cli/README.md -- at least two vCPUs and 4 GiB of memory in BHS5
@@ -1656,11 +1674,14 @@ and happened to name with the same prefix,
 would be swept with them;
 a project used for nothing else is what keeps that from being possible.
 
-The key itself can be limited to that project,
-and the quota of instances,
-cores and memory is per region:
-`mvm --backend ovh update` reports each Canadian region's smallest flavor in
-stock and how much of its instance quota is used.
+The key itself can be limited to that project.
+Each region carries its own quota of instances,
+cores and memory,
+and `mvm --backend ovh update` reports every region of the default list:
+its smallest flavor in stock,
+its active images,
+and the three quota numbers as what is used of what may be used.
+See [Regions and quota](#regions-and-quota).
 
 ### Keypair storage
 
@@ -1681,9 +1702,9 @@ as `MVM_VIRSH_COMMAND` does for libvirt.
 ### Usage
 
 ```sh
-# Create an instance (defaults: the project's Canadian regions, the cheapest
-# size there that meets the default floors of 4 vCPUs and 8 GiB, and the newest
-# plain Ubuntu image that size boots)
+# Create an instance (defaults: the first region of the project whose quota holds
+# the cheapest size that meets the default floors of 4 vCPUs and 8 GiB, and the
+# newest plain Ubuntu image that size boots)
 mise run //package/mvm/cli:run -- --backend ovh create dev-01
 
 # Pick a flavor and a region series (the first region with stock wins)
@@ -1707,7 +1728,7 @@ mise run //package/mvm/cli:run -- --backend ovh create --vcpus 2 --memory 4 buil
 # The same floors on a one-shot run: the machine is created, the command runs, it is destroyed
 mise run //package/mvm/cli:run -- --backend ovh run --vcpus 2 --memory 4 -- uname -a
 
-# Report each Canadian region's smallest flavor in stock and its instance quota
+# Report each region's smallest flavor in stock and its instance quota
 mise run //package/mvm/cli:run -- --backend ovh update
 ```
 
@@ -1741,16 +1762,103 @@ because OVHcloud does not make instance names unique,
 and a second machine of that name would make every later lookup on it
 ambiguous.
 
+### Regions and quota
+
+Every region of the project that can take an instance is in the default list:
+its status is `UP` and its `services` hold an `instance` service that is `UP`.
+The country decides nothing,
+so a machine may stand in any region of the one project.
+The list is ordered by the continent the account's API host sits on first and
+then by name,
+and both come from the provider's own fields,
+so a region OVHcloud adds later is placed without a table of names.
+`--location` or `MVM_OVH_REGIONS` replaces the list,
+in the order given.
+
+A create reads each region's quota before it makes anything,
+from `GET /cloud/project/{serviceName}/quota`,
+and passes a region whose quota cannot hold the size it picked,
+saying which of instances,
+cores or memory was short:
+
+```text
+region BHS5 has no room for d2-8 (4 vCPUs, 8 GiB): cores: 34 of 34 used
+```
+
+That line is built from the words `src/backend/ovh/room.ts` writes,
+and its unit tests hold it.
+It is not a capture:
+no region refused a create for its quota in the round of 2026-11-29.
+
+A region's memory figures are megabytes:
+the project's `BHS5` answered `maxRam` 44000 and `usedRAM` 32000 on 2026-11-29,
+which is the 44 GB and 32 GB its own control panel shows,
+and a size is charged its own memory in megabytes.
+
+The quota is OVHcloud's,
+and each region holds its own.
+The owner made the provider's quota the bound on how many machines run at once,
+on 2026-11-29
+(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+"The provider's quotas bound the rented machines alive at once").
+`mvm --backend ovh update` prints the three numbers of every region.
+
+Another run can take the room between that read and the create.
+A create OVHcloud then refuses for its quota moves to the next region,
+and a walk that makes no machine deletes the key it uploaded,
+so a refused create leaves the project as it found it.
+When no region can give the machine,
+one refusal names every region tried and what each lacked,
+and says the quota is the provider's,
+with the command that shows it.
+
+Every command after a create works wherever the machine stands.
+`list` reads the project's own listing once and shows each machine's region,
+the lookups by name (`exec`,
+`run`,
+`push`,
+`pull`,
+`shell`,
+`destroy`,
+`destroy --all`) find a machine by that same listing,
+`update` and `sizes` answer for every region of the list,
+and the managed key,
+the image and the size are looked up per region wherever OVHcloud makes them so.
+A clone boots the snapshot the source's own region holds,
+so it stays in that region,
+and copying a snapshot to another region is not something this build does;
+a source region whose quota has no room for the clone refuses plainly rather
+than failing at the create.
+
+The regions of this project on 2026-11-29 were:
+`BHS5` in Canada;
+`DE1`,
+`GRA11`,
+`RBX-A`,
+`SBG5`,
+`UK1`,
+and `WAW1` in Europe with one zone each;
+and `EU-SOUTH-MIL` and `EU-WEST-PAR` in Europe with three zones each.
+A three-zone region lists no `d2` size at all,
+and prices its sizes by their own `*.consumption.3AZ` plan codes,
+so a create with no numbers there takes `c3-8-flex` rather than `d2-8`.
+It needs nothing else from the caller either:
+OVHcloud picks the availability zone when a create names none,
+and mvm names none.
+
 ### Differences from the Hetzner backend
 
 - **The regions are the project's own**:
-   by default every region whose `countryCode` field is `ca`,
-   whose status is `UP`,
+   by default every region whose status is `UP`
    and whose `services` hold an `instance` service that is `UP`,
-   in name order,
-   so no region name is baked into mvm.
+   whatever its country,
+   ordered by the continent the API host sits on and then by name,
+   so no region name is baked into mvm
+   and a project whose own region fills up falls through to another.
    `--location` or `MVM_OVH_REGIONS` replaces that list,
+   in the order given,
    with the precedence `--location` and `MVM_HCLOUD_LOCATIONS` have.
+   See [Regions and quota](#regions-and-quota).
 - **Flavors,
    not server types**:
    `--server-type` takes an OVHcloud flavor name or identifier and

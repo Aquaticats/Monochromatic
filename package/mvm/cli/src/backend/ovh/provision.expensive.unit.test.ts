@@ -14,18 +14,20 @@
 
  1. `GET /1.0/auth/time`, once, for the clock correction every request signs with.
  2. `GET /v1/cloud/project/<project>/region`, then one `GET .../region/<name>`
-    per region, to find the project's Canadian regions.
- 3. `GET .../region/<name>/flavor` and `GET .../image?region=<name>` in the first
-    region that has a flavor in stock, to pick the smallest one and the image.
- 4. `GET .../sshkey`, and `POST .../sshkey` when this key is not there yet.
- 5. `POST .../instance` with `monthlyBilling: false`, after the backend chose the
+    per region, to find the regions a create may use.
+ 3. `GET .../quota`, once, for the instance, core and memory room of every region.
+ 4. `GET .../region/<name>/flavor` and `GET .../image?region=<name>` in the first
+    region whose quota can hold the machine and which has a flavor in stock, to
+    pick the smallest one and the image.
+ 5. `GET .../sshkey`, and `POST .../sshkey` when this key is not there yet.
+ 6. `POST .../instance` with `monthlyBilling: false`, after the backend chose the
     smallest general-purpose size with at least two vCPUs and 4 GiB of memory,
     then `GET .../instance/<id>` every three seconds until the instance reports
     `ACTIVE`.
- 6. `ssh` probes until the login account the image names answers, then one
+ 7. `ssh` probes until the login account the image names answers, then one
     `uname -a`, then one `scp` in and one `scp` out of `/tmp/mvm-live.txt`.
- 7. `DELETE .../instance/<id>`, which is what stops the meter.
- 8. `GET .../instance`, and the test fails if the listing still names the
+ 8. `DELETE .../instance/<id>`, which is what stops the meter.
+ 9. `GET .../instance`, and the test fails if the listing still names the
     machine this run made.
 
  A disposable guard destroys that one machine on scope exit, so a failed

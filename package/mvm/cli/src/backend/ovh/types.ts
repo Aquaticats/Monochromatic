@@ -405,14 +405,16 @@ export type OvhRegionService = {
 /**
  Region detail, from the schema's `cloud.Region`.
 
- `countryCode` is the field that decides which regions an operator's decision
- about a country selects: the schema describes it as "Region country code",
- typed with its ISO 3166-1 alpha-2 lowercase enum, so Canada is `ca` and the
- region's name is not consulted.
+ `countryCode` is the region's country: the schema describes it as "Region
+ country code", typed with its ISO 3166-1 alpha-2 lowercase enum, so Canada is
+ `ca` and the region's name is not consulted. `continentCode` is what says whether
+ a region stands across an ocean from the account's own API host, which is what
+ orders the default region list (`./regions.ts`).
 
  @example
  ```ts
- const canadian = detail.filter(function isCanada(region) { return region.countryCode === 'ca'; });
+ const canadians = detail.filter(function isCanada(region) { return region.countryCode === 'ca'; });
+ const abroad = detail.filter(function elsewhere(region) { return region.continentCode !== 'NA'; });
  ```
  */
 export type OvhRegion = {

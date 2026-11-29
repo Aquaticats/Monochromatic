@@ -34,6 +34,7 @@ import {
   instanceAnswer,
   jsonAnswer,
   matching,
+  quotaAnswer,
   regionAnswer,
   sshCalls,
   sshKeyAnswer,
@@ -191,6 +192,9 @@ function runStandIn(): StandIn {
     }
     if (route === `GET ${cloudPath('/region',)}`) {
       return jsonAnswer(['bhs5',],);
+    }
+    if (route === `GET ${cloudPath('/quota',)}`) {
+      return jsonAnswer([quotaAnswer({ region: 'bhs5', },),],);
     }
     if (route === `GET ${cloudPath('/region/bhs5',)}`) {
       return jsonAnswer(regionAnswer(),);

@@ -214,8 +214,9 @@ export async function ovhDestroyAll(): Promise<void> {
  region, because a flavor identifier means nothing in another region. One flavor
  list is read per region in play, never one per instance.
  
- @returns VM entries with the unprefixed name, the lower-cased OVHcloud status,
- and the flavor's virtual CPUs and memory where the region still lists it
+ @returns VM entries with the unprefixed name, the region each stands in, the
+ lower-cased OVHcloud status, and the flavor's virtual CPUs and memory where the
+ region still lists it
  
  @example
  ```ts
@@ -255,6 +256,7 @@ export async function ovhList(): Promise<readonly VmInfo[]> {
     return {
       name: instance.name
         .slice(VM_PREFIX.length,),
+      region: instance.region,
       state: instance.status
         .toLowerCase(),
       ...((flavor === undefined) ? {} : { memoryGiB: flavor.ram, }),

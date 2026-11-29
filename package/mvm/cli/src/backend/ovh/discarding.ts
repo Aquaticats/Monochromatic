@@ -20,6 +20,7 @@ import type { Logger, } from '@monochromatic-dev/logger-core/ts';
 import {
   deleteInstance,
   deleteSnapshot,
+  deleteSshKey,
 } from './api-resources.ts';
 import type { OvhInstance, } from './types.ts';
 
@@ -138,3 +139,43 @@ export async function safeDeleteSnapshot({
 }
 
 //endregion Snapshot
+
+//region Key
+
+/**
+ Deletes the key a create uploaded when that create made no machine at all,
+ logging rather than throwing: the failure the caller reports is the create's.
+ 
+ A key is project-wide and reused by every later create, so this removes one only
+ when the create that uploaded it is giving up rather than leaving a project key
+ no machine of this run ever needed.
+ 
+ @param keyId - key identifier to delete
+ 
+ @param rl - logger for the cleanup outcome
+ 
+ @example
+ ```ts
+ await safeDeleteUploadedKey({ keyId: 'key-1', rl });
+ ```
+ */
+export async function safeDeleteUploadedKey({
+  keyId,
+  rl,
+}: {
+  readonly keyId: string;
+  readonly rl: Logger;
+},): Promise<void> {
+  rl.debug(`deleting the key this create uploaded, ${keyId}`,);
+  try {
+    await deleteSshKey({ keyId, },);
+    rl.info(`deleted the key this create uploaded, so nothing is left behind`,);
+  }
+  catch (error: unknown) {
+    rl.info(
+      `the key this create uploaded could not be deleted: ${caughtValueText(error,)}`,
+    );
+  }
+}
+
+//endregion Key

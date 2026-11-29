@@ -1,12 +1,14 @@
 /**
- Instance lifecycle: create, clone through a snapshot, destroy, destroy all, and
- list.
+ Instance lifecycle on the OVHcloud backend: create, the sizes listing, and clone
+ through a snapshot. Destroying and listing live in `./destroy-and-list.ts`.
 
  A create walks the region fallback list and creates in the first region whose
- flavor list has something in stock; a region that offers nothing is skipped
- before any request that would create something. Every failure after an instance
- exists deletes it, so a create that cannot finish leaves nothing billed, and a
- delete that itself fails names the one command that removes the instance.
+ quota can hold the size it picks and whose flavor list has something in stock; a
+ region that gives neither is skipped before any request that would create
+ something, and one whose create OVHcloud then refuses for its quota falls through
+ to the next. Every failure after an instance exists deletes it, so a create that
+ cannot finish leaves nothing billed, and a delete that itself fails names the one
+ command that removes the instance.
 
  A clone snapshots the running source, waits for the snapshot to become usable,
  boots a new instance from it, and deletes the snapshot on scope exit, so a
@@ -18,7 +20,6 @@
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import { VM_PREFIX, } from '../../config.ts';
-import type { VmInfo, } from '../../list.ts';
 import {
   describeFloors,
   floorsInEffect,
@@ -42,15 +43,15 @@ import type {
 } from '../types.ts';
 import {
   describeCandidate,
-  planOvhCreate,
+  planOfStep,
+  refusedRegionLine,
+  walkCreateRegions,
+  type OvhRegionStep,
 } from './create-plan.ts';
 import {
   createInstance,
   createSnapshot,
-  deleteInstance,
-  deleteSnapshot,
-  listFlavors,
-  listSnapshots,
+  listQuotas,
 } from './api-resources.ts';
 import {
   FLAVOR_ENV,
@@ -63,6 +64,10 @@ import {
   resolveFlavor,
 } from './flavors.ts';
 import { flavorMeetingFloors, } from './clone-size.ts';
+import {
+  roomFor,
+  roomsByRegion,
+} from './room.ts';
 import {
   describeFlavor,
   describeTwinClause,
@@ -195,14 +200,18 @@ export async function ovhCreate({
 
 /**
  Prints what a create with the same arguments would take, on OVHcloud, without
- making anything: the region a create would use, every size that fits ordered
- cheapest first by the whole hour OVHcloud bills, and the one a create would take
- marked.
- 
- The resolution is {@link planOvhCreate}, the same one a create runs before it
+ making anything, region by region: for every region of the list in the order a
+ create tries them, the sizes that fit ordered cheapest first by the whole hour
+ OVHcloud bills, and, in the first region whose quota holds one, the size a create
+ would take marked.
+
+ The resolution is {@link walkCreateRegions}, the same walk a create runs before it
  makes anything, so the marked size is the size a create takes for these
- arguments. No instance, key or snapshot is created, changed or deleted.
- 
+ arguments and the region it stands in is the region a create would use. A region
+ is answered for even when a create would never reach it: one whose quota is short
+ says so, and one whose sizes do not fit says which sizes come nearest. No
+ instance, key or snapshot is created, changed or deleted.
+
  @param image - image the create would boot, which decides the sizes that can boot it
  
  @param location - region or comma-separated fallback series, or omitted for the project's own
@@ -218,7 +227,7 @@ export async function ovhCreate({
  
  @returns the lines the command prints
  
- @throws Error when a size is named beside a floor, when no region can give what was asked, or when no candidate boots the image
+ @throws Error when a size is named beside a floor, or when a region's own list cannot be read
  
  @example
  ```ts
@@ -249,64 +258,119 @@ export async function ovhSizes({
     vcpus: vcpusArgument(vcpus,),
   },);
   /**
-   Everything a create would make, read without making any of it.
+   One line per region, in the order a create tries them, with the marked size in
+   the first region whose quota holds one.
    */
-  const plan = await planOvhCreate({
+  const lines: string[] = [];
+  /**
+   Whether the size a create would take has been marked, so the first region that
+   can hold one is the only one marked.
+   */
+  let marked = false;
+  /**
+   Every region of this walk, read without making any of it.
+   */
+  for await (const step of walkCreateRegions({
     overrideFlag,
     request,
     rl,
     ...((image === undefined) ? {} : { image, }),
     ...((location === undefined) ? {} : { location, }),
     ...((serverType === undefined) ? {} : { serverType, }),
-  },);
+  },)) {
+    lines.push(...regionLines({
+      marked,
+      step,
+    },),);
+    marked ||= step.kind === 'plan';
+  }
+  if (lines.length === 0) {
+    throw new Error('the region walk yielded no region to report, which this build does not expect',);
+  }
+  return { lines, };
+}
+
+/**
+ The lines one region of a size listing prints: the sizes a create could take
+ there, or what the region could not give.
+
+ @param marked - whether an earlier region already showed the size a create would take
+ 
+ @param step - one region's answer from the walk
+ 
+ @returns the lines for that region, the first naming it
+ 
+ @example
+ ```ts
+ regionLines({ marked: false, step });
+ ```
+ */
+function regionLines({
+  marked,
+  step,
+}: {
+  readonly marked: boolean;
+  readonly step: OvhRegionStep;
+},): readonly string[] {
+  /**
+   Whether this is the region a create would use, which is the first that can hold
+   the machine.
+   */
+  const taken = (step.kind === 'plan') && !marked;
+  if (step.kind === 'refused') {
+    return [`- ${refusedRegionLine({ step, },)}`,];
+  }
+  /**
+   Everything a create would make in this region.
+   */
+  const plan = planOfStep({ step, },);
   /**
    How many sizes a create could take, of which the listing prints the first
    {@link LISTED_SIZES}.
    */
-  const fitting = plan.candidates
-    .length;
+  const fitting = plan.candidates.length;
   /**
    The rows this listing prints: the marked one first, then the cheapest of the
    rest.
    */
-  const rows = plan.candidates
-    .slice(
+  const rows = plan.candidates.slice(
     0,
     LISTED_SIZES,
-    );
+  );
   if (plan.kind === 'named') {
-    return {
-      lines: [
-        `region ${plan.region} on OVHcloud: a create that names a size outright makes it exactly as typed:`,
-        `* ${describeCandidate({
-          candidate: plan.candidates[0],
-          plan,
-        },)}${TAKEN_MARK}`,
-      ],
-    };
+    return [
+      `- region ${plan.region}: a create that names a size outright makes it exactly as typed:`,
+      `${(taken ? '* ' : NOT_TAKEN_MARK)}${describeCandidate({
+        candidate: plan.candidates[0],
+        plan,
+      },)}${(taken ? TAKEN_MARK : '')}`,
+    ];
   }
-  return {
-    lines: [
-      `region ${plan.region} on OVHcloud: ${String(fitting,)} ${
-        (fitting === 1) ? 'size fits' : 'sizes fit'
-      } ${
-        describeFloors(plan.floors,)
-      }, ordered ${
-        (plan.order === 'price')
-          ? 'cheapest first by the whole hour OVHcloud bills'
-          : 'by their numbers, because no hourly price could be read'
-      }; the first ${String(rows.length,)}:`,
-      ...rows.map(function oneRow(
+  return [
+    `- region ${plan.region}: ${String(fitting,)} ${
+      (fitting === 1) ? 'size fits' : 'sizes fit'
+    } ${
+      describeFloors(plan.floors,)
+    }, ordered ${
+      (plan.order === 'price')
+        ? 'cheapest first by the whole hour OVHcloud bills'
+        : 'by their numbers, because no hourly price could be read'
+    }; the first ${String(rows.length,)}:`,
+    ...rows.map(function oneRow(
+      candidate,
+      index,
+    ) {
+      /**
+       Whether this row is the size the create would take, which is the first of
+       the first region that can hold one.
+       */
+      const rowTaken = taken && (index === 0);
+      return `${(rowTaken ? '* ' : NOT_TAKEN_MARK)}${describeCandidate({
         candidate,
-        index,
-      ) {
-        return `${(index === 0) ? '* ' : NOT_TAKEN_MARK}${describeCandidate({
-          candidate,
-          plan,
-        },)}${(index === 0) ? TAKEN_MARK : ''}`;
-      },),
-    ],
-  };
+        plan,
+      },)}${(rowTaken ? TAKEN_MARK : '')}`;
+    },),
+  ];
 }
 
 //endregion Create
@@ -360,26 +424,6 @@ export async function ovhClone({
    Source instance, resolved prefix-scoped and exact so a foreign instance is never snapshotted.
    */
   const src = await findMvmInstance({ name: source, },);
-  rl.info(`snapshotting ${source} to clone into ${destination}`,);
-  /**
-   Snapshot of the source; its identifier is what the clone boots from.
-   */
-  const { snapshotId, } = await createSnapshot({
-    instanceId: src.id,
-    snapshotName: `${VM_PREFIX}clone-${source}-${destination}`,
-  },);
-  /**
-   Guard deleting the snapshot when this scope exits, so it never outlives the clone.
-   */
-  await using _snapshotCleanup = {
-    async [Symbol.asyncDispose](): Promise<void> {
-      await safeDeleteSnapshot({
-        imageId: snapshotId,
-        rl,
-      },);
-    },
-  };
-  await waitForSnapshotReady({ imageId: snapshotId, },);
   /**
    Size a person named for this clone, or `''` when mvm picks one.
    */
@@ -415,6 +459,42 @@ export async function ovhClone({
     },)}${(override === '') ? `, chosen by ${describeFloors(floors,)}` : ''}`,
   );
   /**
+   The source region's quota, which decides whether this clone can stand beside
+   its source at all: a clone boots the snapshot the source's own region holds, so
+   no other region can hold it.
+   */
+  const room = roomFor({
+    flavor,
+    quota: roomsByRegion({ quotas: await listQuotas(), },)
+      .get(src.region,),
+    region: src.region,
+  },);
+  if (room.kind === 'short') {
+    throw new Error(
+      `${room.line}. A clone is made in the region its own snapshot lives in, so no other region can hold it, and copying a snapshot to another region is not something this build does; make the clone later, or name a smaller size with MVM_OVH_FLAVOR.`,
+    );
+  }
+  rl.info(`snapshotting ${source} to clone into ${destination}`,);
+  /**
+   Snapshot of the source; its identifier is what the clone boots from.
+   */
+  const { snapshotId, } = await createSnapshot({
+    instanceId: src.id,
+    snapshotName: `${VM_PREFIX}clone-${source}-${destination}`,
+  },);
+  /**
+   Guard deleting the snapshot when this scope exits, so it never outlives the clone.
+   */
+  await using _snapshotCleanup = {
+    async [Symbol.asyncDispose](): Promise<void> {
+      await safeDeleteSnapshot({
+        imageId: snapshotId,
+        rl,
+      },);
+    },
+  };
+  await waitForSnapshotReady({ imageId: snapshotId, },);
+  /**
    The new instance, booted from the snapshot in the source's own region.
    */
   const created = await createInstance({
@@ -422,7 +502,7 @@ export async function ovhClone({
     imageId: snapshotId,
     name: `${VM_PREFIX}${destination}`,
     region: src.region,
-    sshKeyId: await ensureSshKeyId(),
+    sshKeyId: (await ensureSshKeyId()).id,
   },);
   /**
    Where the clone answers, reported to the operator.

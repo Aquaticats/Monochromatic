@@ -211,18 +211,27 @@ function uniqueKeyName(material: string,): string {
 //region Key id resolution
 
 /**
- Makes sure the managed keypair exists locally and in the project, then returns
- the key identifier to inject at creation. Matches an existing project key by
- public-key material; uploads a uniquely named key otherwise.
+ Makes sure the managed keypair exists locally and in the project, then answers
+ the key identifier to inject at creation and whether this call uploaded it.
+ Matches an existing project key by public-key material; uploads a uniquely named
+ key otherwise.
+
+ A key is project-wide, not per region: one upload serves every region a create
+ walks into. What the answer's `uploaded` flag is for is the walk that creates
+ nothing at all, which deletes the key it uploaded so a refused create leaves the
+ project as it found it.
  
- @returns OVHcloud SSH key identifier
+ @returns OVHcloud SSH key identifier, and whether this call uploaded it
  
  @example
  ```ts
- const sshKeyId = await ensureSshKeyId();
+ const { id: sshKeyId } = await ensureSshKeyId();
  ```
  */
-export async function ensureSshKeyId(): Promise<string> {
+export async function ensureSshKeyId(): Promise<{
+  readonly id: string;
+  readonly uploaded: boolean;
+}> {
   await ensureKeypair();
   /**
    Managed public key line read from disk.
@@ -242,12 +251,18 @@ export async function ensureSshKeyId(): Promise<string> {
     return keyMaterial(key.publicKey,) === ourMaterial;
   },);
   if (existing !== undefined) {
-    return existing.id;
+    return {
+      id: existing.id,
+      uploaded: false,
+    };
   }
-  return (await createSshKey({
-    name: uniqueKeyName(ourMaterial,),
-    publicKey,
-  },)).id;
+  return {
+    id: (await createSshKey({
+      name: uniqueKeyName(ourMaterial,),
+      publicKey,
+    },)).id,
+    uploaded: true,
+  };
 }
 
 //endregion Key id resolution

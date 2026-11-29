@@ -387,9 +387,80 @@ export function scriptedStandIn(answers: readonly Response[],): StandIn {
 }
 
 /**
+ The path suffix of the project's quota read.
+ */
+const QUOTA_SUFFIX = '/quota';
+
+/**
+ The region one of this table's flavor routes names, so the default quota answer
+ covers every region a case plans a create in without the case planning it.
+ 
+ @param key - a `METHOD path` key of a planned-answer table
+ 
+ @returns the region the key's flavor or image route names, or `undefined`
+ 
+ @example
+ ```ts
+ regionOfFlavorRoute('GET /v1/cloud/project/p/flavor?region=bhs5'); // 'bhs5'
+ ```
+ */
+function regionOfFlavorRoute(key: string,): string | undefined {
+  /**
+   Where the region query begins in this key, `-1` when the key has none.
+   */
+  const at = key.indexOf('?region=',);
+  return (at === (-1))
+    ? undefined
+    : decodeURIComponent(key.slice(at + '?region='.length,),);
+}
+
+/**
+ Builds the quota answer a table that plans none is given: one entry per region
+ the table plans a flavor list for, each with room for several machines of any
+ size this fixture offers.
+
+ A case about a region without room plans its own `GET .../quota` answer, which
+ takes precedence over this one.
+ 
+ @param routes - queued answers keyed by `METHOD path`
+ 
+ @returns the body to answer the quota read with
+ 
+ @example
+ ```ts
+ defaultQuotaAnswer({ 'GET /v1/cloud/project/p/flavor?region=bhs5': [] });
+ ```
+ */
+function defaultQuotaAnswer(
+  routes: Readonly<Record<string, readonly Response[]>>,
+): readonly OvhQuotas[] {
+  /**
+   Regions this table plans a per-region read for.
+   */
+  const regions = new Set<string>();
+  for (const key of Object.keys(routes,)) {
+    /**
+     The region this key names, if any.
+     */
+    const region = regionOfFlavorRoute(key,);
+    if (region !== undefined) {
+      regions.add(region,);
+    }
+  }
+  return [...regions,].map(function quotaFor(region,) {
+    return quotaAnswer({ region, },);
+  },);
+}
+
+/**
  Answers requests from a table of planned answers, one queue per method and
  path, so a test states only the answers it expects and a request it did not
  plan fails loudly.
+ 
+ The project's quota read (`GET /cloud/project/{serviceName}/quota`) is answered
+ from {@link defaultQuotaAnswer} when the table plans none, because every create
+ reads it before it makes anything and a case about something else should not have
+ to say so.
  
  @param routes - queued answers keyed by `METHOD path`
  
@@ -413,11 +484,22 @@ export function routedAnswers(
       [...answers,],
     );
   }
+  /**
+   The quota answer every table gets unless it plans its own.
+   */
+  const defaultQuotas = defaultQuotaAnswer(routes,);
   return function answer(call,) {
     /**
      Answers still queued for this request.
      */
     const queue = queues.get(`${call.method} ${call.path}`,);
+    if (
+      (queue === undefined) && (call.method === 'GET')
+      && call.path
+        .endsWith(QUOTA_SUFFIX,)
+    ) {
+      return jsonAnswer(defaultQuotas,);
+    }
     /**
      Next planned answer, if the test planned one.
      */
@@ -828,6 +910,8 @@ export function instanceAnswer({
  
  @param name - catalogue name
  
+ @param region - region the image is offered in
+ 
  @param status - image status
  
  @param user - login account the image names
@@ -848,6 +932,7 @@ export function imageAnswer({
   minDisk = 10,
   minRam = 1_024,
   name = 'Ubuntu 24.04',
+  region = 'bhs5',
   status = 'active',
   tags,
   user = 'ubuntu',
@@ -859,6 +944,7 @@ export function imageAnswer({
   readonly minDisk?: number;
   readonly minRam?: number;
   readonly name?: string;
+  readonly region?: string;
   readonly status?: string;
   readonly tags?: readonly string[];
   readonly user?: string;
@@ -867,7 +953,7 @@ export function imageAnswer({
   return {
     id,
     name,
-    region: 'bhs5',
+    region,
     type: 'image',
     status,
     visibility,
@@ -948,6 +1034,8 @@ export function flavorAnswer({
 /**
  A region body, from the schema's `cloud.Region`.
  
+ @param continentCode - continent code, from the schema's `cloud.RegionContinentEnum`
+ 
  @param countryCode - ISO 3166-1 alpha-2 country code, lowercase
  
  @param name - region name
@@ -964,6 +1052,7 @@ export function flavorAnswer({
  ```
  */
 export function regionAnswer({
+  continentCode = 'NA',
   countryCode = 'ca',
   name = 'bhs5',
   services = [
@@ -975,6 +1064,7 @@ export function regionAnswer({
   ],
   status = 'UP',
 }: {
+  readonly continentCode?: string;
   readonly countryCode?: string;
   readonly name?: string;
   readonly services?: readonly OvhRegionService[];
@@ -983,7 +1073,7 @@ export function regionAnswer({
   return {
     name,
     countryCode,
-    continentCode: 'NA',
+    continentCode,
     status,
     type: 'region',
     datacenterLocation: 'Beauharnois',
@@ -1027,38 +1117,60 @@ export function sshKeyAnswer({
 
 /**
  A quota body, from the schema's `cloud.quota.Quotas`.
+
+ The memory figures are megabytes, as the schema's `cloud.quota.InstanceUsageQuotas`
+ states them: the project's `BHS5` answered `maxRam` 44000 and `usedRAM` 32000 on
+ 2026-11-29, which is the 44 GB and 32 GB its control panel shows. The defaults
+ here leave room for several machines of any size this fixture offers.
+ 
+ @param maxCores - cores the project may use there
+ 
+ @param maxInstances - instances the project may hold there
+ 
+ @param maxRam - memory the project may use there, in megabytes
  
  @param region - region the quota applies to
  
+ @param usedCores - cores the project uses there
+ 
  @param usedInstances - instances the project holds there
  
- @param maxInstances - instances the project may hold there
+ @param usedRAM - memory the project uses there, in megabytes
  
  @returns the body, carrying only fields this backend reads
  
  @example
  ```ts
  quotaAnswer({ region: 'bhs5' });
+ quotaAnswer({ maxInstances: 3, region: 'bhs5', usedInstances: 3 }); // no room left
  ```
  */
 export function quotaAnswer({
+  maxCores = 40,
   maxInstances = 10,
+  maxRam = 102_400,
   region = 'bhs5',
+  usedCores = 2,
   usedInstances = 1,
+  usedRAM = 4_096,
 }: {
+  readonly maxCores?: number;
   readonly maxInstances?: number;
+  readonly maxRam?: number;
   readonly region?: string;
+  readonly usedCores?: number;
   readonly usedInstances?: number;
+  readonly usedRAM?: number;
 } = {},): OvhQuotas {
   return {
     region,
     instance: {
       maxInstances,
       usedInstances,
-      maxCores: 40,
-      usedCores: 2,
-      maxRam: 102_400,
-      usedRAM: 4_096,
+      maxCores,
+      usedCores,
+      maxRam,
+      usedRAM,
     },
   };
 }
