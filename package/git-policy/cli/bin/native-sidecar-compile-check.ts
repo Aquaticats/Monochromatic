@@ -22,20 +22,38 @@ import {
 import { runCommand, } from './native-verification-process.ts';
 
 /**
- Milliseconds a sidecar's compile may run.
-
- The bound stops a hung compiler instead of leaving a `lint` run that never answers. It is thirty minutes, three times
- the slower of the two cold compiles of this sidecar that
- `doc/troubleshooting/daily-update-times-out-a-rust-check-named-lint-types.md` measured (584 s at a 66% CPU quota).
+ Milliseconds in one second.
  */
-export const COMPILE_TIMEOUT_MS: number = 30 * 60 * 1_000;
+const MILLISECONDS_PER_SECOND: number = 1_000;
 
 /**
- One sidecar crate that cargo refused to compile against this package.
+ Seconds in one minute.
+ */
+const SECONDS_PER_MINUTE: number = 60;
 
- @property sidecar - the sidecar's directory name, such as `cli.fuzz`
- @property directory - the sidecar's absolute directory, which names the task that compiles it
- @property refusal - what cargo refused with: its first error line, or its exit state when it printed no line
+/**
+ Milliseconds in one minute, which the bound below is a count of.
+ */
+const MILLISECONDS_PER_MINUTE: number = MILLISECONDS_PER_SECOND * SECONDS_PER_MINUTE;
+
+/**
+ Minutes a sidecar's compile may run.
+
+ Three times the slower of the two cold compiles of this sidecar that
+ `doc/troubleshooting/daily-update-times-out-a-rust-check-named-lint-types.md` measured (584 s at a 66% CPU quota), so
+ the bound stops a hung compiler instead of leaving a `lint` run that never answers.
+ */
+const MINUTES_A_SIDECAR_COMPILE_MAY_RUN: number = 30;
+
+/**
+ Longest a sidecar's compile may run, in milliseconds.
+ */
+export const COMPILE_TIMEOUT_MS: number = MINUTES_A_SIDECAR_COMPILE_MAY_RUN * MILLISECONDS_PER_MINUTE;
+
+/**
+ One sidecar crate that cargo refused to compile against this package: the sidecar's directory name, such as
+ `cli.fuzz`, its absolute directory, which names the task that compiles it, and what cargo refused with, which is its
+ first error line or its exit state when it printed no line.
  */
 export type SidecarCompileProblem = {
   readonly sidecar: string;
@@ -110,10 +128,18 @@ export async function compileRefusal({ directory, }: {
   },);
   if (outcome.status === 0)
     return '';
+  /**
+   What cargo's own output says it refused with, empty when no line of it says anything.
+   */
+  const refusal: string = compileRefusalLine({ output: outcome.stderr, },);
   // A compile that died without a line of its own is still a refusal, and its exit state is what says so.
-  if (outcome.stderr.trim() === '')
-    return `cargo ended with status ${String(outcome.status ?? 'none')} and signal ${outcome.signal ?? 'none'} without printing an error line`;
-  return compileRefusalLine({ output: outcome.stderr, },);
+  if (refusal === '')
+    return [
+      'cargo ended without printing an error line:',
+      `status ${String(outcome.status ?? 'none')},`,
+      `signal ${outcome.signal ?? 'none'}`,
+    ].join(' ',);
+  return refusal;
 }
 
 /**
@@ -136,31 +162,24 @@ export async function sidecarCompileProblems({ packageDirectory, }: {
    */
   const sidecars = await sidecarDirectories({ packageDirectory, });
   /**
-   One answer per sidecar, in sidecar order, so the report reads in a stable order.
+   One answer per sidecar, in sidecar order and checked at once, which is one list that is empty when it compiled.
    */
-  const answers = await Promise.all(sidecars.map(async function answerOf(directory): Promise<SidecarCompileProblem | undefined> {
+  const answersBySidecar: readonly SidecarCompileProblem[][] = await Promise.all(sidecars.map(async function answerOf(
+    directory,
+  ): Promise<SidecarCompileProblem[]> {
     /**
      The first error line, empty when this sidecar compiled.
      */
     const refusal = await compileRefusal({ directory, },);
     if (refusal === '')
-      return undefined;
-    return {
+      return [];
+    return [{
       sidecar: basename(directory,),
       directory,
       refusal,
-    };
+    }];
   },));
-  /**
-   The sidecars that failed, with the ones that compiled dropped.
-   */
-  const problems: SidecarCompileProblem[] = [];
-  for (const answer of answers) {
-    if (answer === undefined)
-      continue;
-    problems.push(answer,);
-  }
-  return problems;
+  return answersBySidecar.flat();
 }
 
 /**
