@@ -2057,6 +2057,69 @@ their headings now carry the time each was written.
   and is asked with that round's real outputs.
 - `monochromatic-lint` `0.5.2-alpha.29` was dispatched at about 20:36 and its release was still running.
 
+#### Started and done between 20:46 and the writing of this section
+
+Written 2026-11-28T21:19:45-05:00.
+
+- Three answers of the owner,
+  each recorded with its option's text in
+  `doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md` (`b16e1ce3c5`):
+  a destroyed machine's label may stay in evidence;
+  the guest recipe refuses to start when no backend is named;
+  two forces destroy the origin snapshot of a clone the wrapper could not prove,
+  which the owner chose against the session's ranking.
+- Merged,
+  each after its report was read whole:
+  `3a3e868740` (issue 6698,
+  closed:
+  a channel that moved is no row that left,
+  and a shared install stays while a known lock names it);
+  `9a70541054` (the revised section on building the wrapper's test binaries outside the guest,
+  held for the owner's answer on machine labels,
+  its added lines and commit messages scanned);
+  `4453b51eb0` (the proposal that `cargo-shadow`'s cleanup removes a build unit whole by age).
+- Released:
+  `monochromatic-lint` `0.5.2-alpha.29`,
+  published at 20:48:09,
+  which gave the exit status and the findings of the installed `0.5.2-alpha.28` on six packages of this repository
+  (its archive's SHA-256 equals the digest GitHub records for the asset;
+  the linter's release carries no checksums file,
+  where the two shadow tools' releases do),
+  and is left to the daily update to install;
+  `mpm-shadow` `0.2.7-alpha.25`,
+  published at 21:07:17,
+  so that the daily update installs it and `0.2.7-alpha.24` never runs as the installer.
+- The whole gate on `main` at `c5e631b502` ended with
+  `12858 tests run: 12852 passed (7 slow), 6 failed, 52 skipped`
+  and `gate-exit-status=1`.
+  The six are issue 6697's and no other test failed,
+  so the batch since the gate of 17:10 added no failure of its own.
+  No gate container was left.
+- The second-pass read of `mpm-shadow` `0.2.7-alpha.24` was read whole:
+  two High,
+  nine Medium,
+  eight Low.
+  The merge for issue 6698 closed part of both Highs,
+  and a round is fixing what stands.
+- The cleanup's dry run with the released `cargo-shadow` `0.1.5-alpha.21`,
+  in the service's own mode,
+  judged every one of 16,800 trees and would remove 209 (56.46 GiB).
+  Every one was idle for seven days or longer;
+  105 name a prerequisite file that is gone
+  (89 in a worktree of this repository whose folder is gone,
+  16 in scratch under `~/temp`),
+  and 104 name a workspace in a worktree whose folder is gone.
+  None belongs to a worktree that exists.
+  The service stays stopped and disabled until that release's second-pass read is read too.
+- Filed:
+  issue 6700 (the guest recipe takes the local backend when none is named,
+  which ran a guest on this machine for about two and a half minutes)
+  and issue 6701 (the ZFS fixture recipe's 120 s bound killed a create and left the provider's machine,
+  which the round destroyed by name).
+- A round's claim that the installed linter reports line breaks its own source documents as passing was not reproduced:
+  the seven findings on the evidence folder's `README.md` are breaks in the middle of a clause,
+  and both linter releases report the same seven.
+
 #### What this afternoon taught about running the work
 
 - While a crate's release runs,
@@ -2180,41 +2243,37 @@ at most four a call.
 
 ### Rounds running
 
-At 2026-11-28T20:45:37-05:00 these Pi rounds have a run folder and no end:
+At 2026-11-28T21:19:45-05:00 these Pi rounds have a run folder and no end:
 
-- `cargo-shadow-cleanup-proposal-a-build-unit-is-removed-whole-by-age-under-cargos-own-lock`
 - `crate-split-run-this-next-the-two-recursions-hand-the-next-command-to-the-top-level`
 - `git-policy-cli-a-stage-whose-worktree-add-is-provably-dead-is-reaped-and-one-that-cannot-be-judged-is-named`
-- `git-policy-cli-fuzz-the-sidecar-compiles-again-and-a-check-the-wrapper-already-runs-fails-when-it-stops`
-- `git-policy-cli-six-host-controls-that-fail-since-an-unforced-removal-of-an-unmounted-clone-refuses-first`
 - `monochromatic-lint-alpha-28-read-a-sentence-end-before-a-footnote-is-a-boundary-and-a-finding-costs-no-reparse-of-its-file`
-- `mpm-shadow-a-channel-that-moved-is-no-row-that-left-and-a-shared-install-stays-while-any-known-lock-names-it`
-- `mpm-shadow-alpha-23-read-a-finished-build-is-never-thrown-away-for-a-marker-alone-and-every-finding-is-fixed-or-answered`
+- `mpm-shadow-alpha-24-read-a-moved-row-whose-install-failed-keeps-what-works-and-every-finding-is-fixed-or-answered`
 - `mvm-cli-sizes-lists-what-fits-an-ask-with-whole-hour-prices-and-a-refusal-names-the-nearest-sizes`
-- `subagent-driver-a-program-a-round-starts-can-bind-a-unix-socket-under-the-runs-temporary-folder`
-- `test-binaries-built-outside-the-guest-section-the-trade-stated-with-its-true-sign-the-arms-start-as-a-question-and-the-base-image-measured`
 - `zfs-forced-act-round-2-the-removals-command-path-hands-two-forces-to-the-forced-arm`
+- `zfs-guest-arms-run-on-the-merged-tree-after-the-evenings-removal-merges`
 
 A round started in the last minutes may still be making its worktree and is then not in this list.
+Four were started at 21:17:22:
+the round on what the read of `mpm-shadow` `0.2.7-alpha.24` found,
+the round on issue 6700,
+the round on issue 6701,
+and the round that destroys an unproved clone's origin snapshot under two forces.
 
-Beside them:
-two Claude Sonnet second-pass reads,
-of `mpm-shadow` `0.2.7-alpha.24`
-(review to `~/temp/agent/mpm-shadow-alpha-24-release-read-2026-11-28/keep/review.md`)
-and of `cargo-shadow` `0.1.5-alpha.21`
-(review to `~/temp/agent/cargo-shadow-alpha-21-release-read-2026-11-28/keep/review.md`);
-a read of `monochromatic-lint` `0.5.2-alpha.29` is owed once its release is published.
-The whole gate on `main` at `c5e631b502` runs.
-A dry run of the cleanup in the service's own mode runs until about 21:15,
-its log in the keep folder of
-`~/temp/agent/machine-wide-toolchain-plan-restored-from-the-old-drive-copy-2026-11-28/`.
+Beside them,
+five Claude Sonnet second-pass reads,
+each writing `keep/review.md` in a folder of its own under `~/temp/agent/`:
+`cargo-shadow-alpha-21-release-read-2026-11-28`,
+`monochromatic-lint-alpha-29-release-read-2026-11-28`,
+`mpm-shadow-alpha-25-release-read-2026-11-28`,
+`gate-read-of-the-revised-section-on-test-binaries-built-outside-the-guest-2026-11-28`
+and `gate-read-of-the-proposal-that-cargo-shadow-removes-a-build-unit-whole-by-age-2026-11-28`.
 The cleanup service `cargo-shadow-lean.service` is stopped and disabled.
-One rented machine was alive at 20:40,
-while one round that rents machines was running.
+1 rented machine was alive at this writing,
+while two rounds that rent machines were running.
 The daily update's timer fires next at 2026-11-29T00:26:04-05:00.
-The root unit that copies the old NVMe's live files still runs,
-on its copy of `home`.
-The home had 1411 GiB free at this writing.
+The root unit that copies the old NVMe's live files still runs.
+The home had 1406 GiB free at this writing.
 
 Each Pi round's brief is at `~/temp/agent/pi-runs/<round>-prompt.md`,
 its run under `~/temp/agent/pi-runs/<round>-<number>`,
