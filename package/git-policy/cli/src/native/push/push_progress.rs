@@ -124,7 +124,8 @@
 //! const clock = new Clock(child.pid, { stallMs }); while (!exited) { const stop = clock.check(); if (stop) return stop; }
 //! ```
 
-use crate::push_deadline_and_patience_settings::Patience;
+/// Whether a control holds a limit for an ordering it needs first.
+use crate::push_deadline_and_patience_settings::push_deadline;
 /// Whether a control holds a limit for an ordering it needs first.
 use crate::push_limit_held_for_an_ordering::limit_has_passed;
 /// What the clock reads of the system itself.
@@ -149,12 +150,60 @@ use crate::stop_cause_and_words::{
 };
 /// The window a connected push may stay silent for.
 use crate::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW;
+/// Operating-system text of the environment a push was started with.
+use std::ffi::OsString;
 /// Time spans and the monotonic clock.
 use std::time::{
     Duration,
     Instant,
 };
 
+/// What:
+///  How long a bounded child may take:
+/// a fixed time,
+/// or a time without any sign of work and without an open connection.
+/// Why:
+///   A slow push that keeps moving data is working and should finish,
+/// and one whose connection to a remote is open is waiting
+///  for the remote and should wait too;
+/// one that shows nothing and holds no connection is stuck and should stop fast.
+/// A query has
+///  no transfer to measure and keeps a fixed bound.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Patience = { kind: 'fixed'; ms: number } | { kind: 'progress'; stallMs: number };
+/// ```
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Patience {
+    /// Stop after this long,
+    /// whatever the child does.
+    Fixed(Duration),
+    /// Stop after `stall` without data moved,
+    /// processor time used,
+    /// or a task at work,
+    /// by the child and everything it started,
+    ///  unless a process of them holds an open connection to a remote:
+    /// that is waited for,
+    /// however long it takes.
+    Progress {
+        /// How long the child may show nothing while no connection is open.
+        stall: Duration,
+    },
+}
+
+/// The patience of a push from the environment:
+/// the stall window.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// ({ kind: 'progress', stallMs: pushDeadline(env) })
+/// ```
+pub fn push_patience(environment: &[(OsString, OsString)]) -> Patience {
+    return Patience::Progress {
+        stall: push_deadline(environment),
+    };
+}
 /// What:
 ///  The clock of one bounded child:
 /// it says when the child has stalled or passed its fixed deadline.

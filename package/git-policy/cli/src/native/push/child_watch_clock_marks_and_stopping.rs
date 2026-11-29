@@ -12,11 +12,10 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! type WatchTerms = { class: ChildClass; interval: number; limit: number };
+//! type WatchTerms = { limitMs: number; intervalMs: number; variable: string };
 //! function stopProcess(pid: number, locks: LockLedger, incoming: Receiver<Mark>): Promise<void>; // ask, wait the grace, kill, sweep
 //! ```
 
-use crate::child_class::ChildClass;
 use crate::member_signalled_through_its_pidfd::{
     Delivered,
     kill_members,
@@ -28,9 +27,8 @@ use crate::process_tree::{
     member_read,
     still_running,
 };
-use crate::push_deadline_and_patience_settings::Patience;
-use crate::push_deadline_and_patience_settings::STOP_GRACE;
 use crate::push_progress::Clock;
+use crate::push_progress::Patience;
 use crate::stop_waits_while_a_member_cannot_be_interrupted::escalation_waits;
 use crate::wait_progress::{
     Cadence,
@@ -62,19 +60,44 @@ pub(crate) use crate::child_watch_signalling_only_the_child_that_was_started::{
     the_root_is_still_there,
 };
 
+/// How long a stopped child gets to end after the polite stop signal before it is killed,
+/// and how long a stop waits after the kill for a member the kernel holds.
+///  Citation:
+/// partial.
+/// The helpers of a stopped push were measured on 2026-11-03 to outlive it for 60 seconds,
+/// and a `git-lfs` that
+///  never answers for good,
+/// and empty tracking-ref locks appeared about 37 seconds after a stop;
+/// those justify the kill that
+///  follows the grace and the sweep,
+/// not five seconds,
+/// and no measurement of how long Git takes to remove its own locks on a
+///  polite stop exists.
+/// An open question for the owner.
+pub const STOP_GRACE: Duration = Duration::from_secs(5);
+
 /// The shortest sleep of the watcher,
 /// so a due moment that already passed cannot spin it.
 pub(crate) const SHORTEST_SLEEP: Duration = Duration::from_millis(1);
 
 /// What:
-///  When a watched wait prints and where it stops the child.
+///  When a watched wait prints and where it stops the child,
+///  in terms a program of any kind can build.
 /// Why:
-///   The production entry reads these from the environment and writes to standard error;
-///  tests choose short ones and read the notices from a buffer.
+///   The watcher is a library's job:
+/// it knows what a quiet window and a notice are,
+///  and nothing of the classes of step a Git wrapper runs or of the variable that sets one of those class's
+///  bounds.
+///  So the caller states the quiet window,
+/// the notice grace,
+/// the quiet window of a connected transfer,
+/// and the name of the variable that changes the window,
+///  and the production entry of the program builds them from its own kinds of step;
+///  a control states short ones and reads the notices from a buffer.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type WatchTerms = { limitMs: number; cadence: Cadence; notices: Writable };
+/// type WatchTerms = { limitMs: number; cadence: Cadence; notices: Writable; connectedWindowMs: number; variable: string };
 /// ```
 pub struct WatchTerms {
     /// The quiet window:
@@ -89,63 +112,34 @@ pub struct WatchTerms {
     ///  and which the run's own context says
     ///  (`current_step_record.rs`).
     pub on_a_landing: bool,
-}
-
-impl WatchTerms {
-    /// The terms a step of `class` runs under:
-    /// the class's bound (or the variable's) and the class's grace before
-    ///  the first notice,
-    /// the notice interval of the environment,
-    /// notices on standard error.
-    ///  The grace never exceeds the interval,
-    /// so a short interval still announces a wait quickly,
-    /// nor half the bound,
-    ///  so a bound set below the class's grace still gets a notice before the step is stopped.
-    pub fn for_class(
-        class: ChildClass,
-        on_a_landing: bool,
-    ) -> Self {
-        let interval: Cadence = Cadence::from_environment();
-        let limit: Duration = class.limit();
-        return Self {
-            limit,
-            cadence: Cadence {
-                grace: grace_for(class, interval.interval, limit),
-                interval: interval.interval,
-            },
-            notices: Box::new(std::io::stderr()),
-            on_a_landing,
-        };
-    }
-
-    /// The terms of a step that reads objects through a long-lived reader:
-    /// those of an object-writing step,
-    /// the longer
-    ///  class,
-    /// because one request can name a large blob.
-    pub fn from_environment() -> Self {
-        return Self::for_class(ChildClass::Object, false);
-    }
+    /// How long a run whose connection to a remote is open may show no sign of work
+    ///  before it is a stall (the caller's own figure).
+    pub connected_window: Duration,
+    /// The name of the variable that changes the quiet window,
+    ///  which the sentence of a stopped wait names (the caller's own figure).
+    pub window_variable: &'static str,
 }
 
 /// What:
-///  How long a step of `class` runs before its first notice,
-/// for a notice `interval` and a `limit`.
+///  How long a wait runs before its first notice,
+/// for the step's own `notice_grace`,
+/// a notice `interval`,
+/// and a `limit`.
 /// Why:
-///   The class's grace,
-/// but never past the interval (a short interval still announces a wait quickly) and never past
-///  half the bound (a bound set below the grace still gets a notice before the step is stopped).
+///   The step's grace,
+/// shortened so that a short interval still announces a wait quickly,
+/// and so that a bound set below the grace still gets a notice before the step is stopped.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// Math.min(class.noticeGrace, interval, limit / 2)
+/// Math.min(noticeGrace, interval, limit / 2)
 /// ```
 pub fn grace_for(
-    class: ChildClass,
+    notice_grace: Duration,
     interval: Duration,
     limit: Duration,
 ) -> Duration {
-    return class.notice_grace().min(interval).min(limit / 2);
+    return notice_grace.min(interval).min(limit / 2);
 }
 
 /// What:
@@ -191,6 +185,8 @@ pub(crate) struct Marks {
     pub(crate) pid: u32,
     /// The quiet window.
     pub(crate) window: Duration,
+    /// The quiet window of a run whose connection to a remote is open.
+    pub(crate) connected_window: Duration,
     /// The longest quiet gap of any wait on this child,
     /// in microseconds,
     /// read by the waiting thread.
@@ -219,6 +215,7 @@ impl Marks {
                             stall: self.window,
                         },
                     )
+                    .with_connected_window(self.connected_window)
                     .without_wall_fallback(),
                 );
             }

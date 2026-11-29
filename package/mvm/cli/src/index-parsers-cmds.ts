@@ -389,6 +389,25 @@ export const runCmd: SubcommandParser = command(
 
 /**
  TODO: deprecate Optique
+ Parser for `leftovers` -- names the folders under the vms directory that no
+ machine of the chosen backend is behind, removing nothing
+ */
+export const leftoversCmd: SubcommandParser = command(
+  'leftovers',
+  map(
+    object({},),
+    function toLeftoversArgs(): MvmArgs {
+      return { cmd: 'leftovers', };
+    },
+  ),
+  {
+    brief:
+      message`Name the folders under the account's vms directory that no machine of this backend is behind, and remove nothing; \`mvm destroy <name>\` ends one name's remains`,
+  },
+);
+
+/**
+ TODO: deprecate Optique
  Parser for `update` -- re-downloads and rebuilds all template images
  */
 export const updateCmd: SubcommandParser = command(

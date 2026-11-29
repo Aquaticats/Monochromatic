@@ -319,8 +319,170 @@ of the size `b3-8-flex`.
 ### What these words do not decide
 
 - Whether "at most six alive at once" rises now that the other regions hold room.
-  It is asked of the owner.
+  It was asked and is answered in the section "The provider's quotas bound the rented machines alive at once".
 - The order in which regions are tried.
   The round measures and picks by the owner's rule of 2026-11-28,
   "Wherever results in fewest total minutes overall to build and release features.",
   and records its pick with the way not taken.
+
+## The provider's quotas bound the rented machines alive at once
+
+Unapproved and non-final.
+Asked through the question tool after 2026-11-29T06:53:39-05:00 and answered before 2026-11-29T06:54:52-05:00.
+
+The question said what the standing yes holds ("at most six alive at once"),
+what the owner's quota picture showed
+(the Canadian region's memory quota holds five machines of 8 GiB or two of 16 GiB,
+and each of the other eight regions holds three of 8 GiB,
+29 in all),
+that four guest rounds held one machine each that morning so nothing waited on six,
+and that every other bound stays whatever is picked.
+It asked:
+"How many rented machines may be alive at once?"
+
+The owner chose "The quotas are the bound (Recommended)",
+whose text was:
+
+> How:
+> I and the rounds keep no count of our own;
+> a create goes to whichever region has room,
+> and when every region is full the round waits.
+> Changes for good:
+> up to 29 machines of the usual size could be alive at once.
+> Gives up:
+> a ceiling of yours below the provider's on what a runaway batch could rent before my sweep catches it.
+
+The options not chosen were "Twelve" and "Keep six".
+
+What follows:
+
+- "at most six alive at once" of the standing yes
+  (`doc/decision/mvm-gains-an-ovhcloud-backend-billed-by-the-second.md`) is replaced by the provider's quota in each region.
+  No round counts the project's machines before a create any more.
+- The other bounds stand:
+  names that begin `mvm-`,
+  the one project,
+  hourly billing and never monthly,
+  each machine deleted by the run that made it,
+  and the session's listing and deletion of leftovers when a round ends and before a turn ends.
+- Until the round that makes `mvm` walk every region has merged,
+  a create still lands in Canada unless its caller names another region,
+  so Canada's quota is what a round meets first.
+
+## The fourteen leftover stage folders go with the wrapper's next install
+
+Unapproved and non-final.
+Asked in the same call and answered before 2026-11-29T06:54:52-05:00.
+
+What stood:
+fourteen folders `.claude/worktrees/.cli-git-worktree-copy-<id>`,
+26,656 MiB,
+left on 2026-11-26 and 2026-11-27 by `git worktree add` runs that were killed,
+each a private copy of ignored files being prepared for a worktree that is now gone.
+The wrapper's `0.6.1-alpha.56`,
+published 2026-11-29T06:22:36-05:00,
+holds the rule issue 6699 asked for (merges `0f31ac0d9f` and `6ca683b1f9`):
+a stage whose maker is proved gone is deleted whole,
+with no comparison against its source.
+That pick had stood with the veto open in `doc/handover/questions-for-the-owner.md` and had never been put to the owner.
+A gate read of the owed-copy proposal found it on 2026-11-29 and read from the source,
+without a run,
+that the first command in a linked worktree after the install deletes all fourteen.
+The session had written earlier that morning that no release reaps them;
+that sentence read the installed `0.6.1-alpha.55`'s notice as if it were the new release's,
+and it was wrong.
+
+What the session measured before asking,
+by a read-only comparison of every file in the fourteen with the main checkout
+(done 2026-11-29T06:46:31-05:00;
+the script and its lists stood in scratch and expire):
+
+- Outside `node_modules` and `target`,
+  the only entries the main checkout holds nothing of are build output under `dist/` folders
+  and cache marks under `.cache/cargo-shadow/verified/`.
+- Four files stand in the folders in older versions than the main checkout holds:
+  `.env.local.json`
+  (8,684 bytes changed 2026-11-26 in the one folder whose source worktree is gone,
+  against 9,515 bytes changed 2026-11-28 in the main checkout;
+  compared by bytes and never printed),
+  `.config/mise/conf.d/30-toolchain-env.local.toml`,
+  and the two generated copies of `skills/pi-as-subagent/SKILL.md` under `.claude/` and `.factory/`.
+- Every note ending `.local.md` at the top of the folder whose source is gone is byte-identical in the main checkout.
+
+The question said all of that,
+said that the deletion was a reading of source with a run pending,
+and asked:
+"What should happen to the fourteen folders?"
+
+The owner chose "Let them go (Recommended)",
+whose text was:
+
+> How:
+> I do nothing;
+> tonight's install lets the wrapper delete all fourteen at its first command in a linked worktree.
+> Changes for good:
+> 26 GiB comes back and the fourteen 'owed copy' lines stop printing.
+> Gives up:
+> the four older file versions and the old build output.
+
+The options not chosen were "Copy the four first" and "Keep all fourteen".
+
+What that yes covers,
+and what it leaves:
+
+- It covers these fourteen folders.
+  The session copies nothing out of them and deletes none by hand;
+  the release removes them or does not,
+  and what it did is read after the install and written here.
+- It does not decide the rule for a later folder.
+  Whether a stage of a dead maker is deleted with no comparison,
+  only after a comparison with its source,
+  or only at a person's command
+  is still the owner's,
+  and comes with the revised proposal `doc/planning/cli-git-owed-ignored-state-copy-of-a-removed-worktree.md`.
+
+## The LFS token: the owner's two replies, and what the session had failed to read
+
+Unapproved and non-final.
+Recorded 2026-11-29T07:22:47-05:00.
+
+A round printed this repository's LFS upload token on 2026-11-29
+(`doc/troubleshooting/lfs-credential-in-url.md`,
+"What ran on this machine on 2026-11-29").
+The session asked the owner,
+through the question tool,
+"What should happen with the LFS token?",
+with four options about rotating it and moving it out of the address.
+Two things the question stated were wrong:
+that only the owner could set a new secret at the endpoint,
+and that the session had not read the endpoint.
+The repository holds the endpoint as a package,
+`package/config/lfs-r2-worker`,
+with a runbook,
+and its incident record of 2026-11-07 already held the owner's decisions of 2026-11-10
+("Per machine (Recommended)" and "Repo + per-clone command")
+and the steps for this machine,
+which had never run.
+
+The owner chose none of the four and typed:
+
+> We control the lfs setup and we have a pkg about it.
+
+and then,
+after the session had said this machine no longer held a `wrangler` login:
+
+> I've ran `wrangler login`.
+
+What the session did with them,
+as the earlier decisions already ordered:
+moved the token into a credential helper this repository's own Git settings name,
+removed it from `.git/config`,
+rotated it at the Worker,
+and proved each step.
+The times and the outputs are in the incident record.
+
+What the session takes from it:
+before a question about something this repository runs is put to the owner,
+its package,
+its runbook and its records are read whole,
+which `AGENTS.md` already asks.

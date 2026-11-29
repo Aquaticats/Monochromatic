@@ -1,12 +1,14 @@
 /**
- Instance lifecycle: create, clone through a snapshot, destroy, destroy all, and
- list.
+ Instance lifecycle on the OVHcloud backend: create, the sizes listing, and clone
+ through a snapshot. Destroying and listing live in `./destroy-and-list.ts`.
 
  A create walks the region fallback list and creates in the first region whose
- flavor list has something in stock; a region that offers nothing is skipped
- before any request that would create something. Every failure after an instance
- exists deletes it, so a create that cannot finish leaves nothing billed, and a
- delete that itself fails names the one command that removes the instance.
+ quota can hold the size it picks and whose flavor list has something in stock; a
+ region that gives neither is skipped before any request that would create
+ something, and one whose create OVHcloud then refuses for its quota falls through
+ to the next. Every failure after an instance exists deletes it, so a create that
+ cannot finish leaves nothing billed, and a delete that itself fails names the one
+ command that removes the instance.
 
  A clone snapshots the running source, waits for the snapshot to become usable,
  boots a new instance from it, and deletes the snapshot on scope exit, so a
@@ -18,7 +20,6 @@
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import { VM_PREFIX, } from '../../config.ts';
-import type { VmInfo, } from '../../list.ts';
 import {
   describeFloors,
   floorsInEffect,
@@ -50,11 +51,7 @@ import {
 import {
   createInstance,
   createSnapshot,
-  deleteInstance,
-  deleteSnapshot,
-  listFlavors,
   listQuotas,
-  listSnapshots,
 } from './api-resources.ts';
 import {
   FLAVOR_ENV,
@@ -78,9 +75,7 @@ import {
 import {
   assertNameIsNotDeleting,
   findMvmInstance,
-  listMvmInstances,
   waitForSnapshotReady,
-  waitUntilDeleted,
 } from './instances.ts';
 import {
   provisionInstance,
@@ -465,8 +460,8 @@ export async function ovhClone({
   );
   /**
    The source region's quota, which decides whether this clone can stand beside
-   its source at all: a clone is made where its snapshot lives, so no other
-   region can hold it.
+   its source at all: a clone boots the snapshot the source's own region holds, so
+   no other region can hold it.
    */
   const room = roomFor({
     flavor,
@@ -476,7 +471,7 @@ export async function ovhClone({
   },);
   if (room.kind === 'short') {
     throw new Error(
-      `${room.line}. A clone is made in the region its own snapshot lives in, so no other region can hold it, and copying a snapshot to another region is not something this build does; make the clone later, or take its size from a region with room by naming MVM_OVH_FLAVOR for a smaller one.`,
+      `${room.line}. A clone is made in the region its own snapshot lives in, so no other region can hold it, and copying a snapshot to another region is not something this build does; make the clone later, or name a smaller size with MVM_OVH_FLAVOR.`,
     );
   }
   rl.info(`snapshotting ${source} to clone into ${destination}`,);
@@ -524,177 +519,3 @@ export async function ovhClone({
 }
 
 //endregion Clone
-
-//region Destroy and list
-
-/**
- Destroys one mvm-owned instance by name. A stopped instance still bills, so this
- is the only operation that ends a machine's cost, and it returns only once the
- project's listing has let the machine go.
- 
- @param name - VM name without the mvm- prefix
- 
- @throws Error when no single owned instance has that name, or when the project
- still lists it after {@link DELETE_TIMEOUT_MS}
- 
- @example
- ```ts
- await ovhDestroy({ name: 'dev-01' });
- ```
- */
-export async function ovhDestroy({
-  name,
-}: {
-  readonly name: string;
-},): Promise<void> {
-  validateOvhName(name,);
-  /**
-   Logger scoped to this destroy so steps are namespaced.
-   */
-  const rl = tagged({
-    tag: ovhDestroy.name,
-    l,
-  },);
-  /**
-   Target instance, resolved prefix-scoped and exact.
-   */
-  const instance = await findMvmInstance({ name, },);
-  rl.info(`destroying ${name} (id ${instance.id})`,);
-  await deleteInstance({ instanceId: instance.id, },);
-  rl.info(
-    `OVHcloud accepted the delete of ${name}; waiting for the project's listing to let it go`,
-  );
-  await waitUntilDeleted({
-    instances: [
-      {
-        id: instance.id,
-        name,
-      },
-    ],
-  },);
-  rl.info(`VM ${name} destroyed and gone from the project's listing`,);
-}
-
-/**
- Destroys every mvm-owned instance, then every snapshot whose name carries the
- tool's prefix, so an interrupted clone cannot leave one billing per GB per month.
- Both passes are scoped by the name prefix, never by region.
-
- Every delete is sent before any of them is waited on, so the machines delete
- in parallel and the wait reads the project's listing once per interval rather
- than once per machine.
- 
- @throws Error when a delete fails, or when the project still lists a deleted
- machine after {@link DELETE_TIMEOUT_MS}
- 
- @example
- ```ts
- await ovhDestroyAll();
- ```
- */
-export async function ovhDestroyAll(): Promise<void> {
-  /**
-   Logger scoped to this bulk destroy so steps are namespaced.
-   */
-  const rl = tagged({
-    tag: ovhDestroyAll.name,
-    l,
-  },);
-  /**
-   Every instance mvm owns, the only deletion scope.
-   */
-  const instances = await listMvmInstances();
-  if (instances.length === 0) {
-    rl.info('no VMs to destroy',);
-  }
-  else {
-    rl.info(`destroying all ${String(instances.length,)} VMs`,);
-    for (const instance of instances) {
-      // oxlint-disable-next-line no-await-in-loop -- sequential to avoid hammering the API
-      await deleteInstance({ instanceId: instance.id, },);
-    }
-    rl.info(
-      `OVHcloud accepted every delete; waiting for the project's listing to let them go`,
-    );
-    await waitUntilDeleted({
-      instances: instances.map(function awaitingDeletion(instance,) {
-        return {
-          id: instance.id,
-          name: instance.name
-            .slice(VM_PREFIX.length,),
-        };
-      },),
-    },);
-  }
-  /**
-   Snapshots carrying the tool's prefix; swept so an interrupted clone cannot leak one.
-   */
-  const snapshots = await listSnapshots();
-  for (const snapshot of snapshots) {
-    if (!snapshot.name
-      .startsWith(VM_PREFIX,)) {
-      continue;
-    }
-    // oxlint-disable-next-line no-await-in-loop -- sequential to avoid hammering the API
-    await deleteSnapshot({ imageId: snapshot.id, },);
-  }
-}
-
-/**
- Lists the instances mvm owns with their state and the size they run.
- 
- The size is read from the flavor each instance names, in that instance's own
- region, because a flavor identifier means nothing in another region. One flavor
- list is read per region in play, never one per instance.
- 
- @returns VM entries with the unprefixed name, the lower-cased OVHcloud status,
- and the flavor's virtual CPUs and memory where the region still lists it
- 
- @example
- ```ts
- const vms = await ovhList();
- ```
- */
-export async function ovhList(): Promise<readonly VmInfo[]> {
-  /**
-   Instances mvm owns, of those the project holds.
-   */
-  const owned = await listMvmInstances();
-  /**
-   Regions the listed instances run in, each read once.
-   */
-  const regions = [...new Set(owned.map(function regionOf(instance,) {
-    return instance.region;
-  },),),];
-  /**
-   Each region's flavors, by region name, so an instance's flavor id resolves.
-   */
-  const flavorsByRegion = new Map(
-    await Promise.all(regions.map(async function readRegion(region,) {
-      return [
-        region,
-        await listFlavors({ region, },),
-      ] as const;
-    },),),
-  );
-  return owned.map(function toVmInfo(instance,) {
-    /**
-     Flavor the instance names, when its region still lists it.
-     */
-    const flavor = flavorsByRegion.get(instance.region,)
-      ?.find(function sameId(candidate,) {
-        return candidate.id === instance.flavorId;
-      },);
-    return {
-      name: instance.name
-        .slice(VM_PREFIX.length,),
-      region: instance.region,
-      state: instance.status
-        .toLowerCase(),
-      ...((flavor === undefined) ? {} : { memoryGiB: flavor.ram, }),
-      ...((flavor === undefined) ? {} : { vcpus: flavor.vcpus, }),
-    };
-  },);
-}
-
-//endregion Destroy and list
