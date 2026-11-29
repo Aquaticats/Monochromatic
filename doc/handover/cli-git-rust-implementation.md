@@ -1734,6 +1734,50 @@ the count of what the first run removes
 (a dry run was still walking the tree at 19:17),
 and a line in every guest or build brief that a cold build after a day is expected and is no defect.
 
+#### Started and done between 19:15 and 19:25
+
+Written 2026-11-28T19:22:56-05:00.
+
+- Merged,
+  each after its report was read whole:
+  `ebe5ed0e20` (the daily update's status sentence names a failed last run),
+  `965a19567f` (a machine with no machine-global lock and a group that throws do not end the daily update),
+  `51fb938ef0` (every size mvm picks on OVHcloud is made as its flexible instance;
+  its added lines were scanned first),
+  `75f2a0e009` (the wrapper's alpha.54 and alpha.55 reads,
+  33 defects,
+  each fixed,
+  shown fixed or handed to the round that owns it).
+- The linter's `0.5.2-alpha.27` is published;
+  the repository lock was moved to it by name and it is installed (`b0f6956dcd`).
+  A Claude Sonnet second-pass read of it runs.
+- The session-start hook's bundle was rebuilt in the main checkout,
+  and `mise run toolchain:update:daily:status` there prints the failed run of 18:02:22 with its journal command.
+  The daily update runs next at 2026-11-29T00:26:04-05:00,
+  on the plan-present path again,
+  since the machine-wide plan was restored.
+- What the reads round handed on was posted:
+  comments on issues 6671 and 6672
+  (and the round on those two was told),
+  and three issues with a round each since 19:21:21:
+  6689 (the cleanliness refusal calls every unclean shape modified or untracked),
+  6690 (one force waives the bookmark rule;
+  the session's pick,
+  veto open,
+  is that one force refuses and two pass),
+  6691 (two forces skip two of the four proof checks the owner kept).
+- A proposal a round wrote and nobody has built:
+  `doc/planning/toolchain-always-latest.md`,
+  "An unfinished run's baseline (proposal,
+  not built)".
+  The run of 2026-11-28 moved the toolchain and ended before its second pass,
+  so tonight's baseline already holds the moved toolchain,
+  and what the move broke is red in every later baseline with no issue opened.
+- The seven branches merged since 19:03 were deleted from origin,
+  each after it was shown to be an ancestor of `main`.
+- AppArmor:
+  the `git` profile's `ssh` subprofile may send and receive `SIGHUP` among its own kind (19:22:10).
+
 #### What this afternoon taught about running the work
 
 - While a crate's release runs,
@@ -1857,27 +1901,36 @@ at most four a call.
 
 ### Rounds running
 
-At 2026-11-28T18:50:08-05:00 these Pi rounds run:
+At 2026-11-28T19:22:56-05:00 these Pi rounds run:
 
 - `crate-split-round-4-the-changed-signatures-are-built-as-the-proposals-recommended-options-state`
-- `daily-update-a-machine-with-no-global-lock-and-a-group-that-throws-do-not-end-the-run`
-- `daily-update-status-says-when-the-last-run-of-the-service-failed`
+- `git-policy-cli-a-finished-worktrees-removal-finishes-when-its-record-already-exists`
+- `git-policy-cli-a-fixture-is-quiet-before-a-test-copies-it-so-gits-maintenance-lock-cannot-vanish-mid-copy`
+- `git-policy-cli-fuzz-the-sidecar-compiles-again-and-a-check-the-wrapper-already-runs-fails-when-it-stops`
+- `git-policy-cli-one-force-refuses-at-a-bookmark-nothing-explains-and-two-forces-say-it-went`
+- `git-policy-cli-the-request-too-large-for-one-command-line-test-is-measured-on-four-cpus-and-its-cause-fixed`
 - `monochromatic-lint-a-line-break-at-no-boundary-is-reported-as-a-class-of-its-own-at-warn`
-- `monochromatic-lint-alpha-26-read-a-rustup-that-failed-is-not-a-toolchain-that-is-missing-and-the-probe-installs-nothing`
 - `mpm-shadow-a-build-that-failed-leaves-nothing-a-later-run-takes-for-an-installed-tool`
-- `mpm-shadow-alpha-22-read-a-stuck-stream-costs-one-wait-and-a-report-nobody-received-is-said-and-ends-non-zero`
-- `mvm-cli-every-ovhcloud-machine-is-a-flexible-instance-and-a-creates-line-says-what-the-size-holds`
-- `systemd-run-call-sites-turn-the-expansion-off-so-a-dollar-in-an-argument-reaches-the-program`
-- `wrapper-alpha-54-and-55-reads-each-finding-is-fixed-shown-fixed-or-handed-to-the-round-that-owns-it`
+- `mpm-shadow-what-it-installed-for-a-row-leaves-when-the-row-leaves-and-nothing-it-did-not-install-does`
+- `test-binaries-built-outside-the-guest-section-the-trade-stated-with-its-true-sign-the-arms-start-as-a-question-and-the-base-image-measured`
 - `zfs-forced-removal-goes-past-the-plan-it-was-sent-past-and-reaches-its-destroy-over-a-reused-name`
 
 Beside them:
-a Claude Sonnet gate read of the section on building test binaries outside the guest.
+two Claude Sonnet second-pass reads,
+of `cargo-shadow` `0.1.5-alpha.20`
+(review to `~/temp/agent/cargo-shadow-alpha-20-release-read-2026-11-28/keep/review.md`)
+and of `monochromatic-lint` `0.5.2-alpha.27`
+(review to `~/temp/agent/monochromatic-lint-alpha-27-release-read-2026-11-28/keep/review.md`);
+a dry run of the released cleanup in the unit's own mode,
+whose log is
+`~/temp/agent/machine-wide-toolchain-plan-restored-from-the-old-drive-copy-2026-11-28/keep/dry-run-of-the-released-alpha-20-lean-every-kind-as-the-unit-runs-it.log`;
+and a dry run of the account's build-folder cleanup,
+which counts what the 24-hour rule would remove.
+The cleanup service `cargo-shadow-lean.service` stays disabled until that dry run and the read of the release are
+both read.
 The daily update's timer fires next at 2026-11-29T00:26:04-05:00.
-The root unit that copies the old NVMe's live files still runs:
-its copy of `var` ended with status 0 at 2026-11-28T16:15:51-05:00 and its copy of `home` began then.
-An earlier line of this file said it had ended;
-that came from asking the account's service manager about a unit the system's manager runs.
+The root unit that copies the old NVMe's live files still runs,
+on its copy of `home`.
 
 Each Pi round's brief is at `~/temp/agent/pi-runs/<round>-prompt.md`,
 its run under `~/temp/agent/pi-runs/<round>-<number>`,
