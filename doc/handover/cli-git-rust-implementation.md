@@ -3314,6 +3314,46 @@ The owner's answers of the morning,
 and what was done about each,
 are in `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`.
 
+Since that was written,
+by 2026-11-29T06:26:56-05:00:
+
+- The wrapper's `0.6.1-alpha.56` was published at 06:22:36,
+  and its second pass runs.
+  The daily update owns the wrapper's lock row,
+  so the lock is left to it.
+- The round on issue 6714 ended at 06:16:33,
+  its report was read whole,
+  and it merged as `0fbf0e9c77`:
+  Pi `1.7.0` removed its install report and the setting,
+  and a guard case shows the fixture's Pi sends none.
+  The package's suite and lint stay red on two cases and three lines that branch did not write (issue 6719).
+- The cleanup proposal's revision ended at 06:22:19,
+  its report was read whole,
+  and it merged as `c3bff2f326`.
+  The page now says on its first screen that the shipped tree pass tests a retired toolchain before it tests for a live workspace:
+  today that removes nothing,
+  because both dated nightlies with build folders are still pinned,
+  and 12,514 trees go seven idle days after the last of seven checkouts stops pinning `nightly-2026-11-16`.
+  The cleanup service is off,
+  so nothing runs that pass.
+  A third gate read of the page runs.
+- The gate read of the route with the fewest minutes returned three High,
+  nine Medium and six Low,
+  and says the four questions are not ready:
+  the fastest single round is not the fastest overall once the provider's quota is full
+  (five `b3-8-flex` machines finish more rounds a minute than two `b3-16-flex`),
+  and one driver's one arm stood for every guest round.
+  A revision round started at 06:26:18:
+  `mvm-the-route-with-the-fewest-minutes-revised-against-its-gate-read-with-the-quota-counted-and-questions-that-stand-alone`.
+- The owner's bound on a batch is the guests alive at once,
+  six,
+  and nothing else the question offered
+  (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
+  "The rounds that were running,
+  and what bounds a later batch").
+  Four guests were alive at 06:21,
+  one for each guest round.
+
 Not started yet,
 each with its reason:
 

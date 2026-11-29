@@ -506,7 +506,8 @@ Two causes,
 measured on 2026-11-26 while resolving issue 6504,
 a third while resolving issue 6506,
 a fourth while resolving issue 6508,
-and a fifth while resolving issue 6631.
+a fifth while resolving issue 6631,
+and a sixth on 2026-11-29 while resolving issue 6708.
 
 ### Cause 1: a `/proc` read of a process that ended between the listing and the read
 
@@ -814,6 +815,160 @@ and the rest only need their last look to arrive after it:
   The strict cure is a clock the case owns,
   as `wait-for-an-answer.unit.test.ts` does for Cause 4.
 
+### Cause 6: a count of retries read off a wall clock the suite makes slow
+
+`package/mvm/cli/src/cli-session-daemon.unit.test.ts`,
+case "retries the start inside its deadline and then says the unit name stayed loaded",
+counted `systemd-run` starts inside a deadline it shortened to 3000 ms,
+the variable `MVM_SESSION_DAEMON_START_TIMEOUT_MS`,
+with the stand-in's own claim delay cut to 10 ms,
+and asserted that more than one of them was refused.
+It passed in both runs of its file alone.
+It failed in four of the six whole-suite runs of the round that filed issue 6708,
+with `AssertionError: expected 1 to be above 1`.
+One refused start is two child processes:
+the `systemd-run` that asks for the unit,
+then the `virsh list --all` question the loop asks after every attempt,
+and a wait of `ANSWER_POLL_INTERVAL_MS` between two rounds of questions.
+The loop itself is not what failed:
+every attempt the deadline left room for was made.
+What the suite took away was the room.
+
+Measured on 2026-11-29 in `systemd-run` scopes capped at `MemoryMax=12G`,
+`CPUQuota=500%` and `TasksMax=2048`,
+with both stand-ins writing the clock at which each invocation was spawned and answered:
+
+```text
+file alone, two runs of node src/cli-session-daemon.unit.test.ts:
+  8 refused starts in each, each 10 to 11 ms inside its own process,
+  53 to 179 ms from one step answering to the next being spawned
+whole suite, mise run //package/mvm/cli:test:unit, two runs:
+  4 refused starts in each,
+  10 to 89 ms inside each start's own process,
+  121 to 707 ms from one step answering to the next being spawned
+```
+
+An iteration of the loop is two child processes and a tenth of a second.
+In the two whole-suite runs one iteration cost 590 to 1020 ms.
+Alone it cost 338 to 367 ms.
+The case would see a single attempt only if one iteration cost more than 2750 ms.
+That is what the round that filed the issue had,
+on a host with twelve other runs and swap it was thrashing.
+The suite is what made an iteration dearer.
+It starts one test file per `availableParallelism()` worker,
+which reported 32 in the same scope where `nproc` printed 5,
+so the first seconds of a whole-suite run had 32 of this package's unit test files on the host at once.
+
+Which other file's work delays the retries?
+The work of one file is enough on its own.
+Every spawn below is five spawns of the loop's own `virsh` child,
+each timed from the shell that started it,
+with one companion test file running beside them and nothing else:
+
+```text
+nothing beside them                            44, 46, 47, 49, 50 ms
+cli-file-transfer.unit.test.ts                 329, 368, 383, 499, 506 ms
+  the same arm again                           290, 398, 402, 402, 418 ms
+guest-exec.unit.test.ts                        50, 51, 52, 53, 54 ms
+cli-libvirt.unit.test.ts                       48, 51, 51, 52, 78 ms
+backend/ovh/lifecycle.unit.test.ts             48, 49, 50, 50, 51, 59 ms
+```
+
+So `cli-file-transfer.unit.test.ts` alone made every spawn of that child six to eleven times dearer.
+The other three files the whole-suite run had left beside the case's own,
+the ones `ps` showed in the window where the starts were delayed,
+changed it not at all.
+That file is the longest of the fanout at 16.6 s,
+and it dispatches all seventeen of its cases at once.
+Each of its guest-agent calls is a `virsh` child whose arguments carry a file as base64,
+of up to about 5.5 MiB which is four times `READ_CHUNK` in one case.
+Which of those the spawn cost follows is not measured here.
+What is measured is that the cost follows this file's work and no other's.
+
+So what the case can rely on is nothing about the host,
+and the control below relies on nothing.
+
+### What a control does instead: own the clock and the start it counts
+
+The policy now lives in `package/mvm/cli/src/session-daemon-retry.ts`,
+in `retryStartsUntil`,
+which takes everything outside it as players:
+`now`,
+`waitFor`,
+`start` and `answers`.
+The built `mvm` hands it `Date.now` and `wait`.
+It hands it its own `systemd-run` attempt and `daemonAnswers`.
+The case hands it a clock of its own,
+a start that refuses after a claim delay the case injected,
+and a question that never answers.
+How long one refusal takes,
+and how many of them fit the deadline,
+then follow from the case's numbers alone:
+
+```text
+one attempted start at once, then one every 400 ms of that clock:
+  100 ms of claim, then the three 100 ms waits that carry the clock past the 250 ms retry interval
+7 starts fit 3000 ms: the last at 2400 ms, and at 2800 ms only 200 ms are left, below one retry interval
+```
+
+The case asserts that exact count,
+that the first attempt is handed the whole deadline,
+and that no later one is handed less than a retry interval.
+That is the shape `17aef95941` fixed,
+where a retry handed 1 ms reported its own timeout instead of the deadline.
+It asserts that the deadline ended the retry,
+not an answer.
+The case that drives the built `mvm` keeps what holds at any speed:
+that every start it made was refused,
+that the exit status is 1,
+and that the failure names the loaded unit name and the remedy.
+A control proves nothing until it is shown to fail:
+
+- with the retry taken out of `retryStartsUntil`,
+  `AssertionError: expected [ 3000 ] to have a length of 7 but got 1`;
+- with the loop stopping after its first refusal,
+  `AssertionError: expected 100 to be at least 3000`;
+- with a later attempt handed whatever is left of the deadline,
+  `AssertionError: expected 200 to be at least 250`.
+
+### Cause 7: a race whose order only the host supplied
+
+`package/mvm/cli/src/cli-session-daemon.unit.test.ts`,
+case "starts one unit when two processes find no daemon at the same time",
+It starts two `mvm` processes at once and asserts that exactly one of them lost the unit name and waited.
+It failed in one whole-suite run of the package on 2026-11-29,
+while its file passed alone,
+with `AssertionError: expected [] to have a length of 1 but got +0`.
+Nothing lost the unit name because nothing was refused.
+The second process asked whether a daemon answers only after the first one had started it.
+Its own command then ran against that daemon and it started nothing.
+The case never injected that order.
+It relied on the host bringing both processes to their first question together,
+and a whole-suite run does not:
+measured on 2026-11-29,
+one `mvm` process took 6.2 to 7.5 s from its spawn to its first start attempt in a whole-suite run,
+against 1.1 to 1.3 s alone,
+while the stand-in's claim of the unit name takes a second.
+
+What a case does instead is hold the two starts against each other.
+`MVM_FAKE_SYSTEMD_RUN_STARTS_TO_MEET` makes the stand-in `systemd-run`
+wait until that many starts have arrived before any of them claims the unit name,
+and the case sets it from `PROCESSES_RACING_FOR_THE_UNIT`.
+Both processes therefore ask before either starts,
+so the loser exists whatever the host does,
+and the case reports a host that never brought the second process rather than a lost race.
+The waits are blocking waits that add no load while they wait,
+and the stand-in gives up after fifteen seconds with the starts that did arrive.
+
+Shown to fail and shown to hold:
+
+- without the meeting and with the second process's start slowed by three seconds
+  (`NODE_OPTIONS=--import=data:text/javascript,Atomics.wait(...)`),
+  `AssertionError: expected [] to have a length of 1 but got +0`;
+- with the meeting and the same three-second skew,
+  the case passes,
+  and the file's whole suite passes with it.
+
 ### Verification
 
 Each control fails in a full run of the package's unit suite when its cause is present,
@@ -841,6 +996,13 @@ so the cause above rests on the measured read rather than on the run that report
 The clock control needs only its own file:
 `mise run //package/pi-shared/subagent-driver:test:unit -- src/wait-for-an-answer.unit.test.ts`,
 which passes all six controls in it.
+
+The sixth cause's control needs only its own file:
+
+```sh
+# from the repository root
+mise run //package/mvm/cli:test:unit -- package/mvm/cli/src/cli-session-daemon.unit.test.ts
+```
 
 The fifth cause's control needs only its own file too:
 `mise run //package/pi-shared/subagent-driver:test:unit -- src/watch-pi-run.unit.test.ts`,

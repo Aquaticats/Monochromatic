@@ -25,6 +25,18 @@ import {
   refuseAStepThatNeedsAPowerCycle,
   resolveGuestBackend,
 } from './guest-backend.ts';
+import { useTheHomeACheckWritesUnder, } from './fixture.the-home-a-check-writes-under.ts';
+
+//region The home this check writes under
+
+/**
+ The home this check writes under, made before anything else runs: a folder of this check's own, so no subject this
+ folder's checks start can reach the account's home, whatever this check goes on to read (issue 6716; `AGENTS.md`, rule
+ `THR`).
+ */
+await useTheHomeACheckWritesUnder({ name: 'guest-backend', },);
+
+//endregion The home this check writes under
 
 //region Holding claims
 

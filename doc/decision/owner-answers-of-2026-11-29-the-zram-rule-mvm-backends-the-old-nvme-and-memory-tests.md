@@ -252,3 +252,75 @@ answer B).
 A round started at 2026-11-29T06:14:15-05:00 builds them:
 `monochromatic-lint-the-closure-rule-runs-on-this-machine-its-library-built-with-the-locks-nightly-and-its-driver-warmed-by-the-lint-task`.
 The proposal's questions 4 to 7 stay open.
+
+## `mvm` on OVHcloud may make its machines in any region
+
+Unapproved and non-final.
+Recorded 2026-11-29T06:48:29-05:00 by the coordinating session.
+
+The owner typed,
+while rounds ran,
+in a message that reached the session between two commands timed 2026-11-29T06:44:55-05:00 and 2026-11-29T06:45:25-05:00:
+
+> For mvm:
+> quotas might be becoming a problem on ovh.
+> Make mvm use any region.
+
+With it came a picture of the project's quota page.
+What the picture shows,
+read from it and from nothing else:
+
+- Beauharnois (`BHS5`),
+  marked "1-AZ":
+  4 of 8 servers,
+  8 of 34 vCPUs,
+  and 32 GB of 44 GB of memory in use.
+- Eight more regions,
+  each with nothing in use of 3 servers,
+  6 vCPUs and 25 GB of memory:
+  Milan (`EU-SOUTH-MIL`) and Paris (`EU-WEST-PAR`),
+  both marked "3-AZ",
+  and Frankfurt (`DE1`),
+  Gravelines (`GRA11`),
+  Roubaix (`RBX-A`),
+  Strasbourg (`SBG5`),
+  London (`UK1`) and Warsaw (`WAW1`),
+  each marked "1-AZ".
+
+The four machines in use were the four guest rounds' own,
+one each,
+of the size `b3-8-flex`.
+
+### What follows, by the session's reading, with the veto open
+
+- The bound "in Canada" of the standing yes
+  (`doc/decision/mvm-gains-an-ovhcloud-backend-billed-by-the-second.md`,
+  the owner's "Standing yes,
+  rounds too (Recommended)")
+  no longer says where a machine may stand:
+  a machine `mvm` makes may stand in any region of the one project.
+- Every other bound of that yes stands as it was written:
+  "only machines named `mvm-*` in the one project",
+  "hourly billing and never monthly",
+  "each deleted by the run that made it",
+  "at most six alive at once",
+  "and I list the project's machines and delete leftovers when a round ends and before I end a turn".
+  The listing and the leftovers are now read in every region.
+- "region:
+  ca" in that record stays the reading for the API host,
+  which says where the account is served and not where a machine runs.
+- Why the quota bites:
+  the Canadian region's memory quota holds five machines of 8 GiB,
+  or two of 16 GiB,
+  which is fewer than the six alive the yes allows.
+- A round builds it:
+  `mvm-cli-the-ovhcloud-backend-makes-a-machine-in-any-region-that-has-room-and-finds-it-again-wherever-it-stands`.
+
+### What these words do not decide
+
+- Whether "at most six alive at once" rises now that the other regions hold room.
+  It is asked of the owner.
+- The order in which regions are tried.
+  The round measures and picks by the owner's rule of 2026-11-28,
+  "Wherever results in fewest total minutes overall to build and release features.",
+  and records its pick with the way not taken.
