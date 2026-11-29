@@ -367,6 +367,11 @@ mod install_tests;
 #[cfg(test)]
 mod cargo_git_tests;
 
+/// One control per install route for the rule that a tool is installed only when what the plan exposes for it
+/// exists, and that a failed install of the route does not read as one.
+#[cfg(test)]
+mod the_routes_a_failed_install_cannot_read_as_installed_tests;
+
 /// The unit tests of the Rust component and target reconciler.
 #[cfg(test)]
 mod install_rust_android_tests;
