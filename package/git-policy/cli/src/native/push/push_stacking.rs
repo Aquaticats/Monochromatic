@@ -6,7 +6,8 @@
 //!  and the wrapper merges what landed and pushes the merge again
 //!  through the same push gates
 //! (`the_stacking_of_a_failed_push.rs`).
-//!  That second push carries this marker, so the policies that gate it read the integrated result
+//!  That second push carries this marker,
+//!  so the policies that gate it read the integrated result
 //!  and it is never integrated and pushed again.
 //!  The marker is set in the planned environment only,
 //! never in the process environment,

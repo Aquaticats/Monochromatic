@@ -15,7 +15,8 @@
 //! // finishForwarded(run): number; runAnnounced(git, args, overlay, text): number; writeStream(stream, text): void
 //! ```
 
-/// The status a usage, configuration or wrapper failure ends with.
+/// The status a usage,
+/// configuration or wrapper failure ends with.
 use crate::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE;
 /// The announced query's own answer,
 /// printed after Git answered.

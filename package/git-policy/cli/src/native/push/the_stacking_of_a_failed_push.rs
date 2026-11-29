@@ -172,7 +172,8 @@ use crate::push_stacking_the_command_itself::{
 /// type BeforeTheIntegration = { ended: number } | { integrating: Integrating };
 /// ```
 enum BeforeTheIntegration {
-    /// Nothing is integrated, and the push's own status stands.
+    /// Nothing is integrated,
+    /// and the push's own status stands.
     Ended(i32),
     /// The integration runs.
     Integrating(Box<Integrating>),

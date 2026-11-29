@@ -141,7 +141,8 @@ impl MergePusherAwaiting for PushMergeThroughGitAwaiting<'_> {
 /// ```
 ///
 /// # Errors
-/// The runtime could not be entered, which leaves the push's own report standing.
+/// The runtime could not be entered,
+/// which leaves the push's own report standing.
 pub(crate) fn enter_the_runtime<T>(
     step: impl Future<Output = Result<T, SingleFlightError>>
 ) -> Result<T, SingleFlightError> {

@@ -19,7 +19,9 @@
 //! The continuing step is a command this process runs through the top level,
 //! so the
 //!  commit policies and hooks apply to it and a later pick of a rebase that conflicts gets the second pass again;
-//!  the commands themselves, and the state that carries them, are in `merge_second_pass_finish_step.rs`.
+//!  the commands themselves,
+//!  and the state that carries them,
+//!  are in `merge_second_pass_finish_step.rs`.
 //!  What a clean run does,
 //! from Git 2.56.0 (`builtin/merge.c`,
 //! `sequencer.c`,

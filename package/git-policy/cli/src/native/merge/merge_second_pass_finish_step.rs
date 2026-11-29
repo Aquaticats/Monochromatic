@@ -207,8 +207,11 @@ fn clean_the_prepared_message(git_dir: &Path) {
 ///  The words of the commit that ends a stopped merge or pick,
 ///  after `commit`.
 /// Why:
-///   A pick passes the same two options Git's own `--continue` does (`continue_single_pick`, `sequencer.c` line 5371);
-/// a merge keeps its prepared message as it is, comment lines included,
+///   A pick passes the same two options Git's own `--continue` does
+///   (`continue_single_pick`,
+///   `sequencer.c` line 5371);
+/// a merge keeps its prepared message as it is,
+/// comment lines included,
 ///  as a clean merge without an editor does.
 ///
 /// In TS you'd write (pseudocode):

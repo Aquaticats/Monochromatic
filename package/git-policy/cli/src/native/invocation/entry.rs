@@ -29,7 +29,8 @@ use crate::action::{
     failure,
     with_leading_notice,
 };
-/// The status a usage, configuration or wrapper failure ends with.
+/// The status a usage,
+/// configuration or wrapper failure ends with.
 use crate::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE;
 use crate::announced_query::{
     WRAPPER_VERSION,
@@ -456,7 +457,8 @@ fn plan_with_real_git(
 ///   This is everything the executable's `main` does;
 ///  keeping it in the library
 ///       lets the same code be measured by tests and mutation runs.
-///  It runs the invocation, and then the loop below drives every step that invocation handed its work to,
+///  It runs the invocation,
+///  and then the loop below drives every step that invocation handed its work to,
 ///  so every command a part of the program hands up is run here
 ///       (`doc/planning/cli-git-source-layout-target-tree.md`,
 ///       "Run this next").
@@ -691,7 +693,8 @@ fn status_of_forwarded(run: ForwardedRun) -> i32 {
 ///  The overlay a command a step handed up runs with:
 ///  what the planner asked for and the marker of a push of an integrated merge.
 /// Why:
-///   Git and its hooks must see the marker, as they did when the merge push was a separate process,
+///   Git and its hooks must see the marker,
+///   as they did when the merge push was a separate process,
 ///  and the child inherits this process's environment rather than the marked one the planner read.
 ///
 /// In TS you'd write (pseudocode):
@@ -701,6 +704,56 @@ fn status_of_forwarded(run: ForwardedRun) -> i32 {
 fn overlay_with_the_marker(mut overlay: Vec<(OsString, OsString)>) -> Vec<(OsString, OsString)> {
     overlay.push((OsString::from(STACKED_PUSH_MARKER), OsString::from("1")));
     return overlay;
+}
+
+/// What:
+///  Run the command the person typed as this process:
+///  the second measurement of an abort,
+///  the relay a typed network command gets,
+///  and the process replacement.
+/// Why:
+///   A plain forward is what a person's command has always been,
+///  and the coordinated run's own fallback is that same ending,
+///  so both ask this one function rather than repeating it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function becomeThePersonsCommand(git, argv, env): number
+/// ```
+pub(crate) fn become_the_persons_command(
+    real_git: &Path,
+    arguments: &[OsString],
+    overlay: &[(OsString, OsString)],
+) -> i32 {
+    // The second measurement of an abort or a skip, immediately before the command the person typed:
+    //  work that appeared after the policy pass stops the command here, and nothing was changed.
+    let refusal: Option<String> = recheck_before_the_command();
+    if let Some(text) = refusal.as_deref() {
+        write_stream(&mut std::io::stderr(), text);
+        return REJECTED_EXIT_CODE;
+    }
+    // What: A typed network command whose remote ssh carries relays Git's error stream and names the next step
+    //       after a refusal; every other command keeps the process replacement it has today.
+    // Why:  Only a command ssh carries is relayed
+    //       (`doc/decision/cli-git-typed-network-command-relays-at-a-new-host-key.md`).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const relayed = relayWhenSshCarries(git, argv, env, 'person');
+    // if (relayed?.ran !== undefined) return relayed.ran; if (relayed?.error) return reportCannotStart(relayed.error);
+    // ```
+    #[cfg(unix)]
+    match crate::typed_network_command_relay::relay_when_ssh_carries(
+        real_git,
+        arguments,
+        overlay,
+        crate::hooks_off::StartOwner::Person,
+    ) {
+        Some(Ok(ending)) => return ending.exit_code(),
+        Some(Err(error)) => return become_report(real_git, &error),
+        None => {}
+    }
+    return become_git(real_git, arguments, overlay);
 }
 
 /// What:
@@ -765,35 +818,7 @@ pub(crate) fn run_the_action(
                     None,
                 )));
             }
-            // The second measurement of an abort or a skip, immediately before the command the person typed:
-            //  work that appeared after the policy pass stops the command here, and nothing was changed.
-            let refusal: Option<String> = recheck_before_the_command();
-            if let Some(text) = refusal.as_deref() {
-                write_stream(&mut std::io::stderr(), text);
-                return Ending::Done(REJECTED_EXIT_CODE);
-            }
-            // What: A typed network command whose remote ssh carries relays Git's error stream and names the next step
-            //       after a refusal; every other command keeps the process replacement it has today.
-            // Why:  Only a command ssh carries is relayed
-            //       (`doc/decision/cli-git-typed-network-command-relays-at-a-new-host-key.md`).
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // const relayed = relayWhenSshCarries(git, argv, env, 'person');
-            // if (relayed?.ran !== undefined) return relayed.ran; if (relayed?.error) return reportCannotStart(relayed.error);
-            // ```
-            #[cfg(unix)]
-            match crate::typed_network_command_relay::relay_when_ssh_carries(
-                real_git.as_path(),
-                arguments.as_slice(),
-                overlay.as_slice(),
-                crate::hooks_off::StartOwner::Person,
-            ) {
-                Some(Ok(ending)) => return Ending::Done(ending.exit_code()),
-                Some(Err(error)) => return Ending::Done(become_report(real_git.as_path(), &error)),
-                None => {}
-            }
-            Ending::Done(become_git(
+            Ending::Done(become_the_persons_command(
                 real_git.as_path(),
                 arguments.as_slice(),
                 overlay.as_slice(),
@@ -957,7 +982,9 @@ fn run_what_a_step_handed_up(
 }
 
 /// What:
-///  Drive one step, and everything it hands up, to its end,
+///  Drive one step,
+///  and everything it hands up,
+///  to its end,
 ///  and answer the status the outermost invocation ends with.
 /// Why:
 ///   A step answers `Done` when it is over,

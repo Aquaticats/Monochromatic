@@ -1,6 +1,7 @@
 //! What:
 //!  The push of a merge that integrated a lost race:
-//!  the command it is, built for the top level to plan and run.
+//!  the command it is,
+//!  built for the top level to plan and run.
 //! Why:
 //!  The merge push must pass every gate a typed `git push` passes,
 //! so the policies read the integrated result.

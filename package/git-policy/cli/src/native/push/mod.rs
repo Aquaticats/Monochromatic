@@ -260,10 +260,12 @@
 //!   whether the failure is final,
 //!   how many tries the one counted cause gets,
 //!   and the words the person reads.
+//! - `auto_push_reconcile_run.rs`:
+//!   one reconcile run of a rejected push,
+//!   answered step by step.
 //! - `auto_push_reconcile_awaiting.rs`:
-//!   the reconcile loop and its merge push,
-//!   awaited by a task of the runtime,
-//!   which is the one body of those decisions.
+//!   the reconcile run and its merge push,
+//!   awaited by a task of the runtime.
 //! - `auto_push_reconcile.rs`:
 //!   publishing a landed commit that a moved remote branch rejected:
 //!   the merge is made from objects alone and pushed.
@@ -304,9 +306,6 @@
 //! - `stacked_merge_push.rs`:
 //!   the command that pushes a merge an integration made,
 //!   built for the top level to plan and run.
-//! - `auto_push_reconcile_run.rs`:
-//!   one reconcile run of a rejected push,
-//!   answered step by step.
 //! - `the_stacking_of_a_failed_push.rs`:
 //!   an explicit push that lost a race,
 //!   as a step:
