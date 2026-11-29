@@ -453,6 +453,76 @@ That is not evidence they pass on a runner today:
 they were red on this host,
 and a runner's state was measured once.
 
+### The two missing installs, and the runs that show them, 2026-11-29
+
+Both programs the 2026-11-25 runs lacked are installed by the workflow's own tool step,
+from the rows `toolchain.lock.json` already held,
+and the step is one `uses:` with a longer `tools:` list,
+so no shell line and no version entered the workflow:
+
+- `monochromatic-lint` comes from the archive row of `cargo:monochromatic-lint`,
+  checked against the SHA-256 recorded beside its URL,
+  the way `mpm-shadow` and `git-policy-cli` are installed.
+- `nextest` has no archive in its own row,
+  so the step installs the locked `cargo-binstall` from that row's archive and SHA-256,
+  and runs it as `cargo binstall --no-confirm --disable-strategies compile,quick-install --version 0.9.152 --root <cabinet> cargo-nextest`,
+  where the version is the one the `cargo:cargo-nextest` row records.
+  The two disabled strategies keep a missing archive a failure of the step instead of a compile inside the job.
+
+Run `46257259129`,
+2026-11-29T11:26:35Z,
+the first dispatch of this round,
+shows both installs and what they did and did not fix.
+Its `Install the repository tools` step took 4 seconds and printed:
+
+```text
+/home/runner/work/_temp/tool-eAwg2k/monochromatic-lint.tar.gz: OK
+monochromatic-lint 0.5.2-alpha.31
+/home/runner/work/_temp/tool-YPefuA/cargo-binstall.tar.gz: OK
+cargo-binstall:  INFO resolve: Resolving package: 'cargo-nextest@=0.9.152'
+cargo-binstall:  INFO Done in 915.78815ms
+cargo-nextest 0.9.152 (26ebeda79 2026-11-13)
+```
+
+Its `Build fast subset` step passed in 360 seconds,
+all five builds including `//package/linter/monochromatic-lint:build`.
+Its `Static changed paths` step found no changed static file,
+because that commit changed none,
+so the run says nothing about the linter on a changed file.
+Its `Unit fast subset` step stopped at its fourth task,
+`//package/container-limit/core:test:unit`,
+for a failure of the code under test that the next subsection keeps apart from the installs.
+
+### What still keeps the profile red, 2026-11-29
+
+Two things,
+and neither is a missing tool.
+
+- `//package/container-limit/core:test:unit` fails on `main` today:
+  its ledger test reports two tracked files that name a container program and that the ledger does not list,
+  `package/cargo-shadow/cli/src/lean_podman_real_tests.rs` and `package/git-policy/cli/bin/native-fuzz-base-image.ts`.
+  Both files came from other rounds' branches,
+  in `d99ab1e262` and `b12487a0be` on 2026-11-28,
+  and the ledger was not widened with them.
+  The same test fails in a worktree of this branch,
+  so it is the branch's state and not a runner's.
+- Because the unit step stops at its first failing task,
+  the two tasks that need `nextest` never start:
+  `//package/forbidden-strings/cli:test` and `//package/linter/monochromatic-lint:test`.
+  The install is shown to work;
+  that those two suites pass on a runner is still unmeasured,
+  and it stays unmeasured until the ledger test above passes or the step runs its tasks independently.
+
+A run now costs 8 minutes 10 seconds of wall clock for the core job,
+from 11:26:46Z to 11:34:56Z (`46257259129`),
+against the three red runs' 6 minutes 41 seconds to 9 minutes 17 seconds,
+with the installs taking 4 seconds of it.
+GitHub bills none of it:
+the repository is public,
+and `gh api repos/Aquaticats/Monochromatic/actions/runs/46257259129/timing` reports 0 milliseconds for both jobs.
+The figure that matters for a decision is therefore the wall clock a queue waits through,
+not a spend.
+
 ## What a hosted runner is, and is not
 
 Read from GitHub's pages on 2026-11-28,
