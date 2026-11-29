@@ -439,7 +439,7 @@ fn run_a_metadata_read(
     let began: std::time::Instant = std::time::Instant::now();
     let read: std::io::Result<std::process::Output> = match ending {
         ReadEnding::Watched => {
-            let terms: WatchTerms = WatchTerms::for_class(ChildClass::Plumbing);
+            let terms: WatchTerms = WatchTerms::for_class(ChildClass::Plumbing, false);
             output_watched_within(
                 &mut command,
                 subject.as_str(),

@@ -11,6 +11,8 @@
 
 /// The fixture root,
 ///  the real-Git paths and the isolating overlay.
+/// Where the landing a run serves writes the step it is inside.
+use crate::current_step_record::CurrentStepRecord;
 use crate::test_support::{
     REAL_GIT,
     executable,
@@ -52,6 +54,7 @@ pub(crate) fn recording_context(root: &Path) -> (GitContext, PathBuf) {
             .collect(),
         global_prefix: Vec::new(),
         common_dir: None,
+        step_record: CurrentStepRecord::nothing(),
     };
     return (context, log);
 }

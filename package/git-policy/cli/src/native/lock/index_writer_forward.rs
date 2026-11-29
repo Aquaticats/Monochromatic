@@ -22,9 +22,11 @@
 //! await runGitWithWorktreeCopy({ args, gitPath, environment });
 //! ```
 
+use crate::abort_recheck::recheck_before_the_command;
 /// The second measurement of an abort or a skip,
 /// owed immediately before Git starts.
-use crate::abort_recheck::recheck_before_the_command;
+/// Where the landing a run serves writes the step it is inside.
+use crate::current_step_record::CurrentStepRecord;
 /// The failure event rendered for standard error.
 use crate::diagnostics::{
     EngineFailureCode,
@@ -207,6 +209,7 @@ pub fn run_coordinated_forward(typed: &CoordinatedForward) -> CoordinatedRun {
         global_prefix: Vec::new(),
         // The location query sends no input, so no scratch directory is needed.
         common_dir: None,
+        step_record: CurrentStepRecord::nothing(),
     };
     let location: LandingLocation = match written_real_index(&context, &typed.command) {
         Ok(Some(found)) => found,
@@ -261,6 +264,7 @@ pub fn run_coordinated_forward(typed: &CoordinatedForward) -> CoordinatedRun {
             overlay: forward.overlay.clone(),
             global_prefix: Vec::new(),
             common_dir: None,
+            step_record: CurrentStepRecord::nothing(),
         };
         crate::worktree_landed_after_a_merge::window(sweep_context, &forward.identity)
     } else {

@@ -5,6 +5,8 @@
 //!  in SHA-1 and SHA-256,
 //! and a name the store lacks is left to Git.
 
+/// Where the landing a run serves writes the step it is inside.
+use crate::current_step_record::CurrentStepRecord;
 use crate::repo_read_hook::switch_off;
 use crate::test_support::{
     REAL_GIT,
@@ -131,6 +133,7 @@ fn batch_requests_equal_git() {
             overlay: hermetic(root.as_path()),
             global_prefix: Vec::new(),
             common_dir: Some(repo.join(".git")),
+            step_record: CurrentStepRecord::nothing(),
         };
         for packed in [false, true] {
             if packed {
@@ -170,6 +173,7 @@ fn batch_requests_equal_git() {
             overlay: context.overlay.clone(),
             global_prefix: Vec::new(),
             common_dir: Some(repo.join(".git")),
+            step_record: CurrentStepRecord::nothing(),
         };
         off_context.overlay.extend(switch_off());
         let mut plain = GitRequest::new(repo.as_path(), &["cat-file", "--batch"]);

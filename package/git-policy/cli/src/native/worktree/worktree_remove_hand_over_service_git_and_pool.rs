@@ -19,6 +19,8 @@
 //! const pool = thePoolOf(target); // [common, admin] | undefined
 //! ```
 
+/// Where the landing a run serves writes the step it is inside.
+use crate::current_step_record::CurrentStepRecord;
 use crate::real_git::{
     ResolutionInputs,
     ResolvedGit,
@@ -123,5 +125,6 @@ pub(crate) fn the_service_git(item: &WorkItem) -> Result<GitContext, String> {
         overlay: Vec::new(),
         global_prefix: Vec::new(),
         common_dir: Some(item.git_dir.clone()),
+        step_record: CurrentStepRecord::nothing(),
     });
 }

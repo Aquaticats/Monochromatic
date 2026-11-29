@@ -25,6 +25,8 @@ use crate::child_environment::{
     environment_home,
     environment_value,
 };
+/// Where the landing a run serves writes the step it is inside.
+use crate::current_step_record::CurrentStepRecord;
 /// The traditional-hook listing of `git monochromatic-git-policy-cli doctor`.
 use crate::doctor::{
     CheckoutViewpoint,
@@ -526,6 +528,7 @@ fn plan_doctor(
         global_prefix: git_global_arguments.to_vec(),
         // The doctor sends no input, so no scratch directory is needed.
         common_dir: None,
+        step_record: CurrentStepRecord::nothing(),
     };
     let home: Option<PathBuf> = environment_home(environment);
     // The doctor's report is built on the runtime, so every Git question of it is awaited there instead of

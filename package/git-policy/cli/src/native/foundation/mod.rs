@@ -12,6 +12,10 @@
 //! Files in this folder,
 //! each using only files listed before it:
 //!
+//! - `current_step_record.rs`:
+//!   the record a run keeps of the write it is inside when that write is never ended,
+//!   the detail that says what the write does,
+//!   and the step file that tells waiting clients what the service is stuck in.
 //! - `a_finished_command.rs`:
 //!   what a command that only finishes hands back:
 //!   the exit status and the bytes of each stream.
@@ -524,6 +528,11 @@ pub mod side_by_side_on_the_runtime;
 /// run beside each other on the task that awaits them,
 /// for the items a drain knows only when it runs and whose work is awaited rather than run as a job.
 pub mod side_by_side_on_the_current_task;
+
+/// The record a run keeps of the write it is inside when that write is never ended,
+/// the detail that says what the write does,
+/// and the step file that tells waiting clients what the service is stuck in.
+pub mod current_step_record;
 
 /// What a command that only finishes hands back:
 /// the exit status and the bytes of each stream.

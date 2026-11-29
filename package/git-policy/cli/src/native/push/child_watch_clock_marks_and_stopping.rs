@@ -85,6 +85,11 @@ pub struct WatchTerms {
     pub cadence: Cadence,
     /// Where the notices go.
     pub notices: Box<dyn Write + Send>,
+    /// Whether the run that starts this step is the commit service's landing,
+    ///  which the step's count of unfinished work needs
+    ///  and which the run's own context says
+    ///  (`current_step_record.rs`).
+    pub on_a_landing: bool,
 }
 
 impl WatchTerms {
@@ -97,7 +102,10 @@ impl WatchTerms {
     /// so a short interval still announces a wait quickly,
     /// nor half the bound,
     ///  so a bound set below the class's grace still gets a notice before the step is stopped.
-    pub fn for_class(class: ChildClass) -> Self {
+    pub fn for_class(
+        class: ChildClass,
+        on_a_landing: bool,
+    ) -> Self {
         let interval: Cadence = Cadence::from_environment();
         let limit: Duration = class.limit();
         return Self {
@@ -107,6 +115,7 @@ impl WatchTerms {
                 interval: interval.interval,
             },
             notices: Box::new(std::io::stderr()),
+            on_a_landing,
         };
     }
 
@@ -116,7 +125,7 @@ impl WatchTerms {
     ///  class,
     /// because one request can name a large blob.
     pub fn from_environment() -> Self {
-        return Self::for_class(ChildClass::Object);
+        return Self::for_class(ChildClass::Object, false);
     }
 }
 

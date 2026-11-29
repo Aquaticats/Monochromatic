@@ -110,6 +110,7 @@ fn terms(
             interval: Duration::from_millis(60),
         },
         notices: Box::new(sink.clone()),
+        on_a_landing: false,
     };
 }
 

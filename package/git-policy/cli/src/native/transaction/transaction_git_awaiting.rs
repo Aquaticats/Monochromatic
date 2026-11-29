@@ -212,6 +212,7 @@ async fn run_git_once_awaiting(
         request,
         &TermsOfRequest {
             request,
+            context,
         },
     )
     .await;

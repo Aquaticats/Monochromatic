@@ -11,6 +11,8 @@
 //! await runGitWithWorktreeCopy({ args, gitPath, identity, command, environment });
 //! ```
 
+/// Where the landing a run serves writes the step it is inside.
+use crate::current_step_record::CurrentStepRecord;
 use crate::transaction_git::GitContext;
 use crate::worktree_command_facts::CopyFacts;
 use crate::worktree_copy::{
@@ -55,6 +57,7 @@ pub(super) fn run_settled(
         //  keeps the `Cargo.lock` bytes a clean displaces under the repository's Git directory, so the directory the
         //  identity names is handed on (`package_repair_cargo_lock.rs`).
         common_dir: common_directory(&facts.identity).map(Path::to_path_buf),
+        step_record: CurrentStepRecord::nothing(),
     };
     let invocation: Invocation = Invocation {
         identity: facts.identity.clone(),

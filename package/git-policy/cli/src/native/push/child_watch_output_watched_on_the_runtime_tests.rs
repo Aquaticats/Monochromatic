@@ -22,7 +22,7 @@ const BEYOND_THE_KEPT_TAIL: usize = STEP_OUTPUT_LIMIT + STEP_OUTPUT_LIMIT / 4;
 /// Terms of the Git-question class:
 /// its window is far longer than any control here runs.
 fn long_window_terms() -> WatchTerms {
-    return WatchTerms::for_class(crate::child_class::ChildClass::Object);
+    return WatchTerms::for_class(crate::child_class::ChildClass::Object, false);
 }
 
 /// A shell command line as a command with no input.

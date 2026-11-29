@@ -11,6 +11,8 @@
 
 /// Native string,
 ///  path and process types used by the fixtures.
+/// Where the landing a run serves writes the step it is inside.
+use crate::current_step_record::CurrentStepRecord;
 use std::ffi::OsStr;
 use std::path::{
     Path,
@@ -412,6 +414,7 @@ pub(crate) fn git_context() -> crate::transaction_git::GitContext {
         // The fixture contexts name no repository, so the input files of their commands are made in the scratch
         // directory beside the fixtures, under the target directory and never in the system temporary directory.
         common_dir: Some(fixture_root()),
+        step_record: CurrentStepRecord::nothing(),
     };
 }
 

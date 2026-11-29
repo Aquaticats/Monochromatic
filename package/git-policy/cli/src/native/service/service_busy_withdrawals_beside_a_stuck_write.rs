@@ -25,8 +25,9 @@ use super::service_busy::AFTER_THE_DECISION_IS_WON;
 use super::service_busy::{
     LandingBoard,
     WITHDRAWALS_RETAINED,
-    now_millis,
 };
+/// The moment a withdrawal was answered.
+use crate::current_step_record::now_millis;
 use crate::service_busy_answers_and_name_checks::{
     Decision,
     EarlyAnswer,

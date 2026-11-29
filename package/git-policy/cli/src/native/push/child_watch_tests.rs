@@ -73,6 +73,7 @@ fn terms(
         limit,
         cadence: QUICK,
         notices: Box::new(sink.clone()),
+        on_a_landing: false,
     };
 }
 
@@ -164,7 +165,7 @@ fn the_reader_subject_names_the_command_and_its_class() {
 #[test]
 fn the_terms_of_a_class_carry_its_bound_and_a_grace_inside_it() {
     for class in [ChildClass::Plumbing, ChildClass::Object] {
-        let terms: WatchTerms = WatchTerms::for_class(class);
+        let terms: WatchTerms = WatchTerms::for_class(class, false);
         assert_eq!(terms.limit, class.limit(), "{class:?}");
         assert!(terms.cadence.grace <= class.notice_grace(), "{class:?}");
         assert!(terms.cadence.grace <= terms.cadence.interval, "{class:?}");
@@ -278,6 +279,7 @@ fn a_wait_that_ends_inside_the_grace_prints_nothing() {
                 interval: Duration::from_secs(3600),
             },
             notices: Box::new(sink.clone()),
+            on_a_landing: false,
         },
     );
     std::thread::sleep(Duration::from_millis(50));
@@ -318,6 +320,7 @@ fn a_wait_that_has_ended_is_announced_no_more() {
                 shared: shared.clone(),
                 lines: sender,
             }),
+            on_a_landing: false,
         },
     );
     watch.begin();
@@ -381,6 +384,7 @@ fn each_wait_is_announced_from_its_own_start() {
                 shared: shared.clone(),
                 lines: sender,
             }),
+            on_a_landing: false,
         },
     );
     for _wait in 0..2 {
@@ -431,6 +435,7 @@ fn a_command_that_runs_long_is_announced_and_its_output_is_kept() {
             limit: Duration::from_secs(3600),
             cadence: QUICK,
             notices: Box::new(counted),
+            on_a_landing: false,
         },
     )
     .expect("finished");
@@ -1186,6 +1191,7 @@ fn a_command_that_finishes_at_once_prints_nothing() {
                 interval: Duration::from_secs(3600),
             },
             notices: Box::new(sink.clone()),
+            on_a_landing: false,
         },
     )
     .expect("finished");
@@ -1434,6 +1440,7 @@ fn a_step_whose_watch_is_held_back_is_still_ended_at_its_ceiling() {
             began,
             pid_file: pid_file.clone(),
         }),
+        on_a_landing: false,
     };
     let (answer, the_end) = std::sync::mpsc::channel::<std::io::Result<Output>>();
     let step = std::thread::Builder::new()
@@ -2251,6 +2258,7 @@ fn a_watcher_whose_child_has_ended_waits_for_a_mark_instead_of_taking_its_ceilin
                     interval: Duration::from_secs(3600),
                 },
                 notices: Box::new(sink),
+                on_a_landing: false,
             };
             let (marks, incoming) = unbounded_channel::<Mark>();
             let task: tokio::task::JoinHandle<()> = tokio::spawn(watch_loop(

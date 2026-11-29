@@ -251,13 +251,17 @@ pub(crate) trait WatchTermsSource {
 /// The watch terms of the class a request belongs to,
 /// asked again at each start.
 pub(crate) struct TermsOfRequest<'a> {
-    /// The request whose subcommand names the class.
+    /// The request whose subcommand names the class,
+    ///  and the run it belongs to,
+    ///  which says whether the step is one of a landing's.
     pub(crate) request: &'a GitRequest,
+    /// The run the step belongs to.
+    pub(crate) context: &'a GitContext,
 }
 
 impl WatchTermsSource for TermsOfRequest<'_> {
     fn terms(&self) -> WatchTerms {
-        return terms_for_request(self.request);
+        return terms_for_request(self.context, self.request);
     }
 }
 
@@ -281,6 +285,7 @@ fn run_git_once(
         request,
         &TermsOfRequest {
             request,
+            context,
         },
     );
 }
@@ -296,8 +301,14 @@ fn run_git_once(
 /// ```ts
 /// termsForClass(classOf(request.args))
 /// ```
-pub(crate) fn terms_for_request(request: &GitRequest) -> WatchTerms {
-    return WatchTerms::for_class(class_of(request.arguments.as_slice()));
+pub(crate) fn terms_for_request(
+    context: &GitContext,
+    request: &GitRequest,
+) -> WatchTerms {
+    return WatchTerms::for_class(
+        class_of(request.arguments.as_slice()),
+        context.step_record.on_a_landing(),
+    );
 }
 
 /// What:

@@ -30,6 +30,8 @@ use crate::action::{
 };
 use crate::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE;
 use crate::child_environment::child_environment_overlay;
+/// Where the landing a run serves writes the step it is inside.
+use crate::current_step_record::CurrentStepRecord;
 use crate::kept_reference_limits::limits_from_the_environment;
 use crate::kept_reference_listing::{
     the_listing,
@@ -99,6 +101,7 @@ pub fn plan_kept_references(
         real_git,
         global_prefix: global_arguments.to_vec(),
         common_dir: Some(common_dir.clone()),
+        step_record: CurrentStepRecord::nothing(),
     };
     let limits = limits_from_the_environment();
     let outcome: Result<String, String> =

@@ -232,10 +232,7 @@ pub async fn output_watched_within_for_a_stop_awaiting(
     }
     // The service's shutdown waits for this step and ends it when the service is stopped. A landing that is already unwinding after a stop
     //  may start the steps that undo what the stop cut (the side ref that keeps its commit); every other step begun after the stop is refused.
-    let mut unfinished: Unfinished = match begin_unfinished_work(
-        crate::service_busy_step_record_on_this_thread::on_landing_thread(),
-        waiting_for,
-    ) {
+    let mut unfinished: Unfinished = match begin_unfinished_work(terms.on_a_landing, waiting_for) {
         Ok(counted) => counted,
         Err(refusal) => return Err(refused_while_stopping(&refusal)),
     };
