@@ -666,7 +666,8 @@ fn the_worktrees_own_command_says_what_it_waits_for_before_it_starts() {
 /// so the line that says it finished is a line of its own.
 ///
 /// What holds it:
-///  the notice written before the first entry is read is written as a line, not as text the next notice continues.
+///  the notice written before the first entry is read is written as a line,
+///  not as text the next notice continues.
 ///
 /// Why:
 ///  The sentence a person reads about a copy that finished began in the middle of the line before it

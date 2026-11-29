@@ -601,7 +601,8 @@ fn the_sentence_the_spec_quotes_is_the_one_this_code_prints() {
 }
 
 /// What:
-///  The quotation of the pinned snapshot's sentence, as `SPEC.md` holds it.
+///  The quotation of the pinned snapshot's sentence,
+///  as `SPEC.md` holds it.
 /// Why:
 ///  The record's lines are broken at their semantic boundaries,
 ///  so the quotation is read between its own quotation marks and joined into one line before it is compared.

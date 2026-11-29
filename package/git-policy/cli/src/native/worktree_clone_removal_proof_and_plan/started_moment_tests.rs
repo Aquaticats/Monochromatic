@@ -32,12 +32,15 @@ use std::ffi::OsStr;
 
 /// The zone east of UTC with no daylight-saving change this machine keeps,
 /// as a POSIX rule the clock reads without a zone database:
-/// Japan Standard Time, nine hours ahead, no rule.
+/// Japan Standard Time,
+/// nine hours ahead,
+/// no rule.
 const A_ZONE_NINE_HOURS_AHEAD: &str = "JST-9";
 
 /// The zone west of UTC with a daylight-saving change,
 /// as the POSIX rule the clock reads without a zone database:
-/// five hours behind, one hour of summer time,
+/// five hours behind,
+/// one hour of summer time,
 /// from the second Sunday of March at 02:00 to the first Sunday of November at 02:00.
 const A_ZONE_FIVE_HOURS_BEHIND_WITH_SUMMER_TIME: &str = "EST5EDT,M3.2.0,M11.1.0";
 
@@ -143,7 +146,9 @@ fn the_stamp_of_a_moment_in_a_zone_west_of_utc_carries_that_zone_s_offset_across
 /// which no daylight-saving change moves.
 ///
 /// What holds it:
-///  a stamp that was `+00:00` everywhere, or one whose sign was flipped, fails here.
+///  a stamp that was `+00:00` everywhere,
+///  or one whose sign was flipped,
+///  fails here.
 #[test]
 fn the_stamp_of_a_moment_in_a_zone_east_of_utc_carries_that_zone_s_offset() {
     the_stamp_under(
@@ -154,7 +159,8 @@ fn the_stamp_of_a_moment_in_a_zone_east_of_utc_carries_that_zone_s_offset() {
     );
 }
 
-/// This command's moment is one the grammar reads, at its own width.
+/// This command's moment is one the grammar reads,
+/// at its own width.
 #[test]
 fn the_moment_this_process_writes_is_one_the_grammar_reads() {
     let now: String = now_with_offset();

@@ -1425,11 +1425,13 @@ fn a_persons_lock_that_cannot_be_deleted_stops_the_removal() {
 ///  A stop that comes before the lock's own unlink says nothing about the lock.
 /// Why:
 ///  Two forces delete a person's lock at the entry's steps,
-///  and the resume reads the binding, the plan and the clone's absence before the entry runs,
+///  and the resume reads the binding,
+///  the plan and the clone's absence before the entry runs,
 ///  so a stop at one of those leaves the lock where the person wrote it;
 ///  a sentence saying the lock was deleted is untrue there and sends them looking for a protection that
 ///  still stands (the alpha.56 read's L2).
-///  Every stop after the unlink still names it, because the acts of force travel out of the entry
+///  Every stop after the unlink still names it,
+///  because the acts of force travel out of the entry
 ///  (`the_stop_naming_what_force_did`) and the report that prints them is written only by a removal that finishes.
 #[test]
 fn a_stop_before_the_lock_is_deleted_does_not_say_the_lock_went() {
