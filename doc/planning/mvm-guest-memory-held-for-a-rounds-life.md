@@ -128,16 +128,20 @@ and a compact form for a question dialog.
   a create and the preparation are measured in minutes against arms measured in under two seconds,
   and no run measured the gap between two arms of one driver run.
 - Build the crate's test binaries outside the guest,
-  in a container whose glibc is the guest's,
-  at the same absolute path:
+  in a container on this host at the driver's own crate path:
   yes,
   for every arm whose subject is not the build;
-  the driver's narrowed build uses 2.88 GiB of the guest's own `AnonPages` and 746 s of the step's wall clock
-  on this host's four vCPUs,
-  against the 7.29 GiB the earlier case rested on,
-  and a container build costs about the same compiling time (0.94 to 1.04)
-  with 2.86 to 3.63 GiB of this host's memory at its peak
-  and a 35 MB push per guest.
+  on `b3-8-flex`,
+  the size rounds name now,
+  the outside round is billed 13.0 minutes and CA$0.0213
+  against the inside route's 29.3 minutes and CA$0.0479,
+  16.6 minutes less like for like,
+  and it costs this host 754 to 834 s of compiling at 2.96 to 3.08 GiB for the lock driver
+  and 1,128 s at 7.48 GiB for the forced act;
+  the crate floors at glibc 2.39 by its own source on either route,
+  the arm from pushed binaries has passed three times,
+  and five questions go to the owner,
+  the first of which is how an arm starts.
 - What size a guest round names:
   the record settled it,
   not this document;
@@ -152,14 +156,12 @@ and a compact form for a question dialog.
   which
   every driver's transfers need.
 
-Free page report
-ing is decided and shipped
+Free page reporting is decided and shipped
 (`doc/decision/mvm-guests-report-free-pages.md`,
 commit `269b812807`),
 and the section "Free page reporting:
 decided,
-and shipped" records w
-hat it buys and
+and shipped" records what it buys and
 costs.
 
 ## The question
@@ -167,23 +169,19 @@ costs.
 At 2026-11-25T22:00:41Z,
 with three other
 rounds'
-guests ru
-nning,
+guests running,
 the host charged 24.03 GiB to those three guests
 (8.03,
 8.01 and 7.99 GiB;
 `Rss` plus `Swap` of each QEMU process),
 and its own RAM held 6.80 GiB of that charge.
 The rest was in the guests' swap,
-which the zram devic
-e held as 1.13 GiB over 34.43 GiB swapped across everything on the host
+which the zram device held as 1.13 GiB over 34.43 GiB swapped across everything on the host
 (3.3 percent)
 at that moment.
-The machine's `MemAvailable` was 5,498,576 kB (5
-.24 GiB),
+The machine's `MemAvailable` was 5,498,576 kB (5.24 GiB),
 and the ARC held 2,088,789,208 bytes against a `c_min` of 2,069,377,152,
-19,412,056 bytes abo
-ve its floor
+19,412,056 bytes above its floor
 (`mem-b-host-samples.jsonl`,
 line 1:
 its `/proc/meminfo` fields are kB and its ARC fields bytes).
@@ -192,15 +190,12 @@ One `mvm` guest asks for 8,192 MiB.
 The host must be able to give it,
 page for page,
 for as long as the guest lives,
-because nothing tells the host when a pa
-ge stops mattering.
+because nothing tells the host when a page stops mattering.
 This document measures how much of that memory the host could get back
-while rounds still run the
-ir guest arms,
+while rounds still run their guest arms,
 and what each way back costs.
 
-## How a guest's memory is backe
-d and sized
+## How a guest's memory is backed and sized
 
 ### The domain mvm writes
 
@@ -1694,109 +1689,158 @@ is measured to cost minutes per arm.
 
 ### Should the crate's test binaries be built outside the guest?
 
-The owner reopened this one question on 2026-11-28
-(`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
-"Building the test binaries outside the guest"),
-shelved before it for the crate split.
-The owner's chosen words were:
+The owner reopened this question on 2026-11-28 for room on this machine for more guests,
+and the same night moved every guest round to OVHcloud.
+That move turned the trade round.
+A rented guest "uses none of this machine's memory" whichever route builds its binaries,
+so the reason the question was reopened no longer applies,
+and building outside is now the route that puts a compile on this machine.
+What the question asks is therefore not whether the compile may leave this machine,
+but which route gives a rented round the fewest billed minutes,
+and what it costs on this machine to do so.
 
+The order of the options this section ranks is the one the last revision gave.
+The reason for it is not:
+the 3.08 GiB of this machine's memory that the last revision counted as delivered by building outside
+is what building outside takes from this machine while its container build runs,
+and keeping the build in the guest takes none of it.
+
+Everything here is unapproved and non-final.
+It is written by an agent and the owner decides.
+It reports what the rounds measured,
+what they could not measure and why,
+and ends as a design with five questions,
+each with the mechanism of every option,
+what a yes would store or change for good,
+what it gives up,
+and what a yes would leave undecided.
+
+This section has had six same-vendor gate reads:
+four before the owner shelved the document on 2026-11-26,
+one of the section on 2026-11-28 that found five High findings,
+eleven Medium and six Low,
+and one of the section after its last revision,
+also on 2026-11-28,
+that found three High,
+twelve Medium and twelve Low,
+and the verdict that it was not ready to be put to the owner.
+Every one of them is a second pass by the same vendor as the session that wrote the text,
+so none of them is an independent review.
+This revision answers each finding of the last read:
+it changed the text where the finding held and says in its own report where it did not,
+and it made the two measurements the read named as what would settle its three High findings:
+the lock driver's target built in the newest CachyOS image this repository's own resolver picks for this machine,
+with `cargo-zigbuild` targeting glibc 2.39,
+and one round on `b3-8-flex` in which that build is issued when the machine's create is.
+
+#### What the owner's words ask, and what the record has decided since
+
+The owner's answer that reopened the question,
+whole
+(`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
+"Building the test binaries outside the guest"):
+
+> How:
 > one round measures the route on the ZFS recipe's guest:
 > the test binaries are built once per commit in a container whose glibc is the guest's (Ubuntu 24.04),
 > at the same absolute path,
 > then pushed into a 4 GiB guest that runs no compiler.
 > It returns as a measured design for you to accept;
 > no driver changes before that.
+> Gives:
+> possibly eight small guests under the cap.
+> Gives up:
+> one round's work now;
+> the container build cost 289 s and a 9.0 GiB host peak in its one measurement;
+> the crate split will move the figures,
+> which is why you shelved it.
 
-Everything else in this document stays shelved until the crate split.
-This section is the one revised,
-and it is written by an agent:
-unapproved and non-final,
-it reports what two rounds measured,
-what they could not measure and why,
-and ends as a design with the owner's questions.
+Later the same night the owner chose guests on OVHcloud
+(that record,
+"Where more memory comes from"):
 
-The document has had five same-vendor gate reads:
-four before the owner shelved it on 2026-11-26,
-which its own header states,
-and one of this section on 2026-11-28,
-which found five High findings,
-eleven Medium and six Low,
-and the verdict that it was not ready to put to the owner.
-The read is a same-vendor second pass and not an independent review,
-and so is every read before it.
-It found the same revision on both arms,
-the preparation's peak as a working positive control across two machines
-(1,542,168 kB and 1,545,504 kB),
-and every figure that had a committed line matching that line.
-This revision answers each finding:
-the High and the Medium findings where they stand,
-and the two whose evidence the repository did not hold by committing that evidence.
-What an edit could not settle it measured,
-and the readings are in the subsections below,
-with what each of them does not settle.
+> How:
+> guest rounds rent a machine by the second through mvm's new ovh backend,
+> so a guest uses none of this machine's memory.
 
-#### The round's two arms
+The record has also decided three things the owner's text leaves open,
+and every figure in this section is measured on them:
 
-- Inside,
-  the control:
-  the ZFS recipe's guest at `mvm`'s default,
-  8,192 MiB,
-  on this host,
-  building the lock driver's test target inside itself with that driver's own flags
-  (`--release --test native_binary --locked --features test-only-switches --jobs 1`),
-  then running its arm through `cargo nextest`,
-  which is the driver's own command.
-- Outside:
-  the same target built in a rootless `podman` container on this host,
-  in an Ubuntu 24.04 image whose glibc is the guest's,
-  at the driver's own crate path,
-  pushed into a rented machine of 2 vCPUs and 4 listed GiB,
-  whose arm starts no compiler,
-  then the same arm started from the binary the container built.
-  The recipe's preparation does run compilers in that machine,
-  OpenZFS's build and `cargo install cargo-nextest` among them,
-  which is what the design below corrects.
+- the size a guest round names is `b3-8-flex`:
+  2 vCPUs,
+  8000 MiB,
+  50 GB of disk,
+  about CA$0.098 an hour
+  (`doc/decision/mvm-gains-an-ovhcloud-backend-billed-by-the-second.md`,
+  "The size guest rounds name");
+- "five fit inside the quota at once.",
+  and "A round whose arm does not fit says so and takes the next flexible size up"
+  (the same section of the same record);
+- every OVHcloud machine is made as a flexible instance where its size has a twin,
+  because the owner said "\"flexible instance\" should always be checked."
+  (the same record,
+  "Every OVHcloud machine is a flexible instance,
+  2026-11-28").
 
-The project decided on 2026-11-28 that all guest work runs on OVHcloud
-(`doc/decision/mvm-gains-an-ovhcloud-backend-billed-by-the-second.md`,
-"All guest work runs on OVHcloud,
-2026-11-28"),
-so the outside arm ran on a rented machine,
-guest `gb-o1`,
-and the control arm had run on this host,
-guest `gb-i1`,
-before that decision reached the round.
-The rented machine was flavour `d2-4`:
-2 vCPUs and 4 GiB,
-Ubuntu 24.04.4 with kernel 6.8.0-136-generic,
-which is the release the recipe prepares
-(`gb-o1-outside-lock-release.log.txt`,
-`gb-o1-outside-lock-create-and-destroy.log.txt`).
-That flavour was this round's own choice,
-the smallest size that holds the 4 listed GiB the route was asked about,
-which is not the smallest the region offers:
-`d2-2` is 1 vCPU and 2 GB,
-and nothing here tried it
-(`doc/planning/mvm-create-takes-vcpus-and-memory-and-picks-a-size.md`,
-"The prices,
-whole").
-Its whole hour is CA$0.03732,
-of which the instance row is 0.033;
-this section wrote the row and the read corrected it.
-This round's `d2-4` was its own choice rather than a told size:
-rounds name `b3-8-flex` from 2026-11-28
-(`doc/decision/mvm-gains-an-ovhcloud-backend-billed-by-the-second.md`,
-"Every OVHcloud machine is a flexible instance,
-2026-11-28"),
-which did not exist as a rule when this round ran.
-Both machines were destroyed by the round that made them,
-and the listing after each destroy names neither
-(`gb-i1-inside-lock-create-and-destroy.log.txt`,
-`gb-o1-outside-lock-create-and-destroy.log.txt`).
+The owner's text paired building outside with "a 4 GiB guest".
+The size the record names now,
+`b3-8-flex`,
+is 8000 MiB,
+which the guest reads as 7,937,936 kB (7,751.9 MiB,
+7.57 GiB).
+What a smaller flexible size would be worth is a consequence the owner can weigh,
+and the section "What a smaller flexible size would be worth" states it without deciding it.
 
-So the two arms ran on two different machines.
-Every figure below is a reading of one machine,
-and the guest's own `AnonPages` is the only quantity this round compares across them.
+#### The rounds, and which machine each figure belongs to
+
+Every figure here is a reading of one machine or of one container build,
+and each is named with the machine that produced it.
+Eight machines and six container builds stand behind this section:
+
+- `gb-i1`,
+  a local libvirt guest at `mvm`'s default 8,192 MiB and 4 vCPUs,
+  run before the OVHcloud decision reached the round:
+  the control that built the lock driver's target inside a guest;
+- `gb-i2`,
+  a `b3-8-flex` machine that built the same target inside itself;
+- `gb-o7`,
+  a `b3-8-flex` machine that ran the same arm from binaries a container on this host had built;
+- `gb-o1`,
+  a `d2-4` machine (2 vCPUs,
+  4 listed GiB) that ran the same arm from the container's binaries;
+- `gb-o2`,
+  a second `d2-4` machine that ran no step of the arm,
+  and whose lines are kept because they show a create reaching SSH;
+- `gb-o4` and `gb-o5`,
+  two `b3-8-flex` attempts that ran no step of the arm:
+  `gb-o4` prepared a machine before the round's own unpack step failed,
+  and `gb-o5` is a create OVHcloud refused for the project's memory quota;
+- `gb-r1`,
+  the `b3-8-flex` machine of the round this revision added,
+  whose container build is the CachyOS one and whose steps are the only ones in this section that time a build issued
+  with a create.
+
+The container builds:
+
+- three in an Ubuntu 24.04 image,
+  on this host:
+  the lock driver's target twice on unchanged input (801 s and 736 s whole,
+  peaks of 2.86 and 3.63 GiB)
+  and the forced act's library test once (1,128 s whole,
+  peak of 7.48 GiB);
+- one in the same Ubuntu image on `b3-8-flex`'s pair (754 s whole,
+peak of 3.08 GiB);
+- two in the newest CachyOS image this repository's resolver picks for this machine,
+  the first alone on this host (834.4 s whole,
+  peak of 2.96 GiB)
+  and the second issued with `gb-r1`'s create,
+  this revision's.
+
+A time from one machine is not a time from another,
+and the section says which machine each figure is when it uses one.
+The guest's own `AnonPages` is the quantity this round compares across machines,
+and a container's `memory.peak` is a cgroup figure that counts page cache,
+so the two are set beside each other as what each machine held and not as one quantity.
 
 #### The control arm, measured once
 
@@ -1842,10 +1886,14 @@ from this host's clock (`gb-i1-inside-lock-steps-2026-11-28T12-15Z.txt`):
 - destroy:
   1.9 s.
 
-One step of that table failed and is not in the section's list above:
-the round's own script also had a step that started the arm from the test binary without being given one,
+One step of that table failed:
+the round's own script also started the arm from the test binary without being given one,
 which ran the crate's directory and was refused
 (`gb-i1-inside-lock-arm-direct.log.txt`).
+Its own header says it ran that step before the driver's own `cargo nextest` arm and that the arm "passed afterwards";
+the step file's times say the opposite,
+`arm-nextest` ending at 12:34:20.214Z and `arm-direct` starting there,
+and the section follows the times.
 It is a defect of the round's script and not of the route;
 the driver's own arm had already passed.
 
@@ -1885,10 +1933,28 @@ Two counted reads of that file give those numbers:
 for each field,
 cut the field out of every line,
 sort it and count the runs.
-The rented machine had no swap at all:
-all 269 of its samples read 0.
+The rented machines had no swap at all:
+all 269 samples of `gb-o1` read 0.
 The section wrote 6,291,456 kB and four kilobytes used,
 which was wrong in both numbers.
+
+**The 2.88 GiB belongs to `gb-i1`,
+not to a `b3-8-flex` machine.**
+The last revision's text attached it to "a machine of that size";
+`gb-i1` is a local guest of 8,192 MiB with 4 vCPUs,
+made by `alpha.52`,
+and the `b3-8-flex` pair ran on `alpha.54`.
+The `b3-8-flex` machine that built inside itself,
+`gb-i2`,
+has no memory sampler:
+its file holds the steps,
+a build log with two `free` readings,
+and the create and destroy lines,
+so the only thing its own log shows about its memory is those two readings,
+both taken before its build
+(`gb-i2-inside-lock-crate-build.log.txt`).
+The section's "made and left untouched" about its swap file is therefore more than the file shows,
+and what the file shows is that the swap file was made and that the second `free` reading was taken before the compiler started.
 
 The guests' unit,
 read from its own cgroup
@@ -1949,7 +2015,8 @@ The step that unpacked the two binaries printed
 which is a statement about that step's `PATH` and not about the machine:
 the recipe's preparation had already built OpenZFS 2.4.4 and installed Rust 1.100.0 and `cargo-nextest` 0.9.152 inside it,
 with a rustup toolchain under `/root/.cargo`
-(`package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts:628` to `:642`;
+(`package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts`,
+the toolchain step around its `RUST_TOOLCHAIN` constant;
 this section's own step list names "its Rust and nextest install").
 So "no compiler ran there" was wrong as this section first wrote it:
 a compiler runs there in the preparation,
@@ -1972,7 +2039,7 @@ from this host's clock (`gb-o1-outside-lock-steps.txt`):
   The section wrote "BUILD for 6 s and answered SSH 61 s later",
   which no pair of those lines gives;
   OVHcloud bills from `ACTIVE`,
-  so the figure it was meant to give is the billed window below.
+  so the figure it was meant to give is the billed window that "What each option costs on `b3-8-flex`" states.
 - the release it booted,
   read from the machine:
   6.8 s;
@@ -1994,7 +2061,15 @@ from this host's clock (`gb-o1-outside-lock-steps.txt`):
   4.5 s and 8.5 s;
 - destroy:
   64.8 s,
-  of which 2.7 s was the delete being accepted and 56 s the listing letting the instance go.
+  of which the delete was accepted 0.3 s after the call,
+  `DELETING` was read 2.7 s after it,
+  and the listing let the instance go 56 s after it.
+  The section's "2.7 s was the delete being accepted" is therefore one step early.
+  The record quotes OVHcloud as stopping billing "only when the instance is deleted"
+  (`doc/decision/mvm-gains-an-ovhcloud-backend-billed-by-the-second.md`,
+  the billing passage),
+  so the window is charged to the end of the listing,
+  and `DELETING` lasted 11 to 56 s across these logs.
 
 The machine's own `/proc/meminfo`,
 sampled every five seconds for its whole life
@@ -2039,15 +2114,16 @@ What made the round take the machine away 12 s after it was ready is not in any 
 So nothing of that attempt is a reading of the route;
 its create is a second reading of how a rented create behaves,
 and it reached SSH like the first.
-#### The container side of the route, measured twice, three artifacts
 
-Each container ran in its own `systemd-run --user --scope --slice=agent-work.slice`
+#### The container side of the route, measured six times on three artifact sets
+
+Each Ubuntu container ran in its own `systemd-run --user --scope --slice=agent-work.slice`
 with `MemoryMax=12G`,
 `CPUQuota=400%`,
 `TasksMax=1024`,
 `IOWeight=1` and `RuntimeMaxSec=2400`,
 as `podman run --rm --cpus 2 --memory 10g --pids-limit 1024 --blkio-weight 10`,
-and each built this round's own snapshot of commit `f855df5467`
+and each built this round's snapshot of commit `f855df5467`
 (the drivers' `copyWrapperSnapshot` list,
 14,807,265 bytes)
 at the path the driver holds its crate at.
@@ -2063,13 +2139,9 @@ at the path the driver holds its crate at.
 - The same build repeated on unchanged input,
   at 12:39:54Z:
   736 s from the container's start to its end,
-  of which the `cargo` build is 690 s (12:39:54Z to 12:51:24Z),
+  of which the `cargo` build is 690 s,
   and the container's own `memory.peak` reads 3,897,663,488 bytes (3.63 GiB)
-  (`container-build-lock-repeat-2026-11-28T12-39Z.txt`:
-  the copy committed before this revision stopped at the header of the packages section,
-  so this line's 690 s,
-  the run's 736 s and that peak had no committed line until this revision
-  committed the whole log under the clock the build printed).
+  (`container-build-lock-repeat-2026-11-28T12-39Z.txt`).
 - The forced act driver's own build,
   `test --release --lib --no-run --locked -j 1`,
   which carries no `--features test-only-switches`,
@@ -2078,6 +2150,15 @@ at the path the driver holds its crate at.
   of which the `cargo` build is 1,091 s (12:08:00Z to 12:26:11Z),
   and the container's own `memory.peak` reads 8,031,784,960 bytes (7.48 GiB)
   (`container-build-forced-act-2026-11-28T12-07Z.txt`).
+- The same lock target for `b3-8-flex`'s pair,
+  at 21:46:32Z to 21:58:25Z:
+  754 s from the container's start to its end,
+  713 s of compiling,
+  `cargo`'s own line reading `Finished ... in 11m 48s`,
+  and a `memory.peak` of 3,310,645,248 bytes (3.08 GiB)
+  (`container-build-lock-b3-8-flex-2026-11-28T21-45Z.txt`).
+- The lock target in the CachyOS image this revision built,
+twice (see "The CachyOS build this revision made").
 
 The image was `docker.io/library/ubuntu:24.04`,
 Ubuntu 24.04.5 with glibc 2.39 (2.39-0ubuntu8.12 once its packages were installed),
@@ -2085,8 +2166,17 @@ and the toolchain was the one the recipe pins,
 Rust 1.100.0 and cargo 1.100.0.
 Each binary needs at most `GLIBC_2.39`,
 which is the guest's own floor,
-so the fit has no margin
-(`container-artifacts-paths-and-floors-2026-11-28.txt`).
+and that floor is the crate's own:
+the crate needs glibc 2.39 by its source,
+because it links `pidfd_spawnp` and `pidfd_getpid`,
+which glibc added in 2.39
+(`package/git-policy/cli/README.md`,
+"Requirements").
+So every route's binary floors at 2.39,
+the inside route's as much as the outside one's,
+and no route leaves or loses a libc margin on this crate:
+the last revision offered "the libc margin" as something building outside gives up,
+and there is no margin to give up.
 
 The paths the binaries carry are the ones the guest will hold them at:
 
@@ -2102,24 +2192,52 @@ The paths the binaries carry are the ones the guest will hold them at:
 - neither lock artifact carries this host's checkout path,
   and the one occurrence of `/home/user/Monochromatic` in the test binary
   is a fixture string in the crate's own tests
-  (`package/git-policy/cli/src/native/worktree/worktree_clone_domain_tests.rs:86`).
+  (`package/git-policy/cli/src/native/worktree/worktree_clone_domain_tests.rs`,
+  the fixture's own path string).
 
 Packed for pushing,
 the lock driver's two artifacts are 20,234,246 bytes
 and the forced act's one artifact is 32,271,900 bytes.
-So the container side of the route has been measured on two builds and three artifacts,
-not three builds:
-the lock driver's two runs are one build repeated,
-and the forced act's is a different target set.
-The two `memory.peak` readings of the lock build,
+So the container side of the route has been measured on six builds of three artifact sets:
+the lock driver's pair four times (twice in Ubuntu on this host,
+once in Ubuntu for `b3-8-flex`,
+and twice in CachyOS),
+and the forced act's one binary once.
+Four of those builds are one target set repeated.
+The two `memory.peak` readings of the Ubuntu lock build,
 2.86 and 3.63 GiB,
 differ by 0.77 GiB on unchanged input,
 which is 27 percent,
 and that spread alone is larger than the 0.38 GiB of a machine of 4 listed GiB
-that the inside route's build would leave by `MemAvailable` (the paragraph below).
+that the inside route's build would leave by `MemAvailable`,
+as "What the numbers change in this question" argues.
 And a container's `memory.peak` is a cgroup figure that counts page cache,
 where a guest's `AnonPages` counts only anonymous memory,
 so the two numbers are not comparable quantities and are set beside each other here only as what each machine held.
+
+**The `b3-8-flex` pair's artifacts have no per-artifact line in the log that file cites.**
+The section used to say that pair's two artifacts were 18,127,040 and 32,623,152 bytes,
+`GLIBC_2.39` each,
+and that the guest held "the container artifact's own sha256,
+`d18461a2...`".
+`container-build-lock-b3-8-flex-2026-11-28T21-45Z.txt` lists the two executable paths and
+`artifacts-tarball 20442085 bytes`,
+and nothing else;
+the checksum appears once,
+in `gb-o7-outside-lock-arm-direct.log.txt`,
+as the sha256 of what the guest held at the path,
+with nothing in the round's files to compare it against,
+because the artifacts themselves were not kept.
+So the sizes,
+floors and checksums of that pair are not shown,
+and the sentence that the guest ran the binary the container built is reworded to what is shown:
+the guest held a file at the path the container's `cargo` reported,
+that file was executable and passed the arm,
+and the sha256 of what the guest held is that log's line.
+The CachyOS build this revision made logs each artifact's size,
+floor and sha256,
+and the measurement is committed with them,
+so the chain is shown for the pair this revision ran.
 
 #### What the numbers change in this question
 
@@ -2130,22 +2248,22 @@ at cargo's own job count.
 Issue 6612's round narrowed the lock driver to the one target its arm starts,
 at one job,
 and this round's control run measures that narrowed build:
-`AnonPages` 3,018,988 kB (2.88 GiB) of the guest's 7,941 MiB,
+`AnonPages` 3,018,988 kB (2.88 GiB) of `gb-i1`'s 7,941 MiB,
 which is 7.755 GiB and not 7,755 MiB
 (the unit the section first wrote was off by 1,024;
 `MemTotal` reads 8,131,780 kB),
 with `MemAvailable` never below 4.41 GiB
-and the guest's 6 GiB swap file untouched.
+and `gb-i1`'s 6 GiB swap file untouched.
 
 The outside route's guest-side saving is now measured,
 on a machine of its own:
 
 - the preparation is the same work on both routes and peaks at the same figure,
-  1,542,168 kB (1.47 GiB) here and 1,545,504 kB (1.47 GiB) there;
+  1,542,168 kB (1.47 GiB) on `gb-i1` and 1,545,504 kB (1.47 GiB) on `gb-o1`;
 - the crate build is what the inside route adds above it:
   3,018,988 kB (2.88 GiB) against the preparation's 1.47 GiB;
 - the arm from the container's binaries adds almost nothing:
-  67,120 kB at most across the seven samples that hold the push,
+  67,120 kB at most across the seven samples of `gb-o1` that hold the push,
   the unpacking,
   the pool and the arm;
 - so the inside route's peak is 1.41 GiB above the outside route's,
@@ -2154,26 +2272,47 @@ on a machine of its own:
   was 1.47 GiB of a 4 GiB machine,
   with 1.85 GiB to spare.
 
-Two things follow that the earlier case did not have:
+Two things follow:
 
 - a machine of 4 listed GiB runs the arm from the container's binaries,
-  preparation and all;
-- what the inside route would need of such a machine is not measured here,
+  preparation and all,
+  and so does a `b3-8-flex` machine (see "The arm from pushed binaries on `b3-8-flex`");
+- what the inside route would need of a 4 GiB machine is not measured,
   and the read of 2026-11-28 is right that the section's 0.85 GiB made it look comfortable.
   That figure compared the build's `AnonPages` (2.88 GiB) with the machine's `MemTotal` (3.73 GiB).
   The like measure is `MemTotal` minus `MemAvailable` at the build's peak sample,
   which was 3,511,960 kB (3.35 GiB),
   so a machine of 3.73 GiB would have had 0.38 GiB left,
   before swap;
-  and an idle `d2-4` already holds 0.38 GiB of non-available memory with 58,312 kB of `AnonPages`.
+  and an idle `d2-4` holds 0.38 GiB of memory that is not available with 58,312 kB of `AnonPages`,
+  so that arithmetic already contains the idle baseline and the 0.38 GiB is not a second deduction.
   The fit is therefore tight,
   and the driver's 6 GiB swap file is what would decide it.
-  This revision measured it rather than inferring it,
-  and the paragraph below gives the reading.
+  What this revision measured is the inside build on `b3-8-flex`,
+  a machine of 8000 MiB,
+  not on a 4 GiB one:
+  the inside build was not run on a machine of 4 listed GiB.
+- the heavier drivers cost more,
+and they are the ones the inside route cannot serve on the named size:
+  the forced act's container build took 1,091 s of compiling at 7.48 GiB,
+  which is 2.4 times the lock target's 3.08 GiB,
+  and the one 2026-11-26 in-guest build of it held 6.67 GiB of `AnonPages` with 0.60 GiB available on a 7.76 GiB guest.
+  `b3-8-flex` yields 7,751.9 MiB of `MemTotal`,
+  193,844 kB less than the guest that held that build,
+  so whether it fits the named size is not shown:
+  what is shown is that the guest that held it had 0.60 GiB available at its peak,
+  and "the inside build fits there" is measured for the lock driver only.
+  The record's own answer for such a round is "takes the next flexible size up",
+  `b3-16`,
+  at about twice the hour
+  (`doc/planning/mvm-create-takes-vcpus-and-memory-and-picks-a-size.md`,
+  "The prices,
+  whole";
+  `b3-16` CA$0.19135 against `b3-8` CA$0.09799).
 
 Against the saving,
 the container is not free:
-it took 762 s and 690 s of compiling in two runs of unchanged input
+it took 762 s and 690 s of compiling in two Ubuntu runs of unchanged input
 against the guest build's 731 s on this host's four vCPUs,
 a ratio of 0.94 to 1.04 whose two ends are wider apart than the gap between the two routes,
 so no difference in compiling time is claimed.
@@ -2210,12 +2349,261 @@ for one 89,659,368-byte binary that carries no wrapper beside it,
 because `cargo test --lib --no-run` builds the library's test binary alone.
 
 One caveat belongs to every time in this section:
-the inside arm ran on this host's machine and the outside arm on a rented one,
-so a time from one is not a time from the other.
-The container builds are the only times measured the same way on both,
-and the two arms' own `finished in` lines ran under two harnesses:
+the inside arm ran on this host's machine or on a rented one of 8000 MiB,
+and the outside arm on a rented one,
+so a time from one machine is not a time from another.
+The container builds are the only times measured the same way on the same host,
+and the arms' own `finished in` lines ran under two harnesses:
 1.49 s from `cargo nextest` on this host and 0.83 s from the test binary itself on the rented machine,
 which is a difference of harness and machine and no claim is made from it.
+
+#### The CachyOS build this revision made
+
+The image is the newest CachyOS image this repository's own resolver picks for this machine,
+asked of `package/test-harness/core-matrix`'s `cachyos-image` program,
+which answered `docker.io/cachyos/cachyos-v4:latest`
+because this host's loader reports `x86-64-v4 (supported, searched)`.
+
+The build ran in one `podman run` inside `systemd-run --user --scope --slice=agent-work.slice`
+with `MemoryMax=16G`,
+`CPUQuota=400%`,
+`TasksMax=2048`,
+`IOWeight=1` and `RuntimeMaxSec=3600`,
+as `podman run --rm --interactive --cpus 2 --memory 12g --pids-limit 1024 --blkio-weight 10`,
+with the snapshot mounted read-only and its output folder read-write.
+The container installed `base-devel`,
+`binutils`,
+`file`,
+`jq`,
+`zig` and `cargo-zigbuild` from the image's own packages,
+which are zig 0.17.1 and cargo-zigbuild 0.24.1,
+installed the recipe's pinned Rust 1.100.0 from the same `rustup-init` archive and the same sha256
+(`run-fixture.ts`,
+`RUSTUP_INIT_SHA256`),
+and built the driver's own target with
+`cargo zigbuild --release --test native_binary --locked --features test-only-switches --jobs 1
+--target x86_64-unknown-linux-gnu.2.39`
+at `/opt/git-policy-cli-lock`.
+
+It ran twice:
+once alone on this host,
+and once issued with `gb-r1`'s create,
+which is the round "What this revision measured,
+on `b3-8-flex`" states.
+
+Measured (`container-build-lock-cachyos-zigbuild-2026-11-29T00-12Z.log.txt`,
+and `container-build-lock-cachyos-zigbuild-in-the-round-2026-11-29T00-44Z.log.txt` for the second):
+
+- the container's whole run:
+  834.4 s in the first (issued 2026-11-29T00:12:31.904Z,
+  exited 00:26:26.299Z),
+  and 836.5 s in the second (issued 01:25:37.542Z,
+  exited 01:39:34.034Z),
+  so `podman`'s own teardown is part of both and a build's run-to-run spread on unchanged input is 2 s;
+- its compiler:
+  777 s in the first (00:13:15Z to 00:26:17Z,
+  `cargo`'s own line reading `Finished ... in 12m 57s`)
+  and 719 s in the second (01:26:18Z to 01:38:19Z,
+  `cargo`'s own line reading `Finished ... in 11m 59s`),
+  a spread of 58 s on unchanged input,
+  which is 7.5 percent;
+- its `memory.peak`:
+  3,174,404,096 bytes (2.96 GiB) in the first and 3,121,479,680 bytes (2.91 GiB) in the second;
+- its two artifacts at the driver's crate path under `target/x86_64-unknown-linux-gnu/release/`:
+  the wrapper 32,567,960 bytes,
+  sha256 `e376b89a...`,
+  `GLIBC_2.39`,
+  naming `/opt/git-policy-cli-lock` 101 times and this host's checkout none;
+  the test binary 18,377,936 bytes,
+  sha256 `4e9b3847...`,
+  `GLIBC_2.39`,
+  naming the crate path 28 times,
+  this host's checkout once (the fixture string),
+  and the target triple 10 times;
+- packed into 20,530,737 bytes.
+
+Three things follow that the last revision could not say:
+
+- the CachyOS route builds this crate's test targets,
+  which the last revision offered as unmeasured,
+  and the binaries start in a `b3-8-flex` guest (see "The arm from pushed binaries on `b3-8-flex`");
+- it costs 80 to 83 s more of the container's wall time than the Ubuntu build of the same target on the same host
+  (834.4 s and 836.5 s against 754 s),
+  and 6 to 64 s more of compiling (719 s and 777 s against 713 s),
+  and it peaks at 0.12 to 0.17 GiB less than the Ubuntu build's 3.08 GiB;
+- the two CachyOS builds made the same bytes:
+  each artifact's sha256 is the same in both logs,
+  and the second round's guest held exactly that file;
+- the target triple reaches the artifacts' paths:
+  `cargo zigbuild --target` writes under `target/x86_64-unknown-linux-gnu/release/`,
+  so the guest must hold the wrapper there and not at `target/release/`,
+  and the paths a binary bakes follow the target directory.
+  A driver's own test that names `target/release/<binary>` would need its path changed,
+  and the arm the design starts must start the binary from the path the container reported.
+
+#### What this revision measured, on `b3-8-flex`
+
+Three things,
+each timed by its own log:
+the container build in the CachyOS image,
+the arm from its binaries on a rented `b3-8-flex` machine,
+and one round in which that build is issued when the machine's create is.
+The build is stated under "The CachyOS build this revision made".
+The other two are here,
+and they are the same machine and the same build.
+
+**The round with the build issued at the create.**
+
+The machine is `gb-r1`,
+a `b3-8-flex` created by `mvm`'s own create rather than by the recipe's,
+because the recipe bounds every host command at 120 s
+(`HOST_COMMAND_TIMEOUT_MS` in `run-fixture.ts`)
+and this revision's first attempt at this size had `mvm create` killed by that bound while its instance was still BUILD.
+That attempt's lines are kept beside this one (`gb-r1-create-killed-by-the-recipe-bound.txt`),
+and it is the whole reason this round creates the machine itself.
+Its steps,
+from this host's clock (`gb-r1-overlapped-steps.txt`):
+
+- the listing before the create:
+  3.4 s,
+  which showed no machine of another round's alive;
+- the snapshot and its tarball:
+  2.7 s;
+- the container build issued at 2026-11-29T01:25:37.542Z,
+  immediately before the create;
+- create:
+  64.0 s (2026-11-29T01:25:37.542Z to 2026-11-29T01:26:41.558Z),
+  of which the instance read `running` at 2026-11-29T01:26:28.310Z;
+- the listing after the create:
+  4.7 s;
+- the machine's own facts,
+read from the machine:
+  7.5 s,
+  and it answered `Ubuntu 24.04.4 LTS`,
+  kernel `6.8.0-136-generic`,
+  2 vCPUs,
+  `MemTotal` 7937928 kB and processor `AMD EPYC-Milan Processor`;
+- prepare:
+  748.6 s;
+- the shared folder:
+  3.9 s;
+- the source push:
+  7.0 s;
+- the wait for the build:
+  0.1 s,
+  the container build having ended at 2026-11-29T01:38:21.000Z;
+- the artifacts push:
+  5.6 s;
+- the unpack and the place:
+  5.3 s;
+- the pool:
+  7.4 s;
+- the arm:
+  5.9 s;
+- the pull of the arm's log:
+  3.8 s;
+- destroy:
+  27.4 s;
+- the listing after the destroy,
+which named no machine of this round's.
+
+So the overlap the design relies on has been run:
+the container build's own last line came at 2026-11-29T01:38:21.000Z,
+763.5 s after its issue,
+its image's packages and its toolchain having taken 40.5 s of that before `cargo` started,
+and its own compile and packing 723.0 s,
+and `podman` had not exited until 836.5 s after the issue;
+the create,
+the preparation and the source push took 823.5 s,
+and the round waited 0.1 s at its artifacts push.
+That wait is the only part of the container build this route charges to the rented machine,
+and it is the number that has to be below the build's whole time for the route to deliver anything.
+The billed window,
+from the `running` line to the listing letting the machine go at 2026-11-29T01:40:25.085Z,
+is 836.8 s,
+or 13.9 minutes,
+CA$0.0228,
+and it holds this round's own 7.5 s facts step,
+which the design does not have,
+so the design's window on this machine would be about that much shorter.
+
+**The arm from pushed binaries on `b3-8-flex`.**
+
+The design's start,
+run by the same round from the CachyOS build's artifacts (`gb-r1-arm-direct.log.txt`):
+
+- the guest held a file at the path the container's `cargo` reported,
+  with the sha256 4e9b3847e64944f9bf7ef255791f7230e4e5bcb6446426576b03ffb4ec8a1ae7,
+  and the container's own log names that same digest for the artifact it packed,
+  so the two ends of that chain are written down in the same evidence folder;
+  the digest is also the one the CachyOS build on this host alone produced,
+  so the two builds made the same bytes;
+- its target folder held only what the artifacts tarball had unpacked there,
+  which is `target/x86_64-unknown-linux-gnu/release/` and the two executables under it;
+- the step's own line about `cargo` is a defect of this round's script and nothing rests on it:
+  it ran `command --verbose cargo`,
+  which `command` refuses ("invalid option"),
+  so the `none on PATH` it printed says nothing about whether a compiler was on that `PATH`;
+- the arm passed with all fifteen `LOCK` marker lines and no line starting with `SKIP`,
+  and the test binary's own summary reads
+  `test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1396 filtered out; finished in 0.64s`
+  (`gb-r1-arm.txt`);
+- the machine's own processor is `AMD EPYC-Milan Processor` and its `MemTotal` is 7937928 kB,
+  and the artifact's floor is `GLIBC_2.39`,
+  which is what that machine's Ubuntu 24.04 has.
+
+So a binary built in the CachyOS image with `cargo-zigbuild` targeting glibc 2.39 starts on the machine guest rounds name,
+on that machine's own processor,
+and runs the driver's arm to its fifteen markers.
+
+**What the saving is,
+one way.**
+
+From `gb-i2` and `gb-o7`,
+the only pair that measured both routes on the same size:
+
+- the inside machine's window,
+  from its `running` line at 21:37:17.756Z to the listing letting it go at 22:06:36.959Z,
+  is 1,759.2 s;
+- the outside machine's,
+  from 22:52:10.343Z to 23:05:11.208Z,
+  is 780.9 s;
+- the difference is 978.3 s;
+- the outside round takes three steps the inside round does not,
+  and they are 15.5 s in all (the pool 3.8 s,
+  the arm 6.3 s and the pull of the arm's log 5.4 s),
+  so a like-for-like difference is 993.8 s,
+  or 16.6 minutes;
+- at CA$0.09799 an hour that is CA$0.0271 a round,
+  and the machine holds one of the five slots 16.6 minutes less.
+
+Every owner-facing figure in this revision is that one number.
+The last revision gave the saving three ways (16.3,
+16.8 and 14.9 minutes).
+The 16.8 was the 754 s container build minus the preparation alone,
+which is not the wait this design has:
+the build is issued with the create,
+and the create is part of the overlap,
+so the wait is the build's time minus the create and the preparation together.
+The 14.9 subtracted the outside route's push and unpack from the saving although that cost is already inside the outside window.
+The round this revision ran measures the wait the design actually creates,
+and it is 0.1 s.
+**What the measurement cost,
+in machines that ran no arm of their own.**
+
+The earlier round's outside arm on `b3-8-flex` took three machines:
+`gb-o4` was prepared for about 12.5 minutes before the round's own unpack step failed,
+`gb-o5` was refused by the project's 44000 MiB quota with five machines of 8000 MiB alive,
+and `gb-o7` ran the arm in the 13.0 minutes the options part prices.
+This revision's round took three creates that ran no arm:
+one the local backend made before the round named the rented one,
+one `d2-2` the rented backend made when the round named no size,
+and one `b3-8-flex` whose create the recipe's 120 s bound killed.
+Each was destroyed by name as soon as the round knew it was wrong,
+and the kept round is the fourth create.
+So a measurement of this route is not one machine's time:
+the outside route on `b3-8-flex` has cost about 25.5 machine-minutes so far for one arm's 13.0,
+before the creates that ran nothing are counted.
 
 #### What the design would be
 
@@ -2232,16 +2620,10 @@ then the prepare,
 then the push.
 The build runs on this host while the machine is made and prepared on the rented one,
 so the two overlap,
-and the machine's billed minutes carry the build only where the build outlasts the preparation.
-Measured on `b3-8-flex`,
-the size rounds name now:
-this revision's container build took 754 s whole,
-713 s of it compiling
-(`container-build-lock-b3-8-flex-2026-11-28T16-45Z.txt`),
-and the preparation in a machine of that size took 712.8 s
-(`gb-i2-inside-lock-steps.txt`),
-so a round that issues the build with its create waits about 41 s at its push,
-which is 0.0011 Canadian dollars of machine time.
+and the machine's billed minutes carry the build only where the build outlasts the create and the preparation.
+This revision measured that overlap once,
+on `b3-8-flex` (see "What this revision measured,
+on `b3-8-flex`").
 What it stores for good:
 nothing.
 What it gives up:
@@ -2271,77 +2653,166 @@ called by every driver,
 so a new path crate or a new target reaches every caller.
 What it stores for good:
 a helper and one call site per driver's build step,
-and one artifacts tarball per driver per commit in the run's log folder.
+and one artifacts tarball per build in the run's log folder.
 What it gives up:
 the drivers' in-guest `cargo build` steps.
 It does not give up the guest's toolchain,
 which the recipe's preparation installs whatever the route
-(`run-fixture.ts:628` to `:642`);
+(`run-fixture.ts`,
+the toolchain step);
 removing that is a change to the ZFS binding's package,
 and no round here measured what the preparation would cost without it.
 
 **How many builds,
 and with what job count.**
-Eleven drivers build a crate in their guest today,
-each at a path of its own and with flags of its own:
-eight pass `--features test-only-switches`,
-three pass none,
-and one builds without `--release`
-(the section "How a round uses guests today").
-So the count is one container build per driver per commit,
-and no two drivers share one,
-because their feature sets and profiles differ.
-Two of the eleven are measured
-(the lock driver's,
-762 s and 690 s with peaks of 2.86 and 3.63 GiB;
-the forced act's,
-1,091 s with 7.48 GiB)
-and nine are not.
-The job count is a free parameter the inside route does not have.
+Every one of the eighteen drivers under `package/git-policy/cli/e2e/` builds a crate in its guest today,
+at a path of its own and with flags of its own:
+
+- fourteen pass `--features test-only-switches`
+  (the cancel-and-settle,
+  deferred-origin,
+  doctor,
+  lost-event,
+  managed-lock,
+  mount-git-worktree,
+  propagation,
+  removal-force,
+  removal-lineage,
+  settling,
+  shutdown-unmount,
+  slot-state,
+  start-probe and step-19 drivers),
+  and four pass none
+  (the forced act,
+  sanoid,
+  step 21 and step 22);
+- seventeen build with `--release` and one without
+  (sanoid builds `--locked --tests` in the debug profile only,
+  and the doctor route builds a debug library test beside its release target);
+- thirteen cap cargo's job count at one job,
+  by `--jobs 1`,
+  `-j 1` or `CARGO_BUILD_JOBS=1`,
+  the slot-state driver caps it at two,
+  and four leave cargo's own count to cargo
+  (the doctor route,
+  the propagation driver,
+  the sanoid driver and the start probe).
+
+So the count of drivers is eighteen and not eleven,
+and each figure that scales with it was recounted:
+eighteen in-guest build steps rather than eleven,
+eighteen written copies rather than eleven,
+and sixteen drivers that would ask the helper for a build rather than nine.
+The distinct build words are these:
+
+- `build --release --test native_binary --locked --features test-only-switches --jobs 1`
+  (the managed-lock driver,
+  and the slot-state driver with `-j 2`);
+- `build --release --tests --locked --features test-only-switches` with and without `--jobs 1`
+  (cancel-and-settle,
+  mount-git-worktree,
+  propagation,
+  removal-lineage,
+  settling,
+  shutdown-unmount);
+- `build --release --tests --locked` (step 21 and step 22);
+- `build --locked --tests` (sanoid,
+in the debug profile);
+- `test --release --lib --no-run --locked --features test-only-switches -j 1`
+  (deferred-origin,
+  step 19);
+- `test --release --lib --no-run --locked -j 1` (the forced act);
+- `build --release --locked --features test-only-switches --bins` and
+  `test --locked --features test-only-switches --lib --no-run`
+  (doctor,
+  start-probe,
+  step 19);
+- and the two `--target-dir` builds the start probe makes with
+  `--features test-only-switches,start-probe-raised-deadline`.
+
+The owner's words say "once per commit";
+this design makes one build for each driver,
+which departs from them,
+and the reason it gave was that no two drivers share a build because their feature sets and profiles differ.
+That is not quite right at this tree:
+fourteen of the eighteen share the feature flag,
+the lock and slot-state drivers differ only in `-j`,
+and what really differs is each driver's crate path,
+which its binaries bake (27 and 97 occurrences for the lock driver's pair,
+111 for the forced act's binary)
+and which is a constant in each driver.
+The shape closest to the owner's words is therefore available and is not offered by the design:
+one build at one shared crate path,
+with a superset of the features and both profiles,
+whose binaries every driver's arm starts.
+What it costs:
+the parth each driver would have to move to,
+a build of `--release --tests --bins` plus a debug `--tests` build
+instead of each driver's narrowed target,
+and a push of every binary rather than of one or two.
+Nobody has measured that build.
+The closest measurement is the 2026-11-26 in-guest `--release --tests --locked` build
+that used 7.29 GiB of a guest's own memory,
+and the container build of 2026-11-26 that took 289 s in 9.0 GiB of this host's memory,
+whose log holds no command and no job count,
+so neither "at cargo's own job count" nor the 289 s is shown by it.
+A shared build also gives up each driver's narrowed target:
+the lock driver's narrowed build is the one that fits `b3-8-flex` as a guest build,
+and a shared `--tests` build is the wider one that needed 7.29 GiB.
+The job count stays a free parameter the inside route does not have.
 The container copies the driver's `--jobs 1`,
 whose reason is an 8 GiB guest's memory and does not hold here:
-a container build of 2026-11-26 compiled a different target set in 289 s at cargo's own job count,
-for 9.0 GiB of this host's memory
-(`container-build-binaries-2026-11-26T03-51Z.txt`),
+a container build of 2026-11-26 compiled a different target set at cargo's own job count,
+for 9.0 GiB of this host's memory,
 which is the trade a round would make,
-and nothing here measured the lock target at more than one job.
+and nothing here measured one of these targets at more than one job.
 
 **Which image.**
-The image is the one part of this design whose first choice needs a decision the owner has not made.
-`docker.io/library/ubuntu:24.04`,
-named by digest in the helper,
-with the recipe's pinned Rust 1.100.0 installed inside it the way the recipe installs it
-(the same `rustup-init` archive and the same sha256).
-Measured:
-the image's glibc is 2.39 (2.39-0ubuntu8.12 once its packages were installed),
-the binaries' own floor is `GLIBC_2.39`,
-and the guest boots Ubuntu 24.04,
-so the fit has no margin.
-What it stores for good:
-one image constant,
-and a Rust version that must move with `RUST_TOOLCHAIN` in `run-fixture.ts:150`.
-What it gives up:
-an exception to `AGENTS.md` rule `BXD`,
-which sends every container to the newest CachyOS image the host runs,
-and whose recorded exceptions are release images,
-tools CachyOS lacks and binaries a development image builds
-for the host (`doc/decision/container-base-distro.md`,
-"Exceptions").
-Test binaries a guest runs are none of the three,
-so a yes to this image is a new exception.
-The repository's own answer to "build in a container,
-run elsewhere" is the other way:
-CachyOS with `cargo-zigbuild` targeting glibc 2.39
-(that record,
-"Binaries a development image builds for the host"),
-which needs no exception and leaves a margin by construction;
-nothing here built this crate's test targets that way.
-Either way the helper reads each artifact's own floor before it packs it
-(the round's container script already printed a `floor GLIBC_x.y` line per artifact,
-`container-artifacts-paths-and-floors-2026-11-28.txt`),
-and refuses a floor above the guest's,
-which closes the gap this section first left open:
-nothing wrote down what catches a binary that needs a newer symbol than the guest has.
+Three shapes can deliver binaries that start in the guest,
+and each is a departure from a recorded rule or is measured:
+
+- `docker.io/library/ubuntu:24.04`,
+  by digest,
+  with the recipe's pinned Rust 1.100.0 installed inside every build:
+  measured five times (four builds),
+  its glibc is 2.39 and every artifact's floor is exactly `GLIBC_2.39`,
+  which is the guest's own,
+  so no margin exists on this crate by either route and the helper's floor check is the guard against a future one.
+  It departs from `AGENTS.md` rule `BXD`,
+  which sends every container to the newest CachyOS image the host runs,
+  and no recorded exception covers a binary a guest runs;
+  and "by digest" departs from a second recorded rule,
+  "Base images carry no version tag and no digest"
+  (`doc/decision/container-base-distro.md`,
+  "Owner directives"),
+  whose own near precedent is the `24.04` tag the release images keep because
+  "the tag is what fixes the glibc floor"
+  (the same record,
+  "Shipped release binaries keep their glibc floor").
+- `docker.io/library/ubuntu:24.04` on its `24.04` tag,
+  with the same toolchain and the same measurement:
+  the same binaries and the same floors,
+  and it departs from `BXD` and from the no-version-tag rule by a tag rather than a digest,
+  which is the departure the release images already make for the same reason.
+- the newest CachyOS image the resolver picks
+  (`docker.io/cachyos/cachyos-v4:latest` on this host),
+  with `cargo-zigbuild` targeting glibc 2.39
+  (the record's answer to "build in a container,
+  run elsewhere",
+  "Binaries a development image builds for the host"),
+  measured once by this revision:
+  it needs no exception,
+  its base is a `latest` tag like every other base image in the repository,
+  it builds the target in 834.4 s at 2.96 GiB,
+  and every artifact's floor is `GLIBC_2.39`;
+  it gives up 80 s more wall time than the Ubuntu build,
+  adds the target triple to the artifacts' paths,
+  and keeps `zig` and `cargo-zigbuild` in the image's packages.
+- CachyOS's own glibc (2.44 in this image) with no cross-linker is not an option:
+  its binaries would need symbols the guest's 2.39 has not,
+  which is the reverse of the section's first claim about Fedora,
+  and the helper's floor check would refuse them.
+  Fedora 43 was struck out for the same reason and stays struck out.
 
 **How the path is kept the same.**
 The container extracts the drivers' snapshot at the driver's own crate path
@@ -2350,56 +2821,165 @@ so `env!("CARGO_MANIFEST_DIR")` and `env!("CARGO_BIN_EXE_monochromatic-git-polic
 hold the path the guest uses,
 and the guest's own push puts its source tree at that same path.
 Measured:
-the lock driver's binaries carry `/opt/git-policy-cli-lock` 27 and 97 times,
+the lock driver's Ubuntu binaries carry `/opt/git-policy-cli-lock` 27 and 97 times,
 the forced act's carry `/opt/forced-act` 111 times and the lock driver's path not at all,
-and neither lock artifact carries this host's checkout
-(`container-artifacts-paths-and-floors-2026-11-28.txt`).
+the CachyOS pair carries the crate path 28 and 101 times,
+and neither lock artifact carries this host's checkout.
+The crate's compile-time path sites are 46 in 38 files at this tree,
+11 of them `CARGO_BIN_EXE_monochromatic-git-policy-cli`,
+where the section said 42 on a file read on 2026-11-26.
+Those sites need no change while the path is the same,
+which is the design's premise;
+they would need to become reads at run time only for a guest that mounts the tree elsewhere.
 What it stores for good:
 nothing;
 no source change.
 What it gives up:
 a guest that mounts the tree elsewhere,
-which would need the nextest archive route and the crate's 42 `env!` path sites changed to reads at run time.
+which would need the nextest archive route and those 46 sites changed to reads at run time.
 
 **How an arm starts.**
-The driver's arm today is one `cargo nextest run` with the driver's own filterset
-(`managed-git-lock-guest.ts:281`),
+The driver's arm today is one `cargo nextest run` with the driver's own filterset,
 which needs a `target` folder in the guest and would compile the target again without one.
-Three shapes start an arm from binaries built outside:
+Three shapes start an arm from binaries built outside,
+and the owner has not chosen among them:
 
 - the pushed test binary started directly,
   with the driver's own four variables and the driver's own test name as libtest's filter:
-  measured four times,
-  on `d2-4` and on `b3-8-flex`;
-- `cargo nextest run --archive-file` with `--workspace-remap`:
-  every driver's arm words stay as they are,
-  and it needs the crate's 42 `env!` path sites turned into reads at run time,
-  because the remap cannot rewrite bytes already in the text segment
-  (the section "What can place them where the guest finds them");
-  nothing here ran it;
+  measured three times,
+  on `d2-4` (`gb-o1`),
+  on `b3-8-flex` (`gb-o7`)
+  and on `b3-8-flex` again by this revision's round (`gb-r1`);
+- `cargo nextest run --archive-file` with no remap,
+  because the paths are the same in the container and the guest:
+  nextest's own run words stay (its filterset,
+  `--no-capture`,
+  `--status-level` and `--run-ignored`),
+  the driver's cargo options cannot stay because an archive refuses them,
+  and the guest needs no `target` folder,
+  since the archive carries the test binaries and nextest's metadata;
+  nextest's own help for the installed release is the source of the shape
+  (`cargo nextest run --help`):
+  `--archive-file <PATH>` "Path to nextest archive",
+  `--extract-to <DIR>` "Destination directory to extract archive to [default:
+  temporary directory]",
+  `--workspace-remap <PATH>` "Remapping for the workspace root",
+  and `--target-dir-remap <PATH>` "Remapping for the target directory";
+  with the same absolute path in both places no remap is needed and the extract directory does not matter,
+  because the binaries' compiled-in paths already name the guest's own crate path,
+  which the source push keeps there;
+  what it loses is every driver's cargo words,
+  which `cargo nextest run --archive-file` refuses
+  (`--release`,
+  `--locked`,
+  `--features`,
+  `--lib`,
+  `--test` and the rest are named in its own error),
+  that the archive must be built by the same toolchain,
+  and that the guest must hold the source tree for every test that reads a file;
+  what it costs is one more thing to keep:
+  the archive and the guest's nextest must agree on the format.
+  Nothing here ran it.
 - the whole `target` folder pushed and the driver's words unchanged:
   the largest push of the three,
   and nothing here shows cargo judges such a folder fresh in a guest.
 
-The design takes the first.
-What it stores for good:
-one arm step per driver,
-its start changed from `cargo nextest run` to the pushed binary,
-and the driver's checks kept
-(exit status,
-the fifteen `LOCK` markers,
-and a check that no test line reads `ignored`).
-What it gives up:
+What the design gave up by taking the first is real and belongs to the owner's choice:
 nextest's filterset language,
 since libtest takes one substring of the test name;
 nextest's one process per test,
 so a test that hangs or leaves global state behind takes the run with it;
-nextest's status levels and its slow-timeout;
-and the `SKIP [` line the driver's own check reads today,
-which libtest never prints.
-Two other things it does not give up:
-the source tree still reaches the guest at the crate path,
-and the arm's own log still comes back the same way.
+nextest's status levels and its slow-timeout.
+It does not give up the driver's checks:
+the `SKIP` line the lock driver's check reads is one the test prints itself
+(`package/git-policy/cli/src/native/binary/binary_zfs_managed_lock_guest_tests.rs`,
+the `guest()` helper's `println!("SKIP ...")`),
+and the driver reads `grep '^SKIP'` on the arm log
+(`package/git-policy/cli/e2e/managed-git-lock-guest.ts`,
+the arm script's check and `holdsLineStartingWith` on the pulled log);
+nextest's own `SKIP [` lines are indented,
+so `gb-i1-inside-lock-arm.log.txt` holds 35 of them and no line starting with `SKIP`,
+and the check passed.
+The direct start's own log reads `no line starting with SKIP` for the same reason.
+
+The design's "every driver's arm step changes" is true of one shape,
+not of all,
+and the list in this part is the one the last revision said the section did not have.
+At this tree,
+one line for each of the eighteen drivers,
+with what its in-guest build is and what its arm starts:
+
+- the cancel-and-settle driver:
+  builds `--release --tests` with `--jobs 1`,
+  and its arm is `cargo nextest run` on the `native_binary` target;
+- the deferred-origin driver:
+  builds `cargo test --release --lib --no-run`,
+  and its arm is `cargo nextest run --lib` with `--run-ignored all`;
+- the doctor route:
+  builds the bins,
+  the test binary and a debug library test,
+  and its arms are one `cargo nextest run` on the test binary and two `cargo test --lib` runs in the debug profile;
+- the forced act:
+  builds `cargo test --release --lib --no-run`,
+  and its arm is `cargo nextest run --lib --run-ignored all`;
+- the lost-event driver:
+  builds `--release --tests`,
+  and its arm is `cargo nextest run` on the test binary;
+- the managed-lock driver:
+  builds `--release --test native_binary` with `--jobs 1`,
+  and its arm is `cargo nextest run` on that target;
+- the mount-git-worktree driver:
+  builds `--release --tests`,
+  and its arm is `cargo nextest run` on the test binary;
+- the propagation driver:
+  builds `--release --tests`,
+  and its arm is `cargo nextest run --lib` with `--run-ignored all`;
+- the removal-force driver:
+  builds `--release --test native_binary` with `--jobs 1`,
+  and its arms are `cargo nextest run` on that target;
+- the removal-lineage driver:
+  builds `--release --tests` with `--jobs 1`,
+  and its arms are one `cargo nextest run --lib` and one on the test binary,
+  both with `--run-ignored all`;
+- the sanoid driver:
+  builds debug `--locked --tests`,
+  and its arm is `cargo nextest run` on the debug test binary;
+- the settling driver:
+  builds `--release --tests` with `--jobs 1`,
+  and its arm is `cargo nextest run --lib` with `--run-ignored all`;
+- the shutdown-unmount driver:
+  builds `--release --tests` with `--jobs 1`,
+  and its arm is `cargo nextest run` on the test binary;
+- the slot-state driver:
+  builds `--release --test native_binary`,
+  and its arm is `cargo nextest run` on that target;
+- the start probe:
+  builds the bins,
+  one of them at a separate target dir with a raise-deadline feature,
+  and its arms run the wrapper's own commands and start no test binary;
+- the step-19 driver:
+  builds `--release --locked --bins` and `--release --lib --no-run`,
+  and its arms run one library test each time,
+  and one of its steps rebuilds over new sources mid-run;
+- the step-21 driver:
+  builds `--release --tests` with no feature flag,
+  and its arm is `cargo nextest run` on the test binary;
+- the step-22 driver:
+  builds `--release --tests` with no feature flag,
+  and its arm is `cargo nextest run` on the test binary.
+
+Two arms cannot take a binary built before the round as they stand:
+the step-19 driver's rebuild step compiles sources the arm itself changed,
+and the start probe's arms run the wrapper's commands with no test binary at all.
+Five arms run ignored tests
+(the deferred-origin,
+forced-act,
+propagation,
+removal-lineage and settling drivers),
+so a check that no test line reads `ignored` would fight them and libtest's `--include-ignored` is the word their started binaries take.
+The yes this section asks for is worded "for every arm whose subject is not the build";
+with that list the yes means every arm but the step-19 rebuild and the start probe's arms,
+and the owner can take the whole list or take the direct start only where it has run.
 
 **What a round's build step becomes.**
 The step that ran `cargo build` inside the guest becomes two host steps and one guest step:
@@ -2408,14 +2988,16 @@ a push of the source tarball and the artifacts tarball,
 and a guest script that extracts both at the crate path.
 Measured:
 the push of a 14.8 MB source tree took 0.11 s on libvirt,
-and the 2026-11-26 cell moved the same shape (a 12,994,872-byte source tarball and two binaries,
-61.7 MB in all) in 2.17 s;
+and the 2026-11-26 cell's push step took 2.17 s by the same clock
+(`step-timings-2026-11-26T03-56Z.txt`,
+whose line names the step and not the bytes it moved);
 on the rented machine 35,041,511 bytes took 13.2 s and unpacked in 6.7 s,
 so the push stays small beside the build it replaces.
 What it stores for good:
-one artifacts tarball per driver per commit,
+one artifacts tarball per build,
 in the run's log folder,
-which a second arm of the same run reuses instead of building again.
+which a second arm of the same run reuses instead of building again,
+and how long those tarballs stay is undecided (see "What a yes leaves undecided").
 What it gives up:
 nothing on either backend,
 because the shared folder the arm scripts name is made where no share is mounted
@@ -2440,7 +3022,7 @@ Guest rounds name `b3-8-flex` from 2026-11-28
 (`doc/decision/mvm-gains-an-ovhcloud-backend-billed-by-the-second.md`,
 "Every OVHcloud machine is a flexible instance,
 2026-11-28"),
-which states 8 as 8000 MiB and gives the guest about 7.75 GiB of `MemTotal`;
+which states 8 as 8000 MiB and gives the guest 7,937,936 kB (7,751.9 MiB) of `MemTotal`;
 that record also says what it gives up,
 two of the size's four cores and half the disk.
 What those flags store for good:
@@ -2453,12 +3035,18 @@ A guest whose arm needs no build therefore needs no size of its own from this do
 it runs on the size rounds name.
 
 **Where the binaries are aimed.**
-The container passes no `RUSTFLAGS` and no `target-cpu` (the committed build logs carry neither),
+The container passes no `RUSTFLAGS` and no `target-cpu`,
 so the binaries are generic x86-64,
-and the rented machines reported a masked `Intel Core Processor (Haswell, no TSX)` on `d2-4`
-and an `AMD EPYC-Milan` on `b3-8`,
-one core of either running the arm.
-CPU level is therefore moot on the backend guest work runs on today,
+and no committed log carries an environment either way,
+so that is a statement about the helper's own command and not a reading.
+This revision read the CPU of the machine it ran on,
+from the machine itself:
+`gb-r1` answered `AMD EPYC-Milan Processor` with `MemTotal` 7,937,928 kB
+(`gb-r1-machine-facts.log.txt`),
+and `gb-o7`'s own release file records that machine's answers.
+The last revision's names of `d2-4`'s and `b3-8`'s processors had no file behind them
+and are replaced by what the machines answered.
+CPU level is moot on the backend guest work runs on today,
 which the section "The glibc floor of the binaries,
 and the guest's own" states only for libvirt and for Hetzner.
 
@@ -2472,189 +3060,175 @@ whole";
 `doc/decision/mvm-gains-an-ovhcloud-backend-billed-by-the-second.md`,
 "Every OVHcloud machine is a flexible instance,
 2026-11-28").
-OVHcloud bills a machine from the line that reads `running` until it accepts the delete,
-so the price of a round is that window at that hour,
-and every figure below is one run of the lock driver's route.
+OVHcloud bills a machine from the line that reads `running`,
+at about the hour OVHcloud publishes for that plan code until the delete,
+so the price of a round is that window,
+and each figure in this part is one run of the lock driver's route unless it says otherwise.
+The criterion is what each option delivers for a guest round on OVHcloud
+against what it costs on this machine,
+not how much code it takes to build.
 
 - Build the binaries outside for every arm.
-  Measured,
-  on `b3-8-flex`:
-  the machine was billed from `running` at 22:52:10.343Z to the delete being accepted at 23:04:53.677Z,
-  763.3 s or 12.7 minutes,
-  CA$0.0208,
+  Delivers,
+  measured on `b3-8-flex`:
+  the machine was billed from `running` at 22:52:10.343Z to the listing letting it go at 23:05:11.208Z,
+  780.9 s,
+  or 13.0 minutes,
+  CA$0.0213,
   of which the artifact push is 7.4 s,
   the unpack 5.6 s,
   the pool 3.8 s,
   the arm 6.3 s by this host's clock and 0.53 s by the test binary's own summary,
   and the pull of the arm's log 5.4 s
-  (`gb-o7-outside-lock-steps.txt`).
-  The container build it waits for is measured above:
-  754 s on this host,
-  41 s longer than the preparation,
-  so 41 s of that window is the build.
-  The six-machine bound:
+  (`gb-o7-outside-lock-steps.txt`);
+  and the round's own wall clock is 13.0 minutes against the inside route's 29.3;
+  the round this revision ran billed 13.9 minutes,
+  and its window holds a 7.5 s facts step of this round's own that the design does not have.
+  The five-machine bound:
   one machine,
-  as before,
-  held 16.8 minutes less than the inside route holds one,
-  on one footing.
+  and it holds one of the five slots for 16.6 minutes less than the inside route holds one,
+  which is the like-for-like difference stated under "What this revision measured,
+  on `b3-8-flex`".
   The 44000 MiB:
   8000 MiB,
   unchanged,
   because both routes run on the size a round names.
-  This host:
-  two CPUs for 754 s and 3.08 GiB of cgroup memory at the container's peak.
+  Costs on this machine:
+  two CPUs and 2.91 to 3.08 GiB of cgroup memory at the container's peak for the lock driver,
+  over 754 to 836.5 s of wall time,
+  and for the heaviest driver measured,
+  the forced act,
+  1,128 s and 7.48 GiB.
   Gives up:
-  every driver's arm step
+  every driver's arm step as it stands
   (nextest's filterset language,
   its one process per test,
   its status levels and its `SKIP [` line),
-  the libc margin,
-  and a container build per driver per commit on this host.
+  and a container build per driver per commit on this machine.
 - Keep building inside the guest.
-  Measured:
-  the machine was billed from 21:37:17.756Z to the delete being accepted at 22:06:21.465Z,
-  1,743.7 s or 29.1 minutes,
-  CA$0.0475,
+  Delivers,
+  measured:
+  the machine was billed from 21:37:17.756Z to 22:06:36.959Z,
+  1,759.2 s,
+  or 29.3 minutes,
+  CA$0.0479,
   of which the build is 950 s
   (`gb-i2-inside-lock-create-and-destroy.txt`,
   `gb-i2-inside-lock-steps.txt`).
-  The six-machine bound:
+  The five-machine bound:
   one machine,
-  as before,
-  held 16.8 minutes longer by this option than by the other,
-  on one footing.
+  and it holds a slot 16.6 minutes longer than the outside route holds one.
   The 44000 MiB:
   8000 MiB,
-  unchanged by either option,
-  because both run on the size a round names.
-  This machine:
+  unchanged by either option.
+  Costs on this machine:
   nothing,
-  since the compiler runs in the guest.
-- Build outside only for a round that holds more than one machine at once.
-  The same container and the same push,
-  spent only where a round has a second machine to overlap the build with,
-  which is a round that runs two drivers or keeps one guest while preparing another.
-  Its price per round is the outside row's on such a round and the inside row's on every other,
-  so it delivers the saving on those rounds and none on the rest,
-  and it keeps both build paths working:
-  the drivers' in-guest build steps stay,
-  and the helper is added beside them.
-  On both bounds and on this machine's memory it does what the round it is used on does,
-  and nothing on the others.
+  since the compiler runs in the guest,
+  for the lock driver.
+  For the forced act the named size's fit is unshown,
+  and the record's answer for a round whose arm does not fit is `b3-16`,
+  at about twice the hour.
+  Gives up:
+  the 16.6 minutes and the slot,
+  on every round whose build fits the size.
+- Build outside only for the drivers whose build outlasts the create and the preparation.
+  Delivers:
+  the outside row's saving on those drivers,
+  which is the forced act at this tree (1,128 s of container build against the 823.5 s of create,
+  preparation and source push this revision measured),
+  and the inside row's on every other,
+  which is the lock driver,
+  whose container build is 836.5 s against the same 823.5 s and whose measured wait was 0.1 s (see "What this revision measured,
+  on `b3-8-flex`").
+  The five-machine bound:
+  the saving on the heavy rounds,
+  none on the rest.
+  Costs:
+  both build paths kept working beside each other,
+  and the lock driver's round pays its 16.6 minutes to save a build this machine would have absorbed.
+  Gives up:
+  the saving on every light round,
+  and it needs one rule this section does not have the code for:
+  which drivers' builds outlast a create and a preparation,
+  which today only a measurement per driver would say.
 
-What each does to the two bounds and to this machine:
-the six-machine bound counts machines,
+Ranking:
+build outside always > build outside only where the build outlasts the create and preparation > keep building inside,
+because outside delivers the 16.6 minutes and the freed slot on every round,
+the gated option delivers them only on the drivers whose build is longer than the machine's own create and preparation,
+and keeping inside delivers neither and pays the 16.6 minutes on every round it can serve.
+
+What each does to the bounds and to this machine:
+the five-machine bound counts machines,
 and neither route changes how many a round holds,
 only how long each is alive,
-so the outside route frees a slot 16.8 minutes sooner,
-on one footing;
+so the outside route frees a slot 16.6 minutes sooner on one footing;
 the 44000 MiB is the size a round names,
 which neither route changes;
-and this machine's memory pays 3.08 GiB of container cgroup peak
-(2.86 to 3.63 GiB across this round's and the earlier round's three runs)
-with two CPUs for 754 s,
+and this machine's memory pays 2.96 to 3.08 GiB of container cgroup peak
+and two CPUs for 754 to 834 s on the lock driver's route,
 against a `MemTotal` of 64,668,036 kB (61.7 GiB)
 and the other rounds' work on it,
 which `doc/handover/agents-at-once-on-this-machine.md` bounds by the count of agents
 and not by a build's memory.
+The number of builds that can run at once on this machine is not bounded by this design,
+and nothing measured what two of them do to each other.
 
-#### What this revision measured, on `b3-8-flex`
+#### What a smaller flexible size would be worth
 
-Two runs,
-one each,
-both on the size rounds name now,
-and each timed by its own log.
+The owner's text asked for "a 4 GiB guest" and said it gives "possibly eight small guests under the cap".
+The size the record named since is 8000 MiB,
+and the record's own words about a size are about growing,
+not shrinking:
+"A round whose arm does not fit says so and takes the next flexible size up."
+Every `b2`,
+`b3`,
+`c2`,
+`c3`,
+`r2` and `r3` size has a flexible twin;
+no `d2`,
+`i1`,
+`t1` or `t2` size has one
+(`doc/decision/mvm-gains-an-ovhcloud-backend-billed-by-the-second.md`,
+"Every OVHcloud machine is a flexible instance,
+2026-11-28").
+So a smaller flexible size exists in the offered families,
+and what this section holds about it is:
 
-The lock driver's own test target,
-built inside a machine of that size
-(`gb-i2-inside-lock-steps.txt`,
-`gb-i2-inside-lock-crate-build.log.txt`):
+- the arm from pushed binaries ran on `d2-4` with a 1.47 GiB peak and 1.85 GiB to spare,
+  and on `b3-8-flex` (see "The arm from pushed binaries on `b3-8-flex`");
+- `d2-4`'s whole hour is CA$0.03732 against `b3-8-flex`'s CA$0.09799,
+  and `d2` has no flexible twin,
+  so a round on it is not a flexible instance;
+- `c3-4` has a twin and its hour is CA$0.08919 in the sizes proposal's price list,
+  which is 0.91 of `b3-8-flex`'s hour,
+  so the money a smaller size saves is small
+  (`doc/planning/mvm-create-takes-vcpus-and-memory-and-picks-a-size.md`,
+  "The prices,
+  whole");
+- the slot arithmetic is what a smaller size changes:
+  a machine of 4000 MiB leaves room for eleven of them inside the 44000 MiB quota where five of 8000 MiB fit,
+  and that is the only one of the owner's two given aims ("possibly eight small guests under the cap") that a smaller size still serves;
+- a smaller machine's create and preparation are not cheaper in wall time:
+  `d2-4`'s preparation was 1,304.8 s against `b3-8-flex`'s 671 to 713 s,
+  on one core instead of two,
+  so a round's own clock is longer even where its hour costs less.
 
-- the machine:
-  `b3-8-flex`,
-  2 vCPUs,
-  `MemTotal` 7,937,936 kB (7.57 GiB),
-  Ubuntu 24.04.4 with kernel 6.8.0-136-generic
-  (`gb-i2-inside-lock-release.log.txt`);
-- create 88.1 s,
-  prepare 712.8 s,
-  the source push 10.3 s,
-  destroy 26.0 s;
-- the build,
-  by the guest's own log:
-  21:50:15Z to 22:06:05Z,
-  950 s,
-  and `cargo`'s own `Finished ... in 15m 50s`;
-- the guest's swap file of 6 GiB was made and left untouched.
+What a smaller flexible size would be worth is therefore a third or fourth slot at a small money saving and a longer round,
+and it is off the table unless the size answer is reopened,
+which this section does not ask for.
 
-The same target in a container on this host
-(`container-build-lock-b3-8-flex-2026-11-28T16-45Z.txt`):
-
-- 754 s from the container's start to its end,
-  of which the compiler ran 713 s (21:46:32Z to 21:58:25Z),
-  and `cargo`'s own line reads `Finished ... in 11m 48s`;
-- the container's own `memory.peak` reads 3,310,645,248 bytes (3.08 GiB);
-- two artifacts at the driver's crate path,
-  `GLIBC_2.39` each,
-  18,127,040 bytes of test binary and 32,623,152 bytes of wrapper,
-  packed into 20,442,085 bytes.
-
-The arm from those binaries,
-by the route the design gives,
-on a machine of the same size
-(`gb-o7-outside-lock-steps.txt`,
-`gb-o7-outside-lock-arm-direct.log.txt`):
-
-- the step found the pushed test binary at the driver's crate path with the container artifact's own sha256,
-  `d18461a2272d88386c833aee895c631cfc6ee8e338cfd742a8cc63c0a88838b9`;
-- it found no `cargo` on its own `PATH`,
-  and its `target` folder held only what the artifacts tarball had unpacked there;
-- the arm passed with all fifteen `LOCK` marker lines and no line starting with `SKIP`,
-  and the test binary's own summary reads
-  `test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1396 filtered out; finished in 0.53s`
-  (`gb-o7-outside-lock-arm.txt`).
-
-So one driver's arm has run from pushed binaries by the designed start,
-twice in all (on a size of 4 listed GiB,
-by the earlier round's script,
-and here on `b3-8-flex`,
-by the driver's own variables,
-test name and marker checks).
-
-Put beside each other:
-
-- the compiler spent 950 s in the guest and 713 s here,
-  a ratio of 1.33,
-  and the earlier round's two container runs give this host a spread of 690 s to 762 s,
-  so 713 s sits inside it;
-- the container's whole run,
-  754 s,
-  is 41 s longer than the preparation it overlaps,
-  712.8 s,
-  so a round that issues the build with its create waits 41 s at its push and pays for no other minute of it;
-- so the inside route puts 950 s of the guest's clock into the bill
-  and the outside route puts 41 s of it there,
-  before the artifact push the outside route adds and the inside one does not:
-  16.3 minutes of difference between the two windows as they read,
-  and 16.8 minutes,
-  CA$0.0275,
-  once each window is charged for what the other one took:
-  the inside one lacks the arm's own steps (the pool 3.8 s,
-  the arm 6.3 s and the pull 5.4 s),
-  and the outside one pays 13.0 s of push and unpack that the inside one never does.
-  By its parts the saving is 896 s:
-  the build's 950 s,
-  less the 41 s wait and the 13 s of push and unpack.
-
-#### What these two rounds did not measure
+#### What these rounds did not measure
 
 - A driver run of the outside route through the drivers' own code.
-  Both arms ran from the rounds' own scripts,
+  Every arm ran from the rounds' own scripts,
   which call the drivers' helpers and the drivers' own words;
   no driver's `all` step has run the route end to end.
+  The `create` is the step a driver cannot run on this backend as it stands,
+  because the recipe bounds it at 120 s.
 - The run-to-run spread of either arm:
-  one run on `d2-4` and one on `b3-8-flex` for the outside arm,
-  and one guest's build inside for the inside one.
+  the CachyOS build has two runs and its compiler's spread is 58 s on unchanged input,
+  and no arm has two runs on the same machine.
 - The alternation the first round was asked for:
   there was no second arm to alternate with.
 - A repeat of the forced act's container build:
@@ -2668,143 +3242,268 @@ Put beside each other:
 - The forced act's wrapper:
   `cargo test --lib --no-run` builds no binary,
   so that driver would need a second cargo word if its arm starts the wrapper.
-- The nine drivers whose builds nobody has run in a container.
-- The nextest archive route,
-  and the whole `target` folder pushed with the drivers' words unchanged:
-  both are described and neither ran.
-- The container's job count above one for this target:
-  every build here copied the driver's `--jobs 1`.
-- Any size but `b3-8-flex` for either route's price:
-  `d2-4`'s outside arm and this round's `b3-8-flex` one are two sizes,
-  each one run.
+- The fifteen drivers whose builds nobody has run in a container:
+  the lock driver's target and the forced act's library test are the two that have run.
+- The nextest archive route:
+  its shape is documented under "How an arm starts" and it did not run.
+- The whole `target` folder pushed with the drivers' words unchanged:
+  described and not run.
+- The container's job count at more than one job for any of these targets.
+- Any size but `b3-8-flex` and `d2-4` for either route's price:
+  each was one run.
+- A shared build at one crate path for every driver:
+  priced from the 2026-11-26 in-guest build and not built.
+- Two container builds on this host at once.
 - What an arm costs in wall time by harness:
   the 2026-11-26 cells' 1.13 s and 0.39 s are of an older revision of the crate,
-  whose suites then held 1,355 and 1,357 tests
-  (their cells filtered out 1,354 and 1,356),
-  against the 1,397 this revision's arm log filtered from (1 passed and 1,396 filtered out),
-  and today's 1.49 s came from `cargo nextest` and this round's 0.83 s from the test binary itself,
-  so neither is comparable with the other.
-- A machine of 4 listed GiB building this target inside itself:
-  the 2026-11-26 cell's build was a different,
-  larger target set.
-  The size rounds name now is 8 GB,
-  and the inside build fits there (measured above).
+  whose suites then held 1,355 and 1,357 tests,
+  against the 1,397 this revision's arm log filtered from,
+  and the three outside arms' 0.83 s,
+  0.53 s and 0.64 s came from the test binary itself,
+  so none is comparable with another.
 
 #### The questions for the owner
 
+Five questions.
+Each names every option with how it works,
+what a yes would store or change for good,
+what it gives up,
+a ranking with a reason for every adjacent pair,
+and what a yes would leave undecided.
+Question one is asked first;
+the other four are asked only if question one is not "keep building inside".
+
 **Question one:
-does the crate's test binaries' build leave the guest?**
+does the build of the crate's test binaries leave the guest?**
 
-Two things this question does not ask,
-because they are settled:
-what size a round names,
-which the record fixed at `b3-8-flex`,
-and how an arm starts from pushed binaries,
-which the design gives above (the pushed test binary,
-started directly).
+The trade turned round when the owner moved guest rounds to OVHcloud.
+The owner reopened this question for "possibly eight small guests under the cap",
+which is room on this machine,
+and then chose guests that take none of this machine's memory,
+so building outside no longer buys room here:
+it spends this machine's memory and two of its CPUs while a container build runs,
+and keeping the build in the guest spends none of it.
+What the question buys and spends now is rented minutes against this machine's memory,
+and the figures are the lock driver's route on `b3-8-flex` (13.0 minutes,
+CA$0.0213 outside,
+against 29.3 minutes,
+CA$0.0479 inside)
+and the forced act's container build for the heaviest case (1,128 s at 7.48 GiB of this machine's memory).
 
-What is measured on that size,
-one run each:
-
-- the inside route puts 950 s of the guest's clock into the bill and 2.88 GiB of the guest's own pages into the
-  machine,
-  and nothing of this host;
-- the outside route puts 41 s of the guest's clock into the bill before the artifact push and the unpack,
-  and 754 s at two CPUs with 3.08 GiB at the container's peak on this host;
-- the arm from pushed binaries passed twice,
-  once on a size of 4 listed GiB and once on `b3-8-flex`.
-
-- Build outside for every arm whose subject is not the build.
+- Build outside for every arm.
   How:
-  the helper builds the driver's target on this host,
-  issued with the create so that it overlaps the preparation;
-  the artifacts tarball is pushed beside the source tree and unpacked at the driver's crate path;
-  the driver's arm starts the pushed test binary.
-  On `b3-8-flex`:
-  12.7 minutes of machine and CA$0.0208,
-  and this host's two CPUs for 754 s with 3.08 GiB at the peak.
-  The six-machine bound:
-  one machine,
-  as before,
-  held 16.8 minutes less than the inside route held one,
-  on one footing,
-  so a slot frees sooner by that much.
-  The 44000 MiB:
-  8000 MiB,
-  unchanged,
-  because both routes run on the size a round names.
+  one helper starts the container build on this host when a driver's `all` step issues its create,
+  packs the executables cargo reported,
+  and the round pushes them and starts the arm from them;
+  the container's image and toolchain are question five's,
+  the number of builds is question three's,
+  where the code lives is question four's,
+  and how the arm starts is question two's.
+  Stores for good:
+  the helper and one call site per driver's build step,
+  one artifacts tarball per build in the run's log folder,
+  and every driver's arm step as question two leaves it.
   Gives up:
-  every driver's arm step
-  (nextest's filterset language,
-  its one process per test,
-  its status levels and its `SKIP [` line),
-  the libc margin,
-  and a container build per driver per commit on this host.
+  each driver's in-guest `cargo build` step,
+  the arm's nextest semantics as question two sets them,
+  and a compile per driver per commit on this machine.
 - Keep building inside the guest.
   How:
-  nothing changes in the drivers;
-  the guest compiles the narrowed target at one job behind its 6 GiB swap file,
-  and the size a round names must hold it.
-  On `b3-8-flex`:
-  29.1 minutes of machine and CA$0.0475,
-  15.8 of those minutes the compiler;
-  and this host pays nothing.
-  The six-machine bound:
-  one machine,
-  as before,
-  held 16.8 minutes longer than the outside route held one,
-  on one footing.
-  The 44000 MiB:
-  8000 MiB,
-  unchanged.
+  nothing changes;
+  the guest compiles the narrowed target at one job behind its 6 GiB swap file.
+  Stores for good:
+  nothing,
+  and no figure.
   Gives up:
-  nothing that exists today,
-  and it buys nothing either:
-  the rent pays for the compile and the round waits 950 s for it.
-- Build outside only for a round that holds more than one machine at once.
+  16.6 minutes of rent and a slot held that much longer on every round whose build fits the size,
+  and for the forced act the named size's fit is unshown,
+  which puts the record's next size up,
+  and about twice the hour,
+  in play for it.
+- Build outside only for the drivers whose build outlasts the create and the preparation.
   How:
-  both build paths exist side by side,
-  the drivers' in-guest build steps and the helper,
-  and a round that holds a second machine overlaps the build with it while a round of one machine builds inside.
-  On `b3-8-flex`:
-  the outside row's price on a round with a second machine,
-  and the inside row's on every other,
-  which is a difference of 16.8 minutes of rent per round between the two cases.
-  The six-machine bound:
-  unchanged,
-  and a gated round frees its slot later than an outside one by the same 16.8 minutes.
-  The 44000 MiB:
-  unchanged.
+  both build paths stay,
+  the in-guest build steps and the helper,
+  and a driver whose container build is longer than its machine's create and preparation uses the helper while every other driver builds inside.
+  Stores for good:
+  both paths,
+  and one measurement per driver to know which side it falls on.
   Gives up:
-  the saving on every round that has one machine,
-  and eleven in-guest build steps to keep working beside the helper.
-  It needs one rule this section does not have the code for:
-  what makes a round one that "holds more than one machine at once",
-  which today means a round running two drivers or keeping one guest while preparing another,
-  and nothing in the drivers tells them apart.
+  the saving on every round whose build is shorter than the 823.5 s of create,
+  preparation and source push,
+  which is the lock driver's route,
+  and the rule that decides which driver is which,
+  which nothing has measured.
 
 Ranking:
-build outside always > build outside only on multi-machine rounds > keep building inside,
-because outside delivers the 16.8 minutes and the 3.08 GiB of this host on every round,
-the gated option delivers them only on the rounds that hold a second machine,
-and keeping inside delivers neither and buys back nothing that today lacks.
+build outside for every arm > build outside only where the build outlasts the create and preparation > keep building inside,
+because outside delivers the 16.6 minutes and the freed slot on every round,
+the gated option delivers them only where a driver's build is longer than its machine's own create and preparation,
+and keeping inside delivers neither and pays the 16.6 minutes on every round it can serve.
 
-What a yes leaves undecided,
-by option:
+What a yes to the first option leaves undecided,
+and this is the whole list:
 
-- Outside always:
-  where the build code lives (question two) and which image it starts from (question three),
-  and the owner's exception to `BXD` that question three carries.
-- Keep building inside:
-  nothing else in this section;
-  questions two and three fall away.
-- Outside only on multi-machine rounds:
-  question two,
-  question three,
-  and the rule that tells a multi-machine round from a one-machine one,
-  which would have to be written into the drivers before any round is gated.
+- how an arm starts (question two),
+  which is not settled by anything recorded,
+  and which two of the eighteen drivers cannot take as they stand
+  (the step-19 rebuild and the start probe's arms);
+- how many builds a commit pays for (question three);
+- where the build code lives (question four);
+- which image builds (question five),
+  and with it the exceptions to `BXD` and to the base-image pinning rule that the chosen image needs;
+- the container's job count,
+  which every measured build copied at one job and nothing measured at more;
+- whether the preparation's compilers stay,
+  since the ZFS recipe's prepare builds OpenZFS and `cargo install cargo-nextest` in the guest whatever the route,
+  and the owner's text said the guest "runs no compiler";
+- how long a run folder keeps its per-commit artifacts tarballs;
+- whether the recommendation survives the crate split (see "How the crate split moves these figures");
+- the size a round names,
+  which the record settled at `b3-8-flex` and this question does not reopen.
 
 **Question two:
+how does an arm start from the binaries the container built?**
+
+Nothing recorded settles this.
+The owner's reopening text says nothing of an arm's start and adds "no driver changes before that".
+The section used to call it settled,
+and a yes to question one took the direct start and what it gives up without the owner having chosen them.
+
+- Start the pushed test binary directly.
+  How:
+  the driver's arm step runs the test binary the container reported,
+  at its own path,
+  with the driver's four variables,
+  the driver's test name as libtest's one substring filter,
+  and the driver's own marker checks afterwards;
+  an arm that runs ignored tests passes libtest's `--include-ignored`.
+  Stores for good:
+  one arm step per driver,
+  its start changed from `cargo nextest run` to the pushed binary,
+  and the driver's checks kept
+  (exit status,
+  the fifteen `LOCK` markers,
+  and the `^SKIP` check the test's own line survives).
+  Gives up:
+  nextest's filterset language,
+  nextest's one process per test,
+  so a test that hangs or leaves global state takes the run with it,
+  and nextest's status levels and slow-timeout.
+- `cargo nextest run --archive-file`,
+with no remap,
+  because the paths are the same in the container and the guest.
+  How:
+  the container builds a nextest archive beside the binaries,
+  the round pushes it,
+  and nextest extracts the archive and runs the binaries from it,
+  so the guest needs no `target` folder;
+  each driver's nextest words stay (its filterset,
+  `--no-capture`,
+  `--status-level` and `--run-ignored`),
+  and its cargo words cannot,
+  because an archive refuses them;
+  the archive's metadata names the crate path the guest also holds.
+  Stores for good:
+  one archive per build,
+  and no driver's arm words changed.
+  Gives up:
+  nothing measured,
+  and it needs the guest's nextest and the archive's format to agree;
+  it has never run,
+  and its one known constraint is that a test which reads a file needs the source tree at the same path,
+  which the round's source push keeps there.
+- Push the whole `target` folder and leave the drivers' words unchanged.
+  How:
+  the container's `target` folder travels as one tarball and the guest unpacks it where cargo would have written it.
+  Stores for good:
+  a push of the whole folder per build.
+  Gives up:
+  nothing the archive route does not also give up,
+  and it is the largest push of the three;
+  nothing shows cargo judges such a folder fresh in a guest.
+
+Ranking:
+the direct start > the nextest archive > the whole `target` folder,
+because the direct start is the only shape that has run
+(three arms:
+`gb-o1`,
+`gb-o7` and `gb-r1`),
+the archive would keep every driver's nextest words and has never run,
+and the whole folder delivers nothing the archive does not and pushes the most.
+
+What a yes leaves undecided:
+which arms take the chosen shape,
+what each filterset arm's single substring becomes,
+what the five `--run-ignored all` arms pass,
+whether the archive route is tried later beside the chosen one,
+and what happens to a test that hangs once nextest's one-process-per-test boundary is gone.
+
+**Question three:
+one build for each driver,
+or one build for every driver?**
+
+The owner's words say "once per commit".
+The design makes one build for each driver,
+which departs from them,
+and this question is whether to keep that or to go back to the owner's shape.
+
+- One build for each driver,
+per commit.
+  How:
+  each driver's build step asks the helper for its own crate path,
+  its own cargo words and its own target,
+  and every driver's binaries come from a build of that driver's own words.
+  Stores for good:
+  eighteen call sites and eighteen artifacts tarballs a commit,
+  and each driver's own path and flags.
+  Gives up:
+  the owner's "once per commit",
+  since a commit pays eighteen builds on this machine.
+- One shared build at one crate path,
+per commit,
+whose binaries every driver's arm starts.
+  How:
+  one crate path for every driver,
+  one build with a superset of the features and both profiles
+  (`--release --tests --bins --features test-only-switches` and a debug `--tests`),
+  and each driver's arm starts the binary it needs from that one build.
+  Stores for good:
+  one path every driver moves to,
+  one artifact set per commit,
+  and every driver's arm reading a path it does not choose.
+  Gives up:
+  each driver's narrowed target,
+  which is what makes the lock driver's build fit a small guest today,
+  and it needs a container build of that shape to exist before it can be ranked on anything.
+- One build for each driver now,
+and the shared build once a container build of that shape is measured.
+  How:
+  the per-driver shape ships first,
+  and the shared shape follows only when one container build of `--release --tests --bins` plus the debug `--tests` build
+  has been timed on this host and its peak read.
+  Stores for good:
+  the per-driver call sites now,
+  and one measurement before a second change.
+  Gives up:
+  the owner's "once per commit" until that measurement exists,
+  and it puts a second change to the same steps later.
+
+Ranking:
+one build for each driver now,
+then the shared build once measured > one build for each driver for good > the shared build now,
+because the sequence reaches the owner's shape without ranking on a build nobody has run,
+keeping each driver's own build delivers the same binaries for eighteen compiles a commit,
+and the shared build now ranks on a build whose size and peak are unmeasured and whose wider target set is the one measured at 7.29 GiB in a guest.
+
+What a yes leaves undecided:
+the container's job count,
+which features the superset holds and whether the start probe's raise-deadline feature belongs in it,
+what a shared build's peak is on this machine,
+and whether every driver can move to one crate path,
+since each driver's binaries bake that path and two drivers' fixtures name their own.
+
+**Question four:
 where does the container build live?**
 
 Asked only if question one is not "keep building inside".
@@ -2812,28 +3511,33 @@ Asked only if question one is not "keep building inside".
 - One shared helper in `package/git-policy/cli/bin/`,
   `mvm-guest-test-binaries.ts`,
   called by every driver's build step with its crate path,
-  its cargo words and the executables it expects:
+  its cargo words and the executables it expects.
+  How:
   the image,
   the toolchain,
   the packing and the `readelf` floor check are written once,
-  and the artifacts tarball's name and place are one rule;
-  it changes each driver's build step from one guest command to one call,
-  plus its arm step as question one's design gives it,
-  and it adds one argument list per driver to keep right.
-- A step inside each driver:
+  and the artifacts tarball's name and place are one rule.
+  Stores for good:
+  one helper and one argument list per driver to keep right.
+  Gives up:
+  a driver reading its own build end to end,
+  which today it can.
+- A step inside each driver.
+  How:
   each driver reads whole and can be changed without touching another,
   and the image,
   the toolchain install,
-  the packing and the floor check are written eleven times,
-  once per driver that builds,
-  which is the shape this package's helpers were collapsed out of in issue 6612;
-  it changes the same steps as the helper does.
+  the packing and the floor check are written eighteen times.
+  Stores for good:
+  eighteen copies of the image and the floor check.
+  Gives up:
+  one place to correct when the image or the toolchain moves,
+  which is why this package's helpers were collapsed into one in issue 6612.
 
 Both deliver the same artifacts and the same rented minutes.
 A published image with the toolchain baked is not an alternative to either:
 it changes what the helper or the per-driver step starts,
-and it saves the
-39 s of the lock build's 801 s and 37 s of the forced act's 1,128 s that lie outside `cargo`
+and it saves the 39 s of the lock build's 801 s and 37 s of the forced act's 1,128 s that lie outside `cargo`
 (apt and rustup),
 at the cost of an image to build,
 tag and publish per toolchain change.
@@ -2847,108 +3551,216 @@ because both deliver the same artifacts and minutes,
 and the helper leaves one copy of the image,
 the toolchain,
 the packing and the floor check to keep correct,
-while a step per driver leaves eleven.
+while a step per driver leaves eighteen.
 
-**Question three:
+What a yes leaves undecided:
+whether a published image follows,
+who owns the image constant,
+and how the helper reports a build that fails.
+
+**Question five:
 which image builds the binaries?**
 
-- `docker.io/library/ubuntu:24.04`,
-  by digest,
-  with the recipe's pinned Rust 1.100.0 installed inside every build:
-  measured twice on this target and once on the forced act's,
-  its glibc is 2.39 and every artifact's floor is exactly `GLIBC_2.39`,
-  which is the guest's own,
-  so a binary that needs one newer symbol would not start and the helper's floor check is what catches it;
-  it needs an exception to `AGENTS.md` rule `BXD`,
-  which no recorded exception covers,
-  and it gives up any margin on libc.
-- CachyOS,
-  the newest image the host runs,
-  with `cargo-zigbuild` targeting glibc 2.39
-  (`doc/decision/container-base-distro.md`,
-  "Binaries a development image builds for the host",
-  the owner's answer "Build for an older glibc"):
-  it needs no exception and gives a libc margin by construction,
-  and nothing here built this crate's test targets under it,
-  so whether it links them is unmeasured;
-  it gives up the measured image for an unmeasured one.
-- Fedora 43:
-  struck out rather than offered.
-  Its glibc is newer than the guest's,
-  so binaries built there would need a newer glibc than Ubuntu 24.04 has,
-  which is the reverse of what this section first claimed,
-  and this document's own account of the floors says so
-  ("The glibc floor of the binaries,
-  and the guest's own").
+- `docker.io/library/ubuntu:24.04` on its `24.04` tag,
+  with the recipe's pinned Rust 1.100.0 installed inside every build.
+  How:
+  the helper names the image by its tag,
+  installs the packages the crate's build needs,
+  then the recipe's pinned toolchain,
+  and builds at the driver's crate path.
+  Stores for good:
+  one image constant carrying a tag,
+  and a Rust version that must move with `RUST_TOOLCHAIN` in `run-fixture.ts`.
+  Gives up:
+  an exception to `AGENTS.md` rule `BXD`,
+  which sends every container to the newest CachyOS image the host runs,
+  under which test binaries a guest runs are none of the recorded exceptions,
+  and a departure from "Base images carry no version tag and no digest",
+  which the release images already depart from for exactly this reason:
+  "the tag is what fixes the glibc floor".
+- The newest CachyOS image the resolver picks,
+  which is `docker.io/cachyos/cachyos-v4:latest` on this host,
+  with `cargo-zigbuild` targeting glibc 2.39.
+  How:
+  the helper names the image the repository's resolver answers,
+  installs `zig` and `cargo-zigbuild` from the image's own packages,
+  installs the recipe's pinned toolchain,
+  and builds with `--target x86_64-unknown-linux-gnu.2.39`,
+  which writes under `target/x86_64-unknown-linux-gnu/release/`.
+  Stores for good:
+  no exception at all,
+  a base on the `latest` tag like every other base here,
+  and the target triple inside the artifacts' paths.
+  Gives up:
+  80 to 83 s more of the container's wall time per lock build (834.4 s and 836.5 s against 754 s),
+  a path that names the triple,
+  and the two measurements this image has.
+- `docker.io/library/ubuntu:24.04` by digest.
+  How:
+  the same as the tag option,
+  with the image named by its digest.
+  Stores for good:
+  a digest that never moves.
+  Gives up:
+  the same `BXD` exception as the tag option,
+  and a second departure from the base-image rule,
+  which the record's own words make for no gain the digest shows over the tag.
 
-The `mvm` template image the section first offered is struck out too:
-on OVHcloud a guest boots the provider's catalogue image,
-resolved by name in `package/mvm/cli/src/backend/ovh/images.ts`,
-and there is no `mvm` template there,
-nor could a provider's disk image be a container base.
+CachyOS's own glibc with no cross-linker is not offered:
+its binaries would need symbols the guest's 2.39 has not,
+and the helper's floor check would refuse them.
 
 Ranking:
-Ubuntu 24.04 by digest > CachyOS with `cargo-zigbuild`,
-because both can deliver binaries that start in the guest and only Ubuntu's did here,
-and CachyOS would then need a build nobody has run;
-no third option survives.
-A yes to Ubuntu 24.04 is also a yes to the `BXD` exception,
-and it leaves the libc margin where it is,
-at zero.
+Ubuntu 24.04 on its tag > CachyOS with `cargo-zigbuild` > Ubuntu 24.04 by digest,
+because the tag delivers the measured binaries with four builds and two arms behind them and 80 s less per build than CachyOS,
+CachyOS delivers a starting binary from two builds and one arm without any exception,
+and the digest delivers the same binaries as the tag while departing from the base-image rule twice where the tag departs once under a precedent the record already keeps.
 
-**Question four is gone.**
-It asked what `mvm` must offer for a smaller guest,
-and `main` has it:
-`--vcpus` and `--memory` as floors,
-the cheapest size that fits on OVHcloud,
-and the size's name in the guest's own `meta.json`
-(`package/mvm/cli/src/backend/size-request.ts`,
-`package/mvm/cli/src/vm-sizes.ts`).
-A round names its size with those floors or with `--server-type` or `MVM_OVH_FLAVOR`,
-never both,
-and rounds name `b3-8-flex` from 2026-11-28
-(`doc/decision/mvm-gains-an-ovhcloud-backend-billed-by-the-second.md`,
-"Every OVHcloud machine is a flexible instance,
-2026-11-28").
-The question's first option stated the unit wrongly (`<MiB>` where the flag takes GiB),
-its claim that the round measured the flag was false (the round changed one constant in a copy of the dist
-and made no guest with it),
-and its third option described a state that backend does not offer:
-a guest of 8,192 MiB is not something a round can ask for there,
-whose sizes are named by the provider.
+What a yes leaves undecided:
+which digest or tag is written into the helper,
+whether the `BXD` exception is recorded in `doc/decision/container-base-distro.md`,
+how the image follows the recipe's `RUST_TOOLCHAIN`,
+and who re-measures the floors when a base image moves.
 
-The transfer to an OVHcloud guest is no longer a question.
-The shared folder the arm scripts name is made where no share is mounted,
-`mvm push` writes it over `scp`,
-and this round's outside arm pushed 35,041,511 bytes in 13.2 s there,
-unpacked them at the crate path in 6.7 s,
-ran the arm and pulled its log back
-(`gb-o1-outside-lock-steps.txt`).
-The nextest archive route of the section "What can place them where the guest finds them"
-stays a separate decision:
-it would need the crate's 42 `env!` path sites changed,
-and nothing here measured it.
+#### How the crate split moves these figures
 
+The owner shelved this document because "the crate split will move the figures",
+and the split moves these in particular:
 
-Question one,
-ready to paste:
+- the inside build's 950 s and its 2.88 GiB of `gb-i1`'s `AnonPages`,
+  which measure today's single wrapper crate;
+- the container build's 754 s (Ubuntu) and 834.4 and 836.5 s (CachyOS),
+  whose `cargo` time is what a smaller crate shortens;
+- the 18 drivers,
+  which is a count of drivers that build this one crate today and may build several after the split;
+- the 46 compile-time path sites,
+  the 27 and 97 occurrences of the lock crate path in its pair,
+  and the artifacts' sizes.
+
+The recommendation is expected to survive it,
+because the reason for it does not depend on the crate's size.
+A smaller crate makes the guest's build and the container's build cheaper by the same kind of amount,
+and the part of the container's time that does not shrink is the fixed one outside `cargo`,
+which was 39 s of the lock build's 801 s and 37 s of the forced act's 1,128 s on this host.
+For the outside route to lose,
+the split would have to cut the guest's build below that fixed cost,
+which at these figures is an order of magnitude,
+and no round here says it will.
+The ranking between the two routes could change if the split moved a driver's build so far down that a round's own wait for a container build,
+rather than its rented minutes,
+decided the round;
+the wait measured in "What this revision measured,
+on `b3-8-flex`" is the number to compare then.
+
+#### The paste texts
+
+Each question,
+ready to paste into the question tool.
+Each says how every option it ranks works,
+what it gives up,
+and why it ranks where it does.
+
+Question one:
 
 ```text
-# doc/planning/mvm-guest-memory-held-for-a-rounds-life.md: should the crate's test binaries be built outside the guest?
-Measured on b3-8-flex, the size rounds name now, one run each. The build inside a guest of that size takes 950 s of the
-machine's clock and 2.88 GiB of the guest's own pages, and the round costs 29.1 minutes of rent, CA$0.0475. The same
-target in a container on this host takes 754 s at two CPUs with 3.08 GiB of cgroup memory at its peak; issued with the
-create it overlaps the preparation (712.8 s) and leaves 41 s of the machine's clock, so a round of pushed binaries
-costs 12.7 minutes, CA$0.0208, and the arm from those binaries passed twice, once on a size of 4 listed GiB and once
-on b3-8-flex.
-Build outside for every arm whose subject is not the build (Recommended): pro, 16.8 minutes less rent per round and
-3.08 GiB of this host's memory instead, on every round. Con, every driver's arm step changes (nextest's filterset, one
-process per test, its status levels and its SKIP line), no libc margin, and a container build per driver per commit.
-Keep building inside: pro, nothing changes and every arm keeps its subject. Con, 16.8 minutes more rent per round.
-Ranking: outside always > outside only on multi-machine rounds > inside, because outside delivers that saving on every
-round, the gated option only where a round holds a second machine, and inside delivers none and buys nothing back.
+# doc/planning/mvm-guest-memory-held-for-a-rounds-life.md: does the build of the crate's test binaries leave the guest?
+Measured on b3-8-flex, the size rounds name now, one run each. Inside: the machine is billed 29.3 minutes, CA$0.0479,
+for a 950 s build and pays nothing on this machine. Outside: 13.0 minutes, CA$0.0213, with this machine compiling for
+754 s at 3.08 GiB for the lock driver and 1,128 s at 7.48 GiB for the forced act; the arm from those binaries passed
+three times, on d2-4, on b3-8-flex and on b3-8-flex again. Like for like the outside round is 16.6 minutes, CA$0.0271,
+cheaper and frees one of five machine slots that much sooner. The owner reopened this question for room on this machine
+and then moved guests to OVHcloud, where a guest uses none of this machine's memory, so outside now spends this
+machine's memory instead of buying it.
+Build outside for every arm (Recommended): how, a helper builds in a container on this host when the round issues its
+create, packs the binaries, and the guest starts its arm from them. Pro, 16.6 minutes less rent and a slot freed 16.6
+minutes sooner on every round. Con, every driver's arm step changes, and a compile per driver per commit runs on this
+machine.
+Build outside only where the build is longer than the create and preparation: how, both paths stay and only the forced
+act's kind of driver builds outside. Pro, the saving on the heavy rounds and no host compile on the light ones. Con,
+the lock driver's rounds give up the 16.6 minutes to save a build this machine would absorb, and nothing measured
+which driver is which.
+Keep building inside: how, nothing changes. Pro, no host compile. Con, 16.6 minutes more rent per round and a slot held
+that much longer, and whether the forced act's build fits b3-8-flex is unshown, so the record's next size up,
+b3-16 at about twice the hour, is in play for that driver.
+Ranking: outside every arm > outside only where the build outlasts the create and preparation > inside, because outside
+delivers the saving on every round, the gated option only on the heavy drivers, and inside delivers none.
+A yes also leaves open: how an arm starts, how many builds a commit pays for, where the code lives, which image, the
+container's job count, whether the guest's preparation keeps its compilers, and whether the crate split moves this.
 ```
 
+Question two:
+
+```text
+# doc/planning/mvm-guest-memory-held-for-a-rounds-life.md: how does an arm start from the container's binaries?
+Start the pushed test binary directly (Recommended): how, the driver runs the test binary the container reported, with
+its own variables, its test name as libtest's one substring filter, its marker checks, and --include-ignored where the
+arm runs ignored tests. Pro, it has run three times and keeps the SKIP check the test prints itself. Con, nextest's
+filterset language, its one process per test, its status levels and its slow-timeout are gone.
+cargo nextest run --archive-file, no remap: how, the container builds a nextest archive and the guest runs it, so each
+driver's nextest words stay and its cargo words drop out, which an archive refuses. Pro, no filterset changes and the
+guest needs no target folder. Con, it has never run, and it needs the guest's nextest and the archive's format to
+agree.
+Push the whole target folder: how, the container's target folder travels and the drivers' words stay. Pro, the words
+stay. Con, the largest push, and nothing shows cargo judges such a folder fresh in a guest.
+Ranking: direct > archive > whole target, because the direct start is the only shape that has run, the archive would
+keep every arm's nextest words and has never run, and the whole folder gives nothing the archive does not.
+A yes leaves open: which arms take the shape, what each filterset becomes, what happens to a test that hangs, and
+whether the archive is tried later.
+```
+
+Question three:
+
+```text
+# doc/planning/mvm-guest-memory-held-for-a-rounds-life.md: how many builds does a commit pay for?
+One build for each driver now, the shared build once it is measured (Recommended): how, the per-driver shape ships and
+one container build of the shared shape is timed before anything moves to it. Pro, it reaches the owner's "once per
+commit" on evidence. Con, it changes the same steps twice.
+One build for each driver for good: how, every driver asks for its own path, words and target. Pro, each driver keeps
+its narrowed target, which is what fits a small guest. Con, a commit pays eighteen builds on this machine.
+One shared build per commit: how, one crate path, --release --tests --bins with the features and a debug --tests build,
+and every driver's arm starts from it. Pro, the owner's shape and one compile a commit. Con, it ranks on a build nobody
+has run, every driver moves to one path, and it gives up the narrowed target measured at 2.88 GiB.
+Ranking: sequence > per driver > shared now, because the sequence reaches the owner's shape without ranking on an
+unmeasured build, per driver delivers the same binaries for eighteen compiles, and shared now ranks on a build whose
+peak is unmeasured.
+A yes leaves open: the job count, the feature superset, the shared build's peak, and whether every driver can move to
+one crate path.
+```
+
+Question four:
+
+```text
+# doc/planning/mvm-guest-memory-held-for-a-rounds-life.md: where does the container build live?
+One shared helper, bin/mvm-guest-test-binaries.ts (Recommended): how, every driver's build step calls it with its crate
+path, its cargo words and the executables it expects. Pro, the image, the toolchain, the packing and the floor check are
+written once. Con, a driver no longer reads its own build end to end.
+A step inside each driver: how, each driver carries its own copy. Pro, each driver reads whole. Con, eighteen copies of
+the image and the floor check to keep correct, which is the shape issue 6612 collapsed.
+Ranking: helper > per-driver step, because both deliver the same artifacts and minutes and the helper leaves one copy
+to keep right.
+A yes leaves open: whether a published image with the toolchain follows, who owns the image constant, and how a failed
+build is reported.
+```
+
+Question five:
+
+```text
+# doc/planning/mvm-guest-memory-held-for-a-rounds-life.md: which image builds the binaries?
+Ubuntu 24.04 on its tag (Recommended): how, the helper names ubuntu:24.04, installs the crate's packages, then the
+recipe's pinned Rust 1.100.0, and builds at the driver's crate path. Pro, four builds and two arms of evidence, and 80 s
+less per build than CachyOS. Con, an exception to BXD, and a departure from "Base images carry no version tag and no
+digest" under the release images' own precedent, "the tag is what fixes the glibc floor".
+CachyOS v4 latest with cargo-zigbuild targeting glibc 2.39: how, the resolver's image, zig and cargo-zigbuild from its
+packages, and --target x86_64-unknown-linux-gnu.2.39. Pro, one build and one arm of evidence, and no exception at all.
+Con, 834.4 s against 754 s, and the target triple in the artifacts' paths.
+Ubuntu 24.04 by digest: how, the tag option with a digest. Pro, an image that never moves. Con, the same BXD exception
+and a second departure from the base-image rule, for no measured gain over the tag.
+Ranking: Ubuntu on its tag > CachyOS with zigbuild > Ubuntu by digest, because the tag has four builds and two arms and
+is 80 s faster, CachyOS delivers a starting binary with no exception from one build, and the digest departs twice where
+the tag departs once.
+A yes leaves open: the digest or tag written into the helper, whether the BXD exception is recorded, how the image
+follows RUST_TOOLCHAIN, and who re-measures the floors when a base image moves.
+```
 ### Should mvm's guests be smaller than 8,192 MiB?
 
 What it would change:
@@ -2962,7 +3774,7 @@ What is measured,
 one run per guest:
 
 - the one guest that built the crate used 7,641,948 kB (7.29 GiB) of its own `AnonPages`
-  of a 7,755 MiB `MemTotal`,
+  of a 7,941 MiB `MemTotal`,
   with `MemAvailable` down to 88,740 kB (86.7 MiB).
   That is what the build used with cargo's default jobs,
   not what it needs:
@@ -2982,7 +3794,7 @@ one run per guest:
 
 The guest that only ran prebuilt binaries peaked at 1,541,700 kB (1.47 GiB) of its own `AnonPages`
 over its whole life,
-so it used far less than its 7,755 MiB;
+so it used far less than its 7,941 MiB;
 no run here gave that guest less.
 What would make a smaller default affordable is therefore the build's location,
 which "Should the crate's test binaries be built outside the guest?"
@@ -3125,7 +3937,7 @@ Ranking: no > yes, because no costs nothing and yes begins with a driver change 
 - A machine of 4 listed GiB running this driver's narrowed build:
   the revision that answered the gate read built it once on `b3-8-flex`,
   which is smaller than 8,192 MiB (8000 MiB stated,
-  7,757 MiB of `MemTotal`) and fits,
+  7,752 MiB of `MemTotal`) and fits,
   so what stays unmeasured is the 4 GiB size and not "a smaller guest".
 - A driver run of the container's binaries through the driver's own code:
   this round's outside arm ran the container's test binary with the driver's own flags on a rented machine,
@@ -3152,7 +3964,7 @@ Ranking: no > yes, because no costs nothing and yes begins with a driver change 
   large enough to build and small enough to give memory back.
 - The container build's time against the guest build's,
   at more than one run of each:
-  two container runs and one guest run are all this round has.
+  five container builds and the guest runs behind them are all this round has.
 - Windows and Fedora guests,
   and the Hetzner backend.
 - The nextest archive route of the section "What can place them where the guest finds them",
