@@ -231,6 +231,8 @@ fn unchecked_message(
 ///  A run that exits successfully without printing one record is a failure too:
 ///  the compiler never saw the package,
 ///  and the sentence the caller built from the driver check names the cause when one was recorded.
+///  The `--debug` note is written only after both tests,
+///  because a package that a failed run or a silent run left unchecked must not be reported as checked.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -296,10 +298,6 @@ pub(crate) fn check_package(
     outcome
         .findings
         .extend(findings_from(parsed.reports.as_slice(), directory, targets));
-    outcome.notes.push(format!(
-        "{RULE} checked {subject}: {} report(s) from the compiler",
-        parsed.reports.len()
-    ));
     if !run.success {
         outcome.findings.push(processing_failure(
             manifest_name.as_str(),
@@ -314,7 +312,12 @@ pub(crate) fn check_package(
             file_start(),
             unchecked_message(&run, subject.as_str(), driver_sentence),
         ));
+        return outcome;
     }
+    outcome.notes.push(format!(
+        "{RULE} checked {subject}: {} report(s) from the compiler",
+        parsed.reports.len()
+    ));
     return outcome;
 }
 

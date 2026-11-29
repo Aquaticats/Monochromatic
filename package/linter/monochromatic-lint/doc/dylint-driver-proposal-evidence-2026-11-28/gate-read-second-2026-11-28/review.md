@@ -10,6 +10,18 @@ as `git show 8638a53928:<path>` holds it (2011 lines).
 Everything below was read at that commit unless a path says otherwise.
 This read changed nothing in the repository and nothing on GitHub.
 
+Note added on 2026-11-28:
+the scripts this read cites by name and line
+(`m2-in-container.sh`,
+`m3-in-container.sh`,
+`m5-in-container.sh`) were removed on 2026-11-28,
+when the repository's rule that a script is a TypeScript file reached them;
+`git show 1ff9550081:<path>` and `git show 3a5f697cae:<path>` read the text each line citation refers to,
+and their output stays in the folders beside this file.
+The citation probe became `probe-citation-spot-check.ts` in the same round,
+with the same output.
+The inventory is `../evidence-scripts-become-typescript-2026-11-28/README.md`.
+
 ## Counts
 
 - High: 4.
@@ -77,7 +89,7 @@ Probe files kept beside this file:
 `probe-measurement-claims-vs-kept-logs.txt` (which statuses, times and causes have a line in a kept log;
 the M3 recount),
 `probe-issue-6316-comments.txt`,
-`probe-citation-spot-check-script.sh` and `probe-citation-spot-check-output.txt`,
+`probe-citation-spot-check.ts` (was `probe-citation-spot-check-script.sh`) and `probe-citation-spot-check-output.txt`,
 `probe-readme-line-drift.txt`,
 `probe-answers-in-words-only-grep.txt`,
 `probe-agents-md-search-for-the-two-readers.txt`,
