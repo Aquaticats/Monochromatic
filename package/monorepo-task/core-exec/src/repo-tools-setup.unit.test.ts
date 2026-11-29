@@ -21,6 +21,7 @@ import {
 import { join, } from 'node:path';
 
 import {
+  binstallSource,
   createStepFixture,
   releaseProgramSource,
   type StepFixture,
@@ -68,6 +69,26 @@ const X64_TARGET = 'x86_64-unknown-linux-gnu';
  Rust target triple of the arm64 runner.
  */
 const ARM64_TARGET = 'aarch64-unknown-linux-gnu';
+
+/**
+ Crate the cargo-install route installs in these tests.
+ */
+const NEXTEST_CRATE = 'cargo-nextest';
+
+/**
+ Version the lock records for {@link NEXTEST_CRATE}.
+ */
+const NEXTEST_VERSION = '0.9.152';
+
+/**
+ Version the lock records for the installer both routes read.
+ */
+const BINSTALL_VERSION = '1.29.0';
+
+/**
+ Address the installer's archive is served from in these tests.
+ */
+const BINSTALL_ARCHIVE_URL = 'https://example.invalid/cargo-binstall.tgz';
 
 /**
  Address the release assets of a crate are served from.
@@ -242,6 +263,69 @@ async function hasRecord(
 }
 
 /**
+ The lines the stand-in installer recorded, one parsed record each.
+
+ @param fixture - Runner that holds them
+
+ @returns One record per install the step started
+
+ @example
+ ```ts
+ const calls = await binstallCalls(fixture,);
+ ```
+ */
+async function binstallCalls(fixture: StepFixture,): Promise<readonly unknown[]> {
+  return (await readFile(join(fixture.records, 'binstall-calls.jsonl',), 'utf8',))
+    .split('\n',)
+    .filter(function isRecord(line: string,) {
+      return line !== '';
+    },)
+    .map(function parse(line: string,) {
+      return JSON.parse(line,) as unknown;
+    },);
+}
+
+/**
+ The lock rows the cargo-install route reads: the installer's archive and the crate's version and program, with no
+ archive of the crate itself, as `toolchain.lock.json` holds `cargo nextest`.
+
+ @param archive - Packed stand-in installer archive the row names
+
+ @returns A lock as `toolchain.lock.json` holds it
+
+ @example
+ ```ts
+ await fixture.writeLock(cargoInstallLock({ archive, },),);
+ ```
+ */
+function cargoInstallLock(
+  {
+    archive,
+    version = NEXTEST_VERSION,
+    program = NEXTEST_CRATE,
+  }: {
+    readonly archive: { readonly path: string; readonly sha256: string; };
+    readonly version?: string;
+    readonly program?: string;
+  },
+): unknown {
+  return {
+    tools: {
+      'cargo-binstall': {
+        version: BINSTALL_VERSION,
+        artifacts: {
+          'linux-x64': { url: BINSTALL_ARCHIVE_URL, sha256: archive.sha256, },
+        },
+      },
+      [`cargo:${NEXTEST_CRATE}`]: {
+        version,
+        bins: [program,],
+      },
+    },
+  };
+}
+
+/**
  Checks that the fake secret is in no stream or runner file of a run.
 
  @param run - What the step left behind
@@ -407,7 +491,7 @@ await describe({
         const run = await runSetup({ fixture, tools: 'file-enforcer bogus', platform: 'Linux-X64', },);
         expect(run.status,).toBe(1,);
         expect(run.stderr,).toBe(
-          `::error::repo-tools-setup: unknown tool 'bogus'. The tools input takes names separated by blanks, from: mpm-shadow, file-enforcer, cargo-shadow, git-policy-cli.\n`,
+          `::error::repo-tools-setup: unknown tool 'bogus'. The tools input takes names separated by blanks, from: mpm-shadow, file-enforcer, cargo-shadow, git-policy-cli, monochromatic-lint, nextest.\n`,
         );
         expect(run.stdout,).toContain('file-enforcer 1.2.3-fake\n',);
         expect(run.githubPath,).toBe('',);
@@ -649,6 +733,184 @@ await describe({
         expect(run.stderr,).toBe(
           `::error::repo-tools-setup: toolchain.lock.json has no cargo:monochromatic-git-policy-cli archive row for linux-x64; run 'mpm-shadow update'\n`,
         );
+      },
+    },),
+    it({
+      name: 'installs the repository linter from the archive row of the lock',
+      fn: async function installsLinter() {
+        await using fixture = await createStepFixture();
+        /**
+         The release archive the lock row names, with the program inside one top folder as a release has it.
+         */
+        const archive = await fixture.makeArchive({
+          name: 'linter-x64.tar.gz',
+          top: 'monochromatic-lint-0.5.2-alpha.31-x86_64-unknown-linux-gnu',
+          members: { 'monochromatic-lint': releaseProgramSource(), },
+        },);
+        await fixture.writeLock({
+          tools: {
+            'cargo:monochromatic-lint': {
+              version: '0.5.2-alpha.31',
+              artifacts: {
+                'linux-x64': { url: 'https://example.invalid/linter-x64.tar.gz', sha256: archive.sha256, },
+              },
+            },
+          },
+        },);
+        await fixture.answerCurl([
+          { urlIncludes: 'https://example.invalid/linter-x64.tar.gz', status: 200, bodyFile: archive.path, },
+        ],);
+        const run = await runSetup({ fixture, tools: 'monochromatic-lint', platform: 'Linux-X64', },);
+        expect(run.status,).toBe(0,);
+        expect(run.stdout,).toContain('monochromatic-lint 1.2.3-fake\n',);
+        expect(
+          await readdir(join(fixture.runnerTemp, 'repo-tools-bin',),),
+        ).toEqual(['monochromatic-lint',],);
+        expect(run.githubPath,).toBe(`${join(fixture.runnerTemp, 'repo-tools-bin',)}\n`,);
+      },
+    },),
+    it({
+      name: 'names the lock row and the fix when the lock has no archive row of this platform for the repository linter',
+      fn: async function linterRowMissing() {
+        await using fixture = await createStepFixture();
+        await fixture.writeLock({ tools: { 'cargo:monochromatic-lint': { version: '0.5.2-alpha.31', artifacts: {}, }, }, },);
+        const run = await runSetup({ fixture, tools: 'monochromatic-lint', platform: 'Linux-X64', },);
+        expect(run.status,).toBe(1,);
+        expect(run.stderr,).toBe(
+          `::error::repo-tools-setup: toolchain.lock.json has no cargo:monochromatic-lint archive row for linux-x64; run 'mpm-shadow update'\n`,
+        );
+      },
+    },),
+    it({
+      name: 'installs nextest with the locked cargo-binstall, at the version the lock records, and puts its cabinet on PATH',
+      fn: async function installsNextest() {
+        await using fixture = await createStepFixture();
+        /**
+         The installer's archive, flat as `cargo-binstall` publishes it: its program at the root, in no folder.
+         */
+        const archive = await fixture.makeArchive({
+          name: 'cargo-binstall.tgz',
+          top: '',
+          members: { 'cargo-binstall': binstallSource(), },
+        },);
+        await fixture.writeLock(cargoInstallLock({ archive, },),);
+        await fixture.answerCurl([
+          { urlIncludes: BINSTALL_ARCHIVE_URL, status: 200, bodyFile: archive.path, },
+        ],);
+        const run = await runSetup({
+          fixture,
+          tools: 'nextest',
+          platform: 'Linux-X64',
+          extra: { FAKE_BINSTALL_PROGRAM: NEXTEST_CRATE, },
+        },);
+        expect(run.status,).toBe(0,);
+        expect(await binstallCalls(fixture,),).toEqual([
+          {
+            args: [
+              '--no-confirm',
+              '--disable-strategies',
+              'compile,quick-install',
+              '--version',
+              NEXTEST_VERSION,
+              '--root',
+              join(fixture.runnerTemp, 'repo-tools-cargo',),
+              NEXTEST_CRATE,
+            ],
+            // The fixture's environment carries GITHUB_TOKEN, as a step that has one does, and the installer may read it
+            // to stay under GitHub's anonymous rate limit; nothing of its value reaches a stream or a runner file.
+            tokenPresent: true,
+          },
+        ],);
+        expect(run.stdout,).toContain(`${NEXTEST_CRATE} 9.9.9-fake\n`,);
+        expect(run.githubPath,).toBe(
+          `${join(fixture.runnerTemp, 'repo-tools-bin',)}\n${join(fixture.runnerTemp, 'repo-tools-cargo', 'bin',)}\n`,
+        );
+        expectNoSecret(run,);
+      },
+    },),
+    it({
+      name: 'ends with the installer status and writes no PATH entry when the installer fails',
+      fn: async function installerFails() {
+        await using fixture = await createStepFixture();
+        const archive = await fixture.makeArchive({
+          name: 'cargo-binstall.tgz',
+          top: '',
+          members: { 'cargo-binstall': binstallSource(), },
+        },);
+        await fixture.writeLock(cargoInstallLock({ archive, },),);
+        await fixture.answerCurl([
+          { urlIncludes: BINSTALL_ARCHIVE_URL, status: 200, bodyFile: archive.path, },
+        ],);
+        const run = await runSetup({
+          fixture,
+          tools: 'nextest',
+          platform: 'Linux-X64',
+          extra: { FAKE_BINSTALL_PROGRAM: NEXTEST_CRATE, FAKE_BINSTALL_EXIT: '3', },
+        },);
+        expect(run.status,).toBe(3,);
+        expect(run.stderr,).toContain('cargo-binstall: ERROR Fatal error: fake failure\n',);
+        expect(run.githubPath,).toBe('',);
+      },
+    },),
+    it({
+      name: 'stops before downloading the installer when the lock records no version for the crate',
+      fn: async function crateVersionMissing() {
+        await using fixture = await createStepFixture();
+        await fixture.writeLock({ tools: { [`cargo:${NEXTEST_CRATE}`]: { bins: [NEXTEST_CRATE,], }, }, },);
+        const run = await runSetup({ fixture, tools: 'nextest', platform: 'Linux-X64', },);
+        expect(run.status,).toBe(1,);
+        expect(run.stderr,).toBe(
+          `::error::repo-tools-setup: toolchain.lock.json has no cargo:${NEXTEST_CRATE} version; run 'mpm-shadow update'\n`,
+        );
+        expect(await hasRecord({ records: fixture.records, name: 'curl-calls.jsonl', },),).toBe(false,);
+      },
+    },),
+    it({
+      name: 'stops before downloading the installer when the lock records no program for the crate',
+      fn: async function crateProgramMissing() {
+        await using fixture = await createStepFixture();
+        await fixture.writeLock({ tools: { [`cargo:${NEXTEST_CRATE}`]: { version: NEXTEST_VERSION, bins: [], }, }, },);
+        const run = await runSetup({ fixture, tools: 'nextest', platform: 'Linux-X64', },);
+        expect(run.status,).toBe(1,);
+        expect(run.stderr,).toBe(
+          `::error::repo-tools-setup: toolchain.lock.json has no cargo:${NEXTEST_CRATE} bins; run 'mpm-shadow update'\n`,
+        );
+      },
+    },),
+    it({
+      name: 'names the installer row when the lock has no archive row of this platform for it',
+      fn: async function installerRowMissing() {
+        await using fixture = await createStepFixture();
+        await fixture.writeLock({ tools: { [`cargo:${NEXTEST_CRATE}`]: { version: NEXTEST_VERSION, bins: [NEXTEST_CRATE,], }, }, },);
+        const run = await runSetup({ fixture, tools: 'nextest', platform: 'Linux-X64', },);
+        expect(run.status,).toBe(1,);
+        expect(run.stderr,).toBe(
+          `::error::repo-tools-setup: toolchain.lock.json has no cargo-binstall archive row for linux-x64; run 'mpm-shadow update'\n`,
+        );
+      },
+    },),
+    it({
+      name: 'reports an installer archive that keeps its program inside a folder, which this route does not strip',
+      fn: async function installerArchiveNotFlat() {
+        await using fixture = await createStepFixture();
+        /**
+         An archive with the installer inside a folder of its own, which is not how `cargo-binstall` publishes it.
+         */
+        const archive = await fixture.makeArchive({
+          name: 'cargo-binstall.tgz',
+          top: `cargo-binstall-${BINSTALL_VERSION}`,
+          members: { 'cargo-binstall': binstallSource(), },
+        },);
+        await fixture.writeLock(cargoInstallLock({ archive, },),);
+        await fixture.answerCurl([
+          { urlIncludes: BINSTALL_ARCHIVE_URL, status: 200, bodyFile: archive.path, },
+        ],);
+        const run = await runSetup({ fixture, tools: 'nextest', platform: 'Linux-X64', },);
+        expect(run.status,).toBe(1,);
+        expect(run.stderr,).toBe(
+          '::error::repo-tools-setup: the archive of cargo-binstall holds no file named cargo-binstall at its root, so nothing was installed. The lock names the archive; open it and check where the release lays its files out, which this route expects at the root.\n',
+        );
+        expect(run.githubPath,).toBe('',);
       },
     },),
     it({
