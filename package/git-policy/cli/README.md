@@ -7417,7 +7417,15 @@ which can hold gigabytes.
 The wrapper records that directory's name in the common Git directory before it creates it,
 and records the process that took that name beside it in a `.maker` record,
 so a copy that was killed while staging cannot leak it:
-the next invocation in the repository removes the directory and says so on stderr.
+a command run in any linked worktree of the repository removes the directory and says so on stderr,
+and so does a `git worktree add`,
+or a `git worktree remove` of a worktree slot,
+run in the main checkout.
+A plain command in the main checkout,
+such as `status`,
+`log` or `commit`,
+runs no such pass there,
+so it neither removes a stage nor says anything about one it meets.
 A directory a `git worktree add` was snapshotting into is removed the same way once the record written beside its name
 holds the identity of what stands there and the folder holds nothing that record cannot account for,
 which is how a whole snapshot of a checkout with its credentials and its `.git` stops outliving the command that was
@@ -7440,8 +7448,17 @@ A process of another boot of this machine is gone,
 and one of another PID namespace,
 of another machine,
 or of a boot this command cannot place on its own machine is never taken for dead.
-A claim whose own token names no PID namespace is not placed on this command's either,
-and the stage stays with the reason.
+A claim whose owner lives in another PID namespace is read as a live owner's until that claim is older than the two
+minutes such a record is read as live within,
+so its stage stays and no line is written about it;
+past that age the command stops and names the claim file,
+which is the one thing a person removes for it.
+A claim whose own token names no PID namespace is judged by the number and the start it carries on this command's own
+table,
+and that judgement only decides whether the stage is visited:
+the `.maker` record is what decides the folder,
+and a record that cannot name the process table its maker's number belongs to keeps the stage and says which part was
+missing.
 That is what removes a stage whose add was killed long ago:
 not the passing of time but the proof that nothing of that add runs.
 The line that says so names the process,
@@ -7877,6 +7894,19 @@ mise run //package/git-policy/cli:native:install -- --dry-run <version>
   a run that failed names the job and the step that did not pass,
   and a run that is still building says which jobs it waits for
   (`doc/troubleshooting/gh-run-watch-exit-status-conflates-failures.md`).
+- A release note is one line of at most 200 characters,
+  and it is the argument the person hands `native:release`
+  (`package/crate-release/cli/src/commit-message.ts` holds its length and its shape),
+  so nothing that task prints can reach it:
+  what a release carries is read before the note is written.
+  The record of a release's contents is the commits between the release before it and the commit being released,
+  which is one merge per round with its subject and its body
+  (`git log --oneline <the commit the release before it made>..<the commit being released>`),
+  beside this crate's own records and tests in that range.
+  The two facts a note leaves out are read from this crate's `Cargo.toml` and `Cargo.lock` at those two commits:
+  the linter row the release links,
+  which this crate's own row names and no note repeats (see "Requirements"),
+  and every locked package whose version moved between them.
 - `native:test:container` is the authority.
   It builds the crate and runs the tests and Clippy in bounded containers with pacman's current Git and no network.
   The test run and Clippy start together,
