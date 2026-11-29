@@ -513,6 +513,48 @@ What that does to this page:
 Option A's benefit is stated for the crowded regime and not as a floor,
 and "even alone an add on this checkout pays most of a minute" is gone.
 
+### Option A's route: pieces merged, nothing installed
+
+Seven merges since 2026-11-27 build pieces of the route and reach no command.
+Each one is named with its merge time,
+because a reader checking the page against `main` meets them in that order:
+
+- `18327d05f6`,
+  2026-11-28T05:13:00-05:00:
+  step 19's guest arms and its reboot arms;
+- `871e0be314`,
+  07:28:29:
+  the shutdown unmount's body;
+- `b30ef786e0`,
+  07:14:34:
+  step 22's guest-half gaps;
+- `ce0d52a686`,
+  08:01:21:
+  the private propagation step;
+- `75ef5f7304`,
+  16:17:59:
+  step 21's guest arms for dependency repair and watches;
+- `418a5f0dc2`,
+  16:56:18:
+  the doctor's route facts,
+  read from the live system;
+- `1964c038f1`,
+  23:10:51:
+  the forced act threaded down from the crate root.
+
+The three built ahead and unwired say so in their own merge subjects.
+The statements this page relies on are all still where they were:
+`package/git-policy/cli/SPEC.md:281` says of step 19's files that "no release installs them yet",
+`package/git-policy/cli/README.md:3790` says the copy skip "is not built yet",
+and the runbook's first section says so of the whole page of steps.
+Nothing of the route is installed on this machine,
+and every add the record holds still names `route: "Git's checkout"`.
+
+What that does to this page:
+Option A is unchanged in what it delivers and in what it waits for,
+and its example keeps the two doors apart,
+because the dataset door is still closed and the clone rung's door is open but declines here by its size rule.
+
 ### The clone rung declines on this tree by a size rule
 
 Every add this machine records on this checkout names `route: "Git's checkout"` and carries a `slowRoute` note
@@ -2113,6 +2155,16 @@ and none of them is installed today.
 Your standing answer about the moment is "You pick,
 I prepare (Recommended)",
 so the question is whether you want the moment picked as soon as those exist.
+Two records speak to who runs it and they do not read alike:
+the runbook says "Nothing in this page has been applied to this machine,
+and no round applies it:
+the migration,
+the units and the property changes are the owner's acts",
+and the decision of 2026-11-26 makes the preparing the agent's
+("You apply,
+logged (Recommended)").
+This page follows the later decision,
+and says so rather than hiding the runbook's sentence.
 
 The answers:
 
