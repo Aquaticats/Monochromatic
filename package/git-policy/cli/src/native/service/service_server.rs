@@ -71,6 +71,10 @@ use crate::service_work::{
     Wake,
 };
 use crate::stop_of_the_service_noticed_by_its_children::is_stopping;
+/// How a Git step is run:
+/// the real Git,
+/// its environment and the record of a landing's step.
+use crate::transaction_git::GitContext;
 use std::collections::HashMap;
 use std::os::unix::net::UnixListener;
 use std::path::PathBuf;
@@ -171,11 +175,32 @@ fn serve_in_a_landing((listener, context, settings): (UnixListener, &LandContext
         crate::service_shadow_draw::DrawnShadows::none_yet();
     // What this landing thread is inside, for the threads that talk to clients (`service_busy.rs`).
     let board: Arc<LandingBoard> = LandingBoard::new(context.journal.clone(), settings.stuck_after);
-    crate::service_busy_step_record_on_this_thread::use_on_this_thread(Arc::clone(&board));
+    // What:
+    //  The same context, with the record of the step a landing is inside set to this landing's board folder.
+    // Why:
+    //   Only a landing waits for a write it cannot end, so only its steps are announced;
+    //  the handlers that run after a commit were given the base context above, which answers nothing,
+    //  so their upkeep keeps its ceiling.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // context = { ...context, git: { ...context.git, stepRecord: { directory: board.directory } } };
+    // ```
+    let in_the_landing: LandContext = LandContext {
+        git: GitContext {
+            step_record: crate::current_step_record::CurrentStepRecord::in_the_landing_at(
+                board.directory.clone(),
+            ),
+            ..context.git.clone()
+        },
+        journal: context.journal.clone(),
+        on_objects_written: context.on_objects_written.clone(),
+        lock_ceiling: context.lock_ceiling,
+    };
     // The plan of the pushes waiting for a new try is kept in this instance's own journal, so a restarted service rebuilds it.
     let plan_directory: PathBuf = context.journal.join(PLAN_DIRECTORY);
     // The repositories this instance was woken for are kept in the journal the same way, so a restarted service looks at them.
-    let watch_directory: PathBuf = context.journal.join(WATCH_DIRECTORY);
+    let watch_directory: PathBuf = in_the_landing.journal.join(WATCH_DIRECTORY);
     let watch_instance: Option<String> = settings.instance.clone();
     // What:
     //  The acceptor starts here,
@@ -201,7 +226,7 @@ fn serve_in_a_landing((listener, context, settings): (UnixListener, &LandContext
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // startAcceptor(listener); const reports = await settleOpenBatches(context);
+    // startAcceptor(listener); const reports = await settleOpenBatches(in_the_landing);
     // ```
     start_acceptor_or_exit(
         listener,
@@ -239,26 +264,26 @@ fn serve_in_a_landing((listener, context, settings): (UnixListener, &LandContext
         started_retries,
         started_watch,
     );
-    let _reports = settle_open_batches(context, settings.instance.as_deref());
+    let _reports = settle_open_batches(&in_the_landing, settings.instance.as_deref());
     // The memory of landed requests is bounded: a finished record goes only when no client of it may still read it,
     //  and only past the newest `DONE_RETAINED` of the journal, before the rest are read into that memory.
     let pruned: usize = prune_done(
-        context.journal.as_path(),
+        in_the_landing.journal.as_path(),
         DONE_RETAINED,
         &crate::claim_time::ClaimTime::read(),
     );
     if pruned > 0 {
         crate::service_log!(
             "removed the records of {pruned} old finished batches from {}",
-            context.journal.display()
+            in_the_landing.journal.display()
         );
     }
-    let mut landed: HashMap<String, String> = landed_commits(context.journal.as_path());
+    let mut landed: HashMap<String, String> = landed_commits(in_the_landing.journal.as_path());
     // What the earlier release's helper of this worktree finished counts as landed too: a client it never answered asks again.
     if let Some(instance) = settings.instance.as_deref() {
         landed.extend(
             crate::earlier_service_journal_adopted::earlier_commits_landed(
-                context.journal.as_path(),
+                in_the_landing.journal.as_path(),
                 instance,
             ),
         );
@@ -302,7 +327,7 @@ fn serve_in_a_landing((listener, context, settings): (UnixListener, &LandContext
             //       the work to finish first.
             Received::Timeout if own_worktree_gone_now(settings, until_idle) => {
                 let instance: &str = settings.instance.as_deref().unwrap_or_default();
-                let _asked = (settings.own_units_stop)(instance, context.journal.as_path());
+                let _asked = (settings.own_units_stop)(instance, in_the_landing.journal.as_path());
                 // Leaving as the idle exit does, so the syncs of the landings that were answered are made first.
                 crate::service_durable::drain();
                 log(exit_line(ExitReason::WorktreeGone, serving_since.elapsed()).as_str());
@@ -355,7 +380,7 @@ fn serve_in_a_landing((listener, context, settings): (UnixListener, &LandContext
         served += commits;
         for (_, queued_group) in groups {
             let landed_one: TheGroupLanding = land_the_group(
-                context,
+                &in_the_landing,
                 settings.instance.as_deref(),
                 &mut seq,
                 queued_group,

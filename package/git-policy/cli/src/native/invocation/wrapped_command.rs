@@ -20,7 +20,7 @@
 //! // const outcome = await runWrappedCommand(stripped, environment, checks);
 //! ```
 
-use crate::action::ENGINE_FAILURE_EXIT_CODE;
+use crate::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE;
 /// `git add` asks for what it would stage.
 use crate::candidate_prediction::CandidateRequest;
 use crate::command_commit::{

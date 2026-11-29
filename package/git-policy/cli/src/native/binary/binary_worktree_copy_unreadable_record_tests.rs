@@ -36,6 +36,7 @@ use super::support::{
     run_wrapped,
     stderr_of,
 };
+use git_policy_cli::current_step_record::CurrentStepRecord;
 use git_policy_cli::transaction_git::GitContext;
 use git_policy_cli::worktree_add_binding::{
     bind_registration,
@@ -254,6 +255,7 @@ fn context() -> GitContext {
         overlay: Vec::new(),
         global_prefix: Vec::new(),
         common_dir: None,
+        step_record: CurrentStepRecord::nothing(),
     };
 }
 

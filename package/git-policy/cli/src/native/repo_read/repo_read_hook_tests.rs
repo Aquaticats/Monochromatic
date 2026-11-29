@@ -6,6 +6,8 @@
 //! and a request's private index is the one read.
 
 use super::*;
+/// Where the landing a run serves writes the step it is inside.
+use crate::current_step_record::CurrentStepRecord;
 use crate::git_metadata::run_metadata_git;
 use crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own;
 use crate::test_support::{
@@ -179,6 +181,7 @@ fn a_request_reads_its_private_index() {
         overlay,
         global_prefix: Vec::new(),
         common_dir: None,
+        step_record: CurrentStepRecord::nothing(),
     };
     let mut request = GitRequest::new(
         repo.as_path(),
@@ -263,6 +266,7 @@ fn a_caller_that_names_only_its_git_still_gets_in_process_answers() {
                 overlay: overlay.clone(),
                 global_prefix: Vec::new(),
                 common_dir: None,
+                step_record: CurrentStepRecord::nothing(),
             };
             let request = GitRequest::new(
                 repo.as_path(),

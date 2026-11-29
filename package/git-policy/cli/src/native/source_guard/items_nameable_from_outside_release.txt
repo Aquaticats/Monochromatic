@@ -2180,6 +2180,7 @@ dependent_version::policy_dependent_version_commit fn committed_correction
 dependent_version::policy_dependent_version_commit fn left_behind
 dependent_version::policy_dependent_version_commit fn note_of
 dependent_version::policy_dependent_version_commit fn noted
+foundation::an_engine_failure_exit_code const ENGINE_FAILURE_EXIT_CODE
 foundation::a_private_scratch_folder_and_the_stale_entries_a_sweep_removes const SCRATCH_STALE_AFTER
 foundation::a_private_scratch_folder_and_the_stale_entries_a_sweep_removes fn sweep_stale
 foundation::a_record_made_durable_with_a_sync fn sync_directory
@@ -3275,7 +3276,6 @@ index::index_untracked struct Untracked
 index::index_untracked struct UntrackedDir
 index::index_untracked_io fn read_untracked
 index::index_untracked_io fn write_untracked
-invocation::action const ENGINE_FAILURE_EXIT_CODE
 invocation::action const REJECTED_EXIT_CODE
 invocation::action enum Action
 invocation::action field PushForward::arguments
@@ -6119,7 +6119,6 @@ push::child_watch fn ChildWatch::limit
 push::child_watch fn ChildWatch::never_stop
 push::child_watch fn ChildWatch::start
 push::child_watch fn ChildWatch::start_under_stop
-push::child_watch fn ChildWatch::start_with_locks
 push::child_watch fn ChildWatch::stops_waiting_after
 push::child_watch fn ChildWatch::unwatched
 push::child_watch fn ChildWatch::what_watches_the_step
@@ -6128,7 +6127,9 @@ push::child_watch struct ChildWatch
 push::child_watch_clock_marks_and_stopping field WatchTerms::cadence
 push::child_watch_clock_marks_and_stopping field WatchTerms::limit
 push::child_watch_clock_marks_and_stopping field WatchTerms::notices
+push::child_watch_clock_marks_and_stopping field WatchTerms::on_a_landing
 push::child_watch_clock_marks_and_stopping fn WatchTerms::for_class
+push::child_watch_clock_marks_and_stopping trait AfterTheStop
 push::child_watch_clock_marks_and_stopping fn WatchTerms::from_environment
 push::child_watch_clock_marks_and_stopping fn grace_for
 push::child_watch_clock_marks_and_stopping struct WatchTerms
@@ -7027,12 +7028,6 @@ service::service_busy_answers_and_name_checks enum EarlyAnswer
 service::service_busy_answers_and_name_checks field GroupAdmission::dropped
 service::service_busy_answers_and_name_checks field GroupAdmission::unavailable
 service::service_busy_answers_and_name_checks struct GroupAdmission
-service::service_busy_step_record_on_this_thread fn detail
-service::service_busy_step_record_on_this_thread fn enter_step
-service::service_busy_step_record_on_this_thread fn on_landing_thread
-service::service_busy_step_record_on_this_thread fn use_on_this_thread
-service::service_busy_step_record_on_this_thread struct DetailGuard
-service::service_busy_step_record_on_this_thread struct StepGuard
 service::service_busy_withdrawals_beside_a_stuck_write fn LandingBoard::withdraw_early
 service::service_busy_words_of_a_stuck_write fn LandingBoard::describe
 service::service_busy_words_of_a_stuck_write fn LandingBoard::inside_notice
@@ -8620,6 +8615,7 @@ transaction::transaction_git_request_and_reply_types field GitContext::common_di
 transaction::transaction_git_request_and_reply_types field GitContext::global_prefix
 transaction::transaction_git_request_and_reply_types field GitContext::overlay
 transaction::transaction_git_request_and_reply_types field GitContext::real_git
+transaction::transaction_git_request_and_reply_types field GitContext::step_record
 transaction::transaction_git_request_and_reply_types field GitOutput::code
 transaction::transaction_git_request_and_reply_types field GitOutput::stderr
 transaction::transaction_git_request_and_reply_types field GitOutput::stdout
@@ -13127,3 +13123,21 @@ worktree_clone_record_settling::settling_absence fn TheClonesPresence::absence_b
 #   dbca691693 fix(git-policy-cli): the settling command answers about the plan a refusal sent a person to
 #   publishes the plan folder's words for a stop at the pool's answer
 worktree_clone_record_settling::settling_standing_records fn an_unreadable_plan_beside_the_clone
+
+# New code of commit 8435949845, published because the commit's own code is, one reason per name:
+#   8435949845 refactor(git-policy-cli): the three commands that only finish hand back `Finished`
+#   publishes what the three commands that only finish hand back, which their `pub` faces return
+foundation::a_finished_command struct Finished
+
+# New code of commit 0d05febee1, published because the commit's own code is, one reason per name:
+#   0d05febee1 refactor(git-policy-cli): the current step record rides the run's context
+#   publishes the record a run keeps of the step it is inside, which every initializer of the run's context answers
+foundation::current_step_record struct CurrentStepRecord
+#   0d05febee1 refactor(git-policy-cli): the current step record rides the run's context
+#   publishes the record of a run that is not a landing, which the binary targets build a run with
+foundation::current_step_record fn CurrentStepRecord::nothing
+
+# New code of commit 09873593af, published because the commit's own code is, one reason per name:
+#   09873593af refactor(git-policy-cli): a caller builds the sweeper of a stopped step and the watch runs it
+#   publishes what a caller hands the watch to run once it has ended the child, which its `pub` faces take
+push::child_watch_clock_marks_and_stopping trait AfterTheStop

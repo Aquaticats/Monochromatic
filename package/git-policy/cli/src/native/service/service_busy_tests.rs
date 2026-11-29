@@ -1,14 +1,15 @@
 //! Controls for the record of what the landing thread is stuck in.
 
 use super::*;
+/// The record a landing keeps of the write it is inside,
+/// which writes the step file the board's words read.
+use crate::current_step_record::{
+    CurrentStepRecord,
+    detail,
+};
 use crate::service_busy_answers_and_name_checks::{
     LONGEST_ID,
     WITHDRAWN,
-};
-use crate::service_busy_step_record_on_this_thread::{
-    detail,
-    enter_step,
-    use_on_this_thread,
 };
 use crate::service_busy_withdrawals_beside_a_stuck_write::WITHDRAWALS_CEILING;
 
@@ -23,6 +24,21 @@ const NEVER: Duration = Duration::from_secs(3600);
 /// The age a control lets a step reach before it asks,
 /// so the age is measurably above `AT_ONCE`.
 const A_MOMENT: Duration = Duration::from_millis(20);
+
+/// What:
+///  The record of a step that writes into this board's own folder,
+///  as a landing's run does.
+/// Why:
+///   The board reads the step file a landing's record writes,
+///  so a control that wants those words has to write the file the same way.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const record = CurrentStepRecord.inTheLandingAt(board.directory);
+/// ```
+fn step_record_of(record: &Arc<LandingBoard>) -> CurrentStepRecord {
+    return CurrentStepRecord::in_the_landing_at(record.directory.clone());
+}
 
 fn board_stuck_after(slow_after: Duration) -> Arc<LandingBoard> {
     return LandingBoard::new(
@@ -50,14 +66,17 @@ fn ids(names: &[&str]) -> Vec<String> {
 fn a_step_is_recorded_only_on_a_thread_with_a_board_and_only_while_it_runs() {
     crate::landing_state_carried_by_its_task::in_a_landing(|| {
         assert!(
-            enter_step(String::from("git update-ref --stdin in /repo")).is_none(),
-            "no board on this thread yet"
+            CurrentStepRecord::nothing()
+                .enter("git update-ref --stdin in /repo")
+                .is_none(),
+            "a run that is not a landing records nothing"
         );
         let record: Arc<LandingBoard> = board();
-        use_on_this_thread(Arc::clone(&record));
+        let steps: CurrentStepRecord = step_record_of(&record);
         assert_eq!(record.describe(), None, "nothing runs");
-        let guard = enter_step(String::from("git update-ref --stdin in /repo"))
-            .expect("this thread has a board now");
+        let guard = steps
+            .enter("git update-ref --stdin in /repo")
+            .expect("this run is a landing now");
         std::thread::sleep(A_MOMENT);
         let words: String = record.describe().expect("the step is stuck at once");
         assert!(
@@ -78,13 +97,13 @@ fn a_step_is_recorded_only_on_a_thread_with_a_board_and_only_while_it_runs() {
 fn the_words_of_the_write_a_request_is_inside_carry_no_moment() {
     crate::landing_state_carried_by_its_task::in_a_landing(|| {
         let record: Arc<LandingBoard> = board_stuck_after(NEVER);
-        use_on_this_thread(Arc::clone(&record));
+        let steps: CurrentStepRecord = step_record_of(&record);
         assert_eq!(
             record.begin_group(ids(&["mine"]).as_slice()),
             GroupAdmission::default()
         );
         let _detail = detail(String::from("it moves refs/heads/main to abc"));
-        let _step = enter_step(String::from("git update-ref --stdin in /repo"));
+        let _step = steps.enter("git update-ref --stdin in /repo");
         let (_key, words): (String, String) = record
             .inside_notice("mine")
             .expect("the request is in the group and a write runs");
@@ -105,8 +124,8 @@ fn the_words_of_the_write_a_request_is_inside_carry_no_moment() {
 #[test]
 fn a_step_younger_than_the_threshold_is_not_described() {
     let record: Arc<LandingBoard> = board_stuck_after(NEVER);
-    use_on_this_thread(Arc::clone(&record));
-    let _guard = enter_step(String::from("git update-ref --stdin in /repo"));
+    let steps: CurrentStepRecord = step_record_of(&record);
+    let _guard = steps.enter("git update-ref --stdin in /repo");
     assert_eq!(record.describe(), None);
 }
 
@@ -116,17 +135,17 @@ fn a_step_younger_than_the_threshold_is_not_described() {
 fn the_detail_of_a_write_names_the_commit_it_makes_and_ends_with_the_write() {
     crate::landing_state_carried_by_its_task::in_a_landing(|| {
         let record: Arc<LandingBoard> = board();
-        use_on_this_thread(Arc::clone(&record));
+        let steps: CurrentStepRecord = step_record_of(&record);
         {
             let _detail = detail(String::from(
                 "it moves refs/heads/main to abc; the commit is also at refs/worktree/cli-git-service/7",
             ));
-            let _guard = enter_step(String::from("git update-ref --stdin in /repo"));
+            let _guard = steps.enter("git update-ref --stdin in /repo");
             std::thread::sleep(A_MOMENT);
             let words: String = record.describe().expect("stuck");
             assert!(words.contains("refs/worktree/cli-git-service/7"), "{words}");
         }
-        let _guard = enter_step(String::from("git update-ref -d scratch in /repo"));
+        let _guard = steps.enter("git update-ref -d scratch in /repo");
         std::thread::sleep(A_MOMENT);
         let later: String = record.describe().expect("stuck");
         assert!(
@@ -153,12 +172,13 @@ fn a_withdrawal_is_queued_while_nothing_is_stuck() {
 fn only_a_request_that_has_not_begun_is_withdrawn_while_the_landing_is_stuck() {
     crate::landing_state_carried_by_its_task::in_a_landing(|| {
         let record: Arc<LandingBoard> = board();
-        use_on_this_thread(Arc::clone(&record));
+        let steps: CurrentStepRecord = step_record_of(&record);
+
         assert_eq!(
             record.begin_group(ids(&["running"]).as_slice()),
             GroupAdmission::default()
         );
-        let _guard = enter_step(String::from("git update-ref --stdin in /repo"));
+        let _guard = steps.enter("git update-ref --stdin in /repo");
         std::thread::sleep(A_MOMENT);
         assert_eq!(
             record.withdraw_early("running"),
@@ -197,8 +217,9 @@ fn only_a_request_that_has_not_begun_is_withdrawn_while_the_landing_is_stuck() {
 fn a_withdrawal_after_the_stuck_write_returned_goes_to_the_landing_thread() {
     crate::landing_state_carried_by_its_task::in_a_landing(|| {
         let record: Arc<LandingBoard> = board();
-        use_on_this_thread(Arc::clone(&record));
-        let guard = enter_step(String::from("git update-ref --stdin in /repo"));
+        let steps: CurrentStepRecord = step_record_of(&record);
+
+        let guard = steps.enter("git update-ref --stdin in /repo");
         std::thread::sleep(A_MOMENT);
         assert!(matches!(
             record.withdraw_early("a"),
@@ -214,8 +235,9 @@ fn a_withdrawal_after_the_stuck_write_returned_goes_to_the_landing_thread() {
 #[test]
 fn an_identity_that_is_not_a_plain_name_is_never_answered_early() {
     let record: Arc<LandingBoard> = board();
-    use_on_this_thread(Arc::clone(&record));
-    let _guard = enter_step(String::from("git update-ref --stdin in /repo"));
+    let steps: CurrentStepRecord = step_record_of(&record);
+
+    let _guard = steps.enter("git update-ref --stdin in /repo");
     std::thread::sleep(A_MOMENT);
     for hostile in [
         "../escape",
@@ -268,8 +290,9 @@ fn a_new_board_removes_what_an_earlier_service_left() {
 fn a_record_that_cannot_be_written_never_answers_withdrawn() {
     crate::landing_state_carried_by_its_task::in_a_landing(|| {
         let record: Arc<LandingBoard> = board();
-        use_on_this_thread(Arc::clone(&record));
-        let _guard = enter_step(String::from("git update-ref --stdin in /repo"));
+        let steps: CurrentStepRecord = step_record_of(&record);
+
+        let _guard = steps.enter("git update-ref --stdin in /repo");
         std::thread::sleep(A_MOMENT);
         assert!(
             matches!(record.withdraw_early("works"), EarlyAnswer::Withdrawn(_)),
@@ -312,8 +335,9 @@ fn a_record_that_cannot_be_written_never_answers_withdrawn() {
 fn every_copy_of_a_withdrawn_request_is_dropped_not_only_the_first() {
     crate::landing_state_carried_by_its_task::in_a_landing(|| {
         let record: Arc<LandingBoard> = board();
-        use_on_this_thread(Arc::clone(&record));
-        let _guard = enter_step(String::from("git update-ref --stdin in /repo"));
+        let steps: CurrentStepRecord = step_record_of(&record);
+
+        let _guard = steps.enter("git update-ref --stdin in /repo");
         std::thread::sleep(A_MOMENT);
         assert!(matches!(
             record.withdraw_early("r"),
@@ -346,8 +370,9 @@ fn every_copy_of_a_withdrawn_request_is_dropped_not_only_the_first() {
 #[test]
 fn admission_and_early_withdrawal_never_both_succeed() {
     let record: Arc<LandingBoard> = board();
-    use_on_this_thread(Arc::clone(&record));
-    let _guard = enter_step(String::from("git update-ref --stdin in /repo"));
+    let steps: CurrentStepRecord = step_record_of(&record);
+
+    let _guard = steps.enter("git update-ref --stdin in /repo");
     std::thread::sleep(A_MOMENT);
     for round in 0..200 {
         let id: String = format!("race-{round}");
@@ -422,8 +447,9 @@ fn a_decision_another_withdrawer_has_not_confirmed_is_not_acknowledged() {
         let journal: std::path::PathBuf =
             crate::test_support::fixture("service-busy-two-withdrawers").join("journal");
         let record: Arc<LandingBoard> = LandingBoard::new(journal.clone(), AT_ONCE);
-        use_on_this_thread(Arc::clone(&record));
-        let _guard = enter_step(String::from("git update-ref --stdin in /repo"));
+        let steps: CurrentStepRecord = step_record_of(&record);
+
+        let _guard = steps.enter("git update-ref --stdin in /repo");
         std::thread::sleep(A_MOMENT);
         let (won, wait_for_won) = std::sync::mpsc::channel::<()>();
         let (release, wait_for_release) = std::sync::mpsc::channel::<()>();
@@ -489,8 +515,9 @@ fn a_journal_that_fails_after_the_win_leaves_no_acknowledged_cancellation() {
         let journal: std::path::PathBuf =
             crate::test_support::fixture("service-busy-journal-fails").join("journal");
         let record: Arc<LandingBoard> = LandingBoard::new(journal.clone(), AT_ONCE);
-        use_on_this_thread(Arc::clone(&record));
-        let _guard = enter_step(String::from("git update-ref --stdin in /repo"));
+        let steps: CurrentStepRecord = step_record_of(&record);
+
+        let _guard = steps.enter("git update-ref --stdin in /repo");
         std::thread::sleep(A_MOMENT);
         let (won, wait_for_won) = std::sync::mpsc::channel::<()>();
         let (release, wait_for_release) = std::sync::mpsc::channel::<()>();
@@ -614,8 +641,9 @@ fn a_confirmation_that_outlived_its_decision_confirms_nothing_of_the_next_decisi
         let journal: std::path::PathBuf =
             crate::test_support::fixture("service-busy-stale-confirmation").join("journal");
         let record: Arc<LandingBoard> = LandingBoard::new(journal.clone(), AT_ONCE);
-        use_on_this_thread(Arc::clone(&record));
-        let _guard = enter_step(String::from("git update-ref --stdin in /repo"));
+        let steps: CurrentStepRecord = step_record_of(&record);
+
+        let _guard = steps.enter("git update-ref --stdin in /repo");
         std::thread::sleep(A_MOMENT);
         assert!(
             matches!(record.withdraw_early("r"), EarlyAnswer::Withdrawn(_)),
@@ -672,8 +700,9 @@ fn the_retention_never_removes_a_decision_that_replaced_the_one_it_listed() {
         let journal: std::path::PathBuf =
             crate::test_support::fixture("service-busy-stale-listing").join("journal");
         let record: Arc<LandingBoard> = LandingBoard::new(journal, AT_ONCE);
-        use_on_this_thread(Arc::clone(&record));
-        let _guard = enter_step(String::from("git update-ref --stdin in /repo"));
+        let steps: CurrentStepRecord = step_record_of(&record);
+
+        let _guard = steps.enter("git update-ref --stdin in /repo");
         std::thread::sleep(A_MOMENT);
         for round in 0..(WITHDRAWALS_RETAINED + 1) {
             assert!(
@@ -715,8 +744,9 @@ fn only_the_retained_number_of_confirmed_withdrawals_is_kept() {
         let journal: std::path::PathBuf =
             crate::test_support::fixture("service-busy-retention").join("journal");
         let record: Arc<LandingBoard> = LandingBoard::new(journal, AT_ONCE);
-        use_on_this_thread(Arc::clone(&record));
-        let _guard = enter_step(String::from("git update-ref --stdin in /repo"));
+        let steps: CurrentStepRecord = step_record_of(&record);
+
+        let _guard = steps.enter("git update-ref --stdin in /repo");
         std::thread::sleep(A_MOMENT);
         for round in 0..(WITHDRAWALS_RETAINED + 6) {
             assert!(
@@ -761,8 +791,9 @@ fn the_memory_of_withdrawals_stays_bounded_while_the_landing_is_stuck() {
         let journal: std::path::PathBuf =
             crate::test_support::fixture("service-busy-stuck-bound").join("journal");
         let record: Arc<LandingBoard> = LandingBoard::new(journal, AT_ONCE);
-        use_on_this_thread(Arc::clone(&record));
-        let _guard = enter_step(String::from("git update-ref --stdin in /repo"));
+        let steps: CurrentStepRecord = step_record_of(&record);
+
+        let _guard = steps.enter("git update-ref --stdin in /repo");
         std::thread::sleep(A_MOMENT);
         let mut withdrawn: usize = 0;
         for round in 0..(WITHDRAWALS_CEILING + 10) {
@@ -824,7 +855,7 @@ fn a_step_record_that_is_a_named_pipe_is_not_read() {
     use std::os::unix::ffi::OsStrExt as _;
     use std::os::unix::fs::OpenOptionsExt as _;
     let record: Arc<LandingBoard> = board();
-    let step: std::path::PathBuf = record.directory.join(STEP_FILE);
+    let step: std::path::PathBuf = record.directory.join(crate::current_step_record::STEP_FILE);
     let named: std::ffi::CString =
         std::ffi::CString::new(step.as_os_str().as_bytes()).expect("no NUL in a fixture path");
     // SAFETY: `named` is a NUL-terminated path that outlives the call, and the mode is the record's own.

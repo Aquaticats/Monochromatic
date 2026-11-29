@@ -1,6 +1,8 @@
 //! Controls for batch parsing and loading against real Git.
 
 use super::*;
+/// Where the landing a run serves writes the step it is inside.
+use crate::current_step_record::CurrentStepRecord;
 use crate::test_support::{
     fixture,
     git_context,
@@ -198,6 +200,7 @@ fn real_git_supplies_blobs() {
         overlay: crate::repo_read_hook::switch_off().to_vec(),
         global_prefix: Vec::new(),
         common_dir: None,
+        step_record: CurrentStepRecord::nothing(),
     };
     assert!(
         load_blob_batch(

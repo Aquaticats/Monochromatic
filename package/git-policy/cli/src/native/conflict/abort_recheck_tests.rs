@@ -18,6 +18,8 @@ use super::{
     plan_the_second_look,
     recheck_before_the_command,
 };
+/// Where the landing a run serves writes the step it is inside.
+use crate::current_step_record::CurrentStepRecord;
 use crate::rule_linked_worktree::GuardedCommand;
 use crate::transaction_git::GitContext;
 use crate::worktree_identity::WorktreeIdentity;
@@ -31,6 +33,7 @@ fn context() -> GitContext {
         overlay: Vec::new(),
         global_prefix: Vec::new(),
         common_dir: None,
+        step_record: CurrentStepRecord::nothing(),
     };
 }
 

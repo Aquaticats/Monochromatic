@@ -2,6 +2,8 @@
 
 use super::*;
 use crate::child_class::ChildClass;
+/// Where the landing a run serves writes the step it is inside.
+use crate::current_step_record::CurrentStepRecord;
 use crate::test_support::{
     ActionSink,
     SharedSink,
@@ -105,6 +107,7 @@ fn runs_capture_output_and_feed_input() {
         overlay: Vec::new(),
         global_prefix: Vec::new(),
         common_dir: None,
+        step_record: CurrentStepRecord::nothing(),
     };
     let start: GitFailure =
         run_git_checked(&unstartable, &GitRequest::new(repo.as_path(), &["status"]))
@@ -285,6 +288,7 @@ fn a_command_reads_its_input_from_the_repository_scratch_directory() {
         overlay: Vec::new(),
         global_prefix: Vec::new(),
         common_dir: Some(common.clone()),
+        step_record: CurrentStepRecord::nothing(),
     };
     let mut request: GitRequest = GitRequest::new(root.as_path(), &["hash-object", "--stdin"]);
     request.input = Some(b"12345".to_vec());
@@ -344,6 +348,7 @@ fn fake_run(
         overlay: Vec::new(),
         global_prefix: Vec::new(),
         common_dir: Some(root.to_path_buf()),
+        step_record: CurrentStepRecord::nothing(),
     };
     let mut request: GitRequest = GitRequest::new(root, arguments);
     request.input = Some(b"12345".to_vec());
@@ -397,6 +402,7 @@ fn slow_run(
         overlay: Vec::new(),
         global_prefix: Vec::new(),
         common_dir: None,
+        step_record: CurrentStepRecord::nothing(),
     };
     let mut request: GitRequest = GitRequest::new(root, &["add", "--", "a.md"]);
     request.environment = vec![(
@@ -500,6 +506,7 @@ fn quick_terms(
             interval: Duration::from_millis(20),
         },
         notices,
+        on_a_landing: false,
     };
 }
 
@@ -509,11 +516,15 @@ fn quick_terms(
 fn the_terms_of_a_request_follow_its_subcommand() {
     let query: GitRequest = GitRequest::new(Path::new("."), &["rev-parse", "HEAD"]);
     let bulk: GitRequest = GitRequest::new(Path::new("."), &["pack-objects", "--stdout"]);
+    let run: GitContext = git_context();
     assert_eq!(
-        terms_for_request(&query).limit,
+        terms_for_request(&run, &query).limit,
         ChildClass::Plumbing.limit()
     );
-    assert_eq!(terms_for_request(&bulk).limit, ChildClass::Object.limit());
+    assert_eq!(
+        terms_for_request(&run, &bulk).limit,
+        ChildClass::Object.limit()
+    );
 }
 
 /// A Git step that runs long is announced by name while it lasts,
@@ -576,6 +587,7 @@ fn silent_run(
         overlay: Vec::new(),
         global_prefix: Vec::new(),
         common_dir: None,
+        step_record: CurrentStepRecord::nothing(),
     };
     let mut request: GitRequest = GitRequest::new(root, arguments);
     request.environment = vec![
@@ -843,7 +855,7 @@ fn a_step_keeps_its_ceiling_exactly_when_the_cut_experiment_ran_it_twice_to_the_
         if private_index {
             request.index = Some(PathBuf::from("/private.index"));
         }
-        return step_bound(&request);
+        return step_bound(&git_context(), &request);
     };
     let ends = |arguments: &[&str]| {
         return matches!(bound(arguments, false), StepBound::EndAt(_));
@@ -1018,11 +1030,11 @@ fn the_reference_beside_a_kept_reference_is_a_side_reference() {
         "a side reference's write is not the branch write a stop waits for"
     );
     assert!(
-        !matches!(step_bound(&rescue), StepBound::EndAt(_)),
+        !matches!(step_bound(&git_context(), &rescue), StepBound::EndAt(_)),
         "a side reference's write is never cut"
     );
     assert!(
-        !matches!(step_bound(&rescue), StepBound::Unbounded),
+        !matches!(step_bound(&git_context(), &rescue), StepBound::Unbounded),
         "a side reference's write is never waited for without a bound"
     );
     // The create-only form the removal writes carries the empty old value, which is still the same step.
@@ -1074,7 +1086,7 @@ fn a_step_that_cannot_run_twice_is_left_running_by_a_command_and_waited_for_by_t
     crate::landing_state_carried_by_its_task::in_a_landing(|| {
         let merge: GitRequest = GitRequest::new(Path::new("/repo"), &["merge", "--ff-only", "abc"]);
         assert_eq!(
-            step_bound(&merge),
+            step_bound(&git_context(), &merge),
             StepBound::LeaveRunning {
                 after: OBJECT_STEP_CEILING,
                 extra: crate::wait_ceilings::SHORT_EXTRA_WAIT
@@ -1082,7 +1094,7 @@ fn a_step_that_cannot_run_twice_is_left_running_by_a_command_and_waited_for_by_t
         );
         let reference: GitRequest = GitRequest::new(Path::new("/repo"), &["update-ref", "--stdin"]);
         assert_eq!(
-            step_bound(&reference),
+            step_bound(&git_context(), &reference),
             StepBound::LeaveRunning {
                 after: PLUMBING_STEP_CEILING,
                 extra: crate::wait_ceilings::SHORT_EXTRA_WAIT
@@ -1092,9 +1104,11 @@ fn a_step_that_cannot_run_twice_is_left_running_by_a_command_and_waited_for_by_t
         STEP_CEILING_FOR_THIS_THREAD.with(|cell| {
             cell.set(Some(shortened));
         });
-        let ends: StepBound =
-            step_bound(&GitRequest::new(Path::new("/repo"), &["rev-parse", "HEAD"]));
-        let leaves: StepBound = step_bound(&merge);
+        let ends: StepBound = step_bound(
+            &git_context(),
+            &GitRequest::new(Path::new("/repo"), &["rev-parse", "HEAD"]),
+        );
+        let leaves: StepBound = step_bound(&git_context(), &merge);
         STEP_CEILING_FOR_THIS_THREAD.with(|cell| {
             cell.set(None);
         });
@@ -1106,15 +1120,24 @@ fn a_step_that_cannot_run_twice_is_left_running_by_a_command_and_waited_for_by_t
                 extra: crate::wait_ceilings::SHORT_EXTRA_WAIT
             }
         );
-        // The landing thread is the one that has a record of what it is inside.
-        let board = crate::service_busy::LandingBoard::new(
-            fixture("transaction-git-landing-thread").join("journal"),
-            Duration::from_secs(60),
-        );
-        crate::service_busy_step_record_on_this_thread::use_on_this_thread(board);
-        assert_eq!(step_bound(&reference), StepBound::Unbounded);
+        // The landing thread is the one whose run says so, and its record names the folder its step file is written in.
+        let board: std::sync::Arc<crate::service_busy::LandingBoard> =
+            crate::service_busy::LandingBoard::new(
+                fixture("transaction-git-landing-thread").join("journal"),
+                Duration::from_secs(60),
+            );
+        let landing: GitContext = GitContext {
+            step_record: crate::current_step_record::CurrentStepRecord::in_the_landing_at(
+                board.directory.clone(),
+            ),
+            ..git_context()
+        };
+        assert_eq!(step_bound(&landing, &reference), StepBound::Unbounded);
         assert_eq!(
-            step_bound(&GitRequest::new(Path::new("/repo"), &["rev-parse", "HEAD"])),
+            step_bound(
+                &landing,
+                &GitRequest::new(Path::new("/repo"), &["rev-parse", "HEAD"])
+            ),
             StepBound::EndAt(PLUMBING_STEP_CEILING)
         );
         // What:
@@ -1143,7 +1166,7 @@ fn a_step_that_cannot_run_twice_is_left_running_by_a_command_and_waited_for_by_t
             ],
         );
         assert_eq!(
-            step_bound(&line_merge),
+            step_bound(&git_context(), &line_merge),
             StepBound::EndAt(OBJECT_STEP_CEILING)
         );
     });
@@ -1161,6 +1184,7 @@ fn a_start_failure_keeps_its_kind_through_the_rerun_loop() {
         overlay: Vec::new(),
         global_prefix: Vec::new(),
         common_dir: None,
+        step_record: CurrentStepRecord::nothing(),
     };
     let request: GitRequest = GitRequest::new(root.as_path(), &["rev-parse", "HEAD"]);
     assert!(
@@ -1193,6 +1217,7 @@ fn a_refused_run_followed_by_a_start_failure_reports_the_start_failure() {
         overlay: Vec::new(),
         global_prefix: Vec::new(),
         common_dir: None,
+        step_record: CurrentStepRecord::nothing(),
     };
     let request: GitRequest = GitRequest::new(root.as_path(), &["rev-parse", "HEAD"]);
     let failure: std::io::Error =
@@ -1294,6 +1319,7 @@ fn a_merge_that_does_not_return_gives_the_not_known_error_and_is_left_running() 
         overlay: Vec::new(),
         global_prefix: Vec::new(),
         common_dir: Some(root.clone()),
+        step_record: CurrentStepRecord::nothing(),
     };
     let request: GitRequest =
         GitRequest::new(root.as_path(), &["merge", "--ff-only", "--no-edit", "abc"]);
@@ -1351,7 +1377,10 @@ fn a_merge_that_does_not_return_gives_the_not_known_error_and_is_left_running() 
 fn a_form_the_cut_experiment_did_not_run_has_no_ceiling() {
     let ends = |arguments: &[&str]| -> bool {
         return matches!(
-            step_bound(&GitRequest::new(Path::new("/repo"), arguments)),
+            step_bound(
+                &git_context(),
+                &GitRequest::new(Path::new("/repo"), arguments)
+            ),
             StepBound::EndAt(_)
         );
     };
@@ -1596,7 +1625,7 @@ fn only_the_shadow_creation_init_keeps_a_ceiling() {
     let ends = |arguments: &[&str], shadow: bool| -> bool {
         let mut request: GitRequest = GitRequest::new(Path::new("/repo"), arguments);
         request.without_prefix = shadow;
-        return matches!(step_bound(&request), StepBound::EndAt(_));
+        return matches!(step_bound(&git_context(), &request), StepBound::EndAt(_));
     };
     for object_format in ["sha1", "sha256"] {
         let format: String = format!("--object-format={object_format}");
@@ -1691,6 +1720,7 @@ fn a_side_ref_write_that_hangs_on_the_landing_thread_is_left_running_after_a_bou
         overlay: Vec::new(),
         global_prefix: Vec::new(),
         common_dir: Some(root.clone()),
+        step_record: CurrentStepRecord::nothing(),
     };
     let (sender, receiver) = std::sync::mpsc::channel();
     let journal: PathBuf = root.join("journal");
@@ -1704,9 +1734,22 @@ fn a_side_ref_write_that_hangs_on_the_landing_thread_is_left_running_after_a_bou
             cell.set(Some(Duration::from_millis(400)));
         });
         crate::landing_state_carried_by_its_task::in_a_landing(|| {
-            crate::service_busy_step_record_on_this_thread::use_on_this_thread(
-                crate::service_busy::LandingBoard::new(journal, Duration::from_secs(60)),
-            );
+            // What: the run of the landing thread, whose record names the folder its step file is written in.
+            // Why:  the bound a step gets is read from the run, so this control's landing is a context and not a thread-local.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const board = LandingBoard.new(journal, 60_000);
+            // const landing = { ...gitContext(), stepRecord: CurrentStepRecord.inTheLandingAt(board.directory) };
+            // ```
+            let board: std::sync::Arc<crate::service_busy::LandingBoard> =
+                crate::service_busy::LandingBoard::new(journal, Duration::from_secs(60));
+            let landing: GitContext = GitContext {
+                step_record: crate::current_step_record::CurrentStepRecord::in_the_landing_at(
+                    board.directory.clone(),
+                ),
+                ..context.clone()
+            };
             let side: GitRequest = GitRequest::new(
                 work_root.as_path(),
                 &[
@@ -1721,14 +1764,14 @@ fn a_side_ref_write_that_hangs_on_the_landing_thread_is_left_running_after_a_bou
             let branch: GitRequest =
                 GitRequest::new(work_root.as_path(), &["update-ref", "--stdin"]);
             assert_eq!(
-                step_bound(&branch),
+                step_bound(&landing, &branch),
                 StepBound::Unbounded,
                 "the branch write is waited for on the landing thread"
             );
             assert!(
-                matches!(step_bound(&side), StepBound::LeaveRunning { .. }),
+                matches!(step_bound(&landing, &side), StepBound::LeaveRunning { .. }),
                 "a side ref is not a branch: {:?}",
-                step_bound(&side)
+                step_bound(&landing, &side)
             );
             let _sent = sender.send(run_git(&context, &side));
         });

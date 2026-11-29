@@ -96,7 +96,7 @@ pub(crate) fn move_the_branch(
                 scratch = the.scratch
             )
         };
-        let _described = crate::service_busy_step_record_on_this_thread::detail(described);
+        let _described = crate::current_step_record::detail(described);
         match run_words(
             &the.git,
             the.repository,

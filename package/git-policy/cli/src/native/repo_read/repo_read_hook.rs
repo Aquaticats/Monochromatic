@@ -102,7 +102,10 @@ fn attempt(
     }
     let mut effective: Vec<(OsString, OsString)> = base.clone();
     effective.extend(variables.iter().cloned());
-    let scope: ScopeEnvironment = ScopeEnvironment::from_variables(effective.as_slice());
+    let scope: ScopeEnvironment = ScopeEnvironment::from_variables(
+        effective.as_slice(),
+        crate::git_system_config::system_default_for(effective.as_slice()),
+    );
     return guarded(
         (
             Query {
