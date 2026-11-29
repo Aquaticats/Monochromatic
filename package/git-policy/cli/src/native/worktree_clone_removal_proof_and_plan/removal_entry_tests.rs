@@ -28,7 +28,6 @@ use crate::worktree_clone_removal_proof_and_plan::plan_reading::{
     read_an_existing_plan,
     read_the_plan,
 };
-use crate::worktree_clone_removal_proof_and_plan::removal_identities::RecordedBinding;
 use crate::worktree_clone_removal_proof_and_plan::plan_words::{
     HeadWord,
     SnapshotOutcome,
@@ -62,6 +61,7 @@ use crate::worktree_clone_removal_proof_and_plan::removal_fixtures::{
 };
 use crate::worktree_clone_removal_proof_and_plan::removal_force::RemovalForce;
 use crate::worktree_clone_removal_proof_and_plan::removal_forced_acts::ForcedActs;
+use crate::worktree_clone_removal_proof_and_plan::removal_identities::RecordedBinding;
 use crate::worktree_clone_removal_proof_and_plan::removal_stop::RemovalStop;
 use crate::worktree_clone_removal_proof_and_plan::unmount_request::{
     RemovalUnmount,
@@ -510,7 +510,7 @@ fn two_forces_pass_a_bookmark_nothing_explains_and_the_loss_names_it() {
 /// ```
 #[test]
 fn a_standing_plan_beside_a_bookmark_nothing_explains_refuses_before_the_rule_and_the_rule_is_reached_without_it()
-{
+ {
     let fixture: RemovalFixture = RemovalFixture::healthy("entry-bookmark-under-a-plan");
     let pool: ScriptedPool = a_pool_holding_an_unexplained_bookmark(&fixture);
     let recorded: RecordedBinding = fixture.recorded();
@@ -579,8 +579,15 @@ fn a_standing_plan_beside_a_bookmark_nothing_explains_refuses_before_the_rule_an
             refused,
         } => {
             assert_eq!(clone, CLONE);
-            assert_eq!(refused.len(), 1, "the one bookmark nothing explains is refused");
-            assert_eq!(refused[0].name, format!("{CLONE}#{AN_UNEXPLAINED_BOOKMARK}"));
+            assert_eq!(
+                refused.len(),
+                1,
+                "the one bookmark nothing explains is refused"
+            );
+            assert_eq!(
+                refused[0].name,
+                format!("{CLONE}#{AN_UNEXPLAINED_BOOKMARK}")
+            );
         }
         other => panic!("one force refuses at the bookmark rule, not {other:?}"),
     }
@@ -590,7 +597,11 @@ fn a_standing_plan_beside_a_bookmark_nothing_explains_refuses_before_the_rule_an
         refused.message()
     );
     assert_eq!(one.times_asked(), 0, "the refusal came before the unmount");
-    assert_eq!(fixture.the_plan_folder_holds(), 0, "the refusal wrote no plan");
+    assert_eq!(
+        fixture.the_plan_folder_holds(),
+        0,
+        "the refusal wrote no plan"
+    );
     let two: ScriptedUnmount = ScriptedUnmount::answering();
     let entered: EnteredRemoval = enter_the_removal_with_force(&EnteringTheRemoval {
         entry: &entry(&fixture),
@@ -602,7 +613,11 @@ fn a_standing_plan_beside_a_bookmark_nothing_explains_refuses_before_the_rule_an
         forced_before: ForcedActs::nothing(),
     })
     .expect("two forces pass a bookmark nothing explains with no plan standing");
-    assert_eq!(two.times_asked(), 1, "the removal went on and asked for its unmount");
+    assert_eq!(
+        two.times_asked(),
+        1,
+        "the removal went on and asked for its unmount"
+    );
     let loss: String = entered.lost.text();
     assert!(
         loss.contains(&format!("bookmark {CLONE}#{AN_UNEXPLAINED_BOOKMARK}")),
