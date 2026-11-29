@@ -18,7 +18,7 @@
  */
 
 import { ANSWER_POLL_INTERVAL_MS, } from './session-daemon-question.ts';
-import { type SessionDaemonFallbackReason, } from './session-daemon-fallback.ts';
+import type { SessionDaemonFallbackReason, } from './session-daemon-fallback.ts';
 
 //region Shapes
 
@@ -104,19 +104,33 @@ export type StartRetryPlayers = {
 };
 
 /**
- What the retry ended with.
-
- - `answered`: libvirt's session daemon answers, so the caller goes on.
- - `fallback`: this host can give mvm no unit of its own, so the daemon has to be
-   started the way it was before.
- - `deadline`: the caller's deadline ran out first; `lastStartRefused` says
-   whether the last attempt was refused because the unit name stayed loaded,
-   which is what the failure then reports.
+ The retry ended because libvirt's session daemon answers, so the caller goes on.
  */
-export type StartRetryOutcome =
-  | { readonly state: 'answered'; }
-  | { readonly reason: SessionDaemonFallbackReason; readonly state: 'fallback'; }
-  | { readonly lastStartRefused: boolean; readonly state: 'deadline'; };
+export type StartRetryAnswered = { readonly state: 'answered'; };
+
+/**
+ The retry ended because this host can give mvm no unit of its own, so the daemon
+ has to be started the way it was before.
+ */
+export type StartRetryFallback = {
+  readonly reason: SessionDaemonFallbackReason;
+  readonly state: 'fallback';
+};
+
+/**
+ The retry ended because the caller's deadline ran out first; `lastStartRefused`
+ says whether the last attempt was refused because the unit name stayed loaded,
+ which is what the failure then reports.
+ */
+export type StartRetryDeadline = {
+  readonly lastStartRefused: boolean;
+  readonly state: 'deadline';
+};
+
+/**
+ What the retry ended with.
+ */
+export type StartRetryOutcome = StartRetryAnswered | StartRetryDeadline | StartRetryFallback;
 
 //endregion Shapes
 

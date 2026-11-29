@@ -506,8 +506,12 @@ await describe({
           state: 'deadline',
         },);
         expect(clock.nowMs,).toBeGreaterThanOrEqual(RETRY_START_TIMEOUT_MS,);
+        /**
+         The smallest budget a later attempt was handed.
+         */
+        const smallestLaterBudgetMs = Math.min(...budgetsMs.slice(1,),);
         // A later attempt is never handed a budget too small to start anything and report its own timeout.
-        expect(Math.min(...budgetsMs.slice(1,),),).toBeGreaterThanOrEqual(START_RETRY_INTERVAL_MS,);
+        expect(smallestLaterBudgetMs,).toBeGreaterThanOrEqual(START_RETRY_INTERVAL_MS,);
         // One start at once with the whole deadline, then one every spacing this case's own clock and claim make, and no more.
         expect(budgetsMs[0],).toBe(RETRY_START_TIMEOUT_MS,);
         expect(budgetsMs,).toHaveLength(STARTS_IN_THE_DEADLINE,);
