@@ -62,21 +62,22 @@ const VOID_ELEMENTS: &[&str] = &[
 /// function elementName(rest: string): string | undefined;
 /// ```
 fn element_name(rest: &str) -> Option<String> {
-    let first: Option<&u8> = rest.as_bytes().first();
-    let Some(byte) = first else {
-        return None;
-    };
-    if !byte.is_ascii_alphabetic() {
+    // A tag name begins with a letter, so `<3` and `<=` are text a reader reads.
+    let bytes: &[u8] = rest.as_bytes();
+    if bytes
+        .first()
+        .is_none_or(|byte: &u8| return !byte.is_ascii_alphabetic())
+    {
         return None;
     }
     // A name runs to the first byte that is no letter, digit or hyphen, which whitespace, `/` and `>` are.
     let end: usize = rest
-        .find(|character: char| !(character.is_ascii_alphanumeric() || character == '-'))
+        .find(|character: char| {
+            return !(character.is_ascii_alphanumeric() || character == '-');
+        })
         .unwrap_or(rest.len());
-    let name: Option<&str> = rest.get(..end);
-    let Some(written) = name else {
-        return None;
-    };
+    // `find` answered a character boundary of this same string, so the slice is exact.
+    let written: &str = &rest[..end];
     if written.is_empty() {
         return None;
     }
@@ -98,10 +99,8 @@ fn element_name(rest: &str) -> Option<String> {
 /// function startTagName(tag: string): string | undefined;
 /// ```
 fn start_tag_name(tag: &str) -> Option<String> {
-    let rest: Option<&str> = tag.strip_prefix('<');
-    let Some(after) = rest else {
-        return None;
-    };
+    // `?` hands a span that does not start a tag to the caller at once.
+    let after: &str = tag.strip_prefix('<')?;
     // `trim_end().ends_with` reads the tag's own closing bytes past any trailing space the parser kept.
     if after.trim_end().ends_with("/>") {
         return None;
@@ -121,10 +120,8 @@ fn start_tag_name(tag: &str) -> Option<String> {
 /// function endTagName(tag: string): string | undefined;
 /// ```
 fn end_tag_name(tag: &str) -> Option<String> {
-    let rest: Option<&str> = tag.strip_prefix("</");
-    let Some(after) = rest else {
-        return None;
-    };
+    // `?` hands a span that does not start an end tag to the caller at once.
+    let after: &str = tag.strip_prefix("</")?;
     return element_name(after);
 }
 
@@ -163,9 +160,9 @@ fn inside_a_link(
     context: &MarkdownSource,
     id: u32,
 ) -> bool {
-    let chain: Vec<u32> = match context.ancestors(id) {
-        Ok(ancestors) => ancestors,
-        Err(_) => return false,
+    // A parent-index cycle is a defect this crate reports elsewhere, so this answer stays "no link".
+    let Ok(chain) = context.ancestors(id) else {
+        return false;
     };
     return chain.iter().any(|ancestor: &u32| {
         let kind: MdastNodeType = context.kind(*ancestor);
@@ -272,12 +269,14 @@ impl ParagraphProse {
                         }
                         continue;
                     }
-                    if let Some(name) = end_tag_name(tag) {
+                    // The innermost element of that name is the one this end tag leaves, with any it holds.
+                    if let Some(closing) = end_tag_name(tag) {
                         // The innermost element of that name is the one this end tag leaves, with any it holds.
-                        let found: Option<usize> =
-                            open.iter().rposition(|open_name| *open_name == name);
-                        if let Some(at) = found {
-                            open.truncate(at);
+                        let at: Option<usize> = open
+                            .iter()
+                            .rposition(|open_name| return *open_name == closing);
+                        if let Some(index) = at {
+                            open.truncate(index);
                         }
                     }
                 }

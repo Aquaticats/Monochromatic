@@ -83,9 +83,9 @@ fn joined_under_host(
     let context: MarkdownSource = parse(source).with_host_prefix_chars(host_prefix_chars);
     // Every fixture here holds one paragraph, and the first fragment names it.
     let paragraph: u32 = paragraph_holding(&context, fragments[0]);
-    let mut prose: ParagraphProse = ParagraphProse::new(&context, paragraph).expect("no cycle");
+    let prose: ParagraphProse = ParagraphProse::new(&context, paragraph).expect("no cycle");
     let answers: Vec<Option<FragmentJoin>> =
-        fragment_joins(&context, &mut prose, paragraph, source.len(), fragments);
+        fragment_joins(&context, &prose, paragraph, source.len(), fragments);
     let mut edits: Vec<Edit> = Vec::<Edit>::new();
     for answer in answers.into_iter().flatten() {
         edits.push(Edit {
@@ -377,9 +377,9 @@ fn two_fragments_ending_at_one_line_ending_give_one_join() {
     let fragments: [usize; 2] = [fragment_at(source, "x, y\n"), fragment_at(source, "y\n")];
     let context: MarkdownSource = parse(source);
     let paragraph: u32 = paragraph_holding(&context, fragments[0]);
-    let mut prose: ParagraphProse = ParagraphProse::new(&context, paragraph).expect("no cycle");
+    let prose: ParagraphProse = ParagraphProse::new(&context, paragraph).expect("no cycle");
     let answers: Vec<Option<FragmentJoin>> =
-        fragment_joins(&context, &mut prose, paragraph, source.len(), &fragments);
+        fragment_joins(&context, &prose, paragraph, source.len(), &fragments);
     assert_eq!(answers.len(), 2);
     let first: &FragmentJoin = answers[0].as_ref().expect("the first fragment joins");
     assert!(answers[1].is_none(), "one line ending takes one join");
@@ -449,14 +449,9 @@ fn each_answer_belongs_to_its_fragment_and_crlf_is_removed_whole() {
     let second: usize = fragment_at(&source[first + 1..], "the\r") + first + 1;
     let context: MarkdownSource = parse(source);
     let paragraph: u32 = paragraph_holding(&context, first);
-    let mut prose: ParagraphProse = ParagraphProse::new(&context, paragraph).expect("no cycle");
-    let answers: Vec<Option<FragmentJoin>> = fragment_joins(
-        &context,
-        &mut prose,
-        paragraph,
-        source.len(),
-        &[first, second],
-    );
+    let prose: ParagraphProse = ParagraphProse::new(&context, paragraph).expect("no cycle");
+    let answers: Vec<Option<FragmentJoin>> =
+        fragment_joins(&context, &prose, paragraph, source.len(), &[first, second]);
     assert_eq!(answers.len(), 2);
     let joined_first: &FragmentJoin = answers[0].as_ref().expect("the first fragment joins");
     assert_eq!(&source[joined_first.start..joined_first.end], "\r\n");

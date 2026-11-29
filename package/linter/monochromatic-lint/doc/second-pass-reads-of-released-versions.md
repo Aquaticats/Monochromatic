@@ -1573,7 +1573,8 @@ Added 2026-11-29.
 A second-pass read of `0.5.2-alpha.30`,
 by a reader of the coordinating session's own vendor and so not an independent review,
 found the two sentences above true only for the shapes they were written on.
-The round of 2026-11-29 fixed what it found in Medium 1, Medium 2 and Medium 3.
+The round of 2026-11-29 fixed what it found in Medium 1,
+Medium 2 and Medium 3.
 
 Medium 2 is that `markdown/semantic-line-breaks` still joined two sentences on a line holding two or more breaks:
 `alpha, beta, end.[^1]` then `Second sentence starts here.` came out as one line,
@@ -1581,7 +1582,8 @@ which is what the sentence above says it no longer does.
 The words question moved the one forward-only cursor the break-point question read,
 so the second fragment of a line found no text node at its own break point and answered that the line ends at none.
 The fold keeps no cursor now:
-`text_at`, `carries_prose` and `last_break_point` each find their first run by binary search,
+`text_at`,
+`carries_prose` and `last_break_point` each find their first run by binary search,
 so a question asked twice,
 or about an earlier byte than the question before it,
 answers what the first ask answered,
@@ -1598,8 +1600,7 @@ which the fold's own control on a code span holds.
 Medium 3 is that every start tag counted as an element an end tag would close,
 so a void element,
 a start tag the paragraph never answers,
-and text that only looks like a tag (`Option<T>`)
-made every later word of the paragraph markup.
+and text that only looks like a tag (`Option<T>`) all made every later word of the paragraph markup.
 A start tag opens an element only when a later end tag of the same paragraph names it,
 and the void elements are the HTML standard's own list,
 cited where it stands in `markdown_paragraph_prose.rs`.
@@ -1613,15 +1614,29 @@ with the owner's veto open,
 is that a text node standing inside an inline element or a link is markup when it holds no letter and words when it holds one,
 so a marker of digits stays no word and a reader's prose is read.
 Three other readings were built and each was run once over the repository's tracked Markdown and its Rust doc comments
-(7,779 files, the paths `doc`, `.agents`, `package`, `package-paused`, `.out-of-scope`, `package-deprecated`, `.github`, `.pi`, `.config` and the four root Markdown files):
+(7,779 files,
+the paths `doc`,
+`.agents`,
+`package`,
+`package-paused`,
+`.out-of-scope`,
+`package-deprecated`,
+`.github`,
+`.pi`,
+`.config` and the four root Markdown files):
 
-- Every closed element's text is markup, which is the release's own reading: 132,626 findings,
+- Every closed element's text is markup,
+which is the release's own reading:
+132,626 findings,
   and it is the reading that loses the three prose lines above.
-- A named marker list (`sup`, `sub` only) is markup: 132,628 findings,
+- A named marker list (`sup`,
+`sub` only) is markup:
+132,628 findings,
   the same finding on every file of that set as the pick,
   and it costs a list of element names this crate would have to keep,
   and it silences the words of `<sup>see the note</sup>`.
-- A text node holding no letter is markup wherever it stands: 132,623 findings,
+- A text node holding no letter is markup wherever it stands:
+132,623 findings,
   the same two lines added as the pick and five lost,
   each a break whose remainder is a number or a code-only tail a reader reads
   (`doc/audit/tech-btf-reader-for-the-zfs-layout-checker-vet-2026-11-20.md:55` is one).
@@ -1728,9 +1743,11 @@ so a paragraph's cost grew with the square of its length.
 The second-pass read of `0.5.2-alpha.30` (its Low 3) found that shape named too widely:
 a plain-text paragraph is one text node,
 so the walk visited one node per pair and no square ever appeared
-(alpha.29 read 0.02 s of CPU on one paragraph of 8,000 plain-text lines with a comma in each, and alpha.30 read the same).
+(alpha.29 read 0.02 s of CPU on one paragraph of 8,000 plain-text lines with a comma in each,
+and alpha.30 read the same).
 The shape that was costly holds an inline node in many lines,
-which is the paragraph staged below: a code span and a comma in every line.
+which is the paragraph staged below:
+a code span and a comma in every line.
 `markdown_paragraph_prose.rs` folds the paragraph's inline nodes once,
 in source order,
 and it is what the sentence-end question reads as well.
@@ -1781,20 +1798,27 @@ so what `0.5.2-alpha.30` also changed belongs here.
 The second-pass read of that release found two groups of shapes that went silent in it and that no note of it names,
 each consistent with the boundary rule above rather than a defect:
 
-- `Ask Dr.[^1]` then `Smith about it later today.`; `He bought pens, paper, etc.[^1]`;
-  `He waited...[^1]`; and `The value is 3.[^1]` then `14 is the next digits in the same number.`
-  Their footnote-free forms (`Dr.`, `etc.`, `...`, `3.` at a line's end) were already silent in both releases,
+- `Ask Dr.[^1]` then `Smith about it later today.`;
+`He bought pens, paper, etc.[^1]`;
+  `He waited...[^1]`;
+  and `The value is 3.[^1]` then `14 is the next digits in the same number.`
+  Their footnote-free forms (`Dr.`,
+  `etc.`,
+  `...`,
+  `3.` at a line's end) were already silent in both releases,
   and the undercount they leave is the one the proposal states for an abbreviation and an ellipsis,
   which now also covers a footnote after one.
   `He waited...<sup>1</sup>` was already silent in both.
-- `Read [the docs.](/x/y)` then `in the shell and wait.`, and the same with `[^1]` after the link:
+- `Read [the docs.](/x/y)` then `in the shell and wait.`,
+and the same with `[^1]` after the link:
   a period that ends a link's own text at the line's end is a boundary like any line ending in a period.
   The same shape with an absolute URL (`https://example/x`) stayed reported in `0.5.2-alpha.30`,
   because the `:` in the URL was the last break point of the line,
   and the round of 2026-11-29 silences it with the sentence end read in the prose
   ("The sentence end is read in the prose" above).
 
-Still reported in both releases, and unchanged:
+Still reported in both releases,
+and unchanged:
 `` Run the command `foo.` `` then `in the shell and wait.`,
 with and without a footnote or a `<sup>` after the span,
 and `3.14` and `notes.txt` in the middle of a line.
