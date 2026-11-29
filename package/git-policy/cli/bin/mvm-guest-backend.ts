@@ -3,9 +3,12 @@
  libvirt domain.
 
  `mvm` resolves a backend from `--backend`, then from `MVM_BACKEND`, and falls back to `libvirt`
- (`package/mvm/cli/src/backend/registry.ts`, `resolveBackendKind`). This module reads the same variable the same way, so
- a driver and every `mvm` it starts agree without a word being repeated at a call site, and a driver that says nothing
- keeps driving the local guest it has always driven.
+ (`package/mvm/cli/src/backend/registry.ts`, `resolveBackendKind`). This module reads the same two inputs the same way, so
+ a driver and every `mvm` it starts agree without a word being repeated at a call site, and it refuses a run that names
+ neither. The owner decided on 2026-11-28 that a guest starts only when its backend is named
+ (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
+ "The guest recipe refuses to start when no backend is named"), after a round whose script had not set the variable made
+ a guest on the project's own machine: neither a local guest nor a rented machine starts by omission.
 
  What a driver needs to know is not the word alone. A libvirt guest is a domain this host owns: `mvm exec` reaches it
  through the QEMU guest agent, which runs as root, `mvm push` lands a file in a virtiofs share the guest mounts at
@@ -19,6 +22,11 @@
  So the arm scripts, which name `/mnt/shared` themselves, run on either backend without a change of their own, and the
  one mechanism that moves their files in and out is the one every driver already used.
  */
+
+import {
+  flagWord,
+  runArguments,
+} from './mvm-guest-options.ts';
 
 //region Kinds and the record
 
@@ -71,9 +79,9 @@ export type GuestBackend = {
 export const GUEST_BACKEND_ENV_VAR = 'MVM_BACKEND';
 
 /**
- The backend a run that says nothing gets, which is the one `mvm` itself falls back to.
+ The word a driver's own command line gives the backend on.
  */
-export const DEFAULT_GUEST_BACKEND_KIND = 'libvirt';
+const BACKEND_FLAG = '--backend';
 
 /**
  The home of the account an OVHcloud Ubuntu image logs in as.
@@ -93,7 +101,7 @@ export const GUEST_BACKENDS: Record<GuestBackendKind, GuestBackend> = {
   libvirt: {
     kind: 'libvirt',
     mvmArgumentWords: [
-      '--backend',
+      BACKEND_FLAG,
       'libvirt',
     ],
     // `mvm`'s cloud-init seed sets the guest's hostname to the name the run gave it.
@@ -112,7 +120,7 @@ export const GUEST_BACKENDS: Record<GuestBackendKind, GuestBackend> = {
   ovh: {
     kind: 'ovh',
     mvmArgumentWords: [
-      '--backend',
+      BACKEND_FLAG,
       'ovh',
     ],
     // OVHcloud turns an instance name into its hostname, and mvm names the instance `mvm-<name>`.
@@ -173,11 +181,11 @@ export function isGuestBackendKind(value: string,): value is GuestBackendKind {
 }
 
 /**
- The backend a run's own word, its environment and the default resolve to.
+ The backend a run's own word and its environment resolve to.
 
- The precedence is `mvm`'s own: an explicit `--backend` word wins over {@link GUEST_BACKEND_ENV_VAR}, an empty word
- falls through to the variable, and a run that names neither gets {@link DEFAULT_GUEST_BACKEND_KIND}. A word naming a
- backend this package cannot drive refuses here, by name, rather than at the first step that reaches a guest.
+ The precedence is `mvm`'s own: an explicit `--backend` word wins over {@link GUEST_BACKEND_ENV_VAR}, and an empty word
+ falls through to the variable. A run that names neither refuses here, and so does a word naming a backend this package
+ cannot drive: both name what a driver can drive, rather than at the first step that reaches a guest.
 
  @param raw - the word the run gave `--backend`, absent when the run gave none
 
@@ -185,12 +193,14 @@ export function isGuestBackendKind(value: string,): value is GuestBackendKind {
 
  @returns the backend every step of the run drives
 
+ @throws Error when nothing names a backend, naming both ways of naming one and the backends a driver can drive
+
  @throws Error naming the word and the backends a driver can drive
 
  @example
  ```ts
- resolveGuestBackend({ env: { MVM_BACKEND: 'ovh' } }).kind; // 'ovh'
- resolveGuestBackend({ env: {} }).kind; // 'libvirt'
+ resolveGuestBackend({ raw: undefined, env: { MVM_BACKEND: 'ovh' } }).kind; // 'ovh'
+ resolveGuestBackend({ raw: undefined, env: {} }); // throws: no backend named
  ```
  */
 export function resolveGuestBackend({
@@ -204,37 +214,72 @@ export function resolveGuestBackend({
    The word that decides: the run's own when it gave one, and otherwise the environment's.
    */
   const word = ((raw === undefined) || (raw === '')) ? env[GUEST_BACKEND_ENV_VAR] : raw;
+  /**
+   The kinds a driver can drive, as one refusal lists them.
+   */
+  const kinds = Object.keys(GUEST_BACKENDS,)
+    .join(', ',);
   if ((word === undefined) || (word === '')) {
-    return GUEST_BACKENDS[DEFAULT_GUEST_BACKEND_KIND];
+    throw new Error(
+      `no backend named: a guest driver drives ${kinds}, and ${GUEST_BACKEND_ENV_VAR} or ${BACKEND_FLAG} must name one of those`,
+    );
   }
   if (!isGuestBackendKind(word,)) {
-    /**
-     The kinds a driver can drive, as one refusal lists them.
-     */
-    const kinds = Object.keys(GUEST_BACKENDS,)
-      .join(', ',);
     throw new Error(
-      `unknown backend '${word}': a guest driver drives ${kinds}, and ${GUEST_BACKEND_ENV_VAR} or --backend must name one of those`,
+      `unknown backend '${word}': a guest driver drives ${kinds}, and ${GUEST_BACKEND_ENV_VAR} or ${BACKEND_FLAG} must name one of those`,
     );
   }
   return GUEST_BACKENDS[word];
 }
 
 /**
- The backend this process runs under, read once from {@link GUEST_BACKEND_ENV_VAR}.
+ The backend word a driver's own command line gives, empty when it gives none.
 
- A driver's helpers call this where they build a command, so the environment is the only thing that decides, and no step
- carries a backend of its own.
+ A driver's command line is its step and the flags after it (`./mvm-guest-options.ts`), so `--backend ovh` after the
+ step is the word this process names its backend with, as `MVM_BACKEND` is in its environment.
 
- @returns the backend of this process
+ @param argv - the words after the script's path, as `process.argv.slice(2)` gives them
+
+ @returns the word the line gave `--backend`, or empty text
 
  @example
  ```ts
- guestBackend().mvmArgumentWords; // ['--backend', 'libvirt']
+ guestBackendWordOf({ argv: ['create', '--backend', 'ovh'] }); // 'ovh'
+ guestBackendWordOf({ argv: ['create', '--name', 'guest-a'] }); // ''
+ ```
+ */
+export function guestBackendWordOf({
+  argv,
+}: {
+  readonly argv: readonly string[];
+},): string {
+  return flagWord({
+    read: runArguments({ argv, },),
+    flag: BACKEND_FLAG,
+    fallback: '',
+  },);
+}
+
+/**
+ The backend this process runs under, read once from its own command line and {@link GUEST_BACKEND_ENV_VAR}.
+
+ A driver's helpers call this where they build a command, so this process's word decides and no step carries a backend
+ of its own. A helper that takes a `backend` parameter is handed one instead, so a control drives the backend it names.
+
+ @returns the backend of this process
+
+ @throws Error when neither the command line nor the environment names a backend
+
+ @example
+ ```ts
+ guestBackend().mvmArgumentWords; // ['--backend', 'ovh'] in a run whose command line named ovh
  ```
  */
 export function guestBackend(): GuestBackend {
-  return resolveGuestBackend({ env: process.env, },);
+  return resolveGuestBackend({
+    raw: guestBackendWordOf({ argv: process.argv.slice(2,), },),
+    env: process.env,
+  },);
 }
 
 //endregion Resolution

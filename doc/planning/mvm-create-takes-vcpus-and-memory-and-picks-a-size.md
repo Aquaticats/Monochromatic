@@ -2282,6 +2282,22 @@ A yes to a refusal leaves undecided:
 which paths are exempt,
 and what error a `run` gives an agent that cannot answer.
 
+**Decided 2026-11-28T21:31:52-05:00**,
+by the owner,
+and the stamp is the deciding record's own:
+one default everywhere,
+so a create with neither number is given the floors 4 vCPUs and 8 GiB on every backend,
+for `create`,
+`run` and the MCP tools,
+and the backend's own order picks among the sizes that fit.
+The record is "A create without the numbers gets 4 vCPUs and 8 GiB" in
+`doc/decision/mvm-gains-an-ovhcloud-backend-billed-by-the-second.md`,
+which holds the answer's own words,
+what the built program printed,
+and what the answer left undecided.
+That option is the one this section ranked first,
+so the recommendation above is what was chosen.
+
 ## What each command does
 
 `mvm create NAME --vcpus N --memory M`:

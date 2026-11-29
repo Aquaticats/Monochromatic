@@ -21,11 +21,19 @@ use super::{
     RUSTUP_INSTALLS_NOTHING,
     cargo_program,
     compiler_check,
+    compiler_program_for,
     dependencies_missing,
     dylint_probe,
     run_dylint,
-    rustc_dev_missing,
     rustc_dev_missing_in,
+};
+use crate::closure_offline_answer::{
+    OfflineCause,
+    OfflineStop,
+    cargo_error_line,
+    offline_stop,
+    whole_answer,
+    without_ansi_escapes,
 };
 use crate::{
     closure_probe::PackageSetup,
@@ -137,6 +145,47 @@ fn a_cargo_that_fails_without_saying_no_such_command_is_broken() {
     }
 }
 
+/// The answer of a package that has no `Cargo.lock` at all,
+///  under `--locked`.
+/// Copied from the capture `doc/cargo-offline-failure-answers-2026-11-28/no-lockfile.stderr`,
+/// both lines,
+///  made with cargo 1.102.0-nightly (`ae8f06eb4`).
+/// The path inside it is the round's fixture folder and is part of the capture.
+const NO_LOCKFILE: &str = "error: cannot create the lock file /home/user/temp/agent/monochromatic-lint-alpha-29-read-a-cold-git-source-is-a-cold-cache-and-a-check-that-could-not-be-made-names-its-remedy-scratch/cargo-fixtures/app-nolock/Cargo.lock because --locked was passed to prevent this\nhelp: to generate the lock file without accessing the network, remove the --locked flag and use --offline instead.\n";
+
+/// The answer of a lockfile the requirements raised past,
+///  where the needed version is available
+/// and only the lockfile stands in the way.
+/// Copied from the capture `doc/cargo-offline-failure-answers-2026-11-28/lock-would-change.stderr`,
+/// both lines.
+const LOCK_WOULD_CHANGE: &str = "error: cannot update the lock file /home/user/temp/agent/monochromatic-lint-alpha-29-read-a-cold-git-source-is-a-cold-cache-and-a-check-that-could-not-be-made-names-its-remedy-scratch/cargo-fixtures/app-index/Cargo.lock because --locked was passed to prevent this\nhelp: to generate the lock file without accessing the network, remove the --locked flag and use --offline instead.\n";
+
+/// The answer of a git dependency whose database the cargo home does not hold.
+/// Copied from the capture `doc/cargo-offline-failure-answers-2026-11-28/git-checkout-offline.stderr`,
+/// every line.
+const GIT_CHECKOUT_OFFLINE: &str = "error: failed to get `gdep` as a dependency of package `app-git v0.1.0 (/home/user/temp/agent/monochromatic-lint-alpha-29-read-a-cold-git-source-is-a-cold-cache-and-a-check-that-could-not-be-made-names-its-remedy-scratch/cargo-fixtures/app-git)`\n\nCaused by:\n  failed to load source for dependency `gdep`\n\nCaused by:\n  unable to update file:///home/user/temp/agent/alpha29-scratch/cargo-fixtures/gitdep?rev=2a7cf9e04dfea971316a2ec9512b015eaad074b9\n\nCaused by:\n  can't checkout from 'file:///home/user/temp/agent/alpha29-scratch/cargo-fixtures/gitdep': you are in the offline mode (--offline)\n";
+
+/// The answer of a requirement raised past the vendored versions.
+/// Copied from the capture `doc/cargo-offline-failure-answers-2026-11-28/raised-requirement.stderr`,
+/// every line.
+const RAISED_REQUIREMENT: &str = "error: failed to select a version for the requirement `foo = \">=1.5\"`\ncandidate versions found which didn't match: 1.0.0\nlocation searched: directory source `/home/user/temp/agent/monochromatic-lint-alpha-29-read-a-cold-git-source-is-a-cold-cache-and-a-check-that-could-not-be-made-names-its-remedy-scratch/cargo-fixtures/app-vend/vendor` (which is replacing registry `crates-io`)\nrequired by package `app-vend v0.1.0 (/home/user/temp/agent/monochromatic-lint-alpha-29-read-a-cold-git-source-is-a-cold-cache-and-a-check-that-could-not-be-made-names-its-remedy-scratch/cargo-fixtures/app-vend)`\nnote: perhaps a crate was updated and forgotten to be re-vendored?\nnote: offline mode (via `--offline`) can sometimes cause surprising resolution failures\nhelp: if this error is too confusing you may wish to retry without `--offline`\n";
+
+/// The answer of a crate whose index entry the cache holds and whose archive it does not.
+/// Copied from the capture `doc/cargo-offline-failure-answers-2026-11-28/failed-to-download.stderr`,
+/// every line.
+const ARCHIVE_ABSENT: &str = "error: failed to download `libc v0.2.191`\n\nCaused by:\n  attempting to make an HTTP request, but --offline was specified\n";
+
+/// The same cold registry answer with `CARGO_TERM_COLOR=always`,
+///  so the `error` label stands behind two escape sequences.
+/// Copied from the capture `doc/cargo-offline-failure-answers-2026-11-28/coloured-cold-registry.stderr`,
+/// every line.
+const COLOURED_COLD_REGISTRY: &str = "\u{1b}[1m\u{1b}[91merror\u{1b}[0m: no matching package named `libc` found\nlocation searched: crates.io index\nrequired by package `app-reg v0.1.0 (/home/user/temp/agent/monochromatic-lint-alpha-29-read-a-cold-git-source-is-a-cold-cache-and-a-check-that-could-not-be-made-names-its-remedy-scratch/cargo-fixtures/app-reg)`\nnote: offline mode (via `--offline`) can sometimes cause surprising resolution failures\nhelp: if this error is too confusing you may wish to retry without `--offline`\n";
+
+/// The answer of a package that sits below a workspace it is no member of.
+/// Copied from the capture `doc/cargo-offline-failure-answers-2026-11-28/workspace-outsider.stderr`,
+/// every line.
+const WORKSPACE_OUTSIDER: &str = "error: current package believes it's in a workspace when it's not:\ncurrent:   /home/user/temp/agent/monochromatic-lint-alpha-29-read-a-cold-git-source-is-a-cold-cache-and-a-check-that-could-not-be-made-names-its-remedy-scratch/cargo-fixtures/ws/outsider/Cargo.toml\nworkspace: /home/user/temp/agent/monochromatic-lint-alpha-29-read-a-cold-git-source-is-a-cold-cache-and-a-check-that-could-not-be-made-names-its-remedy-scratch/cargo-fixtures/ws/Cargo.toml\n\nthis may be fixable by adding `outsider` to the `workspace.members` array of the manifest located at: /home/user/temp/agent/monochromatic-lint-alpha-29-read-a-cold-git-source-is-a-cold-cache-and-a-check-that-could-not-be-made-names-its-remedy-scratch/cargo-fixtures/ws/Cargo.toml\nAlternatively, to keep it out of the workspace, add the package to the `workspace.exclude` array, or add an empty `[workspace]` table to the package's manifest.\n";
+
 /// A cold registry names the directory and the fetch command,
 /// and runs offline and locked.
 /// The answer is cargo 1.102.0-nightly's own (`ede6cefea`),
@@ -182,47 +231,223 @@ fn a_cold_cache_names_the_fetch_command_and_the_directory() {
     );
 }
 
-/// A failure that names no missing crate is a check that could not be made:
-/// a stale lockfile and a manifest cargo cannot parse each keep their own words,
-/// and neither is offered the fetch command,
-/// which changes nothing about them.
-/// Both answers are cargo 1.102.0-nightly's own (`ede6cefea`),
-/// captured from real offline failures in a throwaway cargo home
-/// (`doc/cargo-offline-failure-answers-2026-11-28/stale-lock-file.stderr`,
-/// and `manifest-parse-error.stderr`,
-/// each line 1).
+/// A package with no `Cargo.lock`,
+///  and one whose lockfile no longer matches its manifest,
+/// are checks that could not be made,
+/// and each names the state and the command that writes the lockfile,
+/// and quotes cargo's whole message,
+/// whose `help:` line is cargo's own remedy.
 #[test]
-fn a_failure_that_names_no_missing_crate_is_a_check_that_could_not_be_made() {
-    let cases: [(&str, &str); 2] = [
+fn a_lockfile_state_names_the_command_that_writes_it() {
+    let cases: [(&str, &str, &str); 2] = [
         (
-            "stale lockfile",
-            "error: cannot update the lock file /w/stale/Cargo.lock because --locked was passed to prevent this\nhelp: to generate the lock file without accessing the network, remove the --locked flag and use --offline instead.\n",
+            "no lockfile",
+            NO_LOCKFILE,
+            "cargo generate-lockfile --offline",
         ),
         (
-            "manifest parse error",
-            "error: invalid float, expected `nan`\n --> /w/manifest/Cargo.toml:3:11\n",
+            "lockfile the requirements outgrew",
+            LOCK_WOULD_CHANGE,
+            "cargo update --offline",
         ),
     ];
-    for (label, answer) in cases {
+    for (label, answer, command) in cases {
         let stub = scenario(&[("metadata.status", "101"), ("metadata.stderr", answer)]);
-        let manifest: PathBuf = stub.directory.join("Cargo.toml");
+        let manifest: PathBuf = stub.directory.join("pkg with space").join("Cargo.toml");
         let Dependencies::Unreadable(reason) = dependencies_missing(&stub.cargo, &manifest) else {
-            panic!("{label}: a failure that names no missing crate must not skip");
+            panic!("{label}: a lockfile the command may not write must not skip");
         };
-        let first: &str = answer.lines().next().expect("a first line");
+        assert!(reason.contains(command), "{label}: {reason}");
         assert!(
-            reason.contains(first.trim_start_matches("error: ")),
-            "{label}: {reason}"
+            reason.contains("pkg with space"),
+            "{label}: the directory the command runs in is named: {reason}"
+        );
+        assert!(
+            reason.contains("help: to generate the lock file without accessing the network"),
+            "{label}: cargo's own remedy is kept: {reason}"
         );
         assert!(
             !reason.contains("cargo fetch --locked"),
-            "{label}: fetching cannot fix this: {reason}"
-        );
-        assert!(
-            !reason.contains("help:"),
-            "{label}: only the first line of cargo's message is quoted: {reason}"
+            "{label}: fetching fills neither state: {reason}"
         );
     }
+}
+
+/// A manifest cargo cannot read is a check that could not be made,
+/// and the whole of cargo's report is quoted,
+/// including the position it gives.
+/// The answer is cargo 1.102.0-nightly's own,
+/// captured from a real offline failure in a throwaway cargo home
+/// (`doc/cargo-offline-failure-answers-2026-11-28/manifest-parse-error.stderr`).
+#[test]
+fn a_manifest_cargo_cannot_parse_is_a_check_that_could_not_be_made() {
+    let answer: &str = "error: invalid float, expected `nan`\n --> Cargo.toml:3:11\n  |\n3 | version = not-a-version\n  |           ^^^^^^^^^^^^^\n";
+    let stub = scenario(&[("metadata.status", "101"), ("metadata.stderr", answer)]);
+    let manifest: PathBuf = stub.directory.join("Cargo.toml");
+    let Dependencies::Unreadable(reason) = dependencies_missing(&stub.cargo, &manifest) else {
+        panic!("a manifest cargo cannot read must not skip");
+    };
+    assert!(reason.contains("invalid float, expected `nan`"), "{reason}");
+    assert!(
+        reason.contains(" --> Cargo.toml:3:11"),
+        "cargo's position is kept: {reason}"
+    );
+    assert!(!reason.contains("cargo fetch --locked"), "{reason}");
+}
+
+/// A workspace a package is no member of is a check that could not be made,
+/// and the remedy cargo printed below its error is kept.
+#[test]
+fn a_workspace_error_keeps_the_remedy_cargo_printed() {
+    let stub = scenario(&[
+        ("metadata.status", "101"),
+        ("metadata.stderr", WORKSPACE_OUTSIDER),
+    ]);
+    let manifest: PathBuf = stub.directory.join("Cargo.toml");
+    let Dependencies::Unreadable(reason) = dependencies_missing(&stub.cargo, &manifest) else {
+        panic!("a workspace error must not skip");
+    };
+    assert!(
+        reason
+            .contains("this may be fixable by adding `outsider` to the `workspace.members` array"),
+        "{reason}"
+    );
+    assert!(!reason.contains("cargo fetch --locked"), "{reason}");
+}
+
+/// A git checkout the offline mode refused is the same gap a cold registry is,
+/// because `cargo fetch --locked` fills the git database too,
+/// and the line that says so is the checkout line and not the answer's first line.
+#[test]
+fn a_git_checkout_the_offline_mode_refused_is_a_cold_cache() {
+    let stub = scenario(&[
+        ("metadata.status", "101"),
+        ("metadata.stderr", GIT_CHECKOUT_OFFLINE),
+    ]);
+    let manifest: PathBuf = stub.directory.join("Cargo.toml");
+    let Dependencies::Cold(reason) = dependencies_missing(&stub.cargo, &manifest) else {
+        panic!("a git database the cargo home lacks is no unreadable answer");
+    };
+    assert!(reason.contains("cargo fetch --locked"), "{reason}");
+    assert!(
+        reason.contains("you are in the offline mode (--offline)"),
+        "the line that names the cause is quoted: {reason}"
+    );
+    assert!(
+        !reason.contains("failed to get `gdep` as a dependency"),
+        "the answer's first line names no cause: {reason}"
+    );
+}
+
+/// A crate whose index entry the cache holds and whose archive it does not is a cold cache:
+/// the third phrase the classifier reads,
+///  and the one this machine's own driver cache prints.
+#[test]
+fn an_archive_the_cache_lacks_is_a_cold_cache() {
+    let stub = scenario(&[
+        ("metadata.status", "101"),
+        ("metadata.stderr", ARCHIVE_ABSENT),
+    ]);
+    let manifest: PathBuf = stub.directory.join("Cargo.toml");
+    let Dependencies::Cold(reason) = dependencies_missing(&stub.cargo, &manifest) else {
+        panic!("an archive the cache lacks is no unreadable answer");
+    };
+    assert!(reason.contains("cargo fetch --locked"), "{reason}");
+    assert!(
+        reason.contains("failed to download `libc v0.2.191`"),
+        "{reason}"
+    );
+}
+
+/// A requirement the offline copy has no version for names both of its causes and both commands,
+/// because cargo's answer does not say which one it is.
+#[test]
+fn a_requirement_the_offline_copy_has_no_version_for_names_both_causes_and_both_commands() {
+    let stub = scenario(&[
+        ("metadata.status", "101"),
+        ("metadata.stderr", RAISED_REQUIREMENT),
+    ]);
+    let manifest: PathBuf = stub.directory.join("pkg").join("Cargo.toml");
+    let Dependencies::Cold(reason) = dependencies_missing(&stub.cargo, &manifest) else {
+        panic!("a requirement no cached version matches is a skip, as it was before this round");
+    };
+    assert!(reason.contains("cargo fetch --locked"), "{reason}");
+    assert!(reason.contains("cargo update"), "{reason}");
+    assert!(
+        reason.contains("the cache lacks the version the lockfile pins"),
+        "{reason}"
+    );
+    assert!(
+        reason.contains("the requirement is newer than the lockfile"),
+        "{reason}"
+    );
+    assert!(
+        reason.contains("does not tell which of its two causes this is"),
+        "{reason}"
+    );
+}
+
+/// A coloured answer is read like a plain one,
+/// and a `cargo` wrapper's warning line before it does not become the cause.
+#[test]
+fn a_coloured_answer_is_read_like_a_plain_one() {
+    assert_eq!(
+        without_ansi_escapes("\u{1b}[1m\u{1b}[91merror\u{1b}[0m: no"),
+        "error: no"
+    );
+    let plain: OfflineStop = offline_stop(COLOURED_COLD_REGISTRY);
+    assert_eq!(plain.cause, OfflineCause::Missing, "{plain:?}");
+    assert_eq!(plain.line, "no matching package named `libc` found");
+    assert_eq!(
+        cargo_error_line(
+            "cargo-shadow: warning: ignoring RUSTUP_TOOLCHAIN=/x\nerror: no matching package named `libc` found\n"
+        ),
+        "no matching package named `libc` found"
+    );
+    let stub = scenario(&[
+        ("metadata.status", "101"),
+        ("metadata.stderr", COLOURED_COLD_REGISTRY),
+    ]);
+    let manifest: PathBuf = stub.directory.join("Cargo.toml");
+    let Dependencies::Cold(reason) = dependencies_missing(&stub.cargo, &manifest) else {
+        panic!("a coloured cold answer is the same cold answer");
+    };
+    assert!(reason.contains("cargo fetch --locked"), "{reason}");
+    assert!(
+        !reason.contains("\u{1b}"),
+        "the message carries no colour escape: {reason}"
+    );
+}
+
+/// Every cause `offline_stop` names,
+///  read from the answer that names it.
+#[test]
+fn each_cause_is_read_from_its_own_answer() {
+    let cases: [(&str, OfflineCause); 5] = [
+        (NO_LOCKFILE, OfflineCause::LockFileAbsent),
+        (LOCK_WOULD_CHANGE, OfflineCause::LockFileStale),
+        (ARCHIVE_ABSENT, OfflineCause::Missing),
+        (RAISED_REQUIREMENT, OfflineCause::NoVersionMatches),
+        (WORKSPACE_OUTSIDER, OfflineCause::Other),
+    ];
+    for (answer, cause) in cases {
+        assert_eq!(offline_stop(answer).cause, cause, "{answer}");
+    }
+    assert_eq!(
+        offline_stop(GIT_CHECKOUT_OFFLINE).cause,
+        OfflineCause::Missing
+    );
+}
+
+/// A whole answer is quoted without its colour escapes and without trailing spaces,
+/// and an empty one says so rather than reading as a cause.
+#[test]
+fn a_whole_answer_is_quoted_without_its_escapes() {
+    assert_eq!(
+        whole_answer("\u{1b}[91merror\u{1b}[0m: x\nhelp: y  \n"),
+        "error: x\nhelp: y"
+    );
+    assert_eq!(whole_answer("  \n"), "none");
 }
 
 /// A warm cache passes.
@@ -416,16 +641,15 @@ fn rustc_dev_is_recognized_by_its_library_files() {
 }
 
 /// A replacement `cargo` stands for the whole toolchain,
-/// so the compiler of the machine is not inspected for it.
+/// so the compiler of the machine is not inspected for it,
+/// and the bare program name is the one that asks this machine's `rustc`.
 #[test]
 fn a_replacement_cargo_is_not_asked_about_the_machine_compiler() {
+    assert_eq!(compiler_program_for(Path::new("/some/stub/cargo")), None);
+    assert_eq!(compiler_program_for(Path::new("cargo-nightly")), None);
     assert_eq!(
-        rustc_dev_missing(Path::new("/some/stub/cargo")),
-        CompilerCheck::Ready
-    );
-    assert_eq!(
-        rustc_dev_missing(Path::new("cargo-nightly")),
-        CompilerCheck::Ready
+        compiler_program_for(Path::new("cargo")),
+        Some(Path::new("rustc"))
     );
 }
 
@@ -448,10 +672,7 @@ fn the_compiler_probe_tells_rustup_not_to_install() {
         "sysroot.stdout",
         format!("{}\n", sysroot.display()).as_str(),
     )]);
-    assert_eq!(
-        compiler_check(Path::new("cargo"), &stub.cargo),
-        CompilerCheck::Ready
-    );
+    assert_eq!(compiler_check(&stub.cargo), CompilerCheck::Ready);
     let calls: Vec<String> = stub.calls();
     assert_eq!(calls.len(), 1, "{calls:?}");
     assert_eq!(calls[0], "sysroot|--print sysroot| RUSTUP_AUTO_INSTALL=0");
@@ -460,28 +681,31 @@ fn the_compiler_probe_tells_rustup_not_to_install() {
 /// A compiler that fails,
 /// or exits `0` saying nothing,
 /// is a check that could not be made,
-/// and its own words are quoted.
+/// and the whole of its answer is quoted,
+/// including the `help:` line a rustup proxy prints below its error.
 #[test]
 fn a_compiler_that_cannot_answer_is_a_check_that_could_not_be_made() {
     let failed = scenario(&[
         ("sysroot.status", "1"),
         (
             "sysroot.stderr",
-            "error: the compiler's sysroot cannot be read\n",
+            "error: toolchain 'nightly-fixture' is not installed\nhelp: run `rustup toolchain install` to install it\n",
         ),
     ]);
-    let CompilerCheck::Unreadable(reason) = compiler_check(Path::new("cargo"), &failed.cargo)
-    else {
+    let CompilerCheck::Unreadable(reason) = compiler_check(&failed.cargo) else {
         panic!("a failing compiler is no missing component");
     };
     assert!(
-        reason.contains("the compiler's sysroot cannot be read"),
+        reason.contains("toolchain 'nightly-fixture' is not installed"),
         "rustc's own words are quoted: {reason}"
+    );
+    assert!(
+        reason.contains("help: run `rustup toolchain install` to install it"),
+        "the remedy below the error is kept: {reason}"
     );
     assert!(!reason.contains("rustc-dev"), "{reason}");
     let silent = scenario(&[("sysroot.stdout", "")]);
-    let CompilerCheck::Unreadable(nothing) = compiler_check(Path::new("cargo"), &silent.cargo)
-    else {
+    let CompilerCheck::Unreadable(nothing) = compiler_check(&silent.cargo) else {
         panic!("an empty sysroot is no missing component");
     };
     assert!(nothing.contains("printed no sysroot"), "{nothing}");
@@ -491,16 +715,13 @@ fn a_compiler_that_cannot_answer_is_a_check_that_could_not_be_made() {
 /// and one that exists and cannot be started is a check that could not be made.
 #[test]
 fn a_compiler_that_is_absent_or_unstartable_is_told_apart() {
-    let absent = compiler_check(
-        Path::new("cargo"),
-        Path::new("/nonexistent/monochromatic-lint/rustc"),
-    );
+    let absent = compiler_check(Path::new("/nonexistent/monochromatic-lint/rustc"));
     assert!(
         matches!(&absent, CompilerCheck::Missing(reason) if reason.contains("mise run toolchain:install")),
         "{absent:?}"
     );
     let directory: Fixture = Fixture::new();
-    let unstartable = compiler_check(Path::new("cargo"), &directory.path);
+    let unstartable = compiler_check(&directory.path);
     assert!(
         matches!(&unstartable, CompilerCheck::Unreadable(reason) if reason.contains("did not start")),
         "{unstartable:?}"

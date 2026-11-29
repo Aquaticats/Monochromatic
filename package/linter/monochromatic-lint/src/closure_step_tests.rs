@@ -16,6 +16,7 @@
 use super::{
     ClosureOutcome,
     run_closure_step_at,
+    run_closure_step_at_with,
     run_closure_step_with,
 };
 use crate::closure_findings::RULE;
@@ -876,6 +877,76 @@ fn a_missing_cache_directory_and_a_silent_run_is_a_failure() {
         "{}",
         finding.message
     );
+    assert_eq!(kinds(&stub), vec!["dylint-version", "metadata", "dylint"]);
+}
+
+//endregion
+
+//region The compiler check
+
+/// A compiler that exists and cannot answer is a check that could not be made,
+/// so the package is still run and a run that prints no record names that cause.
+/// The refusal is rustup 1.29.3's own (`src/errors.rs`,
+/// `ToolchainNotInstalled`,
+/// whose active-toolchain arm prints the help line).
+#[test]
+fn a_compiler_that_cannot_answer_is_named_by_a_run_that_prints_no_record() {
+    let fixture: Fixture = fixture();
+    let stub = scenario(&[VERSIONED]);
+    install_driver(&stub, "dylint-driver 6.3.0\n");
+    let rustup = toolchain_stub();
+    let compiler = scenario(&[
+        ("sysroot.status", "1"),
+        (
+            "sysroot.stderr",
+            "error: toolchain 'nightly-fixture' is not installed\nhelp: run `rustup toolchain install` to install it\n",
+        ),
+    ]);
+    let outcome = run_closure_step_at_with(
+        plans(&fixture).as_slice(),
+        &fixture.path,
+        false,
+        &stub.cargo,
+        &driver_site(&stub, &rustup),
+        Some(compiler.cargo.as_path()),
+    );
+    assert_eq!(outcome.findings.len(), 1, "{:?}", outcome.findings);
+    let message: &String = &outcome.findings[0].message;
+    assert!(
+        message.contains("The compiler check could not be made:"),
+        "{message}"
+    );
+    assert!(
+        message.contains("help: run `rustup toolchain install` to install it"),
+        "the remedy the compiler printed is kept: {message}"
+    );
+    assert!(
+        outcome
+            .notes
+            .iter()
+            .any(|note| return note.contains("the compiler check did not run")),
+        "{:?}",
+        outcome.notes
+    );
+    assert_eq!(kinds(&stub), vec!["dylint-version", "metadata", "dylint"]);
+}
+
+/// A replacement `cargo` stands for the whole toolchain,
+/// so no compiler is asked and the package is checked as the machine's toolchain would.
+#[test]
+fn a_replacement_cargo_leaves_the_compiler_unasked() {
+    let fixture: Fixture = fixture();
+    let stub = scenario(&[VERSIONED, CHECKED]);
+    install_driver(&stub, "dylint-driver 6.3.0\n");
+    let rustup = toolchain_stub();
+    let outcome = run_closure_step_at(
+        plans(&fixture).as_slice(),
+        &fixture.path,
+        false,
+        &stub.cargo,
+        &driver_site(&stub, &rustup),
+    );
+    assert!(outcome.findings.is_empty() && outcome.skips.is_empty());
     assert_eq!(kinds(&stub), vec!["dylint-version", "metadata", "dylint"]);
 }
 

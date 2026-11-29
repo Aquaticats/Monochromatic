@@ -238,17 +238,27 @@ await describe({
       },
     },),
     it({
-      name: 'prints the one size a create with no numbers takes',
+      name: 'prints the size the default floors select, and says the floors are the default\'s',
       fn: async () => {
         await using _env = await installEnv();
         using _standIn = installStandIn(routed(catalogueRoutes(),),);
         const answer = await ovhSizes({ location: REGION, },);
-        expect(answer.lines[0],).toContain('a create with no numbers takes the smallest size',);
-        expect(answer.lines,).toHaveLength(2,);
-        // Discovery's smallest size is the smallest kept size, and it has no twin.
-        expect(answer.lines[1],).toMatch(/^\* d2-2 /,);
+        // A listing with no numbers is the listing a create with no numbers would
+        // take, so its header names the floors the default set and where they came
+        // from rather than leaving them to the reader.
+        expect(answer.lines[0],).toContain('region bhs5 on OVHcloud',);
+        expect(answer.lines[0],).toContain(
+          '2 sizes fit the default\'s floors of at least 4 vCPUs and at least 8 GiB of memory (the caller wrote no number)',
+        );
+        expect(answer.lines[0],).toContain('cheapest first by the whole hour OVHcloud bills',);
+        expect(answer.lines,).toHaveLength(1 + 2,);
+        // d2-8 is the cheapest size with at least four vCPUs and 8 GiB, so the
+        // mark is on it; the one-vCPU size is no longer what a create takes.
+        expect(answer.lines[1]?.startsWith('* d2-8 '),).toBe(true,);
+        expect(answer.lines[1],).toContain(TAKEN_MARK,);
         expect(answer.lines[1],).toContain('OVHcloud lists no flexible twin for it',);
         expect(answer.lines[1],).toContain('CAD per hour',);
+        expect(answer.lines.join('\n',),).not.toContain('d2-2',);
       },
     },),
     it({

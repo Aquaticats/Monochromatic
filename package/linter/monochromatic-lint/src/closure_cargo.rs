@@ -18,6 +18,15 @@
 //! function runDylint(cargo: Path, library: Path, manifest: Path, setup: PackageSetup): Output; // throws string
 //! ```
 
+/// Import what an offline answer says and the two messages it earns.
+use crate::closure_offline_answer::{
+    OfflineCause,
+    OfflineStop,
+    cold_message,
+    offline_stop,
+    unreadable_message,
+    whole_answer,
+};
 /// Import the package setup that adds variables and arguments to the run.
 use crate::closure_probe::PackageSetup;
 /// Import native paths and process types.
@@ -173,78 +182,6 @@ fn is_unstartable_status(code: i32) -> bool {
 /// What cargo prints when asked for a subcommand it does not have,
 ///  the only answer that means cargo-dylint is not installed.
 const NO_SUCH_COMMAND: &str = "no such command";
-
-/// What:
-///  The first line of cargo's standard error that names the cause.
-/// Why:
-///  Cargo prints progress notes such as `Locking 81 packages` before its error,
-///  so the first line is not the cause;
-///  the first `error` line is,
-///  and the fallback is the first line that is not empty,
-///  which is what a `cargo` that failed quietly leaves.
-///  The `error: ` prefix is dropped so a message can put the words in its own sentence.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function cargoErrorLine(stderr: string): string;
-/// ```
-pub(crate) fn cargo_error_line(stderr: &str) -> String {
-    let mut first: Option<&str> = None;
-    for line in stderr.lines() {
-        if line.is_empty() {
-            continue;
-        }
-        if line.starts_with("error") {
-            return without_error_prefix(line);
-        }
-        if first.is_none() {
-            first = Some(line);
-        }
-    }
-    return match first {
-        Some(line) => without_error_prefix(line),
-        None => String::from("none"),
-    };
-}
-
-/// What:
-///  One line of cargo's standard error without the `error: ` label it begins with.
-/// Why:
-///  The caller's sentence names cargo as the speaker,
-///  so the label would say it twice;
-///  a line that carries no label is returned as it stands.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function withoutErrorPrefix(line: string): string;
-/// ```
-fn without_error_prefix(line: &str) -> String {
-    return String::from(line.strip_prefix("error: ").unwrap_or(line));
-}
-
-/// What:
-///  Whether cargo's own line says that a crate or an index entry the offline resolution needs is not in the cache.
-/// Why:
-///  A cold cache is the one failed resolution the package's own directory fills offline,
-///  so it is a missing prerequisite and a skip with the fetch command;
-///  every other failure of the probe is a check that could not be made.
-///  The phrases are cargo 1.102.0-nightly's own (`ede6cefea`):
-///  `no matching package named` and `failed to select a version for the requirement`
-///  (`src/resolver/errors.rs`),
-///  and `failed to download` (`src/workspace/package.rs`).
-///  Each was captured from a real offline failure in a throwaway cargo home
-///  (`doc/cargo-offline-failure-answers-2026-11-28/`),
-///  and neither the lockfile message nor a manifest error matches.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function answerReportsAColdCache(line: string): boolean;
-/// ```
-pub(crate) fn answer_reports_a_cold_cache(line: &str) -> bool {
-    return line.contains("no matching package named")
-        || line.contains("failed to select a version for the requirement")
-        || line.contains("failed to download `");
-}
 
 /// What:
 ///  Why the `cargo dylint --version` probe did not pass.
@@ -434,24 +371,25 @@ pub enum CompilerCheck {
 /// // see CompilerCheck above
 /// ```
 /// What:
-///  Explain a missing `rustc-dev` component in the active compiler,
-///  unless a replacement `cargo` is in use.
+///  The compiler program whose component the closure check reads,
+///  or nothing when a replacement `cargo` is in use.
 /// Why:
-///  The active compiler is the one `rustc --print sysroot` names.
 ///  A replacement `cargo` (anything but the bare program name) stands for the whole toolchain,
-/// so it is not inspected;
-///  the decision follows the program the step was given,
-///  not the process environment,
-///  so a test that passes a stub is independent of the machine's compiler.
-///  The program is `rustc` on `PATH`,
-///  and the compiler is told not to install a toolchain the directory's file names.
+///  so the machine's compiler says nothing about it;
+///  the bare `cargo` name means the machine's own toolchain,
+///  whose compiler is `rustc` on `PATH`.
+///  The decision follows the program the step was given and not the process environment,
+///  so a control that passes a stand-in compiler is independent of this machine's.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function rustcDevMissing(cargo: Path): CompilerCheck;
+/// function compilerProgramFor(cargo: Path): Path | undefined;
 /// ```
-pub fn rustc_dev_missing(cargo: &Path) -> CompilerCheck {
-    return compiler_check(cargo, Path::new("rustc"));
+pub fn compiler_program_for(cargo: &Path) -> Option<&'static Path> {
+    if cargo == Path::new("cargo") {
+        return Some(Path::new("rustc"));
+    }
+    return None;
 }
 
 /// What:
@@ -464,19 +402,16 @@ pub fn rustc_dev_missing(cargo: &Path) -> CompilerCheck {
 ///  a compiler that exists and fails,
 ///  or prints no sysroot,
 ///  is a check that could not be made,
-///  and its own words are quoted.
+///  and the whole of its own answer is quoted,
+///  because the remedy a toolchain refusal prints stands on the line after its error
+///  (`help: run `rustup toolchain install` to install it`,
+///  rustup 1.29.3's `src/errors.rs`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function compilerCheck(cargo: Path, rustc: Path): CompilerCheck;
+/// function compilerCheck(rustc: Path): CompilerCheck;
 /// ```
-pub(crate) fn compiler_check(
-    cargo: &Path,
-    rustc: &Path,
-) -> CompilerCheck {
-    if cargo != Path::new("cargo") {
-        return CompilerCheck::Ready;
-    }
+pub(crate) fn compiler_check(rustc: &Path) -> CompilerCheck {
     // What: the compiler's own answer, with the variable that keeps rustup from installing a toolchain.
     // Why: rustup 1.28.1 and later install the toolchain the directory's file names from a proxy,
     // so a lint of a directory whose toolchain file names an absent toolchain would otherwise download it.
@@ -514,11 +449,18 @@ pub(crate) fn compiler_check(
         }
     };
     if !output.status.success() {
-        let said: String = cargo_error_line(String::from_utf8_lossy(&output.stderr).as_ref());
+        // What: the compiler's whole refusal, whose second line is the command that fills the gap.
+        // Why: a first-line-only quote drops the remedy a rustup proxy prints below its error.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return unreadable(`\`${rustc} --print sysroot\` failed (${status}):\n${wholeAnswer(stderr)}`);
+        // ```
         return CompilerCheck::Unreadable(format!(
-            "`{} --print sysroot` failed ({}): {said}",
+            "`{} --print sysroot` failed ({}):\n{}",
             rustc.display(),
-            output.status
+            output.status,
+            whole_answer(String::from_utf8_lossy(&output.stderr).as_ref())
         ));
     }
     let sysroot: String = String::from_utf8_lossy(&output.stdout).trim().to_string();
@@ -564,13 +506,18 @@ pub(crate) fn compiler_check(
 pub enum Dependencies {
     /// Every dependency of every platform in the lockfile is in the cache.
     Warm,
-    /// A crate or an index entry is not in the cache:
-    ///  skip the package with the fetch command.
+    /// A crate,
+    ///  an archive,
+    ///  an index entry,
+    ///  a git checkout or a version the offline copy lacks:
+    ///  skip the package with the command that fills the copy.
     Cold(
         /// Why the package is skipped and what fills the cache.
         String,
     ),
-    /// Cargo failed without saying the cache is cold:
+    /// Cargo refused something a fetch changes nothing about
+    ///  (the lockfile it may not write,
+    ///  or a manifest it cannot read):
     ///  a check that could not be made.
     Unreadable(
         /// What cargo said and what to do about it.
@@ -585,11 +532,11 @@ pub enum Dependencies {
 /// Why:
 ///  Dylint resolves the dependencies of every platform,
 /// and this program never fetches.
-///  A cold cache therefore skips the package with the command that fills it,
-///  and a failure that names no missing crate is quoted as the check that could not be made instead.
-///  Cargo's own first error line decides which of the two a failure is,
-///  so a manifest error,
-///  a stale lockfile or a `cargo` that cannot start is never called a cold cache.
+///  A cause the offline copy fills therefore skips the package with the command that fills it,
+///  and a lockfile this command may not write,
+///  a manifest cargo cannot read,
+///  or any other failure is the check that could not be made instead,
+///  as `closure_offline_answer` reads it from the whole of cargo's answer.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -622,17 +569,22 @@ pub fn dependencies_missing(
     if output.status.success() {
         return Dependencies::Warm;
     }
-    let said: String = cargo_error_line(String::from_utf8_lossy(&output.stderr).as_ref());
-    if !answer_reports_a_cold_cache(said.as_str()) {
-        return Dependencies::Unreadable(format!(
-            "`cargo metadata --offline --locked` failed ({}) without saying that the cache is cold, so this is not a dependency this machine can fetch: {said}",
-            output.status
-        ));
-    }
+    let stderr: String = String::from_utf8_lossy(&output.stderr).into_owned();
+    let stop: OfflineStop = offline_stop(stderr.as_str());
     let directory: String = manifest.parent().map_or_else(String::new, directory_text);
-    return Dependencies::Cold(format!(
-        "its dependencies are not all in the cargo cache (`cargo metadata --offline --locked` failed); run `cargo fetch --locked` in {directory}, which this linter does not do. First line of cargo's message: {said}"
-    ));
+    return match stop.cause {
+        OfflineCause::Missing | OfflineCause::NoVersionMatches => {
+            Dependencies::Cold(cold_message(&stop, directory.as_str()))
+        }
+        OfflineCause::LockFileAbsent | OfflineCause::LockFileStale | OfflineCause::Other => {
+            Dependencies::Unreadable(unreadable_message(
+                &stop,
+                directory.as_str(),
+                output.status.to_string().as_str(),
+                stderr.as_str(),
+            ))
+        }
+    };
 }
 
 /// What:

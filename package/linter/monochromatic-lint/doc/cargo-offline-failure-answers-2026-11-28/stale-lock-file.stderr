@@ -1,2 +1,2 @@
-error: cannot update the lock file /home/user/temp/agent/monochromatic-lint-alpha-27-read-every-process-that-carries-the-variable-has-a-control-and-a-failure-that-is-no-missing-prerequisite-is-no-skip-scratch/cargo-offline-failures/work/stale-lock/Cargo.lock because --locked was passed to prevent this
+error: cannot update the lock file /home/user/temp/agent/monochromatic-lint-alpha-29-read-a-cold-git-source-is-a-cold-cache-and-a-check-that-could-not-be-made-names-its-remedy-scratch/cargo-fixtures/app-stale/Cargo.lock because --locked was passed to prevent this
 help: to generate the lock file without accessing the network, remove the --locked flag and use --offline instead.

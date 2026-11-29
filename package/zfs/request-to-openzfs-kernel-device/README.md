@@ -307,8 +307,9 @@ so the live tests are
 `#[ignore]`d and run only in a throwaway `mvm` guest:
 
 ```text
-mise run //package/zfs/request-to-openzfs-kernel-device:e2e -- all
-mise run //package/zfs/request-to-openzfs-kernel-device:e2e -- run --name my-guest
+# the `e2e` task names no backend; the run does, and this project's guests run on OVHcloud
+mise run //package/zfs/request-to-openzfs-kernel-device:e2e -- all --backend ovh
+mise run //package/zfs/request-to-openzfs-kernel-device:e2e -- run --backend ovh --name my-guest
 ```
 
 A plan check run on this host reports every live test as skipped,
@@ -365,6 +366,32 @@ checkout's `snapshot` for the add route's first write as the account,
 which item 12's subset could not exercise,
 and
 `e2e/README.md` says which arm proves each.
+
+### A create that fails leaves no machine
+
+A create asks a provider for a whole machine,
+and a cloud backend bills one until it is deleted,
+so the project's standing bounds say each machine is deleted by the run that made it.
+A create that fails now leaves nothing:
+it runs under a bound of its own,
+300 s and three times the slowest create this repository recorded,
+and a create the bound kills,
+or one that fails after its provider was asked for a machine,
+destroys that machine by the name the run asked for,
+on the backend the run resolved,
+and reads the listing again every three seconds until it is gone.
+A name the recipe cannot vouch for is refused before any command is started,
+and `--all` is such a name because `mvm destroy` reads it as "every machine".
+When it cannot,
+the failure names the machine,
+that backend,
+the state the listing gave it,
+and the one command that removes it.
+The bound and the creates it rests on are in `CREATE_BOUNDS` in
+[`e2e/create-the-machine-step.ts`](e2e/create-the-machine-step.ts),
+and [`e2e/README.md`](e2e/README.md),
+"A create that fails leaves no machine",
+states each case and the words it prints.
 
 ### `prepare` in a guest that is already prepared
 

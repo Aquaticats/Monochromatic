@@ -1,5 +1,5 @@
 error: invalid float, expected `nan`
- --> work/manifest/Cargo.toml:3:11
+ --> Cargo.toml:3:11
   |
 3 | version = not-a-version
   |           ^^^^^^^^^^^^^

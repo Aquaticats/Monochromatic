@@ -424,6 +424,41 @@ fn what_an_earlier_stopped_run_left_in_the_trash_is_deleted_by_the_next_sweep() 
 }
 
 #[test]
+fn a_sweep_deletes_a_claimed_name_and_leaves_a_name_this_tool_never_writes() {
+    let root = scratch();
+    let (profile, _stale, _current) = stale_and_current(root.path());
+    let trash: PathBuf = profile.join(".cargo-shadow-trash");
+    // One entry a claim wrote (`<pid>-<nanoseconds>-<serial>-<name>`, `trash_name`) and one this tool never writes.
+    let claimed: PathBuf = trash.join("4242-1712345678901234567-1-some-unit");
+    fs::create_dir_all(claimed.join("inner")).expect("a claimed unit that was never deleted");
+    let foreign: PathBuf = trash.join("a-person-put-this-here");
+    fs::create_dir_all(&foreign).expect("a directory nothing claimed");
+    let sweep = crate::lean_removal::empty_trash(&trash);
+    // What: the claimed entry is deleted and named, and the foreign one is left and named with the reason.
+    // Why: the sweep used to delete every entry of the trash and print a line only when it widened a directory's mode, so an entry a
+    // person had been told would stay for them went silently (Low 9 of the alpha.21 read).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // assert.deepEqual(sweep.deleted, [claimed]); assert.deepEqual(sweep.left, [foreign]); assert.ok(!existsSync(claimed) && existsSync(foreign));
+    // ```
+    assert!(
+        sweep.deleted.iter().any(|line| {
+            return line.contains(&claimed.display().to_string());
+        }),
+        "{sweep:?}"
+    );
+    assert!(
+        sweep.left.iter().any(|line| {
+            return line.contains(&foreign.display().to_string());
+        }),
+        "{sweep:?}"
+    );
+    assert!(!claimed.exists(), "the claimed entry went");
+    assert!(foreign.exists(), "the entry this tool never wrote stays");
+}
+
+#[test]
 fn a_leftover_with_a_directory_this_user_may_not_write_is_removed_by_the_next_sweep() {
     let root = scratch();
     let (profile, _stale, _current) = stale_and_current(root.path());

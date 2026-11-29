@@ -28,6 +28,7 @@ import type {
   CheckEffects,
   GhRequest,
   GhResult,
+  ListedTask,
   RenderedIssue,
 } from './daily-update-package-check-types.ts';
 
@@ -79,11 +80,41 @@ export function hasTaskName(task: unknown,): task is { readonly name: string; } 
 }
 
 /**
- Names every task of every package.
+ What a task runs, as one text: the shell it runs with and every line of its `run`, joined by newlines.
+
+ @param task - a value from the parsed task list
+
+ @returns the commands, empty for a task that names none
+
+ @example
+ ```ts
+ taskCommandOf({ run: ['cargo check',], },); // 'cargo check'
+ ```
+ */
+export function taskCommandOf(task: unknown,): string {
+  if (((typeof task) !== 'object') || (task === null))
+    return '';
+  /**
+   The commands, in the order they are read.
+   */
+  const commands: string[] = [];
+  if (('shell' in task) && ((typeof task.shell) === 'string'))
+    commands.push(task.shell,);
+  if (('run' in task) && Array.isArray(task.run,)) {
+    for (const line of task.run) {
+      if ((typeof line) === 'string')
+        commands.push(line,);
+    }
+  }
+  return commands.join('\n',);
+}
+
+/**
+ Every task of every package, with what it runs.
 
  @param repository - absolute repository path
 
- @returns task names such as `//package/a/b:lint:clippy`
+ @returns task names such as `//package/a/b:lint:clippy`, each with its command
 
  @throws SubprocessError when `mise tasks ls` fails or runs past its bound
 
@@ -91,10 +122,10 @@ export function hasTaskName(task: unknown,): task is { readonly name: string; } 
 
  @example
  ```ts
- const names = await listTaskNames('/var/home/user/Monochromatic',);
+ const tasks = await listTasks('/var/home/user/Monochromatic',);
  ```
  */
-export async function listTaskNames(repository: string,): Promise<readonly string[]> {
+export async function listTasks(repository: string,): Promise<readonly ListedTask[]> {
   /**
    What `mise tasks ls --all --json` printed.
    */
@@ -118,8 +149,11 @@ export async function listTaskNames(repository: string,): Promise<readonly strin
   if (!Array.isArray(tasks,))
     throw new Error('mise tasks ls --all --json printed something other than a JSON list',);
   return tasks.filter(hasTaskName,)
-    .map(function nameOf(task,) {
-      return task.name;
+    .map(function listed(task,) {
+      return {
+        name: task.name,
+        command: taskCommandOf(task,),
+      };
     },);
 }
 
@@ -350,8 +384,8 @@ export function realCheckEffects(repository: string,): CheckEffects {
     PENDING_ISSUES_PATH,
   );
   return {
-    listCheckTaskNames: function listChecks() {
-      return listTaskNames(repository,);
+    listTasks: function listTasksEffect() {
+      return listTasks(repository,);
     },
     runCheck: function runCheck(check,) {
       return runCheckBounded({
