@@ -107,7 +107,8 @@ fn a_stage_a_live_command_is_filling_is_kept() {
 /// What holds it:
 ///  the marker in the journal root is judged by its own owner,
 ///  and the owner here is a process this control started and ended by the handle it holds,
-///  never its own thread: the marker of one command keeps a stage from another command's reaping
+///  never its own thread:
+///  the marker of one command keeps a stage from another command's reaping
 ///  (issue 6703).
 #[test]
 fn a_stage_another_live_process_is_filling_is_kept() {
@@ -296,8 +297,12 @@ fn a_record_whose_claim_cannot_be_looked_up_is_kept() {
 /// What holds it:
 ///  the reaping asks at the claim whether a pending journal names the stage,
 ///  and a journal written for it is never a stage this pass removes.
-/// [`THE_HOLD_SECONDS`] is the argument a control's filler sleeps with, so a filler that outlives its control is a
-/// minute of sleep and never a loop.
+
+/// What:
+///  The hold a control's filler process sleeps with.
+/// Why:
+///   A filler that outlives its control sleeps a minute and never loops,
+///   so the run's own end leaves nothing spinning behind a control that panicked.
 const THE_HOLD_SECONDS: &str = "60";
 
 /// A stage whose name is reached through a link above it is kept with what it holds,
