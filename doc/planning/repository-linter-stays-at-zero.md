@@ -564,6 +564,28 @@ whether one clause on a line,
 which is where the fixer breaks,
 is the house style.
 
+### The class of a line break at no boundary is built and on
+
+Written 2026-11-28T20:01:07-05:00.
+Unapproved and non-final.
+The rule `markdown/semantic-line-breaks-at-no-boundary` merged as `09262944ec`,
+was released in `monochromatic-lint` `0.5.2-alpha.28`,
+and is on at `warn` in `monochromatic-lint.config.jsonc` since `1ac93e0b0f`.
+Between the merge and that commit the two configuration entries were held back (`d744fe7069`),
+because a linter that predates a rule refuses a configuration that names it.
+At `warn` the class changes no exit status,
+and `--quiet` leaves its findings out.
+The round that built it measured,
+over the whole tree:
+132,228 findings in 7,733 files,
+about 58 MiB of output,
+and 2.78 to 3.11 times the time of the same program with the class off.
+It attaches no fix yet.
+Open for the owner,
+in `doc/handover/questions-for-the-owner.md` once the evening's picks are moved there:
+whether that much output for a whole run is usable or a cap is wanted,
+and which round works the older rule's remaining queue.
+
 ## Options
 
 Each option is a separate choice,
