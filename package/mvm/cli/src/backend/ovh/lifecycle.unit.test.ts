@@ -1190,6 +1190,43 @@ await describe({
       },
     },),
     it({
+      name: 'a clone whose source region has no room refuses plainly and snapshots nothing',
+      fn: async () => {
+        await using _env = await installEnv();
+        using standIn = installStandIn(routed({
+          ...cloneRoutes(),
+          [`GET ${cloudPath('/quota',)}`]: [jsonAnswer([
+            quotaAnswer({
+              maxInstances: 3,
+              region: 'bhs5',
+              usedInstances: 3,
+            },),
+          ],),],
+        },),);
+        /**
+         What the clone threw.
+         */
+        const thrown = await errorFrom({
+          run: () => ovhClone({
+            destination: 'dev-2',
+            source: 'dev',
+          },),
+        },);
+        /**
+         The refusal's message, which a person reads.
+         */
+        const message = caughtValueText(thrown,);
+        expect(message,).toContain('region bhs5 has no room for d2-8 (4 vCPUs, 8 GiB): instances: 3 of 3 used');
+        expect(message,).toContain('A clone is made in the region its own snapshot lives in');
+        // A clone that cannot stand beside its source never snapshots it.
+        expect(matching({
+          calls: standIn.calls,
+          method: 'POST',
+          path: cloudPath('/instance/instance-dev/snapshot',),
+        },),).toHaveLength(0,);
+      },
+    },),
+    it({
       name: 'a clone whose instance is refused deletes the snapshot and leaves no instance behind',
       fn: async () => {
         await using _env = await installEnv();
