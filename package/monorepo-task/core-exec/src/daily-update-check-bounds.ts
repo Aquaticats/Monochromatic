@@ -27,6 +27,9 @@ const MILLISECONDS_PER_MINUTE: number = MILLISECONDS_PER_SECOND * SECONDS_PER_MI
  Measured 2026-11-07 on all 31 crates in a fresh worktree, load average 10 to 40: the longest passing check took
  332 seconds and the longest failing one (a container build) 452 seconds, the median about 60 seconds.
  Four times the longest.
+ Measured again 2026-11-29 on a cold `cargo check --all-targets --locked --offline` of the fuzz sidecar: 584 seconds
+ at `CPUQuota=66%`, the share one check of six gets, so this bound covers a compile the ten-minute TypeScript bound
+ stopped (`doc/troubleshooting/daily-update-times-out-a-rust-check-named-lint-types.md`).
  */
 const RUST_CHECK_MINUTES = 30;
 

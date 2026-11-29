@@ -2434,6 +2434,53 @@ Every time in this section was read from a command's output.
   the owner's answer named the guest recipe,
   and the same omission still makes a local guest through `mvm create`.
 
+#### Started and done between 22:25 and the writing of this section
+
+Written 2026-11-28T22:32:11-05:00.
+Every time in this section was read from a command's output.
+
+- Merged,
+  each after its report was read whole:
+  `ecdddd04ae` at 22:28:44
+  (issue 6704,
+  closed by it:
+  three release groups of `cargo-publish.yml` wrote no checksums file,
+  the linter's,
+  `forbidden-strings`' and the Git wrapper's,
+  and each writes one now;
+  a unit test fails when a group writes none);
+  `9761275e5a` at 22:30:44
+  (issue 6692,
+  closed by it:
+  the daily update takes a check's kind from what its task runs,
+  and a check stopped at its bound keeps the error it printed).
+- The daily update runs `package/monorepo-task/core-exec/src/daily-update.ts` from the main checkout,
+  so tonight's run uses the merged code.
+  Its own task listing and check discovery,
+  run from `main`'s source over this repository and changing nothing,
+  answered 3339 tasks and 266 checks,
+  47 of them Rust and 219 TypeScript,
+  with `package/git-policy/cli.fuzz`'s `lint:types` a Rust check bounded at 1,800,000 ms.
+  The module's tests exit 0 on `main` after the package was built in the main checkout;
+  before that build they could not start,
+  because they import the package's built output and the main checkout's was dated 2026-11-01.
+- `monochromatic-lint` `0.5.2-alpha.31` was published at 2026-11-29T03:27:40Z.
+  A Claude Sonnet second pass of it runs.
+  It was published a minute before issue 6704's fix merged,
+  so it is the last release of the linter without a checksums file.
+- Filed:
+  issue 6706
+  (the wrapper's release smoke step holds three pipes against the workflow ratchet's two,
+  and nothing lints a changed workflow).
+  No round is started on it:
+  the step is a release gate,
+  and its rewrite is shown against a real build's archives.
+- The round on issue 6692 met two failing tests of the package's full suite that are not its own:
+  the Playwright image version and the `BUN_VERSION` a Dockerfile restates,
+  each a generated file out of step with its lock on `main`.
+  Tonight's update regenerates both,
+  and its journal is read for whether they agree afterwards.
+
 #### What this afternoon taught about running the work
 
 - While a crate's release runs,
