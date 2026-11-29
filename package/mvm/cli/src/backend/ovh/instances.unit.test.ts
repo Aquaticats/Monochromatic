@@ -543,6 +543,31 @@ await describe({
       },
     },),
 
+    it({
+      name: 'waitUntilRunning reads the instance again when the answer is not the body it reads',
+      fn: async () => {
+        await using _env = await installEnv();
+        using standIn = scriptedStandIn([
+          jsonAnswer({ message: 'Internal server error', },),
+          jsonAnswer(instanceAnswer({ status: 'ACTIVE', },),),
+        ],);
+        /**
+         What the wait said, in order.
+         */
+        const said: string[] = [];
+        const instance = await waitUntilRunning({
+          instanceId: 'instance-1',
+          name: 'dev',
+          pollIntervalMs: 1,
+          rl: recordingLogger(said,),
+        },);
+        expect(instance.status,).toBe('ACTIVE',);
+        expect(instanceReads({ calls: standIn.calls, },),).toBe(2,);
+        expect(said,).toHaveLength(1,);
+        expect(said[0],).toContain("the instance's body is an object whose keys are message",);
+      },
+    },),
+
     //endregion A wait over one instance repeats a failed read
 
     //region A wait over one image repeats a failed read
@@ -625,6 +650,32 @@ await describe({
         expect(said,).toHaveLength(1,);
         expect(said[0],).toContain('gave no readable answer',);
         expect(said[0],).toContain('fetch failed',);
+      },
+    },),
+
+    it({
+      name: 'waitForSnapshotReady reads the image again when the answer is not the body it reads',
+      fn: async () => {
+        await using _env = await installEnv();
+        using standIn = scriptedStandIn([
+          jsonAnswer({ message: 'Internal server error', },),
+          jsonAnswer(imageAnswer({
+            id: 'snapshot-1',
+            status: 'active',
+          },),),
+        ],);
+        /**
+         What the wait said, in order.
+         */
+        const said: string[] = [];
+        await waitForSnapshotReady({
+          imageId: 'snapshot-1',
+          pollIntervalMs: 1,
+          rl: recordingLogger(said,),
+        },);
+        expect(imageReads({ calls: standIn.calls, },),).toBe(2,);
+        expect(said,).toHaveLength(1,);
+        expect(said[0],).toContain("the image's body is an object whose keys are message",);
       },
     },),
 
