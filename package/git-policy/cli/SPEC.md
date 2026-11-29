@@ -7085,9 +7085,7 @@ A process proved gone removes the folder whole,
 in the words that name the process and say the boot or the start that proved it;
 anything a person put there since goes with it,
 which the notice says.
-The fourteen stage folders this release found on this machine,
-whose makers were all proved gone,
-are what the owner's answer of 2026-11-29 covers
+The fourteen stage folders this release found on this machine are what the owner's answer of 2026-11-29 covers
 (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
 "The fourteen leftover stage folders go with the wrapper's next install"):
 they go with this release's install,
