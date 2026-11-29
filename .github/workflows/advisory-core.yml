@@ -203,7 +203,13 @@ jobs:
           if ! git cat-file -e "$base^{commit}" 2>/dev/null; then
             git fetch --no-tags --depth=1 origin "$base" || true
           fi
-          mapfile -t files < <(git diff --name-only "$base" "${{ github.sha }}" -- '*.md' '*.mdx' '*.rs' 2>/dev/null || true)
+          # The files `monochromatic-lint` reads as YAML: the workflows and the composite actions, whose shell rules are
+          # ratcheted in the configuration file beside them. A workflow or action that changes is linted here, so a step
+          # that breaks a `shell/` rule fails the pull request that writes it instead of `main` (issue 6706: the
+          # wrapper's release smoke step held a third pipe for three days that way).
+          mapfile -t files < <(git diff --name-only "$base" "${{ github.sha }}" \
+            -- '*.md' '*.mdx' '*.rs' '.github/workflows/*.yml' '.github/workflows/*.yaml' \
+            '.github/actions/**/action.yml' '.github/actions/**/action.yaml' 2>/dev/null || true)
           if [ "${#files[@]}" -eq 0 ]; then
             echo "No changed static files"
             echo "skip=true" >> "$GITHUB_OUTPUT"
