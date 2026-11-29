@@ -135,7 +135,9 @@ fn gone_words(
         && !view.boot.is_empty()
         && recorded != view.boot
     {
-        return format!("the boot it ran in ({recorded}) has ended, and no process of an ended boot runs");
+        return format!(
+            "the boot it ran in ({recorded}) has ended, and no process of an ended boot runs"
+        );
     }
     return String::from(
         "no process of this boot carries its number and the start time its identity names",
@@ -197,7 +199,9 @@ fn unjudged_words(
         );
     }
     if boot.is_some() && view.boot.is_empty() {
-        return String::from("this host's boot identity cannot be read, so the boot it names cannot be compared");
+        return String::from(
+            "this host's boot identity cannot be read, so the boot it names cannot be compared",
+        );
     }
     if let Some(recorded) = scope
         && view.scope != Some(recorded)
@@ -259,7 +263,7 @@ pub(crate) fn maker_standing(claim: &Path) -> Result<MakerStanding, WorktreeCopy
         }
         MakerRecord::Unreadable(reason) => {
             return Ok(MakerStanding::Unjudged {
-                pid: named.as_ref().map(|owner| return owner.pid),
+                pid: named.as_ref().map(|claim_owner| return claim_owner.pid),
                 reason,
             });
         }
@@ -310,3 +314,8 @@ pub(crate) fn maker_standing(claim: &Path) -> Result<MakerStanding, WorktreeCopy
         },
     );
 }
+
+/// Controls stay out of the release executable.
+#[cfg(test)]
+#[path = "worktree_copy_stage_maker_standing_tests.rs"]
+mod tests;

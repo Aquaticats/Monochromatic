@@ -269,10 +269,8 @@ pub(crate) fn kept_stage_of_an_unjudged_maker_words(
     };
     return kept_stage_words(
         container,
-        format!(
-            "{caused}, and no record of the object its creation made stands beside its claim"
-        )
-        .as_str(),
+        format!("{caused}, and no record of the object its creation made stands beside its claim")
+            .as_str(),
     );
 }
 

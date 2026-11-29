@@ -317,41 +317,39 @@ pub fn reap_judged_stages(
                         // A stage a plain copy fills has no record of the object its creation made at all, so what decides
                         // that folder is the other record the claim carries: the process that made it. Only a stage whose
                         // maker is proved gone is removed; a maker that runs, and one nothing can compare, keeps it.
-                        Provenance::Unrecorded => {
-                            match maker_standing(claim.as_path())? {
-                                MakerStanding::Gone {
+                        Provenance::Unrecorded => match maker_standing(claim.as_path())? {
+                            MakerStanding::Gone {
+                                pid,
+                                why,
+                            } => {
+                                remove_stage(container.as_path())?;
+                                notices.push(removed_stage_of_a_gone_maker_words(
+                                    container.as_path(),
                                     pid,
-                                    why,
-                                } => {
-                                    remove_stage(container.as_path())?;
-                                    notices.push(removed_stage_of_a_gone_maker_words(
-                                        container.as_path(),
-                                        pid,
-                                        why.as_str(),
-                                    ));
-                                }
-                                MakerStanding::Running {
-                                    pid,
-                                } => {
-                                    notices.push(kept_stage_of_a_live_maker_words(
-                                        container.as_path(),
-                                        pid,
-                                    ));
-                                    stage_stays = true;
-                                }
-                                MakerStanding::Unjudged {
-                                    pid,
-                                    reason,
-                                } => {
-                                    notices.push(kept_stage_of_an_unjudged_maker_words(
-                                        container.as_path(),
-                                        pid,
-                                        reason.as_str(),
-                                    ));
-                                    stage_stays = true;
-                                }
+                                    why.as_str(),
+                                ));
                             }
-                        }
+                            MakerStanding::Running {
+                                pid,
+                            } => {
+                                notices.push(kept_stage_of_a_live_maker_words(
+                                    container.as_path(),
+                                    pid,
+                                ));
+                                stage_stays = true;
+                            }
+                            MakerStanding::Unjudged {
+                                pid,
+                                reason,
+                            } => {
+                                notices.push(kept_stage_of_an_unjudged_maker_words(
+                                    container.as_path(),
+                                    pid,
+                                    reason.as_str(),
+                                ));
+                                stage_stays = true;
+                            }
+                        },
                     }
                 } else {
                     // A copy's stage is a private directory this wrapper made; one another command removed in between is

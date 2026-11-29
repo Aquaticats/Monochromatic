@@ -173,9 +173,7 @@ fn maker_identity(birth: &str) -> Option<String> {
     if boot.is_empty() || !is_boot_id(boot) {
         return None;
     }
-    let Some(namespace) = scope else {
-        return None;
-    };
+    let namespace: &str = scope?;
     let machine: &str = current_machine_id();
     let mut identity: String = format!("{birth}{BOOT_SEPARATOR}{boot}{BOOT_SEPARATOR}{namespace}");
     if is_machine_id(machine) {
@@ -239,7 +237,12 @@ fn read_maker_text(text: &str) -> Option<StageMaker> {
             if pid.is_some() {
                 return None;
             }
-            pid = Some(value.parse().ok().filter(|number: &i64| return *number > 0)?);
+            pid = Some(
+                value
+                    .parse()
+                    .ok()
+                    .filter(|number: &i64| return *number > 0)?,
+            );
             continue;
         }
         if let Some(value) = line.strip_prefix(IDENTITY_LINE_PREFIX) {
@@ -252,18 +255,15 @@ fn read_maker_text(text: &str) -> Option<StageMaker> {
         // A line a reader does not know could be another field, and this record has none.
         return None;
     }
-    let identity: String = identity?;
-    let birth: &str = identity
-        .split(BOOT_SEPARATOR)
-        .next()
-        .unwrap_or(identity.as_str());
+    let read: String = identity?;
+    let birth: &str = read.split(BOOT_SEPARATOR).next().unwrap_or(read.as_str());
     if !is_birth_identity(birth) {
         return None;
     }
     return Some(StageMaker {
         container: stage?,
         pid: pid?,
-        identity,
+        identity: read,
     });
 }
 
