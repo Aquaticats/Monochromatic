@@ -120,10 +120,10 @@ fn a_terminal_that_refuses_the_line_still_lets_the_removal_run() {
 ///  and it is the only place the force count a person typed is said back to them,
 ///  so a control holds what each arm says rather than the code holding it alone.
 ///  The line promises nothing of what a count passes:
-///  issues 6671 to 6673 record three refusals that stand under two forces,
-///  so the line names `README.md`'s force passage instead,
-///  and this control refuses a line that promises a pass,
-///  which those issues show never comes.
+///  `SPEC.md`'s count passage and the `README.md` passage it names say what each count passes,
+///  and issue 6673 records a refusal that stands under two forces,
+///  so the line names that passage instead of promising a pass itself,
+///  and this control refuses the promise `2154b865e2` removed.
 #[test]
 fn each_arm_says_what_it_promises() {
     let target: &Path = Path::new("/repo/.claude/worktrees/fix-flaky-test");
@@ -144,7 +144,7 @@ fn each_arm_says_what_it_promises() {
     }
     assert!(
         !live.contains("where two pass every refusal the removal has"),
-        "the live line promises no pass that issues 6671 to 6673 show never coming: {live}"
+        "the live line promises nothing of what a count passes: {live}"
     );
     let plan: &Path =
         Path::new("/repo/.git/monochromatic-git-policy-cli/clone-destruction-plans/1234");
