@@ -31,17 +31,11 @@ import {
  What mise answers about one task, of the fields this test reads.
 
  @param depends - the tasks mise runs before this one
+
+ @param run - every word mise runs for the task, in order, absent when mise declares none
  */
-type TaskInfo = {
+type TaskAnswer = {
   readonly depends: readonly string[];
-};
-
-/**
- What mise answers about one task whose words this test reads, of the fields it reads.
-
- @param run - every word mise runs for the task, in order
- */
-type TaskWords = {
   readonly run?: readonly string[];
 };
 
@@ -97,25 +91,15 @@ const promisifyExecFile: (original: typeof execFile) => typeof execFile.__promis
 const execFileAsync: typeof execFile.__promisify__ = promisifyExecFile(execFile,);
 
 /**
- Asks mise about one task of this package, and hands back what it answered.
+ Asks mise about one task of this package, and hands back its whole answer.
 
  @param task - the task, named as this package's `mise.toml` names it
 
- @param fields - the task fields the caller reads, which is what mise's own answer is parsed for
-
- @returns mise's answer about the task, of the fields asked for
+ @returns mise's answer about the task, whose fields each caller reads for itself
 
  @throws Error when mise could not be run at all, which names what to put on `PATH`
  */
-async function answerAboutTask<Fields>(
-  {
-    task,
-    fields,
-  }: {
-    readonly task: string;
-    readonly fields: (answer: Fields) => Fields;
-  },
-): Promise<Fields> {
+async function answerAboutTask(task: string,): Promise<TaskAnswer> {
   try {
     const ended = await execFileAsync('mise', [
       'tasks',
@@ -128,7 +112,7 @@ async function answerAboutTask<Fields>(
       timeout: ANSWER_SECONDS * 1_000,
       killSignal: 'SIGKILL',
     },);
-    return fields(JSON.parse(ended.stdout,) as Fields,);
+    return JSON.parse(ended.stdout,) as TaskAnswer;
   }
   catch (caught) {
     throw new Error(
@@ -146,12 +130,7 @@ async function answerAboutTask<Fields>(
  @returns the tasks mise runs before it, as mise's own task graph names them
  */
 async function declaredDependenciesOf(task: string,): Promise<readonly string[]> {
-  return answerAboutTask({
-    task,
-    fields: function dependenciesIn(answer: TaskInfo,) {
-      return answer.depends;
-    },
-  },);
+  return (await answerAboutTask(task,)).depends;
 }
 
 /**
@@ -162,12 +141,7 @@ async function declaredDependenciesOf(task: string,): Promise<readonly string[]>
  @returns every word mise runs for it, in order, empty when mise declares none
  */
 async function wordsOfTask(task: string,): Promise<readonly string[]> {
-  return answerAboutTask({
-    task,
-    fields: function wordsIn(answer: TaskWords,) {
-      return answer.run ?? [];
-    },
-  },);
+  return (await answerAboutTask(task,)).run ?? [];
 }
 
 await describe({
