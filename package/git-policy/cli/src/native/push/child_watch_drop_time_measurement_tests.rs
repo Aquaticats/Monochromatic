@@ -11,6 +11,7 @@
 
 use super::*;
 use crate::child_watch_one_shot_run::output_watched;
+use crate::child_watch_step_bounds_and_errors::StepBound;
 use crate::stopped_git_locks::LockLedger;
 use crate::test_support::{
     SharedSink,
@@ -18,6 +19,7 @@ use crate::test_support::{
     remove,
     repository,
 };
+use crate::wait_ceilings::OBJECT_STEP_CEILING;
 use std::path::PathBuf;
 use std::process::{
     Command,
@@ -112,6 +114,8 @@ fn terms(
         },
         notices: Box::new(sink.clone()),
         on_a_landing: false,
+        connected_window: crate::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW,
+        window_variable: crate::child_class::CHILD_WAIT_VARIABLE,
     };
 }
 
@@ -165,6 +169,7 @@ fn measure_how_long_dropping_a_watch_takes() {
             Command::new("sleep").arg("120").stdin(Stdio::null()),
             "a silent step",
             terms(window, &sink),
+            StepBound::EndAt(OBJECT_STEP_CEILING),
         )
         .expect_err("ended");
         overshoot.push(started.elapsed().saturating_sub(window).as_micros());

@@ -68,7 +68,7 @@ use tokio::sync::{
 /// the first version of this step assumed ninety seconds and the unit set none.
 pub const SETTLE_CEILING: Duration =
     crate::stop_waits_while_a_member_cannot_be_interrupted::STOP_CEILING
-        .saturating_add(crate::bounded_push::STOP_GRACE)
+        .saturating_add(crate::child_watch_clock_marks_and_stopping::STOP_GRACE)
         .saturating_add(Duration::from_secs(1));
 
 /// The seconds after the stop at which the kernel ends the process whatever the runtime is doing:
@@ -77,7 +77,8 @@ pub const SETTLE_CEILING: Duration =
 /// where no task could end the process,
 /// and it is armed by the handler with `alarm`,
 /// which `signal-safety(7)` lists.
-pub const LAST_RESORT: Duration = SETTLE_CEILING.saturating_add(crate::bounded_push::STOP_GRACE);
+pub const LAST_RESORT: Duration =
+    SETTLE_CEILING.saturating_add(crate::child_watch_clock_marks_and_stopping::STOP_GRACE);
 
 /// The signal that began the stop,
 /// or zero while none has.
