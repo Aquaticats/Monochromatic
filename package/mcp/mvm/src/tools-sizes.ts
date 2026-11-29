@@ -92,6 +92,7 @@ export const sizesTool: ToolEntry = defineTool({
           ...((memoryGiB === undefined) ? {} : { memoryGiB, }),
           ...((serverType === undefined) ? {} : { serverType, }),
           ...((vcpus === undefined) ? {} : { vcpus, }),
+          overrideFlag: '`server_type`',
         },);
         return textResponse(answer.lines.join('\n',),);
       }
