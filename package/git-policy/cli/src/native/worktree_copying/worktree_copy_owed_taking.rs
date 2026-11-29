@@ -214,8 +214,8 @@ pub(crate) fn the_command_filling_the_stage(
             .file_name()
             .map(|name| return name.to_string_lossy().into_owned())
             .and_then(|name| return name.strip_suffix(TAKING_SUFFIX).map(str::to_string))
-            .and_then(|stem| {
-                return stem
+            .and_then(|mark_stem| {
+                return mark_stem
                     .rsplit_once('.')
                     .map(|(_item, owner)| return owner.to_string());
             })

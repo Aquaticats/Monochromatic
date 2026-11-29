@@ -41,51 +41,17 @@ use crate::worktree_copy_error::{
     raw_failure_of,
 };
 use crate::worktree_copy_journal::{
-    Role,
-    assert_private_path,
     journal_root,
-    read_pending_journals,
     temporary_writer_token,
 };
 use crate::worktree_copy_journal_encoding_and_validation::TEMPORARY_SUFFIX;
-use crate::worktree_copy_journal_removal::{
-    remove_file_if_present,
-    remove_stage,
-};
-use crate::worktree_copy_owed_taking::{
-    Filling,
-    the_command_filling_the_stage,
-};
 use crate::worktree_copy_owner::token_owner_is_dead;
 use crate::worktree_copy_recovery_destinations::RecoveryDestinations;
 use crate::worktree_copy_selection::js_order;
-use crate::worktree_copy_stage_claim::{
-    COMPLETE_SUFFIX,
-    DESTINATION_SUFFIX,
-    claim_names,
-};
-use crate::worktree_copy_stage_claim_owed_copy_elsewhere::copy_owed_to_another_worktree;
-use crate::worktree_copy_stage_made_object::remove_made;
-use crate::worktree_copy_stage_maker_record::remove_maker;
-use crate::worktree_copy_stage_maker_standing::{
-    MakerStanding,
-    maker_standing,
-};
-use crate::worktree_copy_stage_reaping_proof_and_words::{
-    Provenance,
-    kept_stage_a_live_command_is_filling_words,
-    kept_stage_of_a_live_maker_words,
-    kept_stage_of_an_unjudged_filling_command_words,
-    kept_stage_of_an_unjudged_maker_words,
-    kept_stage_that_could_not_be_removed_words,
-    kept_stage_whose_name_is_not_its_own_words,
-    kept_stage_words,
-    provenance_of,
-    removed_copy_stage_words,
-    removed_stage_of_a_gone_maker_words,
-    removed_stage_words,
-    still_there,
-};
+use crate::worktree_copy_stage_claim::claim_names;
+/// What one pass does with the stage of one dead claim,
+/// which lives beside this file so this one stays under the line limit.
+use crate::worktree_copy_stage_claim_reaping_of_a_claim::reap_the_stage_of_one_claim;
 // The sweeps that remove files rather than stages live beside this file, so this one stays under the line limit.
 pub use crate::worktree_copy_stage_claim_swept_files::remove_dead_temporaries;
 pub(crate) use crate::worktree_copy_stage_claim_swept_files::remove_records_nothing_claims;
@@ -217,30 +183,6 @@ pub fn judge_stage_owners(common_dir: &Path) -> Result<StageVerdicts, WorktreeCo
 }
 
 /// What:
-///  Whether a pending journal names the stage `container` now.
-/// Why:
-///   A journal written after this pass began adopts the stage,
-/// and a set read once before the loop would leave that stage to the removal this pass had already planned;
-/// so the answer is read at the claim it decides,
-/// and a stage a journal names is never removed here.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const journaled = (await readPendingJournals(commonDir)).some((pending) => pending.journal.stageContainer === container);
-/// ```
-fn a_journal_names(
-    common_dir: &Path,
-    container: &Path,
-) -> Result<bool, WorktreeCopyError> {
-    for pending in read_pending_journals(common_dir)? {
-        if pending.journal.stage_container == container {
-            return Ok(true);
-        }
-    }
-    return Ok(false);
-}
-
-/// What:
 ///  Accepts a finished action,
 /// or one that found its directory absent,
 /// and reports every other failure.
@@ -315,189 +257,21 @@ pub fn reap_judged_stages(
     if !names.is_empty() {
         for name in names {
             let claim: PathBuf = root.join(name.as_str());
-            let Some((container, _owner)) = read_claim(claim.as_path())? else {
+            let Some((destination, _owner)) = read_claim(claim.as_path())? else {
                 continue;
             };
             // A live owner's claim is its running add or copy; a claim whose owner cannot be judged is kept, too.
             if !verdicts.names_dead_claim(name.as_str()) {
                 continue;
             }
-            // A command finishing an interrupted add's owed copy stages under the dead add's own claim, so the claim's
-            // owner says nothing about who is writing there. Its own marker does, and a marker of a live command keeps the
-            // stage whoever the claim names; the marker carries its holder, so one whose command died holds nothing.
-            match the_command_filling_the_stage(root.as_path(), claim.as_path())? {
-                Some(Filling::Running {
-                    pid,
-                }) => {
-                    notices.push(kept_stage_a_live_command_is_filling_words(
-                        container.as_path(),
-                        pid,
-                    ));
-                    continue;
-                }
-                Some(Filling::Unjudged {
-                    reason,
-                }) => {
-                    notices.push(kept_stage_of_an_unjudged_filling_command_words(
-                        container.as_path(),
-                        reason.as_str(),
-                    ));
-                    continue;
-                }
-                None => {}
-            }
-            let present: bool = still_there(container.as_path())?;
-            let record: PathBuf = claim.with_extension(&DESTINATION_SUFFIX[1..]);
-            // A record that cannot be looked up counts as one: when in doubt the stage is kept.
-            let of_an_add: bool = !matches!(std::fs::symlink_metadata(record.as_path()), Err(ref error) if error.kind() == std::io::ErrorKind::NotFound);
-            let mut stage_stays: bool = false;
-            // The exchange a kill interrupted left the directory Git made at the stage name, which the proof below
-            // cannot account for; settling it is one empty folder and a few identity checks, never a copy, so every
-            // command may do it wherever it runs. A stage name that is already clear is settled here too.
-            if of_an_add
-                && !a_journal_names(common_dir, container.as_path())?
-                && crate::worktree_copy_swapped_add_settlement::settle_before_the_stage_proof(
-                    claim.as_path(),
-                    container.as_path(),
-                    &mut notices,
-                )?
-            {
-                continue;
-            }
-            if present && !a_journal_names(common_dir, container.as_path())? {
-                if of_an_add {
-                    // Both proofs, or nothing is removed: the record of the object the creation made names the object
-                    // standing there, and that object holds nothing the record cannot account for.
-                    match provenance_of(claim.as_path(), container.as_path())? {
-                        Provenance::Proved => match remove_stage(container.as_path()) {
-                            Ok(()) => {
-                                notices.push(removed_stage_words(container.as_path()));
-                            }
-                            Err(error) => {
-                                notices.push(kept_stage_that_could_not_be_removed_words(
-                                    container.as_path(),
-                                    error.0.as_str(),
-                                ));
-                                stage_stays = true;
-                            }
-                        },
-                        Provenance::Gone => {}
-                        Provenance::Unproved(reason) => {
-                            notices.push(kept_stage_words(container.as_path(), reason.as_str()));
-                            stage_stays = true;
-                        }
-                        // A stage a plain copy fills has no record of the object its creation made at all, so what decides
-                        // that folder is the other record the claim carries: the process that made it. Only a stage whose
-                        // maker is proved gone is removed; a maker that runs, and one nothing can compare, keeps it.
-                        Provenance::Unrecorded => match maker_standing(claim.as_path())? {
-                            MakerStanding::Gone {
-                                pid,
-                                why,
-                            } => {
-                                // The name is the wrapper's own private folder or nothing there is removed: a link, a
-                                // folder of another account, or a path that is not its own canonical path is kept and the
-                                // person reads what stands there.
-                                match assert_private_path(container.as_path(), Role::PrivateStage) {
-                                    Ok(()) => {}
-                                    // Another command removed it in between, so there is nothing to answer for.
-                                    Err(_gone) if !still_there(container.as_path())? => {}
-                                    Err(error) => {
-                                        notices.push(kept_stage_whose_name_is_not_its_own_words(
-                                            container.as_path(),
-                                            error.0.as_str(),
-                                        ));
-                                        // The claim stays, because it is what names the folder the next command reports.
-                                        continue;
-                                    }
-                                }
-                                // A folder the filesystem refuses to give up is kept and named, as the release before
-                                // this one kept it, rather than ending the command at the first such stage.
-                                match remove_stage(container.as_path()) {
-                                    Ok(()) => {
-                                        notices.push(removed_stage_of_a_gone_maker_words(
-                                            container.as_path(),
-                                            pid,
-                                            why.as_str(),
-                                        ));
-                                    }
-                                    Err(error) => {
-                                        notices.push(kept_stage_that_could_not_be_removed_words(
-                                            container.as_path(),
-                                            error.0.as_str(),
-                                        ));
-                                        stage_stays = true;
-                                    }
-                                }
-                            }
-                            MakerStanding::Running {
-                                pid,
-                            } => {
-                                notices.push(kept_stage_of_a_live_maker_words(
-                                    container.as_path(),
-                                    pid,
-                                ));
-                                stage_stays = true;
-                            }
-                            MakerStanding::Unjudged {
-                                pid,
-                                reason,
-                            } => {
-                                notices.push(kept_stage_of_an_unjudged_maker_words(
-                                    container.as_path(),
-                                    pid,
-                                    reason.as_str(),
-                                ));
-                                stage_stays = true;
-                            }
-                        },
-                    }
-                } else {
-                    // A copy's stage is a private directory this wrapper made; one another command removed in between is
-                    // nobody's failure.
-                    match assert_private_path(container.as_path(), Role::PrivateStage) {
-                        Ok(()) => match remove_stage(container.as_path()) {
-                            Ok(()) => {
-                                notices.push(removed_copy_stage_words(container.as_path()));
-                            }
-                            Err(error) => {
-                                notices.push(kept_stage_that_could_not_be_removed_words(
-                                    container.as_path(),
-                                    error.0.as_str(),
-                                ));
-                                stage_stays = true;
-                            }
-                        },
-                        Err(_) if !still_there(container.as_path())? => {}
-                        Err(error) => return Err(error),
-                    }
-                }
-            }
-            // A claim that still owes a copy into another worktree is that worktree's own work: the first command run
-            // there makes the copy, and the pending check has already named the worktree. Nothing here settles it, so the
-            // obligation outlives this command. The stage above is a partial copy nothing may resume, so its removal stays
-            // open to every command: a worktree that is gone has no command left to clean up its own stage.
-            if copy_owed_to_another_worktree(
+            reap_the_stage_of_one_claim(
                 common_dir,
+                root.as_path(),
                 claim.as_path(),
-                record.as_path(),
+                destination.as_path(),
                 destinations,
-            ) {
-                continue;
-            }
-            let settled: Settlement = settle_interrupted_add(record.as_path());
-            if let Some(notice) = settled.notice {
-                notices.push(notice);
-            }
-            // While the stage stands its claim is what names it, so the record, the marker and the claim stay and the next
-            //  command reports them again; a settled worktree keeps its records for the same reason.
-            if settled.keep || stage_stays {
-                continue;
-            }
-            remove_made(claim.as_path())?;
-            remove_maker(claim.as_path())?;
-            remove_file_if_present(record.as_path())?;
-            remove_file_if_present(claim.with_extension(&COMPLETE_SUFFIX[1..]).as_path())?;
-            remove_file_if_present(claim.as_path())?;
+                &mut notices,
+            )?;
         }
     }
     remove_dead_temporaries(root.as_path(), verdicts)?;

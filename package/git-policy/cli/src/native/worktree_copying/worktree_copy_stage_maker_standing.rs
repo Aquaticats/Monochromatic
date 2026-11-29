@@ -265,8 +265,8 @@ pub(crate) fn maker_standing_in(
     // token is where the namespace of every such record is, and it is read only when the record itself names none.
     let claim_scope: Option<String> = match parts.scope {
         Some(_) => None,
-        None => named.as_ref().and_then(|owner| {
-            return owner
+        None => named.as_ref().and_then(|named_owner| {
+            return named_owner
                 .pid_namespace
                 .as_deref()
                 .and_then(crate::holder_identity_parts_and_the_readers_own_facts::scope_of_link);
