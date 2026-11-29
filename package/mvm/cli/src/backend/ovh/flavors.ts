@@ -22,16 +22,29 @@
  both at least what was asked, and the survivors are ordered cheapest first. A
  request no size satisfies refuses in the same shape.
 
+ Every size this module picks itself is made as OVHcloud's flexible instance:
+ the size it takes is the flexible twin OVHcloud lists for the one it chose. A
+ size OVHcloud lists no twin for, which is every `d2` size, is made as it is, and
+ the line a create prints says which of the two happened. A size a person names
+ outright is made exactly as named, twin or not, because naming one is that
+ person's own choice (the owner's answers of 2026-11-28,
+ `doc/decision/mvm-gains-an-ovhcloud-backend-billed-by-the-second.md`).
+
  @module
  */
 
+import { MEBIBYTES_PER_GIBIBYTE, } from '../../config.ts';
 import {
   describeSizeRequest,
   NoSizeFitsError,
   refuseSizeAndOverride,
   type SizeRequest,
 } from '../size-request.ts';
-import { NO_PRICE, } from './catalog-prices.ts';
+import {
+  NO_PRICE,
+  planHourOf,
+  type OvhPlanHour,
+} from './catalog-prices.ts';
 import { listFlavors, } from './api-resources.ts';
 import { flavorOverride, } from './config.ts';
 import {
@@ -84,11 +97,6 @@ const OVH_OVERRIDE_OPTIONS = '--server-type or MVM_OVH_FLAVOR';
 export const OVH_CLONE_OVERRIDE_OPTIONS = 'MVM_OVH_FLAVOR';
 
 /**
- Part of a flavor name that marks the flex variation of the same size.
- */
-const FLEX_SUFFIX = '-flex';
-
-/**
  Answer for a search that found no flavor, so absence travels as a distinct value
  rather than a nullish union.
  */
@@ -96,18 +104,25 @@ export const NO_FLAVOR: unique symbol = Symbol(
   'returned for a search that found no flavor',
 );
 
+//endregion Selection
+
+//region The flexible twin
+
+/**
+ Part of a flavor name that marks the flex variation of the same size.
+ */
+const FLEX_SUFFIX = '-flex';
+
 /**
  Whether a flavor's name is the flex variation of a size.
  
- OVHcloud documents flex instances as the ones whose local disk stays at 50 GB so
- the size can be resized up and down ("Flex instances allow resizing to higher or
- lower models due to a locked single disk size",
- `https://docs.ovhcloud.com/en/guides/public-cloud/compute/resize-instance-manager`,
- read on 2026-11-28). mvm never resizes a machine, it destroys and remakes one, so
- the flex benefit is unused; and the same guide says a flex instance cannot be
- turned back into a classic one, a door mvm has no reason to walk through for a
- machine whose whole life is one command. Two sizes equal in virtual CPUs, memory
- and disk are therefore ordered with the plain one first.
+ OVHcloud's own guide to creating an instance writes the option as "Flexible
+ instance (available for eligible models only): single 50 GB disk, allows
+ resizing to higher or lower models", and the same catalogue lists a size of that
+ family under the plain size's name with `-flex` on the end and 50 GB of disk
+ (`https://docs.ovhcloud.com/en/guides/public-cloud/compute/getting-started`,
+ section 4.9, read on 2026-11-28). The suffix is therefore the whole way to find
+ the twin of a size.
  
  @param flavor - flavor whose name is read
  
@@ -118,16 +133,359 @@ export const NO_FLAVOR: unique symbol = Symbol(
  isFlexFlavor({ flavor: { name: 'c3-4-flex' } }); // true
  ```
  */
-function isFlexFlavor(flavor: OvhFlavor,): boolean {
+export function isFlexFlavor(flavor: OvhFlavor,): boolean {
   return flavor.name
     .toLowerCase()
     .endsWith(FLEX_SUFFIX,);
 }
 
 /**
+ What one region's own list says about the flexible twin of one size.
+ 
+ @example
+ ```ts
+ const answer: FlexTwin = { kind: 'twin', twin: b3_16_flex };
+ ```
+ */
+export type FlexTwin =
+  | {
+    /**
+     The twin is listed and in stock, so it is the size to make.
+     */
+    readonly kind: 'twin';
+    /**
+     The twin itself, with the plain size's own virtual CPUs and memory and 50 GB.
+     */
+    readonly twin: OvhFlavor;
+  }
+  | {
+    /**
+     The region lists no twin for this size, which every `d2` size is.
+     */
+    readonly kind: 'none';
+  }
+  | {
+    /**
+     The region lists a twin for this size and has none of it in stock.
+     */
+    readonly kind: 'out-of-stock';
+    /**
+     The twin the region lists, which a refusal names.
+     */
+    readonly twin: OvhFlavor;
+  };
+
+/**
+ Reads the flexible twin a region's list holds for one size.
+ 
+ The lookup is the name alone, so a region that lists a twin under another
+ spelling is one this build does not find; OVHcloud's own list of 2026-11-28
+ spelled every twin its plain size's name plus `-flex`.
+ 
+ @param flavor - size to find the twin of
+ 
+ @param flavors - the region's whole list, in stock or not, so a twin out of stock is told apart from no twin at all
+ 
+ @returns the twin and whether it is in stock, or that the region lists none
+ 
+ @example
+ ```ts
+ flexTwinOf({ flavor: c3_4, flavors }); // { kind: 'twin', twin: c3_4_flex }
+ flexTwinOf({ flavor: d2_4, flavors }); // { kind: 'none' }
+ ```
+ */
+export function flexTwinOf({
+  flavor,
+  flavors,
+}: {
+  readonly flavor: OvhFlavor;
+  readonly flavors: readonly OvhFlavor[];
+},): FlexTwin {
+  if (isFlexFlavor(flavor,)) {
+    // A size whose name carries the suffix is already a twin; it has no twin of its own.
+    return { kind: 'none', };
+  }
+  /**
+   The size the region lists under this size's name with the suffix, when it lists one.
+   */
+  const twin = flavors.find(function sameNameWithSuffix(candidate,) {
+    return candidate.name === `${flavor.name}${FLEX_SUFFIX}`;
+  },);
+  if (twin === undefined) {
+    return { kind: 'none', };
+  }
+  return (twin.available)
+    ? {
+      kind: 'twin',
+      twin,
+    }
+    : {
+      kind: 'out-of-stock',
+      twin,
+    };
+}
+
+/**
+ The size a create takes for one size it may pick, and what stands in the way when
+ it can take neither.
+ 
+ @example
+ ```ts
+ const taken: TakenSize = { kind: 'twin', flavor: b3_16_flex };
+ ```
+ */
+export type TakenSize =
+  | {
+    /**
+     The size to make: the flexible twin, or the size itself when it is one.
+     */
+    readonly kind: 'twin';
+    /**
+     The size to make.
+     */
+    readonly flavor: OvhFlavor;
+  }
+  | {
+    /**
+     The region lists no twin, so the size is made as it is.
+     */
+    readonly kind: 'as-listed';
+    /**
+     The size to make, as the region lists it.
+     */
+    readonly flavor: OvhFlavor;
+  }
+  | {
+    /**
+     The region lists a twin and has none of it in stock, and no plain size stands in its place.
+     */
+    readonly kind: 'twin-out-of-stock';
+    /**
+     The plain size the region could not flex.
+     */
+    readonly flavor: OvhFlavor;
+    /**
+     The twin the region lists and has none of in stock.
+     */
+    readonly twin: OvhFlavor;
+  };
+
+/**
+ Chooses the size a create makes for one size it may pick, which is OVHcloud's
+ flexible instance wherever the region offers one.
+ 
+ The owner typed "For OVH, 'flexible instance' should always be checked" on
+ 2026-11-28, and answered the three things that sentence left open the same day:
+ a size with no twin stays a candidate and is made as it is; a size a person
+ names outright is made exactly as typed; and the sizes mvm picks itself are an
+ ask with numbers, a create without numbers and a clone that names no size
+ (`doc/decision/mvm-gains-an-ovhcloud-backend-billed-by-the-second.md`). A twin
+ the region has run out of is not replaced by its plain size: the plain size is
+ what the owner's sentence asks mvm not to make.
+ 
+ @param flavor - one size the region lists and that a create may pick
+ 
+ @param flavors - the region's whole list, so a twin out of stock is told apart from no twin at all
+ 
+ @returns the size to make, or the twin that stands in the way
+ 
+ @example
+ ```ts
+ sizeTaken({ flavor: c3_4, flavors }); // { kind: 'twin', flavor: c3_4_flex }
+ sizeTaken({ flavor: d2_4, flavors }); // { kind: 'as-listed', flavor: d2_4 }
+ ```
+ */
+export function sizeTaken({
+  flavor,
+  flavors,
+}: {
+  readonly flavor: OvhFlavor;
+  readonly flavors: readonly OvhFlavor[];
+},): TakenSize {
+  if (isFlexFlavor(flavor,)) {
+    return {
+      kind: 'twin',
+      flavor,
+    };
+  }
+  /**
+   What the region's list says about this size's twin.
+   */
+  const twin = flexTwinOf({ flavor, flavors, },);
+  if (twin.kind === 'twin') {
+    return {
+      kind: 'twin',
+      flavor: twin.twin,
+    };
+  }
+  if (twin.kind === 'none') {
+    return {
+      kind: 'as-listed',
+      flavor,
+    };
+  }
+  if (twin.kind === 'out-of-stock') {
+    return {
+      kind: 'twin-out-of-stock',
+      flavor,
+      twin: twin.twin,
+    };
+  }
+  throw new Error(
+    `the region's list answered a twin of ${flavor.name} that this build does not know`,
+  );
+}
+
+/**
+ Names the plain size a flexible twin belongs to, so a line can say which size the
+ machine was flexed from.
+ 
+ @param flavor - size to read the name of
+ 
+ @returns the plain size's name, or {@link NO_FLAVOR} when the size is no twin
+ 
+ @example
+ ```ts
+ flexibleTwinName({ flavor: b3_16_flex }); // 'b3-16'
+ flexibleTwinName({ flavor: d2_4 }); // NO_FLAVOR
+ ```
+ */
+export function flexibleTwinName({
+  flavor,
+}: {
+  readonly flavor: OvhFlavor;
+},): string | typeof NO_FLAVOR {
+  return (isFlexFlavor(flavor,))
+    ? flavor.name.slice(
+      0,
+      -FLEX_SUFFIX.length,
+    )
+    : NO_FLAVOR;
+}
+
+/**
+ The clause a create adds to the line about the size it picked: which size the
+ machine is the flexible twin of, or that OVHcloud lists no twin for it at all.
+ 
+ A size a person named outright gets no clause, because it is made exactly as
+ typed and nothing about it was changed.
+ 
+ @param flavor - size the create picked
+ 
+ @param named - whether a person named this size outright rather than mvm picking it
+ 
+ @returns the clause, beginning with its comma, or `''` when there is nothing to say
+ 
+ @example
+ ```ts
+ describeTwinClause({ flavor: b3_16_flex, named: false }); // ', the flexible twin of b3-16'
+ describeTwinClause({ flavor: d2_4, named: false });        // ', and OVHcloud lists no flexible twin for it, so it is taken as it is'
+ ```
+ */
+export function describeTwinClause({
+  flavor,
+  named,
+}: {
+  readonly flavor: OvhFlavor;
+  readonly named: boolean;
+},): string {
+  if (named) {
+    return '';
+  }
+  /**
+   The plain size this machine is the twin of, when it is one.
+   */
+  const plain = flexibleTwinName({ flavor, },);
+  return (plain === NO_FLAVOR)
+    ? ', and OVHcloud lists no flexible twin for it, so it is taken as it is'
+    : `, the flexible twin of ${plain}`;
+}
+
+//endregion The flexible twin
+
+//region Describing a size
+
+/**
+ Mebibytes in one unit of the number OVHcloud's catalogue lists for a size.
+ 
+ Measured once, on a size listed with 4: its guest's firmware memory device read
+ `Size: 4000 MB` and its kernel's boot line read `Memory: 2901048K/4095460K`, so a
+ size listed with 4 holds 4000 MiB, which is 3.91 GiB, and neither 4 GiB nor 4 GB
+ in thousands. OVHcloud's own guide to the OpenStack client prints `4000` in the
+ RAM column of the same size
+ (`doc/decision/mvm-gains-an-ovhcloud-backend-billed-by-the-second.md`, "What a
+ size's memory number comes to inside the guest").
+ */
+const MEBIBYTES_PER_LISTED_UNIT = 1_000;
+
+/**
+ Decimal places a size's memory is stated to in gibibytes, so 8000 MiB reads as
+ `7.81 GiB`, the way the owner's own example of 2026-11-28 does.
+ */
+const GIBIBYTE_DECIMAL_PLACES = 2;
+
+/**
+ Describes one size's numbers as a person reads them, saying what the catalogue's
+ memory number comes to.
+ 
+ The catalogue's number is OVHcloud's own label for the size, so it stays in the
+ line; what the machine holds is stated beside it, in mebibytes and in gibibytes,
+ because a person budgeting memory acts on the amount the guest gets.
+ 
+ @param flavor - size whose numbers are described
+ 
+ @returns its virtual CPUs, memory and disk
+ 
+ @example
+ ```ts
+ describeSize({ flavor }); // '2 vCPUs, 8000 MiB (7.81 GiB) of memory, which OVHcloud lists as 8 GiB, 50 GB of disk'
+ ```
+ */
+export function describeSize({
+  flavor,
+}: {
+  readonly flavor: OvhFlavor;
+},): string {
+  /**
+   Memory the size holds, in mebibytes: the catalogue's number counts thousands.
+   */
+  const mebibytes = flavor.ram * MEBIBYTES_PER_LISTED_UNIT;
+  /**
+   The same amount in gibibytes, to two decimals.
+   */
+  const gibibytes = (mebibytes / MEBIBYTES_PER_GIBIBYTE)
+    .toFixed(GIBIBYTE_DECIMAL_PLACES,);
+  return `${String(flavor.vcpus,)} vCPUs, ${String(mebibytes,)} MiB (${gibibytes} GiB) of memory, which OVHcloud lists as ${String(flavor.ram,)} GiB, ${String(flavor.disk,)} GB of disk`;
+}
+
+/**
+ Describes one flavor as a person reads it in a report or a refusal.
+ 
+ @param flavor - flavor to describe
+ 
+ @returns its name with its virtual CPUs, memory and disk
+ 
+ @example
+ ```ts
+ describeFlavor({ flavor }); // 'b3-8 (2 vCPUs, 8000 MiB (7.81 GiB) of memory, which OVHcloud lists as 8 GiB, 50 GB of disk)'
+ ```
+ */
+export function describeFlavor(flavor: OvhFlavor,): string {
+  return `${flavor.name} (${describeSize({ flavor, },)})`;
+}
+
+//endregion Describing a size
+
+//region Ordering and choosing
+
+/**
  Sorts flavors smallest first: virtual CPUs, then memory, then disk, then the
  plain size before its flex twin, then the identifier. Pure, and used by both the
  default choice and the error text.
+ 
+ The plain-before-twin step only makes a list that holds both of them read in one
+ fixed order: the sized walk makes one machine per plain size, never both, so it
+ never decides which machine a create takes.
  
  @param flavors - flavors to order
  
@@ -166,22 +524,6 @@ export function orderFlavors({
     return left.id
       .localeCompare(right.id,);
   },);
-}
-
-/**
- Describes one flavor as a person reads it in a report or a refusal.
- 
- @param flavor - flavor to describe
- 
- @returns its name with its virtual CPUs, memory and disk
- 
- @example
- ```ts
- describeFlavor({ flavor }); // 'b3-8 (2 vCPUs, 8 GiB of memory, 50 GB of disk)'
- ```
- */
-export function describeFlavor(flavor: OvhFlavor,): string {
-  return `${flavor.name} (${String(flavor.vcpus,)} vCPUs, ${String(flavor.ram,)} GiB of memory, ${String(flavor.disk,)} GB of disk)`;
 }
 
 /**
@@ -297,7 +639,9 @@ export function selectFlavor({
   } = inStockSizes({ flavors, },);
   if (override !== '') {
     /**
-     The named flavor, by identifier or by name, whatever family it belongs to.
+     The named flavor, by identifier or by name, whatever family it belongs to,
+     made exactly as named: the owner chose "Keep what was named" on 2026-11-28,
+     so a plain size a person types is not changed to its twin.
      */
     const named = inStock.find(function matches(flavor,) {
       return (flavor.id === override) || (flavor.name === override);
@@ -320,7 +664,20 @@ export function selectFlavor({
    */
   const [smallestKept,] = orderFlavors({ flavors: kept, },);
   if (smallestKept !== undefined) {
-    return smallestKept;
+    /**
+     The machine that size becomes: its flexible twin, or the size itself when the
+     region lists no twin for it.
+     */
+    const taken = sizeTaken({
+      flavor: smallestKept,
+      flavors,
+    },);
+    if (taken.kind !== 'twin-out-of-stock') {
+      return taken.flavor;
+    }
+    throw new Error(
+      `the smallest kept size in stock in region ${region} is ${describeFlavor(smallestKept,)}, and the flexible twin OVHcloud lists for it, ${taken.twin.name}, is out of stock: mvm takes no plain size in place of a twin, so name a size outright with ${overrideOptions}, or wait until OVHcloud has the twin in stock`,
+    );
   }
   if (inStock.length === 0) {
     throw new NoFlavorInStockError({ region, },);
@@ -331,10 +688,11 @@ export function selectFlavor({
     leftOut,
     overrideOptions,
     region,
+    twinsOutOfStock: [],
   },);
 }
 
-//endregion Selection
+//endregion Ordering and choosing
 
 //region Reading
 
@@ -400,10 +758,10 @@ export type PriceChoice =
      */
     readonly currency: string;
     /**
-     Whole-hour price per instance plan code, counting every line the machine is
-     billed for.
+     The three lines OVHcloud bills an hour of each instance plan by, in the
+     catalogue's own integer units, by plan code.
      */
-    readonly prices: ReadonlyMap<string, number>;
+    readonly prices: ReadonlyMap<string, OvhPlanHour>;
   }
     | {
     /**
@@ -423,7 +781,8 @@ export type PriceChoice =
  */
 export type FlavorFit = {
   /**
-   Sizes that satisfy the request, smallest first; empty when none does.
+   The machines that satisfy the request, cheapest or smallest first, each one
+   per plain size; empty when none does.
    */
   readonly flavors: readonly OvhFlavor[];
   /**
@@ -440,17 +799,26 @@ export type FlavorFit = {
    the smallest numbers first because no price could be read.
    */
   readonly order: 'price' | 'size-numbers';
+  /**
+   The flexible twins OVHcloud lists and has none of in stock, whose plain sizes
+   were therefore left out rather than made without their twin.
+   */
+  readonly twinsOutOfStock: readonly OvhFlavor[];
 };
 
 /**
  Keeps the sizes a request may use: in stock, from a family OVHcloud sells as a
- general-purpose Linux machine, and at least the asked virtual CPUs and memory.
+ general-purpose Linux machine, and at least the asked virtual CPUs and memory;
+ and turns each of them into the machine a create would make for it, which is its
+ flexible twin wherever the region lists one.
  
  With the prices in hand the survivors are ordered by hourly price, cheapest
  first, so the machine costs the least that meets the ask rather than being the
- smallest that meets it; the project chose that order on 2026-11-28. A size the
- catalogue publishes no hourly price for is never a candidate then. Without the
- prices the survivors are ordered by the numbers alone, and the fit says so.
+ smallest that meets it; the project chose that order on 2026-11-28. Each twin is
+ priced by the hour it is billed, which counts its own 50 GB of local storage
+ rather than its plain size's GB. A machine the catalogue publishes no hourly
+ price for is never a candidate then. Without the prices the survivors are
+ ordered by the numbers alone, and the fit says so.
  
  @param flavors - flavors the region offers
  
@@ -458,7 +826,7 @@ export type FlavorFit = {
  
  @param priceChoice - the hourly prices, or the record that they could not be read
  
- @returns the surviving sizes in the order a create tries them, and the count left out
+ @returns the machines in the order a create tries them, the count the family rule left out, and the twins out of stock
  
  @example
  ```ts
@@ -478,7 +846,6 @@ export function flavorsThatFit({
    The region's list, split by stock and by the family rule.
    */
   const {
-    inStock,
     kept,
     leftOut,
   } = inStockSizes({ flavors, },);
@@ -489,10 +856,41 @@ export function flavorsThatFit({
     return ((request.vcpus === undefined) || (flavor.vcpus >= request.vcpus))
       && ((request.memoryGiB === undefined) || (flavor.ram >= request.memoryGiB));
   },);
+  /**
+   The machine each fitting size becomes, one per plain size, in size order.
+   */
+  const taken: OvhFlavor[] = [];
+  /**
+   Identifiers of the machines already collected, so a plain size and its twin
+   that both meet the floors become one candidate.
+   */
+  const takenIds = new Set<string>();
+  /**
+   Twins OVHcloud lists and has none of in stock, which a refusal names.
+   */
+  const twinsOutOfStock: OvhFlavor[] = [];
+  for (const flavor of fitting) {
+    /**
+     What the region's list lets a create make of this size.
+     */
+    const choice = sizeTaken({
+      flavor,
+      flavors,
+    },);
+    if (choice.kind === 'twin-out-of-stock') {
+      twinsOutOfStock.push(choice.twin,);
+      continue;
+    }
+    if (takenIds.has(choice.flavor.id,)) {
+      continue;
+    }
+    takenIds.add(choice.flavor.id,);
+    taken.push(choice.flavor,);
+  }
   return {
     flavors: (priceChoice.kind === 'priced')
       ? orderFlavorsByPrice({
-        flavors: fitting.filter(function priced(flavor,) {
+        flavors: taken.filter(function priced(flavor,) {
           return hourlyPriceFor({
             flavor,
             priceChoice,
@@ -500,10 +898,11 @@ export function flavorsThatFit({
         },),
         priceChoice,
       },)
-      : orderFlavors({ flavors: fitting, },),
+      : orderFlavors({ flavors: taken, },),
     largestLeftOut: largestFlavor({ flavors: leftOut, },),
     leftOut: leftOut.length,
     order: (priceChoice.kind === 'priced') ? 'price' : 'size-numbers',
+    twinsOutOfStock,
   };
 }
 
@@ -558,11 +957,17 @@ function orderFlavorsByPrice({
 }
 
 /**
- Whole-hour price of one size, for a caller that prints the pick.
+ Whole-hour price of one size's machine, for a caller that ranks and prints the
+ pick.
+ 
+ A flexible twin carries its plain size's hourly plan code, so the catalogue
+ prices both of them by one row; what tells their hours apart is the GB of local
+ storage the machine carries, which is 50 for a twin and the plain size's own
+ amount otherwise.
  
  @param flavor - size to price
  
- @param priceChoice - the whole-hour prices, or the record that they could not be read
+ @param priceChoice - the lines each plan is billed by, or the record that they could not be read
  
  @returns the price per hour in the catalogue's currency, or {@link NO_PRICE}
  
@@ -589,9 +994,17 @@ export function hourlyPriceFor({
   if (planCode === undefined) {
     return NO_PRICE;
   }
-  return priceChoice.prices
-    .get(planCode,)
-    ?? NO_PRICE;
+  /**
+   The three lines one hour of that plan is billed by, when the answer prices it.
+   */
+  const hour = priceChoice.prices.get(planCode,);
+  if (hour === undefined) {
+    return NO_PRICE;
+  }
+  return planHourOf({
+    hour,
+    storageGb: flavor.disk,
+  },);
 }
 
 /**
@@ -630,6 +1043,8 @@ export function largestFlavor({
 
  @param leftOut - in-stock sizes the family rule left out, which the refusal counts and may name the largest of
 
+ @param twinsOutOfStock - twins OVHcloud lists and has none of in stock, whose plain sizes were left out
+
  @param overrideOptions - how the calling command can name a size outright
 
  @param region - region the search ran in
@@ -638,7 +1053,7 @@ export function largestFlavor({
 
  @example
  ```ts
- throw noSizeFits({ asked, kept, leftOut, overrideOptions, region: 'bhs5' });
+ throw noSizeFits({ asked, kept, leftOut, overrideOptions, region: 'bhs5', twinsOutOfStock: [] });
  ```
  */
 function noSizeFits({
@@ -647,12 +1062,14 @@ function noSizeFits({
   leftOut,
   overrideOptions,
   region,
+  twinsOutOfStock,
 }: {
   readonly asked: string;
   readonly kept: readonly OvhFlavor[];
   readonly leftOut: readonly OvhFlavor[];
   readonly overrideOptions: string;
   readonly region: string;
+  readonly twinsOutOfStock: readonly OvhFlavor[];
 },): NoSizeFitsError {
   /**
    Largest size the region could have given, which a caller may name outright.
@@ -669,6 +1086,9 @@ function noSizeFits({
     leftOut: leftOut.length,
     overrideOptions,
     place: `region ${region} on OVHcloud`,
+    twinsOutOfStock: twinsOutOfStock.map(function twinName(twin,) {
+      return twin.name;
+    },),
   },);
 }
 
@@ -759,6 +1179,7 @@ export async function resolveFlavorsThatFit({
       leftOut,
       overrideOptions: OVH_OVERRIDE_OPTIONS,
       region,
+      twinsOutOfStock: fit.twinsOutOfStock,
     },);
   }
   return fit;

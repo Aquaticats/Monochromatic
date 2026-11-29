@@ -40,12 +40,12 @@ import {
 } from '../dist/final/node/testing.mjs';
 import { parseNotificationLog, } from './daily-update-notification-recorder-fixture.ts';
 import {
-  answerLikeAnEmptyTracker,
   fixture,
   FIXTURE_GLOBAL_LOCK,
   PASSES,
   type ScriptedPass,
 } from './daily-update-checks-fixture.ts';
+import { answerLikeAnEmptyTracker, } from './daily-update-checks-fixture-replies.ts';
 
 /**
  The pass a scripted check has before the update in the pool test: the first times out, the second fails, the rest pass.
@@ -1070,6 +1070,46 @@ await describe({
             expect(world.notifications.length,).toBe(1,);
             expect(world.notifications[0]?.body,).toContain('uncommitted changes',);
             expect(world.notifications[0]?.body,).toContain('package/a/b',);
+          },
+        },),
+        it({
+          name: 'exits 1 for a group that throws, runs the later groups, and still compares the packages after the update',
+          fn: async () => {
+            const { effects, checkEffects, world, } = fixture({
+              // The catalog is tracked, so the group owns it and its edit is what the group commits.
+              tracked: {
+                'toolchain.lock.json': LOCK_BEFORE,
+                'rust-catalog.toml': 'catalog-before',
+              },
+              checks: { '//package/a/b:lint:clippy': { before: PASSES, after: PASSES, }, },
+              // The update writes the lock, then the install throws instead of answering, and the dependency group
+              // lands a file so the second pass has a commit to compare across.
+              edits: {
+                'mise run toolchain:update': { 'toolchain.lock.json': LOCK_AFTER, },
+                'mise run catalog:tighten': { 'rust-catalog.toml': 'catalog-after', },
+              },
+            },);
+            const scripted = effects.runCommand;
+            const result = await runUpdateWithChecks({
+              effects: {
+                ...effects,
+                runCommand: (toRun,) => {
+                  if (toRun.label === 'mise run toolchain:install')
+                    throw new Error('the stand-in threw instead of answering',);
+                  return scripted(toRun,);
+                },
+              },
+              checkEffects,
+              groups: dailyUpdateGroups({ globalLockPath: FIXTURE_GLOBAL_LOCK, },),
+            },);
+            // The exit status is decided by the group's outcome, and a throw is that group's failure.
+            expect(result.exitCode,).toBe(1,);
+            expect(result.reports[0]?.outcome,).toBe('failed',);
+            expect(world.files.get(`/repo/toolchain.lock.json`,),).toBe(LOCK_BEFORE,);
+            expect(world.ran,).toContain('mise run deps:update',);
+            expect(result.checks.ran,).toBe(true,);
+            expect(world.checksRun.filter((run,) => run.pass === 'after',).length,).toBeGreaterThan(0,);
+            expect(world.notifications[0]?.body,).toContain('repository toolchain',);
           },
         },),
         it({

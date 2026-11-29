@@ -235,23 +235,28 @@ const THE_CACHE_WITHOUT_A_HOME: &str = "the environment names no home, so the ac
 const HOME_IN_A_FIXTURE: &str = "home";
 
 /// What:
-///  The places ZED's own unit file is installed at,
-///  in the order the release looks:
-///  a source build's prefix,
-///  then the two folders a distribution's package uses.
+///  The places ZED's own unit file is installed at:
+///  the two folders a distribution's package puts it in,
+///  `/lib/systemd/system` first and `/usr/lib/systemd/system` second.
 /// Why:
-///  A guest that builds OpenZFS from source and a machine that installs the
-///  package put the same unit in different folders,
-///  and a report that looked at one place would call a wired machine unwired.
+///  A report that looked at one place would call a wired machine unwired.
+///  A source build's own prefix is no third place:
+///  systemd reads its unit folders and not `/opt`,
+///  so a source build's unit is the one a package or an administrator
+///  installed into one of these two,
+///  and a test guest's prefix holds a fixture's copy rather than a place this
+///  route may name
+///  (the alpha.55 no-change read's L4:
+///  `/opt/openzfs-2.4.4/lib/systemd/system/zfs-zed.service` was a constant of
+///  this module and of the guest's recipe alone).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const zedUnits = ['/lib/systemd/system/zfs-zed.service', '/usr/lib/systemd/system/zfs-zed.service', '/opt/openzfs-2.4.4/lib/systemd/system/zfs-zed.service'];
+/// const zedUnits = ['/lib/systemd/system/zfs-zed.service', '/usr/lib/systemd/system/zfs-zed.service'];
 /// ```
 const ZED_UNIT_PLACES: &[&str] = &[
     "/lib/systemd/system/zfs-zed.service",
     "/usr/lib/systemd/system/zfs-zed.service",
-    "/opt/openzfs-2.4.4/lib/systemd/system/zfs-zed.service",
 ];
 
 /// What:

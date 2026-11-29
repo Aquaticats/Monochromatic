@@ -19,6 +19,7 @@ use super::fakes::{
     Rig,
     write_executable,
 };
+use super::fakes_cargo::fake_git_build;
 use super::hash::sha256_hex;
 use super::install::install_tool;
 use super::install_archive::safe_file_name;
@@ -126,11 +127,13 @@ fn a_failed_install_names_the_step_the_tool_and_the_programs_message() {
 }
 
 #[test]
-fn cargo_git_installs_at_the_pinned_revision_into_the_tool_directory() {
+fn cargo_git_builds_beside_the_versions_name_and_publishes_the_finished_build_into_it() {
     let mut rig = Rig::new();
     rig.lock.tools[6].declaration.route = super::model::Route::CargoGit;
     rig.lock.tools[6].declaration.request =
         Request::parse("git:https://git.example/repo@ref:abc123").expect("parses");
+    rig.runner
+        .on("cargo install --git", fake_git_build(&["fd"]));
     install_tool(&rig.context(), &rig.tool("cargo:fd-find")).expect("installed");
     let root = tool_install_dir(&rig.scope.toolchain_root, "cargo:fd-find", "1.2.3")
         .expect("a plain name");
@@ -138,10 +141,18 @@ fn cargo_git_installs_at_the_pinned_revision_into_the_tool_directory() {
         rig.runner.lines(),
         vec![format!(
             "cargo install --git https://git.example/repo --rev abc123 --root {} fd-find",
-            root.display()
-        )]
+            staging_dir_of(&root).display()
+        )],
+        "the build is made in a hidden directory beside the version's name"
     );
-    assert!(root.is_dir());
+    assert!(
+        root.join("bin").join("fd").is_file(),
+        "the finished build is given the version's name"
+    );
+    assert!(
+        !staging_dir_of(&root).exists(),
+        "the hidden name is gone once it was published"
+    );
 }
 
 #[test]

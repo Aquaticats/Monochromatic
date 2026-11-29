@@ -77,14 +77,26 @@ await describe({
       },
     }),
     it({
-      name: 'starts the unit with the caps, the worktree, the image tag and the log of the recorded gate, argument for argument',
+      name: 'starts the unit with the caps, the worktree, the image tag and the log of the recorded gate, argument for argument, plus the switch that keeps the manager from reading a dollar in any of them',
       fn: async () => {
+        /**
+         The captured argument array the scratch launcher passed, which predates the switch and is otherwise kept whole.
+         */
+        const recorded = recordedArguments();
+        /**
+         Where the captured array names the unit's collection, which the switch now follows.
+         */
+        const collectAt = recorded.indexOf('--collect',);
         expect(gateUnitArguments({
           name: unitName(),
           worktree: '/repo/.claude/worktrees/gate-wrapper-next-alpha',
           log: '/home/a/temp/agent/gate/gpc-gate-wrapper-next-alpha-on-47eb745abb-20261110T180203-0500.log',
           caps: defaultGateCaps,
-        }),).toEqual(recordedArguments(),);
+        }),).toEqual([
+          ...recorded.slice(0, collectAt + 1,),
+          '--expand-environment=no',
+          ...recorded.slice(collectAt + 1,),
+        ],);
       },
     }),
     it({
@@ -123,6 +135,29 @@ await describe({
             containerMemory: '3g',
           },
         }),).toContain('--memory 3g',);
+      },
+    }),
+    it({
+      name: 'switches the expansion off in front of the command it runs, so the manager reads no dollar of the unit',
+      fn: async () => {
+        /**
+         A worktree and a log that hold each form the manager would otherwise read.
+         */
+        const worktree = '/w/${NAME}/$NAME/$$';
+        const log = '/l/${NAME}/$NAME/$$.log';
+        /**
+         The arguments of one gate over them.
+         */
+        const args = gateUnitArguments({
+          name: unitName(),
+          worktree,
+          log,
+          caps: defaultGateCaps,
+        },);
+        expect(args,).toContain('--expand-environment=no',);
+        expect(args.indexOf('--expand-environment=no',),).toBeLessThan(args.indexOf('--',),);
+        expect(args,).toContain(`--working-directory=${worktree}`,);
+        expect(args,).toContain(`--property=StandardOutput=truncate:${log}`,);
       },
     }),
   ],

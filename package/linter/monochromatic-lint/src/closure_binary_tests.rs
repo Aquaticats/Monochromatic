@@ -514,16 +514,25 @@ const CHECKED: (&str, &str) = (
     "{\"reason\":\"build-finished\",\"success\":true}\n",
 );
 
+/// The answer the installed `rustup show active-toolchain` gives in a directory whose toolchain file
+/// names a toolchain the machine has not installed,
+/// with `RUSTUP_AUTO_INSTALL=0`.
+/// Copied from the capture
+/// `doc/closure-check-a-run-that-checked-nothing-2026-11-28/arm-a-before/active-toolchain.txt`,
+/// line 1.
+const TOOLCHAIN_NOT_INSTALLED: &str = "error: override toolchain 'nightly-2026-11-21-x86_64-unknown-linux-gnu' is not installed: the toolchain file at '/work/repo/lint-closure/rust-toolchain.toml' specifies an uninstalled toolchain\n";
+
 /// Run the executable on a machine whose driver cache,
 /// scratch location and `rustup` are the stub's directories.
 /// `driver_version_line` installs a driver for the toolchain `nightly-fixture` that reports that line,
-/// and `rustup_status` makes that stub `rustup` exit with a status instead of naming a toolchain.
+/// and `rustup_failure` makes that stub `rustup` exit with that status and that standard error
+/// instead of naming a toolchain.
 /// The variables are set on the child only.
 fn run_on_machine(
     fixture: &Fixture,
     stub: &Scenario,
     driver_version_line: Option<&str>,
-    rustup_status: Option<&str>,
+    rustup_failure: Option<(&str, &str)>,
     arguments: &[&str],
 ) -> Run {
     let drivers: PathBuf = stub.directory.join("drivers");
@@ -549,8 +558,9 @@ fn run_on_machine(
     }
     std::fs::write(programs.join("show.stdout"), "nightly-fixture (default)\n")
         .expect("toolchain name");
-    if let Some(status) = rustup_status {
+    if let Some((status, stderr)) = rustup_failure {
         std::fs::write(programs.join("show.status"), status).expect("toolchain status");
+        std::fs::write(programs.join("show.stderr"), stderr).expect("toolchain words");
     }
     let mut search: Vec<PathBuf> = vec![programs];
     search.extend(std::env::split_paths(
@@ -664,7 +674,8 @@ fn a_cargo_dylint_that_printed_no_record_exits_two() {
     assert!(message.contains("could not check my pkg"), "{message}");
 }
 
-/// The control: one record of a finished build is a package the compiler saw,
+/// The control:
+/// one record of a finished build is a package the compiler saw,
 /// and a run without findings stays clean.
 #[test]
 fn a_cargo_dylint_that_printed_a_record_is_a_checked_package() {
@@ -686,13 +697,21 @@ fn a_cargo_dylint_that_printed_a_record_is_a_checked_package() {
 }
 
 /// The state the issue was measured in:
-/// the library's active toolchain cannot be read, so the packages of that library are skipped
-/// with the command that installs it, and `cargo dylint` never runs.
+/// the library's own toolchain file names a toolchain this machine has not installed,
+/// so the packages of that library are skipped with the command that installs it,
+/// `cargo dylint` never runs,
+/// and the record is a warning with exit status `0`.
 #[test]
-fn a_toolchain_that_cannot_be_read_skips_the_package() {
+fn a_toolchain_that_is_not_installed_skips_the_package() {
     let fixture: Fixture = Fixture::new();
     let stub = scenario(&[("dylint-version.stdout", "cargo-dylint 6.3.0\n")]);
-    let output: Run = run_on_machine(&fixture, &stub, None, Some("1"), &["my pkg"]);
+    let output: Run = run_on_machine(
+        &fixture,
+        &stub,
+        None,
+        Some(("1", TOOLCHAIN_NOT_INSTALLED)),
+        &["my pkg"],
+    );
     assert_eq!(output.status, 0, "{}", output.stderr);
     let found: Vec<Value> = records(&output.stdout);
     assert_eq!(found.len(), 1, "{}", output.stdout);
@@ -709,12 +728,92 @@ fn a_toolchain_that_cannot_be_read_skips_the_package() {
         "{message}"
     );
     assert!(
+        message.contains("specifies an uninstalled toolchain"),
+        "rustup's own words are quoted: {message}"
+    );
+    assert!(
         !stub
             .calls()
             .iter()
             .any(|call| return call.starts_with("dylint|")),
         "{:?}",
         stub.calls()
+    );
+    assert!(
+        stub.calls()
+            .iter()
+            .any(|call| return call.starts_with("show|") && call.contains("RUSTUP_AUTO_INSTALL=0")),
+        "the probe tells rustup not to install the toolchain it names: {:?}",
+        stub.calls()
+    );
+}
+
+/// A `rustup` answer that does not say a toolchain is not installed is not a skip:
+/// the package runs,
+/// and a run that printed no record fails at the package's `Cargo.toml` with status `2`,
+/// quoting `rustup` and offering no install command.
+#[test]
+fn a_rustup_answer_that_names_no_toolchain_exits_two() {
+    let fixture: Fixture = Fixture::new();
+    let stub = scenario(&[("dylint-version.stdout", "cargo-dylint 6.3.0\n")]);
+    let output: Run = run_on_machine(
+        &fixture,
+        &stub,
+        None,
+        Some(("1", "error: no active toolchain\n")),
+        &["my pkg"],
+    );
+    assert_eq!(output.status, 2, "{}", output.stderr);
+    assert!(
+        !output.stdout.contains(" skipped "),
+        "a cause that is not a missing prerequisite must not skip: {}",
+        output.stdout
+    );
+    let found: Vec<Value> = records(&output.stdout);
+    assert_eq!(found.len(), 1, "{}", output.stdout);
+    assert_eq!(found[0]["code"], PROCESSING_FAILURE);
+    assert_eq!(found[0]["filename"], "my pkg/Cargo.toml");
+    let message: &str = found[0]["message"].as_str().expect("text");
+    assert!(message.contains("error: no active toolchain"), "{message}");
+    assert!(!message.contains("`rustup toolchain install`"), "{message}");
+}
+
+/// An unreadable `cargo dylint --version` leaves the package in the run,
+/// and the silent run that follows fails with the cause already known.
+#[test]
+fn an_unreadable_version_and_a_silent_run_names_the_cause() {
+    let fixture: Fixture = Fixture::new();
+    let stub = scenario(&[]);
+    let output: Run = run_on_machine(&fixture, &stub, None, None, &["my pkg"]);
+    assert_eq!(output.status, 2, "{}", output.stderr);
+    let found: Vec<Value> = records(&output.stdout);
+    assert_eq!(found.len(), 1, "{}", output.stdout);
+    let message: &str = found[0]["message"].as_str().expect("text");
+    assert!(
+        message.contains(
+            "The Dylint driver check could not be made: `cargo dylint --version` printed no readable version"
+        ),
+        "{message}"
+    );
+}
+
+/// `--debug` says nothing about checking a package that printed no record.
+#[test]
+fn a_silent_run_prints_no_checked_note() {
+    let fixture: Fixture = Fixture::new();
+    let stub = scenario(&[]);
+    let output: Run = run_on_machine(
+        &fixture,
+        &stub,
+        Some("dylint-driver 6.3.0\n"),
+        None,
+        &["--debug", "my pkg"],
+    );
+    assert_eq!(output.status, 2, "{}", output.stderr);
+    assert!(
+        !output.stderr.contains("checked my pkg"),
+        "a package nothing checked must not get a checked note: {}",
+        output.stderr
     );
 }
 
@@ -734,6 +833,10 @@ fn the_process_gets_the_flags_and_the_offline_posture() {
         "{dylint}"
     );
     assert!(dylint.contains("CARGO_NET_OFFLINE=true"), "{dylint}");
+    assert!(
+        dylint.contains("RUSTUP_AUTO_INSTALL=0"),
+        "the run may not install a toolchain: {dylint}"
+    );
     assert!(dylint.contains("--path "), "{dylint}");
     assert!(
         dylint.contains(&format!("{}", fixture.path.join("lib").display())),

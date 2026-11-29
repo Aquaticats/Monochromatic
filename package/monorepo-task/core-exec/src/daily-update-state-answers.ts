@@ -1,6 +1,7 @@
 /**
- Reading one program's answer into the daily update's state: the properties `systemctl --user show` prints, the
- microseconds `systemd-analyze timespan` prints, and the one commit `git log` prints for the lock.
+ Reading one program's answer into the daily update's state: the properties `systemctl --user show` prints for the timer
+ and for the service, the microseconds `systemd-analyze timespan` prints, and the one commit `git log` prints for the
+ lock.
 
  No regular expression reads any of it: each answer is scanned with `indexOf`, `startsWith`, `split` and `slice`, so a
  malformed answer fails to parse into an unread reason instead of backtracking over input the check does not control.
@@ -15,6 +16,7 @@ import {
   type DelayRead,
   type LastUpdate,
   type ProgramAnswer,
+  type ServiceLastRun,
   type TimerAnswer,
   type TimerRead,
   type TimerSchedule,
@@ -232,6 +234,99 @@ export function timerAnswerFrom(answer: ProgramAnswer,): TimerAnswer {
     delayText: properties.get('RandomizedDelayUSec',)
       ?? '',
   };
+}
+
+//endregion
+
+//region The service's last run, as the manager reports it
+
+/**
+ Reads what `systemctl --user show` said about the service's last run.
+
+ The manager's own failed state is what tells the last run failed: the installed `org.freedesktop.systemd1` manual says
+ `Result` "encodes the execution result of the last run" and is useful "if it is in the failed state", so a run in
+ progress is not read as a failure from a result word that still describes the run before it.
+
+ @param answer - the service manager's answer about the service
+
+ @returns the last run as the manager recorded it, or why there is none to read
+
+ @example
+ ```ts
+ serviceRunFrom({
+   succeeded: true,
+   stdout: 'LoadState=loaded\nActiveState=failed\nResult=exit-code\nExecMainStatus=1\nExecMainExitTimestamp=Sat 2026-11-28 18:02:22 EST\nInvocationID=50ebf7304ee743409a4f43d9a56cd821\n',
+   stderr: '',
+ });
+ ```
+ */
+export function serviceRunFrom(answer: ProgramAnswer,): ServiceLastRun {
+  if (!answer.succeeded) {
+    return {
+      kind: 'unread',
+      reason: firstLine(answer.stderr,)
+        || 'the service manager gave no answer',
+    };
+  }
+  /**
+   The properties the answer printed, by name.
+   */
+  const properties = propertiesOf(answer.stdout,);
+  if ((properties.get('LoadState',)
+    ?? '') === 'not-found') {
+    return { kind: 'not-installed', };
+  }
+  /**
+   Whether the unit is running, failed, or neither, in the manager's own word.
+   */
+  const activeState = properties.get('ActiveState',)
+    ?? '';
+  /**
+   The manager's own word for why the last run ended as it did.
+   */
+  const result = properties.get('Result',)
+    ?? '';
+  /**
+   The exit code or signal number the manager recorded for the last run's main process, when it recorded one.
+   */
+  const status = properties.get('ExecMainStatus',)
+    ?? '';
+  /**
+   When the manager detected the last run's main process exit, when it detected one.
+   */
+  const endedAt = properties.get('ExecMainExitTimestamp',)
+    ?? '';
+  /**
+   The invocation the journal holds that run under.
+   */
+  const invocation = properties.get('InvocationID',)
+    ?? '';
+  if (activeState === 'failed') {
+    if (result === '') {
+      return {
+        kind: 'unread',
+        reason: 'the service manager printed no result for the last run',
+      };
+    }
+    if (invocation === '') {
+      return {
+        kind: 'unread',
+        reason: 'the service manager printed no invocation for the last run, so the journal of that run cannot be read',
+      };
+    }
+    return {
+      kind: 'failed',
+      result,
+      status,
+      endedAt,
+      invocation,
+    };
+  }
+  if (endedAt !== '')
+    return { kind: 'succeeded', };
+  if ((activeState === 'activating') || (activeState === 'active'))
+    return { kind: 'in-progress', };
+  return { kind: 'never-ran', };
 }
 
 //endregion

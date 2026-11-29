@@ -466,6 +466,23 @@ pub enum RemovalStop {
         /// What the answer said.
         said: String,
     },
+    /// The origin cleanup record could not be written by the attempt that runs
+    /// after the clone's own history and its head are destroyed.
+    TheOriginCleanupsRecordCouldNotGoAfterTheDestroy {
+        /// The file the record would stand at.
+        path: PathBuf,
+        /// What refused the write,
+        /// in the refusal's own words.
+        said: String,
+    },
+    /// A stop that came after two forces deleted the lock a person left on the
+    /// slot's registration.
+    TheLockWentFirst {
+        /// The lock's file two forces deleted.
+        lock: PathBuf,
+        /// The stop the removal then took.
+        then: Box<RemovalStop>,
+    },
 }
 
 /// Controls stay out of the release executable.
