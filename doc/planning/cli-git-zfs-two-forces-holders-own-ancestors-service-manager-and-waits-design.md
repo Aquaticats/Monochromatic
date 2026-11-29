@@ -3126,18 +3126,27 @@ from the alpha.54 read of the two-forces release
 (its M5,
 and the issue draft that read left):
 the four proof checks the answers of 2026-11-28 keep under two forces
-run under two forces in this round's own path,
-or the record's "three guards stay under two forces" loses the two the
-code's live proof does not read
+run under two forces,
+so the record's "three guards stay under two forces" keeps the two the
+code's live proof did not read
 (history transferred to another clone,
 and a hit on the origin side).
-The live proof replaces a failed lineage proof with the pool's own snapshot
-list,
-so today a clone whose identity differs goes with the snapshots it inherited,
-and no control has an inherited snapshot.
-A control with one,
-red while the inherited snapshot is planned,
-is what this round proves it with.
+The round for issue 6691 built that before this one (`9387f117f3`),
+and this round stands on it:
+`prove_the_live_lineage` judges the pool's own list with the clone's live
+transaction group and with the origin-side inventory its caller already read,
+refuses `TransferredHistory` and `OriginSideHit` with the strict proof's own
+sentences,
+and `removal_entry_tests.rs` holds its three controls together,
+two of them red before that commit and green after it:
+an inherited snapshot and an origin-side bookmark each refuse at two forces,
+and a clone the wrapper cannot prove that inherited nothing still writes its
+plan and names both snapshots it made.
+What this round still owes is that reading over its own path:
+the control that reaches it through the command handing two forces in,
+which waits on issue 6671,
+and the guest arm against a real pool,
+which is round 10's.
 
 ### Round 3: the requester is named by its own control group
 

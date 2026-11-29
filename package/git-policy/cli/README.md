@@ -2496,9 +2496,13 @@ and where it differs from that record:
   issue 6671 records that the forced start re-reads the plan it was sent past and stops there,
   issue 6672 records that a clone whose name was reused waits out an unmount that never comes,
   and issue 6673 records that the handler does not finish an unmount of a clone standing on its staging folder.
-  The live proof two forces use reads no transferred history and no origin-side hit,
-  so a clone whose identity differs goes with the snapshots it inherited,
-  where that record's "the four proof checks the forced removal still runs" says they refuse;
+  The live proof two forces use runs the record's four proof checks,
+  and the two it reads by judging the pool's own list refuse at every count:
+  a snapshot created at or before the clone's own transaction group refuses as history the clone inherited,
+  naming that snapshot and both groups,
+  and an object the origin-side inventory the add recorded also holds refuses as a hit on the origin side,
+  naming that object and its GUID.
+  A clone whose identity differs therefore goes only with the snapshots it made itself;
 - one force goes past Git's own cleanliness refusal (a worktree holding modified or untracked files,
   which Git itself refuses only while the count is zero,
   `builtin/worktree.c`'s `if (!force) check_clean_worktree(wt, av[0])`),
