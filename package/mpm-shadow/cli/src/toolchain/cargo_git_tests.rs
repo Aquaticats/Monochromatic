@@ -332,3 +332,109 @@ fn two_installs_in_a_row_leave_list_reading_ok() {
         "two installs in a row leave `list` reading ok"
     );
 }
+
+/// What:
+/// A working build an earlier release left for this route is adopted by writing the marker,
+/// with no rebuild.
+/// Why:
+/// That release wrote no completion marker,
+/// so `list` reads the version as absent and the first install after upgrading rebuilt a working tool from source,
+/// which fails the daily run on every day the rebuild cannot succeed (the second-pass read of `0.2.7-alpha.23`, M2).
+/// The state is cargo's own record beside every declared program,
+/// which cargo writes only after it moved every program into place.
+#[test]
+fn an_earlier_releases_finished_build_is_adopted_without_a_build() {
+    let rig: Rig = one_tool_built_from_a_git_source();
+    let version_dir: PathBuf = the_versions_directory(&rig);
+    finish_install(&version_dir, "fd-find", "1.2.3", &["fd"]);
+    assert_eq!(
+        observe_tool(&rig.context(), &rig.lock.tools[0]),
+        None,
+        "a version directory an earlier release left carries no marker, so `list` reads it as absent"
+    );
+    let report: SyncReport = sync_tools(&rig.context(), None);
+    assert_eq!(
+        build_lines(&rig.runner).len(),
+        0,
+        "the finished build was adopted instead of being built again"
+    );
+    assert_eq!(report.installed, vec!["cargo:fd-find".to_string()], "{report:?}");
+    assert!(report.failed.is_empty(), "{report:?}");
+    assert!(
+        version_dir.join(COMPLETE_MARKER).is_file(),
+        "the adopted build is given the marker a finished build carries"
+    );
+    assert_eq!(
+        observe_tool(&rig.context(), &rig.lock.tools[0]),
+        Some("1.2.3".to_string()),
+        "`list` reads the adopted build as installed"
+    );
+    let second: SyncReport = sync_tools(&rig.context(), None);
+    assert_eq!(
+        build_lines(&rig.runner).len(),
+        0,
+        "a second install builds nothing either"
+    );
+    assert_eq!(second.unchanged, vec!["cargo:fd-find".to_string()], "{second:?}");
+}
+
+/// What:
+/// The empty record files a killed build leaves, beside its programs, are not a finished build.
+/// Why:
+/// `InstallTracker::load` creates `.crates.toml` and `.crates2.json` before cargo compiles anything,
+/// so a kill leaves both at zero bytes with whatever programs it had placed;
+/// adopting that state would take a partial build for a finished one.
+#[test]
+fn a_killed_builds_empty_record_beside_its_programs_is_built_again() {
+    let rig: Rig = one_tool_built_from_a_git_source();
+    rig.runner
+        .on("cargo install --git", a_build_that_finishes());
+    let version_dir: PathBuf = the_versions_directory(&rig);
+    write_executable(&version_dir.join("bin").join("fd"));
+    fs::write(version_dir.join(".crates.toml"), "")
+        .expect("write the empty record a killed build leaves");
+    fs::write(version_dir.join(".crates2.json"), "")
+        .expect("write the empty second record a killed build leaves");
+    let report: SyncReport = sync_tools(&rig.context(), None);
+    assert_eq!(
+        build_lines(&rig.runner).len(),
+        1,
+        "a record cargo created and never filled is what a kill leaves, so the build runs again"
+    );
+    assert_eq!(report.installed, vec!["cargo:fd-find".to_string()], "{report:?}");
+    assert_eq!(
+        observe_tool(&rig.context(), &rig.lock.tools[0]),
+        Some("1.2.3".to_string()),
+        "the rebuilt copy is what `list` reads"
+    );
+}
+
+/// What:
+/// A record that names a declared program the directory no longer holds is not adopted.
+/// Why:
+/// The record is cargo's account of what it placed,
+/// so a program it names and the directory lacks was lost after the install,
+/// and the rebuild is what puts it back.
+#[test]
+fn a_record_beside_a_lost_program_is_not_adopted() {
+    let rig: Rig = one_tool_built_from_a_git_source();
+    rig.runner
+        .on("cargo install --git", a_build_that_finishes());
+    let version_dir: PathBuf = the_versions_directory(&rig);
+    finish_install(&version_dir, "fd-find", "1.2.3", &["fd"]);
+    fs::remove_file(version_dir.join("bin").join("fd"))
+        .expect("delete the program cargo's record names");
+    let report: SyncReport = sync_tools(&rig.context(), None);
+    assert_eq!(
+        build_lines(&rig.runner).len(),
+        1,
+        "the lost program makes this a rebuild rather than an adoption"
+    );
+    assert_eq!(report.installed, vec!["cargo:fd-find".to_string()], "{report:?}");
+    assert!(version_dir.join("bin").join("fd").is_file());
+    assert_eq!(
+        observe_tool(&rig.context(), &rig.lock.tools[0]),
+        Some("1.2.3".to_string()),
+        "`list` reads the rebuilt copy as installed"
+    );
+}

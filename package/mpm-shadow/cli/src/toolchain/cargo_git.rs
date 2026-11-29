@@ -20,6 +20,7 @@
 //! ```ts
 //! // cargo-git.ts
 //! export function theBinsThePlanDeclaresThatAreMissing(tool: LockedTool, directory: string): string[];
+//! export function aCargoRecordSaysTheBuildFinished(tool: LockedTool, directory: string): boolean;
 //! export function theBuildIsFinished(tool: LockedTool, versionDirectory: string): boolean;
 //! export function noInstallFromThisBuild(tool: LockedTool, directory: string, missing: string[]): ToolchainError;
 //! export function publishTheFinishedBuild(tool: LockedTool, staging: string, versionDirectory: string): void;
@@ -36,6 +37,10 @@ use super::archive_staging::{
     publish_staged,
     write_completion_marker_without_a_digest,
 };
+/// Imports cargo's own record reader,
+/// the file a build from a Git source leaves under its root,
+/// from `super::cargo_record`.
+use super::cargo_record::read_recorded_installs;
 /// Imports `ToolchainError` from `super::error`.
 use super::error::ToolchainError;
 /// Imports the bounded search for one executable below a directory.
@@ -108,6 +113,50 @@ pub fn the_build_is_finished(
         return false;
     }
     return the_bins_the_plan_declares_that_are_missing(tool, version_dir).is_empty();
+}
+
+/// What:
+/// Whether cargo's own record says a build of `tool` finished in `directory`,
+/// and the directory still holds every program the plan declares:
+/// `.crates.toml` names the crate with every one of them,
+/// and each of them is still found there as an executable file.
+/// Why:
+/// A version directory an earlier release left for this route carries no completion marker,
+/// because that marker is this release's,
+/// so `list` reads it as absent and the first install after upgrading rebuilds a tool that works.
+/// Cargo writes that record only after it moved every program into place
+/// (`cargo_install::install_one` copies the binaries into a staging directory under the root,
+/// renames them into `bin`,
+/// and saves the tracker last),
+/// so a populated record naming the crate,
+/// beside every declared program,
+/// is a finished build rather than a killed one:
+/// a killed build leaves the two record files empty,
+/// because the tracker creates them before it compiles anything.
+/// A record that names a program the directory no longer holds is not this,
+/// so a lost program still costs a rebuild (`the_build_is_finished` asks the same of a marked copy).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function aCargoRecordSaysTheBuildFinished(tool: LockedTool, directory: string): boolean
+/// ```
+pub fn a_cargo_record_says_the_build_finished(
+    tool: &LockedTool,
+    directory: &Path,
+) -> bool {
+    let crate_name: String = package_name(tool);
+    for install in read_recorded_installs(directory) {
+        if install.crate_name != crate_name {
+            continue;
+        }
+        for name in &tool.declaration.bins {
+            if !install.bins.contains(name) {
+                return false;
+            }
+        }
+        return the_bins_the_plan_declares_that_are_missing(tool, directory).is_empty();
+    }
+    return false;
 }
 
 /// What:
