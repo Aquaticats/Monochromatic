@@ -11,10 +11,10 @@ the owner declares completion.
 It was written on 2026-11-27T03:52:11-05:00 by an agent in the Pi harness,
 which named its model `writer`,
 in the worktree of the branch
-`docs/planning-issue-6555-proposal-for-the-bound-on-git-calls-before-a-cargo-command`.
-It was revised on 2026-11-29T07:24:00-05:00 by a second agent of the same harness
-against a gate read of 2026-11-29,
-which was a second pass by a reader of the same vendor as the coordinating session
+whose name is `docs/planning-issue-6555-proposal-for-the-bound-on-git-calls-before-a-cargo-command`.
+It was revised on 2026-11-29T07:18:00-05:00 by a second agent of the same harness,
+which took it against a gate read of 2026-11-29,
+and that read was a second pass by a reader of the same vendor as the coordinating session
 and is therefore not an independent review.
 That read's working folder expires a day after its last change,
 so what it found that still bears on the decision is carried into this page,
