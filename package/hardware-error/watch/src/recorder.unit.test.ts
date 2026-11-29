@@ -13,16 +13,28 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 import type { Logger, } from '@monochromatic-dev/logger-core/ts';
+import { classifyRecord, } from './classify.ts';
+import {
+  KIND_FATAL_SIGNAL,
+  SCREEN_COUNTED,
+  URGENCY_NORMAL,
+} from './constants.ts';
 import {
   CLOCKSOURCE_TIMEOUT_BUFFER_LINE,
   CLOCKSOURCE_TIMEOUT_LINE,
+  CONTAINER_ABORT_RECORD,
+  CONTAINER_STRACE_ABORT_RECORD,
+  OWNER_SEGFAULT_RECORD,
 } from './fixtures/journal-lines.ts';
 import { readBufferLine, } from './buffer-lines.ts';
 import type { Notification, } from './notify.ts';
 import { findingKeys, } from './pass.ts';
 import { resolvePaths, } from './paths.ts';
 import { recorderFor, } from './recorder.ts';
-import type { Finding, } from './types.ts';
+import type {
+  Finding,
+  JournalRecord,
+} from './types.ts';
 
 /**
  The stall line's text and the kernel's own stamp of it, read off the ring buffer's copy of the line.
@@ -107,6 +119,33 @@ async function linesIn(path: string,): Promise<readonly unknown[]> {
     .map(function parse(line,) {
       return JSON.parse(line,) as unknown;
     },);
+}
+
+/**
+ The finding one recorded line makes, through the classifier the watcher runs, so a control about the screen
+ reads the verdict the watcher would have read.
+ 
+ @param record - the journal entry
+ 
+ @returns the finding the watcher would record for it
+
+ @example
+ ```ts
+ findingFor(CONTAINER_ABORT_RECORD,).kind; // 'fatal-signal'
+ ```
+ */
+function findingFor(record: JournalRecord,): Finding {
+  /**
+   What the classifier makes of the line.
+   */
+  const classification = classifyRecord(record,);
+  if (!classification.found) throw new Error(`the classifier reads no sign in: ${record.message}`,);
+  return {
+    ...classification.value,
+    at: record.at,
+    message: record.message,
+    source: 'journal',
+  };
 }
 
 await describe({
@@ -209,6 +248,116 @@ await describe({
         expect(await recorder.record(STALL,),).toBe(false,);
         expect(await linesIn(paths.matchesLog,),).toHaveLength(1,);
         expect(said,).toEqual([],);
+      },
+    },),
+    it({
+      name: 'counts a container test\'s abort in the log, says it as a counted symptom, and shows nothing',
+      fn: async function counted() {
+        /**
+         This test's own disposable state folder.
+         */
+        await using folder = await mkdtempDisposable(join(scratchRoot(), 'recorder-counted-',),);
+        /**
+         The state folder the recorder writes into.
+         */
+        const stateDir = join(folder.path, 'state',);
+        await mkdir(stateDir, { recursive: true, },);
+        /**
+         The paths the recorder reads.
+         */
+        const paths = resolvePaths({
+          env: { HARDWARE_ERROR_WATCH_STATE_DIR: stateDir, },
+          home: folder.path,
+        },);
+        /**
+         What the recorder logged.
+         */
+        const said: string[] = [];
+        /**
+         The notifications the recorder sent, which this control expects to stay empty.
+         */
+        const shown: Notification[] = [];
+        const recorder = recorderFor({
+          paths,
+          seen: new Set(),
+          notify: async function keep(notification: Notification,) {
+            shown.push(notification,);
+          },
+          l: loggerInto(said,),
+        },);
+        /**
+         The finding the two container aborts make.
+         */
+        const finding = findingFor(CONTAINER_ABORT_RECORD,);
+        expect(await recorder.record(finding,),).toBe(true,);
+        recorder.say(finding,);
+        expect(shown,).toEqual([],);
+        /**
+         The one line the recorder appended.
+         */
+        const [recorded,] = await linesIn(paths.matchesLog,);
+        expect(recorded,).toMatchObject({
+          verdict: 'observed',
+          kind: KIND_FATAL_SIGNAL,
+          screen: SCREEN_COUNTED,
+        },);
+        expect((recorded as Finding).screenWhy,).toContain('signal 6/ABRT',);
+        expect(said.filter((line,) => line.startsWith('SYMPTOM-COUNTED',),),).toHaveLength(1,);
+      },
+    },),
+    it({
+      name: 'shows a fault of the owner\'s own program, and writes the urgency it was shown at beside it',
+      fn: async function shownOne() {
+        /**
+         This test's own disposable state folder.
+         */
+        await using folder = await mkdtempDisposable(join(scratchRoot(), 'recorder-shown-',),);
+        /**
+         The state folder the recorder writes into.
+         */
+        const stateDir = join(folder.path, 'state',);
+        await mkdir(stateDir, { recursive: true, },);
+        /**
+         The paths the recorder reads.
+         */
+        const paths = resolvePaths({
+          env: { HARDWARE_ERROR_WATCH_STATE_DIR: stateDir, },
+          home: folder.path,
+        },);
+        /**
+         What the recorder logged.
+         */
+        const said: string[] = [];
+        /**
+         The notifications the recorder sent.
+         */
+        const shown: Notification[] = [];
+        const recorder = recorderFor({
+          paths,
+          seen: new Set(),
+          notify: async function keep(notification: Notification,) {
+            shown.push(notification,);
+          },
+          l: loggerInto(said,),
+        },);
+        /**
+         The finding the owner's own program faulting on memory makes.
+         */
+        const finding = findingFor(OWNER_SEGFAULT_RECORD,);
+        expect(await recorder.record(finding,),).toBe(true,);
+        recorder.say(finding,);
+        expect(shown,).toHaveLength(1,);
+        expect(shown[0]?.urgency,).toBe(URGENCY_NORMAL,);
+        /**
+         The one line the recorder appended.
+         */
+        const [recorded,] = await linesIn(paths.matchesLog,);
+        expect(recorded,).toMatchObject({
+          kind: KIND_FATAL_SIGNAL,
+          screen: URGENCY_NORMAL,
+        },);
+        expect((recorded as Finding).screenWhy,).toBeUndefined();
+        expect(said.filter((line,) => line.startsWith('SYMPTOM-COUNTED',),),).toHaveLength(0,);
       },
     },),
   ],

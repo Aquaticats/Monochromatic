@@ -165,6 +165,72 @@ export const URGENCY_CRITICAL = 'critical';
 export const URGENCY_NORMAL = 'normal';
 
 /**
+ What a recorded finding did on the owner's screen when it was written and shown to nobody.
+ The other two values a record's screen takes are the two urgencies above, which it was shown at.
+ */
+export const SCREEN_COUNTED = 'counted';
+
+/**
+ The kind the classifier gives a process the kernel or systemd-coredump reports ended on a signal.
+ The classifier spells the same word in its own rule (`src/classify.ts`), and the controls here build their
+ findings through that classifier, so the two spellings cannot drift apart without a test failing.
+ */
+export const KIND_FATAL_SIGNAL = 'fatal-signal';
+
+/**
+ The signals a hardware exception can deliver to a process, with the number x86_64 gives each and what the
+ kernel reports with it.
+
+ `signal(7)` names the whole set in its BUGS section: "There are six signals that can be delivered as a
+ consequence of a hardware exception: SIGBUS, SIGEMT, SIGFPE, SIGILL, SIGSEGV, and SIGTRAP", and its own
+ numbering table leaves SIGEMT out on x86 and ARM, so these five are the set on this machine. Every other
+ signal arrives because a program asked for it (`abort(3)` raises SIGABRT) or because something sent it.
+ */
+export const FAULT_SIGNALS: readonly Readonly<{
+  number: number;
+  name: string;
+  /**
+   What the CPU did, in words a reader can act on.
+   */
+  what: string;
+}>[] = [
+  {
+    number: 4,
+    name: 'SIGILL',
+    what: 'the CPU met an instruction it cannot run',
+  },
+  {
+    number: 5,
+    name: 'SIGTRAP',
+    what: 'the CPU met a trap or breakpoint instruction',
+  },
+  {
+    number: 7,
+    name: 'SIGBUS',
+    what: 'the CPU could not complete a memory access',
+  },
+  {
+    number: 8,
+    name: 'SIGFPE',
+    what: 'the CPU reported an error in arithmetic',
+  },
+  {
+    number: 11,
+    name: 'SIGSEGV',
+    what: 'the process used memory the hardware refuses it',
+  },
+];
+
+/**
+ The first user number a subordinate range starts at on this machine: `/etc/subuid` reads
+ `user:100000:65536`, which is the range a rootless container's processes are mapped into, so a process of
+ the owner's own account and of every system account runs below it, and one inside a rootless container at
+ or above it. The measurement of 2026-11-29 found the Git wrapper's gate aborting test processes as user
+ 100999 inside exactly that range, and the owner's own browser aborting as user 1000 below it.
+ */
+export const FIRST_SUBORDINATE_UID = 100_000;
+
+/**
  Program that puts a notification on the owner's screen.
  */
 export const NOTIFY_SEND = 'notify-send';

@@ -19,8 +19,12 @@ import {
   CLOCKSOURCE_TIMEOUT_BUFFER_LINE,
   CLOCKSOURCE_TIMEOUT_LINE,
   CLOCKSOURCE_TIMEOUT_REPEATED_BUFFER_LINE,
+  CONTAINER_ABORT_RECORD,
+  CONTAINER_STRACE_ABORT_RECORD,
+  OWNER_BROWSER_ABORT_RECORD,
   SEGFAULT_LINE,
 } from './fixtures/journal-lines.ts';
+import { SCREEN_COUNTED, } from './constants.ts';
 import {
   found,
   isMissingFile,
@@ -306,6 +310,52 @@ await describe({
             expect(notifications,).toHaveLength(1,);
             expect(notifications[0]?.urgency,).toBe('critical',);
             expect(notifications[0]?.body,).toContain('mce: [Hardware Error]',);
+          },
+        },),
+        it({
+          name: 'shows nothing for the processes a test aborts on purpose or a program ends itself, and keeps every one of them in the log',
+          fn: async function abortsCounted() {
+            /**
+             This test's own disposable state folder.
+             */
+            await using folder = await mkdtempDisposable(join(scratchRoot(), 'watch-aborts-',),);
+            /**
+             The notifications the run sent, which this control expects to stay empty: the notifier is the
+             stand-in, so nothing reaches this machine's screen either way.
+             */
+            const notifications: Notification[] = [];
+            /**
+             What the run said on its own log, which a counted finding has to appear in.
+             */
+            const said: string[] = [];
+            await runWatch({
+              records: [
+                CONTAINER_ABORT_RECORD,
+                CONTAINER_STRACE_ABORT_RECORD,
+                OWNER_BROWSER_ABORT_RECORD,
+              ],
+              notifications,
+              stateDir: folder.path,
+              log: said,
+            },);
+            /**
+             The findings the run recorded.
+             */
+            const recorded = await recordingsIn(folder.path,);
+            expect(notifications,).toEqual([],);
+            expect(recorded,).toHaveLength(3,);
+            expect(recorded.map(function screenOfRecord(finding,) {
+              return finding.screen;
+            },),).toEqual([
+              SCREEN_COUNTED,
+              SCREEN_COUNTED,
+              SCREEN_COUNTED,
+            ],);
+            expect(recorded.every(function saysWhy(finding,) {
+              return (finding.screenWhy ?? '') !== '';
+            },),).toBe(true,);
+            expect(said.filter((line,) => line.startsWith('SYMPTOM-COUNTED',),),).toHaveLength(3,);
+            expect(said.filter((line,) => line.startsWith('SYMPTOM ',),),).toHaveLength(0,);
           },
         },),
         it({

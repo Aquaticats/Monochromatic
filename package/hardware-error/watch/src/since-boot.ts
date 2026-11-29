@@ -17,6 +17,7 @@ import { commandPath, } from './commands.ts';
 import {
   MAX_SHOWN_LINE_CHARS,
   MILLISECONDS_PER_SECOND,
+  SCREEN_COUNTED,
 } from './constants.ts';
 import {
   NOT_FOUND,
@@ -28,6 +29,7 @@ import {
   liveTree,
   type TreeReader,
 } from './read-tree.ts';
+import { screenOf, } from './screen.ts';
 import {
   machineCheckFolders,
   NO_OPTIONAL_READS,
@@ -171,27 +173,29 @@ export function counterLines({
 }
 
 /**
- Groups findings by tier and kind, so a reader sees the shape before the detail.
+ Groups findings by tier, kind and what each did with the screen, so a reader sees the shape before the
+ detail and the count of what was never shown is a line of its own rather than a silence.
  
  @param findings - the findings since the boot began
  
- @returns one `count verdict kind` line per kind, largest first
+ @returns one `count verdict kind` line per group, largest first, the counted ones marked
 
  @example
  ```ts
- findingCounts([finding,],); // ['1 attested machine-check']
+ findingCounts([finding,],); // ['1 attested machine-check', '3 observed fatal-signal (counted, not shown)']
  ```
  */
 export function findingCounts(findings: readonly Finding[],): readonly string[] {
   /**
-   One running count per tier and kind.
+   One running count per tier, kind and screen.
    */
   const counts = new Map<string, number>();
   for (const finding of findings) {
     /**
-     The tier and kind this finding counts under.
+     The tier, kind and screen this finding counts under: a counted finding is marked, because a person
+     reading the counts has to learn that the machine saw it and the screen did not.
      */
-    const key = `${finding.verdict} ${finding.kind}`;
+    const key = `${finding.verdict} ${finding.kind}${screenOf(finding,) === SCREEN_COUNTED ? ` (${SCREEN_COUNTED}, not shown)` : ''}`;
     counts.set(
       key,
       (counts.get(key,) ?? 0) + 1,
@@ -395,10 +399,17 @@ export async function sinceBoot({
   },)
     .length;
   /**
-   How many findings are symptoms.
+   How many findings are symptoms the screen showed.
    */
-  const observed = findings.filter(function isObserved(finding,) {
-    return finding.verdict === 'observed';
+  const shown = findings.filter(function isShown(finding,) {
+    return (finding.verdict === 'observed') && (screenOf(finding,) !== SCREEN_COUNTED);
+  },)
+    .length;
+  /**
+   How many findings are symptoms the screen did not show, which the log and this answer count instead.
+   */
+  const counted = findings.filter(function isCounted(finding,) {
+    return screenOf(finding,) === SCREEN_COUNTED;
   },)
     .length;
   /**
@@ -441,7 +452,7 @@ export async function sinceBoot({
     '',
     findings.length === 0
       ? 'nothing was seen since the boot began: no machine check, no hardware-error record, no checksum failure, and no counter rose'
-      : `something was seen: ${String(attested,)} lines of hard evidence and ${String(observed,)} symptoms`,
+      : `something was seen: ${String(attested,)} lines of hard evidence, ${String(shown,)} symptoms shown on the screen, and ${String(counted,)} symptoms counted and not shown${counted === 0 ? '' : `; each counted one is in ${paths.matchesLog} and listed above with its line`}`,
   );
   return {
     findings,
@@ -454,7 +465,7 @@ export async function sinceBoot({
  
  @param finding - the finding
  
- @returns its time, tier, kind and cut line
+ @returns its time, tier, kind and what the screen did with it, and the cut line
 
  @example
  ```ts
@@ -470,5 +481,9 @@ export function findingLine(finding: Finding,): string {
     0,
     MAX_SHOWN_LINE_CHARS,
     );
-  return `${finding.at} ${finding.verdict} ${finding.kind}: ${message}${finding.unit === undefined ? '' : ` [${finding.unit}]`}`;
+  /**
+   What the screen did with this finding, which the line names so a reader of the list sees it per record.
+   */
+  const screen = screenOf(finding,) === SCREEN_COUNTED ? ` (${SCREEN_COUNTED}, not shown)` : '';
+  return `${finding.at} ${finding.verdict} ${finding.kind}${screen}: ${message}${finding.unit === undefined ? '' : ` [${finding.unit}]`}`;
 }

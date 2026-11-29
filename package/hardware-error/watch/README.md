@@ -60,6 +60,9 @@ and counted in the since-boot answer:
 - storage I/O errors from the block layer or a SATA link;
 - a compiler's internal error.
 
+A process's fatal signal is the one symptom that does not always take the screen:
+what the watcher shows and what it only counts is what "What is shown and what is only counted" says.
+
 Everything else that holds the vocabulary is counted as a lookalike and never alerted on:
 a boot-info line saying `MCE: In-kernel MCE decoding enabled`,
 a test name holding `oops` inside `loops`,
@@ -175,15 +178,100 @@ in order:
 - systemd-coredump's companion lines are counted once,
   not twice.
 
-What it cannot tell apart:
+What the classifier cannot tell apart:
 a real process fault from a test that aborts on purpose.
 The text of `Process N (comm) of user 100999 terminated abnormally with signal 6/ABRT` is the same either way,
 and the container the tests run in is exactly what a repository test looks like.
 That is why a signal is always a symptom:
-it lands in the log and in the since-boot count,
-and it never takes the screen the way a machine check does.
+it lands in the log and in the since-boot count.
+The screen's rule reads the two facts such a record does name,
+the signal and the account,
+and what it shows and what it only counts is what "What is shown and what is only counted" says.
 The owner's judgement decides what a symptom means,
 not the watcher's.
+
+## What is shown and what is only counted
+
+Every finding is appended to the matches log and said on the watcher's own journal.
+What differs is whether it takes the owner's screen:
+
+- hard evidence is shown at `critical` urgency,
+  which the desktop keeps on screen until it is dismissed;
+- a symptom that is not a process's fatal signal is shown at `normal` urgency,
+  and the notification fades;
+- a process's fatal signal is shown at `normal` urgency only when the record could be a hardware fault,
+  and is counted and shown to nobody otherwise.
+
+The rule reads two facts in the record,
+and either one is enough to keep the screen:
+
+- the signal that ended the process.
+  The kernel delivers `SIGILL`,
+  `SIGTRAP`,
+  `SIGBUS`,
+  `SIGFPE` and `SIGSEGV` for a hardware exception
+  (`signal(7)`,
+  BUGS,
+  which names those five and `SIGEMT`,
+  absent on x86);
+  every other signal arrives because a program asked for it
+  (`abort(3)` raises `SIGABRT`) or because something sent it;
+- the account it ran under.
+  `/etc/subuid` on this machine reads `user:100000:65536`,
+  and a rootless container's processes run at or above 100000,
+  which is where this repository's tests abort processes on purpose.
+
+A record that names no signal is shown.
+The rule hides only what it can justify hiding,
+and hiding a sign costs the owner more than one notification.
+
+What the rule gives up,
+and why that is acceptable:
+
+- every fatal signal of a rootless container's account is counted,
+  a real fault in a build that runs there included:
+  that account is where every test that crashes on purpose runs,
+  and a CPU or memory error that faults a container's process is likely to fault the owner's own work too,
+  which is shown;
+- every process that ends itself on a signal no hardware exception delivers,
+  a program that finds its own heap corrupted by wrong memory and calls `abort(3)` included:
+  that signal is what a passing suite leaves by the hundred,
+  and the count keeps every one of them reachable,
+  while a fault the CPU raised still takes the screen.
+
+### What a counted record is, and where its count is read
+
+A counted record is not dropped.
+It is appended to `matches.jsonl` with its verdict,
+its `reason`,
+`"screen":"counted"`,
+and `screenWhy`,
+the sentence naming the fact that kept the screen.
+The watcher also says it on its own journal,
+where the line begins `SYMPTOM-COUNTED`.
+
+The count is read in the since-boot answer:
+
+```bash
+# Every finding since the boot began, counted by tier, kind and what the screen did with it.
+mise run //package/hardware-error/watch:since-boot
+```
+
+Its `findings since the boot began` block holds one line per group,
+with the counted ones marked,
+so fifty process aborts read as one line,
+`50 observed fatal-signal (counted, not shown)`,
+rather than as fifty notifications;
+each of the fifty is listed under it with its own line.
+The closing sentence gives the three numbers:
+lines of hard evidence,
+symptoms shown on the screen,
+and symptoms counted and not shown,
+with the path of the log that holds them.
+
+A record the watcher wrote before it kept this answer carries no `screen` field,
+and is read as what it was:
+shown at the urgency its verdict takes.
 
 ## Reset and freeze detection
 
@@ -487,7 +575,24 @@ including a failed assertion.
 `src/watch.unit.test.ts` runs the watcher over a state folder whose `matches.jsonl` refuses the write,
 with a finding from each reader,
 and reads the `RECORD-FAILED` lines and the heartbeat the run goes on writing.
-The records are either captured from this machine's journal on 2026-11-29 or written the way the kernel source named in `src/classify.ts` writes them,
+
+The screen's rule has controls of its own,
+red before it was written:
+`src/screen.unit.test.ts` holds one case per recorded shape the rule meets,
+which are shown,
+which are counted and not shown,
+and the two facts each counted record's reason has to name;
+`src/recorder.unit.test.ts` shows that a counted finding reaches the log and never the notifier,
+and that a shown one reaches both;
+`src/watch.unit.test.ts` runs the watcher over a container test's abort,
+the `strace` a test aborts,
+and the owner's own browser's abort,
+and reads no notification at all and three counted records in the log;
+`src/since-boot.unit.test.ts` reads the count the owner is left with,
+its `(counted, not shown)` marking,
+and the closing sentence that gives the number and the log's path.
+
+The records are either captured from this machine's journal on 2026-11-29 or written the way the kernel source named in `src/classify.ts` and the systemd source named in `src/fixtures/journal-lines.ts` writes them,
 and each stand-in says so where it is defined.
 
 ## Status
@@ -512,3 +617,15 @@ and read the since-boot answer from `src/bin/since-boot.ts` under a throwaway st
 it installed nothing,
 started no unit,
 and touched no unit of the owner's.
+
+The round that keeps a test's aborts off the screen and counts them instead
+changed what a fatal signal does with the screen
+and left every other kind of finding as it was.
+It ran the package's unit tests and both linters,
+and rendered this file;
+it installed nothing,
+started no unit,
+restarted no unit,
+read neither the installed unit's state folder nor its journal,
+and put no notification on this machine's screen:
+the notifier its controls pass is a collector.
