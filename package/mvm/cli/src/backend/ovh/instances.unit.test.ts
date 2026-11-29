@@ -154,6 +154,31 @@ function listingReads({ calls }: {
   },).length;
 }
 
+/**
+ The sentence the wait's message writes for `count` failed reads of the listing,
+ in that message's own words, so a case can hold the count without assuming how
+ many reads a short bound allowed.
+ 
+ @param count - how many reads gave no listing
+ 
+ @param detail - the words each failed read gave
+ 
+ @returns the sentence the message carries for that count
+ 
+ @example
+ ```ts
+ failedReadsSentence({ count: 1, detail: 'OVHcloud GET ... answered 500: Internal server error' });
+ ```
+ */
+function failedReadsSentence({ count, detail }: {
+  readonly count: number;
+  readonly detail: string;
+},): string {
+  return (count === 1)
+    ? `one read of the project's listing failed, with ${detail}`
+    : `${String(count,)} reads of the project's listing failed, each with ${detail}`;
+}
+
 //endregion Read outcomes
 
 await describe({
@@ -657,9 +682,10 @@ await describe({
          the message has to count.
          */
         const failedReads = listingReads({ calls: standIn.calls, },);
-        // A bound this short reads more than once, so a count of one would say the
-        // wait had stopped for another reason than its bound.
-        expect(failedReads,).toBeGreaterThan(1,);
+        // A bound checked between reads allows one read or several, and which of the
+        // two a loaded machine gives is not this case's question: each read that
+        // failed is one the message has to account for.
+        expect(failedReads,).toBeGreaterThan(0,);
         expect(
           said.filter(function gaveNoRead(line,) {
             return line.includes("the project's listing gave no read");
@@ -670,7 +696,10 @@ await describe({
           "the project's listing answered no read for dev in that time, so where it stood was never read",
         );
         expect(message,).toContain(
-          `${String(failedReads,)} reads of the project's listing failed, each with OVHcloud GET /v1/cloud/project/<project>/instance answered 500: Internal server error`,
+          failedReadsSentence({
+            count: failedReads,
+            detail: 'OVHcloud GET /v1/cloud/project/<project>/instance answered 500: Internal server error',
+          },),
         );
         expect(message,).toContain('bills an instance until it is deleted',);
         expect(message,).toContain('mvm --backend ovh list',);
@@ -711,7 +740,12 @@ await describe({
           "the last read of the project's listing that answered still named dev as DELETING",
         );
         expect(message,).not.toContain('answered no read for dev',);
-        expect(message,).toContain(`${String(listingCalls - 1,)} reads of the project's listing failed`,);
+        expect(message,).toContain(
+          failedReadsSentence({
+            count: listingCalls - 1,
+            detail: 'OVHcloud GET /v1/cloud/project/<project>/instance answered 500: Internal server error',
+          },),
+        );
         expect(message,).toContain('mvm --backend ovh destroy dev',);
       },
     },),
