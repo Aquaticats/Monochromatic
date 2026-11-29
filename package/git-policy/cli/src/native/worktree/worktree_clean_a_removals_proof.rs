@@ -52,7 +52,8 @@
 //! - An unborn `HEAD` has no commit to compare the index with,
 //!   so "clean" is what Git's own proof makes it:
 //!   the index holds no entry
-//!   (every entry of an unborn `HEAD` is a staged addition, which `git status`
+//!   (every entry of an unborn `HEAD` is a staged addition,
+//!   which `git status`
 //!   lists)
 //!   and no untracked file stands that no ignore rule covers.
 //!   The index is read in process where it is there and absent where Git left it absent
@@ -67,7 +68,8 @@
 //!   and the one question of Git's own proof that the tables keep is then asked
 //!   of Git:
 //!   whether the index equals the tree of `HEAD`
-//!   (`git diff-index --cached --exit-code --name-only HEAD`, which reads the index
+//!   (`git diff-index --cached --exit-code --name-only HEAD`,
+//!   which reads the index
 //!   and writes nothing).
 //!   Every other question stays the crate's own:
 //!   the index in process,
@@ -135,13 +137,13 @@ use std::path::{
 /// ```ts
 /// type TheWorktreeToProve = { root; gitDir; commonDir };
 /// ```
-pub struct TheWorktreeToProve<'a> {
+pub(crate) struct TheWorktreeToProve<'a> {
     /// The worktree the command names.
-    pub root: &'a Path,
+    pub(crate) root: &'a Path,
     /// The registration directory Git keeps for it.
-    pub git_dir: &'a Path,
+    pub(crate) git_dir: &'a Path,
     /// The repository's common Git directory.
-    pub common_dir: &'a Path,
+    pub(crate) common_dir: &'a Path,
 }
 
 /// What:
@@ -169,7 +171,8 @@ pub(crate) fn check_clean_for_a_removal(
 }
 
 /// What:
-///  The same proof, settling every entry its stat data cannot vouch for by reading the file.
+///  The same proof,
+///  settling every entry its stat data cannot vouch for by reading the file.
 /// Why:
 ///  A worktree added a moment ago holds files whose whole-second times are the index's,
 ///  and by Git's own racy rule that proves nothing either way;
@@ -270,7 +273,8 @@ fn the_tracked_proof<const BY_CONTENT: bool>(
 }
 
 /// What:
-///  The first untracked file Git lists, as the refusal it is,
+///  The first untracked file Git lists,
+///  as the refusal it is,
 ///  or nothing when every untracked file is one an ignore rule covers.
 /// Why:
 ///  Both faces of the removal's proof and every state one of them reads ask this
@@ -308,7 +312,8 @@ fn the_untracked_file_is_absent((context, root): (&GitContext, &Path)) -> Result
 /// type NoCommitNamed = 'unborn' | 'in-reftable-tables' | 'nothing-else-explains-it';
 /// ```
 enum NoCommitNamed {
-    /// `HEAD` names a branch, and no commit is at that name.
+    /// `HEAD` names a branch,
+    /// and no commit is at that name.
     Unborn,
     /// The repository keeps its references in the reftable backend's tables,
     /// where the plain `HEAD` file holds a placeholder and nothing else.
@@ -319,7 +324,9 @@ enum NoCommitNamed {
 }
 
 /// What:
-///  Which of the two states, if either, the repository is in when `HEAD` names no commit in process.
+///  Which of the two states,
+///  if either,
+///  the repository is in when `HEAD` names no commit in process.
 /// Why:
 ///  The owner's answer covers two states and no others.
 ///  A repository that keeps its references in tables is asked first,
@@ -475,8 +482,8 @@ fn the_proof_where_the_store_is_reftable(
 ///  whose `git status --porcelain` lists a staged change from the same comparison.
 ///  `--cached` reads the index and compares it with the tree,
 ///  `--exit-code` is what makes the run say so in its status
-///  (`diff_result_code` in `diff.c` reads `exit_with_status`, which only
-///  `--quiet` and `--exit-code` set),
+///  (`diff_result_code` in `diff.c` reads `exit_with_status`,
+///  which only `--quiet` and `--exit-code` set),
 ///  and `--name-only` prints one path for each difference and no byte of a file,
 ///  so the run prints what a person reads in the refusal and writes nothing
 ///  (`builtin/diff-index.c` at Git `v2.56.1`).
@@ -532,8 +539,8 @@ fn the_index_equals_the_tree_of_head(
         other => Err(CleanRefusal::unreadable(format!(
             "Git could not compare the index with the commit of HEAD ({}): {}",
             other.map_or_else(
-                || String::from("ended without a status"),
-                |code| code.to_string()
+                || return String::from("ended without a status"),
+                |code| return code.to_string(),
             ),
             String::from_utf8_lossy(output.stderr.as_slice()).trim()
         ))),
@@ -541,7 +548,8 @@ fn the_index_equals_the_tree_of_head(
 }
 
 /// What:
-///  The first line of Git's answer, trimmed,
+///  The first line of Git's answer,
+///  trimmed,
 ///  which is the one change a person reads.
 /// Why:
 ///   `git diff-index` prints one line for each path that differs,

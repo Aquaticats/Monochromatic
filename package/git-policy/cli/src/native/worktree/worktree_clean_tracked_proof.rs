@@ -296,7 +296,8 @@ pub(crate) fn entry_a_reset_cannot_undo(state: &State) -> Option<CleanRefusal> {
 }
 
 /// What:
-///  The same reading for a caller that holds the index and, where it can read one,
+///  The same reading for a caller that holds the index and,
+///  where it can read one,
 ///  the flattened tree of `HEAD`.
 /// Why:
 ///   A worktree whose `HEAD` names no commit has an index and no tree,

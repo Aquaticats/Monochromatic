@@ -142,7 +142,8 @@ fn the_twins(
 ///  What Git's own removal of the plain twin answered.
 /// Why:
 ///  This is the answer the state is allowed to have:
-///  the owner's answer follows Git, so a state Git refuses is one this proof must
+///  the owner's answer follows Git,
+///  so a state Git refuses is one this proof must
 ///  refuse too,
 ///  and a state Git deletes without a force is one this proof may prove clean.
 fn stock_gits_removal_of_the_plain_twin(twins: &Twins) -> std::process::Output {
@@ -653,7 +654,9 @@ fn a_reftable_worktree_holding_a_change_is_refused() {
 }
 
 /// What:
-///  A merge in progress, a cherry-pick, and a held index lock are still refused by
+///  A merge in progress,
+///  a cherry-pick,
+///  and a held index lock are still refused by
 ///  this proof.
 /// Why:
 ///  The owner's answer names four states and covers no other,
