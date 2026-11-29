@@ -8957,7 +8957,8 @@ which is RFC 8305's scheduler
 ([section 4](https://www.rfc-editor.org/rfc/rfc8305.html#:~:text=followed%20by%20an%20address%20of%20the%20other%20address%20family),
 [section 5](https://www.rfc-editor.org/rfc/rfc8305.html#:~:text=default%20delay%20is%20250%20milliseconds.)).
 On 2026-11-29 the step instead spent its whole 60-second bound on the registry name's first address,
-whose packets went nowhere, and ended the build with `caniuse-lite 1.0.30001820: no complete answer within 60 seconds`
+whose packets went nowhere,
+and ended the build with `caniuse-lite 1.0.30001820: no complete answer within 60 seconds`
 while the same name answered the machine over IPv4 in a tenth of a second
 (`doc/troubleshooting/python-urllib-walks-a-names-addresses-one-bound-at-a-time.md`).
 A name no address of which answers still ends the build at that same bound with that same sentence,
