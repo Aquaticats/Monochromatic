@@ -522,7 +522,7 @@ is told what could not be read and is not called faulty.
 The entry runs at every session start and resume,
 so the added read was measured against the entry as it stood
 (the sources at `2d119ea4a2`),
-interleaved with it in the same rounds on 2026-11-28T18:57:50-05:00:
+interleaved with it in the same rounds on 2026-11-28T18:57:50-05:00 and 18:57:59-05:00:
 the added `systemctl --user show` costs 4 to 6 ms alone,
 and the timer's own read beside it cost 5 to 6 ms in those rounds;
 the whole entry moved from 107 to 125 ms before the change
