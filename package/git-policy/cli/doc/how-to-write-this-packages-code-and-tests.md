@@ -1403,6 +1403,17 @@ and the `advisory-core` workflow that runs it does so only when its admission ga
 through,
 so a merge can land without it (issue 6588).
 
+A round that changes any Rust of this package runs the plain `mise run //package/git-policy/cli:native:clippy`,
+and every feature variant whose lines it touched,
+before it ends.
+Every finding that task reports is a shape the compiler accepts,
+so `cargo check --all-targets` and the repository's linter are green over the same lines and say nothing of it.
+Crate split round five ran both of those and no Clippy task on 2026-11-28,
+and the whole gate on `main` at its merge `0fdded5bda` (2026-11-28T21:50:53-05:00)
+ended `gate-exit-status=1` on eleven findings once its 12,873 tests passed:
+ten bindings that shadowed another or did not need their box in the library,
+and a `return` its tests left out (issue 6705).
+
 A round that writes or moves a line behind a feature name runs that feature's
 `mise run //package/git-policy/cli:native:clippy:<feature>`
 as well as the plain `mise run //package/git-policy/cli:native:clippy`

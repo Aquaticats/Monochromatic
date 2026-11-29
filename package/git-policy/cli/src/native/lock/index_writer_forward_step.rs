@@ -216,7 +216,7 @@ pub(crate) fn coordinated_step(
     } = *state;
     match stage {
         Stage::TheCommand => {
-            let (status, second_pass_watch, merge_window): (
+            let (status, second_pass_watch, landed_window): (
                 i32,
                 Option<Watch>,
                 Option<(GitContext, LandedWindow)>,
@@ -232,8 +232,8 @@ pub(crate) fn coordinated_step(
                 BeforeTheSecondPass::Ran {
                     status,
                     watch: second_pass_watch,
-                    merge_window,
-                } => (status, second_pass_watch, merge_window),
+                    merge_window: landed_window,
+                } => (status, second_pass_watch, landed_window),
             };
             // The second pass reads what the command left, and plans the finish that ends the operation.
             let resolution: Resolution = resolve_after(
@@ -246,7 +246,7 @@ pub(crate) fn coordinated_step(
             let unfinished: Box<crate::merge_second_pass_worktree::UnfinishedOperation> =
                 match resolution {
                     Resolution::Nothing => {
-                        swept_after_a_merge(merge_window.as_ref(), &forward.identity, status);
+                        swept_after_a_merge(landed_window.as_ref(), &forward.identity, status);
                         return CoordinatedStep::Done(after_the_run(
                             &forward,
                             watch.as_ref(),
@@ -331,7 +331,7 @@ fn hand_up_the_finish(
         finishing: plan,
         left,
     } = *unfinished;
-    return match finishing_step(plan, answered) {
+    return match finishing_step(*plan, answered) {
         FinishAnswer::RunThis {
             command,
             resume,
