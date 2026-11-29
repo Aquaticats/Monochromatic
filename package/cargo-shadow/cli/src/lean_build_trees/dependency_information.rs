@@ -34,6 +34,9 @@ use super::{
     entries_of,
     profile_dirs_read,
 };
+/// The names read of a path's extension
+/// and the answer to whether a path is still there.
+use crate::lean_identity::missing;
 /// The named read of a file's bytes and the test of a path's extension.
 use crate::lean_text::{
     extension_is,
@@ -103,10 +106,36 @@ const RULE_HEAD_AND_PREREQUISITES: [u8; 2] = *b": ";
 const SEPARATOR: u8 = b' ';
 
 /// What:
-/// `fn paths_of(listed: &[u8]) -> Vec<Vec<PathBuf>>` is the paths one rule lists after its colon,
+/// `struct Prerequisite` is one prerequisite a rule lists,
+/// with every way its bytes can be read.
+/// Why:
+/// The three kinds of reading are not the same evidence:
+/// the path the producer wrote and the whole path a C compiler's escaping gives the same bytes each name a source on their own,
+/// while a token the bytes break into at an escaped space may be half of a path,
+/// and taking one for a source removed a tree nothing identifies on a name no build listed
+/// (High 1 of the second-pass read of `0.1.5-alpha.24`).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Prerequisite = { written?: string; compiler_readings: string[]; fragments: string[] };
+/// ```
+struct Prerequisite {
+    /// The path the producer wrote,
+    /// and `None` for a rule whose bytes end inside an escape.
+    written: Option<PathBuf>,
+    /// The whole paths the same bytes name under a C compiler's escaping.
+    compiler_readings: Vec<PathBuf>,
+    /// The tokens the bytes break into at an escaped space,
+    /// each as it was written.
+    fragments: Vec<PathBuf>,
+}
+
+/// What:
+/// `fn paths_of(listed: &[u8]) -> Vec<Prerequisite>` is the prerequisites one rule lists after its colon,
 /// each with every way the bytes can be read:
-/// the first reading is the one the producer wrote,
-/// and the others are the further readings of the same bytes.
+/// the path the producer wrote,
+/// the whole paths a C compiler's escaping gives the same bytes,
+/// and the tokens the bytes break into where a space was escaped.
 /// Why:
 /// Both producers escape the ASCII space and nothing else,
 /// a space inside a path being written as a backslash and a space
@@ -124,10 +153,15 @@ const SEPARATOR: u8 = b' ';
 /// in that order,
 /// and which of them names a file is left to the file system,
 /// because a live source read as gone removes a tree.
+/// The tokens are kept apart from the two whole readings,
+/// because a token that ends in a backslash is either half of an escaped space or a whole path:
+/// only a file there says which,
+/// and a fragment of a path that names nothing may not decide that a tree is abandoned
+/// (High 1 of the second-pass read of `0.1.5-alpha.24`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const pathsOf = (listed: Buffer): string[] => {
+/// const pathsOf = (listed: Buffer): Prerequisite[] => {
 ///   const tokens = listed.toString('latin1').split(' ').filter((t) => t.length > 0);
 ///   const paths: string[] = [];
 ///   let index = 0;
@@ -158,7 +192,7 @@ const SEPARATOR: u8 = b' ';
 ///   return paths;
 /// };
 /// ```
-fn paths_of(listed: &[u8]) -> Vec<Vec<PathBuf>> {
+fn paths_of(listed: &[u8]) -> Vec<Prerequisite> {
     let mut tokens: Vec<&[u8]> = Vec::new();
     for token in listed.split(|byte| {
         return *byte == SEPARATOR;
@@ -167,7 +201,7 @@ fn paths_of(listed: &[u8]) -> Vec<Vec<PathBuf>> {
             tokens.push(token);
         }
     }
-    let mut paths: Vec<Vec<PathBuf>> = Vec::new();
+    let mut paths: Vec<Prerequisite> = Vec::new();
     let mut index: usize = 0;
     while index < tokens.len() {
         let mut joined: Vec<u8> = Vec::new();
@@ -215,6 +249,31 @@ fn paths_of(listed: &[u8]) -> Vec<Vec<PathBuf>> {
             }
         }
         if !closed {
+            // What: `Prerequisite` is one prerequisite and the readings of its bytes: the path as the producer wrote it when the
+            // bytes spell a whole one (`written`, `None` for a rule cut inside an escape), the whole paths a C compiler's escaping
+            // gives them (`compiler_readings`), and the tokens they break into at an escaped space (`fragments`).
+            // Why: a fragment may be half of a path, so it is kept apart from the two readings that are whole paths and is read as
+            // a lead only where a file proves it is one.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // type Prerequisite = { written?: string; compiler_readings: string[]; fragments: string[] };
+            // ```
+            // What: a rule that ends inside an escape still names the tokens it broke into, so each is answered as a fragment.
+            // Why: a file whose own last character is a backslash is spelled exactly like the start of an escaped space, and a live
+            // one was read as the gone path before it (Low 6 of the second-pass read of `0.1.5-alpha.24`).
+            // Nothing after an unfinished escape is read: the rest of the line belongs to that one token.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // paths.push({ compiler_readings: [], fragments: fragments.map((f) => Buffer.from(f).toString('latin1')) });
+            // return paths;
+            // ```
+            paths.push(Prerequisite {
+                written: None,
+                compiler_readings: Vec::new(),
+                fragments: path_readings(&fragments),
+            });
             return paths;
         }
         // What: `OsString::from_vec` keeps the bytes as they are,
@@ -226,15 +285,15 @@ fn paths_of(listed: &[u8]) -> Vec<Vec<PathBuf>> {
         // paths.push(joined.join(''));
         // ```
         let c_native: Vec<Vec<u8>> = c_readings(&joined);
-        // What: `group` holds the readings of this one prerequisite, and the first of them is the bytes as they were written.
+        // What: `written` holds the path the producer wrote, which is the reading every other one is weighed against.
         // Why: a prerequisite is one path, and whether it is absolute is asked of the reading the producer wrote rather than of a
         // fragment of it.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const group: string[] = [joined];
+        // const written: string = joined;
         // ```
-        let mut group: Vec<PathBuf> = vec![PathBuf::from(OsString::from_vec(joined))];
+        let written: PathBuf = PathBuf::from(OsString::from_vec(joined));
         // What: `c_readings(&joined)` adds the reading a C compiler's own escaping gives the same bytes.
         // Why: rustc escapes the space and nothing else, while GCC's `munge` writes `$$` for `$`, `\#` for `#` and a backslash
         // before a tab (`libcpp/mkdeps.cc:132-189` of GCC 15) and clang's `PrintFilename` writes `\#` and `$$`
@@ -245,26 +304,51 @@ fn paths_of(listed: &[u8]) -> Vec<Vec<PathBuf>> {
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // for (const reading of cReadings(joined)) paths.push(reading);
+        // for (const reading of cReadings(joined)) compiler_readings.push(reading);
         // ```
+        let mut compiler_readings: Vec<PathBuf> = Vec::new();
         for reading in c_native {
-            group.push(PathBuf::from(OsString::from_vec(reading)));
+            compiler_readings.push(PathBuf::from(OsString::from_vec(reading)));
         }
-        if ambiguous {
-            // What: `fragments` is the other reading of the same bytes: each token kept as it was written, backslashes and all,
-            // so a path whose own last character is a backslash is named by the first of them.
-            // Why: The joined reading names a file no file system holds for such a path, and a live source read as gone removes a
-            // tree (Medium 2 of the alpha.20 read).
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // paths.push(...fragments);
-            // ```
-            for fragment in fragments {
-                group.push(PathBuf::from(OsString::from_vec(fragment)));
-            }
-        }
-        paths.push(group);
+        // What: `fragments` is the other reading of the same bytes: each token kept as it was written, backslashes and all,
+        // so a path whose own last character is a backslash is named by the first of them.
+        // Why: The joined reading names a file no file system holds for such a path, and a live source read as gone removes a
+        // tree (Medium 2 of the alpha.20 read).
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // paths.push({ written, compiler_readings, fragments: ambiguous ? fragments : [] });
+        // ```
+        let kept_fragments: Vec<Vec<u8>> = if ambiguous { fragments } else { Vec::new() };
+        paths.push(Prerequisite {
+            written: Some(written),
+            compiler_readings,
+            fragments: path_readings(&kept_fragments),
+        });
+    }
+    return paths;
+}
+
+/// What:
+/// `fn path_readings(tokens: &[Vec<u8>]) -> Vec<PathBuf>` is each token a rule broke into, as a path.
+/// Why:
+/// A token read through a lossy conversion names no file, and one of these is answered only when a file is there.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const pathReadings = (tokens: Buffer[]): string[] => tokens.map((t) => Buffer.from(t).toString('latin1'));
+/// ```
+fn path_readings(tokens: &[Vec<u8>]) -> Vec<PathBuf> {
+    let mut paths: Vec<PathBuf> = Vec::new();
+    for token in tokens {
+        // What: `OsString::from_vec` keeps the bytes as they are, so a name that is not UTF-8 stays the name the file system holds.
+        // Why: the answer is whether a file is there, and a replacement character would name none.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // paths.push(Buffer.from(token).toString('latin1'));
+        // ```
+        paths.push(PathBuf::from(OsString::from_vec(token.clone())));
     }
     return paths;
 }
@@ -370,7 +454,60 @@ fn joined_lines(text: &[u8]) -> Vec<Vec<u8>> {
 }
 
 /// What:
-/// `fn paths_a_rule_lists(line: &[u8]) -> Vec<Vec<PathBuf>>` is the paths one line of a dependency-information file lists after its
+/// `fn takes_a_fragment_lead(tree: &Path, scopes: &SourceScopes, fragment: &Path, leads: &mut Vec<PathBuf>)` adds a token a rule
+/// broke into to the leads,
+/// and only when a file is there at it.
+/// Why:
+/// A token is a piece of a path at one reading of the same bytes,
+/// and a piece that names nothing is not a source any build listed:
+/// taking one for a source removed a tree nothing identifies at seven days on the leading fragment of an escaped-space path
+/// (High 1 of the second-pass read of `0.1.5-alpha.24`).
+/// A token a file is there at is the other reading of the same bytes,
+/// the path whose own last character is a backslash,
+/// so it is kept as a lead.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const takeFragmentLead = (fragment: string): void => { if (!fragment.startsWith('/')) return; if (fragment.startsWith(tree)) return; if (!scopes.namesAWorkspaceSource(fragment)) return; if (missing(fragment)) return; leads.push(fragment); };
+/// ```
+fn takes_a_fragment_lead(
+    tree: &Path,
+    scopes: &SourceScopes,
+    fragment: &Path,
+    leads: &mut Vec<PathBuf>,
+) {
+    // What: `fragment.has_root()` asks whether the token starts at the file system's root.
+    // Why: a token of a relative path is a relative name this reader cannot resolve, so it names no lead.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (!fragment.startsWith('/')) return;
+    // ```
+    if !fragment.has_root() {
+        return;
+    }
+    if fragment.starts_with(tree) {
+        return;
+    }
+    if !scopes.names_a_workspace_source(fragment) {
+        return;
+    }
+    // What: `missing(fragment)` is true only when the entry at the token's name is confirmed absent.
+    // Why: a token whose own last character is a backslash is the leading half of a space-escaped path at the reading every
+    // producer wrote, so it is a lead only where a file proves it is a whole path.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (missing(fragment)) return;
+    // ```
+    if missing(fragment) {
+        return;
+    }
+    leads.push(fragment.to_path_buf());
+}
+
+/// What:
+/// `fn paths_a_rule_lists(line: &[u8]) -> Vec<Prerequisite>` is the paths one line of a dependency-information file lists after its
 /// rule's colon,
 /// each with every way its bytes can be read.
 /// Why:
@@ -386,9 +523,9 @@ fn joined_lines(text: &[u8]) -> Vec<Vec<u8>> {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function pathsARuleLists(line: Buffer): string[]
+/// function pathsARuleLists(line: Buffer): Prerequisite[]
 /// ```
-fn paths_a_rule_lists(line: &[u8]) -> Vec<Vec<PathBuf>> {
+fn paths_a_rule_lists(line: &[u8]) -> Vec<Prerequisite> {
     // What: `line.iter().position(|byte| *byte != b' ' && *byte != b'\t')` skips the spaces before a rule's head.
     // Why: A rule is written at the start of its line, and a comment is recognised before anything else is read.
     //
@@ -583,7 +720,7 @@ pub(super) fn leads_in(
     // const physical = linesOf(text).map((line) => pathsARuleLists(line));
     // const joined = joinedLines(text).map((line) => pathsARuleLists(line));
     // ```
-    let mut listed: Vec<Vec<PathBuf>> = Vec::new();
+    let mut listed: Vec<Prerequisite> = Vec::new();
     for line in lines_of(text) {
         listed.extend(paths_a_rule_lists(line));
     }
@@ -592,49 +729,58 @@ pub(super) fn leads_in(
     }
     let mut leads: Vec<PathBuf> = Vec::new();
     let mut lists_relative_prerequisites: bool = false;
-    for group in listed {
-        // What: the first reading of a path is the one the producer wrote, and it decides whether the prerequisite is relative.
-        // Why: the other readings are fragments of the same bytes, and a fragment of an absolute path is a relative name that the
-        // rule does not list as a prerequisite.
+    for prerequisite in listed {
+        // What: `written` is the path the producer wrote, and it decides whether the prerequisite is relative.
+        // Why: the other readings are of the same bytes, and a fragment of an absolute path is a relative name that the rule does
+        // not list as a prerequisite.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const [primary, ...others] = group;
+        // const written = prerequisite.written;
         // ```
-        let Some((primary, others)) = group.split_first() else {
+        let Some(written) = prerequisite.written else {
+            // What: a rule whose bytes end inside an escape names no whole path, and each token it broke into is answered as a
+            // fragment below.
+            // Why: that is how a file whose own name ends in a backslash is named, which is the only reading such a line has
+            // (Low 6 of the second-pass read of `0.1.5-alpha.24`).
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // for (const fragment of prerequisite.fragments) takeFragmentLead(fragment);
+            // continue;
+            // ```
+            for fragment in &prerequisite.fragments {
+                takes_a_fragment_lead(tree, scopes, fragment, &mut leads);
+            }
             continue;
         };
-        // What: `primary.has_root()` asks whether the path starts at the file system's root.
+        // What: `written.has_root()` asks whether the path starts at the file system's root.
         // Why: a relative prerequisite is named against the directory the compiler ran in, and this reader cannot resolve it, so the
         // file's answer says one was listed and no lead is taken from it
         // (Medium 3 of the alpha.22 read).
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // if (!primary.startsWith('/')) { listsRelativePrerequisites = true; continue; }
+        // if (!written.startsWith('/')) { listsRelativePrerequisites = true; continue; }
         // ```
-        if !primary.has_root() {
+        if !written.has_root() {
             lists_relative_prerequisites = true;
             continue;
         }
-        // What: every reading of this prerequisite is answered, and the file system says which of them names a file, and a reading
-        // that does not start at the file system's root names no lead.
+        // What: every whole reading of this prerequisite is answered, and the file system says which of them names a file, and a
+        // reading that does not start at the file system's root names no lead.
         // Why: a path that ends in a backslash has two readings, and a C compiler's escaping gives the same bytes another path
-        // (Medium 2 of the alpha.20 read and Low 10 of the alpha.21 read),
-        // while the remaining readings of an escaped space are its fragments: `bar/src/lib.rs` is what the bytes after the
-        // backslash spell, no rule lists it as a prerequisite, and asking the file system whether it exists asks about the pass's
-        // own working directory
-        // (High 1 of the alpha.23 read).
+        // (Medium 2 of the alpha.20 read and Low 10 of the alpha.21 read).
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // for (const path of [primary, ...others]) { if (!path.startsWith('/')) continue; if (path.startsWith(tree)) continue; if (!scopes.namesAWorkspaceSource(path)) continue; leads.push(path); }
+        // for (const path of [written, ...prerequisite.compiler_readings]) { if (!path.startsWith('/')) continue; if (path.startsWith(tree)) continue; if (!scopes.namesAWorkspaceSource(path)) continue; leads.push(path); }
         // ```
-        for path in std::iter::once(primary).chain(others.iter()) {
-            // What: `path.has_root()` asks whether this reading starts at the file system's root, as the primary reading above was
-            // asked.
-            // Why: a fragment of an absolute path is a relative name, and this reader cannot resolve a relative name: it answers
-            // `lists_relative_prerequisites` for the primary reading and takes no lead from any reading that is relative.
+        for path in std::iter::once(&written).chain(prerequisite.compiler_readings.iter()) {
+            // What: `path.has_root()` asks whether this reading starts at the file system's root, as the reading the producer wrote
+            // was asked.
+            // Why: a reading that is relative names a path against the compiler's directory, which this reader cannot resolve, so it
+            // names no lead either.
             //
             // In TS you'd write (pseudocode):
             // ```ts
@@ -650,6 +796,18 @@ pub(super) fn leads_in(
                 continue;
             }
             leads.push(path.clone());
+        }
+        // What: each token the rule broke into is weighed alone, and only a file there makes it a lead.
+        // Why: a token that ends in a backslash is the first half of an escaped space or a whole path, and the other reading of
+        // the bytes is a fragment that names nothing: taking it for a source removed a tree nothing identifies on a name no build
+        // listed (High 1 of the second-pass read of `0.1.5-alpha.24`).
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // for (const fragment of prerequisite.fragments) takeFragmentLead(fragment);
+        // ```
+        for fragment in &prerequisite.fragments {
+            takes_a_fragment_lead(tree, scopes, fragment, &mut leads);
         }
     }
     return Ok(Leads {
