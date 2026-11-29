@@ -3363,11 +3363,15 @@ each with its reason:
   after the round on the `0.5.2-alpha.31` read ends,
   which works in the same package.
 - The fourteen stage folders under `.claude/worktrees/`:
-  the installed wrapper names each as left by an interrupted add and not changed,
-  because no record of the object its creation made stands beside its claim,
-  so no release reaps them;
-  the gate read of the owed-copy proposal comes first,
-  then the owner.
+  the installed `0.6.1-alpha.55` names each as left by an interrupted add and not changed.
+  The sentence that stood here until 2026-11-29T06:55:09-05:00,
+  "so no release reaps them",
+  was wrong:
+  `0.6.1-alpha.56` deletes a stage whose maker is proved gone,
+  and by a gate reader's reading of its source it deletes all fourteen at the first command in a linked worktree after its install.
+  The owner chose "Let them go (Recommended)" on 2026-11-29.
+  Owed after the night's daily update:
+  read whether the fourteen are gone and write it into the decision record.
 - The journal's larger cap is written and reads only at journald's next start:
   `doc/troubleshooting/journald-50m-cap-of-cachyos-settings-drops-early-boot-lines-within-half-an-hour.md`
   says what the next boot must show.
