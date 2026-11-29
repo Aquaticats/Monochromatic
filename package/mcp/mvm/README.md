@@ -150,6 +150,31 @@ A registration whose path no longer resolves fails as `CONNECTION_CLOSED`,
 because the process exits before writing a JSON-RPC frame;
 `claude mcp get mvm` reports the path it actually tried.
 
+## Tasks that read the built copy build it first
+
+All three of this package's unit test files read `dist/final/node`,
+through `exports-for-built-artifact-tests.mjs` or the built bin:
+`response.unit.test.ts` and `tool-handlers.unit.test.ts` import the first,
+and `index.unit.test.ts` spawns the second.
+So every task that reads that copy declares the build in `mise.toml`:
+`test:unit` depends on `build`,
+and `lint:types`,
+`lint:oxlint` and `format:oxlint` depend on `build:js:node`.
+`lint` runs its two readers one after the other rather than through the shared fanout template,
+because each of them builds before it reads and two builds writing one `dist` is the same staleness in a new shape.
+Without those declarations a worktree whose `dist` is older than its sources fails on files the branch never touched:
+on 2026-11-29,
+a worktree made from `main` failed `lint:types` with
+`error TS2305: Module '"../dist/final/node/exports-for-built-artifact-tests.mjs"' has no exported member 'sizesTool'`
+and exited 0 once the package had been built (issue 6707).
+
+This package reads no built copy of `package/mvm/cli`:
+its three references to `@monochromatic-dev/mvm-cli` all name that package's `/ts` subpath,
+which is its TypeScript source,
+and the built bundles import no workspace package by name.
+So no build of that package is declared,
+and a change to its source alone never needs one here.
+
 ## Protocol
 
 Serves MCP revision **2026-07-28** and only that revision,

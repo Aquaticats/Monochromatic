@@ -64,6 +64,9 @@ and send one critical desktop notification for each line they append.
 `hardware-error-watch.service` follows the system journal for one case-insensitive pattern.
 It was shown to fire by a test line at 2026-11-29T05:28:58-05:00,
 which the owner confirmed seeing on the desktop.
+A second test line at 2026-11-29T06:23:46-05:00 reached the log again,
+after two whole gates and the start of nineteen rounds,
+so the empty log across that hour was a follower that was reading.
 
 `hardware-error-watch-counters.service`,
 started at 2026-11-29T05:53:07-05:00,

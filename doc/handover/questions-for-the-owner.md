@@ -18,6 +18,43 @@ or where the likely pick is unclear.
 The non-destructive choices the session made itself are listed at the end,
 so any of them can be undone.
 
+## Veto open: what the coordinating session took on 2026-11-29 without asking (recorded 2026-11-29T06:26:56-05:00)
+
+Unapproved and non-final.
+Each is undone by saying so.
+
+- The push after a commit refuses a branch whose upstream has another name,
+  as Git's own `push.default=simple` does (issue 6715).
+  Twice in two days a branch made from `origin/main` wrote `main` at its first commit.
+  A round builds the refusal.
+  The way not taken:
+  keep pushing to the upstream whatever its name,
+  which is what the README says today.
+- The Dylint driver's first questions,
+  taken from "Rust nightly should always be latest."
+  and the daily update that runs again:
+  the lock's dated name,
+  a toolchain file generated from the lock,
+  the lint task's own environment,
+  and the lint task warming the driver.
+  A round builds them.
+  The ways not taken are the proposal's other answers,
+  in `doc/planning/monochromatic-lint-who-provides-the-dylint-driver-and-what-a-skipped-rule-returns.md`.
+- The journal's cap goes from the distribution's 50M to 4G at journald's next start,
+  by one file under `/etc/systemd/journald.conf.d/`
+  (`doc/troubleshooting/journald-50m-cap-of-cachyos-settings-drops-early-boot-lines-within-half-an-hour.md`).
+  Undo:
+  delete that file.
+- The old NVMe's two small boot partitions were neither copied nor erased,
+  on the reading that "no need to even preserve old boot parts" strikes the copy and orders no erasure.
+- `nfs-utils` was removed alone:
+  its three dependencies that nothing else requires (`rpcbind`,
+  `nfsidmap`,
+  `gssproxy`) stay installed.
+- An interim counter poll runs beside the hardware watch's journal follower
+  (`doc/runbook/hardware-error-watch-on-this-machine.md`),
+  until the round that builds the watcher as repository code is merged and installed.
+
 ## Open: what waits for the owner's return, written before the shutdown the owner asked for (recorded 2026-11-28T23:01:03-05:00)
 
 Unapproved and non-final.
@@ -224,24 +261,11 @@ and whether `mvm`'s clone is fixed so that a kept snapshot can be measured.
 No gate read of the measured part has been made yet,
 and one comes before the question tool.
 
-### Should anything change about the `nfs-utils` udev rule
+### Answered on 2026-11-29: the `nfs-utils` udev rule
 
-Added 2026-11-28T23:17:11-05:00,
-passed on from another session of the owner's that worked on this machine the same night;
-this session checked none of it.
-That session found that each start of a rootless `podman` container holds the udev queue for about ten seconds,
-through `nfsrahead` waiting for a FUSE mount it cannot see,
-and that this made `pacman`'s udev hook time out on 2026-11-28,
-harmlessly.
-Its record is `doc/troubleshooting/nfsrahead-holds-a-udev-event-ten-seconds-for-a-mount-udev-cannot-see.md`.
-The ways it names stand there under "Candidate workarounds (none applied or tested)",
-each with its tradeoff:
-mask the rule,
-remove `nfs-utils`,
-skip the `pacman` hook's trigger and settle,
-or change nothing.
-None is applied,
-and each of the first three changes the host's system configuration.
+The package is removed and its read-ahead rule masked,
+by the owner's own answer:
+`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`.
 
 ## Open: five questions the reads and rounds of the late evening of 2026-11-28 raised (recorded 2026-11-28T20:37:00-05:00)
 
@@ -297,22 +321,11 @@ leave it;
 one finding for each file;
 a cap with a count of what was left out.
 
-### Nine shapes Git removes without a force and the wrapper's cleanliness proof refuses
+### Answered on 2026-11-29: nine shapes Git removes without a force
 
-Measured with Git 2.56.1 by the round on issue 6689:
-a clean worktree in the middle of a bisect,
-an assume-unchanged entry,
-a skip-worktree entry,
-an unpopulated gitlink,
-an unborn `HEAD`,
-a `HEAD` kept in a reftable store,
-an untracked file under `status.showUntrackedFiles=no`,
-a held `index.lock`,
-and a rebase stopped at an `edit` or `exec` step with a clean tree.
-Each is refused in its own words now and passed by one force.
-Whether any of them should be removed without a force,
-as Git does,
-is not decided.
+The owner chose "Follow Git for four":
+`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`.
+A round builds it.
 
 ### What a refused route does to the exit status of a cleanup pass
 

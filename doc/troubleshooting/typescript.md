@@ -1411,6 +1411,49 @@ for the test half,
  then run unit tests against the built dist".
 The same ordering is what the type check needs and nothing states it.
 
+### The ordering is declared where a package needs it
+
+A package whose `lint:types` reads its own built copy declares the build rather
+than leaving the ordering to the caller:
+`depends = ["build:js:node"]` on `lint:types`,
+`lint:oxlint` and `format:oxlint`,
+and `depends = ["build"]` on `test:unit` and on every other task that spawns a file
+which imports the copy.
+`depends` and not a `run` array entry,
+because mise hands a `depends` task none of the post-`--` words that name test files.
+Where both lint readers build,
+`lint` runs them one after the other instead of through the shared fanout template,
+because two builds writing one `dist` while the other reader reads it is this same staleness in a new shape.
+
+Two packages carry that declaration as the worked example:
+`package/mvm/cli` for issue 6707,
+and `package/pi-shared/subagent-driver` for issue 6409,
+whose declaration landed in merge `96c14c2629`.
+Each has a guard test that asks `mise tasks info --json` for the declarations,
+and that test fails when one is removed.
+`package/mcp/mvm` answers the same way for its own built copy.
+Removing the `lint:types` declaration from `package/mvm/cli/mise.toml` and
+running its guard turned one of the seven cases red,
+with `AssertionError: expected [] to include 'build:js:node'`.
+
+A worktree made from `main` gets a copy of the main checkout's `dist`,
+so the false failure appears on any branch whose sources moved since that build:
+on 2026-11-29 such a worktree ran `package/mvm/cli`'s `lint:types`,
+which got 46 `tsc` errors in 12 files,
+every one a name that copy does not export.
+The same defect reaches the type-aware lint,
+which resolves the same imports:
+with no built copy at all,
+`package/mvm/cli`'s `lint:oxlint` reported 14,586 warnings and 1,048 errors for
+the sources a built copy reports 25 warnings and 21 errors for,
+both counted on 2026-11-29 before that day's later merges.
+
+The packages still relying on the caller are the ones issue 6707's comment lists
+as failing the daily update's `lint:types` pass over the main checkout,
+with `TS2305`:
+21 of the 23 it names,
+each needing the same declaration or to stop reading the built copy.
+
 ### What does not work
 
 Deleting `dist/final/types/tsconfig.tsbuildinfo` does not surface the errors.
@@ -1430,6 +1473,8 @@ build.
 The fix,
  if the ordering is judged worth enforcing rather than documenting,
  belongs in the `lint:types` task definition.
+It has been made in the packages that enforce it;
+see "The ordering is declared where a package needs it".
 
 ## A package's unit suites import its built bundle, so a stale `dist` fails them
 
@@ -1488,8 +1533,15 @@ mise run //package/logger/core:build
 mise run //package/logger/core:test:unit
 ```
 
-Neither `test:unit` nor `lint:types` declares `build` as a dependency,
-so the ordering stays the caller's.
+Neither `test:unit` nor `lint:types` declared `build` as a dependency when that
+was observed,
+so the ordering stayed the caller's.
+A package that needs the ordering now declares it:
+`package/logger/core` does not,
+while `package/pi-shared/subagent-driver` (issue 6409) and `package/mvm/cli`
+(issue 6707) do,
+with a guard test that fails when the declaration goes
+(see "The ordering is declared where a package needs it").
 
 ## `using` downlevel helpers: 2381 bytes inlined per emitted file, and a `null` `Symbol.asyncDispose` guard that diverges from the spec
 
