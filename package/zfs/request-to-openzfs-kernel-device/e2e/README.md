@@ -468,7 +468,13 @@ So the round that made them drove those drivers,
 whose host side of a guest's shared folder is a join on `homedir()`
 (`package/git-policy/cli/e2e/step-22-arms/host-shared-log.ts`,
 `sharedFile`).
-That is a fact about those drivers and their rounds,
+That rests on the names,
+on the seven-byte logs each `shared` folder holds,
+and on those drivers' own code;
+the round's script went with its scratch.
+This folder's own suite writes nothing under a home it is given,
+which is measured.
+So the inference is about those drivers and their rounds,
 not about this folder,
 and it is recorded here because this is where the issue was filed against.
 
