@@ -143,12 +143,19 @@ fn trim_reason(why: &str) -> &str {
 
 /// What:
 ///  Write the record that this worktree was kept,
-///  with its branch and the reason.
+///  with its branch and the reason,
+///  or finish over the record that already says it.
 /// Why:
 ///   The words are made when the notice is shown,
 /// so the record holds what was decided and not a sentence about a repository that has moved on,
 ///  and a write that fails says so,
 ///  because the caller logs it and the person is otherwise never told.
+///  A removal of one worktree runs more than once,
+///  so the name the record takes may already hold one:
+///  the same three facts twice are one statement,
+///  and a record that says something else is the words of a removal nobody has read yet,
+///  which this write never replaces
+///  (issue 6686).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -157,7 +164,10 @@ fn trim_reason(why: &str) -> &str {
 ///
 /// # Errors
 ///
-/// The words for a directory or a record that cannot be written.
+/// The words for a directory that cannot be made,
+/// a record that cannot be written,
+/// and a record that already says something else,
+/// which names both statements.
 pub fn record_kept_worktree(
     common_dir: &Path,
     worktree: &Path,
@@ -173,11 +183,76 @@ pub fn record_kept_worktree(
         "{MAGIC}\n{WORKTREE_FIELD}{}\n{BRANCH_FIELD}{branch}\n\n{why}\n",
         worktree.display()
     );
-    let _removed = std::fs::remove_file(path.as_path());
     return match write_private_file_unsynced(path.as_path(), text.as_bytes()) {
         Ok(()) => Ok(()),
+        // The publish is exclusive, so a name another writer holds answers with the system's own `AlreadyExists`: what
+        //  stands there is read and compared, never removed and written over.
+        Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => {
+            settle_over_the_record_at(path.as_path(), worktree, branch, why)
+        }
         Err(error) => Err(format!("writing the notice failed: {error}")),
     };
+}
+
+/// What:
+///  Whether the record that already holds `path` says what this removal would have written,
+///  or the refusal that names both statements.
+/// Why:
+///  A removal of one worktree runs more than once,
+///  and the record is the only thing a person reads about a worktree that stayed,
+///  so a second removal finishes where the record already says the same thing,
+///  and leaves the record that says something else as it is:
+///  the words a person has not read yet are the whole of what their decision rests on,
+///  and a file this program did not write is not its own to replace either.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// settleOverTheRecordAt(path, { worktree, branch, why }): void // throws when the record says something else
+/// ```
+fn settle_over_the_record_at(
+    path: &Path,
+    worktree: &Path,
+    branch: &str,
+    why: &str,
+) -> Result<(), String> {
+    let theirs: String = match crate::plain_file::read_plain_text(path) {
+        Ok(text) => text,
+        Err(error) => {
+            return Err(format!(
+                "writing the notice failed: {} is taken by something this program cannot read as a record of its \
+                 own ({error}), so it was left as it is and this removal's words are \"{}\"",
+                path.display(),
+                trim_reason(why)
+            ));
+        }
+    };
+    let Some((their_worktree, their_branch, their_why)) = parse_record(theirs.as_str()) else {
+        return Err(format!(
+            "writing the notice failed: {} is taken by a file that is no record of this program's, so it was left as \
+             it is and this removal's words are \"{}\"",
+            path.display(),
+            trim_reason(why)
+        ));
+    };
+    // The record's own text ends with the newline a reason of the caller's may already carry.
+    if their_worktree.as_path() == worktree
+        && their_branch == branch
+        && their_why == why.trim_end_matches('\n')
+    {
+        return Ok(());
+    }
+    return Err(format!(
+        "writing the notice failed: {} already holds the record of the worktree {} of branch {} left in place \
+         because \"{}\", and this removal would have recorded the worktree {} of branch {branch} left in place \
+         because \"{}\", so nothing was written over and the next command of this repository shows the record \
+         that stands",
+        path.display(),
+        their_worktree.display(),
+        their_branch,
+        their_why,
+        worktree.display(),
+        trim_reason(why)
+    ));
 }
 
 /// What:

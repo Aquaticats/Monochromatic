@@ -320,11 +320,13 @@ fn a_record_that_already_says_what_this_removal_would_say_is_left_as_it_is() {
     let worktree: PathBuf = root.join("topic");
     record_kept_worktree(root.as_path(), worktree.as_path(), BRANCH, A_LOCK_KEEPS_IT)
         .expect("the record of a worktree a removal kept");
-    let written: PathBuf = kept_notice_directory(root.as_path()).join(record_name(worktree.as_path()));
+    let written: PathBuf =
+        kept_notice_directory(root.as_path()).join(record_name(worktree.as_path()));
     // A second name of the record: the object that stands there now stays reachable, so a write over it makes a second
     //  object rather than handing the same number out again.
     let also_named: PathBuf = root.join("the-record-as-it-was");
-    std::fs::hard_link(written.as_path(), also_named.as_path()).expect("a second name for the record");
+    std::fs::hard_link(written.as_path(), also_named.as_path())
+        .expect("a second name for the record");
     record_kept_worktree(root.as_path(), worktree.as_path(), BRANCH, A_LOCK_KEEPS_IT)
         .expect("the same three facts twice are one record already written");
     assert!(
@@ -334,7 +336,10 @@ fn a_record_that_already_says_what_this_removal_would_say_is_left_as_it_is() {
     );
     let texts: Vec<String> = shown(root.as_path());
     assert_eq!(texts.len(), 1, "one record, one line: {texts:?}");
-    assert!(texts[0].contains(A_LOCK_KEEPS_IT), "and it says why: {texts:?}");
+    assert!(
+        texts[0].contains(A_LOCK_KEEPS_IT),
+        "and it says why: {texts:?}"
+    );
     remove(root.as_path());
 }
 
@@ -351,7 +356,8 @@ fn a_record_that_says_something_else_is_refused_and_both_statements_are_named() 
     let worktree: PathBuf = root.join("topic");
     record_kept_worktree(root.as_path(), worktree.as_path(), BRANCH, A_LOCK_KEEPS_IT)
         .expect("the record of a worktree a removal kept");
-    let written: PathBuf = kept_notice_directory(root.as_path()).join(record_name(worktree.as_path()));
+    let written: PathBuf =
+        kept_notice_directory(root.as_path()).join(record_name(worktree.as_path()));
     let before: Vec<u8> = std::fs::read(written.as_path()).expect("the record's bytes");
     let refused: String = record_kept_worktree(
         root.as_path(),
@@ -386,13 +392,21 @@ fn a_record_that_says_something_else_is_refused_and_both_statements_are_named() 
 #[test]
 fn a_record_another_writer_published_meanwhile_is_read_rather_than_fought_with() {
     let worktree: PathBuf = fixture("kept-notice-during-write").join("topic");
-    let theirs: Vec<u8> =
-        the_record_the_program_writes("kept-notice-during-write-before", worktree.as_path(), A_LOCK_KEEPS_IT);
+    let theirs: Vec<u8> = the_record_the_program_writes(
+        "kept-notice-during-write-before",
+        worktree.as_path(),
+        A_LOCK_KEEPS_IT,
+    );
     let landing: PathBuf = fixture("kept-notice-during-write-landing");
-    let landed: PathBuf = kept_notice_directory(landing.as_path()).join(record_name(worktree.as_path()));
+    let landed: PathBuf =
+        kept_notice_directory(landing.as_path()).join(record_name(worktree.as_path()));
     arm_the_publish_to_find(landed.as_path(), theirs.as_slice());
-    let answered: Result<(), String> =
-        record_kept_worktree(landing.as_path(), worktree.as_path(), BRANCH, A_LOCK_KEEPS_IT);
+    let answered: Result<(), String> = record_kept_worktree(
+        landing.as_path(),
+        worktree.as_path(),
+        BRANCH,
+        A_LOCK_KEEPS_IT,
+    );
     take_the_seam_away();
     answered.expect("a record that says what this one would say is the statement already made");
     assert_eq!(
@@ -419,12 +433,18 @@ fn a_record_another_writer_published_meanwhile_with_other_words_is_refused_and_b
         NOTHING_PROVES_THIS_PROGRAM_MADE_IT,
     );
     let landing: PathBuf = fixture("kept-notice-during-write-other-landing");
-    let landed: PathBuf = kept_notice_directory(landing.as_path()).join(record_name(worktree.as_path()));
+    let landed: PathBuf =
+        kept_notice_directory(landing.as_path()).join(record_name(worktree.as_path()));
     arm_the_publish_to_find(landed.as_path(), theirs.as_slice());
-    let answered: Result<(), String> =
-        record_kept_worktree(landing.as_path(), worktree.as_path(), BRANCH, A_LOCK_KEEPS_IT);
+    let answered: Result<(), String> = record_kept_worktree(
+        landing.as_path(),
+        worktree.as_path(),
+        BRANCH,
+        A_LOCK_KEEPS_IT,
+    );
     take_the_seam_away();
-    let refused: String = answered.expect_err("a record that says something else is not written over");
+    let refused: String =
+        answered.expect_err("a record that says something else is not written over");
     assert!(
         refused.contains(NOTHING_PROVES_THIS_PROGRAM_MADE_IT),
         "the refusal names the record that stands: {refused}"

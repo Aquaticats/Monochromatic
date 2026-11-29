@@ -857,8 +857,9 @@ fn kept_notice_texts(common: &Path) -> Vec<String> {
 /// const recordOf = (linked) => join(keptNoticeDirectory(linked.common), recordName(linked.worktree));
 /// ```
 fn the_record_of(linked: &Linked) -> PathBuf {
-    return crate::worktree_kept_notices::kept_notice_directory(linked.common.as_path())
-        .join(crate::worktree_kept_notices::record_name(linked.worktree.as_path()));
+    return crate::worktree_kept_notices::kept_notice_directory(linked.common.as_path()).join(
+        crate::worktree_kept_notices::record_name(linked.worktree.as_path()),
+    );
 }
 
 /// What:
@@ -2060,7 +2061,8 @@ fn a_second_removal_that_would_say_something_else_leaves_the_first_record_as_it_
         "the worktree that holds another one stays, and the reason names it: {first:?}"
     );
     let written: PathBuf = the_record_of(&linked);
-    let before: Vec<u8> = std::fs::read(written.as_path()).expect("the record the first removal wrote");
+    let before: Vec<u8> =
+        std::fs::read(written.as_path()).expect("the record the first removal wrote");
     // The nested worktree goes and a file Git would keep appears, so the second removal is refused for another reason.
     crate::test_support::git(
         linked.repo_root().as_path(),

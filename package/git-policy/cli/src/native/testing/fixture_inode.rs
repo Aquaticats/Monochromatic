@@ -71,6 +71,7 @@ pub fn the_same_object(
 ) -> bool {
     use std::os::unix::fs::MetadataExt;
     let first: std::fs::Metadata = std::fs::metadata(one).expect("the first name of one object");
-    let second: std::fs::Metadata = std::fs::metadata(other).expect("the second name of one object");
+    let second: std::fs::Metadata =
+        std::fs::metadata(other).expect("the second name of one object");
     return first.dev() == second.dev() && first.ino() == second.ino();
 }
