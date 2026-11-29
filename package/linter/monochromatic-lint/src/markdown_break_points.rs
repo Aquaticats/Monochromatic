@@ -106,7 +106,8 @@ fn last_prose_break_point(
 ///  or nothing when no text node of the paragraph holds that character.
 /// Why:
 ///  The rule moves its break past the closing brackets and quotes its own text node ends at,
-///  and past an emphasis, a strong emphasis or a strikethrough that ends there;
+///  and past an emphasis,
+///  a strong emphasis or a strikethrough that ends there;
 ///  only the parsed tree says which of those characters closes something,
 ///  so `*held,*` completes a break past its `*` and `held,*` breaks straight after the `,`.
 ///  The holder is asked of the paragraph's folded runs,
@@ -147,10 +148,13 @@ fn break_position(
 /// Why:
 ///  A fragment that ends where the rule breaks would be broken off again on the next pass,
 ///  so a join keeps the author's line there;
-///  the answer is the tree's, because only the tree says whether a delimiter closes something:
-///  `*held,*` ends with a `*` that closes an emphasis, where `held,*` ends with a star that closes nothing.
+///  the answer is the tree's,
+///  because only the tree says whether a delimiter closes something:
+///  `*held,*` ends with a `*` that closes an emphasis,
+///  where `held,*` ends with a star that closes nothing.
 ///  A delimiter chain that reaches past the stretch keeps the line too,
-///  because the space a join writes would then stand inside the delimited text, where it is a separator.
+///  because the space a join writes would then stand inside the delimited text,
+///  where it is a separator.
 ///  A sentence's own end is a boundary whatever markup follows it on that line:
 ///  a footnote reference and an inline tag hold no word,
 ///  so a line that ends after the period and carries only those still ends at its break point,

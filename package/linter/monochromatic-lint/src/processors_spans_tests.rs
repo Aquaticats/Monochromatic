@@ -370,7 +370,10 @@ fn a_host_file_s_position_index_is_built_once_for_every_finding() {
 }
 
 /// A host file's position index answers exactly what the Rust source's own span answers,
-///  for every state a line ending, a tab, a multi-byte character, a byte-order mark
+///  for every state a line ending,
+///  a tab,
+///  a multi-byte character,
+///  a byte-order mark
 ///  and a missing final newline can put a byte in.
 /// The second-pass read's Low 1 says no control compared the two,
 ///  and that the agreement rested on reading the one shared function.

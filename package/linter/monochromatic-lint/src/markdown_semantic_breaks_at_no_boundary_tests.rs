@@ -444,8 +444,9 @@ fn a_join_that_leaves_a_later_break_too_long_silences_it_and_the_message_says_so
 }
 
 /// A sentence end is a boundary in the prose,
-///  so a break-point character inside a footnote label, a tag's attribute, a comment
-///  or a link's destination hides no sentence end before it.
+///  so a break-point character inside a footnote label,
+///  a tag's attribute,
+///  a comment or a link's destination hides no sentence end before it.
 /// The shapes are the second-pass read's own list,
 ///  each reported by the release before this round and silent after it.
 #[test]
@@ -478,7 +479,8 @@ fn a_sentence_end_before_markup_that_holds_a_break_point_is_not_reported() {
 }
 
 /// A tag that never closes hides no word:
-///  a void element, a start tag the paragraph never answers with an end tag,
+///  a void element,
+///  a start tag the paragraph never answers with an end tag,
 ///  and text that only looks like a tag all leave the words after them words a reader reads.
 /// Each line was silent in the release before this round and is reported after it.
 #[test]
@@ -513,7 +515,8 @@ fn a_tag_that_never_closes_hides_no_words_of_the_line() {
 /// Words inside an element that does close are words a reader reads,
 ///  because the record's own sentence about markup was written for a marker
 ///  and a marker is an element whose text holds no letter.
-/// The pick is the session's, with the owner's veto open.
+/// The pick is the session's,
+///  with the owner's veto open.
 #[test]
 fn words_inside_a_closed_element_are_words_of_the_line() {
     for line in [
