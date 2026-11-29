@@ -241,6 +241,11 @@ fn long_force_of(word: &[u8]) -> ALongForce {
     if is_a_prefix_of_force(word) {
         return ALongForce::One;
     }
+    // `--no` and `--n` are the negated form of any option whose name begins `no-`, abbreviated as
+    //  far as one letter (`parse-options.c:568` to `:571` at Git `v2.56.1`), so each resets the count.
+    if word == b"no" || word == b"n" {
+        return ALongForce::Reset;
+    }
     let Some(negated) = word.strip_prefix(b"no-") else {
         return ALongForce::NotThisOption;
     };
@@ -283,7 +288,9 @@ pub fn count_of_the_force(tokens: &[OsString]) -> usize {
     let mut options_end: bool = false;
     for token in tokens {
         let bytes: &[u8] = token.as_encoded_bytes();
-        if !options_end && bytes == b"--" {
+        // `--` and `--end-of-options` both end the options, and Git passes neither on
+        //  (`parse-options.c:1119` at Git `v2.56.1`).
+        if !options_end && (bytes == b"--" || bytes == b"--end-of-options") {
             options_end = true;
             continue;
         }

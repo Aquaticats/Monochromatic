@@ -3121,6 +3121,24 @@ It meets neither 6672 nor 6673 yet:
 its own evidence is a host control over a scripted pool,
 which finishes no removal.
 
+Must also show,
+from the alpha.54 read of the two-forces release
+(its M5,
+and the issue draft that read left):
+the four proof checks the answers of 2026-11-28 keep under two forces
+run under two forces in this round's own path,
+or the record's "three guards stay under two forces" loses the two the
+code's live proof does not read
+(history transferred to another clone,
+and a hit on the origin side).
+The live proof replaces a failed lineage proof with the pool's own snapshot
+list,
+so today a clone whose identity differs goes with the snapshots it inherited,
+and no control has an inherited snapshot.
+A control with one,
+red while the inherited snapshot is planned,
+is what this round proves it with.
+
 ### Round 3: the requester is named by its own control group
 
 Touches:
@@ -3278,6 +3296,17 @@ and for the record to say which states have no route and what a person does then
 This round is where a refusal and the state with no route are written down together,
 including the one state in "Every refusal that survives two forces" where a person has no way out in
 this build.
+
+Must also show,
+from the alpha.54 read's M2 and the issue draft that read left:
+the bookmark rule's count written in one place.
+One force and two forces waive the rule that refuses a removal leaving a
+bookmark no live snapshot and no plan line explains,
+which no answer and no design record states,
+so the shipped records said "nothing in this route destroys a bookmark" while
+the code destroyed it.
+This round's words and the shipped records name the count the rule keeps,
+and the guest arm that holds the rule asks for that count.
 
 ### Round 10: the guest arms that show the act against a real pool
 

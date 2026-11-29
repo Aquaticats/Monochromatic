@@ -276,7 +276,8 @@ fn the_removal_ended_well(run: &ForwardedRun) -> bool {
 
 /// What:
 ///  The worktree a plain `git worktree remove` names,
-/// as its commit service units know it./// Why:
+/// as its commit service units know it.
+/// Why:
 ///   The units of a removed worktree are stopped once the removal ended (`worktree_removal_stops_units.rs`),
 /// and the name they have is made from the registration the removal deletes.
 ///

@@ -47,12 +47,17 @@ use crate::worktree_clone_removal_proof_and_plan::plan_words::{
     HeadWord,
     SnapshotOutcome,
 };
+use crate::worktree_clone_removal_proof_and_plan::removal_completion::complete_the_removal;
 use crate::worktree_clone_removal_proof_and_plan::removal_completion_fixtures::{
+    ADoneUnmount,
+    AStagingFolderAControlAnswers,
     ClearingDevice,
     EpochProbe,
     LivePool,
     MarkedAfterTheBatch,
+    NOW,
     ORIGIN_OWN_NAME,
+    ScriptedClock,
     ScriptedHead,
     ScriptedHolders,
     ScriptedSettle,
@@ -69,6 +74,8 @@ use crate::worktree_clone_removal_proof_and_plan::removal_completion_fixtures::{
     the_checks_pool_of,
     the_origin_full_name,
 };
+use crate::worktree_clone_removal_proof_and_plan::removal_completion_inputs::RemovalCompletion;
+use crate::worktree_clone_removal_proof_and_plan::removal_entry::RemovalEntry;
 use crate::worktree_clone_removal_proof_and_plan::removal_fixtures::{
     CLONE,
     ORIGIN_SNAPSHOT_GUID,
@@ -80,6 +87,7 @@ use crate::worktree_clone_removal_proof_and_plan::removal_fixtures::{
     SANOID_GUID,
     SANOID_SNAPSHOT,
 };
+use crate::worktree_clone_removal_proof_and_plan::removal_force::RemovalForce;
 use crate::worktree_clone_removal_proof_and_plan::removal_report::OriginCleanupDone;
 use crate::worktree_clone_removal_proof_and_plan::removal_settle::TheLiveSettle;
 use crate::worktree_clone_removal_proof_and_plan::removal_stop::RemovalStop;
@@ -1120,4 +1128,93 @@ fn locate(
     name: &str,
 ) -> bool {
     return a_record_stands(fixture, name);
+}
+
+/// What:
+///  A stop that comes after two forces deleted a person's lock says the lock is
+///  gone,
+///  before the sentence of the step that stopped.
+/// Why:
+///  Two forces delete the lock at the entry's first steps,
+///  and the report that names that act is printed only by a removal that
+///  finishes,
+///  so a refusal afterwards used to leave the person's protection gone and say
+///  nothing of it
+///  (`doc/planning/cli-git-zfs-add-time-git-lock-design.md`;
+///  the alpha.54 read's M1 and the alpha.55 read's L3).
+///  The order stops at the Git settle here,
+///  which is the last step of a run whose clone was destroyed,
+///  and the sentence a person reads names both the deleted lock and that stop.
+#[test]
+fn a_stop_after_two_forces_deleted_a_persons_lock_says_the_lock_is_gone() {
+    let fixture: RemovalFixture = a_fixture("completion-lock-then-stop");
+    let pool: LivePool = LivePool::healthy(ORIGIN_OWN_NAME);
+    let check: Pool = the_checks_pool();
+    let hidden: Rc<Cell<bool>> = Rc::new(Cell::new(false));
+    let probe: EpochProbe = EpochProbe {
+        pool: check,
+        hidden: Rc::clone(&hidden),
+    };
+    let device: ClearingDevice = ClearingDevice::over(&pool);
+    let head: ScriptedHead = ScriptedHead::succeeding(
+        fixture.plan_folder(),
+        fixture.recorded().clone_guid,
+        Rc::clone(&hidden),
+    );
+    let holders: ScriptedHolders = ScriptedHolders::always(a_clear_scan());
+    let locked: PathBuf = fixture.registration.join("locked");
+    std::fs::write(locked.as_path(), PERSON_LOCK_WORDS).expect("the person's lock");
+    let refusing: ScriptedSettle =
+        ScriptedSettle::refusing(String::from("the registration's words are another add's"));
+    let recorded = fixture.recorded();
+    let at: RemovalEntry<'_> = RemovalEntry {
+        common_dir: fixture.common(),
+        slot: recorded.slot.as_str(),
+    };
+    let unmount: ADoneUnmount = ADoneUnmount {
+        clone_guid: recorded.clone_guid,
+    };
+    let staging: AStagingFolderAControlAnswers = AStagingFolderAControlAnswers::making_nothing();
+    let input: RemovalCompletion<'_> = RemovalCompletion {
+        entry: &at,
+        reads: &pool,
+        unmount: &unmount,
+        staging: &staging,
+        clock: &ScriptedClock,
+        check: &probe,
+        probe: &probe,
+        snapshots: &device,
+        head: &head,
+        holders: &holders,
+        settle: &refusing,
+        cancelling: None,
+        budget: the_budget(),
+        now: NOW,
+        force: RemovalForce::of_count(2),
+    };
+    let stopped = complete_the_removal(&input);
+    let stop: RemovalStop = match stopped {
+        Ok(done) => panic!(
+            "a settle that refuses stops the removal, so nothing finishes: {}",
+            done.text()
+        ),
+        Err(stop) => stop,
+    };
+    assert!(
+        !locked.exists(),
+        "two forces deleted the lock the person wrote, and the control says so"
+    );
+    let sentence: String = stop.message();
+    assert!(
+        sentence.contains("deleted the lock at"),
+        "the sentence names the lock two forces deleted: {sentence}"
+    );
+    assert!(
+        sentence.contains(locked.display().to_string().as_str()),
+        "and names it by its path: {sentence}"
+    );
+    assert!(
+        sentence.contains("the clone is proved destroyed, and the settle stopped"),
+        "and keeps the stop's own sentence after it: {sentence}"
+    );
 }

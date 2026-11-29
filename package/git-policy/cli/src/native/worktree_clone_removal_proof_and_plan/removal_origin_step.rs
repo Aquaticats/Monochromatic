@@ -150,6 +150,30 @@ fn a_refused_record(
     };
 }
 
+/// What:
+///  The stop one record's refused write leaves where the write is the removal's
+///  own attempt,
+///  which runs after the clone's own history and its head are destroyed.
+/// Why:
+///  The attempt runs straight after the head goes,
+///  so its sentence may not say what the write before the first destroy says:
+///  nothing was destroyed
+///  (the alpha.55 read's L1).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// throw new RemovalStop(`the record at ${path} could not be written after the clone went (${said})`);
+/// ```
+fn a_refused_record_after_the_destroy(
+    path: PathBuf,
+    said: String,
+) -> RemovalStop {
+    return RemovalStop::TheOriginCleanupsRecordCouldNotGoAfterTheDestroy {
+        path,
+        said,
+    };
+}
+
 /// The record's own words about what refused,
 /// which name the field the reader refused and the value it held there.
 fn refusal_words(
@@ -227,7 +251,7 @@ pub(crate) fn attempt_the_origin_cleanup(
         };
     let folder: CleanupFolder =
         CleanupFolder::open_or_create(input.entry.common_dir).map_err(|refusal| {
-            return a_refused_record(
+            return a_refused_record_after_the_destroy(
                 origin_cleanups_folder(input.entry.common_dir),
                 refusal_words(&refusal),
             );
@@ -243,7 +267,10 @@ pub(crate) fn attempt_the_origin_cleanup(
             destroyed,
         } => {
             folder.remove(own_name).map_err(|refusal| {
-                return a_refused_record(folder.path().join(own_name), refusal_words(&refusal));
+                return a_refused_record_after_the_destroy(
+                    folder.path().join(own_name),
+                    refusal_words(&refusal),
+                );
             })?;
             let line: Option<String> = destroyed
                 .as_ref()
@@ -258,7 +285,10 @@ pub(crate) fn attempt_the_origin_cleanup(
             detail,
         } => {
             folder.publish(next.as_ref()).map_err(|refusal| {
-                return a_refused_record(folder.path().join(own_name), refusal_words(&refusal));
+                return a_refused_record_after_the_destroy(
+                    folder.path().join(own_name),
+                    refusal_words(&refusal),
+                );
             })?;
             let reason: BlockReason = next
                 .block

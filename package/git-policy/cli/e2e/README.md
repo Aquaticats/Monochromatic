@@ -2081,8 +2081,9 @@ and the arms themselves,
 which are the one test
 `binary_zfs_step_21_guest_tests.rs` holds,
 reached through the crate's own guest-arm files beside it.
-No task runs this driver,
-so a round that needs these arms runs it by hand.
+`mise run //package/git-policy/cli:e2e:zfs-step-21-arms` runs this driver in a
+throwaway guest,
+and a round that needs these arms runs that task rather than the file by hand.
 
 The arms add worktrees on the step 19 design's layout,
 which the guest makes rather than finds because the owner's migration has not
