@@ -507,6 +507,8 @@ fn quick_terms(
         },
         notices,
         on_a_landing: false,
+        connected_window: crate::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW,
+        window_variable: crate::child_class::CHILD_WAIT_VARIABLE,
     };
 }
 

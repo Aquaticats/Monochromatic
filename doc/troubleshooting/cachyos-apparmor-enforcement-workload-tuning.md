@@ -3738,3 +3738,48 @@ so it is the first file to read for this message.
 [logind-osindications-bus-error]: https://github.com/systemd/systemd/blob/63511d7283d7d0e2a2fc28075481afaf1a7be8f5/src/libsystemd/sd-bus/bus-error.c#L112-L114
 [logind-osindications-profile]: https://github.com/roddhjav/apparmor.d/blob/5c34009a6ea104831c9a91a578f9255dbb289fe2/apparmor.d/groups/systemd/systemd-logind#L133
 [logind-osindications-profile-main]: https://github.com/roddhjav/apparmor.d/blob/53241c5c324cd545d864b0b669d83104bce51c65/apparmor.d/groups/systemd/systemd-logind#L133
+
+## Batch of 2026-11-29T07:22:47-05:00: Git's credential store may write this repository's LFS token file
+
+### What was denied
+
+The audit log,
+twice,
+for two tries of `git credential approve` with the helper `store --file <home>/.config/monochromatic-lfs/credentials`:
+
+```text
+apparmor="DENIED" operation="mknod" class="file" profile="git" name="/home/user/.config/monochromatic-lfs/credentials.lock" comm="git" requested_mask="c" denied_mask="c"
+```
+
+Git answered `fatal: unable to get credential storage lock in 1000 ms: Permission denied`,
+on its standard error,
+which the first try had discarded:
+`git credential approve` itself ended 0,
+and only `git credential fill` ending 128 showed that nothing was stored.
+
+### What was applied
+
+Appended to `/etc/apparmor.d/local/git`,
+with a dated comment that names `doc/troubleshooting/lfs-credential-in-url.md`,
+and loaded with `apparmor_parser --replace /etc/apparmor.d/git`:
+
+```text
+owner @{HOME}/.config/monochromatic-lfs/ r,
+owner @{HOME}/.config/monochromatic-lfs/credentials rw,
+owner @{HOME}/.config/monochromatic-lfs/credentials.lock rwl -> @{HOME}/.config/monochromatic-lfs/credentials,
+```
+
+A copy of the file as it stood is `/etc/apparmor.d/local/git.before-the-lfs-credential-store-2026-11-29`.
+
+### Proof
+
+After the reload `git credential approve` stored the pair,
+`git credential fill` answered with it,
+the store file has mode 600,
+and the audit log holds no further denial that names the folder,
+through a rotation that rewrote the file once more and two pushes through `git-lfs` that read it.
+
+### What it leaves
+
+A helper that stores a credential anywhere else under the account's home meets the same denial.
+The rule names this one file on purpose.

@@ -3757,6 +3757,10 @@ and it stands as a part of its own so the section's questions stay questions.
 It is unapproved and non-final,
 written by an agent,
 and the owner declares it complete.
+Its first version was read by a gate read of 2026-11-29,
+and this revision is the reading of that gate read:
+every finding is carried into "What the gate read found in this part",
+with what this revision does about it.
 
 The owner's rule,
 whole
@@ -3782,25 +3786,333 @@ the billing passage),
 so every figure is read from the round's own `mvm` lines.
 Every figure is one run,
 named with the machine that produced it,
-and read from that machine's own files in
-`doc/planning/mvm-guest-memory-held-for-a-rounds-life-evidence/`.
+and read from that machine's own files,
+which are in `doc/planning/mvm-guest-memory-held-for-a-rounds-life-evidence/`.
 Each arm ran in the same hours as a control arm of today's route:
 the round's own runs began at 02:56Z and ended at 07:25Z on 2026-11-29,
 and no arm ran more than two and a half hours from a control.
-The controls' spread is stated with them:
-the two inside control runs differ by 0.1 minutes,
-so a difference smaller than that is no finding,
-and the two outside control runs that ran the arm differ by 1.2 minutes.
+No arm alternated with its control,
+so every figure here is a window beside another window in the same hours,
+never a ratio to a control run between the arms.
 This machine is shared with other rounds:
-each container build's own file names the load it started under,
+each of the four container builds that ran with no machine of their own has a `*-host-load-before.txt` file,
 and the spread of the one-job builds is what a job count's figure is held beside.
 
+**What the evidence covers,
+and what it does not.**
+Every arm measured here is one driver's one arm:
+the lock driver's `zfs_managed_lock_guest`,
+which is one test of 1,397 (`1396 filtered out`,
+`fm-o7-guest-lock-arm-direct.log.txt`),
+run from the narrowed target `--test native_binary`,
+which builds two executables and peaked at 4.97 GiB in a container at four jobs.
+Seventeen other drivers under `package/git-policy/cli/e2e/` build in their guests today,
+and two of them build the library's test binary,
+which reached `AnonPages` 6.59 and 6.67 GiB at one job in a guest of the default 8,192 MiB,
+13m 59s and 14m 35s long,
+with 0.69 and 0.60 GiB left,
+in this document's part on a guest build's job count and one set of guest steps.
+One `rustc` of that build takes 7.0 GiB of a 7.76 GiB guest,
+so a guest of 15.25 GiB holds two of them and not four,
+and the four jobs derived for the lock driver's build do not carry over to them.
+The forced act's container build at one job took 1,128 s and peaked at 7.48 GiB
+(`container-build-forced-act-2026-11-28T12-07Z.txt`:
+`Finished` in 18m 09s,
+8,031,784,960 bytes).
+So wherever this part says "a round" or "the route",
+it means the lock driver's round,
+and the heavier drivers' builds are named in that sentence as measured outside only at one job,
+with the run that would settle each named in "What is still unmeasured and the run that would settle each".
+
+#### Before anything is built and after
+
+Three things follow from the owner's own rule and the standing yes without being asked,
+and are named here so that no reader takes them for open questions:
+
+- More runs of the measured shape.
+  A second and third round of `fm-o7`'s shape,
+  alternating with `fm-o6`'s,
+  are billed runs inside the standing yes,
+  and the rule counts minutes,
+  so the spread of the best route is measured rather than assumed.
+- The job count of the container build.
+  Two jobs against four is one parameter of the helper,
+  decided by the lowest processor count that keeps the build hidden behind the create,
+  the preparation and the pushes.
+- The defect in `mvm`'s clone.
+  A tool of this repository that stops at a 404 while reading an image it has just asked for
+  is this repository's to diagnose and fix,
+  not the owner's to permit.
+  What is known and what is hypothesised stand in "The preparation kept".
+
+One question must be answered before any work starts:
+**whether a guest round's test binaries are built outside the guest**.
+The record says why:
+"so no helper and no driver change is built until the owner accepts the measured design through a question",
+and the helper works at either size,
+the size being one value and the job count one parameter.
+No other question blocks work,
+though the size question is the one waiting behind it:
+the size is a value a round already names,
+the kept machine needs a design before it can be asked,
+and the snapshot needs the diagnosis first.
+
+The other three questions can wait,
+and are written after it in the order they depend on each other:
+the size a round may name,
+which decides what the kept machine and the snapshot would be worth;
+a machine kept alive between rounds;
+and a snapshot kept at the provider.
+
+#### What the gate read found in this part
+
+A gate read of the first version came back on 2026-11-29
+(`/home/user/temp/agent/gate-review-of-the-route-with-the-fewest-minutes-section-2026-11-29/keep/review.md`,
+with its probes beside it),
+reading the repository at `b7c3fd3320`.
+It is a second pass by a reader of the same vendor as this project's coordinating session,
+so it is not an independent review.
+It found three High,
+nine Medium and six Low findings,
+and its verdict was that the four questions it found were not ready to be put to the owner.
+Each finding is stated here in this reader's words,
+under the number and the rank the read gave it,
+with what this revision does about it.
+The scratch folder that holds the review expires a day after its last change,
+which is why the findings are carried here.
+
+- High 1,
+  the fewest minutes of one round,
+  alone,
+  are not the fewest minutes overall.
+  The owner's rule counts the total minutes to build and release features.
+  This part measured one round in a project with nothing else alive:
+  the listings before `fm-o5`,
+  `fm-o6`,
+  `fm-l1`,
+  `fm-i2`,
+  `fm-s1` and `fm-o7` read `no VMs found`,
+  and only `fm-i1` began with two other machines listed.
+  The read computed that once the project's 44000 MiB quota is full,
+  five `b3-8-flex` machines finish more rounds a minute than two `b3-16-flex` ones.
+  This revision recomputes that from the same figures,
+  states the quota and where it is recorded,
+  and sets the two sizes side by side beside the size question
+  (see "What each size delivers for one round and for a full quota").
+  The recommendation that `b3-16-flex` is the route with the fewest minutes is withdrawn:
+  it is the route with the fewest minutes for one round,
+  alone,
+  and the figures do not carry it for a full quota.
+
+- High 2,
+  one driver's one arm stood for every guest round.
+  The read named the arm's size,
+  the seventeen other drivers,
+  the two heavier builds' 6.59 and 6.67 GiB peaks,
+  and the fact that 463 s of the 492 s the best route gained came from a preparation that halved on four cores,
+  so the build only has to stay hidden behind it.
+  This revision says "the lock driver's arm" at every place the first version said "a guest round",
+  names the heavier builds that were not measured at four jobs,
+  and names the one run that would settle each.
+
+- High 3,
+  the four questions were not in a form the owner could answer.
+  The read found no ranking,
+  no options with how each works and what it gives up,
+  separable questions bundled into one (the outside build,
+  the size and the job count),
+  a question asking the owner to permit the repair of a defect in `mvm`,
+  and wording that could not be read without the rest of the document.
+  This revision splits them into four questions in the order they depend on each other,
+  gives each option its mechanism,
+  what it stores for good,
+  what it gives up and an example from this project's own rounds,
+  ranks them with the reason for every adjacent pair in minutes delivered,
+  and makes the clone's defect work rather than a question.
+
+- Medium 1,
+  the spread the first version reported was not the spread of its own runs.
+  It used two runs a shape and called 0.1 and 1.2 minutes the yardsticks,
+  where the committed windows of one shape range 3.0 minutes inside and 3.4 minutes outside,
+  and part of each range is harness shape rather than noise:
+  the `gb` rounds have no sampler steps and `gb-i2` has no pool,
+  arm or pull step.
+  The read also recomputed the gain as 4.8 to 8.2 minutes rather than 8.2,
+  and found the outside control ending 2h08m before the best arm began.
+  This revision restates both spreads from every committed window of the shape
+  (see "The control arms and the spread of every committed window"),
+  gives the gain as 4.8 to 8.2 minutes,
+  and says that no arm alternated with its control.
+
+- Medium 2,
+  figures with no committed line,
+  and load averages that disagree with the files.
+  The read found no container-build log in the folder for `fm-o2`,
+  `fm-o3` or `fm-o4`
+  (832.3,
+  763.2 and 716.7 s,
+  three of the six one-job runs),
+  no line for a 216.4 s four-job build inside `fm-k1`,
+  no load figure behind "four of the six one-job builds ran above 10",
+  a pair said to start at 2.50 where its file reads 2.75 and has no end reading,
+  and a four-job load of 1.60 where the file reads 1.31.
+  This revision drops the figures the folder holds no line for,
+  replaces the six-run spread with the three committed one-job builds' own 43.6 s,
+  states each load average from its `*-host-load-before.txt` file with no end reading claimed,
+  and keeps the one-job pair's figure as the one to trust.
+
+- Medium 3,
+  four jobs is not separated from two,
+  and the host's side of several builds is not stated.
+  The read measured the slack on `b3-16-flex` (263.9 s at four jobs,
+  110.0 s at two,
+  none at one),
+  noted that no round ran two jobs on that size,
+  that `gb-r1`'s CachyOS build left 81 ms of slack,
+  and that a batch of eighteen builds issued together would ask 72 processors,
+  and about 90 GiB,
+  of a host with 32 processors and 61.7 GiB,
+  beside the night of 2026-11-27 when fourteen rounds started together and 23 build scopes ended `oom-kill`.
+  This revision states the slack for each job count,
+  turns the job count into a helper setting with its own run named as owed,
+  states this host's capacity and what a killed build costs a round,
+  and says it does not know what the round's `gate` step checks.
+
+- Medium 4,
+  the first version said the record adopted the outside route.
+  The owner-answers record corrected exactly that:
+  "That is a criterion applied and not a design accepted",
+  and no driver pushes binaries today.
+  This revision says "the outside route at one job,
+  measured and not adopted" wherever it named an adopted route,
+  and quotes the correction.
+
+- Medium 5,
+  the two floors were computed by different rules.
+  The kept machine's sum put the build on the path and the snapshot's floor left it off,
+  so the snapshot's 2.0 minutes was a window with no build in it.
+  The read recomputed about 220 s of billed window with the create issued alongside the build,
+  and about 260 s on the clock from the build's issue,
+  and noted that the only kept preparation was on `b3-8-flex` while the floor used `fm-o7`'s `b3-16-flex` window,
+  and that a clone that names no size takes the default floors of 4 vCPUs and 8 GiB
+  (`package/mvm/cli/src/backend/size-request.ts`,
+`DEFAULT_FLOOR_VCPUS` and `DEFAULT_FLOOR_MEMORY_GIB`).
+  This revision recomputes both floors from the same rule,
+  states both the billed window and the clock,
+  and says at which size a clone of `fm-s1` would be made.
+
+- Medium 6,
+  the kept snapshot's stated cause,
+  need and bound did not hold up.
+  The two clones failed 2.2 s after the snapshot line,
+  not "6 to 12 s after the snapshot was requested";
+  the 404 is a committed line,
+  but that it means "not listed yet" is this reader's hypothesis;
+  retrying it would not deliver a kept snapshot,
+  because the wait gives up at 120 s,
+  the clone deletes its snapshot as its scope exits
+  and `destroy --all` sweeps every `mvm-` snapshot;
+  and the first version's own quotation of the provider prices snapshots per GB per month,
+  against the standing yes's "hourly billing and never monthly".
+  This revision states the times as committed,
+  separates what is known from what is hypothesised,
+  names the four pieces of work a kept snapshot needs,
+  and puts the monthly billing beside the bound.
+
+- Medium 7,
+  the kept machine's "what a yes changes for good" was not said.
+  The read named the upkeep (2.35 and 4.31 CAD a day),
+  the isolation a kept machine gives up (the arms test ZFS pools,
+  clones and locks),
+  the standing yes's own cleanup duty,
+  the quota's arithmetic,
+  and the fact that a kept machine's round is the one that wins when the quota is full.
+  This revision says each of those beside the question,
+  and states what one round leaves for the next.
+
+- Medium 8,
+  three machines have no destroy line and no billed window.
+`fm-s1`,
+  `fm-o1` and `fm-o4` have no `*-mvm-destroy.log.txt` in the folder,
+  and `fm-o4`'s round ended on an unsettled wait.
+  The read noted,
+  from the measuring round's own report,
+  that each was destroyed by name,
+  so what is missing is the line and not the deletion.
+  This revision says so,
+  gives no billed window for those three,
+  and states what a round costs when it stops before its arm (`fm-o2` and `fm-o3`).
+
+- Medium 9,
+  the preparation is three quarters of the winning window and the first version never opened it.
+  It is 370.8 s of `fm-o7`'s 491.1 s,
+  and the outside arm does not use the guest's compiler.
+  This revision says the preparation is 0.75 of the window,
+  states that nothing here shortens it except a kept state,
+  and names the two ways that would need no bound changed as unmeasured work.
+
+- Low 1,
+  the listed steps sum to more than the window,
+  not less.
+  They sum to 49.8 and 54.2 s more,
+  because the first part of a create is `BUILD` and is not billed.
+  Corrected.
+
+- Low 2,
+  "30 to 60 times" and "under 50 s on either route" did not hold.
+  The tail is 42.0 to 56.5 s over the six tables,
+  and the preparation and build are 14.1 to 43.4 times it.
+  Restated with the measured ratios.
+
+- Low 3,
+  small figure and citation slips.
+`createSnapshot` is declared at `api-resources.ts:378` and the clone at `lifecycle.ts:337`;
+  the wide build's release step started at 05:42:56Z;
+  its peak is 9.60 GiB;
+  the narrowed build's four-job tarball is 20,544,814 bytes;
+  the job count's memory gain is 0.36 GiB;
+  the lowest committed preparation on `b3-8-flex` is 671.3 s;
+  the delete's own wait is 15.6 to 22.1 s;
+`fm-o3`'s 500 is on a `GET .../instance` call in `fm-o3-guest-build.log.txt`.
+  All corrected.
+
+- Low 4,
+  the size is not one field in the guest's `meta.json`.
+  Nothing under `package/mvm/cli/src/backend/ovh/` touches a `meta.json`,
+  which belongs to local guests;
+  a round names the size with `MVM_OVH_FLAVOR` in front of its task command
+  (`package/git-policy/cli/e2e/README.md`).
+  Corrected:
+  what a yes stores is one value in each brief or task command.
+
+- Low 5,
+  money was given by the hour only.
+  A round costs CA$0.0245 (`fm-o7`),
+  CA$0.0268 (`fm-o6`),
+  or CA$0.0213 (`gb-o7`,
+  at the hourly price the same size's other create lines state),
+  against CA$0.0526 for the inside control.
+  The per-round money is stated beside the hourly ratio.
+
+- Low 6,
+  two comparators were mislabelled.
+`fm-l1` built inside at four jobs,
+  not at one;
+  and no inside round ran two jobs on `b3-8-flex`,
+  where the first version's own rule (memory,
+  capped by processors) allows two.
+  Both corrected,
+  and the inside route at two jobs on `b3-8-flex` is named as unmeasured.
 #### What a round's minutes are made of today
 
 A round is a sequence of steps and almost none of them overlap.
 Its minutes are the machine's billed window,
 which begins a few seconds inside the create and ends with the delete,
-so the steps below come to slightly less than a window when they are added up.
+and the steps below come to slightly **more** than the window when they are added up,
+because the create's first part is `BUILD`,
+which is not billed:
+1,809.0 s of steps against a 1,759.2 s window inside,
+and 835.1 s against 780.9 s outside.
 
 The inside route,
 the one every driver under `package/git-policy/cli/e2e/` runs today,
@@ -3857,98 +4169,110 @@ the preparation and the pushes.
 Everything else is one step after another,
 and the machine bills through all of it.
 
-Two steps are worth an arm and the rest are not:
-the preparation and the build are 30 to 60 times the tail of a round,
-which is the pool,
+Two steps are worth an arm and the rest are not.
+The pool,
 the arm,
-the pull and the destroy together and comes to under 50 s on either route.
+the pull and the destroy together come to 42.0 to 56.5 s over the six step tables of this round,
+and the preparation and the build are 14.1 to 43.4 times that:
+43.4 on `fm-i1`'s inside round at one job,
+32.8 on `fm-i2`'s,
+14.8 and 14.1 on `fm-o6`'s and `fm-l1`'s,
+and 8.1 on the outside route on `b3-16-flex`,
+where the build is a container's own 214.3 s and the preparation 370.8 s.
 So the arms below are the preparation (kept rather than repeated),
 the size the build runs on,
 the job count of the build on either side,
 and the number of target sets one build has to make.
 
-#### The control arms, and their spread
+#### The control arms and the spread of every committed window
 
-The control of today's inside route is the lock driver's own arm with its crate built in the guest at one job,
-run twice on `b3-8-flex` in the same hours as the arms below:
+The control of today's inside route on `b3-8-flex` is the lock driver's own arm,
+with its crate built in the guest at one job.
+Three committed windows of that shape exist:
 
 - `fm-i1`:
-  a billed window of 1,934.2 s,
-  or 32.2 minutes,
-  of which the create is 84.0 s,
-  the preparation 765.5 s,
-  the source push 15.1 s,
-  the crate build 1,056.2 s (the guest's own `cargo` line reads `16m 59s`),
-  the pool 4.7 s,
-  the arm 4.7 s and the destroy 27.8 s (`fm-i1-steps-table.txt`);
+  1,934.2 s,
+  or 32.2 minutes (`fm-i1-steps-table.txt`);
 - `fm-i2`:
   1,937.7 s,
-  or 32.3 minutes,
-  of which the create is 90.8 s,
-  the preparation 758.3 s,
-  the crate build 1,045.4 s
-  (the guest's `cargo` reads `16m 39s`) and the destroy 33.1 s (`fm-i2-steps-table.txt`).
+  or 32.3 minutes (`fm-i2-steps-table.txt`);
+- `gb-i2`:
+  1,759.2 s,
+  or 29.3 minutes (`gb-i2-inside-lock-create-and-destroy.txt`).
 
-The two differ by 3.5 s,
-so this round's inside control has a spread of 0.1 minutes,
-and the section's own `gb-i2` reading of 29.3 minutes sits 3 minutes below both.
-The arm passed on both machines with all fifteen `LOCK` lines and no line starting with `SKIP`
-(`fm-i1-lock-arm.log`,
-`fm-i2-lock-arm.log`).
+The three range 3.0 minutes,
+of which 3.5 s is the difference between the two `fm` runs.
+The gap to `gb-i2` is harness shape as well as noise:
+that round ran no sampler step,
+no pool,
+no arm and no pull,
+so its steps are not the same list as the two later runs'.
+So the yardstick for this route is 3.0 minutes over the committed windows,
+and no more than that.
 
-The control of today's outside route,
-the route the record adopted for now,
-is the same arm from a test binary this host built at one job,
-with the build issued just before the create:
-`fm-o6` billed 983.6 s,
-or 16.4 minutes,
-of which the create is 80.2 s,
-the preparation 833.8 s,
-the two pushes 22.5 s,
-the unpack and the pool 15.5 s,
-the arm 8.4 s and the destroy 31.9 s,
-while the container build took 590.2 s and the round never waited for it
-(`fm-o6-steps-table.txt`,
-`fm-o6-container-build.log`).
-The arm passed with its fifteen `LOCK` lines in 0.61 s (`fm-o6-guest-lock-arm-direct.log`).
-A second run of the same shape,
-`fm-o5`,
-billed 909.4 s,
-or 15.2 minutes,
-and its arm passed with `1 passed` in 0.62 s,
-but its log held none of the fifteen `LOCK` lines,
-because that run started the test binary without libtest's `--nocapture`
-and libtest held the test's own output back
-(`fm-o5-guest-lock-arm-direct.log`).
-Its minutes are a reading of the route and its markers are not,
-so it is quoted for its window and not as a passing arm.
+The control of the outside route at one job on `b3-8-flex`
+(the route measured and not adopted,
+see "What the gate read found in this part",
+Medium 4) has four committed windows:
+
+- `gb-o7`:
+  780.9 s,
+  13.0 minutes (`gb-o7-outside-lock-create-and-destroy.txt`);
+- `gb-r1`:
+  836.8 s,
+  13.9 minutes,
+  with a 836.5 s container build of the CachyOS image and `cargo-zigbuild` that the round waited 81 ms for
+  (`gb-r1-create-and-destroy.txt`,
+  `gb-r1-overlapped-steps.txt`);
+- `fm-o5`:
+  909.4 s,
+  15.2 minutes,
+  whose arm passed with `1 passed` in 0.62 s but whose log held none of the fifteen `LOCK` lines,
+  because that run started the test binary without libtest's `--nocapture`
+  (`fm-o5-guest-lock-arm-direct.log.txt`);
+- `fm-o6`:
+  983.6 s,
+  16.4 minutes,
+  its arm green with its fifteen `LOCK` lines in 0.61 s (`fm-o6-guest-lock-arm-direct.log.txt`).
+
+The four range 3.4 minutes,
+and the `gb` pair differs from the `fm` pair in harness shape as well:
+the `fm` rounds have a sampler step and a sampler pull,
+about 23 to 27 s together.
+So a difference between arms on this route smaller than 3.4 minutes is no finding,
+and of the two runs the first version compared (74.2 s apart,
+1.2 minutes) neither set the yardstick.
 
 A machine whose step failed early bills for no arm at all:
 `fm-o2` billed 798.9 s,
 because its round stopped at the unpack after the whole preparation,
 and `fm-o3` 134.1 s,
-because the provider answered its preparation with a 500 and the recipe stopped,
-and each was destroyed by name within seconds of the failure,
+because the provider answered a `GET .../instance` call with a 500 and the recipe stopped
+(`fm-o3-guest-build.log.txt`);
+each was destroyed by name within seconds of the failure,
 which is what the standing yes asks of a run
 (`fm-o2-mvm-destroy.log`).
+Three machines of that round left no destroy log in the folder,
+`fm-s1`,
+`fm-o1` and `fm-o4`,
+so the folder gives no billed window and no delete wait for them.
+What a failed round costs is its billed window until its destroy plus a rerun,
+and `fm-o2`'s 798.9 s is that cost for a round that stops at the unpack.
 
 #### The preparation kept
 
 The backend can start a machine from another machine's snapshot,
 and the means `mvm` offers for it is `mvm create --from <source>`,
 which `ovhClone` runs as four calls:
-a snapshot of the running source
-(`createSnapshot`,
-`package/mvm/cli/src/backend/ovh/api-resources.ts:365`),
-a wait for that snapshot to become a bootable image
-(`waitForSnapshotReady`,
-`package/mvm/cli/src/backend/ovh/instances.ts:510`),
-a create that boots the snapshot's image identifier
-(`createInstance`,
-whose `imageId` the schema describes as "a system image or a snapshot",
-the same file at `:107`),
-and a delete of the snapshot once the clone is made
-(`package/mvm/cli/src/backend/ovh/lifecycle.ts:318`).
+a snapshot of the running source,
+a wait for that snapshot to become a bootable image,
+a create that boots the snapshot's image identifier,
+and a delete of the snapshot once the clone is made.
+The four stand in `package/mvm/cli/src/backend/ovh/`:
+`createSnapshot` is declared at `api-resources.ts:378`,
+`waitForSnapshotReady` at `instances.ts:510`,
+`createInstance` takes an `imageId` the schema describes as "a system image or a snapshot" (`api-resources.ts:107`),
+`ovhClone` is declared at `lifecycle.ts:337` and deletes its snapshot as its scope exits at `:379`.
 
 Measured:
 the preparation was made once and kept,
@@ -3957,7 +4281,7 @@ whose create was 84.1 s and whose preparation was 760.6 s
 (`fm-s1-steps-table.txt`),
 and the clone was then asked for twice.
 Both attempts failed at the same call,
-6 to 12 s after the snapshot was requested:
+2.2 s after the snapshot was requested:
 
 ```text
 # fm-k1-step-clone.out: the clone's own line, 2026-11-29T06:35:42Z
@@ -3969,23 +4293,55 @@ mvm: OVHcloud GET /v1/cloud/project/<project>/image/<instance id> answered 404: 
 mvm: OVHcloud GET /v1/cloud/project/<project>/image/<instance id> answered 404: Object not found
 ```
 
+The clone steps themselves took 8.7 and 12.0 s,
+and the second attempt made a fresh snapshot,
+so it adds nothing about timing.
+
+**What is known,
+and what is a hypothesis.**
+Known,
+from the committed lines above:
+`mvm` asked for a snapshot of `fm-s1` and then read an image identifier
+that the provider answered with a 404,
+twice,
+2.2 s after each request.
+Known,
+from the source:
+that read is inside `waitForSnapshotReady`,
+which has no answer for a 404 and gives up at 120 s (`SNAPSHOT_TIMEOUT_MS`) and then tries to boot the image anyway;
+`ovhClone` needs a live source and deletes its snapshot as its scope exits;
+and `ovhDestroyAll` sweeps every snapshot whose name starts with `mvm-` (`lifecycle.ts:551`).
+Hypothesis,
+and nothing here can test it without a call to the provider:
+that the 404 means "not listed yet" rather than "never served there".
+Also unshown:
+whether the project's image list holds its own private snapshots,
+which is what would decide whether a create can boot one by name,
+because `selectImage` matches the images it is offered by name (`images.ts:278` and its `matchesShorthand`).
+
 So on this project a machine could not be started from a kept snapshot by any command `mvm` has,
 and the time from a create's issue to a guest that can run the arm is not measured for that route.
-What it would need is one of two things:
-a read of the snapshot image that treats a 404 as "not listed yet" and keeps asking,
-which is what the wait above does with every status but a 404;
-or a create that boots an image identifier,
-which `selectImage` cannot take today,
-because it matches the images it is offered by name
-(`package/mvm/cli/src/backend/ovh/images.ts:278` and its `matchesShorthand`),
-and a command that snapshots and keeps the snapshot,
-which nothing runs,
-because `ovhClone` deletes it as its scope exits.
-The provider's own billing guide prices what keeping one would cost:
+Keeping one needs four pieces of work,
+not the one the first version named:
+
+1. a read of the snapshot image that treats a 404 as "not listed yet" and keeps asking;
+2. a wait that fits a 50 GB image,
+   where today's gives up at 120 s;
+3. a command that snapshots and keeps the snapshot,
+   which nothing runs,
+   because `ovhClone` deletes it as its scope exits;
+4. an exemption for that snapshot from `destroy --all`'s sweep of every `mvm-` snapshot.
+
+That is work,
+and the defect in the read is the first piece,
+not the whole of it.
+The provider's own billing guide prices what keeping one would cost,
+in this document's own quotation of it:
 "Both snapshots and images of instances (excluding the catalogue of images supplied by OVHcloud) are billed at a flat
 rate per GB per month,
 regardless of the original instance and image type"
 (`https://docs.ovhcloud.com/en/guides/public-cloud/cross-functional/analyze-billing`).
+The rate itself is in no record this round read.
 
 The other way to keep a preparation is to keep the machine,
 and it was measured,
@@ -4004,22 +4360,24 @@ and a round ran on it with no create and no preparation:
 - the sampler's pull:
   11.6 s;
 - the round's clock from its first step to its last:
-  1,110 s,
+  1,110.3 s,
   or 18.5 minutes
   (`fm-s1-steps-table.txt`,
   whose later steps are that round).
 
 The arm passed with its fifteen `LOCK` lines in 0.58 s (`fm-s1-lock-arm.log`).
 What the kept state costs to keep is the machine's own hour,
-CA$0.097985,
-or CA$0.00163 a minute,
-for as long as it stands;
-and what it costs to make again when the recipe's preparation changes is
-one create and one preparation,
-844.7 s measured on `fm-s1`,
+CA$0.097985 on `b3-8-flex` and CA$0.179685 on `b3-16-flex`,
+which is CA$2.35 and CA$4.31 a day for as long as it stands;
+and what it costs to make again,
+when the recipe's preparation changes,
+is one create and one preparation,
+844.8 s measured on `fm-s1`,
 plus whatever the change itself costs.
-A machine kept alive holds one of the five `b3-8-flex` places the project's 44000 MiB quota allows,
-which is the bound the part below prices.
+A machine kept alive holds one of the five `b3-8-flex` places Canada's 44000 MiB quota allows,
+or two of them if it is a `b3-16-flex` machine,
+and across the regions it holds one of a region's places,
+which is the bound priced under "What each size delivers for one round and for a full quota".
 
 #### A larger size, building inside at more jobs
 
@@ -4030,16 +4388,19 @@ so the same in-guest build ran on the next flexible size up,
 16000 MiB of memory,
 50 GB of disk,
 CA$0.179685 an hour),
-in `fm-l1`.
+in `fm-l1`,
+at four jobs.
 
 The job count is derived from the size,
 not chosen:
-the one-job build's own peak on `b3-8-flex` was `AnonPages` 2,646,952 kB (2.52 GiB)
-(`fm-i1-memory-peaks.txt`),
+the one-job build's own peak on `b3-8-flex`,
+from `fm-i1-memory-peaks.txt`,
+was `AnonPages` 2,646,952 kB (2.52 GiB),
 a reserve of 2.0 GiB is left for the rest of the guest and the page cache `MemAvailable` counts,
 and the machine's 15,989,964 kB of `MemTotal` (15.25 GiB) therefore holds five jobs,
 which its four virtual CPUs cap at four.
-So this arm builds at `--jobs 4`.
+So this arm builds at `--jobs 4`,
+and it is the only inside build measured at four jobs.
 
 Measured (`fm-l1-steps-table.txt`,
 one run):
@@ -4048,12 +4409,12 @@ one run):
   90.7 s;
 - the preparation:
   411.3 s,
-  against 758 to 766 s on two cores;
+  against 758.3 and 765.5 s on two cores;
 - the source push:
   9.4 s;
 - the crate build:
   354.5 s (the guest's `cargo` reads `5m 02s`),
-  against 1,045 to 1,056 s on two cores at one job;
+  against 1,045.4 and 1,056.2 s on two cores at one job;
 - the pool,
   the arm,
   the pull and the destroy:
@@ -4067,10 +4428,15 @@ one run):
 
 The guest's own samples put the build's peak at `AnonPages` 3,028,992 kB (2.89 GiB),
 its `MemAvailable` never below 12,423,556 kB (11.85 GiB),
-and its swap file untouched (`fm-l1-memory-peaks.txt`,
-73 samples of the build).
-Four jobs therefore hold 0.37 GiB more than one job did and leave 11.85 GiB free,
-which is why the job count could go further on a larger size and why nothing here says it helps.
+and its swap never written to:
+73 samples fall in the build window,
+the first has no swap file yet,
+and no sample after it has `SwapFree` below `SwapTotal`
+(`fm-l1-memory-peaks.txt`).
+Four jobs therefore hold 0.36 GiB more than one job did and leave 11.85 GiB free,
+so on this size the job count was capped by the virtual CPUs and not by memory;
+whether a fifth job would help is not measured,
+and the two heavier drivers' builds would not fit four `rustc`s of 7.0 GiB in this machine at all.
 The arm passed with its fifteen `LOCK` lines (`fm-l1-lock-arm.log`).
 
 #### The container build at more jobs
@@ -4084,34 +4450,31 @@ and the container's own `memory.peak` is what is read.
 A round asks for these with `--cpus 2` at one and two jobs and `--cpus 4` at four,
 and its `--memory` is 10 to 12 GB.
 
-The one-job builds,
-six runs,
-are the control:
+The one-job builds are the control,
+and the folder holds the logs of three:
 
 - `fm-o6`'s round:
   590.2 s whole,
   the compiler 9m 19s,
   `memory.peak` 4,957,380,608 bytes (4.62 GiB);
-- `container-lock-1-job-pair`:
+- `container-build-lock-1-job-pair`:
   608.9 s whole,
   the compiler 9m 36s,
   4,834,955,264 bytes (4.50 GiB),
-  started at a load average of 2.50 and ended at 1.57;
+  started at a load average of 2.75
+  (`container-build-lock-1-job-pair-host-load-before.txt`);
 - `fm-o5`'s round:
   633.8 s whole,
   the compiler 9m 55s,
-  3,759,198,208 bytes (3.50 GiB);
-- `fm-o4`'s round:
-  716.7 s whole,
-  the compiler 11m 11s,
-  3,418,079,232 bytes (3.18 GiB);
-- `fm-o3`'s round:
-  763.2 s whole,
-  3,110,588,416 bytes (2.90 GiB);
-- `fm-o2`'s round:
-  832.3 s whole,
-  the compiler 13m 07s,
-  3,024,736,256 bytes (2.82 GiB).
+  3,759,198,208 bytes (3.50 GiB).
+
+Three further one-job builds of the same shape ran in that round,
+and their own logs are not in the folder,
+so this part states no figure from them.
+The three committed runs spread 43.6 s,
+and the only load reading beside a one-job build is the pair's,
+2.75;
+the folder holds no reading of the load any of them ended at.
 
 Two job counts above one were measured,
 each one run:
@@ -4125,27 +4488,37 @@ each one run:
   232.6 s whole,
   the compiler `3m 19s`,
   `memory.peak` 5,339,062,272 bytes (4.97 GiB),
-  at a load average of 1.60 (`container-build-lock-4-jobs-container-build.log`);
-- and the same four-job build inside `fm-k1`'s round:
-  216.4 s whole.
+  at a load average of 1.31 (`container-build-lock-4-jobs-container-build.log`).
 
 The narrowest comparison is the pair in one window:
 608.9 s at one job against 368.2 s at two,
-in the same two hours and under the same load,
-a ratio of 0.60;
+their builds started at 05:22:11Z and 05:13:27Z,
+nine minutes apart,
+a ratio of 0.60,
+at load averages of 2.75 and 2.50;
 and four jobs take 232.6 s of the same window,
-a ratio of 0.38.
-The gap between one job and two is 241 s,
-which is as large as the whole 242 s spread of the six one-job runs,
-so the job count's saving is a finding at the size of the spread and no smaller;
-the gap between one job and four is 376 s,
-and it exceeds that spread.
+a ratio of 0.38,
+at 1.31.
+The gap between one job and two is 240.7 s,
+which is 5.5 times the 43.6 s spread of the three committed one-job runs of this round,
+and the gap between one job and four is 376.2 s.
 What the arms do not separate is load from job count:
-the six one-job runs' own spread comes from this machine's other rounds,
-not from a stated change,
+the three one-job runs' own spread comes from this machine's other rounds,
 so the pair run in one window is the figure to trust and the single runs beside it are context.
 No arm measured a second build beside the first,
 and none ran two builds at once.
+This host has 32 processors (`nproc --all`) and 61.7 GiB of memory,
+with 21.6 to 23.1 GiB available before each build (the same `*-host-load-before.txt` files),
+so one round's build takes 4 processors and about 5 GiB for 233 to 633 s;
+a set of builds issued together is what the night of 2026-11-27 holds,
+when fourteen rounds started together and "23 build scopes ended `oom-kill` between 22:34 and 23:20"
+(`doc/handover/questions-for-the-owner.md`,
+the night's record),
+and a killed build costs a round its billed minutes until its destroy and a rerun.
+
+Each `fm` steps table also begins with a `gate` step of 4.0 to 8.2 s.
+What that step checks is not read by this round,
+so this part says nothing about a shut gate.
 
 #### One build for every driver
 
@@ -4158,7 +4531,7 @@ The narrowed build:
 232.6 s whole,
 `memory.peak` 4.97 GiB,
 two executables,
-and a 20,544,866-byte artifacts tarball.
+and a 20,544,814-byte artifacts tarball.
 
 The wider build (`container-build-wide-4-jobs-container-build.log`):
 
@@ -4166,25 +4539,25 @@ The wider build (`container-build-wide-4-jobs-container-build.log`):
   516.5 s;
 - the release tests and bins:
   `cargo` reads `5m 11s`,
-  from 05:43:00Z to 05:48:08Z;
+  from 05:42:56Z to 05:48:08Z;
 - the debug library tests:
   `cargo` reads `2m 43s`,
   from 05:48:08Z to 05:50:52Z;
 - `memory.peak`:
-  10,310,918,144 bytes (9.61 GiB),
-  nearly twice the narrowed build's 4.97 GiB and above the 8 GiB a `b3-8-flex` machine holds;
+  10,310,918,144 bytes (9.60 GiB),
+  1.93 times the narrowed build's 4.97 GiB and above the 8 GiB a `b3-8-flex` machine holds;
 - the executables:
   six,
   in both profiles,
   against the narrowed build's two;
 - the artifacts tarball:
   130,564,120 bytes,
-  6.4 times the narrowed pair's,
+  6.36 times the narrowed pair's,
   which a round would push into its guest at the rate the section measured for 35,041,511 bytes,
   13.2 s.
 
-So one build for every driver costs 2.2 times the narrowed build's wall time and 1.9 times its peak,
-and 6.4 times its push,
+So one build for every driver costs 2.22 times the narrowed build's wall time and 1.93 times its peak,
+and 6.36 times its push,
 which is the price of the owner's "once per commit" in this section's shape.
 It gives up each driver's narrowed target as well:
 the narrowed build is what fits a small machine as a guest build,
@@ -4201,7 +4574,7 @@ the pushes,
 the wait for a build that outlasts them,
 the tail steps and the delete's own wait,
 and the delete's wait is that of the machine's own size in the runs that measured it,
-16 to 21 s.
+15.6 to 22.1 s.
 
 - The outside build at four jobs on `b3-8-flex`.
   Computed from `fm-o6`'s steps and the four-job build:
@@ -4210,58 +4583,68 @@ and the delete's wait is that of the machine's own size in the runs that measure
   so the round's window is the control's 16.4 minutes and no fewer.
   This is what the job count buys on this size:
   nothing,
-  because the preparation already outlasts every build measured here.
+  because the preparation already outlasts every build measured here
+  (957.4 s from the create's issue to the artifacts push,
+  against 608.9 s at one job).
 - The inside build at four jobs on `b3-16-flex`,
   kept preparation.
   Not computable:
   the create from a kept snapshot never ran.
 - The machine kept alive,
   with the four-job outside build.
-  Computed from `fm-s1`'s kept round and `container-lock-4-jobs`:
-  the source push 14.7 s,
-  the containers' 232.6 s (of which the push covers 14.7 s),
-  then the unpack,
-  the pool,
-  the arm and the pull of its log,
-  23.4 s measured on the outside route,
-  and no create and no delete of a machine of the round's own:
-  about 256 s,
+  Computed from `fm-s1`'s kept round and `container-build-lock-4-jobs`:
+  the 232.6 s build,
+  the artifacts push of 6.0 s and the tail measured on `fm-o7` (28.1 s),
+  with no create and no delete of a machine of the round's own:
+  260.8 s,
   or 4.3 minutes of the round's clock,
   with the kept machine's own hourly charge running underneath it.
+  That is a clock from the first step to the last,
+  not a billed window,
+  and it is not the same measure as the 8.2 minutes beside it.
 - The machine kept alive,
   with the inside build at one job:
   measured,
-  1,110 s,
+  1,110.3 s,
   or 18.5 minutes (`fm-s1`).
+#### Which route takes the fewest minutes for one round and by how much
 
-#### Which route takes the fewest minutes, and by how much
-
-All of these are one run each on `b3-8-flex` unless the size is named,
-and each ran beside a control in the same hours:
+All of these are one run each,
+the size named where it is not `b3-8-flex`,
+and each is a billed window beside another in the same hours,
+never a ratio to a control run between the arms:
 
 - the inside build at one job,
   `b3-8-flex`:
   32.2 and 32.3 minutes,
-  the control (`fm-i1`,
-  `fm-i2`);
-- the inside build at one job,
+  and 29.3 in an earlier round of the same shape (`fm-i1`,
+  `fm-i2`,
+  `gb-i2`);
+- the inside build at four jobs,
   `b3-16-flex`:
   14.9 minutes (`fm-l1`),
-  17.3 minutes fewer than the control;
+  17.3 minutes fewer than `fm-i1`;
 - the outside build at one job,
   `b3-8-flex`:
-  16.4 minutes (`fm-o6`),
-  15.8 fewer than the control;
+  13.0,
+  13.9,
+  15.2 and 16.4 minutes (`gb-o7`,
+  `gb-r1`,
+  `fm-o5`,
+  `fm-o6`);
 - the outside build at four jobs,
   `b3-16-flex`:
-  8.2 minutes (`fm-o7`),
-  24.0 fewer than the control and 8.2 fewer than
-  the outside route on the size rounds name now.
+  8.2 minutes (`fm-o7`).
 
-So by the owner's rule the route with the fewest minutes is the outside build at four jobs on `b3-16-flex`:
-8.2 minutes against the control's 32.2,
-and 8.2 fewer than the route the record adopted for now.
-Its arm passed with all fifteen `LOCK` lines in 0.48 s (`fm-o7-guest-lock-arm-direct.log`),
+So the route with the fewest minutes for one round of the lock driver's arm,
+alone in the project,
+is the outside build at four jobs on `b3-16-flex`:
+8.2 minutes,
+24.0 fewer than the inside control on the size rounds name now,
+8.2 fewer than the slowest outside window of that route,
+and 4.8 to 8.2 fewer than its four committed windows,
+which is 1.4 to 2.4 times the 3.4-minute spread of those windows.
+Its arm passed with all fifteen `LOCK` lines in 0.48 s (`fm-o7-guest-lock-arm-direct.log.txt`),
 its container build took 214.3 s at a 4.87 GiB peak,
 and its window holds the create's 73.2 s,
 the preparation's 370.8 s,
@@ -4271,13 +4654,9 @@ the arm's 5.4 s,
 the pull's 4.5 s and the destroy's 29.7 s
 (`fm-o7-steps-table.txt`).
 
-How it works:
-a round names `b3-16-flex` instead of `b3-8-flex`,
-issues the container build at four jobs on this host when it issues its create,
-and pushes the binaries into the guest as the adopted route already does.
 What it stores for good:
 the size each round names,
-which is one field in the guest's `meta.json` and one word in each driver's choice of size;
+which is one value in each brief or task command that starts a round,
 and the job count in the container's words.
 What it gives up:
 three of the project's five `b3-8-flex` places,
@@ -4285,144 +4664,680 @@ because a `b3-16-flex` machine is 16000 MiB of the 44000 MiB quota and
 two of them fit where five `b3-8-flex` machines do and a third does not;
 about 1.8 times the money an hour,
 although no figure here weighs money;
-and the guarantee that a round fits the smallest size,
-since a round that needs less pays for twice the memory it uses.
+the guarantee that a round fits the smallest size;
+and,
+once the quota is full,
+rounds a minute,
+which the next part of this section measures.
 
-The other routes,
-each with how it works,
-what it stores for good and what it gives up:
+**No recommendation is made here.**
+The first version said this was the route with the fewest minutes by the owner's rule.
+It is the route with the fewest minutes for one round,
+alone.
+The owner's rule counts the minutes to build and release features overall,
+and every arm that measured this route began in a project with nothing else alive:
+the listings before `fm-o5`,
+`fm-o6`,
+`fm-l1`,
+`fm-i2`,
+`fm-s1` and `fm-o7` read `no VMs found`.
+What a full quota delivers is a different figure,
+it is stated beside the size question,
+and it orders the two sizes the same way in both states a round runs in:
+five small places finish more rounds a minute than two large ones while a create lands in Canada,
+and twenty-nine against ten once the any-region walk has merged.
 
-- The inside build at one job on `b3-8-flex`,
-  which is what every driver does today.
-  How:
-  the guest unpacks the source and runs `cargo build --release --test native_binary` itself,
-  at one job,
-  behind a 6 GiB swap file.
-  Stores for good:
-  nothing.
-  Gives up:
-  24.0 minutes of rent a round against the route above,
-  and a machine held that much longer.
-- The outside build at one job on `b3-8-flex`,
-  which the record adopted for now.
-  How:
-  the container build is issued when the create is,
-  and the guest runs the pushed test binary.
-  Stores for good:
-  a container build per commit on this machine,
-  its image,
-  and the artifacts tarball in the run's log
-  folder.
-  Gives up:
-  8.2 minutes a round against the route above,
-  and every driver's arm step as it stands.
-- The inside build at four jobs on `b3-16-flex`.
-  How:
-  the guest builds at four jobs on the larger size,
-  which the round names.
-  Stores for good:
-  the size a round names and the job count in the driver.
-  Gives up:
-  6.7 minutes a round against the route above,
-  and three of the five places the quota allows.
-- The preparation kept as a snapshot.
-  How:
-  a machine is prepared once,
-  snapshotted,
-  and each round boots a copy of the snapshot.
-  Stores for good:
-  an image at the provider,
-  billed per GB per month,
-  and a create that can name an image identifier.
-  Gives up:
-  nothing measured,
-  because the create from a snapshot does not run (`fm-k1-step-clone.out`).
-- The preparation kept as a running machine.
-  How:
-  one machine is prepared and left running,
-  and each round pushes,
-  builds and arms on it.
-  Stores for good:
-  a machine that is never deleted,
-  which the standing yes does not allow.
-  Gives up:
-  the standing yes's "each deleted by the run that made it",
-  and three of the five places a `b3-16-flex` kept machine would leave.
-- One build for every driver,
-  in the wider target set measured above.
-  How:
-  one container build makes both profiles and every test binary at one crate path,
-  and each driver's arm starts the binary it needs.
-  Stores for good:
-  a second container build per commit,
-  130,564,120 bytes of artifacts a commit,
-  and one crate path every driver moves to.
-  Gives up:
-  each driver's narrowed target,
-  2.2 times the wall time of a narrowed build,
-  and 9.61 GiB of this machine's
-  memory at the build's peak.
+#### What each size delivers for one round and for a full quota
+
+The quota is the memory of the region a create meets,
+44000 MiB in Canada today and 25 GB in each of the other eight regions,
+and where it is recorded is two places:
+the decision record's account of what the size question carried,
+`doc/decision/mvm-gains-an-ovhcloud-backend-billed-by-the-second.md`,
+"The size guest rounds name",
+which states the number while saying what five `b3-8-flex` machines fit inside;
+and the refusal OVHcloud gave a `b3-8-flex` create:
+
+```text
+# gb-o5-outside-lock-quota-refusal.txt: the create OVHcloud refused, 2026-11-28T22:33:48Z
+mvm: OVHcloud POST /v1/cloud/project/<project>/instance answered 403: Quota exceeded for ram:
+Requested 8000, but already used 40000 of 44000 ram
+```
+
+and the decision record says what the choice of `b3-8-flex` was made with beside it:
+"five fit inside the quota at once",
+and "half the cores,
+so each build takes longer than on four",
+in `doc/decision/mvm-gains-an-ovhcloud-backend-billed-by-the-second.md`,
+its part "The size guest rounds name".
+That record also holds what the quota has already cost:
+"which held two rounds of 2026-11-28 waiting more than an hour each for room,
+while other rounds' machines,
+two of them of 16000 MiB,
+filled it".
+The record's reading of the owner's rule says the rule "does not move the provider's quota",
+so the quota stands as it is and the arithmetic is the owner's to weigh.
+
+**That quota is one region's,
+and since 2026-11-29 it is not the only one.**
+The owner typed,
+while rounds ran:
+
+> For mvm:
+> quotas might be becoming a problem on ovh.
+> Make mvm use any region.
+
+and the session's reading of it,
+with the veto open,
+is that a machine `mvm` makes may stand in any region of the one project,
+every other bound of the standing yes standing as it was written
+(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+"`mvm` on OVHcloud may make its machines in any region").
+The picture that came with the words reads:
+Beauharnois (`BHS5`),
+4 of 8 servers,
+8 of 34 vCPUs and 32 GB of 44 GB of memory in use,
+so 12 GB free and one more `b3-8-flex` machine place that day;
+and eight more regions,
+each with nothing in use of 3 servers,
+6 vCPUs and 25 GB of memory.
+
+How many machines may be alive at once was asked of the owner that morning,
+and answered:
+"The quotas are the bound (Recommended)",
+whose text says:
+"I and the rounds keep no count of our own;
+a create goes to whichever region has room,
+and when every region is full the round waits",
+and that "up to 29 machines of the usual size could be alive at once"
+(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+"The provider's quotas bound the rented machines alive at once").
+So the standing yes's "at most six alive at once" is replaced by the provider's quota in each region,
+and the other bounds stand as they were written.
+
+Which bound binds first is then one answer in both states:
+the memory quota of the region a create meets.
+No count of the project's machines stands above it any more,
+so what a round queues behind is one region's free memory when a create meets that region,
+and the project's places are the sum of the regions':
+
+- In Canada alone,
+  the 44 GB of memory binds first for both sizes:
+  five `b3-8-flex` places or two `b3-16-flex` ones.
+- Across the regions together,
+  each region's own memory binds first for a create that meets it,
+  and the project's places are 29 `b3-8-flex` machines
+  (five in Canada and three in each of the other eight)
+  and 10 `b3-16-flex` ones (two in Canada and one in each other region),
+  because 16 GB does not pack twice into a region of 25 GB where 8 GB packs three times.
+
+Where a round's machine lands is two states as well.
+Today a create still lands in Canada by default,
+because the any-region walk is being built
+(`mvm-cli-the-ovhcloud-backend-makes-a-machine-in-any-region-that-has-room-and-finds-it-again-wherever-it-stands`),
+so today's state is the Canadian one.
+Once that round has merged,
+a create takes a region with room,
+and the state is the one across the regions.
+
+Side by side,
+from this part's own windows and the sizes' own memory:
+
+**In Canada alone,
+which is where a create lands today:**
+
+- `b3-8-flex`,
+  8000 MiB,
+  five places,
+  4000 MiB of the quota left over:
+  one round alone takes 16.4 minutes (`fm-o6`),
+  15.2 (`fm-o5`),
+  13.9 (`gb-r1`) or 13.0 (`gb-o7`);
+  at a full quota,
+  five machines deliver 0.305 rounds a minute at `fm-o6`'s window,
+  0.330 at `fm-o5`'s and 0.384 at `gb-o7`'s,
+  which is 18.3,
+  19.8 and 23.1 rounds an hour,
+  and eighteen equal rounds take 59.0 minutes at `fm-o6`'s window or 46.9 at `gb-o7`'s;
+  a round costs CA$0.0268 or CA$0.0248.
+- `b3-16-flex`,
+  16000 MiB,
+  two places,
+  12000 MiB of the quota left over:
+  one round alone takes 8.2 minutes (`fm-o7`);
+  at a full quota,
+  two machines deliver 0.244 rounds a minute,
+  14.7 rounds an hour,
+  and eighteen equal rounds take 73.7 minutes;
+  a round costs CA$0.0245.
+- two `b3-16-flex` and one `b3-8-flex`,
+  40000 MiB:
+  0.305 rounds a minute,
+  the same as five `b3-8-flex` machines,
+  and eighteen rounds take 59.0 minutes.
+
+Two further facts bound the Canadian arithmetic.
+A `b3-16-flex` create is refused in Canada while more than 28000 MiB of that region's quota is in use,
+so four `b3-8-flex` machines alive there block it;
+and the 4000 MiB a full Canadian quota leaves takes no machine of either size.
+
+**Across the regions together,
+which is where a create lands once the any-region walk has merged:**
+
+- `b3-8-flex`,
+  8000 MiB,
+  29 places over the nine regions:
+  at a full house,
+  1.769 rounds a minute at `fm-o6`'s window,
+  1.913 at `fm-o5`'s and 2.228 at `gb-o7`'s,
+  which is 106.1,
+  114.8 and 133.7 rounds an hour,
+  and eighteen equal rounds take 10.2 minutes at `fm-o6`'s window,
+  9.4 or 8.1;
+  a round costs CA$0.0268 or CA$0.0248.
+- `b3-16-flex`,
+  16000 MiB,
+  10 places over the nine regions:
+  at a full house,
+  1.222 rounds a minute at `fm-o7`'s window,
+  73.3 rounds an hour,
+  and eighteen equal rounds take 14.7 minutes;
+  a round costs CA$0.0245.
+
+So each size delivers what the question asks for,
+and both states order the two sizes the same way,
+by a wider margin across the regions.
+For one round alone,
+`b3-16-flex` saves 8.2 minutes and leaves the machine's memory-time per round where it was
+(130,965 MiB-minutes against 131,147).
+In Canada alone,
+`b3-8-flex` finishes more rounds a minute,
+by a factor of 1.25 to 1.57 depending on which of its committed windows stands for its round.
+Across the regions together,
+`b3-8-flex` finishes more still,
+by a factor of 1.45 to 1.82 (1.769 to 2.228 against 1.222),
+because 8 GB packs three times into a region of 25 GB where 16 GB packs once,
+so the project's 244 GB of memory holds 29 small machines and 10 large ones.
+Which of those the owner's rule asks for is a question of whether rounds queue at the quota,
+and of which state the answer is meant for;
+the count of rounds that waited for room in a recent day is owed as evidence,
+under "What is still unmeasured and the run that would settle each".
 
 #### The bounds that keep a faster route out of reach
 
-Two faster routes are visible in the measured parts and neither is crossed here.
+Two routes are faster than the measured one on paper and neither is crossed here.
+The first is kept out by a bound of the standing yes and is the owner's to change;
+the second is kept out by work of this repository's and by a bound of the standing yes that the owner has not yet read.
 
 - The machine kept alive,
   with the outside build at four jobs:
-  about 4.3 minutes of a round's clock,
-  computed above,
+  4.3 minutes of a round's clock,
+  computed under "The combinations the measured parts make",
   which is 3.9 minutes fewer than the fastest route an arm ran.
   What keeps it out of reach is the standing yes itself:
   "only machines named `mvm-*` in the one project",
-  "at most six alive at once",
-  "each deleted by the run that made it"
+  "each deleted by the run that made it",
+  and its own duty,
+  "I list the project's machines and delete leftovers when a round ends and before I end a turn"
   (`doc/decision/mvm-gains-an-ovhcloud-backend-billed-by-the-second.md`,
   "A standing yes for billed runs,
   2026-11-28").
   A kept machine is not deleted by the run that made it,
-  and the project's 44000 MiB quota allows five machines of 8000 MiB or two of 16000 MiB,
-  so a kept preparation serves at most five rounds at once where the project runs a dozen.
-  The owner would have to change both the deletion bound and the quota's arithmetic to take it.
+  and it holds one of a region's places:
+  one of five in Canada at 8000 MiB,
+  or one of three in each other region
+  (see "What each size delivers for one round and for a full quota").
+  The count of machines is no longer the owner's to keep,
+  since the quotas are the bound;
+  what the deletion bound keeps out is a machine that outlives the round that made it.
 - The preparation kept as a snapshot at the provider:
   no reading of the create from a kept snapshot exists,
-  so the only figure is a floor.
-  The fastest route's window is 491.1 s and its preparation is 370.8 s of it,
-  so a round that began from a kept preparation would be 120.3 s,
-  or 2.0 minutes,
-  if its create cost what the catalogue's create cost.
-  What keeps it out of reach is not a bound of the standing yes but a defect of `mvm`:
-  its wait for a snapshot to become an image has no answer for a 404,
-  and its create cannot name an image identifier,
-  so no command starts a machine from a kept snapshot on this backend.
+  so the only figures are floors.
+  `fm-o7`'s window is 491.1 s and its preparation is 370.8 s of it.
+  With the preparation gone the build is no longer hidden behind it,
+  so a round issuing its create alongside its build bills 205.0 s,
+  or 3.4 minutes,
+  and 220.2 s with the sampler's pull;
+  and on the clock from the build's issue the same round takes 260.2 s,
+  or 4.3 minutes,
+  which is the kept machine's own 4.3.
+  2.0 minutes is reachable only by issuing the create late,
+  when the build is nearly done,
+  which lengthens the clock to about the same 4.6 minutes.
+  What keeps it out of reach is the four pieces of work named under "The preparation kept",
+  and then the standing yes's "hourly billing and never monthly",
+  which its own quotation of the provider's guide sets against a snapshot billed per GB per month.
   What such a route would remove from each round is the preparation,
-  370.8 s on `b3-16-flex` and 650 to 834 s on `b3-8-flex`,
-  and the owner is not asked about this one because no bound of the standing yes holds it:
-  a retrying read and a create that takes an image identifier are what it needs.
+  370.8 s on `b3-16-flex` and 671.3 to 833.8 s on `b3-8-flex`,
+  and what it would add is the build's own 214.3 s no longer hidden.
 
-#### What is still unmeasured
+The snapshot's floor is also conditional on a first boot from a copied image costing what the catalogue's create costs,
+which nothing measured,
+and on a clone of `fm-s1` being made at a size nothing names:
+`fm-s1` is a `b3-8-flex` machine,
+and a clone that names no size takes the default floors of 4 vCPUs and 8 GiB
+(`package/mvm/cli/src/backend/size-request.ts`),
+which no committed listing shows it being made on.
 
-- The create from a kept snapshot,
-  and with it every combination that begins with one.
-- A second run of the fastest route,
-  `fm-o7`,
-  and of the large size's inside build,
-  `fm-l1`:
-  one run each,
-  and the spread of the outside route's own controls is 1.2 minutes.
-- The four-job container build under this machine's heavy load:
-  its two runs began at load averages of 1.60 and 2.50,
-  where four of the six one-job builds ran above 10.
+#### What is still unmeasured and the run that would settle each
+
+- Rounds a minute at a full quota.
+  The figures under "What each size delivers for one round and for a full quota" are computed
+  from windows measured in an empty project,
+  and the count of rounds that waited for room in a recent day is in no record this round read.
+  A state and not a run also stands between the two readings of that subsection:
+  a create still lands in Canada until the any-region walk has merged
+  (`mvm-cli-the-ovhcloud-backend-makes-a-machine-in-any-region-that-has-room-and-finds-it-again-wherever-it-stands`),
+  and no round has yet met a region's quota other than Canada's.
+  What would settle it:
+  one day of the rounds' own create logs,
+  read for the time each round waited for room,
+  or one batch of five rounds of `fm-o6`'s shape started together inside the 44000 MiB quota,
+  with each round's create and its wait logged.
+- A second and third run of `fm-o7`'s shape,
+  each alternating in the same hours with a round of `fm-o6`'s shape.
+  The best route is one run,
+  and its gain is 4.8 to 8.2 minutes against windows that did not alternate with it.
+- A two-job round on `b3-16-flex`:
+  the computed slack is 109.9 s against 263.7 s at four jobs,
+  and whether two jobs keep the build hidden is what decides the helper's job count.
+- The forced act's outside build at four jobs,
+  with its wall time and its peak.
+  Its one-job container build took 1,128 s and peaked at 7.48 GiB,
+  which is 18m 09s against the lock driver's 9m 19s and 2.9 GiB more,
+  and no round ran it outside at any job count.
+- One round of a heavier driver on `b3-16-flex`,
+  inside or outside:
+  the two heavier drivers' in-guest builds reached `AnonPages` 6.59 and 6.67 GiB at one job,
+  and a machine of 15.25 GiB holds two `rustc`s of 7.0 GiB and not four.
+- An end-to-end round on a kept machine with the outside build,
+  which is computed at 4.3 minutes and never ran.
+- A timed clone after the four pieces of work under "The preparation kept",
+  being what a create from a kept snapshot costs.
+- The preparation by part.
+  It is 370.8 s of the winning window and the outside arm uses no compiler from the guest,
+  so which parts of it a pushed-binary round needs is unmeasured work that needs no bound changed.
 - A build at more than four jobs,
   and a machine larger than `b3-16-flex`:
   four jobs left 11.85 GiB free on that size,
   so the job count was capped by the virtual CPUs and not by memory.
 - The wider target set as a guest build:
-  its 9.61 GiB container peak is above the 7.29 GiB the same set was measured at inside a guest,
+  its 9.60 GiB container peak is above the 7.29 GiB the same set was measured at inside a guest,
   and no `b3-16-flex` machine ran it.
 - What a kept machine's idle hours do to the quota's arithmetic across a day of rounds.
 - The money any of these routes costs,
-  beyond the hourly prices quoted:
+  beyond the hourly prices and the per-round figures quoted:
   the owner's rule puts time first and rented money does not weigh against it.
+
+#### The four questions for the owner
+
+Each question below stands alone:
+a reader who has read nothing else should be able to answer it.
+Each option says how it works,
+what it stores or changes for good,
+what it gives up,
+and gives an example from this project's own rounds.
+Each is then ranked,
+with the reason for every adjacent pair in minutes or rounds delivered,
+never in effort to build.
+They are in the order they must be answered,
+and the reason for that order stands at the head of this part,
+under "Before anything is built and after".
+
+#### Question one: are a guest round's test binaries built outside the guest
+
+**What is asked.**
+Today every one of the eighteen drivers under `package/git-policy/cli/e2e/` compiles its Rust test binaries
+inside the rented machine;
+the outside route compiles them in a container on this machine and pushes them in.
+Which of those two builds a round's binaries is the question.
+This is the one question that blocks work,
+because no helper and no driver change is built until it is answered.
+It is not a question about the size:
+the helper works at either size,
+and the size is one value the round already names.
+It is not a question about the job count either,
+which is one parameter of the helper,
+set by the lowest processor count that keeps the build hidden.
+
+- Option A,
+  outside for one driver at a time,
+  and the lock driver first (recommended).
+  How:
+  a helper issues `podman run --cpus 4` on this machine when the round issues its create,
+  and the artifacts tarball is pushed into the machine;
+  the arm starts the pushed test binary,
+  and the machine's preparation is unchanged,
+  so the guest still installs the toolchain its arm does not use.
+  Stores for good:
+  a container build a commit on this machine,
+  its image,
+  the 20,544,814-byte tarball in the round's log folder,
+  and one helper that the driver calls.
+  Gives up:
+  the guest's own build of the target its arm runs,
+  and any claim about a driver that has not been measured:
+  each other driver keeps whichever route it has until its own build is measured.
+  Example:
+`fm-o6`,
+  the lock driver's arm on `b3-8-flex`,
+  billed 16.4 minutes against `fm-i1`'s 32.2,
+  with the arm green in 0.61 s and its fifteen `LOCK` lines.
+`gb-r1` shows the other side of it:
+  that round's build took 836.5 s and the round waited 81 ms for it,
+  so a build that does not fit the window is no saving at all.
+
+- Option B,
+  outside for every driver at once.
+  How:
+  the same helper,
+  called from all eighteen drivers,
+  building the wider target set in one container at four jobs.
+  Stores for good:
+  eighteen call sites,
+  both profiles from one build,
+  130,564,120 bytes of artifacts a commit,
+  and one crate path every driver moves to.
+  Gives up:
+  each driver's narrowed target,
+  2.22 times the narrowed build's wall time,
+  9.60 GiB of this machine at the build's peak,
+  and the evidence:
+  no heavier driver's outside build was measured at any job count.
+  The forced act's container build at one job was 18m 09s and 7.48 GiB,
+  against the lock driver's 9m 19s and 4.62 GiB.
+  Example:
+  the wider build ran once,
+  516.5 s,
+  and no guest ever ran it.
+
+- Option C,
+  keep building inside.
+  How:
+  nothing changes;
+  each guest compiles its own target behind a 6 GiB swap file.
+  Stores for good:
+  nothing.
+  Gives up:
+  15.8 to 24.0 minutes a round of the lock driver's arm,
+  16.4 or 13.0 outside against 32.2 inside,
+  and it leaves the preparation as the only step worth shortening.
+  Example:
+`fm-i1` and `fm-i2`,
+  32.2 and 32.3 minutes,
+  the size rounds name now.
+
+**Ranking:
+A > C > B.**
+A ranks first because it is 15.8 to 24.0 minutes fewer a round for the driver measured,
+and it changes one driver at a time,
+so a driver whose build does not fit the window keeps C's route.
+C ranks above B because on the evidence at hand B delivers no minutes beyond A's one driver:
+seventeen of the eighteen drivers' outside builds are unmeasured,
+and B spends 2.22 times the narrowed wall time and 9.60 GiB of this host,
+above what a `b3-8-flex` guest holds,
+on a build no guest has run.
+
+#### Question two: what size may a guest round name
+
+**What is asked.**
+Every guest round's brief names `b3-8-flex`,
+which is the owner's answer "Cheapest that fits" applied to a round,
+and one measuring round's arms were allowed to name sizes above it on the session's own reading of the owner's rule.
+Whether rounds in general may name a larger size is the owner's to say.
+The figures stand beside this question,
+under "What each size delivers for one round and for a full quota",
+and they order the two sizes the same way in both states a round runs in:
+
+- today,
+  when a create lands in Canada by default:
+  8.2 minutes against 13.0 to 16.4 for one round alone,
+  and five `b3-8-flex` places at 0.305 to 0.384 rounds a minute against two `b3-16-flex` at 0.244;
+- once the any-region walk has merged,
+  with the provider's quota in each region as the only bound:
+  twenty-nine small places at 1.769 to 2.228 rounds a minute against ten large ones at 1.222,
+  because 8 GB packs three times into a region of 25 GB where 16 GB packs once.
+
+- Option A,
+  rounds name `b3-8-flex`,
+  and an arm that does not fit takes the next size up (recommended).
+  How:
+  unchanged from the owner's answer,
+  whose own words are "A round whose arm does not fit says so and takes the next flexible size up."
+  Stores for good:
+  nothing new.
+  Gives up:
+  8.2 minutes for one round alone,
+  and it keeps 4000 MiB of Canada's quota that no machine of either size can use.
+  Example:
+  `fm-o6`'s 16.4 minutes,
+  and five such machines at a full Canadian quota delivering 0.305 rounds a minute.
+
+- Option B,
+  a round may name `b3-16-flex` where its build needs four cores.
+  How:
+  the round's brief or task command names the size,
+  as the measuring round's own arms did
+  (`MVM_OVH_FLAVOR=b3-8-flex mise run ...` is how a round names its size now),
+  and the job count stays the helper's parameter.
+  Stores for good:
+  one value in each brief or task command,
+  and a rule for which rounds qualify.
+  Gives up:
+  two of the five Canadian places for every round that needs them,
+  so more than two such rounds at once wait there where five small ones would run
+  (if every round needed them in Canada,
+  eighteen equal rounds would take 73.7 minutes against 59.0),
+  12000 MiB of Canada's quota that takes no third machine there,
+  and,
+  across the regions,
+  one of ten places where a small round would take one of twenty-nine.
+  Example:
+  `fm-o7`'s 8.2 minutes,
+  one run of one driver's arm.
+
+- Option C,
+  every round names `b3-16-flex`.
+  How:
+  the same value in every round.
+  Stores for good:
+  the same,
+  for every round.
+  Gives up:
+  two of the five Canadian places on every round,
+  so eighteen equal rounds there take 73.7 minutes against 59.0,
+  and across the regions eighteen equal rounds take 14.7 minutes against 10.2,
+  9.4 or 8.1;
+  the guarantee that a round fits the smallest size;
+  and about 1.8 times the money an hour,
+  which the owner's rule does not weigh.
+  Example:
+  two machines hold 32000 of 44000 MiB in Canada,
+  and ten hold 160 GB of the project's 244 GB across the regions.
+
+**Ranking:
+A > B > C,
+in both states.**
+A ranks first because it is the only option whose figure is a rate as well as a window:
+five Canadian places at 0.305 to 0.384 rounds a minute beat two at 0.244,
+which is eighteen equal rounds in 59.0 or 46.9 minutes against 73.7,
+and across the regions twenty-nine small places at 1.769 to 2.228 beat ten large ones at 1.222,
+which is 10.2 to 8.1 minutes against 14.7 for eighteen equal rounds;
+and its windows are confirmed by four committed runs where B's and C's 8.2 minutes is one run.
+B ranks above C because B keeps the five Canadian places for the rounds that fit,
+and spends two only where a build needs them,
+while C spends them on every round and still takes 8.2 minutes there,
+so in Canada C delivers nothing B does not and costs the queue 73.7 minutes against 59.0;
+across the regions the same holds,
+one place of ten against one of twenty-nine.
+The margin grows across the regions and the order does not change,
+so the answer does not depend on whether it is given before or after the any-region walk merges.
+
+#### Question three: may a machine be kept alive between rounds
+
+**What is asked.**
+The standing yes says a machine is "each deleted by the run that made it".
+A machine kept alive between rounds would be prepared once,
+kept,
+and used by round after round,
+which needs that bound changed.
+Computed,
+such a round takes 4.3 minutes against `fm-o7`'s 8.2;
+measured,
+a kept machine's round with the build inside took 18.5 minutes.
+Neither is a billed window for the kept state:
+the machine bills while it stands,
+between rounds too.
+
+- Option A,
+  the bound stands:
+  every machine is deleted by the run that made it (recommended).
+  How:
+  unchanged;
+  each round creates its machine,
+  prepares it and destroys it.
+  Stores for good:
+  nothing.
+  Gives up:
+  3.9 minutes a round against the computed kept round,
+  and 844.8 s of create and preparation paid by every round.
+  Example:
+`fm-o7`,
+  8.2 minutes,
+  every machine of that round destroyed by name.
+
+- Option B,
+  one prepared machine is kept alive between rounds.
+  How:
+  one machine is prepared once and kept,
+  and each round pushes its source,
+  builds in a container on this machine or inside,
+  and runs its arm on the kept machine,
+  with no create,
+  no preparation and no delete.
+  What a yes changes for good,
+  and each of these is a term the standing yes does not have:
+
+- Its upkeep:
+  CA$2.35 a day on `b3-8-flex` or CA$4.31 on `b3-16-flex`,
+  around the clock,
+  including the hours no round uses it,
+  where a round today costs CA$0.0245 to CA$0.0268.
+- What one round leaves for the next:
+  the arms test ZFS pools,
+  clones and locks,
+  so a round's pools,
+  clones and locks are the next round's starting state;
+  the pool step would have to become a cleanup step,
+  and no cleanup of one round's state was measured.
+- Who destroys it,
+  and when:
+  a run is the only thing the standing yes lets delete a machine,
+  so a yes must name a keeper,
+  and the standing yes's duty to "delete leftovers when a round ends and before I end a turn"
+  then reaches a machine every round shares.
+- Its share of the quota:
+  in Canada one `b3-8-flex` machine is 8000 of the 44000 MiB,
+  one of five places,
+  and a `b3-16-flex` machine is 16000 MiB,
+  two of five,
+  leaving three;
+  across the regions it is one of a region's places,
+  so it takes one of three in each other region and the project keeps no count of its own.
+- What it costs to make again:
+  844.8 s,
+  when the recipe's preparation changes.
+
+Gives up:
+the standing yes's "each deleted by the run that made it",
+the isolation a round has today,
+and whatever a round's own pools and locks cost the next one.
+Example:
+`fm-s1`,
+prepared once and kept,
+whose round ran 18.5 minutes with the build inside,
+and 4.3 minutes computed with the outside build.
+
+**Ranking:
+A > B.**
+A delivers 8.2 measured minutes with every machine destroyed by its run;
+B delivers 4.3 computed minutes that never ran end to end,
+against a state that bills every hour it stands,
+hands one round's pools and locks to the next,
+and needs a keeper the standing yes has no place for.
+
+#### Question four: may a snapshot of a prepared machine be kept at the provider
+
+**What is asked.**
+A machine's preparation could be made once,
+snapshotted and kept as an image,
+and each round's create could boot a copy.
+`mvm` has the means (`mvm create --from <source>`) and it does not work on this project today,
+for the reasons under "The preparation kept".
+The question is whether the project may keep such an image at all,
+because it is billed monthly,
+which the standing yes's "hourly billing and never monthly" does not allow as written.
+
+- Option A,
+  no snapshot is kept (recommended).
+  How:
+  nothing changes;
+  each round repeats the preparation.
+  Stores for good:
+  nothing.
+  Gives up:
+  nothing measured:
+  the preparation stays 370.8 s of a `b3-16-flex` round's 491.1 s and 671.3 to 833.8 s on `b3-8-flex`.
+  Example:
+`fm-o7`,
+  8.2 minutes,
+  of which the preparation is 370.8 s.
+
+- Option B,
+  one snapshot of a prepared machine is kept and rounds boot from it.
+  How:
+  one machine is prepared once,
+  snapshotted and kept,
+  and each round's create boots its image;
+  four pieces of work are needed first:
+  a read that treats a 404 as "not listed yet",
+  a wait that fits a 50 GB image,
+  a command that keeps the snapshot,
+  and an exemption from `destroy --all`'s sweep of `mvm-` snapshots.
+  Stores for good:
+  an image at the provider that outlives its round,
+  billed per GB per month over the machine's 50 GB,
+  which is a rate no record this round read holds;
+  a keeper;
+  and one more image in the project's image list,
+  which held 52 before the measuring round,
+  listed in the region it stands in.
+  Gives up:
+  "hourly billing and never monthly" as the owner wrote it,
+  and 3.4 to 3.7 minutes of billed window computed with the create issued alongside the build,
+  or 4.3 minutes on the clock from the build's issue,
+  which is the kept machine's own 4.3.
+  Example:
+  the two clone attempts' 404s,
+  2.2 s after each snapshot request,
+  and this document's own quotation of the provider's guide:
+  "Both snapshots and images of instances (excluding the catalogue of images supplied by OVHcloud) are billed at a flat
+  rate per GB per month,
+  regardless of the original instance and image type".
+
+**Ranking:
+A > B.**
+A keeps the bound as the owner wrote it and costs nothing that is not already paid every round;
+B delivers no fewer minutes on the clock than the kept machine does (4.3 against 4.3),
+bills monthly whatever the rounds do,
+and needs four pieces of work before any figure can be measured at all.
+
+The defect in `mvm`'s clone is not part of this question.
+It is work:
+something this repository owns stops at a 404 while reading an image it has just asked for,
+and its diagnosis is the first of the four pieces.
+What is known of it and what is hypothesised stand under "The preparation kept".
+
 
 ### Should mvm's guests be smaller than 8,192 MiB?
 

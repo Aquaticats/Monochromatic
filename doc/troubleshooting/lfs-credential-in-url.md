@@ -14,7 +14,9 @@ only this repository's own Git settings point to it,
 all its worktrees share that,
 nothing global changes,
 and one command adds the setting to a clone the person chooses.
-The steps listed under "State of this machine" have not run yet.
+The steps listed under "State of this machine" ran on 2026-11-29,
+rotation included:
+see "What ran on this machine on 2026-11-29".
 Everything else below marked **waiting for the owner** is still undecided and unstarted.
 This file holds no credential:
 every value is withheld,
@@ -369,6 +371,9 @@ no upload".
 
 ## State of this machine (unchanged on purpose)
 
+This section is the state from 2026-11-07 to 2026-11-28.
+What ran since is under "What ran on this machine on 2026-11-29".
+
 The owner's pause means the local migration was not done.
 `.git/config` of the main checkout still holds the token in `lfs.url` and in the locksverify key name,
 and the Worker
@@ -395,6 +400,125 @@ to run after the owner says to continue:
     prove old refused and new accepted with
     bounded requests whose output is redacted,
     delete the file.
+
+## What ran on this machine on 2026-11-29
+
+Unapproved and non-final.
+Written 2026-11-29T07:22:47-05:00 by the session that ran it.
+
+### What set it off
+
+A round that revised a proposal ran `git config --list --name-only` between 06:31 and 07:00 (-05:00),
+to see which `lfs.` keys the repository holds.
+The `locksverify` key's own name carried the address with the token,
+so the token went into that round's transcript and to the model provider that served it.
+The round said so in its report.
+The session then asked the owner what to do,
+and the question was wrong in two things it stated:
+that only the owner could rotate,
+and that the endpoint had not been read.
+The owner answered "We control the lfs setup and we have a pkg about it.",
+which sent the session to this record,
+the package and its runbook,
+and then typed "I've ran `wrangler login`."
+before 2026-11-29T07:15:24-05:00.
+
+### Copies counted that day
+
+A scan that read the token from Git's configuration through a pipe,
+never as an argument,
+and printed counts only:
+
+- `~/.pi/agent/sessions`:
+  9 of 5,279 files hold it.
+  The inventory of 2026-11-07 had not scanned that folder.
+- `~/.claude/projects`:
+  17 of 6,310 files hold it,
+  the count the inventory of 2026-11-07 gave.
+- `~/temp/agent/pi-runs`:
+  2 of 109,530 files hold it,
+  in scratch that expires.
+
+None was edited or deleted.
+The rotation that followed makes the value they hold useless.
+
+### What was done, in order
+
+1.  A helper for this repository alone,
+    by the owner's answer "Repo + per-clone command":
+    `git config --local credential.https://monochromatic-lfs.aquaticat.workers.dev.helper "store --file <home>/.config/monochromatic-lfs/credentials"`,
+    in a folder of mode 700.
+    Nothing global was changed.
+2.  AppArmor's `git` profile refused the store's lock file
+    (`operation="mknod"` on `credentials.lock`,
+    answered by Git as "unable to get credential storage lock in 1000 ms:
+    Permission denied").
+    The profile's local file was widened for that one file and its lock,
+    and the widening is logged in `doc/troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md`.
+3.  The token then in use was stored through `git credential approve`,
+    read from Git's configuration into the command's standard input,
+    and `git credential fill` answered with the same user name and password,
+    compared in memory (07:16:04).
+4.  `lfs.url` and the section whose name held the address were removed from `.git/config` in one write under Git's own lock file,
+    and the plain `lfs.https://monochromatic-lfs.aquaticat.workers.dev.locksverify false` was added in the same write (07:16:26).
+    The new text was read by `git config --file` before the rename,
+    and no `git worktree add` was in flight.
+    No copy of the old file was kept,
+    because a copy would be one more copy of the token.
+5.  `mise run //package/config/lfs-r2-worker:check:no-credential-in-git-config` printed
+    `checked 805 git config entries and 6 tracked tool configs` and `credential-free: yes`.
+6.  The runbook's write-path check,
+    with `GIT_ASKPASS` empty beside `GIT_TERMINAL_PROMPT=0`,
+    printed `oid match: true; authenticated PUT: 200; unauthenticated PUT: 401`.
+7.  One object the Worker already holds was pushed through `git-lfs` itself,
+    `git lfs push --object-id origin <oid>`,
+    and ended 0 with `Uploading LFS objects: 100% (1/1)`.
+    The write-path check proves the store holds the token through a `fetch` of its own;
+    this step proves `git-lfs` reaches the helper on the path a push takes.
+8.  Rotation,
+    by `doc/runbook/lfs-r2-worker.md`:
+    a new token of 64 hexadecimal characters in a file of mode 600 with no newline;
+    a probe that asks the live Worker for an upload action with four passwords and prints four statuses.
+    Before the upload it printed 401 for the new token,
+    401 for an empty password,
+    401 for a wrong one,
+    and 200 for the token the helper held (12:17:34Z).
+9.  The upload took three tries before the Worker accepted the new token,
+    which `doc/troubleshooting/wrangler-secret-put-empty-stdin.md` records with its times.
+    From 12:17:59Z the old token was refused.
+    At 12:19:51Z the probe printed 200 for the new token,
+    401 for an empty password and 401 for a wrong one,
+    and three more probes ten seconds apart printed the same (12:20:29Z to 12:20:50Z).
+10. The helper's store took the new token from the file through `git credential approve`,
+    and `git credential fill` answered with it.
+    The write-path check printed `oid match: true; authenticated PUT: 200; unauthenticated PUT: 401` again,
+    and the push of one object through `git-lfs` ended 0 again.
+11. The token file was destroyed with `shred --remove`,
+    and so was the JSON file the third upload read.
+
+### Where the token is now
+
+In one place on this machine:
+the helper's store,
+`~/.config/monochromatic-lfs/credentials`,
+mode 600.
+The runbook asks that the value also be recorded in the owner's password manager;
+the session cannot do that,
+and the owner can read the value from that file.
+No Git configuration scope holds a credential,
+and no other pushing machine is named in the repository.
+
+### What this leaves
+
+- The owner's answer "Per machine (Recommended)" is not built:
+  the Worker still knows one shared secret.
+  A round builds it,
+  with the command that adds the helper setting to a clone.
+- The package's README and the runbook still show the helper set with `--global`,
+  which the owner's answer "Repo + per-clone command" does not allow.
+  The same round corrects both.
+- The rules every round's brief carries now forbid listing Git's configuration
+  (`package/pi-shared/subagent-driver/doc/rules-every-pi-brief-carries.md`).
 
 ## Open decisions (waiting for the owner)
 
