@@ -235,6 +235,25 @@ so each one is right when its program is the scenario's own `cargo` link:
 
 No other control in this crate reads a record a stand-in does not write.
 
+## The checks on the files this round wrote
+
+`cargo clippy --all-targets -- -D warnings` and `cargo fmt --check` are clean,
+and the repository's linter,
+run from the worktree's root over every file this round changed,
+reports no finding on a line the round wrote.
+Its seven findings on those files are older than this round and unchanged from `origin/main`:
+`markdown/semantic-line-breaks-at-no-boundary` at lines 17,
+24,
+55,
+92 and 212 of `../what-a-failed-rustup-answer-means-2026-11-28/README.md`,
+and at lines 13 and 15 of `src/closure_stub_cargo.rs`.
+A second merge of `origin/main` (`66ec1ac03a`,
+documentation only,
+no path of this package) was followed by the same check:
+`Summary [   1.828s] 5 tests run: 5 passed, 1266 skipped` over the four closure controls and the
+stand-in control in its second test binary,
+with `cargo clippy --all-targets -- -D warnings` clean again.
+
 ## Is the released linter affected
 
 No.
