@@ -97,7 +97,7 @@ const serverTypeOption = optional(
     string({ metavar: 'TYPE', },),
     {
       description:
-        message`Server type: the Hetzner server type (e.g. cx23) or the OVHcloud flavor name or id (e.g. b3-8); defaults to the cheapest Hetzner type or, on OVHcloud, the smallest in-stock size of a general-purpose family; ignored by the libvirt backend`,
+        message`Server type: the Hetzner server type (e.g. cx23) or the OVHcloud flavor name or id (e.g. b3-8); defaults to the cheapest Hetzner type or, on OVHcloud, the flexible twin of the smallest in-stock size of a general-purpose family; a size named here is made exactly as named; ignored by the libvirt backend`,
     },
   ),
 );
@@ -149,7 +149,7 @@ const memoryOption = optional(
     },),
     {
       description:
-        message`Least memory the machine may have, in gibibytes; a libvirt guest gets exactly this much, the Hetzner backend takes the smallest server type with at least this much, and the OVHcloud backend the cheapest size that fits, or its smallest numbers when no hourly price can be read. Omit to keep the backend's own default`,
+        message`Least memory the machine may have, in gibibytes; a libvirt guest gets exactly this much, the Hetzner backend takes the smallest server type with at least this much, and the OVHcloud backend the cheapest size that fits, or its smallest numbers when no hourly price can be read. On OVHcloud the number is compared with the number the catalogue lists for a size, and a size listed with 8 holds 8000 MiB (7.81 GiB), so ask for 9 for a full 8 GiB. Omit to keep the backend's own default`,
     },
   ),
 );

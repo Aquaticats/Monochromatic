@@ -100,7 +100,7 @@ await describe({
     it({
       name: 'opens one issue for the crate the update broke, none for the crate that was already red, and keeps both commits',
       fn: async () => {
-        const result = await runWholePath({ cargoShadowSkipsLockWrite: false, ghExitCode: 0, pnpmSkipsLockfileWrite: false, },);
+        const result = await runWholePath({ cargoShadowSkipsLockWrite: false, ghExitCode: 0, hasGlobalToolchain: true, pnpmSkipsLockfileWrite: false, },);
         expect(result.exitCode,).toBe(0,);
         expect(result.commitSubjects.slice(0, 2,),).toEqual([
           'chore(*): daily update of the pnpm and Cargo dependency locks',
@@ -146,9 +146,41 @@ await describe({
       },
     },),
     it({
+      name: 'runs to its end on a machine with no machine-global plan, and says in one line what is missing',
+      fn: async () => {
+        const result = await runWholePath({
+          cargoShadowSkipsLockWrite: false,
+          ghExitCode: 0,
+          hasGlobalToolchain: false,
+          pnpmSkipsLockfileWrite: false,
+        },);
+        expect(result.exitCode,).toBe(0,);
+        // The one line names the file that is not there and what makes one.
+        expect(result.journal,).toContain('machine-global toolchain: no plan at ',);
+        expect(result.journal,).toContain('toolchain.plan.jsonc',);
+        expect(result.journal,).toContain('mpm-shadow only adds tools to a plan that already exists',);
+        // Nothing of the run threw on the absent file, and nothing was written where the machine had nothing.
+        expect(result.journal,).not.toContain('ENOENT',);
+        expect(result.journal,).not.toContain('could not be read',);
+        expect(result.globalPlanExists,).toBe(false,);
+        expect(result.globalLockExists,).toBe(false,);
+        // A machine with no machine-global toolchain is not a failed update: the group does nothing and says so.
+        expect(result.journal,).toContain('group machine-global toolchain: unchanged (0 files committed)',);
+        // The groups after it ran and landed, and the second pass compared the packages after those commits.
+        expect(result.commitSubjects,).toEqual([
+          'chore(*): daily update of the pnpm and Cargo dependency locks',
+          'chore(toolchain): daily update of the repository toolchain lock',
+          'fixture: first commit',
+        ],);
+        expect(callsOf({ calls: result.ghCalls, verb: 'issue create', },).length,).toBe(1,);
+        expect(result.notifications.length,).toBe(1,);
+        expect(result.notifications[0]?.body,).toContain('issue opened',);
+      },
+    },),
+    it({
       name: 'keeps the issue for the next run when gh fails, and still exits as the update did',
       fn: async () => {
-        const result = await runWholePath({ cargoShadowSkipsLockWrite: false, ghExitCode: 1, pnpmSkipsLockfileWrite: false, },);
+        const result = await runWholePath({ cargoShadowSkipsLockWrite: false, ghExitCode: 1, hasGlobalToolchain: true, pnpmSkipsLockfileWrite: false, },);
         expect(result.exitCode,).toBe(0,);
         expect(result.commitSubjects.length,).toBe(3,);
         expect(callsOf({ calls: result.ghCalls, verb: 'issue create', },).length,).toBe(0,);
@@ -161,7 +193,7 @@ await describe({
     it({
       name: 'lands no dependency lock when the install left the pnpm lock out of step with the catalog, and names it',
       fn: async () => {
-        const result = await runWholePath({ cargoShadowSkipsLockWrite: false, ghExitCode: 0, pnpmSkipsLockfileWrite: true, },);
+        const result = await runWholePath({ cargoShadowSkipsLockWrite: false, ghExitCode: 0, hasGlobalToolchain: true, pnpmSkipsLockfileWrite: true, },);
         expect(result.exitCode,).toBe(1,);
         // The toolchain group still lands; only the dependency group's files go back.
         expect(result.commitSubjects,).toEqual([
@@ -180,7 +212,7 @@ await describe({
     it({
       name: 'lands no dependency file when an install reports success and leaves a Cargo lock stale after the floor moved',
       fn: async () => {
-        const result = await runWholePath({ cargoShadowSkipsLockWrite: true, ghExitCode: 0, pnpmSkipsLockfileWrite: false, },);
+        const result = await runWholePath({ cargoShadowSkipsLockWrite: true, ghExitCode: 0, hasGlobalToolchain: true, pnpmSkipsLockfileWrite: false, },);
         expect(result.exitCode,).toBe(1,);
         // The toolchain group still lands; the raised floor, the manifests rendered from it and both locks go back.
         expect(result.commitSubjects,).toEqual([

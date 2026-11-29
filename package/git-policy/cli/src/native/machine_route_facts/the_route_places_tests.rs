@@ -139,5 +139,12 @@ fn the_live_places_name_the_release_constants() {
         PathBuf::from(monochromatic_zfs_request_to_openzfs_kernel_device::DEVICE_PATH)
     );
     assert_eq!(places.zedlets_folder, PathBuf::from("/etc/zfs/zed.d"));
-    assert_eq!(places.zed_units.len(), 3);
+    assert_eq!(
+        places.zed_units,
+        vec![
+            PathBuf::from("/lib/systemd/system/zfs-zed.service"),
+            PathBuf::from("/usr/lib/systemd/system/zfs-zed.service"),
+        ],
+        "the release names the two folders a package installs the unit into"
+    );
 }

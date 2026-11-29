@@ -1925,6 +1925,11 @@ and `git worktree remove` once it has destroyed the worktree's subvolume in one 
 - `git-lfs` on `PATH`,
   only in a repository whose own Git configuration has `filter.lfs.*` or `lfs.*` keys.
 - The scanner and the Markdown linter are linked into the executable and need no separate installation.
+  Which linter release a wrapper release links is the crate's own `Cargo.toml` row named
+  `monochromatic-lint` in its `[dependencies]` table,
+  the one whose comment says it is the Markdown policy's linter linked in-process,
+  pinned with `=` and resolved by the `Cargo.lock` entry of that name,
+  so a wrapper's release note does not repeat it.
 
 ## Install
 
@@ -2473,26 +2478,57 @@ The owner answered on 2026-11-28 that two forces pass every refusal this removal
 and that one force passes the states the removal can answer for itself
 ("Two force does everything.
 One force - you pick.",
-`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`):
+`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`),
+and the answers of the same day keep three refusals under two forces
+and decide that force ends the holders a clone has.
+What this tree does today,
+count by count,
+and where it differs from that record:
 
 - two forces delete a person's lock file and then run the removal,
-  go past a destruction plan that cannot be read
-  (proving the clone by the record's GUID against the pool,
-  destroying the clone and its snapshots from the pool's own list,
-  and removing that plan file with the run's records),
-  take a clone off the staging folder and destroy it,
-  and destroy the dataset the slot's record names even when the pool's answer does not match the record,
-  printing the dataset destroyed and both GUIDs;
-- one force goes past a plan that cannot be read,
-  past a clone an earlier unmount left on the staging folder where the record's GUID proves it,
-  and past Git's own cleanliness refusal (a worktree holding modified or untracked files,
+  and every stop after that deletion names the lock it left gone,
+  because the report that names it is written only by a removal that finishes;
+  they replace a lineage proof that failed with the pool's own answer,
+  and destroy the dataset the slot's record names even when the pool's answer does not match the record.
+  They also go past a destruction plan that cannot be read and a clone an earlier unmount left on the staging folder,
+  which is the same pass one force makes.
+  The lock is the only one of those that finishes in this release:
+  issue 6671 records that the forced start re-reads the plan it was sent past and stops there,
+  issue 6672 records that a clone whose name was reused waits out an unmount that never comes,
+  and issue 6673 records that the handler does not finish an unmount of a clone standing on its staging folder.
+  The live proof two forces use reads no transferred history and no origin-side hit,
+  so a clone whose identity differs goes with the snapshots it inherited,
+  where that record's "the four proof checks the forced removal still runs" says they refuse;
+- one force goes past Git's own cleanliness refusal (a worktree holding modified or untracked files,
   which Git itself refuses only while the count is zero,
   `builtin/worktree.c`'s `if (!force) check_clean_worktree(wt, av[0])`),
-  and it refuses a person's lock and a clone the wrapper cannot prove,
+  and past a destruction plan that cannot be read,
+  and past a clone an earlier unmount left on the staging folder where the record's GUID proves it;
+  issues 6671 and 6673 record that this release stops at those two passes.
+  It refuses a person's lock and a clone the wrapper cannot prove,
   each naming two forces,
-  the lock's sentence naming `git worktree unlock <slot>` as well;
-- no force refuses each of the four and the cleanliness refusal,
-  and the two states the owner's answers of 2026-11-28 added print the command each way forward uses.
+  the lock's sentence naming `git worktree unlock <slot>` as well.
+  It also waives the rule that refuses a removal leaving a bookmark no snapshot explains,
+  which no answer and no other record states,
+  so one force destroys such a bookmark with the clone where every count refused
+  it before;
+- no force refuses the cleanliness refusal and the two states the answers added,
+  and it refuses the removal of a clone unmounted from its slot,
+  because nothing reads whether that clone's worktree holds changes;
+  that refusal names the one force that passes it,
+  and a removal that resumes its own plan goes on,
+  because its first run read the clone while it was mounted;
+- every other refusal of this removal refuses at every count:
+  the three of 2026-11-26,
+  which are a mount no record names,
+  a record of another path,
+  and a mount table nobody could read,
+  a record that cannot be read,
+  the slot's claim,
+  every read of the pool,
+  an unreadable plan whose clone the pool no longer has,
+  the deferred-origin checks and the holder scans,
+  the settle and the removal's own records.
 
 A holder is ended by no force count:
 the stop points below cancel the removal and put the clone back,
@@ -2525,12 +2561,29 @@ That folder is one `monochromatic-git-policy-cli-staging-<guid>` directory under
 mode `0700`,
 made only after the `user-cache` pin check,
 and this release's removal leaves it there once its unmount succeeded,
-because removing it needs the staging claim beside it and no release code writes one yet;
-`doctor` prints what stands.
+because removing it needs the staging claim beside it and no release code writes one yet.
+No command of this release prints what stands there:
+`doctor` reaches none of the route's checks yet,
+so the folder is one per removed clone that nothing lists
+(issue 6678).
 A second removal of the same clone goes on with the folder it finds rather than making
 another.
 A removal that cancels itself and puts its clone back keeps the folder too,
 and its report says no staging claim stands to prove the wrapper made it.
+The pin that check reads is root's record at
+`/var/lib/monochromatic-git-policy-cli/user-cache-pin`:
+one JSON object naming the dataset that must stand at your `~/.cache` and the mount root's inode,
+at mode `0644`,
+and no release ships the setup that writes it
+(plan step 19,
+which `zfs-root --help` says the same of).
+Until a release does,
+a removal on a pool stops at that folder step with a sentence saying so,
+and a person who needs one writes that file by hand as root before the removal:
+`version` `v1`,
+`kind` `user-cache-pin`,
+`source` the dataset's own name,
+`root-inode` and `device` the mount's two numbers.
 A promoted clone,
 or a clone whose recorded identities the pool no longer answers,
 is refused with the check that stopped it and the object it named,

@@ -189,10 +189,14 @@ pub fn sentinel_arguments(request: &SentinelRequest<'_>) -> Vec<OsString> {
 /// and with the program behind `/usr/bin/env` so a host that confines the system manager still runs it.
 /// The program path is passed as the bytes it has,
 /// not as text that would replace bytes that are not valid UTF-8.
+/// `--expand-environment=no` keeps the manager from reading a `${NAME}`,
+/// a whole `$NAME` or a `$$` in that path or in any sentinel argument
+/// (`doc/troubleshooting/systemd-run-expands-dollar-brace-in-the-command-it-is-given.md`).
 pub fn systemd_run_arguments(request: &SentinelRequest<'_>) -> Vec<OsString> {
     let mut arguments: Vec<OsString> = [
         "--quiet".to_string(),
         "--collect".to_string(),
+        "--expand-environment=no".to_string(),
         "--no-ask-password".to_string(),
         format!(
             "--unit={}",

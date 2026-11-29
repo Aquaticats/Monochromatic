@@ -61,6 +61,12 @@ pub struct SyncReport {
     pub failed: Vec<(String, String)>,
     /// Declared bin names without a resolving link.
     pub missing_bins: Vec<String>,
+    /// One sentence per tool this run did not install although the plan declares a bin for it that the exposure
+    /// folder links nowhere:
+    /// the tool counts as not installed,
+    /// which the counts say,
+    /// and the sentence names the programs the plan asked for.
+    pub not_installed: Vec<String>,
     /// Warnings printed before the install that caused them.
     pub warnings: Vec<String>,
     /// The tools `install` resolved and locked itself before installing,

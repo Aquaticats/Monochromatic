@@ -14,6 +14,7 @@ import {
   mkdtempDisposable,
   readFile,
   realpath,
+  stat,
   symlink,
 } from 'node:fs/promises';
 import {
@@ -122,6 +123,14 @@ export type WholePathResult = {
    Text of the pending issues file, empty when the run wrote none.
    */
   readonly pendingText: string;
+  /**
+   Whether the machine-global lock exists after the run.
+   */
+  readonly globalLockExists: boolean;
+  /**
+   Whether the machine-global plan exists after the run.
+   */
+  readonly globalPlanExists: boolean;
 };
 
 /**
@@ -143,6 +152,11 @@ export type WholePathOptions = {
    a fault the fixture injects, not a defect of the real `cargo-shadow`, whose install fails and restores every lock.
    */
   readonly cargoShadowSkipsLockWrite: boolean;
+  /**
+   Whether the machine-global plan and lock are there, as a machine seeded at install has them. When false the fixture
+   writes neither, which is the state of a machine that never had a machine-global toolchain.
+   */
+  readonly hasGlobalToolchain: boolean;
 };
 
 /**
@@ -200,19 +214,22 @@ export function parseGhCall(line: string,): RecordedGhCall {
  @param cargoShadowSkipsLockWrite - whether the stand-in `cargo-shadow` reports a successful plain install and leaves one
    crate's lock stale
 
+ @param hasGlobalToolchain - whether the machine-global plan and lock are there
+
  @returns what the run printed, which commits it made, what `gh` was asked, and what it kept for later
 
  @throws Error when `mise` or `node` is not on `PATH` or a step of the fixture fails
 
  @example
  ```ts
- const result = await runWholePath({ cargoShadowSkipsLockWrite: false, ghExitCode: 0, pnpmSkipsLockfileWrite: false, },);
+ const result = await runWholePath({ cargoShadowSkipsLockWrite: false, ghExitCode: 0, pnpmSkipsLockfileWrite: false, hasGlobalToolchain: true, },);
  ```
  */
 export async function runWholePath({
   ghExitCode,
   pnpmSkipsLockfileWrite,
   cargoShadowSkipsLockWrite,
+  hasGlobalToolchain,
 }: WholePathOptions,): Promise<WholePathResult> {
   /**
    The disposable folder that holds the whole run, removed when the function ends.
@@ -253,6 +270,14 @@ export async function runWholePath({
     base,
     'global',
     'toolchain.lock.json',
+  );
+  /**
+   The machine-global plan, beside its lock.
+   */
+  const globalPlan = join(
+    base,
+    'global',
+    'toolchain.plan.jsonc',
   );
   /**
    The recording notification bus: the recorder runs the update on a private session bus and logs what it sent.
@@ -368,13 +393,22 @@ export async function runWholePath({
       content: FAKE_PNPM,
     },),
     put({
-      path: globalLock,
-      content: '{"tools":{"rust":{"version":"nightly-1"}}}\n',
-    },),
-    put({
       path: ghLog,
       content: '',
     },),
+    // A machine that never had a machine-global toolchain has neither file; the fixture must not paint one in.
+    ...hasGlobalToolchain
+      ? [
+        put({
+          path: globalPlan,
+          content: '{"tools":{}}\n',
+        },),
+        put({
+          path: globalLock,
+          content: '{"tools":{"rust":{"version":"nightly-1"}}}\n',
+        },),
+      ]
+      : [],
   ],);
   // The real `notify-send` runs in this fixture, so the probe stands before anything else can start it.
   await assertHostedOnPrivateBus({
@@ -426,6 +460,19 @@ export async function runWholePath({
    Text every dependency file holds after the run, so a restored group can be told from a landed one.
    */
   const dependencyFileTexts = await readDependencyFileTexts(root,);
+  /**
+   Whether the machine-global plan and lock are there after the run.
+   */
+  const [globalPlanAfter, globalLockAfter,] = await Promise.all([
+    stat(
+      globalPlan,
+      { throwIfNoEntry: false, },
+    ),
+    stat(
+      globalLock,
+      { throwIfNoEntry: false, },
+    ),
+  ],);
   return {
     exitCode: update.exitCode,
     journal: update.stderr,
@@ -445,5 +492,7 @@ export async function runWholePath({
     commits,
     dependencyFileTexts,
     pendingText,
+    globalLockExists: globalLockAfter !== undefined,
+    globalPlanExists: globalPlanAfter !== undefined,
   };
 }

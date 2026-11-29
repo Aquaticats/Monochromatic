@@ -8,11 +8,18 @@
  @module
  */
 
+import {
+  FILE_NOT_THERE,
+  type FileText,
+} from './daily-update-file-absence.ts';
 import { oneAfterAnother, } from './daily-update-one-after-another.ts';
+import {
+  runStep,
+  runSteps,
+} from './daily-update-run-steps.ts';
 import {
   selects,
   type UpdateGroup,
-  type UpdateStep,
 } from './daily-update-plan.ts';
 import {
   absoluteOf,
@@ -37,145 +44,15 @@ export {
   relativeOf,
   restoreFiles,
 } from './daily-update-restore-files.ts';
+export {
+  runStep,
+  runSteps,
+} from './daily-update-run-steps.ts';
 
 /**
- Runs one step's commands in order.
-
- @param effects - the outside world
-
- @param step - the step
-
- @returns a problem text when a command failed, empty when every command succeeded
-
- @example
- ```ts
- const problem = await runStep({ effects, step, },);
- ```
- */
-export async function runStep({
-  effects,
-  step,
-}: {
-  readonly effects: DailyUpdateEffects;
-  readonly step: UpdateStep;
-},): Promise<string> {
-  // Commands of one step depend on each other, so they run one after another and the first failure stops the rest.
-  for await (const {
-    command,
-    outcome,
-  } of oneAfterAnother({
-    items: step.commands,
-    run: async function runLogged(toRun,) {
-      effects.log(`running: ${toRun.label}`,);
-      return {
-        command: toRun,
-        outcome: await effects.runCommand(toRun,),
-      };
-    },
-  },)) {
-    if (outcome.exitCode !== 0) {
-      /**
-       Why the command ended, in words the owner can act on.
-       */
-      const reason = outcome.timedOut
-        ? 'ran past its time bound and was stopped'
-        : `exited with status ${outcome.exitCode}`;
-      return `\`${command.label}\` ${reason}. Last output:\n${outcome.outputTail}`;
-    }
-  }
-  return '';
-}
-
-/**
- Runs the steps of a group in order, putting files back as each failure requires.
-
- @param effects - the outside world
-
- @param group - the group
-
- @param snapshot - texts taken before the group began
-
- @returns the problems found and whether a hard step ended the group
-
- @example
- ```ts
- const { problems, ended, } = await runSteps({ effects, group, snapshot, },);
- ```
- */
-export async function runSteps({
-  effects,
-  group,
-  snapshot,
-}: {
-  readonly effects: DailyUpdateEffects;
-  readonly group: UpdateGroup;
-  readonly snapshot: ReadonlyMap<string, string>;
-},): Promise<{
-  readonly problems: readonly string[];
-  readonly ended: boolean
-}> {
-  /**
-   Problems found so far.
-   */
-  const problems: string[] = [];
-  // Steps depend on each other and a hard failure ends the group, so they run one after another, each with its own restore.
-  for await (const result of oneAfterAnother({
-    items: group.steps,
-    run: async function runAndRestore(step,): Promise<{
-      readonly problem: string;
-      readonly ended: boolean
-    }> {
-      /**
-       Problem text of the step, empty when it succeeded.
-       */
-      const problem = await runStep({
-        effects,
-        step,
-      },);
-      if (problem === '') {
-        return {
-          problem: '',
-          ended: false,
-        };
-      }
-      if (step.soft) {
-        await restoreFiles({
-          effects,
-          snapshot,
-          selector: step.touches,
-        },);
-        return {
-          problem: `${group.name}: "${step.name}" failed and its files were put back; the rest of the group went on. ${problem}`,
-          ended: false,
-        };
-      }
-      await restoreFiles({
-        effects,
-        snapshot,
-      },);
-      return {
-        problem: `${group.name}: "${step.name}" failed, so nothing from this group was landed and its files were put back. ${problem}`,
-        ended: true,
-      };
-    },
-  },)) {
-    if (result.problem !== '')
-      problems.push(result.problem,);
-    if (result.ended) {
-      return {
-        problems,
-        ended: true,
-      };
-    }
-  }
-  return {
-    problems,
-    ended: false,
-  };
-}
-
-/**
- Runs one group: checks that its files are clean, runs the steps, restores on a hard failure, commits what changed.
+ Runs one group: checks that its files are clean, says so and does nothing on a machine that never had the group's
+ toolchain, runs the steps, restores on a hard failure, commits what changed, and turns a throw into this group's
+ failure alone.
 
  @param effects - the outside world
 
@@ -223,12 +100,81 @@ export async function runGroup({
   }
 
   /**
-   Tracked files the group may change, with the text each has now.
+   The file whose absence means this machine has nothing for the group to do, when the group names one.
+   */
+  const { absentMeansNothingToDo, } = group;
+  if (absentMeansNothingToDo !== undefined) {
+    /**
+     What reading that file answered: its text, or `FILE_NOT_THERE` when nothing is at the path.
+     */
+    const present = await effects.readText(absentMeansNothingToDo.path,);
+    if (present === FILE_NOT_THERE) {
+      effects.log(absentMeansNothingToDo.line,);
+      return {
+        name: group.name,
+        outcome: 'unchanged',
+        committed: [],
+        commit: '',
+        problems: [],
+      };
+    }
+  }
+
+  /**
+   Tracked files the group may change, and the files outside the repository, with the state each has now.
    */
   const snapshot = await snapshotGroup({
     effects,
     group,
   },);
+  try {
+    return await landGroup({
+      effects,
+      group,
+      snapshot,
+      dirtyBefore,
+    },);
+  }
+  catch (error) {
+    return await groupThrew({
+      effects,
+      group,
+      snapshot,
+      error,
+    },);
+  }
+}
+
+/**
+ Runs a group's steps and commits what they changed.
+
+ @param effects - the outside world
+
+ @param group - the group
+
+ @param snapshot - the state each of the group's files had before it began
+
+ @param dirtyBefore - repository-relative paths of the files that were already dirty
+
+ @returns what happened, including every problem the owner should read
+
+ @example
+ ```ts
+ const report = await landGroup({ effects, group, snapshot, dirtyBefore, },);
+ ```
+ */
+async function landGroup({
+  effects,
+  group,
+  snapshot,
+  dirtyBefore,
+}: {
+  readonly effects: DailyUpdateEffects;
+  readonly group: UpdateGroup;
+  readonly snapshot: ReadonlyMap<string, FileText>;
+  readonly dirtyBefore: readonly string[];
+},): Promise<GroupReport> {
+  /**
   /**
    Problems found by the steps, and whether a hard step ended the group.
    */
@@ -329,6 +275,103 @@ export async function runGroup({
 }
 
 /**
+ Turns a throw from a group's steps into that group's failure: nothing is landed, and the group's files go back to the
+ state they had before it began.
+
+ @param effects - the outside world
+
+ @param group - the group
+
+ @param snapshot - the state each of the group's files had before it began
+
+ @param error - what was thrown
+
+ @returns the failure report, naming the group and what was thrown
+
+ @example
+ ```ts
+ const report = await groupThrew({ effects, group, snapshot, error, },);
+ ```
+ */
+async function groupThrew({
+  effects,
+  group,
+  snapshot,
+  error,
+}: {
+  readonly effects: DailyUpdateEffects;
+  readonly group: UpdateGroup;
+  readonly snapshot: ReadonlyMap<string, FileText>;
+  readonly error: unknown;
+},): Promise<GroupReport> {
+  /**
+   What the owner is told: the throw, and a second line when putting the files back failed too.
+   */
+  const problems: string[] = [
+    `${group.name}: the group threw, so nothing from it was landed and its files were put back: ${String(error,)}`,
+  ];
+  try {
+    await restoreFiles({
+      effects,
+      snapshot,
+    },);
+  }
+  catch (restoreError) {
+    problems.push(
+      `${group.name}: putting its files back failed too, so they are as the group left them: ${String(restoreError,)}`,
+    );
+  }
+  return {
+    name: group.name,
+    outcome: 'failed',
+    committed: [],
+    commit: '',
+    problems,
+  };
+}
+
+/**
+ Runs one group, turning a throw from before its steps ran into that group's failure so the later groups still run.
+
+ @param effects - the outside world
+
+ @param group - the group
+
+ @returns the group's report, or the failure a throw became
+
+ @example
+ ```ts
+ const report = await runGroupOrFailure({ effects, group, },);
+ ```
+ */
+async function runGroupOrFailure({
+  effects,
+  group,
+}: {
+  readonly effects: DailyUpdateEffects;
+  readonly group: UpdateGroup;
+},): Promise<GroupReport> {
+  try {
+    return await runGroup({
+      effects,
+      group,
+    },);
+  }
+  catch (error) {
+    // A throw before the group read any file left nothing to put back, and the groups after it still run.
+    return {
+      name: group.name,
+      outcome: 'failed',
+      committed: [],
+      commit: '',
+      problems: [
+        `${group.name}: the group threw before it changed anything, so nothing from it was landed: ${String(error,)}`,
+      ],
+    };
+  }
+}
+
+/**
  Runs every group in order and tells nobody: the caller decides how the reports reach the owner.
  A failed or skipped group never stops the groups after it.
 
@@ -359,9 +402,9 @@ export async function runGroups({
     run: async function runLogged(group,): Promise<GroupReport> {
       effects.log(`group: ${group.name}`,);
       /**
-       What the group did.
+       What the group did, or the failure a throw before its steps ran became.
        */
-      const report = await runGroup({
+      const report = await runGroupOrFailure({
         effects,
         group,
       },);

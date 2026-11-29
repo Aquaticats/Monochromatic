@@ -319,6 +319,12 @@ export class NoSizeFitsError extends Error {
   readonly largestLeftOut: string;
 
   /**
+   The flexible twins the provider lists and has none of in stock, named, whose
+   plain sizes were left out rather than made without their twin.
+   */
+  readonly twinsOutOfStock: readonly string[];
+
+  /**
    @param asked - the floors the caller set, described back
  
    @param largest - the largest size the backend could have used, described, or `''` when it had none
@@ -330,6 +336,8 @@ export class NoSizeFitsError extends Error {
    @param overrideOptions - how a caller names a size on this backend
  
    @param place - where the search ran, such as `region BHS5 on OVHcloud`
+ 
+   @param twinsOutOfStock - the flexible twins the provider lists and has none of in stock
    */
   constructor({
     asked,
@@ -338,6 +346,7 @@ export class NoSizeFitsError extends Error {
     leftOut = 0,
     overrideOptions,
     place,
+    twinsOutOfStock = [],
   }: {
     readonly asked: string;
     readonly largest: string;
@@ -345,6 +354,7 @@ export class NoSizeFitsError extends Error {
     readonly leftOut?: number;
     readonly overrideOptions: string;
     readonly place: string;
+    readonly twinsOutOfStock?: readonly string[];
   },) {
     /**
      What was refused, as the first clause a person reads: the floors asked back,
@@ -353,6 +363,12 @@ export class NoSizeFitsError extends Error {
     const refused = (asked === NOTHING_ASKED)
       ? `nothing ${place} can be made without being told a size`
       : `nothing ${place} can be made with ${asked}`;
+    /**
+     The sizes whose twin is out of stock, as one clause, or `''` when none was.
+     */
+    const twinsLeftOut = (twinsOutOfStock.length === 0)
+      ? ''
+      : `, and ${String(twinsOutOfStock.length,)} size${(twinsOutOfStock.length === 1) ? '' : 's'} ${(twinsOutOfStock.length === 1) ? 'was' : 'were'} left out because the flexible twin the provider lists for ${(twinsOutOfStock.length === 1) ? 'it' : 'them'} is out of stock: ${twinsOutOfStock.join(', ',)}`;
     super(
       `${refused}: ${
         (largest === '') ? 'no size it may use is in stock there' : `the largest size it could have used was ${largest}`
@@ -362,12 +378,13 @@ export class NoSizeFitsError extends Error {
           : `, and ${String(leftOut,)} size${(leftOut === 1) ? '' : 's'} in stock ${(leftOut === 1) ? 'was' : 'were'} left out as a family mvm does not pick without being told${
             (largestLeftOut === '') ? '' : `, the largest being ${largestLeftOut}`
           }`
-      }; name a size outright with ${overrideOptions}`,
+      }${twinsLeftOut}; name a size outright with ${overrideOptions}`,
     );
     this.name = 'NoSizeFitsError';
     this.asked = asked;
     this.largestLeftOut = largestLeftOut;
     this.leftOut = leftOut;
+    this.twinsOutOfStock = twinsOutOfStock;
   }
 }
 

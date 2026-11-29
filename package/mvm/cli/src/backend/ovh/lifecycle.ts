@@ -41,6 +41,8 @@ import {
 import { safeDeleteSnapshot, } from './discarding.ts';
 import {
   OVH_CLONE_OVERRIDE_OPTIONS,
+  describeFlavor,
+  describeTwinClause,
   resolveFlavor,
 } from './flavors.ts';
 import {
@@ -214,13 +216,23 @@ export async function ovhClone({
   };
   await waitForSnapshotReady({ imageId: snapshotId, },);
   /**
+   Size a person named for this clone, or `''` when mvm picks one.
+   */
+  const override = flavorOverride();
+  /**
    Flavor for the clone, in the source's region, where the snapshot lives.
    */
   const flavor = await resolveFlavor({
-    override: flavorOverride(),
+    override,
     overrideOptions: OVH_CLONE_OVERRIDE_OPTIONS,
     region: src.region,
   },);
+  rl.info(
+    `cloning into ${destination} on ${describeFlavor(flavor,)}${describeTwinClause({
+      flavor,
+      named: override !== '',
+    },)}`,
+  );
   /**
    The new instance, booted from the snapshot in the source's own region.
    */
