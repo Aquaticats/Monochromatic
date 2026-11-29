@@ -3175,18 +3175,92 @@ at most four a call.
 
 ### Rounds running
 
-None.
-At 2026-11-29T03:06:38-05:00,
-before the shutdown the owner asked for,
-no Pi round has a unit,
-no batch is launching,
-no reader agent runs,
-no gate runs and no rented machine is alive.
-Every round that was in flight at the owner's request ended by itself,
-and each is merged or,
-for one,
-held on purpose;
-the section "The state at the shutdown of 2026-11-29" lists them.
+Written 2026-11-29T05:56-05:00,
+from command output.
+The owner asked on the morning of 2026-11-29 "Can we parallelize better?",
+with one gate and no round running on a machine of 30 threads.
+The morning's numbered order was the hold:
+nothing in it but the wrapper's release waited for that gate.
+
+One start list of twelve rounds went out at 2026-11-29T05:46:15-05:00
+(`launch-batch-of-2026-11-29-first-start-list-twelve-rounds.service`,
+its output beside the list under `~/temp/agent/pi-runs/`),
+and all twelve had a unit two minutes later.
+Their briefs are written by the two scripts under `~/temp/agent/briefs-script-of-2026-11-29/`.
+
+- `monochromatic-lint-alpha-31-read-a-skip-names-a-command-that-can-finish-it-and-every-finding-is-fixed-or-answered`.
+- `zfs-forced-act-round-3-the-requester-is-named-by-its-own-control-group`.
+- `cargo-shadow-cleanup-proposal-revised-against-its-second-gate-read-the-retired-toolchain-rule-and-questions-that-stand-alone`;
+  a third gate read follows its merge,
+  and only then its questions.
+- Four guest rounds,
+  one OVHcloud machine each,
+  whose machine names begin `qd-`,
+  `qr-`,
+  `ql-` and `qs-`:
+  issue 6679 (the destruction arm),
+  issue 6709 (the refusal arm),
+  issue 6710 (the lineage driver hides arms behind a failing one)
+  and issue 6711 (the slot-state driver's marker list).
+  The scan before each of their merges adds those four prefixes to the label shapes it looks for.
+- `cargo-publish-the-wrappers-release-smoke-step-is-back-at-its-pipe-ratchet-and-a-changed-workflow-is-linted` (issue 6706).
+  It changes the release workflow,
+  so it merges only after its report says what a release run does differently.
+- `mvm-cli-the-type-check-builds-the-copy-it-reads-and-the-same-is-answered-for-the-mcp-package` (issue 6707)
+  and `mvm-cli-the-session-daemons-retry-case-holds-in-the-whole-suite-by-its-own-count` (issue 6708).
+- `pi-plugin-openai-fast-type-checks-again-after-pi-coding-agent-1-7-0-and-its-fixture-still-keeps-install-telemetry-off` (issue 6714).
+- `hardware-error-watch-tells-the-owner-of-every-sign-of-a-cpu-or-memory-error-this-machine-can-show`,
+  for the owner's request of the same morning;
+  it installs nothing,
+  and `doc/runbook/hardware-error-watch-on-this-machine.md` says what watches meanwhile.
+
+Beside them:
+
+- A Claude Sonnet gate read of "The route with the fewest minutes"
+  (brief:
+  `~/temp/agent/briefs-for-gate-reads-written-2026-11-29/`;
+  review:
+  `~/temp/agent/gate-review-of-the-route-with-the-fewest-minutes-section-2026-11-29/keep/review.md`),
+  which is what the route's four questions wait for.
+- The release chain `release-chain-cargo-shadow-alpha-23-then-mpm-shadow-alpha-26-2026-11-29.service`,
+  dispatched at 05:51:39 after both crates' suites passed on `main`
+  (`1070 tests run: 1070 passed, 26 skipped` and `1115 tests run: 1115 passed, 6 skipped`);
+  its log is `~/temp/agent/release-chain-of-2026-11-29-cargo-shadow-alpha-23-then-mpm-shadow-alpha-26.log`.
+  After each:
+  the lock,
+  the install,
+  the dry run on this checkout and a second pass,
+  as tasks 804 and 787 say,
+  and the cleanup service stays off.
+- The wrapper's whole gate.
+  The first of the morning,
+  on `b7c3fd3320`,
+  ended at 05:50:13 with `12931 tests run: 12930 passed (6 slow), 1 failed, 52 skipped`.
+  The one failure was a control that asked for four parts of a stage maker's identity whatever the host named,
+  where the gate's container names no machine;
+  `55b3f25e7c` corrects the control.
+  A second gate runs on `9fde3faf8a` since 05:54:57
+  (`gpc-gate-wrapper-next-alpha-on-9fde3faf8a-20261129T055457-0500.service`),
+  and `0.6.1-alpha.56` follows a green verdict.
+
+Not started yet,
+each with its reason:
+
+- The crate split's next step,
+  item 5 of "Next" in `doc/planning/cli-git-source-layout-target-tree.md`
+  (`refactor/git-policy-cli-split-libraries-stand-alone`):
+  its brief needs "Changes so that a library stands alone" laid out by library first.
+- The round that installs `cargo nextest` and `monochromatic-lint` in the advisory job,
+  which the hosted-runner proposal's gate read waits for.
+- The fourteen stage folders under `.claude/worktrees/`:
+  the installed wrapper names each as left by an interrupted add and not changed,
+  because no record of the object its creation made stands beside its claim,
+  so no release reaps them;
+  whether they are removed by hand is the owner's.
+
+Another session of the owner's commits to `main` in this checkout the same morning
+(records under `doc/troubleshooting/` and one line of `mise.toml`),
+so `main` moves between this session's commands.
 
 The daily update's timer fires once a day between 00:00 and 02:00,
 because its unit file sets `RandomizedDelaySec=2h`.
