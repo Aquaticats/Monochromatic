@@ -3313,15 +3313,127 @@ and the guest arm against a real pool is round 10's.
 
 ### Round 3: the requester is named by its own control group
 
-Touches:
-`started_by_the_service_manager.rs`,
-its sentences in `the_refusal_sentences.rs`,
-and their tests.
-Decision 6's read replaces the parent-command check:
-the removal takes the last component of its unified control-group line,
-requires it to end `.service` or `.scope`,
-takes that unit's tasks as the never-end set,
-and refuses where the line names no unit.
+Built,
+by replacing the parent-command check with the read decision 6 states.
+Unapproved and non-final.
+
+What the check got wrong,
+on control-group text.
+It refused `--force` when the command's parent,
+or its session leader's parent,
+was the manager,
+and no command of this release asks it.
+Two texts show both directions of the misreading.
+The person's own scope reads this way:
+`0::/user.slice/user-1000.slice/user@1000.service/agent.slice/agent-work.slice/run-p498459-i546234.scope`,
+whose line names a unit that holds only the command and its children,
+and the check refused a removal run under it.
+The harness's own directory reads this way:
+`0::/user.slice/user-1000.slice/user@1000.service/app.slice/claude-code-bash`,
+which has no manager above the command,
+and the check passed it although the line names no unit whose tasks a removal
+spares.
+It also never said which unit asked,
+which is the one thing decision 6 makes the requester's identity.
+
+What this round built,
+and what its controls hold.
+`src/native/worktree_clone_forced_removal/the_requesters_unit.rs` replaces
+`started_by_the_service_manager.rs` and answers three values and one refusal:
+the unit the command's own unified line names,
+its control-group path,
+the tasks the kernel lists in that unit's control group,
+and why a line names no unit.
+The parse is written by the kernel's own documentation:
+the unified line is the one line `0::$PATH`,
+which `/proc/$PID/cgroup` prints under "Organizing Processes and Threads",
+the last component of that path must end `.service` or `.scope`,
+a unit name is the manager's spelling,
+its `\xNN` escapes stay as written
+(`systemd.unit(5)`,
+"Valid unit names",
+and "String Escaping for Inclusion in Unit Names"),
+and the never-end set is that unit's `cgroup.procs`,
+which the kernel lists under "Core Interface Files".
+Every read is the bounded one that cannot wait on a pipe,
+and the tasks file is bounded at 64 KiB,
+which held 343 bytes for the widest of this machine's ninety-five files under
+`/sys/fs/cgroup/user.slice` (measured 2026-11-29,
+`keep/cgroup-procs-bytes-and-the-shapes-of-this-machines-units.txt`).
+Fourteen controls hold it:
+twelve in `the_requesters_unit_tests.rs`,
+whose texts are this machine's own lines,
+and two in `the_refusal_sentences_tests.rs`.
+Seven reds were taken,
+each by planting one guarded line out:
+the ending check (three controls fail),
+the empty-component skip (one),
+the pick of the unified line (three),
+the number parse (one),
+the name's spelling (one),
+and the sentence's escape (one).
+
+The sentence.
+`the_refusal_text` moved to `the_refusal_sentences.rs` with the other sentences a
+forced removal prints,
+and it now names what the read found,
+says nothing was changed,
+and names `systemd-run --user --scope` as the command that gives a removal a unit
+of its own.
+No passage says the act ends a holder or is shown against a real pool,
+because neither is so.
+
+The picks this round made with the owner's veto open,
+and what each cost.
+The read keeps the unit's name escaped as the kernel wrote it rather than
+decoding it,
+so a manager asked for the unit in rounds 4 and 6 is asked for the spelling it
+holds;
+decoding here would have given a name no manager has,
+and the cost is that a reader who wants the plain text must unescape it.
+`/proc/self/cgroup` is read through the crate's plain-file reader rather than a
+new call,
+so a name another program swapped for a pipe cannot hold the read;
+the cost is that the file's size bound and its open flags arrive from that
+reader.
+A line of a tasks file that is no process number makes the whole read answer
+nothing,
+rather than a list with that line dropped,
+because a set with a hole in it is a set the removal cannot spare.
+The tasks are the kernel's list in the kernel's order,
+duplicates included,
+because that is the text the kernel writes.
+`CommandWord` and its bound stay where they were:
+`ProcessRecord::command` is still that type and the record's shape is a later
+round's.
+The read has no production caller yet,
+and neither has the preflight:
+the act's own caller comes with the round that wires the removal's order.
+
+What rounds 4 and 7 can stand on.
+A read that answers the requester's unit and the tasks of it in one value,
+`read_the_requesters_unit`,
+so a sparing comparison never takes the name without the set;
+a refusal that stops a removal whose line names no unit,
+with its sentence;
+and a per-process read that holds on this machine inside a scope and in a
+container,
+which the host control shows by asserting the unit holds the test process
+itself.
+
+Touches of this round as built:
+`src/native/worktree_clone_forced_removal/the_requesters_unit.rs`,
+`the_requesters_unit_tests.rs`,
+`the_refusal_sentences.rs`,
+`the_refusal_sentences_tests.rs`,
+`src/native/worktree_clone_forced_removal/mod.rs`,
+the source guard's published-name list,
+`SPEC.md`'s forced-arm section,
+`README.md`'s forced-arm passage,
+and this paragraph.
+The two files it replaced,
+`started_by_the_service_manager.rs` and its tests,
+are gone.
 
 Waits for:
 round 2,
@@ -3554,3 +3666,12 @@ and no round here touches it.
   and the other way it measured,
   untangling the folder loop first,
   stays work of the crate split.
+- The round that built round 3,
+  `8944d318de` (2026-11-29T06:28:55-05:00) and `e62dd78da1` (2026-11-29T06:29:53-05:00):
+  round 3's paragraph rewritten from its touches to what was built,
+  the two control-group texts that show what the parent check got wrong,
+  the read's own grammar cited from the kernel's and systemd's documentation,
+  the fourteen controls and the seven reds,
+  the sentence moved to `the_refusal_sentences.rs`,
+  the picks this round made with their costs,
+  and this entry.
