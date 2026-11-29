@@ -34,10 +34,14 @@ use super::status_cmd::run_status;
 /// What a context with no lock at all looks like:
 /// every recorded install is one no row asks for,
 /// which is the state a row leaves behind.
+/// The scope's lock file is rewritten to hold no row too,
+/// because the plan reads the known locks from disk and a file that still named the sample rows would answer that
+/// another scope wants every one of them.
 fn without_a_lock<'a>(
     rig: &'a Rig,
     host: &'a Host,
 ) -> Context<'a> {
+    write_lock_file(rig, &[]);
     return Context {
         scope: &rig.scope,
         env: &rig.env,
@@ -46,6 +50,38 @@ fn without_a_lock<'a>(
         host,
         tools: &[],
     };
+}
+
+/// The scope's lock file rewritten to hold only the tools `ids` name.
+fn write_lock_file(
+    rig: &Rig,
+    ids: &[&str],
+) {
+    let mut tools: Vec<super::model::LockedTool> = Vec::new();
+    for id in ids {
+        tools.push(rig.tool(id));
+    }
+    let lock: super::lock::Lock = super::lock::Lock {
+        tools,
+    };
+    std::fs::write(&rig.scope.lock_file, super::lock::render_lock(&lock))
+        .expect("the lock file is written");
+}
+
+/// What:
+/// The manager questions a run asked,
+/// in order.
+/// Why:
+/// Every stale entry also costs one `git worktree list`,
+/// which is what the known locks are found by,
+/// and a test about managers should count the managers' own calls.
+fn questions_asked(rig: &Rig) -> Vec<String> {
+    return rig
+        .runner
+        .lines()
+        .into_iter()
+        .filter(|line| return !line.starts_with("git -C "))
+        .collect();
 }
 
 /// A recorded install of `id` in this rig's scope.
@@ -193,17 +229,11 @@ fn each_route_is_removed_with_its_own_managers_command() {
                 &["slopo"],
             );
         }, "tool uninstall slopo"),
+        // A channel that is not a dated nightly: that one's retirement belongs to `cargo-shadow lean`, and the
+        // control for it is `a_dated_nightly_is_left_to_cargo_shadow_lean`.
         (&|rig| {
-            return an_entry(
-                rig,
-                "rust",
-                Route::RustupToolchain,
-                Manager::Rustup,
-                "nightly-2026-10-30",
-                "nightly-2026-10-30",
-                &["rustc"],
-            );
-        }, "toolchain uninstall nightly-2026-10-30"),
+            return an_entry(rig, "rust", Route::RustupToolchain, Manager::Rustup, "1.85.0", "1.85.0", &["rustc"]);
+        }, "toolchain uninstall 1.85.0"),
         (&|rig| {
             return an_entry(
                 rig,
@@ -246,7 +276,7 @@ fn each_route_is_removed_with_its_own_managers_command() {
         rig.runner.answer_after("pnpm remove", "pnpm list --global", "[{\"dependencies\": {}}]", 0);
         rig.runner
             .answer("pnpm list --global", a_pnpm_listing("wrangler", "1.2.3").as_str(), 0);
-        let retirement = retire_with(&without_a_lock(&rig, &host), false, &[]).expect("a plan");
+        let retirement = retire_with(&without_a_lock(&rig, &host), false, &[], &[]).expect("a plan");
         assert_eq!(retirement.failed, Vec::new(), "{}", entry.id);
         assert_eq!(retirement.removed.len(), 1, "{}", entry.id);
         assert!(
@@ -300,7 +330,7 @@ fn a_package_the_manager_lists_at_another_version_stays() {
     );
     rig.runner
         .answer("pnpm list --global", &a_pnpm_listing("wrangler", "2.0.0"), 0);
-    let retirement = retire_with(&without_a_lock(&rig, &host), false, &[]).expect("a plan");
+    let retirement = retire_with(&without_a_lock(&rig, &host), false, &[], &[]).expect("a plan");
     assert!(retirement.removed.is_empty(), "{retirement:?}");
     assert_eq!(retirement.left.len(), 1);
     assert!(
@@ -343,7 +373,7 @@ fn a_package_the_manager_no_longer_lists_is_only_forgotten() {
         )],
     );
     rig.runner.answer("pnpm list --global", "[{\"dependencies\": {}}]", 0);
-    let retirement = retire_with(&without_a_lock(&rig, &host), false, &[]).expect("a plan");
+    let retirement = retire_with(&without_a_lock(&rig, &host), false, &[], &[]).expect("a plan");
     assert!(retirement.removed.is_empty() && retirement.left.is_empty());
     assert_eq!(retirement.forgotten.len(), 1);
     assert!(
@@ -373,7 +403,7 @@ fn a_removal_the_manager_refuses_is_a_failure_that_keeps_the_entry() {
         .answer("pnpm list --global", &a_pnpm_listing("wrangler", "1.2.3"), 0);
     rig.runner
         .fail("pnpm remove --global", "ERR_PNPM_LOCKED  the store is held open");
-    let retirement = retire_with(&without_a_lock(&rig, &host), false, &[]).expect("a plan");
+    let retirement = retire_with(&without_a_lock(&rig, &host), false, &[], &[]).expect("a plan");
     assert!(retirement.removed.is_empty());
     assert_eq!(retirement.failed.len(), 1);
     assert_eq!(retirement.failed[0].0, "npm:wrangler");
@@ -414,7 +444,7 @@ fn a_removal_the_manager_does_not_show_as_done_is_a_failure() {
     rig.runner
         .answer("pnpm list --global", &a_pnpm_listing("wrangler", "1.2.3"), 0);
     rig.runner.answer("pnpm remove --global", "", 0);
-    let retirement = retire_with(&without_a_lock(&rig, &host), false, &[]).expect("a plan");
+    let retirement = retire_with(&without_a_lock(&rig, &host), false, &[], &[]).expect("a plan");
     assert_eq!(retirement.failed.len(), 1);
     assert!(
         retirement.failed[0].1.contains("still lists it at 1.2.3"),
@@ -441,7 +471,7 @@ fn a_dry_run_names_the_removals_and_touches_nothing() {
     plant_a_record(&rig, std::slice::from_ref(&entry));
     rig.runner
         .answer("pnpm list --global", &a_pnpm_listing("wrangler", "1.2.3"), 0);
-    let retirement = retire_with(&without_a_lock(&rig, &host), true, &[]).expect("a plan");
+    let retirement = retire_with(&without_a_lock(&rig, &host), true, &[], &[]).expect("a plan");
     assert_eq!(retirement.removed.len(), 1);
     assert!(
         retirement.removed[0].starts_with("would remove the pnpm package wrangler 1.2.3"),
@@ -483,7 +513,7 @@ fn a_row_whose_install_failed_keeps_its_install() {
         &["wrangler"],
     );
     plant_a_record(&rig, &[entry]);
-    let retirement = retire_with(&rig.context(), false, &["npm:wrangler".to_string()])
+    let retirement = retire_with(&rig.context(), false, &["npm:wrangler".to_string()], &[])
         .expect("a plan");
     assert!(retirement.removed.is_empty());
     assert_eq!(retirement.left.len(), 1);
@@ -513,7 +543,7 @@ fn an_entry_another_scope_recorded_is_left_out_without_a_word() {
     entry.scope = "/some/other/checkout".to_string();
     plant_a_record(&rig, &[entry]);
     let retirement =
-        retire_with(&without_a_lock(&rig, &Host::current()), false, &[]).expect("a plan");
+        retire_with(&without_a_lock(&rig, &Host::current()), false, &[], &[]).expect("a plan");
     assert!(retirement.removed.is_empty() && retirement.left.is_empty());
     assert!(rig.runner.lines().is_empty(), "no question is asked");
     assert!(
@@ -529,7 +559,7 @@ fn an_unreadable_record_retires_nothing_and_says_so() {
     let file = record_file(&rig.context());
     fs::create_dir_all(file.parent().expect("a parent")).expect("make the launcher directory");
     fs::write(&file, "{ not a record }").expect("write a broken record");
-    let error = retire_with(&without_a_lock(&rig, &Host::current()), false, &[])
+    let error = retire_with(&without_a_lock(&rig, &Host::current()), false, &[], &[])
         .expect_err("an unreadable record is refused");
     assert!(
         error.message.contains("is not a record of manager installs"),
@@ -563,9 +593,9 @@ fn one_question_is_asked_per_stale_entry_and_none_for_a_row_that_is_still_there(
     );
     plant_a_record(&rig, &[stale, current]);
     rig.runner.answer("pnpm list --global", "[{\"dependencies\": {}}]", 0);
-    let _ = retire_with(&rig.context(), false, &[]).expect("a plan");
+    let _ = retire_with(&rig.context(), false, &[], &[]).expect("a plan");
     assert_eq!(
-        rig.runner.lines(),
+        questions_asked(&rig),
         vec!["pnpm list --global --depth=0 --json".to_string()],
         "the row the lock still asks for costs no question"
     );
@@ -607,7 +637,7 @@ fn the_answer_names_a_listing_that_failed_as_a_question_that_could_not_be_asked(
         other => panic!("a failed listing must not read as absent: {other:?}"),
     }
     let retirement =
-        retire_with(&without_a_lock(&rig, &Host::current()), false, &[]).expect("a plan");
+        retire_with(&without_a_lock(&rig, &Host::current()), false, &[], &[]).expect("a plan");
     assert!(retirement.removed.is_empty());
     assert!(
         retirement.left[0].contains("could not be asked what it lists"),
@@ -781,14 +811,19 @@ fn a_plan_with_a_stale_entry_and_nothing_else_asks_once_and_keeps_the_rest() {
     plant_a_record(&rig, &entries);
     rig.runner
         .answer("pnpm list --global", a_pnpm_listing("gone", "1.0.0").as_str(), 0);
-    let plan = plan_the_retirement(&rig.context(), &the_record_on_disk(&rig), &[]);
+    let plan = plan_the_retirement(&rig.context(), &the_record_on_disk(&rig), &[], &[])
+        .expect("a plan");
     assert_eq!(plan.removals.len(), 1);
     assert!(plan.kept.contains_key("npm:wrangler"));
-    assert_eq!(rig.runner.lines().len(), 1, "one question for the one stale entry");
-    let preview = leftovers(&rig.context());
+    assert_eq!(
+        questions_asked(&rig).len(),
+        1,
+        "one question for the one stale entry"
+    );
+    let preview = leftovers(&rig.context()).expect("a preview");
     assert!(preview.drifted);
     assert_eq!(
-        rig.runner.lines().len(),
+        questions_asked(&rig).len(),
         2,
         "`list` asks the same one question and nothing else"
     );
@@ -899,7 +934,7 @@ fn a_bin_removal_names_each_program_the_row_declared() {
         "/somewhere/one  1.0.0  https://example.test  ok\n",
         0,
     );
-    let retirement = retire_with(&without_a_lock(&rig, &host), false, &[]).expect("a plan");
+    let retirement = retire_with(&without_a_lock(&rig, &host), false, &[], &[]).expect("a plan");
     assert_eq!(retirement.failed, Vec::new(), "{retirement:?}");
     let removals: Vec<String> = rig
         .runner
@@ -947,3 +982,413 @@ fn an_entry_the_record_cannot_read_names_nothing() {
         "an entry without its scope, route, manager and version names no install"
     );
 }
+
+//region A row that moved its version has not left, and an install another lock names stays
+
+/// What:
+/// The scope's repository with one more registered worktree,
+/// whose lock is `lock`.
+/// Why:
+/// The known locks are this scope's,
+/// the worktrees `git worktree list` reports,
+/// and the files named with `--lock`;
+/// a control about two scopes needs a second worktree git reports and a lock on disk.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function withAnotherWorktree(rig: Rig, lock: string): string
+/// ```
+fn with_another_worktree(
+    rig: &Rig,
+    lock: &str,
+) -> std::path::PathBuf {
+    let directory: std::path::PathBuf = rig
+        .scope
+        .root
+        .parent()
+        .expect("the scope root has a parent")
+        .join("another-worktree");
+    fs::create_dir_all(&directory).expect("make the other worktree");
+    fs::write(directory.join("toolchain.lock.json"), lock).expect("write the other lock");
+    rig.runner.answer(
+        "git -C",
+        &format!(
+            "worktree {}\n\nworktree {}\n",
+            rig.scope.root.display(),
+            directory.display()
+        ),
+        0,
+    );
+    return directory;
+}
+
+/// A lock naming one pnpm package,
+/// as another checkout would have written it.
+fn a_lock_naming_a_pnpm_package(package: &str) -> String {
+    return format!(
+        "{{\"schemaVersion\":1,\"tools\":{{\"npm:{package}\":{{\"request\":\"npm:{package}@1.2.3\",\
+         \"version\":\"1.2.3\",\"route\":\"mpm-pnpm\",\"bins\":[\"{package}\"]}}}}}}"
+    );
+}
+
+#[test]
+fn a_row_whose_version_moved_keeps_its_install_and_the_record_follows_the_row() {
+    // What: each manager whose version can move under a row that stays, and the text the record should then hold.
+    // Why: the issue asks for a control per manager, and the rustup route's version *is* its channel.
+    let cases: [(&str, Entry, String, fn(&Rig) -> super::model::LockedTool); 4] = [
+        (
+            "npm:wrangler",
+            an_entry(
+                &Rig::new(),
+                "npm:wrangler",
+                Route::MpmPnpm,
+                Manager::Pnpm,
+                "wrangler",
+                "1.2.3",
+                &["wrangler"],
+            ),
+            "2.0.0".to_string(),
+            |rig| {
+                let mut tool = rig.tool("npm:wrangler");
+                tool.version = "2.0.0".to_string();
+                return tool;
+            },
+        ),
+        (
+            "pipx:slopo",
+            an_entry(
+                &Rig::new(),
+                "pipx:slopo",
+                Route::MpmUvx,
+                Manager::Uv,
+                "slopo",
+                "1.2.3",
+                &["slopo"],
+            ),
+            "2.0.0".to_string(),
+            |rig| {
+                let mut tool = rig.tool("pipx:slopo");
+                tool.version = "2.0.0".to_string();
+                return tool;
+            },
+        ),
+        (
+            "rust",
+            an_entry(
+                &Rig::new(),
+                "rust",
+                Route::RustupToolchain,
+                Manager::Rustup,
+                "nightly-2026-10-30",
+                "nightly-2026-10-30",
+                &["rustc"],
+            ),
+            "nightly-2026-10-31".to_string(),
+            |rig| {
+                let mut tool = rig.tool("rust");
+                tool.declaration.package_id = Some("nightly-2026-10-31".to_string());
+                tool.version = "nightly-2026-10-31".to_string();
+                return tool;
+            },
+        ),
+        (
+            "pnpm",
+            an_entry(&Rig::new(), "pnpm", Route::BinSourced, Manager::Bin, "", "1.2.3", &["pnpm"]),
+            "2.0.0".to_string(),
+            |rig| {
+                let mut tool = rig.tool("pnpm");
+                tool.version = "2.0.0".to_string();
+                return tool;
+            },
+        ),
+    ];
+    for (id, entry, moved_to, tool_at) in cases {
+        let rig = Rig::new();
+        let tool: super::model::LockedTool = tool_at(&rig);
+        let context: Context = Context {
+            scope: &rig.scope,
+            env: &rig.env,
+            runner: &rig.runner,
+            http: &rig.http,
+            host: &Host::current(),
+            tools: std::slice::from_ref(&tool),
+        };
+        let mut entry: Entry = entry;
+        entry.scope = rig.scope.root.to_string_lossy().to_string();
+        plant_a_record(&rig, std::slice::from_ref(&entry));
+        let plan = plan_the_retirement(&context, &the_record_on_disk(&rig), &[], &[]).expect("a plan");
+        assert!(plan.removals.is_empty(), "{id}: {:?}", plan.removals);
+        assert!(rig.runner.lines().is_empty(), "{id}: no program is started: {:?}", rig.runner.lines());
+        let kept: &Entry = plan.kept.get(id).expect(id);
+        assert_eq!(kept.version, moved_to, "{id}");
+        if entry.manager == Manager::Rustup {
+            assert_eq!(kept.package, moved_to, "{id}: a rustup entry's package is its channel");
+        }
+        assert!(
+            plan.left.iter().any(|line| return line.contains("the record follows it")),
+            "{id}: {:?}",
+            plan.left
+        );
+    }
+}
+
+#[test]
+fn an_install_another_worktrees_lock_still_names_is_left_alone() {
+    let rig = Rig::new();
+    let entry = an_entry(
+        &rig,
+        "npm:wrangler",
+        Route::MpmPnpm,
+        Manager::Pnpm,
+        "wrangler",
+        "1.2.3",
+        &["wrangler"],
+    );
+    plant_a_record(&rig, std::slice::from_ref(&entry));
+    let other: std::path::PathBuf = with_another_worktree(&rig, &a_lock_naming_a_pnpm_package("wrangler"));
+    let host: Host = Host::current();
+    let retirement = retire_with(&without_a_lock(&rig, &host), false, &[], &[]).expect("a plan");
+    assert!(retirement.removed.is_empty(), "{retirement:?}");
+    assert_eq!(retirement.left.len(), 1, "{retirement:?}");
+    assert!(
+        retirement.left[0].contains("still names it")
+            && retirement.left[0].contains(&other.join("toolchain.lock.json").display().to_string()),
+        "the sentence names the lock that still asks for it: {}",
+        retirement.left[0]
+    );
+    assert!(
+        !questions_asked(&rig).iter().any(|line| return line.contains("remove")),
+        "nothing is removed: {:?}",
+        rig.runner.lines()
+    );
+    assert!(
+        the_record_on_disk(&rig).contains_key("npm:wrangler"),
+        "the entry stays, because the install is still asked for"
+    );
+}
+
+#[test]
+fn an_install_no_known_lock_names_is_removed_as_before() {
+    // The positive control of the test above: the same record and the same managers, with a lock that names
+    // another package, still ends in the removal.
+    let rig = Rig::new();
+    rig.install_binary("pnpm", "pnpm");
+    let entry = an_entry(
+        &rig,
+        "npm:wrangler",
+        Route::MpmPnpm,
+        Manager::Pnpm,
+        "wrangler",
+        "1.2.3",
+        &["wrangler"],
+    );
+    plant_a_record(&rig, std::slice::from_ref(&entry));
+    let _other: std::path::PathBuf = with_another_worktree(&rig, &a_lock_naming_a_pnpm_package("something-else"));
+    rig.runner
+        .answer("pnpm list --global", a_pnpm_listing("wrangler", "1.2.3").as_str(), 0);
+    rig.runner.answer_after("pnpm remove", "pnpm list --global", "[{\"dependencies\": {}}]", 0);
+    let host: Host = Host::current();
+    let retirement = retire_with(&without_a_lock(&rig, &host), false, &[], &[]).expect("a plan");
+    assert_eq!(retirement.removed.len(), 1, "{retirement:?}");
+    assert!(
+        rig.runner.lines().iter().any(|line| return line.contains("remove --global wrangler")),
+        "{:?}",
+        rig.runner.lines()
+    );
+}
+
+#[test]
+fn a_lock_that_cannot_be_read_keeps_every_install_and_says_so() {
+    let rig = Rig::new();
+    let entry = an_entry(
+        &rig,
+        "npm:wrangler",
+        Route::MpmPnpm,
+        Manager::Pnpm,
+        "wrangler",
+        "1.2.3",
+        &["wrangler"],
+    );
+    plant_a_record(&rig, std::slice::from_ref(&entry));
+    // A directory where the other worktree's lock should be: a path that exists and cannot be read as a lock.
+    let other: std::path::PathBuf = rig
+        .scope
+        .root
+        .parent()
+        .expect("the scope root has a parent")
+        .join("another-worktree");
+    fs::create_dir_all(other.join("toolchain.lock.json")).expect("make a directory in the lock's place");
+    rig.runner.answer(
+        "git -C",
+        &format!("worktree {}\n\nworktree {}\n", rig.scope.root.display(), other.display()),
+        0,
+    );
+    let host: Host = Host::current();
+    let error = retire_with(&without_a_lock(&rig, &host), false, &[], &[])
+        .expect_err("a lock that cannot be read keeps every install");
+    assert!(
+        error.message.contains("cannot read the lock") && error.message.contains("no manager install was removed"),
+        "{}",
+        error.message
+    );
+    assert!(
+        !questions_asked(&rig).iter().any(|line| return line.contains("remove")),
+        "nothing is removed: {:?}",
+        rig.runner.lines()
+    );
+    assert!(
+        the_record_on_disk(&rig).contains_key("npm:wrangler"),
+        "the entry stays, because nothing proved it unwanted"
+    );
+}
+
+#[test]
+fn a_named_lock_that_is_missing_refuses_the_run_instead_of_naming_nothing() {
+    let rig = Rig::new();
+    plant_a_record(
+        &rig,
+        &[an_entry(
+            &rig,
+            "npm:wrangler",
+            Route::MpmPnpm,
+            Manager::Pnpm,
+            "wrangler",
+            "1.2.3",
+            &["wrangler"],
+        )],
+    );
+    let missing: std::path::PathBuf = rig.scope.root.parent().expect("a parent").join("no-such-lock.json");
+    let host: Host = Host::current();
+    let error = retire_with(&without_a_lock(&rig, &host), false, &[], std::slice::from_ref(&missing))
+        .expect_err("a named lock that is missing is a refusal");
+    assert!(error.message.contains("--lock file"), "{}", error.message);
+}
+
+#[test]
+fn a_text_that_is_not_a_lock_names_nothing_and_is_refused() {
+    let file: std::path::PathBuf = std::path::PathBuf::from("/tmp/not-a-lock.json");
+    for text in ["not json at all", "{\"nope\": 1}", "{\"schemaVersion\": 1, \"tools\": {\"a\": 1}}"] {
+        let error = super::manager_installs::names_in_lock(text, &file)
+            .expect_err("a text that is not a lock is refused");
+        assert!(
+            error.message.contains("no manager install was removed"),
+            "{text}: {}",
+            error.message
+        );
+    }
+}
+
+#[test]
+fn a_dated_nightly_is_left_to_cargo_shadow_lean() {
+    let rig = Rig::new();
+    let entry = an_entry(
+        &rig,
+        "rust",
+        Route::RustupToolchain,
+        Manager::Rustup,
+        "nightly-2026-10-30",
+        "nightly-2026-10-30",
+        &["rustc"],
+    );
+    plant_a_record(&rig, std::slice::from_ref(&entry));
+    let host: Host = Host::current();
+    let retirement = retire_with(&without_a_lock(&rig, &host), false, &[], &[]).expect("a plan");
+    assert!(retirement.removed.is_empty(), "{retirement:?}");
+    assert_eq!(retirement.forgotten.len(), 1, "{retirement:?}");
+    assert!(
+        retirement.forgotten[0].contains("`cargo-shadow lean`") && retirement.forgotten[0].contains("forgot"),
+        "{}",
+        retirement.forgotten[0]
+    );
+    assert!(
+        !rig.runner.lines().iter().any(|line| return line.starts_with("rustup ")),
+        "no rustup is asked at all: {:?}",
+        rig.runner.lines()
+    );
+    assert!(the_record_on_disk(&rig).is_empty(), "the entry is forgotten");
+}
+
+#[test]
+fn a_rustup_toolchain_that_is_not_a_dated_nightly_is_removed_by_this_tool() {
+    let rig = Rig::new();
+    let entry = an_entry(&rig, "rust", Route::RustupToolchain, Manager::Rustup, "1.85.0", "1.85.0", &["rustc"]);
+    plant_a_record(&rig, std::slice::from_ref(&entry));
+    rig.runner.answer("rustup which", "/home/.rustup/toolchains/1.85.0/bin/rustc\n", 0);
+    rig.runner.answer_after("rustup toolchain uninstall", "rustup which", "", 1);
+    let host: Host = Host::current();
+    let retirement = retire_with(&without_a_lock(&rig, &host), false, &[], &[]).expect("a plan");
+    assert_eq!(retirement.removed.len(), 1, "{retirement:?}");
+    assert!(
+        rig.runner.lines().contains(&"rustup toolchain uninstall 1.85.0".to_string()),
+        "{:?}",
+        rig.runner.lines()
+    );
+}
+
+#[test]
+fn only_the_names_cargo_shadow_retires_are_dated_nightlies() {
+    // What: the names `dated_nightly_name` accepts and refuses in
+    //  `package/cargo-shadow/cli/src/lean_rustup_toolchains_tests.rs::only_dated_nightlies_are_candidates`,
+    //  checked against this crate's predicate.
+    // Why: two commands that uninstalled the same toolchain could not agree about which one to keep, so the
+    //  accepted shape has to be the same one; a change in either list has to meet this test.
+    for dated in ["nightly-2026-11-07-x86_64-unknown-linux-gnu", "nightly-2026-11-07"] {
+        assert!(super::manager_installs::is_a_dated_nightly(dated), "{dated}");
+    }
+    for other in [
+        "nightly-x86_64-unknown-linux-gnu",
+        "stable-x86_64-unknown-linux-gnu",
+        "1.99.0-x86_64-unknown-linux-gnu",
+        "nightly-2026-1-07-x",
+        "nightly-2026-11-077",
+        "stable",
+        "nightly",
+        "1.85.0",
+    ] {
+        assert!(!super::manager_installs::is_a_dated_nightly(other), "{other}");
+    }
+}
+
+#[test]
+fn the_raw_lock_reader_names_what_the_decoded_lock_names() {
+    // What: every manager row of this repository's own lock, read both ways.
+    // Why: the raw reader exists because a foreign worktree's lock may be a format this release refuses to decode,
+    //  and it must ask the same question the decoded lock asks, or a removal would judge a name no row ever named.
+    let path: std::path::PathBuf = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("..")
+        .join("..")
+        .join("..")
+        .join("toolchain.lock.json");
+    let text: String = fs::read_to_string(&path).expect("this repository's lock is readable");
+    let parsed = super::lock::parse_lock(&text, "toolchain.lock.json").expect("the lock decodes");
+    let mut decoded: std::collections::BTreeSet<(String, String)> = std::collections::BTreeSet::new();
+    for tool in &parsed.lock.tools {
+        match tool.declaration.route {
+            Route::MpmPnpm => {
+                decoded.insert(("pnpm".to_string(), super::observe::package_name(tool)));
+            }
+            Route::MpmUvx => {
+                decoded.insert(("uv".to_string(), super::observe::package_name(tool)));
+            }
+            Route::RustupToolchain => {
+                decoded.insert(("rustup".to_string(), tool.rustup_channel().to_string()));
+            }
+            Route::BinSourced => {
+                for name in &tool.declaration.bins {
+                    decoded.insert(("bin".to_string(), name.clone()));
+                }
+            }
+            _ => {}
+        }
+    }
+    let mut raw: std::collections::BTreeSet<(String, String)> = std::collections::BTreeSet::new();
+    for (manager, name) in super::manager_installs::names_in_lock(&text, &path)
+        .expect("the raw reader reads it")
+    {
+        raw.insert((manager.as_str().to_string(), name));
+    }
+    assert_eq!(raw, decoded);
+    assert!(!decoded.is_empty(), "the lock names at least one manager install");
+}
+
+//endregion

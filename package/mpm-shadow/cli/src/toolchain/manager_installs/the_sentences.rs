@@ -24,6 +24,9 @@ use super::the_record::{
     Manager,
 };
 
+/// Imports the path type the naming lock is printed from.
+use std::path::Path;
+
 /// What:
 /// The line a removal prints:
 /// what left,
@@ -175,6 +178,78 @@ pub(super) fn the_unasked_sentence(
         entry.version,
         entry.manager.program(),
         the_command_of(entry)
+    );
+}
+
+/// What:
+/// The sentence for a recorded install another scope's lock still names.
+/// Why:
+/// The install is one for the whole account,
+/// and a row of another checkout's plan still asks for it,
+/// so removing it would take what that checkout runs;
+/// the sentence names both the lock that still asks for it and the row it was installed for.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theLockNamesItSentence(entry: Entry, lock: string): string
+/// ```
+pub(super) fn the_lock_names_it_sentence(
+    entry: &Entry,
+    lock: &Path,
+) -> String {
+    return format!(
+        "left the {} {} {} alone: the lock {} still names it (it was installed for the row {})",
+        entry.manager.what(),
+        the_name_of_entry(entry),
+        entry.version,
+        lock.display(),
+        entry.id
+    );
+}
+
+/// What:
+/// The sentence for a recorded install whose row is still in the lock but names another version or channel.
+/// Why:
+/// A row that moved its version has not left,
+/// so nothing is removed and the record is brought to the version the row asks for now,
+/// which is what a later run judges.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theRowMovedSentence(before: Entry, after: Entry): string
+/// ```
+pub(super) fn the_row_moved_sentence(
+    before: &Entry,
+    after: &Entry,
+) -> String {
+    return format!(
+        "left the {} {} {} alone: the lock still declares the row {}, which now names {}, so the record follows it",
+        before.manager.what(),
+        the_name_of_entry(before),
+        before.version,
+        before.id,
+        after.version
+    );
+}
+
+/// What:
+/// The sentence for a dated nightly toolchain this crate leaves to `cargo-shadow lean`.
+/// Why:
+/// The retirement of a dated nightly has one owner,
+/// whose test is stricter than a lock and than this record,
+/// so this crate forgets its entry rather than uninstall the toolchain another command must decide about.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theLeanRetiresItSentence(entry: Entry): string
+/// ```
+pub(super) fn the_lean_retires_it_sentence(entry: &Entry) -> String {
+    return format!(
+        "forgot the record of the {} {} (it was installed for the row {}): a dated nightly toolchain is retired by \
+         `cargo-shadow lean` once no checkout pins it, so this tool leaves it alone",
+        entry.manager.what(),
+        the_name_of_entry(entry),
+        entry.id
     );
 }
 
