@@ -10,7 +10,9 @@
 import { spawn, } from 'node:child_process';
 import { createInterface, } from 'node:readline';
 import {
+  DECIMAL_RADIX,
   JOURNALCTL,
+  KERNEL_STAMP_FIELD,
   MICROSECONDS_PER_MILLISECOND,
 } from './constants.ts';
 import {
@@ -94,10 +96,18 @@ export function parseJournalLine(line: string,): Found<JournalRecord> {
     parsed: parsed.value,
     name: '_TRANSPORT',
   },);
+  /**
+   The kernel's own stamp of the record, when journald copied one.
+   */
+  const kernelStamp = microseconds(field({
+    parsed: parsed.value,
+    name: KERNEL_STAMP_FIELD,
+  },),);
   return found({
     message: message.value,
     transport: transport.found ? transport.value : '',
     at,
+    ...(kernelStamp.found ? { kernelStampUsec: kernelStamp.value, } : {}),
     ...spread({
       name: 'unit',
       value: field({
@@ -178,6 +188,30 @@ function field({
   if ((typeof value) === 'string') return found(value,);
   if ((typeof value) === 'number') return found(String(value,),);
   return NOT_FOUND;
+}
+
+/**
+ Reads one field as a number of microseconds.
+ 
+ @param value - the field's text, or the absence when the journal had none
+ 
+ @returns the number, or the absence when the field is absent or is not a whole count
+
+ @example
+ ```ts
+ microseconds({ found: true, value: '2550381148' },); // { found: true, value: 2550381148 }
+ ```
+ */
+function microseconds(value: Found<string>,): Found<number> {
+  if (!value.found) return NOT_FOUND;
+  /**
+   The field read as a decimal count.
+   */
+  const parsed = Number.parseInt(
+    value.value,
+    DECIMAL_RADIX,
+  );
+  return Number.isSafeInteger(parsed,) && (parsed >= 0) ? found(parsed,) : NOT_FOUND;
 }
 
 /**

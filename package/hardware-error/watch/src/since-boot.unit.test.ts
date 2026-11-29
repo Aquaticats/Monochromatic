@@ -90,7 +90,14 @@ await describe({
             expect(report.findings,).toEqual([],);
             expect(report.lines.join('\n',),).toContain('nothing was seen since the boot began',);
             expect(report.lines.join('\n',),).toContain('MCP 12 -> 12 (unchanged) (the polling timer, not errors)',);
-            expect(report.lines.join('\n',),).toContain('sources not given to the watcher:',);
+            /**
+             The whole answer, which the assertions read.
+             */
+            const answer = report.lines.join('\n',);
+            expect(answer,).toContain('sources not given to the watcher:',);
+            // This answer read no previous boot's journal, so it must not claim the journal holds none.
+            expect(answer,).toContain('reset-heartbeat (not-configured): this answer read no previous boot',);
+            expect(answer,).not.toContain('the journal holds no previous boot on this machine',);
             expect(report.lines.join('\n',),).toContain('zfs-pool-errors',);
             expect(report.lines.join('\n',),).toContain('mcelog-device',);
           },
@@ -163,6 +170,84 @@ await describe({
             expect(report.lines.join('\n',),).toContain('1 attested machine-check',);
             expect(report.lines.join('\n',),).toContain('2 machine-check-vocabulary',);
             expect(report.lines.join('\n',),).toContain('something was seen: 1 lines of hard evidence and 0 symptoms',);
+          },
+        },),
+        it({
+          name: 'says the same as the start about a source whose command failed: its own line, and its reason beside it',
+          fn: async function sourceFailed() {
+            /**
+             This test's own disposable state folder.
+             */
+            await using folder = await mkdtempDisposable(join(scratchRoot(), 'since-boot-failed-',),);
+            /**
+             The paths that folder and the recorded host live at.
+             */
+            const paths = pathsIn(folder.path,);
+            await mkdir(paths.stateDir, { recursive: true, },);
+            /**
+             The state a watcher would have left in this boot, with one source read and one whose command failed.
+             */
+            const state = {
+              bootId: 'e3a5152b-aa5c-4ebc-be74-921bb86ea809',
+              bootTimeSeconds: 1_795_947_535,
+              startedAt: '2026-11-29T10:19:40.000Z',
+              bootCounters: {
+                interrupts: { MCE: 0, MCP: 12, THR: 0, DFR: 0, },
+                interruptRowsAbsent: [],
+                blockCounters: {},
+                aerCounters: {},
+                aerUncorrectableCounters: {},
+                machineCheck: {
+                  cpus: 1,
+                  checkIntervalSeconds: 0x3_00,
+                  banksFullyDisabled: [],
+                  ignoreCorrected: false,
+                  dontLogCorrected: false,
+                  printAll: false,
+                },
+              },
+              lookalikes: {},
+              sources: [
+                {
+                  id: 'journal-kernel',
+                  what: 'the kernel own log lines',
+                  reader: 'journalctl',
+                  privilege: 'account',
+                  state: 'read',
+                  detail: 'read',
+                },
+                {
+                  id: 'kernel-buffer',
+                  what: 'the kernel ring buffer',
+                  reader: 'the command the unit names',
+                  privilege: 'root',
+                  state: 'failed',
+                  detail: 'the command the unit named did not answer: the command exited 1: read kernel buffer failed: Operation not permitted',
+                },
+              ],
+              resetVerdict: 'previous-boot-clean',
+              resetDetail: 'the previous boot ended with systemd-shutdown',
+            };
+            await writeFile(
+              paths.stateFile,
+              JSON.stringify(state,),
+              'utf8',
+            );
+            const report = await sinceBoot({
+              tree: recordedHost(HOST,).tree,
+              paths,
+              lookUp: async function noCommand() {
+                return { found: false, };
+              },
+            },);
+            /**
+             The whole answer, which the assertions read.
+             */
+            const answer = report.lines.join('\n',);
+            expect(answer,).toContain('sources read: journal-kernel',);
+            expect(answer,).toContain('sources whose command failed: kernel-buffer',);
+            expect(answer,).toContain('kernel-buffer (failed): the command the unit named did not answer',);
+            expect(answer,).toContain('read kernel buffer failed: Operation not permitted',);
           },
         },),
       ],

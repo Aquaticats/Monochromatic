@@ -48,6 +48,20 @@ export const MAX_KEPT_LINE_CHARS = 4_000;
 export const MICROSECONDS_PER_MILLISECOND = 1_000;
 
 /**
+ Microseconds in a second, which turns the kernel's own stamp of a buffer line into microseconds since boot.
+ */
+export const MICROSECONDS_PER_SECOND = 1_000_000;
+
+/**
+ The journal field that carries the kernel's own stamp of a record, in microseconds since boot.
+ systemd's `dev_kmsg_record` (`src/journal/journald-kmsg.c`) copies it from the record's `/dev/kmsg` header,
+ whose third field is the monotonic timestamp in microseconds (`Documentation/ABI/testing/dev-kmsg`).
+ It is the same number the kernel prints as a buffer line's `[ seconds.microseconds ]` stamp, so a journal
+ record and the ring buffer's copy of one line carry one stamp between them.
+ */
+export const KERNEL_STAMP_FIELD = '_SOURCE_MONOTONIC_TIMESTAMP';
+
+/**
  Milliseconds in a second, which turns a clock reading into the stamp journald prints.
  */
 export const MILLISECONDS_PER_SECOND = 1_000;

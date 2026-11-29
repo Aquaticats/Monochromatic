@@ -19,6 +19,7 @@ import {
   MILLISECONDS_PER_SECOND,
 } from './constants.ts';
 import {
+  NOT_FOUND,
   pairsOf,
   type Found,
 } from './found.ts';
@@ -29,8 +30,10 @@ import {
 } from './read-tree.ts';
 import {
   machineCheckFolders,
+  NO_OPTIONAL_READS,
+  SOURCE_STATE_ORDER,
+  sourcesWithState,
   surveySources,
-  withheldRootSources,
 } from './sources/index.ts';
 import {
   readJson,
@@ -219,26 +222,51 @@ export function findingCounts(findings: readonly Finding[],): readonly string[] 
 }
 
 /**
- Names the sources whose state is `read`.
+ The sentence each state of a source is named under, keyed by the state so a state added to the report cannot
+ be left unread.
+ */
+const SOURCE_STATE_SENTENCES = {
+  read: 'sources read',
+  failed: 'sources whose command failed',
+  'not-given': 'sources not given to the watcher',
+  absent: 'sources absent on this machine',
+  'not-permitted': 'sources this account may not read',
+  'not-configured': 'sources with nothing to read yet',
+} as const satisfies Readonly<Record<SourceReport['state'], string>>;
+
+/**
+ Prints one line per state of a source, then the reason beside every source that was not read, so "nothing was
+ seen" is a claim the reader can check against the detectors this machine has and those it was not given.
  
- @param reports - the inventory
+ @param reports - the inventory the start recorded, or this command's own survey
  
- @returns their ids
+ @returns the lines, in the order a reader reads them
 
  @example
  ```ts
- sourcesRead(reports,); // ['journal-kernel', 'interrupts']
+ sourceLines(reports,);
  ```
  */
-function sourcesRead(reports: readonly SourceReport[],): readonly string[] {
+function sourceLines(reports: readonly SourceReport[],): readonly string[] {
   /**
-   The ids of the sources that were read.
+   The lines gathered so far.
    */
-  const ids: string[] = [];
-  for (const report of reports) {
-    if (report.state === 'read') ids.push(report.id,);
+  const lines: string[] = [];
+  for (const state of SOURCE_STATE_ORDER) {
+    /**
+     The ids of the sources in this state.
+     */
+    const ids = sourcesWithState({
+      reports,
+      state,
+    },);
+    lines.push(`${SOURCE_STATE_SENTENCES[state]}: ${ids.length === 0 ? '(none)' : ids.join(',')}`,);
   }
-  return ids;
+  for (const report of reports) {
+    if (report.state === 'read') continue;
+    lines.push(`  ${report.id} (${report.state}): ${report.detail}`,);
+  }
+  return lines;
 }
 
 /**
@@ -355,7 +383,8 @@ export async function sinceBoot({
           found: true,
           value: cpus.length,
         },
-      bootTailLines: 0,
+      bootTailLines: NOT_FOUND,
+      optional: NO_OPTIONAL_READS,
     },)
     : state.sources;
   /**
@@ -408,17 +437,7 @@ export async function sinceBoot({
   }
   lines.push(
     '',
-    `sources read: ${sourcesRead(reports,)
-      .join(',')}`,
-    `sources not given to the watcher: ${withheldRootSources(reports,)
-      .join(',')
-      || '(none)'}`,
-  );
-  for (const report of reports) {
-    if (report.state === 'read') continue;
-    lines.push(`  ${report.id} (${report.state}): ${report.detail}`,);
-  }
-  lines.push(
+    ...sourceLines(reports,),
     '',
     findings.length === 0
       ? 'nothing was seen since the boot began: no machine check, no hardware-error record, no checksum failure, and no counter rose'

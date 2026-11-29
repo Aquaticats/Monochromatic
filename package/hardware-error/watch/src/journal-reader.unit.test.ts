@@ -17,10 +17,12 @@ import type { JournalRecord, } from './types.ts';
 
 /**
  One journalctl JSON line, captured from this machine's system journal at 2026-11-29T05:50: the kernel's
- `clocksource` line, with the fields journald attaches to a kernel record.
+ `clocksource` line, with the fields journald attaches to a kernel record: the receive time in
+ `__REALTIME_TIMESTAMP`, and the kernel's own stamp of the record in `_SOURCE_MONOTONIC_TIMESTAMP`.
  */
 const KERNEL_JSON = JSON.stringify({
   __REALTIME_TIMESTAMP: '1795950085715344',
+  _SOURCE_MONOTONIC_TIMESTAMP: '2550381148',
   MESSAGE: 'clocksource: Watchdog remote CPU 2 read timed out',
   _TRANSPORT: 'kernel',
   SYSLOG_IDENTIFIER: 'kernel',
@@ -56,6 +58,9 @@ await describe({
             // journald's microsecond stamp 1795950085715344 is 2026-11-29T11:01:25.715Z, which `date`
             // and the conversion agree on.
             expect(parsed.value.at,).toBe('2026-11-29T11:01:25.715Z',);
+            // The kernel's own stamp of the same record, which is the number a ring-buffer line carries as
+            // its `[ 2550.381148 ]` prefix.
+            expect(parsed.value.kernelStampUsec,).toBe(2_550_381_148,);
           },
         },),
         it({
@@ -67,6 +72,8 @@ await describe({
             expect(parsed.value.container,).toBe('gpc-gate-native',);
             expect(parsed.value.comm,).toBe('systemd-coredum',);
             expect(parsed.value.pid,).toBe('217360',);
+            // A userspace record carries no kernel stamp, so it keys on its time and text alone.
+            expect(parsed.value.kernelStampUsec,).toBeUndefined();
           },
         },),
         it({

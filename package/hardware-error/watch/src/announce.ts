@@ -1,17 +1,22 @@
 // The lines a start writes before it watches anything.
 //
 // The first of them says how much of the boot the watcher did not see: the journal's start, the boot's own
-// start, and every counter's value right now. The last of them names each root-only source the watcher was
-// not given, because a reader who is told "nothing was seen" is owed the list of detectors that could not
-// look. A start that cannot see corrected errors says so separately: a zero counter means nothing at all
-// when the kernel has been told not to report corrected errors.
+// start, and every counter's value right now. The rest name the sources, one line per state: what was read,
+// what a command the unit named failed to read and why, what nothing was given for, and what this kernel or
+// machine does not have. A reader who is told "nothing was seen" is owed the list of detectors that could
+// not look, and which of the three reasons kept each one out. A start that cannot see corrected errors says
+// so separately: a zero counter means nothing at all when the kernel has been told not to report corrected
+// errors.
 
 import {
   bootStartIso,
   type BootClock,
 } from './clock.ts';
 import type { ResetConclusion, } from './reset.ts';
-import { withheldRootSources, } from './sources/index.ts';
+import {
+  SOURCE_STATE_ORDER,
+  sourcesWithState,
+} from './sources/index.ts';
 import type {
   CounterSnapshot,
   SourceReport,
@@ -30,6 +35,119 @@ export type AnnounceLine = {
    */
   readonly text: string;
 };
+
+/**
+ The states a start logs at warn, because the owner can change what keeps those sources out: a command that
+ failed, nothing given for one, or a read this account was refused.
+ */
+const WARNING_STATES: ReadonlySet<SourceReport['state']> = new Set([
+  'failed',
+  'not-given',
+  'not-permitted',
+]);
+
+/**
+ The label each state of a source is named under, keyed by the state so a state added to the report cannot be
+ left unnamed.
+ */
+const SOURCE_STATE_LABELS = {
+  read: 'SOURCES-READ',
+  failed: 'SOURCES-FAILED',
+  'not-given': 'SOURCES-NOT-GIVEN',
+  absent: 'SOURCES-ABSENT',
+  'not-permitted': 'SOURCES-NOT-PERMITTED',
+  'not-configured': 'SOURCES-NOT-CONFIGURED',
+} as const satisfies Readonly<Record<SourceReport['state'], string>>;
+
+/**
+ What a reader is told to do about each state, after the source names.
+ */
+const SOURCE_STATE_NOTES = {
+  read: '',
+  'not-given': ': nothing was given to this start for these, so they could not look; the since-boot answer tells each one\'s reason, and the README says what each would take',
+  failed: ': the command the unit named for each one did not answer, so it read nothing this time',
+  absent: ': this kernel or this machine does not have them, so no reading of any kind would find a sign there',
+  'not-permitted': ': this start was refused the read',
+  'not-configured': ': there is nothing of theirs to read yet',
+} as const satisfies Readonly<Record<SourceReport['state'], string>>;
+
+/**
+ Names each source whose command failed with what the command said, so a reader is told why it read nothing.
+ 
+ @param reports - the start's inventory of sources
+ 
+ @returns one `id: reason` per failed source, joined
+
+ @example
+ ```ts
+ failedNames(reports,);
+ ```
+ */
+function failedNames(reports: readonly SourceReport[],): string {
+  /**
+   The failed sources' names and reasons.
+   */
+  const named: string[] = [];
+  for (const report of reports) {
+    if (report.state !== 'failed') continue;
+    named.push(`${report.id}: ${report.detail}`,);
+  }
+  return named.join('; ');
+}
+
+/**
+ Builds one line per state that holds a source, naming what it read, what failed and why, what it was not
+ given, and what this machine does not have.
+ 
+ @param reports - the start's inventory of sources
+ 
+ @returns the lines, in the order the states are named
+
+ @example
+ ```ts
+ sourceLines(reports,);
+ ```
+ */
+function sourceLines(reports: readonly SourceReport[],): readonly AnnounceLine[] {
+  /**
+   The lines gathered so far.
+   */
+  const lines: AnnounceLine[] = [];
+  for (const state of SOURCE_STATE_ORDER) {
+    /**
+     The ids of the sources in this state, in the inventory's own order.
+     */
+    const ids = sourcesWithState({
+      reports,
+      state,
+    },);
+    if (ids.length === 0) continue;
+    /**
+     The names on this line: a source whose command failed is named with what the command said.
+     */
+    const named = state === 'failed'
+      ? failedNames(reports,)
+      : ids.join(',');
+    /**
+     The label this state's line carries.
+     */
+    const label = SOURCE_STATE_LABELS[state];
+    /**
+     What a reader is told to do about this state.
+     */
+    const note = SOURCE_STATE_NOTES[state];
+    /**
+     The level this state's line is logged at: a state the owner can change something about is a warning, and
+     one the machine's own hardware or kernel decides is not.
+     */
+    const level = WARNING_STATES.has(state,) ? 'warn' : 'info';
+    lines.push({
+      level,
+      text: `${label} ${named}${note}`,
+    },);
+  }
+  return lines;
+}
 
 /**
  Builds every line a start logs.
@@ -64,20 +182,6 @@ export function startLines({
   reset: ResetConclusion;
   journalFrom: string;
 }>): readonly AnnounceLine[] {
-  /**
-   The root-only sources this start was not given.
-   */
-  const withheld = withheldRootSources(reports,);
-  /**
-   The sources the start could read.
-   */
-  const read = reports
-    .filter(function isRead(report,) {
-      return report.state === 'read';
-    },)
-    .map(function toId(report,) {
-      return report.id;
-    },);
   /**
    The start's memory-controller report, which says whether the machine has an ECC count at all.
    */
@@ -138,17 +242,10 @@ export function startLines({
                 .banksFullyDisabled
                 .length,)}`,
       },
-    {
-      level: 'info',
-      text: `SOURCES-READ ${read.join(',')}`,
-    },
+    ...sourceLines(reports,),
     {
       level: 'info',
       text: `MEMORY-ECC ${eccLine}`,
-    },
-    {
-      level: withheld.length === 0 ? 'info' : 'warn',
-      text: `SOURCES-NOT-GIVEN ${withheld.length === 0 ? '(none: every source on this machine is readable by the account)' : withheld.join(',')}${withheld.length === 0 ? '' : ': these need root, and the watcher does not run as root; the README says what each would add and which optional command takes one'}`,
     },
     {
       level: reset.verdict === 'previous-boot-unclean' ? 'warn' : 'info',

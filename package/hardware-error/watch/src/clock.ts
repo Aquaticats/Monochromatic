@@ -8,6 +8,7 @@
 import {
   BTIME_FIELD,
   DECIMAL_RADIX,
+  MICROSECONDS_PER_MILLISECOND,
   MILLISECONDS_PER_SECOND,
 } from './constants.ts';
 import {
@@ -135,6 +136,39 @@ export async function readBootClock({
     bootTimeSeconds: bootTime.found ? bootTime.value : 0,
     uptimeSeconds: uptimeFile.found ? readUptime(uptimeFile.value,) : 0,
   };
+}
+
+/**
+ Names the wall-clock time of a moment the kernel stamped in microseconds since boot.
+ 
+ The kernel stamps a line of its ring buffer with the time on the clock `printk` counts from boot
+ (`local_clock()`, in `kernel/printk/printk.c`), which is not the wall clock; `/proc/stat`'s `btime` is the
+ wall-clock second that clock started at. `btime` is whole seconds, so the answer names the right second and
+ can be up to a second earlier than the moment itself.
+ 
+ @param bootTimeSeconds - the boot's start, in seconds since the epoch
+ 
+ @param sinceBootUsec - the kernel's stamp, in microseconds since that clock's zero
+ 
+ @returns the ISO 8601 time, or an empty string when the boot time is unknown
+
+ @example
+ ```ts
+ bootInstantIso({ bootTimeSeconds: 1795947535, sinceBootUsec: 2550381148, },); // '2026-11-29T11:01:25.381Z'
+ ```
+ */
+export function bootInstantIso({
+  bootTimeSeconds,
+  sinceBootUsec,
+}: Readonly<{
+  bootTimeSeconds: number;
+  sinceBootUsec: number;
+}>): string {
+  if (bootTimeSeconds === 0) return '';
+  return new Date(
+    (bootTimeSeconds * MILLISECONDS_PER_SECOND)
+      + Math.floor(sinceBootUsec / MICROSECONDS_PER_MILLISECOND),
+  ).toISOString();
 }
 
 /**

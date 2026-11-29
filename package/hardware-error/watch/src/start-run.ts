@@ -20,6 +20,7 @@ import {
 } from './constants.ts';
 import { readCounters, } from './counters.ts';
 import {
+  found,
   NOT_FOUND,
   type Found,
 } from './found.ts';
@@ -45,8 +46,8 @@ import {
 import {
   machineCheckCpuCount,
   readBootTail,
-  readKernelBuffer,
-  recordCommandOutput,
+  readOptionalCommands,
+  recordOptionalReads,
 } from './start-reads.ts';
 import { surveySources, } from './sources/index.ts';
 import {
@@ -151,6 +152,20 @@ export async function startRun({
     root: paths.machineCheckRoot,
   },);
   /**
+   The moment this start took the optional commands' output, which a line with no stamp of its own is dated
+   by.
+   */
+  const optionalAt = new Date().toISOString();
+  /**
+   What each optional command the unit named gave, read before the start line is written so the line can say
+   whether the source answered, failed, or was never given.
+   */
+  const optional = await readOptionalCommands({
+    paths,
+    at: optionalAt,
+    bootTimeSeconds: clock.bootTimeSeconds,
+  },);
+  /**
    Every source, as this start found it.
    */
   const reports = await surveySources({
@@ -158,7 +173,8 @@ export async function startRun({
     paths,
     commandPath: commandPathOf,
     machineCheckCpus: cpus,
-    bootTailLines: bootTail.length,
+    bootTailLines: found(bootTail.length,),
+    optional,
   },);
   /**
    The moment this start's journal lookback begins at.
@@ -238,36 +254,12 @@ export async function startRun({
       uptimeSeconds: clock.uptimeSeconds,
     } satisfies Heartbeat,
   },);
-  if (paths.optional
-    .kernelBuffer
-    !== undefined) {
-    await readKernelBuffer({
-      context,
-      words: paths.optional
-        .kernelBuffer,
-      at: startedAt,
-    },);
-  }
-  if (paths.optional
-    .driveErrorLog
-    !== undefined) {
-    await recordCommandOutput({
-      context,
-      words: paths.optional
-        .driveErrorLog,
-      at: startedAt,
-    },);
-  }
-  if (paths.optional
-    .poolErrorCounters
-    !== undefined) {
-    await recordCommandOutput({
-      context,
-      words: paths.optional
-        .poolErrorCounters,
-      at: startedAt,
-    },);
-  }
+  // The optional commands have already run, so that the start line could say what each gave; their findings
+  // are recorded here, after the start's own lines, in the order the sources were read.
+  await recordOptionalReads({
+    context,
+    reads: optional,
+  },);
   if (reset.verdict === 'previous-boot-unclean') {
     /**
      The finding a reset without a clean shutdown deserves.
@@ -280,8 +272,11 @@ export async function startRun({
       reason: reset.detail,
       source: 'reset',
     };
-    context.say(finding,);
-    await context.record(finding,);
+    /**
+     Whether the reset is news to this run, which it is until a restart has recorded it.
+     */
+    const news = await context.record(finding,);
+    if (news) context.say(finding,);
   }
   /**
    The counters the first poll compares with: the last pass's reading in this boot, or the start's.
@@ -333,7 +328,9 @@ async function handleLookbackRecord({
       lookback: true,
     },);
   } catch (error) {
-    l.error(`RECORD-FAILED ${String(error,)}: this line was not recorded: ${keptLine(record.message,)}`,);
+    // The recorder answers a refused append itself; a failure here is the classifier's, and it must not end
+    // the start's lookback either.
+    l.error(`LINE-UNREADABLE ${String(error,)}: this line was not read: ${keptLine(record.message,)}`,);
   }
 }
 

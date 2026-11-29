@@ -39,11 +39,14 @@ export type PassContext = {
   readonly paths: Paths;
   /**
    Appends the finding to the matches log and shows it, or drops it as a repeat.
+   
+   @returns whether this finding is news: false when an earlier pass or another source already recorded the
+   same line
    */
   readonly record: (
     finding: Finding,
     options?: Readonly<{ notify?: boolean }>
-  ) => Promise<void>;
+  ) => Promise<boolean>;
   /**
    The lookalikes counted so far, per kind.
    */
@@ -59,23 +62,44 @@ export type PassContext = {
 };
 
 /**
- Keys one journal record by the fields that make it the same record, so a restart's lookback does not count
- yesterday's line twice.
+ Keys one record by the fields that make it the same record, so neither a restart's lookback nor a second
+ source of the kernel's own lines counts one line twice.
+ 
+ The kernel's own stamp, when the source gave one, is the time this keys on: the journal's
+ `_SOURCE_MONOTONIC_TIMESTAMP` and a ring-buffer line's `[ seconds.microseconds ]` stamp are the same number
+ for the same record, and the two sources' wall-clock stamps are not (one is journald's receive time, the
+ other the kernel's own). The time-and-text key is returned beside it, because a record this watcher wrote
+ before it keyed lines by the kernel's stamp carries only that pair, and an upgrade must not record the
+ journal's last two days again.
  
  @param record - the journal entry, or the finding built from one
  
- @returns a key made of its time and its text
+ @returns every key the record answers to, most specific first
 
  @example
  ```ts
- findingKey({ at: '2026-11-29T05:28:58-05:00', message: 'mce: ...', },);
+ findingKeys({ at: '2026-11-29T05:28:58-05:00', message: 'mce: ...', },); // ['2026-11-29T05:28:58-05:00|mce: ...']
  ```
  */
-export function findingKey(record: Readonly<{
+export function findingKeys(record: Readonly<{
   at: string;
   message: string;
-}>): string {
-  return `${record.at}|${record.message}`;
+  kernelStampUsec?: number;
+}>): readonly string[] {
+  /**
+   The key a record answers to by its time and its text, which is the only one a source without a kernel
+   stamp has, and the one every record written before the stamp was read carries.
+   */
+  const byTime = `${record.at}|${record.message}`;
+  if (record.kernelStampUsec === undefined) return [byTime,];
+  /**
+   The key a record with a kernel stamp answers to.
+   */
+  const byStamp = `kernel@${String(record.kernelStampUsec,)}|${record.message}`;
+  return [
+    byStamp,
+    byTime,
+  ];
 }
 
 /**
@@ -126,18 +150,22 @@ export async function handleJournalRecord({
     at: record.at,
     message: keptLine(record.message,),
     source: 'journal',
+    ...(record.kernelStampUsec === undefined ? {} : { kernelStampUsec: record.kernelStampUsec, }),
     ...(record.unit === undefined ? {} : { unit: record.unit, }),
     ...(record.comm === undefined ? {} : { comm: record.comm, }),
     ...(record.pid === undefined ? {} : { pid: record.pid, }),
     ...(record.container === undefined ? {} : { container: record.container, }),
   };
-  context.say(finding,);
-  await context.record(
+  /**
+   Whether this finding is news to this run, which a second source's copy of it is not.
+   */
+  const news = await context.record(
     finding,
     {
       notify: !(lookback && (finding.verdict === 'observed')),
     },
   );
+  if (news) context.say(finding,);
   return found(finding,);
 }
 
@@ -188,9 +216,13 @@ export async function counterPass({
     after: now,
     at,
   },)) {
-    context.say(finding,);
-    /* oxlint-disable-next-line eslint/no-await-in-loop -- one append per finding keeps the log in the order the counters were read. */
-    await context.record(finding,);
+    /* oxlint-disable eslint/no-await-in-loop -- one append per finding keeps the log in the order the counters were read. */
+    /**
+     Whether this finding is news, which a counter that rose twice is not.
+     */
+    const news = await context.record(finding,);
+    /* oxlint-enable eslint/no-await-in-loop */
+    if (news) context.say(finding,);
   }
   for (const [name, from, to,] of countersThatFell({
     before: previous,

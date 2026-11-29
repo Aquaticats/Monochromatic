@@ -89,6 +89,49 @@ cut at 400 characters.
 Every finding is also appended to `matches.jsonl` in the state folder and logged on the watcher's own journal,
 so a dismissed notification leaves a record.
 
+A state folder that refuses the append does not end the watch:
+the finding is still shown,
+the watcher's own journal carries a `RECORD-FAILED` line naming it and the error the write gave,
+and the follower,
+the counter poll and the heartbeat go on.
+A later delivery of that same line tries the append again,
+so a log that becomes writable is not left missing a finding the run already saw.
+
+### One kernel line is one record
+
+The journal's kernel records and the kernel's ring buffer hold the same lines,
+and the watcher reads both,
+so a line both hold is one finding and not two.
+
+Two copies are the same line when two things match:
+
+- the text,
+  which the buffer's copy carries after its own stamp:
+  the kernel starts each line of the buffer with `[ seconds.microseconds ]`,
+  printed by `print_time` in `kernel/printk/printk.c` from the record's own timestamp;
+- the time,
+  which the two sources give in different clocks:
+  journald copies the record's `/dev/kmsg` header stamp,
+  in microseconds,
+  into `_SOURCE_MONOTONIC_TIMESTAMP`,
+  and the buffer's `[ seconds.microseconds ]` prefix is that same number;
+  see `Documentation/ABI/testing/dev-kmsg` and `dev_kmsg_record` in `src/journal/journald-kmsg.c`.
+
+The watcher keys a kernel line on that stamp and its text,
+so the journal's copy and the buffer's copy of one record are one entry in `matches.jsonl` and one notification.
+Two lines of one text stamped at two different times stay two findings.
+A line this watcher recorded before it read that stamp is held by its time and text instead,
+which is the key it was written with,
+so an upgrade does not record the log's last two days again.
+
+A buffer line is dated by its own stamp,
+not by the moment the watcher ran the command:
+`btime` in `/proc/stat` is the wall-clock second the kernel's clock started at,
+so a line printed hours before this start reads as the hours-earlier time it was printed at.
+`btime` is whole seconds,
+so that time can be up to a second earlier than the moment,
+and a buffer line the command prints without a stamp is dated by the read instead.
+
 ### The measurement behind that split (2026-11-29, this machine)
 
 The measurement runs this machine's real journal through the watcher's own reader beside the pattern a person would grep for,
@@ -194,7 +237,13 @@ with `MCP` labelled as the polling timer),
 the machine-check switches,
 every finding since the boot began grouped by tier and kind,
 every lookalike count,
-every source read and every source not given with the reason,
+every source in each of the states the start found (read,
+whose command failed,
+not given,
+absent,
+refused,
+with nothing to read),
+with the reason beside every one that was not read,
 and one closing sentence.
 
 It exits 1 when at least one finding was recorded and 0 when none was,
@@ -210,35 +259,73 @@ the user manager reads the file while loading units,
 and a symlink into a worktree that later moves dangles and stops loading.
 
 ```bash
-# Copy the unit beside the user's other units and start it at once.
+# Copy the unit beside the user's other units, then enable it and start it, without reloading the service manager.
 install -Dm644 \
   "${HOME}/Monochromatic/package/hardware-error/watch/systemd/hardware-error-watch.service" \
   "${HOME}/.config/systemd/user/hardware-error-watch.service"
-systemctl --user enable --now hardware-error-watch.service
+systemctl --user enable --no-reload hardware-error-watch.service
+systemctl --user start hardware-error-watch.service
 
-# Read the first lines: what was read, what was withheld, and what the boot before looks like.
+# Read the first lines: what was read, what failed and why, what was withheld, and what the boot before looks like.
 systemctl --user status hardware-error-watch.service
 journalctl --user --unit hardware-error-watch.service --lines 40
 ```
 
-`systemctl --user enable` is the whole of the loading step.
-`systemctl(1)` says of `enable`:
-"After the symlinks have been created,
-the system manager configuration is reloaded (in a way equivalent to `daemon-reload`),
-in order to ensure the changes are taken into account immediately."
-So neither `systemctl --user daemon-reload` nor `systemctl --user daemon-reexec` is needed to install this unit,
-and `--now` starts it in the same command.
-The same page says that hand-placed symlinks are the case where `daemon-reload` is the administrator's job,
-which is why the copy above is made by `install` and the symlinks by `enable`.
+Three commands,
+and no reload of the service manager anywhere in them:
+
+- `install` copies the file,
+  and a hand-placed unit file is the administrator's to load.
+- `systemctl --user enable --no-reload` makes the link under `default.target.wants`,
+  so the unit starts by itself at the next boot.
+  `--no-reload` is `systemctl --help`'s "Don't reload daemon after en-/dis-abling unit files":
+  plain `enable` reloads the manager instead,
+  which `systemctl(1)` describes for `enable` as "the system manager configuration is reloaded (in a way
+  equivalent to `daemon-reload`)",
+  and a session on this machine never reloads or re-executes the service manager.
+- `systemctl --user start` loads the unit from the files on disk as they now stand,
+  so it starts the file just copied with every drop-in beside it,
+  although the manager's own copy of the unit is still the one it loaded before.
+
+`systemctl` says that its copy is stale when a drop-in was added while a unit of that name was loaded.
+The line is `warn_unit_file_changed` in systemctl's own source (`src/systemctl/systemctl-util.c` in systemd),
+which `start` prints when the unit's `NeedDaemonReload` property is set;
+for this unit it reads:
+
+```text
+Warning: The unit file, source configuration file or drop-ins of hardware-error-watch.service changed on disk. Run 'systemctl --user daemon-reload' to reload units.
+```
+
+The warning is right that the manager's own copy is stale,
+and wrong to leave the reader doubting the unit that runs:
+`start` reads the file and the drop-ins from disk,
+as `doc/runbook/hardware-error-watch-on-this-machine.md` records for the install of 2026-11-29,
+where the unit that started carried a drop-in added while a unit of that name was loaded.
+So the warning stays until the next boot or until the owner runs `systemctl --user daemon-reload`;
+the watcher does not depend on it.
+
+To confirm that the running unit carries the installed file and its drop-ins:
+
+```bash
+systemctl --user show hardware-error-watch.service --property=FragmentPath,DropInPaths
+```
+
+`FragmentPath` names `${HOME}/.config/systemd/user/hardware-error-watch.service`,
+and `DropInPaths` lists the files in `~/.config/systemd/user/hardware-error-watch.service.d/`.
 
 After editing the file in `systemd/`,
-copy it again and then `systemctl --user daemon-reload` followed by `systemctl --user restart hardware-error-watch.service`:
-a changed file is a changed file,
-and only `enable` carries the implicit reload.
+copy it again with the same `install` line,
+`enable --no-reload` it again when the link is not there,
+and run `systemctl --user restart hardware-error-watch.service`:
+`restart` loads the unit's files as they now stand,
+and it is not a reload of the manager either.
+A `start` of a unit that is already running does nothing.
 
-`mise run //package/hardware-error/watch:check:installed-unit` compares the installed file with the one in `systemd/` and fails,
+`mise run //package/hardware-error/watch:check:installed-unit` compares the installed file with the one in
+`systemd/` and fails,
 naming both paths,
-when they differ or when the installed file is a link.
+when they differ or when the installed file is a link,
+and it prints the three commands above and the `show` line to confirm the running unit.
 
 ## What it cannot see
 
@@ -304,6 +391,8 @@ Environment=HARDWARE_ERROR_WATCH_POOL_ERROR_COUNTERS_COMMAND=zpool status --x zp
 - The kernel-buffer command's output is classified by the same rules as the journal's kernel records,
   with the transport forced to `kernel`,
   because the caller has vouched that it reads the kernel's buffer.
+  Each line keeps the kernel's own stamp,
+  so a line the journal also holds is one finding and not two.
 - The drive and pool commands' output is recorded verbatim in `matches.jsonl` as one finding each,
   for a person to read;
   no rule reads them,
@@ -388,6 +477,16 @@ inject a disposable home and a disposable state folder,
 and never write under the real `~/.local/state` or put a notification on this machine's screen:
 the program that sends one is passed in,
 and the tests pass a collector.
+
+Two of them control paths no reading of a file can reach.
+`src/watch-stop.unit.test.ts` starts `src/fixtures/watcher-as-a-child.ts` as a process of its own,
+sends that process `SIGTERM`,
+and reads the last line it logged and the status it exited with;
+it ends the process it started on every path,
+including a failed assertion.
+`src/watch.unit.test.ts` runs the watcher over a state folder whose `matches.jsonl` refuses the write,
+with a finding from each reader,
+and reads the `RECORD-FAILED` lines and the heartbeat the run goes on writing.
 The records are either captured from this machine's journal on 2026-11-29 or written the way the kernel source named in `src/classify.ts` writes them,
 and each stand-in says so where it is defined.
 
@@ -403,3 +502,13 @@ one foreground probe of the watcher with a disposable state folder and a notific
 which read 40 lines of the previous boot and sent nothing;
 and the since-boot command,
 which printed the counters above.
+The round that made the sources line true,
+made one kernel line one record,
+gave the stop and the refused append their controls,
+and rewrote the install steps,
+ran the package's unit tests and both linters,
+rendered this file and `doc/sources-of-cpu-and-memory-error-signs.md`,
+and read the since-boot answer from `src/bin/since-boot.ts` under a throwaway state folder;
+it installed nothing,
+started no unit,
+and touched no unit of the owner's.

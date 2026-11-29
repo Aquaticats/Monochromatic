@@ -242,6 +242,15 @@ export const CRASH_VOCABULARY: RegExp = /\bsegfault\b|\btraps: |\bBUG: |\boops\b
 export const NUMBER_TOKEN: RegExp = /^-?[0-9a-fA-F]+$/u;
 /* oxlint-enable no-restricted-syntax/no-regex */
 
+/* oxlint-disable no-restricted-syntax/no-regex -- Anchored at the line start, one bounded digit run on each side of a fixed dot, one scan of one line. */
+/**
+ The stamp the kernel puts at the start of a line it read from its ring buffer: the record's own time, in
+ seconds and microseconds since boot, which `print_time` in `kernel/printk/printk.c` writes as
+ `"[%5lu.%06lu]"` and util-linux's `dmesg` prints back unchanged in its default time format.
+ */
+export const KERNEL_BUFFER_STAMP: RegExp = /^\[\s*(?<seconds>\d+)\.(?<microseconds>\d{6})\]\s?/u;
+/* oxlint-enable no-restricted-syntax/no-regex */
+
 /* oxlint-disable no-restricted-syntax/no-regex -- Anchored at the token start with one digit run, one scan of one token. */
 /**
  A whole token that is a decimal count, which is what one column of `/proc/interrupts` holds.

@@ -8,8 +8,10 @@ export {
 } from './interrupt-counters.ts';
 export { readMachineCheckTree, } from './machine-check-tree.ts';
 export { readAerCounters, } from './pci-aer-counters.ts';
+export { NO_OPTIONAL_READS, } from './optional-source-reports.ts';
 export {
   machineCheckFolders,
+  SOURCE_STATE_ORDER,
+  sourcesWithState,
   surveySources,
-  withheldRootSources,
 } from './survey.ts';

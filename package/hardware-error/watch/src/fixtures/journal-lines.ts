@@ -147,12 +147,31 @@ export const SEGFAULT_LINE: JournalRecord = {
  The clocksource line this machine's kernel printed, captured from the system journal on 2026-11-29:
  `watchdog_handle_remote_timeout` prints it once per boot when a remote CPU does not answer the
  clocksource watchdog's read in time.
+ The two stamps are the record's own, read out of `journalctl --output=json` on 2026-11-29:
+ `__REALTIME_TIMESTAMP` 1795950085715344 is the time below, and `_SOURCE_MONOTONIC_TIMESTAMP` 2550381148
+ is the kernel's own stamp of the record, in microseconds since boot.
  */
 export const CLOCKSOURCE_TIMEOUT_LINE: JournalRecord = {
   message: 'clocksource: Watchdog remote CPU 2 read timed out',
   transport: 'kernel',
-  at: '2026-11-29T11:01:25-05:00',
+  at: '2026-11-29T11:01:25.715Z',
+  kernelStampUsec: 2_550_381_148,
 };
+
+/**
+ The same clocksource line as the kernel's ring buffer prints it, built the way `print_time` in
+ `kernel/printk/printk.c` formats the record's own stamp (`"[%5lu.%06lu]"`), from that record's
+ `_SOURCE_MONOTONIC_TIMESTAMP` 2550381148: 2550 seconds and 381148 microseconds since boot.
+ `dmesg` prints that prefix back unchanged in its default time format, which is why the buffer's line and
+ the journal's record of it carry one stamp between them.
+ */
+export const CLOCKSOURCE_TIMEOUT_BUFFER_LINE = '[ 2550.381148] clocksource: Watchdog remote CPU 2 read timed out';
+
+/**
+ The same text as `CLOCKSOURCE_TIMEOUT_BUFFER_LINE` at a later moment, for the control that two lines of one
+ text at two times stay two findings. A stand-in: this machine's kernel printed that line once per boot.
+ */
+export const CLOCKSOURCE_TIMEOUT_REPEATED_BUFFER_LINE = '[ 3000.000001] clocksource: Watchdog remote CPU 2 read timed out';
 
 /**
  systemd's record of the transient unit the first watcher's own grep ran in, captured whole from this

@@ -86,7 +86,7 @@ await describe({
   name: startLines.name,
   children: [
     it({
-      name: 'names every source it read and every root-only source it was not given, at warn, so a reader of "nothing was seen" knows which detectors could not look',
+      name: 'names every source it read on one line, and the sources it was not given and the ones this machine does not have on lines of their own',
       fn: async function names() {
         const lines = startLines({
           clock: CLOCK,
@@ -105,12 +105,46 @@ await describe({
         const read = lines.find((line,) => line.text.startsWith('SOURCES-READ',),);
         expect(read?.text,).toBe('SOURCES-READ journal-kernel',);
         /**
-         The line naming what was withheld.
+         The line naming what this start was not given.
          */
         const withheld = lines.find((line,) => line.text.startsWith('SOURCES-NOT-GIVEN',),);
         expect(withheld?.level,).toBe('warn',);
         expect(withheld?.text,).toContain('pstore',);
-        expect(withheld?.text,).toContain('rasdaemon',);
+        expect(withheld?.text,).not.toContain('rasdaemon',);
+        /**
+         The line naming what this machine does not have, which is a different fact from not being given it.
+         */
+        const absent = lines.find((line,) => line.text.startsWith('SOURCES-ABSENT',),);
+        expect(absent?.text,).toContain('rasdaemon',);
+      },
+    },),
+    it({
+      name: 'names a source whose command failed with what the command said, at warn, and never as one it was not given',
+      fn: async function failed() {
+        const lines = startLines({
+          clock: CLOCK,
+          counters: COUNTERS,
+          reports: [
+            {
+              ...report({ id: 'kernel-buffer', privilege: 'root', state: 'failed', },),
+              detail: 'the command the unit named did not answer: the command exited 1: read kernel buffer failed: Operation not permitted',
+            },
+          ],
+          reset: RESET,
+          journalFrom: '2026-11-27T12:00:00.000Z',
+        },);
+        /**
+         The line naming the source whose command failed.
+         */
+        const failedLine = lines.find((line,) => line.text.startsWith('SOURCES-FAILED',),);
+        expect(failedLine?.level,).toBe('warn',);
+        expect(failedLine?.text,).toContain('kernel-buffer',);
+        expect(failedLine?.text,).toContain('read kernel buffer failed: Operation not permitted',);
+        /**
+         The line naming what this start was not given, which this failed source does not belong to.
+         */
+        const withheld = lines.find((line,) => line.text.startsWith('SOURCES-NOT-GIVEN',),);
+        expect(withheld?.text ?? '',).not.toContain('kernel-buffer',);
       },
     },),
     it({
