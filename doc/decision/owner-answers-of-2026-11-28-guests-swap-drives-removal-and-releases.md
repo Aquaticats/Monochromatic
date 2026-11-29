@@ -298,6 +298,35 @@ it is Git's own gradation,
 where one force passes what the command itself can answer for and two pass what another person put there,
 and it keeps the one case that can destroy somebody else's dataset behind the second force.
 
+#### One force refuses at a bookmark nothing explains
+
+Added 2026-11-28T19:20:09-05:00.
+A pick of the session's,
+unapproved,
+with the owner's veto open.
+
+The bookmark rule refuses a removal that would leave a bookmark no live snapshot and no plan line explains.
+The second-pass read of `0.6.1-alpha.54` found that the released tree skips the rule while any force is given,
+so one force,
+the spelling the cleanliness refusal itself names for a dirty worktree,
+destroys a clone that holds such a bookmark,
+and the bookmark goes with it.
+No answer and no record named that pass.
+
+By the gradation this section gives,
+a bookmark nothing explains is what a person put there by hand,
+so one force refuses at it,
+naming the bookmark and the two forces that pass it,
+and two forces pass it and say the bookmark went.
+The way not taken is what the tree does today:
+one force passes it,
+which costs a person a bookmark they made,
+without a word,
+at the force Git's own message taught them to give.
+
+The tree does not do this yet;
+an issue and a round carry it.
+
 ### A destruction plan that cannot be read
 
 Without force.
