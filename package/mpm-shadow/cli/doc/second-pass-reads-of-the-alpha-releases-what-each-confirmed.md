@@ -4114,6 +4114,12 @@ Each is answered here.
   uv's own name rule is the one comparison every uv name in this crate goes through,
   and the observer that reads `uv tool list` asks by it,
   so the route that verifies a uv install and the retirement that asks about it agree.
+  This round ran the alpha.27 arm of that row with the spellings `Foo_Bar` and `foo.bar`:
+  `install` ended 0,
+  the record kept the row's own spelling,
+  and `uv tool state` held the tool under the name uv files it by.
+  The alpha.26 arm is the read's own observation,
+  and this round did not re-run that release.
   It is a good change with no repair behind it.
 - Nothing else:
   `Cargo.toml` and `Cargo.lock` changed by the version alone in that release,
