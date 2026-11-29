@@ -202,7 +202,7 @@ fn a_clean_bisecting_worktree_is_not_called_modified_or_untracked() {
     );
     assert_the_sentence_names(
         sentence.as_str(),
-        &["a bisect is in progress", "git bisect reset"],
+        &["a bisect is in progress", "bisect reset"],
     );
     remove(repository.root.as_path());
 }
@@ -469,7 +469,7 @@ fn a_stopped_rebase_is_named_and_finishing_it_is_the_way_on() {
     );
     assert_the_sentence_names(
         sentence.as_str(),
-        &["a rebase is in progress", "git rebase --abort"],
+        &["a rebase is in progress", "rebase --abort"],
     );
     remove(repository.root.as_path());
 }
@@ -529,9 +529,10 @@ fn an_intent_to_add_entry_is_named_as_that_entry() {
 #[test]
 fn a_merge_in_progress_is_named_as_a_merge() {
     let repository: Repository = a_repository_and_its_worktree("cleanliness-sentence-merge");
+    let tip: String = git_text(repository.slot.as_path(), &["rev-parse", "HEAD"]);
     git(
         repository.slot.as_path(),
-        &["switch", "--quiet", "--create", "side"],
+        &["switch", "--quiet", "--create", "side", "HEAD~1"],
     );
     std::fs::write(repository.slot.join("a.txt"), b"their line\n").expect("the edit writes");
     git(
@@ -540,7 +541,7 @@ fn a_merge_in_progress_is_named_as_a_merge() {
     );
     git(
         repository.slot.as_path(),
-        &["switch", "--quiet", "--detach", "HEAD~1"],
+        &["switch", "--quiet", "--detach", tip.trim()],
     );
     let merged: std::process::Output = git_output(
         repository.slot.as_path(),
@@ -557,7 +558,148 @@ fn a_merge_in_progress_is_named_as_a_merge() {
     );
     assert_the_sentence_names(
         sentence.as_str(),
-        &["a merge is in progress", "git merge --abort"],
+        &["a merge is in progress", "merge --abort"],
     );
     remove(repository.root.as_path());
+}
+
+/// What:
+///  Every kind the proof answers is named by its own words,
+///  and only a worktree holding a modified tracked file is said to hold one.
+/// Why:
+///   The shapes a repository cannot be made to hold here are the ones only a
+///  hand-written refusal reaches:
+///  an unmerged entry whose operation mark a person removed,
+///  an entry of no named kind,
+///  a stale record and a racy one.
+///  Issue 6689 is that every one of them printed the sentence for a modified or
+///  untracked file, so the sentence a kind is given is checked for each kind and
+///  not only for the shapes a fixture builds.
+#[test]
+fn every_kind_is_named_by_its_own_words() {
+    let named: [(&str, CleanRefusalKind, &str); 21] = [
+        (
+            "a bisect start",
+            CleanRefusalKind::OperationInProgress("BISECT_START"),
+            "a bisect is in progress",
+        ),
+        (
+            "a bisect log",
+            CleanRefusalKind::OperationInProgress("BISECT_LOG"),
+            "a bisect is in progress",
+        ),
+        (
+            "a held index lock",
+            CleanRefusalKind::OperationInProgress("index.lock"),
+            "holds the index lock",
+        ),
+        (
+            "a merge",
+            CleanRefusalKind::OperationInProgress("MERGE_HEAD"),
+            "a merge is in progress",
+        ),
+        (
+            "a cherry-pick",
+            CleanRefusalKind::OperationInProgress("CHERRY_PICK_HEAD"),
+            "a cherry-pick is in progress",
+        ),
+        (
+            "a revert",
+            CleanRefusalKind::OperationInProgress("REVERT_HEAD"),
+            "a revert is in progress",
+        ),
+        (
+            "a rebase's own directory",
+            CleanRefusalKind::OperationInProgress("rebase-merge"),
+            "a rebase is in progress",
+        ),
+        (
+            "a rebase's patch directory",
+            CleanRefusalKind::OperationInProgress("rebase-apply"),
+            "a rebase is in progress",
+        ),
+        (
+            "a sequence",
+            CleanRefusalKind::OperationInProgress("sequencer"),
+            "a sequence of picks or reverts",
+        ),
+        (
+            "an unreadable state",
+            CleanRefusalKind::Unreadable,
+            "could not prove",
+        ),
+        (
+            "an unmerged entry",
+            CleanRefusalKind::Unmerged,
+            "an unmerged entry",
+        ),
+        (
+            "an intent-to-add entry",
+            CleanRefusalKind::IntentToAdd,
+            "an intent-to-add entry",
+        ),
+        (
+            "a skip-worktree entry",
+            CleanRefusalKind::SkipWorktree,
+            "skip-worktree",
+        ),
+        (
+            "an assume-unchanged entry",
+            CleanRefusalKind::AssumeUnchanged,
+            "assume-unchanged",
+        ),
+        ("a submodule", CleanRefusalKind::Submodule, "a submodule"),
+        (
+            "an entry of no named kind",
+            CleanRefusalKind::NotPlain,
+            "a kind a reset cannot undo",
+        ),
+        (
+            "a staged change",
+            CleanRefusalKind::StagedChange,
+            "a staged change",
+        ),
+        (
+            "a modified tracked file",
+            CleanRefusalKind::FileChanged,
+            MODIFIED_OR_UNTRACKED,
+        ),
+        (
+            "a stale record",
+            CleanRefusalKind::StatStale,
+            "no longer match it",
+        ),
+        (
+            "a file as new as the index",
+            CleanRefusalKind::Racy,
+            "as new as the index",
+        ),
+        (
+            "an untracked file",
+            CleanRefusalKind::Untracked,
+            "an untracked file",
+        ),
+    ];
+    for (label, kind, words) in named {
+        let refusal = crate::worktree_clean::CleanRefusal::new(kind, "a.txt is what it is");
+        let sentence: String = a_worktrees_cleanliness_sentence("one", &refusal);
+        assert!(
+            sentence.contains(words),
+            "the sentence for {label} names it ({words}): {sentence}"
+        );
+        assert!(
+            sentence.contains("git worktree remove --force one"),
+            "the sentence for {label} names the force that passes it: {sentence}"
+        );
+        assert!(
+            sentence.contains("Nothing was removed and Git did not run"),
+            "the sentence for {label} promises that nothing was removed: {sentence}"
+        );
+        let holds_a_modified_file: bool = matches!(kind, CleanRefusalKind::FileChanged);
+        assert_eq!(
+            sentence.contains(MODIFIED_OR_UNTRACKED),
+            holds_a_modified_file,
+            "only a worktree holding a modified tracked file is said to hold one ({label}): {sentence}"
+        );
+    }
 }

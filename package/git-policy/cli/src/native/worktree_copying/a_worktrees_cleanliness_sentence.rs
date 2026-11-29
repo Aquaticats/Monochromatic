@@ -15,6 +15,11 @@
 //!  The sentence lives beside the other refusals of the same command and apart
 //!  from them, as they live apart from the decision that chooses them, because
 //!  that decision stays under the linter's line bound.
+//!  What it says is chosen by the kind the proof answered, because a bisect in
+//!  progress,
+//!  a flag that hides an edit,
+//!  a submodule and a person's edit are four states a person ends in four ways
+//!  (issue 6689).
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -22,6 +27,206 @@
 //! ```
 
 use crate::worktree_clean::CleanRefusal;
+use crate::worktree_clean::CleanRefusalKind;
+
+/// What:
+///  What the proof found, in the worktree's own terms, and what a person does
+///  about that kind.
+/// Why:
+///   One sentence is printed for thirteen kinds,
+///  and each kind is ended in its own way:
+///  a bisect is reset,
+///  a flag is cleared,
+///  a submodule is settled,
+///  and a merge is finished or aborted.
+///  A kind told as another kind's state is the defect issue 6689 records:
+///  a person with a clean bisecting worktree was told about files that are not
+///  there.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const [found, way] = whatTheProofFound({ slot, kind, reason });
+/// ```
+fn what_the_proof_found(
+    slot: &str,
+    kind: CleanRefusalKind,
+    reason: &str,
+) -> (String, String) {
+    return match kind {
+        CleanRefusalKind::OperationInProgress("index.lock") => (
+            format!(
+                "another Git command holds the index lock of the worktree at the slot `{slot}` ({reason}), so nothing reads the index while that command runs"
+            ),
+            String::from("run the removal again once that command has finished"),
+        ),
+        CleanRefusalKind::OperationInProgress(name) => {
+            let (operation, way): (String, String) = the_operation_named(name, slot);
+            (
+                format!(
+                    "{operation} is in progress in the worktree at the slot `{slot}` ({reason}), so nothing proves the state it stopped at"
+                ),
+                way,
+            )
+        }
+        CleanRefusalKind::Unreadable => (
+            format!(
+                "the removal could not prove the worktree at the slot `{slot}` clean ({reason})"
+            ),
+            format!(
+                "read what Git makes of that worktree with `git -C {slot} status`, fix what it names, and run the removal again"
+            ),
+        ),
+        CleanRefusalKind::Unmerged => (
+            format!(
+                "the worktree at the slot `{slot}` holds an unmerged entry ({reason}), a conflict nothing has settled"
+            ),
+            format!(
+                "settle that conflict and stage it, or abort the operation that made it (`git -C {slot} merge --abort`, `git -C {slot} rebase --abort` or `git -C {slot} cherry-pick --abort`), and run the removal again"
+            ),
+        ),
+        CleanRefusalKind::IntentToAdd => (
+            format!(
+                "the worktree at the slot `{slot}` holds an intent-to-add entry ({reason}), whose content is in no commit"
+            ),
+            format!(
+                "commit that entry with `git -C {slot} add` and `git -C {slot} commit`, or take it out of the index with `git -C {slot} reset`, and run the removal again"
+            ),
+        ),
+        CleanRefusalKind::SkipWorktree => (
+            format!(
+                "the worktree at the slot `{slot}` holds an entry the index marks skip-worktree ({reason}), so Git lists no change to that path whatever the file holds"
+            ),
+            format!(
+                "clear the flag on that entry with `git -C {slot} update-index --no-skip-worktree` and run the removal again"
+            ),
+        ),
+        CleanRefusalKind::AssumeUnchanged => (
+            format!(
+                "the worktree at the slot `{slot}` holds an entry the index marks assume-unchanged ({reason}), so Git lists no change to that path whatever the file holds"
+            ),
+            format!(
+                "clear the flag on that entry with `git -C {slot} update-index --no-assume-unchanged` and run the removal again"
+            ),
+        ),
+        CleanRefusalKind::Submodule => (
+            format!(
+                "the worktree at the slot `{slot}` holds a submodule ({reason}), and nothing here reads what that submodule's own worktree holds"
+            ),
+            String::from(
+                "commit or discard whatever the submodule holds and run the removal again",
+            ),
+        ),
+        CleanRefusalKind::NotPlain => (
+            format!(
+                "the worktree at the slot `{slot}` holds an entry of a kind a reset cannot undo ({reason})"
+            ),
+            String::from("settle that entry as its kind needs and run the removal again"),
+        ),
+        CleanRefusalKind::StagedChange => (
+            format!(
+                "the worktree at the slot `{slot}` holds a staged change the worktree's commit does not ({reason})"
+            ),
+            format!(
+                "commit it or take it out of the index with `git -C {slot} reset` and run the removal again"
+            ),
+        ),
+        CleanRefusalKind::FileChanged => (
+            format!(
+                "the worktree at the slot `{slot}` holds modified or untracked files ({reason})"
+            ),
+            String::from("commit or discard the changes and run the removal again"),
+        ),
+        CleanRefusalKind::StatStale => (
+            format!(
+                "the worktree at the slot `{slot}` holds a file whose recorded size, times or inode no longer match it ({reason}), so the proof cannot tell an edit from a stale record"
+            ),
+            format!(
+                "run `git -C {slot} status` once, which writes that record afresh, and run the removal again"
+            ),
+        ),
+        CleanRefusalKind::Racy => (
+            format!(
+                "the worktree at the slot `{slot}` holds a file as new as the index ({reason}), so its recorded times prove nothing yet"
+            ),
+            format!(
+                "run `git -C {slot} status` once, which writes that record afresh, and run the removal again"
+            ),
+        ),
+        CleanRefusalKind::Untracked => (
+            format!(
+                "the worktree at the slot `{slot}` holds an untracked file that no ignore rule covers ({reason})"
+            ),
+            String::from(
+                "delete that file, add it to `.gitignore`, or commit it, and run the removal again",
+            ),
+        ),
+    };
+}
+
+/// What:
+///  The operation a mark of the worktree's Git directory names, and the sentence
+///  that ends it.
+/// Why:
+///   A bisect is reset rather than aborted,
+///  and a merge,
+///  a rebase,
+///  a cherry-pick and a revert each have their own abort;
+///  a person reading a mark's file name would have to know Git's spelling for
+///  each.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const [operation, way] = theOperationNamed('BISECT_START', 'one');
+/// ```
+fn the_operation_named(
+    name: &str,
+    slot: &str,
+) -> (String, String) {
+    return match name {
+        "BISECT_START" | "BISECT_LOG" => (
+            String::from("a bisect"),
+            format!(
+                "finish that bisect with `git -C {slot} bisect reset` and run the removal again"
+            ),
+        ),
+        "MERGE_HEAD" => (
+            String::from("a merge"),
+            format!(
+                "finish that merge, or abort it with `git -C {slot} merge --abort`, and run the removal again"
+            ),
+        ),
+        "CHERRY_PICK_HEAD" => (
+            String::from("a cherry-pick"),
+            format!(
+                "finish that cherry-pick, or abort it with `git -C {slot} cherry-pick --abort`, and run the removal again"
+            ),
+        ),
+        "REVERT_HEAD" => (
+            String::from("a revert"),
+            format!(
+                "finish that revert, or abort it with `git -C {slot} revert --abort`, and run the removal again"
+            ),
+        ),
+        "rebase-merge" | "rebase-apply" => (
+            String::from("a rebase"),
+            format!(
+                "finish that rebase, or abort it with `git -C {slot} rebase --abort`, and run the removal again"
+            ),
+        ),
+        "sequencer" => (
+            String::from("a sequence of picks or reverts"),
+            format!(
+                "finish that sequence, or abort it with `git -C {slot} cherry-pick --abort` or `git -C {slot} revert --abort`, and run the removal again"
+            ),
+        ),
+        _ => (
+            String::from("an operation Git keeps a mark for"),
+            format!(
+                "run `git -C {slot} status`, which names it, end it, and run the removal again"
+            ),
+        ),
+    };
+}
 
 /// What:
 ///  The sentence one refusal prints where the worktree at the slot is not proven
@@ -47,9 +252,10 @@ pub(super) fn a_worktrees_cleanliness_sentence(
     slot: &str,
     refusal: &CleanRefusal,
 ) -> String {
-    let reason: &str = refusal.reason.as_str();
+    let (found, way): (String, String) =
+        what_the_proof_found(slot, refusal.kind, refusal.reason.as_str());
     return format!(
-        "`git worktree remove` is refused: the worktree at the slot `{slot}` holds modified or untracked files ({reason}), and this removal destroys the clone and every file in it. Nothing was removed and Git did not run. Ways forward: commit or discard the changes and run the removal again, or run `git worktree remove --force {slot}`, which is Git's own spelling for deleting a worktree holding changes: one force passes this refusal."
+        "`git worktree remove` is refused: {found}, and this removal destroys the clone and every file in it. Nothing was removed and Git did not run. Ways forward: {way}, or run `git worktree remove --force {slot}`, which deletes the worktree with whatever this refusal named: one force passes this refusal."
     );
 }
 

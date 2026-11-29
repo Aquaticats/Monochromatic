@@ -36,7 +36,6 @@ use crate::worktree_clean_stat_verdicts::{
     ASSUME_VALID,
     CleanRefusal,
     CleanRefusalKind,
-    file_changed,
     the_flags_an_entry_carries,
 };
 use crate::worktree_clean_state::{
@@ -92,12 +91,25 @@ pub(crate) fn index_differs_from_tree(
             // What:     `Some(CleanRefusal::new(..))` is the present variant of `Option`, holding this path's refusal as
             //           the tail expression of the arm, so it is the return value.
             // Why:      A file the index holds and the commit does not is a staged addition, and a person must read its
-            //           name instead of a count of files.
+            //           name instead of a count of files. An entry carrying a merge stage or an extended flag is named by
+            //           that flag first: an intent-to-add entry is exactly a path the commit does not hold, and telling
+            //           its holder that something is staged sends them to unstage a file whose content no commit has.
             //
             // In TS you'd write (pseudocode):
             // ```ts
             // return refusal(`${path} is staged as added`);
             // ```
+            if staged.stage != 0 || staged.extended != 0 {
+                let (kind, words): (CleanRefusalKind, &'static str) =
+                    the_flags_an_entry_carries(staged.stage, staged.extended).unwrap_or((
+                        CleanRefusalKind::NotPlain,
+                        "carries an index flag this proof does not judge",
+                    ));
+                return Some(CleanRefusal::new(
+                    kind,
+                    format!("{} {words}", String::from_utf8_lossy(&staged.path)),
+                ));
+            }
             return Some(CleanRefusal::new(
                 CleanRefusalKind::StagedChange,
                 format!(
@@ -225,8 +237,7 @@ pub(crate) fn check_tracked(
             state.stats.as_slice(),
             state.entries.as_slice(),
             state.index_seconds,
-        )
-        .map(file_changed),
+        ),
     };
     if let Some(refusal) = differs {
         return Err(refusal);

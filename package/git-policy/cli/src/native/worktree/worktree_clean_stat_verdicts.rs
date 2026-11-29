@@ -253,7 +253,9 @@ pub enum StatVerdict {
     /// The file certainly differs:
     /// missing type,
     /// mode or assume-unchanged mark.
-    Differs(String),
+    /// The refusal carries its kind, so the sentence a person reads says which
+    /// of those it found rather than calling every one a modified file.
+    Differs(CleanRefusal),
 }
 
 /// What:
@@ -290,7 +292,7 @@ pub fn metadata_verdict(
             kind: CleanRefusalKind::Racy | CleanRefusalKind::StatStale,
             reason,
         }) => StatVerdict::Unproven(reason),
-        Some(refusal) => StatVerdict::Differs(refusal.reason),
+        Some(refusal) => StatVerdict::Differs(refusal),
         None if matches_stored_exactly(&fields_of(metadata), &entry.stored) => StatVerdict::Agrees,
         None => StatVerdict::Unproven(format!(
             "{} is recorded without the nanoseconds the file has, so only its content can prove which bytes it holds",
@@ -387,7 +389,8 @@ pub fn metadata_differs_from_entry(
 ) -> Option<String> {
     return match metadata_verdict(entry, metadata, index_seconds) {
         StatVerdict::Agrees => None,
-        StatVerdict::Unproven(reason) | StatVerdict::Differs(reason) => Some(reason),
+        StatVerdict::Unproven(reason) => Some(reason),
+        StatVerdict::Differs(refusal) => Some(refusal.reason),
     };
 }
 
