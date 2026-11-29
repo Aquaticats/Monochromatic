@@ -3656,7 +3656,13 @@ and the four verbs neither arm ran (`update`,
 
 First shipped:
 `0.2.7-alpha.28`,
-released from `main` after this round's merge `a5861d0677` of 2026-11-29.
+release commit `362da2fef1` (2026-11-29T23:17:06Z),
+published 2026-11-29T23:20:10Z as `monochromatic-mpm-shadow-v0.2.7-alpha.28`,
+after this round's merge `a5861d0677` of 2026-11-29.
+On the repository's own checkout the released binary's `list` (68 lines)
+and `prune --managers --dry-run` (one line) printed what the installed `0.2.7-alpha.25` printed,
+with no line differing and status 0 each,
+and neither named a removal.
 `0.2.7-alpha.27`'s release commit `997efdbf10` is where the round began,
 and this round's commits come after it.
 
