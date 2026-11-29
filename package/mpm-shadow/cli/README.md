@@ -801,13 +801,14 @@ llama-cpu-cli \
   and the superseded versions of this repository's release archives (see "Cleanup").
   Plain `mpm-shadow prune` is unchanged:
   it cleans cargo's registry.
-- `mpm-shadow prune --managers [--global] [--dry-run]`:
+- `mpm-shadow prune --managers [--global] [--dry-run] [--lock <file>]...`:
   removes what this tool installed for a row through `pnpm`,
   `uv`,
-  `rustup` or the `bin` CLI once no row of the lock asks for it,
+  `rustup` or the `bin` CLI once no known lock names it,
   and names the programs a manager placed that no record of this tool names
   (see "What a manager installed and the lock no longer declares").
-  `--dry-run` prints the same lines and removes nothing.
+  `--dry-run` prints the same lines and removes nothing,
+  and `--lock` protects a clone git does not list.
 - `mpm-shadow verify-archive <tool> <file> [--platform <id>]`:
   hashes a downloaded file and compares it with the lock's SHA-256 for that tool and platform.
 - `mpm-shadow bin [--json]`:
@@ -2420,9 +2421,11 @@ and its postinstall links (`.cache/monochromatic-git-policy-cli-bin/git`) point 
 `mpm-shadow prune --toolchain [--global] [--dry-run] [--lock <file>]...` deletes what no known lock names.
 It runs only when asked;
 `install` never deletes another tree's version.
-`mpm-shadow prune --managers [--global] [--dry-run]` is a different question:
-it removes what a package manager installed for a row the lock no longer asks for,
+`mpm-shadow prune --managers [--global] [--dry-run] [--lock <file>]...` is a different question:
+it removes what a package manager installed for a row no known lock asks for,
 which `--toolchain` never looks at (see "What a manager installed and the lock no longer declares").
+Both read the same known locks,
+from one list in the code.
 
 - Known locks are this scope's lock,
   the `toolchain.lock.json` of every worktree `git worktree list --porcelain` reports,
@@ -2567,7 +2570,7 @@ beside `.postinstall-links.json`.
   installed by a person or by an earlier release,
   is never recorded as this tool's,
   which is what keeps a hand-installed package with the same name as a row that once existed.
-- A full `install` removes a recorded install the lock no longer asks for,
+- A full `install` removes a recorded install once no known lock names it,
   through the manager that route uses:
   `pnpm remove --global <package>`,
   `uv tool uninstall <package>`,
@@ -2577,6 +2580,61 @@ beside `.postinstall-links.json`.
   Each removal is read back with the same listing the install was verified with,
   and each is one line of the report:
   `removed the pnpm package wrangler 1.2.3 (it was installed for the row npm:wrangler, which no row of the lock declares any more)`.
+- A row that still installs the same tool through the same manager has not left,
+  whatever version or channel it names now.
+  A pnpm or uv row is the package its entry records,
+  and a rustup or `bin` row is a tool of its manager,
+  so a version the lock now pins,
+  or a nightly channel the daily update moved from `nightly-2026-10-30` to `nightly-2026-10-31`,
+  keeps the install,
+  and the entry's recorded version (and a rustup entry's channel) follows the row,
+  once this run's install of that row succeeded.
+  A failed install keeps the entry as it was,
+  because a record renewed to a version the manager does not hold would make the manager's older install read as somebody
+  else's and stay forever.
+  The programs stay as they were recorded,
+  because they are what the manager installed for the row that existed then.
+  Such an entry is one line of the report when the version moved:
+  `left the rustup toolchain nightly-2026-10-30 alone: the lock still declares the row rust, which now names nightly-2026-10-31, so the record follows it, and the earlier toolchain is left to cargo-shadow lean`.
+  A pnpm,
+  uv or `bin` install is upgraded in place by the install that follows,
+  so the move leaves nothing behind;
+  a rustup channel is a toolchain of its own,
+  so the channel the row moved away from stays on the machine,
+  and the line says whether `cargo-shadow lean` retires it or a person runs `rustup toolchain uninstall <channel>`.
+- The known locks are the ones `prune --toolchain` reads,
+  from one place:
+  this scope's lock,
+  the `toolchain.lock.json` of every worktree `git worktree list --porcelain` reports,
+  and each file given with `--lock`.
+  An install a manager shares is one for the whole account,
+  used by the machine-wide scope,
+  the main checkout and every worktree,
+  so it stays while any of those locks names it,
+  and the line names the lock that still asks for it:
+  `left the pnpm package wrangler 1.2.3 alone: the lock /x/toolchain.lock.json still names it (it was installed for the row npm:wrangler)`.
+  A clone git does not list is not a known lock unless it is named with `--lock`,
+  which `prune --managers` takes as `prune --toolchain` does.
+- A known lock that cannot be read keeps every install a stale entry would have removed and ends the command non-zero
+  with the file and the error,
+  because a lock read as naming nothing is a lock that protects nothing.
+  The same holds for a registered worktree whose directory is gone and is not marked prunable,
+  and for a `--lock` file that is missing.
+  Nothing is removed in any of those cases.
+  The locks are read only when a recorded install is one this scope's lock does not name,
+  so a scope with nothing to judge reads none of them and starts no `git`.
+- A dated nightly toolchain is never uninstalled by this tool.
+  Its retirement belongs to `cargo-shadow lean`,
+  which also asks rustup's settings,
+  `RUSTUP_TOOLCHAIN`,
+  a seven-day age and whether a process uses it,
+  so the entry is forgotten and the line says whose retirement it is:
+  ``forgot the record of the rustup toolchain nightly-2026-10-30 (it was installed for the row rust): a dated nightly toolchain is retired by `cargo-shadow lean` once no checkout pins it, so this tool leaves it alone``.
+  A rustup channel that is not a dated nightly (a numbered release,
+  `stable`,
+  the bare `nightly`,
+  a custom name) has no other owner,
+  so its toolchain leaves with its row like every other entry.
 - A manager that lists the package at another version than the record names
   is holding an install something other than this tool made since,
   so that install stays and is named with the command that removes it.
@@ -2597,11 +2655,14 @@ beside `.postinstall-links.json`.
   so the record it starts with names that checkout's installs;
   those entries leave its record unjudged,
   as they do for the postinstall links.
-- `mpm-shadow prune --managers [--global] [--dry-run]` is the same question on its own,
+- `mpm-shadow prune --managers [--global] [--dry-run] [--lock <file>]...` is the same question on its own,
+  reads the same known locks and the same record,
   and its dry run is what a person is shown before an install removes anything.
 - `list` prints one line per install the next `install` would remove,
   counts it as drift,
   and its summary no longer reads `tools in sync` alone.
+  It also prints the lines `install` prints for what stays and for what is forgotten,
+  so the two verbs cannot say different things about one record.
 - An install of one of those routes that a run made before this record existed cannot be told from one a person made,
   so it is named and left;
   see "What was installed before this record existed".

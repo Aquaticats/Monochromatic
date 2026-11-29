@@ -39,6 +39,12 @@ mod the_record;
 /// What would leave,
 /// what stays and why.
 mod the_plan;
+/// The installs the known locks still name,
+/// read from the locks the version cleanup already reads.
+mod what_the_known_locks_name;
+/// Whether a rustup channel is a dated nightly,
+/// whose retirement belongs to `cargo-shadow lean`.
+mod a_dated_nightly_belongs_to_lean;
 /// The sentences a retirement says about one install.
 mod the_sentences;
 /// The removal through the manager that installed it.
@@ -66,6 +72,15 @@ pub use self::the_record::MANAGER_NAMES;
 pub use self::the_sentences::{
     the_command_of,
     the_removal_sentence,
+};
+/// Re-exports the predicate that leaves a dated nightly's retirement to `cargo-shadow lean`.
+pub use self::a_dated_nightly_belongs_to_lean::is_a_dated_nightly;
+/// Re-exports what the known locks still name,
+/// which is the question the plan asks before any removal.
+pub use self::what_the_known_locks_name::{
+    NamedInstalls,
+    named_installs,
+    names_in_lock,
 };
 /// Re-exports what a `list` prints about the record,
 /// which is the same plan without the removal.
