@@ -341,10 +341,12 @@ fn judge(
     // In TS you'd write (pseudocode):
     // ```ts
     // const pin = pinnedNameNaming(pinned.names, [short, toolchain.directoryName]);
-    // if (pin !== undefined) return { keep: `a checkout's lock or rustup's settings pin ${pin}` };
+    // if (pin !== undefined) return { keep: `a pin file of a checkout, a workspace, a folder above either, or rustup's settings names it: ${pin}` };
     // ```
     if let Some(pin) = pinned_name_naming(&pinned.names, short, toolchain.directory_name.as_str()) {
-        return ToolchainVerdict::Keep(format!("a checkout's lock or rustup's settings pin {pin}"));
+        return ToolchainVerdict::Keep(format!(
+            "a pin file of a checkout, a workspace, a folder above either, or rustup's settings names it: {pin}"
+        ));
     }
     for name in [short, toolchain.directory_name.as_str()] {
         if environment_names.contains(name) {
@@ -375,7 +377,7 @@ fn judge(
         emit(
             log,
             format!(
-                "would retire toolchain {} ({bytes} bytes): no checkout's lock pins it, no process names or uses it",
+                "would retire toolchain {} ({bytes} bytes): no pin file this pass reads names it, no process names or uses it",
                 toolchain.directory_name
             ),
         );
@@ -404,7 +406,7 @@ fn judge(
     emit(
         log,
         format!(
-            "asking rustup to uninstall toolchain {} (device {} inode {}, {bytes} bytes): no checkout's lock pins it, no process names or uses it, last changed {} s ago; proof: {} ; pinned names considered: {}",
+            "asking rustup to uninstall toolchain {} (device {} inode {}, {bytes} bytes): no pin file this pass reads names it, no process names or uses it, last changed {} s ago; proof: {} ; pinned names considered: {}",
             toolchain.directory_name,
             judged.device,
             judged.inode,
