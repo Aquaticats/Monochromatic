@@ -237,10 +237,14 @@ export function miseExec({
 }
 
 /**
- The repository toolchain lock, the one tracked file the toolchain group changes.
+ The repository toolchain group's files: the lock, the plan it is resolved from, and the Dylint library's toolchain file
+ the generator writes from the lock's `rust` row.
  */
 const TOOLCHAIN_LOCK: PathSelector = {
-  exact: ['toolchain.lock.json',],
+  exact: [
+    'toolchain.lock.json',
+    'package/linter/monochromatic-lint-closure/rust-toolchain.toml',
+  ],
   suffixes: [],
 };
 
@@ -364,6 +368,13 @@ export function dailyUpdateGroups({
             },),
             miseTask({
               task: 'toolchain:install',
+              timeoutMs: INSTALL_TIMEOUT_MS,
+            },),
+            // The Dylint library `rust/avoidable-closure` reads its compiler from a generated toolchain file, so a lock
+            // move and the file that follows it are one commit; a run that skipped this would leave the file naming
+            // last night's nightly, which the file's own control refuses.
+            miseTask({
+              task: 'toolchain:rust-toolchain-file',
               timeoutMs: INSTALL_TIMEOUT_MS,
             },),
           ],
