@@ -115,8 +115,7 @@ const A_DELETED_LINE: &str = "0::/user.slice/user-1000.slice/a-removed.service (
 ///  (`keep/cgroup-procs-sizes-and-the-runs-own-unit.txt`).
 /// Why:
 ///  It is one number per line with a newline after the last,
-///  which is the
-///  whole format the read has to accept.
+///  which is the whole format the read has to accept.
 const A_TASKS_FILE: &str = "366613\n367517\n499024\n499025\n499026\n";
 
 /// What:
@@ -230,8 +229,7 @@ fn a_units_name_keeps_its_escapes_and_its_delimiters() {
 }
 
 /// A path the kernel marked as deleted names no unit,
-/// because its component ends
-/// with the kernel's own mark and not with a unit type.
+/// because its component ends with the kernel's own mark and not with a unit type.
 #[test]
 fn a_path_the_kernel_marked_deleted_names_no_unit() {
     assert_eq!(
@@ -244,8 +242,7 @@ fn a_path_the_kernel_marked_deleted_names_no_unit() {
 
 /// The tasks are the numbers the kernel lists,
 /// in its order,
-/// and an empty file is
-/// a unit that holds no task.
+/// and an empty file is a unit that holds no task.
 #[test]
 fn the_tasks_are_the_numbers_the_kernel_lists() {
     assert_eq!(

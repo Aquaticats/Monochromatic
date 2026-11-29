@@ -4,14 +4,13 @@
 //!  and the refusal a line that names no such unit answers,
 //!  whose sentence is `the_refusal_sentences.rs`'s.
 //! Why:
-//!  The owner's fourth answer accepts a removal the service manager started when
-//!  its control group names its unit,
+//!  The owner's fourth answer accepts a removal the service manager started,
+//!  when its control group names its unit,
 //!  and the design reads that as:
 //!  the last component of the command's own unified control-group line,
 //!  which must end `.service` or `.scope`,
 //!  names the requester,
-//!  and the tasks the kernel lists in that unit's control group are the
-//!  processes this removal never ends
+//!  and the tasks the kernel lists in that unit's control group are the processes this removal never ends
 //!  (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
 //!  and `doc/planning/cli-git-zfs-two-forces-holders-own-ancestors-service-manager-and-waits-design.md`,
 //!  "Under the service manager").
@@ -29,8 +28,8 @@
 //!  with every other byte as a C-style `\xNN` escape
 //!  (`systemd.unit(5)`,
 //!  "Valid unit names" and "String Escaping for Inclusion in Unit Names").
-//!  So `/` never stands inside a name and a dash inside a service or scope name
-//!  is part of that name,
+//!  So `/` never stands inside a name,
+//!  and a dash inside a service or scope name is part of that name,
 //!  while the escape text stays exactly as the kernel wrote it,
 //!  because a manager asked for a unit by another spelling holds no unit.
 //!  Nothing here signals,
@@ -63,8 +62,8 @@ pub const OWN_CONTROL_GROUP_LINE: &str = "/proc/self/cgroup";
 /// What:
 ///  The directory the kernel mounts the unified hierarchy on.
 /// Why:
-///  Each control group's own files are read below this root at the path the
-///  control-group line printed,
+///  Each control group's own files are read below this root,
+///  at the path the control-group line printed,
 ///  which is how the unit's tasks are found from its name.
 ///
 /// In TS you'd write (pseudocode):
@@ -95,10 +94,8 @@ pub const THE_TASKS_FILE: &str = "cgroup.procs";
 /// Why:
 ///  A slice,
 ///  a socket,
-///  a mount or a bare control-group directory is no unit whose tasks a manager
-///  runs as one job,
-///  and `systemd.unit(5)` ("Valid unit names") gives every other type a suffix of
-///  its own,
+///  a mount or a bare control-group directory is no unit whose tasks a manager runs as one job,
+///  and `systemd.unit(5)` ("Valid unit names") gives every other type a suffix of its own,
 ///  so these two alone say "a job of a service manager".
 ///
 /// In TS you'd write (pseudocode):
@@ -110,8 +107,8 @@ pub const THE_UNIT_ENDINGS: &[&str] = &[".service", ".scope"];
 /// What:
 ///  How many bytes of the control-group line this reads.
 /// Why:
-///  A unit name is at most 255 characters (`systemd.unit(5)`) and a path above it
-///  is a handful of slice names,
+///  A unit name is at most 255 characters (`systemd.unit(5)`),
+///  and a path above it is a handful of slice names,
 ///  so this bound refuses a file another program swapped for a large one rather
 ///  than reading it into this process's memory.
 ///
@@ -124,14 +121,13 @@ pub const THE_LINE_LIMIT: u64 = 64 * 1024;
 /// What:
 ///  How many bytes of a unit's `cgroup.procs` this reads.
 /// Why:
-///  The file holds one line per process and a process number is seven digits at
-///  most on this kernel,
+///  The file holds one line per process,
+///  and a process number is seven digits at most on this kernel,
 ///  so this bound holds about nine thousand tasks and refuses a file that is not
 ///  the kernel's list rather than reading it whole.
 ///  Measured on this machine on 2026-11-29:
 ///  the run's own unit listed five processes in 49 bytes,
-///  and the longest of the ninety-five `cgroup.procs` files under
-///  `/sys/fs/cgroup/user.slice` held 343 bytes
+///  and the longest of the ninety-five `cgroup.procs` files under `/sys/fs/cgroup/user.slice` held 343 bytes
 ///  (`keep/cgroup-procs-bytes-and-the-shapes-of-this-machines-units.txt`).
 ///
 /// In TS you'd write (pseudocode):
@@ -146,8 +142,8 @@ pub const THE_TASKS_LIMIT: u64 = 64 * 1024;
 /// Why:
 ///  The path is where the kernel lists the unit's tasks,
 ///  and the name is what a manager and a person call the unit,
-///  so the two travel together and no caller can pair one unit's name with
-///  another's directory.
+///  so the two travel together,
+///  and no caller can pair one unit's name with another's directory.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -168,8 +164,8 @@ pub struct TheUnitOfTheLine {
 ///  The requester and the processes a forced removal never ends there.
 /// Why:
 ///  The design gives the never-end set as this unit's tasks,
-///  so one value carries the name a report prints and the numbers a sparing
-///  comparison reads.
+///  so one value carries the name a report prints,
+///  and the numbers a sparing comparison reads.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -187,8 +183,7 @@ pub struct TheRequestersUnit {
 }
 
 /// What:
-///  Why this command's own control-group line names no unit to take its tasks
-///  from.
+///  Why this command's own control-group line names no unit to take its tasks from.
 /// Why:
 ///  Each cause is a different next act for a person:
 ///  a file the kernel could not be read asks about the process's own world,
@@ -252,8 +247,8 @@ impl NoUnitNamesThisCommand {
     ///  and an empty text where the read gave none.
     /// Why:
     ///  The sentence that prints it escapes this text exactly once,
-    ///  so the escape and the text it guards travel together and no cause can
-    ///  reach the line unescaped.
+    ///  so the escape and the text it guards travel together,
+    ///  and no cause reaches the line unescaped.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -422,12 +417,12 @@ pub fn the_tasks_the_kernel_lists(text: &str) -> Option<Vec<i32>> {
 
 /// What:
 ///  The requester's unit and its tasks,
-///  read from this process's own control-group line and from the file the kernel
-///  lists that unit's tasks in.
+///  read from this process's own control-group line,
+///  and from the file the kernel lists that unit's tasks in.
 /// Why:
 ///  One call answers the whole set the design gives a forced removal,
-///  so a caller cannot take the name without the tasks or the tasks without the
-///  name.
+///  so a caller cannot take the name without the tasks,
+///  or the tasks without the name.
 ///  `/proc/self/cgroup` and the unit's `cgroup.procs` are the kernel's own text,
 ///  read through the reader that cannot wait on a pipe.
 ///

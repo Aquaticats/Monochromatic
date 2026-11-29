@@ -3331,8 +3331,8 @@ and the check refused a removal run under it.
 The harness's own directory reads this way:
 `0::/user.slice/user-1000.slice/user@1000.service/app.slice/claude-code-bash`,
 which has no manager above the command,
-and the check passed it although the line names no unit whose tasks a removal
-spares.
+and the check passed it,
+although the line names no unit whose tasks a removal spares.
 It also never said which unit asked,
 which is the one thing decision 6 makes the requester's identity.
 
@@ -3374,49 +3374,45 @@ the name's spelling (one),
 and the sentence's escape (one).
 
 The sentence.
-`the_refusal_text` moved to `the_refusal_sentences.rs` with the other sentences a
-forced removal prints,
+`the_refusal_text` moved to `the_refusal_sentences.rs`,
+with the other sentences a forced removal prints,
 and it now names what the read found,
 says nothing was changed,
-and names `systemd-run --user --scope` as the command that gives a removal a unit
-of its own.
+and names `systemd-run --user --scope` as the command that gives a removal a unit of its own.
 No passage says the act ends a holder or is shown against a real pool,
 because neither is so.
 
 The picks this round made with the owner's veto open,
 and what each cost.
-The read keeps the unit's name escaped as the kernel wrote it rather than
-decoding it,
-so a manager asked for the unit in rounds 4 and 6 is asked for the spelling it
-holds;
+The read keeps the unit's name escaped as the kernel wrote it,
+rather than decoding it,
+so a manager asked for the unit in rounds 4 and 6 is asked for the spelling it holds;
 decoding here would have given a name no manager has,
 and the cost is that a reader who wants the plain text must unescape it.
-`/proc/self/cgroup` is read through the crate's plain-file reader rather than a
-new call,
+`/proc/self/cgroup` is read through the crate's plain-file reader,
+rather than a new call,
 so a name another program swapped for a pipe cannot hold the read;
-the cost is that the file's size bound and its open flags arrive from that
-reader.
-A line of a tasks file that is no process number makes the whole read answer
-nothing,
+the cost is that the file's size bound and its open flags arrive from that reader.
+A line of a tasks file that is no process number makes the whole read answer nothing,
 rather than a list with that line dropped,
 because a set with a hole in it is a set the removal cannot spare.
 The tasks are the kernel's list in the kernel's order,
 duplicates included,
 because that is the text the kernel writes.
 `CommandWord` and its bound stay where they were:
-`ProcessRecord::command` is still that type and the record's shape is a later
-round's.
+`ProcessRecord::command` is still that type,
+and the record's shape is a later round's.
 The read has no production caller yet,
 and neither has the preflight:
 the act's own caller comes with the round that wires the removal's order.
 The chain the parent-command check sat beside is still there,
 and it is the other half of the set:
-`caller_chain_walk.rs` walks from the command to the first process and spares
-every ancestor,
+`caller_chain_walk.rs` walks from the command to the first process,
+and spares every ancestor,
 which decision 6 replaces with the tasks of the requester's own unit,
 and no round in this list touches that file,
-so the set the order will spare is two halves until a round is named for the
-second one.
+so the set the order will spare is two halves,
+until a round is named for the second one.
 Keeping the ancestor half beside the unit's tasks is a pick nobody has made:
 it costs a set that spares the shell that launched a scoped removal,
 which is the correction "Under the service manager" makes.
@@ -3427,10 +3423,10 @@ A read that answers the requester's unit and the tasks of it in one value,
 so a sparing comparison never takes the name without the set;
 a refusal that stops a removal whose line names no unit,
 with its sentence;
-and a per-process read that holds on this machine inside a scope and in a
-container,
-which the host control shows by asserting the unit holds the test process
-itself.
+and a per-process read that holds on this machine inside a scope,
+and in a container,
+which the host control shows,
+by asserting the unit holds the test process itself.
 
 Touches of this round as built:
 `src/native/worktree_clone_forced_removal/the_requesters_unit.rs`,
