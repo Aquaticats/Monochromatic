@@ -140,8 +140,8 @@ export const OWNER_BUS_ERROR_RECORD: JournalRecord = {
 /**
  systemd-coredump's final record of a process of the owner's own account, in the form that names no signal:
  the message is `Process %i (%s) of user %u %s` with `dumped core.` for the last part
- (`src/coredump/coredump-submit.c` at v262). A stand-in: this machine's journal holds no such record, and the
- process number and time are made up.
+ (`src/coredump/coredump-submit.c:709` at v262). A stand-in: this machine's journal holds no such record, and
+ the process number and time are made up.
  */
 export const OWNER_DUMPED_CORE_RECORD: JournalRecord = {
   message: 'Process 424244 (node) of user 1000 dumped core.',
