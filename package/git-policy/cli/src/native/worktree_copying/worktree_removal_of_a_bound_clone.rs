@@ -359,7 +359,7 @@ pub fn the_removal_with(
         && matches!(&at.state, SlotRouteState::MountedManagedClone { .. })
         && let BindingReading::Record(record) = &binding
         && let Some(registration) = record.registration_path()
-        && let Err(reason) = request.cleanliness.the_slot_is_clean(
+        && let Err(refusal) = request.cleanliness.the_slot_is_clean(
             &crate::worktree_copying::the_slots_cleanliness::TheSlotToCheck {
                 slot: request.target,
                 registration: registration.as_path(),
@@ -370,7 +370,7 @@ pub fn the_removal_with(
         return Some(BoundSlotRemovalAnswer {
             stderr: format!(
                 "{}\n",
-                a_dirty_slots_sentence(slot.as_str(), reason.as_str())
+                a_dirty_slots_sentence(slot.as_str(), refusal.reason.as_str())
             ),
             code: REFUSED_EXIT_CODE,
         });
