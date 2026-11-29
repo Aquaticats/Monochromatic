@@ -20,8 +20,12 @@ use std::{
 use tempfile::NamedTempFile;
 
 /// What
-/// An enum is a value with exactly one of the listed cases. `u16` holds an unsigned
-/// 16-bit integer, compared with wider `u32`, signed `i32`, and index-sized `usize`.
+/// An enum is a value with exactly one of the listed cases.
+/// `u16` holds an unsigned
+/// 16-bit integer,
+/// compared with wider `u32`,
+/// signed `i32`,
+/// and index-sized `usize`.
 /// Why
 /// Whole degrees fit this representation and convert to signed millidegrees without overflow.
 /// TypeScript pseudocode
@@ -39,11 +43,13 @@ pub enum Target {
 /// Runtime filename exchanged between the command and service.
 const TARGET_FILE: &str = "target";
 
-/// Millidegrees in one degree, the units Linux hwmon reports.
+/// Millidegrees in one degree,
+/// the units Linux hwmon reports.
 pub const MILLIDEGREES: i32 = 1_000;
 
 /// What
-/// Takes a borrowed string and returns a `Result`, either the target or an owned error string.
+/// Takes a borrowed string and returns a `Result`,
+/// either the target or an owned error string.
 /// Why
 /// Clap and the service apply the same validation when they receive a target.
 /// TypeScript pseudocode
@@ -124,7 +130,8 @@ pub fn save_target(
     return Ok(());
 }
 
-/// Read the desired target. A fresh runtime directory starts in the off state.
+/// Read the desired target.
+/// A fresh runtime directory starts in the off state.
 pub fn read_target(runtime: &Path) -> io::Result<Target> {
     // Distinguish a missing target from a file we cannot read.
     let text = match fs::read_to_string(runtime.join(TARGET_FILE)) {

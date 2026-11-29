@@ -73,6 +73,13 @@ Each rule is the project's own requirement.
   (`doc/troubleshooting/desktop-freezes-while-many-agent-runs-thrash-zram-swap.md`,
   "Swap capacity was never short;
   the writeback to disk was capped").
+- A shell script handed to `systemd-run` loses every `${NAME}` before the shell reads it,
+  and `$$` arrives as `$`:
+  pass `--expand-environment=no` to a `--scope` run,
+  or give the script as a file,
+  and read a command's status through `$?` or `pipefail`,
+  never through `${PIPESTATUS[0]}`
+  (`doc/troubleshooting/systemd-run-expands-dollar-brace-in-the-command-it-is-given.md`).
 - Every deletion path is written literally:
   no variable or substitution in an `rm`,
   `rmdir`,
@@ -390,6 +397,37 @@ Each rule is the project's own requirement.
 - Windows and macOS are out of scope for now,
   and mutation campaigns are paused:
   run none.
+
+### A scope that builds or tests Rust needs room for the linker's threads
+
+Recorded 2026-11-28T18:50:08-05:00.
+`TasksMax` counts threads as well as processes.
+A linker starts a thread for each CPU,
+a test runner starts a test for each CPU,
+and each test that compiles a stand-in starts a linker of its own.
+On 2026-11-28 a round's whole suite failed five tests at `TasksMax=128` with
+`Resource temporarily unavailable` in the linker's own words,
+passed the same modules at 512,
+and passed all 1,231 tests at 1,024;
+the crash records of that evening hold 23 aborted linkers and 41 aborted `node` processes,
+every one inside a round's own capped scope.
+So a scope that runs `cargo build`,
+`cargo test` or `cargo nextest` takes a `TasksMax` of at least 1,024 on this machine,
+and a failure that names a thread or a process that could not be created is read as the cap first.
+
+### A build folder older than a day is rebuilt from cold
+
+Recorded 2026-11-28T19:22:56-05:00.
+From 2026-11-29T18:31:45-05:00 the account's daily cleanup deletes every file under `~/.cargo/build` that was not
+rewritten in 24 hours,
+by the owner's answer of 2026-11-28
+(`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
+"The 24-hour cleanup of cargo's build folder is allowed its lock").
+The dataset keeps no access times,
+so a build that is read every day and rewritten never is deleted too.
+A worktree whose last build is older than a day therefore compiles from cold:
+that is expected and is no defect to report,
+and a timing that sets a cold build against a warm one says which each was.
 
 ## What another program prints
 

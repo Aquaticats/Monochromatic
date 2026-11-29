@@ -1,14 +1,54 @@
 # Toolchain always latest
 
-Status as of 2026-11-07T08:33:17-05:00:
+Status as of 2026-11-28T17:57:50-05:00,
+written by the round that read the machine,
+unapproved and non-final until the owner declares it:
 the plan,
 both locks and the container builds follow the newest versions;
 the daily update is built,
 rehearsed in a throwaway worktree,
-and since 2026-11-07T08:29:48-05:00 enabled as a timer;
+and enabled as a timer since 2026-11-07T08:29:48-05:00;
 its first real run ended at 2026-11-07T08:33:17-05:00 with result `success` (section "First run");
 since 2026-11-07 the update also checks every package before and after it and opens a fix-forward issue for each package
 it newly breaks (section "Checking every package after the update").
+
+The timer then stood disabled and the update did not run for twelve days:
+the last daily update that moved the toolchain lock is `8b6e9c6a33`,
+2026-11-16T12:05:09-05:00,
+the units were written into this account's unit folder at 2026-11-17T12:32:28-05:00 and never enabled,
+and the timer was enabled again at 2026-11-28T17:18:42-05:00,
+when a first run also started.
+Its result was not known when this line was written;
+that run then landed `80bb7b1403` at 2026-11-28T18:02:21-05:00 as a daily update of the repository toolchain lock,
+and the sentence as it then stood,
+which read the timer and the lock's age only,
+was silent when it was read after that commit.
+Corrected 2026-11-28T18:27:27-05:00 by the coordinating session:
+that first run did not end well.
+After its repository group landed it failed at 2026-11-28T18:02:23-05:00 in the machine-wide group,
+on a machine-wide lock that this installation did not hold,
+so the dependency lock groups and the checks after the update never ran and no fix-forward issue was opened.
+The service manager's own record of that failure is
+`ExecMainExitTimestamp=Sat 2026-11-28 18:02:22 EST`,
+one second before the time written above,
+caught at 2026-11-28T18:42:15-05:00;
+the sentence prints the manager's time.
+So the sentence read such a run as healthy;
+that gap is closed by the round of 2026-11-28T18:57:25-05:00 (`c6c121ef79`),
+whose sentence names the failed run,
+when it ended,
+the manager's result and main process status for it,
+and the journal of that run bounded by its invocation
+(section "Saying it where a person meets it").
+That round is unapproved and non-final:
+the owner declares completion.
+The machine-wide plan and lock were restored at 2026-11-28T18:12:04-05:00 on the owner's answer
+(`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`).
+The cause is recorded as far as it is known in section "The twelve days the timer was off".
+Since the round of 2026-11-28T17:57:50-05:00 a session start says a disabled timer or a lock older than the timer allows,
+and since 2026-11-28T18:57:25-05:00 it also says a last run that failed
+(section "Saying it where a person meets it"),
+and a failed timer install says what it left behind (section "When the install fails").
 
 ## Owner's words
 
@@ -379,6 +419,284 @@ a failed group never stops the next one.
   second run exit at once,
   a dead holder's lock is replaced.
 
+### Saying it where a person meets it
+
+The update's own notification exists only on a run,
+so a timer that never fires is silent by construction,
+and so is a run that lands one group and then fails,
+because the lock the sentence watched had already moved:
+the twelve days below were found by a person asking a question,
+not by anything the repository said.
+The state is now said where a session meets it without asking:
+
+- `mise run toolchain:update:daily:status` prints one sentence,
+  or nothing.
+- The Claude Code session-start hook (`package/claude-code-plugin/session-start-housekeeping`)
+  runs the same entry from source at every session start or resume,
+  and hands the sentence to the session as `additionalContext`.
+
+That hook was chosen because it is the only reporting place a session meets unconditionally:
+`toolchain:list` answers only when asked,
+the lint and check tasks run in CI where no user service manager exists,
+and the update's notification needs a run.
+The Pi harness is not covered yet:
+its sessions do not start that hook,
+and installing an equivalent extension needs the owner's Pi configuration,
+which this round may not write.
+
+The sentence is built from the program that owns each answer,
+never from a typed number:
+
+- the timer's state,
+  `TimersCalendar` and `RandomizedDelayUSec` come from
+  `systemctl --user show toolchain-daily-update.timer`,
+  a read-only call;
+- the unit's random delay is converted by `systemd-analyze timespan`,
+  so no time span is parsed here;
+- the allowed period is the calendar period systemd normalized plus that delay,
+  and a schedule this check cannot read as one period is said instead of approximated;
+- the lock's age is read from the history,
+  the newest commit whose subject is `chore(toolchain): daily update of the repository toolchain lock`,
+  because `toolchain.lock.json` carries no timestamp of its own.
+  A daily run that moves nothing commits nothing,
+  so an old reading can also mean a run that resolved nothing;
+  on this machine the floating Rust nightly row moved every day,
+  which is why the reading held for the twelve days;
+- the service's last run comes from
+  `systemctl --user show toolchain-daily-update.service`,
+  the same kind of read-only call,
+  for the service's `LoadState`,
+  `ActiveState`,
+  `Result`,
+  `ExecMainStatus`,
+  `ExecMainExitTimestamp` and `InvocationID`.
+  The manager's own failed state is what makes a failure,
+  because the installed `org.freedesktop.systemd1` manual says `Result`
+  "encodes the execution result of the last run" and points to it for the reason
+  a service failed when the unit is in the failed state,
+  so a run in progress is never read as a failure from a result word
+  that can still describe the run before it.
+
+What the sentence says about the last run,
+since 2026-11-28T18:57:25-05:00 (`c6c121ef79`):
+
+- a failed run is named with the manager's own `Result` word,
+  the main process status it recorded when it recorded one,
+  and when it ended:
+  `ExecMainExitTimestamp`,
+  which the manual describes as when the service manager detected the main
+  process exit,
+  printed exactly as the manager printed it,
+  so a reader finds the same time in `systemctl --user status`;
+- the one command that shows why is
+  `journalctl --user --unit toolchain-daily-update.service --invocation=<InvocationID>`,
+  bounded to that run by the invocation the manager assigned it,
+  so nobody opens the journal of every run;
+- a service that has never run says that and is not called faulty;
+- a run in progress is not a failed run and adds no line,
+  whether the manager calls its state `activating` or `active`;
+- a service unit that is not installed says that with
+  `mise run toolchain:timer:install`;
+- an answer the manager could not give,
+  or one missing the result or the invocation a failure sentence needs,
+  says what stopped it.
+
+The failed-run lines are added to every state the timer leaves readable,
+so a fresh lock,
+a lock older than the timer allows,
+and a timer that is off each still say a failed last run:
+no combination hides another.
+A timer that is not installed,
+and a manager that cannot be read,
+say what they already said,
+because both leave the service unreadable in the same answer.
+
+Silence means every state holds:
+the timer runs,
+the lock moved inside the period,
+and the service's last run either succeeded or is still going.
+A machine with no user service manager for the account,
+or one where the units were never installed,
+is told what could not be read and is not called faulty.
+
+The entry runs at every session start and resume,
+so the added read was measured against the entry as it stood
+(the sources at `2d119ea4a2`),
+interleaved with it in the same rounds on 2026-11-28T18:57:50-05:00 and 18:57:59-05:00:
+the added `systemctl --user show` costs 4 to 6 ms alone,
+and the timer's own read beside it cost 5 to 6 ms in those rounds;
+the whole entry moved from 107 to 125 ms before the change
+to 115 to 126 ms after it,
+a per-round ratio of 0.96 to 1.18 with a median of 1.03,
+which is the size of the unchanged entry's own run-to-run spread.
+
+The controls are scripted through a runner seam,
+and every program answer they compare against is a capture of this machine's own,
+kept in `package/monorepo-task/core-exec/src/daily-update-state-captures/`:
+a disabled timer,
+an enabled timer whose lock is older than its period,
+both healthy (silence),
+no manager answering,
+units never installed,
+a unit file that cannot be enabled,
+a history without a daily update,
+a calendar schedule this check refuses to read as one period,
+this machine's own service answer while its last run had failed,
+a succeeded run from `arch-update.service`,
+a run still going from `at-spi-dbus-bus.service`,
+a service that never ran from `app-ivpn-ui@autostart.service`,
+and a service name that does not exist.
+The states no unit of this machine held,
+a oneshot whose start is still running and a failed answer missing its exit
+time,
+its status,
+its result or its invocation,
+are assembled from property lines those captures hold,
+and each control says so where it defines it.
+The control for a fresh lock beside the failed run was red first,
+against the sentence as it then stood (`expected ''`),
+and is green with the change.
+No control talks to this machine's service manager.
+
+The reading has one limit this repository cannot measure here:
+the unit carries no `Restart=`,
+so the manager's `activating` is a start under way;
+a unit that restarts itself passes through that state holding the previous
+run's exit time,
+and this reading would say nothing about it until the manager reported the
+unit failed.
+
+The command that bounds the journal has a version floor:
+the installed `journalctl` manual marks `--invocation=`
+"Added in version 257",
+and this machine runs systemd 262;
+on an older `journalctl` a reader bounds the same run with `--since` and
+`--until` from `ExecMainStartTimestamp` and `ExecMainExitTimestamp` instead,
+which asks the manager for two more properties and depends on how that
+`journalctl` reads a second-precision boundary.
+This sentence takes the invocation because the manager prints it for exactly this purpose
+and because it cannot include a neighbouring run.
+
+### When the install fails
+
+`mise run toolchain:timer:install` renders both units,
+writes them,
+verifies them with `systemd-analyze --user verify`,
+reloads systemd and enables the timer.
+A failure after the write leaves the units in place and the timer off,
+so the install now says exactly that:
+
+```text
+The daily update's units are written in <unit folder>, and the timer is not enabled, because the unit verification failed.
+<the failure's own text>
+Finish the install with: systemctl --user enable --now toolchain-daily-update.timer
+```
+
+The failure is rethrown,
+so the exit status is the failing command's,
+and `-- --no-enable` says the same thing with its own reason.
+Before this the failure was a bare rejection from the spawn:
+nothing named the written units or the timer that was never enabled.
+The control
+(`package/monorepo-task/core-exec/src/daily-update-timer-install.unit.test.ts`)
+was shown red with the report removed,
+and green with it back.
+
+### A machine with no machine-global toolchain
+
+A machine that never had a machine-global toolchain has no
+`toolchain.plan.jsonc` and no `toolchain.lock.json` in
+`${XDG_CONFIG_HOME:-$HOME/.config}/monochromatic-dev/toolchain/`;
+the installation of 2026-11-16 came without that folder,
+and the first daily run of 2026-11-28 ended on the absent lock.
+Both global tasks refuse there:
+`toolchain:update:global` and `toolchain:install:global` end with
+`mpm-shadow: the toolchain plan <path> does not exist` and exit 2,
+because every verb reads the plan before anything else
+(`package/mpm-shadow/cli/src/toolchain/load.rs`,
+`load` for `update` and `load_agreeing` for `install`),
+and adding a tool needs the plan too
+(`package/mpm-shadow/cli/src/toolchain/install_argument/adding_them_to_the_plan.rs`,
+`add_named_tools`).
+Neither writes an empty lock,
+and neither installs a tool.
+
+So the machine-global group runs no step on such a machine:
+it reports `unchanged`,
+writes one journal line naming the missing plan and what makes one,
+and the run goes on to the dependency group.
+A plan is written into that folder by hand,
+or seeded from the tools an older install left
+(`doc/planning/mpm-global-toolchain-migration.md`,
+"Global plan"),
+because `mpm-shadow` only adds tools to a plan that already exists.
+The absence is not a failure:
+it raises no notification,
+and the exit status stays 0,
+since a machine with no machine-global toolchain is not a failed update.
+The test for it is the plan's absence,
+not the lock's:
+a plan with no lock yet is a machine whose first update writes one,
+and there the lock is recorded as absent,
+so a failed group puts it back by removing it.
+
+### A group that throws
+
+A throw anywhere in a group is that group's failure,
+never the run's:
+nothing from the group is landed,
+its files go back to the state the snapshot read
+(a file that was not there is removed again),
+the notification names the group,
+the groups after it run,
+the package checks after the update run and compare,
+and the exit status is the failed-group status.
+That status is the same one a failed command gives,
+because it is decided by the group's outcome and never by how the failure happened.
+A throw after the snapshot restores the group;
+a throw before any step,
+such as a failure to read one of the group's files,
+has changed nothing and only fails the group.
+
+## The twelve days the timer was off
+
+The update did not run between 2026-11-16T12:05:09-05:00 and 2026-11-28T17:18:42-05:00.
+What is measured:
+
+- The newest commit whose subject is a daily update of the repository toolchain lock is `8b6e9c6a33`,
+  committed 2026-11-16T12:05:09-05:00,
+  by
+  `git log --max-count=1 --fixed-strings --grep='chore(toolchain): daily update of the repository toolchain lock' --format='%H %cI' -- toolchain.lock.json`.
+  The decision record named `9a07b4be11` (2026-11-16T00:16:50-05:00),
+  which is an earlier run of the same day.
+- The root file system of this installation was made at 2026-11-16T20:29:37-05:00,
+  the move to the new drive.
+- Both units were written into the account's unit folder at 2026-11-17T12:32:28-05:00,
+  and the timer was disabled,
+  with no link under `timers.target.wants`
+  (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`).
+- The timer was enabled again at 2026-11-28T17:18:42-05:00,
+  and an update started then.
+- At 2026-11-28T17:37-05:00 the lock was twelve days and five hours old,
+  longer than the timer's own 1 day 2 hours,
+  which is what the new sentence says.
+
+The cause,
+as far as it is known:
+the install verifies the units before it enables the timer,
+`systemd-analyze --user verify` of these two units failed on this installation under AppArmor until rules were applied
+on 2026-11-24 at about 02:35-05:00
+(`doc/troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md`,
+"Applied,
+and what the runs showed"),
+and a failed verify left the units written and the timer off while saying neither
+(section "When the install fails").
+The install that wrote the units on 2026-11-17 ran before those rules existed,
+so a verify failure there is the one lead that fits both the written units and the disabled timer.
+It is not proven:
+that install's own output was not kept,
+and no record says who ran it or why.
+
 ## Checking every package after the update
 
 Added 2026-11-07 for the owner's answer "Move anyway,
@@ -469,6 +787,79 @@ a check,
 `gh`) is logged,
 told to the owner,
 and does not change the exit status of the update.
+
+### An unfinished run's baseline (proposal, not built)
+
+Proposal made by the agent that fixed the group runner on 2026-11-28,
+not accepted by the owner,
+and nothing of it is built.
+
+Without it,
+a run that moves the toolchain and ends before its second pass
+(an uncaught throw,
+a killed unit,
+a crash)
+leaves no record that the comparison never happened.
+The next run measures its own baseline with the moved toolchain already installed
+(`package/monorepo-task/core-exec/src/daily-update-check-before-update.ts`,
+`checkBeforeUpdate`),
+so a package the move broke fails in that baseline,
+`compareOne` calls it already red
+(`package/monorepo-task/core-exec/src/daily-update-check-comparison.ts`),
+only a newly red check gets an issue
+(`package/monorepo-task/core-exec/src/daily-update-check-after-update.ts`,
+`checkAfterUpdate`),
+and no later run reports it.
+Already-red checks are left out on purpose,
+so the exceptions the owner named
+(`package/linter/monochromatic-lint-closure`,
+"Wait for Dylint") are not reported every day.
+
+What closes it,
+and keeps the rule above that a baseline is measured in this checkout:
+
+- Kept:
+  the check keys that passed in the baseline,
+  the commit `HEAD` named before the groups ran,
+  the commits the groups made,
+  and the texts of the files outside the repository read before the update.
+  No check output and no error text.
+- Where:
+  `.cache/toolchain-daily-update-baseline.json`,
+  beside the run lock,
+  written after the baseline pass and before the first group runs.
+- For how long:
+  until a run reaches its own second pass and removes it in a `finally`;
+  a record whose commit is no longer an ancestor of `HEAD` is dropped with one
+  journal line,
+  and a record is read by the next run only.
+- How the next run uses it:
+  it compares its own baseline with the stored one,
+  and a check that passed in the stored baseline and fails in the new one is
+  reported as red since the unfinished update,
+  with the commits and the moves the record names,
+  through the same notification and issue path as a newly red check.
+  When `HEAD` at the new baseline is still the commit the record names,
+  the attribution is exact;
+  when other commits landed in between,
+  the issue names both commits and says the cause may be one of them.
+- Cost:
+  one small file in `.cache`,
+  one comparison over the check keys,
+  and the caveat above.
+
+Ways not taken:
+
+- Report every already-red check on every run:
+  that buries the packages the update broke under the ones red for their own
+  reasons,
+  which the owner's answers reject.
+- Keep the whole second pass of the unfinished run:
+  it is the same design carrying output the comparison never reads,
+  and a larger file to keep.
+- Re-run the checks against the toolchain the unfinished run replaced:
+  a toolchain is installed rather than kept per commit,
+  so there is nothing to run those checks against.
 
 ### Bounds and measurements
 

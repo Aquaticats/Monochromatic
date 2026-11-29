@@ -549,8 +549,9 @@ fn the_managed_lock_outlives_the_pointer_and_goes_after_the_clone() {
     );
     assert_eq!(operator.ownership(), LockOwnership::AnOperatorsLock);
     println!("LOCK operator class=an-operators-lock");
-    // The acceptance test's arm: an operator's lock continues to refuse a removal, which is Git's own refusal here
-    // because this release has no removal for a whole clone, and one force does not pass it either.
+    // The acceptance test's arm: an operator's lock continues to refuse a removal. This arm runs plain Git, so the
+    //  refusal is Git's own; the wrapper's own refusal at a person's lock, and the two forces that pass it, are arm 5
+    //  of `binary_zfs_removal_force_guest_lock_and_changes_tests.rs`.
     let refused: String = git_refused(checkout.as_path(), &["worktree", "remove", SLOT]);
     assert!(
         refused.contains("locked"),

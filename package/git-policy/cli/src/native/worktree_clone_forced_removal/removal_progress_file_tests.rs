@@ -26,6 +26,7 @@ use super::{
     progress_text,
 };
 use crate::testing::test_support::fixture;
+use crate::worktree_clone_forced_removal::forced_arm_numbers::GIVE_UP_HEARTBEATS;
 use crate::worktree_clone_forced_removal::forced_removal_words::Stage;
 use crate::worktree_clone_mount_protocol::dataset_guid::DatasetGuid;
 use crate::worktree_clone_mount_protocol::request_nonce::RequestNonce;
@@ -35,8 +36,8 @@ use std::time::{
 };
 
 /// The heartbeat a control gives its file,
-/// which is short enough to watch move and is not the release's,
-/// which is none.
+/// which is short enough to watch move and is not the shipped period
+/// (`forced_arm_numbers.rs`).
 const A_CONTROLS_HEARTBEAT: Duration = Duration::from_millis(20);
 
 /// How long a control waits for the counter to move,
@@ -209,18 +210,20 @@ fn a_mode_or_an_owner_a_person_changed_is_refused() {
 }
 
 #[test]
-fn the_give_up_window_is_four_heartbeat_periods() {
+fn the_give_up_window_is_whole_heartbeat_periods() {
     let folder: std::path::PathBuf = fixture("removal_progress_window");
     let file: ProgressFile = a_file(folder);
+    let give_up: Duration = A_CONTROLS_HEARTBEAT * GIVE_UP_HEARTBEATS;
     assert!(
-        !file.gives_up(Duration::from_millis(79)),
-        "three periods and a half is not the window"
+        !file.gives_up(give_up - A_CONTROLS_HEARTBEAT),
+        "one period fewer than the window is a live handler"
     );
     assert!(
-        file.gives_up(A_CONTROLS_HEARTBEAT * 4),
-        "four whole periods is the window"
+        !file.gives_up(give_up - Duration::from_nanos(1)),
+        "one nanosecond before the window is a live handler"
     );
-    assert!(file.gives_up(A_CONTROLS_HEARTBEAT * 5));
+    assert!(file.gives_up(give_up), "the whole window is a dead handler");
+    assert!(file.gives_up(give_up + A_CONTROLS_HEARTBEAT));
 }
 
 #[test]

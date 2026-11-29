@@ -4,7 +4,8 @@ Rebuild-from-scratch procedure for the Seafile replacement:
  a single-node Garage
 S3 store on Coolify behind a self-managed Caddy,
  synced to one or more clients by
-rclone bisync on a schedule (every five minutes and on every change on Linux, through systemd,
+rclone bisync on a schedule (every five minutes and on every change on Linux,
+ through systemd,
  hourly through launchd on macOS
  and through Task
 Scheduler on Windows).
@@ -36,37 +37,63 @@ This PC runs the design confirmed in `doc/planning/garage-bisync-run-on-file-cha
 directory-watcher starts a sync ten seconds after changes under `~/Plain` stop (at most a minute into a burst),
 each sync runs bisync twice,
 the timer runs every five minutes,
-and alerts come on the first failure of a streak, hourly while it lasts, and once on recovery.
+and alerts come on the first failure of a streak,
+hourly while it lasts,
+and once on recovery.
 Names starting with `.` or `_` are not watched and sync on the timer (owner's decision).
 The Mac's agent runs both passes with `--conflict-resolve newer` since 2026-11-25T21:15:56-05:00.
 
 Open:
 
 - The first change-triggered sync on live data ran at 2026-11-25T23:19:37-05:00,
-  13 s after five files were deleted under `~/Plain`, and ended with both passes `Bisync successful`.
-- Smaller review findings left open are listed in the design record, section "Coverage and review fixes merged".
-- The five `main.kdbx.conflictN` copies were removed from this PC, the bucket and the Mac at 2026-11-25T23:19:24-05:00.
-- The other 29 conflict copies were resolved by 2026-11-25T23:53:24-05:00, so `~/Plain`, the bucket and the Mac hold none.
-  Seven were machine state (`Text/Reference/Legal/.git`, whose conflict ref pointed at a commit already in `main`, and two IDE files).
-  Thirteen documents had no unique text or a few superseded lines (owner: delete).
-  Seven were older versions of files later revised on purpose: `casl-spam-report-bell-2026-08.md.conflict2` equals the committed snapshot `a0248b6`,
-  whose lines the commit `0ccd0d9` removed; the `clinical-summary` set, `emails-to-send-2026-08-26.md` and the `carleton-handover` sidecar
-  each equal an earlier commit of the Health repository, and a named later commit removed their lines
-  (for example `90aaa00`, "correct ten problems the translation pass found in the English").
-  `Text/Notes/pcloud-console-client-mac-setup.md` was restored from `.conflict2`, a deliberate revision of `.conflict1`.
-  Every removed copy is backed up with checksums in `~/temp/agent/garage-*-conflict-copies-removed-2026-11-25/` (four folders, 7.2 MB);
+  13 s after five files were deleted under `~/Plain`,
+  and ended with both passes `Bisync successful`.
+- Smaller review findings left open are listed in the design record,
+  section "Coverage and review fixes merged".
+- The five `main.kdbx.conflictN` copies were removed from this PC,
+  the bucket and the Mac at 2026-11-25T23:19:24-05:00.
+- The other 29 conflict copies were resolved by 2026-11-25T23:53:24-05:00,
+  so `~/Plain`,
+  the bucket and the Mac hold none.
+  Seven were machine state (`Text/Reference/Legal/.git`,
+  whose conflict ref pointed at a commit already in `main`,
+  and two IDE files).
+  Thirteen documents had no unique text or a few superseded lines (owner:
+  delete).
+  Seven were older versions of files later revised on purpose:
+  `casl-spam-report-bell-2026-08.md.conflict2` equals the committed snapshot `a0248b6`,
+  whose lines the commit `0ccd0d9` removed;
+  the `clinical-summary` set,
+  `emails-to-send-2026-08-26.md` and the `carleton-handover` sidecar
+  each equal an earlier commit of the Health repository,
+  and a named later commit removed their lines
+  (for example `90aaa00`,
+  "correct ten problems the translation pass found in the English").
+  `Text/Notes/pcloud-console-client-mac-setup.md` was restored from `.conflict2`,
+  a deliberate revision of `.conflict1`.
+  Every removed copy is backed up with checksums in `~/temp/agent/garage-*-conflict-copies-removed-2026-11-25/` (four folders,
+  7.2 MB);
   the owner chose to keep them.
 - `Text/Reference/Health` is a Git working tree whose Git directory lives outside `~/Plain`.
-  Its pointer named the Bazzite path `/var/home/user/.local/share/health-records-git`, which does not exist on CachyOS;
-  the directory was restored at 2026-11-26T00:00:19-05:00 from the old Bazzite NVMe (`old-nvme-p2`, mounted read-only)
-  to `~/.local/share/health-records-git` (`git fsck` clean; last commit `cf05c3f`, 2026-09-25T03:46:26-04:00),
+  Its pointer named the Bazzite path `/var/home/user/.local/share/health-records-git`,
+  which does not exist on CachyOS;
+  the directory was restored at 2026-11-26T00:00:19-05:00 from the old Bazzite NVMe (`old-nvme-p2`,
+  mounted read-only)
+  to `~/.local/share/health-records-git` (`git fsck` clean;
+  last commit `cf05c3f`,
+  2026-09-25T03:46:26-04:00),
   and `Health/.git` now reads `gitdir: /home/user/.local/share/health-records-git`.
-  206 of its 222 tracked files equal `HEAD`; 16 differ (14 Git LFS PDFs in `dist/`, `provider-requests.html`, `runbook-medication-continuity.md`).
+  206 of its 222 tracked files equal `HEAD`;
+  16 differ (14 Git LFS PDFs in `dist/`,
+  `provider-requests.html`,
+  `runbook-medication-continuity.md`).
 - Git works again in `Text/Reference/Health` and `Text/Reference/Legal` on this PC:
-  AppArmor's `git` profile had granted only project folders, and the twelfth batch of local rules
+  AppArmor's `git` profile had granted only project folders,
+  and the twelfth batch of local rules
   (`doc/troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md`) grants `~/Plain` and the Health Git directory.
   Each Git run leaves one lock-holder record in the repository's `.git/cli-git-lock-holders/`,
-  removed by a later run (the Git wrapper's design); in Legal that folder is inside `~/Plain` and syncs.
+  removed by a later run (the Git wrapper's design);
+  in Legal that folder is inside `~/Plain` and syncs.
 - The Mac keeps the files it set aside before its resync in
   `/Users/user/temp/agent/mac-plain-pre-resync-backup-2026-11-25/` until the owner says to remove them.
 - The files this PC ran before the change,
@@ -74,16 +101,21 @@ Open:
   the one-pass `rclone-bisync-garage.service` with its `60-alert-on-failure.conf` drop-in,
   the `rclone-bisync-garage-alert@.service` unit and its alert script,
   are in `~/temp/agent/garage-live-units-before-sync-on-change-2026-11-25/`
-  (rollback steps: `doc/decision/garage-file-sync-change-watcher.md`).
+  (rollback steps:
+  `doc/decision/garage-file-sync-change-watcher.md`).
   (scratch,
   deleted on 2026-11-27;
   not kept).
 
 ## Client check (macOS, `ssh m1`) at 2026-11-25T18:51:49-05:00
 
-Read-only over ssh; nothing was changed.
+Read-only over ssh;
+nothing was changed.
 The LaunchAgent `cat.aquati.rclone-bisync-garage` is loaded
-(`launchctl print`: 198 runs, last exit code 7, program `/opt/homebrew/bin/rclone`).
+(`launchctl print`:
+198 runs,
+last exit code 7,
+program `/opt/homebrew/bin/rclone`).
 `~/Library/Logs/rclone-bisync-garage.log` starts at 2026-09-14 16:00
 and holds 682 runs that each end with
 `Bisync critical error: cannot find prior Path1 or Path2 listings, likely due to critical error on prior run`,
@@ -91,40 +123,60 @@ and no `Bisync successful` line at all.
 The work folder `~/Library/Caches/rclone/bisync/` is empty.
 So this client has not synced since its agent was installed:
 its baseline listings either never existed at the agent's paths or were removed.
-Recovering needs a `--resync`, which the owner has not authorised.
+Recovering needs a `--resync`,
+which the owner has not authorised.
 
-Read-only comparison at 2026-11-25T19:55:43-05:00, on the owner's go-ahead
+Read-only comparison at 2026-11-25T19:55:43-05:00,
+on the owner's go-ahead
 (`rclone check garage:files/Plain /Users/user/Plain --filter-from <the agent's filter> --fast-list --size-only --combined`,
 output in `~/temp/agent/mac-plain-vs-bucket-compare-2026-11-25/` on the Mac):
 10009 files match;
-214 exist only on the Mac, every one last modified before 2026-09-14,
+214 exist only on the Mac,
+every one last modified before 2026-09-14,
 208 of them in one top-level folder of game mods;
 312 exist only in the bucket;
-12 differ in size, `main.kdbx` among them
-(the Mac's copy dated 2026-09-09, 901760 bytes; the bucket's dated 2026-11-25 18:01, 907268 bytes).
+12 differ in size,
+`main.kdbx` among them
+(the Mac's copy dated 2026-09-09,
+901760 bytes;
+the bucket's dated 2026-11-25 18:01,
+907268 bytes).
 rclone's `docs/content/bisync.md` at `v1.76.0` says `--resync` implies `--resync-mode path1`,
-so a default resync uploads the 214, downloads the 312,
+so a default resync uploads the 214,
+downloads the 312,
 and overwrites the 12 on the Mac with the bucket's versions.
 The Mac's LaunchAgent gained `--conflict-resolve newer` and the settle pass at 2026-11-25T21:15:56-05:00
-(owner's choice: both passes through `/bin/sh -c` in the plist);
-its first run after the change ran both passes, each ending `Bisync successful`, and launchd recorded exit code 0.
+(owner's choice:
+both passes through `/bin/sh -c` in the plist);
+its first run after the change ran both passes,
+each ending `Bisync successful`,
+and launchd recorded exit code 0.
 The plist it replaced is kept on the Mac in `~/temp/agent/mac-bisync-agent-plist-before-two-passes-2026-11-25/`.
 This PC's unit has one pass until the package `package/garage-file-sync/linux-client` goes live.
 
 Recovered at 2026-11-25T20:04:52-05:00 on the owner's word
-("Treat the bucket as the golden copy. I intentionally deleted the game mods from the bucket. Resync."):
+("Treat the bucket as the golden copy.
+I intentionally deleted the game mods from the bucket.
+Resync."):
 
 1.  The 12 files that differed were copied,
     and the 214 Mac-only files moved,
     into `/Users/user/temp/agent/mac-plain-pre-resync-backup-2026-11-25/` on the Mac
-    (`differing/` and `only-on-mac/`, with the two path lists);
+    (`differing/` and `only-on-mac/`,
+    with the two path lists);
     nothing was deleted.
 2.  A fresh `rclone check --size-only` showed 0 Mac-only files.
 3.  `rclone bisync garage:files/Plain /Users/user/Plain` with the agent's flags plus `--resync`
-    exited 0 in 25.2 s, transferring 324 files (the 312 bucket-only and the 12 differing, bucket versions winning);
+    exited 0 in 25.2 s,
+    transferring 324 files (the 312 bucket-only and the 12 differing,
+    bucket versions winning);
     log at `resync.log` in the backup folder.
-4.  A second `rclone check --size-only`: 10333 match, nothing else.
-5.  `launchctl kickstart` of the agent: `Bisync successful` in 4.7 s, last exit code 0.
+4.  A second `rclone check --size-only`:
+    10333 match,
+    nothing else.
+5.  `launchctl kickstart` of the agent:
+    `Bisync successful` in 4.7 s,
+    last exit code 0.
 
 The backup folder stays until the owner says to remove it.
 
@@ -430,14 +482,16 @@ and the choice of watcher in [`doc/decision/garage-file-sync-change-watcher.md`]
      no output.
 4.  Run `systemctl --user enable --now rclone-bisync-garage.timer`.
      Expected:
-     `systemctl --user list-timers rclone-bisync-garage.timer` shows a `NEXT` on a five-minute boundary, up to 30 s later.
+     `systemctl --user list-timers rclone-bisync-garage.timer` shows a `NEXT` on a five-minute boundary,
+     up to 30 s later.
 5.  Run `loginctl enable-linger $(id -un)` so the timer fires while logged out.
     Expected:
      `loginctl show-user $(id -un) -p Linger` then prints `Linger=yes`.
 6.  Trigger one run:
      `systemctl --user start rclone-bisync-garage.service`.
     Expected:
-     the journal shows two `Bisync successful` lines, one per pass,
+     the journal shows two `Bisync successful` lines,
+     one per pass,
     and `journalctl --user -u 'rclone-bisync-garage-recovered@*'` shows
      `rclone-bisync-garage.service: finished cleanly with no open streak; no alert.`
 7.  Start the watcher:
@@ -446,8 +500,10 @@ and the choice of watcher in [`doc/decision/garage-file-sync-change-watcher.md`]
      its journal ends with `rclone-bisync-garage-watch.service: finished cleanly with no open streak; no alert.`,
     and the watcher's inotify watch count
      (`cat /proc/<MainPID>/fdinfo/* | grep -c '^inotify wd:'`)
-    equals the folders under `~/Plain` that are not inside a `.` or `_` name, plus one.
-    Measured on this PC at 2026-11-25T22:01:17-05:00: 1236 watches for 1235 such folders.
+    equals the folders under `~/Plain` that are not inside a `.` or `_` name,
+     plus one.
+    Measured on this PC at 2026-11-25T22:01:17-05:00:
+     1236 watches for 1235 such folders.
 
 `|@rclone` in the sync unit resolves the command through the account's default login shell on every start:
 `|` selects the shell and `@` enables login-shell startup.
@@ -523,7 +579,8 @@ The
 3.  Trigger one run:
      `launchctl kickstart gui/$(id -u)/cat.aquati.rclone-bisync-garage`.
     Expected:
-     `~/Library/Logs/rclone-bisync-garage.log` ends with two `Bisync successful` lines, one per pass.
+     `~/Library/Logs/rclone-bisync-garage.log` ends with two `Bisync successful` lines,
+     one per pass.
 
     A LaunchAgent runs only while the user is logged in (the Aqua session);
      there
@@ -672,7 +729,8 @@ Run each and match the exact string:
    `Format-Hex` of `%APPDATA%\rclone\garage-filter.txt` shows the same bytes).
 - The sync ran clean (Linux):
   `journalctl --user -u rclone-bisync-garage.service -n 40` contains
-  `Bisync successful` twice per run, one per pass.
+  `Bisync successful` twice per run,
+  one per pass.
 - The sync ran clean (macOS):
   `tail ~/Library/Logs/rclone-bisync-garage.log` contains `Bisync successful`.
 - The sync ran clean (Windows):

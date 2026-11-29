@@ -62,6 +62,12 @@
 //!  "What force does on a ZFS removal,
 //! two refusals without it,
 //! and the foundation pick").
+//!  A clone unmounted from its slot has no worktree to read,
+//!  and the owner's pick of the same day refuses an unforced removal there while
+//!  a removal that resumes its own plan goes on,
+//!  because its first run read the clone while it was mounted
+//!  (that record's "An unforced removal of an unmounted clone refuses,
+//! where no run of the removal read it while it was mounted").
 //!  The clone's mount intent is read through the caller's reader,
 //!  as the pool is,
 //!  so a host control answers it without opening this machine's ZFS device.
@@ -95,6 +101,12 @@ use crate::worktree_clone_slot_state::slot_state_live_read::{
 use crate::worktree_clone_slot_state::slot_state_readings::{
     BindingReading,
     read_binding_reading,
+};
+use crate::worktree_copying::a_bound_slots_removal_sentences::{
+    a_dirty_slots_sentence,
+    an_unmounted_clones_sentence,
+    unproved_slot_sentence,
+    unreadable_record_sentence,
 };
 use crate::worktree_copying::the_slots_cleanliness::TheSlotsCleanliness;
 use crate::worktree_copying::worktree_removal_said_before_it_runs::{
@@ -205,120 +217,6 @@ pub struct BoundSlotRemovalAnswer {
     /// The status the command ends in,
     /// which is `0` for a removal that finished and `1` for one that did not.
     pub code: i32,
-}
-
-/// The sentence for a record no reader may act on.
-/// Why:
-///  A record that cannot be read may name this very slot,
-///  so the refusal says what refused and what to repair before the removal runs
-///  again.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const sentence = unreadableRecordSentence('one', 'one.binding: not a record');
-/// ```
-fn unreadable_record_sentence(
-    slot: &str,
-    reason: &str,
-) -> String {
-    return format!(
-        "`git worktree remove` is refused: a record is filed under the slot name `{slot}` and cannot be read ({reason}), so nothing proves this removal would not delete a managed clone's slot. Nothing was removed and Git did not run. No command of this release settles such a record. Deleting it makes the removal Git's own for a slot nothing then proves: with no record filed under the slot name and no mount at the slot, Git deletes the registration and the slot folder, and a clone bound to that slot is then reachable by nobody. Restore it from a copy if that is not what you mean, then run the removal again."
-    );
-}
-
-/// What:
-///  The repair one refusal of a slot nothing proves names,
-///  in the words of the reading that stopped it.
-/// Why:
-///  The owner's answers of 2026-11-26 and 2026-11-28 give each of these readings
-///  its own way forward,
-///  and a person meets one sentence rather than a menu.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const repair = repairOf('a-destruction-plan-that-cannot-be-read', 'one');
-/// ```
-fn repair_of(
-    slot: &str,
-    stopped_by: ProofStoppedBy,
-) -> String {
-    return match stopped_by {
-        ProofStoppedBy::AMountNoRecordNames => String::from(
-            "If the mount at the slot belongs to a managed clone, restore that clone's binding record; if a person mounted it, unmount it; then run the removal again.",
-        ),
-        ProofStoppedBy::ARecordOfAnotherPath => String::from(
-            "The record belongs to another slot, so a record filed under this slot's name must be corrected or settled before this slot can be removed; then run the removal again.",
-        ),
-        ProofStoppedBy::AMountThatCannotBeRead => String::from(
-            "Read this process's mount table again, and the mount at the slot, so the slot's state can be proved; then run the removal again.",
-        ),
-        ProofStoppedBy::ADestructionPlanThatCannotBeRead => format!(
-            "The plan's file is named above. `git monochromatic-git-policy-cli settle-worktree-clone-record {slot} --confirm-removal-of {slot} --confirm-clone-guid <the last four decimal digits of the clone GUID the record holds>` is the command for a slot whose records must be settled, and it prints the plan it finds without acting on one it cannot read. One force also goes through this plan: `git worktree remove --force {slot}` proves the clone by the record's GUID against the pool, destroys the clone and its snapshots from the pool's own list, and deletes the plan file."
-        ),
-        ProofStoppedBy::ACloneAtTheStagingFolder => format!(
-            "`git monochromatic-git-policy-cli cancel-worktree-removal {slot}` puts the clone back at its slot from the staging folder, and `git worktree remove --force {slot}` unmounts it there and destroys it once the record's GUID proves the clone."
-        ),
-        ProofStoppedBy::AnotherReading => {
-            String::from("Read what the reason names, then run the removal again.")
-        }
-    };
-}
-
-/// What:
-///  The sentence one refusal of a removal prints where nothing proves what the
-///  slot holds:
-///  what could not be proved,
-///  the repair that ends it,
-///  and the promise that nothing was removed.
-/// Why:
-///  The owner's answer of 2026-11-26 refuses the removal in each of the three
-///  cases and names what could not be proved,
-///  and each case has its own repair,
-///  so the sentence is written once from the classification's own words
-///  (`doc/decision/cli-git-alpha-47-release-pass-two-removal-answers.md`;
-///  `doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`).
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const sentence = unprovedSlotSentence('one', 'no record is filed ...', 'a-mount-no-record-names');
-/// ```
-fn unproved_slot_sentence(
-    slot: &str,
-    reason: &str,
-    stopped_by: ProofStoppedBy,
-) -> String {
-    let repair: String = repair_of(slot, stopped_by);
-    return format!(
-        "`git worktree remove` is refused: nothing proves what the slot `{slot}` holds ({reason}), so nothing proves this removal would not delete a managed clone's slot. Nothing was removed and Git did not run. {repair}"
-    );
-}
-
-/// What:
-///  The sentence one refusal prints where the worktree at the slot holds
-///  changes Git would not delete without a force.
-/// Why:
-///  Git's own removal runs its cleanliness proof only while the count is zero
-///  (`builtin/worktree.c:1464` at Git `v2.56.1`),
-///  and this route reaches the whole clone before Git does,
-///  so without this reading a `git worktree remove` would destroy a clone with
-///  files a person never committed.
-///  The coordinator's pick of 2026-11-28,
-///  with the owner's veto open,
-///  is Git's own gradation:
-///  no force refuses and names `--force`,
-///  and one force passes.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const sentence = aDirtySlotsSentence('one', 'a.txt: modified');
-/// ```
-fn a_dirty_slots_sentence(
-    slot: &str,
-    reason: &str,
-) -> String {
-    return format!(
-        "`git worktree remove` is refused: the worktree at the slot `{slot}` holds modified or untracked files ({reason}), and this removal destroys the clone and every file in it. Nothing was removed and Git did not run. Ways forward: commit or discard the changes and run the removal again, or run `git worktree remove --force {slot}`, which is Git's own spelling for deleting a worktree holding changes: one force passes this refusal, and two pass every refusal the removal has."
-    );
 }
 
 /// What:
@@ -446,8 +344,17 @@ pub fn the_removal_with(
         return None;
     }
     // Git runs its cleanliness proof only while the command carries no force, and this route answers before Git does, so the
-    //  same reading has to be made here or a removal would destroy a worktree Git would have kept. A clone unmounted from
-    //  its slot holds no worktree to read, and Git's own `file_exists` rule leaves it out there too.
+    //  same reading has to be made here or a removal would destroy a worktree Git would have kept. A clone unmounted from its
+    //  slot holds no worktree to read, and Git's own `file_exists` rule leaves it out there too; for Git the files went with the
+    //  folder, while here they stand on the clone's dataset, so an unforced removal refuses rather than taking unread files with
+    //  it. A removal that resumes its own plan goes on, because its first run read the clone while it was mounted.
+    if !request.force.is_given() && matches!(&at.state, SlotRouteState::KnownUnmountedClone { .. })
+    {
+        return Some(BoundSlotRemovalAnswer {
+            stderr: format!("{}\n", an_unmounted_clones_sentence(slot.as_str())),
+            code: REFUSED_EXIT_CODE,
+        });
+    }
     if !request.force.is_given()
         && matches!(&at.state, SlotRouteState::MountedManagedClone { .. })
         && let BindingReading::Record(record) = &binding

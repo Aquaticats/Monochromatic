@@ -861,6 +861,100 @@ after the update's install.
 
 The two lines that name the build of 2026-11-22 stay in both files.
 
+#### Since 2026-11-28 the machine-wide launcher, cargo's Git database and the launcher's lock
+
+Written 2026-11-28T18:50:08-05:00.
+The machine-wide toolchain plan was restored on 2026-11-28,
+and its row for the wrapper makes the link `~/.local/bin/git`
+(`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
+"Link,
+rules first (Recommended)").
+The link names the machine-wide launcher,
+`~/.local/share/monochromatic-dev/toolchain-global/launchers/monochromatic-git-policy-cli`,
+whose `.launch` file names the same build the repository's launcher starts and the machine-wide lock.
+
+Appended to `/etc/apparmor.d/local/git` at 2026-11-28T18:20:59-05:00,
+before the install that made the link:
+
+```text
+# /etc/apparmor.d/local/git
+owner @{HOME}/.local/share/monochromatic-dev/toolchain-global/launchers/monochromatic-git-policy-cli rix,
+owner @{HOME}/.local/share/monochromatic-dev/toolchain-global/launchers/monochromatic-git-policy-cli.launch r,
+owner @{HOME}/.local/share/monochromatic-dev/toolchain-global/cargo-monochromatic-git-policy-cli/{,**} r,
+owner @{HOME}/.local/share/monochromatic-dev/toolchain-global/cargo-monochromatic-git-policy-cli/*/monochromatic-git-policy-cli-*/monochromatic-git-policy-cli rix,
+```
+
+and to `/etc/apparmor.d/local/gh` at the same time:
+
+```text
+# /etc/apparmor.d/local/gh
+owner @{HOME}/.local/share/monochromatic-dev/toolchain-global/launchers/monochromatic-git-policy-cli px -> git,
+```
+
+Appended to `/etc/apparmor.d/local/git` at 2026-11-28T18:35:19-05:00:
+
+```text
+# /etc/apparmor.d/local/git
+owner @{HOME}/.cargo/git/ rw,
+owner @{HOME}/.cargo/git/** rwlk -> @{HOME}/.cargo/git/**,
+```
+
+The reason is a measured failure.
+cargo fetches a tool or a dependency that comes from a Git source by running `git fetch` inside its own database
+folder,
+`~/.cargo/git/db/<source>`,
+with `GIT_DIR` naming it.
+The profile allowed no read there,
+so Git answered `fatal: not a git repository`,
+cargo answered `failed to clone into`,
+and two tools of the machine-wide plan failed to install.
+The audit log holds the denials:
+`open` for reading on `HEAD` nineteen times and on `config` four times.
+Asked read-only before the change,
+the system's own `git rev-parse --git-dir` called a database cargo had filled on an earlier day no repository;
+after the reload it printed the folder.
+
+Appended to `/etc/apparmor.d/local/git` at 2026-11-28T18:37:35-05:00:
+
+```text
+# /etc/apparmor.d/local/git
+owner @{HOME}/.config/monochromatic-dev/toolchain/toolchain.lock.json r,
+```
+
+The machine-wide launcher reads the lock its `.launch` file names before it starts the wrapper.
+The proof of the link met that denial once,
+and the clone still succeeded,
+because the launcher goes on without the lock.
+
+The proof,
+at 2026-11-28T18:36:31-05:00 and again after the last rule:
+`gh repo clone` of a public repository into a scratch folder outside the repository,
+with a `PATH` on which the first `git` is `~/.local/bin/git`,
+status 0 both times;
+`log` and `status` through the link read the clone;
+and the audit log holds no denial of the `gh` or `git` profile after 18:37:35.
+
+Two checks of that evening proved nothing and are corrected here.
+After the launcher change of 17:24 and after the reload of 18:20 the session read the kernel log
+(`journalctl --dmesg`) and reported no denial.
+That log shows none on this machine whatever happens,
+as this record's section on reading denials says,
+so those two readings could not have shown one.
+Read from the audit log,
+the window from 17:24 to 18:45 holds these denials of other profiles,
+none of which was acted on:
+
+- `lsb-release` refused to read and to start the search shadow's program,
+  eleven times each:
+  something runs `lsb_release` with a `PATH` on which `rg` or `grep` is the repository's shadow.
+- `systemd-coredump` refused to read the program of a crashed process,
+  `node` and `rust-lld` of the toolchain,
+  so those crash records lack what that read gives.
+- `systemd-tmpfiles` refused a lock on the folders of `~/.cargo/build`,
+  268 times at 18:31.
+- `git//ssh` refused to send and to receive a signal,
+  twice each at 17:32.
+
 ### Helium and Git
 
 Helium uses the real `net.imput.helium` configuration and cache variables.
@@ -1891,6 +1985,24 @@ Tradeoff of the read rules:
 `systemd-analyze` may read the account's user unit files and the user manager's runtime unit folders,
 which is what a `--user` verify is for;
 it gains no write there.
+
+### The install that left the timer off
+
+A verify that fails stops `mise run toolchain:timer:install` after it has written both units,
+so the timer stays off while the files are in place
+(recorded in `doc/planning/toolchain-always-latest.md`,
+"The twelve days the timer was off").
+On 2026-11-17 this happened before the rules above existed,
+and the install said nothing about the written units or the disabled timer.
+Since 2026-11-28 the install writes one report naming the unit folder,
+the step that failed,
+the timer that is not enabled,
+and the command that finishes,
+and a session start says a disabled timer or a stale toolchain lock
+(`doc/planning/toolchain-always-latest.md`,
+"Saying it where a person meets it").
+The rule above is still what a verify needs on this installation:
+without it the install fails at the verification and reports the failure.
 
 ### What would show the proposal right
 
@@ -3075,3 +3187,160 @@ so the `ssh` rule is not yet exercised.
 The `hetzner` backend's folder,
 `~/.local/share/mvm/hetzner/`,
 is covered by neither rule.
+
+## Batch of 2026-11-28T19:08:13-05:00: `lsb_release` and the search shadow, the crash handler's reader, and the build-folder cleanup's lock
+
+Written 2026-11-28T19:14:52-05:00.
+Unapproved and non-final.
+An earlier section of this record,
+"Since 2026-11-28 the machine-wide launcher,
+cargo's Git database and the launcher's lock",
+listed four kinds of denial the audit log held that evening and said none was acted on.
+The owner's rule is to widen.
+Three were widened here;
+one of the three switches a deletion on,
+which its own subsection states with the owner's answer to it;
+the fourth is still open.
+
+### `lsb_release` may start the search shadow
+
+`lsb_release` is a shell script that calls `find`.
+On an agent session's `PATH`,
+`find` is this repository's search shadow,
+whose program lives under the toolchain's folder in the home.
+The audit log held,
+eleven times each between 18:00 and 18:26,
+a refused `exec` and a refused read of that program by `lsb_release`.
+
+Appended to `/etc/apparmor.d/local/lsb-release`:
+
+```text
+# /etc/apparmor.d/local/lsb-release
+owner @{HOME}/.local/share/monochromatic-dev/toolchain/cargo-monochromatic-search-shadow/*/monochromatic-search-shadow-*/search-shadow rix,
+```
+
+Proof:
+`lsb_release --all` run with the shadow's folder first on `PATH` printed the distribution's lines,
+and the audit log holds no denial of the profile after the reload.
+
+### The crash handler may read a crashed program under the home
+
+`systemd-coredump` reads the crashed program to name its build.
+The log held 120 refused reads of the toolchain's `node` and 46 of rustup's `rust-lld`,
+both of which live under the home.
+
+Appended to `/etc/apparmor.d/local/systemd-coredump`:
+
+```text
+# /etc/apparmor.d/local/systemd-coredump
+@{HOME}/.local/share/monochromatic-dev/toolchain{,-global}/** r,
+@{HOME}/.rustup/toolchains/** r,
+```
+
+The rules carry no `owner` because the handler does not run as the account.
+Two files under `/etc/apparmor.d` define a profile of that name.
+`systemd-coredump` is linked from the `disable` folder and the parser skips it;
+the loaded profile comes from `systemd-coredump.apparmor.d`,
+which includes the same local file,
+so that is the file to reload:
+
+```sh
+sudo apparmor_parser --replace /etc/apparmor.d/systemd-coredump.apparmor.d
+```
+
+Proof,
+with a control that had to move:
+one `node` was made to abort inside a capped scope at 19:11:06;
+`coredumpctl` lists it with its program,
+and the audit log holds no denial of the profile after the reload,
+where every aborted `node` before it had left one.
+
+### The build-folder cleanup's lock, and what it switches on
+
+`~/.config/user-tmpfiles.d/cargo-build.conf` holds one rule,
+`e %h/.cargo/build - - - 24h -`:
+age out what is under cargo's build folder after 24 hours.
+`doc/troubleshooting/systemd-tmpfiles-home-temp-recursive-clean.md` records the read and write rule this profile was
+given for it.
+`systemd-tmpfiles` takes a lock on each folder before it ages it,
+and skips a folder it cannot lock.
+The audit log held a refused `file_lock` on every folder directly under the build folder,
+268 at 18:31,
+so the cleanup had been ageing nothing.
+
+Appended to `/etc/apparmor.d/local/systemd-tmpfiles` at 19:08:13:
+
+```text
+# /etc/apparmor.d/local/systemd-tmpfiles
+owner @{HOME}/.cargo/build/{,**} k,
+```
+
+What that would have switched on was read only afterwards.
+The build folder is a ZFS dataset with `atime=off`,
+so "older than 24 hours" there means not written for 24 hours,
+whether or not anything reads it.
+With the lock allowed,
+the account's daily cleanup,
+next at 2026-11-29T18:31:45-05:00,
+would delete every build file not rewritten in a day,
+in trees that rounds are using as much as in abandoned ones.
+Cargo rebuilds a missing output,
+so the cost is cold builds and not a broken tree,
+but it is a deletion by age alone in the tree the careful cleanup
+(`doc/planning/lean-build-dirs.md`) is being built for,
+and no record shows the owner chose it.
+
+The session started to take the rule back
+(a dry run of the cleanup to count the consequence,
+and a unit to restore the local file when it ended)
+and put the choice to the owner first.
+Shown the rule,
+the dataset's setting,
+the cost in cold builds and the three ways,
+with removing the rule recommended,
+the owner chose "Allow the lock" at about 2026-11-28T19:15-05:00.
+The unit was stopped at 19:16:05 before it restored anything,
+so the rule of 19:08:13 stands as appended and the profile holds it.
+From 2026-11-29T18:31:45-05:00 the account's daily cleanup deletes every file under `~/.cargo/build` that was not
+rewritten in 24 hours.
+The decision is recorded in
+`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`.
+
+Proof so far:
+the dry run of the cleanup,
+started after the reload,
+has walked the tree for eight minutes with no `file_lock` denial in the audit log,
+where the run of 18:31 left 268.
+What that dry run would remove is not yet counted;
+it still runs.
+
+### Still open
+
+- The `git` profile's `ssh` subprofile refused sending and receiving `SIGHUP` between `ssh` processes,
+  twice each at 17:32.
+  Widened at 2026-11-28T19:22:10-05:00 by one line appended to `/etc/apparmor.d/local/git_ssh`,
+  after the parser had read the profile with the line in it and before the reload:
+  `signal (send receive) set=(hup) peer=git//&git//ssh,`.
+  The peer's label is a stack of the profile and its subprofile,
+  which is how the log printed it.
+  Not yet proved by a run that sends that signal;
+  the fetches and pushes made since left no denial of the three Git profiles.
+- Two refusals at 18:57 are right as they stand:
+  `git` was asked to make `/tmp/r` and `~/r`,
+  neither of which is a place a run may write.
+  Which run asked is not yet found.
+- At 17:25 a container that boots systemd was refused reads of `/run/systemd/container`
+  (`systemd-journald`,
+  `homectl`) and of `/sys/fs/cgroup` (`systemd-shutdown`),
+  under the host's profiles.
+  Which round's test that was,
+  and whether the test needs those reads,
+  is not yet found.
+
+The survey behind the account's `git` link:
+of the files under `/etc/apparmor.d`,
+five include the shared Git rules or name `git` as a program to start,
+and the enforced profiles among them are `git` and `gh`.
+A profile that reaches Git by a wider rule was not looked for,
+so a program confined by another profile may still be refused the link;
+the audit log will say.

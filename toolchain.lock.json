@@ -611,7 +611,7 @@
     },
     "cargo:monochromatic-lint": {
       "request": "github:Aquaticats/Monochromatic@latest",
-      "version": "0.5.2-alpha.26",
+      "version": "0.5.2-alpha.28",
       "route": "archive",
       "bins": [
         "monochromatic-lint"
@@ -622,20 +622,20 @@
       },
       "artifacts": {
         "linux-arm64": {
-          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-lint-v0.5.2-alpha.26/monochromatic-lint-0.5.2-alpha.26-aarch64-unknown-linux-gnu.tar.gz",
-          "sha256": "7bf0bb3ffbc49d6f5c621ecc347b605400ea533597278476288a14f73e891736"
+          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-lint-v0.5.2-alpha.28/monochromatic-lint-0.5.2-alpha.28-aarch64-unknown-linux-gnu.tar.gz",
+          "sha256": "4a9a41fee5dac6db4e611e02e5c49f4f03e001663e0c588eda675bf2dad9f1b9"
         },
         "linux-arm64-musl": {
-          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-lint-v0.5.2-alpha.26/monochromatic-lint-0.5.2-alpha.26-aarch64-unknown-linux-musl.tar.gz",
-          "sha256": "0ef642b818d67d62b98ae11777dcff386fe33e663b531c8151b394c29de13ac2"
+          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-lint-v0.5.2-alpha.28/monochromatic-lint-0.5.2-alpha.28-aarch64-unknown-linux-musl.tar.gz",
+          "sha256": "047fb17a0eb9b019d162c4273a67093742a29f82b76876f70aebc2629108bc3f"
         },
         "linux-x64": {
-          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-lint-v0.5.2-alpha.26/monochromatic-lint-0.5.2-alpha.26-x86_64-unknown-linux-gnu.tar.gz",
-          "sha256": "dc39374e2482d08e68706a110b0b488dfbb0be5000a92e437370193b176357c5"
+          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-lint-v0.5.2-alpha.28/monochromatic-lint-0.5.2-alpha.28-x86_64-unknown-linux-gnu.tar.gz",
+          "sha256": "30b4a0a113a0e2b6ef82c8ff1ec122e6c1e7ac2aa22818cdcae275301ee94244"
         },
         "linux-x64-musl": {
-          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-lint-v0.5.2-alpha.26/monochromatic-lint-0.5.2-alpha.26-x86_64-unknown-linux-musl.tar.gz",
-          "sha256": "f0e144723352424a377c39626cedcba7cd2bdf32811cb386a07d0d32604830c9"
+          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-lint-v0.5.2-alpha.28/monochromatic-lint-0.5.2-alpha.28-x86_64-unknown-linux-musl.tar.gz",
+          "sha256": "f8fcba0878db91be355c561edb260cac8980f5b32fac7be22677eb5e2308c0d4"
         }
       }
     },
@@ -682,7 +682,7 @@
     },
     "cargo:monochromatic-cargo-shadow": {
       "request": "github:Aquaticats/Monochromatic@latest",
-      "version": "0.1.5-alpha.19",
+      "version": "0.1.5-alpha.20",
       "route": "archive",
       "bins": [
         "cargo-shadow"
@@ -704,20 +704,20 @@
       },
       "artifacts": {
         "linux-arm64": {
-          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-cargo-shadow-v0.1.5-alpha.19/monochromatic-cargo-shadow-0.1.5-alpha.19-aarch64-unknown-linux-gnu.tar.gz",
-          "sha256": "f3030370a81f8ce8e639c23e346f97fac65933b8d9226767c92fb0bdfd707e43"
+          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-cargo-shadow-v0.1.5-alpha.20/monochromatic-cargo-shadow-0.1.5-alpha.20-aarch64-unknown-linux-gnu.tar.gz",
+          "sha256": "8d2385e6fdc8d9ce40e2842a28c01a11a215a0467f79d302537df7b44791fb0c"
         },
         "linux-arm64-musl": {
-          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-cargo-shadow-v0.1.5-alpha.19/monochromatic-cargo-shadow-0.1.5-alpha.19-aarch64-unknown-linux-gnu.tar.gz",
-          "sha256": "f3030370a81f8ce8e639c23e346f97fac65933b8d9226767c92fb0bdfd707e43"
+          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-cargo-shadow-v0.1.5-alpha.20/monochromatic-cargo-shadow-0.1.5-alpha.20-aarch64-unknown-linux-gnu.tar.gz",
+          "sha256": "8d2385e6fdc8d9ce40e2842a28c01a11a215a0467f79d302537df7b44791fb0c"
         },
         "linux-x64": {
-          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-cargo-shadow-v0.1.5-alpha.19/monochromatic-cargo-shadow-0.1.5-alpha.19-x86_64-unknown-linux-gnu.tar.gz",
-          "sha256": "29d4f66ff8fbde37bac01972003efb0f956f703e3bc09b03e5b601384c5440c6"
+          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-cargo-shadow-v0.1.5-alpha.20/monochromatic-cargo-shadow-0.1.5-alpha.20-x86_64-unknown-linux-gnu.tar.gz",
+          "sha256": "40de2eccd531dbc4a810d8f97c9b19b431fd14dc11214aaa313adc652c58e149"
         },
         "linux-x64-musl": {
-          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-cargo-shadow-v0.1.5-alpha.19/monochromatic-cargo-shadow-0.1.5-alpha.19-x86_64-unknown-linux-gnu.tar.gz",
-          "sha256": "29d4f66ff8fbde37bac01972003efb0f956f703e3bc09b03e5b601384c5440c6"
+          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-cargo-shadow-v0.1.5-alpha.20/monochromatic-cargo-shadow-0.1.5-alpha.20-x86_64-unknown-linux-gnu.tar.gz",
+          "sha256": "40de2eccd531dbc4a810d8f97c9b19b431fd14dc11214aaa313adc652c58e149"
         }
       }
     },
@@ -807,7 +807,7 @@
     },
     "mpm-shadow": {
       "request": "github:Aquaticats/Monochromatic@latest",
-      "version": "0.2.7-alpha.22",
+      "version": "0.2.7-alpha.23",
       "route": "archive",
       "bins": [
         "mpm-shadow"
@@ -829,20 +829,20 @@
       },
       "artifacts": {
         "linux-arm64": {
-          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-mpm-shadow-v0.2.7-alpha.22/monochromatic-mpm-shadow-0.2.7-alpha.22-aarch64-unknown-linux-gnu.tar.gz",
-          "sha256": "9cd1173372b3f11adfe27665e73031226f0e7b086653d8f079d57a77da7b1333"
+          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-mpm-shadow-v0.2.7-alpha.23/monochromatic-mpm-shadow-0.2.7-alpha.23-aarch64-unknown-linux-gnu.tar.gz",
+          "sha256": "f865eb5eaae76d0682778a7105d54e679e931f4e1648182f0a00bc86061408bb"
         },
         "linux-arm64-musl": {
-          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-mpm-shadow-v0.2.7-alpha.22/monochromatic-mpm-shadow-0.2.7-alpha.22-aarch64-unknown-linux-gnu.tar.gz",
-          "sha256": "9cd1173372b3f11adfe27665e73031226f0e7b086653d8f079d57a77da7b1333"
+          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-mpm-shadow-v0.2.7-alpha.23/monochromatic-mpm-shadow-0.2.7-alpha.23-aarch64-unknown-linux-gnu.tar.gz",
+          "sha256": "f865eb5eaae76d0682778a7105d54e679e931f4e1648182f0a00bc86061408bb"
         },
         "linux-x64": {
-          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-mpm-shadow-v0.2.7-alpha.22/monochromatic-mpm-shadow-0.2.7-alpha.22-x86_64-unknown-linux-gnu.tar.gz",
-          "sha256": "fdda3f3015dc28860562cb4ce4e63396458e3364e6dcc4f94ad848896bcd49db"
+          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-mpm-shadow-v0.2.7-alpha.23/monochromatic-mpm-shadow-0.2.7-alpha.23-x86_64-unknown-linux-gnu.tar.gz",
+          "sha256": "dbb84ca7baf7198decf67341af2513936c5e8b24404c9c303d9ee36cb621d163"
         },
         "linux-x64-musl": {
-          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-mpm-shadow-v0.2.7-alpha.22/monochromatic-mpm-shadow-0.2.7-alpha.22-x86_64-unknown-linux-gnu.tar.gz",
-          "sha256": "fdda3f3015dc28860562cb4ce4e63396458e3364e6dcc4f94ad848896bcd49db"
+          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-mpm-shadow-v0.2.7-alpha.23/monochromatic-mpm-shadow-0.2.7-alpha.23-x86_64-unknown-linux-gnu.tar.gz",
+          "sha256": "dbb84ca7baf7198decf67341af2513936c5e8b24404c9c303d9ee36cb621d163"
         }
       }
     },
@@ -1682,5 +1682,5 @@
       "artifacts": {}
     }
   },
-  "digest": "sha256:50c4276176e9d3b261205898aba8065874c9d718fc67f0221be32bf2377cd732"
+  "digest": "sha256:41847d91f30751cb1623dae73efe535e61d4512e45446f7085e3f109baa05f05"
 }

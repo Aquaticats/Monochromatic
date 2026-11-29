@@ -1,0 +1,68 @@
+// The repository's Markdown configuration,
+// copied from `../../../monochromatic-lint.config.jsonc` at the worktree root
+// so one run can name one configuration file and be reproduced.
+// The blocks that decide a Markdown path are copied;
+// the Rust, shell and closure blocks are left out,
+// because they decide no Markdown file's rules and the closure check is a package step.
+[
+  {
+    "name": "ignored-trees",
+    "ignores": [
+      "package-paused/",
+      "package-deprecated/",
+      ".out-of-scope/",
+      "package/linter/monochromatic-lint.fuzz/seed/",
+    ],
+  },
+  {
+    "name": "markdown",
+    "files": [
+      "**/*.md",
+      "**/*.mdx",
+    ],
+    "rules": {
+      "markdown/heading-increment": { "severity": "error" },
+      "markdown/commands-show-output": { "severity": "error" },
+      "markdown/no-duplicate-heading": { "severity": "error" },
+      "markdown/single-h1": { "severity": "error" },
+      "markdown/no-trailing-punctuation": { "severity": "error" },
+      "markdown/no-bare-urls": { "severity": "error" },
+      "markdown/no-emphasis-as-heading": { "severity": "error" },
+      "markdown/fenced-code-language": { "severity": "error" },
+      "markdown/link-image-reference-definitions": { "severity": "error" },
+      "markdown/link-image-style": { "severity": "error" },
+      "markdown/no-pipe-tables": { "severity": "error" },
+      "markdown/semantic-line-breaks": { "severity": "error" },
+      // The class this round builds, at the severity the repository selects.
+      "markdown/semantic-line-breaks-at-no-boundary": { "severity": "warn" },
+      "markdown/lfs-image-url": {
+        "severity": "error",
+        "exclude": [
+          "package/ssg/",
+        ],
+      },
+    },
+  },
+  // A rustdoc comment is Markdown, and the repository turns this rule off for it.
+  {
+    "name": "rustdoc",
+    "files": [
+      "**/*.rs/*.md",
+    ],
+    "rules": {
+      "markdown/single-h1": { "severity": "off" },
+    },
+  },
+  // The vendored license text is verbatim,
+  // so neither the rewrap nor this class may ask a person to touch it.
+  {
+    "name": "verbatim-license-texts",
+    "files": [
+      "package/music-player/desktop-app/notices/**",
+    ],
+    "rules": {
+      "markdown/semantic-line-breaks": { "severity": "off" },
+      "markdown/semantic-line-breaks-at-no-boundary": { "severity": "off" },
+    },
+  },
+]

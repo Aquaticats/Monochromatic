@@ -1,7 +1,11 @@
 //! Provides the command line and systemd entry points.
 //!
-//! The independent modules are `feedback`, `sensor`, and `target`. `policy` uses
-//! `feedback`, `service` uses all four, and this file connects them to Clap.
+//! The independent modules are `feedback`,
+//! `sensor`,
+//! and `target`.
+//! `policy` uses `feedback`,
+//! `service` uses all four,
+//! and this file connects them to Clap.
 
 /// Adjust a ceiling using one temperature sample.
 mod feedback;
@@ -26,7 +30,9 @@ use clap::{
     Parser,
     Subcommand,
 };
-/// Filesystem paths, durations, process status and validated nonzero numbers.
+/// Filesystem paths,
+/// durations,
+/// process status and validated nonzero numbers.
 use std::{
     io,
     num::{
@@ -47,7 +53,8 @@ const HWMON: &str = "/sys/class/hwmon";
 #[derive(Parser)]
 #[command(name = "setMaxCpuTemp", version, subcommand_negates_reqs = true)]
 struct Cli {
-    /// Requested temperature in whole degrees Celsius, or off.
+    /// Requested temperature in whole degrees Celsius,
+    /// or off.
     #[arg(value_parser = target::parse_target, required = true, value_name = "CELSIUS|off")]
     target: Option<target::Target>,
     /// Directory in which the service exchanges target and release records.

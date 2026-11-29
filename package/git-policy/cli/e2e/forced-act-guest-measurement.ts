@@ -140,7 +140,7 @@ export async function measureTheStop(chosen: GuestDriverOptions,): Promise<void>
     '  nsenter --target 1 --mount -- mount --types tmpfs tmpfs "$SLOT"',
     '  nsenter --target 1 --mount -- findmnt --noheadings --output TARGET "$SLOT"',
     '  echo "MEASURE phase=slot variant=$variant"',
-    '  systemd-run --user --unit="$unit" --property=PrivateMounts=yes "$@" /usr/bin/sleep infinity > /dev/null',
+    '  systemd-run --user --expand-environment=no --unit="$unit" --property=PrivateMounts=yes "$@" /usr/bin/sleep infinity > /dev/null',
     '  pid=',
     '  for look in $(seq 1 200); do pid=$(systemctl --user show --property=MainPID --value "$unit" 2>/dev/null || true); if test -n "$pid" && test "$pid" != 0; then break; fi; sleep 0.1; done',
     '  namespaces="mnt=$(readlink /proc/$pid/ns/mnt) user=$(readlink /proc/$pid/ns/user) ours=$(readlink /proc/self/ns/user)"',

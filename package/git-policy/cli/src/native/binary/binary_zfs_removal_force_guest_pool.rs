@@ -83,7 +83,8 @@ impl Arm {
     }
 
     /// What:
-    ///  Run one arm's clone attached at its slot,
+    ///  Run one arm's clone attached at its slot and leave the slot what a
+    ///  real add leaves there,
     ///  which is the state every removal that reaches a pool starts from.
     /// Why:
     ///  The handler is what unmounts a clone,
@@ -91,6 +92,13 @@ impl Arm {
     ///  observation,
     ///  so an arm that never ran it would meet a handler that refuses the slot it
     ///  was never told about.
+    ///  The add exchanges the clone's copied Git administration for the saved
+    ///  pointer after the mount,
+    ///  so the slot must hold that pointer before an arm
+    ///  reads an index or leaves a change:
+    ///  with the copy still there a command at the slot writes the copy's index
+    ///  and every reading about the slot's changes describes the copy
+    ///  (issue 6674).
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -109,6 +117,51 @@ impl Arm {
             "the clone stands at its slot before the arm asks anything of the removal: {}",
             attached.said
         );
+        self.exchange_the_administration();
+    }
+
+    /// What:
+    ///  The index a command at the slot writes,
+    ///  as Git itself resolves it there,
+    ///  proved to be the registration's.
+    /// Why:
+    ///  An arm's claim about which index a staged add writes rests on Git's own
+    ///  resolution at the slot rather than on a path this fixture computed,
+    ///  and the two disagreeing is the defect the arm exists to catch.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const index = arm.registrationIndexGitNames(); // <common>/worktrees/<slot>/index
+    /// ```
+    pub(super) fn registration_index_git_names(&self) -> PathBuf {
+        let answered: std::process::Output = Command::new("git")
+            .args([
+                "-C",
+                shown(self.place.slot.as_path()),
+                "rev-parse",
+                "--git-path",
+                "index",
+            ])
+            .output()
+            .expect("Git's own answer about the slot's index reads");
+        assert!(
+            answered.status.success(),
+            "Git names the slot's index: {}",
+            String::from_utf8_lossy(answered.stderr.as_slice())
+        );
+        let named: String = String::from_utf8_lossy(answered.stdout.as_slice())
+            .trim()
+            .to_string();
+        let resolved: PathBuf = std::fs::canonicalize(named.as_str())
+            .expect("the index Git names at the slot resolves");
+        let registration_index: PathBuf =
+            std::fs::canonicalize(self.place.registration.join("index").as_path())
+                .expect("the registration's index resolves");
+        assert_eq!(
+            resolved, registration_index,
+            "the index Git names at the slot is the registration's, which is the one the cleanliness reading reads"
+        );
+        return resolved;
     }
 
     /// What:
@@ -126,8 +179,9 @@ impl Arm {
     pub(super) fn start_the_sweeper(&self) -> Child {
         let binary: PathBuf = super::support_installed_name::installed_name("sweep");
         // The handler's own words are kept beside the arm's log, because a removal that waits for a receipt is a step
-        // whose answer only the handler can give.
-        let log: String = format!("/mnt/shared/sweeps-{}.log", self.pool);
+        // whose answer only the handler can give. Its debug lines are printed only where the verbose switch is on, so
+        // the sweeper is given it: an arm that reports a receipt's outcome word alone cannot say which reader refused.
+        let log: String = the_sweeper_log(self.pool.as_str());
         return Command::new("sh")
             .args([
                 "-c",
@@ -136,6 +190,7 @@ impl Arm {
                 log.as_str(),
             ])
             .env("PATH", self.search_path())
+            .env("MONOCHROMATIC_VERBOSE", "true")
             .stdin(Stdio::null())
             .stdout(Stdio::null())
             .stderr(Stdio::null())
@@ -234,4 +289,10 @@ impl Arm {
     pub(super) fn mounts_of_the_clone(&self) -> Vec<String> {
         return rows_naming(self.clone.as_str());
     }
+}
+
+/// The file one arm's sweeper writes the handler's own lines into,
+/// which the guest's shared folder keeps beside the arm's log.
+pub(super) fn the_sweeper_log(pool: &str) -> String {
+    return format!("/mnt/shared/sweeps-{pool}.log");
 }

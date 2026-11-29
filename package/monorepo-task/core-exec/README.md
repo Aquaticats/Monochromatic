@@ -318,6 +318,25 @@ the failure rules,
 the measured caps and the check bounds are in
 `doc/planning/toolchain-always-latest.md` ("The daily update" and "Checking every package after the update").
 
+A machine with no machine-global toolchain is not a failed update:
+when the machine-global plan is not beside its lock,
+the machine-global group runs no step and writes one journal line naming the
+missing plan,
+and the run goes on to the dependency group.
+A throw anywhere in a group is that group's failure and nothing else:
+nothing from the group lands,
+its files go back to the state read before it began (a file that was not there is
+removed again),
+the notification names the group,
+the groups after it run,
+and the exit status is the failed-group status.
+
+A run that ends before its second pass leaves its comparison undone,
+and the next run's baseline already holds the toolchain it moved,
+so what that move broke is reported by no run;
+the smallest design that closes this is a proposal in
+`doc/planning/toolchain-always-latest.md` ("An unfinished run's baseline").
+
 After the groups commit,
 the update tells the owner what the update broke:
 
@@ -356,7 +375,8 @@ Tests never reach a real desktop or a real GitHub:
 and `src/daily-update-whole-path.expensive.unit.test.ts` runs the real entry point over a disposable repository with a
 recording stand-in for `gh` and the real `notify-send` on a private session bus,
 behind a guard (`assertHostedOnPrivateBus`) that refuses any other bus.
-The whole-path suite is opt-in, so a plain `test:unit` skips it;
+The whole-path suite is opt-in,
+so a plain `test:unit` skips it;
 it needs the recorder binary of `package/nested-wayland-session/cli`
 (`mise run //package/nested-wayland-session/cli:build:debug`).
 
@@ -365,6 +385,49 @@ it needs the recorder binary of `package/nested-wayland-session/cli`
 mise run toolchain:update:daily
 mise run //package/monorepo-task/core-exec:test:unit -- package/monorepo-task/core-exec/src/daily-update-whole-path.expensive.unit.test.ts
 ```
+
+### task-daily-update-status
+
+The daily update's own state as a sentence a session or a person meets,
+because a timer left off or a toolchain lock nobody moved is otherwise silent.
+`mise run toolchain:update:daily:status` prints it,
+and the Claude Code `SessionStart` hook
+(`package/claude-code-plugin/session-start-housekeeping`) runs the same entry from source,
+so a session starting in this repository reads it without asking.
+
+It is silent when both of its states hold:
+the service manager reports the timer enabled and active,
+and a daily update commit moved `toolchain.lock.json`
+inside the period the timer's own `OnCalendar` and `RandomizedDelaySec` allow.
+Otherwise it says which state is broken,
+how old the lock is,
+and the one command that restores it:
+
+```text
+The daily update is not landing: the timer is enabled and active, but the toolchain lock last moved 2 days 4 hours ago (commit 8b6e9c6a33, 2026-11-16T17:05:09.000Z), longer than the timer's own 1 day 2 hours allows.
+Restore it with: `systemctl --user start toolchain-daily-update.service`
+```
+
+Every read is the program that owns the answer,
+and each unread answer is said rather than guessed:
+
+- The timer's state,
+  its `TimersCalendar` and its `RandomizedDelayUSec`
+  come from `systemctl --user show toolchain-daily-update.timer`,
+  a read-only call.
+- The delay is converted to microseconds by `systemd-analyze timespan`,
+  so no time span is parsed here.
+- The period is the calendar spec systemd normalized plus that delay;
+  a schedule this check cannot read as one period is said,
+  never approximated.
+- The lock's age is read from the repository's history,
+  the last commit whose subject is `chore(toolchain): daily update of the repository toolchain lock`,
+  because the lock file carries no timestamp.
+  A daily run that moved nothing commits nothing,
+  so a stale reading can also mean a run that resolved nothing.
+- A machine with no user service manager,
+  or one where the units were never installed,
+  is told what could not be read and is not called faulty.
 
 ### task-oxlint
 

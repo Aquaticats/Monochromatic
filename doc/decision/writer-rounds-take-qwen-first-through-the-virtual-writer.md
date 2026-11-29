@@ -9,7 +9,9 @@ answering two questions put through the question tool.
 OpenCode Go refused every request with its monthly usage limit from about 02:35,
 and the three writer rounds pinned to it ended mid-work.
 The owner asked:
-"What? Don't you have a virtual writer model in Pi? And what of my Qwen quota?"
+"What?
+Don't you have a virtual writer model in Pi?
+And what of my Qwen quota?"
 
 Both were in the record and unused by writers.
 Pi has a virtual `writer` model,
@@ -17,20 +19,26 @@ Pi has a virtual `writer` model,
 which moves a request to its next member on a 429 that comes before any output;
 the round launchers named one pool each instead,
 and the virtual writer's members still began with standard Neuralwatt,
-which the owner closed (`.claude/skills/pi-as-subagent/SKILL.md`, "Who writes and who reviews").
+which the owner closed (`.claude/skills/pi-as-subagent/SKILL.md`,
+"Who writes and who reviews").
 The owner had put Qwen in place of standard Neuralwatt on 2026-11-11
 ("Please replace the neuralwatt standard deepseek pool with qwen-token-plan-individual  deepseek-v4.1-flash-1017"),
 removed it on 2026-11-13,
 and added it back on 2026-11-18
-("Add my qwen individual token plan deepseek-v4.1-flash-1017 to the deepseek pool." and
-"Orderings: qwen individual token plan first."),
+("Add my qwen individual token plan deepseek-v4.1-flash-1017 to the deepseek pool."
+and "Orderings:
+qwen individual token plan first."),
 which the driver's pool table read as for short reviews only
-(`package/pi-shared/subagent-driver/src/pool-limits.ts`, `QWEN_PLAN_DEEPSEEK`, `takesDefaultRuns: false`).
+(`package/pi-shared/subagent-driver/src/pool-limits.ts`,
+`QWEN_PLAN_DEEPSEEK`,
+`takesDefaultRuns: false`).
 
 ## The writers' order
 
 Asked in what order writers take the pools,
-the owner answered "Qwen, opencode-go, flex (Recommended)":
+the owner answered "Qwen,
+opencode-go,
+flex (Recommended)":
 `qwen-token-plan-individual/deepseek-v4.1-flash-1017`,
 then `opencode-go/deepseek-v4.1-flash`,
 then `neuralwatt/deepseek-v4.1-flash-flex`.
@@ -41,7 +49,8 @@ the figure the pool table took from another model on the same plan,
 until a run measures this model's.
 
 The writer's order here is superseded on 2026-11-27 by
-"The writer's members become the reviewer's", below.
+"The writer's members become the reviewer's",
+below.
 This section stands as what was decided on 2026-11-26.
 
 ## The virtual writer
@@ -69,13 +78,16 @@ as three were on the night this was decided.
 
 Merged as `7c82b27ad0` (2026-11-26T07:09:30-05:00):
 the virtual writer's members are the owner's order with standard Neuralwatt removed
-(`package/pi-plugin/rate-limit-fallback/src/model-pools.ts`, guarded by `src/writer-order.unit.test.ts`);
+(`package/pi-plugin/rate-limit-fallback/src/model-pools.ts`,
+guarded by `src/writer-order.unit.test.ts`);
 those members are the reviewer's since 2026-11-27
-("The writer's members become the reviewer's", below);
+("The writer's members become the reviewer's",
+below);
 the README's open check runs as the task `verify:quota-deadline`,
 whose record is `package/pi-plugin/rate-limit-fallback/doc/quota-read-latency-records/`;
 and the driver counts a run on the virtual writer in no pool at all
-(`package/pi-shared/subagent-driver/src/pool-limits.ts`, `VIRTUAL_POOLS`).
+(`package/pi-shared/subagent-driver/src/pool-limits.ts`,
+`VIRTUAL_POOLS`).
 The owner,
 2026-11-26,
 asked how the driver's pool gate counts such a run,
@@ -112,14 +124,20 @@ and the driver counts a virtual-writer run as a slot in every member pool (`VIRT
 so the smallest member bounds them all and each run also holds opencode-go's and flex's room it is not using.
 The coordinator's starters had held that count themselves:
 the round launcher calls `drive-pi-subagent.ts` directly,
-which refuses only a closed pool and checks no pool's room (its own header, lines 5 and 6),
+which refuses only a closed pool and checks no pool's room (its own header,
+lines 5 and 6),
 so the driver's count never reached those rounds.
 From 2026-11-26T17:50-05:00 every coordinator round starts on the virtual writer,
 pinned to no member,
-under the owner's "Up to 64 rounds at once." alone.
+under the owner's "Up to 64 rounds at once."
+alone.
 The coordinator had also spaced starts three minutes apart behind a memory test,
-which the owner never set; the owner, 2026-11-26: "I didn't tell you to apply the 3 minutes apart and memory test rules."
-From 2026-11-26T17:45-05:00 every queued round was started at once, up to the 64.
+which the owner never set;
+the owner,
+2026-11-26:
+"I didn't tell you to apply the 3 minutes apart and memory test rules."
+From 2026-11-26T17:45-05:00 every queued round was started at once,
+up to the 64.
 A first try pinned the overflow to opencode-go,
 and both rounds it started ended on their first request with opencode-go's
 `429: {"type":"GoUsageLimitError"` refusal of its spent monthly quota,
@@ -158,7 +176,9 @@ what this record uses from it is stated here).
 ## The pool gate counts no virtual run (owner, 2026-11-26)
 
 Asked at about 19:10 -05:00 how the driver's pool gate counts a run on the virtual writer
-(no count, once against the members' combined room, or a slot in every member as before),
+(no count,
+once against the members' combined room,
+or a slot in every member as before),
 the owner answered "No count (Recommended)":
 the gate counts only runs pinned to one pool,
 and a run on the virtual writer or the virtual reviewer holds no slot in any member,
@@ -172,19 +192,26 @@ Recorded 2026-11-27T16:15-05:00.
 The owner typed to the coordinating session:
 "Change writer's list to match the reviewer's list."
 
-So the writer asks what the reviewer asks, in the reviewer's order:
+So the writer asks what the reviewer asks,
+in the reviewer's order:
 `qwen-token-plan-individual/deepseek-v4.1-flash-1017`,
 then `synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash-1017`,
 then `opencode-go/deepseek-v4.1-flash`,
 then `neuralwatt/deepseek-v4.1-flash-flex`.
-The member the writer's list lacked was Synthetic's, and it now stands second, where the reviewer has it.
-The order of 2026-11-26 ("Qwen, opencode-go, flex (Recommended)") is superseded for the writer
+The member the writer's list lacked was Synthetic's,
+and it now stands second,
+where the reviewer has it.
+The order of 2026-11-26 ("Qwen,
+opencode-go,
+flex (Recommended)") is superseded for the writer
 and stands in this record as history;
 the reviewer's order is unchanged.
 Standard Neuralwatt's DeepSeek lane stays closed to writers,
 and the provider named `deepseek` stays no member of either pool.
-`package/pi-plugin/rate-limit-fallback/src/model-pools.ts` carries one list, `BOTH_POOLS_MEMBERS`,
-that both pools name, so the two orders cannot drift apart,
+`package/pi-plugin/rate-limit-fallback/src/model-pools.ts` carries one list,
+`BOTH_POOLS_MEMBERS`,
+that both pools name,
+so the two orders cannot drift apart,
 and `src/writer-order.unit.test.ts` fails if either pool stops asking it.
 
 The limits Pi advertises for a selection are its smallest registered member's,
@@ -221,9 +248,11 @@ and says the run holds no slot in any pool.
 The same minute,
 a round's session held one result of the `advisor` tool
 naming provider `neuralwatt` and model `nw-large`,
-and told the owner of it, having asked nothing.
+and told the owner of it,
+having asked nothing.
 The owner wrote:
-"nw-large is advisor, and that's fine."
+"nw-large is advisor,
+and that's fine."
 
 So `neuralwatt/nw-large` is the model the `advisor` tool's reviews run on there,
 a reader of another model's work rather than a writer or reviewer member,

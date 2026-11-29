@@ -94,11 +94,14 @@ mod the_owner_of_a_hidden_sibling;
 
 /// Re-exports the marker file's name,
 /// the question whether a directory carries it,
-/// and the write an install makes last.
+/// and the writes an install makes last:
+/// one that records an archive's digest,
+/// and one that has none to record.
 pub use self::the_completion_marker::{
     COMPLETE_MARKER,
     has_complete_marker,
     write_complete_marker,
+    write_completion_marker_without_a_digest,
 };
 /// Re-exports what the lock verified about a copy,
 /// and the questions a publish and a cleanup ask of the marker it holds.

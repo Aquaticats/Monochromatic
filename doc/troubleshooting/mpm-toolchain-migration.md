@@ -490,7 +490,8 @@ so there is no new-issue draft here.
 
 ## `mise run sync:files` cannot find `file-enforcer` (seen 2026-11-25T18:18:47-05:00)
 
-Symptom, from `mise run sync:files` in the main checkout:
+Symptom,
+from `mise run sync:files` in the main checkout:
 
 ```text
 [//:sync:files] $ file-enforcer write

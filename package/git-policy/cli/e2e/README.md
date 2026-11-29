@@ -1703,6 +1703,34 @@ change,
 which is the building round's own reading of Git's cleanliness rule with the owner's veto
 open:
 refused without force as Git's own removal refuses it and removed with one.
+Git's own removal runs `git status --porcelain --ignore-submodules=none` at the worktree and
+nothing else
+(`check_clean_worktree`,
+  `builtin/worktree.c:1390` at Git `v2.56.1`),
+so all three changes refuse it at exit `128`,
+and arm `6c` reads stock Git's own answer on a plain worktree of the same checkout beside the
+wrapper's answer on the slot
+(measured 2026-11-28 with Git 2.56.1 on this host,
+  and the same reading holds from `v2.35.0`).
+
+Two facts about the fixture's checkout,
+which a checkout outside this repository meets first:
+
+- the slot chain (`.claude/worktrees/`) lives inside the checkout dataset,
+  and the clone at a
+  slot carries it,
+  so a checkout that does not ignore it meets "`.claude/` is untracked and not ignored" on every
+  unforced removal;
+  the fixture's own `.gitignore` holds `.claude/`,
+  and the add's trash needs nothing there
+  because the wrapper writes `/.claude/cli-git-trash/` into the repository's `info/exclude`
+  (`src/native/worktree/worktree_trash_exclude_line.rs`);
+- the cleanliness refusal is said before the removal's proof,
+  so a person at a clone the wrapper
+  cannot prove whose slot holds a change reads only about the change
+  (`src/native/worktree_copying/worktree_removal_of_a_bound_clone.rs`,
+  where the proof's reading
+  returns before the removal's own report is built).
 
 ```sh
 # package/git-policy/cli: one guest for every arm, or one arm against a guest whose build stands
@@ -1975,8 +2003,22 @@ instance.
 
 ```sh
 # package/git-policy/cli: one throwaway guest for all three arms
-MVM_BACKEND=ovh MVM_OVH_FLAVOR=b3-16 mise run //package/git-policy/cli:e2e:cancel-and-settle-commands -- all --name <guest> --log-dir <dir>
+MVM_BACKEND=ovh MVM_OVH_FLAVOR=b3-8-flex mise run //package/git-policy/cli:e2e:cancel-and-settle-commands -- all --name <guest> --log-dir <dir>
 ```
+
+The size a guest round names is `b3-8-flex`:
+2 vCPUs,
+8000 MiB and 50 GB of disk,
+about CA$0.098 an hour,
+and five of them fit inside the project's 44000 MiB quota at once.
+That is the owner's answer of 2026-11-28
+(`doc/decision/mvm-gains-an-ovhcloud-backend-billed-by-the-second.md`,
+"The size guest rounds name"),
+whose option said what it gives up:
+half the cores,
+so each build takes longer than on four,
+and the forced-removal arms have only ever run on 100 GB of disk.
+A round whose arm does not fit says so and takes the next flexible size up.
 
 ## The step 22 measurement driver
 
@@ -2039,8 +2081,9 @@ and the arms themselves,
 which are the one test
 `binary_zfs_step_21_guest_tests.rs` holds,
 reached through the crate's own guest-arm files beside it.
-No task runs this driver,
-so a round that needs these arms runs it by hand.
+`mise run //package/git-policy/cli:e2e:zfs-step-21-arms` runs this driver in a
+throwaway guest,
+and a round that needs these arms runs that task rather than the file by hand.
 
 The arms add worktrees on the step 19 design's layout,
 which the guest makes rather than finds because the owner's migration has not

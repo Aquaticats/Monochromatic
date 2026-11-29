@@ -77,6 +77,10 @@ pub mod install_bin;
 /// The cargo routes.
 pub mod install_cargo;
 
+/// What a build from a Git source leaves at the version's name,
+/// and when that build counts as finished.
+pub mod cargo_git;
+
 /// What an `install` argument names:
 /// an id the plan holds,
 /// or a request to add to the plan,
@@ -357,6 +361,17 @@ mod observe_tests;
 /// The unit tests of every installer.
 #[cfg(test)]
 mod install_tests;
+
+/// The unit tests of a build from a Git source:
+/// what a failed build leaves and what `list` reads of it.
+#[cfg(test)]
+mod cargo_git_tests;
+
+/// One control per install route for the rule that a tool is installed only when what the plan exposes for it
+/// exists,
+/// and that a failed install of the route does not read as one.
+#[cfg(test)]
+mod the_routes_a_failed_install_cannot_read_as_installed_tests;
 
 /// The unit tests of the Rust component and target reconciler.
 #[cfg(test)]

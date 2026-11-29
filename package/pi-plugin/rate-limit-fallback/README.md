@@ -90,28 +90,36 @@ Every live read returned evidence and none came near the bound:
 the highest took 330 ms of the 2,000 ms allowed.
 It is shipped as `mise run //package/pi-plugin/rate-limit-fallback:verify:quota-deadline`,
 which fails unless the record shows every member's answer inside the deadline and the control abandoned at it.
-[`doc/quota-read-latency.md`](doc/quota-read-latency.md) records the method, the figures and what the check leaves undecided,
+[`doc/quota-read-latency.md`](doc/quota-read-latency.md) records the method,
+the figures and what the check leaves undecided,
 with its raw lines in `doc/quota-read-latency-records/live-check-2026-11-26.jsonl`.
 
 ## Order and refusal policy
 
-Both pools ask one list of members, `BOTH_POOLS_MEMBERS` in `src/model-pools.ts`, in this order:
+Both pools ask one list of members,
+`BOTH_POOLS_MEMBERS` in `src/model-pools.ts`,
+in this order:
 
 - `qwen-token-plan-individual/deepseek-v4.1-flash-1017`
 - `synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash-1017`
 - `opencode-go/deepseek-v4.1-flash`
 - `neuralwatt/deepseek-v4.1-flash-flex`
 
-The owner set the reviewer's order, and on 2026-11-27 typed
+The owner set the reviewer's order,
+and on 2026-11-27 typed
 "Change writer's list to match the reviewer's list."
 (`doc/decision/writer-rounds-take-qwen-first-through-the-virtual-writer.md`,
 "The writer's members become the reviewer's").
 That section supersedes for the writer the order of 2026-11-26,
-"Qwen, opencode-go, flex (Recommended)", which asked three members and left Synthetic's out,
+"Qwen,
+opencode-go,
+flex (Recommended)",
+which asked three members and left Synthetic's out,
 and it replaces the writer order of 2026-11-19 in [the subagent skill][writers]
 (section "Who writes and who reviews"),
 which asked standard NeuralWatt first and dropped GPT 6.2 Sol as a writer.
-One list carries both pools' order, so a match with the reviewer's cannot drift apart from it,
+One list carries both pools' order,
+so a match with the reviewer's cannot drift apart from it,
 and `src/writer-order.unit.test.ts` fails if either pool stops asking it.
 
 Standard NeuralWatt's `neuralwatt/deepseek-v4.1-flash` is no member:
@@ -647,7 +655,9 @@ and still covers it once the host's control spread after the warm-up round
 A live check of the deadline on 2026-11-26 read the members' own endpoints again,
 through the shipped `readQuotaWithinDeadline`,
 and the highest of its twelve live reads took 330 ms of the same two seconds
-(that file, "Live check of the deadline, 2026-11-26").
+(that file,
+"Live check of the deadline,
+2026-11-26").
 
 ### Provider sources
 
@@ -900,9 +910,11 @@ error.
   shows the deadline abandoning a transport that never answers,
   prints the record it made,
   and fails unless every member answered inside the deadline and the control was abandoned at it.
-  It starts a real `pi` session, so it reads the members' live endpoints and needs their credentials
+  It starts a real `pi` session,
+  so it reads the members' live endpoints and needs their credentials
   in the place Pi keeps them;
-  `--record=<file>` names the file it writes, and a file already there is never overwritten.
+  `--record=<file>` names the file it writes,
+  and a file already there is never overwritten.
 - `mise run //package/pi-plugin/rate-limit-fallback:lint:types` and
   `mise run //package/pi-plugin/rate-limit-fallback:lint:oxlint` check the package.
 - `doc/captures.md` records every fixture text the suites replay,

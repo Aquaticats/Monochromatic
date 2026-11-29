@@ -313,7 +313,7 @@ fn each_difference_is_refused_with_its_reason() {
         ),
         (
             "staged deletion",
-            "the index and the tree of HEAD hold different numbers",
+            "a.txt is staged as deleted",
             CleanRefusalKind::StagedChange,
             |tree| {
                 git(tree, &["rm", "--quiet", "--cached", "a.txt"]);
