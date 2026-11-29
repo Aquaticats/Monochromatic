@@ -604,7 +604,41 @@ pub fn pinned_by(
         PinText::NotRead(why) => pins.not_read(settings, &why),
         PinText::Text(text) => pins_of_settings(&text, &mut pins, settings),
     }
+    // What: `fallback_settings_path()` is the settings file rustup reads when the user's has no default toolchain.
+    // Why: a default named there selects the toolchain of every build with no pin of its own,
+    // so a nightly it names is one nothing may retire
+    // (Medium 1 of the alpha.23 read).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const fallback = process.env.RUSTUP_OVERRIDE_UNIX_FALLBACK_SETTINGS ?? '/etc/rustup/settings.toml'; const read = pinFileText(fallback); if ('text' in read) pinsOfSettings(read.text, pins, fallback); else if ('notRead' in read) pins.notRead(fallback, read.notRead);
+    // ```
+    let fallback: PathBuf = fallback_settings_path();
+    match pin_file_text(&fallback) {
+        PinText::Absent => {}
+        PinText::NotRead(why) => pins.not_read(&fallback, &why),
+        PinText::Text(text) => pins_of_settings(&text, &mut pins, &fallback),
+    }
     return pins;
+}
+
+/// What:
+/// `fn fallback_settings_path() -> PathBuf` is where rustup looks for the settings file it falls back to.
+/// Why:
+/// rustup reads `RUSTUP_OVERRIDE_UNIX_FALLBACK_SETTINGS` when it is set and `/etc/rustup/settings.toml` otherwise
+/// (`src/config.rs:322` and `:376-386` of `rustup` `c2a1d19eb11d`),
+/// so the pass reads the same name rather than a copy of the rule.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const fallbackSettingsPath = (): string => process.env.RUSTUP_OVERRIDE_UNIX_FALLBACK_SETTINGS ?? '/etc/rustup/settings.toml';
+/// ```
+fn fallback_settings_path() -> PathBuf {
+    return std::env::var_os("RUSTUP_OVERRIDE_UNIX_FALLBACK_SETTINGS")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| {
+            return PathBuf::from("/etc/rustup/settings.toml");
+        });
 }
 
 /// What:
