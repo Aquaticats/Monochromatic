@@ -23,7 +23,10 @@
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import {
-  isEmptySizeRequest,
+  describeFloors,
+  describeSizeRequest,
+  floorsInEffect,
+  type SizeFloors,
   type SizeRequest,
 } from '../size-request.ts';
 import { listServerTypes, } from './api-resources.ts';
@@ -78,6 +81,8 @@ type PricedServerCandidate = {
  
  @param locations - location codes the type must be offered in
  
+ @param request - floors the type must meet, or omitted to price every type
+ 
  @param types - server types to choose from, read from Hetzner when omitted
  
  @returns the cheapest matching server type
@@ -94,10 +99,12 @@ export async function cheapestType(
   {
     architecture,
     locations,
+    request,
     types,
   }: {
     readonly architecture?: string;
     readonly locations: readonly string[];
+    readonly request?: SizeRequest;
     readonly types?: readonly HetznerServerType[];
   },
 ): Promise<HetznerServerType> {
@@ -106,8 +113,9 @@ export async function cheapestType(
    */
   const all = types ?? (await listServerTypes());
   /**
-   Non-deprecated, architecture-matching types paired with their cheapest
-   in-location price, keeping only those offered in a requested location.
+   Non-deprecated, architecture-matching types that meet the floors, paired with
+   their cheapest in-location price, keeping only those offered in a requested
+   location.
    */
   const priced = all
     .filter(function current(type,) {
@@ -115,6 +123,10 @@ export async function cheapestType(
     },)
     .filter(function archMatches(type,) {
       return (architecture === undefined) || (type.architecture === architecture);
+    },)
+    .filter(function meetsFloors(type,) {
+      return ((request?.vcpus === undefined) || (type.cores >= request.vcpus))
+        && ((request?.memoryGiB === undefined) || (type.memory >= request.memoryGiB));
     },)
     .map(function withPrice(type,): PricedServerCandidate {
       return {
@@ -136,7 +148,11 @@ export async function cheapestType(
     throw new Error(
       `no non-deprecated Hetzner server type${
         architecture === undefined ? '' : ` (${architecture})`
-      } offered in: ${locations.join(', ',)}`,
+      } offered in: ${locations.join(', ',)}${
+        (request === undefined) ? '' : ` that also meets ${
+          describeSizeRequest({ request, },)
+        }`
+      }`,
     );
   }
   /**
@@ -167,11 +183,17 @@ export async function cheapestType(
 
 /**
  Resolves the cheapest non-deprecated server type offered in the given
- locations, optionally constrained to one CPU architecture.
+ locations that meets the floors in effect, optionally constrained to one CPU
+ architecture.
+ 
+ A clone takes no numbers of its own and picks a type rather than keeping the
+ source's, so it reads the default floors here.
  
  @param architecture - required CPU architecture (e.g. `arm`), or any when omitted
  
  @param locations - location codes the type must be offered in
+ 
+ @param request - the floors the type must meet, or omitted to price every type
  
  @returns cheapest matching server type slug
  
@@ -179,22 +201,24 @@ export async function cheapestType(
  
  @example
  ```ts
- await resolveCheapestServerType({ locations: ['fsn1', 'nbg1', 'hel1'] }); // 'cx23'
- await resolveCheapestServerType({ architecture: 'arm', locations: ['fsn1'] }); // 'cax11'
+ await resolveCheapestServerType({ locations: ['fsn1', 'nbg1', 'hel1'], request: { memoryGiB: 8, vcpus: 4 } }); // 'cx33'
  ```
  */
 export async function resolveCheapestServerType(
   {
     architecture,
     locations,
+    request,
   }: {
     readonly architecture?: string;
     readonly locations: readonly string[];
+    readonly request?: SizeRequest;
   },
 ): Promise<string> {
   return (await cheapestType({
     locations,
     ...((architecture === undefined) ? {} : { architecture, }),
+    ...((request === undefined) ? {} : { request, }),
   },)).name;
 }
 
@@ -210,10 +234,11 @@ export async function resolveCheapestServerType(
  memory. The smallest such candidate wins, by cores, then memory, then disk, then
  name, which is the first of {@link typesThatFit}.
  
+ @param asked - what the caller asked, described back, or built from `request` when omitted
+ 
  @param locations - location codes the type must be offered in
  
- @param request - the floors the caller set; a request with no floor is the
- cheapest-type walk and is not what this function is for
+ @param request - the floors in effect, which are the caller's own or the default's
  
  @param types - server types to choose from, read from Hetzner when omitted
  
@@ -228,10 +253,12 @@ export async function resolveCheapestServerType(
  ```
  */
 export async function resolveServerType({
+  asked,
   locations,
   request,
   types,
 }: {
+  readonly asked?: string;
   readonly locations: readonly string[];
   readonly request: SizeRequest;
   readonly types?: readonly HetznerServerType[];
@@ -264,6 +291,7 @@ export async function resolveServerType({
     locations,
     request,
     types: all,
+    ...((asked === undefined) ? {} : { asked, }),
   },);
 }
 
@@ -273,9 +301,14 @@ export async function resolveServerType({
 
 /**
  Server type a create provisions, with the record the walk chose when it chose
- one.
+ one and the floors it read.
  */
 export type ChosenServerType = {
+  /**
+   The floors the walk read: the caller's own, or the default's when the caller
+   wrote neither number.
+   */
+  readonly floors: SizeFloors;
   /**
    The record of the type to provision, when the walk read one from the list, or
    {@link NOT_SIZED} when a person named the type outright.
@@ -296,19 +329,19 @@ export const NOT_SIZED: unique symbol = Symbol(
 );
 
 /**
- Chooses the server type a create provisions, from the three ways a caller may
- have sized the machine: a type named outright, the cheapest offered type, or
- the smallest type that meets the floors.
+ Chooses the server type a create provisions, from the two ways a caller may have
+ sized the machine: a type named outright, or the smallest type that meets the
+ floors in effect, which are the default's when the caller wrote neither number.
  
  @param explicitType - the type named by `--server-type` or its environment variable, `''` for none
  
  @param locations - location codes the type must be offered in
  
- @param request - the floors the caller set, empty when it set none
+ @param request - the floors the caller wrote, possibly neither
  
- @returns the slug to provision and, when the size walk chose it, the record
+ @returns the slug to provision, the record when the size walk chose one, and the floors it read
  
- @throws {@link NoSizeFitsError} when no type the locations offer meets the request
+ @throws {@link NoSizeFitsError} when no type the locations offer meets the floors
  
  @example
  ```ts
@@ -324,30 +357,31 @@ export async function chooseServerTypeName({
   readonly locations: readonly string[];
   readonly request: SizeRequest;
 },): Promise<ChosenServerType> {
+  /**
+   The floors in effect: the caller's own, or the two the default sets because the
+   caller wrote neither number.
+   */
+  const floors = floorsInEffect({
+    named: explicitType !== '',
+    request,
+  },);
   if (explicitType !== '') {
     return {
+      floors,
       record: NOT_SIZED,
       serverTypeName: explicitType,
     };
   }
-  if (isEmptySizeRequest({ request, },)) {
-    /**
-     Cheapest type the locations offer, with the record that says what it holds.
-     */
-    const cheapest = await cheapestType({ locations, },);
-    return {
-      record: cheapest,
-      serverTypeName: cheapest.name,
-    };
-  }
   /**
-   Smallest type that meets the request and is offered in a requested location.
+   Smallest type that meets the floors and is offered in a requested location.
    */
   const sized = await resolveServerType({
+    asked: describeFloors(floors,),
     locations,
-    request,
+    request: floors.request,
   },);
   return {
+    floors,
     record: sized,
     serverTypeName: sized.name,
   };

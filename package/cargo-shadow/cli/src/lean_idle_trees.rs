@@ -135,7 +135,7 @@ pub fn collect_idle_trees(
     // and whether the tree itself qualifies.
     let mut workspaces: Vec<Workspace> = Vec::with_capacity(trees.len());
     for tree in trees {
-        // What: `workspace_of(tree, scopes)` is handed the tree itself, so the ledger of a keyed folder can be checked
+        // What: `workspace_of(tree, scopes, deadline)` is handed the tree itself, so the ledger of a keyed folder can be checked
         // against the key its folder's name carries.
         // Why: A ledger written for another workspace is no record of this one, and believing it removed a live tree.
         //
@@ -143,7 +143,15 @@ pub fn collect_idle_trees(
         // ```ts
         // const found = workspaceOf(tree, scopes);
         // ```
-        let found: Workspace = workspace_of(tree, scopes);
+        // What: `workspace_of(tree, scopes, deadline)` reads every dependency-information file of the tree, and answers that it could
+        // not read one rather than deciding on the leads of the files it did read.
+        // Why: the deadline is the read's bound on time, and a read it stopped keeps the tree (Medium 1 of the alpha.21 read).
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const found = workspaceOf(tree, scopes, deadline);
+        // ```
+        let found: Workspace = workspace_of(tree, scopes, deadline);
         if let Workspace::Known(root) = &found {
             roots.push((tree.path.clone(), root.clone()));
         }
@@ -170,6 +178,28 @@ pub fn collect_idle_trees(
     let trash: PathBuf = scopes.base().join(TRASH_DIRECTORY_NAME);
     if !dry_run {
         let sweep = empty_trash(&trash);
+        // What: every entry the sweep deleted is named, and every entry it left because this tool never writes a name like that is
+        // named with the reason.
+        // Why: the sweep emptied the trash without a line, so an entry a person had been told would stay for them went silently
+        // (Low 9 of the alpha.21 read).
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // for (const path of sweep.deleted) emit(`finished an earlier run's claim in ${path}`);
+        // for (const path of sweep.left) emit(`left ${path} in ${trash}: its name is not one this tool's claims have`);
+        // ```
+        for path in &sweep.deleted {
+            emit(log, format!("finished an earlier run's claim in {path}"));
+        }
+        for path in &sweep.left {
+            emit(
+                log,
+                format!(
+                    "left {path} in {}: its name is not one this tool's claims have, so it was not deleted",
+                    trash.display()
+                ),
+            );
+        }
         if !sweep.modes_added.is_empty() {
             emit(
                 log,

@@ -257,16 +257,20 @@ pub fn driver_state(
                 "the toolchain active in the library {library_name} cannot be read, so no package of that library can be checked: {reason}. Install the Rust toolchain with `mise run toolchain:install`, which also installs `cargo-dylint`, `dylint-link` and the compiler component this check needs"
             ));
         }
-        // What: an official toolchain the library's own toolchain file names.
-        // Why: that one command installs it, and the file names it again after each change.
+        // What: an official toolchain the library's directory selects.
+        // Why: `rustup toolchain install` with no toolchain named installs whatever that directory selects,
+        // whether a toolchain file names it or `rustup override set` recorded it,
+        // and rustup builds the same `specifies an uninstalled toolchain` ending for both
+        // (`ActiveSource::ToolchainFile` and `ActiveSource::OverrideDb`, rustup 1.29.3's `src/toolchain.rs`),
+        // so the advice may not claim a toolchain file names it.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // return missing('run `rustup toolchain install` in ' + library);
+        // return missing('run `rustup toolchain install` with no toolchain named in ' + library);
         // ```
         Err(ToolchainGap::NotInstalled(Uninstalled::Selected(reason))) => {
             return DriverState::Missing(format!(
-                "the toolchain selected in the library {library_name} is not installed, so no package of that library can be checked: {reason}. Run `rustup toolchain install` in {library_name}, which installs the toolchain its own toolchain file names and is needed again after each change to that file, or point that file at an installed toolchain"
+                "the toolchain selected in the library {library_name} is not installed, so no package of that library can be checked: {reason}. Run `rustup toolchain install` in {library_name} with no toolchain named, which installs the toolchain that directory selects, whether a toolchain file names it or `rustup override set` does; a toolchain file that changes names it again. Or point that selection at an installed toolchain"
             ));
         }
         // What: a custom toolchain, which rustup links by name and never downloads.
@@ -284,15 +288,19 @@ pub fn driver_state(
         }
         // What: this machine's default toolchain, which fills a directory that names no installed toolchain.
         // Why: the advice must not claim a toolchain file names it,
-        // so it names the default and offers a toolchain file as the other way.
+        // and it may not offer an install as the only command,
+        // because rustup builds the same default phrase for a default that names a linked custom toolchain
+        // whose directory is gone (`ActiveSource::Default`, rustup 1.29.3's `src/toolchain.rs`),
+        // and `rustup toolchain install` refuses that one at its `Toolchain::with_source` call
+        // (`ensure_active_toolchain`, `src/config.rs`).
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // return missing('run `rustup toolchain install` for the default toolchain');
+        // return missing('install it, or link the custom name, or set another default');
         // ```
         Err(ToolchainGap::NotInstalled(Uninstalled::Default(reason))) => {
             return DriverState::Missing(format!(
-                "the toolchain the directory of the library {library_name} selects is this machine's default toolchain, which is not installed, so no package of that library can be checked: {reason}. Run `rustup toolchain install` in {library_name}, which installs this machine's default toolchain, or add a toolchain file there that names an installed one"
+                "the toolchain the directory of the library {library_name} selects is this machine's default toolchain, which is not installed, so no package of that library can be checked: {reason}. Run `rustup toolchain install` in {library_name} with no toolchain named, which installs this machine's default toolchain when rustup can install it; a default that names a linked custom toolchain cannot be installed, so link that name again with `rustup toolchain link <name> <toolchain directory>`, or set an installed toolchain as the default with `rustup default <toolchain>`, or add a toolchain file there that names an installed one"
             ));
         }
         Err(ToolchainGap::Unreadable(reason)) => {

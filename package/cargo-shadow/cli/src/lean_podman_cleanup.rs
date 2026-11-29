@@ -36,10 +36,10 @@
 
 /// The streaming log line.
 use crate::lean_run_report::emit;
-/// The set the current sources' words are held in.
-use std::collections::HashSet;
 /// The writer of a time a person reads.
 use crate::time_text::format_iso_millis;
+/// The set the current sources' words are held in.
+use std::collections::HashSet;
 
 /// The five questions the judgement asks of Podman's lists.
 mod image_checks;
@@ -139,18 +139,17 @@ pub fn clean_podman(
                     }
                 }
                 let named: Vec<String> = image_references(&rows, &id);
-                emit(
-                    log,
-                    format!(
-                        "{} image {id} ({}): {proof}",
-                        if dry_run { "would remove" } else { "removing" },
-                        named.join(" ")
-                    ),
-                );
-                if dry_run {
-                    outcome.images.push(id);
-                    continue;
-                }
+                // What: the second question is asked before any line is printed, and a dry run asks it too.
+                // Why: the line used to say `removing` before the tag was asked again, so a real pass printed "removing" and then
+                // "keeping", and a dry run printed "would remove" without asking at all
+                // (Low 7 of the alpha.21 read).
+                // The question is one `podman image inspect`, which reads and changes nothing, so a dry run can ask it.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // const answers = named.map((reference) => api.imageIdOf(reference));
+                // ```
+                //
                 // What: `still_naming` is the references that name the judged image now, `moved` the first that names another,
                 // `gone` the first that names none, and `unaskable` the first that could not be asked.
                 // Why: the listing may be up to `LIST_LIMIT` old, and `rmi repo:tag` removes whatever that tag names at the
@@ -177,7 +176,8 @@ pub fn clean_podman(
                         }
                         Ok(None) => {
                             if gone.is_none() {
-                                gone = Some(format!("the reference {reference} names no image now"));
+                                gone =
+                                    Some(format!("the reference {reference} names no image now"));
                             }
                         }
                         Err(reason) => {
@@ -216,6 +216,27 @@ pub fn clean_podman(
                     continue;
                 }
                 let remaining: Vec<String> = still_naming;
+                // What: the line that names the removal is printed once every reference still names the judged image.
+                // Why: a line that says "removing" and then keeps the image reads as two removals' worth of work undone, and a dry
+                // run's line is the promise the real pass keeps (Low 7 of the alpha.21 read).
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // emit(`${dryRun ? 'would remove' : 'removing'} image ${id} (${remaining.join(' ')}): ${proof}`);
+                // if (dryRun) { outcome.images.push(id); continue; }
+                // ```
+                emit(
+                    log,
+                    format!(
+                        "{} image {id} ({}): {proof}",
+                        if dry_run { "would remove" } else { "removing" },
+                        remaining.join(" ")
+                    ),
+                );
+                if dry_run {
+                    outcome.images.push(id);
+                    continue;
+                }
                 match api.remove_image(&remaining) {
                     Ok(()) => outcome.images.push(id),
                     Err(reason) => match refusal_of(&reason) {
@@ -279,9 +300,9 @@ pub fn clean_podman(
                 }
             }
         }
-        Err(reason) => outcome
-            .failures
-            .push(format!("podman could not list volumes, so no volume was judged: {reason}")),
+        Err(reason) => outcome.failures.push(format!(
+            "podman could not list volumes, so no volume was judged: {reason}"
+        )),
     }
     return outcome;
 }

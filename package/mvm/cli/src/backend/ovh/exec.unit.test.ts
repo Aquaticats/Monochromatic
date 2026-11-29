@@ -71,6 +71,18 @@ const FITTING_FLAVOR_ID = 'flavor-c3';
 const SMALLEST_FLAVOR_ID = 'flavor-d2';
 
 /**
+ Size the default floors select for a run that writes neither number: the
+ smallest in stock with at least four vCPUs and at least 8 GiB, where
+ {@link SMALLEST_FLAVOR_ID} has one vCPU and 2 GiB.
+ */
+const DEFAULT_FLOORS_FLAVOR = 'd2-8';
+
+/**
+ Flavor identifier the create sends for {@link DEFAULT_FLOORS_FLAVOR}.
+ */
+const DEFAULT_FLOORS_FLAVOR_ID = 'flavor-d2-8';
+
+/**
  Command words the run hands its guest, as one string the guest's shell reads.
  */
 const GUEST_COMMAND = 'grep MemTotal /proc/meminfo; nproc';
@@ -149,6 +161,13 @@ function runStandIn(): StandIn {
           name: 'b3-8',
           ram: 8,
           vcpus: ASKED_VCPUS,
+        },),
+        flavorAnswer({
+          disk: 50,
+          id: DEFAULT_FLOORS_FLAVOR_ID,
+          name: DEFAULT_FLOORS_FLAVOR,
+          ram: 8,
+          vcpus: 4,
         },),
       ],);
     }
@@ -300,6 +319,59 @@ await describe({
             path: cloudPath('/instance/instance-run',),
           },).length,
         ).toBe(1,);
+      },
+    },),
+    it({
+      name: `a run that writes neither number makes ${DEFAULT_FLOORS_FLAVOR} and says the floors are the default's`,
+      fn: async ctx => {
+        await using env = await installEnv();
+        using standIn = runStandIn();
+        /**
+         Everything written to a console method or to standard error while the run
+         is in flight, which is where a size line reaches a person.
+         */
+        const info = ctx.sinon.stub(console, 'info',);
+        const log = ctx.sinon.stub(console, 'log',);
+        const warn = ctx.sinon.stub(console, 'warn',);
+        const error = ctx.sinon.stub(console, 'error',);
+        const stderr = ctx.sinon.stub(process.stderr, 'write',);
+        stderr.returns(true,);
+
+        await ovhRun({ command: GUEST_COMMAND, },);
+
+        /**
+         The create request the run made, which carries the size it took.
+         */
+        const [created,] = matching({
+          calls: standIn.calls,
+          method: 'POST',
+          path: cloudPath('/instance',),
+        },);
+        if (created === undefined) {
+          throw new Error('expected one create call',);
+        }
+        // A run that writes neither number is given the default floors, so the
+        // one-vCPU size is not what it makes.
+        expect((created.body as { readonly flavorId: string; }).flavorId,).toBe(DEFAULT_FLOORS_FLAVOR_ID,);
+
+        /**
+         Everything the run printed.
+         */
+        const printed = printedText([
+          info,
+          log,
+          warn,
+          error,
+          stderr,
+        ],);
+        expect(printed,).toContain('the default\'s floors of at least 4 vCPUs and at least 8 GiB of memory',);
+        expect(printed,).toContain('the caller wrote no number',);
+        // The machine the run made is the only one the guest's command ran in.
+        const calls = await sshCalls({ dir: env.dir, },);
+        const [execCall,] = calls.filter(function carriesCommand(call,) {
+          return call.at(-1,) === GUEST_COMMAND;
+        },);
+        expect(execCall?.at(-2,),).toBe('ubuntu@192.0.2.10',);
       },
     },),
     it({

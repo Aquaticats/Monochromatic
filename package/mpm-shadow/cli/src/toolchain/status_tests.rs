@@ -106,7 +106,7 @@ fn status_reports_drift_for_tools_a_fake_machine_lacks() {
         runner
             .lines()
             .iter()
-            .all(|line| return line.starts_with("rustup which --toolchain")),
+            .all(|line| return line.starts_with("rustup which --toolchain") || line.starts_with("git -C ")),
         "only read-only queries run: {:?}",
         runner.lines()
     );

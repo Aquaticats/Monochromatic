@@ -204,11 +204,12 @@ pub fn keyed_build_dir(
 /// What:
 /// `pub fn leave_ledger(folder: &Path, root: &Path)` writes the ledger file of a keyed folder unless it already names this
 /// workspace.
+/// The root is written as it is, a space at either end of its name included, because the ledger is read back as it was written.
 /// Why:
 /// Mechanism C removes a folder only when the workspace it names is gone,
 /// and the ledger is the only record of it.
-/// The account's 24-hour cleanup of the build folder deletes every file not rewritten in 24 hours,
-/// the ledger among them,
+/// Any deletion inside the build folder can take the ledger,
+/// the one the owner allowed and suspended on 2026-11-28 among others,
 /// so a ledger that is gone,
 /// empty,
 /// or left by a workspace other than the one this folder is keyed for is written again by the next cargo run through the
@@ -261,12 +262,37 @@ pub fn leave_ledger(
 /// ```
 pub fn read_ledger(folder: &Path) -> Option<PathBuf> {
     let text: String = read_small_text(&folder.join(LEDGER_FILE), LEDGER_BYTES).ok()?;
-    let line: &str = text.lines().next()?.trim();
-    return if line.is_empty() {
-        None
-    } else {
-        Some(PathBuf::from(line))
-    };
+    // What: `text.lines().next()?` is the line as it is written, and `str::lines` takes off a line ending and nothing else.
+    // Why: this tool writes the root and one newline, so whitespace inside the line is part of the root:
+    // trimming it turned the ledger of a workspace whose name ends in a space into a record of a name that is not there, and the tree
+    // was removed though its workspace exists (Low 12 of the alpha.21 read).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const line = text.split('\n')[0].replace(/\r$/, '');
+    // ```
+    let line: &str = text.lines().next()?;
+    if line.trim().is_empty() {
+        return None;
+    }
+    let exact: PathBuf = PathBuf::from(line);
+    if !line.starts_with(char::is_whitespace) && !line.ends_with(char::is_whitespace) {
+        return Some(exact);
+    }
+    // What: a line with whitespace at either end is read both ways, and the reading that names a directory on disk wins.
+    // Why: a person or another tool may have written the root with spaces around it, and such a ledger still names its workspace;
+    // the exact reading wins when it names one, which is the case a workspace name really holds the space.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const trimmed = line.trim();
+    // return existsSync(trimmed) && !existsSync(line) ? trimmed : line;
+    // ```
+    let trimmed: PathBuf = PathBuf::from(line.trim());
+    if trimmed.exists() && !exact.exists() {
+        return Some(trimmed);
+    }
+    return Some(exact);
 }
 
 /// What:

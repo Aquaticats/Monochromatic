@@ -20,9 +20,12 @@
 //! ```
 
 /// The owners of the base and of the paths asked about it.
-use std::path::{
-    Path,
-    PathBuf,
+use std::{
+    fs,
+    path::{
+        Path,
+        PathBuf,
+    },
 };
 
 /// Path fragments of sources that are not a workspace,
@@ -59,8 +62,12 @@ const NOT_A_WORKSPACE: [&str; 5] = [
 /// because a cargo home spelled otherwise than `~/.cargo` was read as sources
 /// (Low 5 of the same read).
 pub struct SourceScopes {
-    /// The build base.
-    base: PathBuf,
+    /// The build base as the configuration spells it, and as the file system spells it when that is another string.
+    /// Why both:
+    /// a base reached through a symbolic link, or a cargo home spelled two ways, is one directory with two names,
+    /// and a prerequisite under it spelled the other way was read as a workspace source
+    /// (Low 1 of the alpha.21 read).
+    bases: Vec<PathBuf>,
     /// The path fragments whose sources are not a workspace.
     not_a_workspace: Vec<String>,
 }
@@ -106,15 +113,30 @@ impl SourceScopes {
                 fragments.push(String::from(fragment));
             }
         }
+        // What: `fs::canonicalize(base)` is the base with every link on its way resolved.
+        // Why: the configuration names the base one way and a compiler records the other, and the exclusion between build outputs and
+        // workspace sources has to hold whichever of the two a prerequisite names.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const bases = [base];
+        // try { const real = realpathSync(base); if (real !== base) bases.push(real); } catch {}
+        // ```
+        let mut bases: Vec<PathBuf> = vec![base.to_path_buf()];
+        if let Ok(real) = fs::canonicalize(base)
+            && real != base
+        {
+            bases.push(real);
+        }
         return SourceScopes {
-            base: base.to_path_buf(),
+            bases,
             not_a_workspace: fragments,
         };
     }
 
-    /// Where the build base is.
+    /// Where the build base is, as the configuration spells it.
     pub fn base(&self) -> &Path {
-        return &self.base;
+        return &self.bases[0];
     }
 
     /// What:
@@ -134,14 +156,18 @@ impl SourceScopes {
         &self,
         path: &Path,
     ) -> bool {
-        // What: `path.starts_with(&self.base)` compares whole path components, so `/x/build-other` does not start with `/x/build`.
-        // Why: A fragment match would read a sibling directory of the base as the base itself.
+        // What: `self.bases.iter().any(|base| path.starts_with(base))` compares whole path components against every spelling of the
+        // base, so `/x/build-other` does not start with `/x/build` and a prerequisite under the base's real name is under the base.
+        // Why: A fragment match would read a sibling directory of the base as the base itself, and one spelling only read a build
+        // output named by the other as a workspace source (Low 1 of the alpha.21 read).
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // if (path === scopes.base || path.startsWith(`${scopes.base}/`)) return false;
+        // if (scopes.bases.some((base) => path === base || path.startsWith(`${base}/`))) return false;
         // ```
-        if path.starts_with(&self.base) {
+        if self.bases.iter().any(|base| {
+            return path.starts_with(base);
+        }) {
             return false;
         }
         let text: String = path.display().to_string();
@@ -149,6 +175,10 @@ impl SourceScopes {
             // What: `text.contains(fragment)` asks whether the fragment appears anywhere in the path, which is how the fixed
             // fragments have always been read.
             // Why: A registry source is named by a path whose middle holds the fragment, whatever the tree root is.
+            // What it costs: a workspace under a directory whose own name holds one of the fragments (`/home/user/toolchains/x`)
+            // names no lead, so its tree is one nothing identifies and waits the longer period.
+            // That errs toward keeping, and it is the reading the fragments have always had
+            // (Low 11 of the alpha.21 read).
             //
             // In TS you'd write (pseudocode):
             // ```ts

@@ -107,7 +107,7 @@ fn a_ledger_the_cleanup_deleted_or_emptied_is_written_again_by_the_next_run_thro
     // A run writes the record of the workspace it is building.
     leave_ledger(&folder, &workspace);
     assert_eq!(read_ledger(&folder), Some(workspace.clone()));
-    // What: `fs::remove_file` takes the ledger away, which is what the 24-hour cleanup of the build folder does to every file
+    // What: `fs::remove_file` takes the ledger away, which is what any deletion inside the build folder can do to every file
     // not rewritten in a day.
     // Why: the next run through the shadow must leave a record again, or Mechanism C loses the only words that say whose
     // workspace this folder is.
