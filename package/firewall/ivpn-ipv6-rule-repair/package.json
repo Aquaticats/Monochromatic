@@ -1,0 +1,39 @@
+{
+  "license": "LGPL-3.0-or-later",
+  "name": "@monochromatic-dev/firewall-ivpn-ipv6-rule-repair",
+  "description": "Repairs the IPv6 rules IVPN's split tunnel writes when they name a network interface this machine does not have.",
+  "type": "module",
+  "files": [
+    "dist/final",
+    "systemd",
+    "LICENSES"
+  ],
+  "devDependencies": {
+    "@monochromatic-dev/config-typescript": "workspace:*",
+    "@monochromatic-dev/test-harness-core": "workspace:*",
+    "@types/node": "catalog:",
+    "@monochromatic-dev/config-rolldown": "workspace:*"
+  },
+  "version": "0.0.1",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Aquaticats/Monochromatic.git",
+    "directory": "package/firewall/ivpn-ipv6-rule-repair"
+  },
+  "private": true,
+  "sideEffects": true,
+  "homepage": "https://github.com/Aquaticats/Monochromatic/tree/main/package/firewall/ivpn-ipv6-rule-repair",
+  "main": "src/index.ts",
+  "module": "dist/final/node/index.mjs",
+  "exports": {
+    ".": {
+      "types": "./dist/final/node/index.d.mts",
+      "default": "./dist/final/node/index.mjs"
+    },
+    "./ts": "./src/index.ts",
+    "./ts/*": "./src/*"
+  },
+  "bin": {
+    "ivpn-ipv6-rule-repair": "dist/final/node/repair.mjs"
+  }
+}
