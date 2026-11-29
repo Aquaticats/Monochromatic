@@ -116,6 +116,56 @@ impl Fixture {
             .output()
             .expect("run mpm-shadow");
     }
+
+    /// What:
+    /// Runs the binary with `programs` first on `PATH` and `environment` beside the two variables every run carries.
+    /// Why:
+    /// A case whose subject is a program the toolchain starts (a `cargo` build,
+    /// for one) needs a stand-in for it on `PATH`,
+    /// and the stand-in needs somewhere to record what it was asked and a flag that changes its answer.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// runWithPrograms(programs: string, environment: [string, string][], arguments: string[]): Output;
+    /// ```
+    fn run_with_programs(
+        &self,
+        programs: &Path,
+        environment: &[(&str, &str)],
+        arguments: &[&str],
+    ) -> Output {
+        let mut command = Command::new(env!("CARGO_BIN_EXE_mpm-shadow"));
+        command
+            .args(arguments)
+            .current_dir(self.work().join("sub"))
+            .env_clear()
+            .env("HOME", self.directory.path().join("home"))
+            .env("PATH", format!("{}:/usr/bin:/bin", programs.display()));
+        for (name, value) in environment {
+            command.env(name, value);
+        }
+        return command.output().expect("run mpm-shadow");
+    }
+
+    /// What:
+    /// Writes `plan` as this worktree's plan and removes the lock,
+    /// so the next run locks it itself and no version is looked up on the network.
+    /// Why:
+    /// The fixture's own plan and lock are one sample;
+    /// a case that needs one tool of its own writes the plan it means and lets `install --lockfile-only` sign it.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// usePlan(plan: string): void { writeFileSync(join(work, PLAN_FILE_NAME), plan); rmSync(join(work, LOCK_FILE_NAME)); }
+    /// ```
+    fn use_plan(
+        &self,
+        plan: &str,
+    ) {
+        fs::write(self.work().join(PLAN_FILE_NAME), plan).expect("write the plan");
+        fs::remove_file(self.work().join(LOCK_FILE_NAME))
+            .expect("remove the lock the fixture wrote");
+    }
 }
 
 fn text(bytes: &[u8]) -> String {
@@ -1027,3 +1077,203 @@ fn a_global_install_refuses_to_add_a_tool_offline_and_leaves_the_machine_files_a
         lock_before
     );
 }
+
+//region A build from a Git source (issue 6682)
+
+/// The plan of the case:
+/// one tool,
+/// built from a Git source at a pinned revision.
+const GIT_PLAN: &str = r#"{
+  // One tool, built from a Git source: the case of issue 6682.
+  "schemaVersion": 1,
+  "tools": {
+    "cargo:below": {
+      "request": "git:https://example.invalid/below@4f2a9c1d2b", "route": "cargo-git", "packageId": "below", "bins": ["below"],
+    },
+  },
+}
+"#;
+
+/// What:
+/// A stand-in for `cargo`:
+/// it records every call,
+/// refuses the build until `CASE_BUILD_WORKS` exists,
+/// and then writes what a finished `cargo install --root` writes.
+/// Why:
+/// The case has to show the issue's sequence without a real repository or a real build,
+/// and the refusal is the one a `git fetch` that a policy blocks prints.
+/// The stand-in says so where it is defined:
+/// the failure text is the shape issue 6682 quotes for its own run,
+/// not a capture of a program this test starts.
+const STANDIN_CARGO: &str = "#!/bin/sh
+set -u
+root=
+previous=
+for argument in \"$@\"; do
+  if [ \"$previous\" = \"--root\" ]; then
+    root=$argument
+  fi
+  previous=$argument
+done
+printf '%s\\n' \"$*\" >> \"$CASE_LOG\"
+if [ ! -e \"$CASE_BUILD_WORKS\" ]; then
+  printf 'error: failed to fetch into: %s\\n' \"$CASE_GIT_DIR\" >&2
+  exit 101
+fi
+mkdir --parents \"$root/bin\"
+printf '#!/bin/sh\\n' > \"$root/bin/below\"
+chmod +x \"$root/bin/below\"
+exit 0
+";
+
+/// What:
+/// Writes `content` as a program at `path`,
+/// with its execute bits set.
+/// Why:
+/// A script is started through its interpreter,
+/// so writing it with `fs::write` and then starting it has no window in
+/// which the kernel refuses it as busy,
+/// which is the rule `fixture_programs` keeps for compiled programs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function writeScript(path: string, content: string): void;
+/// ```
+fn write_script(
+    path: &Path,
+    content: &str,
+) {
+    fs::create_dir_all(path.parent().expect("a parent directory"))
+        .expect("make the program's folder");
+    fs::write(path, content).expect("write the program");
+    #[cfg(unix)]
+    {
+        /// Imports `PermissionsExt` from `std::os::unix::fs`.
+        use std::os::unix::fs::PermissionsExt;
+        let mut permissions = fs::metadata(path)
+            .expect("the program's metadata")
+            .permissions();
+        permissions.set_mode(0o755);
+        fs::set_permissions(path, permissions).expect("set the program's execute bits");
+    }
+}
+
+/// What:
+/// Every line the stand-in `cargo` recorded,
+/// in order.
+/// Why:
+/// The case's point is which builds were started:
+/// the second install has to start the one the first one did not finish.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function cargoCalls(log: string): string[];
+/// ```
+fn cargo_calls(log: &Path) -> Vec<String> {
+    return match fs::read_to_string(log) {
+        Ok(text) => text.lines().map(str::to_string).collect(),
+        Err(_) => Vec::new(),
+    };
+}
+
+/// The toolchain root of the worktree the fixture runs in.
+fn worktree_toolchain_root(fixture: &Fixture) -> PathBuf {
+    let home: PathBuf = fixture.directory.path().join("home");
+    let env = mpm_shadow::toolchain::scope::EnvMap::from_pairs(&[(
+        "HOME",
+        home.to_str().expect("utf-8"),
+    )]);
+    let scope = mpm_shadow::toolchain::scope::repo_scope(&fixture.work(), &env)
+        .expect("the worktree is a scope");
+    return scope.toolchain_root;
+}
+
+#[test]
+fn a_failed_build_from_a_git_source_is_not_installed_and_the_next_install_builds_it() {
+    let fixture = Fixture::new();
+    fixture.use_plan(GIT_PLAN);
+    let programs: PathBuf = fixture.directory.path().join("standins");
+    write_script(&programs.join("cargo"), STANDIN_CARGO);
+    let log: PathBuf = fixture.directory.path().join("cargo-calls.log");
+    let works: PathBuf = fixture.directory.path().join("the-build-works");
+    let environment: [(&str, &str); 3] = [
+        ("CASE_LOG", log.to_str().expect("utf-8")),
+        ("CASE_BUILD_WORKS", works.to_str().expect("utf-8")),
+        (
+            "CASE_GIT_DIR",
+            "/nonexistent/.cargo/git/db/below-0123456789abcdef",
+        ),
+    ];
+    let version_dir: PathBuf = mpm_shadow::toolchain::layout::tool_install_dir(
+        &worktree_toolchain_root(&fixture),
+        "cargo:below",
+        "4f2a9c1d2b",
+    )
+    .expect("a plain directory name");
+
+    let locked = fixture.run(&["install", "--lockfile-only"]);
+    assert_eq!(locked.status.code(), Some(0), "{}", text(&locked.stderr));
+
+    let failed = fixture.run_with_programs(&programs, &environment, &["install"]);
+    let stdout = text(&failed.stdout);
+    assert_eq!(failed.status.code(), Some(1), "{stdout}");
+    assert!(
+        stdout.contains("0 installed, 0 unchanged, 1 failed"),
+        "the failed build is counted as not installed: {stdout}"
+    );
+    assert!(
+        stdout.contains("cargo:below counts as not installed"),
+        "the report says the tool is not installed and names the program the plan asks for: {stdout}"
+    );
+    assert!(
+        !version_dir.exists(),
+        "a failed build leaves nothing at the version's name: {stdout}"
+    );
+
+    let drifted = fixture.run(&["list"]);
+    assert_eq!(drifted.status.code(), Some(1), "{}", text(&drifted.stdout));
+    assert!(
+        text(&drifted.stdout).contains("drift   cargo:below"),
+        "{}",
+        text(&drifted.stdout)
+    );
+
+    fs::write(&works, "the fetch works now").expect("let the stand-in build");
+    let installed = fixture.run_with_programs(&programs, &environment, &["install"]);
+    let second = text(&installed.stdout);
+    assert_eq!(installed.status.code(), Some(0), "{second}");
+    assert!(
+        second.contains("1 installed"),
+        "the second install starts the build the first one did not finish: {second}"
+    );
+    assert!(
+        version_dir.join("bin").join("below").is_file(),
+        "the finished build is given the version's name"
+    );
+    assert!(
+        version_dir.join(COMPLETE_MARKER).is_file(),
+        "a finished build carries the completion marker"
+    );
+
+    let in_sync = fixture.run(&["list"]);
+    assert_eq!(in_sync.status.code(), Some(0), "{}", text(&in_sync.stdout));
+    assert!(
+        text(&in_sync.stdout).contains("ok      cargo:below"),
+        "{}",
+        text(&in_sync.stdout)
+    );
+    let calls = cargo_calls(&log);
+    assert_eq!(
+        calls.len(),
+        2,
+        "one build for each install that ran it: {calls:?}"
+    );
+    assert!(
+        calls
+            .iter()
+            .all(|line| return line.starts_with("install --git")),
+        "{calls:?}"
+    );
+}
+
+//endregion

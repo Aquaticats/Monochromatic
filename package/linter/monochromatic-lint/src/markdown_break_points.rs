@@ -51,8 +51,19 @@ fn abbreviation_at(
     return false;
 }
 
-/// Closing prose delimiters move the break past the completed quote or bracket.
-fn closing(character: char) -> bool {
+/// What:
+///  Whether a character closes a bracket or a quote,
+///  which moves a break past a completed quotation.
+/// Why:
+///  One set decides both where the rule breaks
+///  and whether a break is of the reported kind a closing bracket or a quote makes,
+///  so the class reads this set instead of a copy of it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function closing(character: string): boolean;
+/// ```
+pub(crate) fn closing(character: char) -> bool {
     return ['"', '\'', ')', ']', '}', '”', '’', '»', '›'].contains(&character);
 }
 

@@ -707,6 +707,11 @@ fn a_full_sync_report_lists_unresolved_bins() {
         report.missing_bins,
         vec!["npm".to_string(), "npx".to_string()]
     );
+    assert!(
+        report.not_installed.is_empty(),
+        "the archive was unpacked, so the tools the plan asks for and the archive does not hold keep the line \
+         they always had and change no status: {report:?}"
+    );
     assert!(format_sync_report(&report).contains("unresolved bins: npm, npx"));
     assert!(rig.scope.exposure_dir.join("node").exists());
 }

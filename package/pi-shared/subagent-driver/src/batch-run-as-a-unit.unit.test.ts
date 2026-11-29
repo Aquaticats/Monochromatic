@@ -238,6 +238,7 @@ await describe({
               '--user',
               '--unit=launch-agents-batch-round-231',
               '--collect',
+              '--expand-environment=no',
               `--property=RuntimeMaxSec=${String(BATCH_UNIT_SECONDS,)}`,
               `--property=MemoryMax=${BATCH_UNIT_MEMORY}`,
               `--property=CPUQuota=${String(BATCH_UNIT_CPU_PERCENT,)}%`,
@@ -255,6 +256,32 @@ await describe({
             ],);
           },
         },),
+        it({
+          name: 'hands a braced name, a whole bare name and a double dollar to the batch command unchanged, with the expansion switched off in front of them',
+          fn: async () => {
+            /**
+             The three forms `systemd-run` reads as a grammar of its own, one per path a batch is started with.
+             */
+            const forms = ['${NAME}', '$NAME', '$$',];
+            const command = batchUnitCommandOf({
+              batchFile: `/runs/${forms[0]}/agents-batch-round-231.json`,
+              deadlineSeconds: 7_200,
+              outputFile: `/runs/${forms[1]}/agents-batch-round-231.out`,
+              pathOfMiseEnvironment: '/bin',
+              home: '/home/a',
+              node: '/bin/node',
+              batchEntry: '/pkg/src/start-pi-runs-from-a-batch-list.ts',
+              checkoutFolder: `/repo/${forms[2]}`,
+            },);
+            expect(command.words,).toContain('--expand-environment=no',);
+            expect(command.words.indexOf('--expand-environment=no',),).toBeLessThan(
+              command.words.indexOf('/bin/node',),
+            );
+            expect(command.words,).toContain(`--batch-file=/runs/${forms[0]}/agents-batch-round-231.json`,);
+            expect(command.words,).toContain(`--property=StandardOutput=append:/runs/${forms[1]}/agents-batch-round-231.out`,);
+            expect(command.words,).toContain(`--working-directory=/repo/${forms[2]}`,);
+          },
+        }),
         it({
           name: 'carries the pool limits a caller set into the batch\'s unit, and carries none when the caller set none',
           fn: async () => {

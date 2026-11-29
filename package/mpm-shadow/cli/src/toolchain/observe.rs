@@ -67,6 +67,7 @@ use self::what_a_program_prints::{
 use self::what_the_file_system_holds::{
     observe_android_sdk,
     observe_cargo_binstall,
+    observe_cargo_git,
     observe_go_install,
     observe_version_directory,
 };
@@ -126,6 +127,9 @@ pub fn observe_tool(
     match tool.declaration.route {
         Route::BinSourced => return observe_bin_sourced(ctx, tool),
         Route::CargoBinstall => return observe_cargo_binstall(ctx, tool),
+        // A build from a Git source is finished when its marker and the plan's own executables are there,
+        // because `cargo install --root` makes the directory before it fetches anything.
+        Route::CargoGit => return observe_cargo_git(ctx.scope, tool),
         Route::MpmPnpm => return observe_mpm_pnpm(ctx, tool),
         Route::MpmUvx => return observe_mpm_uvx(ctx, tool),
         Route::GoInstall => return observe_go_install(ctx, tool),
@@ -135,7 +139,7 @@ pub fn observe_tool(
         Route::Archive if is_published_archive(tool) => {
             return winning_version(ctx.scope, tool);
         }
-        Route::Archive | Route::CargoGit | Route::RustupComponents => {
+        Route::Archive | Route::RustupComponents => {
             return observe_version_directory(ctx, tool);
         }
     }

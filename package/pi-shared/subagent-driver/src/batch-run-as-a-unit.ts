@@ -157,6 +157,9 @@ export function batchOutputFileOf({ batchFile, }: { readonly batchFile: string }
 /**
  Builds the command that starts one batch's unit.
 
+ `--expand-environment=no` keeps the manager from reading a `${NAME}`, a whole `$NAME` or a `$$` in a batch file path,
+ an output file path or any other value, so the driver receives the paths it was given (`doc/troubleshooting/systemd-run-expands-dollar-brace-in-the-command-it-is-given.md`).
+
  @param request - the batch, its deadline, where its output goes, and the environment its unit gets
 
  @returns the program and its arguments, each kept whole
@@ -176,6 +179,7 @@ export function batchUnitCommandOf(request: BatchUnitRequest,): {
       '--user',
       `--unit=${batchUnitNameOf({ batchFile: request.batchFile, },)}`,
       '--collect',
+      '--expand-environment=no',
       `--property=RuntimeMaxSec=${String(BATCH_UNIT_SECONDS,)}`,
       `--property=MemoryMax=${BATCH_UNIT_MEMORY}`,
       `--property=CPUQuota=${String(BATCH_UNIT_CPU_PERCENT,)}%`,
