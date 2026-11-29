@@ -122,17 +122,25 @@ and each is either what ships today or the owner's own word.
 
 ## What changed since the revision the third gate read examined
 
-Read at 2026-11-29T07:05-05:00,
-in a worktree made from `main` after merging `origin/main`,
-and again after a second merge of `origin/main` at the time on this page's last line.
+Read at 2026-11-29T07:05-05:00 in a worktree made from `main` after merging `origin/main`,
+and read again at 2026-11-29T07:47:00-05:00 after a second merge of `origin/main`,
+which is the reading below.
 The revision the read examined was merged as `c3bff2f326` at 2026-11-29T06:24:27-05:00.
 
 ### `main` moved, and no merge touched anything this page rests on
 
-Seven merges have landed on `main` since that one,
+Eight merges have landed on `main` since that one,
 in this order,
 with the paths each brought in:
 
+- `13254d38e6` (2026-11-29T07:36:09-05:00),
+  65 files,
+  `package/git-policy/cli`,
+  `package/container-limit/core`,
+  `package/pi-shared/subagent-driver`,
+  `doc/decision/`,
+  `doc/handover/`,
+  `doc/planning/` and `doc/troubleshooting/`.
 - `7935651326` (2026-11-29T06:27:24-05:00),
   6 files,
   `package/mvm/cli` and `doc/troubleshooting/testing.md`.
@@ -158,17 +166,25 @@ with the paths each brought in:
   11 files,
   `package/git-policy/cli` and one plan under `doc/planning/`.
 
-`git diff --name-only c3bff2f326 HEAD` names 117 paths,
-and not one of them is under `package/cargo-shadow`,
-`doc/planning/cargo-shadow-cleanup-removes-a-build-unit-whole-by-age.md`,
-`doc/planning/lean-build-dirs.md`,
-`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
-`doc/troubleshooting/cargo-and-a-build-folder-a-cleanup-by-age-has-partly-emptied.md`
-or `package/git-policy/cli/src/native/repair/`.
-So the answer to what each merge does to each option is the same for all seven:
+`git diff --name-only c3bff2f326 HEAD` names 195 paths.
+Not one of them is under `package/cargo-shadow`,
+and not one is `doc/planning/lean-build-dirs.md`,
+`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`
+or `doc/troubleshooting/cargo-and-a-build-folder-a-cleanup-by-age-has-partly-emptied.md`.
+Four files of `package/git-policy/cli/src/native/repair/` did change in the last merge,
+and the three this page cites for a tree the wrapper copied
+(`package_repair_tree_clone.rs`,
+`package_repair_tree_clone_placing.rs` and `package_repair_tree_clone_walk.rs`) are not among them.
+`package/pi-shared/subagent-driver/doc/rules-every-pi-brief-carries.md` changed too,
+and the rule this page names in it for the length of a journal read is still there.
+So the answer to what each merge does to each option is the same for all eight:
 **nothing to any of them**.
+The two paths the last merge added under `doc/planning/`,
+and this page with its folder,
+are this revision's own work
+and not the merges'.
 Every quotation this page makes of a record was found unchanged in its file after the merges,
-by the script named under "What this page's figures rest on",
+by `check-quotes-against-records.ts` under "What this page's figures rest on",
 and every line this page cites of the tool's own source was checked against the file in the worktree.
 
 ### The repository and the folder moved between the page's readings

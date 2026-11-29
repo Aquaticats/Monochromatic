@@ -1,5 +1,5 @@
 # command: node doc/planning/cargo-shadow-cleanup-removes-a-build-unit-whole-by-age-figures/check-cited-lines.ts doc/planning/cargo-shadow-cleanup-removes-a-build-unit-whole-by-age.md . <cargo-at-ae8f06eb4> <cargo-sweep-at-94a7cf012>
-# run at 2026-11-29T07:30:43-05:00
+# run at 2026-11-29T07:38:13-05:00, after the last merge of origin/main and the last lint fix
 # citations: 256; bounds checked: 225; inside a quotation, not checked: 31
 # files reached: 67
   cargo-sweep:src/fingerprint.rs
