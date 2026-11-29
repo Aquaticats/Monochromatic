@@ -2756,6 +2756,11 @@ beside `.postinstall-links.json`.
   with every run of `-`,
   `_` and `.` folded into one hyphen,
   so a lock that spells `foo_bar` or `foo.bar` names the tool uv installed as `foo-bar`,
+  and a rustup channel is compared by the directory rustup resolves it to with this machine's host tuple,
+  which is the directory `rustup toolchain uninstall` resolves it with,
+  so `stable`,
+  `stable-gnu` and `stable-x86_64-unknown-linux-gnu` are one toolchain and a lock that spells it another way
+  still names it,
   including a machine-wide plan this checkout cannot see any other way,
   and the line names the lock that still asks for it:
   `left the pnpm package wrangler 1.2.3 alone: the lock /x/toolchain.lock.json still names it (it was installed for the row npm:wrangler)`.
@@ -2767,11 +2772,16 @@ beside `.postinstall-links.json`.
   each entry it would have judged is one line naming the file,
   what is wrong with it and what a person does about it.
   A worktree in the middle of a merge is the ordinary case:
-  ``left the pnpm package foo 1.0.0 alone: the lock /x/toolchain.lock.json is not JSON: expected value at line 1 column 4, so nothing it might still ask for is removed; finish or abort the merge or edit that left it so, or put the committed copy back with `git restore -- toolchain.lock.json` in that checkout``.
-  That last remedy is the one that works there:
-  no verb of this tool rewrites a lock it cannot read,
+  ``left the pnpm package foo 1.0.0 alone: the lock /x/toolchain.lock.json is not JSON: expected value at line 1 column 4, so nothing it might still ask for is removed; finish the merge and commit it, or abort it with `git merge --abort`, or put the committed copy back with `git checkout HEAD -- /x/toolchain.lock.json` where that checkout is; the machine-wide lock, which is in no checkout, is put back from the copy you keep of it``.
+  `git restore -- toolchain.lock.json` is not one of those commands:
+  git refuses it while the path is unmerged (`error: path 'toolchain.lock.json' is unmerged`,
+  exit 1),
+  and for the machine-wide lock there is no checkout to restore anything from
+  (`fatal: not a git repository`,
+  exit 128).
+  No verb of this tool rewrites a lock it cannot read,
   and `mpm-shadow update` refuses on the same text,
-  so restoring the committed copy is what a person does.
+  so putting the committed copy back is what a person does.
   A registered worktree whose directory is gone is the same kind of state until a person settles it:
   a locked entry names `git worktree unlock <path>` and then `git worktree remove <path>`,
   which a checkout on an unmounted disk does not need;
@@ -2782,6 +2792,20 @@ beside `.postinstall-links.json`.
   which is what an unmounted disk and a worktree a person emptied both leave,
   so the run keeps what that lock may name and its line says both readings and the two remedies:
   ``left the pnpm package foo 1.0.0 alone: the lock /x/toolchain.lock.json is behind the worktree /x/wt, which git lists and marks prunable while its directory is still there (an empty directory is what an unmounted disk and a worktree a person emptied both leave), so it cannot be read, so nothing it might still ask for is removed; mount that disk if the worktree is on one, or run `git worktree prune` if it is gone``.
+  A registered worktree git lists as locked and whose `toolchain.lock.json` is not in its directory is that same kind
+  of state,
+  and it is the one a managed clone that is not mounted leaves:
+  the wrapper registers such a clone locked from its first moment,
+  and the clone's own lock file lives inside the clone,
+  so the slot shows only the `.git` file git wrote there.
+  git marks no locked entry prunable at all,
+  so the lock flag is what tells this state from a worktree a person emptied and left unlocked,
+  and the line names the two readings and the remedy for a locked entry:
+  ``left the pnpm package foo 1.0.0 alone: the lock /x/wt/toolchain.lock.json is behind the worktree /x/wt, which git lists as locked and whose toolchain.lock.json is not there (a managed clone that is not mounted keeps only the `.git` file git wrote in its slot, and a worktree a person emptied keeps nothing), so it cannot be read, so nothing it might still ask for is removed; mount that disk if the worktree is on one, or run `git worktree unlock /x/wt` and then `git worktree remove /x/wt` if it is gone``.
+  A lock file that is there is read whatever state git marks its entry in,
+  so a worktree whose `.git` file is gone and whose lock file stands keeps and removes by what that lock names;
+  `prune --toolchain` deletes version directories,
+  so it refuses for each of the states whose lock cannot be read rather than deleting on their silence.
   A single unreadable lock is named in the line of each install it keeps;
   with several,
   those lines carry the count and each lock has a line of its own,
@@ -2796,10 +2820,12 @@ beside `.postinstall-links.json`.
   which ends the command non-zero,
   because only the person who typed that path can say which file they meant.
   A worktree whose directory is there,
-  whose `.git` entry is there and whose lock file is not is a lock that declares nothing,
+  whose `.git` entry is there,
+  whose lock file is not and whose registration git does not list as locked is a lock that declares nothing,
   which is what its own lock says,
   and that worktree's next `install` puts back what it made look unwanted;
-  a directory that is there with no `.git` entry in it is the mount-point state above and keeps what the lock may name.
+  a directory that is there with no `.git` entry in it is the mount-point state above and keeps what the lock may name,
+  and a registration git lists as locked is the locked state above and keeps what its lock may name too.
   The locks are read only when a recorded install is one no row of this scope's lock asks for.
   The records are not:
   a full `install` and a `list` read the record of every worktree `git worktree list` reports,
@@ -2845,16 +2871,29 @@ beside `.postinstall-links.json`.
   A rustup row is asked through `rustup toolchain list`,
   because `rustup which --toolchain <channel> rustc` exits 1 both for a channel that is not installed
   and for a settings file rustup cannot read.
-  A row's channel is matched by the toolchain that channel resolves to:
+  Once that listing has answered,
+  the row costs one more question,
+  `rustup show`,
+  whose first line is the default host tuple:
+  `rustup toolchain uninstall <channel>` resolves the channel with that same tuple,
+  so it is the tuple that decides which installed directory the row's own install is.
+  A row's channel is therefore matched by the toolchain that channel resolves to on this machine:
   rustup installs a channel as `<channel>[-<date>]-<target triple>` and prints that name,
-  so the row is listed only by a name whose text after the channel and its date is one of rustup's target tuples
-  (an arch,
-  an os or an env name rustup knows),
-  and never by a name that merely begins with the channel.
+  fills every part of the tuple a name leaves out from the host tuple,
+  and prints the resolved name,
+  so the row is listed only by the name resolving its channel gives,
+  and never by a name that merely begins with the channel or that spells the channel for another target.
   A dated nightly beside the bare `nightly`,
-  or `1.80.0-beta.1` beside `1.80.0`,
+  `1.80.0-beta.1` beside `1.80.0`,
+  or `nightly-x86_64-unknown-linux-musl` beside `nightly`,
   is another toolchain,
   so the bare or numbered one leaves with its row and the run ends 0.
+  A row that spells the channel with the host's own triple (`1.80.0-x86_64-unknown-linux-gnu`) resolves to itself,
+  so it is the toolchain rustup installed for that row and leaves with it.
+  A name that rustup's own pattern refuses is a custom name,
+  and it matches no channel:
+  `1.80.0linux` has no hyphen before its target,
+  and `nightly-` has none after its hyphen.
   A custom toolchain whose name begins with a channel (`nightly-mytoolchain`) matches no channel either,
   and a channel that is gone is one this tool forgets rather than one it reports as still listed.
 - A removal the manager refuses,

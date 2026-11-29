@@ -28,8 +28,13 @@ use super::super::runner::{
 };
 /// Imports `find_bin_under` from `super::super::layout`.
 use super::super::layout::find_bin_under;
-/// Imports the channel a listed rustup toolchain's name stands for.
-use super::what_a_rustup_name_names::the_channel_a_listed_toolchain_names;
+/// Imports the channel a listed rustup toolchain's name stands for,
+/// and the directory name rustup resolves a channel to on this host.
+use super::what_a_rustup_name_names::{
+    the_channel_a_listed_toolchain_names,
+    the_directory_a_channel_resolves_to,
+    the_host_tuple_rustup_prints,
+};
 /// Imports uv's own name rule.
 use super::the_uv_name::the_uv_name;
 /// Imports what this file reads a listing with.
@@ -152,7 +157,7 @@ pub fn ask_the_manager(
             ctx.run(&request)
         }
     };
-    return the_answer_from(entry, &outcome);
+    return the_answer_from(ctx, entry, &outcome);
 }
 
 /// What:
@@ -207,29 +212,77 @@ fn the_warning_in(stderr: &str) -> Option<String> {
 }
 
 /// What:
-/// The answer `rustup toolchain list` gave:
-/// whether the entry's channel is one of the toolchains it holds.
+/// The host tuple rustup resolves a channel with,
+/// as `rustup show` printed it,
+/// or nothing when rustup could not be asked or printed none.
 /// Why:
-/// The listing names each toolchain by the name rustup installed it as,
-/// which carries the host triple the channel does not (`nightly-2026-10-30-x86_64-unknown-linux-gnu`),
-/// so a row's channel matches a name whose channel text is that channel,
-/// with the name's target tuple after it;
-/// a name that merely begins with the channel is another toolchain (a dated nightly beside the bare `nightly`,
-/// `1.80.0-beta.1` beside `1.80.0`),
-/// and a listing that fails is a question that could not be asked rather than an absent toolchain.
+/// Which installed directory a channel names is rustup's answer alone:
+/// `rustup toolchain uninstall <channel>` resolves the name with `cfg.default_host_tuple()`
+/// (`src/cli/rustup_mode.rs`,
+/// `toolchain_remove`),
+/// and `rustup show` prints that same tuple as its first line
+/// (the same file,
+/// `show`).
+/// So this is the one answer that tells the host's toolchain of a channel from the same channel installed for
+/// another target, which `uninstall` never takes away.
+/// A `rustup show` this release cannot read leaves the comparison as it was,
+/// which is the channel text alone:
+/// the listing has already shown that rustup answers at all,
+/// so an absent tuple is a rustup whose `show` this release cannot read rather than a question to refuse over.
+/// `RUSTUP_AUTO_INSTALL=0` is what the request carries,
+/// because `rustup show` looks for the active toolchain and rustup installs a missing default toolchain it is asked
+/// for (`src/cli/common.rs`,
+/// `list_toolchains`, which the record of the alpha.26 read measured).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function theRustupAnswer(entry: Entry, outcome: RunOutcome): ManagerAnswer {
+/// function theHostTuple(ctx: Context): string | undefined {
+///   const outcome = ctx.run(ctx.rustupQuery(['show']));
+///   if (!outcome.succeeded()) return undefined;
+///   return theHostTupleRustupPrints(outcome.stdout);
+/// }
+/// ```
+pub(super) fn the_host_tuple(ctx: &Context) -> Option<String> {
+    let outcome: RunOutcome = ctx.run(&ctx.rustup_query(&["show"]));
+    if !outcome.succeeded() {
+        return None;
+    }
+    return the_host_tuple_rustup_prints(&outcome.stdout);
+}
+
+/// What:
+/// The answer `rustup toolchain list` gave:
+/// whether the toolchain the entry's channel resolves to on this host is one of the toolchains it holds.
+/// Why:
+/// The listing names each toolchain by the name rustup installed it as,
+/// which carries the host triple the channel does not (`nightly-2026-10-30-x86_64-unknown-linux-gnu`),
+/// and `rustup toolchain uninstall <channel>` resolves that channel against the host and removes the one directory
+/// that names (`src/cli/rustup_mode.rs`,
+/// `toolchain_remove`),
+/// so the entry's install is the directory `rustup show`'s default host tuple completes the channel to.
+/// A listing row of the same channel for another target is another toolchain:
+/// read as listed, the removal ran, took nothing, and every later `install` ended non-zero on a read-back that still
+/// found the sibling (the second-pass read of `0.2.7-alpha.27`,
+/// M1).
+/// A row that merely begins with the channel is another toolchain (a dated nightly beside the bare `nightly`,
+/// `1.80.0-beta.1` beside `1.80.0`),
+/// and a listing that fails is a question that could not be asked rather than an absent toolchain.
+/// An entry whose name is a custom toolchain's has no directory rustup resolves,
+/// so it is compared by its own text,
+/// which is the name rustup keeps a linked toolchain under.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theRustupAnswer(ctx: Context, entry: Entry, outcome: RunOutcome): ManagerAnswer {
 ///   if (!outcome.succeeded()) return { kind: 'cannot-ask', why: failedQuestion(Manager.Rustup, outcome) };
-///   for (const row of outcome.stdout.split('\n')) {
-///     const name = row.trim().split(/\s+/)[0];
-///     if (theChannelAListedToolchainNames(name) === entry.package) return { kind: 'listed', version: entry.package };
-///   }
-///   return { kind: 'absent' };
+///   const names = rows(outcome.stdout);
+///   const resolved = theHostTuple(ctx) ? theDirectoryAChannelResolvesTo(entry.package, host) : undefined;
+///   const listed = resolved ? names.includes(resolved) : names.some((name) => theChannelAListedToolchainNames(name) === entry.package);
+///   return listed ? { kind: 'listed', version: entry.package } : { kind: 'absent' };
 /// }
 /// ```
 fn the_rustup_answer(
+    ctx: &Context,
     entry: &Entry,
     outcome: &RunOutcome,
 ) -> ManagerAnswer {
@@ -238,14 +291,41 @@ fn the_rustup_answer(
             why: the_failed_question(Manager::Rustup, outcome),
         };
     }
+    let mut names: Vec<&str> = Vec::new();
     for row in outcome.stdout.split('\n') {
-        let Some(name) = row.split_whitespace().next() else {
-            continue;
-        };
-        let Some(named) = the_channel_a_listed_toolchain_names(name) else {
-            continue;
-        };
-        if named == entry.package {
+        if let Some(name) = row.split_whitespace().next() {
+            names.push(name);
+        }
+    }
+    // What: the directory this entry's channel names on this host, when rustup says which tuple it calls the host.
+    // Why: that directory is the only toolchain `rustup toolchain uninstall <channel>` can take away, so it is the
+    //  one whose presence answers this question.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const wanted = (() => { const host = theHostTuple(ctx); return host ? theDirectoryAChannelResolvesTo(entry.package, host) : undefined; })();
+    // ```
+    if let Some(host) = the_host_tuple(ctx)
+        && let Some(wanted) = the_directory_a_channel_resolves_to(&entry.package, &host)
+    {
+        if names.contains(&wanted.as_str()) {
+            return ManagerAnswer::Listed {
+                version: entry.package.clone(),
+            };
+        }
+        return ManagerAnswer::Absent;
+    }
+    // What: the comparison this release had before it could ask rustup for the host tuple.
+    // Why: a `rustup show` whose first line this release cannot read leaves the channel text as the only answer;
+    //  refusing here would make a night of successful installs fail on a question the listing already answered.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const name of names) if (theChannelAListedToolchainNames(name) === entry.package) return { kind: 'listed', version: entry.package };
+    // return { kind: 'absent' };
+    // ```
+    for name in names {
+        if the_channel_a_listed_toolchain_names(name).as_deref() == Some(entry.package.as_str()) {
             return ManagerAnswer::Listed {
                 version: entry.package.clone(),
             };
@@ -270,11 +350,12 @@ fn the_rustup_answer(
 /// function theAnswerFrom(entry: Entry, outcome: RunOutcome): ManagerAnswer
 /// ```
 fn the_answer_from(
+    ctx: &Context,
     entry: &Entry,
     outcome: &RunOutcome,
 ) -> ManagerAnswer {
     if entry.manager == Manager::Rustup {
-        return the_rustup_answer(entry, outcome);
+        return the_rustup_answer(ctx, entry, outcome);
     }
     if !outcome.succeeded() {
         return ManagerAnswer::CannotAsk {

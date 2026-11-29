@@ -3183,8 +3183,11 @@ and what each left is in its merge,
 its package's records and the decision record of that day.
 `git log --merges --since='2026-11-29T12:55:00-05:00'` lists the afternoon's 25 merges.
 
-Eight rounds run,
-all started between 17:37 and 18:02 on 2026-11-29:
+Seven rounds run,
+all started between 17:37 and 18:08 on 2026-11-29
+(a ninth,
+on the two `mvm` waits that a failed read ended,
+merged as `cc415896fc` at 18:12 with its report read whole):
 
 - `cargo-shadow-alpha-24-read-a-head-fragment-is-no-lead-an-unregistered-clones-lock-is-a-pin-and-a-dangling-ledger-keeps-its-tree`:
   the second-pass read of `cargo-shadow` `0.1.5-alpha.24` (two High,
@@ -3196,17 +3199,6 @@ all started between 17:37 and 18:02 on 2026-11-29:
   and a read.
   The cleanup service stays stopped and disabled until the owner's condition holds
   (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`).
-- `mpm-shadow-alpha-27-read-an-unmounted-locked-clone-keeps-its-installs-and-a-channel-that-carries-the-hosts-target-is-removed`:
-  the read of `mpm-shadow` `0.2.7-alpha.27` (one High that the release before shares,
-  one Medium,
-  eight Low).
-  The night's install of `0.2.7-alpha.27` stands:
-  none of this machine's worktrees is locked.
-- `mvm-cli-an-ovhcloud-create-and-a-clone-keep-waiting-when-one-read-of-the-machine-or-the-image-fails`:
-  the two waits the destroy round named,
-  where one failed read deletes a machine or a snapshot.
-  Stand-ins only;
-  it makes no machine.
 - `git-policy-cli-the-gate-images-download-reaches-an-address-that-answers-when-the-names-first-addresses-never-do`:
   the gate image's download tried a name's addresses one after another and met its bound while IPv6 went nowhere.
 - `git-policy-cli-the-forced-acts-pin-control-holds-in-the-gates-container-where-a-test-may-not-mount-proc`:
@@ -3223,6 +3215,15 @@ all started between 17:37 and 18:02 on 2026-11-29:
   Their evidence is in two scratch folders that expire a day after their last change:
   `~/temp/agent/ivpn-split-tunnel-ipv6-masquerade-rule-names-interface-1-2026-11-29/keep/` and
   `~/temp/agent/ivpn-tunnel-handshake-dropped-by-opensnitch-2026-11-29/keep/`.
+
+- `hardware-error-watch-a-process-a-test-aborts-on-purpose-puts-nothing-on-the-screen-and-is-still-counted`:
+  between 17:22:59 and 18:06 the watcher recorded 50 `fatal-signal` symptoms,
+  48 of them `6/ABRT` of test programs inside the gate's container and 2 of a browser,
+  and showed each on the owner's screen.
+  The round's rule for what is shown is a pick with the owner's veto open;
+  its report carries the entry for the questions file.
+  After its merge the unit is restarted,
+  which the runbook records.
 
 A waiter reports the first of them to end
 (the rounds already read are listed in `~/temp/agent/rounds-read-by-the-coordinator-2026-11-29.txt`).
@@ -3261,6 +3262,19 @@ A Claude Sonnet read follows its release.
   Owed after that install and one Git command in a linked worktree:
   read whether the fourteen `.cli-git-worktree-copy-*` folders are gone,
   and write it into the decision record.
+- `mpm-shadow` `0.2.7-alpha.28` (`362da2fef1`),
+  published at 18:20:10 (-05:00),
+  which carries the round on the `0.2.7-alpha.27` read (merge `a5861d0677`,
+  its report read whole).
+  On this checkout its `list` and its `prune --managers --dry-run` print what the installed `0.2.7-alpha.25` prints,
+  status 0 each.
+  A Claude Sonnet read of it runs,
+  a same-vendor second pass
+  (brief:
+  `~/temp/agent/briefs-for-release-reads-written-2026-11-29/mpm-shadow-alpha-28-read.md`;
+  review:
+  `~/temp/agent/mpm-shadow-alpha-28-release-read-2026-11-29/keep/review.md`),
+  and the night's daily update installs this release.
 - `mpm-shadow` `0.2.7-alpha.27` (`997efdbf10`) and `cargo-shadow` `0.1.5-alpha.24` (`d78988023e`),
   both published in the afternoon.
   The dry run of `0.1.5-alpha.24` on the real build folder ended 0 at 14:20:06;

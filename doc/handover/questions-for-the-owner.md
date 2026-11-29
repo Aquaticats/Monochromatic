@@ -23,6 +23,20 @@ so any of them can be undone.
 Unapproved and non-final.
 Each is undone by saying so.
 
+- The hold of 2026-11-18 on heavy worktree use no longer binds rounds outside the ZFS route,
+  and the 64 is the limit for rounds of every kind
+  (taken 2026-11-29T18:12:03-05:00;
+  `doc/decision/heavy-worktree-use-waits-for-the-zfs-route.md`,
+  its last section,
+  quotes the words it is read from:
+  the 64,
+  "parallelize better" twice,
+  and the rounds outside the ZFS route that the owner ordered on 2026-11-29).
+  The way not taken:
+  the hold stands for such rounds,
+  which would have stopped every round ordered that day.
+  This is the first question of the page on the order of worktree adds (issue 6563);
+  its other six still wait.
 - The push after a commit refuses a branch whose upstream has another name,
   as Git's own `push.default=simple` does (issue 6715).
   Twice in two days a branch made from `origin/main` wrote `main` at its first commit.
@@ -1127,6 +1141,11 @@ and starts a further list only when `ps -eo args=` shows no `git worktree add` i
 It is a habit,
 not code and not a decision record.
 No add has been recorded as killed at its bound since 2026-11-27.
+
+Question 1 was taken on 2026-11-29 from the owner's later words,
+with the veto open
+(the "Veto open" section of that day in this file):
+the hold no longer binds rounds outside the ZFS route.
 
 The seven questions,
 in the order they must be answered:

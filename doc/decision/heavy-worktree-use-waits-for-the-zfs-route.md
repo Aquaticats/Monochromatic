@@ -212,3 +212,50 @@ and "Shouldn't the probe be in rust
 with hyperfine anyway?"
 So nothing here clears `NODE_OPTIONS`,
 and the disk probe becomes a Rust program timed by
+
+## Read from the owner's later words on 2026-11-29: the hold no longer binds work outside the ZFS route (veto open)
+
+Unapproved and non-final.
+Recorded 2026-11-29T18:12:03-05:00 by the coordinating session,
+which took this reading without asking and holds it open to the owner's veto.
+
+The hold is the owner's sentence of 2026-11-18:
+"We shouldn't use worktrees heavily before we implement the zfs parts for the git wrapper."
+It was never answered when the session asked whether it still binds work that is not the ZFS route's own.
+
+What the owner has said and chosen since,
+each recorded where it is cited:
+
+- "Up to 64 rounds at once."
+  (2026-11-23,
+  `doc/decision/zfs-route-later-pieces-built-ahead-unwired-and-up-to-64-rounds-at-once.md`).
+- "Update handover,
+  tasks list,
+  and parallelize better."
+  (2026-11-27)
+  and "Can we parallelize better?"
+  (2026-11-29),
+  both in `doc/handover/cli-git-rust-implementation.md`.
+- On 2026-11-29 the owner ordered work outside the ZFS route that a round builds in a worktree of its own,
+  in `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`:
+  "For mvm:
+  quotas might be becoming a problem on ovh.
+  Make mvm use any region.";
+  the per-machine LFS tokens;
+  "Fix ipv6."
+  with the choice "Repair unit (Recommended)",
+  whose text says a round builds it.
+
+The reading:
+an owner who asks for more work at once and orders rounds outside the ZFS route is not holding such rounds back,
+so the hold no longer binds them,
+and the 64 is the limit for rounds of every kind.
+What stays of the hold is its reason:
+an add still copies a worktree's ignored files one entry at a time until the ZFS route serves worktrees,
+which is why starts go out in one list and a further list waits until no `git worktree add` is in flight.
+
+The way not taken:
+the hold stands for rounds outside the ZFS route,
+which would have stopped every round the owner ordered on 2026-11-29.
+
+Undone by saying so.

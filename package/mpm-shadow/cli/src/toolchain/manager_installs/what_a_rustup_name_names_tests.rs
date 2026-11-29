@@ -85,3 +85,38 @@ fn every_name_rustup_builds_a_target_tuple_out_of_is_one_alone() {
     }
     assert!(counted > 0, "the list holds no part");
 }
+
+#[test]
+fn a_channel_is_followed_by_a_hyphen_and_a_target_rustup_would_read() {
+    // L3 of the second-pass read of 0.2.7-alpha.27: rustup's own parse of a toolchain name is
+    // `^(channel)(?:-(YYYY-MM-DD))?(?:-(.+))?$` (`src/dist/mod.rs`, `ParsedToolchainDesc::from_str`), so a target
+    // needs the hyphen before it and at least one character of its own. A version joined straight to a word
+    // (`1.80.0linux`), a name ending in a hyphen (`nightly-`) and a date joined to its target
+    // (`nightly-2026-11-16x86_64-unknown-linux-gnu`) are none of them a toolchain name rustup reads: they are
+    // custom names, and a custom name says nothing about any channel.
+    for row in [
+        "1.80.0linux",
+        "1.80.0x86_64-unknown-linux-gnu",
+        "1.80.0-beta.1linux",
+        "nightly-",
+        "stable-",
+        "1.80.0-",
+        "1.80.0-beta.1-",
+        "nightly-2026-11-16x86_64-unknown-linux-gnu",
+        "nightly-2026-11-16-",
+    ] {
+        assert_eq!(the_channel_a_listed_toolchain_names(row), None, "{row:?}");
+    }
+    // The controls: the same names with the hyphen rustup's pattern needs are the channel's toolchain.
+    for (row, channel) in [
+        ("1.80.0-x86_64-unknown-linux-gnu", "1.80.0"),
+        ("nightly-x86_64-unknown-linux-gnu", "nightly"),
+        ("nightly-2026-11-16-x86_64-unknown-linux-gnu", "nightly-2026-11-16"),
+    ] {
+        assert_eq!(
+            the_channel_a_listed_toolchain_names(row).as_deref(),
+            Some(channel),
+            "{row:?}"
+        );
+    }
+}
