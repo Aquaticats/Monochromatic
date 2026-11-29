@@ -41,6 +41,15 @@ export const NO_NUMBER: unique symbol = Symbol(
   'returned for a number the caller did not give',
 );
 
+/**
+ The option the CLI's own parser offers to name a size outright.
+
+ A refusal names it only for a caller that has it: `mvm create` and `mvm sizes`
+ parse it and `mvm run` does not, so sending a person of a run to an option that
+ command rejects costs them an unknown-option error and a second try.
+ */
+export const SERVER_TYPE_FLAG = '--server-type';
+
 //endregion Names
 
 //region The request
@@ -422,6 +431,81 @@ export function refuseSizeAndOverride({
 }
 
 //endregion Refusing a named size beside a number
+
+//region The ways one command names a size outright
+
+/**
+ The ways one command can name a size outright, in the words a refusal uses.
+ 
+ A size is named outright by a flag the command parses and by the provider's own
+ environment variable. Every command reads the variable, so it is always one of
+ the ways; only some commands take the flag, so the caller states which flag it
+ has and a command with none is answered with the variable alone.
+ 
+ @param environmentVariable - the variable this backend reads a size named outright from
+ 
+ @param flag - the option the calling command parses, or `undefined` when it parses none
+ 
+ @returns the ways, joined with `or`
+ 
+ @example
+ ```ts
+ overrideWords({ environmentVariable: 'MVM_OVH_FLAVOR', flag: '--server-type' });
+ // '--server-type or MVM_OVH_FLAVOR'
+ overrideWords({ environmentVariable: 'MVM_OVH_FLAVOR' });
+ // 'MVM_OVH_FLAVOR'
+ ```
+ */
+export function overrideWords({
+  environmentVariable,
+  flag,
+}: {
+  readonly environmentVariable: string;
+  readonly flag: string | undefined;
+},): string {
+  return (flag === undefined) ? environmentVariable : `${flag} or ${environmentVariable}`;
+}
+
+//endregion The ways one command names a size outright
+
+//region Refusing a size named for a clone
+
+/**
+ Refuses a size named outright for a clone, which keeps its source machine's size.
+ 
+ A clone boots its source machine's own disk, so its size is the size that disk
+ was made for. Making the clone anyway would hand a person a machine of another
+ size than they named and say nothing, which is the failure this refusal
+ prevents; a clone's size is named the one way this backend offers, which the
+ refusal spells out.
+ 
+ @param serverType - the size named for the clone, or `undefined` when none was named
+ 
+ @param words - how a person names a clone's size on this backend
+ 
+ @throws Error when a size was named for the clone
+ 
+ @example
+ ```ts
+ refuseNamedSizeOnClone({ serverType: 'b3-16', words: 'MVM_OVH_FLAVOR' });
+ ```
+ */
+export function refuseNamedSizeOnClone({
+  serverType,
+  words,
+}: {
+  readonly serverType: string | undefined;
+  readonly words: string;
+},): void {
+  if (serverType === undefined) {
+    return;
+  }
+  throw new Error(
+    `a clone boots its source machine's own disk and keeps the size that disk was made for, so a size named for the clone cannot be honoured: "${serverType}" was named; a clone's size is named with ${words}, so name it there, or drop the size and clone as the source is`,
+  );
+}
+
+//endregion Refusing a size named for a clone
 
 //region The refusal when nothing fits
 

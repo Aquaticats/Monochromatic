@@ -368,13 +368,24 @@ pub enum RemovalStop {
         /// The live one.
         live_guid: String,
     },
-    /// All-namespace holders the fresh scan named stand between the removal and its destroy.
+    /// All-namespace holders the fresh scan named stand between the removal and its destroy,
+    /// and this removal carried less than two forces.
     HoldersSeeTheClone {
         /// Each namespace and the mounts it holds,
         /// in the scan's own words.
         holders: Vec<String>,
         /// How many reads the scan could not complete.
         incomplete: usize,
+    },
+    /// Two forces handed the holders a fresh scan named to the forced arm,
+    /// and the arm made no ending,
+    /// with its own sentence about every holder,
+    /// its kind,
+    /// and what that kind owes.
+    TheForcedArmMadeNoEnding {
+        /// The sentence the forced arm answered,
+        /// which names every holder it met.
+        said: String,
     },
     /// This run's requests left snapshots the plan does not record as destroyed.
     TheSnapshotsRemain {

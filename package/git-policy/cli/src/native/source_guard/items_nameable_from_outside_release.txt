@@ -220,21 +220,31 @@ worktree_clone_forced_removal::holder_preflight field PreflightReads::locked_uni
 # New code of the forced act's round 2, published because the arm's table has its one caller and that caller answers a
 #       removal's holders while it makes no ending, one reason per name:
 #   46b1656f1c feat(git-policy-cli): the forced arm's table has its one caller, and the wiring it waits on is measured
-#   publishes the caller the table has never had, the request a removal hands over, the answer this build gives, and
-#   the seam a removal's whole order would reach it through
-worktree_clone_forced_removal::the_holders_a_force_ends trait TheHoldersAForceEnds
-worktree_clone_forced_removal::the_holders_a_force_ends struct TheHoldersAForceAsksAbout
-worktree_clone_forced_removal::the_holders_a_force_ends field TheHoldersAForceAsksAbout::slot
-worktree_clone_forced_removal::the_holders_a_force_ends field TheHoldersAForceAsksAbout::dataset
-worktree_clone_forced_removal::the_holders_a_force_ends field TheHoldersAForceAsksAbout::holders
-worktree_clone_forced_removal::the_holders_a_force_ends struct AHolderTheScanNamed
-worktree_clone_forced_removal::the_holders_a_force_ends field AHolderTheScanNamed::at
-worktree_clone_forced_removal::the_holders_a_force_ends field AHolderTheScanNamed::task
-worktree_clone_forced_removal::the_holders_a_force_ends struct TheEndingsItMade
-worktree_clone_forced_removal::the_holders_a_force_ends field TheEndingsItMade::lines
-worktree_clone_forced_removal::the_holders_a_force_ends struct AHolderItCannotEnd
-worktree_clone_forced_removal::the_holders_a_force_ends field AHolderItCannotEnd::said
+#   publishes the caller the table has never had, the answer this build gives, and the seam a removal's whole order
+#   would reach it through
 worktree_clone_forced_removal::the_holders_a_force_ends struct TheForcedArmThisBuildHas
+# The seam's shapes, moved out of the forced folder by the round that threaded them down from the crate root, one
+#       reason per name:
+#   <commit> feat(git-policy-cli): the removal's command path hands two forces to the forced arm
+#   publishes the seam the removal's own scan hands its holders over through, and the answer the arm gives it; the two
+#   folders may not name each other, so the shapes live in the folder every frame between them already names
+foundation::the_holders_a_forced_removal_hands_over field AHolderItCannotEnd::said
+foundation::the_holders_a_forced_removal_hands_over field AHolderTheScanNamed::at
+foundation::the_holders_a_forced_removal_hands_over field AHolderTheScanNamed::task
+foundation::the_holders_a_forced_removal_hands_over field TheEndingsItMade::lines
+foundation::the_holders_a_forced_removal_hands_over field TheHoldersAForceAsksAbout::dataset
+foundation::the_holders_a_forced_removal_hands_over field TheHoldersAForceAsksAbout::holders
+foundation::the_holders_a_forced_removal_hands_over field TheHoldersAForceAsksAbout::slot
+foundation::the_holders_a_forced_removal_hands_over struct AHolderItCannotEnd
+foundation::the_holders_a_forced_removal_hands_over struct AHolderTheScanNamed
+foundation::the_holders_a_forced_removal_hands_over struct TheEndingsItMade
+foundation::the_holders_a_forced_removal_hands_over struct TheHoldersAForceAsksAbout
+foundation::the_holders_a_forced_removal_hands_over trait TheHoldersAForceEnds
+# The two frames the seam itself travels through, one reason per name, and the same commit as the block above:
+#   the removal's completion keeps the arm beside the count that decides whether it is asked, and the request one
+#   `git worktree remove` of a bound slot builds keeps it so the removal has one on the path its caller takes
+worktree_clone_removal_proof_and_plan::removal_completion_inputs field RemovalCompletion::forced_arm
+worktree_copying::worktree_removal_of_a_bound_clone field TheSlotRemoval::forced_arm
 # The rest of the surface 0.6.1-alpha.47 already had.
 # What: every entry below was nameable at 68af165851 (0.6.1-alpha.47) with the same kind and name: an item declared
 #       `pub` in a module the chain reached, or a `pub` field or method of a type published then. The release that

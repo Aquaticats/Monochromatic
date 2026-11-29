@@ -253,7 +253,9 @@ export async function ephemeralRun(
   /**
    What making the machine answered, which names the size it was made with. A
    clone keeps its source's size and made no size choice of its own, so it names
-   none.
+   none. No override flag is passed either: the command this helper serves is
+   `run`, which parses no option that names a size outright, so its refusals name
+   only the environment variable.
    */
   const created: CreatedMachine = (from === undefined)
     ? await ops.create({

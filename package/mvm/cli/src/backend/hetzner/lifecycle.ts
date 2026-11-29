@@ -18,6 +18,8 @@ import type { VmInfo, } from '../../list.ts';
 import {
   floorsInEffect,
   memoryGiBArgument,
+  overrideWords,
+  refuseNamedSizeOnClone,
   refuseSizeAndOverride,
   sizeRequest,
   vcpusArgument,
@@ -42,6 +44,7 @@ import {
   MVM_LABEL_SELECTOR,
   MVM_LABEL_VALUE,
   resolveLocations,
+  SERVER_TYPE_ENV,
   serverTypeOverride,
   validateHetznerName,
 } from './config.ts';
@@ -50,6 +53,7 @@ import {
   chooseServerTypeName,
   resolveCheapestServerType,
 } from './server-types.ts';
+import { HETZNER_CLONE_OVERRIDE_OPTIONS, } from './server-type-fit.ts';
 import { describeChosenMachine, } from './size-line.ts';
 import { priceCurrency, } from './server-type-price.ts';
 import { ensureSshKeyId, } from './ssh-key.ts';
@@ -221,6 +225,9 @@ export async function createWithFallback(
  
  @param name - VM name without the mvm- prefix
  
+ @param overrideFlag - the option the calling command parses to name a size
+ outright, or omitted when it parses none
+ 
  @param serverType - per-invocation server type override
  
  @throws Error on invalid name, unsupported image, or exhausted locations
@@ -237,6 +244,7 @@ export async function hetznerCreate(
     location,
     memoryGiB,
     name,
+    overrideFlag,
     serverType,
     vcpus,
   }: {
@@ -245,6 +253,7 @@ export async function hetznerCreate(
     readonly memoryGiB?: number;
     readonly serverType?: string;
     readonly location?: string;
+    readonly overrideFlag?: string;
     readonly vcpus?: number;
   },
 ): Promise<CreatedMachine> {
@@ -280,9 +289,17 @@ export async function hetznerCreate(
     memoryGiB: memoryGiBArgument(memoryGiB,),
     vcpus: vcpusArgument(vcpus,),
   },);
+  /**
+   How the calling command can name a type outright: the flag it parses, if it
+   parses one, and the environment variable every command reads.
+   */
+  const overrideOptions = overrideWords({
+    environmentVariable: SERVER_TYPE_ENV,
+    flag: overrideFlag,
+  },);
   refuseSizeAndOverride({
     override: explicitType,
-    overrideOptions: '--server-type or MVM_HCLOUD_SERVER_TYPE',
+    overrideOptions,
     request,
   },);
   /**
@@ -293,6 +310,7 @@ export async function hetznerCreate(
   const chosen = await chooseServerTypeName({
     explicitType,
     locations,
+    overrideOptions,
     request,
   },);
   /**
@@ -480,6 +498,9 @@ async function provisionFromSnapshot(
  
  @param destination - destination VM name without the mvm- prefix
  
+ @param serverType - size a caller named outright for the clone, which a clone
+ cannot be made at
+ 
  @param source - source VM name without the mvm- prefix
  
  @throws Error on invalid name, missing source, or provisioning failure
@@ -492,12 +513,20 @@ async function provisionFromSnapshot(
 export async function hetznerClone(
   {
     destination,
+    serverType,
     source,
   }: {
     readonly destination: string;
+    readonly serverType?: string;
     readonly source: string;
   },
 ): Promise<void> {
+  // Refused before the source is read, so a clone that cannot honour a size never
+  // snapshots anything that would bill for it.
+  refuseNamedSizeOnClone({
+    serverType,
+    words: HETZNER_CLONE_OVERRIDE_OPTIONS,
+  },);
   validateHetznerName(destination,);
   /**
    Logger scoped to this clone so steps are namespaced.

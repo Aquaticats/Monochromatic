@@ -106,6 +106,11 @@ export type SizesRequest = {
    */
   readonly memoryGiB?: number;
   /**
+   The option the calling command parses to name a size outright, or absent
+   when it parses none, so a refusal names only the ways that command has.
+   */
+  readonly overrideFlag?: string;
+  /**
    Size named outright, which makes the size rather than the floors decide.
    */
   readonly serverType?: string;
@@ -153,6 +158,12 @@ export type Backend = {
      */
     readonly memoryGiB?: number;
     /**
+     The option the calling command parses to name a size outright, or absent
+     when it parses none: `mvm create` passes `--server-type` and a run passes
+     nothing, so a refusal names only the ways that command has.
+     */
+    readonly overrideFlag?: string;
+    /**
      Fewest virtual CPUs the machine may have. Absent when the caller asked for
      none.
      */
@@ -162,11 +173,19 @@ export type Backend = {
   /**
    Clones an existing VM into a new one.
    
-   @param args - Source VM name and destination VM name
+   @param args - Source VM name, destination VM name, and the size a caller named
+   for the clone
    */
   readonly clone: (args: {
     readonly destination: string;
     readonly source: string;
+    /**
+     Size a caller named outright for the clone. A clone boots its source
+     machine's own disk and keeps that disk's size, so a cloud backend refuses
+     this and names the one way a clone's size can be named there; the libvirt
+     backend ignores it, as it ignores `--server-type` on every command.
+     */
+    readonly serverType?: string;
   },) => Promise<void>;
 
   /**

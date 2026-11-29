@@ -229,6 +229,30 @@ so a floor beside a clone is refused rather than quietly ignored:
 that covers `mvm create --from`,
 `mvm run --from`,
 and the MCP server's `create_vm` and `run_in_vm` carrying `from`.
+A size named outright beside a clone is refused the same way,
+because a clone boots its source machine's own disk,
+and cannot be made at another size:
+on OVHcloud the refusal names `MVM_OVH_FLAVOR`,
+the word that names a clone's size,
+and on Hetzner `MVM_HCLOUD_SERVER_TYPE`,
+so a person naming a size for a clone is told which word to use,
+instead of being handed a machine of the source's size.
+The libvirt backend ignores `--server-type` on every command,
+a clone included,
+and its own help says so.
+
+A refusal names only the ways the calling command has.
+`mvm create` and `mvm sizes` parse `--server-type`;
+`mvm run` does not,
+so a run's refusal names `MVM_OVH_FLAVOR` alone,
+and `MVM_HCLOUD_SERVER_TYPE` on Hetzner.
+Naming an option the calling command rejects costs an unknown-option error,
+and a second try.
+That is what a run's refusal did,
+before the caller began telling the create path which option it parses.
+The MCP tools do the same with their own names:
+`create_vm` offers `server_type`,
+and `run_in_vm` offers no size word at all.
 
 Which size a backend takes among the ones that meet both floors is that
 backend's own rule,
@@ -509,9 +533,12 @@ another family:
 the refusal says how many in-stock sizes the family rule left out,
 names the largest of them,
 and says that `--server-type` or `MVM_OVH_FLAVOR` names a size outright.
-A clone takes no `--server-type`,
-so on that path `MVM_OVH_FLAVOR` is the only way to name one,
-and a clone's refusal names only that.
+A clone's refusal names `MVM_OVH_FLAVOR` alone,
+because a clone takes no size word of its own,
+and `create --from` refuses a `--server-type`,
+before it reads the source:
+that option cannot be honoured by a clone,
+whose disk is the source's own.
 
 When a floor is asked for,
 among the flavors the region has in stock,
@@ -1327,6 +1354,11 @@ Notes:
   and the smallest type that meets them wins.
    A clone that names no type takes the cheapest type of the snapshot's architecture that meets the same floors;
   see [Choosing a machine's size](#on-the-hetzner-backend).
+   A clone refuses `--server-type`,
+  because its disk is the snapshot's,
+  and its architecture is the snapshot's own,
+  and the refusal names `MVM_HCLOUD_SERVER_TYPE`,
+  the word that names a clone's type.
 - **Location fallback**:
    `--location` (or `MVM_HCLOUD_LOCATIONS`) is an ordered
   list;
@@ -1350,6 +1382,7 @@ Notes:
   virtiofs filename);
    `clone` snapshots the source live (it is not shut down),
   boots the cheapest type of the snapshot's architecture that meets the default floors of 4 vCPUs and 8 GiB,
+  or the type `MVM_HCLOUD_SERVER_TYPE` names,
   and the intermediate snapshot is deleted once the destination boots;
    host
   keys are not persisted because Hetzner recycles public IPv4.
@@ -1595,8 +1628,13 @@ ambiguous.
 - **`clone` snapshots the running source**,
    boots a new instance from the snapshot in the source's region on the smallest
   size that meets the default floors of 4 vCPUs and 8 GiB,
+  or on the size `MVM_OVH_FLAVOR` names,
   then deletes the snapshot on the way out,
    including when the clone fails.
+   A clone reads `--server-type` and refuses it,
+   before it snapshots anything,
+   because its disk is the snapshot's;
+   the refusal names `MVM_OVH_FLAVOR` as a clone's own size word.
    `destroy --all` sweeps snapshots carrying the prefix as a backstop.
 - **A create that cannot reach its instance deletes it** before reporting the
   failure,

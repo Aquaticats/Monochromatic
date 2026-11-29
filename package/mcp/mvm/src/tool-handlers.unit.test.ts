@@ -509,7 +509,11 @@ await describe({
             expect(create.callCount,).toBe(1,);
             // Absent optionals must not be forwarded as explicit `undefined`: a backend
             // that distinguishes "passed" from "absent" would take the wrong default.
-            expect(create.firstCall.args,).toEqual([{ name: 'dev-01', },],);
+            // The tool offers `server_type`, so a refusal from the create path names it.
+            expect(create.firstCall.args,).toEqual([{
+              name: 'dev-01',
+              overrideFlag: '`server_type`',
+            },],);
             expect(clone.callCount,).toBe(0,);
             expect(firstText(response,),).toBe(
               `VM dev-01 created and started.\n${SIZE_LINE}\nUse exec_in_vm to run commands inside it.`,
@@ -536,6 +540,7 @@ await describe({
               image: 'fedora',
               serverType: 'cx23',
               location: 'fsn1,nbg1',
+              overrideFlag: '`server_type`',
             },],);
           },
         },),
@@ -563,12 +568,12 @@ await describe({
           },
         },),
         it({
-          name: 'drops image and server_type when it clones instead of creating',
+          name: 'refuses server_type beside a source machine instead of dropping it',
           fn: async ctx => {
             const create = ctx.sinon.spy(fakeBackend, 'create',);
             const clone = ctx.sinon.spy(fakeBackend, 'clone',);
 
-            await createTool.handler({
+            const response = await createTool.handler({
               name: 'web-03',
               from: 'web-01',
               image: 'fedora',
@@ -576,14 +581,14 @@ await describe({
               backend: FAKE_BACKEND_KIND,
             },);
 
-            // A clone carries a source VM, so neither image nor server type can apply;
-            // forwarding them would promise a choice the backend cannot honour.
-            expect(clone.callCount,).toBe(1,);
-            expect(clone.firstCall.args,).toEqual([{
-              destination: 'web-03',
-              source: 'web-01',
-            },],);
+            // A clone boots its source's own disk and keeps its size, so a size named
+            // for it cannot be honoured. Refusing says so and names both words a clone's
+            // size can be named by; dropping it would hand back a machine of another size.
             expect(create.callCount,).toBe(0,);
+            expect(clone.callCount,).toBe(0,);
+            expect(firstText(response,),).toContain('cx23',);
+            expect(firstText(response,),).toContain('MVM_OVH_FLAVOR',);
+            expect(firstText(response,),).toContain('MVM_HCLOUD_SERVER_TYPE',);
           },
         },),
         it({
@@ -626,6 +631,7 @@ await describe({
               name: 'web-05',
               vcpus: 2,
               memoryGiB: 4,
+              overrideFlag: '`server_type`',
             },],);
           },
         },),
@@ -836,6 +842,7 @@ await describe({
             expect(arguments_,).toEqual({
               memoryGiB: 4,
               vcpus: 2,
+              overrideFlag: '`server_type`',
             },);
             expect(firstText(response,),).toBe(SIZE_ROWS.join('\n',),);
           },
@@ -857,6 +864,7 @@ await describe({
               image: 'ubuntu',
               location: 'fsn1',
               serverType: 'cx23',
+              overrideFlag: '`server_type`',
             },);
           },
         },),

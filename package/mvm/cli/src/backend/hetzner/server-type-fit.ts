@@ -14,9 +14,12 @@ import {
   describeSizeRequest,
   NEAREST_SIZES_NAMED,
   NoSizeFitsError,
+  overrideWords,
+  SERVER_TYPE_FLAG,
   type NearestSize,
   type SizeRequest,
 } from '../size-request.ts';
+import { SERVER_TYPE_ENV, } from './config.ts';
 import type { HetznerServerType, } from './types.ts';
 import {
   describeServerType,
@@ -30,7 +33,19 @@ import {
  How a caller names a server type outright, on the command line and in the
  environment.
  */
-const HETZNER_OVERRIDE_OPTIONS = '--server-type or MVM_HCLOUD_SERVER_TYPE';
+export const HETZNER_OVERRIDE_OPTIONS: string = overrideWords({
+  environmentVariable: SERVER_TYPE_ENV,
+  flag: SERVER_TYPE_FLAG,
+},);
+
+/**
+ How a person names the size a clone makes, which is the environment variable
+ alone: a clone takes no server type on the command line.
+ */
+export const HETZNER_CLONE_OVERRIDE_OPTIONS: string = overrideWords({
+  environmentVariable: SERVER_TYPE_ENV,
+  flag: undefined,
+},);
 
 /**
  The `cpu_type` a general-purpose plan carries: virtual CPUs shared with other
@@ -244,6 +259,9 @@ export function typesThatFit({
  
  @param shared - the shared-CPU types among `current`
  
+ @param overrideOptions - how the calling command can name a type outright, which
+ the refusal spells out
+ 
  @returns the refusal to throw
  
 @example
@@ -256,6 +274,7 @@ function noTypeFits({
   currency,
   current,
   locations,
+  overrideOptions,
   request,
   shared,
 }: {
@@ -263,6 +282,7 @@ function noTypeFits({
   readonly currency: string;
   readonly current: readonly HetznerServerType[];
   readonly locations: readonly string[];
+  readonly overrideOptions: string;
   readonly request: SizeRequest;
   readonly shared: readonly HetznerServerType[];
 },): NoSizeFitsError {
@@ -341,7 +361,7 @@ function noTypeFits({
     largest: (largest === undefined) ? '' : describeServerType(largest,),
     leftOut: current.length - shared.length,
     nearest,
-    overrideOptions: HETZNER_OVERRIDE_OPTIONS,
+    overrideOptions,
     place: `in ${locations.join(', ',)} on Hetzner`,
   },);
 }
@@ -356,6 +376,10 @@ function noTypeFits({
  @param currency - currency the account's prices are quoted in, `''` when unread
  
  @param locations - location codes the search ran in
+ 
+ @param overrideOptions - how the calling command can name a type outright, which
+ the refusal spells out; a command that parses no such option names only the
+ environment variable
  
  @param request - the floors the caller set
  
@@ -372,12 +396,14 @@ export function refusalFor({
   asked,
   currency,
   locations,
+  overrideOptions = HETZNER_OVERRIDE_OPTIONS,
   request,
   types,
 }: {
   readonly asked?: string;
   readonly currency: string;
   readonly locations: readonly string[];
+  readonly overrideOptions?: string;
   readonly request: SizeRequest;
   readonly types: readonly HetznerServerType[];
 },): NoSizeFitsError {
@@ -395,6 +421,7 @@ export function refusalFor({
     currency,
     current,
     locations,
+    overrideOptions,
     request,
     shared,
     ...((asked === undefined) ? {} : { asked, }),

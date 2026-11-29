@@ -303,6 +303,7 @@ fn run_the_removal_with(
             the_bound_slots_removal: &refusal,
             stop_units: &|_about: &crate::worktree_removal_stops_units::WorktreeAboutToGo| {},
         },
+        &crate::testing::an_arm_that_ends_nothing::TheArmThatEndsNothing,
     );
 }
 
@@ -1182,6 +1183,7 @@ fn a_prune_started_in_the_git_directory_restores_the_pointer() {
         words.as_slice(),
         isolated_overlay().as_slice(),
         None,
+        &crate::testing::an_arm_that_ends_nothing::TheArmThatEndsNothing,
     );
     assert_eq!(run, ForwardedRun::Ran(0), "the prune itself ends well");
     assert!(

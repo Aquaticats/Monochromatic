@@ -23,6 +23,8 @@ import {
   describeFloors,
   floorsInEffect,
   memoryGiBArgument,
+  overrideWords,
+  refuseNamedSizeOnClone,
   refuseSizeAndOverride,
   sizeRequest,
   vcpusArgument,
@@ -51,6 +53,7 @@ import {
   listSnapshots,
 } from './api-resources.ts';
 import {
+  FLAVOR_ENV,
   flavorOverride,
   validateOvhName,
 } from './config.ts';
@@ -101,6 +104,9 @@ const l = tagged({ tag: 'mvm', },);
  
  @param name - VM name without the mvm- prefix
  
+ @param overrideFlag - the option the calling command parses to name a size
+ outright, or omitted when it parses none
+ 
  @param serverType - per-invocation flavor name or identifier
  
  @param vcpus - fewest virtual CPUs the machine may have, or omitted
@@ -121,6 +127,7 @@ export async function ovhCreate({
   location,
   memoryGiB,
   name,
+  overrideFlag,
   serverType,
   vcpus,
 }: {
@@ -129,6 +136,7 @@ export async function ovhCreate({
   readonly memoryGiB?: number;
   readonly serverType?: string;
   readonly location?: string;
+  readonly overrideFlag?: string;
   readonly vcpus?: number;
 },): Promise<CreatedMachine> {
   validateOvhName(name,);
@@ -151,7 +159,10 @@ export async function ovhCreate({
   // ways reads nothing and creates nothing at all.
   refuseSizeAndOverride({
     override: flavorOverride(serverType,),
-    overrideOptions: '--server-type or MVM_OVH_FLAVOR',
+    overrideOptions: overrideWords({
+      environmentVariable: FLAVOR_ENV,
+      flag: overrideFlag,
+    },),
     request,
   },);
   /**
@@ -167,6 +178,7 @@ export async function ovhCreate({
     rl,
     ...((image === undefined) ? {} : { image, }),
     ...((location === undefined) ? {} : { location, }),
+    overrideFlag,
     ...((serverType === undefined) ? {} : { serverType, }),
   },);
   /**
@@ -199,6 +211,9 @@ export async function ovhCreate({
  
  @param memoryGiB - least memory asked for, in gibibytes, or omitted
  
+ @param overrideFlag - the option the calling command parses to name a size
+ outright, or omitted when it parses none
+ 
  @param serverType - size named outright, or omitted to let the floors decide
  
  @param vcpus - fewest virtual CPUs asked for, or omitted
@@ -216,6 +231,7 @@ export async function ovhSizes({
   image,
   location,
   memoryGiB,
+  overrideFlag,
   serverType,
   vcpus,
 }: SizesRequest,): Promise<SizesAnswer> {
@@ -238,6 +254,7 @@ export async function ovhSizes({
    Everything a create would make, read without making any of it.
    */
   const plan = await planOvhCreate({
+    overrideFlag,
     request,
     rl,
     ...((image === undefined) ? {} : { image, }),
@@ -305,6 +322,9 @@ export async function ovhSizes({
  
  @param destination - destination VM name without the mvm- prefix
  
+ @param serverType - size a caller named outright for the clone, which a clone
+ cannot be made at
+ 
  @param source - source VM name without the mvm- prefix
  
  @throws Error on an invalid name, a missing source, or a failed provision
@@ -316,11 +336,19 @@ export async function ovhSizes({
  */
 export async function ovhClone({
   destination,
+  serverType,
   source,
 }: {
   readonly destination: string;
+  readonly serverType?: string;
   readonly source: string;
 },): Promise<void> {
+  // Refused before the source is read, so a clone that cannot honour a size never
+  // snapshots anything that would bill for it.
+  refuseNamedSizeOnClone({
+    serverType,
+    words: OVH_CLONE_OVERRIDE_OPTIONS,
+  },);
   validateOvhName(destination,);
   /**
    Logger scoped to this clone so steps are namespaced.

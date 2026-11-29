@@ -248,6 +248,7 @@ pub(crate) fn the_end_of_the_run(
     forward: &CoordinatedForward,
     watch: Option<&TipWatch>,
     rules_mark: Option<&RulesTextMark>,
+    forced_arm: &dyn crate::foundation::the_holders_a_forced_removal_hands_over::TheHoldersAForceEnds,
 ) -> i32 {
     let code: i32 = match run {
         CoordinatedRun::Ran(code) => code,
@@ -271,6 +272,7 @@ pub(crate) fn the_end_of_the_run(
                         forward.arguments.as_slice(),
                         forward.overlay.as_slice(),
                         None,
+                        forced_arm,
                     ),
                 ),
             );
