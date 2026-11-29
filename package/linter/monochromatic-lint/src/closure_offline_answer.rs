@@ -550,7 +550,7 @@ pub(crate) fn unreadable_message(
             "because this package has no Cargo.lock and `--locked` forbids creating one. Create it with `cargo generate-lockfile --offline` in {directory}, which writes the lockfile and downloads nothing, and which this linter does not do"
         ),
         OfflineCause::LockFileStale => format!(
-            "because Cargo.lock no longer matches Cargo.toml and `--locked` forbids updating it. Update it with `cargo metadata --offline` in {directory}, this check's own command without `--locked`, which keeps every version the lockfile pins; `cargo update --offline` and `cargo generate-lockfile --offline` move versions the manifest did not ask to change, and this linter runs neither"
+            "because Cargo.lock no longer matches Cargo.toml and `--locked` forbids updating it. Update it with `cargo metadata --offline` in {directory}, this check's own command without `--locked`, which writes the lockfile and keeps every version it already pins, and which this linter does not do"
         ),
         OfflineCause::GitSourceUnpinned => format!(
             "because Cargo.lock pins no revision for the git source this answer names and `--locked` forbids writing one. Cargo resolves before it fetches, so `cargo fetch --locked` fails with the same refusal; run `cargo fetch` in {directory} without `--locked` with network access, which writes the lockfile and then the source, and which this linter does not do"

@@ -265,7 +265,7 @@ fn a_lockfile_state_names_the_command_that_writes_it() {
         (
             "lockfile the requirements outgrew",
             LOCK_WOULD_CHANGE,
-            "cargo update --offline",
+            "cargo metadata --offline",
         ),
     ];
     for (label, answer, command) in cases {
@@ -287,6 +287,30 @@ fn a_lockfile_state_names_the_command_that_writes_it() {
             !reason.contains("cargo fetch --locked"),
             "{label}: fetching fills neither state: {reason}"
         );
+        // What: the commands the message may not name, and the one it must.
+        // Why: `cargo update --offline` and `cargo generate-lockfile --offline` move a version the manifest
+        // did not ask to change, and `cargo metadata --offline` writes the lockfile and keeps every pin
+        // (measured 2026-11-29: 0.2.189 to 0.2.191 under the first two, 0.2.189 kept by the third).
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // expect(reason).not.toContain('cargo update --offline');
+        // expect(reason).toContain('cargo metadata --offline');
+        // ```
+        if label == "lockfile the requirements outgrew" {
+            assert!(
+                !reason.contains("cargo update --offline"),
+                "{label}: a command that moves an unrelated pin is not named: {reason}"
+            );
+            assert!(
+                !reason.contains("cargo generate-lockfile --offline"),
+                "{label}: the rewrite that moves every pin is not named: {reason}"
+            );
+            assert!(
+                reason.contains("cargo metadata --offline"),
+                "{label}: the command that keeps the pins is named: {reason}"
+            );
+        }
     }
 }
 
