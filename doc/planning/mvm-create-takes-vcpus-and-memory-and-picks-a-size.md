@@ -408,8 +408,9 @@ Issue 6664 recorded the older wording and is closed.
   the ones whose `vcpus` and `ram` are both at least the ask,
   priced by the public order catalogue,
   cheapest first,
-  and the first that boots a matching image is created (`package/mvm/cli/src/backend/ovh/provisioning.ts`,
-  `package/mvm/cli/src/backend/ovh/flavors.ts`).
+  and the first that boots a matching image is created (`package/mvm/cli/src/backend/ovh/create-plan.ts`,
+  `package/mvm/cli/src/backend/ovh/flavors.ts`);
+  that file is the resolution a create and the size listing both read.
   The price is read **once per create**,
   before the region loop,
   and a create that cannot read it falls back to the numbers alone and says so (`package/mvm/cli/src/backend/ovh/read-price-choice.ts`).
