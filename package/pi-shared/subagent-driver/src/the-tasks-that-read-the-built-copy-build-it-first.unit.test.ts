@@ -2,7 +2,8 @@
  The package's tasks that read the built copy build it before they read it, so a check never answers for a copy older than the
  sources it was asked about.
 
- 74 of the package's 77 unit test files import `../dist/final/node/index.mjs`, which is the copy the exports map names for a user of
+ 79 of the package's 82 unit test files import `../dist/final/node/index.mjs` by an import statement (counted 2026-11-28), which is
+ the copy the exports map names for a user of
  the package, and nothing but a build writes it. In a worktree whose copy was older than its sources, each task that reads it failed on
  files the branch never touched: on 2026-11-27 two test files failed to load with `SyntaxError: The requested module
  '../dist/final/node/index.mjs' does not provide an export named 'AGENT_SCRATCH_FOLDER_PARTS'` while the rest said nothing (issue
