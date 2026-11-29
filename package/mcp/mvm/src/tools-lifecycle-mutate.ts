@@ -126,7 +126,8 @@ export const createTool: ToolEntry = defineTool({
       }
       try {
         /**
-         Backend resolved from the optional `backend` arg, env, or default.
+         Backend this call names in its required `backend` argument; there is no default
+         to fall back on.
          */
         const backend = await backendFromArgs(args,);
         /**
@@ -234,7 +235,8 @@ export const destroyTool: ToolEntry = defineTool({
 
       try {
         /**
-         Backend resolved from the optional `backend` arg, env, or default.
+         Backend this call names in its required `backend` argument; there is no default
+         to fall back on.
          */
         const backend = await backendFromArgs(args,);
         if (all === true) {

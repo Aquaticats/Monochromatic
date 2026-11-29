@@ -55,7 +55,9 @@ const STAMP_FORMAT: &str = "%Y-%m-%dT%H:%M:%S%:z";
 /// const started = nowWithOffset();
 /// ```
 pub fn now_with_offset() -> String {
-    return jiff::ZonedDateTime::now().strftime(STAMP_FORMAT).to_string();
+    return jiff::ZonedDateTime::now()
+        .strftime(STAMP_FORMAT)
+        .to_string();
 }
 
 /// What:
