@@ -2904,31 +2904,53 @@ and a break planted in the same source was reported in the same run.
 ### Line breaks at no boundary
 
 `markdown/semantic-line-breaks-at-no-boundary` reports a line break inside a paragraph
-that stands where `markdown/semantic-line-breaks` finds no prose break-point character before it,
-and that rule reports nothing for one today.
+whose line ends at no prose break point.
 The class is the owner's answer of 2026-11-28,
 which lifted the hold on the semantic line break findings and let the class be built
 (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
 "The hold on the semantic line break findings is lifted").
 
+A line ends at a boundary when its last word ends at one of the rule's break points,
+and markup after that break point does not move the boundary:
+a line that ends a sentence and then carries a footnote reference (`.[^note]`)
+or an inline element (`.<sup>1</sup>`) is no break of this class,
+because the join its message would offer merges two sentences that no rule then reports.
+A line that ends in `e.g.`, `etc.` or `...` is a boundary here too,
+although `markdown/semantic-line-breaks` never breaks after an abbreviation or an ellipsis:
+the proposal counts that ending as a boundary and states the undercount it leaves,
+in the passage that defines a break at no boundary
+(`doc/planning/monochromatic-lint-a-line-break-at-no-semantic-boundary-is-or-is-not-a-finding.md`).
+
 A break is reported only when joining its two lines is one the shipped join's guards allow,
 within the host line's 120 characters,
 which is predicate `B` of
 `doc/planning/monochromatic-lint-a-line-break-at-no-semantic-boundary-is-or-is-not-a-finding.md`.
-That bound counts the marker and the indent the host file writes,
-so a Rust doc comment's joined line is measured as the comment's own line is.
+That bound counts the column the joined line is written at:
+the marker and the indent the host file writes before a Rust doc comment's text,
+the marker of a list item or a quotation the paragraph sits in,
+and the line's own indent,
+which the old hard wrap often left deeper than the paragraph's first continuation line.
 A break the join's other guards refuse is not reported:
 a hard break,
 a following line that opens a block construct,
 and a joined line at 120 characters or more.
+A continuation line of a block quote is refused by that construct guard,
+and so is a following line that starts with `<` or `|`:
+a join would have to delete a marker, so predicate `B` leaves those breaks out of the class.
 A paragraph `markdown/semantic-line-breaks` also reports a break in is walked like any other,
 because the class is the shape of a break and what a join can do with it.
+So is a footnote definition's own paragraph, and so is a paragraph that is one tag-like element,
+which that rule skips: the survey counted both kinds as breaks inside a paragraph.
 
 The rule carries an identifier of its own,
 which is why it reports at `warn` while `markdown/semantic-line-breaks` stays at `error`.
-Its message says the break is at no semantic boundary and that joining the two lines repairs it,
+Its message says the break is at no semantic boundary and that joining the two lines repairs this break,
 names both lines,
+says what a join leaves standing,
 and says the rule has no fix yet.
+What it leaves standing is a dash at the break, which stays in the joined line,
+and a later break of the same paragraph that the longer line can take past the 120 bound,
+which silences that break's own finding instead of repairing it.
 The finding sits at the break as a span of no length,
 which is the older rule's own shape,
 and one finding is printed for each break.
@@ -2981,6 +3003,11 @@ the first whitespace-separated token of the line's prose after any quote markers
 with every leading and trailing character that is neither alphanumeric nor a hyphen removed,
 compared without regard to ASCII case and lowered only for a word outside ASCII.
 So `And,` and `"which"` are permitted while `android` and `and--` are not.
+The two kinds a next line can name are read in the survey's order,
+which asks for a span before it asks for a word:
+a line that opens a span around a listed word,
+such as `` `and` something `` or `**or** follows`,
+is the reported span kind and not the permitted conjunction kind.
 
 Every other kind of break is reported like any other:
 the line after the break opens a code span,
@@ -2997,10 +3024,13 @@ which costs the finding about the line the report already names.
 
 The severity is the configuration's and not the rule's.
 This repository selects the rule at `warn`,
-so a finding of this class leaves a run's exit status at `0`,
-and `--max-warnings <N>` fails that run only when the count of warnings exceeds `N`,
+so a finding of this class leaves a run's exit status at `0`
+for a caller that passes no warning count.
+A caller that passes `--max-warnings <N>` fails its run when the count of warnings exceeds `N`,
 which `exit_status` in `src/run_output.rs` applies to every warning,
-`--quiet` and `--silent` included.
+`--quiet` and `--silent` included,
+so a task that passes `--max-warnings 0` fails on this class alone;
+`package/git-policy/cli`'s own `lint` task is such a caller.
 At `error` the same finding would fail the run with `1`.
 `--fix` changes nothing for a finding of this class.
 
