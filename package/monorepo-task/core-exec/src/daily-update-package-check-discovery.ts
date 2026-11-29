@@ -12,6 +12,7 @@ import {
 } from './daily-update-check-bounds.ts';
 import type {
   CheckKind,
+  ListedTask,
   PackageCheck,
 } from './daily-update-package-check-types.ts';
 
@@ -75,27 +76,27 @@ const PACKAGE_PATH_SEGMENTS = 3;
 const TASK_SEPARATOR = ':';
 
 /**
- Picks the checks out of the task names `mise tasks ls --all` prints.
+ Picks the checks out of the tasks `mise tasks ls --all --json` lists.
 
- @param taskNames - names such as `//package/a/b:lint:clippy`; root tasks and tasks that are no check are ignored
+ @param tasks - every task with what it runs; root tasks and tasks that are no check are ignored
 
  @returns one check per package and check task, ordered by package and then task
 
  @example
  ```ts
- checksFromTaskNames({ taskNames: ['//package/a/b:lint:clippy', '//package/a/b:build',], },); // one Rust check
+ checksFromTasks({ tasks: [{ name: '//package/a/b:lint:clippy', command: 'cargo clippy', },], },); // one Rust check
  ```
  */
-export function checksFromTaskNames({
-  taskNames,
+export function checksFromTasks({
+  tasks,
 }: {
-  readonly taskNames: readonly string[];
+  readonly tasks: readonly ListedTask[];
 },): readonly PackageCheck[] {
   /**
    Checks found so far.
    */
   const checks: PackageCheck[] = [];
-  for (const taskName of taskNames) {
+  for (const { name: taskName, } of tasks) {
     if (!taskName.startsWith(PACKAGE_TASK_PREFIX,))
       continue;
     /**

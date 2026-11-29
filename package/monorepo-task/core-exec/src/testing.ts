@@ -163,7 +163,9 @@ export {
 export {
   CHECK_PASS_DEADLINE_MS,
   RUST_CHECK_PARALLEL,
+  RUST_CHECK_TIMEOUT_MS,
   TYPESCRIPT_CHECK_PARALLEL,
+  TYPESCRIPT_CHECK_TIMEOUT_MS,
 } from './daily-update-check-bounds.ts';
 export { compareChecks, } from './daily-update-check-comparison.ts';
 export { runChecks, } from './daily-update-check-run.ts';
@@ -189,7 +191,7 @@ export {
   pnpmImporterMoves,
   toolchainLockMoves,
 } from './daily-update-lock-moves.ts';
-export { checksFromTaskNames, } from './daily-update-package-check-discovery.ts';
+export { checksFromTasks, } from './daily-update-package-check-discovery.ts';
 export type {
   CheckComparison,
   CheckEffects,
@@ -201,6 +203,7 @@ export type {
   GhResult,
   LockMove,
   MoveSource,
+  ListedTask,
   PackageCheck,
   PublishOutcome,
   RenderedIssue,

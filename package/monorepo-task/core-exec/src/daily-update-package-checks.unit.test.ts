@@ -16,12 +16,13 @@ import {
 import {
   cargoLockMoves,
   causeOf,
-  checksFromTaskNames,
+  checksFromTasks,
   compareChecks,
   dailyUpdateGroups,
   firstErrorOf,
   type CheckResult,
   type FirstError,
+  type ListedTask,
   NO_ERROR_IN_OUTPUT,
   issueMarker,
   MAXIMUM_MOVE_LINES,
@@ -36,7 +37,9 @@ import {
   CHECK_PASS_DEADLINE_MS,
   LISTED_ISSUE_LINES,
   RUST_CHECK_PARALLEL,
+  RUST_CHECK_TIMEOUT_MS,
   TYPESCRIPT_CHECK_PARALLEL,
+  TYPESCRIPT_CHECK_TIMEOUT_MS,
 } from '../dist/final/node/testing.mjs';
 import { parseNotificationLog, } from './daily-update-notification-recorder-fixture.ts';
 import {
@@ -74,6 +77,25 @@ function onlyFirst<Value,>(values: readonly Value[],): Value {
   if (value === undefined)
     throw new Error('the list is empty',);
   return value;
+}
+
+/**
+ The listing `mise tasks ls --all --json` makes for these task names, with no command text.
+
+ A task with no command text names neither the Rust toolchain nor `tsc`, so its check takes its kind from the task's
+ name; a control that wants the command to decide the kind gives one.
+
+ @param taskNames - full task names
+
+ @returns the listing
+ */
+function listingOf(taskNames: readonly string[],): readonly ListedTask[] {
+  return taskNames.map(function listed(name,) {
+    return {
+      name,
+      command: '',
+    };
+  },);
 }
 
 /**
@@ -218,7 +240,7 @@ const LOCK_AFTER: string = toolchainLock({ rust: 'nightly-2026-11-07', zig: '0.1
  @returns the result
  */
 function redResult(pass: string,): CheckResult {
-  const check: PackageCheck = onlyFirst(checksFromTaskNames({ taskNames: [`//${pass}:lint:clippy`,], },),);
+  const check: PackageCheck = onlyFirst(checksFromTasks({ tasks: listingOf([`//${pass}:lint:clippy`,],), },),);
   return {
     check,
     status: 'failed',
@@ -233,20 +255,20 @@ await describe({
   name: 'what the daily update reports about the packages it breaks',
   children: [
     describe({
-      name: checksFromTaskNames.name,
+      name: checksFromTasks.name,
       children: [
         it({
           name: 'gives a Rust crate its Clippy task and a TypeScript package its types task, and ignores other tasks',
           fn: async () => {
-            const checks = checksFromTaskNames({
-              taskNames: [
+            const checks = checksFromTasks({
+              tasks: listingOf([
                 '//package/a/b:lint:clippy',
                 '//package/a/b:build',
                 '//package/c/d:lint:types',
                 '//package/c/d:lint:oxlint',
                 '//package/e/f:build',
                 '//:lint:types',
-              ],
+              ],),
             },);
             expect(checks.map((check,) => [check.package, check.kind, check.task,],),).toEqual([
               ['package/a/b', 'rust', 'lint:clippy',],
@@ -257,12 +279,12 @@ await describe({
         it({
           name: 'checks both kinds of a package that has both tasks, in a stable order, with a finite time bound each',
           fn: async () => {
-            const checks = checksFromTaskNames({
-              taskNames: [
+            const checks = checksFromTasks({
+              tasks: listingOf([
                 '//package/z/z:lint:types',
                 '//package/a/b:lint:types',
                 '//package/a/b:lint:clippy',
-              ],
+              ],),
             },);
             expect(checks.map((check,) => `${check.package}:${check.task}`,),).toEqual([
               'package/a/b:lint:clippy',
@@ -339,7 +361,7 @@ await describe({
         it({
           name: 'names a check newly red only when it passed before and fails after',
           fn: async () => {
-            const check = onlyFirst(checksFromTaskNames({ taskNames: ['//package/a/b:lint:clippy',], },),);
+            const check = onlyFirst(checksFromTasks({ tasks: listingOf(['//package/a/b:lint:clippy',],), },),);
             /**
              Builds a result with a status.
              */
@@ -361,7 +383,7 @@ await describe({
         it({
           name: 'cannot tell when either side timed out, never ran or is missing, and says why',
           fn: async () => {
-            const check = onlyFirst(checksFromTaskNames({ taskNames: ['//package/a/b:lint:clippy',], },),);
+            const check = onlyFirst(checksFromTasks({ tasks: listingOf(['//package/a/b:lint:clippy',],), },),);
             const result = (status: CheckResult['status'],): CheckResult => ({ check, status, seconds: 1, });
             for (
               const [before, after,] of [
@@ -737,7 +759,7 @@ await describe({
               tracked: {},
               checks: Object.fromEntries(names.map((name,) => [name, { before: PASSES, after: PASSES, },],),),
             },);
-            const checks = checksFromTaskNames({ taskNames: names, },);
+            const checks = checksFromTasks({ tasks: listingOf(names,), },);
             const results = await runChecks({ effects: checkEffects, checks, deadlineAt: CHECK_PASS_DEADLINE_MS, log: () => undefined, },);
             expect(results.length,).toBe(checks.length,);
             expect(results.every((result,) => result.status === 'passed',),).toBe(true,);
@@ -761,7 +783,7 @@ await describe({
             },);
             const results = await runChecks({
               effects: checkEffects,
-              checks: checksFromTaskNames({ taskNames: names, },),
+              checks: checksFromTasks({ tasks: listingOf(names,), },),
               deadlineAt: 1,
               log: () => undefined,
             },);

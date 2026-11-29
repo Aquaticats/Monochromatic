@@ -8,7 +8,7 @@
 import { CHECK_PASS_DEADLINE_MS, } from './daily-update-check-bounds.ts';
 import { FILE_NOT_THERE, } from './daily-update-file-absence.ts';
 import { runChecks, } from './daily-update-check-run.ts';
-import { checksFromTaskNames, } from './daily-update-package-check-discovery.ts';
+import { checksFromTasks, } from './daily-update-package-check-discovery.ts';
 import type {
   BeforeUpdate,
   CheckEffects,
@@ -136,7 +136,7 @@ export async function checkBeforeUpdate({
   /**
    Checks of every package.
    */
-  const checks = checksFromTaskNames({ taskNames: await checkEffects.listCheckTaskNames(), },);
+  const checks = checksFromTasks({ tasks: await checkEffects.listTasks(), },);
   effects.log(`checking ${checks.length} package checks before the update`,);
   return {
     headBefore,

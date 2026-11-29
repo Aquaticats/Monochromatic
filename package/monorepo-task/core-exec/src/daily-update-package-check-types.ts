@@ -13,6 +13,22 @@
 export type CheckKind = 'rust' | 'typescript';
 
 /**
+ One `mise` task as `mise tasks ls --all --json` lists it, reduced to the two things the checks are found by: its
+ name and the commands it runs.
+ */
+export type ListedTask = {
+  /**
+   Full task name, for example `//package/git-policy/cli.fuzz:lint:types`.
+   */
+  readonly name: string;
+  /**
+   What the task runs: the shell it runs with and every line of its `run`, joined by newlines; empty for a task that
+   names none, such as one that only declares `depends`.
+   */
+  readonly command: string;
+};
+
+/**
  One check of one package, run through the package's own `mise` task.
  */
 export type PackageCheck = {
@@ -228,9 +244,9 @@ export type GhResult = {
  */
 export type CheckEffects = {
   /**
-   Names of every task of every package, as `mise tasks ls --all` prints them (`//package/x/y:task`).
+   Every task of every package, as `mise tasks ls --all --json` lists them (`//package/x/y:task`).
    */
-  readonly listCheckTaskNames: () => Promise<readonly string[]>;
+  readonly listTasks: () => Promise<readonly ListedTask[]>;
   /**
    Runs one check within its time bound and reports how it ended.
    */
