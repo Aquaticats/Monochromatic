@@ -64,9 +64,11 @@ export const plants: readonly Plant[] = [
   {
     name: 'a separated global value is not consumed',
     file: 'package/git-policy/cli/src/native/invocation/global_arguments.rs',
+    // The second line is context, not the defect: `is_value = true;` alone occurs twice in this file, here and in the
+    // walk that notes a changed environment, so the plant names the line the `-C` reader follows (measured 2026-11-29).
     edits: [{
-      from: 'is_value = true;',
-      to: 'is_value = false;'
+      from: 'is_value = true;\n        if argument != b"-C" {',
+      to: 'is_value = false;\n        if argument != b"-C" {'
     }],
   },
   {
