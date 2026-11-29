@@ -32,7 +32,8 @@ MCP server that exposes [mvm](../../mvm/cli/) VM management operations to AI age
    which are the ways this tool has;
    `run_in_vm` takes no size word at all,
    so its refusal names the variable alone.
-   The answer names the size the machine was made with, in the line the CLI
+   The answer names the size the machine was made with,
+   in the line the CLI
    prints for the same create,
    because a caller that never sees that line would otherwise learn only that
    something was created.
