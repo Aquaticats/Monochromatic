@@ -42,11 +42,10 @@
 //!  "An unforced removal of an unmounted clone refuses,
 //! where no run of the removal read it while it was mounted"),
 //!  and a scene that means to reach a proof's own refusal carries one force,
-//!  which is the force that refusal names because it passes only the states the
-//!  removal answers for itself.
+//!  which is the force that refusal names,
+//!  because it passes only the states the removal answers for itself.
 //!  The way not taken is mounting the clone at its slot before those scenes:
-//!  it costs a mount handler's sweep for a clone the arm would then have to put
-//!  back between scenes,
+//!  it costs a mount handler's sweep for a clone the arm would have to put back between scenes,
 //!  and it reaches no proof either while the slot's registration holds no index
 //!  for Git's cleanliness proof to read,
 //!  because the slot is added with `--no-checkout`.
@@ -123,12 +122,12 @@ const ACCOUNT_HOME: &str = "/root";
 const PIN: &str = "/var/lib/monochromatic-git-policy-cli/user-cache-pin";
 
 /// What:
-///  The forces a scene's command carries, in Git's own spelling.
+///  The forces a scene's command carries,
+///  in Git's own spelling.
 /// Why:
 ///  A scene is about one refusal,
 ///  and the force count is what decides which refusals a command reaches,
-///  so the count stands at the scene's own call rather than inside the helper
-///  every refusing scene shares.
+///  so the count stands at the scene's own call and never inside this helper.
 const NO_FORCE: &[&str] = &[];
 
 /// One force,
@@ -221,14 +220,14 @@ fn said_of(output: &Output) -> String {
 ///  Every refusing scene asks the same command and reads a different stop,
 ///  and a command that ran Git instead would have changed the slot.
 ///  A scene about the removal's proof carries one force,
-///  because the clone stands unmounted from its slot until the last scene
-///  attaches it and an unforced removal refuses there before any proof runs,
-///  while one force passes exactly the states the removal answers for itself
+///  because the clone stands unmounted from its slot until the last scene attaches it,
+///  and an unforced removal refuses there before any proof runs;
+///  one force passes exactly the states the removal answers for itself
 ///  (`SPEC.md`,
 ///  "No force refuses Git's cleanliness refusal and the two states the answers added,
-///  and it refuses the removal of a clone unmounted from its slot";
-///  `doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
-///  "Two force does everything. One force - you pick.").
+///  and it refuses the removal of a clone unmounted from its slot").
+///  The owner's answer of 2026-11-28 makes the count a person's choice,
+///  and this arm picks the one the refusals name.
 ///  A proof's own refusal refuses at every count,
 ///  and the scene that meets the unmounted refusal carries none.
 fn the_stopped_removal(
