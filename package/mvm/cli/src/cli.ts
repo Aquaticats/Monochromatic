@@ -205,6 +205,23 @@ async function dispatch(): Promise<void> {
     }
   }
   else if (args.cmd
+    === 'sizes') {
+    /**
+     What a create with these arguments would take, read through the create's own
+     resolution and printed without making anything.
+     */
+    const answer = await backend.sizes({
+      ...(args.image !== undefined ? { image: args.image, } : {}),
+      ...(args.serverType !== undefined ? { serverType: args.serverType, } : {}),
+      ...(args.location !== undefined ? { location: args.location, } : {}),
+      ...(args.vcpus !== undefined ? { vcpus: args.vcpus, } : {}),
+      ...(args.memoryGiB !== undefined ? { memoryGiB: args.memoryGiB, } : {}),
+    },);
+    for (const line of answer.lines) {
+      console.log(line,);
+    }
+  }
+  else if (args.cmd
     === 'shell')
     await backend.shell({ name: args.name, },);
   else if (args.cmd
@@ -306,9 +323,10 @@ async function dispatch(): Promise<void> {
   }
   else {
     /**
-     Execution result from the ephemeral VM.
+     The ephemeral VM's answer: the command's output, and the line naming the size
+     of the machine it ran in, which the backend logged as it made the machine.
      */
-    const result = await backend.run({
+    const { result, } = await backend.run({
       command: args.command,
       ...(args.from !== undefined ? { from: args.from, } : {}),
       ...((args.vcpus === undefined) ? {} : { vcpus: args.vcpus, }),

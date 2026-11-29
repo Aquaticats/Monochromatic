@@ -641,6 +641,9 @@ pub fn check_event_path(data: &[u8]) {
             path: Some(path.clone()),
             location: None,
             fix_available: false,
+            // `None` is the absent variant of "a commit's answer or nothing": a `markdown-autofix` hint never says
+            // what a commit does with the bytes, so this finding carries no answer to say.
+            commit_correction: None,
         }),
     );
     assert!(

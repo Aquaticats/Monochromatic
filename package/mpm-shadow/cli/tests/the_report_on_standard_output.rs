@@ -26,12 +26,17 @@ use std::time::{
 };
 
 /// Imports the safe descriptor calls the crate already uses,
-/// so the stream a command meets is a real pipe another process left non-blocking.
+/// so the stream a command meets is a real pipe another process left non-blocking,
+/// and the call that says how much a pipe holds,
+/// which an arm that leaves a chosen room free needs.
 use rustix::fs::{
     OFlags,
     fcntl_setfl,
 };
-use rustix::pipe::pipe;
+use rustix::pipe::{
+    fcntl_getpipe_size,
+    pipe,
+};
 
 /// Imports the status a verb ends with when its only product did not reach its stream.
 use mpm_shadow::constants::THE_REPORT_WAS_LOST_EXIT_CODE;
@@ -111,7 +116,7 @@ impl Fixture {
     fn new(stale_crates: usize) -> Fixture {
         let directory =
             tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR")).expect("make a fixture root");
-        for under in ["home", "work/sub", "emptybin"] {
+        for under in ["home", "work/sub", "emptybin", "data", "config"] {
             fs::create_dir_all(directory.path().join(under)).expect("make the fixture's folders");
         }
         fs::write(directory.path().join("work").join(PLAN_FILE_NAME), PLAN)
@@ -154,6 +159,51 @@ impl Fixture {
     }
 
     /// What:
+    /// The directory a tool's version lives in under the toolchain root.
+    /// Why:
+    /// The observers of the archive and `go` routes read a version directory and its programs,
+    /// so an arm that needs a tool in sync plants them here.
+    fn version_directory(
+        &self,
+        tool: &str,
+        version: &str,
+    ) -> PathBuf {
+        return self.toolchain().join(tool).join(version);
+    }
+
+    /// What:
+    /// The toolchain root a repository scope installs into,
+    /// which is `$XDG_DATA_HOME/monochromatic-dev/toolchain`.
+    /// Why:
+    /// `prune --toolchain` reads the versions under it,
+    /// so an arm that plants a version no lock names plants it here.
+    fn toolchain(&self) -> PathBuf {
+        return self
+            .directory
+            .path()
+            .join("data")
+            .join("monochromatic-dev")
+            .join("toolchain");
+    }
+
+    /// What:
+    /// Makes the work tree a git repository.
+    /// Why:
+    /// `prune --toolchain` asks git for the repository's worktrees before it deletes anything,
+    /// because another checkout's lock may name a version this one does not.
+    fn git_init(&self) {
+        let status = Command::new("git")
+            .args(["init", "--quiet"])
+            .current_dir(self.directory.path().join("work"))
+            .env_clear()
+            .env("HOME", self.directory.path().join("home"))
+            .env("PATH", "/usr/bin:/bin")
+            .status()
+            .expect("start git init in the fixture's work tree");
+        assert!(status.success(), "the fixture's work tree became a git repository");
+    }
+
+    /// What:
     /// A command of the built binary in this tree,
     /// with nothing inherited from the caller.
     /// Why:
@@ -169,6 +219,8 @@ impl Fixture {
             .current_dir(self.work())
             .env_clear()
             .env("HOME", self.directory.path().join("home"))
+            .env("XDG_DATA_HOME", self.directory.path().join("data"))
+            .env("XDG_CONFIG_HOME", self.directory.path().join("config"))
             .env("CARGO_HOME", self.cargo())
             .env("PATH", "/usr/bin:/bin");
         return command;
@@ -517,4 +569,258 @@ fn a_stream_nobody_reads_costs_the_wait_once_however_many_lines_the_command_prin
             "round {round}: {many} lines cost {slower_arm:.3} s and {few} lines cost {smaller_arm:.3} s, so the wait is paid once and not once per line"
         );
     }
+}
+
+/// What:
+/// A `list` report standard output refused ends non-zero even when every tool is in sync.
+/// Why:
+/// The `list` arm above runs over a fixture that drifts,
+/// so its status is 1 whether or not the report arrived and it cannot show the lost-report status
+/// (the second-pass read of `0.2.7-alpha.23`,
+/// L2).
+/// Here both of the plan's tools are planted where their observers look,
+/// so the only thing that can make the command end non-zero is the report that did not arrive.
+#[test]
+fn a_list_report_a_refused_standard_output_did_not_take_ends_non_zero_when_every_tool_is_in_sync() {
+    let fixture = Fixture::new(0);
+    fixture.sign_lock();
+    let archive: PathBuf = fixture.version_directory("bin", "0.29.4");
+    fs::create_dir_all(&archive).expect("plant the archive tool's version directory");
+    let golang: PathBuf = fixture.version_directory("go", "1.23.4").join("bin");
+    fs::create_dir_all(&golang).expect("plant the Go toolchain's bin folder");
+    fs::write(golang.join("go"), b"#!/bin/sh\n").expect("write the go program");
+    let mut permissions = fs::metadata(golang.join("go"))
+        .expect("read the program")
+        .permissions();
+    std::os::unix::fs::PermissionsExt::set_mode(&mut permissions, 0o755);
+    fs::set_permissions(golang.join("go"), permissions).expect("make the program executable");
+    let whole = fixture
+        .command(&["list"])
+        .output()
+        .expect("run mpm-shadow list");
+    assert_eq!(
+        whole.status.code(),
+        Some(0),
+        "the fixture is in sync, so `list` ends 0 when its report arrives: {}",
+        String::from_utf8_lossy(&whole.stderr)
+    );
+    let output = fixture
+        .command(&["list"])
+        .stdout(Stdio::from(a_stream_that_refuses_every_byte()))
+        .output()
+        .expect("run mpm-shadow list");
+    assert_eq!(
+        output.status.code(),
+        Some(THE_REPORT_WAS_LOST_EXIT_CODE),
+        "the only thing that changed is the stream, so the lost report is the status: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let said: String = String::from_utf8_lossy(&output.stderr).to_string();
+    assert!(
+        said.contains("the report on standard output did not reach it whole"),
+        "standard error names the report that was lost: {said}"
+    );
+}
+
+/// What:
+/// A non-blocking pipe filled until `room` bytes of it are free,
+/// its read end kept by the control.
+/// Why:
+/// The arm below needs a stream that refuses one line and takes a later one,
+/// which no blocking stream can do:
+/// a write of a line larger than the room answers "not now" while a shorter line that follows fits.
+fn a_pipe_with_room_for(room: usize) -> (std::fs::File, std::fs::File) {
+    let (reading, writing) = pipe().expect("make a pipe");
+    // What: the whole of what the pipe holds.
+    // Why: the filler must leave `room` bytes free at the end of the ring,
+    //  which is where the next write goes; a hole made by draining the full pipe does not,
+    //  because the kernel then answers "not now" to a write that would fit in it (measured 2026-11-28
+    //  on this machine's 64 KiB pipe: 275 bytes drained from a full pipe, and a 257-byte write refused).
+    let capacity: usize = fcntl_getpipe_size(&writing).expect("ask the pipe how much it holds");
+    assert!(room <= capacity, "the room this arm asks for is less than the pipe holds");
+    fcntl_setfl(&writing, OFlags::NONBLOCK).expect("leave the writing end non-blocking");
+    let mut the_write_end: std::fs::File = std::fs::File::from(writing);
+    let filler: Vec<u8> = vec![b'f'; capacity - room];
+    let mut filled: usize = 0;
+    while filled < filler.len() {
+        match the_write_end.write(&filler[filled..]) {
+            Ok(count) if count > 0 => filled += count,
+            Ok(_) => panic!("the pipe took nothing and refused nothing part-way"),
+            Err(error) => panic!("the pipe refused the filler it had room for: {error}"),
+        }
+    }
+    return (std::fs::File::from(reading), the_write_end);
+}
+
+/// What:
+/// The two version directories a toolchain-prune arm plants,
+/// one under a long tool name and one under a short name,
+/// and the lines the verb prints for them.
+/// Why:
+/// The lines have to differ in length,
+/// so that a stream can refuse the first and take the last,
+/// and the lengths come from the command's own output rather than from a number typed here.
+fn two_version_directories_no_lock_names(fixture: &Fixture) -> Vec<String> {
+    for (tool, version) in [
+        ("monochromatic-tool-with-a-long-name", "0.1.0"),
+        ("tool-b", "0.2.0"),
+    ] {
+        fs::create_dir_all(
+            fixture
+                .toolchain()
+                .join("cargo")
+                .join(tool)
+                .join(version),
+        )
+        .expect("plant a version directory no lock names");
+    }
+    fixture.git_init();
+    let output = fixture
+        .command(&["prune", "--toolchain", "--dry-run"])
+        .output()
+        .expect("run mpm-shadow prune --toolchain --dry-run");
+    assert_eq!(
+        output.status.code(),
+        Some(0),
+        "the dry run over two version directories no lock names ends 0: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let printed: String = String::from_utf8_lossy(&output.stdout).to_string();
+    let lines: Vec<String> = printed.lines().map(str::to_string).collect();
+    assert_eq!(lines.len(), 2, "one line per version directory: {printed}");
+    assert!(
+        lines[0].len() > lines[1].len(),
+        "the first line is the longer one, so a stream can refuse it and take the last: {lines:?}"
+    );
+    return lines;
+}
+
+/// What:
+/// A toolchain-prune dry run whose first line the stream refused,
+/// and whose last line it took,
+/// ends non-zero and names the line that did not arrive.
+/// Why:
+/// A dry run's whole result is its lines,
+/// so a caller that received one of two must not read a 0:
+/// the released `0.2.7-alpha.23` followed its last line's fate alone and ended 0 here
+/// (the second-pass read of alpha.23,
+/// M1).
+/// The arms below differ only in the room the pipe has,
+/// and every length comes from the command's own first report.
+#[test]
+fn a_toolchain_prune_dry_run_whose_first_line_was_lost_ends_non_zero() {
+    let fixture = Fixture::new(0);
+    let lines: Vec<String> = two_version_directories_no_lock_names(&fixture);
+    // What: the room the pipe leaves free: the middle of the two line ends, counted from the command's own lines.
+    // Why: the first line is longer than this and is refused whole, while the last one fits.
+    let first_line_bytes: usize = lines[0].len() + 1;
+    let last_line_bytes: usize = lines[1].len() + 1;
+    assert!(
+        last_line_bytes < first_line_bytes,
+        "the last line is the shorter one, so a room between them refuses the first and takes the last"
+    );
+    let room: usize = (first_line_bytes + last_line_bytes) / 2;
+    let (mut reading, writing) = a_pipe_with_room_for(room);
+    let output = fixture
+        .command(&["prune", "--toolchain", "--dry-run"])
+        .stdout(Stdio::from(writing))
+        .output()
+        .expect("run mpm-shadow prune --toolchain --dry-run");
+    assert_eq!(
+        output.status.code(),
+        Some(THE_REPORT_WAS_LOST_EXIT_CODE),
+        "a lost line makes the dry run's report not whole, so the verb ends non-zero: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let said: String = String::from_utf8_lossy(&output.stderr).to_string();
+    assert!(
+        said.contains("the report line on standard output did not reach it whole"),
+        "standard error names the line that was lost: {said}"
+    );
+    fcntl_setfl(&reading, OFlags::NONBLOCK).expect("read the pipe without waiting");
+    let mut drained: Vec<u8> = Vec::new();
+    let mut chunk: Vec<u8> = vec![0; 4096];
+    loop {
+        match std::io::Read::read(&mut reading, &mut chunk) {
+            Ok(count) if count > 0 => drained.extend_from_slice(&chunk[..count]),
+            _ => break,
+        }
+    }
+    let text: String = String::from_utf8_lossy(&drained).to_string();
+    let delivered: &str = match text.find("would delete ") {
+        Some(start) => &text[start..],
+        None => panic!("the last line reached the pipe: {text:?}"),
+    };
+    assert_eq!(
+        delivered,
+        format!("{}\n", lines[1]),
+        "the line the stream had room for arrived whole and in order"
+    );
+    assert!(
+        !delivered.contains(&lines[0]),
+        "the line the stream refused is the one the failure names: {delivered:?}"
+    );
+}
+
+/// What:
+/// A toolchain-prune dry run whose lines all fit ends 0 with every line delivered,
+/// and one whose lines all were refused ends non-zero.
+/// Why:
+/// The two ends of the same rule:
+/// a change that made the status follow one line's fate would fail one of these,
+/// and the arm above needs both as controls.
+#[test]
+fn a_toolchain_prune_dry_run_ends_on_the_fate_of_every_line() {
+    let fixture = Fixture::new(0);
+    let lines: Vec<String> = two_version_directories_no_lock_names(&fixture);
+    let whole: usize = lines.iter().map(|line| return line.len() + 1).sum();
+    let (mut reading, writing) = a_pipe_with_room_for(whole);
+    let output = fixture
+        .command(&["prune", "--toolchain", "--dry-run"])
+        .stdout(Stdio::from(writing))
+        .output()
+        .expect("run mpm-shadow prune --toolchain --dry-run");
+    assert_eq!(
+        output.status.code(),
+        Some(0),
+        "a dry run whose every line fits ends 0: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert!(
+        output.stderr.is_empty(),
+        "nothing is said about lines the stream took: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    fcntl_setfl(&reading, OFlags::NONBLOCK).expect("read the pipe without waiting");
+    let mut drained: Vec<u8> = Vec::new();
+    let mut chunk: Vec<u8> = vec![0; 4096];
+    loop {
+        match std::io::Read::read(&mut reading, &mut chunk) {
+            Ok(count) if count > 0 => drained.extend_from_slice(&chunk[..count]),
+            _ => break,
+        }
+    }
+    let text: String = String::from_utf8_lossy(&drained).to_string();
+    for line in &lines {
+        assert!(
+            text.contains(line.as_str()),
+            "every line of the report reached the pipe: {line:?} in {text:?}"
+        );
+    }
+    let (refused_reading, refused_writing) = a_pipe_with_room_for(0);
+    let refused = fixture
+        .command(&["prune", "--toolchain", "--dry-run"])
+        .stdout(Stdio::from(refused_writing))
+        .output()
+        .expect("run mpm-shadow prune --toolchain --dry-run");
+    assert_eq!(
+        refused.status.code(),
+        Some(THE_REPORT_WAS_LOST_EXIT_CODE),
+        "a dry run whose every line was lost ends non-zero: {}",
+        String::from_utf8_lossy(&refused.stderr)
+    );
+    assert!(
+        refused_reading.metadata().is_ok(),
+        "the read end stayed open, so the refusals were \"not now\" rather than a broken pipe"
+    );
 }

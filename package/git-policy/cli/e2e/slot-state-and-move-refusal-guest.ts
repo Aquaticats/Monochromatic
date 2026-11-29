@@ -79,6 +79,8 @@ const ARM_TIMEOUT_MS = 900_000;
 const GUEST_VARIABLE = 'CLI_GIT_ZFS_SLOT_STATE_GUEST';
 /**
  The lines a run must find in the guest's arm log, one per class and per move arm plan step 12 runs.
+ The removal of the known unmounted clone is two markers, because the arm proves both answers: an unforced removal of a
+ clone unmounted from its slot refuses and names the one force that passes it, and that one force removes it.
  */
 const EXPECTED_MARKERS = [
   'SLOT-STATE mounted class=mounted managed clone dataset=',
@@ -94,7 +96,8 @@ const EXPECTED_MARKERS = [
   'MOVE-REFUSAL unmounted cause=bound',
   'MOVE-REFUSAL wrapper-unmounted cause=bound status=refused',
   'MOVE-REFUSAL unmounted git=succeeded',
-  'REMOVAL wrapper class=known-unmounted-clone status=removed clone=gone records=gone',
+  'REMOVAL wrapper class=known-unmounted-clone force=none status=refused clone=stands',
+  'REMOVAL wrapper class=known-unmounted-clone force=one status=removed clone=gone records=gone',
   'REMOVAL wrapper-through-a-shell-alias class=known-unmounted-clone status=removed clone=gone records=gone',
   'PRUNE-POINTER intact registration=kept',
   'PRUNE-POINTER restored registration=kept',

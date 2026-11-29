@@ -62,7 +62,7 @@
 //! export function stagingDirOf(versionDir: string): string
 //! export function hasCompleteMarker(dir: string): boolean
 //! export function writeCompleteMarker(dir: string, toolId: string, version: string, archiveSha256: string): void
-//! export function publishStaged(staging: string, finalDir: string, firstBin: string): 'here' | 'already-there'
+//! export function publishStaged(staging: string, finalDir: string, programs: string[]): 'here' | 'already-there'
 //! export function discardStaging(staging: string): void
 //! export function recoverLeftovers(versionDir: string, firstBin: string, olderVersion: AnOlderVersion, expected: CopyRecord | undefined): Recovered
 //! ```
@@ -179,8 +179,14 @@ pub(crate) use self::the_owner_of_a_hidden_sibling::{
 
 /// Imports `ToolchainError` from `super::error`.
 use super::error::ToolchainError;
-/// Imports `is_finished` from `super::published_archive`.
+/// Imports the question whether a version directory finished,
+/// which the child modules of this file ask through `super::is_finished`,
+/// from `super::published_archive`.
 use super::published_archive::is_finished;
+/// Imports the question whether a copy at a version's name is one a publish may keep,
+/// against every program the route declares,
+/// from `super::published_archive`.
+use super::published_archive::is_finished_holding;
 /// Imports `file_name_text` from `super::util`.
 use super::util::file_name_text;
 
@@ -354,10 +360,10 @@ fn the_rename(
 
 /// What:
 /// Makes the staged install the version directory.
-/// A copy already at the version's name that is finished
-/// (it carries the marker and still holds `first_bin` as an executable file,
-/// as `is_finished` checks)
-/// is kept,
+/// A copy already at the version's name that is finished is kept:
+/// it carries the marker,
+/// and every one of `programs` is still found in it as an executable file,
+/// which is the question `is_finished_holding` asks,
 /// because another run installed the same verified release meanwhile,
 /// and the staging directory is discarded;
 /// any other copy is replaced in one step where the file system can exchange two names,
@@ -378,21 +384,21 @@ fn the_rename(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function publishStaged(staging: string, finalDir: string, firstBin: string): Published  // throws
+/// export function publishStaged(staging: string, finalDir: string, programs: string[]): Published  // throws
 /// ```
 pub fn publish_staged(
     staging: &Path,
     final_dir: &Path,
-    first_bin: &str,
+    programs: &[String],
 ) -> Result<Published, ToolchainError> {
-    if is_finished(final_dir, first_bin) {
+    if is_finished_holding(final_dir, programs) {
         discard_path(staging);
         return Ok(Published::AlreadyThere);
     }
     if fs::symlink_metadata(final_dir).is_err() {
-        return move_the_finished_install(staging, final_dir, first_bin);
+        return move_the_finished_install(staging, final_dir, programs);
     }
-    return replace_the_copy_that_is_there(staging, final_dir, first_bin);
+    return replace_the_copy_that_is_there(staging, final_dir, programs);
 }
 
 /// What:
@@ -412,24 +418,24 @@ pub fn publish_staged(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function moveTheFinishedInstall(staging: string, finalDir: string, firstBin: string): Published  // throws
+/// function moveTheFinishedInstall(staging: string, finalDir: string, programs: string[]): Published  // throws
 /// ```
 fn move_the_finished_install(
     staging: &Path,
     final_dir: &Path,
-    first_bin: &str,
+    programs: &[String],
 ) -> Result<Published, ToolchainError> {
     reached_the_instant_before_the_name_is_given(staging, final_dir);
     if let Err(error) = the_rename(staging, final_dir, RenameRefused::GivesTheVersionItsName) {
         // Another run may have published this version in the instant since: the name is then finished, and nothing is
         // missing.
-        if is_finished(final_dir, first_bin) {
+        if is_finished_holding(final_dir, programs) {
             discard_path(staging);
             return Ok(Published::AlreadyThere);
         }
         // Another install put a copy there: this publish replaces it, as it replaces a copy that was there already.
         if fs::symlink_metadata(final_dir).is_ok() {
-            return replace_the_copy_that_is_there(staging, final_dir, first_bin);
+            return replace_the_copy_that_is_there(staging, final_dir, programs);
         }
         return Err(ToolchainError::failure(format!(
             "cannot move the finished install to {}: {error}; the finished copy this run holds is still at {}",
@@ -455,15 +461,15 @@ fn move_the_finished_install(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function replaceTheCopyThatIsThere(staging: string, finalDir: string, firstBin: string): Published  // throws
+/// function replaceTheCopyThatIsThere(staging: string, finalDir: string, programs: string[]): Published  // throws
 /// ```
 fn replace_the_copy_that_is_there(
     staging: &Path,
     final_dir: &Path,
-    first_bin: &str,
+    programs: &[String],
 ) -> Result<Published, ToolchainError> {
     if exchange_is_refused() {
-        return two_renames(staging, final_dir, first_bin);
+        return two_renames(staging, final_dir, programs);
     }
     // What: the answer the exchange gives: what a control planted, or the one call that changes the two names.
     // Why: the arm that meets an error outside the "cannot exchange" list has to be reachable from a control.
@@ -502,11 +508,11 @@ fn replace_the_copy_that_is_there(
                     final_dir.display()
                 ));
             }
-            return two_renames(staging, final_dir, first_bin);
+            return two_renames(staging, final_dir, programs);
         }
         Err(error) => {
             // The exchange changed neither name.
-            if is_finished(final_dir, first_bin) {
+            if is_finished_holding(final_dir, programs) {
                 discard_path(staging);
                 return Ok(Published::AlreadyThere);
             }
@@ -538,12 +544,12 @@ fn replace_the_copy_that_is_there(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function twoRenames(staging: string, finalDir: string, firstBin: string): Published  // throws
+/// function twoRenames(staging: string, finalDir: string, programs: string[]): Published  // throws
 /// ```
 fn two_renames(
     staging: &Path,
     final_dir: &Path,
-    first_bin: &str,
+    programs: &[String],
 ) -> Result<Published, ToolchainError> {
     let aside: PathBuf = replaced_dir_of(final_dir);
     // A leftover of a killed run with the same owner would block the rename.
@@ -568,7 +574,7 @@ fn two_renames(
     //  the version in the instant between this call's check and this rename.
     // Why: a finished copy is never replaced here: it goes back and this call's copy is dropped, the same answer as
     //  when the version's name was finished before this call started.
-    if is_finished(&aside, first_bin) {
+    if is_finished_holding(&aside, programs) {
         if let Err(error) = the_rename(&aside, final_dir, RenameRefused::PutsTheCopyBack) {
             return Err(ToolchainError::failure(format!(
                 "cannot put the finished install that was at {} back from {}: {error}; the finished copy this run holds is still at {}",
@@ -586,7 +592,7 @@ fn two_renames(
         //  this rename and the put-back below fail.
         // Why: the version is then finished by that install, so this call has nothing to put in place and nothing to
         //  restore, and the copies it holds are the leftovers a later install would only remove.
-        if is_finished(final_dir, first_bin) {
+        if is_finished_holding(final_dir, programs) {
             discard_path(staging);
             discard_path(&aside);
             return Ok(Published::AlreadyThere);

@@ -440,99 +440,88 @@ fn a_settled_unfilled_copy_writes_the_record_before_it_settles_the_claim() {
 }
 
 /// What:
-///  The stage a kill left is removed and the copy is made when the wrapper can tell nothing in it can be lost,
-/// and a container holding anything else is left where it is.
+///  The container the copy clears for itself,
+///  and the two it refuses to touch.
 /// Why:
 ///   A copy creates its container and then records the registration it fills,
-/// so a kill between the two leaves an empty container
-///  nothing in it can be lost from;
-/// an add killed before its copy ran leaves the same empty container at a name its own claim chose.
-/// Neither a folder holding an
-///  entry nothing proves the wrapper made,
-/// nor one whose binding names another worktree,
-/// is ever removed.
+/// so a kill between the two leaves an empty container nothing in it can be lost from;
+/// a container holding an entry nothing proves the copy made,
+/// and one whose binding names another worktree,
+/// are never the copy's to remove.
+/// These lines ask that judgement where it is made,
+/// because a command that meets such a stage also reaps it once the process that made it is proved gone
+/// (`worktree_copy_stage_reaping_proof_and_words.rs`),
+/// which is another question with its own control below.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(clearTheOwnStage(empty, destination)).toBe(true);
+/// expect(clearTheOwnStage(holding, destination)).toBe(false);
+/// ```
 #[test]
-fn a_stage_this_copy_left_is_removed_and_a_container_holding_anything_stays() {
-    // The empty container a kill between the container's creation and its binding record leaves.
+fn the_copy_clears_only_a_stage_it_proves_is_its_own() {
     let (root, repo, destination) = interrupted_add("owed-copy-stage");
     let common: PathBuf = repo.join(".git");
     let records: PathBuf = journal_root(common.as_path());
     let (container, _owner) = read_claim(claim_path_of(records.as_path()).as_path())
         .expect("claim")
         .expect("named");
+    // The empty container a kill between the container's creation and its binding record leaves.
     std::fs::create_dir(container.as_path()).expect("the stage the kill left");
     std::fs::set_permissions(
         container.as_path(),
         std::os::unix::fs::PermissionsExt::from_mode(0o700),
     )
     .expect("private stage");
-    let emptied: String = told_in(common.as_path(), destination.as_path());
     assert!(
-        !container.exists(),
-        "a container holding nothing can lose nothing, so it goes: {emptied}"
+        crate::worktree_copy_owed_copy_proofs::clear_the_own_stage(
+            container.as_path(),
+            destination.as_path()
+        )
+        .expect("asked"),
+        "a container holding nothing can lose nothing, so the copy clears it"
     );
-    assert_eq!(
-        std::fs::read(destination.join("cache/data")).expect("the ignored file arrived"),
-        b"payload",
-        "and the copy is made: {emptied}"
-    );
-    remove(root.as_path());
-    // A container holding an entry nothing proves the wrapper made is named and left, and no copy is written.
-    let (holding_root, holding_repo, holding_destination) =
-        interrupted_add("owed-copy-stage-holding");
-    let holding_common: PathBuf = holding_repo.join(".git");
-    let holding_records: PathBuf = journal_root(holding_common.as_path());
-    let (holding_container, _holding_owner) =
-        read_claim(claim_path_of(holding_records.as_path()).as_path())
-            .expect("claim")
-            .expect("named");
-    std::fs::create_dir_all(holding_container.join("payload")).expect("the stage the kill left");
+    assert!(!container.exists(), "and the container is gone");
+    // A container holding an entry nothing proves the copy made is not the copy's.
+    std::fs::create_dir_all(container.join("payload")).expect("the stage a kill left half filled");
     std::fs::set_permissions(
-        holding_container.as_path(),
+        container.as_path(),
         std::os::unix::fs::PermissionsExt::from_mode(0o700),
     )
     .expect("private stage");
-    std::fs::write(
-        holding_container.join("payload/mine.txt"),
-        b"a person's file",
-    )
-    .expect("a file nothing proves");
-    let kept: String = told_in(holding_common.as_path(), holding_destination.as_path());
+    std::fs::write(container.join("payload/mine.txt"), b"a person's file")
+        .expect("a file nothing proves");
     assert!(
-        holding_container.exists(),
-        "a container holding an entry nothing proves is the copy's own stays: {kept}"
-    );
-    assert!(
-        !holding_destination.join("cache/data").exists(),
-        "and no copy is written from a stage it could not clear"
+        !crate::worktree_copy_owed_copy_proofs::clear_the_own_stage(
+            container.as_path(),
+            destination.as_path()
+        )
+        .expect("asked"),
+        "a container holding an entry nothing proves is the copy's own is not cleared"
     );
     assert_eq!(
-        std::fs::read(holding_container.join("payload/mine.txt")).expect("the file stays"),
+        std::fs::read(container.join("payload/mine.txt")).expect("the file stays"),
         b"a person's file"
     );
-    // The binding a staging copy records first proves the container is its own.
-    let binding: Binding = crate::worktree_add_binding::bind_registration(
-        holding_common.as_path(),
-        holding_destination.as_path(),
-    )
-    .expect("bound")
-    .binding;
-    crate::worktree_copy_stage_binding::record_stage_binding(holding_container.as_path(), &binding)
-        .expect("recorded");
-    let made: String = told_in(holding_common.as_path(), holding_destination.as_path());
+    // The next command removes the folder all the same once the process that made it is proved gone, and the one after
+    // it makes the copy the add owes from the source rather than from the folder: the two questions are different, and
+    // the folder is no longer a name this copy has to clear.
+    let emptied: String = told_in(common.as_path(), destination.as_path());
     assert!(
-        !holding_container.exists(),
-        "the copy's own stage goes before the copy is made again: {made}"
+        !container.exists(),
+        "the stage of a proved-gone maker goes: {emptied}"
     );
+    let copied: String = told_in(common.as_path(), destination.as_path());
     assert_eq!(
-        std::fs::read(holding_destination.join("cache/data")).expect("the ignored file arrived"),
-        b"payload"
+        std::fs::read(destination.join("cache/data")).expect("the ignored file arrived"),
+        b"payload",
+        "and the copy is made from the source: {copied}"
     );
-    remove(holding_root.as_path());
+    remove(root.as_path());
 }
 
-/// The stage of another worktree's copy is never removed by the binding rule:
-/// a container whose binding names a destination that is not the one this copy fills stays.
+/// The stage of another worktree's copy is never cleared by this one,
+/// and the copy's own binding is what lets it clear a container holding a payload.
 #[test]
 fn a_stage_bound_to_another_destination_is_not_this_copy_s_own() {
     let (root, repo, destination) = interrupted_add("owed-copy-stage-other-binding");
@@ -558,15 +547,30 @@ fn a_stage_bound_to_another_destination_is_not_this_copy_s_own() {
             .binding;
     crate::worktree_copy_stage_binding::record_stage_binding(container.as_path(), &other_binding)
         .expect("recorded");
-    let kept: String = told_in(common.as_path(), destination.as_path());
     assert!(
-        container.exists(),
-        "a container bound to another destination is not this copy's: {kept}"
+        !crate::worktree_copy_owed_copy_proofs::clear_the_own_stage(
+            container.as_path(),
+            destination.as_path()
+        )
+        .expect("asked"),
+        "a container bound to another destination is not this copy's"
     );
+    assert!(container.exists(), "and it is left where it is");
+    let binding: Binding =
+        crate::worktree_add_binding::bind_registration(common.as_path(), destination.as_path())
+            .expect("bound")
+            .binding;
+    crate::worktree_copy_stage_binding::record_stage_binding(container.as_path(), &binding)
+        .expect("recorded");
     assert!(
-        !destination.join("cache/data").exists(),
-        "and nothing is written from it"
+        crate::worktree_copy_owed_copy_proofs::clear_the_own_stage(
+            container.as_path(),
+            destination.as_path()
+        )
+        .expect("asked"),
+        "a container bound to this copy's own destination is its own to clear"
     );
+    assert!(!container.exists(), "and it goes before the copy fills it");
     remove(root.as_path());
 }
 
