@@ -498,26 +498,61 @@ and its message names the package and the command that fixes the gap:
 ```
 
 The linter never fetches.
-It installs no toolchain:
+It installs no toolchain on `rustup` 1.28.1 and later:
 every process it starts through `cargo`,
 `rustc` or `rustup` carries `RUSTUP_AUTO_INSTALL=0`,
 the semantic engine's `rustc --print sysroot` among them,
-which `rustup` 1.28.1 and later read as "do not install the toolchain this directory's file names",
+which those releases read as "do not install the toolchain this directory's file names",
 and every `cargo` run is offline besides.
+`rustup` 1.27.1 and older read no such variable and install from `show`,
+so on those releases the variable changes nothing and this sentence does not hold.
 The variable stops more than a missing toolchain:
 `rustup` also adds the components and targets that a toolchain file lists,
 and Dylint's own `rustup` calls inherit it through `cargo dylint`,
 so an installed toolchain that lacks a listed component is reported by the build instead of completed.
 `0.5.2-alpha.27` covered the closure check and started the semantic engine's `rustc` without the variable;
 this round added it there.
+
 Dylint resolves the dependencies of every platform in a lockfile,
-so a package whose cargo cache is cold is skipped with the command that fills it:
-`cargo fetch --locked` in the package directory.
-A `cargo metadata --offline --locked` failure that says anything else,
-such as a manifest cargo cannot parse or a lockfile it refuses to update,
-fails that package at its `Cargo.toml` with status `2`,
-quoting cargo's first error line,
-because fetching fills no such gap.
+so `cargo metadata --offline --locked` decides whether a package is a skip or a check that could not be made.
+A gap the offline copy can fill is a skip with the command that fills it,
+and `doc/cargo-offline-failure-answers-2026-11-28/` holds the capture of each:
+
+- a crate the offline index holds no entry for,
+  and an archive the cache does not hold:
+  `cargo fetch --locked` in the package directory.
+- a git dependency whose database the cargo home does not hold,
+  whose answer names the dependency on its first line,
+  and `you are in the offline mode (--offline)` on its last:
+  the same command,
+  which fills the git database too.
+- a requirement no version the offline copy can see satisfies.
+  Cargo prints the same answer whether the cache lacks the version the lockfile pins
+  or the requirement is newer than the lockfile or than the vendored source,
+  so the message names both causes and both commands:
+  `cargo fetch --locked` for the cache,
+  and `cargo update` or a re-vendored source for the requirement.
+
+Anything else fails that package at its `Cargo.toml` with status `2`,
+quoting the whole of cargo's message,
+whose `help:` line is cargo's own remedy:
+
+- a package with no `Cargo.lock`.
+  Cargo creates one with the first command that resolves the package,
+  and the message names `cargo generate-lockfile --offline` and the directory to run it in,
+  because `cargo fetch --locked` can only fetch a lock that exists.
+- a lockfile that no longer matches the manifest,
+  which the same `--locked` forbids updating,
+  and which `cargo update --offline` writes.
+- a manifest cargo cannot parse,
+  a package outside the workspace its parent declares,
+  and any other answer.
+
+`0.5.2-alpha.29` read cargo's first error line only and took one phrase as a cold cache,
+so the git gap and the lockfile states were reported as a dependency this machine could not fetch,
+and a `--locked` package with no lockfile offered no command at all.
+This round reads the whole answer,
+and a coloured `CARGO_TERM_COLOR=always` answer is read without its escapes.
 The same holds for the Dylint driver,
 which `cargo dylint` keeps once per toolchain
 (in `DYLINT_DRIVER_PATH`,
@@ -532,7 +567,10 @@ when the driver is absent or older than `cargo-dylint`,
 resolves a throwaway crate that pins `dylint_driver` offline in a scratch directory under the per-user cache directory
 (`XDG_CACHE_HOME`,
 or `.cache` in the home directory).
-When that fails with cargo's own words that a crate or an index entry is not in the cache,
+When that fails with cargo's own words that a crate,
+an archive,
+an index entry,
+a git checkout or a version is not in the offline copy,
 every package of the library is skipped with the exact command that fills the caches,
 `env --unset=CARGO_NET_OFFLINE cargo dylint --path <library> --manifest-path <manifest> -- --locked`,
 which the owner runs once with network access,
@@ -542,7 +580,7 @@ such as a `cargo` rustup cannot choose or a manifest it cannot parse,
 is a check that could not be made instead:
 the cause is kept,
 and a package the run then leaves unchecked fails at its `Cargo.toml` with status `2`,
-quoting cargo's line.
+quoting the whole of cargo's message.
 The phrases that decide it are cargo's own,
 and `doc/cargo-offline-failure-answers-2026-11-28/README.md` records each with the offline failure it was captured
 from.
@@ -550,14 +588,17 @@ A library whose own `rust-toolchain.toml` names a toolchain this machine has not
 and the amendment of 2026-11-07 gives a missing prerequisite a skip:
 one warning finding per package,
 which names the library,
-quotes `rustup`'s own words,
+quotes `rustup`'s own words after the command that printed them,
 and gives the command that fills the gap.
 That command follows the kind of toolchain `rustup` names:
-`rustup toolchain install` in the library's directory for an official toolchain its file names,
+`rustup toolchain install` in the library's directory with no toolchain named for an official toolchain that directory
+selects,
+whether a toolchain file or `rustup override set` selects it,
 `rustup toolchain link` for a custom toolchain,
 which an install cannot create,
-and `rustup toolchain install` for this machine's default toolchain,
-which a directory that names no toolchain selects.
+and for this machine's default toolchain `rustup toolchain install` when rustup can install it,
+beside `rustup toolchain link` and `rustup default <toolchain>` for a default that names a linked custom toolchain,
+which an install cannot create either.
 No driver can exist for a toolchain that is not installed,
 so nothing of that library is checked and the record says so.
 The check takes that state from `rustup`'s own answer that one of those three toolchains is not installed,
@@ -582,8 +623,15 @@ Every other state is a check that could not be made:
   or the answer is empty;
 - no known driver directory,
   no known cache directory,
-  or a resolve probe that fails without saying that the cache is cold;
-- `cargo dylint --version` printed no readable version.
+  or a resolve probe that fails without naming a crate,
+  an archive or a version the offline copy lacks;
+- `cargo dylint --version` printed no readable version;
+- `rustc --print sysroot` failed,
+  printed no sysroot,
+  or did not start,
+  which the compiler check of the machine's own toolchain reports
+  (a `cargo` named by `MONOCHROMATIC_LINT_CARGO` is never asked,
+  because that program stands for the whole toolchain).
 
 Those states skip nothing and show only under `--debug`,
 and the packages of those libraries are run,
