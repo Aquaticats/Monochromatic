@@ -26,7 +26,6 @@ import {
   overrideWords,
   refuseNamedSizeOnClone,
   refuseSizeAndOverride,
-  SERVER_TYPE_FLAG,
   sizeRequest,
   vcpusArgument,
   type SizeRequest,
@@ -212,6 +211,9 @@ export async function ovhCreate({
  
  @param memoryGiB - least memory asked for, in gibibytes, or omitted
  
+ @param overrideFlag - the option the calling command parses to name a size
+ outright, or omitted when it parses none
+ 
  @param serverType - size named outright, or omitted to let the floors decide
  
  @param vcpus - fewest virtual CPUs asked for, or omitted
@@ -229,6 +231,7 @@ export async function ovhSizes({
   image,
   location,
   memoryGiB,
+  overrideFlag,
   serverType,
   vcpus,
 }: SizesRequest,): Promise<SizesAnswer> {
@@ -251,7 +254,7 @@ export async function ovhSizes({
    Everything a create would make, read without making any of it.
    */
   const plan = await planOvhCreate({
-    overrideFlag: SERVER_TYPE_FLAG,
+    overrideFlag,
     request,
     rl,
     ...((image === undefined) ? {} : { image, }),

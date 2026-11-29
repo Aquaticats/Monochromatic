@@ -222,6 +222,7 @@ async function dispatch(): Promise<void> {
       ...(args.location !== undefined ? { location: args.location, } : {}),
       ...(args.vcpus !== undefined ? { vcpus: args.vcpus, } : {}),
       ...(args.memoryGiB !== undefined ? { memoryGiB: args.memoryGiB, } : {}),
+      overrideFlag: SERVER_TYPE_FLAG,
     },);
     for (const line of answer.lines) {
       console.log(line,);

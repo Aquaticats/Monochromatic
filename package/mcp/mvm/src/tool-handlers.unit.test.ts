@@ -730,6 +730,7 @@ await describe({
             expect(arguments_,).toEqual({
               memoryGiB: 4,
               vcpus: 2,
+              overrideFlag: '`server_type`',
             },);
             expect(firstText(response,),).toBe(SIZE_ROWS.join('\n',),);
           },
@@ -751,6 +752,7 @@ await describe({
               image: 'ubuntu',
               location: 'fsn1',
               serverType: 'cx23',
+              overrideFlag: '`server_type`',
             },);
           },
         },),

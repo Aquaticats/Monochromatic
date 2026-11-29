@@ -106,6 +106,11 @@ export type SizesRequest = {
    */
   readonly memoryGiB?: number;
   /**
+   The option the calling command parses to name a size outright, or absent
+   when it parses none, so a refusal names only the ways that command has.
+   */
+  readonly overrideFlag?: string;
+  /**
    Size named outright, which makes the size rather than the floors decide.
    */
   readonly serverType?: string;

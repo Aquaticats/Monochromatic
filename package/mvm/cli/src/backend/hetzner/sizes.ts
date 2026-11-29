@@ -22,6 +22,7 @@ import {
   describeFloors,
   floorsInEffect,
   memoryGiBArgument,
+  overrideWords,
   refuseSizeAndOverride,
   sizeRequest,
   vcpusArgument,
@@ -39,12 +40,12 @@ import type {
 import { listServerTypes, } from './api-resources.ts';
 import {
   resolveLocations,
+  SERVER_TYPE_ENV,
   serverTypeOverride,
 } from './config.ts';
 import {
   refusalFor,
   typesThatFit,
-  HETZNER_OVERRIDE_OPTIONS,
 } from './server-type-fit.ts';
 import {
   hourlyPriceOfType,
@@ -119,6 +120,9 @@ function listingRow({
  
  @param memoryGiB - least memory asked for, in gibibytes, or omitted
  
+ @param overrideFlag - the option the calling command parses to name a type
+ outright, or omitted when it parses none
+ 
  @param serverType - type named outright, or omitted to let the floors decide
  
  @param vcpus - fewest virtual CPUs asked for, or omitted
@@ -135,6 +139,7 @@ function listingRow({
 export async function hetznerSizes({
   location,
   memoryGiB,
+  overrideFlag,
   serverType,
   vcpus,
 }: SizesRequest,): Promise<SizesAnswer> {
@@ -157,9 +162,13 @@ export async function hetznerSizes({
    The type a person named, or `''` when mvm picks one.
    */
   const explicitType = serverTypeOverride(serverType,);
+  const overrideOptions = overrideWords({
+    environmentVariable: SERVER_TYPE_ENV,
+    flag: overrideFlag,
+  },);
   refuseSizeAndOverride({
     override: explicitType,
-    overrideOptions: HETZNER_OVERRIDE_OPTIONS,
+    overrideOptions,
     request,
   },);
   /**
@@ -227,6 +236,7 @@ export async function hetznerSizes({
       asked: describeFloors(floors,),
       currency,
       locations,
+      overrideOptions,
       request: floors.request,
       types,
     },);
