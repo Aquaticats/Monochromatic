@@ -3243,20 +3243,94 @@ Beside them:
   (`gpc-gate-wrapper-next-alpha-on-9fde3faf8a-20261129T055457-0500.service`),
   and `0.6.1-alpha.56` follows a green verdict.
 
+A second list of five went out at 2026-11-29T06:06:42-05:00 and a third of two at 06:14:15,
+each from its own script in the same scratch folder:
+
+- `git-policy-cli-crate-split-the-libraries-stand-alone`,
+  on the plan's own branch name `refactor/git-policy-cli-split-libraries-stand-alone`:
+  item 5 of "Next" in `doc/planning/cli-git-source-layout-target-tree.md`.
+- `advisory-core-the-advisory-job-installs-nextest-and-the-linter-so-its-profile-can-be-green`;
+  it may dispatch `advisory-core.yml` on its own branch,
+  three times at most.
+  The hosted-runner proposal's gate read follows its merge.
+- `zfs-recipe-checks-run-with-a-disposable-home-and-leave-nothing-in-the-real-one` (issue 6716).
+- `mvm-cli-a-destroy-leaves-nothing-of-the-machine-under-the-accounts-vms-folder` (issue 6717).
+- `git-policy-cli-the-push-after-a-commit-refuses-a-branch-whose-upstream-has-another-name` (issue 6715),
+  a pick with the owner's veto open.
+- `git-policy-cli-a-worktree-removal-follows-git-without-a-force-in-four-states-whose-files-are-clean`,
+  by the owner's "Follow Git for four" of 2026-11-29.
+- `monochromatic-lint-the-closure-rule-runs-on-this-machine-its-library-built-with-the-locks-nightly-and-its-driver-warmed-by-the-lint-task`,
+  the Dylint proposal's first questions taken from the owner's recorded words,
+  a pick with the veto open.
+
+What ended and merged:
+
+- The round on issue 6707 ended at 06:14:41,
+  its report was read whole,
+  and it merged as `84cff1b0d7`:
+  every task of `package/mvm/cli` and `package/mcp/mvm` that reads a built copy builds it first.
+  It left two findings that are filed:
+  a second case of `cli-session-daemon.unit.test.ts` that the whole suite decides
+  (a comment on issue 6708,
+  and a note in that round's inbox),
+  and `lint:oxlint` red on `main` in both packages (issue 6718).
+  The 21 other packages with the same stale-copy defect are named in `doc/troubleshooting/typescript.md` and have no round yet.
+- The branch that makes `mvm` itself refuse a command naming no backend merged as `14185915d0`,
+  by the owner's answer.
+
+Releases of the morning:
+
+- `cargo-shadow` `0.1.5-alpha.23`,
+  published at 05:55:18;
+  the lock moved (`531791e390`) and the launcher prints that version.
+  Its dry run on the real build folder runs
+  (`cargo-shadow-alpha-23-lean-dry-run-2026-11-29.service`),
+  and its second pass runs.
+  The cleanup service stays stopped and disabled.
+- `mpm-shadow` `0.2.7-alpha.26`,
+  published at 05:59:24.
+  On this checkout its `list` and its `prune --managers --dry-run` print what the installed `0.2.7-alpha.25` prints,
+  status 0 each.
+  Its second pass runs,
+  and is read before the night's daily update installs the release.
+- The wrapper's `0.6.1-alpha.56`,
+  dispatched at 06:14:34 after the second gate ended green on `9fde3faf8a`
+  (`12931 tests run: 12931 passed (7 slow), 52 skipped`);
+  its bump commit is `1a5a5db0a8`.
+  Its second pass is owed once it is published.
+
+Seven Claude Sonnet reads run,
+each a same-vendor second pass:
+the route with the fewest minutes;
+the two releases named here;
+and the four proposals parked since 2026-11-27
+(the owed ignored-state copy,
+the order of worktree adds,
+the `GH009` refusal,
+and `cargo-shadow`'s bound on its Git calls),
+whose questions go to the owner once each read is back.
+
+The owner's answers of the morning,
+and what was done about each,
+are in `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`.
+
 Not started yet,
 each with its reason:
 
-- The crate split's next step,
-  item 5 of "Next" in `doc/planning/cli-git-source-layout-target-tree.md`
-  (`refactor/git-policy-cli-split-libraries-stand-alone`):
-  its brief needs "Changes so that a library stands alone" laid out by library first.
-- The round that installs `cargo nextest` and `monochromatic-lint` in the advisory job,
-  which the hosted-runner proposal's gate read waits for.
+- The driver suite's load-decided failures:
+  the record's newest part has to be read before a brief can name them.
+- The linter's own test image naming its base by ID:
+  after the round on the `0.5.2-alpha.31` read ends,
+  which works in the same package.
 - The fourteen stage folders under `.claude/worktrees/`:
   the installed wrapper names each as left by an interrupted add and not changed,
   because no record of the object its creation made stands beside its claim,
   so no release reaps them;
-  whether they are removed by hand is the owner's.
+  the gate read of the owed-copy proposal comes first,
+  then the owner.
+- The journal's larger cap is written and reads only at journald's next start:
+  `doc/troubleshooting/journald-50m-cap-of-cachyos-settings-drops-early-boot-lines-within-half-an-hour.md`
+  says what the next boot must show.
 
 Another session of the owner's commits to `main` in this checkout the same morning
 (records under `doc/troubleshooting/` and one line of `mise.toml`),
