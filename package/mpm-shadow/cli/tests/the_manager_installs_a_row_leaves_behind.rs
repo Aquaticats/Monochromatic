@@ -843,10 +843,24 @@ fn an_install_another_scopes_lock_still_names_is_not_removed() {
         "the run names the lock that still asks for each install: {left_text}"
     );
 
-    // `list` and `prune --managers --dry-run` read the same plan and say the same thing.
-    for arguments in [vec!["list"], vec!["prune", "--managers", "--dry-run"]] {
+    // `list` and `prune --managers --dry-run` read the same plan and say the same thing,
+    // and the dry run takes `--lock` for a clone git does not list.
+    let named_lock: Vec<String> = vec![
+        "prune".to_string(),
+        "--managers".to_string(),
+        "--dry-run".to_string(),
+        "--lock".to_string(),
+        other_lock.clone(),
+    ];
+    let runs: [Vec<String>; 3] = [
+        vec!["list".to_string()],
+        vec!["prune".to_string(), "--managers".to_string(), "--dry-run".to_string()],
+        named_lock,
+    ];
+    for arguments in runs {
+        let borrowed: Vec<&str> = arguments.iter().map(String::as_str).collect();
         fixture.forget_calls();
-        let said: Output = fixture.run(&fixture.root, &arguments);
+        let said: Output = fixture.run(&fixture.root, &borrowed);
         let said_text: String = text(&said.stdout) + &text(&said.stderr);
         assert_eq!(said.status.code(), Some(0), "{arguments:?}: {said_text}");
         assert!(

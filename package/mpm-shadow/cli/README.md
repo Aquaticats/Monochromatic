@@ -2616,7 +2616,7 @@ beside `.postinstall-links.json`.
   `RUSTUP_TOOLCHAIN`,
   a seven-day age and whether a process uses it,
   so the entry is forgotten and the line says whose retirement it is:
-  `forgot the record of the rustup toolchain nightly-2026-10-30 (it was installed for the row rust): a dated nightly toolchain is retired by `cargo-shadow lean` once no checkout pins it, so this tool leaves it alone`.
+  ``forgot the record of the rustup toolchain nightly-2026-10-30 (it was installed for the row rust): a dated nightly toolchain is retired by `cargo-shadow lean` once no checkout pins it, so this tool leaves it alone``.
   A rustup channel that is not a dated nightly (a numbered release,
   `stable`,
   the bare `nightly`,
