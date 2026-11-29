@@ -54,6 +54,27 @@ function projectPath(suffix: string,): string {
     .projectId,)}${suffix}`;
 }
 
+/**
+ Masks the project identifier inside a path, the only form a message or a log
+ line may carry.
+ 
+ @param path - API path holding the project identifier
+ 
+ @returns the path with the project identifier masked
+ 
+ @example
+ ```ts
+ maskedProjectPath(projectPath('/instance')); // '/v1/cloud/project/<project>/instance'
+ ```
+ */
+function maskedProjectPath(path: string,): string {
+  return maskProjectId({
+    path,
+    projectId: requireCredentials()
+      .projectId,
+  },);
+}
+
 //endregion Paths
 
 //region Answers
@@ -91,6 +112,95 @@ function describeBody({ value }: {
   return `a ${typeof value}`;
 }
 
+/**
+ Whether a body carries what this backend reads from one instance: the status a
+ wait follows, and the address list the caller reads once it answers running.
+
+ A body that is an object of another shape is refused in the same breath as one
+ that is not an object at all: a wait that read a status out of a body which does
+ not hold one would follow nothing, and its deadline would end a machine the
+ provider had answered for.
+ 
+ @param value - decoded body, as the API sent it
+ 
+ @returns whether the body is the instance this backend reads
+ 
+ @example
+ ```ts
+ isInstanceBody({ value: { status: 'ACTIVE', ipAddresses: [] } }); // true
+ ```
+ */
+function isInstanceBody({ value }: {
+  readonly value: unknown;
+},): boolean {
+  if (!isObjectBody(value,)) {
+    return false;
+  }
+  if (!('status' in value)) {
+    return false;
+  }
+  if ((typeof value.status) !== 'string') {
+    return false;
+  }
+  if (!('ipAddresses' in value)) {
+    return false;
+  }
+  return Array.isArray(value.ipAddresses,);
+}
+
+/**
+ Whether a body carries the status a wait for an image follows. The rest of an
+ image is read elsewhere and nowhere by a wait.
+ 
+ @param value - decoded body, as the API sent it
+ 
+ @returns whether the body is the image this backend reads
+ 
+ @example
+ ```ts
+ isImageBody({ value: { status: 'active' } }); // true
+ ```
+ */
+function isImageBody({ value }: {
+  readonly value: unknown;
+},): boolean {
+  if (!isObjectBody(value,)) {
+    return false;
+  }
+  if (!('status' in value)) {
+    return false;
+  }
+  return (typeof value.status) === 'string';
+}
+
+/**
+ Whether a body is an object this backend may read fields from, which a list is
+ not: a list belongs to a read that expects a listing.
+
+ The value arrives positionally rather than in an object because a type predicate
+ cannot name a binding a destructuring pattern introduced, and this one has to
+ narrow what its caller reads.
+ 
+ @param value - decoded body, as the API sent it
+ 
+ @returns whether the body is an object and not a list
+ 
+ @example
+ ```ts
+ isObjectBody({ status: 'ACTIVE' }); // true
+ isObjectBody([]); // false
+ ```
+ */
+function isObjectBody(value: unknown,): value is object {
+  if ((typeof value) !== 'object') {
+    return false;
+  }
+  if (value === null) {
+    return false;
+  }
+  return !Array.isArray(value,);
+}
+
 //endregion Answers
 
 //region Instances
@@ -125,11 +235,7 @@ export async function listInstances(): Promise<readonly OvhInstance[]> {
     throw new OvhUnreadableAnswerError({
       detail: `the listing's body is ${describeBody({ value: listed, },)}, not the array of instances this backend reads`,
       method: 'GET',
-      path: maskProjectId({
-        path,
-        projectId: requireCredentials()
-          .projectId,
-      },),
+      path: maskedProjectPath(path,),
     },);
   }
   return listed as readonly OvhInstance[];
@@ -142,20 +248,38 @@ export async function listInstances(): Promise<readonly OvhInstance[]> {
  
  @returns the instance as it stands now
  
+ @throws {@link OvhUnreadableAnswerError} when the answer is not the instance this
+ backend reads, so a wait never follows a status out of a body that holds none
+ 
  @example
  ```ts
  const instance = await getInstance({ instanceId: 'abc' });
  ```
  */
-export function getInstance({
+export async function getInstance({
   instanceId,
 }: {
   readonly instanceId: string;
 },): Promise<OvhInstance> {
-  return ovhRequest<OvhInstance>({
+  /**
+   Path of one instance of the project, which every message about it names.
+   */
+  const path = projectPath(`/instance/${encodeURIComponent(instanceId,)}`,);
+  /**
+   Answer as the API sent it, before it is known to be the instance this backend reads.
+   */
+  const read = await ovhRequest<OvhInstance>({
     method: 'GET',
-    path: projectPath(`/instance/${encodeURIComponent(instanceId,)}`,),
+    path,
   },);
+  if (!isInstanceBody({ value: read, },)) {
+    throw new OvhUnreadableAnswerError({
+      detail: `the instance's body is ${describeBody({ value: read, },)}, not the instance this backend reads`,
+      method: 'GET',
+      path: maskedProjectPath(path,),
+    },);
+  }
+  return read;
 }
 
 /**
@@ -284,26 +408,45 @@ export function listImages({
 
 /**
  Reads one image, from `GET /cloud/project/{serviceName}/image/{imageId}`.
- Used when an instance's own copy of its image carries no login user.
+ Used when an instance's own copy of its image carries no login user, and by the
+ clone's wait for its snapshot.
  
  @param imageId - image identifier, a system image or a snapshot
  
  @returns the image
+ 
+ @throws {@link OvhUnreadableAnswerError} when the answer is not the image this
+ backend reads, so a wait never follows a status out of a body that holds none
  
  @example
  ```ts
  const image = await getImage({ imageId: 'abc' });
  ```
  */
-export function getImage({
+export async function getImage({
   imageId,
 }: {
   readonly imageId: string;
 },): Promise<OvhImage> {
-  return ovhRequest<OvhImage>({
+  /**
+   Path of one image of the project, which every message about it names.
+   */
+  const path = projectPath(`/image/${encodeURIComponent(imageId,)}`,);
+  /**
+   Answer as the API sent it, before it is known to be the image this backend reads.
+   */
+  const read = await ovhRequest<OvhImage>({
     method: 'GET',
-    path: projectPath(`/image/${encodeURIComponent(imageId,)}`,),
+    path,
   },);
+  if (!isImageBody({ value: read, },)) {
+    throw new OvhUnreadableAnswerError({
+      detail: `the image's body is ${describeBody({ value: read, },)}, not the image this backend reads`,
+      method: 'GET',
+      path: maskedProjectPath(path,),
+    },);
+  }
+  return read;
 }
 
 //endregion Flavors and images

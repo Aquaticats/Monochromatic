@@ -123,6 +123,67 @@ the credentials are what to fix,
 or the rights the consumer key holds,
 or the project identifier.
 
+## What the waits over one machine and one image do now
+
+The destroy's wait was one of three waits of this backend that read provider state on their own.
+The other two are the create's,
+`waitUntilRunning` in `package/mvm/cli/src/backend/ovh/instances.ts`,
+which reads one instance until it reports `ACTIVE`,
+and the clone's,
+`waitForSnapshotReady` in the same file,
+which reads one image until it is usable.
+The clone's wait for its own new machine is the same `waitUntilRunning`.
+All three had the defect the capture in "What you see" shows,
+and the two others cost more:
+a failed read ended them,
+and their failure path deletes what was being made.
+One `500` from `GET /cloud/project/{serviceName}/instance/{instanceId}` destroyed a machine that was building fine,
+and the same answer from `GET /cloud/project/{serviceName}/image/{imageId}` deleted a clone's snapshot.
+
+Since 2026-11-29 all three read a failed read the same way.
+Each read is taken through `readForWait` in `package/mvm/cli/src/backend/ovh/repeatable-reads.ts`,
+which tells an answer from a read that gave none,
+and `isRepeatableStatus` in the same file decides which failed read is read again:
+the statuses "What the command does now" lists for the destroy's wait.
+A read that failed is said at `warn` with OVHcloud's own words and the interval the wait will use next,
+it changes nothing about where the wait thinks the machine or the image stands,
+and the wait reads again inside the bound it already had.
+A refusal such as a 401 or a 403 ends the wait at once,
+with OVHcloud's own message,
+and makes no second read.
+No bound,
+interval or deadline changed.
+
+An answer whose body is not what the reader reads counts as a failed read here too.
+`getInstance` and `getImage` previously handed back whatever JSON came,
+so a body of another shape reached a wait that read `status` out of it;
+both now refuse such a body as `OvhUnreadableAnswerError`,
+the answer `listInstances` already gave for a listing that is not an array.
+
+At its bound the create's wait now names the instance,
+the status the last read that answered gave it,
+how many reads failed and with what,
+that OVHcloud bills an instance until it is deleted,
+and `mvm --backend ovh list`.
+The clone's snapshot wait says the same of its image at its own bound,
+and adds that the clone boots the snapshot anyway,
+so OVHcloud's own answer says what is wrong with it.
+The sentence counting the failed reads is `failedReadsSentence` in `repeatable-reads.ts`,
+shared with the destroy's wait,
+so the three reads count the same way.
+
+## What does not work
+
+- Reading one instance or one image with `getInstance` or `getImage` and passing a body of another shape to the caller.
+  A wait then reads `status` out of a body that holds none,
+  follows nothing,
+  and its deadline deletes the machine or the snapshot.
+Both reads now refuse that body.
+- Treating a failed read as the provider's answer.
+  That is the defect the capture in "What you see" shows,
+  and it costs a machine a create was building,
+not only a destroy's second read.
+
 ## What is not answered
 
 - Whether the `500` comes from OVHcloud's own side for every project,
@@ -152,7 +213,6 @@ so nothing here claims what OVHcloud answers.
 The `500` body the stand-in answers with carries the `message` of the captured run's own error line,
 and no code,
 which is what that line shows.
-
 The statuses the wait reads again come from the provider's published clients,
 read on 2026-11-29.
 The file `src/ovhcloud/_core/_retry.py` of `ovh/sdk-python` holds `_RETRYABLE_STATUS = frozenset({429, 503, 504})`,
@@ -165,12 +225,30 @@ each naming what the caller got wrong:
 404,
 409 and 460.
 
-This record was last written on 2026-11-29T13:36:14-05:00.
+This record was last written on 2026-11-29T17:55:54-05:00.
+On 2026-11-29 the two other waits of this backend were given the reading the destroy's wait already had,
+and the sections "What the waits over one machine and one image do now" and "What does not work" record what they do now.
+
+Each wait's controls answer the same stand-in,
+`package/mvm/cli/src/backend/ovh/fixture.ovh-api-stand-in.ts`.
+For every status the three waits read again,
+for a request that got no response,
+and for an answer whose body is not what the reader reads,
+one case per wait holds that it reads again and stops on the answer after it,
+and for each refusing status one case holds that it stops at once with OVHcloud's own words and makes no second read.
+No case here is a capture,
+and no claim about OVHcloud rests on one.
 
 Unapproved and non-final:
-the round that wrote it made the wait repeat a read the provider could not answer,
-ran the package's build,
+this record was written by two rounds.
+The first made the wait for accepted deletes repeat a read the provider could not answer.
+The second gave the waits over one machine and one image the same reading,
+made the two reads of one resource refuse a body of another shape,
+and made each wait's bound say what it knows.
+Both ran the package's build,
 type check,
-lint and the unit controls its report names,
-and left no billed run.
+lint and the unit controls this record names,
+and neither made a billed run:
+no request reached OVHcloud for either,
+which is why nothing here claims what OVHcloud answers.
 The owner declares completion.
