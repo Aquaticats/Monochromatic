@@ -85,6 +85,44 @@ pub fn make_directory_at(
     return Err(error);
 }
 
+/// What:
+///  Whether a directory stands at `name` in `dir`,
+///  asked of the entry without following a link at its own name.
+/// Why:
+///  A mount that stands on a name is invisible to the strict open `make_directory_at` makes behind an
+///  `EEXIST`,
+///  which crosses nothing and so refuses `EXDEV` over a covered folder,
+///  and a staging folder an interrupted removal left a clone mounted on is exactly that state.
+///  This read answers what the name holds rather than what stands on it,
+///  so a caller that only needs the folder itself is not stopped by a mount over it.
+///  What it does not say:
+///  a path walk reaches the mounted directory first,
+///  so a mount of a directory answers as a directory,
+///  and no identity,
+///  owner or mode is read here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const stands = aDirectoryStandsAt(cache, 'monochromatic-git-policy-cli-staging-808');
+/// ```
+pub(crate) fn a_directory_stands_at(
+    dir: &File,
+    name: &OsStr,
+) -> std::io::Result<bool> {
+    let c_name = name_of(name)?;
+    // SAFETY: `c_name` outlives the call, `dir` is an open descriptor, and `facts` is this call's own buffer.
+    let mut facts: libc::stat = unsafe { std::mem::zeroed() };
+    checked(unsafe {
+        libc::fstatat(
+            dir.as_raw_fd(),
+            c_name.as_ptr(),
+            &mut facts,
+            libc::AT_SYMLINK_NOFOLLOW,
+        )
+    })?;
+    return Ok(facts.st_mode & libc::S_IFMT == libc::S_IFDIR);
+}
+
 /// Create the link `name` in `dir` pointing at `target`.
 pub fn symlink_at(
     target: &Path,
