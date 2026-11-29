@@ -4,7 +4,7 @@
 
  `.github/workflows/cargo-publish.yml`'s `gpc-build-binary` job is the wrapper's release build: the archive it makes is
  what a release publishes, so the step that runs the built executable before it is packaged is a release gate. It used to
- be eleven lines of shell whose three pipes broke the file's `shell/no-pipe` ratchet (issue 6706), and this program is
+ be eight code lines of shell whose three pipes broke the file's `shell/no-pipe` ratchet (issue 6706), and this program is
  where those checks live now: one command in the step, and the checks and their controls in the package that has them.
 
  Two ways in, one set of checks:
@@ -186,7 +186,12 @@ async function smokeStep(argv: readonly string[],): Promise<number> {
    The one path the command named.
    */
   const input: SmokeInput = commandLine(argv,);
-  if (input.kind === 'binary') return await smokeExecutable({ binaryPath: input.path, },);
+  if (input.kind === 'binary') {
+    return await smokeExecutable({
+      binaryPath: input.path,
+      ...(input.expectedVersion === undefined ? {} : { expectedVersion: input.expectedVersion, }),
+    },);
+  }
   /**
    The release archive this run unpacked, whose folder goes however the checks end.
    */
@@ -194,7 +199,10 @@ async function smokeStep(argv: readonly string[],): Promise<number> {
     archivePath: input.path,
     parentFolder: scratchParent,
   },);
-  return await smokeExecutable({ binaryPath: unpacked.executablePath, },);
+  return await smokeExecutable({
+    binaryPath: unpacked.executablePath,
+    ...(input.expectedVersion === undefined ? {} : { expectedVersion: input.expectedVersion, }),
+  },);
 }
 
 /**
@@ -202,14 +210,22 @@ async function smokeStep(argv: readonly string[],): Promise<number> {
 
  @param binaryPath - the executable this run checks
 
+ @param expectedVersion - the release the build must report, absent only when the call named none
+
  @returns zero when all three routes answered what they must, and the refused status otherwise
 
  @example
  ```ts
- await smokeExecutable({ binaryPath: '/w/bin/monochromatic-git-policy-cli' });
+ await smokeExecutable({ binaryPath: '/w/bin/monochromatic-git-policy-cli', expectedVersion: '0.6.1-alpha.55' });
  ```
  */
-async function smokeExecutable({ binaryPath, }: { readonly binaryPath: string; },): Promise<number> {
+async function smokeExecutable({
+  binaryPath,
+  expectedVersion,
+}: {
+  readonly binaryPath: string;
+  readonly expectedVersion?: string;
+},): Promise<number> {
   /**
    The folder the ZED history event's name is linked into, which goes however the checks end.
    */
@@ -221,6 +237,7 @@ async function smokeExecutable({ binaryPath, }: { readonly binaryPath: string; }
     binaryPath,
     linkDirectory: folders.path,
     runCommand: routeCommand,
+    ...(expectedVersion === undefined ? {} : { expectedVersion, }),
   },);
   // One line per route, so a release's log says what the gate checked as well as what it refused.
   for (const check of verdict.answered)

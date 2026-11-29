@@ -10,7 +10,7 @@ The owner declares completion.
 `.github/workflows/cargo-publish.yml`'s `gpc-build-binary` job builds the archive a release publishes,
 and its `Smoke-run the binaries` step runs the built executable before anything is packaged,
 so a build that links but cannot start fails there instead of becoming a release.
-The step was eleven lines of shell whose three pipes composed programs with `grep`.
+The step was eight code lines of shell whose three pipes composed programs with `grep`.
 That file's ratchet in `.github/workflows/monochromatic-lint.config.jsonc` allows it two pipes,
 so `monochromatic-lint .github/workflows/cargo-publish.yml` exited 1 on `main` with one finding of error severity,
 `shell/no-pipe` at line 2722,
@@ -51,17 +51,27 @@ Each route must also run to a zero exit,
 because the shell body failed on either:
 `set -euo pipefail` stopped at a failing command substitution,
 and `grep -q` refused an output missing its line.
-The trailing space in the root-mode prefix is the check:
-the mode word alone is not an answer,
-and `doctor` and `native:install` compare the line with the version after it.
+
+Both root-mode routes are held to the whole line when the call names the release,
+`monochromatic-git-policy-cli zfs-root <the release this job detected in Cargo.toml>`,
+which is exactly the line `native:install` compares (`rootModesVersionLine` in `bin/native-install-steps.ts`).
+The prefix alone,
+which is all the shell body checked,
+would pass a build that kept both selectors and named another release;
+the step therefore passes `--version "$VERSION"`,
+and a control holds the workflow to passing it.
+A run that names no release checks the mode words alone,
+which is the older check and says so.
 
 `--archive <path>` is the second way in.
 It unpacks a release's own archive and checks the executable the archive holds,
 which is how the step was proved against a real release.
 The archive must hold exactly one file named `monochromatic-git-policy-cli`,
-below whatever folder the archive's own name gives it,
-which is the layout the packaging step writes
-and the one cargo-binstall requires.
+below whatever folder the archive's own name gives it.
+That is what this check holds:
+the folder around the executable is the packaging step's own promise
+and is not checked here,
+because a program that guessed the archive's name would fail an archive that is right.
 
 ## The program imports nothing but `node:` and its own sources
 
@@ -98,8 +108,12 @@ and the two agree.
 The x86-64 archive is `6391357326b859fb3b4ff15543df7af808e34d4e91324952becfea33675a8577`.
 The aarch64 archive is `d87525e6f6ab2269333279017272e5dd46f1f325a6336df440a0aeb91b6b04d0`.
 
-Run over the x86-64 archive,
+Run over the x86-64 archive with `--version 0.6.1-alpha.55`,
 the program answered all three routes and exited 0.
+Run over that same archive with `--version 0.0.0-not-the-release`,
+it refused both root-mode routes for a line equal to `monochromatic-git-policy-cli zfs-root 0.0.0-not-the-release`
+and quoted the line the archive printed,
+which is the case the prefix alone passes.
 Run over a copy of that archive with no executable in it,
 it refused with one sentence naming the archive and the file it wanted,
 and exited 1.
@@ -109,8 +123,8 @@ it refused both root-mode routes,
 kept the help route's pass,
 and exited 1.
 
-The aarch64 archive was unpacked and its layout was checked,
-and its executable cannot run on this x86-64 machine:
+The aarch64 archive was unpacked and its one file of the executable's name was found,
+and that executable cannot run on this x86-64 machine:
 every route reported exit status 126 and `cannot execute binary file`.
 That is this machine's architecture and no finding about the archive,
 whose own runner is `ubuntu-24.04-arm`.
@@ -123,9 +137,11 @@ a help line without `git`,
 a help route that exits nonzero after printing the line,
 the ZED name answering the wrapper's own version,
 and the root modes' words answering the mode word with no version after it.
-It also passes a build unpacked from a staged release archive,
+It also passes a build that names the release the call expects,
+refuses a build whose root-mode routes carry another release's version after the mode word,
+passes a build unpacked from a staged release archive,
 refuses a path where no executable is,
-and holds the workflow's own step to running this program.
+and holds the workflow's own step to running this program with `--version`.
 It reads the ZED name out of the wrapper's `ZEDLET_START_NAME`,
 so a rename on either side fails there.
 

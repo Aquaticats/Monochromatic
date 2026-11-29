@@ -35,12 +35,16 @@ import {
   routeNames,
   type SmokeCheck,
   type SmokeFinding,
+  carriesExactLine,
   smokeChecks,
   zedletStartName,
 } from './native-release-smoke-checks.ts';
 import { createReleaseArchive, } from './release-archive-for-tests.ts';
 import {
+  capturedCommandWord,
   capturedHelpLine,
+  capturedReleaseVersion,
+  capturedRootModeGroupWord,
   capturedWrapperVersionLine,
   createStandInWrapper,
   goodAnswers,
@@ -131,8 +135,9 @@ async function createLinkFolder(): Promise<LinkFolder> {
  await findingsOf({ answers: { ...goodAnswers, helpStatus: 1 } });
  ```
  */
-async function findingsOf({ answers, }: {
+async function findingsOf({ answers, expectedVersion, }: {
   readonly answers: StandInSmokeAnswers;
+  readonly expectedVersion?: string;
 },): Promise<readonly SmokeFinding[]> {
   await using wrapper = await createStandInWrapper({ answers, },);
   await using links = await createLinkFolder();
@@ -144,6 +149,7 @@ async function findingsOf({ answers, }: {
     binaryPath: wrapper.programPath,
     linkDirectory: links.path,
     runCommand: wrapper.runCommand,
+    ...(expectedVersion === undefined ? {} : { expectedVersion, }),
   },);
   return verdict.refused;
 }
@@ -287,6 +293,45 @@ await describe({
           },
         },),
         it({
+          name: 'passes a build that names the release the call expects, on both root-mode routes',
+          fn: async () => {
+            expect(await findingsOf({
+              answers: goodAnswers,
+              expectedVersion: capturedReleaseVersion,
+            },),).toStrictEqual([],);
+          },
+        },),
+        it({
+          name: 'refuses a build whose root-mode routes carry another release\'s version after the mode word',
+          fn: async () => {
+            /**
+             The line a build that kept both selectors and lost only its version answers, which the prefix alone would
+             pass.
+             */
+            const otherRelease = `${capturedCommandWord} ${capturedRootModeGroupWord} 0.0.0-not-the-release`;
+            /**
+             What refused, which is both root-mode routes and never the help.
+             */
+            const findings = await findingsOf({
+              answers: {
+                ...goodAnswers,
+                zedletVersionLine: otherRelease,
+                rootModeVersionLine: otherRelease,
+              },
+              expectedVersion: capturedReleaseVersion,
+            },);
+            expect(findings,).toHaveLength(2,);
+            expect(findings.map(function routeOf(finding,) {
+              return finding.name;
+            },),).toStrictEqual([
+              routeNames.zedletName,
+              routeNames.rootModeWords,
+            ],);
+            expect(findings[0]?.reason,).toContain(`printed no line equal to "${rootModeVersionLinePrefix}${capturedReleaseVersion}"`,);
+            expect(findings[0]?.reason,).toContain(otherRelease,);
+          },
+        },),
+        it({
           name: 'refuses a help line that names the program without `git`, and quotes what it printed',
           fn: async () => {
             /**
@@ -380,6 +425,9 @@ await describe({
             expect(workflow,).toContain(
               'run: node package/git-policy/cli/bin/native-release-smoke.ts --binary',
             );
+            // The release the job detected in `Cargo.toml`, which the two root-mode routes must report: a step that
+            // lost this word would check the mode words alone and pass a build naming another release.
+            expect(workflow,).toContain('--version "$VERSION"',);
           },
         },),
       ],

@@ -38,6 +38,21 @@ await describe({
       },
     },),
     it({
+      name: 'reads the release the build must report from `--version`',
+      fn: async () => {
+        expect(commandLine([
+          '--binary',
+          '/w/bin/monochromatic-git-policy-cli',
+          '--version',
+          '0.6.1-alpha.55',
+        ],),).toStrictEqual({
+          kind: 'binary',
+          path: '/w/bin/monochromatic-git-policy-cli',
+          expectedVersion: '0.6.1-alpha.55',
+        },);
+      },
+    },),
+    it({
       name: 'refuses a call that names no way in, or both, and no build was read',
       fn: async () => {
         /**
@@ -62,6 +77,30 @@ await describe({
           expect((caught as Error).name,).toBe('NativeReleaseSmokeUsageError',);
           expect((caught as Error).message,).toContain('name one of --binary and --archive, and one only',);
         }
+      },
+    },),
+    it({
+      name: 'refuses the release word twice, so no call answers about two releases',
+      fn: async () => {
+        /**
+         What the repeated word refused with.
+         */
+        let caught: unknown;
+        try {
+          commandLine([
+            '--binary',
+            '/w/bin/monochromatic-git-policy-cli',
+            '--version',
+            '0.6.1-alpha.55',
+            '--version',
+            '0.6.1-alpha.56',
+          ],);
+        }
+        catch (error) {
+          caught = error;
+        }
+        expect((caught as Error).name,).toBe('NativeReleaseSmokeUsageError',);
+        expect((caught as Error).message,).toContain('name --version at most once',);
       },
     },),
     it({

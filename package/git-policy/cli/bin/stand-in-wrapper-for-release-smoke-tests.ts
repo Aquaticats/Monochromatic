@@ -42,17 +42,17 @@ import { runReleaseSmokeCommand, } from './native-release-smoke-run.ts';
 /**
  Version the captures below were taken from.
  */
-const capturedReleaseVersion = '0.6.1-alpha.55';
+export const capturedReleaseVersion = '0.6.1-alpha.55';
 
 /**
  The wrapper's command word, as the captures spell it.
  */
-const capturedCommandWord = 'monochromatic-git-policy-cli';
+export const capturedCommandWord = 'monochromatic-git-policy-cli';
 
 /**
  The group word of the root modes, as the captures spell it.
  */
-const capturedRootModeGroupWord = 'zfs-root';
+export const capturedRootModeGroupWord = 'zfs-root';
 
 /**
  The first line the real help printed.

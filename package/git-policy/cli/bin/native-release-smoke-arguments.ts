@@ -23,17 +23,23 @@ const binaryOption = 'binary';
 const archiveOption = 'archive';
 
 /**
+ Option naming the version this build must report, which is the release the job detected in `Cargo.toml`.
+ */
+const versionOption = 'version';
+
+/**
  The two options, each naming one path.
  */
 const inputOptions = {
   [binaryOption]: { type: 'string', },
   [archiveOption]: { type: 'string', },
+  [versionOption]: { type: 'string', },
 } as const;
 
 /**
  How the command is called, printed by every refusal that reads the command line.
  */
-const usage = `usage: native-release-smoke.ts (--${binaryOption} <path> | --${archiveOption} <path>)`;
+const usage = `usage: native-release-smoke.ts (--${binaryOption} <path> | --${archiveOption} <path>) [--${versionOption} <release>]`;
 
 /**
  One token the call was made of, read for the words that say which options it spelled.
@@ -69,6 +75,10 @@ export type SmokeInput =
      The executable's path.
      */
     readonly path: string;
+    /**
+     The version this build must report, when the call named one.
+     */
+    readonly expectedVersion?: string;
   }
     | {
     /**
@@ -79,6 +89,10 @@ export type SmokeInput =
      The archive's path.
      */
       readonly path: string;
+    /**
+     The version this build must report, when the call named one.
+     */
+      readonly expectedVersion?: string;
     };
 
 //endregion
@@ -142,19 +156,36 @@ export function commandLine(argv: readonly string[],): SmokeInput {
    */
   const parsed = parseWords({ argv, },);
   /**
-   Every option the call spelled, which must be exactly one of the two ways in.
+   Every option the call spelled.
    */
   const named = parsed.tokens
     .filter(function isOption(token: ParsedToken,) {
       return token.kind === 'option';
     },);
   /**
-   The one option the call named, when it named exactly one.
+   The way in the call named, of the two it must name exactly one.
    */
-  const [only,] = named;
-  if ((named.length !== 1) || (only === undefined)) {
+  const waysIn = named.filter(function isWayIn(token: ParsedToken,) {
+    return (token.name === binaryOption) || (token.name === archiveOption);
+  },);
+  /**
+   The one way in the call named, when it named exactly one.
+   */
+  const [only,] = waysIn;
+  if ((waysIn.length !== 1) || (only === undefined)) {
     throw new NativeReleaseSmokeUsageError(
       `name one of --${binaryOption} and --${archiveOption}, and one only\n${usage}`,
+    );
+  }
+  /**
+   Every version word the call spelled, which may be one at most.
+   */
+  const versions = named.filter(function isVersion(token: ParsedToken,) {
+    return token.name === versionOption;
+  },);
+  if (versions.length > 1) {
+    throw new NativeReleaseSmokeUsageError(
+      `name --${versionOption} at most once\n${usage}`,
     );
   }
   /**
@@ -162,7 +193,7 @@ export function commandLine(argv: readonly string[],): SmokeInput {
    */
   const optionName = only.name ?? '';
   /**
-   The path the call gave the one option it named.
+   The path the call gave the one way in it named.
    */
   const path = parsed.values[optionName];
   if ((typeof path) !== 'string') {
@@ -170,11 +201,13 @@ export function commandLine(argv: readonly string[],): SmokeInput {
       `--${optionName} needs a path, and this call named none\n${usage}`,
     );
   }
-  return optionName === binaryOption ? {
-    kind: 'binary',
+  /**
+   The version the call named, when it named one.
+   */
+  const expectedVersion = parsed.values[versionOption];
+  return {
+    kind: optionName === binaryOption ? 'binary' : 'archive',
     path,
-  } : {
-    kind: 'archive',
-    path,
+    ...((typeof expectedVersion) === 'string' ? { expectedVersion, } : {}),
   };
 }

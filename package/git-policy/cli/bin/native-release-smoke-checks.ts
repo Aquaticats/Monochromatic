@@ -105,9 +105,17 @@ export type SmokeCheck = {
    */
   readonly arguments: readonly string[];
   /**
-   A line the program's standard output must carry.
+   The first characters a line of the program's standard output must carry.
    */
   readonly requiredLinePrefix: string;
+  /**
+   The whole line the output must carry, when the call named the release this build must report.
+
+   A route that has this line to answer is judged by the line itself, which is what `native:install` compares
+   (`rootModesVersionLine` in `bin/native-install-steps.ts`); a prefix alone would pass a build that named another
+   release's version.
+   */
+  readonly requiredLine?: string;
 };
 
 /**
@@ -205,6 +213,33 @@ export function carriesLine({
 }
 
 /**
+ Tells whether any line of one text is exactly a line.
+
+ @param text - the program's standard output
+
+ @param line - the whole line the output must carry
+
+ @returns true when one line equals it
+
+ @example
+ ```ts
+ carriesExactLine({ text: 'monochromatic-git-policy-cli zfs-root 0.6.1-alpha.55\n', line: 'monochromatic-git-policy-cli zfs-root 0.6.1-alpha.55' });
+ ```
+ */
+export function carriesExactLine({
+  text,
+  line,
+}: {
+  readonly text: string;
+  readonly line: string;
+},): boolean {
+  return text.split('\n',)
+    .some(function equalsLine(candidate,) {
+      return candidate === line;
+    },);
+}
+
+/**
  Judges one route's answer: it must have run to a zero exit and printed the line its route requires.
 
  A nonzero exit is judged as well as the line, because the shell step this replaces failed on either: `set -euo pipefail`
@@ -238,13 +273,29 @@ export function checkFindings({
       reason: `exited with status ${String(outcome.status,)}: ${answerTextOf({ outcome, },)}`,
     },);
   }
-  if (!carriesLine({
+  /**
+   The line this route requires whole, when the call named the release the build must report.
+   */
+  const { requiredLine, } = check;
+  if (requiredLine === undefined) {
+    if (!carriesLine({
+      text: outcome.stdout,
+      prefix: check.requiredLinePrefix,
+    },)) {
+      findings.push({
+        name: check.name,
+        reason: `printed no line starting "${check.requiredLinePrefix}": ${answerTextOf({ outcome, },)}`,
+      },);
+    }
+    return findings;
+  }
+  if (!carriesExactLine({
     text: outcome.stdout,
-    prefix: check.requiredLinePrefix,
+    line: requiredLine,
   },)) {
     findings.push({
       name: check.name,
-      reason: `printed no line starting "${check.requiredLinePrefix}": ${answerTextOf({ outcome, },)}`,
+      reason: `printed no line equal to "${requiredLine}": ${answerTextOf({ outcome, },)}`,
     },);
   }
   return findings;
@@ -261,20 +312,30 @@ export function checkFindings({
 
  @param linkPath - where the ZED history event's own name is a link to that binary
 
+ @param expectedVersion - the release the build must report, absent only for a check of the routes alone
+
  @returns the routes, in the order the step used to run them
 
  @example
  ```ts
- smokeChecks({ programPath: '/w/target/release/monochromatic-git-policy-cli', linkPath: '/tmp/x/history_event-mount_git_worktree_clone_datasets' });
+ smokeChecks({ programPath: '/w/target/release/monochromatic-git-policy-cli', linkPath: '/tmp/x/history_event-mount_git_worktree_clone_datasets', expectedVersion: '0.6.1-alpha.55' });
  ```
  */
 export function smokeChecks({
   programPath,
   linkPath,
+  expectedVersion,
 }: {
   readonly programPath: string;
   readonly linkPath: string;
-}): readonly SmokeCheck[] {
+  readonly expectedVersion?: string;
+},): readonly SmokeCheck[] {
+  /**
+   The whole line both root-mode routes must answer, when the call named the release this build must report.
+   */
+  const requiredRootModeLine = expectedVersion === undefined
+    ? undefined
+    : `${rootModeVersionLinePrefix}${expectedVersion}`;
   return [
     {
       name: routeNames.help,
@@ -290,6 +351,7 @@ export function smokeChecks({
       program: linkPath,
       arguments: [versionWord,],
       requiredLinePrefix: rootModeVersionLinePrefix,
+      ...(requiredRootModeLine === undefined ? {} : { requiredLine: requiredRootModeLine, }),
     },
     {
       name: routeNames.rootModeWords,
@@ -300,6 +362,7 @@ export function smokeChecks({
         versionWord,
       ],
       requiredLinePrefix: rootModeVersionLinePrefix,
+      ...(requiredRootModeLine === undefined ? {} : { requiredLine: requiredRootModeLine, }),
     },
   ];
 }
@@ -366,6 +429,8 @@ async function refuseUnlessFile({ programPath, }: { readonly programPath: string
 
  @param runCommand - how each route is started
 
+ @param expectedVersion - the release the build must report, absent only for a check of the routes alone
+
  @returns which routes answered what they must, and every refusal
 
  @throws NativeReleaseSmokeError when the binary is not there
@@ -379,10 +444,12 @@ export async function runReleaseSmokeChecks({
   binaryPath,
   linkDirectory,
   runCommand,
+  expectedVersion,
 }: {
   readonly binaryPath: string;
   readonly linkDirectory: string;
   readonly runCommand: SmokeCommandRunner;
+  readonly expectedVersion?: string;
 },): Promise<SmokeVerdict> {
   /**
    The binary's absolute path, because the link's target is read from the link's own folder.
@@ -406,6 +473,7 @@ export async function runReleaseSmokeChecks({
   const answered = await Promise.all(smokeChecks({
     programPath,
     linkPath,
+    ...(expectedVersion === undefined ? {} : { expectedVersion, }),
   },)
     .map(async function answer(check,): Promise<{
       readonly check: SmokeCheck;

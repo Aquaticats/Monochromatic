@@ -7,8 +7,10 @@
  archive that lost it fails every install that does not compile. `--archive` is what runs this over a real release's
  archives, which is how the step's rewrite was proved against `0.6.1-alpha.55` before a release depended on it.
 
- The archive's layout is the packaging step's: `{crate}-{version}-{target}/{executable}` beside the crate's README, so
- the executable is found by its own name below whatever the archive's top folder is called.
+ The packaging step writes `{crate}-{version}-{target}/{executable}` beside the crate's README, so the executable is
+ found by its own name below whatever the archive's top folder is called: this check holds the archive to one file of that
+ name and to nothing about the folder around it. A folder name is the packaging step's own promise, and a check of it here
+ would fail an archive whose name this program guessed wrongly.
  */
 import {
   mkdir,
