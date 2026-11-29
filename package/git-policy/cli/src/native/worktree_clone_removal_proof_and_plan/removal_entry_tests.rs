@@ -336,7 +336,8 @@ const AN_UNEXPLAINED_BOOKMARK: &str = "from-a-gone-snapshot";
 /// these two numbers are made up for this script and stand for no program's output,
 /// and all the rule needs is a tuple no live snapshot and no plan line carries.
 const A_DESTROYED_SNAPSHOTS_GUID: u64 = 42;
-/// That snapshot's creation transaction group, made up as its GUID is,
+/// That snapshot's creation transaction group,
+/// made up as its GUID is,
 /// because the rule compares the pair and the GUID alone already matches nothing.
 const A_DESTROYED_SNAPSHOTS_GROUP: u64 = 19;
 

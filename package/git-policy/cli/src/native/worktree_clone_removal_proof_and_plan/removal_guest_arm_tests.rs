@@ -3,6 +3,7 @@
 //!  the healthy removal entering against a real pool,
 //!  the promote and reverse-promote controls of VM item 11,
 //!  the live and stale bookmark controls of VM item 13,
+//!  the force count the record names for a bookmark nothing explains,
 //!  and the same-name replacement and grant controls of VM item 12.
 //! Why:
 //!  The proof reads `/dev/zfs`,
@@ -42,9 +43,13 @@ use crate::worktree_clone_removal_proof_and_plan::removal_clock::TheLiveClock;
 use crate::worktree_clone_removal_proof_and_plan::removal_completion_fixtures::AStagingFolderAControlAnswers;
 use crate::worktree_clone_removal_proof_and_plan::removal_entry::{
     EnteredRemoval,
+    EnteringTheRemoval,
     RemovalEntry,
     enter_the_removal,
+    enter_the_removal_with_force,
 };
+use crate::worktree_clone_removal_proof_and_plan::removal_force::RemovalForce;
+use crate::worktree_clone_removal_proof_and_plan::removal_forced_acts::ForcedActs;
 use crate::worktree_clone_removal_proof_and_plan::removal_identities::RecordedBinding;
 use crate::worktree_clone_removal_proof_and_plan::removal_live_fixtures::{
     ACCOUNT,
@@ -293,6 +298,60 @@ fn the_removal_lineage_guest_arms() {
     println!(
         "REMOVAL bookmark-stale=refused name={}",
         refused_stale[0].name
+    );
+
+    // Arm 3b: the count the record names, at the same pool: one force refuses at the bookmark nothing explains and
+    //  names it, and two forces pass and print it as a loss that goes with the clone's head.
+    let one_force: RemovalStop = enter_the_removal_with_force(&EnteringTheRemoval {
+        entry: &entry,
+        reads: &reads,
+        unmount: &unmount,
+        staging: &AStagingFolderAControlAnswers::making_nothing(),
+        clock: &TheLiveClock,
+        force: RemovalForce::of_count(1),
+        forced_before: ForcedActs::nothing(),
+    })
+    .expect_err("one force refuses at a bookmark nothing explains");
+    match &one_force {
+        RemovalStop::BookmarksRefused {
+            refused, ..
+        } => assert_eq!(
+            refused[0].name,
+            format!("{}#from-gone", fixture.clone()),
+            "the refusal names the bookmark nothing explains"
+        ),
+        other => panic!("one force refuses at the bookmark rule, not {other:?}"),
+    }
+    assert!(
+        one_force.message().contains("--force --force"),
+        "the refusal names the two forces that pass it: {}",
+        one_force.message()
+    );
+    println!(
+        "REMOVAL bookmark-count=one-refused name={}",
+        refused_stale[0].name
+    );
+    let two_forces: EnteredRemoval = enter_the_removal_with_force(&EnteringTheRemoval {
+        entry: &entry,
+        reads: &reads,
+        unmount: &unmount,
+        staging: &AStagingFolderAControlAnswers::making_nothing(),
+        clock: &TheLiveClock,
+        force: RemovalForce::of_count(2),
+        forced_before: ForcedActs::nothing(),
+    })
+    .expect("two forces pass a bookmark nothing explains");
+    assert!(
+        two_forces
+            .lost
+            .text()
+            .contains(&format!("bookmark {}#from-gone", fixture.clone())),
+        "the loss names the bookmark that goes with the clone's head: {}",
+        two_forces.lost.text()
+    );
+    println!(
+        "REMOVAL bookmark-count=two-passed lost={}#from-gone",
+        fixture.clone()
     );
 
     // Arm 4: the item-12 grant set carries no lineage-changing grant, and a same-name replacement refuses.
