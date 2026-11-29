@@ -893,6 +893,9 @@ pub fn fixed_facts(mode: Mode) -> FixedFacts {
             identity,
             // `Vec::<u8>::new()` is an empty owned byte list: the command runs at the top level.
             prefix: Vec::<u8>::new(),
+            // `None` is the absent variant of "the common directory or nothing": no repository exists for this
+            // fixture, so Git names no common directory for it either, and the slot refusals run over nothing here.
+            common_directory_outside_a_worktree: None,
         },
         index: if mode & INDEX_DIFFERS != 0 {
             IndexVsHead::Differs
