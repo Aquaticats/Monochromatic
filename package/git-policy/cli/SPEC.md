@@ -6626,10 +6626,10 @@ take one mechanism
 Two host controls show the mechanism over children this account started in place of such tasks,
 one for each kind
 (`src/native/worktree_clone_forced_removal/blocker_end_tests.rs`,
-`a_request_ends_a_task_of_another_account` and
-`a_request_kills_a_task_of_a_unit_that_ignores_the_ask`),
-and a third shows the pin's own rule where the kernel has given a pinned child's ended number
-to another task
+`a_request_ends_a_task_of_another_account`,
+and `a_request_kills_a_task_of_a_unit_that_ignores_the_ask`),
+and a third shows the pin's own rule,
+where the kernel has given a pinned child's ended number to another task
 (`the_pin_names_the_process_and_not_its_number`).
 Those children are stand-ins.
 A real task of another account and a real task of a system unit are what the guest arm's

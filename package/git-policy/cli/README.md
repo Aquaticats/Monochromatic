@@ -2850,10 +2850,12 @@ The read and its refusal are built and no command asks them yet.
 Every ending is gated by the evidence the probe rounds recorded.
 The two kinds only another account's privilege reaches,
 a task of another account and a task of a unit,
-take one mechanism: a request naming each holder by its number,
+take one mechanism:
+a request naming each holder by its number,
 its start time and its kind,
 a `pidfd` taken before any signal,
-and `SIGTERM`, the wait and `SIGKILL` through that descriptor alone
+and `SIGTERM`,
+the wait and `SIGKILL` through that descriptor alone
 (`src/native/worktree_clone_forced_removal/blocker_end.rs`).
 Two host controls show it over children this account started in place of such tasks,
 so each row says a stand-in showed its ending and names the guest arm still owed.
