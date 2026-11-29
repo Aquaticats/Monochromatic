@@ -3183,8 +3183,8 @@ and what each left is in its merge,
 its package's records and the decision record of that day.
 `git log --merges --since='2026-11-29T12:55:00-05:00'` lists the afternoon's 25 merges.
 
-Eight rounds run,
-all started between 17:37 and 18:02 on 2026-11-29:
+Nine rounds run,
+all started between 17:37 and 18:08 on 2026-11-29:
 
 - `cargo-shadow-alpha-24-read-a-head-fragment-is-no-lead-an-unregistered-clones-lock-is-a-pin-and-a-dangling-ledger-keeps-its-tree`:
   the second-pass read of `cargo-shadow` `0.1.5-alpha.24` (two High,
@@ -3223,6 +3223,15 @@ all started between 17:37 and 18:02 on 2026-11-29:
   Their evidence is in two scratch folders that expire a day after their last change:
   `~/temp/agent/ivpn-split-tunnel-ipv6-masquerade-rule-names-interface-1-2026-11-29/keep/` and
   `~/temp/agent/ivpn-tunnel-handshake-dropped-by-opensnitch-2026-11-29/keep/`.
+
+- `hardware-error-watch-a-process-a-test-aborts-on-purpose-puts-nothing-on-the-screen-and-is-still-counted`:
+  between 17:22:59 and 18:06 the watcher recorded 50 `fatal-signal` symptoms,
+  48 of them `6/ABRT` of test programs inside the gate's container and 2 of a browser,
+  and showed each on the owner's screen.
+  The round's rule for what is shown is a pick with the owner's veto open;
+  its report carries the entry for the questions file.
+  After its merge the unit is restarted,
+  which the runbook records.
 
 A waiter reports the first of them to end
 (the rounds already read are listed in `~/temp/agent/rounds-read-by-the-coordinator-2026-11-29.txt`).
