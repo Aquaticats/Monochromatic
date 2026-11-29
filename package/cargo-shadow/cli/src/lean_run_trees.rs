@@ -88,6 +88,9 @@ pub struct TreeTally {
     pub kept_by_cause: Vec<(KeepCause, usize)>,
     /// Trees skipped for a reason other than the deadline.
     pub skipped: usize,
+    /// Trees judged on a gone absolute lead while their files also listed relative prerequisites,
+    /// whether removed, would be removed, or kept inside the seven-day period.
+    pub gone_lead_with_relative: usize,
 }
 
 /// What:
@@ -392,6 +395,7 @@ pub(crate) fn tree_report(
         judged: collection.judged,
         given: chosen.len(),
         kept_by_cause: counted_by_cause(&collection.outcomes),
+        gone_lead_with_relative: collection.gone_lead_with_relative,
         ..TreeTally::default()
     };
     let mut skips: Vec<String> = Vec::new();
@@ -452,6 +456,21 @@ pub(crate) fn tree_report(
     // ```ts
     // const counted = tally.keptByCause.filter(([, count]) => count > 0).map(([cause, count]) => `${count} ${words(cause)}`);
     // ```
+    // What: one line counts the trees judged on a gone absolute lead while the same files also listed relative prerequisites.
+    // Why: a relative prerequisite names no lead here because the reader cannot resolve it, so such a tree reaches the seven-day bar
+    // on evidence that may name a source that exists, and the owner decides from this number whether the bar should weigh them
+    // (Medium 3 of the alpha.22 read).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (tally.judged > 0) lines.push(`  judged on a gone absolute lead while the same files also list relative prerequisites: ${tally.goneLeadWithRelative} tree(s)`);
+    // ```
+    if tally.judged > 0 {
+        lines.push(format!(
+            "  judged on a gone absolute lead while the same files also list relative prerequisites, which name no lead because the reader cannot resolve them: {} tree(s); the seven-day bar removes these and the twenty-one-day bar does not",
+            tally.gone_lead_with_relative
+        ));
+    }
     if tally.kept > 0 {
         let mut counted: Vec<String> = Vec::new();
         for (cause, count) in &tally.kept_by_cause {

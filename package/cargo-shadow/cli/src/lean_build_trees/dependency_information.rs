@@ -91,8 +91,10 @@ const RULE_HEAD_AND_PREREQUISITES: [u8; 2] = *b": ";
 const SEPARATOR: u8 = b' ';
 
 /// What:
-/// `fn paths_of(listed: &[u8]) -> Vec<PathBuf>` is the paths one rule lists after its colon,
-/// every way the bytes can be read.
+/// `fn paths_of(listed: &[u8]) -> Vec<Vec<PathBuf>>` is the paths one rule lists after its colon,
+/// each with every way the bytes can be read:
+/// the first reading is the one the producer wrote,
+/// and the others are the further readings of the same bytes.
 /// Why:
 /// Both producers escape the ASCII space and nothing else,
 /// a space inside a path being written as a backslash and a space
@@ -144,7 +146,7 @@ const SEPARATOR: u8 = b' ';
 ///   return paths;
 /// };
 /// ```
-fn paths_of(listed: &[u8]) -> Vec<PathBuf> {
+fn paths_of(listed: &[u8]) -> Vec<Vec<PathBuf>> {
     let mut tokens: Vec<&[u8]> = Vec::new();
     for token in listed.split(|byte| {
         return *byte == SEPARATOR;
@@ -153,7 +155,7 @@ fn paths_of(listed: &[u8]) -> Vec<PathBuf> {
             tokens.push(token);
         }
     }
-    let mut paths: Vec<PathBuf> = Vec::new();
+    let mut paths: Vec<Vec<PathBuf>> = Vec::new();
     let mut index: usize = 0;
     while index < tokens.len() {
         let mut joined: Vec<u8> = Vec::new();
@@ -212,7 +214,15 @@ fn paths_of(listed: &[u8]) -> Vec<PathBuf> {
         // paths.push(joined.join(''));
         // ```
         let c_native: Vec<Vec<u8>> = c_readings(&joined);
-        paths.push(PathBuf::from(OsString::from_vec(joined)));
+        // What: `group` holds the readings of this one prerequisite, and the first of them is the bytes as they were written.
+        // Why: a prerequisite is one path, and whether it is absolute is asked of the reading the producer wrote rather than of a
+        // fragment of it.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const group: string[] = [joined];
+        // ```
+        let mut group: Vec<PathBuf> = vec![PathBuf::from(OsString::from_vec(joined))];
         // What: `c_readings(&joined)` adds the reading a C compiler's own escaping gives the same bytes.
         // Why: rustc escapes the space and nothing else, while GCC's `munge` writes `$$` for `$`, `\#` for `#` and a backslash
         // before a tab (`libcpp/mkdeps.cc:132-189` of GCC 15) and clang's `PrintFilename` writes `\#` and `$$`
@@ -226,7 +236,7 @@ fn paths_of(listed: &[u8]) -> Vec<PathBuf> {
         // for (const reading of cReadings(joined)) paths.push(reading);
         // ```
         for reading in c_native {
-            paths.push(PathBuf::from(OsString::from_vec(reading)));
+            group.push(PathBuf::from(OsString::from_vec(reading)));
         }
         if ambiguous {
             // What: `fragments` is the other reading of the same bytes: each token kept as it was written, backslashes and all,
@@ -239,9 +249,10 @@ fn paths_of(listed: &[u8]) -> Vec<PathBuf> {
             // paths.push(...fragments);
             // ```
             for fragment in fragments {
-                paths.push(PathBuf::from(OsString::from_vec(fragment)));
+                group.push(PathBuf::from(OsString::from_vec(fragment)));
             }
         }
+        paths.push(group);
     }
     return paths;
 }
@@ -341,8 +352,9 @@ fn joined_lines(text: &[u8]) -> Vec<Vec<u8>> {
 }
 
 /// What:
-/// `fn paths_a_rule_lists(line: &[u8]) -> Vec<PathBuf>` is the paths one line of a dependency-information file lists after its
-/// rule's colon.
+/// `fn paths_a_rule_lists(line: &[u8]) -> Vec<Vec<PathBuf>>` is the paths one line of a dependency-information file lists after its
+/// rule's colon,
+/// each with every way its bytes can be read.
 /// Why:
 /// A lead is a prerequisite of a rule and never a rule's head.
 /// A tree copied from another tree names the tree it was copied from in its rule heads,
@@ -358,7 +370,7 @@ fn joined_lines(text: &[u8]) -> Vec<Vec<u8>> {
 /// ```ts
 /// function pathsARuleLists(line: Buffer): string[]
 /// ```
-fn paths_a_rule_lists(line: &[u8]) -> Vec<PathBuf> {
+fn paths_a_rule_lists(line: &[u8]) -> Vec<Vec<PathBuf>> {
     // What: `line.iter().position(|byte| *byte != b' ' && *byte != b'\t')` skips the spaces before a rule's head.
     // Why: A rule is written at the start of its line, and a comment is recognised before anything else is read.
     //
@@ -418,13 +430,26 @@ fn lines_of(text: &[u8]) -> Vec<&[u8]> {
     return lines;
 }
 
+/// What one read of a dependency-information file found.
+#[derive(Clone, Debug, Default, Eq, PartialEq)]
+pub struct Leads {
+    /// The prerequisites that name a source outside the tree and outside this pass's scopes.
+    pub leads: Vec<PathBuf>,
+    /// Whether a prerequisite named a path that is not absolute.
+    /// Why it is kept:
+    /// such a path is named against the compiler's directory and this reader cannot resolve it,
+    /// so it names no lead here, and whether a tree's files listed one is what an owner needs to weigh the seven-day bar.
+    pub lists_relative_prerequisites: bool,
+}
+
 /// What:
-/// `pub(super) fn leads_in(tree: &Path, scopes: &SourceScopes, dependency_file: &Path) -> Result<Vec<PathBuf>, String>` is every path a
+/// `pub(super) fn leads_in(tree: &Path, scopes: &SourceScopes, dependency_file: &Path) -> Result<Leads, String>` is every path a
 /// rule of a
 /// dependency-information file lists that names a source outside the tree,
 /// the build base,
 /// the registry,
-/// git and the toolchains.
+/// git and the toolchains,
+/// and how many of them named a path that is not absolute.
 /// Why:
 /// Each is a lead to the workspace the tree was built for,
 /// and the read of the file waits on nothing:
@@ -442,7 +467,7 @@ pub(super) fn leads_in(
     tree: &Path,
     scopes: &SourceScopes,
     dependency_file: &Path,
-) -> Result<Vec<PathBuf>, String> {
+) -> Result<Leads, String> {
     // What: `DEPENDENCY_FILE_BYTES.saturating_add(1)` asks for one byte past the bound, so a file longer than the bound answers as
     // longer instead of being read as a file that ends there.
     // Why: A prefix of a file is not the file: the rules after the cut are exactly the leads a cut reader misses.
@@ -472,7 +497,7 @@ pub(super) fn leads_in(
     // const physical = linesOf(text).map((line) => pathsARuleLists(line));
     // const joined = joinedLines(text).map((line) => pathsARuleLists(line));
     // ```
-    let mut listed: Vec<PathBuf> = Vec::new();
+    let mut listed: Vec<Vec<PathBuf>> = Vec::new();
     for line in lines_of(text) {
         listed.extend(paths_a_rule_lists(line));
     }
@@ -480,7 +505,35 @@ pub(super) fn leads_in(
         listed.extend(paths_a_rule_lists(&line));
     }
     let mut leads: Vec<PathBuf> = Vec::new();
-    for path in listed {
+    let mut lists_relative_prerequisites: bool = false;
+    for group in listed {
+        // What: the first reading of a path is the one the producer wrote, and it decides whether the prerequisite is relative.
+        // Why: the other readings are fragments of the same bytes, and a fragment of an absolute path is a relative name that the
+        // rule does not list as a prerequisite.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const [primary, ...others] = group;
+        // ```
+        let Some((primary, others)) = group.split_first() else {
+            continue;
+        };
+        // What: `primary.has_root()` asks whether the path starts at the file system's root.
+        // Why: a relative prerequisite is named against the directory the compiler ran in, and this reader cannot resolve it, so the
+        // file's answer says one was listed and no lead is taken from it
+        // (Medium 3 of the alpha.22 read).
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (!primary.startsWith('/')) { listsRelativePrerequisites = true; continue; }
+        // ```
+        if !primary.has_root() {
+            lists_relative_prerequisites = true;
+            continue;
+        }
+        for path in std::iter::once(primary).chain(others.iter()) {
+            let path: PathBuf = path.clone();
+            let _ = &path;
         // What: `path.has_root()` asks whether the path starts at the file system's root, and `starts_with(tree)` whether it lies
         // inside the tree that holds the file; a relative one is left out.
         // Why: A relative prerequisite is named against the directory the compiler ran in, not against the tree
@@ -494,15 +547,19 @@ pub(super) fn leads_in(
         // ```ts
         // if (!path.startsWith('/') || path.startsWith(`${tree}/`)) continue;
         // ```
-        if !path.has_root() || path.starts_with(tree) {
+        if path.starts_with(tree) {
             continue;
         }
         if !scopes.names_a_workspace_source(&path) {
             continue;
         }
-        leads.push(path);
+            leads.push(path);
+        }
     }
-    return Ok(leads);
+    return Ok(Leads {
+        leads,
+        lists_relative_prerequisites,
+    });
 }
 
 /// What:

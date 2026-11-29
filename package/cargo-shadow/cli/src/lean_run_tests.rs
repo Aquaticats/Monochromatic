@@ -583,6 +583,7 @@ fn a_partly_removed_tree_is_counted_apart_from_a_removed_one_and_a_skipped_one()
         partly_bytes: 1 << 29,
         kept: 1,
         skipped: 0,
+        gone_lead_with_relative: 0,
     };
     let line: String = tally.line("removed");
     assert!(line.contains("3 of 10 trees judged"), "{line}");
@@ -987,5 +988,107 @@ fn a_pass_the_deadline_stops_between_two_trees_records_the_tree_it_judged() {
         }),
         "{:?}",
         whole.lines
+    );
+}
+
+/// Medium 3 of the alpha.22 read:
+/// a tree whose only absolute lead is gone,
+/// while its own sources are listed relative to the compiler's directory,
+/// reaches the seven-day bar, and a tree that lists nothing relative reaches the same bar on the same evidence.
+/// The difference the reader cannot see is the one the summary now counts:
+/// the line says how many judged trees were removed on a gone absolute lead whose files also listed relative prerequisites,
+/// which is the number the owner decides the bar from.
+/// A dry run and a real pass both print it.
+#[test]
+fn the_summary_counts_trees_removed_on_a_gone_lead_whose_files_also_list_relative_prerequisites() {
+    let root = scratch();
+    let base: PathBuf = root.path().join("base");
+    let gone: PathBuf = root.path().join("no-longer-here/src/lib.rs");
+    for (relative, with_a_relative_prerequisite) in
+        [("ab/00000000000051", true), ("ab/00000000000052", false)]
+    {
+        let tree: PathBuf = make_tree(&base, relative, None);
+        let profile: PathBuf = tree.join("debug");
+        let file: PathBuf = profile.join("deps").join("alpha.d");
+        std::fs::create_dir_all(file.parent().expect("deps")).expect("deps");
+        let rule: String = if with_a_relative_prerequisite {
+            format!(
+                "{}/alpha.d: {} src/lib.rs\n\n",
+                tree.display(),
+                gone.display()
+            )
+        } else {
+            format!("{}/alpha.d: {}\n\n", tree.display(), gone.display())
+        };
+        std::fs::write(&file, rule).expect("dependency information");
+        age_everything(&tree, now_seconds() - 10 * DAY);
+    }
+    let trees: Vec<crate::lean_build_trees::Tree> = trees_in_order(&base);
+    assert_eq!(trees.len(), 2, "{trees:?}");
+    let options: RunOptions = RunOptions {
+        dry_run: true,
+        only: vec![Mechanism::Trees],
+        deadline: Duration::from_secs(600),
+        start: root.path().to_path_buf(),
+        why_trees: Vec::new(),
+    };
+    let dry: MechanismReport = tree_report(
+        &trees,
+        0,
+        &options,
+        &Deadline::after(options.deadline),
+        &real_environment(),
+        &crate::lean_build_trees::SourceScopes::new(&base, &root.path().join(".cargo")),
+        &Pins::from_names(&HashSet::new()),
+    );
+    assert!(
+        dry.lines.iter().any(|line| {
+            return line.contains("would remove 2 (");
+        }),
+        "both trees reach the seven-day bar: {:?}",
+        dry.lines
+    );
+    let counted: Vec<&String> = dry
+        .lines
+        .iter()
+        .filter(|line| {
+            return line.contains("relative prerequisites");
+        })
+        .collect();
+    assert_eq!(
+        counted.len(),
+        1,
+        "one line counts the trees of this shape: {:?}",
+        dry.lines
+    );
+    assert!(
+        counted[0].contains(": 1 tree(s);"),
+        "one of the two trees lists a relative prerequisite: {}",
+        counted[0]
+    );
+    // The control: the same base with no relative prerequisite anywhere counts none.
+    let second: PathBuf = root.path().join("base-without-relative");
+    let plain: PathBuf = make_tree(&second, "ab/00000000000053", None);
+    std::fs::write(
+        plain.join("debug").join("deps").join("alpha.d"),
+        format!("{}/alpha.d: {}\n\n", plain.display(), gone.display()),
+    )
+    .expect("dependency information");
+    age_everything(&plain, now_seconds() - 10 * DAY);
+    let without: MechanismReport = tree_report(
+        &trees_in_order(&second),
+        0,
+        &options,
+        &Deadline::after(options.deadline),
+        &real_environment(),
+        &crate::lean_build_trees::SourceScopes::new(&second, &root.path().join(".cargo")),
+        &Pins::from_names(&HashSet::new()),
+    );
+    assert!(
+        without.lines.iter().any(|line| {
+            return line.contains("relative prerequisites") && line.contains(": 0 tree(s);");
+        }),
+        "{:?}",
+        without.lines
     );
 }

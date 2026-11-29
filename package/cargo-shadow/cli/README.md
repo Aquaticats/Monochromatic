@@ -1538,6 +1538,16 @@ Six mechanisms
   a tree whose only evidence was a prerequisite under the base now waits twenty-one days where it waited seven,
   and a tree that lists any existing source outside the base is kept while that file exists,
   which both err toward keeping.
+  A prerequisite that is not absolute is one the reader cannot resolve,
+  because it is named against the directory the compiler ran in,
+  so it names no lead and the tree stays at the twenty-one-day bar.
+  That is an asymmetry when the same tree's files also list a gone absolute prerequisite:
+  the seven-day bar applies on that one gone path
+  although the tree's own sources are the relative names nobody read.
+  It is stated here because it is a bar an owner weighs and not a defect of the reader,
+  and every dry run and real pass counts it:
+  `judged on a gone absolute lead while the same files also list relative prerequisites, which name no lead because the reader cannot resolve them: N tree(s); the seven-day bar removes these and the twenty-one-day bar does not`
+  (Medium 3 of the second-pass read of `0.1.5-alpha.22`).
   A workspace counts as gone only when its absence is confirmed:
   a path whose metadata cannot be read (a directory this user may not search,
   an I/O error)
@@ -1708,6 +1718,10 @@ Every kept tree is counted by the kind of reason it was kept for,
 and a tree nothing identifies has a count of its own rather than the phrase a tree whose workspace is gone has
 (`kept by reason: 9 what names it is gone or retired, and its period has not passed; 2 nothing identifies its workspace, and its period has not passed; 4 its workspace is there, ...`;
 Low 6 of the alpha.21 read).
+One line of the summary counts the trees judged on a gone absolute lead whose files also listed relative prerequisites,
+in a dry run as in a real pass,
+because that count is what the seven-day bar's asymmetry is weighed from
+(Medium 3 of the second-pass read of `0.1.5-alpha.22`).
 `--why-tree <path>` prints that one tree's own sentence
 (`why <path>: kept, because ...`),
 for any spelling of the path a shell completes:

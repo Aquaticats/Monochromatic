@@ -302,6 +302,18 @@ pub fn collect_idle_trees(
             }
         };
         collection.judged += 1;
+        // What: `toolchain_retired` is the same question `qualifies` asks first, kept here because the count below is only of
+        // removals that rest on a lead.
+        // Why: a tree under a retired toolchain is removed for that reason, whatever its leads list.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const toolchainRetired = 'keyed' in tree.kind && retired.has(tree.kind.keyed);
+        // ```
+        let toolchain_retired: bool = match &tree.kind {
+            crate::lean_build_trees::TreeKind::Keyed(name) => retired.contains(name),
+            crate::lean_build_trees::TreeKind::Legacy => false,
+        };
         let (reason, needed): (String, i64) =
             match qualifies(tree, &found, retired, policy, now, activity) {
                 Ok(found) => found,
@@ -337,6 +349,22 @@ pub fn collect_idle_trees(
             });
             continue;
         }
+        // What: `gone_lead_with_relative` says the removal rests on a gone absolute lead while the same files also list relative
+        // prerequisites.
+        // Why: it is the asymmetry Medium 3 of the alpha.22 read names, and the pass counts it so an owner can decide from a number.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const goneLeadWithRelative = 'lead' in found && found.lead.relativePrerequisites > 0 && missing(found.lead.source) && !toolchainRetired;
+        // ```
+        let gone_lead_with_relative: bool = matches!(
+            &found,
+            Workspace::Lead {
+                source,
+                lists_relative_prerequisites: true,
+                ..
+            } if missing(source)
+        ) && !toolchain_retired;
         if dry_run {
             let bytes: u64 = tree_bytes(&tree.path, deadline, allocated_bytes_of).bytes;
             emit(
@@ -346,6 +374,9 @@ pub fn collect_idle_trees(
                     tree.path.display()
                 ),
             );
+            if gone_lead_with_relative {
+                collection.gone_lead_with_relative += 1;
+            }
             collection.outcomes.push(TreeOutcome {
                 tree: tree.path.clone(),
                 verdict: TreeVerdict::Removed {
@@ -365,6 +396,9 @@ pub fn collect_idle_trees(
             deadline,
             log,
         );
+        if gone_lead_with_relative && !matches!(verdict, TreeVerdict::Skip(_)) {
+            collection.gone_lead_with_relative += 1;
+        }
         collection.outcomes.push(TreeOutcome {
             tree: tree.path.clone(),
             verdict,

@@ -1338,6 +1338,18 @@ A prerequisite of a copy outside the base is still a lead,
 and a gone one removes the tree seven days after its last write,
 which is what a path outside the base has always meant.
 
+A prerequisite that is not absolute names no lead:
+it is named against the directory the compiler ran in,
+which a dependency-information file inside a build tree cannot be resolved from,
+so such a tree stays at the twenty-one-day bar.
+That is an asymmetry when the same tree's files also list a gone absolute prerequisite,
+because the seven-day bar then applies on that one gone path
+although the tree's own sources are the relative names nobody read.
+Whether the bar should weigh them is the owner's,
+and the pass counts it so that decision has a number:
+`judged on a gone absolute lead while the same files also list relative prerequisites, which name no lead because the reader cannot resolve them: N tree(s); the seven-day bar removes these and the twenty-one-day bar does not`
+(Medium 3 of the alpha.22 read).
+
 #### What pins a toolchain, as built (amended 2026-11-29)
 
 A dated nightly is retired only when nothing pins it,

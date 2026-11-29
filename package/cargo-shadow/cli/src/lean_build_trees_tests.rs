@@ -610,7 +610,8 @@ fn a_registry_source_under_a_cargo_home_that_is_not_the_default_is_no_lead() {
         workspace_at(&base, &tree),
         Workspace::Lead {
             source: collected_away.clone(),
-            file: dependency_file(&tree, "alpha")
+            file: dependency_file(&tree, "alpha"),
+            lists_relative_prerequisites: false,
         }
     );
     // What: `SourceScopes::new(&base, &elsewhere)` is the scopes of a run whose CARGO_HOME is that other folder.
@@ -755,6 +756,7 @@ fn a_prerequisite_with_a_tab_or_a_no_break_space_names_the_file_that_holds_it() 
             Workspace::Lead {
                 source: source.clone(),
                 file: dependency_file(&tree, "alpha"),
+                lists_relative_prerequisites: false,
             },
             "{name:?}"
         );
@@ -894,6 +896,7 @@ fn a_prerequisite_of_a_later_rule_is_the_lead() {
         Workspace::Lead {
             source: gone,
             file: dependency_file(&tree, "alpha"),
+            lists_relative_prerequisites: false,
         }
     );
 }
@@ -927,6 +930,7 @@ fn a_prerequisite_with_an_escaped_space_names_one_path_that_holds_the_space() {
         Workspace::Lead {
             source,
             file,
+            lists_relative_prerequisites: false,
         }
     );
 }
@@ -960,6 +964,7 @@ fn a_prerequisite_longer_than_any_real_path_is_read_whole_and_named() {
         Workspace::Lead {
             source: named,
             file,
+            lists_relative_prerequisites: false,
         }
     );
 }
@@ -1078,6 +1083,7 @@ fn an_existing_lead_in_the_301st_file_of_a_deps_folder_keeps_the_tree() {
         Workspace::Lead {
             source: existing,
             file: deps_file(&profile, "a300"),
+            lists_relative_prerequisites: false,
         }
     );
     age_everything(&tree, NOW - 60 * DAY);
@@ -1114,6 +1120,7 @@ fn an_existing_lead_in_the_last_of_seven_hundred_files_keeps_the_tree() {
         Workspace::Lead {
             source: existing,
             file: deps_file(&profile, "a699"),
+            lists_relative_prerequisites: false,
         }
     );
     age_everything(&tree, NOW - 60 * DAY);
@@ -1208,6 +1215,7 @@ fn a_second_profile_directory_whose_files_alone_name_an_existing_source_keeps_th
         Workspace::Lead {
             source: existing,
             file: unit_dependency_file(&release, "beta"),
+            lists_relative_prerequisites: false,
         }
     );
     age_everything(&tree, NOW - 60 * DAY);
@@ -1306,6 +1314,7 @@ fn a_prerequisite_a_c_compiler_escaped_names_the_file_that_holds_it() {
             Workspace::Lead {
                 source: source.clone(),
                 file: dependency_file(&tree, "alpha"),
+                lists_relative_prerequisites: false,
             },
             "{directory}"
         );
@@ -1331,6 +1340,7 @@ fn a_rule_a_c_compiler_broke_across_lines_names_the_prerequisite_after_the_break
         Workspace::Lead {
             source,
             file: dependency_file(&tree, "alpha"),
+            lists_relative_prerequisites: false,
         }
     );
 }
@@ -1414,6 +1424,7 @@ fn a_file_whose_every_prerequisite_is_excluded_sends_the_search_to_the_next_file
         Workspace::Lead {
             source: gone,
             file: dependency_file(&tree, "beta"),
+            lists_relative_prerequisites: false,
         }
     );
 }

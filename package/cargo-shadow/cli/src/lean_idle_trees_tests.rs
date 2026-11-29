@@ -559,7 +559,8 @@ fn a_prerequisite_longer_than_the_read_is_read_whole_and_names_the_gone_source_i
         ),
         Workspace::Lead {
             source: named,
-            file: out.join("alpha.d")
+            file: out.join("alpha.d"),
+            lists_relative_prerequisites: false
         }
     );
     age_everything(&tree, NOW - 2 * DAY);

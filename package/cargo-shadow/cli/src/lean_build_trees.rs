@@ -123,6 +123,11 @@ pub enum Workspace {
         /// The file whose rule lists it,
         /// which names the tree it was copied from when the tree was copied.
         file: PathBuf,
+        /// Whether the files that were read list a prerequisite as a path that is not absolute.
+        /// Why it is carried:
+        /// the reader cannot resolve such a path, so it names no lead,
+        /// and a tree removed on a gone absolute lead while its own sources sit behind these is the asymmetry an owner has to weigh.
+        lists_relative_prerequisites: bool,
     },
     /// Nothing identifies it.
     Unidentified,
@@ -611,6 +616,7 @@ pub fn workspace_of(
         }
     };
     let mut unheld: Option<(PathBuf, PathBuf)> = None;
+    let mut lists_relative_prerequisites: bool = false;
     for file in files {
         // What: `deadline.passed()` stops the read and keeps the tree, rather than judging it on the files read so far.
         // Why: The pass's deadline is the read's bound on time; a read the bound stopped has weighed some of the tree's leads and
@@ -638,7 +644,10 @@ pub fn workspace_of(
         // if ('unread' in found) return { unread: { file, why: found.unread } };
         // ```
         let found: Vec<PathBuf> = match leads_in(&tree.path, scopes, &file) {
-            Ok(leads) => leads,
+            Ok(read) => {
+                lists_relative_prerequisites |= read.lists_relative_prerequisites;
+                read.leads
+            }
             Err(why) => {
                 return Workspace::Unread {
                     file,
@@ -659,6 +668,7 @@ pub fn workspace_of(
                 return Workspace::Lead {
                     source,
                     file,
+                    lists_relative_prerequisites,
                 };
             }
             if unheld.is_none() {
@@ -670,6 +680,7 @@ pub fn workspace_of(
         Some((source, file)) => Workspace::Lead {
             source,
             file,
+            lists_relative_prerequisites,
         },
         None => Workspace::Unidentified,
     };
