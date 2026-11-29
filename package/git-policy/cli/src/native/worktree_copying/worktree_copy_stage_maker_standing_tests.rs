@@ -1,11 +1,7 @@
 //! Controls of what the records of a stage say about the process that made it.
 
 use super::*;
-use crate::claim_time::{
-    current_boot_id,
-    current_machine_id,
-};
-use crate::service_index_identity::current_pid_scope;
+use crate::pid_namespace::current_pid_namespace;
 use crate::test_support::{
     dead_copy_owner,
     fixture,
@@ -17,6 +13,7 @@ use crate::worktree_copy_stage_claim::{
     claim_stage_for_add_as,
 };
 use crate::worktree_copy_stage_maker_record::maker_record_beside_claim;
+use crate::worktree_copy_stage_maker_record::this_boot;
 use std::path::{
     Path,
     PathBuf,
@@ -99,11 +96,7 @@ fn identity_with(
     scope: &str,
 ) -> String {
     let birth: String = crate::process_identity::current_birth_identity().expect("birth");
-    let machine: &str = current_machine_id();
-    return format!(
-        "{birth}{}{boot}{}{scope}{}{machine}",
-        BOOT_SEPARATOR, BOOT_SEPARATOR, BOOT_SEPARATOR
-    );
+    return format!("{birth}{BOOT_SEPARATOR}{boot}{BOOT_SEPARATOR}{scope}");
 }
 
 /// A maker this release recorded and that still runs is running.
@@ -156,13 +149,13 @@ fn a_record_of_another_boot_on_this_machine_is_gone() {
     let owner: crate::worktree_copy_owner::CopyOwner = current_copy_owner().expect("owner");
     let claim: StageClaim =
         claim_stage_for_add_as(common.as_path(), destination.as_path(), &owner).expect("claim");
-    let scope: &str = current_pid_scope().expect("namespace");
+    let scope: String = current_pid_namespace().expect("namespace");
     // A boot identifier is 32 hexadecimal digits with no dashes, as the kernel prints it without them; this one is no
     // boot of this machine, which is the state a record of an earlier boot is in.
     let other_boot: &str = "0123456789abcdef0123456789abcdef";
     record_the_identity(
         claim.path.as_path(),
-        identity_with(other_boot, scope).as_str(),
+        identity_with(other_boot, scope.as_str()).as_str(),
     );
     let standing: MakerStanding = maker_standing(claim.path.as_path()).expect("judged");
     match standing {
@@ -184,9 +177,10 @@ fn a_record_of_another_namespace_is_not_judged() {
     let owner: crate::worktree_copy_owner::CopyOwner = current_copy_owner().expect("owner");
     let claim: StageClaim =
         claim_stage_for_add_as(common.as_path(), destination.as_path(), &owner).expect("claim");
+    let boot: String = this_boot().expect("this boot");
     record_the_identity(
         claim.path.as_path(),
-        identity_with(current_boot_id(), "999999").as_str(),
+        identity_with(boot.as_str(), "pid:[999999]").as_str(),
     );
     let standing: MakerStanding = maker_standing(claim.path.as_path()).expect("judged");
     match standing {
@@ -194,7 +188,7 @@ fn a_record_of_another_namespace_is_not_judged() {
             reason,
             ..
         } => assert!(
-            reason.contains("PID namespace 999999") && reason.contains("means nothing here"),
+            reason.contains("PID namespace pid:[999999]") && reason.contains("means nothing here"),
             "{reason}"
         ),
         other => panic!("another namespace is not judged: {other:?}"),
@@ -229,7 +223,8 @@ fn a_record_cut_short_by_a_kill_is_not_judged() {
     remove(root.as_path());
 }
 
-/// A record another release wrote names the process, its start and its PID namespace,
+/// A record another release wrote names the process,
+/// its start and its PID namespace,
 /// and its number and start decide,
 /// which is the state the fourteen stages of 2026-11-26 and 2026-11-27 are in.
 #[test]
@@ -332,27 +327,22 @@ fn the_record_of_its_maker_names_the_process_its_start_its_boot_and_its_namespac
     let parts: Vec<&str> = identity.split(BOOT_SEPARATOR).collect();
     assert_eq!(
         parts.len(),
-        4,
-        "the identity holds its four parts: {identity}"
+        3,
+        "the identity holds its three parts: {identity}"
     );
     assert!(
         crate::process_identity::is_birth_identity(parts[0]),
         "the first part is the start: {identity}"
     );
     assert_eq!(
-        parts[1],
-        current_boot_id(),
+        Some(parts[1]),
+        this_boot().as_deref(),
         "the second is the boot: {identity}"
     );
     assert_eq!(
         Some(parts[2]),
-        current_pid_scope(),
+        current_pid_namespace().as_deref(),
         "the third is the PID namespace: {identity}"
-    );
-    assert_eq!(
-        parts[3],
-        current_machine_id(),
-        "the fourth is the machine: {identity}"
     );
     assert!(
         !std::fs::read_to_string(claim.path.as_path())

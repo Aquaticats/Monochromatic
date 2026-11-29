@@ -7346,9 +7346,11 @@ and the folder goes once it is empty,
 so a swap interrupted before that cleanup leaves no folder you are told to remove yourself.
 A stage a plain copy fills has no record of an object its creation made,
 and the process that took its name decides it instead:
-the `.maker` record names that process by its number, its start, its boot, its PID namespace and its machine,
+the `.maker` record names that process by its number,
+its start,
+its boot and its PID namespace,
 a process of a boot that has ended is gone,
-one of another PID namespace or another machine is never taken for dead,
+one of another PID namespace is never taken for dead,
 and only a process proved gone lets the folder go.
 That is what removes a stage whose add was killed long ago:
 not the passing of time but the proof that nothing of that add runs.

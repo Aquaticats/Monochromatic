@@ -17,7 +17,8 @@
 //! so one rule can judge the process that made a stage:
 //! a process of another boot is gone,
 //! one of another PID namespace or another machine is unknown and is never taken for dead,
-//! and only the same boot, namespace and machine lets its number and start decide
+//! and only the same boot,
+//! namespace and machine lets its number and start decide
 //! (`worktree_copy_stage_maker_standing.rs`).
 //! Sibling files rather than a line of the claim:
 //! the release installed today reads a claim's lines with a grammar it refuses anything else in
@@ -31,22 +32,13 @@
 //! const made = await stageMakerBeside(claim); // absent, unreadable, or the record
 //! ```
 
-use crate::claim_time::{
-    current_boot_id,
-    current_machine_id,
-    is_boot_id,
-    is_machine_id,
-};
 use crate::path_bytes_in_records::{
     hex_of_path,
     path_of_hex,
 };
 use crate::plain_file::read_plain_text;
 use crate::process_identity::is_birth_identity;
-use crate::service_index_identity::{
-    BOOT_SEPARATOR,
-    current_pid_scope,
-};
+
 use crate::worktree_copy_error::WorktreeCopyError;
 use crate::worktree_copy_journal::write_atomic_unsynced;
 use crate::worktree_copy_journal_removal::remove_file_if_present;
@@ -67,6 +59,22 @@ use std::path::{
 /// const MAKER_SUFFIX = '.maker';
 /// ```
 pub(crate) const MAKER_SUFFIX: &str = ".maker";
+
+/// What separates the parts of the identity this record writes,
+/// which is the separator the commit service's lock marker uses.
+/// Why it is spelled here:
+///  the module that owns that spelling (`landing/service_index_identity.rs`) is a folder this one may not use
+///  (`layout-allow-list/folder-rule.txt`),
+///  so the same character stands here beside the pointer to it,
+///  and a release that widens one widens both.
+pub(crate) const BOOT_SEPARATOR: char = '#';
+
+/// The kernel file that names this boot.
+const BOOT_IDENTITY_PATH: &str = "/proc/sys/kernel/random/boot_id";
+
+/// The longest boot identifier the kernel writes,
+/// which is one UUID line and its terminator.
+const BOOT_IDENTITY_LIMIT: u64 = 128;
 
 /// The line that holds the container's bytes.
 const STAGE_LINE_PREFIX: &str = "stage=";
@@ -115,7 +123,10 @@ pub(crate) struct StageMaker {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type MakerRecord = { kind: 'absent' } | { kind: 'unreadable'; reason: string } | { kind: 'recorded'; maker: StageMaker };
+/// type MakerRecord =
+///   | { kind: 'absent' }
+///   | { kind: 'unreadable'; reason: string }
+///   | { kind: 'recorded'; maker: StageMaker };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub(crate) enum MakerRecord {
@@ -133,8 +144,8 @@ pub(crate) enum MakerRecord {
 /// which keeps the claim's own name and changes only its suffix.
 /// Why:
 ///   The claim and this record are one stage's two names,
-/// so a reader that starts from either finds the other without a second rule about which stage names
-/// are reserved.
+/// so a reader that starts from either finds the other
+/// without a second rule about which stage names are reserved.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -154,8 +165,9 @@ pub(crate) fn maker_record_beside_claim(claim: &Path) -> PathBuf {
 ///   A part that cannot be read is left out rather than written empty,
 /// because an empty part reads as another value of that part;
 /// the machine comes last and only after the namespace,
-/// so a reader of a release that knows no machine part sees a part it does not know and answers
-/// unknown, which keeps the stage.
+/// so a reader of a release that knows no machine part sees a part it does not know
+/// and answers unknown,
+/// which keeps the stage.
 /// The namespace part is left out with the machine,
 /// and a record that cannot name the boot is written not at all:
 /// a claim's owner line then decides,
@@ -167,20 +179,42 @@ pub(crate) fn maker_record_beside_claim(claim: &Path) -> PathBuf {
 /// ```ts
 /// const identity = makerIdentity(birth); // `${birth}#${boot}#${scope}#${machine}`
 /// ```
-fn maker_identity(birth: &str) -> Option<String> {
-    let boot: &str = current_boot_id();
-    let scope: Option<&str> = current_pid_scope();
-    if boot.is_empty() || !is_boot_id(boot) {
-        return None;
-    }
-    let namespace: &str = scope?;
-    let machine: &str = current_machine_id();
-    let mut identity: String = format!("{birth}{BOOT_SEPARATOR}{boot}{BOOT_SEPARATOR}{namespace}");
-    if is_machine_id(machine) {
-        identity.push(BOOT_SEPARATOR);
-        identity.push_str(machine);
-    }
-    return Some(identity);
+fn maker_identity(
+    birth: &str,
+    namespace: &str,
+) -> Option<String> {
+    let boot: String = this_boot()?;
+    return Some(format!(
+        "{birth}{BOOT_SEPARATOR}{boot}{BOOT_SEPARATOR}{namespace}"
+    ));
+}
+
+/// What:
+///  This boot's identifier in the one spelling an identity carries:
+///  its thirty-two hexadecimal digits and no dashes.
+/// Why:
+///   The kernel prints a UUID with dashes and a reader that compared the dashed text with a stripped
+///   one would read this boot's own record as another boot's,
+///  which is the answer that removes a folder:
+///  so the dashes go here,
+///  at the one place this release writes the bare spelling,
+///  and a boot the kernel does not name in that shape is not written at all.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const boot = thisBoot(); // '5b86b6aed7…' | undefined
+/// ```
+pub(crate) fn this_boot() -> Option<String> {
+    let bytes: Vec<u8> = crate::plain_file::read_plain_file(
+        std::path::Path::new(BOOT_IDENTITY_PATH),
+        BOOT_IDENTITY_LIMIT,
+    )
+    .ok()?;
+    let text: String = String::from_utf8(bytes).ok()?;
+    let stripped: String = text.trim().replace('-', "");
+    let bare: bool =
+        stripped.len() == 32 && stripped.bytes().all(|byte| return byte.is_ascii_hexdigit());
+    return bare.then_some(stripped);
 }
 
 /// What:
@@ -213,8 +247,8 @@ fn maker_text(
 /// or nothing when it is not a record this release writes.
 /// Why:
 ///   A record that does not read proves nothing,
-/// so anything unexpected is answered as "nothing proved" instead of failing a command that was only
-/// looking,
+/// so anything unexpected is answered as "nothing proved"
+/// instead of failing a command that was only looking,
 /// and no line may repeat or go unread.
 ///
 /// In TS you'd write (pseudocode):
@@ -319,7 +353,10 @@ pub(crate) fn record_stage_maker(
     container: &Path,
     owner: &CopyOwner,
 ) -> Result<(), WorktreeCopyError> {
-    let Some(identity) = maker_identity(owner.birth_identity.as_str()) else {
+    let Some(namespace) = owner.pid_namespace.as_deref() else {
+        return Ok(());
+    };
+    let Some(identity) = maker_identity(owner.birth_identity.as_str(), namespace) else {
         return Ok(());
     };
     return write_atomic_unsynced(
