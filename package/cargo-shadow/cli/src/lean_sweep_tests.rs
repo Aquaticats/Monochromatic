@@ -29,6 +29,7 @@ use rustix::fs::{
 use crate::lean_identity::Deadline;
 use crate::lean_sweep_plan::OlderCompilerSweep;
 use crate::lean_test_support::{
+    BUILD_LOCK,
     DAY,
     HOUR,
     NOW,
@@ -551,5 +552,37 @@ fn the_units_pass_names_what_the_sweep_deleted_and_what_it_left() {
                 && !line.starts_with("left ");
         }),
         "a sweep with nothing to do says nothing about the trash: {quiet:?}"
+    );
+}
+
+/// Low 1 of the alpha.22 read,
+/// the units pass:
+/// a profile directory with no Cargo lock file cannot be locked,
+/// so the pass skips it with the sentence `lean_guard::NO_LOCK_FILE` and removes nothing from it,
+/// although its stale unit is one the same pass removes when the lock file is there.
+#[test]
+fn the_units_pass_skips_a_profile_directory_with_no_lock_file() {
+    let root = scratch();
+    let (profile, stale, _current) = stale_and_current(root.path());
+    let outcome: ProfileOutcome = sweep(&profile);
+    assert!(
+        stale.iter().all(|path| {
+            return !path.exists();
+        }),
+        "the control: the stale unit goes while the lock file is there"
+    );
+    let (lockless, stale, _current) = stale_and_current(&root.path().join("second"));
+    fs::remove_file(lockless.join(BUILD_LOCK)).expect("the lock file goes");
+    let outcome: ProfileOutcome = sweep(&lockless);
+    assert_eq!(
+        outcome.skipped.as_deref(),
+        Some(crate::lean_guard::NO_LOCK_FILE),
+        "the pass says why it skipped the directory: {outcome:?}"
+    );
+    assert!(
+        stale.iter().all(|path| {
+            return path.exists();
+        }),
+        "nothing under a directory it could not lock was removed"
     );
 }

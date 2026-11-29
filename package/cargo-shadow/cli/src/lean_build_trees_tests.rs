@@ -1143,7 +1143,15 @@ fn four_identical_trees_with_seven_hundred_files_get_one_verdict() {
         let profile: PathBuf = tree.join("debug");
         for index in 0..700 {
             let name: String = format!("a{index:03}");
-            let listed: &Path = if index == 0 { &existing } else { &gone };
+            // What: the one lead that exists is the file that sorts last, and every file before it names a source that is gone.
+            // Why: with the live lead at the first file a reader that stopped at any count kept the tree anyway, so the control
+            // could not fail for a reader that stops short; at the last file it fails for one (item 6 of the alpha.22 read).
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const listed = index === 699 ? existing : gone;
+            // ```
+            let listed: &Path = if index == 699 { &existing } else { &gone };
             written(
                 &deps_file(&profile, &name),
                 &rule(
@@ -1223,6 +1231,14 @@ fn a_second_profile_directory_whose_files_alone_name_an_existing_source_keeps_th
     assert!(
         matches!(verdict_for(&outcomes, &tree), TreeVerdict::Keep(_)),
         "{outcomes:?}"
+    );
+    // The control: with the second profile directory gone the same tree is removed,
+    // so the keep above is that directory's file and not the first one's gone lead.
+    fs::remove_dir_all(&release).expect("the second profile directory");
+    let (without, _) = collected(&base);
+    assert!(
+        matches!(verdict_for(&without, &tree), TreeVerdict::Removed { .. }),
+        "the second profile directory is what keeps the tree: {without:?}"
     );
 }
 
@@ -1795,4 +1811,45 @@ fn a_dependency_file_that_changes_while_it_is_read_keeps_the_tree() {
         matches!(read, Workspace::Lead { .. }),
         "an unchanged file is read whole and names its lead: {read:?}"
     );
+}
+
+/// Medium 1 of the alpha.22 read,
+/// the two states it named as read-only and no control held:
+/// a `.d` name that is a link to nothing, and one that cannot be opened.
+/// Both answer as files the pass did not read,
+/// and the control is the same tree with a readable file, which answers the lead it names.
+#[test]
+fn a_dangling_link_and_an_unreadable_file_at_a_d_name_keep_the_tree() {
+    let root = scratch();
+    let alive: PathBuf = root.path().join("alive/src/lib.rs");
+    fs::create_dir_all(alive.parent().expect("source directory")).expect("source directory");
+    fs::write(&alive, b"").expect("source");
+    for (index, which) in ["dangling", "unreadable"].iter().enumerate() {
+        let base: PathBuf = root.path().join(format!("base-{index}"));
+        let tree: PathBuf = make_tree(&base, "ab/00000000000007", None);
+        let file: PathBuf = deps_file(&tree.join("debug"), "alpha");
+        match *which {
+            "dangling" => {
+                symlink("/nowhere/at/all", &file).expect("a link to nothing");
+            }
+            _ => {
+                written(
+                    &file,
+                    &rule(&format!("{}/alpha.d", tree.display()), &[&alive.display().to_string()]),
+                );
+                fs::set_permissions(&file, fs::Permissions::from_mode(0o000)).expect("mode");
+            }
+        }
+        let answer: Workspace = workspace_at(&base, &tree);
+        if *which == "unreadable" {
+            fs::set_permissions(&file, fs::Permissions::from_mode(0o600)).expect("mode");
+        }
+        match answer {
+            Workspace::Unread {
+                file: named,
+                ..
+            } => assert_eq!(named, file, "{which}: the answer names the file"),
+            other => panic!("{which}: a file the pass did not read keeps the tree: {other:?}"),
+        }
+    }
 }
