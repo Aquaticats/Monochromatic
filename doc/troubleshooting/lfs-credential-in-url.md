@@ -17,6 +17,8 @@ and one command adds the setting to a clone the person chooses.
 The steps listed under "State of this machine" ran on 2026-11-29,
 rotation included:
 see "What ran on this machine on 2026-11-29".
+The per-machine design is deployed since 2026-11-29T17:17:57-05:00 and the shared secret is removed:
+see "The per-machine Worker went live on 2026-11-29".
 Option B is built on branch
 `feat/lfs-r2-worker-each-machine-pushes-with-a-token-of-its-own-and-one-command-gives-a-clone-its-helper-setting`
 and is not deployed,
@@ -638,6 +640,87 @@ The three ways the round could not prove the live path are listed in its report.
 Steps 1,
 2 and 6 change the live Worker and are the coordinating session's,
 not a round's.
+
+## The per-machine Worker went live on 2026-11-29
+
+Unapproved and non-final.
+Written 2026-11-29T17:20:26-05:00 by the session that ran it,
+from its own commands' output.
+The owner's yes is in
+`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+"The LFS Worker is deployed with per-machine tokens,
+and the shared secret is removed".
+
+Every check below is one program that reads one stored object anonymously,
+uploads the same bytes back,
+and prints statuses only,
+so it stores nothing new and prints no credential.
+
+1.  Before anything changed (22:17:23Z):
+    anonymous download 200,
+    upload with the shared secret 200,
+    upload with no credential 401.
+    The deployed version then was `016790bc-c7dd-4e7a-9dc8-e1106e0a5eac`,
+    which is what a rollback would have named.
+2.  `mise run //package/config/lfs-r2-worker:index:schema` ended 0,
+    and the database answered two tables.
+3.  `mise run //package/config/lfs-r2-worker:deploy:dry-run` ended 0 with `--dry-run: exiting now.`,
+    then `mise run //package/config/lfs-r2-worker:deploy` ended 0 at 17:17:57 (-05:00),
+    `Current Version ID: 86bf5331-9b64-4f27-aa6a-f1f34bf7de6d`.
+4.  With the new Worker and still the shared secret (22:17:58Z and 22:18:05Z):
+    download 200,
+    upload 200,
+    no credential 401,
+    a wrong password 401.
+5.  `mise run //package/config/lfs-r2-worker:client:add --label "workstation main checkout"` ended 0 at 17:18:23:
+    client id `workstation-main-checkout-dd5bc381`,
+    scope `write`,
+    no expiry.
+    The id is not a secret;
+    the token is in the helper's store and nowhere else.
+    `clone:credential-helper` answered `left as it was`,
+    because the setting had stood since the morning.
+6.  With this machine's own credential (22:18:24Z and 22:18:30Z):
+    download 200,
+    upload 200,
+    no credential 401,
+    a wrong password 401.
+    `git lfs push --object-id origin <oid>` ended 0.
+7.  `mise run //package/config/lfs-r2-worker:secret:remove` ended 0 at 17:18:44.
+    Wrangler asked its question and answered it itself,
+    in its words `Using fallback value in non-interactive context: yes`,
+    then `Success! Deleted secret LFS_WRITE_TOKEN`.
+    So the task needs no person at a terminal when its standard input is no terminal,
+    which the runbook's "Wrangler asks for confirmation" does not say.
+8.  After the removal (22:18:57Z):
+    upload with this machine's credential 200,
+    upload with the old shared secret 401,
+    no credential 401,
+    download 200.
+    The Worker accepted the removal at its first check,
+    where the morning's rotation took three uploads.
+9.  The dead shared entry was taken out of the helper's store with `git credential reject`,
+    which leaves one line there.
+    The same check again (22:19:09Z) answered 200 for the upload and 401 with no credential,
+    `git lfs push --object-id` ended 0,
+    and `check:no-credential-in-git-config` printed `checked 828 git config entries and 6 tracked tool configs`
+    and `credential-free: yes`.
+
+What this leaves:
+
+- Every upload now needs a row of the `clients` table.
+  A machine other than this one that pushes LFS objects runs `client:add` for itself first,
+  which needs a `wrangler` login there,
+  or has a row added for it here.
+  The repository names no such machine.
+- Revoking this machine is `mise run //package/config/lfs-r2-worker:client:revoke --id workstation-main-checkout-dd5bc381`.
+- The owner's other decisions in this record are still open:
+  whether reads stay anonymous,
+  what happens to old copies of the leaked values,
+  and whether the Git wrapper refuses a push while a configuration scope holds a credential.
+  Every value that leaked is useless now:
+  the first by the morning's rotation,
+  and the rotated one by the secret's removal.
 
 ## Open decisions (waiting for the owner)
 

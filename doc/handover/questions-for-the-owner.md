@@ -915,7 +915,18 @@ No such folder stood at any reading of 2026-11-29.
 
 The page's section "The decisions that already bind the answer" names the records each answer amends.
 
-A second gate read of the revised page runs before any of the four is put to the owner.
+Question 1 is answered,
+recorded 2026-11-29T17:20:26-05:00:
+the owner chose "Delete it whole (Recommended)",
+the rule the wrapper already holds
+(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+"A later stage folder whose maker is gone is deleted whole").
+A second gate read of the revised page returned on 2026-11-29 with two High,
+twelve Medium and nine Low:
+the page's figure for the comparison is wrong (five folders,
+not seven),
+and its Question 2 offers as an answer the change the page itself calls work.
+Questions 2 to 4 wait for a narrow revision of those passages.
 
 ### How starts from several launchers order their worktree adds (issue 6563)
 

@@ -486,3 +486,93 @@ before a question about something this repository runs is put to the owner,
 its package,
 its runbook and its records are read whole,
 which `AGENTS.md` already asks.
+
+## A later stage folder whose maker is gone is deleted whole
+
+Unapproved and non-final.
+Recorded 2026-11-29T17:20:26-05:00.
+
+The question,
+put through the question tool on 2026-11-29 and answered before 2026-11-29T17:16:04-05:00:
+when a `git worktree add` is interrupted,
+the wrapper leaves a hidden folder `.cli-git-worktree-copy-<id>` beside the worktrees,
+its half-made copy of the checkout's ignored files;
+what should the wrapper do with a later one,
+once it has proved the process that made it is gone?
+Three options were offered:
+"Delete it whole (Recommended)",
+"Compare with the checkout first" and
+"Only when I run a command".
+
+The owner chose:
+
+> Delete it whole (Recommended)
+
+What the option's own text said,
+which is what the yes covers:
+on the next command in a linked worktree,
+or a `worktree add` or `worktree remove` from the main checkout,
+a folder whose maker's recorded process number and start time name no live process is removed with everything in it,
+unread,
+and one line names it;
+nothing is stored;
+any file in it that differs from the checkout's copy goes too.
+
+What the question stated,
+from the coordinating session's own byte comparison of the fourteen folders with the main checkout
+(`~/temp/agent/what-the-fourteen-leftover-stage-folders-hold-that-the-main-checkout-does-not-2026-11-29/keep/summary.txt`,
+scratch that expires;
+bytes read outside `node_modules` and `target`,
+sizes compared inside them):
+a comparison would have let 5 of the fourteen go,
+121.0 MiB of 30,588.4 MiB,
+and kept 9.
+A second-pass read of the proposal had found the proposal's own figure,
+seven folders and 802.6 MiB,
+wrong,
+and gave five and 75.1 MiB from the proposal's walk.
+Both readings say five.
+
+What this settles and what it leaves:
+it is the rule wrapper `0.6.1-alpha.56` already holds,
+so the nightly install changes nothing about it,
+and Question 1 of `doc/planning/cli-git-owed-ignored-state-copy-of-a-removed-worktree.md` is answered.
+That page's other three questions are not answered,
+and its figures for the comparison are still the wrong ones.
+
+## The LFS Worker is deployed with per-machine tokens, and the shared secret is removed
+
+Unapproved and non-final.
+Recorded 2026-11-29T17:20:26-05:00.
+
+The question,
+in the same call:
+the Worker that knows each pushing machine by a token of its own was built and merged and not deployed;
+may it be deployed?
+Three options were offered:
+"Deploy,
+then remove the secret (Recommended)",
+"Deploy,
+keep the secret for now" and
+"Not yet".
+
+The owner chose:
+
+> Deploy,
+> then remove the secret (Recommended)
+
+What the option's own text said:
+the `clients` table is created,
+the new Worker deployed,
+this machine's token added and this clone pointed at it,
+an upload,
+an anonymous download and a refused upload checked against the live Worker,
+with a rollback if a check fails;
+and once this machine's own token is proven,
+`wrangler secret delete LFS_WRITE_TOKEN` removes the shared secret,
+so only per-machine tokens can upload,
+and any other machine that uploads needs a token of its own first.
+
+It ran on 2026-11-29 between 17:17 and 17:19 (-05:00);
+the steps and each check's answer are in `doc/troubleshooting/lfs-credential-in-url.md`,
+"The per-machine Worker went live on 2026-11-29".
