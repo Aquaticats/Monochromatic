@@ -82,6 +82,7 @@ run = [
   "node e2e/guest-backend.check.ts",
   "node e2e/create-the-machine-step.check.ts",
   "node e2e/what-a-failed-create-leaves.check.ts",
+  "node e2e/the-home-a-check-writes-under.check.ts",
 ]
 
 [tasks."test:debug"]
