@@ -90,8 +90,7 @@ pub enum OriginCleanupDone {
     /// Why:
     ///  This run has no record to carry a cleanup past the clone,
     ///  because the record is the add's own word about a snapshot it made,
-    ///  so the snapshot's fate is the line a person reads and nothing is tried
-    ///  again.
+    ///  so the snapshot's fate is the line a person reads and nothing is tried again.
     UnprovedClonesOrigin {
         /// The snapshot the destroyed clone was made from.
         snapshot: String,

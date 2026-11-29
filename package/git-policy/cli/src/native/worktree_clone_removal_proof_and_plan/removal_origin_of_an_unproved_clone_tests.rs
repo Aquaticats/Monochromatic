@@ -1,6 +1,5 @@
 //! What:
-//!  The host controls of the act a forced removal of a clone the wrapper could not prove
-//!  does about the snapshot that clone was made from.
+//!  The host controls of the act a forced removal of a clone the wrapper could not prove does about the snapshot that clone was made from.
 //! Why:
 //!  No control on a person's machine may destroy a snapshot of a real pool,
 //!  so every arm answers the pool reads and the one request with scripted values,
@@ -12,12 +11,13 @@
 //!  and one the pool refuses;
 //!  beside them the two counts that must change nothing,
 //!  one force and no force.
-//!  A marked origin, and a person's user hold, are read by other controls:
-//!  the removal's deferred-origin check refuses a marked origin before its first
-//!  snapshot request,
+//!  A marked origin,
+//!  and a person's user hold,
+//!  are read by other controls:
+//!  the removal's deferred-origin check refuses a marked origin before its first snapshot request,
 //!  and a hold the pool answers is the refusal arm here.
 //!
-//! In TS you'd write (pseudocode):
+//!  In TS you'd write (pseudocode):
 //! ```ts
 //! const done = completeWith(theScene({...}), twoForces);
 //! expect(device.when).toEqual([['clone@own', false], [live, true]]);
@@ -86,26 +86,25 @@ use std::cell::{
 };
 use std::rc::Rc;
 
-/// The own name of the origin snapshot the live clone's `origin` property answers,
-/// which the add's record never held.
+///  The own name of the origin snapshot the live clone's `origin` property answers,
+///  which the add's record never held.
 const THE_LIVE_OWN_NAME: &str = "git-worktree-clone-origin-ffeeddccbbaa99887766554433221100";
 
-/// The live origin snapshot's GUID,
-/// which is another object than the one the add recorded.
+///  The live origin snapshot's GUID,
+///  which is another object than the one the add recorded.
 const THE_LIVE_SNAPSHOT_GUID: u64 = 11_050_373_805_378_911_968;
 
-/// The GUID the pool answers under the name the add's record holds,
-/// which is another object than the add recorded.
+///  The GUID the pool answers under the name the add's record holds,
+///  which is another object than the add recorded.
 const THE_GUID_UNDER_A_REUSED_NAME: u64 = 17_157_080_670_377_245_571;
 
 /// What:
 ///  How many clones pin the live origin snapshot and whether a writer marked it.
 /// Why:
 ///  The one place a control states the state the act judges,
-///  so an arm that changes one of the three says so and no other arm reads its own
-///  copy of the healthy answer.
+///  so an arm that changes one of the three says so and no other arm reads its own copy of the healthy answer.
 ///
-/// In TS you'd write (pseudocode):
+///  In TS you'd write (pseudocode):
 /// ```ts
 /// type TheLiveOrigin = { clones: number; mark: number };
 /// ```
@@ -131,11 +130,10 @@ impl TheLiveOrigin {
 ///  The dataset the live origin snapshot is on.
 /// Why:
 ///  The owner's answer is about a snapshot of the checkout's own dataset,
-///  and a clone a person made by hand can be made from a snapshot of any dataset
-///  of the pool,
+///  and a clone a person made by hand can be made from a snapshot of any dataset of the pool,
 ///  so an arm has to be able to state which dataset its scene's origin is on.
 ///
-/// In TS you'd write (pseudocode):
+///  In TS you'd write (pseudocode):
 /// ```ts
 /// type TheOriginsDataset = { name: string; guid: DatasetGuid };
 /// ```
@@ -158,14 +156,14 @@ impl TheOriginsDataset {
     }
 }
 
-/// Another checkout's dataset in the same pool,
-/// which no slot of this repository is cloned from.
+///  Another checkout's dataset in the same pool,
+///  which no slot of this repository is cloned from.
 const ANOTHER_CHECKOUT_DATASET: &str = "tank/another-checkout";
 
-/// That dataset's GUID.
+///  That dataset's GUID.
 const ANOTHER_CHECKOUT_DATASET_GUID: u64 = 4_815_162_342_109_876_545;
 
-/// The full name the live clone's `origin` property answers.
+///  The full name the live clone's `origin` property answers.
 fn the_live_full_name(origins: &TheOriginsDataset) -> String {
     return format!("{}@{THE_LIVE_OWN_NAME}", origins.name);
 }
@@ -174,11 +172,10 @@ fn the_live_full_name(origins: &TheOriginsDataset) -> String {
 ///  One scene's pool reads and one recording device,
 ///  so an arm reads the requests in the order they were sent.
 /// Why:
-///  The clone's own snapshot request and the origin snapshot's must be told apart by
-///  their order as well as by their names,
+///  The clone's own snapshot request and the origin snapshot's must be told apart by their order as well as by their names,
 ///  and only a device that says when each arrived can prove the clone went first.
 ///
-/// In TS you'd write (pseudocode):
+///  In TS you'd write (pseudocode):
 /// ```ts
 /// const device = { inner, when: [] };
 /// ```
@@ -214,7 +211,7 @@ impl SnapshotDestroyDevice for TheRequestsInOrder {
 ///  Every arm differs in the pool's answer or the force count,
 ///  so one scene keeps the rest of the arrangement out of each arm.
 ///
-/// In TS you'd write (pseudocode):
+///  In TS you'd write (pseudocode):
 /// ```ts
 /// type Scene = { fixture, pool, probe, device, head, headHadGone, poolGuid };
 /// ```
@@ -243,10 +240,9 @@ struct AScene {
 ///  and that clone's `origin` property answers a snapshot of its own.
 /// Why:
 ///  The act's subject is the snapshot the live clone names,
-///  so the record's own snapshot is on the checkout too and must never be asked
-///  for.
+///  so the record's own snapshot is on the checkout too and must never be asked for.
 ///
-/// In TS you'd write (pseudocode):
+///  In TS you'd write (pseudocode):
 /// ```ts
 /// const scene = aSceneOverAReusedName('x', TheLiveOrigin.free());
 /// ```
@@ -395,11 +391,10 @@ fn a_scene_over_a_reused_name(
 ///  The scene a clone the pool proves makes,
 ///  which is the healthy tuple of the removal's own controls.
 /// Why:
-///  A run with no force over a clone the pool proves still cleans its origin up by
-///  the record's own name,
+///  A run with no force over a clone the pool proves still cleans its origin up by the record's own name,
 ///  and that arm must read the same after this change as it read before it.
 ///
-/// In TS you'd write (pseudocode):
+///  In TS you'd write (pseudocode):
 /// ```ts
 /// const scene = aSceneOfACloneThePoolProves('x');
 /// ```
@@ -413,8 +408,8 @@ fn a_scene_of_a_clone_the_pool_proves(name: &str) -> AScene {
     );
 }
 
-/// The four seams every scene shares,
-/// made over the pool and the check a caller answered.
+///  The four seams every scene shares,
+///  made over the pool and the check a caller answered.
 fn a_scene_over(
     fixture: RemovalFixture,
     pool: LivePool,
@@ -453,7 +448,7 @@ fn a_scene_over(
 ///  Every arm differs in the pool's answer or the count,
 ///  so the call itself is one place.
 ///
-/// In TS you'd write (pseudocode):
+///  In TS you'd write (pseudocode):
 /// ```ts
 /// const done = runTheScene(scene, 2);
 /// ```
@@ -487,7 +482,7 @@ fn run_the_scene(
     );
 }
 
-/// Whether the scene's device was asked for one name of the checkout.
+///  Whether the scene's device was asked for one name of the checkout.
 fn asked_for(
     the: &AScene,
     name: &str,
@@ -501,16 +496,13 @@ fn asked_for(
 }
 
 /// What:
-///  Two forces over a reused name ask for the snapshot the live clone's `origin`
-///  property named,
+///  Two forces over a reused name ask for the snapshot the live clone's `origin` property named,
 ///  after the clone's head went,
 ///  by that name,
 ///  and never for the snapshot the add's record holds.
 /// Why:
-///  The owner answered on 2026-11-28 that the removal destroys the snapshot the
-///  clone's origin property named,
-///  and a reused name is the case where the record's own name is about another
-///  object,
+///  The owner answered on 2026-11-28 that the removal destroys the snapshot the clone's origin property named,
+///  and a reused name is the case where the record's own name is about another object,
 ///  so an act that read the record would destroy a snapshot nothing here owns.
 #[test]
 fn two_forces_destroy_the_snapshot_the_live_clones_origin_named() {
@@ -570,8 +562,7 @@ fn two_forces_destroy_the_snapshot_the_live_clones_origin_named() {
 ///  A snapshot another clone still depends on is not asked for,
 ///  and the report names it and what pins it.
 /// Why:
-///  The owner's answer destroys the snapshot only "when no other clone depends on
-///  it",
+///  The owner's answer destroys the snapshot only "when no other clone depends on it",
 ///  so this arm is the one that decides the act does nothing here,
 ///  and a person has to read which snapshot stands and what keeps it.
 #[test]
@@ -617,9 +608,9 @@ fn another_clones_dependence_keeps_the_snapshot_and_the_report_names_it() {
 ///  and the removal still ends as a removal of the slot.
 /// Why:
 ///  The owner's answer is about a snapshot nothing keeps,
-///  and a pool that refuses it is the last of the three states the answer does not
-///  ask the removal to stop for:
-///  the clone, its own snapshots and the registration still go.
+///  and a pool that refuses it is the last of the three states the answer does not ask the removal to stop for:
+///  the clone,
+///  its own snapshots and the registration still go.
 #[test]
 fn a_refused_request_leaves_the_snapshot_and_the_slot_is_still_removed() {
     let mut the: AScene = a_scene_over_a_reused_name(
@@ -650,17 +641,13 @@ fn a_refused_request_leaves_the_snapshot_and_the_slot_is_still_removed() {
 }
 
 /// What:
-///  A clone whose `origin` is a snapshot of another dataset of the pool loses that
-///  snapshot too,
+///  A clone whose `origin` is a snapshot of another dataset of the pool loses that snapshot too,
 ///  and the report names it as destroyed.
 /// Why:
-///  The owner answered on 2026-11-28 that the removal destroys the snapshot the
-///  clone's origin property named "on whatever dataset of the pool it stands, when
-///  no other clone depends on it",
-///  knowing that a clone a person made by hand from a snapshot of their own loses
-///  that snapshot for good.
-///  So an origin snapshot on a dataset this repository does not own is asked for
-///  like any other,
+///  The owner answered on 2026-11-28 that the removal destroys the snapshot the clone's origin property named "on whatever dataset of the pool it stands,
+///  when no other clone depends on it",
+///  knowing that a clone a person made by hand from a snapshot of their own loses that snapshot for good.
+///  So an origin snapshot on a dataset this repository does not own is asked for like any other,
 ///  and the request names the pool that dataset's name fixes.
 #[test]
 fn an_origin_on_another_dataset_is_asked_for_and_the_report_names_it_destroyed() {
@@ -709,8 +696,7 @@ fn an_origin_on_another_dataset_is_asked_for_and_the_report_names_it_destroyed()
 ///  which is what it did before the act was built.
 /// Why:
 ///  One force refuses the clone itself,
-///  so the origin snapshot is never reached and the refusal names the two forces a
-///  person needs.
+///  so the origin snapshot is never reached and the refusal names the two forces a person needs.
 #[test]
 fn one_force_over_a_reused_name_asks_for_no_snapshot() {
     let the: AScene = a_scene_over_a_reused_name(
@@ -740,8 +726,7 @@ fn one_force_over_a_reused_name_asks_for_no_snapshot() {
 }
 
 /// What:
-///  A run with no force over a clone the pool proves cleans the record's own
-///  snapshot up,
+///  A run with no force over a clone the pool proves cleans the record's own snapshot up,
 ///  which is what it did before the act was built.
 /// Why:
 ///  The new act is about a clone nothing proved,

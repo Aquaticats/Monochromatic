@@ -542,8 +542,7 @@ fn zfs_removal_force_guest_a_clone_the_wrapper_cannot_prove_arm() {
 
 /// What:
 ///  Arm 12:
-///  a clone the wrapper cannot prove whose origin snapshot a second clone is still
-///  made from.
+///  a clone the wrapper cannot prove whose origin snapshot a second clone is still made from.
 /// Why:
 ///  The owner answered on 2026-11-28 that the removal destroys that snapshot only
 ///  "when no other clone depends on it",

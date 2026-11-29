@@ -1683,9 +1683,9 @@ two forces destroy the clone and leave that snapshot standing,
 and the report names it and the count that pins it;
 both arms read the pool's own lists after the command,
 which is where the snapshot's fate is,
-and the arm's lines are
-`REMOVAL-FORCE arm=3 origin-of-the-live-clone=destroyed record-origin=standing` and
-`REMOVAL-FORCE arm=12 origin-of-the-live-clone=standing another-clone-holds-it=yes report-names-it=yes`;
+and the arm's lines are the ones this file reads:
+`REMOVAL-FORCE arm=3 origin-of-the-live-clone=destroyed record-origin=standing`.
+`REMOVAL-FORCE arm=12 origin-of-the-live-clone=standing another-clone-holds-it=yes report-names-it=yes`.
 - `4a`,
   `4b`,
   `4c`,

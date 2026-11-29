@@ -43,7 +43,10 @@ use crate::worktree_clone_removal_proof_and_plan::removal_head_destroy::{
     HeadDestroyed,
     destroy_the_head,
 };
-use crate::worktree_clone_removal_proof_and_plan::removal_origin_of_an_unproved_clone::the_origin_of_a_clone_the_pool_did_not_prove;
+use crate::worktree_clone_removal_proof_and_plan::removal_origin_of_an_unproved_clone::{
+    the_origin_of_a_clone_the_pool_did_not_prove,
+    the_stop_carrying_the_origins_line,
+};
 use crate::worktree_clone_removal_proof_and_plan::removal_origin_step::{
     attempt_the_origin_cleanup,
     publish_the_origin_record,
@@ -344,37 +347,6 @@ pub(super) fn publish_the_plan(
             path: folder.path().join(plan.facts.clone_guid.file_name()),
             said: refusal.message(folder.path()),
         }),
-    };
-}
-
-/// What:
-///  One stop after the origin act,
-///  with the line that act printed ahead of it.
-/// Why:
-///  The report is written only by a removal that finishes,
-///  so a run that destroyed a snapshot of the checkout and then stopped at its
-///  settle or at its own records would otherwise lose the only line that says so,
-///  and the plan's file names the snapshot and not its fate
-///  (the shape issue 6672 fixed for the line that names both GUIDs).
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// throw theActsOfForceBeforeTheStop([origin.line], stop);
-/// ```
-fn the_stop_carrying_the_origins_line(
-    stop: RemovalStop,
-    origin: &OriginCleanupDone,
-) -> RemovalStop {
-    let OriginCleanupDone::UnprovedClonesOrigin {
-        line,
-        ..
-    } = origin
-    else {
-        return stop;
-    };
-    return RemovalStop::TheActsOfForceBeforeTheStop {
-        lines: vec![line.clone()],
-        then: Box::new(stop),
     };
 }
 

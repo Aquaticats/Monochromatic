@@ -1,19 +1,18 @@
 //! What:
-//!  The one act a forced removal of a clone the wrapper could not prove does about the
-//!  snapshot that clone was made from:
+//!  The one act a forced removal of a clone the wrapper could not prove does about the snapshot that clone was made from:
 //!  after the clone's head goes,
 //!  the snapshot the clone's own `origin` property named is destroyed,
 //!  on whatever dataset of the pool it stands,
 //!  when no other clone depends on it.
 //! Why:
-//!  The owner answered on 2026-11-28 that two forces destroy that snapshot too
-//!  (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
+//!  The owner answered on 2026-11-28 that two forces destroy that snapshot too (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
 //!  "Two forces destroy the origin snapshot of a clone the wrapper could not prove"):
 //!  after the clone's destroy,
 //!  "the removal destroys the snapshot the clone's origin property named,
 //!  when no other clone depends on it",
 //!  and the same day's later answer widened it to "any origin,
-//!  wherever it is":
+//!  wherever it is" (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
+//!  "Two forces destroy the origin snapshot wherever it stands"):
 //!  "on whatever dataset of the pool it stands".
 //!  The owner chose it knowing what it costs:
 //!  "a snapshot is destroyed without proof that the wrapper made it",
@@ -27,8 +26,7 @@
 //!  The act writes no origin cleanup record:
 //!  that record is the add's own word about a snapshot it made,
 //!  and this run has no such word,
-//!  so a snapshot a dependant keeps and a request the pool refuses are named in the
-//!  report and left for a person,
+//!  so a snapshot a dependant keeps and a request the pool refuses are named in the report and left for a person,
 //!  and the removal still ends as a removal of the slot.
 //!  The one count that stops the act before any request is the pool's own clone count,
 //!  read after the clone went:
@@ -36,23 +34,34 @@
 //!  A snapshot a person holds a reference on is not counted here and stands too,
 //!  because the kernel refuses its destroy with `EBUSY` and the refusal is reported;
 //!  and a snapshot another writer marked never reaches this act,
-//!  because the removal's own deferred-origin check refuses that origin before its
-//!  first snapshot request
-//!  (`src/native/worktree_removal_deferred_origin_check/`).
+//!  because the removal's own deferred-origin check refuses that origin before its first snapshot request (`src/native/worktree_removal_deferred_origin_check/`).
 //!  The one request names one snapshot and carries no `defer` key.
 //!
-//! In TS you'd write (pseudocode):
+//!  In TS you'd write (pseudocode):
 //! ```ts
 //! const origin = theOriginOfACloneThePoolDidNotProve(input, plan);
 //! console.log(origin.line);
 //! ```
 
+/// The line one destroyed snapshot prints,
+///  which is the same sentence the origin cleanup's own attempt writes.
 use crate::worktree_clone_origin_cleanup::origin_cleanup_lines::line_of_a_destruction;
+/// The reason a snapshot stood,
+///  in the words the package's refusals use.
 use crate::worktree_clone_origin_cleanup::origin_cleanup_words::BlockReason;
+/// The plan,
+///  whose facts name the snapshot this run destroys.
 use crate::worktree_clone_removal_proof_and_plan::plan_record::DestructionPlan;
+/// The seams one whole removal drives.
 use crate::worktree_clone_removal_proof_and_plan::removal_completion_inputs::RemovalCompletion;
+/// One live object of a listing.
 use crate::worktree_clone_removal_proof_and_plan::removal_inventory::LiveObject;
+/// What the report says the origin act did.
 use crate::worktree_clone_removal_proof_and_plan::removal_report::OriginCleanupDone;
+/// Every way a removal stops.
+use crate::worktree_clone_removal_proof_and_plan::removal_stop::RemovalStop;
+/// The snapshot's own reply,
+///  which carries the pool's clone count.
 use monochromatic_zfs_request_to_openzfs_kernel_device::DatasetIdentity;
 
 /// What:
@@ -69,7 +78,7 @@ use monochromatic_zfs_request_to_openzfs_kernel_device::DatasetIdentity;
 ///  the registration and the slot's records still go,
 ///  which is what the owner's answer asks for.
 ///
-/// In TS you'd write (pseudocode):
+///  In TS you'd write (pseudocode):
 /// ```ts
 /// const origin = theOriginOfACloneThePoolDidNotProve(input, plan);
 /// ```
@@ -101,7 +110,9 @@ pub(crate) fn the_origin_of_a_clone_the_pool_did_not_prove(
                 line: line_of_a_snapshot_already_gone(snapshot.as_str()),
             };
         }
-        TheLiveSnapshotsAnswer::Unproved(said) => {
+        TheLiveSnapshotsAnswer::Unproved {
+            said,
+        } => {
             return left_standing(snapshot.as_str(), BlockReason::Unproved, said);
         }
         TheLiveSnapshotsAnswer::Live {
@@ -149,9 +160,9 @@ pub(crate) fn the_origin_of_a_clone_the_pool_did_not_prove(
             BlockReason::Refused,
             String::from("the destroy answered success and the snapshot is still listed"),
         ),
-        TheLiveSnapshotsAnswer::Unproved(said) => {
-            left_standing(snapshot.as_str(), BlockReason::Unproved, said)
-        }
+        TheLiveSnapshotsAnswer::Unproved {
+            said,
+        } => left_standing(snapshot.as_str(), BlockReason::Unproved, said),
     };
 }
 
@@ -163,13 +174,10 @@ pub(crate) fn the_origin_of_a_clone_the_pool_did_not_prove(
 ///  live goes on to the pool's count,
 ///  and unproved destroys nothing.
 ///  The absence is read from the dataset's own listing and the GUID,
-///  because a request that names a snapshot which does not exist is silently ignored
-///  and a name alone would let a person's `zfs destroy` and a recreated snapshot pass
-///  for the one the plan holds
-///  (`doc/planning/cli-git-zfs-origin-cleanup-record-design.md`,
+///  because a request that names a snapshot which does not exist is silently ignored and a name alone would let a person's `zfs destroy` and a recreated snapshot pass for the one the plan holds (`doc/planning/cli-git-zfs-origin-cleanup-record-design.md`,
 ///  "What proves the origin's identity and lineage later").
 ///
-/// In TS you'd write (pseudocode):
+///  In TS you'd write (pseudocode):
 /// ```ts
 /// const answer = theLiveSnapshot(input, plan);
 /// ```
@@ -183,10 +191,12 @@ fn the_live_snapshot(
     ) {
         Ok(objects) => objects,
         Err(said) => {
-            return TheLiveSnapshotsAnswer::Unproved(format!(
-                "the snapshots of `{}` could not be listed ({said})",
-                plan.facts.origin_dataset
-            ));
+            return TheLiveSnapshotsAnswer::Unproved {
+                said: format!(
+                    "the snapshots of `{}` could not be listed ({said})",
+                    plan.facts.origin_dataset
+                ),
+            };
         }
     };
     for object in listed {
@@ -196,22 +206,24 @@ fn the_live_snapshot(
         if object.name != the_own_name(plan.facts.origin_snapshot.as_str())
             || object.createtxg != plan.facts.origin_snapshot_createtxg
         {
-            return TheLiveSnapshotsAnswer::Unproved(format!(
-                "the snapshot with the plan's GUID is named `{}` in transaction group {} and the plan holds `{}` in {}",
-                object.name,
-                object.createtxg,
-                plan.facts.origin_snapshot,
-                plan.facts.origin_snapshot_createtxg
-            ));
+            return TheLiveSnapshotsAnswer::Unproved {
+                said: format!(
+                    "the snapshot with the plan's GUID is named `{}` in transaction group {} and the plan holds `{}` in {}",
+                    object.name,
+                    object.createtxg,
+                    plan.facts.origin_snapshot,
+                    plan.facts.origin_snapshot_createtxg
+                ),
+            };
         }
         let full_name: String = object.full_name();
         return match input.reads.identity(full_name.as_str()) {
             Ok(identity) => TheLiveSnapshotsAnswer::Live {
                 identity: Box::new(identity),
             },
-            Err(said) => TheLiveSnapshotsAnswer::Unproved(format!(
-                "the snapshot `{full_name}` did not answer ({said})"
-            )),
+            Err(said) => TheLiveSnapshotsAnswer::Unproved {
+                said: format!("the snapshot `{full_name}` did not answer ({said})"),
+            },
         };
     }
     return TheLiveSnapshotsAnswer::Absent;
@@ -223,7 +235,7 @@ fn the_live_snapshot(
 ///  The three answers are the three ways the act's readings end,
 ///  and each is a value so the absence proof after the request is the same reading.
 ///
-/// In TS you'd write (pseudocode):
+///  In TS you'd write (pseudocode):
 /// ```ts
 /// type TheLiveSnapshotsAnswer = { kind: 'absent' } | { kind: 'live'; identity } | { kind: 'unproved'; said };
 /// ```
@@ -237,11 +249,14 @@ enum TheLiveSnapshotsAnswer {
         identity: Box<DatasetIdentity>,
     },
     /// Something the look needs could not be read or did not match.
-    Unproved(String),
+    Unproved {
+        /// What the read answered.
+        said: String,
+    },
 }
 
-/// The own name of one full snapshot name,
-/// which is what a listing reports for one of its dataset's objects.
+///  The own name of one full snapshot name,
+///  which is what a listing reports for one of its dataset's objects.
 fn the_own_name(full: &str) -> &str {
     return full
         .split_once('@')
@@ -257,7 +272,7 @@ fn the_own_name(full: &str) -> &str {
 ///  and the reason is the clause a person reads,
 ///  so the code and the sentence come from one place.
 ///
-/// In TS you'd write (pseudocode):
+///  In TS you'd write (pseudocode):
 /// ```ts
 /// const done = { kind: 'unproved-clones-origin', snapshot, stood: reason, line };
 /// ```
@@ -281,7 +296,7 @@ fn left_standing(
 ///  and that nothing of this route tries it again,
 ///  because this run wrote no record for it.
 ///
-/// In TS you'd write (pseudocode):
+///  In TS you'd write (pseudocode):
 /// ```ts
 /// lineOfASnapshotThisRunLeft(name, reason, detail);
 /// ```
@@ -302,7 +317,7 @@ fn line_of_a_snapshot_this_run_left(
 ///  A removal that found no snapshot destroyed none,
 ///  and a person has to read that this is no destruction of this run.
 ///
-/// In TS you'd write (pseudocode):
+///  In TS you'd write (pseudocode):
 /// ```ts
 /// lineOfASnapshotAlreadyGone(name);
 /// ```
@@ -312,7 +327,38 @@ fn line_of_a_snapshot_already_gone(snapshot: &str) -> String {
     );
 }
 
-/// Controls stay out of the release executable.
+/// What:
+///  One stop after the origin act,
+///  with the line that act printed ahead of it.
+/// Why:
+///  The report is written only by a removal that finishes,
+///  so a run that destroyed a snapshot of the checkout and then stopped at its
+///  settle or at its own records would otherwise lose the only line that says so,
+///  and the plan's file names the snapshot and not its fate
+///  (the shape issue 6672 fixed for the line that names both GUIDs).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// throw theActsOfForceBeforeTheStop([origin.line], stop);
+/// ```
+pub(crate) fn the_stop_carrying_the_origins_line(
+    stop: RemovalStop,
+    origin: &OriginCleanupDone,
+) -> RemovalStop {
+    let OriginCleanupDone::UnprovedClonesOrigin {
+        line,
+        ..
+    } = origin
+    else {
+        return stop;
+    };
+    return RemovalStop::TheActsOfForceBeforeTheStop {
+        lines: vec![line.clone()],
+        then: Box::new(stop),
+    };
+}
+
+///  Controls stay out of the release executable.
 #[cfg(test)]
 #[path = "removal_origin_of_an_unproved_clone_tests.rs"]
 mod tests;

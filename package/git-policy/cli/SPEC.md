@@ -6129,22 +6129,24 @@ and `README.md`'s passage says the same in a person's words):
   when no other clone is made from it,
   and prints the dataset it destroyed with both GUIDs,
   in the report and in the sentence that stops a run after that destroy.
-  The name is the pool's answer for the live clone, read before its destroy,
+  The name is the pool's answer for the live clone,
+  read before its destroy,
   never the name the add's record holds,
   which is about another object when a name was reused.
   Nothing here writes an origin cleanup record,
   because that record is the add's own word about a snapshot it made,
   so the snapshot's fate is one line of the report,
   and a stop after the destroy carries that line too.
-  A snapshot this run destroyed prints
-  "the origin cleanup destroyed the snapshot `<the snapshot>`; the checkout keeps every other snapshot it holds,
+  A snapshot this run destroyed prints:
+  "the origin cleanup destroyed the snapshot `<the snapshot>`;
+  the checkout keeps every other snapshot it holds,
   and this line is the whole report of that destruction."
   A snapshot another clone is still made from is not asked for,
-  and it prints
+  and its line names the snapshot and the count that pins it.
+  Its sentence is:
   "the snapshot `<the snapshot>` the destroyed clone's origin property named is still there:
-  it is still pinned"
-  followed by the two counts,
-  "; two forces destroy that snapshot only when no other clone depends on it,
+  it is still pinned with the two counts beside it;
+  two forces destroy that snapshot only when no other clone depends on it,
   this removal wrote no record that would try it again,
   and the checkout keeps it until a person destroys it."
   A request the pool refuses,
@@ -6153,13 +6155,12 @@ and `README.md`'s passage says the same in a person's words):
   `the pool refused the request` and `the objects the record names are not the ones the pool has`,
   and the removal ends as a removal of the slot either way.
   The snapshot may stand on a dataset this repository does not own,
-  and the owner answered on 2026-11-28 that the removal destroys it
-  "on whatever dataset of the pool it stands",
-  knowing that
-  "if a person made that clone by hand from a snapshot of another dataset (another repository, their own data),
-  that snapshot is lost for good"
-  (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
-  "Any origin, wherever it is").
+  and the owner answered on 2026-11-28 that the removal destroys it "on whatever dataset of the pool it stands",
+  knowing what it costs:
+  "if a person made that clone by hand from a snapshot of another dataset (another repository,
+  their own data),
+  that snapshot is lost for good" (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
+  "Two forces destroy the origin snapshot wherever it stands").
   Issue 6673 records that the handler does not finish an unmount of a clone standing on its staging folder.
   The live proof two forces use runs the record's four proof checks,
   and the two it reads by judging the pool's own list refuse at every count:

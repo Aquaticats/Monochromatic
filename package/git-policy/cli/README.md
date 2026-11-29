@@ -2500,7 +2500,8 @@ and where it differs from that record:
   keeps the checkout's other snapshots,
   and prints the dataset it destroyed with both GUIDs,
   in the report and in the sentence that stops a run after that destroy.
-  It also prints which snapshot of the checkout went, or which one stood and why,
+  It also prints which snapshot of the checkout went,
+  or which one stood and why,
   in the same words the origin cleanup uses:
   a snapshot another clone is still made from stands and is named with the count that pins it,
   and a snapshot the pool refuses stands and is named with the pool's own refusal.
