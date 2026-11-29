@@ -4875,8 +4875,14 @@ so it is a second pass and not an independent review,
 and its text was written at 2026-11-28T23:08:59-05:00.
 Its counts are **7 High**,
 **11 Medium** and **14 Low**.
-No revision has applied these findings,
-and the questions of this page have not been put to the owner.
+**Two later revisions have applied them,
+and this section is left as it was written.**
+So "this revision" below means the revision that read examined,
+which stood at `main` `df4efcf731` and then `c3bff2f326`,
+and not the one dated at this page's head:
+where it says the page states a figure or keeps a sentence,
+that is a record of what the page said then.
+The questions of this page have not been put to the owner.
 
 ### Verdict
 
