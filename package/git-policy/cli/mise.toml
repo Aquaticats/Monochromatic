@@ -173,6 +173,10 @@ description = "Run every native test with its btrfs controls real instead of ski
 # controls really run and a host that lost the tracer fails them instead of passing without a count.
 run = "env --unset=CLI_GIT_BTRFS_ABSENT_ACKNOWLEDGED CLI_GIT_ZFS_ABSENT_ACKNOWLEDGED=1 CLI_GIT_TEST_ROOT=\"${CLI_GIT_TEST_ROOT:-$HOME/temp/agent/cli-git-btrfs-fixtures}\" cargo nextest run --locked --offline --features test-only-switches --all-targets --no-fail-fast --success-output=final"
 
+[tasks."test:download-control"]
+description = "Run the control of the gate base image's download step in a bounded container with no network: the step's own program is run against a name whose first addresses never answer a connect and a later one that serves the file, against a name no address of which answers, and against the four answers the step names its own refusals for (a status other than 200, a redirect, a body past the reader's limit and other bytes than the lock pins); every case prints what it found, and the task fails on the first case the step does not do what it says; `-- [--base-image <reference>] [--memory <size>] [--cpus <count>] [--pids-limit <count>]` names an existing gate base image instead of finding or building it and overrides the 2g, 2 CPU and 512 PID defaults"
+run = "node bin/native-test-base-download-control.ts"
+
 [tasks."test:git-image"]
 description = "Build the gate's base image: the newest CachyOS image on its `latest` tag (pulled now; needs a network when it, native-test-base.Containerfile or browserslist-data.lock.json is new to this host), the Rust toolchain and the tools the tests start (Git, Node, pnpm, strace, cargo-nextest), all current pacman packages, and the pinned browserslist data tarballs an offline `file-enforcer check` resolves against; prints the release of each; `-- [--memory <size>] [--cpus <count>] [--pids-limit <count>]` (defaults 2g, 2 CPUs, 512 PIDs). native:test:container builds it first when needed"
 # Mechanism D: this task writes a git-image-* record of its own, so it sweeps the run records first too.

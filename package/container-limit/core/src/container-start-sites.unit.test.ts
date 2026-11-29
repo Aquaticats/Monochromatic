@@ -138,6 +138,7 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
     'package/git-policy/cli/bin/build-git-test-image.ts',
     'package/git-policy/cli/bin/e2e-native-container.ts',
     'package/git-policy/cli/bin/native-planted-controls-only.ts',
+    'package/git-policy/cli/bin/native-test-base-download-control.ts',
     'package/git-policy/cli/bin/service-manager-machine.ts',
     'package/ide/app/bin/check-nextest-config.ts',
     'package/ide/app/bin/container-bounds.ts',
