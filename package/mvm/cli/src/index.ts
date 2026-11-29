@@ -65,9 +65,21 @@ export { createWithFallback, } from './backend/hetzner/lifecycle.ts';
 export {
   cheapestType,
   chooseServerTypeName,
+  NOT_SIZED,
   resolveCheapestServerType,
   resolveServerType,
+  type ChosenServerType,
 } from './backend/hetzner/server-types.ts';
+/**
+ The line a Hetzner create prints about the machine it takes, exposed for
+ built-artifact verification.
+
+ @internal
+ */
+export {
+  describeChosenMachine,
+  describeChosenSize,
+} from './backend/hetzner/size-line.ts';
 /**
  The Hetzner server-type rules a size request is judged by, exposed for
  built-artifact verification.
@@ -112,6 +124,7 @@ export { hetznerSizes, } from './backend/hetzner/sizes.ts';
  */
 export { getPricing, } from './backend/hetzner/api-resources.ts';
 export type { HetznerPricing, } from './backend/hetzner/types.ts';
+export type { HetznerServerType, } from './backend/hetzner/types.ts';
 /**
  Hetzner SSH and scp argument builders, exposed for built-artifact verification.
 
@@ -319,6 +332,13 @@ export {
   ovhList,
   ovhSizes,
 } from './backend/ovh/lifecycle.ts';
+/**
+ The size a clone makes when it picks one, exposed for built-artifact
+ verification.
+
+ @internal
+ */
+export { flavorMeetingFloors, } from './backend/ovh/clone-size.ts';
 /**
  The plan a create on OVHcloud reads before it makes anything, exposed for
  built-artifact verification.

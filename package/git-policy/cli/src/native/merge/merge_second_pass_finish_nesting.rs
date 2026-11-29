@@ -1,6 +1,6 @@
 //! What:
 //!  How deep one finish may start the next:
-//!  the finishes now running in this process,
+//!  the finishes entered and not yet answered,
 //!  the budget the outermost one set,
 //!  and the todo lines that budget is read from.
 //! Why:
@@ -12,27 +12,25 @@
 //!  a pick sequence's todo list (one for a single pick),
 //!  and one for a merge,
 //!  which has no further step.
-//!  The two figures belong to the whole process,
-//!  so they are atomics rather than a lock,
-//!  and a run that used its budget stops instead of nesting for ever.
+//!  The depth and the budget were two atomics of the whole process
+//!  (`NESTED_FINISHES` and `FINISH_BUDGET`) until the round that made a finish a step;
+//!  a finish is entered and answered on the top level's own thread,
+//!  whose stack holds every finish that is running,
+//!  so the depth is a value the loop carries
+//!  (`doc/planning/cli-git-crate-split-round-5-run-this-next.md`).
+//!  A run that used its budget stops instead of nesting for ever.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! const budget = finishBudget(operation, gitDir);
-//! const allowed = nestingAllows(runningFinishes, budget);
+//! class FinishingDepth { running = 0; budget: number | undefined;
+//!   allows(operation, gitDir) { if (this.running === 0) { this.budget = finishBudget(operation, gitDir); } return nestingAllows(this.running, this.budget ?? 0); }
+//!   entered() { this.running += 1; } left() { this.running -= 1; } }
 //! ```
 
+/// Which operation is being ended,
+/// whose remaining steps bound the budget.
 use crate::merge_second_pass_finish_stops::Operation;
 use std::path::Path;
-use std::sync::atomic::AtomicUsize;
-
-/// The finishes now running in this process,
-/// outermost first.
-pub(super) static NESTED_FINISHES: AtomicUsize = AtomicUsize::new(0);
-
-/// How many finishes the outermost one of this process may nest,
-/// set when it is planned (`finish_budget`).
-pub(super) static FINISH_BUDGET: AtomicUsize = AtomicUsize::new(0);
 
 /// The commands of a todo file:
 /// its lines that are neither blank nor comments.
@@ -88,9 +86,110 @@ pub(super) fn finish_budget(
 
 /// Whether one more finish may be nested inside `running` others,
 /// under a budget of `budget` finishes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function nestingAllows(running: number, budget: number): boolean
+/// ```
 pub(super) fn nesting_allows(
     running: usize,
     budget: usize,
 ) -> bool {
     return running < budget;
 }
+
+/// What:
+///  The finishes entered and not yet answered,
+///  and the budget the outermost of them set.
+/// Why:
+///   A finish may start commands that stop again,
+///   so the depth is what says whether another finish may be entered,
+///   and the outermost finish's own remaining steps are the budget every finish under it is held to.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class FinishingDepth { running = 0; budget?: number }
+/// ```
+pub(crate) struct FinishingDepth {
+    /// The finishes entered and not yet answered.
+    running: usize,
+    /// The budget the outermost finish set,
+    /// and nothing before one was entered.
+    budget: Option<usize>,
+}
+
+impl FinishingDepth {
+    /// What:
+    ///  A run with no finish entered.
+    /// Why:
+    ///   The outermost invocation enters the top level's loop with nothing running,
+    ///  and a nested command entered through another loop starts there too.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// static nothing(): FinishingDepth
+    /// ```
+    pub(crate) fn nothing() -> FinishingDepth {
+        return FinishingDepth {
+            running: 0,
+            budget: None,
+        };
+    }
+
+    /// What:
+    ///  Whether one more finish may be entered,
+    ///  setting the budget when this finish is the outermost.
+    /// Why:
+    ///   The budget comes from the outermost operation's own remaining steps,
+    ///  and a spent budget leaves the operation stopped with the files staged,
+    ///  which is what `plan_finish` answers `None` for.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// allows(operation, gitDir): boolean
+    /// ```
+    pub(crate) fn allows(
+        &mut self,
+        operation: Operation,
+        git_dir: &Path,
+    ) -> bool {
+        if self.running == 0 {
+            self.budget = Some(finish_budget(operation, git_dir));
+        }
+        let budget: usize = self.budget.unwrap_or(0);
+        return nesting_allows(self.running, budget);
+    }
+
+    /// What:
+    ///  One finish is entered.
+    /// Why:
+    ///   A finish's commands run while it is entered,
+    ///  and a finish they start is one deeper.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// entered(): void
+    /// ```
+    pub(crate) fn entered(&mut self) {
+        self.running += 1;
+    }
+
+    /// What:
+    ///  One finish answered.
+    /// Why:
+    ///   A finish that has answered is no longer on the stack,
+    ///  so the one below it is the deepest that is running.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// left(): void
+    /// ```
+    pub(crate) fn left(&mut self) {
+        self.running = self.running.saturating_sub(1);
+    }
+}
+
+/// Controls for the budget and for the depth.
+#[cfg(test)]
+#[path = "merge_second_pass_finish_nesting_tests.rs"]
+mod tests;

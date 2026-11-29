@@ -47,6 +47,14 @@ export const REMOVAL_FORCE_ARMS: readonly RemovalForceArm[] = [
     test: 'a_clone_the_wrapper_cannot_prove_arm',
     markers: [
       'REMOVAL-FORCE arm=3 refused=none-and-one destroyed=two',
+      'REMOVAL-FORCE arm=3 origin-of-the-live-clone=destroyed record-origin=standing',
+    ],
+  },
+  {
+    only: '3b',
+    test: 'a_reused_names_origin_another_clone_depends_on_arm',
+    markers: [
+      'REMOVAL-FORCE arm=12 origin-of-the-live-clone=standing another-clone-holds-it=yes report-names-it=yes',
     ],
   },
   {

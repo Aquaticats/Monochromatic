@@ -2254,6 +2254,16 @@ open to the owner's correction.
   and it does not move the provider's quota.
   Where one of those is what keeps the minutes up,
   the owner is asked.
+- One earlier answer of the owner is set aside for the arms of one measuring round,
+  on this reading alone and not on the owner's word:
+  "Cheapest that fits (Recommended)"
+  (`doc/decision/mvm-gains-an-ovhcloud-backend-billed-by-the-second.md`).
+  That round's arms may name sizes above `b3-8-flex`,
+  a flexible twin where one is listed and never a GPU size,
+  because a size is what its measurement varies.
+  Every other round still names `b3-8-flex`.
+  Whether rounds may name a larger size from now on is the owner's to say and is asked at the next dialog.
+  Added 2026-11-28T22:01:47-05:00.
 
 ### What the measurements at hand decide
 
@@ -2261,8 +2271,14 @@ Of the three options,
 building outside for every arm takes the fewest minutes of a round's own clock,
 by the section's step files:
 1,759.2 s inside against 780.9 s and 836.8 s outside.
-It is adopted as the route,
-as what the owner's rule gives among the options measured.
+By the owner's rule it is the route among the options measured.
+That is a criterion applied and not a design accepted.
+The option the owner chose when this proposal was reopened says of it
+"It returns as a measured design for you to accept;"
+and "no driver changes before that.",
+so no helper and no driver change is built until the owner accepts the measured design through a question.
+Corrected 2026-11-28T22:01:47-05:00:
+this paragraph first said the route was adopted.
 
 ### What is not measured, and could take fewer minutes still
 
@@ -2281,8 +2297,11 @@ and the route follows what it shows.
 ### The section's other four questions
 
 They were to be asked only if the first answer was not "keep building inside".
-The owner's rule and the session's standing instruction to take the non-destructive picks decide them for now,
-each a pick with the owner's veto open:
+They are not decided.
+They go to the owner with the measured design,
+each with what the session proposes
+(corrected 2026-11-28T22:01:47-05:00:
+this paragraph first called them picks taken):
 
 - how an arm starts:
   the pushed test binary is started directly,

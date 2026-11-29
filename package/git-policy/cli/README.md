@@ -2494,9 +2494,21 @@ and where it differs from that record:
   which is the same pass one force makes.
   A clone the pool answered with another GUID under the record's name finishes here:
   the removal names the clone the handler names,
+  destroys the one snapshot that clone's `origin` property named once the clone's head is gone,
+  wherever that snapshot stands in the pool,
+  when no other clone is made from it,
   keeps the checkout's other snapshots,
   and prints the dataset it destroyed with both GUIDs,
   in the report and in the sentence that stops a run after that destroy.
+  It also prints which snapshot of the checkout went,
+  or which one stood and why,
+  in the same words the origin cleanup uses:
+  a snapshot another clone is still made from stands and is named with the count that pins it,
+  and a snapshot the pool refuses stands and is named with the pool's own refusal.
+  The owner answered on 2026-11-28 that the snapshot is destroyed wherever it stands,
+  knowing that a clone someone made by hand from a snapshot of another repository,
+  or of their own data,
+  loses that snapshot for good.
   Issue 6673 records that the handler does not finish an unmount of a clone standing on its staging folder.
   The live proof two forces use runs the record's four proof checks,
   and the two it reads by judging the pool's own list refuse at every count:
@@ -2801,14 +2813,20 @@ With `--force`,
 a removal may end the holders other than the caller and its session,
 once the owed measurement shows it works,
 and that is not this release:
-its waits ship with no value.
+its waits have values and nothing arms them,
+and the one caller of its own table is a door no removal reaches yet
+(`src/native/worktree_clone_forced_removal/the_holders_a_force_ends.rs`:
+the removal's folder may not use this one,
+because this one already uses the removal's folder for its plan's shapes,
+and the crate's folder-uses rule allows a round to remove a use,
+and never to add one).
 What it never ends is the caller's session and every ancestor of the command up to the first process:
 a holder there refuses the removal in both arms,
 and with `--force` the word it answers is `caller-protected-holds`.
 `--force` is refused outright when the command's parent is the service manager,
 or when its session was started by it.
-Every ending is gated by the evidence the probe rounds recorded and by waits that ship with no value,
-so a kind of holder the evidence does not show is identified and refused,
+Every ending is gated by the evidence the probe rounds recorded,
+so a kind of holder the evidence does not show is identified and named as owed,
 never ended.
 No sentence of this release offers `--force`.
 A locked holder,

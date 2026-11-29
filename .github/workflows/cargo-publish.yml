@@ -339,8 +339,8 @@ jobs:
 
   # Immutable releases (repo setting) means `gh release create` must include
   # every asset at creation time; you cannot add files later. So we wait for
-  # every matrix entry to finish, collect all archives, then create the
-  # release in one shot with all files attached.
+  # every matrix entry to finish, collect all archives, write the checksums
+  # file, then create the release in one shot with all files attached.
   create-release:
     needs: [detect, build-binary]
     if: ${{ needs.detect.outputs.should_publish == 'true' && !inputs.dry-run }}
@@ -355,6 +355,25 @@ jobs:
         pattern: bin-*
         path: assets
         merge-multiple: true
+
+    # A missing archive would become a permanent gap in an immutable release, so the
+    # expected set is named here instead of trusting whatever the artifacts hold.
+    - name: Write the checksums file
+      env:
+        VERSION: ${{ needs.detect.outputs.version }}
+      run: |
+        set -euo pipefail
+        crate='forbidden-strings'
+        cd assets
+        for target in x86_64-unknown-linux-gnu x86_64-unknown-linux-musl aarch64-unknown-linux-gnu aarch64-unknown-linux-musl x86_64-apple-darwin aarch64-apple-darwin; do
+          test -f "${crate}-${VERSION}-${target}.tar.gz"
+        done
+        for target in x86_64-pc-windows-msvc aarch64-pc-windows-msvc; do
+          test -f "${crate}-${VERSION}-${target}.zip"
+        done
+        test "$(ls | wc --lines)" -eq 8
+        sha256sum -- * > "${crate}-${VERSION}-sha256sums.txt"
+        cat "${crate}-${VERSION}-sha256sums.txt"
 
     - name: Create GitHub release with all archives
       env:
@@ -375,7 +394,7 @@ jobs:
         gh release create "$tag" assets/* \
           --repo "$REPO" \
           --title "forbidden-strings v${VERSION}" \
-          --notes "forbidden-strings v${VERSION}. ${crates_io_note}" \
+          --notes "forbidden-strings v${VERSION}. ${crates_io_note}. Verify an archive with sha256sum --check against the checksums file or with gh attestation verify." \
           --target "$SHA"
 
   # monochromatic-nested-wayland-session: a Wayland compositor, so LINUX-ONLY
@@ -2402,6 +2421,25 @@ jobs:
         path: assets
         merge-multiple: true
 
+    # A missing archive would become a permanent gap in an immutable release, so the
+    # expected set is named here instead of trusting whatever the artifacts hold.
+    - name: Write the checksums file
+      env:
+        VERSION: ${{ needs.ml-detect.outputs.version }}
+      run: |
+        set -euo pipefail
+        crate='monochromatic-lint'
+        cd assets
+        for target in x86_64-unknown-linux-gnu x86_64-unknown-linux-musl aarch64-unknown-linux-gnu aarch64-unknown-linux-musl x86_64-apple-darwin aarch64-apple-darwin; do
+          test -f "${crate}-${VERSION}-${target}.tar.gz"
+        done
+        for target in x86_64-pc-windows-msvc aarch64-pc-windows-msvc; do
+          test -f "${crate}-${VERSION}-${target}.zip"
+        done
+        test "$(ls | wc --lines)" -eq 8
+        sha256sum -- * > "${crate}-${VERSION}-sha256sums.txt"
+        cat "${crate}-${VERSION}-sha256sums.txt"
+
     - name: Create GitHub release with all archives
       env:
         GH_TOKEN: ${{ github.token }}
@@ -2421,7 +2459,7 @@ jobs:
         gh release create "$tag" assets/* \
           --repo "$REPO" \
           --title "monochromatic-lint v${VERSION}" \
-          --notes "monochromatic-lint v${VERSION}. ${crates_io_note}" \
+          --notes "monochromatic-lint v${VERSION}. ${crates_io_note}. Verify an archive with sha256sum --check against the checksums file or with gh attestation verify." \
           --target "$SHA"
 
   # monochromatic-git-policy-cli: the native Git policy wrapper (doc/planning/cli-git-native-cutover.md,
@@ -2737,6 +2775,22 @@ jobs:
         path: assets
         merge-multiple: true
 
+    # A missing archive would become a permanent gap in an immutable release, so the
+    # expected set is named here instead of trusting whatever the artifacts hold.
+    - name: Write the checksums file
+      env:
+        VERSION: ${{ needs.gpc-detect.outputs.version }}
+      run: |
+        set -euo pipefail
+        crate='monochromatic-git-policy-cli'
+        cd assets
+        for target in x86_64-unknown-linux-gnu aarch64-unknown-linux-gnu; do
+          test -f "${crate}-${VERSION}-${target}.tar.gz"
+        done
+        test "$(ls | wc --lines)" -eq 2
+        sha256sum -- *.tar.gz > "${crate}-${VERSION}-sha256sums.txt"
+        cat "${crate}-${VERSION}-sha256sums.txt"
+
     - name: Create GitHub release with all archives
       env:
         GH_TOKEN: ${{ github.token }}
@@ -2756,7 +2810,7 @@ jobs:
         gh release create "$tag" assets/* \
           --repo "$REPO" \
           --title "monochromatic-git-policy-cli v${VERSION}" \
-          --notes "monochromatic-git-policy-cli v${VERSION}. ${crates_io_note}" \
+          --notes "monochromatic-git-policy-cli v${VERSION}. ${crates_io_note}. Verify an archive with sha256sum --check against the checksums file or with gh attestation verify." \
           --target "$SHA"
 
   # The Rust file-enforcer (doc/decision/file-enforcer-rust-rewrite.md) is five crates that publish in

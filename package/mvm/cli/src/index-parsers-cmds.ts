@@ -97,7 +97,7 @@ const serverTypeOption = optional(
     string({ metavar: 'TYPE', },),
     {
       description:
-        message`Server type: the Hetzner server type (e.g. cx23) or the OVHcloud flavor name or id (e.g. b3-8); defaults to the cheapest Hetzner type or, on OVHcloud, the flexible twin of the smallest in-stock size of a general-purpose family; a size named here is made exactly as named; ignored by the libvirt backend`,
+        message`Server type: the Hetzner server type (e.g. cx23) or the OVHcloud flavor name or id (e.g. b3-8); a size named here is made exactly as named, and no floor applies to it, so it cannot be combined with --vcpus or --memory; ignored by the libvirt backend`,
     },
   ),
 );
@@ -131,7 +131,7 @@ const vcpusOption = optional(
     },),
     {
       description:
-        message`Fewest virtual CPUs the machine may have; a libvirt guest gets exactly this many, the Hetzner backend takes the smallest server type with at least this many, and the OVHcloud backend the cheapest size that fits, or its smallest numbers when no hourly price can be read. Omit to keep the backend's own default`,
+        message`Fewest virtual CPUs the machine may have; a libvirt guest gets exactly this many, the Hetzner backend takes the smallest server type with at least this many, and the OVHcloud backend the cheapest size that fits, or the smallest numbers when no hourly price can be read. Omit both this and --memory to be given the default floors of 4 vCPUs and 8 GiB, which every backend honours; writing this number alone leaves the memory floor unset`,
     },
   ),
 );
@@ -149,7 +149,7 @@ const memoryOption = optional(
     },),
     {
       description:
-        message`Least memory the machine may have, in gibibytes; a libvirt guest gets exactly this much, the Hetzner backend takes the smallest server type with at least this much, and the OVHcloud backend the cheapest size that fits, or its smallest numbers when no hourly price can be read. On OVHcloud the number is compared with the number the catalogue lists for a size, and a size listed with 8 holds 8000 MiB (7.81 GiB), so ask for 9 for a full 8 GiB. Omit to keep the backend's own default`,
+        message`Least memory the machine may have, in gibibytes; a libvirt guest gets exactly this much, the Hetzner backend takes the smallest server type with at least this much, and the OVHcloud backend the cheapest size that fits, or the smallest numbers when no hourly price can be read. On OVHcloud the number is compared with the number the catalogue lists for a size, and a size listed with 8 holds 8000 MiB (7.81 GiB), so ask for 9 for a full 8 GiB. Omit both this and --vcpus to be given the default floors of 4 vCPUs and 8 GiB, which every backend honours; writing this number alone leaves the vCPU floor unset`,
     },
   ),
 );
@@ -193,7 +193,7 @@ export const createCmd: SubcommandParser = command(
       };
     },
   ),
-  { brief: message`Create and start a new VM`, },
+  { brief: message`Create and start a new VM; a create that writes neither --vcpus nor --memory is given the default floors of 4 vCPUs and 8 GiB`, },
 );
 
 /**
@@ -222,7 +222,7 @@ export const sizesCmd: SubcommandParser = command(
       };
     },
   ),
-  { brief: message`Print what a create with the same arguments would take, and what it costs, without making anything`, },
+  { brief: message`Print what a create with the same arguments would take, and what it costs, without making anything; with no numbers it prints the size the default floors of 4 vCPUs and 8 GiB select`, },
 );
 
 /**
