@@ -251,23 +251,25 @@ fn an_outdated_driver_and_a_cold_cache_are_missing() {
     );
 }
 
-/// A refusal without an error line quotes the first line,
-/// and one without any output says so.
+/// A refusal whose message carries no `error` line is quoted by its first line,
+/// and one with no output at all says cargo said nothing;
+/// neither names a crate the cache lacks, so both are checks that could not be made.
 #[test]
-fn a_refusal_without_an_error_line_quotes_what_there_is() {
+fn a_probe_failure_without_an_error_line_quotes_what_there_is() {
     let plain: Machine = Machine::new(&[
         ("metadata.dylint-driver-probe.status", "101"),
         ("metadata.dylint-driver-probe.stderr", "plain words\nmore\n"),
     ]);
-    let DriverState::Missing(reason) = plain.state() else {
-        panic!("the driver should be missing");
+    let DriverState::Unknown(reason) = plain.state() else {
+        panic!("a failure that names no missing crate is no skip");
     };
-    assert!(reason.ends_with("Cargo's error: plain words"), "{reason}");
+    assert!(reason.ends_with(": plain words"), "{reason}");
+    assert!(!reason.contains("more"), "{reason}");
     let silent: Machine = Machine::new(&[("metadata.dylint-driver-probe.status", "101")]);
-    let DriverState::Missing(none) = silent.state() else {
-        panic!("the driver should be missing");
+    let DriverState::Unknown(none) = silent.state() else {
+        panic!("a silent failure is no skip");
     };
-    assert!(none.ends_with("Cargo's error: none"), "{none}");
+    assert!(none.ends_with(": none"), "{none}");
 }
 
 /// A missing driver with a cold cache is missing,
@@ -315,7 +317,7 @@ fn a_warm_cache_makes_a_stale_driver_ready() {
     assert!(
         calls[0].ends_with(
             format!(
-                "driver-probe-{}/dylint-driver-probe/Cargo.toml|",
+                "driver-probe-{}/dylint-driver-probe/Cargo.toml| RUSTUP_AUTO_INSTALL=0",
                 std::process::id()
             )
             .as_str()
@@ -471,29 +473,166 @@ fn a_toolchain_rustup_reports_as_not_installed_is_a_missing_prerequisite() {
     );
 }
 
-/// A `rustup` that cannot be started,
-/// or that runs and names no toolchain,
-/// is a machine-wide gap that skips with the repository's own install task.
+/// A custom toolchain is linked rather than installed,
+/// so its skip gives the link command and never an install that cannot create it.
+/// The answer is built the way rustup 1.29.3 builds it
+/// (`src/config.rs`,
+/// the custom-toolchain arm).
 #[test]
-fn a_rustup_that_names_no_toolchain_is_a_machine_wide_skip() {
+fn a_custom_toolchain_that_is_not_linked_is_a_missing_prerequisite() {
     let machine: Machine = Machine::new(&COLD);
-    let silent: Scenario = scenario(&[]);
-    let silent_site: DriverSite = DriverSite {
-        rustup: silent.cargo.clone(),
+    let refused: Scenario = scenario(&[
+        ("show.status", "1"),
+        (
+            "show.stderr",
+            "error: custom toolchain 'my-linked-toolchain' specified in override file '/w/rust-toolchain.toml' is not installed\n",
+        ),
+    ]);
+    let site: DriverSite = DriverSite {
+        rustup: refused.cargo.clone(),
         ..machine.site()
     };
-    let DriverState::Missing(nothing) = driver_state(
+    let DriverState::Missing(reason) = driver_state(
         &machine.cargo.cargo,
-        &silent_site,
+        &site,
         &machine.library.path,
         LIBRARY_NAME,
         NEEDED,
         "WARM",
     ) else {
-        panic!("a rustup that names no toolchain is a skip");
+        panic!("a custom toolchain that is not linked is a missing prerequisite");
     };
-    assert!(nothing.contains("printed no toolchain"), "{nothing}");
-    assert!(nothing.contains("mise run toolchain:install"), "{nothing}");
+    assert!(
+        reason.contains("`rustup toolchain link <name> <toolchain directory>`"),
+        "{reason}"
+    );
+    assert!(
+        !reason.contains("`rustup toolchain install`"),
+        "an install cannot create a custom toolchain: {reason}"
+    );
+}
+
+/// The machine's default toolchain is filled by installing it,
+/// and its skip must not claim a toolchain file names it.
+/// The answer is rustup 1.29.3's own
+/// (`src/toolchain.rs`,
+/// `with_source`,
+/// `ActiveSource::Default`).
+#[test]
+fn the_default_toolchain_that_is_not_installed_is_a_missing_prerequisite() {
+    let machine: Machine = Machine::new(&COLD);
+    let refused: Scenario = scenario(&[
+        ("show.status", "1"),
+        (
+            "show.stderr",
+            "error: override toolchain 'stable-x86_64-unknown-linux-gnu' is not installed: the default toolchain does not describe an installed toolchain\n",
+        ),
+    ]);
+    let site: DriverSite = DriverSite {
+        rustup: refused.cargo.clone(),
+        ..machine.site()
+    };
+    let DriverState::Missing(reason) = driver_state(
+        &machine.cargo.cargo,
+        &site,
+        &machine.library.path,
+        LIBRARY_NAME,
+        NEEDED,
+        "WARM",
+    ) else {
+        panic!("an uninstalled default toolchain is a missing prerequisite");
+    };
+    assert!(reason.contains("default toolchain"), "{reason}");
+    assert!(
+        reason.contains("`rustup toolchain install` in lib-fixture"),
+        "{reason}"
+    );
+    assert!(
+        !reason.contains("its own toolchain file names"),
+        "the default case has no toolchain file that names it: {reason}"
+    );
+}
+
+/// A path that holds the words of an uninstalled toolchain is no such answer:
+/// the parse failure it appears in is a check that could not be made.
+/// The line is rustup 1.29.3's own
+/// (`src/config.rs`,
+/// the override-file parse error).
+#[test]
+fn a_toolchain_file_path_that_holds_the_phrase_is_not_a_skip() {
+    let machine: Machine = Machine::new(&COLD);
+    let refused: Scenario = scenario(&[
+        ("show.status", "1"),
+        (
+            "show.stderr",
+            "error: could not parse override file: '/w/tool is not installed/rust-toolchain.toml': error parsing override file: TOML parse error at line 2, column 12\n",
+        ),
+    ]);
+    let site: DriverSite = DriverSite {
+        rustup: refused.cargo.clone(),
+        ..machine.site()
+    };
+    let DriverState::Unknown(reason) = driver_state(
+        &machine.cargo.cargo,
+        &site,
+        &machine.library.path,
+        LIBRARY_NAME,
+        NEEDED,
+        "WARM",
+    ) else {
+        panic!("a parse failure is no missing toolchain");
+    };
+    assert!(reason.contains("could not parse override file"), "{reason}");
+    assert!(!reason.contains("rustup toolchain install"), "{reason}");
+}
+
+/// The resolve probe tells `rustup` not to install a toolchain.
+/// Without that line the stand-in refuses the call.
+#[test]
+fn the_resolve_probe_tells_rustup_not_to_install() {
+    let machine: Machine = Machine::new(&[]);
+    machine.install_driver(&[("-V.stdout", "dylint-driver 6.2.0\n")]);
+    assert_eq!(machine.state(), DriverState::Ready);
+    let calls: Vec<String> = machine.cargo.calls();
+    assert_eq!(calls.len(), 1, "{calls:?}");
+    assert!(
+        calls[0].ends_with("| RUSTUP_AUTO_INSTALL=0"),
+        "the probe tells cargo not to install a toolchain: {}",
+        calls[0]
+    );
+}
+
+/// A resolve probe that fails without naming a crate the cache lacks is a check that could not be made,
+/// quoting cargo's own line.
+/// The answer is rustup 1.29.3's own for a proxy whose selection names nothing
+/// (`rustup could not choose a version of cargo to run`).
+#[test]
+fn a_resolve_probe_that_names_no_missing_crate_is_a_check_that_could_not_be_made() {
+    let machine: Machine = Machine::new(&[
+        ("metadata.dylint-driver-probe.status", "101"),
+        (
+            "metadata.dylint-driver-probe.stderr",
+            "error: rustup could not choose a version of cargo to run, try running `rustup default <toolchain>`\n\nCaused by:\n    no default toolchain configured\n",
+        ),
+    ]);
+    let DriverState::Unknown(reason) = machine.state() else {
+        panic!("a cargo rustup cannot choose is no cold cache");
+    };
+    assert!(
+        reason.contains("rustup could not choose a version of cargo to run"),
+        "cargo's own words are quoted: {reason}"
+    );
+    assert!(
+        !reason.contains("cargo cache"),
+        "the cache is not the cause: {reason}"
+    );
+}
+
+/// A `rustup` that is not installed is a machine-wide gap that skips with the repository's own install task,
+/// because no toolchain of the machine can be named without it.
+#[test]
+fn a_rustup_that_is_not_installed_is_a_machine_wide_skip() {
+    let machine: Machine = Machine::new(&COLD);
     let absent_site: DriverSite = DriverSite {
         rustup: PathBuf::from("/nonexistent/monochromatic-lint/rustup"),
         ..machine.site()
@@ -506,10 +645,56 @@ fn a_rustup_that_names_no_toolchain_is_a_machine_wide_skip() {
         NEEDED,
         "WARM",
     ) else {
-        panic!("a rustup that does not run is a skip");
+        panic!("a rustup that is not installed is a skip");
     };
     assert!(missing.contains("does not run"), "{missing}");
     assert!(missing.contains("mise run toolchain:install"), "{missing}");
+}
+
+/// A `rustup` that exists and refuses to name a toolchain is a check that could not be made,
+/// whether it exits `0` saying nothing or fails to start at all:
+/// nothing on this machine is known to be absent.
+#[test]
+fn a_rustup_that_cannot_answer_is_a_check_that_could_not_be_made() {
+    let machine: Machine = Machine::new(&COLD);
+    let silent: Scenario = scenario(&[]);
+    let silent_site: DriverSite = DriverSite {
+        rustup: silent.cargo.clone(),
+        ..machine.site()
+    };
+    let DriverState::Unknown(nothing) = driver_state(
+        &machine.cargo.cargo,
+        &silent_site,
+        &machine.library.path,
+        LIBRARY_NAME,
+        NEEDED,
+        "WARM",
+    ) else {
+        panic!("a rustup that names no toolchain is no skip");
+    };
+    assert!(nothing.contains("printed no toolchain"), "{nothing}");
+    assert!(nothing.contains("exited 0"), "{nothing}");
+    assert!(!nothing.contains("mise run toolchain:install"), "{nothing}");
+    let directory: Fixture = Fixture::new();
+    let unstartable_site: DriverSite = DriverSite {
+        rustup: directory.path.clone(),
+        ..machine.site()
+    };
+    let DriverState::Unknown(unstartable) = driver_state(
+        &machine.cargo.cargo,
+        &unstartable_site,
+        &machine.library.path,
+        LIBRARY_NAME,
+        NEEDED,
+        "WARM",
+    ) else {
+        panic!("a rustup that exists and cannot start is no skip");
+    };
+    assert!(unstartable.contains("did not start"), "{unstartable}");
+    assert!(
+        !unstartable.contains("mise run toolchain:install"),
+        "{unstartable}"
+    );
 }
 
 /// Every failed answer of `rustup show active-toolchain` that does not say a toolchain is not installed

@@ -14,10 +14,13 @@
 
 use super::{
     CARGO_VARIABLE,
+    CompilerCheck,
     DYLINT_FLAGS,
+    Dependencies,
     ProbeFailure,
     RUSTUP_INSTALLS_NOTHING,
     cargo_program,
+    compiler_check,
     dependencies_missing,
     dylint_probe,
     run_dylint,
@@ -55,7 +58,9 @@ fn dylint_availability_has_three_outcomes() {
     );
     assert_eq!(
         working.calls(),
-        vec![String::from("dylint-version|dylint --version|")]
+        vec![String::from(
+            "dylint-version|dylint --version| RUSTUP_AUTO_INSTALL=0"
+        )]
     );
     let broken = scenario(&[("dylint-version.status", "101")]);
     assert!(
@@ -134,17 +139,23 @@ fn a_cargo_that_fails_without_saying_no_such_command_is_broken() {
 
 /// A cold registry names the directory and the fetch command,
 /// and runs offline and locked.
+/// The answer is cargo 1.102.0-nightly's own (`ede6cefea`),
+/// captured from a real offline failure in a throwaway cargo home
+/// (`doc/cargo-offline-failure-answers-2026-11-28/no-matching-package.stderr`,
+/// line 1).
 #[test]
 fn a_cold_cache_names_the_fetch_command_and_the_directory() {
     let stub = scenario(&[
         ("metadata.status", "101"),
         (
             "metadata.stderr",
-            "error: no matching package named `libc` found\nmore\n",
+            "error: no matching package named `libc` found\nlocation searched: crates.io index\nrequired by package `no-index v0.1.0 (/w/no-index)`\n",
         ),
     ]);
     let manifest: PathBuf = stub.directory.join("pkg with space").join("Cargo.toml");
-    let reason: String = dependencies_missing(&stub.cargo, &manifest).expect("cold");
+    let Dependencies::Cold(reason) = dependencies_missing(&stub.cargo, &manifest) else {
+        panic!("a crate the offline index lacks is a cold cache");
+    };
     assert!(reason.contains("cargo fetch --locked"), "{reason}");
     assert!(reason.contains("pkg with space"), "{reason}");
     assert!(
@@ -152,7 +163,7 @@ fn a_cold_cache_names_the_fetch_command_and_the_directory() {
         "{reason}"
     );
     assert!(
-        !reason.contains("more"),
+        !reason.contains("location searched"),
         "only the first line of cargo's message is quoted"
     );
     let calls: Vec<String> = stub.calls();
@@ -171,25 +182,102 @@ fn a_cold_cache_names_the_fetch_command_and_the_directory() {
     );
 }
 
+/// A failure that names no missing crate is a check that could not be made:
+/// a stale lockfile and a manifest cargo cannot parse each keep their own words,
+/// and neither is offered the fetch command,
+/// which changes nothing about them.
+/// Both answers are cargo 1.102.0-nightly's own (`ede6cefea`),
+/// captured from real offline failures in a throwaway cargo home
+/// (`doc/cargo-offline-failure-answers-2026-11-28/stale-lock-file.stderr` and
+/// `manifest-parse-error.stderr`,
+/// each line 1).
+#[test]
+fn a_failure_that_names_no_missing_crate_is_a_check_that_could_not_be_made() {
+    let cases: [(&str, &str); 2] = [
+        (
+            "stale lockfile",
+            "error: cannot update the lock file /w/stale/Cargo.lock because --locked was passed to prevent this\nhelp: to generate the lock file without accessing the network, remove the --locked flag and use --offline instead.\n",
+        ),
+        (
+            "manifest parse error",
+            "error: invalid float, expected `nan`\n --> /w/manifest/Cargo.toml:3:11\n",
+        ),
+    ];
+    for (label, answer) in cases {
+        let stub = scenario(&[("metadata.status", "101"), ("metadata.stderr", answer)]);
+        let manifest: PathBuf = stub.directory.join("Cargo.toml");
+        let Dependencies::Unreadable(reason) = dependencies_missing(&stub.cargo, &manifest) else {
+            panic!("{label}: a failure that names no missing crate must not skip");
+        };
+        let first: &str = answer.lines().next().expect("a first line");
+        assert!(
+            reason.contains(first.trim_start_matches("error: ")),
+            "{label}: {reason}"
+        );
+        assert!(
+            !reason.contains("cargo fetch --locked"),
+            "{label}: fetching cannot fix this: {reason}"
+        );
+        assert!(
+            !reason.contains("help:"),
+            "{label}: only the first line of cargo's message is quoted: {reason}"
+        );
+    }
+}
+
 /// A warm cache passes.
 #[test]
 fn a_warm_cache_passes() {
     let stub = scenario(&[]);
     assert_eq!(
         dependencies_missing(&stub.cargo, &stub.directory.join("Cargo.toml")),
-        None
+        Dependencies::Warm
     );
 }
 
-/// A missing program is a reason,
-/// not a panic.
+/// A missing program is a check that could not be made,
+/// not a panic,
+/// and not a fetch that fills a cache.
 #[test]
 fn a_missing_cargo_is_a_reason_for_the_cache_probe() {
-    let reason = dependencies_missing(
+    let answer = dependencies_missing(
         Path::new("/nonexistent/monochromatic-lint/cargo"),
         Path::new("/x/Cargo.toml"),
     );
-    assert!(reason.expect("a reason").contains("cargo does not run"));
+    let Dependencies::Unreadable(reason) = answer else {
+        panic!("a cargo that does not run is no cold cache");
+    };
+    assert!(reason.contains("cargo does not run"), "{reason}");
+}
+
+/// The dependency probe tells `rustup` not to install a toolchain.
+/// Without that line the stand-in refuses the call,
+/// because a proxy that is not told installs the toolchain the directory's file names.
+#[test]
+fn the_dependency_probe_tells_rustup_not_to_install() {
+    let stub = scenario(&[]);
+    dependencies_missing(&stub.cargo, &stub.directory.join("Cargo.toml"));
+    let calls: Vec<String> = stub.calls();
+    assert_eq!(calls.len(), 1, "{calls:?}");
+    assert!(
+        calls[0].ends_with("| RUSTUP_AUTO_INSTALL=0"),
+        "the probe tells cargo not to install a toolchain: {}",
+        calls[0]
+    );
+}
+
+/// The `cargo dylint --version` probe tells `rustup` not to install a toolchain.
+#[test]
+fn the_version_probe_tells_rustup_not_to_install() {
+    let stub = scenario(&[("dylint-version.stdout", "cargo-dylint 6.3.0\n")]);
+    dylint_probe(&stub.cargo).expect("the version");
+    let calls: Vec<String> = stub.calls();
+    assert_eq!(calls.len(), 1, "{calls:?}");
+    assert!(
+        calls[0].ends_with("| RUSTUP_AUTO_INSTALL=0"),
+        "the probe tells cargo not to install a toolchain: {}",
+        calls[0]
+    );
 }
 
 /// The dylint run has the exact argument vector,
@@ -331,6 +419,90 @@ fn rustc_dev_is_recognized_by_its_library_files() {
 /// so the compiler of the machine is not inspected for it.
 #[test]
 fn a_replacement_cargo_is_not_asked_about_the_machine_compiler() {
-    assert_eq!(rustc_dev_missing(Path::new("/some/stub/cargo")), None);
-    assert_eq!(rustc_dev_missing(Path::new("cargo-nightly")), None);
+    assert_eq!(
+        rustc_dev_missing(Path::new("/some/stub/cargo")),
+        CompilerCheck::Ready
+    );
+    assert_eq!(
+        rustc_dev_missing(Path::new("cargo-nightly")),
+        CompilerCheck::Ready
+    );
+}
+
+/// A sysroot whose libraries hold `librustc_middle` is ready,
+/// and the compiler is told not to install a toolchain.
+/// Without that line the stand-in refuses the call,
+/// because a proxy that is not told installs the toolchain the directory's file names.
+#[test]
+fn the_compiler_probe_tells_rustup_not_to_install() {
+    let fixture: Fixture = Fixture::new();
+    let sysroot: PathBuf = fixture.path.join("sysroot");
+    let library: PathBuf = sysroot
+        .join("lib")
+        .join("rustlib")
+        .join("x86_64-unknown-linux-gnu")
+        .join("lib");
+    std::fs::create_dir_all(&library).expect("library directory");
+    std::fs::write(library.join("librustc_middle-abcd.rmeta"), "").expect("rustc-dev file");
+    let stub = scenario(&[(
+        "sysroot.stdout",
+        format!("{}\n", sysroot.display()).as_str(),
+    )]);
+    assert_eq!(
+        compiler_check(Path::new("cargo"), &stub.cargo),
+        CompilerCheck::Ready
+    );
+    let calls: Vec<String> = stub.calls();
+    assert_eq!(calls.len(), 1, "{calls:?}");
+    assert_eq!(calls[0], "sysroot|--print sysroot| RUSTUP_AUTO_INSTALL=0");
+}
+
+/// A compiler that fails,
+/// or exits `0` saying nothing,
+/// is a check that could not be made,
+/// and its own words are quoted.
+#[test]
+fn a_compiler_that_cannot_answer_is_a_check_that_could_not_be_made() {
+    let failed = scenario(&[
+        ("sysroot.status", "1"),
+        (
+            "sysroot.stderr",
+            "error: the compiler's sysroot cannot be read\n",
+        ),
+    ]);
+    let CompilerCheck::Unreadable(reason) = compiler_check(Path::new("cargo"), &failed.cargo)
+    else {
+        panic!("a failing compiler is no missing component");
+    };
+    assert!(
+        reason.contains("the compiler's sysroot cannot be read"),
+        "rustc's own words are quoted: {reason}"
+    );
+    assert!(!reason.contains("rustc-dev"), "{reason}");
+    let silent = scenario(&[("sysroot.stdout", "")]);
+    let CompilerCheck::Unreadable(nothing) = compiler_check(Path::new("cargo"), &silent.cargo)
+    else {
+        panic!("an empty sysroot is no missing component");
+    };
+    assert!(nothing.contains("printed no sysroot"), "{nothing}");
+}
+
+/// A compiler that is not installed is the gap the repository's toolchain task fills,
+/// and one that exists and cannot be started is a check that could not be made.
+#[test]
+fn a_compiler_that_is_absent_or_unstartable_is_told_apart() {
+    let absent = compiler_check(
+        Path::new("cargo"),
+        Path::new("/nonexistent/monochromatic-lint/rustc"),
+    );
+    assert!(
+        matches!(&absent, CompilerCheck::Missing(reason) if reason.contains("mise run toolchain:install")),
+        "{absent:?}"
+    );
+    let directory: Fixture = Fixture::new();
+    let unstartable = compiler_check(Path::new("cargo"), &directory.path);
+    assert!(
+        matches!(&unstartable, CompilerCheck::Unreadable(reason) if reason.contains("did not start")),
+        "{unstartable:?}"
+    );
 }

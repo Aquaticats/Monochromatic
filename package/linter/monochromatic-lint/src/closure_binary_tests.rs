@@ -314,10 +314,20 @@ fn a_package_without_cargo_toml_runs_nothing() {
 /// A cold cache is a warning finding that names the package and the command that fills the cache,
 /// counts against `--max-warnings` like any warning,
 /// and nothing is fetched.
+/// The answer is cargo 1.102.0-nightly's own (`ede6cefea`),
+/// captured from a real offline failure in a throwaway cargo home
+/// (`doc/cargo-offline-failure-answers-2026-11-28/no-matching-package.stderr`,
+/// line 1).
 #[test]
 fn a_cold_cache_is_a_warning_finding_and_exit_zero() {
     let fixture: Fixture = Fixture::new();
-    let stub = scenario(&[("metadata.status", "101")]);
+    let stub = scenario(&[
+        ("metadata.status", "101"),
+        (
+            "metadata.stderr",
+            "error: no matching package named `libc` found\nlocation searched: crates.io index\n",
+        ),
+    ]);
     let output: Run = run(&fixture, &stub, &["my pkg"]);
     assert_eq!(output.status, 0, "a warning alone is not an error");
     let found: Vec<Value> = records(&output.stdout);
@@ -349,6 +359,42 @@ fn a_cold_cache_is_a_warning_finding_and_exit_zero() {
     );
     let silent: Run = run(&fixture, &stub, &["--silent", "my pkg"]);
     assert_eq!((silent.status, silent.stdout.as_str()), (0, ""));
+}
+
+/// A dependency probe that fails without naming a crate the cache lacks is a check that could not be made:
+/// the run fails with status `2` at the package's `Cargo.toml`,
+/// quotes cargo's own line and offers no fetch.
+/// The answer is cargo 1.102.0-nightly's own (`ede6cefea`),
+/// captured from a real offline failure in a throwaway cargo home
+/// (`doc/cargo-offline-failure-answers-2026-11-28/manifest-parse-error.stderr`,
+/// line 1).
+#[test]
+fn a_dependency_probe_that_names_no_missing_crate_exits_two() {
+    let fixture: Fixture = Fixture::new();
+    let stub = scenario(&[
+        ("metadata.status", "101"),
+        (
+            "metadata.stderr",
+            "error: invalid float, expected `nan`\n --> /w/my pkg/Cargo.toml:3:11\n",
+        ),
+    ]);
+    let output: Run = run(&fixture, &stub, &["my pkg"]);
+    assert_eq!(output.status, 2, "{}", output.stderr);
+    assert!(
+        !output.stdout.contains(" skipped "),
+        "a cause that is not a missing prerequisite must not skip: {}",
+        output.stdout
+    );
+    let found: Vec<Value> = records(&output.stdout);
+    assert_eq!(found.len(), 1, "{}", output.stdout);
+    assert_eq!(found[0]["code"], PROCESSING_FAILURE);
+    assert_eq!(found[0]["filename"], "my pkg/Cargo.toml");
+    let message: &str = found[0]["message"].as_str().expect("text");
+    assert!(
+        message.contains("invalid float, expected `nan`"),
+        "{message}"
+    );
+    assert!(!message.contains("cargo fetch --locked"), "{message}");
 }
 
 /// A missing prerequisite is a warning finding that names the program and exit status 0.
