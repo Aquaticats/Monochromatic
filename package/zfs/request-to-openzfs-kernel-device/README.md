@@ -378,7 +378,9 @@ and a create the bound kills,
 or one that fails after its provider was asked for a machine,
 destroys that machine by the name the run asked for,
 on the backend the run resolved,
-and reads the listing until it is gone.
+and reads the listing again every three seconds until it is gone.
+A name the recipe cannot vouch for is refused before any command is started,
+and `--all` is such a name because `mvm destroy` reads it as "every machine".
 When it cannot,
 the failure names the machine,
 that backend,

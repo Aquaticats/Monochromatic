@@ -269,15 +269,28 @@ the command exiting non-zero,
 and the folder a cloud guest's pushed files land in failing once the machine exists.
 The removal asks `mvm destroy` for the name the run asked for,
 on the backend the run resolved,
-and then reads the listing until it no longer shows that name,
-bounded by `CREATE_BOUNDS.listingMs`.
+and then reads the listing again every three seconds until it no longer shows that name,
+for at most a minute (`CREATE_BOUNDS.listingMs` between the first read and the last):
+each read is one host command under the bound those get,
+so a listing that is merely slow is read rather than killed by the removal's own budget.
 The step still ends in the create's own failure,
 which now also says what became of the machine:
-that `mvm` destroyed it and no listing shows it,
-that the create had asked the provider for nothing,
+that `mvm` destroyed it and no listing shows it;
+that no listing shows it though the destroy did not exit 0,
+with the warning that a request the provider had not listed yet can appear later
+and the command that reads the listing;
+that a listing could not be read,
+so whether the machine is there is unknown,
+with the same command;
 or exactly which name is left on which backend,
 in which state the listing gave it,
 and the one command that removes it.
+
+A name the recipe cannot vouch for is refused before any command is started,
+because the word `--all` would make the removal ask `mvm --backend ovh destroy --all`,
+which deletes every machine that `mvm` owns on that backend
+(`package/mvm/cli/src/index-parsers-cmds.ts`,
+`destroyAllParser`).
 
 A machine a provider is still building can refuse a delete it would take a minute later.
 The removal asks for the destroy once and reads the listing for a minute,
@@ -286,17 +299,24 @@ and it names the command rather than guessing at the provider's build time.
 What a real provider answers a delete of a building instance is not measured,
 so the refusal the stand-in gives there says in itself that it is made up.
 
-[`create-the-machine-step.check.ts`](create-the-machine-step.check.ts) holds the step on this host without a guest,
+[`create-the-machine-step.check.ts`](create-the-machine-step.check.ts) and
+[`what-a-failed-create-leaves.check.ts`](what-a-failed-create-leaves.check.ts)
+hold the step and its removal on this host without a guest,
 against [`fixture.stand-in-mvm.ts`](fixture.stand-in-mvm.ts),
 once per state a create can end in:
 a create its bound kills,
 one that fails after the provider took it,
 one whose folder step failed,
 one that never asked for a machine,
-a destroy a provider refuses,
+a destroy a provider refuses while the machine is building,
 a name a listing already holds,
+a name that reads as an option,
+a machine the provider lets go two reads later,
+a listing that cannot be read,
 and a create that works.
-[`running-the-create-step.ts`](running-the-create-step.ts) writes each run's controls and drives the step.
+[`running-the-create-step.ts`](running-the-create-step.ts) writes each run's controls and drives the step,
+with a `PATH` that holds the stand-in and the `node` its shebang needs and nothing else,
+so a missing stand-in fails instead of reaching a real `mvm`.
 `mise run //package/zfs/request-to-openzfs-kernel-device:test:tooling` runs it with the other host-side checks,
 and `mise run //package/zfs/request-to-openzfs-kernel-device:oxlint:paths -- <files>` lints the TypeScript beside this
 crate by path.

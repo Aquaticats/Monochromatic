@@ -19,13 +19,9 @@ import {
   hostCapture,
   machinesListedIn,
 } from './host-commands.ts';
+import { removeWhatAFailedCreateLeft, } from './what-a-failed-create-leaves.ts';
 
 //region Constants
-
-/**
- Milliseconds in a second, so a measured wait is reported in seconds rather than in the unit of the clock.
- */
-const MILLISECONDS_PER_SECOND = 1_000;
 
 /**
  The listing `mvm` gives before this step creates anything, so a name another run holds is refused.
@@ -42,37 +38,52 @@ const CREATE_LOG = 'mvm-create.log';
  */
 const PUSHED_FOLDER_LOG = 'mvm-shared-folder.log';
 
-/**
- The log the removal's own `mvm destroy` writes.
- */
-const DESTROY_LOG = 'mvm-destroy-after-a-failed-create.log';
-
-/**
- The log the removal's reads of the listing write.
- */
-const LISTING_AFTER_A_FAILED_CREATE_LOG = 'mvm-list-after-a-failed-create.log';
-
-/**
- What a create's failure says when its machine was destroyed and no listing shows it.
- */
-export const REMOVED_WORDS = 'and the listing no longer shows it';
-
-/**
- What a create's failure says when the create had asked the provider for no machine at all.
- */
-export const NO_MACHINE_WAS_ASKED_FOR_WORDS = 'nothing is left on backend';
-
-/**
- What a create's failure says when a machine is left, before the backend it is left on.
- */
-export const LEFT_ON_WORDS = 'is left on backend';
-
-/**
- What a create's failure says before the one command that removes a machine it could not.
- */
-export const REMOVE_IT_WITH_WORDS = 'remove it with:';
-
 //endregion Constants
+
+//region The name a run asks for
+
+/**
+
+ The characters a machine name may hold, which are the ones `mvm` gives a domain or an instance.
+
+ */
+const NAME_CHARACTERS = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_.';
+
+/**
+ Refuse a name this recipe cannot pass to `mvm` safely.
+
+ A name that is empty, or that begins with `-`, is read by `mvm` as an option rather than as a name:
+ `mvm --backend ovh destroy --all` deletes every machine `mvm` owns on that backend
+ (`package/mvm/cli/src/index-parsers-cmds.ts`, `destroyAllParser`, and `cli.ts`, which calls `destroyAll`),
+ and the removal a failed create runs is one such command.
+ So a name this recipe cannot vouch for is refused before any command is started.
+
+ @param name - the name the run asked for
+
+ @throws Error naming the name and what a name may hold
+
+ @example
+ ```ts
+ refuseANameThatIsNoName({ name: 'gb-r1' }); // returns
+ refuseANameThatIsNoName({ name: '--all' }); // throws
+ ```
+ */
+export function refuseANameThatIsNoName({ name, }: { readonly name: string },): void {
+  if (name.startsWith('-',) || (name.length === 0)) {
+    throw new Error(
+      `'${name}' is no machine name: a name is not empty and does not begin with '-', because mvm reads such a word as an option`,
+    );
+  }
+  for (const character of name) {
+    if (!NAME_CHARACTERS.includes(character,)) {
+      throw new Error(
+        `'${name}' is no machine name: a name holds only letters, digits, '-', '_' and '.', and this one holds '${character}'`,
+      );
+    }
+  }
+}
+
+//endregion The name a run asks for
 
 //region Bounds
 
@@ -209,6 +220,7 @@ type CreateAttempt = { readonly answer: 'made' } | {
  ```
  */
 export function createTheMachine(machine: MachineToCreate,): void {
+  refuseANameThatIsNoName({ name: machine.name, },);
   /**
    The run's log directory, the name this run asks for and the backend it resolved.
    */
@@ -350,286 +362,3 @@ function makeThePushedFolder({
 }
 
 //endregion The step
-
-//region What a failed create left
-
-/**
- One create that failed, and what the removal needs to find the machine it may have asked for.
- */
-export type FailedCreate = {
-  /**
-   The run's log directory, which every command of the removal writes its own log into.
-   */
-  readonly logDir: string;
-  /**
-   The backend the run resolved, whose word every command of the removal names.
-   */
-  readonly backend: GuestBackend;
-  /**
-   The name the run asked the provider for.
-   */
-  readonly name: string;
-  /**
-   What ended the create, which the failure reports in its own words.
-   */
-  readonly cause: unknown;
-  /**
-   The bounds the removal runs under.
-   */
-  readonly bounds: CreateBounds;
-};
-
-/**
- What the removal's own `mvm destroy` did.
- */
-type DestroyAttempt = { readonly answer: 'destroyed' } | {
-  readonly answer: 'refused';
-  /**
-   What the destroy failed with, in its own words and including the log it wrote.
-   */
-  readonly words: string;
-};
-
-/**
- What the listing showed after the removal: no machine of that name, or the one that is still there.
- */
-type ListingEnd = { readonly answer: 'gone' } | {
-  readonly answer: 'listed';
-  /**
-   The state the last listing gave the machine.
-   */
-  readonly state: string;
-  /**
-   How long the listing was read for, in whole seconds.
-   */
-  readonly seconds: number;
-};
-
-/**
- Remove the machine a failed create asked its provider for, and say what became of it.
-
- The removal asks `mvm` to destroy the name this create asked for, on the backend this run resolved, and then reads
- the listing until it no longer shows that name or {@link CreateBounds.listingMs} has passed. It throws whatever the
- create's failure was, with what became of the machine beside it: that it was destroyed and no listing shows it, that
- the create had asked for nothing, or exactly which name is left on which backend, in which state, and the one command
- that removes it.
-
- A create killed while its request to the provider is still in flight can leave a machine that appears after the first
- listing: the reads continue for {@link CreateBounds.listingMs}, so such a machine is named rather than missed. The
- destroy is asked once, because a second ask would need a state this step cannot read from a listing alone, and a
- machine the provider is still building can refuse a delete it will take once the build ends.
-
- @param logDir - the run's log directory
-
- @param backend - the backend the run resolved
-
- @param name - the name the run asked the provider for
-
- @param cause - what ended the create
-
- @param bounds - the bounds the removal runs under
-
- @throws Error carrying the create's own failure and what became of the machine
-
- @example
- ```ts
- removeWhatAFailedCreateLeft({ logDir, backend: GUEST_BACKENDS.ovh, name: 'gb-r1', cause, bounds: CREATE_BOUNDS, });
- ```
- */
-export function removeWhatAFailedCreateLeft({
-  logDir,
-  backend,
-  name,
-  cause,
-  bounds,
-}: FailedCreate,): never {
-  console.log(
-    `zfs fixture: the create of '${name}' failed; asking mvm to destroy '${name}' on backend '${backend.kind}'`,
-  );
-  /**
-   Whether the destroy the removal asked for worked, and what it said when it did not.
-   */
-  const destroy = attemptDestroy({
-    logDir,
-    backend,
-    name,
-    bounds,
-  },);
-  /**
-   What the listing showed after that: no machine of that name, or the one still there.
-   */
-  const listing = listingAfterRemoval({
-    logDir,
-    backend,
-    name,
-    bounds,
-  },);
-  if (listing.answer === 'gone') {
-    throw new Error(
-      `${createFailureText({
-        backend,
-        cause,
-        name,
-      },)}${
-        (destroy.answer === 'destroyed')
-          ? ` mvm destroyed '${name}' on backend '${backend.kind}', ${REMOVED_WORDS}.`
-          : ` mvm could not destroy '${name}' (${destroy.words}), and the listing shows no machine of that name, so the create had asked the provider for none; ${NO_MACHINE_WAS_ASKED_FOR_WORDS} '${backend.kind}'.`
-      }`,
-    );
-  }
-  throw new Error(
-    [
-      createFailureText({
-        backend,
-        cause,
-        name,
-      },),
-      `The machine '${name}' ${LEFT_ON_WORDS} '${backend.kind}': the listing still showed it as '${listing.state}' ${String(listing.seconds,)} s after the removal began, and ${
-        (destroy.answer === 'destroyed')
-          ? `mvm's destroy exited 0 without the listing letting it go`
-          : `mvm's destroy failed (${destroy.words})`
-      }.`,
-      `A billed backend bills it until it is deleted, and a create refuses a name a listing still shows; ${REMOVE_IT_WITH_WORDS}`,
-      `  mvm --backend ${backend.kind} destroy ${name}`,
-    ].join('\n',),
-  );
-}
-
-/**
- Ask `mvm` to destroy the machine, keeping its own words when it fails.
-
- @param logDir - the run's log directory
-
- @param backend - the backend the run resolved
-
- @param name - the name the run asked the provider for
-
- @param bounds - the bounds the removal runs under
-
- @returns whether the destroy exited 0, and what it said when it did not
- */
-function attemptDestroy({
-  logDir,
-  backend,
-  name,
-  bounds,
-}: {
-  readonly logDir: string;
-  readonly backend: GuestBackend;
-  readonly name: string;
-  readonly bounds: CreateBounds;
-},): DestroyAttempt {
-  try {
-    host({
-      options: { logDir, },
-      command: 'mvm',
-      args: [
-        ...backend.mvmArgumentWords,
-        'destroy',
-        name,
-      ],
-      log: DESTROY_LOG,
-      timeoutMs: bounds.removalMs,
-    },);
-    return {
-      answer: 'destroyed',
-    };
-  }
-  catch (caught) {
-    return {
-      answer: 'refused',
-      words: String(caught,),
-    };
-  }
-}
-
-/**
- Read the listing until it no longer shows the name, or the wait runs out.
-
- @param logDir - the run's log directory
-
- @param backend - the backend the run resolved
-
- @param name - the name the run asked the provider for
-
- @param bounds - the bounds the removal runs under
-
- @returns that the name is gone, or the state the last listing gave it and how long it was read for
- */
-function listingAfterRemoval({
-  logDir,
-  backend,
-  name,
-  bounds,
-}: {
-  readonly logDir: string;
-  readonly backend: GuestBackend;
-  readonly name: string;
-  readonly bounds: CreateBounds;
-},): ListingEnd {
-  /**
-   The clock the reads are measured against, so a wait that ran out says how long it ran.
-   */
-  const startedAt = Date.now();
-  for (;;) {
-    const listed = machinesListedIn(
-      hostCapture({
-        options: { logDir, },
-        command: 'mvm',
-        args: [
-          ...backend.mvmArgumentWords,
-          'list',
-        ],
-        log: LISTING_AFTER_A_FAILED_CREATE_LOG,
-      },),
-    )
-      .find(function sameName(machine: MachineName,): boolean {
-        return machine.name === name;
-      },);
-    if (listed === undefined) {
-      return {
-        answer: 'gone',
-      };
-    }
-    if (Date.now() > (startedAt + bounds.listingMs)) {
-      return {
-        answer: 'listed',
-        state: listed.state,
-        seconds: Math.round((Date.now() - startedAt) / MILLISECONDS_PER_SECOND,),
-      };
-    }
-    Atomics.wait(
-      new Int32Array(
-        new SharedArrayBuffer(Int32Array.BYTES_PER_ELEMENT,),
-      ),
-      0,
-      0,
-      bounds.pollMs,
-    );
-  }
-}
-
-/**
- The create's own failure, in the words a person needs before what became of the machine.
-
- @param backend - the backend the run resolved
-
- @param cause - what ended the create
-
- @param name - the name the run asked the provider for
-
- @returns one sentence naming the name, the backend and the create's own words
- */
-function createFailureText({
-  backend,
-  cause,
-  name,
-}: {
-  readonly backend: GuestBackend;
-  readonly cause: unknown;
-  readonly name: string;
-},): string {
-  return `creating '${name}' on backend '${backend.kind}' failed: ${String(cause,)}.`;
-}
-
-//endregion What a failed create left

@@ -287,6 +287,29 @@ async function writeStore({ machines, }: { readonly machines: readonly Machine[]
 }
 
 /**
+ Write one control file the stand-in itself records, so a later call of the same run can read what an earlier one did.
+
+ @param controlName - the control file's name under {@link root}
+
+ @param text - what it holds from now on
+ */
+async function writeControl({
+  controlName,
+  text,
+}: {
+  readonly controlName: string;
+  readonly text: string;
+},): Promise<void> {
+  await writeFile(
+    join(
+      root,
+      controlName,
+    ),
+    text,
+  );
+}
+
+/**
  Append one call to the log the check reads.
 
  @param callArgs - the arguments this stand-in was started with
@@ -328,12 +351,54 @@ const held = machines.find(function sameName(machine: Machine,): boolean {
 },);
 
 if (verb === 'list') {
-  if (machines.length === 0) {
+  /**
+   What the listing answers instead, and whether it answers it at all, once a destroy was asked for.
+   */
+  const failureAfterDestroy = await control({ controlName: 'list-exit-after-destroy', },);
+  if (failureAfterDestroy !== '') {
+    /**
+     Whether a destroy was already asked for in this scenario.
+     */
+    const afterDestroy = await control({ controlName: 'destroy-attempted', },);
+    if (afterDestroy === 'yes') {
+      console.error(`stand-in mvm: this listing cannot answer (${failureAfterDestroy})`,);
+      process.exit(Number(failureAfterDestroy,),);
+    }
+  }
+  /**
+   How many listings this scenario wants the machine to survive, or `0` for one that never goes.
+   */
+  const survives = await controlNumber({
+    controlName: 'disappear-after-listings',
+    fallback: 0,
+  },);
+  /**
+   The machines this listing reports, which are none once the scenario's count is reached.
+   */
+  let listed = machines;
+  if (survives > 0) {
+    /**
+     How many listings this stand-in has answered so far, this one included.
+     */
+    const answered = (await controlNumber({
+      controlName: 'listings-seen',
+      fallback: 0,
+    },)) + 1;
+    await writeControl({
+      controlName: 'listings-seen',
+      text: String(answered,),
+    },);
+    if (answered >= survives) {
+      listed = [];
+      await writeStore({ machines: [], },);
+    }
+  }
+  if (listed.length === 0) {
     // The real `mvm` writes this to standard error and still exits 0 (`package/mvm/cli/src/cli.ts:218`).
     console.error('no VMs found',);
     process.exit(0,);
   }
-  for (const machine of machines) {
+  for (const machine of listed) {
     /**
      The name padded to the column the real `mvm list` pads to.
      */
@@ -410,6 +475,17 @@ if (verb === 'create') {
 }
 
 if (verb === 'destroy') {
+  if (args.includes('--all',)) {
+    // A real `mvm --backend <kind> destroy --all` deletes every machine that tool owns
+    // (`package/mvm/cli/src/cli.ts`, the `args.all` branch). A stand-in that answered it would show the recipe wiping
+    // machines it never asked for, so it refuses and the check reads the refusal as a refusal.
+    console.error('stand-in mvm: this stand-in never destroys every machine',);
+    process.exit(64,);
+  }
+  await writeControl({
+    controlName: 'destroy-attempted',
+    text: 'yes',
+  },);
   if (held === undefined) {
     // The cloud backend's own words for a name the project holds no machine under
     // (`package/mvm/cli/src/backend/ovh/instances.ts:141`); the local backend's are made up, because the check that

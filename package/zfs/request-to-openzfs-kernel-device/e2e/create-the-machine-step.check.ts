@@ -1,12 +1,11 @@
-// Holds the create step and what a failed create leaves, against a stand-in `mvm`, without a guest.
+// Holds the create step itself, against a stand-in `mvm`, without a guest.
 //
 // What:  runs the recipe's own create step (`create-the-machine-step.ts`) against `fixture.stand-in-mvm.ts`, once per
-//        state a create can end in — a bound that kills it, a failure after its provider was asked for a machine, a
-//        failure before any machine existed, a destroy the provider refuses, a name a listing already holds, and a
-//        create that works — and reads what it asked `mvm` for, what the stand-in still holds, and what its failure
-//        says.
-// Why a stand-in: see `fixture.create-the-machine-step.ts`, which says what no claim here rests on. What only a real
-//        provider can show is listed in this round's report.
+//        way a create can end — a bound that kills it, a failure after its provider was asked for a machine, a failure
+//        after the machine exists, a failure before any machine existed, and a create that works — and reads what it
+//        asked `mvm` for, what the stand-in still holds, and what its failure says.
+// Why a stand-in: see `running-the-create-step.ts`, which says what no claim here rests on. What only a real provider
+//        can show is listed in this round's report.
 // Why behaviour and not the text alone: the fault this change was written against is a sequence of calls, not a
 //        sentence. A step that said it had destroyed the machine without asking `mvm` to would pass a text check and
 //        leave the machine billing; the calls the stand-in logs are what this holds.
@@ -18,10 +17,7 @@ import { join, } from 'node:path';
 
 import {
   CREATE_BOUNDS,
-  LEFT_ON_WORDS,
-  NO_MACHINE_WAS_ASKED_FOR_WORDS,
-  REMOVED_WORDS,
-  REMOVE_IT_WITH_WORDS,
+  refuseANameThatIsNoName,
 } from './create-the-machine-step.ts';
 import {
   HOST_COMMAND_TIMEOUT_MS,
@@ -32,58 +28,17 @@ import {
   SHORT_BOUNDS,
   type Scenario,
 } from './running-the-create-step.ts';
-
-//region Holding claims
-
-/**
- The claims this check has held so far, printed once at the end.
- */
-const claimsHeld: string[] = [];
-
-/**
- Hold one claim, which throws and ends the check when it no longer holds.
-
- @param claim - what the check asserts
-
- @param holds - whether it held
-
- @throws Error naming the claim that no longer holds
-
- @example
- ```ts
- hold({ claim: 'the destroyed machine is gone from the listing', holds: said.includes(REMOVED_WORDS) });
- ```
- */
-function hold({
-  claim,
-  holds,
-}: {
-  readonly claim: string;
-  readonly holds: boolean;
-},): void {
-  if (!holds) {
-    throw new Error(`the create step no longer holds: ${claim}`,);
-  }
-  claimsHeld.push(claim,);
-  console.log(`held: ${claim}`,);
-}
-
-//endregion Holding claims
+import {
+  claimsHeld,
+  hold,
+} from './the-claims-a-check-holds.ts';
+import {
+  NOTHING_IS_LEFT_WORDS,
+  REMOVED_WORDS,
+  CHECK_THE_LISTING_WORDS,
+} from './what-a-failed-create-leaves.ts';
 
 //region The scenarios
-
-/**
- The refusal a scenario gives a destroy, which stands for a provider that will not take a delete of a machine it is
- still building. Made up: no real provider has answered this recipe's delete of a building machine, and the words say
- so where they are read.
- */
-const DESTROY_REFUSED = 'made up: this refusal stands for a provider that will not delete a machine it is building';
-
-/**
- How much room the shipped bound leaves over the slowest create recorded, so a create that is merely slow is not killed
- the way issue 6701's was.
- */
-const HEADROOM_OVER_THE_SLOWEST_CREATE = 3;
 
 /**
  The slowest create this repository recorded, on `ovh`
@@ -93,10 +48,9 @@ const HEADROOM_OVER_THE_SLOWEST_CREATE = 3;
 const SLOWEST_RECORDED_CREATE_MS = 88_129;
 
 /**
- The longest `mvm` itself waits for a delete it accepted to leave a project's listing
- (`DELETE_TIMEOUT_MS` in `package/mvm/cli/src/backend/ovh/instances.ts`).
+ How much room the shipped bound leaves over the slowest create recorded.
  */
-const OWN_DELETE_WAIT_MS = 300_000;
+const HEADROOM_OVER_THE_SLOWEST_CREATE = 3;
 
 /**
  The run whose create outlasts the bound it was given, which is the state the defect was found in.
@@ -146,39 +100,7 @@ const ASKED_FOR_NOTHING: Scenario = {
   name: 'a create that fails before any machine existed',
   backend: 'ovh',
   bounds: SHORT_BOUNDS,
-  controls: {
-    'create-exit': '1',
-  },
-};
-
-/**
- The run whose destroy is refused while the machine is still building, which no host can show against a provider.
- */
-const DESTROY_REFUSED_WHILE_BUILDING: Scenario = {
-  name: 'a machine still building that a destroy cannot take',
-  backend: 'ovh',
-  bounds: SHORT_BOUNDS,
-  controls: {
-    'create-records-machine': 'yes',
-    'create-sleep-ms': '5000',
-    'create-state': 'building',
-    'destroy-refusal': DESTROY_REFUSED,
-  },
-};
-
-/**
- The same removal on the other backend, whose word every message and command must carry instead.
- */
-const DESTROY_REFUSED_ON_LIBVIRT: Scenario = {
-  name: 'a machine on the local backend that a destroy cannot take',
-  backend: 'libvirt',
-  bounds: SHORT_BOUNDS,
-  controls: {
-    'create-records-machine': 'yes',
-    'create-sleep-ms': '5000',
-    'create-state': 'running',
-    'destroy-refusal': DESTROY_REFUSED,
-  },
+  controls: { 'create-exit': '1', },
 };
 
 /**
@@ -189,17 +111,6 @@ const WORKED: Scenario = {
   backend: 'ovh',
   bounds: SHORT_BOUNDS,
   controls: { 'create-records-machine': 'yes', },
-};
-
-/**
- The run whose name is already listed, which must refuse before it asks for anything.
- */
-const NAME_HELD: Scenario = {
-  name: 'a name a listing already holds',
-  backend: 'ovh',
-  bounds: SHORT_BOUNDS,
-  controls: {},
-  listedBefore: ['guest-a',],
 };
 
 //endregion The scenarios
@@ -249,7 +160,7 @@ hold({
 
 //endregion A create the bound kills
 
-//region A create the provider had taken
+//region A create that fails after it started
 
 /**
  What the run whose create failed after the provider took it said and asked for.
@@ -301,7 +212,7 @@ hold({
   holds: folderStepSaid.includes('exited 2',),
 },);
 
-//endregion A create the provider had taken
+//endregion A create that fails after it started
 
 //region A create that asked for nothing
 
@@ -319,77 +230,22 @@ const {
 
 hold({
   claim: 'a create that asked for nothing is reported as leaving nothing, not as a destroyed machine',
-  holds: (nothingSaid.includes(NO_MACHINE_WAS_ASKED_FOR_WORDS,))
+  holds: (nothingSaid.includes(NOTHING_IS_LEFT_WORDS,))
     && (!nothingSaid.includes(REMOVED_WORDS,)),
 },);
 hold({
   claim: 'a create that asked for nothing still asks mvm to destroy the name, so nothing is assumed',
   holds: nothingCalls.includes(`--backend ovh destroy guest-a`,),
 },);
+hold({
+  claim: 'a create that asked for nothing still says how to check the listing, because a request can appear later',
+  holds: (nothingSaid.includes(CHECK_THE_LISTING_WORDS,))
+    && (nothingSaid.includes('mvm --backend ovh list',)),
+},);
 
 //endregion A create that asked for nothing
 
-//region A machine a destroy cannot take
-
-/**
- What the run whose destroy a provider refused while building said and left behind.
- */
-const refusedRun = await runTheCreateStep({ scenario: DESTROY_REFUSED_WHILE_BUILDING, },);
-/**
- What that run said and what the stand-in still held.
- */
-const {
-  said: refusedSaid,
-  machines: refusedMachines,
-} = refusedRun;
-
-hold({
-  claim: 'a machine a destroy could not take is named, with the backend it is left on',
-  holds: refusedSaid.includes(`'guest-a' ${LEFT_ON_WORDS} 'ovh'`,),
-},);
-hold({
-  claim: 'a machine a destroy could not take is named with the state the last listing gave it',
-  holds: refusedSaid.includes(`as 'building'`,),
-},);
-hold({
-  claim: 'a machine a destroy could not take is named with the one command that removes it',
-  holds: (refusedSaid.includes(REMOVE_IT_WITH_WORDS,))
-    && (refusedSaid.includes('mvm --backend ovh destroy guest-a',)),
-},);
-hold({
-  claim: 'the machine a destroy could not take is still in the stand-in\'s listing',
-  holds: refusedMachines.some(function stillBuilding(machine: ListedMachine,): boolean {
-    return (machine.name === 'guest-a') && (machine.state === 'building');
-  },),
-},);
-
-/**
- What the same refusal left on the local backend.
- */
-const libvirtRun = await runTheCreateStep({ scenario: DESTROY_REFUSED_ON_LIBVIRT, },);
-/**
- What that run said and what it asked `mvm` for.
- */
-const {
-  said: libvirtSaid,
-  calls: libvirtCalls,
-} = libvirtRun;
-
-hold({
-  claim: 'a removal on the local backend asks libvirt, never the cloud word',
-  holds: libvirtCalls.every(function namesTheRunsBackend(call: string,): boolean {
-    return call.startsWith('--backend libvirt ',);
-  },),
-},);
-hold({
-  claim: 'a removal on the local backend names the backend it left the machine on',
-  holds: (libvirtSaid.includes(`'guest-a' ${LEFT_ON_WORDS} 'libvirt'`,))
-    && (libvirtSaid.includes('mvm --backend libvirt destroy guest-a',)),
-},);
-
-//endregion A machine a destroy cannot take
-
-//region A create that works, and a name a listing holds
+//region A create that works
 
 /**
  What the run whose create worked said and left behind.
@@ -422,47 +278,38 @@ hold({
   holds: workedCalls.includes('--backend ovh create --image Ubuntu 24.04 guest-a',),
 },);
 
+//endregion A create that works
+
+//region The shipped create bound and the recipe's own call
+
 /**
- What the run whose name a listing already held said and left behind.
+ The bound a create runs under in every run of this recipe.
  */
-const nameHeldRun = await runTheCreateStep({ scenario: NAME_HELD, },);
-/**
- What that run said, what it asked `mvm` for and what the stand-in still held.
- */
-const {
-  said: nameHeldSaid,
-  calls: nameHeldCalls,
-  machines: nameHeldMachines,
-} = nameHeldRun;
+const shippedCreateMs = CREATE_BOUNDS.createMs;
 
 hold({
-  claim: 'a name a listing holds is refused in the words that name the guest',
-  holds: nameHeldSaid.includes(`guest 'guest-a' already exists`,),
+  claim: `a name that reads as an option, such as '--all', is refused before any command is started`,
+  holds: (function refusalHolds(): boolean {
+    try {
+      refuseANameThatIsNoName({ name: '--all', },);
+      return false;
+    }
+    catch (caught) {
+      /**
+       What the refusal said, which must name the word it refused.
+       */
+      const refusal = String(caught,);
+      return refusal.includes(`'--all' is no machine name`,);
+    }
+  })(),
 },);
-hold({
-  claim: 'a name a listing holds is refused before anything is created or destroyed',
-  holds: (nameHeldCalls.length === 1) && (nameHeldCalls[0] === '--backend ovh list'),
-},);
-hold({
-  claim: 'a name a listing holds leaves the machine that holds it',
-  holds: nameHeldMachines.length === 1,
-},);
-
-//endregion A create that works, and a name a listing holds
-
-//region The shipped bounds and the recipe's own call
-
 hold({
   claim: `the shipped create bound is at least ${String(HEADROOM_OVER_THE_SLOWEST_CREATE,)} times the slowest create recorded, ${String(SLOWEST_RECORDED_CREATE_MS,)} ms`,
-  holds: CREATE_BOUNDS.createMs >= (HEADROOM_OVER_THE_SLOWEST_CREATE * SLOWEST_RECORDED_CREATE_MS),
+  holds: shippedCreateMs >= (HEADROOM_OVER_THE_SLOWEST_CREATE * SLOWEST_RECORDED_CREATE_MS),
 },);
 hold({
   claim: `the shipped create bound is its own value, not the one every other host command gets (${String(HOST_COMMAND_TIMEOUT_MS,)} ms)`,
-  holds: CREATE_BOUNDS.createMs > HOST_COMMAND_TIMEOUT_MS,
-},);
-hold({
-  claim: 'the removal waits at least as long as mvm waits for a delete it accepted, so it never reports a running removal',
-  holds: CREATE_BOUNDS.removalMs >= OWN_DELETE_WAIT_MS,
+  holds: shippedCreateMs > HOST_COMMAND_TIMEOUT_MS,
 },);
 
 /**
@@ -479,13 +326,13 @@ const recipeText = await readFile(
 hold({
   claim: 'the recipe\'s create step is the one this check drove',
   holds: (recipeText.includes('createTheMachine({',))
-    && (recipeText.includes('const imageWord = options.guestImage ?? options.image ?? options.backend.defaultGuestImage;',)),
+    && (recipeText.includes('const imageWord = options.guestImage ?? options.image ?? options.backend.defaultGuestImage;')),
 },);
 hold({
   claim: 'no sentence of the recipe names a backend of its own, so a run on the cloud backend is told the cloud words',
   holds: !recipeText.includes('--backend libvirt'),
 },);
 
-//endregion The shipped bounds and the recipe's own call
+//endregion The shipped create bound and the recipe's own call
 
 console.log(`the create step holds every claim: ${String(claimsHeld.length,)} held`,);

@@ -36,13 +36,15 @@ import {
 //region The fixture's own folder
 
 /**
- The folder one run works in, which every run starts by emptying.
+ The folder one run works in, which is this process's own so two checks running at once never share a stand-in, a
+ control or a machine store.
  */
 const WORK = join(
   import.meta.dirname,
   '..',
   'target',
   'create-the-machine-step-check',
+  String(process.pid,),
 );
 
 /**
@@ -54,7 +56,9 @@ const STAND_IN = join(
 );
 
 /**
- The folder the stand-in is reached through, so the recipe's `mvm create` finds it rather than a real `mvm`.
+ The folder the stand-in is reached through, which is the whole `PATH` a run of the step is given, so a real `mvm` is
+ never reachable from here and a missing stand-in fails instead of renting a machine
+ (`package/mvm/cli/src/config.ts` names the `mvm-` prefix every one of them carries).
  */
 const PATH_FOLDER = join(
   WORK,
@@ -78,7 +82,7 @@ const LOG_FOLDER = join(
 );
 
 /**
- Every control file the stand-in reads, so a scenario that sets none still leaves all of them there.
+ Every control file the stand-in reads or writes, so a scenario that sets none still leaves all of them there.
  */
 const CONTROL_NAMES: readonly string[] = [
   'create-exit',
@@ -86,9 +90,13 @@ const CONTROL_NAMES: readonly string[] = [
   'create-records-machine',
   'create-sleep-ms',
   'create-state',
+  'destroy-attempted',
   'destroy-refusal',
+  'disappear-after-listings',
   'exec-exit',
   'exec-message',
+  'list-exit-after-destroy',
+  'listings-seen',
 ];
 
 /**
@@ -135,6 +143,10 @@ export type Scenario = {
    The machines the stand-in holds before the run, as the name a run gave each.
    */
   readonly listedBefore?: readonly string[];
+  /**
+   The machine name this run asks the provider for, or `guest-a` for a run that asks for a well-formed one.
+   */
+  readonly machineName?: string;
 };
 
 /**
@@ -185,6 +197,17 @@ async function writeTheScenario({ scenario, }: { readonly scenario: Scenario },)
       'mvm',
     ),
   );
+  await symlink(
+    process.execPath,
+    join(
+      PATH_FOLDER,
+      'node',
+    ),
+  );
+  await writeFile(
+    CALLS,
+    '',
+  );
   await Promise.all(
     CONTROL_NAMES.map(async function oneControl(controlName: string,): Promise<void> {
       await writeFile(
@@ -208,10 +231,11 @@ async function writeTheScenario({ scenario, }: { readonly scenario: Scenario },)
     `${listings.join('\n',)}\n`,
   );
   /**
-   The environment this run's `mvm` calls read: the stand-in first on `PATH`, and the folder it answers from.
+   The environment this run's `mvm` calls read: a `PATH` that holds the stand-in and the `node` its shebang needs,
+   and nothing else, and the folder it answers from.
    */
   const environment = process.env;
-  environment.PATH = `${PATH_FOLDER}:${environment.PATH ?? ''}`;
+  environment.PATH = PATH_FOLDER;
   environment.MVM_STAND_IN_ROOT = STATE_FOLDER;
 }
 
@@ -282,7 +306,7 @@ function whatTheStepSaid({ scenario, }: { readonly scenario: Scenario },): strin
   try {
     createTheMachine({
       logDir: LOG_FOLDER,
-      name: 'guest-a',
+      name: scenario.machineName ?? 'guest-a',
       backend: GUEST_BACKENDS[scenario.backend],
       imageWord: 'Ubuntu 24.04',
       bounds: scenario.bounds,
