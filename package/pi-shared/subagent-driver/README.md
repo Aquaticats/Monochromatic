@@ -2841,9 +2841,11 @@ A file that tests what the package exports imports the package entry,
 `../dist/final/node/index.mjs`,
 which is the copy the exports map hands a user of the package,
 so the suite exercises the built artifact and not the sources.
-Three files import no built copy:
+Three of the 82 unit test files import no built copy
+(counted over the import statements on 2026-11-28):
 two run `.ts` stand-ins and `mise` itself,
-and `src/the-unit-test-task-declares-the-build-it-needs.unit.test.ts` asks mise for the task's own dependency list.
+and `src/the-tasks-that-read-the-built-copy-build-it-first.unit.test.ts`
+asks mise for the dependency list of each task that reads that copy.
 
 The task therefore declares `depends = ["build"]` in the package's `mise.toml`,
 and mise builds the package before the first test file starts,
@@ -2860,6 +2862,25 @@ so the build's own 5 s is what the declaration adds rather than the difference o
 `mise run //package/pi-shared/subagent-driver:buildAndTest` still builds before it calls this task,
 so it builds twice;
 the second build rewrites the same artifact and costs the same 5 s.
+
+The two tasks that read the same copy declare the same thing:
+`lint:types` and `lint:oxlint` each carry `depends = ["build:js:node"]`,
+the task that writes `dist/final/node`,
+and `lint` runs them one after the other rather than through the shared fanout template,
+because each of them builds before it reads and two builds writing one `dist`
+while the other reader reads it would fail the same way in a new shape.
+Measured on 2026-11-28 in a worktree whose `dist` was the main checkout's own build,
+stamped `2026-11-27T04:59:02.694670030-05:00`:
+`lint:types` exited 1 with 42 `tsc` errors before the declaration and 0 after it,
+`lint:oxlint` exited 1 with 303 warnings and 47 errors at that copy,
+and `lint` reported `Found 0 warnings and 0 errors` at the same stale copy once both declared the build.
+With `dist` removed entirely,
+both exit 0,
+having built it themselves.
+The cost is one build per reader,
+about a second each in this worktree
+(`rolldown` finished 966.24 ms and 1.07 s in the two),
+so `lint` builds twice.
 
 ## What is bounded, and what is not
 

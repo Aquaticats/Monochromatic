@@ -57,6 +57,14 @@ Date of the revision:
 2026-11-28T22:00:41-05:00,
 the clock's reading when this text was assembled.
 
+What followed this revision:
+a second gate read,
+whose verdict is that the page is still not ready to be put to the owner.
+Its findings stand,
+in the reader's words and not yet applied,
+under the heading "What the second gate read found in this revision,
+not yet applied".
+
 ## What was decided, and what this page decides
 
 The owner suspended the account's 24-hour rule over the whole build folder
@@ -2543,3 +2551,943 @@ the head of its `master` branch on 2026-11-28:
   and on the kernel's rule that only it writes a status-change time.
 - Nothing here rests on a stand-in for another program's output.
   The two copies in the fixture stand in for the wrapper's clone and say so where they are made.
+
+## What the second gate read found in this revision, not yet applied
+
+Lifted 2026-11-28T23:16:29-05:00 by the coordinating session's script from the read's own text,
+which stood in scratch that expires.
+The words under this heading are the reader's and not this page's,
+so "I" in them is the reader.
+The read was made at `main` `df4efcf731`,
+by a reader of the same model vendor as the session that coordinated the work,
+so it is a second pass and not an independent review,
+and its text was written at 2026-11-28T23:08:59-05:00.
+Its counts are **7 High**,
+**11 Medium** and **14 Low**.
+No revision has applied these findings,
+and the questions of this page have not been put to the owner.
+
+### Verdict
+
+
+**The page is not ready to be put to the owner.**
+The structure is sound,
+what it says about cargo is right (thirty-eight cited ranges fetched and held),
+and the four earlier High findings are closed.
+But seven things would make a decision rest on a false,
+missing or bundled statement,
+and eleven ranking reasons need repair.
+
+Counts:
+**High 7,
+Medium 11,
+Low 14.**
+I graded by the brief's own rule:
+High is a false,
+missing or bundled statement,
+or a mechanism an option would need that the page does not say.
+By that rule High 3 to 7 are High although each is a bounded edit and the recommended answer survives in most of them;
+High 1 and 2 are the two I would block on whatever else were fixed.
+
+Must change before the owner is asked:
+
+1. **Correct what the page says the tree pass does,
+   and what state `nightly-2026-11-16` is in** (High 1).
+2. **Make the questions in the last section stand alone** (High 2).
+3. **State what decision 1 B does for the first bar after it is switched on** (High 3).
+4. **Fix decision 3's premise that every dependency is in the same profile directory** (High 4).
+5. **Say what a folder-wide dry run needs,
+   and stop calling it the only way** (High 5).
+6. **Separate the fate of the tree rule from question 4,
+   and remove or reorder the duplicate options** (High 6).
+7. **Ask whether the bar covers the checkouts' `target/` directories** (High 7).
+8. Repair the ranking reasons the page's own data or the tool's code contradict (Medium 1 to 11).
+
+The four earlier High findings:
+**all four closed**,
+with residue noted under each.
+
+### The four earlier High findings
+
+
+**(a) The units another unit links against:
+closed.**
+Decision 3 exists,
+has three options with how each works,
+what it stores,
+what it gives up,
+an example and a ranking,
+and its consequences come from cargo's source that I fetched
+(`DepFingerprint` 599-611,
+the three ways a dependant goes stale 1225-1229,
+1294-1310,
+1316-1330,
+the rebuild's dep-info rewind 251-258).
+The recorded measurement (arm 2,
+279 ms against 30 to 60 ms,
+`Dirty bin-prints ...: info of dependency ... changed`) is in the record.
+Residue,
+not a reopening:
+its premise about profile directories is false for builds that name a target (High 4),
+and its A-over-B reason assumes the other answer to decision 1 (Medium 2).
+
+**(b) The example tree,
+the withdrawn sentence,
+the status-change rule:
+closed.**
+The section "A copied tree,
+and the tree this page stands on" is accurate against my `stat`;
+the withdrawn sentence is quoted and corrected;
+decision 2 B weighs the rule with what it cannot protect (a snapshot-kept copy,
+any metadata change on a survivor)
+and with a fixture whose output (`measure-age-fields-output.txt`) matches the page's text.
+Residue:
+"is there a timestamp that says when a tree was made" is answered "for a copied tree",
+but the tree directory's birth time says that for any tree (Low 8);
+the rate of metadata changes on organically built units was not looked at (Low 14).
+
+**(c) Reading a unit's last use:
+closed.**
+Decision 1 B now says what the reader reads today (`invoked.timestamp`,
+else the first `*.json` by name,
+`lean_unit_reader.rs:147-163`,
+verified),
+what `mtime-on-use` touches (the extensionless hash file,
+`fingerprint/mod.rs:2023-2028`),
+and that the change is one function called from both layouts (`read_old_layout` 222-259,
+`read_new_layout` 269-311,
+verified).
+Residue:
+the first bar after switch-on still reads last build (High 3),
+and the reader's `invoked` also feeds the sweep and the caps (Medium 1).
+
+**(d) The bar:
+closed.**
+Question 6 has no recommendation,
+restates each bar's removals and keeps from the samples,
+and says in plain words that any bar
+other than a day departs from the owner's words and that the departure is what the owner is asked to weigh (2321-2326).
+Residue:
+two examples still presume a three-day service bar (Low 6),
+and question 6 does not stand alone (High 2).
+
+### High
+
+
+#### High 1: the tree pass is said to keep every live workspace's tree, and `qualifies` does not; and the page calls a pinned toolchain retired
+
+Page lines 1340-1341,
+1373,
+1383,
+1867,
+1887-1888,
+1893,
+1906,
+2117-2120,
+2135-2143,
+2174-2178, 2335.
+Quotes:
+"The tool's strongest property stays:
+a tree whose workspace is alive is never removed."
+(1340-1341);
+"`qualifies` keeps it while that workspace exists" (2119-2120);
+"The 12,007 ledger-only trees of the retired toolchain,
+and the 41 of the toolchain pinned today,
+are kept by the tree pass while their workspaces exist" (2135-2138);
+"Nothing bounds them,
+and they are the majority of the trees any pass walks."
+(2142-2143);
+"Any bound inside a tree whose workspace is alive,
+which on sample 3 is 175.42 GiB in 479 trees whose workspaces may all be alive" (1887-1888);
+"where D leaves 175.42 GiB of sample 3 and 12.96 GiB of sample 2 with no rule at all" (1906).
+
+Expected,
+from the code.
+`qualifies` (`lean_idle_trees/tree_qualification.rs:42-143`) has `_ if toolchain_retired => (policy.idle_seconds, "its toolchain is retired")`
+as its **first** arm,
+before `Workspace::Known(root) if !missing(root)`,
+the arm that keeps a tree whose workspace exists.
+`toolchain_retired` is true for a `Keyed` tree whose dated nightly no checkout pins and no rustup setting names
+(`lean_run/retired_toolchains.rs:36-52`,
+`pins_in` and `pinned_by`,
+`lean_rustup_toolchains.rs:135-294`).
+So every tree under a retired toolchain,
+ledger or not,
+workspace alive or not,
+is removed once idle seven days (`lean_policy.rs:41`).
+The code comment says so:
+"a tree under a toolchain nothing pins cannot be built again whatever its leads name".
+This order is not new:
+`git diff 1b34064291 HEAD` (the page's base against `main`) shows the retired arm as unchanged context.
+The earlier review's Medium 6 said the same ("go seven days after that toolchain is retired,
+whatever its workspaces do"),
+the revising report marks it held,
+and the page still states the opposite for the trees of that toolchain.
+The page states the rule correctly once,
+at 1325-1326,
+and contradicts it elsewhere.
+
+What I read today (`keep/evidence-worktree-pins.txt`,
+23:06):
+seven of the nineteen registered worktrees still pin `nightly-2026-11-16` in the files `pins_in` reads;
+the main checkout and eleven worktrees pin `nightly-2026-11-28`;
+rustup's `settings.toml` names no nightly.
+So by the tool's own definition `nightly-2026-11-16` is **not retired today**,
+and builds in those seven checkouts can still write into its folders.
+Then:
+
+- The page's repeated label "retired" ("the retired toolchain",
+  "sample 3's retired-toolchain trees",
+  2135, 2335) is wrong today.
+  Its sentences about those trees are true today only because seven checkouts have not yet rebased.
+- The moment the last of the seven is rebased or removed,
+  the tool starts a seven-day clock on all 12,486 trees under that toolchain,
+  ledger-only or built,
+  and removes each after seven idle days whatever its workspace does,
+  including the 479 built trees of sample 3 and their 175.42 GiB of units.
+  That is a mass removal by an existing rule,
+  and the page nowhere says it is coming.
+  What a one-day bar adds in sample 3 is then at most those days.
+- Decision 11's premise ("Nothing bounds them"),
+  its ranking reason (A over B:
+  "A keeps a live workspace's tree"),
+  decision 4 A's "strongest property" sentence,
+  decisions 4 B and 8 C's "contradicts the rule that a live workspace's tree is never removed",
+  and decision 8 D's "no rule at all" for sample 3 (and "no rule may touch" for sample 2, 1893) and the A-over-D reason built on them,
+  all describe the tree rule as keeping a live workspace's tree whatever the toolchain.
+  Sample 3 has rules:
+  the tree rule once its toolchain is retired,
+  and the sweep (the page's own 7.27 GiB).
+- The "live tree" reading of sample 3 in decisions 6 and 8 holds today only through those seven worktrees.
+  Sample 1's template-shape trees are never retired and may be live;
+  sample 2 has nothing older than a day.
+
+How checked:
+read `tree_qualification.rs`,
+`retired_toolchains.rs`,
+`pins_in`,
+`pinned_by`,
+the tree loop at `lean_idle_trees.rs:230-300`;
+`git diff 1b34064291 HEAD` for the three files;
+grepped the page for "retired",
+"workspace is alive",
+"workspace exists";
+read the pin files of each worktree with `rg` over named files.
+Caveat:
+my pin read matched the date in any of the four files per worktree,
+and did not say which file carried it.
+I did not run `lean` (a `--only trees` dry run would answer which trees are idle and under which toolchain).
+
+#### High 2: the questions do not stand alone
+
+Page lines 2253-2384.
+The section gives,
+for each decision,
+only the recommended option,
+named in the page's own labels,
+plus what a yes leaves undecided.
+It lists no other option,
+no mechanism,
+and no cost.
+The owner "will be asked those questions",
+and the answer is built into a tool that deletes unattended.
+Eight of eleven questions use terms the question never defines.
+Per question,
+what it lacks:
+
+- **1** ("What does "not built for a day" read:
+  the unit's last write,
+  or its last use?"):
+  what the last write is (the finish of the last build),
+  what `mtime-on-use` is and that it is a nightly-only cargo experiment,
+  what B costs (one write per unit per build,
+  a reader change,
+  nothing for builds that bypass the shadow),
+  and the reason for B (units a build used reading old).
+  "The shadow" and "a stable child" are internal.
+- **2** ("Does the fingerprint file's status-change time floor the age?"):
+  what a status-change time is,
+  why a floor (copied trees),
+  and what the floor gives up (any metadata change reads as a write).
+- **3** ("What happens to a unit another unit still links against?"):
+  what "rebuild" costs (the page's 5 to 9 times warm,
+  on a toy),
+  and the two options not recommended.
+- **4** ("What is removed together?"):
+  "both layouts" and "the tree pass" are undefined;
+  the alternative (a whole tree by age) is not named.
+- **5** ("Which lock is taken,
+  and what does a build that meets the cleanup do?"):
+  "lock file of the profile directory",
+  the three other options,
+  and the consequence that a directory that is always building is never cleaned.
+- **6** ("What is the bar?"):
+  "sample 1/2/3" and "retired-toolchain trees" are not defined anywhere in the section;
+  it lists thirty days (not an option) and omits D,
+  no bar (Low 10);
+  it omits what a bar under seven days adds for a test binary built one to seven days ago (Medium 11) and the idle statistic.
+- **7** ("Is the bar also an option a person can pass on one run?")
+  is nearly standalone;
+  it lacks what the override costs ("a real run with an override is a deletion at a number the service does not use",
+  1777).
+- **8** ("What becomes of the mechanisms beside the bar?"):
+  "the older-compiler sweep",
+  "size caps",
+  "units pass" are undefined;
+  the three other options are not named.
+- **9** ("Does the bar reach incremental state?"):
+  "incremental state" and "the record's arm 3C and arm 5" are undefined.
+- **10** ("What can a person read afterwards?")
+  is nearly standalone;
+  the alternatives (journal only;
+  a record without a summary) and the "stated cap" are not stated.
+- **11** ("What does the pass do about the trees that hold nothing but a ledger?"):
+  "ledger" and "tree pass" are undefined;
+  option B changes another program (the shadow).
+
+Expected:
+each question with every option in one or two plain sentences (how it works,
+what it costs,
+why it ranks where it does),
+and every term defined where it is used,
+as the project's own rules on asking for decisions require.
+How checked:
+read the section as the only text,
+term by term.
+
+#### High 3: decision 1 B reads last build, not last use, for a whole bar after switch-on
+
+Lines 1006 ("The bar then reads "not used for a day""),
+1039 ("in a tree in daily use the units a build used are the units it keeps"),
+question 1 (2267-2275).
+Expected:
+cargo touches the hash file only when a build runs with the experiment on (`fingerprint/mod.rs:2023-2028`);
+every existing hash file carries its build time until a touching build runs.
+A unit built a week ago and used yesterday reads a week old,
+and a one-day bar removes it at the first pass,
+exactly as under A,
+before any build has refreshed it.
+For a bar's length after the experiment is enabled (and for good for builds that bypass the shadow),
+B is A.
+The recommendation,
+and the figure that ranks B over A (5.25 GiB),
+describe the steady state only,
+and the owner is shown "reads not used" with no transition.
+What a builder must decide alone:
+when the bar may start deleting after the experiment is on (a delay of one bar,
+or a dry-run-only first period).
+Question 1's list of what a yes leaves undecided omits it.
+How checked:
+cargo source above;
+`lean_unit_reader.rs:147-163`.
+
+#### High 4: decision 3's premise about profile directories fails for builds that name a target
+
+Lines 1192-1193 ("every unit of a profile directory is in that directory and so is every dependency of every unit there"),
+1231-1233,
+1255-1259.
+Expected:
+`prepare_units` makes a host layout and one layout per target kind (`build_runner/mod.rs:435-448`),
+each its own `<build>/[<triple>/]<profile>` directory with its own `.cargo-build-lock` (`layout.rs:239-243,272`).
+With a target,
+build scripts and proc macros live in the host profile directory and their dependants in `<triple>/debug`.
+The tool's own `profile_dirs_of` doc names `<triple>/debug` and `dylint/debug` as shapes it finds.
+Options B and C would need to read,
+and lock,
+two profile directories at once,
+and the tool's loop judges one profile directory at a time (`apply_removals` takes one).
+That is a mechanism the option would need and the page does not say.
+The recommended A does not depend on it.
+Related,
+inside option B:
+"How it works" resolves a dependency by the hash in its hash file (1231-1233),
+which works because the JSON's dependency tuple is `(pkg_id, name, public, dependency fingerprint hash)` (`fingerprint/mod.rs:761-773`),
+the value a unit's hash file holds (`:1977`);
+the Cons say "a pass must match by crate name" (1256-1259),
+which omits the field the "How it works" uses,
+and "What was not measured" (2426-2428) then calls the relation unresolved.
+How checked:
+cargo source (fetched);
+`lean_build_trees.rs:230-253`.
+
+#### High 5: decision 7 B's only claimed benefit is not deliverable as described, and its order is circular
+
+Lines 1773 ("It is the only way to get a bar's folder-wide figure before the owner commits to a bar"),
+1784-1785,
+1725,
+1769-1771, 601.
+Expected:
+(a) not the only way:
+the first round's script computed all four bars read-only over three sets of trees and could be pointed at more.
+(b) a dry run has the same five-hour default deadline as a real run (`lean_command.rs:205-208`,
+`RUN_DEADLINE_SECONDS`),
+a pass over every profile directory is,
+on the page's own dated figure (1829,
+the plan's 2026-11-10 measurement;
+today's length is unknown,
+1436),
+longer than that,
+a dry run also sizes every unit it would remove (`bytes_of_removals`,
+`lean_unit_removal.rs:145-160`),
+and "a dry run never moves" the recorded position (`lean_run.rs:127-130, 232-233`;
+page 601),
+so each dry run starts where the last real run stopped and ends at its deadline.
+A folder-wide figure needs a long `--deadline-minutes` and hours of reads,
+which the page does not say.
+(c) each planner's dry-run line is computed against the unremoved folder,
+so lines for several planners overlap and cannot be summed.
+(d) decision 7 "follows decision 6" (1725),
+yet its stated value is to inform decision 6:
+the owner is asked the number before the option that would let him measure it.
+How checked:
+read `lean_run.rs`,
+`lean_command.rs`,
+`sweep_and_cap`.
+
+#### High 6: question 4 bundles the unit rule with the fate of the tree rule, which the owner named as open
+
+Lines 74-91 and 2298-2306;
+the owner's record (1922-1924 at the merge):
+"Whether the cleanup service keeps its other rule for build trees,
+a worktree gone and seven idle days,
+beside removal by age."
+The page's account of what is open (74-91) quotes only the middle bullet and never mentions this one.
+The question is carried inside decision 4 A ("one unit whole in both layouts,
+and a tree only on the evidence the tree pass already requires"),
+so the owner cannot say "unit whole,
+and drop the tree rule" or "unit whole,
+and also a tree bar".
+The tree rule and the bar also interact in a way the page does not show (High 1:
+for a retired toolchain the tree rule removes trees).
+Related,
+and in the same repair:
+8 C is 4 B again ("The age bar becomes a third idle period in the tree pass",
+1861,
+against 1367);
+8 D is 6 D again ("Leave the units pass alone",
+1877,
+against "No bar,
+size caps only",
+1674);
+the number of the bar (6) and its override (7) are asked before whether the bar exists as a planner of the units pass (8),
+so 6 A with 8 D,
+and 4 A with 8 C,
+are answers that contradict each other,
+and the page itself says 8 C "contradicts decision 4's ranking" (1875).
+How checked:
+the owner's section;
+the question list.
+
+#### High 7: scope over the checkouts' `target/` directories is never asked
+
+Lines 1439-1440 ("the units pass also lists the target directories of the checkouts,
+which no sample counted"),
+1022-1027,
+1795-1815,
+question 8.
+Expected:
+`unit_profiles(base, checkouts)` returns the host base's profile directories and every checkout's
+(`lean_run/unit_profile_listing.rs:44-65`;
+the in-tree cap is 12 GiB,
+`lean_policy.rs:79`).
+A third planner in `sweep_and_cap` (decision 8 A) reaches all of them,
+container-built `target/` directories included,
+where decision 1 B writes nothing and the age stays "last built" (the page's own "unsafe direction",
+1026-1027).
+The owner's words are about "cargo's build folder";
+whether the bar covers the checkouts' directories is a decision the page leaves to the builder,
+and question 8's "A yes leaves undecided" does not list it.
+How checked:
+read the listing and the page's 1022-1027.
+
+### Medium
+
+
+#### Medium 1: the reader change also changes the sweep and the caps
+
+Lines 986-991 ("So this option changes the reader in one function,
+and both layouts with it"),
+1144-1148 ("It costs one extra field of a `stat` the reader already makes"),
+questions 1 and 2.
+Expected:
+`Unit.invoked` is the one time the reader produces,
+and the sweep and the caps judge it against the seven-day grace
+(`lean_sweep_plan.rs:83`,
+`lean_size_caps.rs:107,123`).
+Changing `compiler_in` (decision 1 B) or flooring it with the status-change time (decision 2 B) makes the grace of the shipped planners mean
+last use or the floored time too,
+not only the new bar.
+That keeps more units,
+which is safe,
+but it is a change to shipped behaviour the page does not state,
+and a builder would choose between one reader and two.
+How checked:
+read the three files.
+
+#### Medium 2: decision 3's A-over-B reason assumes the other answer to decision 1
+
+Lines 1184 ("It needs decision 1 and 2 only for the numbers it reads."),
+1243-1244 ("which in a live tree is never"),
+1300-1301
+("B's rule keeps every old unit that has a young dependant and so removes almost nothing in a tree in daily use");
+against 358-361 and 2225-2227.
+Expected:
+under the recommended 1 B,
+a build that uses a unit touches the hash file of every unit in its dependency closure
+(`compiler/mod.rs:243` and 286-291;
+the page says so itself).
+An old dependency then has no young dependant that a shadowed build used,
+so B and A remove nearly the same set in shadow-built trees,
+and "almost nothing in a live tree" is true only under 1 A.
+It is also unmeasured:
+the relation was never resolved (2426-2428).
+The recommended A is still defensible,
+but the reason given is not one the page's other recommendation supports,
+and the page says decision 3 does not depend on decision 1 when its ranking does.
+How checked:
+cargo source;
+the page's own failure-3 passage.
+
+#### Medium 3: decision 4 B's figures contradict its own rule
+
+Lines 1361-1367 (rule:
+"Remove the tree directory when the tree,
+not a unit,
+is older than the bar"),
+1375-1383 ("46 of them hold a unit older than a day,
+so tree removal takes the whole of those 46 trees ... at least the 25.48 GiB ...
+at most 27.00 GiB"),
+1396-1398 ("B removes at least 25.48 GiB and at most 27.00 GiB"),
+and the same criterion at 1869-1871
+(8 C:
+"46 trees of sample 1 and 436 trees of sample 3 hold a unit older than a day ... under C every one of them goes whole").
+Expected:
+a tree is removed under the rule only if its newest entry is older than a day.
+The tool's own measure of that (`last_activity`,
+`lean_build_trees.rs:285-324`) reads the modification time of each unit's fingerprint directory and of the files one level below it,
+so a tree holding a unit younger than the bar is not idle,
+and the rule can take no unit younger than the bar.
+By the first round's measure (a close cousin,
+which also reads file times),
+6 of sample 1's 23 trees written to within a day hold 5,861 removed units and 5.49 GiB of the 25.48 GiB,
+and the rule spares them:
+at most 25.48 - 5.49 = 19.99 GiB of sample 1's units,
+not "at least 25.48",
+and not the 1.51 GiB beyond the age that line 1381 says it can take.
+(The criterion "holds a unit older than a day" is the set the earlier round's script counted,
+46 and 436,
+and is not the rule.
+The two measures were not compared tree by tree,
+so 19.99 is an upper bound from the page's own figures,
+not a measurement of the tool.)
+Option A still ranks first on other grounds (the unit is the object;
+the tree rule's evidence is not used);
+the byte comparison in the ranking sentence is wrong,
+and the owner is told B takes more than A when under its stated rule it takes less.
+How checked:
+the JSON of sample 1 (`hash-sample-00-01-summary.json`),
+the rule text,
+`last_activity`.
+
+#### Medium 4: decision 5's reasons for A over B misdescribe the tool and use a stale figure as current
+
+Lines 1556-1559 ("which matters because the pass over this folder already costs more than its bound;
+a skipped directory is reached again in
+the same cycle as any other directory the pass has not got to,
+and one that is stale is not lost"),
+1493-1495 ("a pass already needs 9.9 hours").
+Expected:
+(a) a skipped directory is not reached again in the same cycle:
+`sweep_and_cap` counts it as judged (`judged += 1`,
+`lean_run_steps.rs:184`),
+the recorded position is the last judged directory (`lean_run/mechanism_dispatch.rs:125-134`),
+and the page says so itself at 1431-1435 and 1441 ("A profile that builds continuously is therefore never cleaned").
+A directory not yet reached this cycle is reached on the next pass;
+a skipped one waits a whole cycle.
+(b) "already costs more than its bound" is the plan's 2026-11-10 measurement:
+33,804 trees and 68,755 profile directories (`lean_policy.rs:114-145`).
+The folder now has 16,800 trees (page line 106),
+the page says today's cycle length is "unknown" (1436,
+2443),
+and the units pass reaches only the trees that hold a profile directory.
+The undated present tense in the ranking sentence and in 5 B's Cons (1493-1495) is not supported;
+8 A (1828-1829) dates it correctly.
+(c) 5 D over C (1563-1567) says C "does neither" (read the lock table and re-check before each claim),
+while C's own text says it relies on "the `/proc` scan and on checks before and after the claim" (1501);
+D's window "microseconds wide" (1538) was not measured.
+How checked:
+read the loop and the dispatch;
+read `lean_policy.rs`.
+
+#### Medium 5: "two lock cycles per directory today" is an upper bound written as the count
+
+Lines 1463-1465 ("so two lock cycles per directory today (sweep,
+then caps) and three if an age planner is added"),
+1813-1815.
+Expected:
+`apply_removals` reads the profile and plans **before** the guard and returns when the plan is empty
+(`lean_unit_removal.rs:333-342`);
+the lock is taken only for a planner that has something to remove in that directory.
+What each planner always costs is one more lock-free read of every unit's fingerprint head (`read_profile`),
+and the cap also sizes every unit's bytes.
+The page prices the extra planner in lock cycles and omits the read.
+How checked:
+read `apply_removals` and `SizeCap::plan`.
+
+#### Medium 6: decision 6 D says legacy trees "have no unit rule at all"
+
+Line 1685 ("12,007 ledger-only trees and 4,233 legacy trees have no unit rule at all").
+Expected:
+`unit_profiles` lists the profile directories of every tree `list_trees` returns,
+and `list_trees` returns both layouts
+(`lean_run/unit_profile_listing.rs:49-64`,
+`lean_build_trees.rs:166-190`),
+`TreeKind::Legacy` included.
+The sweep and the host cap (24 GiB) judge those directories.
+Sample 1 holds 29,665 of its 30,031 units in such trees.
+What is true is that the tree rule never calls a `Legacy` tree retired (`tree_qualification.rs`,
+`TreeKind::Legacy => false`)
+and that the cap is far above what a profile directory holds.
+The sentence overstates what D gives up.
+How checked:
+read the two files.
+
+#### Medium 7: the idle statistic is read as a gap between builds, and applied to one bar only
+
+Lines 1641-1645 ("below the median idle gap of this machine's worktrees ... so about half of live worktrees lose their units between two builds").
+Expected:
+`lean_policy.rs:31-33` records that 342 worktrees were idle (newest write among their top-level entries) a median of 5.4 days and 6.9 days at the 75th percentile,
+measured once,
+on 2026-11-07.
+That is how long each worktree had been idle at one moment,
+not the gap between two builds,
+and it is a proxy for use of the build folder.
+Read consistently,
+a one-day bar is below the median by more than four days,
+and a seven-day bar is above the 75th percentile by only a tenth of a day
+(a quarter of those worktrees had been idle for longer than 6.9 days).
+The page puts the figure in option B's Cons and nowhere else.
+How checked:
+read the policy comment.
+
+#### Medium 8: decision 8's reasons for D over B, and A's pros, say what the sweep's own grace forbids
+
+Lines 1841-1846 (B:
+"where an age bar keeps them for the whole bar or removes them early if the bar is short"),
+1824-1825 (A:
+"the sweep keeps working where it is the only rule that does"),
+1909-1913 (D over B),
+question 8 (2352-2353).
+Expected:
+the sweep removes a unit of an older compiler only when `unit.invoked < now - GRACE_SECONDS` (`lean_sweep_plan.rs:81-86`),
+seven days.
+A bar of one,
+three or seven days removes every such unit too,
+at the same time or earlier,
+provided the bar and the sweep read the same time (one reader,
+Medium 1;
+if the bar read a status-change floor or a last-use time that the sweep did not,
+a copy's units would be in the sweep's set and not the bar's).
+On one reader,
+the sweep's unit set is inside the bar's for every bar the page offers (the page's own figures show it:
+sample 3's seven-day bar selects the same 6,705 units),
+so B gives up nothing on units,
+and A's "only rule that does" is never true of units.
+The sweep's real remaining role is the incremental directories it removes (`lean_sweep_plan.rs:87-92`),
+which the bar does not touch (decision 9 A);
+that cost of B is not stated,
+and 9 A's "the sweep keeps removing" would be false under 8 B.
+D over B also puts D above an option that bounds live growth,
+in the same ranking whose first pair prefers A over D for exactly that reason.
+The page half-saw this ("whether the sweep keeps its seven-day grace while the bar is shorter" is listed as undecided).
+How checked:
+read `OlderCompilerSweep::plan`;
+the page's sample 3 figures.
+
+#### Medium 9: decision 9 calls incremental state "unbounded", and ranks on a standard decision 6 withdrew
+
+Lines 1925 ("so no unit-level rule bounds it"),
+1953 ("stays unbounded"),
+1996-1998,
+question 9 (2361),
+1957-1964 ("the sweep uses that field").
+Expected:
+`SizeCap` evicts incremental directories oldest first,
+beyond the seven-day grace,
+when a profile directory is over its cap
+(`lean_size_caps.rs:109-114,126-130`),
+24 GiB for a host profile directory (`lean_policy.rs:90`),
+and the sweep removes older-compiler incremental directories.
+The bound exists and is large;
+the page should state its value against sample 2's figures.
+The A-over-B reason ("B spends a deferred cost the record measured only once and only as zero",
+"needs no evidence this page has") ranks by caution,
+while decision 6 withdraws its ranking because costs are unmeasured;
+the two decisions use different standards for the same gap.
+How checked:
+read `SizeCap::plan`.
+
+#### Medium 10: "a measured cost" of 5.25 GiB, and a runner's likeliest trees, rest on a figure the page says counts copies
+
+Lines 1050-1056 ("a proxy that is wrong exactly where this machine's folder is used,
+at a measured cost on sample 3 of 5.25 GiB"),
+2241-2243 ("the units of trees builds wrote to today (5.25 GiB in 39 trees of sample 3),
+which are the trees a runner is likeliest to run in"),
+against 637-651,
+710,
+2406-2409.
+Expected:
+the page says the directory measure counts copies,
+says it never measured which trees are copies,
+and says one tree was read and is one.
+Calling the figure a measured cost of A,
+and its trees ones builds wrote to today,
+is the earlier review's Medium 10 again at the one place the ranking uses it.
+B's price (one write per used unit per build) is also unmeasured (2420-2423).
+The ranking may well stand;
+the sentence that carries it should say "at most" and "trees whose directories were written".
+How checked:
+read the caveat block and the ranking sentences.
+
+#### Medium 11: the withdrawn ranking leaves out the axis the record does order, and question 6 omits it
+
+Lines 1601-1602 ("It is also below the seven-day grace that protects a test binary from being removed between its build and its run"),
+2237 ("No option here closes it."),
+2243-2246,
+2319-2335.
+Expected:
+withdrawing a total order is right.
+But the page's own record orders two things in opposite directions:
+yield (a day removes most,
+seven days least) and exposure of a test binary built one to seven days ago,
+which the seven-day grace protects today
+(`lean-build-dirs.md:1089-1094`;
+the README's measured four failures of thirty tests)
+and which any bar under seven days removes.
+Question 6 gives only the yield figures;
+the exposure,
+and the idle statistic read correctly (Medium 7),
+are the trade the owner is being asked to weigh.
+How checked:
+the failure 4 passage and the plan's lines.
+
+### Low
+
+
+#### Low 1: line citations to three files no longer fit `main`
+
+`main` has moved since the page's base (`1b34064291`).
+`lean_build_trees.rs:200-227` for `profile_dirs_of` is now 218-253;
+`lean_build_trees.rs:353-372` for `Workspace::Known` is now `ledger_of` 348-380 and the `Known` return at 403-411;
+`lean_idle_trees/tree_qualification.rs:42-97` is now 42-143.
+At the base `profile_dirs_of` took only lock-file directories;
+on `main` a directory holding `build`,
+`deps`,
+`incremental`,
+`.fingerprint` or `examples` also counts.
+So 136-137 ("returns nothing for a tree without a lock file") and 2111-2113 ("a tree with no lock file has no profile directory") are inexact on `main`
+(true for a ledger-only tree,
+which holds none of those either).
+How checked:
+`git show 1b34064291:package/cargo-shadow/cli/src/lean_build_trees.rs` against the working tree.
+
+#### Low 2: "A yes leaves undecided" lists what the option text already decides, or is the option
+
+Question 7 (2342-2343:
+"whether a real run may use an override at all") against 1757 ("for a dry run as for a real one") and 1777;
+question 10 (2369-2371:
+"where the record lives",
+"whether a dry run's record is written at all") against 2039 ("the state directory `lean` already uses") and 2046-2047 ("A dry run writes a record too");
+question 11's first item ("whether the shadow should stop leaving a ledger where it built nothing (option B)") is option B;
+question 1's third item ("whether depending on a nightly experiment is acceptable") is what a yes to B is;
+question 3's second item ("what the report says when a removal is followed by a cascade in the next build") asks the cleaner to report on a build it cannot see.
+Question 6 says "A yes leaves undecided" (2333) with no option to say yes to.
+
+#### Low 3: "29 to 35 for a whole toy unit" mislabels a figure
+
+Line 2394 ("29 to 35 for a whole toy unit") against 803 and 1581 ("27 to 32 times warm for a whole unit's output").
+The record has both:
+arm 1's whole cold build of four crates is 29 to 35 times warm (831 ms against 24 to 29),
+arm 3A's outputs-gone build is 27 to 32 (1,012 ms against 32 to 37).
+The page uses 27 to 32 as "a whole unit's output" in two places and "29 to 35 ... a whole toy unit" in the third.
+How checked:
+the measurement record,
+arms 1 and 3A.
+
+#### Low 4: the samples overlap and the 3.2 TiB is rounded
+
+Lines 778-789 ("the three together are 705 (4.2 percent)",
+"6.6 percent of the 3,276.8 GiB the dataset reported used").
+Sample 1 reads the `00` and `01` shards of both toolchain folders,
+which samples 2 and 3 also read
+(the page's layout split puts 257 + 109 units there).
+The unit-byte overlap is at most 0.19 GiB,
+so 215.38 GiB is nearly right;
+the tree overlap is not stated,
+and sample 1's 147 trees probably include many ledger-only keyed trees,
+which also makes the per-tree shares of sample 1 harder to read.
+3,276.8 GiB is 3.2 TiB times 1024,
+with 3.2 TiB a rounded `df` reading,
+so 6.6 percent is good to a tenth of a point at best.
+How checked:
+the page's own layout split;
+arithmetic.
+
+#### Low 5: the `mtime-on-use` spellings leave out the one the shadow already uses
+
+Question 1 (2268-2270:
+"sets `unstable.mtime_on_use` in the Cargo configuration its `cargo` reads,
+or passes `-Z mtime-on-use` to the child only")
+offers the Cargo configuration or `-Z` on the child.
+The cited book passage (`unstable.md:181-183`) also names "the corresponding ENV variable",
+and `lean_keyed_folder.rs:3-5` shows the shadow already sets `CARGO_BUILD_BUILD_DIR` for the child only.
+A user-config edit would also reach every other cargo run on the machine (`~/.cargo/config.toml` has only a `[build]` table,
+no `[unstable]`).
+The probe (1002-1006) used the `-Z` form,
+not the configuration key.
+How checked:
+the fetched book,
+`lean_keyed_folder.rs`,
+`rg` over the named config file.
+
+#### Low 6: two examples still presume the withdrawn three-day bar
+
+Lines 1743-1745 ("with a bar of three days in the tool,
+a dry run of a one-day pass is not expressible") and
+1769-1771 ("against the service's three-day pass,
+would give the one-day figure for today's folder without a build").
+How checked:
+`rg` for "three-day" and "three days" over the page.
+
+#### Low 7: smaller tool statements
+
+- 9 A's sweep rule ("the incremental directories written before the newest compiler group first ran", 1938) omits the grace clause
+  `first_of_newest.min(grace_start)` (`lean_sweep_plan.rs:87-92`).
+- 4 A's example calls `Refusal::PartlyRemoved` "half-claimed" (1348-1350:
+  "a half-claimed unit is reported rather than silently split");
+  it is raised by the deletion step after the claim (`lean_unit_removal.rs:388-409`),
+  and a new-layout unit is one path,
+  so it cannot be half-claimed.
+- 10 B's example says "37 removed (21.15 GiB)" (2058);
+  the record says "would be removed" for a dry run (the owner's record,
+  1758 at the merge).
+- 10 A's "(the rules here bound every journal read,
+  because one unbounded read took over eight minutes)" (2017-2018) cites no rule;
+  a grep of `AGENTS.md`,
+  `CLAUDE.md` and `doc/troubleshooting` finds none.
+- The tool's own summary line says busy directories are "retried by the next run" (`lean_run_steps.rs:217-219`),
+  which the page correctly contradicts and does not flag as a wording defect of the tool.
+
+#### Low 8: "Is there a timestamp in a build tree that says when the tree was made? Yes, for a copied tree"
+
+Lines 903-910.
+The tree directory's birth time says when any tree was made (the example's is 03:30:44.099615486),
+copied or not;
+what is special about a copy is that its files' modification times are older than their status-change and birth times.
+How checked:
+my `stat` of the example tree.
+
+#### Low 9: the plan's exclusive-bytes figure is from the btrfs era
+
+Lines 657-660 ("247 GiB exclusive of 1,251 GiB in the first 770 trees") cite a figure the plan took on btrfs (`lean-build-dirs.md:100-106`),
+before the base was a ZFS dataset.
+Whether ZFS block cloning shares the same way was not measured.
+The page also does not say whether snapshots of the build dataset exist (decision 2 B's snapshot case,
+1125-1126);
+its name carries `nosnap`.
+How checked:
+the plan's lines.
+
+#### Low 10: question 6 and decision 6 do not list the same options
+
+Question 6 ("and thirty days removes nothing in either", 2330) gives yields for one,
+three,
+seven and thirty days;
+decision 6 offers one,
+three,
+seven days and "#### D.
+No bar,
+size caps only" (1674).
+Thirty days is only a sample row,
+and "no bar" is missing from the question.
+How checked:
+read both.
+
+#### Low 11: the label "Both" in decision 10 C
+
+"#### C.
+Both,
+with a per-tree summary a person reads first" (2067) is B plus a summary section;
+it does not say both of what.
+Whether the journal line stays under B and C is not stated.
+How checked:
+read 2000-2105.
+
+#### Low 12: decisions 9 A and 11 A each bundle a no-op with a report line
+
+"#### A.
+Leave it,
+and say in the report what is kept" (1933) and "#### A.
+Leave both as they are,
+and report how many trees held no profile directory" (2122)
+are two choices each (do nothing;
+add a report line).
+Cheap to separate;
+no answer is lost.
+How checked:
+read both.
+
+#### Low 13: unreadable units stay under any bar
+
+The reader refuses a unit whose first JSON field is not the `rustc` number (`compiler_in`,
+`compiler_of`;
+`ProfileUnits.unreadable` is "reported and never removed"),
+so an age-only planner built on this reader never removes the 624 and 10 unreadable units of samples 3 and 2.
+The page counts them "not diagnosed" (2435-2436:
+"The 624 unreadable units of sample 3 and the 10 of sample 2 were counted,
+not diagnosed") and does not say they stay.
+How checked:
+read `lean_unit_reader.rs:42-117`.
+
+#### Low 14: decision 2 B's price beyond one `chmod` was not measured
+
+Lines 1142-1148 ("a unit whose files had a metadata change since their build reads young,
+so the bar keeps it and the folder keeps its bytes for one more bar",
+"It costs one extra field of a `stat` the reader already makes").
+The ranking B over A rests on one copied tree and a fixture that moves ctime with `chmod`.
+No organically built unit's ctime was read against its mtime on any tree (the one tree the page has is a copy),
+so how often metadata changes on a real unit is a stated possibility,
+not a rate.
+How checked:
+the fixture output,
+the page's section;
+I did not look at other writers on the machine and did not run a build.
+
+### What I did not review, and why
+
+
+- The folder's figures were not re-measured (not allowed);
+  I checked the page against the first round's saved JSON.
+  The 1,857 units of the example tree need a walk,
+  so I did not check that count.
+- Which file of the four per worktree carried the `nightly-2026-11-16` pin was not distinguished (High 1).
+- I did not run `cargo-shadow lean`,
+  cargo,
+  any build,
+  or any test,
+  so:
+  whether a fresh build moves the status-change time of any file
+  (cargo's `link_targets` calls `link_or_copy` for root units on fresh builds too,
+  `compiler/mod.rs:704-729`;
+  I did not read what that does to a status-change time),
+  whether `unstable.mtime_on_use` in a configuration file (not the `-Z` form) behaves as the book says on this cargo,
+  and what a bar costs a real build were not measured.
+- The README and the other crates' sources were read only where the page cites them.
+- The quote check,
+  the line-break lint and the rendering of the page were not re-run.
+- `lean_proc_scan.rs` and `lean_removal/deletion_walk.rs` were read only in outline;
+  the page's statements about them are doc-level and agree with the module docs.
+- No call to a hosting provider,
+  no container,
+  no guest,
+  no service command.

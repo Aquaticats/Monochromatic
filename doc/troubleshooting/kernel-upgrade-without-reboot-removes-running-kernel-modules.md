@@ -265,10 +265,11 @@ its modification time was 2026-11-25T14:27:19-05:00,
 about an hour after the first upgrade,
 `kernel-modules-hook` was not installed,
 and no `/usr/lib/modules/backup` existed.
-So someone put the running kernel's in-tree modules back by hand,
+Something put the running kernel's in-tree modules back,
 and the out-of-tree ZFS module was not part of that.
-No record of that restore was found:
-`rg --fixed-strings '7.3.5-2' doc` turns up only notes that name the running kernel.
+What did it is not known:
+the journal has no `sudo` command line between 2026-11-25T14:15 and 14:35 (-05:00),
+and `rg --fixed-strings '7.3.5-2' doc` turns up only notes that name the running kernel.
 
 Impact:
 `lsmod` showed `zfs` loaded since boot with 10 users,
@@ -286,9 +287,15 @@ whose `initramfs` (dated 2026-11-27T14:07-05:00) lists `usr/lib/modules/7.3.6-3-
 and a `linux-cachyos-lts` entry for `6.18.65-1-cachyos-lts`,
 whose installed module tree also has `extramodules/zfs.ko.zst`;
 the LTS initramfs was not listed.
-The file sets `default_entry: 2` and `remember_last_entry: yes`;
-which entry boots by default was not worked out.
-No boot was tested.
+The file sets `default_entry: 2` and `remember_last_entry: yes`.
+For the installed `limine 12.11.1`,
+its `CONFIG.md` at tag `v12.11.1` says the remembered entry "Takes precedence over `default_entry`",
+and the EFI variable `LimineLastBootedEntry-03884334-1756-4978-9c8c-86fb8998b4ea`,
+written at 2026-11-23T15:11:34-05:00 by the current boot,
+holds `CachyOS/linux-cachyos`.
+So the next boot selects the `7.3.6-3-cachyos` entry unless someone picks another in the menu.
+No boot was tested;
+only a reboot can test one.
 
 ## Upstream filing decision
 

@@ -2601,6 +2601,91 @@ in the order the session would take them:
 - A round on issue 6706,
   and the move of the night's picks from the reports of the rounds that ended after 22:00 into the questions file.
 
+#### Merged, read and lifted while the work in flight drains
+
+Written 2026-11-28T23:26:28-05:00.
+Every time in this section was read from a command's output.
+
+Merged,
+each after its report was read whole:
+
+- `1964c038f1` at 23:10:56:
+  the forced arm is threaded down from the crate root,
+  and a removal carrying two forces hands the holders its scan found to it.
+  On `main` after it `native:clippy` exits 0 with no error line,
+  and the removal's host modules ran `264 tests run: 264 passed`,
+  the eight forced-arm controls among them.
+- `96c14c2629` at 23:19:12,
+  issue 6409 closed:
+  the driver package's lint and type check build the copy they read.
+  On `main` after it the package's `lint` reports `Found 0 warnings and 0 errors`.
+- `2941fb7831` at 23:21:56:
+  the round on the read of `monochromatic-lint` `0.5.2-alpha.30`.
+  On `main` after it the crate's library suite ran `1192 tests run: 1192 passed, 2 skipped`.
+  The task `test:host` of that package fails on `main`,
+  before and after:
+  it runs one host-only test that needs the Dylint driver,
+  which this machine does not hold.
+
+Read and not merged:
+the round that makes `mvm` itself refuse a command naming no backend ended at 2026-11-28T23:23:35-05:00.
+Its branch waits on `origin` for the owner's yes.
+Its report discloses that its red run reached the real local backend,
+rebuilt the local image cache and started a local guest,
+which it destroyed;
+the facts and what this session read afterwards stand at the head of `doc/handover/questions-for-the-owner.md`.
+
+Lifted out of scratch into the repository,
+by a script of this session and in the sources' own words:
+the picks of the rounds that ended between 22:06 and 23:24
+(the end of `doc/handover/questions-for-the-owner.md`),
+the second gate read of the cleanup proposal,
+whose verdict is not ready
+(`doc/planning/cargo-shadow-cleanup-removes-a-build-unit-whole-by-age.md`),
+and the read of `monochromatic-lint` `0.5.2-alpha.31`
+(`package/linter/monochromatic-lint/doc/second-pass-reads-of-released-versions.md`).
+
+Still running when this was written,
+with the time its batch's own deadline ends it at the latest,
+all on 2026-11-29:
+the stage reaping's fix (issue 6703),
+02:03:31;
+the round on the read of `mpm-shadow` `0.2.7-alpha.25`,
+02:23:55;
+the round on the read of `cargo-shadow` `0.1.5-alpha.22`,
+02:45:33;
+the guest arms on the merged tree,
+which rents machines,
+04:47:11;
+the round measuring the fastest route,
+which rents machines,
+05:49:05.
+The dry run of `cargo-shadow` `0.1.5-alpha.22` is bounded at 03:44:31.
+The daily update's timer fires at 00:06:13.
+
+Read for the shutdown,
+changing nothing:
+
+- The boot loader's remembered entry starts kernel `7.3.6-3-cachyos`,
+  where the running kernel is `7.3.5-2-cachyos`.
+  Its initramfs holds the ZFS module,
+  and so does the initramfs of the other entry,
+  `6.18.65-1-cachyos-lts`;
+  both modules are version `2.4.4-1`,
+  the version loaded now.
+  The running kernel has no boot entry any more.
+  This is read again after the daily update.
+- Nothing blocks a shutdown;
+  the browser and four system services delay it.
+- The other session on this machine has nothing running and has pushed its work.
+- The worktree `.claude/worktrees/join-of-the-two-cargo-shadow-alpha-18-fix-branches` holds a merge left in
+  conflict since the morning.
+  The commit it was merging,
+  `242a63b01f`,
+  is on `main`,
+  so nothing in it is unpushed work;
+  it is a superseded attempt to remove.
+
 #### What this afternoon taught about running the work
 
 - While a crate's release runs,

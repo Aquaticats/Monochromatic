@@ -139,7 +139,7 @@ pub fn semantic_line_breaks(
         let (_, paragraph_end): (usize, usize) = context.offsets(paragraph);
         // One fold of the paragraph answers the rule's own break-point question for every fragment it holds,
         //  where asking the tree once for each walked the paragraph's whole subtree again per fragment.
-        let Ok(mut prose) = ParagraphProse::new(context, paragraph) else {
+        let Ok(prose) = ParagraphProse::new(context, paragraph) else {
             // A child-index cycle is a defect in this crate, and the fix abstains rather than guess a join.
             continue;
         };
@@ -150,7 +150,7 @@ pub fn semantic_line_breaks(
             .collect::<Vec<usize>>();
         let joins: Vec<Option<FragmentJoin>> = fragment_joins(
             context,
-            &mut prose,
+            &prose,
             paragraph,
             paragraph_end,
             fragments.as_slice(),

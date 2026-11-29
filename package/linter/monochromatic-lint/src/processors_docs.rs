@@ -86,6 +86,33 @@ fn line_start(
     return 0;
 }
 
+/// What:
+///  The first byte of a physical line that the file's own code owns,
+///  which is past a byte-order mark where the file starts with one.
+/// Why:
+///  A byte-order mark is no code and no token any Rust rule reads,
+///  so the mark must neither refuse a doc comment that starts the file
+///  nor be carried into a line a fix inserts or deleted with the line it marks.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function codeStart(source: string, physical: number): number;
+/// ```
+fn code_start(
+    source: &str,
+    physical: usize,
+) -> usize {
+    // Only the file's own first line can carry the mark.
+    if physical != 0 {
+        return physical;
+    }
+    let mark: &str = "\u{feff}";
+    if !source.starts_with(mark) {
+        return physical;
+    }
+    return mark.len();
+}
+
 /// Copy a line-doc token,
 ///  excluding conventional spacing and its run's common margin.
 fn line_doc(
@@ -95,6 +122,8 @@ fn line_doc(
     margin: usize,
 ) {
     let physical: usize = line_start(source, token.start);
+    // The mark a file starts with is no code, so the line's own bytes begin after it.
+    let code: usize = code_start(source, physical);
     let mut payload: usize = token.start + 3;
     if source[payload..token.end].starts_with(' ') {
         payload += 1;
@@ -107,9 +136,9 @@ fn line_doc(
     if source[end..].starts_with('\n') {
         end += 1;
     }
-    // Preserve indentation and the exact outer/inner prefix spelling.
-    let prefix: String = String::from(&source[physical..payload]);
-    copy_line(child, source, physical, payload, end, prefix);
+    // Preserve indentation and the exact outer/inner prefix spelling, and never the mark.
+    let prefix: String = String::from(&source[code..payload]);
+    copy_line(child, source, code, payload, end, prefix);
 }
 
 /// Compute the common indentation of nonempty authored line-doc bodies.
@@ -308,7 +337,8 @@ pub(crate) fn docs(parent: &Arc<Mapping>) -> Result<Vec<Mapping>, ProcessorError
             block_doc(&mut child, parent.text.as_str(), token)?;
         } else {
             // Only the run's first comment can follow code: later members follow a newline-only gap.
-            let before: &str = &parent.text[anchor..token.start];
+            // The mark a file starts with is no code, so it stands before no comment of its own.
+            let before: &str = &parent.text[code_start(parent.text.as_str(), anchor)..token.start];
             if !before.trim_matches([' ', '\t']).is_empty() {
                 return Err(parent.error("A Rustdoc line comment following code on the same physical line has no safe reusable container prefix."));
             }
