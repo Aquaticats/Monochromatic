@@ -3553,7 +3553,8 @@ the version the host runs (`systemd 262 (262.2-1-arch)`).
 Appended to `/etc/apparmor.d/local/systemd-logind`,
 which already held the `+module:uhid` read,
 and the one profile reloaded with `sudo apparmor_parser --replace /etc/apparmor.d/systemd-logind`
-at 2026-11-29T04:30:59-05:00 (exit 0, early-policy cache written):
+at 2026-11-29T04:30:59-05:00 (exit 0,
+early-policy cache written):
 
 ```text
 # /etc/apparmor.d/local/systemd-logind
@@ -3627,8 +3628,7 @@ refused by a stock rule that names the very variable.
 
 1.  Upstream fault:
     yes.
-    The stock profile grants read only on `OsIndications`
-    at the installed commit and on `main`,
+    The stock profile grants read only on `OsIndications` at the installed commit and on `main`,
     while logind's `SetRebootToFirmwareSetup` writes it.
 2.  Upstream can fix it:
     yes,
