@@ -183,8 +183,7 @@ fn upstream_target<'a>(
 /// Why:
 ///   `current` and a push remote other than the tracked one (a triangular `simple`) use the branch's own name.
 ///  `upstream` and `simple` on the tracked remote use the upstream branch,
-/// and Git stops when the branch has none or
-///  several (`get_upstream_ref` in `builtin/push.c`);
+/// and Git stops when the branch has none or several (`get_upstream_ref` in `builtin/push.c`);
 /// a differently named single upstream is where the branch is tracked,
 ///  and `simple` refuses it (`die_push_simple`) while `upstream` pushes to it.
 ///   `nothing` and a triangular `upstream` name no single ref;
