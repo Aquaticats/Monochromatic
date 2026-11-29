@@ -94,6 +94,63 @@ and the owner's answer named only the recipe.
   the branch is dropped;
   a local guest can still start by omission through `mvm` itself.
 
+The round ended at 2026-11-28T23:23:35-05:00,
+and its branch stands unmerged on `origin`:
+`feat/mvm-cli-a-command-that-names-no-backend-is-refused-and-names-both-ways-of-naming-one`.
+What a yes brings beyond the two lines of the choice:
+the MCP tools' `backend` argument becomes required,
+and the variable a server process inherits is no fallback there.
+The built binary's words for a command that names nothing are
+`mvm: no backend named: mvm drives hetzner, libvirt, ovh, and MVM_BACKEND or --backend must name one of those`.
+One unit test in a file the round did not touch failed in four of its six whole-suite runs and passed alone
+(`cli-session-daemon.unit.test.ts`,
+the retry inside its deadline).
+What the round chose stands at this file's end,
+in its report's words.
+
+### A round rebuilt the local `mvm` image cache and started a local guest, by accident
+
+Added 2026-11-28T23:26:28-05:00.
+This is a report of what a round did to this machine,
+and a question only if the owner wants one.
+
+While showing its new tests red against `main`'s code,
+the round on `mvm`'s default backend ran the MCP suite with a stand-in for one backend only.
+On `main`'s code a call that names no backend takes `libvirt`,
+so between 22:51 and 23:02 on 2026-11-28,
+by the round's own report,
+the suite ran a real `update` in the real home.
+It deleted and downloaded again every registered image under `~/.local/share/mvm/images`:
+the Alpine,
+Fedora and Ubuntu cloud images and their templates,
+`winfsp.msi`,
+the Windows Server evaluation ISO and the `virtio-win` ISO.
+It then defined and started a local guest named `template-setup` to build the Windows template,
+and the run's time bound ended it there.
+The round destroyed that guest by name,
+and changed its suite so that every backend is a stand-in;
+that change is on its unmerged branch.
+This broke the rule that no round makes a local guest.
+
+Read by this session at 2026-11-28T23:24:33-05:00,
+changing nothing:
+`mvm --backend libvirt list` answers that no guest exists;
+no emulator runs;
+the images folder holds 11,790 MiB,
+its three templates dated 22:52 to 22:56 of that evening;
+`rawhide.qcow2` and `cachyos-7.3.5-1-zfs-2.4.4.qcow2` keep their older dates and were not touched;
+and no Windows template file stands there.
+Whether one stood there before is not known to this session.
+Nothing was deleted or rebuilt in answer:
+the cache is the owner's,
+and guest work runs on OVHcloud.
+
+For the owner to say,
+if anything:
+whether the Windows template is built again
+(the standing word is to ignore Windows until told otherwise),
+and whether the downloaded files stay.
+
 ### May guest rounds name a size above `b3-8-flex`
 
 The owner's earlier answer was "Cheapest that fits (Recommended)",
@@ -12917,3 +12974,399 @@ Every choice the design and the record do not decide is a pick made with the own
   each says what holds:
   the arm makes no ending,
   so the removal stops.
+
+## Veto open: what the rounds of the night of 2026-11-28 chose and asked, rounds that ended between 2026-11-28T23:17:54-05:00 and 2026-11-28T23:23:35-05:00 (recorded 2026-11-28T23:26:28-05:00)
+
+What each round below chose that its brief did not decide,
+what it asks the owner,
+and what it leaves open is carried here from the round's own report,
+in the report's words.
+The coordinating session's script lifted the sections,
+and no writer rephrased them:
+the owner had asked for a shutdown once the work in flight had ended,
+so no round was started for this.
+The reports live in scratch that is removed five minutes after the next start-up once it is a day old,
+so this section is the only copy of these picks that outlives the night.
+The runs are unapproved and non-final;
+the owner declares completion.
+A path that begins with a round's scratch folder name,
+or with `keep/`,
+names a file of that scratch,
+which expires with it.
+Under each round stand its name,
+when it ended,
+its branch and the merge commit that brought it to `main`.
+
+### The subagent driver's own lint, type check and unit suite pass, in a fresh worktree and after a build
+
+Round:
+`subagent-driver-the-packages-own-lint-and-type-checks-pass-on-main-and-in-a-fresh-worktree`.
+It ended at 2026-11-28T23:17:54-05:00.
+Branch:
+`fix/pi-shared-subagent-driver-the-packages-own-lint-and-type-checks-pass-on-main-and-in-a-fresh-worktree`.
+Merge into `main`:
+`96c14c2629`.
+
+#### Choices this brief did not decide
+
+Each with the way not taken and what each costs.
+
+
+`build` or `build:js:node` for the two readers:
+
+Chosen:
+`build:js:node`,
+which writes `dist/final/node` and nothing else,
+the name both
+sibling packages use.
+Way not taken:
+`build`,
+which is what `test:unit` already declares.
+Costs:
+`build` costs one more fanout child per reader and buys nothing the type check
+reads;
+`build:js:node` names a task whose name a later split of `build` could change,
+so a rename must be followed here or the guard test fails (which is the point of the guard).
+
+
+`lint` runs its two readers in order,
+not through the fanout:
+
+Chosen:
+`run = ["mise run lint:types", "mise run lint:oxlint"]`.
+Way not taken:
+keep `extends = "lint"` and let the shared template start both at once,
+each with its own build.
+Costs:
+`lint` now takes the two builds one after the other,
+about 1.7 s in this worktree
+instead of about 1 s overlapped.
+The fanout's parallel start is what makes two builds
+write one `dist` at once,
+so keeping it would trade a false failure for a shorter wall
+clock.
+The root `mise.toml` says "never use depends or post depends,
+use run only" for
+task sequencing,
+and `depends` was still the right tool for the build because a `run`
+array entry would hand the build the post-`--` arguments that name test files — the reason
+`test:unit` already gives for using `depends`.
+
+
+The split's three files,
+and what sits where:
+
+Chosen:
+cut at the two places the run already had a boundary — the refusals and decisions
+before Pi starts,
+and the writes after the last start is put away.
+Way not taken:
+cutting by mechanism instead (masking in one file,
+the session in another,
+the feed in a third),
+which would have spread the run's order over five files and left
+`supervise-pi-run.ts` short of a subject.
+Costs:
+`what-pi-is-handed-for-a-run.ts` is the widest of the three because it holds both
+the environment and the masking;
+separating those two would put the masking holder's
+arming one call away from the file that builds the values,
+which is what the current shape
+keeps together.
+
+
+The resumed-session helper:
+
+Chosen:
+one `maskTheSessionThisRunWasGiven` helper in `what-pi-is-handed-for-a-run.ts`
+whose answer is read twice,
+which is what replaced the two function-root `let`s.
+Way not taken:
+an IIFE at the call site,
+which `no-restricted-syntax/no-function-root-let` also allows.
+Costs:
+one more name in a file that now holds four,
+against an IIFE whose body would be
+the same twenty lines indented one level deeper.
+
+
+The guard test file:
+renamed,
+or kept and extended:
+
+Chosen:
+renamed to `the-tasks-that-read-the-built-copy-build-it-first.unit.test.ts` and
+extended to cover all three tasks,
+deleting the old file.
+Way not taken:
+keep `the-unit-test-task-declares-the-build-it-needs.unit.test.ts` and add a
+second file.
+Costs:
+the suite line for that file changes,
+which is the one visible difference in the
+test names (above);
+keeping the old name would have left a file whose name claims less
+than it checks.
+
+
+The troubleshooting section:
+
+Chosen:
+write the compaction failure into the existing record,
+as a section.
+Way not taken:
+leave it in this report only.
+Costs:
+the record grows by 55 lines,
+and it is a repo-wide doc — but its own opening says
+the failing test name of its first report was never kept,
+and this was the moment to stop
+that happening again.
+
+
+Two facts that were wrong and were corrected rather than copied:
+
+The deleted guard test and the `mise.toml` comment both said "74 of the 77 unit test
+files".
+Counting the import statements on 2026-11-28 gives 79 of 82,
+so both now say that,
+with the method and the date.
+The package README said "Three files import no built copy"
+without saying what was counted;
+it now says the count is over the import statements and
+names the three.
+
+### The second-pass read of 0.5.2-alpha.30: every finding fixed or answered
+
+Round:
+`monochromatic-lint-alpha-30-read-a-sentence-end-is-found-in-the-prose-and-a-tag-that-never-closes-hides-no-words`.
+It ended at 2026-11-28T23:20:42-05:00.
+Branch:
+`fix/monochromatic-lint-alpha-30-read-a-sentence-end-is-found-in-the-prose-and-a-tag-that-never-closes-hides-no-words`.
+Merge into `main`:
+`2941fb7831`.
+
+#### What this round chose that the brief did not decide
+
+- **The words reading** (above),
+  with its veto open:
+  a text node inside an inline element
+  or a link is markup when it holds no letter,
+  words when it holds one.
+  Not taken:
+  a named marker list (same findings,
+  a list to keep,
+  and it silences a
+  superscript holding words),
+  a letter test wherever text stands (five real breaks lost),
+  and the release's own reading (the prose inside a closed element lost).
+- **The void list taken from the standard now**,
+  cited with the fetch date and the section,
+  rather than remembered,
+  which is what the brief asked.
+- **An end tag counted only within the same paragraph**,
+  which is what the brief's own words
+  say ("a start tag with no end tag in the paragraph");
+  a tag closed in a later paragraph therefore hides no word either.
+- **A binary search per question instead of any cursor.**
+  It costs one log of the
+  paragraph's runs per question where the cursor cost an amortized step,
+  and it buys the property the read's M2 needed;
+  the growth control still bounds the work,
+  and the cost pair over the crate is unchanged.
+- **The fold answers the sentence end from text nodes only**,
+  so a code span's own period is
+  no break point,
+  which is what both released arms do.
+- **The prose rewrap was applied by the repository's own linter fix** over the lines I wrote,
+  not by hand,
+  so the house style holds and the diff touches only my lines.
+
+#### Open
+
+- The words reading is a pick with the owner's veto open.
+- The class's two open questions,
+  `--max-warnings 0` and whether a whole-tree run's output
+  is usable,
+  are the owner's and this round did not touch them.
+- The record's entry carries this round's section with its date;
+  it is not final,
+  and the owner approves records.
+
+### Mvm refuses a command that names no backend
+
+Round:
+`mvm-cli-a-command-that-names-no-backend-is-refused-and-names-both-ways-of-naming-one`.
+It ended at 2026-11-28T23:23:35-05:00.
+Its branch is not merged into `main`.
+
+#### Inside this round: a real guest was made, and what became of it
+
+This must be read before anything else in this report,
+because it broke two rules of the round.
+
+The red demonstration restored `main`'s `package/mcp/mvm/src/backend.ts` over this branch's and ran
+the MCP suites.
+`package/mcp/mvm/src/tool-handlers.unit.test.ts` replaced **one** registry entry,
+`hetzner`,
+the kind its cases name.
+On `main`'s code the new case "list_vms refuses a call that
+names no backend" therefore resolved the default and reached the **real** `libvirt` backend,
+and `update_templates`' own new case ran a real `update()` in the real home.
+
+What it did,
+between 22:51 and 23:02 local on 2026-11-28:
+
+- deleted and re-downloaded every registered image in `the home folder/.local/share/mvm/images/`:
+  `nocloud_alpine-3.23.3-x86_64-bios-cloudinit-r0.qcow2` (22:51:54),
+  `Fedora-Cloud-Base-Generic-43-1.6.x86_64.qcow2` (22:55:52),
+  `noble-server-cloudimg-amd64.img` (22:56:23),
+  `template-alpine.qcow2` (22:52:31),
+  `template-fedora.qcow2` (22:56:10),
+  `template-ubuntu.qcow2` (22:56:56),
+  `winfsp.msi` (22:56:57),
+  `windows-server-2025-eval.iso` (23:01:34),
+  `virtio-win.iso` (23:02:41);
+- defined and started a real libvirt guest,
+  `template-setup`,
+  and was waiting for its guest agent
+  when the scope's `RuntimeMaxSec` ended it at 23:02.
+
+Remedy,
+and the only libvirt commands this round ran:
+
+```text
+mise run //package/mvm/cli:run -- --backend libvirt list
+template-setup           running
+mise run //package/mvm/cli:run -- --backend libvirt destroy template-setup
+[info] [2026-11-29T04:06:58.114Z] [mvm] [destroy] VM template-setup destroyed
+mise run //package/mvm/cli:run -- --backend libvirt list
+no VMs found
+```
+
+Left standing,
+for the owner to decide about:
+the ~8.7 GB of image files listed above.
+They are the owner's cache,
+and `update` had already replaced the older templates,
+so nothing is restorable
+by deleting them;
+this round did not delete them.
+`du -sh` reads 12 GB for the directory as a
+whole.
+
+Earlier,
+in the first CLI red run,
+`create` and `run` downloaded 443 MiB of the Ubuntu image into
+the test's own `HOME` under `~/.cache/mochromatic-dev/test-scratch/mvm-no-backend-home` before the
+probe's 20 s bound ended them;
+that folder (717 MB with the partial template) was deleted with a
+literal path,
+and the tests were then changed to hand refused runs a home under `/dev/null` (a
+file,
+so a command that regressed stops at its first write instead of downloading).
+
+Fixed so that no branch can repeat it:
+`tool-handlers.unit.test.ts` now replaces **every**
+registered kind with its inert stand-in and a case holds that each loads it (commit `73400bff81`),
+and `package/mcp/mvm/README.md` records why.
+That change is what a same-vendor second pass can
+check against the incident above.
+The incident's own log is `keep/main-source-mcp-suite-run.log`:
+its last lines are `mvm`'s
+`ensureVirtioWin saved to the home folder/.local/share/mvm/images/virtio-win.iso`,
+`ensureWindowsTemplate creating empty disk for Windows installation` and
+`waitForGuestAgent waiting for guest agent on template-setup`.
+
+The one separate slip:
+two `monochromatic-lint` logs were written to `/tmp` in one command;
+they were deleted (`rm -f /tmp/lint-cli.log /tmp/lint-mcp.log`) and the check was not repeated that way.
+
+#### Choices this brief did not decide
+
+1. **Delete the constant,
+   or keep it unused.**
+   Taken:
+   `DEFAULT_BACKEND_KIND` is deleted,
+   and the ZFS check's claim was rewritten to what is now true.
+   Not taken:
+   keep the constant and stop using
+   it,
+   which would leave a value a later call site could reach for while every test still passed.
+   Cost of the choice:
+   the ZFS check and two READMEs had to change in the same round.
+2. **What the MCP path does with `MVM_BACKEND`.**
+   Taken:
+   nothing.
+   The argument is the only thing
+   that may name a backend there,
+   so a call that names none is an error naming the argument,
+   which is what the brief asked for.
+   Not taken:
+   let the variable fill in an absent argument,
+   which would keep such a call working but would make it succeed while naming no backend.
+   Cost:
+   a client that
+   relied on the server's environment now has to send `backend` (documented in the package README).
+3. **Which order the kinds are listed in.**
+   Taken:
+   alphabetical (`hetzner, libvirt, ovh`),
+   so no list ranks any of them.
+   Not taken:
+   registry order (which puts `libvirt` last) or the help's old
+   `libvirt` first.
+   Cost:
+   the help footer's order changed.
+4. **Where the flag word lives.**
+   Taken:
+   `BACKEND_FLAG` in `registry.ts`,
+   imported by `cli.ts`,
+   so the refusal and the parser cannot spell `--backend` two ways.
+   Not taken:
+   the literal twice.
+   Cost:
+   an edit in `cli.ts` near the area the round beside this one works in;
+   the merge of `origin/main`
+   conflicted nowhere.
+5. **How 48 CLI test call sites name `libvirt`.**
+   Taken:
+   the harness prepends `LOCAL_BACKEND_WORDS`
+   and a case passes `backendWords: []` to name none.
+   Not taken:
+   the word at each call site,
+   48 edits that would each restate the same decision.
+   Cost:
+   a reader of one test file must look in
+   the harness to see the word.
+6. **The flag word in the CLI unit tests** is spelled as a person types it rather than imported,
+   so a suite about the words of a refusal reports a missing claim instead of failing to load.
+   Cost:
+   the literal appears in two test files.
+7. **The MCP suites' stand-ins** were widened to every kind,
+   which the brief did not ask for.
+   It is there because the incident above proved the gap;
+   the alternative was to leave the hazard and
+   only report it.
+8. **`cli-session-daemon.unit.test.ts`'s timing** was left alone (see "Open");
+   it is outside the
+   files this brief scoped to the refusal,
+   and its own deadline is a decision for the round that
+   owns that file.
+
+#### Open
+
+- `cli-session-daemon.unit.test.ts`,
+  case "retries the start inside its deadline and then says the
+  unit name stayed loaded":
+  it expects more than one refused start inside
+  `RETRY_START_TIMEOUT_MS` = 3000 ms with `CLAIM_DELAY_MS_FOR_RETRIES` = 10,
+  and got exactly one in
+  4 of the 6 full-suite runs of this round (`expected 1 to be above 1`),
+  while passing in both runs
+  of that file alone and in one full-suite run on `main`'s source.
+  The code path it exercises is
+  untouched by this round.
+  The whole tree's cli suite is green in the runs where it passes.
+- `doc/handover/questions-for-the-owner.md:11094` still quotes the deleted constant.
+- The 29 `doc/` lines that show a bare `mvm <command>` remain as records.
+- The image cache the incident rebuilt is left to the owner to delete.
