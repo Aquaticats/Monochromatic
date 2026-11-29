@@ -499,6 +499,7 @@ fn arguments_that_systemd_run_reads_as_a_grammar_reach_the_program_unchanged() {
         b"${HOME}",
         b"$HOME",
         b"$",
+        b"${HOME}-$HOME-$$",
         b"%h %% %n",
         b"back\\slash",
         b"it's \"quoted\"",

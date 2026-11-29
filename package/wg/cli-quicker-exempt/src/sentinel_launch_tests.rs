@@ -207,6 +207,32 @@ fn request(executable: &Path) -> SentinelRequest<'_> {
 /// The program path used by the scenarios.
 const EXECUTABLE: &str = "/usr/bin/wg-quicker-exempt";
 
+/// A program path holding each form `systemd-run` reads as a grammar of its own,
+/// one whole folder or word of the path each.
+const AWKWARD_EXECUTABLE: &str = "/opt/${NAME}/$NAME/$$/wg-quicker-exempt";
+
+/// A program path holding a braced name,
+/// a whole bare name and a double dollar reaches `systemd-run` unchanged,
+/// with its own reading of them switched off in front of the separator.
+#[test]
+fn the_service_hands_a_path_with_every_form_through_unchanged() {
+    let executable = Path::new(AWKWARD_EXECUTABLE);
+    let arguments = systemd_run_arguments(&request(executable));
+    let switch_at = arguments
+        .iter()
+        .position(|argument| return argument == "--expand-environment=no")
+        .expect("the switch that turns the manager's expansion off");
+    let separator = arguments
+        .iter()
+        .position(|argument| return argument == "--")
+        .expect("a separator");
+    assert!(switch_at < separator, "{arguments:?}");
+    assert!(
+        arguments.contains(&OsString::from(AWKWARD_EXECUTABLE)),
+        "{arguments:?}"
+    );
+}
+
 /// The service starts outside the watcher's cgroup,
 /// collected,
 /// with `systemd-oomd` asked to omit it,

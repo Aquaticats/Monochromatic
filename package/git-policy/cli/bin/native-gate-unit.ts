@@ -54,6 +54,9 @@ export function gateUnitShellCommand({ caps }: { readonly caps: GateCaps; }): st
 /**
  The arguments after the `systemd-run` program name, which start one gate as its own transient unit.
 
+ `--expand-environment=no` keeps the manager from reading a `${NAME}`, a whole `$NAME` or a `$$` in the worktree path,
+ the log path or the body it runs (`doc/troubleshooting/systemd-run-expands-dollar-brace-in-the-command-it-is-given.md`).
+
  The image tag is the unit's own name, so two gates never share a tested image, and the log is truncated at the start so
  a name reused in the same second never appends to an older verdict. The unit's standard error stays with the caller,
  which is where `systemd-run` itself reports a refused start.
@@ -88,6 +91,7 @@ export function gateUnitArguments({
     '--user',
     `--unit=${name}`,
     '--collect',
+    '--expand-environment=no',
     `--working-directory=${worktree}`,
     `--setenv=${gateImageTagVariable}=${name}`,
     `--property=CPUQuota=${caps.unitCpuQuota}`,

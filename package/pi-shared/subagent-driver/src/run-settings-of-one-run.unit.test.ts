@@ -355,6 +355,7 @@ await describe({
               '--wait',
               '--unit=pi-copy-route.service',
               '--collect',
+              '--expand-environment=no',
               `--property=RuntimeMaxSec=${String(7_200 + UNIT_GRACE_SECONDS,)}`,
               '--property=MemoryMax=12G',
               '--property=CPUQuota=800%',
@@ -375,6 +376,42 @@ await describe({
             ],);
           },
         },),
+        it({
+          name: 'hands a braced name, a whole bare name and a double dollar to the driver unchanged, with the expansion switched off in front of them',
+          fn: async () => {
+            /**
+             The three forms `systemd-run` reads as a grammar of its own, one per path a run is started with.
+             */
+            const forms = ['${NAME}', '$NAME', '$$',];
+            const command = unitCommandOf({
+              runName: 'copy-route',
+              cpuPercent: 800,
+              memory: '12G',
+              taskCount: 3_000,
+              wallSeconds: 7_200,
+              pathOfMiseEnvironment: '/mise/bin:/usr/bin',
+              home: '/home/a',
+              node: '/mise/bin/node',
+              driverEntry: '/pkg/src/drive-pi-subagent.ts',
+              runFolder: `/runs/a-${forms[0]}`,
+              workingFolder: `/repo/${forms[1]}`,
+              promptFile: `/runs/p-${forms[2]}`,
+              provider: 'neuralwatt',
+              model: 'deepseek-v4.1-flash',
+              idleSeconds: IDLE_SECONDS_OF_A_RUN,
+              turnCap: 400,
+              session: `/runs/s-${forms[0]}`,
+            },);
+            expect(command.words,).toContain('--expand-environment=no',);
+            expect(command.words.indexOf('--expand-environment=no',),).toBeLessThan(
+              command.words.indexOf('/mise/bin/node',),
+            );
+            expect(command.words,).toContain(`--run-folder=/runs/a-${forms[0]}`,);
+            expect(command.words,).toContain(`--working-folder=/repo/${forms[1]}`,);
+            expect(command.words,).toContain(`--prompt-file=/runs/p-${forms[2]}`,);
+            expect(command.words,).toContain(`--session=/runs/s-${forms[0]}`,);
+          },
+        }),
         it({
           name: 'hands the driver the session file a resumed run needs',
           fn: async () => {

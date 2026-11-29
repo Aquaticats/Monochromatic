@@ -271,17 +271,62 @@ pub fn build_child_command(
         return direct(program, args);
     }
 
+    // What:     `return systemd_run_command(program, args, isolation);`. The wrapper is built
+    //           by the helper below, which does not ask this machine for a user manager.
+    // Why:      One place decides the scope, so a test reads the argument vector it hands
+    //           `systemd-run` without a manager answering.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return systemdRunCommand(program, args, isolation);
+    // ```
+    return systemd_run_command(program, args, isolation);
+}
+
+/// Build the `systemd-run --user --scope ...` command that hosts the app.
+///
+/// What:
+///      `pub(crate) fn systemd_run_command(program: &str, args: &[String], isolation: &Isolation) -> Command`
+///  is the wrapper command,
+///  with every limit as a property,
+///  the app behind a separator,
+///  and the manager's own reading of a dollar in an argument switched off.
+/// Why:
+///       The scope is decided in one place,
+///  so a test reads the argument vector it would hand `systemd-run`
+///  on a machine with no user manager,
+///  and `--expand-environment=no` sits where that vector is decided,
+///  so a `${NAME}`,
+///  a whole `$NAME` or a `$$` in an app argument reaches the app as it was written
+///  (`doc/troubleshooting/systemd-run-expands-dollar-brace-in-the-command-it-is-given.md`).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function systemdRunCommand(program: string, args: string[], isolation: Isolation): Command
+/// ```
+pub(crate) fn systemd_run_command(
+    program: &str,
+    args: &[String],
+    isolation: &Isolation,
+) -> Command {
     // What:     `let mut cmd = Command::new("systemd-run");`. Start the wrapper command.
     // Why:      systemd-run places the app in a resource-controlled transient scope.
     let mut cmd = Command::new("systemd-run");
 
-    // What:     `cmd.args(["--user", "--scope", "--collect", "--quiet"]);`. `--user` uses
-    //           the caller's session manager; `--scope` runs the app in the caller's context
-    //           (so it inherits our environment) under a scope unit; `--collect` garbage-
-    //           collects the unit when it exits; `--quiet` suppresses the "Running as unit"
-    //           notice.
-    // Why:      Run the app in a scope we can constrain, transparently to it.
-    cmd.args(["--user", "--scope", "--collect", "--quiet"]);
+    // What:     `cmd.args([...]);`. `--user` uses the caller's session manager; `--scope` runs
+    //           the app in the caller's context (so it inherits our environment) under a scope
+    //           unit; `--collect` garbage-collects the unit when it exits; `--quiet` suppresses
+    //           the "Running as unit" notice; `--expand-environment=no` stops the manager from
+    //           reading `${NAME}`, a whole `$NAME` or `$$` in the command it is given.
+    // Why:      Run the app in a scope we can constrain, transparently to it, and hand it the
+    //           arguments it was given.
+    cmd.args([
+        "--user",
+        "--scope",
+        "--collect",
+        "--quiet",
+        "--expand-environment=no",
+    ]);
 
     // What:     `let properties = isolation_properties(isolation);`. Ask the pure helper for
     //           every `--property=NAME=value` argument the scope carries. `isolation` is already
