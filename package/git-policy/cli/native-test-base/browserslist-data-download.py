@@ -1,6 +1,6 @@
 # What:  the download step of the gate image's build: every pinned npm package of the repository's browserslist data
-#        lock, fetched from the npm registry into the cache an offline `file-enforcer check` resolves a `.browserslistrc`
-#        against, each verified against the lock's own sha512.
+#        lock, fetched from the npm registry into the cache an offline `file-enforcer check` resolves a
+#        `.browserslistrc` against, each verified against the lock's own sha512.
 # Why:   `bin/native-test-base.ts` hands this program's text to `native-test-base.Containerfile` as the
 #        BROWSERSLIST_DATA_DOWNLOAD build argument, and the image runs it from standard input on the Python it installs,
 #        because the Containerfile copies nothing from its build context. It lives in a file of its own so a control can
@@ -10,12 +10,18 @@
 #        The build's own sentence at that bound is `<name> <version>: no complete answer within <bound> seconds`.
 import base64
 import binascii
+import errno
 import hashlib
+import http.client
+import itertools
 import json
 import os
 import pathlib
+import selectors
+import socket
 import string
 import threading
+import time
 import urllib.error
 import urllib.request
 
@@ -31,6 +37,11 @@ REQUEST_TIMEOUT_SECONDS = 60
 MAX_TARBALL_BYTES = 64 * 1024 * 1024
 # The bytes a version may hold so it stays safe in a URL path; the reader refuses others (lock.rs, valid_version).
 VERSION_BYTES = frozenset(string.ascii_letters + string.digits + ".-_")
+# How long one address may answer nothing before the next address is tried, which is RFC 8305's "Connection Attempt
+# Delay": "One recommended value for a default delay is 250 milliseconds" (section 5). With it, a name whose first
+# addresses never answer costs this much per address and then reaches the one that does, instead of spending the whole
+# request bound on the first address.
+CONNECTION_ATTEMPT_DELAY_SECONDS = 0.25
 # Owner of the unprivileged home the wrapper's gate image runs from.
 TESTER = 1000
 
@@ -73,11 +84,133 @@ def pinned(name, entry):
     return version, integrity, expected
 
 
+# The addresses of one name, interleaved by family as RFC 8305 section 4 asks: "Whichever address family is first in the
+# list should be followed by an address of the other address family", so a family that answers nothing never costs the
+# whole run of its own addresses. This is the reordering `asyncio`'s happy eyeballs makes before it races the addresses
+# (asyncio/base_events.py, _interleave_addrinfos, whose default First Address Family Count of one this keeps).
+def interleaved_by_family(infos):
+    by_family = {}
+    for info in infos:
+        by_family.setdefault(info[0], []).append(info)
+    interleaved = []
+    for candidates in itertools.zip_longest(*by_family.values()):
+        interleaved.extend(info for info in candidates if info is not None)
+    return interleaved
+
+
+# The attempt that answered, with the timeout its caller asked for and the attempts still in flight closed, because
+# nobody wants what they would have answered now.
+#
+# The absent-timeout sentinel is the one socket.create_connection and urllib.request.urlopen take (socket.py,
+# create_connection, and urllib/request.py, urlopen), so an absent timeout stays absent here too: the whole request's
+# bound, and not this socket, is what ends a request that trickles bytes.
+def answered(attempt, timeout, waiting):
+    if timeout is socket._GLOBAL_DEFAULT_TIMEOUT:
+        attempt.settimeout(socket.getdefaulttimeout())
+    else:
+        attempt.settimeout(timeout)
+    for other in waiting:
+        other.close()
+    waiting.clear()
+    return attempt
+
+
+# One connection, to the first address that answers, instead of socket.create_connection's address after address: that
+# function tries each address in turn with the caller's whole timeout (socket.py, create_connection), so one address
+# that answers nothing spends the whole bound this program has. This starts a further attempt every
+# CONNECTION_ATTEMPT_DELAY_SECONDS while none has answered, keeps the earlier attempts standing, and answers with the
+# first that connects, which is the scheduler RFC 8305 section 5 describes. It takes no attempt's own deadline, as
+# neither the RFC nor asyncio's staggered_race gives one (asyncio/staggered.py): the whole request's bound ends a name
+# no address of which answers.
+def connect_to_the_first_answering_address(address, timeout=socket._GLOBAL_DEFAULT_TIMEOUT, source_address=None):
+    host, port = address
+    infos = socket.getaddrinfo(host, port, 0, socket.SOCK_STREAM)
+    if not infos:
+        raise OSError(f"getaddrinfo returned no address for {host}")
+    candidates = interleaved_by_family(infos)
+    selector = selectors.DefaultSelector()
+    waiting = []
+    failure = None
+    next_candidate = 0
+    start_the_next_at = time.monotonic()
+    try:
+        while True:
+            now = time.monotonic()
+            if next_candidate < len(candidates) and (not waiting or now >= start_the_next_at):
+                family, socktype, proto, _canonical, sockaddr = candidates[next_candidate]
+                next_candidate += 1
+                attempt = socket.socket(family, socktype, proto)
+                attempt.setblocking(False)
+                if source_address:
+                    attempt.bind(source_address)
+                error = attempt.connect_ex(sockaddr)
+                if error == 0:
+                    return answered(attempt, timeout, waiting)
+                if error not in (errno.EINPROGRESS, errno.EWOULDBLOCK, errno.EALREADY, errno.EINTR):
+                    failure = OSError(error, os.strerror(error))
+                    attempt.close()
+                    start_the_next_at = time.monotonic()
+                    continue
+                selector.register(attempt, selectors.EVENT_WRITE)
+                waiting.append(attempt)
+                start_the_next_at = time.monotonic() + CONNECTION_ATTEMPT_DELAY_SECONDS
+                continue
+            if not waiting:
+                raise failure if failure is not None else OSError(f"no address of {host} was attempted")
+            until_the_next_start = None
+            if next_candidate < len(candidates):
+                until_the_next_start = max(0.0, start_the_next_at - time.monotonic())
+            for key, _events in selector.select(until_the_next_start):
+                attempt = key.fileobj
+                selector.unregister(attempt)
+                waiting.remove(attempt)
+                error = attempt.getsockopt(socket.SOL_SOCKET, socket.SO_ERROR)
+                if error == 0:
+                    return answered(attempt, timeout, waiting)
+                failure = OSError(error, os.strerror(error))
+                attempt.close()
+                start_the_next_at = time.monotonic()
+    finally:
+        for attempt in waiting:
+            attempt.close()
+        selector.close()
+
+
+# The connections urllib builds take their socket from the scheduler above: http.client's HTTPConnection.connect makes
+# its own with self._create_connection, which defaults to socket.create_connection (http/client.py, connect).
+class ConnectToTheFirstAnsweringAddress:
+    def __init__(self, *arguments, **keywords):
+        super().__init__(*arguments, **keywords)
+        self._create_connection = connect_to_the_first_answering_address
+
+
+class PlainConnection(ConnectToTheFirstAnsweringAddress, http.client.HTTPConnection):
+    pass
+
+
+class SecureConnection(ConnectToTheFirstAnsweringAddress, http.client.HTTPSConnection):
+    pass
+
+
+# The handlers that hand urllib those connections, which its own two build http.client's (urllib/request.py, http_open
+# and https_open).
+class RequestsOverEveryAddress(urllib.request.HTTPHandler):
+    def http_open(self, req):
+        return self.do_open(PlainConnection, req)
+
+
+class SecureRequestsOverEveryAddress(urllib.request.HTTPSHandler):
+    def https_open(self, req):
+        return self.do_open(SecureConnection, req, context=self._context)
+
+
 # One download, refusing any non-200 answer, redirect, transport failure or oversized body with a named line
 def fetch_tarball(name, version):
     url = f"{REGISTRY}/{name}/-/{name}-{version}.tgz"
+    # The opener that refuses a redirect and takes each connection's socket from the scheduler above
+    opener = urllib.request.build_opener(RefuseRedirects, RequestsOverEveryAddress, SecureRequestsOverEveryAddress)
     try:
-        with urllib.request.build_opener(RefuseRedirects).open(url) as answer:
+        with opener.open(url) as answer:
             if answer.status != 200:
                 raise SystemExit(f"{name} {version}: {url} answered HTTP {answer.status}, not 200")
             tarball = answer.read(MAX_TARBALL_BYTES + 1)
@@ -129,7 +262,8 @@ def main():
         actual = hashlib.sha512(tarball).digest()
         if actual != expected:
             raise SystemExit(
-                f"{name} {version}: the download is sha512-{base64.b64encode(actual).decode()}, the lock pins {integrity}"
+                f"{name} {version}: the download is sha512-{base64.b64encode(actual).decode()}, "
+                f"the lock pins {integrity}"
             )
         cached = cache / f"{actual.hex()}.tgz"
         cached.write_bytes(tarball)
