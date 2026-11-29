@@ -3452,30 +3452,208 @@ its evidence is this machine's own control-group lines and a host control over t
 
 ### Round 4: another account's task, and a system unit's task, are ended
 
-Touches:
-`holder_endings.rs`,
-`holder_preflight.rs`,
-`blocker_end.rs`,
-and their tests,
-plus the guest arm's file (`the_forced_act_guest_arms_tests.rs`).
-One mechanism serves both kinds:
-the request,
-the pin,
-`SIGTERM`,
+Built on the host,
+with controls over children this account started and over holders a request names,
+and with nothing shown against a real pool or a real foreign process.
+Unapproved and non-final.
+
+What stood when the round began,
+and what changed.
+Both rows carried the ending the decision of 2026-11-22 gives them,
+with `shown_by` reading "no round shows this kind's end",
+and nothing ended a holder of any kind:
+`end_the_blockers` was a stage no caller asked,
+and the arm a two-force removal reaches answered with its sentence
+(`src/native/worktree_clone_forced_removal/the_holders_a_force_ends.rs`).
+This round builds the one mechanism both kinds take,
+the controls that show it,
+and the read the request's own pair comes from.
+No command reaches any of it:
+the arm still makes no ending,
+so a two-force removal still stops at its sentence.
+
+The pin,
+from the kernel's own documentation.
+`pidfd_open(2)` makes "a file descriptor that refers to the task referenced by pid",
+and `pidfd_send_signal(2)` sends the signal through that descriptor,
+which its NOTES call "a stable reference to a specific process",
+where `kill(2)` names a number "that may have been recycled for another process".
+That call answers `ESRCH` when "the target process does not exist (i.e.,
+it has terminated and been waited on)",
+which is what a control reads once the pinned child has been reaped.
+The number and its start time are proved either side of the open
+(`src/native/process/member_signalled_through_its_pidfd.rs`,
+`PinnedMember::open`),
+and the start time is field 22 of `/proc/<pid>/stat`
+(`proc_pid_stat(5)`,
+"the time the process started after system boot",
+"expressed in clock ticks").
+A number comes back only after the kernel has handed out every number below it,
+so the control that holds this rule runs in a PID namespace of its own and writes
+`/proc/sys/kernel/ns_last_pid`:
+`the_pin_names_the_process_and_not_its_number` pins a child,
+ends and reaps it,
+has the kernel give its number to another task,
+and proves two things about that moment:
+the signal through the pin answers `ESRCH` while the task that took the number lives,
+and the pair of the ended child's number with its own start time is one the pin refuses.
+
+The mechanism,
+and what its controls hold.
+The request is `blocker_end.rs`'s `TheRequestThatEndsHolders`:
+the process that asked,
+with the start time that proves its number later,
+and the holders,
+each with the kind it was named by and the pair the preflight's endability read proved
+(`holder_preflight.rs`,
+`AHolderProvedEndable`,
+which `ForcedPlan::holders_the_act_ends` carries on to the act).
+`end_the_holders_the_request_names` refuses whole a request whose holder list is past one
+scan's bound,
+whose kind the table does not end by ending its blockers,
+or whose requester the kernel refuses a descriptor for,
+so no signal is sent to any holder of a request it will not serve.
+It pins the requester first and reads that pin before every signal and after the wait,
+so a request whose command has gone ends nothing and names every holder it left.
+The holders then go through the stage that was already there:
+`SIGTERM` through each holder's own pin,
 the wait,
-`SIGKILL`,
-and the two rows' `shown_by` strings stop saying no round shows it.
-The `LockedHolder` row's owed-arm sentence loses its last clause,
-which said this removal "may never stop" a unit of the system manager,
-because it may now.
+and `SIGKILL` to a survivor,
+with the kill's effect read from the same descriptor.
+Seven controls hold it in `blocker_end_tests.rs`,
+one for each end of the wait:
+`a_request_ends_a_task_of_another_account` reads the ask,
+`a_request_kills_a_task_of_a_unit_that_ignores_the_ask` reads the kill,
+`a_task_that_is_still_there_at_the_wait_s_end_is_survived` reads a task the kernel has not
+released,
+`a_request_names_a_task_that_has_gone_and_answers_gone` and
+`a_request_whose_process_has_gone_sends_nothing` read the two proofs of absence,
+and the last two read the two refusals.
+Two controls elsewhere hold the round's other halves:
+`holder_preflight_tests.rs`'s `the_plan_carries_the_holders_the_endability_read_proved`
+holds the pair that travels from the proof to the signal,
+and `holder_endings_tests.rs`'s
+`the_two_kinds_a_request_ends_say_which_control_shows_it_and_what_is_owed`
+holds the two rows' words.
+
+The wait's third end is stated rather than made.
+A pidfd reports a task's end whichever way the task ended:
+on this machine the descriptor answered `POLLIN` within a millisecond of a `SIGKILL`,
+with the child in state `Z`,
+and a task that outlives `SIGKILL` is one in uninterruptible sleep,
+which no run of this crate may put a process into.
+So that control states the kernel's answer through a test-only window beside the pin's own
+two injections
+(`member_signalled_through_its_pidfd.rs`),
+as the crate states a process in `D` for the same reason,
+and what it holds is that the stage reads the pin after the kill and reports what it
+answered.
+
+The reds.
+Nine guards were planted,
+each taking one line out and running the one control that line belongs to,
+and every one of the nine failed without its line:
+the ask,
+the kind the stage does not end,
+the requester's authority,
+a holder that went before the pin,
+the look after the kill,
+the scan's bound,
+the start time the pin proves,
+the rows' evidence,
+and the plan's carriage of the proved pair.
+Each log is named for its planting under `keep/planted-control-reds/` of this round's
+scratch folder,
+and every green run's `test result` line is beside them.
+
+What a command reaches after this round,
+and what still stops it.
+No command sends a signal to any process in this build.
+`git worktree remove --force --force` on a ZFS clone reaches the arm at
+`worktree_clone_removal_proof_and_plan::removal_completion_holder_scan::refuse_the_holders`,
+and that arm makes no ending,
+so the removal stops at its sentence and no holder of any kind is ended.
+The controls that hold that answer are round 2's eight in
+`removal_completion_forced_arm_tests.rs`,
+which still see the arm answer and the removal stop;
+this round's own controls hold what an act that asked the request would get.
+What stops a command from ending these two kinds is that no round in this list gives the
+ordered act a caller of `end_the_holders_the_request_names`:
+round 5 ends a locked namespace's tasks through it,
+round 8 reaches a destroy only after the holders go,
+round 9 writes the act's words and its receipts,
+round 10 shows the act in a guest,
+and the round that would ask the request from the removal's order is named by none of them.
+
+The picks this round made with the owner's veto open,
+and what each cost.
+The proved pair travels in the preflight's answer and the plan,
+rather than the act reading each holder's record again:
+two reads of one record can describe two processes,
+and the cost is two published fields and the read's own control.
+The request lives in `blocker_end.rs`,
+the stage's own file,
+rather than a file of its own:
+the cost is a longer file,
+and the other way would put the request outside the files this round's paragraph names.
+A request the stage may not serve answers a sentence rather than a new refusal word:
+the receipt's seven words are round 9's to change,
+and the cost is that a caller prints the sentence the stage built.
+The names this round adds are `pub` and take lines in the source guard's list,
+as the folder's other names do,
+rather than `pub(crate)` with an allowance for code only tests call:
+the cost is fourteen published names no crate outside this one calls,
+and the other way would silence a lint with an allowance.
+The guest arm's two phases are written here and run by no control of this round:
+the other way leaves round 10 to write them blind,
+and the cost is two phases this round compiled and never executed.
+
+What round 5 can stand on.
+One mechanism that ends a task through a pin,
+`SIGTERM`,
+the wait and `SIGKILL`,
+gated by the table's own `ends_blockers`,
+so round 5's locked row is what decides whether the stage may end a locked namespace's tasks:
+changing that row is the whole of the gate,
+and the stage's refusal names the kind and the ending it found.
+A request that carries a kind the table refuses is refused whole,
+which is the shape round 5 must be able to pass by changing one row.
+And a preflight whose `Locked` variant refuses today carries the proved pair without
+touching the refusal round 5 lifts.
+
+What round 8 can stand on.
+`SignalStage`'s endings are the answer "the holders went",
+with `exited-after-the-ask`,
+`killed`,
+`survived`,
+`gone` and `unproven` as the five words,
+and the requester's own pin as the authority that stops an act whose command has gone.
+No destroy is reached in this round,
+because nothing asks the request,
+so round 8's evidence still waits for the act's caller.
+
+Touches of this round as built:
+`src/native/worktree_clone_forced_removal/blocker_end.rs`,
+`blocker_end_tests.rs`,
+`holder_endings.rs`,
+`holder_endings_tests.rs`,
+`holder_preflight.rs`,
+`holder_preflight_tests.rs`,
+`src/native/process/member_signalled_through_its_pidfd.rs`,
+`src/native/worktree_clone_forced_removal/the_forced_act_guest_arms_tests.rs`,
+the source guard's published-name list,
+`SPEC.md`'s forced-arm section,
+`README.md`'s forced-arm passage,
+and this paragraph.
 
 Waits for:
 rounds 2 and 3.
 Meets the fix rounds:
 neither 6671 nor 6674 in its own controls;
-**6672 and 6673 block its guest arm**,
+6672 and 6673 blocked its guest arm,
 which needs a destroy to finish,
-so that arm lands with round 10.
+and all four are closed on `main` since,
+so that arm is round 10's and nothing here waits for them.
 
 ### Round 5: a locked namespace that is not the person's own unit is ended
 
@@ -3682,4 +3860,18 @@ and no round here touches it.
   the fourteen controls and the seven reds,
   the sentence moved to `the_refusal_sentences.rs`,
   the picks this round made with their costs,
+  and this entry.
+- The round that built round 4,
+  `c81d5a8cb7` (2026-11-29T07:45:16-05:00),
+  `940989cce4` and
+  `325c1e8e50`:
+  round 4's paragraph rewritten from its touches to what was built,
+  the kernel's own grammar for the pin quoted from `pidfd_open(2)`,
+  `pidfd_send_signal(2)` and `proc_pid_stat(5)`,
+  the request and its four refusals named,
+  the seven controls and the two elsewhere,
+  the wait's third end and why it is stated rather than made,
+  the nine plantings and their logs,
+  the picks this round made with their costs,
+  what rounds 5 and 8 can stand on,
   and this entry.
