@@ -217,6 +217,26 @@ impl TheBoundAStreamRanOut {
     fn remember(&self) {
         self.ran_out.store(true, Ordering::Relaxed);
     }
+
+    /// What:
+    /// Forgets that this stream ran out the bound,
+    /// because it has taken bytes again.
+    /// Why:
+    /// The bound exists so a reader that stopped reading cannot hold a command that has finished its work;
+    /// a reader that takes bytes again is not that reader,
+    /// and a flag that never cleared dropped every line after the first stall in the same command,
+    /// including a final report written after the reader had drained twice
+    /// (the second-pass read of `0.2.7-alpha.23`,
+    /// L4:
+    /// the report promises that a reader which drains a full pipe delivers every line whole and in order).
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// tookWords(): void { this.ranOut = false; }
+    /// ```
+    fn took_words(&self) {
+        self.ran_out.store(false, Ordering::Relaxed);
+    }
 }
 
 /// What:
@@ -271,6 +291,9 @@ pub(crate) enum TheReasonAStreamTookNoMoreWords {
     },
     /// The stream took what it took and then answered "not now" for the whole bound.
     RanOutTheBound,
+    /// A write earlier in this command ran out the bound on this stream,
+    /// so this one made one attempt and left what it could not write.
+    RanOutTheBoundEarlier,
     /// The stream took none of the words and answered nothing at all.
     TookNothing,
 }
@@ -355,6 +378,31 @@ impl TheReportReachedTheStream {
             TheReportReachedTheStream::Whole => status_of_the_work,
             TheReportReachedTheStream::NotWhole => crate::constants::THE_REPORT_WAS_LOST_EXIT_CODE,
         };
+    }
+
+    /// What:
+    /// The answer for a report of which this answer is one part and `next` is the part written after it.
+    /// Why:
+    /// A report of several lines is whole only when every line arrived,
+    /// so a verb that prints one line per path must not let its last line decide for the ones before it:
+    /// a print whose first of two lines was lost ended 0 while it said so on standard error
+    /// (the second-pass read of `0.2.7-alpha.23`,
+    /// M1).
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// andTheLineAfter(next: TheReportReachedTheStream): TheReportReachedTheStream {
+    ///   return next === 'not-whole' ? 'not-whole' : this;
+    /// }
+    /// ```
+    pub fn and_the_line_after(
+        self,
+        next: TheReportReachedTheStream,
+    ) -> TheReportReachedTheStream {
+        if next == TheReportReachedTheStream::NotWhole {
+            return TheReportReachedTheStream::NotWhole;
+        }
+        return self;
     }
 }
 
@@ -634,6 +682,18 @@ fn the_line_about_a_report_the_stream_did_not_take(
             "the stream took nothing more for {} s",
             A_WAIT_FOR_A_STREAM_TO_TAKE_THE_BYTES.as_secs()
         ),
+        // What: a stream that spent its wait earlier in the command, so this write did not wait.
+        // Why: a line that said the stream "took nothing more for 1 s" about a write that made one attempt
+        //  named a wait that did not happen.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // RanOutTheBoundEarlier: `a write earlier in this command ran out the ${secs} s wait for room on this stream, so this one made one attempt and left what it could not write`
+        // ```
+        TheReasonAStreamTookNoMoreWords::RanOutTheBoundEarlier => format!(
+            "a write earlier in this command ran out the {} s wait for room on this stream, so this one made one attempt and left what it could not write",
+            A_WAIT_FOR_A_STREAM_TO_TAKE_THE_BYTES.as_secs()
+        ),
         TheReasonAStreamTookNoMoreWords::TookNothing => {
             "the stream took nothing and answered nothing".to_string()
         }
@@ -716,6 +776,15 @@ pub(crate) fn write_the_words(
             // if (answer === words.length - written) return;
             // ```
             Ok(count) if count > 0 => {
+                // What: the stream took bytes, so it is not the reader that stopped.
+                // Why: the one wait this stream has already spent must not decide for the rest of the command,
+                //  or a reader that drains and then stalls again loses every later line.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // ranOut.tookWords();
+                // ```
+                ran_out.took_words();
                 written += count;
             }
             // What: a stream that took nothing and answered nothing more to try.
@@ -762,7 +831,7 @@ pub(crate) fn write_the_words(
                     return Some(TheWordsAStreamLeftBehind {
                         taken: written,
                         of: words.len(),
-                        why: TheReasonAStreamTookNoMoreWords::RanOutTheBound,
+                        why: TheReasonAStreamTookNoMoreWords::RanOutTheBoundEarlier,
                     });
                 }
                 // What: the instant of this stream's first refusal within this write, kept from the first

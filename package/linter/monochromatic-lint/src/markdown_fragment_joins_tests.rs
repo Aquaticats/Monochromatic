@@ -22,6 +22,8 @@ use crate::edits::{
     FixClass,
     apply_fixes,
 };
+/// Import the paragraph fold the guards ask their break-point question of.
+use crate::markdown_paragraph_prose::ParagraphProse;
 /// Import the native parse,
 ///  because the join reads the rule's own tree to answer where a break lands.
 use crate::markdown_source::MarkdownSource;
@@ -68,23 +70,22 @@ fn paragraph_holding(
 fn joined(
     source: &str,
     fragments: &[usize],
-    indent_width: usize,
 ) -> String {
-    return joined_under_host(source, fragments, indent_width, 0);
+    return joined_under_host(source, fragments, 0);
 }
 
 /// Apply the answers as a host file of its own prefix width would show them.
 fn joined_under_host(
     source: &str,
     fragments: &[usize],
-    indent_width: usize,
     host_prefix_chars: usize,
 ) -> String {
     let context: MarkdownSource = parse(source).with_host_prefix_chars(host_prefix_chars);
     // Every fixture here holds one paragraph, and the first fragment names it.
     let paragraph: u32 = paragraph_holding(&context, fragments[0]);
+    let mut prose: ParagraphProse = ParagraphProse::new(&context, paragraph).expect("no cycle");
     let answers: Vec<Option<FragmentJoin>> =
-        fragment_joins(&context, paragraph, source.len(), fragments, indent_width);
+        fragment_joins(&context, &mut prose, paragraph, source.len(), fragments);
     let mut edits: Vec<Edit> = Vec::<Edit>::new();
     for answer in answers.into_iter().flatten() {
         edits.push(Edit {
@@ -100,6 +101,10 @@ fn joined_under_host(
     return apply_fixes(source, &[fix]).expect("apply").source;
 }
 
+/// The indent the deeper line of the irregular-indent fixture carries,
+///  which is the paragraph's first continuation indent plus four more columns.
+const DEEPER_INDENT: &str = "      ";
+
 /// The following word that makes a line holding this fragment as wide as it is asked to be,
 ///  counted as the join counts it: the fragment, one space and the word.
 fn following_word_of_width(width: usize) -> String {
@@ -114,7 +119,7 @@ fn a_fragment_the_old_wrap_cut_joins_the_clause_that_continues_it() {
     let source: &str = "Owns the record family, the\nmanaged lock's words, the finder.\n";
     let fragment: usize = fragment_at(source, "the\n");
     assert_eq!(
-        joined(source, &[fragment], 0),
+        joined(source, &[fragment]),
         "Owns the record family, the managed lock's words, the finder.\n"
     );
 }
@@ -126,17 +131,14 @@ fn a_fragment_ending_at_a_break_point_stays_on_its_line() {
     let source: &str = "The counts were\n4,\n5,\nheld,\nfor the pass.\n";
     for written in ["4,\n", "5,\n", "held,\n"] {
         assert_eq!(
-            joined(source, &[fragment_at(source, written)], 0),
+            joined(source, &[fragment_at(source, written)]),
             source,
             "{written}"
         );
     }
     // A closing delimiter moves the rule's break past it, so it counts as the same ending.
     let quoted: &str = "The counts were\n\"4.\"\nfor the pass.\n";
-    assert_eq!(
-        joined(quoted, &[fragment_at(quoted, "\"4.\"\n")], 0),
-        quoted
-    );
+    assert_eq!(joined(quoted, &[fragment_at(quoted, "\"4.\"\n")]), quoted);
 }
 
 /// A following line that opens a block carries a marker a whitespace-only fix may not delete.
@@ -149,7 +151,7 @@ fn a_following_line_that_opens_a_block_keeps_its_marker() {
         "Owns the record family, the\n```\nmanaged lock's words.\n",
     ] {
         assert_eq!(
-            joined(source, &[fragment_at(source, "the\n")], 0),
+            joined(source, &[fragment_at(source, "the\n")]),
             source,
             "{source}"
         );
@@ -168,7 +170,7 @@ fn a_marked_or_empty_line_is_not_a_fragment_to_join() {
         "Owns the record family, the\n",
     ] {
         assert_eq!(
-            joined(source, &[fragment_at(source, "the")], 0),
+            joined(source, &[fragment_at(source, "the")]),
             source,
             "{source:?}"
         );
@@ -182,12 +184,12 @@ fn a_join_that_would_pass_the_limit_is_declined() {
     let written: &str = &"x".repeat(JOINED_LINE_LIMIT);
     let source: String = format!("Owns the record family, the\n{written}\n");
     assert_eq!(
-        joined(source.as_str(), &[fragment_at(source.as_str(), "the\n")], 0),
+        joined(source.as_str(), &[fragment_at(source.as_str(), "the\n")]),
         source
     );
     let short: String = format!("Owns the record family, the\n{}\n", "x".repeat(3));
     assert_ne!(
-        joined(short.as_str(), &[fragment_at(short.as_str(), "the\n")], 0),
+        joined(short.as_str(), &[fragment_at(short.as_str(), "the\n")]),
         short
     );
 }
@@ -203,8 +205,7 @@ fn a_joined_line_exactly_at_the_limit_is_declined() {
     assert_eq!(
         joined(
             at_limit.as_str(),
-            &[fragment_at(at_limit.as_str(), "the\n")],
-            0
+            &[fragment_at(at_limit.as_str(), "the\n")]
         ),
         at_limit
     );
@@ -213,33 +214,64 @@ fn a_joined_line_exactly_at_the_limit_is_declined() {
         following_word_of_width(JOINED_LINE_LIMIT - 1)
     );
     assert_ne!(
-        joined(under.as_str(), &[fragment_at(under.as_str(), "the\n")], 0),
+        joined(under.as_str(), &[fragment_at(under.as_str(), "the\n")]),
         under
     );
 }
 
 /// The indent the fix writes is part of the width,
-///  so a line the same length would pass at column zero passes this limit only by that indent.
+///  so a line the same length at the limit's own edge passes only by that indent.
 #[test]
-fn the_indent_the_fix_writes_is_part_of_the_width() {
+fn the_indent_a_line_carries_is_part_of_the_width() {
+    // A list item whose paragraph begins two columns in, which is where a joined line begins.
     let at_limit: String = format!(
-        "Owns the record family, the\n{}\n",
-        following_word_of_width(JOINED_LINE_LIMIT - 1)
+        "- Owns the record family, the\n  {}\n",
+        following_word_of_width(JOINED_LINE_LIMIT - 2)
     );
     assert_eq!(
         joined(
             at_limit.as_str(),
-            &[fragment_at(at_limit.as_str(), "the\n")],
-            1
+            &[fragment_at(at_limit.as_str(), "the\n")]
         ),
         at_limit
     );
     let under: String = format!(
-        "Owns the record family, the\n{}\n",
-        following_word_of_width(JOINED_LINE_LIMIT - 2)
+        "- Owns the record family, the\n  {}\n",
+        following_word_of_width(JOINED_LINE_LIMIT - 3)
     );
     assert_ne!(
-        joined(under.as_str(), &[fragment_at(under.as_str(), "the\n")], 1),
+        joined(under.as_str(), &[fragment_at(under.as_str(), "the\n")]),
+        under
+    );
+}
+
+/// A line indented deeper than the paragraph's first continuation keeps its own column in the bound,
+///  so a join whose line reaches the limit at that depth is declined.
+/// The fixture is the shape the second-pass read measured on `deeper2.md`:
+/// a list item whose second line is indented two columns and whose third and fourth are indented six,
+/// and the joined line of the third and fourth reaches exactly the limit.
+#[test]
+fn a_line_indented_deeper_than_the_first_continuation_is_measured_at_its_own_column() {
+    // The deeper line's own six columns, the space the join writes, and the following line.
+    let column: usize = DEEPER_INDENT.len();
+    let following: usize = "tail words".len();
+    let previous: String = "y".repeat(JOINED_LINE_LIMIT - column - 1 - following);
+    let deeper: String = format!(
+        "- first line words\n  {}\n{DEEPER_INDENT}{previous}\n{DEEPER_INDENT}tail words\n",
+        "second line words"
+    );
+    // The fragment is the deeper line itself, and the join would put `tail words` on it.
+    assert_eq!(
+        joined(deeper.as_str(), &[fragment_at(deeper.as_str(), "yyy")]),
+        deeper
+    );
+    // The positive control: one character less and the same join is offered.
+    let under: String = format!(
+        "- first line words\n  second line words\n{DEEPER_INDENT}{}\n{DEEPER_INDENT}tail words\n",
+        "y".repeat(JOINED_LINE_LIMIT - column - 1 - following - 1)
+    );
+    assert_ne!(
+        joined(under.as_str(), &[fragment_at(under.as_str(), "yyy")]),
         under
     );
 }
@@ -258,7 +290,6 @@ fn the_host_prefix_is_part_of_the_width() {
         joined_under_host(
             at_limit.as_str(),
             &[fragment_at(at_limit.as_str(), "the\n")],
-            0,
             host_prefix_chars
         ),
         at_limit
@@ -271,7 +302,6 @@ fn the_host_prefix_is_part_of_the_width() {
         joined_under_host(
             under.as_str(),
             &[fragment_at(under.as_str(), "the\n")],
-            0,
             host_prefix_chars
         ),
         under
@@ -287,14 +317,15 @@ fn two_fragments_ending_at_one_line_ending_give_one_join() {
     let fragments: [usize; 2] = [fragment_at(source, "x, y\n"), fragment_at(source, "y\n")];
     let context: MarkdownSource = parse(source);
     let paragraph: u32 = paragraph_holding(&context, fragments[0]);
+    let mut prose: ParagraphProse = ParagraphProse::new(&context, paragraph).expect("no cycle");
     let answers: Vec<Option<FragmentJoin>> =
-        fragment_joins(&context, paragraph, source.len(), &fragments, 0);
+        fragment_joins(&context, &mut prose, paragraph, source.len(), &fragments);
     assert_eq!(answers.len(), 2);
     let first: &FragmentJoin = answers[0].as_ref().expect("the first fragment joins");
     assert!(answers[1].is_none(), "one line ending takes one join");
     assert_eq!(&source[first.start..first.end], "\n");
     assert_eq!(
-        joined(source, &fragments, 0),
+        joined(source, &fragments),
         "clause one, x, y next line here.\n"
     );
 }
@@ -317,7 +348,7 @@ fn an_emphasis_closed_break_point_ends_its_line() {
     ] {
         let source: String = format!("One two, {written}four five.\n");
         let fragment: usize = fragment_at(source.as_str(), written);
-        assert_eq!(joined(source.as_str(), &[fragment], 0), source, "{written}");
+        assert_eq!(joined(source.as_str(), &[fragment]), source, "{written}");
     }
 }
 
@@ -327,12 +358,12 @@ fn an_emphasis_closed_break_point_ends_its_line() {
 fn two_words_are_a_fragment_and_three_are_a_clause() {
     let two: &str = "Owns the record family, two words\nmanaged lock's words and the finder.\n";
     assert_eq!(
-        joined(two, &[fragment_at(two, "two words\n")], 0),
+        joined(two, &[fragment_at(two, "two words\n")]),
         "Owns the record family, two words managed lock's words and the finder.\n"
     );
     let three: &str = "Owns the record family, three whole words\nmanaged lock's words.\n";
     assert_eq!(
-        joined(three, &[fragment_at(three, "three whole words\n")], 0),
+        joined(three, &[fragment_at(three, "three whole words\n")]),
         three
     );
 }
@@ -343,7 +374,7 @@ fn two_words_are_a_fragment_and_three_are_a_clause() {
 fn one_trailing_space_still_joins() {
     let source: &str = "Owns the record family, the \nmanaged lock's words.\n";
     assert_eq!(
-        joined(source, &[fragment_at(source, "the \n")], 0),
+        joined(source, &[fragment_at(source, "the \n")]),
         "Owns the record family, the managed lock's words.\n"
     );
 }
@@ -358,13 +389,19 @@ fn each_answer_belongs_to_its_fragment_and_crlf_is_removed_whole() {
     let second: usize = fragment_at(&source[first + 1..], "the\r") + first + 1;
     let context: MarkdownSource = parse(source);
     let paragraph: u32 = paragraph_holding(&context, first);
-    let answers: Vec<Option<FragmentJoin>> =
-        fragment_joins(&context, paragraph, source.len(), &[first, second], 0);
+    let mut prose: ParagraphProse = ParagraphProse::new(&context, paragraph).expect("no cycle");
+    let answers: Vec<Option<FragmentJoin>> = fragment_joins(
+        &context,
+        &mut prose,
+        paragraph,
+        source.len(),
+        &[first, second],
+    );
     assert_eq!(answers.len(), 2);
     let joined_first: &FragmentJoin = answers[0].as_ref().expect("the first fragment joins");
     assert_eq!(&source[joined_first.start..joined_first.end], "\r\n");
     assert_eq!(
-        joined(source, &[first, second], 0),
+        joined(source, &[first, second]),
         "One clause, the next clause here\r\nand the rest, the last clause.\r\n"
     );
 }
@@ -385,7 +422,7 @@ fn a_delimiter_that_closes_nothing_leaves_the_fragment_joinable() {
     ] {
         let source: String = format!("One two, {written}\nfour five.\n");
         assert_eq!(
-            joined(source.as_str(), &[fragment_at(source.as_str(), written)], 0),
+            joined(source.as_str(), &[fragment_at(source.as_str(), written)]),
             format!("One two, {written} four five.\n"),
             "{written}"
         );
