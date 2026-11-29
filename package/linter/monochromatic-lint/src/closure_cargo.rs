@@ -72,6 +72,13 @@ pub const DYLINT_FLAGS: &str = "-W avoidable_closure -W unfulfilled_lint_expecta
 ///  `cargo` or `rustc` carries `0` in this variable:
 ///  a toolchain the machine lacks is then a state the linter reports,
 ///  never a download it starts.
+///  The variable stops more than a missing toolchain:
+///  rustup also adds the components and targets that a toolchain file lists,
+///  when the toolchain itself is installed,
+///  and the `dylint` crate's `internal/src/rustup.rs` starts its own `rustup show active-toolchain` (line 39) and
+///  `rustup which rustc` (line 63) below `cargo dylint`,
+///  so those inherit it too.
+///  A toolchain that lacks a listed component is therefore reported by the build and never completed.
 ///  Two releases differ from that sentence and the tests run on current releases only:
 ///  1.28.0 never installs from `show`
 ///  (`src/cli/rustup_mode.rs`,

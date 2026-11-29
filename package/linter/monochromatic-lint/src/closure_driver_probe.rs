@@ -380,11 +380,11 @@ fn quote_answer(stderr: &str) -> String {
 ///  whose message a failed `show active-toolchain` carries),
 ///  and each was captured from the installed rustup with a scratch home:
 ///  `override toolchain '<name>' is not installed: the toolchain file at '<path>' specifies an uninstalled toolchain`
-///  (`doc/closure-check-a-run-that-checked-nothing-2026-11-28/arm-a-before/active-toolchain.txt`),
-///  `custom toolchain '<name>' specified in override file '<path>' is not installed` (`src/config.rs`),
+///  (`doc/closure-check-a-run-that-checked-nothing-2026-11-28/arm-a-before/active-toolchain.txt`; the phrase is built at
+///  `src/toolchain.rs:100`),
+///  `custom toolchain '<name>' specified in override file '<path>' is not installed` (`src/config.rs:722`),
 ///  and `the default toolchain does not describe an installed toolchain`
-///  (`src/toolchain.rs`,
-/// `ActiveSource::Default`).
+///  (`src/toolchain.rs:104`).
 ///  A failure that merely holds the words,
 ///  such as a path with `is not installed` in it,
 ///  names no kind at all and stays a check that could not be made.
@@ -394,7 +394,7 @@ fn quote_answer(stderr: &str) -> String {
 /// function uninstalledToolchain(answer: string): Uninstalled | undefined;
 /// ```
 fn uninstalled_toolchain(answer: &str) -> Option<Uninstalled> {
-    if answer.contains("custom toolchain '") && answer.contains("is not installed") {
+    if answer.contains("specified in override file") && answer.contains("is not installed") {
         return Some(Uninstalled::Custom(String::from(answer)));
     }
     if answer.contains("does not describe an installed toolchain") {
