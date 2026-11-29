@@ -2801,14 +2801,20 @@ With `--force`,
 a removal may end the holders other than the caller and its session,
 once the owed measurement shows it works,
 and that is not this release:
-its waits ship with no value.
+its waits have values and nothing arms them,
+and the one caller of its own table is a door no removal reaches yet
+(`src/native/worktree_clone_forced_removal/the_holders_a_force_ends.rs`:
+the removal's folder may not use this one,
+because this one already uses the removal's folder for its plan's shapes,
+and the crate's folder-uses rule allows a round to remove a use,
+and never to add one).
 What it never ends is the caller's session and every ancestor of the command up to the first process:
 a holder there refuses the removal in both arms,
 and with `--force` the word it answers is `caller-protected-holds`.
 `--force` is refused outright when the command's parent is the service manager,
 or when its session was started by it.
-Every ending is gated by the evidence the probe rounds recorded and by waits that ship with no value,
-so a kind of holder the evidence does not show is identified and refused,
+Every ending is gated by the evidence the probe rounds recorded,
+so a kind of holder the evidence does not show is identified and named as owed,
 never ended.
 No sentence of this release offers `--force`.
 A locked holder,

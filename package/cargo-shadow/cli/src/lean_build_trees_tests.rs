@@ -20,6 +20,7 @@
 use std::{
     collections::HashSet,
     fs,
+    os::unix::fs::symlink,
     path::{
         Path,
         PathBuf,
@@ -28,7 +29,7 @@ use std::{
 };
 
 use crate::lean_build_trees::{
-    LEAD_BYTES,
+    DEPENDENCY_FILE_BYTES,
     SourceScopes,
     Tree,
     TreeKind,
@@ -36,18 +37,20 @@ use crate::lean_build_trees::{
     list_trees,
     workspace_of,
 };
-use crate::lean_keyed_folder::workspace_key;
+use crate::lean_identity::Deadline;
 use crate::lean_idle_trees::{
     IdlePolicy,
+    KeepCause,
     TreeOutcome,
     TreeVerdict,
     collect_idle_trees,
 };
-use crate::lean_identity::Deadline;
+use crate::lean_keyed_folder::workspace_key;
 use crate::lean_test_support::{
     DAY,
     NOW,
     age_everything,
+    make_profile,
     make_tree,
     real_environment,
 };
@@ -64,6 +67,19 @@ const POLICY: IdlePolicy = IdlePolicy {
     idle_seconds: IDLE,
     unidentified_idle_seconds: UNIDENTIFIED_IDLE,
 };
+
+/// What:
+/// `fn deadline() -> Deadline` is the read's bound on time for these fixtures: long enough that no control meets it by accident.
+/// Why:
+/// The reader is handed the pass's deadline, and a control of a read the deadline stopped makes one of its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const deadline = (): Deadline => Deadline.after(120);
+/// ```
+fn deadline() -> Deadline {
+    return Deadline::after(Duration::from_secs(120));
+}
 
 /// What:
 /// `fn fixture_scopes(base: &Path) -> SourceScopes` is where a fixture's sources can lie:
@@ -115,7 +131,7 @@ fn workspace_at(
     base: &Path,
     path: &Path,
 ) -> Workspace {
-    return workspace_of(&tree_at(path), &fixture_scopes(base));
+    return workspace_of(&tree_at(path), &fixture_scopes(base), &deadline());
 }
 
 /// What:
@@ -164,6 +180,80 @@ fn written(
     text: &str,
 ) {
     fs::write(path, text).expect("dependency information");
+}
+
+/// What:
+/// `fn unit_dependency_file(profile: &Path, package: &str) -> PathBuf` makes one unit's `out` directory inside the profile
+/// directory it is given and answers the dependency-information file it holds.
+/// Why:
+/// `dependency_file` always writes into the `debug` profile, and a control of a second profile directory needs its file inside
+/// that second directory.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const unitDependencyFile = (profile: string, pkg: string): string => { const out = join(profile, 'build', pkg, '00000000000000bb', 'out'); mkdirSync(out, { recursive: true }); return join(out, `${pkg}.d`); }
+/// ```
+fn unit_dependency_file(
+    profile: &Path,
+    package: &str,
+) -> PathBuf {
+    let out: PathBuf = profile
+        .join("build")
+        .join(package)
+        .join("00000000000000bb")
+        .join("out");
+    fs::create_dir_all(&out).expect("out directory");
+    return out.join(format!("{package}.d"));
+}
+
+/// What:
+/// `fn deps_file(profile: &Path, name: &str) -> PathBuf` is the dependency-information file one unit of a profile directory's
+/// `deps` folder holds.
+/// Why:
+/// A tree built by an older Cargo keeps one `.d` file beside its artifacts for each unit, and a `deps` folder holds hundreds of
+/// them, which is the shape the cap was measured on.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const depsFile = (profile: string, name: string): string => join(profile, 'deps', `${name}.d`);
+/// ```
+fn deps_file(
+    profile: &Path,
+    name: &str,
+) -> PathBuf {
+    fs::create_dir_all(profile.join("deps")).expect("deps directory");
+    return profile.join("deps").join(format!("{name}.d"));
+}
+
+/// What:
+/// `fn deps_head(profile: &Path, name: &str) -> String` is the head of the rule a `deps` file holds: the artifact the rule writes.
+/// Why:
+/// A rule's head is an output of the tree and never a source, so a fixture that puts one there shows a reader that takes it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const depsHead = (profile: string, name: string): string => join(profile, 'deps', name);
+/// ```
+fn deps_head(
+    profile: &Path,
+    name: &str,
+) -> String {
+    return profile.join("deps").join(name).display().to_string();
+}
+
+/// What:
+/// `fn make_source(path: &Path) -> PathBuf` makes a source file that exists and answers its path.
+/// Why:
+/// A lead to a file that is there keeps the tree, so a control of a live lead needs the file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const makeSource = (path: string): string => { mkdirSync(dirname(path), { recursive: true }); writeFileSync(path, ''); return path; };
+/// ```
+fn make_source(path: &Path) -> PathBuf {
+    fs::create_dir_all(path.parent().expect("source directory")).expect("source directory");
+    fs::write(path, b"").expect("source");
+    return path.to_path_buf();
 }
 
 /// What:
@@ -290,7 +380,8 @@ fn registry_source(
         .join(name)
         .join("src")
         .join("lib.rs");
-    fs::create_dir_all(source.parent().expect("source directory")).expect("registry source directory");
+    fs::create_dir_all(source.parent().expect("source directory"))
+        .expect("registry source directory");
     fs::write(&source, b"").expect("registry source");
     return source;
 }
@@ -326,7 +417,10 @@ fn copied_trees_dependency_file(
     registry: &Path,
 ) -> String {
     let unit: &str = "anstream/29efc37809d10bfd";
-    let dep_info: String = format!("{}/debug/build/{unit}/out/anstream-29efc37809d10bfd.d", tree.display());
+    let dep_info: String = format!(
+        "{}/debug/build/{unit}/out/anstream-29efc37809d10bfd.d",
+        tree.display()
+    );
     let rmeta: String = format!(
         "{}/debug/build/{unit}/out/libanstream-29efc37809d10bfd.rmeta",
         copied_from.display()
@@ -365,14 +459,20 @@ fn copied_trees_out_dir_file(
     tree: &Path,
     registry: &Path,
 ) -> String {
-    let out_dir: String = format!("{}/debug/build/serde_core/71ee63e2cba13ab5/out", copied_from.display());
+    let out_dir: String = format!(
+        "{}/debug/build/serde_core/71ee63e2cba13ab5/out",
+        copied_from.display()
+    );
     let dep_info: String = format!(
         "{}/debug/build/serde_core/746f96b46072504d/out/serde_core-746f96b46072504d.d",
         tree.display()
     );
     let source: String = registry.display().to_string();
     let mut text: String = String::new();
-    text.push_str(&rule(&dep_info, &[&source, &format!("{out_dir}/private.rs")]));
+    text.push_str(&rule(
+        &dep_info,
+        &[&source, &format!("{out_dir}/private.rs")],
+    ));
     text.push_str(&empty_rule(&source));
     text.push_str(&format!("# env-dep:OUT_DIR={out_dir}\n"));
     return text;
@@ -416,8 +516,11 @@ fn ledger(
 ) {
     fs::write(
         tree.join(".cargo-shadow-workspace"),
-        format!("{}
-", root.display()),
+        format!(
+            "{}
+",
+            root.display()
+        ),
     )
     .expect("the ledger");
 }
@@ -442,6 +545,7 @@ fn keyed_at(
             kind: TreeKind::Keyed(String::from(toolchain)),
         },
         &fixture_scopes(base),
+        &deadline(),
     );
 }
 
@@ -455,7 +559,10 @@ fn a_ledger_written_for_another_workspace_is_no_record_of_a_keyed_folder() {
     // A folder keyed for the live workspace holding a ledger copied from a gone one: the name and the record disagree.
     let folder: PathBuf = keyed_folder(&base, "nightly-2026-11-16", &live);
     ledger(&folder, &gone);
-    assert_eq!(keyed_at(&base, &folder, "nightly-2026-11-16"), Workspace::Unidentified);
+    assert_eq!(
+        keyed_at(&base, &folder, "nightly-2026-11-16"),
+        Workspace::Unidentified
+    );
     // The control: a folder keyed for the gone workspace holding its own record is believed, and the tree is removable.
     let named: PathBuf = keyed_folder(&base, "nightly-2026-11-16", &gone);
     ledger(&named, &gone);
@@ -496,7 +603,13 @@ fn a_registry_source_under_a_cargo_home_that_is_not_the_default_is_no_lead() {
         &rule(&head, &[&collected_away.display().to_string()]),
     );
     // The fixture's registry is the default one, so a source under another cargo home was read as a workspace source.
-    assert_eq!(workspace_at(&base, &tree), Workspace::Lead { source: collected_away.clone(), file: dependency_file(&tree, "alpha") });
+    assert_eq!(
+        workspace_at(&base, &tree),
+        Workspace::Lead {
+            source: collected_away.clone(),
+            file: dependency_file(&tree, "alpha")
+        }
+    );
     // What: `SourceScopes::new(&base, &elsewhere)` is the scopes of a run whose CARGO_HOME is that other folder.
     // Why: The run was given that cargo home, and the registry under it is the registry whose sources Cargo deletes.
     //
@@ -506,7 +619,7 @@ fn a_registry_source_under_a_cargo_home_that_is_not_the_default_is_no_lead() {
     // ```
     let scopes: SourceScopes = SourceScopes::new(&base, &elsewhere);
     assert_eq!(
-        workspace_of(&tree_at(&tree), &scopes),
+        workspace_of(&tree_at(&tree), &scopes, &deadline()),
         Workspace::Unidentified,
         "a registry source under this run's cargo home is no lead"
     );
@@ -544,7 +657,8 @@ fn a_prerequisite_under_the_build_base_is_no_lead_whether_or_not_it_exists() {
         .join("71ee63e2cba13ab5")
         .join("out")
         .join("private.rs");
-    fs::create_dir_all(private.parent().expect("the origin's output directory")).expect("out directory");
+    fs::create_dir_all(private.parent().expect("the origin's output directory"))
+        .expect("out directory");
     fs::write(&private, b"").expect("the file the build wrote");
     written(
         &dependency_file(&with_the_file, "serde_core"),
@@ -555,8 +669,8 @@ fn a_prerequisite_under_the_build_base_is_no_lead_whether_or_not_it_exists() {
         &copied_trees_out_dir_file(&origin, &without_the_file, &registry),
     );
     // What: `fs::remove_file` takes the origin's `OUT_DIR` file away before the copy is judged.
-    // Why: The 24-hour cleanup of the build folder deletes exactly that file without removing the origin tree, and the copy
-    // must not read its absence as its own abandonment.
+    // Why: A deletion inside the build folder takes exactly that file without removing the origin tree, and the copy must not read
+    // its absence as its own abandonment.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -565,16 +679,24 @@ fn a_prerequisite_under_the_build_base_is_no_lead_whether_or_not_it_exists() {
     fs::remove_file(&private).expect("remove the origin's file");
     // A prerequisite under the base names a build output and never a workspace source, so neither copy is identified by it.
     assert_eq!(workspace_at(&base, &with_the_file), Workspace::Unidentified);
-    assert_eq!(workspace_at(&base, &without_the_file), Workspace::Unidentified);
+    assert_eq!(
+        workspace_at(&base, &without_the_file),
+        Workspace::Unidentified
+    );
 }
 
 #[test]
-fn a_copy_whose_only_prerequisite_was_its_origin_is_kept_at_ten_days_and_goes_by_the_unidentified_period() {
+fn a_copy_whose_only_prerequisite_was_its_origin_is_kept_at_ten_days_and_goes_by_the_unidentified_period()
+ {
     let root = scratch();
     let base: PathBuf = root.path().join("base");
     let registry: PathBuf = registry_source(root.path(), "serde_core-1.0.0");
     // The origin is a tree whose workspace is gone, so a pass removes it seven days after its last write.
-    let origin: PathBuf = make_tree(&base, "ab/00000000000034", Some(&root.path().join("gone-origin")));
+    let origin: PathBuf = make_tree(
+        &base,
+        "ab/00000000000034",
+        Some(&root.path().join("gone-origin")),
+    );
     let copy: PathBuf = make_tree(&base, "ab/00000000000035", None);
     written(
         &dependency_file(&copy, "serde_core"),
@@ -620,7 +742,10 @@ fn a_prerequisite_with_a_tab_or_a_no_break_space_names_the_file_that_holds_it() 
         // ```ts
         // writeFileSync(file, rule(head, [String(source)]));
         // ```
-        written(&dependency_file(&tree, "alpha"), &rule(&head, &[&source.display().to_string()]));
+        written(
+            &dependency_file(&tree, "alpha"),
+            &rule(&head, &[&source.display().to_string()]),
+        );
         age_everything(&tree, NOW - 60 * DAY);
         assert_eq!(
             workspace_at(&base, &tree),
@@ -647,7 +772,12 @@ fn a_prerequisite_whose_last_character_is_a_backslash_names_the_file_that_holds_
     fs::create_dir_all(&named).expect("the directory");
     let source: PathBuf = named.join("name\\");
     fs::write(&source, b"").expect("the source");
-    let plain: PathBuf = root.path().join("sources").join("plain").join("src").join("lib.rs");
+    let plain: PathBuf = root
+        .path()
+        .join("sources")
+        .join("plain")
+        .join("src")
+        .join("lib.rs");
     fs::create_dir_all(plain.parent().expect("source directory")).expect("source directory");
     fs::write(&plain, b"").expect("the source");
     let head: String = format!("{}/alpha.d", tree.display());
@@ -684,14 +814,13 @@ fn a_lead_that_exists_keeps_the_tree_whichever_file_the_file_system_lists_first(
     for (key, gone_first) in [("00000000000044", true), ("00000000000045", false)] {
         let tree: PathBuf = make_tree(&base, &format!("ab/{key}"), None);
         for (package, gone_here) in [("alpha", gone_first), ("beta", !gone_first)] {
-            let source: &Path = if gone_here {
-                &gone
-            } else {
-                &existing
-            };
+            let source: &Path = if gone_here { &gone } else { &existing };
             written(
                 &dependency_file(&tree, package),
-                &rule(&format!("{}/{}", tree.display(), package), &[&source.display().to_string()]),
+                &rule(
+                    &format!("{}/{}", tree.display(), package),
+                    &[&source.display().to_string()],
+                ),
             );
         }
         age_everything(&tree, NOW - 60 * DAY);
@@ -717,7 +846,10 @@ fn a_tree_whose_every_lead_is_gone_is_removed_so_the_controls_above_can_see_a_re
     for package in ["alpha", "beta"] {
         written(
             &dependency_file(&tree, package),
-            &rule(&format!("{}/{}", tree.display(), package), &[&gone.display().to_string()]),
+            &rule(
+                &format!("{}/{}", tree.display(), package),
+                &[&gone.display().to_string()],
+            ),
         );
     }
     age_everything(&tree, NOW - 60 * DAY);
@@ -768,7 +900,11 @@ fn a_prerequisite_with_an_escaped_space_names_one_path_that_holds_the_space() {
     let root = scratch();
     let base: PathBuf = root.path().join("base");
     let tree: PathBuf = make_tree(&base, "ab/00000000000023", None);
-    let source: PathBuf = root.path().join("a spaced crate").join("src").join("lib.rs");
+    let source: PathBuf = root
+        .path()
+        .join("a spaced crate")
+        .join("src")
+        .join("lib.rs");
     fs::create_dir_all(source.parent().expect("source directory")).expect("source directory");
     fs::write(&source, b"").expect("source");
     // What: `source.display()` is the path with a space in it; `escaped` is that space written the way both producers write
@@ -793,28 +929,461 @@ fn a_prerequisite_with_an_escaped_space_names_one_path_that_holds_the_space() {
 }
 
 #[test]
-fn a_prerequisite_the_read_cut_in_two_is_no_lead() {
+fn a_prerequisite_longer_than_any_real_path_is_read_whole_and_named() {
     let root = scratch();
     let base: PathBuf = root.path().join("base");
-
-    // One path longer than the read: whatever the read keeps of it is a prefix of a path, not a path.
+    // One rule whose only prerequisite is longer than the 4096 bytes the reader used to stop at, so a reader that stops there
+    // keeps a prefix of a path and answers a name no file system holds.
     let long: PathBuf = make_tree(&base, "ab/00000000000024", None);
+    let named: PathBuf = root.path().join("gone").join("z".repeat(6_000));
+    let file: PathBuf = dependency_file(&long, "alpha");
     written(
-        &dependency_file(&long, "alpha"),
-        &format!("{}/alpha.d: /gone/{}\n", long.display(), "z".repeat(6_000)),
+        &file,
+        &rule(
+            &format!("{}/alpha.d", long.display()),
+            &[&named.display().to_string()],
+        ),
     );
-    assert_eq!(workspace_at(&base, &long), Workspace::Unidentified);
+    // What: the whole prerequisite comes back, and it is the one the file names, not a prefix of it.
+    // Why: a lead read from part of a path decides nothing about the tree, and a reader that stops at a byte count is the shape
+    // that removed the two trees the alpha.21 read replayed (Medium 1 of that read).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // assert.deepEqual(workspaceAt(base, long), { lead: { source: named, file } });
+    // ```
+    assert_eq!(
+        workspace_at(&base, &long),
+        Workspace::Lead {
+            source: named,
+            file,
+        }
+    );
+}
 
-    // The read ends just after the escape of a space, so the token it leaves ends in the backslash:
-    // what is left of that path is a fragment, and a fragment names nothing.
-    let cut: PathBuf = make_tree(&base, "ab/00000000000025", None);
-    let opening: String = format!("{}/alpha.d: /gone/", cut.display());
-    let filler: usize = LEAD_BYTES - opening.len() - 2;
-    written(
-        &dependency_file(&cut, "alpha"),
-        &format!("{opening}{}\\ rest.rs\n", "a".repeat(filler)),
+#[test]
+fn a_dependency_file_longer_than_the_read_keeps_the_tree_and_the_line_says_which_file_and_why() {
+    let root = scratch();
+    let base: PathBuf = root.path().join("base");
+    let tree: PathBuf = make_tree(&base, "ab/00000000000025", None);
+    let file: PathBuf = dependency_file(&tree, "alpha");
+    // A file one byte past the read's bound: the rules after that byte are never read, so the tree is kept as one whose
+    // dependency information could not be read whole.
+    let gone: PathBuf = root.path().join("gone").join("lib.rs");
+    let head: String = format!("{}/alpha.d", tree.display());
+    let mut text: String = rule(&head, &[&gone.display().to_string()]);
+    text.push_str(&"x".repeat(DEPENDENCY_FILE_BYTES));
+    written(&file, &text);
+    match workspace_at(&base, &tree) {
+        Workspace::Unread {
+            file: shown,
+            why,
+        } => {
+            assert_eq!(shown, file);
+            assert!(why.contains("longer than"), "{why}");
+        }
+        other => panic!("{other:?}"),
+    }
+    age_everything(&tree, NOW - 60 * DAY);
+    let (outcomes, log) = collected(&base);
+    let why: String = match verdict_for(&outcomes, &tree) {
+        TreeVerdict::Keep(kept) => {
+            assert_eq!(kept.cause, KeepCause::UnreadInformation);
+            kept.why.clone()
+        }
+        other => panic!("{other:?}"),
+    };
+    // The line names the file and says why it was not read, so a person can look at the file rather than at the tree.
+    assert!(why.contains(&format!("{file:?}")), "{why}");
+    assert!(why.contains("longer than"), "{why}");
+    assert!(
+        log.iter().all(|line| {
+            return !line.starts_with("would remove tree ");
+        }),
+        "{log:?}"
     );
-    assert_eq!(workspace_at(&base, &cut), Workspace::Unidentified);
+}
+
+#[test]
+fn a_dependency_file_that_is_not_a_regular_file_keeps_the_tree() {
+    let root = scratch();
+    let base: PathBuf = root.path().join("base");
+    let tree: PathBuf = make_tree(&base, "ab/0000000000002a", None);
+    let file: PathBuf = dependency_file(&tree, "alpha");
+    let gone: PathBuf = root.path().join("gone").join("lib.rs");
+    written(
+        &file,
+        &rule(
+            &format!("{}/alpha.d", tree.display()),
+            &[&gone.display().to_string()],
+        ),
+    );
+    // A directory where the file was: the reader opens without waiting and takes a regular file only, so this is a file it cannot
+    // read, and the tree is kept rather than judged on the rules of the other files.
+    fs::remove_file(&file).expect("take the file away");
+    fs::create_dir(&file).expect("a directory where the file was");
+    match workspace_at(&base, &tree) {
+        Workspace::Unread {
+            file: shown,
+            why,
+        } => {
+            assert_eq!(shown, file);
+            assert!(why.contains("regular file"), "{why}");
+        }
+        other => panic!("{other:?}"),
+    }
+    age_everything(&tree, NOW - 60 * DAY);
+    let (outcomes, _) = collected(&base);
+    assert!(
+        matches!(verdict_for(&outcomes, &tree), TreeVerdict::Keep(_)),
+        "{outcomes:?}"
+    );
+}
+
+#[test]
+fn an_existing_lead_in_the_301st_file_of_a_deps_folder_keeps_the_tree() {
+    let root = scratch();
+    let base: PathBuf = root.path().join("base");
+    let tree: PathBuf = make_tree(&base, "ab/0000000000002b", None);
+    let profile: PathBuf = tree.join("debug");
+    let existing: PathBuf = make_source(&root.path().join("live").join("src").join("lib.rs"));
+    let gone: PathBuf = root.path().join("deleted").join("src").join("lib.rs");
+    // Seven hundred files in one `deps` folder, the largest count the alpha.21 read staged: every file names a source that is gone
+    // except the three hundred and first in sorted order, which names the one that is there.
+    for index in 0..700 {
+        let name: String = format!("a{index:03}");
+        let listed: &Path = if index == 300 { &existing } else { &gone };
+        written(
+            &deps_file(&profile, &name),
+            &rule(
+                &deps_head(&profile, &name),
+                &[&listed.display().to_string()],
+            ),
+        );
+    }
+    // What: `lead_files` sorts, so the file that names the existing source is three hundred and one files into the reader; a
+    // reader that stops at 300 of them answers a gone source.
+    // Why: the released reader took the first 300 entries of a listing the file system ordered, so which files it read was the
+    // file system's answer; the control is on the sorted order, which is the order a person can check.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // assert.deepEqual(workspaceAt(base, tree), { lead: { source: existing, file: depsFile('a300') } });
+    // ```
+    assert_eq!(
+        workspace_at(&base, &tree),
+        Workspace::Lead {
+            source: existing,
+            file: deps_file(&profile, "a300"),
+        }
+    );
+    age_everything(&tree, NOW - 60 * DAY);
+    let (outcomes, _) = collected(&base);
+    assert!(
+        matches!(verdict_for(&outcomes, &tree), TreeVerdict::Keep(_)),
+        "{outcomes:?}"
+    );
+}
+
+#[test]
+fn an_existing_lead_in_the_last_of_seven_hundred_files_keeps_the_tree() {
+    let root = scratch();
+    let base: PathBuf = root.path().join("base");
+    let tree: PathBuf = make_tree(&base, "ab/0000000000002c", None);
+    let profile: PathBuf = tree.join("debug");
+    let existing: PathBuf = make_source(&root.path().join("live").join("src").join("lib.rs"));
+    let gone: PathBuf = root.path().join("deleted").join("src").join("lib.rs");
+    for index in 0..700 {
+        let name: String = format!("a{index:03}");
+        let listed: &Path = if index == 699 { &existing } else { &gone };
+        written(
+            &deps_file(&profile, &name),
+            &rule(
+                &deps_head(&profile, &name),
+                &[&listed.display().to_string()],
+            ),
+        );
+    }
+    // The one existing lead is the last file of the tree: a reader that stops at any count short of all of them answers a gone
+    // source and removes a live tree.
+    assert_eq!(
+        workspace_at(&base, &tree),
+        Workspace::Lead {
+            source: existing,
+            file: deps_file(&profile, "a699"),
+        }
+    );
+    age_everything(&tree, NOW - 60 * DAY);
+    let (outcomes, _) = collected(&base);
+    assert!(
+        matches!(verdict_for(&outcomes, &tree), TreeVerdict::Keep(_)),
+        "{outcomes:?}"
+    );
+}
+
+#[test]
+fn four_identical_trees_with_seven_hundred_files_get_one_verdict() {
+    let root = scratch();
+    let base: PathBuf = root.path().join("base");
+    let existing: PathBuf = make_source(&root.path().join("live").join("src").join("lib.rs"));
+    let gone: PathBuf = root.path().join("deleted").join("src").join("lib.rs");
+    let mut copies: Vec<PathBuf> = Vec::new();
+    for copy in 0..4_u32 {
+        let tree: PathBuf = make_tree(&base, &format!("cd/{copy:014}"), None);
+        let profile: PathBuf = tree.join("debug");
+        for index in 0..700 {
+            let name: String = format!("a{index:03}");
+            let listed: &Path = if index == 0 { &existing } else { &gone };
+            written(
+                &deps_file(&profile, &name),
+                &rule(
+                    &deps_head(&profile, &name),
+                    &[&listed.display().to_string()],
+                ),
+            );
+        }
+        copies.push(tree);
+    }
+    age_everything(&base, NOW - 60 * DAY);
+    let (outcomes, _) = collected(&base);
+    // What: each copy's verdict is read as the kind of decision it is, because the sentence of a kept tree names that tree's own
+    // paths and two copies never share one.
+    // Why: four trees with the same bytes are four trees one kind of verdict; the listing order of each directory cannot be what
+    // decides, and the released reader answered two kept and two removed on exactly this shape (Medium 1 of the alpha.21 read).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const kinds = copies.map((copy) => kindOf(verdictFor(outcomes, copy)));
+    // assert.ok(kinds.every((kind) => kind === kinds[0])); assert.equal(kinds[0], 'kept: prerequisite present');
+    // ```
+    let mut kinds: Vec<String> = Vec::new();
+    for copy in &copies {
+        kinds.push(match verdict_for(&outcomes, copy) {
+            TreeVerdict::Keep(kept) => format!("kept: {kept:?}", kept = kept.cause),
+            TreeVerdict::Removed {
+                ..
+            } => String::from("removed"),
+            TreeVerdict::Skip(why) => format!("skipped: {why}"),
+            TreeVerdict::PartlyRemoved {
+                ..
+            } => String::from("partly removed"),
+        });
+    }
+    assert!(
+        kinds.iter().all(|kind| {
+            return kind == &kinds[0];
+        }),
+        "{kinds:?}"
+    );
+    assert_eq!(kinds[0], "kept: PrerequisitePresent", "{kinds:?}");
+}
+
+#[test]
+fn a_second_profile_directory_whose_files_alone_name_an_existing_source_keeps_the_tree() {
+    let root = scratch();
+    let base: PathBuf = root.path().join("base");
+    let tree: PathBuf = make_tree(&base, "ab/0000000000002d", None);
+    let release: PathBuf = make_profile(&tree, "release");
+    let existing: PathBuf = make_source(&root.path().join("live").join("src").join("lib.rs"));
+    let gone: PathBuf = root.path().join("deleted").join("src").join("lib.rs");
+    let live: String = existing.display().to_string();
+    // The first profile directory names only a gone source and the second the live one, so a reader that stopped after the first
+    // profile directory removed a tree that names the workspace it was built for.
+    written(
+        &dependency_file(&tree, "alpha"),
+        &rule(
+            &format!("{}/alpha.d", tree.display()),
+            &[&gone.display().to_string()],
+        ),
+    );
+    written(
+        &unit_dependency_file(&release, "beta"),
+        &rule(&format!("{}/beta.d", release.display()), &[&live]),
+    );
+    assert_eq!(
+        workspace_at(&base, &tree),
+        Workspace::Lead {
+            source: existing,
+            file: unit_dependency_file(&release, "beta"),
+        }
+    );
+    age_everything(&tree, NOW - 60 * DAY);
+    let (outcomes, _) = collected(&base);
+    assert!(
+        matches!(verdict_for(&outcomes, &tree), TreeVerdict::Keep(_)),
+        "{outcomes:?}"
+    );
+}
+
+#[test]
+fn a_prerequisite_under_the_base_is_no_lead_however_either_of_them_is_spelled() {
+    let root = scratch();
+    // What: the configuration names a link to the base, and the copies' dependency files name the base's own spelling, which is what a
+    // build records when its working directory was reached the other way.
+    // Why: the exclusion was lexical, so a prerequisite under the base spelled the other way was read as a workspace source, and the
+    // copy that named it was removed once the origin went (Low 1 of the alpha.21 read).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const real = join(root, 'real-base'); const link = join(root, 'base-link'); symlinkSync(real, link);
+    // ```
+    let real_base: PathBuf = root.path().join("real-base");
+    let link_base: PathBuf = root.path().join("base-link");
+    fs::create_dir_all(&real_base).expect("the real base");
+    symlink(&real_base, &link_base).expect("a link to the base");
+    let origin: PathBuf = make_tree(&real_base, "ab/00000000000061", None);
+    let copy: PathBuf = make_tree(&real_base, "ab/00000000000062", None);
+    let private: PathBuf = origin
+        .join("debug")
+        .join("build")
+        .join("serde_core")
+        .join("71ee63e2cba13ab5")
+        .join("out")
+        .join("private.rs");
+    fs::create_dir_all(private.parent().expect("the origin's output directory"))
+        .expect("out directory");
+    fs::write(&private, b"").expect("the file the build wrote");
+    let registry: PathBuf = registry_source(root.path(), "serde_core-1.0.0");
+    written(
+        &dependency_file(&copy, "serde_core"),
+        &copied_trees_out_dir_file(&origin, &copy, &registry),
+    );
+    let scopes: SourceScopes = SourceScopes::new(&link_base, &root.path().join(".cargo"));
+    assert_eq!(
+        workspace_of(&tree_at(&copy), &scopes, &deadline()),
+        Workspace::Unidentified,
+        "a build output under the base is no workspace source whatever spelling names it"
+    );
+    // The control: the same prerequisite with the base given as the files spell it is excluded too, so the exclusion is what the
+    // assertion above rests on and not the file's absence.
+    let spelled: SourceScopes = SourceScopes::new(&real_base, &root.path().join(".cargo"));
+    assert_eq!(
+        workspace_of(&tree_at(&copy), &spelled, &deadline()),
+        Workspace::Unidentified
+    );
+}
+
+#[test]
+fn a_prerequisite_a_c_compiler_escaped_names_the_file_that_holds_it() {
+    let root = scratch();
+    let base: PathBuf = root.path().join("base");
+    // What: a directory whose name holds each character GCC's `munge` and clang's `PrintFilename` escape, written the way they escape it.
+    // Why: `$` is written `$$`, `#` as `\#` and a tab as a backslash and a tab (`libcpp/mkdeps.cc:132-189` of GCC 15;
+    // `clang/lib/Frontend/DependencyFile.cpp:332-343` of clang 20), and a reader that understood only rustc's escaping answered a name
+    // no file system holds, so a live tree read as abandoned (Low 10 of the alpha.21 read).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const [name, written] of [['dollar', 'a$$b'], ['hash', 'a\\#b'], ['tab', 'a\\\tb']]) { const source = join(root, name, 'lib.rs'); mkdirSync(dirname(source), { recursive: true }); writeFileSync(source, ''); }
+    // ```
+    let names: [(&str, &str); 3] = [("dollar", "a$$b"), ("hash", "a\\#b"), ("tab", "a\\\tb")];
+    for (key, (directory, written_name)) in names.iter().enumerate() {
+        let tree: PathBuf = make_tree(&base, &format!("ab/0000000000007{key}"), None);
+        let plain: String = match *directory {
+            "dollar" => String::from("a$b"),
+            "hash" => String::from("a#b"),
+            _ => String::from("a\tb"),
+        };
+        let source: PathBuf = root.path().join(&plain).join("src").join("lib.rs");
+        fs::create_dir_all(source.parent().expect("source directory")).expect("source directory");
+        fs::write(&source, b"").expect("source");
+        let listed: String = root
+            .path()
+            .join(*written_name)
+            .join("src")
+            .join("lib.rs")
+            .display()
+            .to_string();
+        written(
+            &dependency_file(&tree, "alpha"),
+            &rule(&format!("{}/alpha.d", tree.display()), &[&listed]),
+        );
+        assert_eq!(
+            workspace_at(&base, &tree),
+            Workspace::Lead {
+                source: source.clone(),
+                file: dependency_file(&tree, "alpha"),
+            },
+            "{directory}"
+        );
+    }
+}
+
+#[test]
+fn a_rule_a_c_compiler_broke_across_lines_names_the_prerequisite_after_the_break() {
+    let root = scratch();
+    let base: PathBuf = root.path().join("base");
+    let tree: PathBuf = make_tree(&base, "ab/00000000000075", None);
+    let source: PathBuf = make_source(&root.path().join("live").join("src").join("lib.rs"));
+    let head: String = format!("{}/alpha.d", tree.display());
+    let gone: PathBuf = root.path().join("gone").join("lib.rs");
+    // GCC breaks a long rule after a space and a backslash (`" \\\n"`, `libcpp/mkdeps.cc:395-399`), so the existing lead is on the
+    // line after the break and a reader that stopped at each line ending never saw it.
+    written(
+        &dependency_file(&tree, "alpha"),
+        &format!("{head}: {} \\\n {}\n\n", gone.display(), source.display()),
+    );
+    assert_eq!(
+        workspace_at(&base, &tree),
+        Workspace::Lead {
+            source,
+            file: dependency_file(&tree, "alpha"),
+        }
+    );
+}
+
+#[test]
+fn a_ledger_names_a_workspace_whose_name_ends_in_a_space() {
+    let root = scratch();
+    let base: PathBuf = root.path().join("base");
+    // What: a workspace directory whose own name ends in a space, and a keyed folder of that workspace with the ledger this tool writes
+    // for it.
+    // Why: the ledger was read with the line trimmed, so the trailing space was cut off, the record named a directory that is not there,
+    // and a real pass removed the tree of a workspace that exists (Low 12 of the alpha.21 read).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const workspace = join(root, 'ws7 '); mkdirSync(workspace); const folder = keyedBuildDir(base, 'nightly-2026-11-16', workspace);
+    // ```
+    let workspace: PathBuf = root.path().join("ws7 ");
+    fs::create_dir_all(&workspace).expect("the workspace whose name ends in a space");
+    let (shard, key) = workspace_key(&workspace);
+    let tree: PathBuf = base
+        .join("toolchain")
+        .join("nightly-2026-11-16")
+        .join(&shard)
+        .join(&key);
+    fs::create_dir_all(tree.join("debug")).expect("the profile directory");
+    fs::write(tree.join("debug").join(".cargo-build-lock"), b"").expect("the lock file");
+    ledger(&tree, &workspace);
+    assert_eq!(
+        keyed_at(&base, &tree, "nightly-2026-11-16"),
+        Workspace::Known(workspace.clone())
+    );
+    age_everything(&base, NOW - 60 * DAY);
+    let (outcomes, _) = collected(&base);
+    assert!(
+        matches!(verdict_for(&outcomes, &tree), TreeVerdict::Keep(_)),
+        "{outcomes:?}"
+    );
+    // The control: the same ledger with the workspace gone is a record of a gone workspace, so the tree is judged on idleness and not
+    // kept because the fixture kept everything.
+    let gone_workspace: PathBuf = root.path().join("ws8 ");
+    let (gone_shard, gone_key) = workspace_key(&gone_workspace);
+    let gone_tree: PathBuf = base
+        .join("toolchain")
+        .join("nightly-2026-11-16")
+        .join(&gone_shard)
+        .join(&gone_key);
+    fs::create_dir_all(gone_tree.join("debug")).expect("the profile directory");
+    fs::write(gone_tree.join("debug").join(".cargo-build-lock"), b"").expect("the lock file");
+    ledger(&gone_tree, &gone_workspace);
+    age_everything(&base, NOW - 60 * DAY);
+    let (older, _) = collected(&base);
+    assert!(
+        matches!(verdict_for(&older, &gone_tree), TreeVerdict::Removed { .. }),
+        "{older:?}"
+    );
 }
 
 #[test]
@@ -903,7 +1472,11 @@ fn a_prerequisite_that_exists_is_shown_whole_in_the_reason_it_is_kept_for() {
     let root = scratch();
     let base: PathBuf = root.path().join("base");
     let tree: PathBuf = make_tree(&base, "ab/00000000000029", None);
-    let source: PathBuf = root.path().join("a spaced: workspace").join("src").join("lib.rs");
+    let source: PathBuf = root
+        .path()
+        .join("a spaced: workspace")
+        .join("src")
+        .join("lib.rs");
     fs::create_dir_all(source.parent().expect("source directory")).expect("source directory");
     fs::write(&source, b"").expect("source");
     let file: PathBuf = dependency_file(&tree, "alpha");
