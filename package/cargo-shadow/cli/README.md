@@ -1517,6 +1517,16 @@ Six mechanisms
   and a file that moved between the two answers as one the pass did not read whole,
   because a build script writing it can leave a path cut in the middle that names nothing and reads as a gone lead
   (Low 4 of the same read).
+  A tree whose one file is over the bound keeps its tree for good and reads that file again on every pass:
+  the bound is thirteen times the largest such file this account held on 2026-11-28,
+  so no tree here is affected,
+  and a reader that skipped the file instead would remove a tree on leads it never weighed
+  (Low 5 of the same read).
+  Idleness is read from the file times and the pass's own clock,
+  so a clock stepped weeks forward puts every tree past its bar at once.
+  Nothing in the pass sees that, and a persisted reference that a step is measured against is the owner's decision and not this
+  reader's, which is why it is stated here and not fixed
+  (Low 6 of the same read).
   The prerequisite is read with every producer's escaping:
   a backslash and a space are one space in a path,
   and a tab or a no-break space is part of the name it is inside,

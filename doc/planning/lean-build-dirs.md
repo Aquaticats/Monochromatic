@@ -1311,6 +1311,13 @@ A file's length and modification time are read before it and after it:
 a file that moved between the two answers as one that was not read whole,
 because a build script writing it can leave a path cut in the middle
 (Low 4 of the alpha.22 read).
+A tree whose one file is over the byte bound keeps its tree for good and reads that file again on every pass,
+which the bound's measurement makes rare
+(Low 5 of that read).
+Idleness is read from the file times against the pass's own clock,
+and a clock stepped weeks forward puts every tree past its bar at once;
+a persisted reference to measure a step against is the owner's decision and is not built
+(Low 6 of that read).
 A token that ends in a backslash has two readings
 (an escaped space,
 and a path whose own last character is a backslash),
