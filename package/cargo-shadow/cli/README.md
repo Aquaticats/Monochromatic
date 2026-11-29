@@ -1698,7 +1698,7 @@ which is why its last line never offers one.
 
 **The account's twenty-four-hour cleanup of the build folder is suspended,
 and it never ran.**
-The owner allowed it on 2026-11-28 (that answer is recorded at 2026-11-28T19:16:37-05:00)
+The owner allowed it on 2026-11-28 (recorded at 2026-11-28T19:16:37-05:00)
 (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
 "The 24-hour cleanup of cargo's build folder is allowed its lock")
 and suspended it the same evening at 2026-11-28T20:11:29-05:00,
