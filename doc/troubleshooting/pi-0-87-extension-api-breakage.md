@@ -387,6 +387,176 @@ the class decision in
 [`deps-update-api-drift.md`](deps-update-api-drift.md)
 covers this incident.
 
+## Pi 1.7.0 removed install telemetry and the setting that turned it off
+
+### Symptom
+
+The daily update moved `@earendil-works/pi-coding-agent` from 1.6.0 to 1.7.0.
+The package's type check then failed with the error below,
+reproduced on this branch at `b7c3fd3320` for issue 6714:
+
+```text
+src/host-fixture-runtime.ts(139,5): error TS2353: Object literal may only specify known properties, and 'enableInstallTelemetry' does not exist in type 'Partial<Settings>'.
+```
+
+No other package was reported by the update,
+and this round ran no repository-wide sweep,
+so the only claim here is that no test failed.
+`SettingsSchema` still carries `additionalProperties: true`,
+so the same key in a fixture's `settings.json` was ignored rather than reported,
+as `dist/core/settings-schema.js:312` of the installed package shows.
+
+### Root cause
+
+1.7.0 removed the reporting and the setting together.
+Its own changelog names all four pieces (section `## [1.7.0] - 2026-11-27` of
+`package/pi-plugin/openai-fast/node_modules/@earendil-works/pi-coding-agent/CHANGELOG.md`):
+
+```text
+- Removed telemetry reporting from pi for new installs and updates (`/api/report-install`), the `enableInstallTelemetry` setting (`SettingsManager.getEnableInstallTelemetry()` / `setEnableInstallTelemetry()`), and `PI_TELEMETRY`
+```
+
+Paths cited from here on are inside that installed package.
+`enableInstallTelemetry` is gone from the settings schema,
+which now runs `collapseChangelog`,
+`enableAnalytics`,
+`trackingId` and `packages`,
+without it (`dist/core/settings-schema.d.ts:117-130`).
+The two accessors are replaced by `getNotices()` and `setNotice(key, shown)`,
+at `dist/core/settings-manager.d.ts:249-251`.
+`dist/core/telemetry.js`,
+the file that held the gate,
+no longer ships.
+The installed code no longer names `report-install`,
+`reportInstallTelemetry` or `PI_TELEMETRY`,
+which survive only in `CHANGELOG.md`.
+
+What 1.6.0 did,
+for the return path if a later release ever brings it back:
+
+- The default was on,
+  set as `enableInstallTelemetry: true`,
+  at `dist/core/settings-defaults.js:31`,
+  read through `getEnableInstallTelemetry()`,
+  which reads `dist/core/settings-manager.js:822-824`.
+- The only caller in `dist` (outside its bundled copy) was interactive mode,
+  whose `getChangelogForDisplay` calls it twice:
+  `reportInstallTelemetry` runs at `:1062` for a fresh install,
+  and at `:1073` for an update with new changelog entries,
+  in `dist/modes/interactive/interactive-mode.js`.
+- That method returns early on `PI_OFFLINE`,
+  then consults `isInstallTelemetryEnabled`,
+  defined at `dist/core/telemetry.js:6-8`,
+  which lets `PI_TELEMETRY` override the setting.
+- The request is `void fetch('https://pi.dev/api/report-install?version=...')`,
+  at `dist/modes/interactive/interactive-mode.js:1142`.
+
+Neither path reaches an `InteractiveMode`,
+because both fixtures build a `SettingsManager` and hand it to `createAgentSession`.
+The line was load-bearing only for a person running pi interactively,
+from a home that carried the setting,
+and 1.7.0 leaves nothing to suppress in any mode.
+
+### What the fixtures measured, before and after
+
+Driving `getChangelogForDisplay` directly,
+with the recorder named under "The probe" recording every outbound attempt:
+
+- 1.6.0,
+  setting absent,
+  fresh install:
+  one `fetch` to `https://pi.dev/api/report-install?version=1.6.0`.
+- 1.6.0,
+  setting absent,
+  update with new entries:
+  one such `fetch`.
+- 1.6.0,
+  `enableInstallTelemetry: false`,
+  both arms:
+  no request.
+- 1.7.0,
+  all four arms:
+  no request,
+  and `typeof getEnableInstallTelemetry` is `undefined`.
+
+`package/pi-plugin/openai-fast/src/startup.unit.test.ts` starts the real CLI,
+from a disposable home,
+and it ran on 1.7.0 in three arms:
+
+- `enableInstallTelemetry: false` with `--offline`,
+  the same without `--offline`,
+  and settings without the key and without `--offline`.
+
+Every arm exited 0,
+wrote nothing to stderr,
+and recorded no outbound attempt.
+
+The probe is a unit case,
+at `package/pi-plugin/openai-fast/src/host-fixture-telemetry.unit.test.ts`,
+which preloads a recorder into a `pi` child with `--import`.
+The recorder logs every `fetch` call and every `net.Socket#connect`,
+and refuses any host but loopback,
+so an install report that came back fails the case,
+rather than going out unrecorded.
+Two control cases run under the same preload:
+the exact 1.6.0 call shape,
+which the recorder catches and refuses,
+and a loopback connect,
+which it records and leaves to the kernel.
+
+### Fix
+
+Commit `638fe9469a` deletes `enableInstallTelemetry: false`,
+from `package/pi-plugin/openai-fast/src/host-fixture-runtime.ts`,
+and from the `settings.json` a startup fixture writes.
+It also notes there why nothing stands in for it,
+and adds `host-fixture-telemetry.unit.test.ts` so the guarantee is measured,
+not claimed.
+
+The new case spawns two extra `node` children per run,
+and its refusal must be provable,
+so it costs more than deleting the line alone.
+It would also fail on a future pi that reports something else at startup,
+which is the point,
+although that failure names the recorder rather than the setting.
+
+### Recurrence check
+
+After any `@earendil-works/pi-coding-agent` bump,
+run:
+
+```sh
+# Repository root; separate commands preserve task boundaries
+mise run //package/pi-plugin/openai-fast:lint:types
+mise run //package/pi-plugin/openai-fast:test:unit
+rg --fixed-strings enableInstallTelemetry package/
+```
+
+A `TS2353` that names `Partial<Settings>` means a setting was removed:
+read `dist/core/settings-schema.d.ts` in the installed package for the key,
+and `dist/core/settings-manager.d.ts` for the accessor that replaces it,
+before deciding what a fixture needs.
+A setting that suppressed a network request needs the request itself checked,
+not the type,
+so the guard case here fails when a fixture's pi reaches out at all.
+
+### Left as found
+
+Four other packages still pass `PI_TELEMETRY: '0'` to a `pi` child:
+
+- `package/pi-plugin/advisor/src/verify-host.ts:273`,
+- `package/pi-plugin/bash-poke/src/busy-agent-delivery.unit.test.ts:408`,
+- `package/pi-plugin/model-retirement/src/verify-host.ts:272`,
+- `package/pi-plugin/qwen-token-plan-individual/src/verify-host.ts:101`.
+
+1.7.0 reads no such variable,
+so each is inert,
+and each of those four fixtures also sets `PI_OFFLINE: '1'`,
+which 1.6.0's reporter already returned early on.
+Removing them is a separate,
+unapproved change,
+because this incident was fixed forward inside one package.
+
 ## Open questions
 
 - Provider-specific `toolChoice` relies on provider modules forwarding a value their
