@@ -64,17 +64,23 @@ pub fn run_prune_command(matches: &ArgMatches) -> i32 {
     return match prune_toolchain(&scope, &ProcessRunner, &extras, dry_run) {
         Ok(removed) => {
             let verb: &str = if dry_run { "would delete" } else { "deleted" };
+            let mut reached = crate::notices::TheReportReachedTheStream::Whole;
             for path in &removed {
-                crate::notices::report_line(&format!("{verb} {}", path.display()));
+                reached = crate::notices::report_line(&format!("{verb} {}", path.display()));
             }
             if removed.is_empty() {
-                crate::notices::report_line(&format!(
+                reached = crate::notices::report_line(&format!(
                     "nothing to delete under {}: every cargo version there is named by a known lock, \
                      and no release archive of this repository is older than its newest finished version",
                     scope.toolchain_root.display()
                 ));
             }
-            0
+            // A dry run deletes nothing, so its lines are the whole of what it produced;
+            // a real run's deletions are its product and its status stays 0 whatever the lines met.
+            if dry_run {
+                return reached.the_status_when_the_report_is_the_only_product(0);
+            }
+            return 0;
         }
         Err(error) => {
             crate::notices::say(&format!("mpm-shadow: {error}"));

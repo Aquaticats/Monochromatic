@@ -1445,8 +1445,7 @@ a notice lost where a non-blocking pipe was full and its reader drained later,
 and a line whose end was lost where the pipe had room for the line alone.
 Changed,
 both:
-`write_the_words` treats `EAGAIN` as "not now" and retries for at most
-`A_WAIT_FOR_A_STREAM_TO_TAKE_THE_BYTES`,
+`write_the_words` treats `EAGAIN` as "not now" and retries for at most `A_WAIT_FOR_A_STREAM_TO_TAKE_THE_BYTES`,
 which is 1 s,
 and a line and its line end are one write,
 so a stream that cannot take the line with its end takes neither.
@@ -1454,40 +1453,36 @@ The bound's measurement,
 in that constant's own comment:
 twenty interleaved rounds of two arms on 2026-11-28T08:32:28-05:00,
 one write of a 400-byte line each,
-a full pipe whose writer waits for a reader that drains whole pages took 0.029 ms at
-the median and 0.082 ms at its slowest,
+a full pipe whose writer waits for a reader that drains whole pages took 0.029 ms at the median and 0.082 ms at its slowest,
 and the control arm,
 the same write with the room already there,
-took 0.024 ms at
-the median and 0.037 ms at its slowest,
-so 1 s is about twelve thousand times the slowest wait measured and about forty
-times the control arm's own spread,
-whose slowest sample was 1.6 times its median.
+took 0.024 ms at the median and 0.037 ms at its slowest,
+so 1 s is about twelve thousand times the slowest wait measured (1 s over 0.082 ms),
+about forty-two thousand times the control arm's median (1 s over 0.024 ms),
+and about seventy-seven thousand times the 0.013 ms between that arm's median and its slowest sample (1 s over 0.013 ms).
+The alpha.22 read below found the sentence this replaces ("about forty times the control arm's own spread,
+whose slowest sample was 1.6 times its median") could not be recomputed from the two arms it quoted,
+and every figure in this one shows its division.
 Controls,
 all on real pipes of this crate's own:
 `a_write_a_full_non_blocking_stream_refuses_is_made_when_the_reader_drains`,
 `a_line_is_never_written_without_its_line_end` (two arms one byte apart:
 the line alone,
 and the line with its end),
-`a_write_no_reader_takes_gives_up_within_the_bound` (which also holds the
-constant at 1 s),
-`a_wait_for_room_and_a_short_write_both_carry_the_whole_line` (a stand-in that
-refuses twice,
+`a_write_no_reader_takes_gives_up_within_the_bound` (which also holds the constant at 1 s),
+`a_wait_for_room_and_a_short_write_both_carry_the_whole_line` (a stand-in that refuses twice,
 takes a few bytes at a time,
 and is interrupted once),
 and the seven error numbers above.
 Proved to fail by planting the old behaviour back:
 with the first refusal dropped the first two fail,
-the first with `left: 65536` against `right: 65596` (the notice lost) and the
-second with the line arriving without its end;
-with `writeln!` in place of the one write the line-end control fails with the
-line's bytes at the end of the pipe and no `10` after them;
+the first with `left: 65536` against `right: 65596` (the notice lost) and the second with the line arriving without its end;
+with `writeln!` in place of the one write the line-end control fails with the line's bytes at the end of the pipe and no `10` after them;
 with the bound at 6 s the third fails with `left: 6s` against `right: 1s`.
 Left:
 a stream that is blocking and full still holds the command until its reader reads,
 which neither release changed;
-the interleaving of a second writer between a notice and its line end is gone with
-the one write,
+the interleaving of a second writer between a notice and its line end is gone with the one write,
 and no control holds it.
 
 ### L3: no test reached ten of the eleven writer sites
@@ -1666,3 +1661,367 @@ because the rounds after this one read what it measured.
 - A file system whose name limit is not 255 bytes:
   the control plants the answer instead,
   and says so.
+
+## The alpha.22 read: the wait paid per write, the silence of a lost report, and eight Lows (read written 2026-11-28T17:56:39-05:00)
+
+Status:
+**unapproved and non-final**.
+Written by the round that answered the read,
+not by the read itself.
+The read was a second pass by a session of the same vendor as this package's coordinating session,
+so it is not an independent review.
+Its report lived in a scratch folder that expires a day after its last change,
+so every figure taken from it is restated here as a fact,
+and what this round measured itself is below.
+
+The read found no High,
+two Medium and eight Low,
+and it ran both released binaries.
+This round reproduced each finding on the released `0.2.7-alpha.22` archive
+(sha256 `fdda3f3015dc28860562cb4ce4e63396458e3364e6dcc4f94ad848896bcd49db`,
+the value the read recorded),
+with the read's own pipe harness for the stream states,
+then ran the same arms against this branch's release build.
+The raw lines are the run's `keep/reproduction-before-alpha-22.txt` and
+`keep/reproduction-after-this-branch.txt`,
+which expire with the run's folder;
+the numbers below are what a later reader has.
+
+### M1: the bound was paid once per write, so a stuck stream cost a second per line
+
+Reproduced at 2026-11-28T18:42:17-05:00 on the released archive:
+`prune` over fixtures whose stale crates make two report lines each,
+standard output a non-blocking pipe filled to its capacity with nobody reading it,
+each arm beside a file arm on the same fixture.
+
+```text
+lines=2  full pipe 2.067 s   file 0.001 s
+lines=6  full pipe 6.123 s   file 0.004 s
+```
+
+That is about one second per line,
+which the constant's own text denied:
+"A reader that stops altogether costs the command this 1 s once for that stream and no more".
+Changed:
+`src/notices.rs` keeps one `TheBoundAStreamRanOut` for each real stream,
+the write that runs out the bound remembers it on the stream that refused it,
+and every later write to that stream makes one attempt and drops.
+The same arms at 2026-11-28T18:42:29-05:00,
+against this branch's build:
+
+```text
+lines=2  full pipe 1.065 s   file 0.001 s
+lines=6  full pipe 1.066 s   file 0.001 s
+```
+
+Controls:
+`a_stream_that_ran_out_the_bound_once_costs_the_bound_and_no_more` derives its expectation from the constant and the number of lines and never from a typed duration,
+and it counts each later line's attempts,
+so what it holds is one attempt per later line;
+`a_stream_nobody_reads_costs_the_wait_once_however_many_lines_the_command_prints` runs the built binary over two lines and over six on a pipe nobody reads,
+in two paired rounds,
+and holds six lines under twice the two-line arm,
+which no wait paid per line can be.
+Proved to fail,
+both:
+with the notice path made to start a fresh clock per call the first fails after 4.06 s with "line 2 made 55 attempts",
+and with `report_line` made to start one per call the second fails with "6 lines cost 6.088 s and 2 lines cost 2.030 s".
+The two stream statics are what makes this hold across calls,
+and the second control is what holds them:
+a change that gave `report_line` its own clock again leaves every in-crate control green.
+
+Left:
+the bound is one wait for each stream,
+so a command whose two streams both stop reading pays it twice and no more,
+which `README.md` now says.
+
+### M2: a report that did not arrive was silent on both streams, and `bin` exited 0 with nothing delivered
+
+Reproduced at 2026-11-28T18:42:17-05:00 on the released archive,
+standard error a file and standard output in each state:
+
+```text
+bin          devfull     exit=0  0 bytes delivered  stderr empty
+bin --json   devfull     exit=0  0 bytes delivered  stderr empty
+bin --json   closedpipe  exit=0  0 bytes delivered  stderr empty
+bin --json   file        exit=0  76 bytes delivered
+list         devfull     exit=1  0 bytes delivered  stderr empty
+prune        devfull     exit=0  the stale crate was deleted, stderr empty
+```
+
+So a script that runs `bin --json > plan-paths.json` on a full disk read an empty plan as a success,
+and `prune` deleted what it meant to delete while saying nothing about the report it lost.
+The read's judgement of the rationale holds:
+the reason the old section gave for the silence (that a caller cannot be told,
+because the stream is the only place a program says so) is true only when the one stream both refuses and is the only channel.
+It is not true when standard output refuses and standard error works.
+
+The two changes below are picks of the coordinating session,
+each with the veto open,
+and the code shows neither to be wrong.
+The way not taken for both is today's:
+status 0 and silence,
+which the read shows giving a script an empty file.
+
+#### Pick 1: one line on standard error names a report that did not arrive
+Built in `write_a_report` (`src/notices.rs`),
+which both `report` and `report_line_on` reach.
+The line names the report,
+how many of its bytes the stream took,
+and what the stream answered,
+as this arm of the fixed build shows:
+
+```text
+bin --json  devfull  exit=1  stderr: mpm-shadow: the report on standard output did not reach it whole
+                                  (0 of 76 bytes): the stream answered No space left on device (os error 28);
+                                  what it had to say is lost
+```
+
+Its cost,
+which the code shows:
+one such line for each report the stream refuses,
+so a command with many report lines against a stream that stopped reading says many lines on standard error.
+Each of those costs one attempt and no wait,
+because the memory of M1 covers the notice stream too,
+and a notice's own loss is dropped in silence,
+since the only channel left to it is the one that refused it.
+Control:
+`the_line_about_a_report_that_did_not_arrive_names_the_report_and_the_streams_answer` holds the line's three arms (refused,
+cut at the bound,
+took nothing),
+and the binary-level arms of `tests/the_report_on_standard_output.rs` hold that the line reaches the real standard error.
+Proved to fail:
+with the say removed from `write_a_report` the binary-level `bin`,
+`bin --json`,
+`list`,
+`prune` and `install` arms all fail on the missing line.
+
+#### Pick 2: a verb whose only product is its text ends non-zero when that text is lost
+`report` and `report_line` answer `TheReportReachedTheStream`,
+and `the_status_when_the_report_is_the_only_product` turns a report that did not arrive into
+`THE_REPORT_WAS_LOST_EXIT_CODE`.
+The code decides which verbs are in the class:
+
+- `bin`,
+  `bin --json`,
+  `list` and `outdated` print the whole of their result;
+- `prune --toolchain --dry-run` deletes nothing,
+  so its list is the whole of what it produced;
+- `install`,
+  `update`,
+  `prune`,
+  `prune --toolchain` and `verify-archive` changed something or answered with their status,
+  and keep the status their work gave them.
+
+`verify-archive` is the one worth arguing:
+its text is a courtesy beside a verdict its exit status already carries,
+so a caller that received no line still has the answer,
+which is why it keeps the work's own status.
+`outdated` is in the class for the opposite reason:
+it writes nothing,
+and its list is all a caller came for.
+Control:
+`tests/the_report_on_standard_output.rs` runs the built binary with `/dev/full` as standard output for `bin` and `bin --json` and holds the lost-report status,
+and it holds `prune`'s 0 with the stale crate deleted in the same state.
+Proved to fail:
+with the loss answered as one that arrived,
+the `bin` and `bin --json` arms fail on the status,
+and `prune`,
+`list` and `install` fail on the line.
+The status chosen is 1,
+which this program already uses for a failure,
+rather than a code of its own:
+`list` and `outdated` answer 1 for drift and movement anyway,
+so a caller distinguishes a lost report from those by the line on standard error and not by the number.
+`README.md` lists the new cause under 1.
+
+### L1: "a line is never left without its end" was true only up to a pipe's atomic size
+
+`README.md` said "A line and its line end are written in one piece",
+and therefore that a notice or a report line is never left without its end.
+The code comment was qualified ("on a stream that answers atomically");
+the README was not,
+and a pipe answers atomically only up to 4096 bytes.
+Reproduced at 2026-11-28T18:42:17-05:00 on the released archive,
+`install --frozen-lockfile <9000 bytes of x>` (a refusal of 9707 bytes) with standard error a non-blocking one-page pipe with one page free:
+exit 2,
+4096 bytes on the pipe,
+no line end.
+The fixed build answers the same way at 2026-11-28T18:42:29-05:00,
+because no writer can make a write longer than that atomic size whole.
+Changed:
+the README section says what a line longer than the atomic size gets,
+and that the stale line's loss is named on standard error while a notice's is not.
+Left:
+the cut itself;
+the only cure would be a refusal to print a sentence longer than 4096 bytes,
+which would lose the sentence whole instead of leaving it short.
+
+### L2: no control held that `say_on` writes a line and its end as one write
+
+`say_on` and `report_line_on` are two copies of one four-line body,
+and only `report_line_on` had a line-end control.
+Changed:
+`a_notice_line_is_never_written_without_its_line_end` is the same two-arm control one byte apart for the notice path,
+on a real one-page pipe of this crate's own.
+Proved to fail:
+with `say_on` writing the line and then its end,
+the arm with room for the line alone takes the line and drops its end,
+and the control fails with "with room for the line alone,
+neither the line nor its end went in".
+
+### L3: nothing held the pause, so a retry that spins would have stayed green
+
+The bound's own control read the wall time a call took,
+which a spinning retry takes exactly as long to reach.
+Changed:
+`a_wait_for_room_makes_few_attempts_because_it_pauses` counts the attempts one wait makes against a
+stand-in that answers "not now" to everything,
+with a ceiling derived from the bound and the longest pause between two attempts (200 here),
+and the count needs no clock reading at all.
+With the pause in place one wait makes about 55 attempts.
+Proved to fail:
+with `std::thread::sleep(pause)` deleted the same wait makes 51470024 attempts in the bound.
+
+### L4: no control ran the standard-output handles, and the scan that guards "every word" saw four macros
+
+Three gaps,
+each answered:
+
+- `report` and `report_line` were called by no control,
+so a change that made them write to standard error,
+  or `.expect()` their write,
+  stayed green.
+  Changed:
+  `tests/the_report_on_standard_output.rs` runs the built binary in seven arms and reads its real two streams:
+  `bin` and `bin --json` on `/dev/full` and on a file,
+  `list` on `/dev/full`,
+  `prune` on `/dev/full` with the stale crate checked afterwards,
+  `install --frozen-lockfile go:example.com/cmd/fixgo@v1.0.0` on `/dev/full` with the plan entry and the check's own refusal read,
+  and the pipe arm of M1.
+  The file arm is what holds the stream:
+  a change that made the report go to standard error leaves it empty.
+  Proved to fail:
+  with the loss answered as one that arrived,
+  five of the six arms that run without the pipe arm fail.
+- The read's second point is that `std::io::stdout().write_all(..).expect(..)` answers the macro scan.
+  Changed:
+  the scan now also fails on a source file other than `notices.rs` that names `stdout()` or `stderr()`.
+  Proved to fail:
+  with that writer planted in `print_line`,
+  `every_word_this_crate_says_leaves_through_this_module` fails with
+  `what_every_verb_prints.rs:49: stdout()`.
+- The claim "`install` reaches its sync" had no behavioural control.
+Changed:
+  the install arm above reproduces the read's own case at the boundary:
+  the plan entry is written,
+  the lock check's disagreement is the command's status of 1 and is on standard error,
+  and the two refused report lines are named beside it.
+  It is the read's first claim,
+  held.
+
+Left:
+the scan still reads each line up to its first `//`,
+so a line whose string literal holds `//` before a call hides that call.
+The read found no instance;
+the control's own doc now states it,
+and the binary-level arms do not depend on the scan.
+
+### L5: the name-limit control stayed green when a number replaced the file system's answer
+
+`the_longest_name_the_folder_holds` read its limit as
+`a_planted_name_limit().unwrap_or(facts.f_namemax)`,
+so `unwrap_or(255)` replaced the file system's answer and every control stayed green,
+on a machine whose file systems all answer 255.
+Changed:
+the question is put to `the_facts_the_file_system_gives`,
+which answers the kernel's facts or a control's plant of them,
+and the one read of `longest_name` has no fallback beside it.
+The control now plants two limits,
+eCryptfs's 143 bytes and this machine's own answer plus one (256 here),
+so a 255 written where the answer is read fails the second arm,
+and a third plant of zero holds that a file system answering no names refuses nothing
+rather than refusing every bin against zero.
+Proved to fail:
+with 255 written in place of the facts' answer the 143-byte arm accepts a bin one byte past its limit,
+and the control fails on the refused arm it expects.
+
+### L6: clap's text is not retried, and "in the same way" read as if it were
+
+The read measured `--version` and `--help` delivering nothing on a full non-blocking pipe in 0.001 s,
+where this crate's own words arrive once the reader drains.
+This round's arms agree:
+at 2026-11-28T18:42:29-05:00,
+standard output a non-blocking pipe filled to capacity whose reader drains after 300 ms,
+`--version` and `--help` delivered no byte and ended 0 in 0.001 s each,
+while `prune`'s own two lines arrived whole (522 bytes) in 0.314 s.
+Changed:
+`README.md` now says clap's writer makes no wait at all,
+drops a refused answer at once,
+and writes its text in several pieces,
+so a piece of it can be cut while the rest is dropped.
+Left:
+clap's writer is not this module's,
+and no control here holds what it does with a refusing stream beyond the arms above.
+
+### L7: a measurement sentence could not be recomputed from its own numbers
+
+The constant's doc and the alpha.21 section above said the bound is "about forty times the control arm's own spread (its slowest sample was 1.6 times its median)",
+from a control median of 0.024 ms and a slowest sample of 0.037 ms.
+1 s over their 0.013 ms difference is about seventy-seven thousand,
+and 0.037 over 0.024 is about one and a half,
+so neither figure followed from the numbers beside it.
+Changed:
+both sentences now give each division with its operands:
+about twelve thousand times the slowest wait measured (1 s over 0.082 ms),
+about forty-two thousand times the control arm's median (1 s over 0.024 ms),
+and about seventy-seven thousand times the 0.013 ms between that median and its slowest sample.
+The bound itself is unchanged.
+
+### L8: two comments said reverse order where the code plants name order
+
+`a_run_that_fails_a_removal_still_names_the_temporary_link_it_kept` said the folder was given the reverse
+of name order and that the kept name's first letter kept it ahead of the orphans.
+The test plants `TheFoldersOrder::NameOrder`,
+the code sorts the three names,
+and what puts the kept name first is the leading dot a temporary link's name always begins with.
+Changed:
+both comments now say name order and the leading dot.
+No control could hold a comment,
+and the test's arms are unchanged.
+
+### What this round did not run
+
+- `update` and `outdated` behind a refusing stream:
+both need the network,
+  and the rule they share with `list` is held there.
+  and the rule they share with `list` is held there.
+  - `prune --toolchain`,
+  with and without `--dry-run`,
+  in the state where it deletes and then prints:
+  it needs a fixture holding a cargo tool version no lock names,
+  and a `.git`.
+- `verify-archive` behind a refusing stream:
+it needs a fixture archive whose SHA-256 the lock records.
+  - A real `rustup`,
+  `cargo binstall`,
+  `pnpm`,
+  `uv`,
+  `go` or `mpm`:
+  every program the arms started was this crate's own binary.
+- A file system whose name limit is not 255 bytes:
+the control plants the answer and says so.
+  - A real eCryptfs mount,
+  and anything on another platform.
+
+### What stays open after the alpha.22 read
+
+- The source scan reads each line up to its first `//`,
+  so a call hidden behind a `//` inside a string literal is not found.
+- A blocking stream whose reader stopped still holds the command until that reader reads.
+Neither release changed that,
+  and no bound covers it.
+- A line longer than a pipe's atomic size can still be cut on a non-blocking pipe,
+  which `README.md` now says instead of denying.
+- clap's own text is neither retried nor written in one piece,
+  and no control of this crate covers its writer.
