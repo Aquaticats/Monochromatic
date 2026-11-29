@@ -20,7 +20,10 @@ use super::fakes::{
     Rig,
     write_executable,
 };
-use super::fakes_cargo::fake_git_build;
+use super::fakes_cargo::{
+    fake_git_build,
+    finish_install,
+};
 use super::install::install_tool;
 use super::layout::tool_install_dir;
 use super::model::{
@@ -133,6 +136,18 @@ fn a_hidden_build_left_by_a_kill_is_not_a_tool_list_counts_as_installed() {
         observe_tool(&rig.context(), &rig.lock.tools[0]),
         None,
         "a build that was never given the version's name is no install"
+    );
+}
+
+#[test]
+fn a_version_directory_with_the_programs_and_no_marker_is_absent() {
+    let rig: Rig = one_tool_built_from_a_git_source();
+    let version_dir: PathBuf = the_versions_directory(&rig);
+    finish_install(&version_dir, "fd-find", "1.2.3", &["fd"]);
+    assert_eq!(
+        observe_tool(&rig.context(), &rig.lock.tools[0]),
+        None,
+        "a version directory an earlier release left carries no marker, so the next install builds it once more"
     );
 }
 
