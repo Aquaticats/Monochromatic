@@ -43,6 +43,10 @@ use crate::worktree_clone_removal_proof_and_plan::removal_head_destroy::{
     HeadDestroyed,
     destroy_the_head,
 };
+use crate::worktree_clone_removal_proof_and_plan::removal_origin_of_an_unproved_clone::{
+    the_origin_of_a_clone_the_pool_did_not_prove,
+    the_stop_carrying_the_origins_line,
+};
 use crate::worktree_clone_removal_proof_and_plan::removal_origin_step::{
     attempt_the_origin_cleanup,
     publish_the_origin_record,
@@ -104,10 +108,12 @@ pub(super) fn the_head_present_path(
     let pool: String = entered.pool;
     // The record is published before the first destroy, and the attempt after the head reads it again.
     //
-    // What: a run that destroyed a clone it could not prove publishes no origin cleanup record.
-    // Why: that cleanup destroys the checkout's snapshot the clone was made from on the add's word, and a clone the
-    //  pool answered with another GUID is not the one that word is about, so this run leaves both snapshots and says so
-    //  (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`, "How far force reaches").
+    // What: a run that destroyed a clone it could not prove publishes no origin cleanup record, and destroys the one
+    //  snapshot that clone's own origin property named after the clone's head goes.
+    // Why: that record is the add's own word about a snapshot it made, and a clone the pool answered with another GUID
+    //  is not the one that word is about, so nothing here carries a cleanup past the clone
+    //  (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
+    //  "Two forces destroy the origin snapshot of a clone the wrapper could not prove").
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -202,25 +208,23 @@ pub(super) fn the_head_present_path(
     let origin: OriginCleanupDone = if the_clone_was_proved {
         attempt_the_origin_cleanup(input, &plan)?
     } else {
-        OriginCleanupDone::NoRecord {
-            said: String::from(
-                "this run destroyed a clone the pool answered with another GUID than the add's record holds, so it did not attempt the origin cleanup: the snapshot this clone was made from is not the add's own, and nothing proves the add's snapshot belongs to it. Both snapshots stand on the checkout, and a person decides about them",
-            ),
-        }
+        the_origin_of_a_clone_the_pool_did_not_prove(input, &plan)
     };
     let destroyed: WhichCloneThisRunDestroyed = if the_clone_was_proved {
         WhichCloneThisRunDestroyed::TheRecordsOwn
     } else {
         WhichCloneThisRunDestroyed::ThePoolsAnswerUnderTheRecordsName
     };
-    let settle: SettleAnswer = settle_the_registration(input, &plan, destroyed)?;
+    let settle: SettleAnswer = settle_the_registration(input, &plan, destroyed)
+        .map_err(|stop| return the_stop_carrying_the_origins_line(stop, &origin))?;
     let records: RecordsGone = remove_the_removal_records(
         input.entry.common_dir,
         input.entry.slot,
         &plan,
         forced.the_unreadable_plan.as_deref(),
         destroyed,
-    )?;
+    )
+    .map_err(|stop| return the_stop_carrying_the_origins_line(stop, &origin))?;
     return Ok(TheRemovalDone {
         slot: String::from(input.entry.slot),
         dataset: plan.facts.clone_dataset.clone(),
