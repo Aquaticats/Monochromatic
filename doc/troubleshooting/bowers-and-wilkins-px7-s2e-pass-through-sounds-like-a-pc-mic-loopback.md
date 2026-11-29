@@ -8,9 +8,17 @@ BlueZ 5.88,
 with the Px7 S2e connected over Bluetooth in the `a2dp-sink` profile (codec aptX HD).
 The headphones' firmware version was not read.
 
+This record is unapproved and not final.
+An agent session ran every probe in "Verification";
+the user ran the button test and reported what they heard during the positive control.
+Open:
+the firmware version,
+why an A2DP stream quietens Pass-Through,
+and a live manufacturer page describing the button.
+
 ## Symptom
 
-The user heard what a microphone picks up (their voice and the room) in the Px7 S2e,
+The user heard microphone sound in the Px7 S2e
 and reported it as "something seems to be putting what my mic gets directly into my headphones".
 Nothing on the PC was playing at the time.
 
@@ -19,10 +27,11 @@ Nothing on the PC was playing at the time.
 The headphones' own Pass-Through mode was on.
 Pass-Through feeds the earcups' outside microphones into the drivers so the wearer hears their surroundings;
 the PC takes no part in it.
-Pressing the Quick Action button on the left earcup,
-which cycles the noise-control modes,
-stopped the sound at once (the user's report,
-2026-11-29T05:50-05:00).
+The user pressed a button on the headphones and the sound stopped:
+"Oh I just pressed the button and it worked."
+That report arrived between 2026-11-29T05:49:54-05:00 and 2026-11-29T05:50:10-05:00.
+Which button was pressed was not recorded;
+on the Px7 S2e the button that cycles the noise-control modes is the Quick Action button on the left earcup.
 
 The firmware is closed,
 so no source trace exists for this behaviour.
@@ -30,9 +39,12 @@ The manufacturer's support article that described the button's default cycle
 (noise cancellation on,
 Pass-Through on,
 both off) was found only in a search index:
-its Italian copy at `support-it.bowerswilkins.com/app/answers/detail/a_id/14698` no longer resolves in DNS,
-and the English `support.bowerswilkins.com` copy of the same answer id returns "This answer is no longer available."
-(both checked in `agent-browser` at 2026-11-29T05:51-05:00).
+its Italian copy did not resolve from this machine at 2026-11-29T05:50:55-05:00,
+at `support-it.bowerswilkins.com/app/answers/detail/a_id/14698`
+(`net::ERR_NAME_NOT_RESOLVED` in `agent-browser`,
+and no answer from `getent hosts`),
+and at 2026-11-29T05:51:18-05:00 the English `support.bowerswilkins.com` copy of the same answer id returned
+"This answer is no longer available."
 No live manufacturer page was found to link with a text fragment;
 the button test is the deciding evidence.
 
@@ -41,7 +53,8 @@ the button test is the deciding evidence.
 While the PC sent nothing,
 the Bluetooth audio transport was idle and the Pass-Through sound was audible.
 During a two-second stream of digital silence sent to the headphones (the positive control in "Verification"),
-the user reported that the Pass-Through sound went silent too.
+the user reported:
+"Yeah the silence makes it silent."
 So the effect appeared exactly when the PC was idle,
 which reads like a PC-side loopback.
 This was a single observation;
@@ -49,7 +62,8 @@ why the firmware quietens Pass-Through while an A2DP stream runs is not known.
 
 ## Verification
 
-Each of these was run while the user heard the effect;
+Each of these was run before the user switched the mode,
+so Pass-Through was still on;
 each "expected for a PC loopback" line says what would have shown a PC path.
 
 ### Commands
@@ -111,7 +125,7 @@ Afterwards the sink went back to `SUSPENDED`.
 ### Turn Pass-Through off on the headphones
 
 Press the Quick Action button on the left earcup until the mode is noise cancellation or off.
-The user confirmed this stopped the sound.
+The user confirmed a button press stopped the sound.
 Tradeoff:
 the wearer no longer hears their surroundings through the earcups.
 The Bowers & Wilkins Music app can also set the mode and change what the button cycles through;
@@ -145,7 +159,9 @@ and this does not reach the first constraint.
     nothing is broken.
 3.  Are they supporting this use case?
     Yes;
-    it is a listed feature.
+    the manufacturer's localized Px7 S2e product pages list "Ambient Pass-Through",
+    seen in search results only;
+    the `en-us` product page returned a 404 page.
 4.  Would the repo welcome our contribution?
     Not checked:
     there is no public repository for the firmware.
