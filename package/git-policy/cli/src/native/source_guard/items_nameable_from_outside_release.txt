@@ -10212,27 +10212,6 @@ worktree_clone_forced_removal::removal_progress_file fn ProgressFile::entry_name
 worktree_clone_forced_removal::removal_progress_file fn ProgressFile::live
 worktree_clone_forced_removal::removal_progress_file struct ProgressFile
 worktree_clone_forced_removal::removal_progress_file struct ProgressRefusal
-worktree_clone_forced_removal::started_by_the_service_manager const MANAGER_COMMAND
-worktree_clone_forced_removal::started_by_the_service_manager const THE_FIRST_PROCESS
-worktree_clone_forced_removal::started_by_the_service_manager enum ManagerKind
-worktree_clone_forced_removal::started_by_the_service_manager enum ManagerPlace
-worktree_clone_forced_removal::started_by_the_service_manager field ManagerReads::leader_parent
-worktree_clone_forced_removal::started_by_the_service_manager field ManagerReads::leader_parent_cgroup
-worktree_clone_forced_removal::started_by_the_service_manager field ManagerReads::leader_parent_command
-worktree_clone_forced_removal::started_by_the_service_manager field ManagerReads::parent_cgroup
-worktree_clone_forced_removal::started_by_the_service_manager field ManagerReads::parent_command
-worktree_clone_forced_removal::started_by_the_service_manager field ManagerReads::parent_pid
-worktree_clone_forced_removal::started_by_the_service_manager field ManagerReads::session_leader_pid
-worktree_clone_forced_removal::started_by_the_service_manager field ManagerReads::uid
-worktree_clone_forced_removal::started_by_the_service_manager field ManagerRefusal::place
-worktree_clone_forced_removal::started_by_the_service_manager fn ManagerKind::words
-worktree_clone_forced_removal::started_by_the_service_manager fn command_word
-worktree_clone_forced_removal::started_by_the_service_manager fn manager_of
-worktree_clone_forced_removal::started_by_the_service_manager fn started_by_the_service_manager
-worktree_clone_forced_removal::started_by_the_service_manager fn the_refusal_text
-worktree_clone_forced_removal::started_by_the_service_manager fn unified_cgroup_path
-worktree_clone_forced_removal::started_by_the_service_manager struct ManagerReads
-worktree_clone_forced_removal::started_by_the_service_manager struct ManagerRefusal
 worktree_clone_forced_removal::the_namespace_listing const FILEID_NSFS
 worktree_clone_forced_removal::the_namespace_listing const IDS_ONE_CALL_ASKS_FOR
 worktree_clone_forced_removal::the_namespace_listing const IOCTL_READING
@@ -13159,3 +13138,59 @@ foundation::current_step_record fn CurrentStepRecord::nothing
 #   09873593af refactor(git-policy-cli): a caller builds the sweeper of a stopped step and the watch runs it
 #   publishes what a caller hands the watch to run once it has ended the child, which its `pub` faces take
 push::child_watch_clock_marks_and_stopping trait AfterTheStop
+
+# New code of commit 8944d318de, published because the commit's own code is, one reason per name:
+#   8944d318de refactor(git-policy-cli): the removal's requester is named by its own control-group line
+#   publishes the file the kernel prints this process's own control-group line in, which the refusal names
+worktree_clone_forced_removal::the_requesters_unit const OWN_CONTROL_GROUP_LINE
+#   8944d318de refactor(git-policy-cli): the removal's requester is named by its own control-group line
+#   publishes where the unified hierarchy is mounted, which the tasks of the unit are read below
+worktree_clone_forced_removal::the_requesters_unit const CONTROL_GROUP_ROOT
+#   8944d318de refactor(git-policy-cli): the removal's requester is named by its own control-group line
+#   publishes the kernel's own list of one control group's tasks, which the never-end set is read from
+worktree_clone_forced_removal::the_requesters_unit const THE_TASKS_FILE
+#   8944d318de refactor(git-policy-cli): the removal's requester is named by its own control-group line
+#   publishes the two unit types a requester's own line may end with, which the read requires
+worktree_clone_forced_removal::the_requesters_unit const THE_UNIT_ENDINGS
+#   8944d318de refactor(git-policy-cli): the removal's requester is named by its own control-group line
+#   publishes how much of the control-group line is read, which bounds a file another program replaced
+worktree_clone_forced_removal::the_requesters_unit const THE_LINE_LIMIT
+#   8944d318de refactor(git-policy-cli): the removal's requester is named by its own control-group line
+#   publishes how much of a unit's tasks file is read, which bounds a file another program replaced
+worktree_clone_forced_removal::the_requesters_unit const THE_TASKS_LIMIT
+#   8944d318de refactor(git-policy-cli): the removal's requester is named by its own control-group line
+#   publishes why a command's own line names no unit, each cause a different next act for a person
+worktree_clone_forced_removal::the_requesters_unit enum NoUnitNamesThisCommand
+#   8944d318de refactor(git-policy-cli): the removal's requester is named by its own control-group line
+#   publishes the unit's name as the kernel wrote it, which a manager is asked for and a report prints
+worktree_clone_forced_removal::the_requesters_unit field TheUnitOfTheLine::unit
+#   8944d318de refactor(git-policy-cli): the removal's requester is named by its own control-group line
+#   publishes the control-group path the line printed, which the unit's tasks are read below
+worktree_clone_forced_removal::the_requesters_unit field TheUnitOfTheLine::cgroup
+#   8944d318de refactor(git-policy-cli): the removal's requester is named by its own control-group line
+#   publishes the requester's unit name, which a report names
+worktree_clone_forced_removal::the_requesters_unit field TheRequestersUnit::unit
+#   8944d318de refactor(git-policy-cli): the removal's requester is named by its own control-group line
+#   publishes the requester's control-group path, which the tasks were read below
+worktree_clone_forced_removal::the_requesters_unit field TheRequestersUnit::cgroup
+#   8944d318de refactor(git-policy-cli): the removal's requester is named by its own control-group line
+#   publishes the tasks of that unit, which are the processes the removal never ends
+worktree_clone_forced_removal::the_requesters_unit field TheRequestersUnit::tasks
+#   8944d318de refactor(git-policy-cli): the removal's requester is named by its own control-group line
+#   publishes the whole read of this process's unit and its tasks, which a caller takes as one value
+worktree_clone_forced_removal::the_requesters_unit fn read_the_requesters_unit
+#   8944d318de refactor(git-policy-cli): the removal's requester is named by its own control-group line
+#   publishes the parse of a unit's tasks file, which a control drives with injected text
+worktree_clone_forced_removal::the_requesters_unit fn the_tasks_the_kernel_lists
+#   8944d318de refactor(git-policy-cli): the removal's requester is named by its own control-group line
+#   publishes the parse of a control-group line, which a control drives with injected text
+worktree_clone_forced_removal::the_requesters_unit fn the_unit_the_line_names
+#   8944d318de refactor(git-policy-cli): the removal's requester is named by its own control-group line
+#   publishes the unit and path a line names, which the read hands on together
+worktree_clone_forced_removal::the_requesters_unit struct TheUnitOfTheLine
+#   8944d318de refactor(git-policy-cli): the removal's requester is named by its own control-group line
+#   publishes the requester's unit with its tasks, which is the never-end set the design gives
+worktree_clone_forced_removal::the_requesters_unit struct TheRequestersUnit
+#   8944d318de refactor(git-policy-cli): the removal's requester is named by its own control-group line
+#   publishes the sentence a line that names no unit prints, which moved here with the other sentences a person reads
+worktree_clone_forced_removal::the_refusal_sentences fn the_refusal_text

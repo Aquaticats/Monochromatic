@@ -2832,8 +2832,12 @@ the executable builds the arm and threads it down the removal's own command path
 What it never ends is the caller's session and every ancestor of the command up to the first process:
 a holder there refuses the removal in both arms,
 and with `--force` the word it answers is `caller-protected-holds`.
-`--force` is refused outright when the command's parent is the service manager,
-or when its session was started by it.
+`--force` asks the command's own control-group line which unit it belongs to:
+the last component of that line must end `.service` or `.scope`,
+and the tasks the kernel lists in that unit's control group are the processes the removal never ends there.
+A line whose last component names no unit refuses,
+naming the component it read and the `systemd-run --user --scope` that gives a removal a unit of its own.
+The read and its refusal are built and no command asks them yet.
 Every ending is gated by the evidence the probe rounds recorded,
 so a kind of holder the evidence does not show is identified and named as owed,
 never ended.
