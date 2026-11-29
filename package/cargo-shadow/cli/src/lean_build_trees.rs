@@ -63,6 +63,8 @@ mod dependency_information;
 /// The listing of one directory,
 /// and the answer a folder this pass could not list gives.
 mod directory_listing;
+/// The tokens one prerequisite is written as and the ways its bytes can be read.
+mod token_readings;
 /// Which directories of a tree are profile directories.
 mod profile_directories;
 /// The source scopes a lead is read with.
