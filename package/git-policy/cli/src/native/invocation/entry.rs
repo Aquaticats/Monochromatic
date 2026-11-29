@@ -1056,32 +1056,6 @@ pub(crate) fn drive(first: Ending) -> i32 {
     }
 }
 
-/// What:
-///  Run the program for one invocation:
-///  run it,
-///  then drive every step it handed its work to.
-/// Why:
-///   This is the one entry the executable calls,
-///  and every command a part of the program hands up is run from here,
-///  so no part of the program plans or runs an invocation of its own.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function runTheProgram(args, env, start): number { return drive(runAnInvocation(args, env, start, 'as the person typed')); }
-/// ```
-pub fn run_the_program(
-    arguments: &[std::ffi::OsString],
-    environment: &[(std::ffi::OsString, std::ffi::OsString)],
-    start: &StartDirectory,
-) -> i32 {
-    return drive(run_an_invocation(
-        arguments,
-        environment,
-        start,
-        HowItRuns::AsThePersonTyped,
-    ));
-}
-
 /// The two spellings of the management word:
 ///  the same behaviour,
 ///  and one notice line for the earlier one.

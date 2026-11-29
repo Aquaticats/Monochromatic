@@ -3585,11 +3585,12 @@ The two values section 8 named are one command and one name:
   and is what a step hands the top level.
   It is in `foundation` beside `Finished`,
   not in the program folder this file's section 8 named,
-  because `src/native/invocation` is a group folder whose files are
-  allow-listed one by one.
+  because `src/native/invocation` is a group folder
+  whose files are allow-listed one by one.
 - `Finished` keeps this file's `standard_output` and `standard_error`,
-  so section 8's `code`, `stdout` and `stderr` are refused and there is one
-  name.
+  so section 8's `code`,
+  `stdout` and `stderr` are refused,
+  and there is one name.
 
 The push half:
 `gated_merge_push` answers a `NextCommand` and plans and runs nothing,

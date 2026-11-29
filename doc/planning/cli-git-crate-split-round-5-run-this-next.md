@@ -1,6 +1,7 @@
 # The crate split's fifth round: run this next
 
-Unapproved and non-final: the owner declares completion.
+Unapproved and non-final:
+the owner declares completion.
 This record is what the round built and what it decided,
 and it is read with
 `doc/planning/cli-git-crate-split-round-4-the-five-changed-signatures.md`,
@@ -23,7 +24,8 @@ The values.
 `environment`:
 what a step hands the top level.
 `Finished` keeps round 4's `standard_output` and `standard_error`,
-so section 8's `code`, `stdout` and `stderr` are refused and there is one name
+so section 8's `code`,
+`stdout` and `stderr` are refused and there is one name
 per value.
 
 The push half.
@@ -32,7 +34,8 @@ one attempt runs as far as the merge push it needs,
 and `answer` carries the run on from that push's status.
 `integrate_and_push` and `reconcile_divergent_push_awaiting` are its two
 drivers,
-and the thread, the channel and `BridgedReconcile` are deleted:
+and the thread,
+the channel and `BridgedReconcile` are deleted:
 the push runs between two steps,
 on the caller's own thread and outside the runtime.
 `gated_merge_push` builds the marked command and plans and runs nothing.
@@ -72,7 +75,10 @@ and a command a step hands up is run by that same loop.
 
 The top level.
 `entry.rs` holds the planner,
-the step vocabulary (`Pending`, `Answer`, `HowItRuns`, `Ending`),
+the step vocabulary (`Pending`,
+`Answer`,
+`HowItRuns`,
+`Ending`),
 the action each invocation performs,
 the two ways a command is run
 (as the person typed it,
@@ -88,7 +94,9 @@ The merge path's controls that assumed a status returned:
 - eleven controls read `run_coordinated_forward`'s answer
   (`lock/index_writer_forward_tests.rs`).
   Each now reads `BeforeTheSecondPass`:
-  a status asserted as `Ran(0)` is `Ran { status: 0, .. }` when the command ran
+  a status asserted as `Ran(0)` is `Ran { status:
+  0,
+  .. }` when the command ran
   and `Ended(Ran(0))` when nothing followed it,
   a signal death is `Ended(Killed(..))`,
   and a non-writer is `Ended(NotCoordinated)`.
@@ -125,7 +133,8 @@ The controls this round added:
 
 ## Red, one at a time
 
-Each was shown red with the behaviour taken out, and the code restored.
+Each was shown red with the behaviour taken out,
+and the code restored.
 
 - the budget's refusal:
   `FinishingDepth::allows` answering `true` failed
@@ -150,9 +159,12 @@ Each was shown red with the behaviour taken out, and the code restored.
   a child folder of a group is an entry of its own,
   so `entry.rs` using it is a loop between two entries,
   its files need a `uses/` folder of links,
-  and its uses of foundation, push, merge and lock would each need a line the
+  and its uses of foundation,
+  push,
+  merge and lock would each need a line the
   allow list may not gain.
-  What it costs: `entry.rs` holds 634 code lines where it held 404,
+  What it costs:
+  `entry.rs` holds 634 code lines where it held 404,
   and one `rust/max-lines` finding says so.
   The ways not taken were a new top-level folder (the same allow-list lines)
   and a file loop with a `file-uses` line (new debt).
@@ -161,38 +173,51 @@ Each was shown red with the behaviour taken out, and the code restored.
   a file directly in `src/native/invocation/` is a `group-file` finding the
   allow list may not gain either.
 - `gated_merge_push` is infallible.
-  The plan draws `Result<NextCommand, SingleFlightError>`;
+  The plan draws `Result<NextCommand,
+  SingleFlightError>`;
   its only error was reading this process's own facts,
   which the top level reads for every command it runs.
-  What it costs: a push whose planning cannot read those facts answers
+  What it costs:
+  a push whose planning cannot read those facts answers
   `ENGINE_FAILURE_EXIT_CODE` and the reconciler retries once,
   where it reported an error before;
   the facts were read at the process's own start,
   so no control can reach the path.
 - The loop's two ways to run a handed-up command are named in the answer.
   One command a step hands up must keep the wrapper alive
-  (the merge push, whose status the stacking reads),
+  (the merge push,
+  whose status the stacking reads),
   and a command a finish hands up is the command path a person's own command
   takes.
-  What it costs: `Answer::RunThis` carries a `HowItRuns`,
+  What it costs:
+  `Answer::RunThis` carries a `HowItRuns`,
   where the plan draws a plain `NextCommand`.
 - The person's own ending is one function.
-  `entry::become_the_persons_command` holds the recheck, the relay and the
+  `entry::become_the_persons_command` holds the recheck,
+  the relay and the
   process replacement,
   and the coordinated run's fallback asks it.
-  What it costs: a `pub(crate)` function in the program that a lock file names,
+  What it costs:
+  a `pub(crate)` function in the program that a lock file names,
   which is a folder use the allow list already records.
 
 ## What the linter said
 
-Before: 25 error findings, of which 13 are `rust/max-lines` and 12
+Before:
+25 error findings,
+of which 13 are `rust/max-lines` and 12
 `rust/folder-uses-links`.
-After: 25 error findings, of which 13 are `rust/max-lines` and 12
+After:
+25 error findings,
+of which 13 are `rust/max-lines` and 12
 `rust/folder-uses-links`,
-compared as sets by rule, file and message:
-one line lost and one gained, both `entry.rs`'s max-lines message,
+compared as sets by rule,
+file and message:
+one line lost and one gained,
+both `entry.rs`'s max-lines message,
 404 code lines before and 634 after.
-No folder-use line was added, and none was removed.
+No folder-use line was added,
+and none was removed.
 
 ## What this record does not settle
 

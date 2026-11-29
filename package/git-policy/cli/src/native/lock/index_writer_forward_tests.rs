@@ -63,9 +63,12 @@ fn a_coordinated_add_runs_git_and_reports_its_status() {
     assert!(
         matches!(
             run_coordinated_forward(&forward),
-            BeforeTheSecondPass::Ended(CoordinatedRun::Ran(0))
+            BeforeTheSecondPass::Ran {
+                status: 0,
+                ..
+            }
         ),
-        "a non-writer with a copy ran settled and ended with Git's own status"
+        "the writer ran and ended with Git's own status"
     );
     let staged: String =
         crate::test_support::git_text(repo.as_path(), &["ls-files", "--", "a.txt"]);
@@ -311,12 +314,9 @@ fn a_non_writer_with_a_copy_runs_settled() {
     assert!(
         matches!(
             run_coordinated_forward(&forward),
-            BeforeTheSecondPass::Ran {
-                status: 0,
-                ..
-            }
+            BeforeTheSecondPass::Ended(CoordinatedRun::Ran(0))
         ),
-        "the writer ran and ended with Git's own status"
+        "a non-writer with a copy ran settled and ended with Git's own status"
     );
     remove(root.as_path());
 }
