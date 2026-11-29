@@ -469,12 +469,13 @@ The 2026-11-29 copies are masked the same way,
 and two container logs of 2026-11-28 had a systemd invocation identifier masked
 where a third already had one.
 The files of the round of 2026-11-29 are masked by one script that applies the same four masks as the copies above,
-and every one of them is named `.log.txt` rather than `.log`,
-for the reason the 2026-11-25 files were: this repository's `.gitignore` ignores `*.log`,
 and a fifth for the project's own 32-character identifier;
 a snapshot's image identifier is masked as `<instance id>`,
 which is the same class of identifier at the provider,
 and no reading changed.
+Every one of them is named `.log.txt` rather than `.log`,
+for the reason the 2026-11-25 files were:
+this repository's `.gitignore` ignores `*.log`.
 Three hand-written title lines,
 the first line of `step-timings-2026-11-26T03-56Z.txt`,
 `container-build-binaries-2026-11-26T03-51Z.txt` and `container-build-binaries-2026-11-26T00-16Z.txt`,
@@ -494,10 +495,13 @@ in the roles the earlier machines' files have:
   that machine's steps in one table,
   with this host's clock before and after each step and its length in milliseconds,
   read out of the round's own step log;
-- `*-mvm-create.log.txt`, `*-mvm-destroy.log.txt`:
+- `*-mvm-create.log.txt`,
+  `*-mvm-destroy.log.txt`:
   `mvm`'s own lines for the create and the destroy,
   which is where a machine's billed window is read from;
-- `*-list-before-create.txt`, `*-list-after-create.txt`, `*-list-after-destroy.txt`:
+- `*-list-before-create.txt`,
+  `*-list-after-create.txt`,
+  `*-list-after-destroy.txt`:
   the project's listing before the create,
   right after it,
   and after the destroy;
@@ -508,12 +512,15 @@ in the roles the earlier machines' files have:
   its kernel,
   its virtual CPU count,
   its `MemTotal` and its processor;
-- `*-guest-prepare.log.txt`, `*-guest-build.log.txt`:
+- `*-guest-prepare.log.txt`,
+  `*-guest-build.log.txt`:
   the ZFS recipe's preparation and the kernel it loaded;
 - `*-guest-crate-build.log.txt`:
-  the crate's build inside the guest, as a detached script,
+  the crate's build inside the guest,
+  as a detached script,
   with the guest's own `free` readings and the compiler's `Finished` line;
-- `*-guest-lock-arm.log.txt`, `*-lock-arm.log.txt`:
+- `*-guest-lock-arm.log.txt`,
+  `*-lock-arm.log.txt`:
   the arm as the guest ran it,
   and the same log as this host pulled it back,
   which is what the driver's own marker checks read;
@@ -521,7 +528,8 @@ in the roles the earlier machines' files have:
   the arm started from the pushed test binary,
   with the sha256 of the file the guest holds at the binary's path,
   the absence of `cargo` from that step's `PATH`;
-- `*-guest-place.log.txt`, `*-guest-pool.log.txt`:
+- `*-guest-place.log.txt`,
+  `*-guest-pool.log.txt`:
   what the unpack left at the crate path,
   and the pool the arm's clone lives in;
 - `*-guest-memory.log.txt`:
@@ -531,16 +539,22 @@ in the roles the earlier machines' files have:
   read by one script from the file beside it;
 - `*-host-load-before.txt`:
   this machine's load average and free memory when the round started;
-- `*-container-build.log.txt`, `*-container-build.log.txt.peak`, `*-container-out-executables.txt`:
-  a container build's own log, its `memory.peak`, and the executables `cargo` reported.
+- `*-container-build.log.txt`,
+  `*-container-build.log.txt.peak`,
+  `*-container-out-executables.txt`:
+  a container build's own log,
+  its `memory.peak`,
+  and the executables `cargo` reported.
 
 The machines:
 
-- `fm-i1`, `fm-i2`:
+- `fm-i1`,
+  `fm-i2`:
   `b3-8-flex`,
   the crate built inside the guest at one job,
   which is the control of the route every driver runs today;
-- `fm-o5`, `fm-o6`:
+- `fm-o5`,
+  `fm-o6`:
   `b3-8-flex`,
   the crate built in a container at one job and the arm started from the pushed binary.
   `fm-o5`'s arm passed and its log holds no `LOCK` line,
@@ -554,25 +568,35 @@ The machines:
   the crate built in a container at four jobs,
   which is the fastest route the round measured;
 - `fm-s1`:
-  `b3-8-flex`, prepared once and kept.
+  `b3-8-flex`,
+  prepared once and kept.
   Its own create and preparation are the first steps of its table,
   and the steps after the sampler's pull are a round run on it with no create and no preparation;
-- `fm-o2`, `fm-o3`, `fm-o4`, `fm-o1`:
-  machines that ran no arm, kept because each names where a round stopped:
+- `fm-o2`,
+  `fm-o3`,
+  `fm-o4`,
+  `fm-o1`:
+  machines that ran no arm,
+  kept because each names where a round stopped:
   `fm-o2` at the unpack,
   `fm-o3` at a 500 from the provider during its preparation,
   `fm-o4` when the round's own driver ended on an unsettled wait after the container build had finished,
   and `fm-o1` when the round's container step failed on its own first log write;
-- `fm-k1`, `fm-k1b`:
+- `fm-k1`,
+  `fm-k1b`:
   two attempts to start a machine from `fm-s1`'s kept preparation,
   each stopped at the same 404 from the provider's image read
-  (`fm-k1-step-clone.out`, `fm-k1b-step-clone.out`),
+  (`fm-k1-step-clone.out`,
+  `fm-k1b-step-clone.out`),
   and neither created an instance.
 
 The container builds that ran on this host with no machine of their own:
 
-- `container-build-lock-1-job-pair`, `container-build-lock-2-jobs`, `container-build-lock-4-jobs`:
-  the lock driver's own target at one, two and four jobs,
+- `container-build-lock-1-job-pair`,
+  `container-build-lock-2-jobs`,
+  `container-build-lock-4-jobs`:
+  the lock driver's own target at one,
+  two and four jobs,
   each in its own `podman run` inside its own scope,
   one build at a time;
 - `container-build-wide-4-jobs`:
