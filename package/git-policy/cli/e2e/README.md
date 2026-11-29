@@ -1719,7 +1719,18 @@ a clone the wrapper cannot prove,
 because the name the add's record holds answers another GUID:
 no force and one force refuse it,
 two forces destroy it,
-and the report names the record's GUID and the pool's;
+and the report names the record's GUID and the pool's,
+destroys the snapshot the live clone's own `origin` property named,
+and leaves the checkout's own snapshot the add recorded standing;
+- `3b`,
+the same clone whose origin snapshot a second clone of the arm is still made from:
+two forces destroy the clone and leave that snapshot standing,
+and the report names it and the count that pins it;
+both arms read the pool's own lists after the command,
+which is where the snapshot's fate is,
+and the arm's lines are the ones this file reads:
+`REMOVAL-FORCE arm=3 origin-of-the-live-clone=destroyed record-origin=standing`.
+`REMOVAL-FORCE arm=12 origin-of-the-live-clone=standing another-clone-holds-it=yes report-names-it=yes`.
 - `4a`,
   `4b`,
   `4c`,
@@ -1786,6 +1797,20 @@ MVM_BACKEND=ovh node e2e/removal-force-guest.ts arm --name <guest> --log-dir <di
 `--fresh` throws the guest's built tree away before building,
 which a first build needs and a rebuild of a planted change does not,
 so a run that plants one file costs a rebuild of the crate and not of every dependency.
+
+Every arm has run on `b3-8-flex`,
+on 2026-11-29,
+which is the size this package's guest rounds name:
+all twelve passed in one run there,
+and the guest's 48 GiB root still held 44 GiB when the build began.
+The wall times of that run are context and not a measurement:
+the create took 60 s,
+the prepare built OpenZFS 2.4.4 in 10 min,
+the crate's `native_binary` test build took 16 min,
+the twelve arms took 40 s together,
+and the whole run,
+its destroy included,
+took 29 min.
 `--arms` selects arms by the names above,
 and the driver fails a run whose pulled `removal-force-arm.log` lacks the line a selected
 arm promises or holds a `SKIPPED` line,
@@ -2062,7 +2087,7 @@ That is the owner's answer of 2026-11-28
 whose option said what it gives up:
 half the cores,
 so each build takes longer than on four,
-and the forced-removal arms have only ever run on 100 GB of disk.
+and the forced-removal arms had only run on 100 GB of disk until 2026-11-29.
 A round whose arm does not fit says so and takes the next flexible size up.
 
 ## The step 22 measurement driver
