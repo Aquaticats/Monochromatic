@@ -1,0 +1,254 @@
+# The owner's answers of 2026-11-29: the zram rule, `mvm` backends, the old NVMe and memory tests
+
+Status:
+the owner's answers,
+recorded by the coordinating session of the Git wrapper work.
+Each answer is quoted as given.
+What the session did about each is stated beside it and is unapproved and non-final.
+
+## The zram writeback mapping keeps its udev rule: "Keep the udev rule (Recommended)"
+
+Answered through the question tool at 2026-11-29T05:17:53-05:00.
+The boots of that morning waited 90 s for the writeback mapping and came up without zram swap;
+one udev rule marks the mapping ready,
+and the restart the owner made afterwards came up with zram and no wait.
+The cause,
+the rule's text and the proof are in
+`doc/troubleshooting/desktop-freezes-while-many-agent-runs-thrash-zram-swap.md`,
+"The boots of 2026-11-29 waited 90 s for the mapping and came up without zram0".
+
+## More at once, and the stacked questions asked when convenient
+
+Typed on the morning of 2026-11-29,
+with one gate and no round running:
+
+> Can we parallelize better?
+> Oh and you have a lot of questions stacked.
+> Ask me whenever it's convenient for you.
+
+The session's reading:
+every item that waits for nothing starts in the same turn,
+and the questions parked in `doc/handover/questions-for-the-owner.md` go through the question tool in groups,
+those that unlock work first,
+each once whatever it waits for has returned.
+What was started is in `doc/handover/cli-git-rust-implementation.md`,
+"Rounds running".
+
+## `mvm` itself refuses a command that names no backend: "Merge the branch (Recommended)"
+
+Asked and answered through the question tool between 05:55:34 and 05:57:54 on 2026-11-29.
+The options were the branch as built,
+its MCP half alone,
+and dropping it;
+the first was taken as offered:
+every `mvm` command that needs a backend,
+`mvm list` among them,
+and every MCP tool call names one with `--backend` or `MVM_BACKEND`,
+and the MCP tools' `backend` argument is required.
+
+What the session did:
+the branch `feat/mvm-cli-a-command-that-names-no-backend-is-refused-and-names-both-ways-of-naming-one`
+merged as `14185915d0` at 2026-11-29T05:59:05-05:00,
+its second parent the branch's tip `e6eb9f74d1`.
+On the merged tree in the main checkout,
+`build` and `lint:types` of `package/mvm/cli` and of `package/mcp/mvm` each ended with status 0,
+and the built command with no backend answered
+`mvm: no backend named: mvm drives hetzner, libvirt, ovh, and MVM_BACKEND or --backend must name one of those`
+and ended 1.
+The round's whole suite was not run again on the merged tree.
+
+## The old NVMe's Btrfs file system is discarded: "Discard it, no need to even preserve old boot parts."
+
+Asked and answered in the same call.
+The question said what a discard destroys:
+the old drive's Btrfs file system on its 1 TiB and 689.1 GiB partitions,
+whose live files are copied to the 860 drive and whose 27 read-only snapshots of home are not,
+by the owner's "Live files only" of 2026-11-28.
+The option offered copied the two small old boot partitions first;
+the owner's own words strike that step.
+
+The session's reading of those words,
+its own and open to correction:
+the two Btrfs partitions are discarded;
+the 100 MiB FAT partition and the 2 GiB ext4 partition are neither copied nor erased,
+and stand as they were,
+because the answer says they need not be preserved and does not say to destroy them.
+
+What the session did,
+each line a command's output:
+
+- Before:
+  both partitions resolved by their partition identifiers to the old drive
+  (the model the machine reports for it is `SPCC M.2 PCIe SSD`),
+  each read as a locked LUKS volume of its size,
+  nothing held either open,
+  and neither `/etc/fstab`,
+  `/etc/crypttab`,
+  the kernel's command line nor any file under `/boot` or `/etc/systemd` named either.
+  The copy stood at `/var/mnt/encrypted/old-nvme-live-files-2026-11-28/` with its `home`,
+  `root` and `var` folders.
+- `blkdiscard --force --verbose` on the 1 TiB partition:
+  `Discarded 1100063178752 bytes from the offset 0`,
+  status 0,
+  ended 2026-11-29T05:58:49-05:00.
+- The same on the 689.1 GiB partition:
+  `Discarded 739932897280 bytes from the offset 0`,
+  status 0,
+  ended 2026-11-29T05:58:54-05:00.
+- After:
+  a probe of each partition finds no file system or encryption signature,
+  the first mebibyte of each reads as zeros,
+  the 128 GiB swap is still in use at priority 10,
+  and zram's backing device is still the 64 GiB writeback mapping.
+
+The partitions stay in the partition table,
+empty and unformatted.
+What the freed 1.69 TiB becomes was not asked and is not decided;
+nothing is formatted there until the owner names a use.
+This closes "No partition of the old NVMe is formatted before the owner is asked again"
+for those two partitions' contents only.
+
+## No memory tester from the session: "Neither - I would do real memory test runs myself."
+
+Asked and answered in the same call,
+as an exception to the rule against synthetic host load:
+whether the session installs and runs `memtester`,
+installs MemTest86+ as a boot entry,
+both,
+or neither.
+The owner runs real memory tests themself.
+
+So the session installs no tester,
+runs no memory or CPU test,
+and adds no boot entry;
+the rule stands without an exception.
+What watches for hardware errors meanwhile,
+and what it cannot see,
+is in `doc/runbook/hardware-error-watch-on-this-machine.md`.
+
+## `nfs-utils` is removed, kept off pacman's upgrades, and its read-ahead rule masked
+
+Asked through the question tool at about 06:11 on 2026-11-29,
+with four options from another session's record
+(`doc/troubleshooting/nfsrahead-holds-a-udev-event-ten-seconds-for-a-mount-udev-cannot-see.md`):
+mask the rule,
+remove the package,
+do nothing,
+or skip the `pacman` hook's settle.
+The owner wrote an answer of their own:
+
+> What would we lose if you remove and blocklist nfs-utils?
+> If nothing now,
+> do it and mask the rule as an additional precaution.
+
+What removing it loses,
+read from this machine between 06:11:56 and 06:13:04:
+the package's tools,
+which are what mounts and exports NFS
+(`mount.nfs`,
+`mount.nfs4`,
+`showmount`,
+`exportfs`,
+`nfsstat`,
+the `rpc.*` daemons and `nfsrahead`),
+until it is installed again.
+Nothing on this machine used them:
+no NFS mount,
+no NFS line in `/etc/fstab`,
+no entry in `/etc/exports`,
+no libvirt storage pool,
+mount unit or automount naming NFS,
+every unit the package ships disabled or static and inactive,
+and `pacman` reporting it as explicitly installed,
+required by nothing and optional for nothing.
+So the condition "if nothing now" held,
+and the session did it.
+
+What the session did,
+from 06:13:04 to 06:13:34,
+each step's status 0:
+
+- `pacman --remove nfs-utils`,
+  the one package and no other.
+  Its three dependencies that nothing else requires (`rpcbind`,
+  `nfsidmap` and `gssproxy`) stay installed,
+  because the answer named one package.
+- `IgnorePkg = nfs-utils` in `/etc/pacman.conf`,
+  with a dated comment line before it and a copy of the file as it was beside it
+  (`/etc/pacman.conf.before-nfs-utils-was-ignored-2026-11-29`).
+  `pacman` has no list that forbids a package.
+  Its manual says of this one that it ignores upgrades of the package during a system upgrade,
+  and a print-only run against a copy of the configuration showed that an explicit install of the package still goes through.
+  So the list is a reminder and no lock.
+- `/etc/udev/rules.d/99-nfs.rules` as a link to `/dev/null`,
+  which masks the packaged rule of that name should the package ever return,
+  then `udevadm control --reload`.
+  That rule is the one that runs `nfsrahead` for each new backing device;
+  the package's other rule,
+  `60-nfs.rules`,
+  only applies sysctl settings when an NFS kernel module loads and is not masked.
+
+Not measured:
+the ten-second hold itself after the change.
+The other session measured the hold;
+this one only removed what caused it.
+
+## A worktree removal follows Git without a force in four states: "Follow Git for four"
+
+Asked and answered in the same call.
+Plain `git worktree remove` removes a worktree in nine states that the wrapper refuses until one force is given,
+because its proof of cleanliness cannot read them
+(measured with Git 2.56.1 by the round on issue 6689).
+The options were to keep refusing all nine,
+to follow Git for four,
+or to follow Git for all nine.
+The option the owner chose read:
+
+> a round makes the removal go without a force in the four states where the files are clean and only Git's state is unusual:
+> mid-bisect,
+> a rebase stopped with a clean tree,
+> an unborn `HEAD`,
+> a reftable `HEAD`.
+> The grouping into four and five is my own reading of the nine,
+> not a measurement.
+> The other five stay refused.
+
+So the yes covers those four states where their files are clean,
+and nothing else:
+an assume-unchanged entry,
+a skip-worktree entry,
+an unpopulated gitlink,
+an untracked file under `status.showUntrackedFiles=no` and a held `index.lock` stay refused and pass with one force.
+
+What the session did:
+a round started at 2026-11-29T06:14:15-05:00,
+`git-policy-cli-a-worktree-removal-follows-git-without-a-force-in-four-states-whose-files-are-clean`,
+briefed that a state of the four in which a changed or untracked file can hide from the proof stays refused,
+and that its report says so first.
+
+## A pick taken from words the owner already gave: who provides the Dylint driver
+
+Not an answer of 2026-11-29,
+and recorded here so that it is found beside the answers it rests on.
+The proposal `doc/planning/monochromatic-lint-who-provides-the-dylint-driver-and-what-a-skipped-rule-returns.md`
+left its first,
+second,
+third and eighth questions to the owner.
+The owner's recorded words are "Rust nightly should always be latest."
+and "Make the plan file always track latest and set up a systemd cronjob to update EVERYTHING (not just rust) daily."
+(`doc/planning/toolchain-always-latest.md`).
+The daily update runs again and moved the lock's Rust row to `nightly-2026-11-29` in the night's run,
+so the lock's dated name is the newest nightly with each move recorded.
+The session therefore takes,
+with the owner's veto open:
+the lock's dated name for the library's compiler (question 8),
+a toolchain file generated from the lock (question 1,
+answer K1),
+the lint task's own environment (question 2,
+mechanism T,
+the only one the proposal measured as meeting both needs),
+and the lint task warming the driver (question 3,
+answer B).
+A round started at 2026-11-29T06:14:15-05:00 builds them:
+`monochromatic-lint-the-closure-rule-runs-on-this-machine-its-library-built-with-the-locks-nightly-and-its-driver-warmed-by-the-lint-task`.
+The proposal's questions 4 to 7 stay open.

@@ -32,7 +32,8 @@ export const listTool: ToolEntry = defineTool({
     handler: async function handleListVms(args,) {
       try {
         /**
-         Backend resolved from the optional `backend` arg, env, or default.
+         Backend this call names in its required `backend` argument; there is no default
+         to fall back on.
          */
         const backend = await backendFromArgs(args,);
         /**
@@ -73,7 +74,8 @@ export const updateTool: ToolEntry = defineTool({
     handler: async function handleUpdateTemplates(args,) {
       try {
         /**
-         Backend resolved from the optional `backend` arg, env, or default.
+         Backend this call names in its required `backend` argument; there is no default
+         to fall back on.
          */
         const backend = await backendFromArgs(args,);
         await backend.update();

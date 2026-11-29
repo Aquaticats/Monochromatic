@@ -21,16 +21,31 @@ extends = "watch:build:js"
 extends = "watch:build:js:node"
 
 [tasks.lint]
-extends = "lint"
+description = "Type check this package and lint it, each after the build both read"
+# Not the shared fanout template: that starts its two children at once, and each child builds before it reads, so two builds would write
+# one `dist` while the other reader reads it, which is the false failure the two tasks below were given a build to prevent.
+run = ["mise run lint:types", "mise run lint:oxlint"]
 
 [tasks."lint:types"]
 extends = "lint:types"
+# The type check reads the declarations beside `dist/final/node/index.mjs`, which 44 of the 47 unit test files read as an import
+# statement or as the built launcher, counted 2026-11-29, so it passes or fails by what was last built rather than by the sources it is
+# asked about: in this worktree, whose `dist` was a copy of the main checkout's, it failed with 46 errors in 12 files, every one a name
+# the copy does not export (issue 6707). `build:js:node` is the task that writes that folder, named as the sibling package
+# `package/pi-shared/subagent-driver` names it for its own type check.
+depends = ["build:js:node"]
 
 [tasks."lint:oxlint"]
 extends = "lint:oxlint"
+# The same stale copy reaches the type-aware rules, which resolve the same imports: with no copy at all the same sources reported
+# 14,586 warnings and 1,048 errors, against 25 warnings and 21 errors from a built copy.
+depends = ["build:js:node"]
 
 [tasks."format:oxlint"]
 extends = "format:oxlint"
+# The fixer runs the same rules with `--fix`, so a stale copy has it rewrite test files with fixes for findings the branch's own sources
+# do not have.
+depends = ["build:js:node"]
 
 [tasks."test:unit"]
 extends = "test:unit"
@@ -45,6 +60,9 @@ run = ["mise run build", "mise run test:unit"]
 # .env.local.json before this task starts. Provisions and destroys billed servers.
 [tasks."test:hetzner"]
 description = "Run the live, BILLED Hetzner provisioning test using root SOPS secrets"
+# The file imports `selectBackend` from the built entry, so a copy older than the sources fails it after it has provisioned a billed
+# server; `depends` keeps the build off the arguments mise forwards to the file.
+depends = ["build"]
 run = "node src/backend/hetzner/provision.expensive.unit.test.ts"
 
 # Live, BILLED OVHcloud provisioning test. Excluded from test:unit (the .expensive.
@@ -53,4 +71,6 @@ run = "node src/backend/hetzner/provision.expensive.unit.test.ts"
 # billed Public Cloud instance on the hourly price, which is billed by the second.
 [tasks."test:ovh"]
 description = "Run the live, BILLED OVHcloud provisioning test using root SOPS secrets"
+# The file imports `selectBackend` from the built entry, as the Hetzner one does.
+depends = ["build"]
 run = "node src/backend/ovh/provision.expensive.unit.test.ts"

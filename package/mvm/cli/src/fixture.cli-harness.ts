@@ -413,6 +413,16 @@ export async function systemdRunCalls(sandbox: Sandbox,): Promise<readonly Syste
 //region Running the CLI
 
 /**
+ The backend every run this harness starts names: the local one, whose stand-in tools the
+ sandbox prepares.
+ 
+ `mvm` refuses a command that names no backend, and a command that names none here would be
+ refused rather than driven, so the harness names it for every run instead of leaving the word
+ to fifty call sites. A case about an unnamed backend passes its own words.
+ */
+export const LOCAL_BACKEND_WORDS: readonly string[] = ['--backend', 'libvirt',];
+
+/**
  What one run of the built `mvm` produced.
  */
 export type CliResult = {
@@ -430,19 +440,24 @@ export type CliResult = {
 
  @param sandbox - Sandbox supplying the home directory and `PATH`
 
+ @param backendWords - Words that name the backend, prepended to `args`; empty text names none
+
  @returns Exit status and both output streams
 
  @example
  ```ts
  const result = await runCli({ args: ['list'], sandbox });
+ const refused = await runCli({ args: ['list'], backendWords: [], sandbox });
  ```
  */
 export async function runCli({
   args,
+  backendWords = LOCAL_BACKEND_WORDS,
   env = {},
   sandbox,
 }: {
   readonly args: readonly string[];
+  readonly backendWords?: readonly string[];
   readonly env?: Readonly<Record<string, string>>;
   readonly sandbox: Sandbox;
 },): Promise<CliResult> {
@@ -454,6 +469,7 @@ export async function runCli({
       process.execPath,
       [
         CLI_PATH,
+        ...backendWords,
         ...args,
       ],
       {

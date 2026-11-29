@@ -73,7 +73,7 @@ await describe({ name: 'built default extension startup', children: scenarios.ma
     const authPath = join(home.agentDir, 'auth.json',);
     await writeFile(authPath, serializedAuth,);
     await writeFile(join(home.agentDir, 'settings.json',), JSON.stringify({ packages: [],
-      enableAnalytics: false, enableInstallTelemetry: false, },),);
+      enableAnalytics: false, },),);
     /** Listing initializes the real factory but sends no inference request. */
     const result = spawnSync(process.execPath, [fileURLToPath(new URL('cli.js', hostEntry,),),
       '--offline', '--no-approve', '--no-extensions', '--extension', extension,

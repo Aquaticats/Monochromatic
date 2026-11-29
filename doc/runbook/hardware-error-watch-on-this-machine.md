@@ -1,0 +1,157 @@
+# Hardware error watch on this machine
+
+This runbook records what watches this machine for CPU and memory errors,
+what it can and cannot see,
+and how to start it again after a reboot.
+Unapproved and non-final:
+written by the coordinating session of the Git wrapper work on 2026-11-29,
+checked by the positive controls it names and by nobody else.
+
+## Why it exists
+
+The owner changed the firmware settings on 2026-11-29 and wrote:
+
+> I've changed my BIOS config.
+> If you see (or see signs,
+> or can monitor) CPU and memory errors,
+> tell me.
+
+and,
+once a first watcher ran:
+
+> Also your hardware error monitoring thingy could be made more comprehensive.
+
+## What this machine can report
+
+Each line is a command's output of 2026-11-29.
+
+- The CPU is an AMD Ryzen 9 7950X with 32 threads,
+  and the kernel's log holds `MCE: In-kernel MCE decoding enabled.`,
+  so a machine check is logged decoded.
+- The memory is two 32 GiB DDR5 modules whose firmware table says `Error Correction Type: None`.
+  The kernel registers no EDAC memory controller,
+  so a memory error is seen only by a symptom:
+  a process that faults,
+  a compiler that crashes,
+  a kernel oops,
+  or a checksum a file system catches.
+  An error that crashes nothing and trips no checksum is not seen at all.
+- `/proc/sys/kernel/dmesg_restrict` is 1,
+  so the kernel's own buffer is root's to read,
+  and the account reads the kernel's lines through `journalctl --system`.
+- The system journal is capped at 50M by `/usr/lib/systemd/journald.conf.d/00-journal-size.conf`,
+  and this boot's kernel lines in it begin about twenty seconds after userspace began.
+  Early boot was therefore read once by hand with `sudo dmesg`.
+  Why the journal starts late is an open task of the same session.
+- `rasdaemon` is not in this machine's package database,
+  and no `mcelog` or `edac-utils` is installed.
+- `memtester` `4.7.1` and `memtest86+-efi` `9.00` are in the package database and not installed.
+  No memory or CPU stress test was run:
+  `AGENTS.md` bans synthetic host load,
+  and the owner,
+  asked on 2026-11-29 whether one test is an exception,
+  answered "Neither - I would do real memory test runs myself."
+  So no tester is installed by a session,
+  and the owner's own runs are the only memory test.
+
+## What runs now
+
+Two transient user units,
+neither of which survives a reboot.
+Both append to `~/.local/state/hardware-error-watch/matches.log`
+and send one critical desktop notification for each line they append.
+
+`hardware-error-watch.service` follows the system journal for one case-insensitive pattern.
+It was shown to fire by a test line at 2026-11-29T05:28:58-05:00,
+which the owner confirmed seeing on the desktop.
+A second test line at 2026-11-29T06:23:46-05:00 reached the log again,
+after two whole gates and the start of nineteen rounds,
+so the empty log across that hour was a follower that was reading.
+
+`hardware-error-watch-counters.service`,
+started at 2026-11-29T05:53:07-05:00,
+reads once a minute:
+the `MCE`,
+`THR` and `DFR` rows of `/proc/interrupts` summed over the CPUs,
+the first line of `zpool status -x`,
+and every non-zero line of `/sys/fs/btrfs/*/devinfo/*/error_stats`.
+It reports a first reading that is not clean and every later change.
+Its comparison was shown to report three planted earlier states
+(a machine check counted,
+a pool named as unhealthy,
+a Btrfs corruption counted)
+and to stay silent on the live one.
+
+## What was read by hand, and when
+
+- At about 05:27 on 2026-11-29,
+  some eight minutes after the boot:
+  no machine-check,
+  hardware-error or EDAC line in `sudo dmesg` beyond the two that announce the decoders;
+  no core dump this boot;
+  `zpool status -x` answered that all pools are healthy;
+  `btrfs device stats /var/mnt/encrypted` was all zero.
+- Between 05:38:51 and 05:46:08:
+  the interrupt rows `NMI`,
+  `MCE`,
+  `THR`,
+  `DFR` and `TRM` summed to 0 each,
+  and `MCP`,
+  the periodic poll that finds nothing,
+  to 160.
+- The Git wrapper's whole container gate ran under the new settings from 05:29:51 to 05:50:13:
+  `12931 tests run: 12930 passed (6 slow), 1 failed, 52 skipped`.
+  Its one failure is a control that asked for a machine identifier the gate's container does not have,
+  which is a defect of the control and no sign of the hardware.
+  The watch's log was empty when the gate ended,
+  so the tests that abort on purpose inside containers did not trip its pattern.
+
+## Start it again after a reboot
+
+Each unit runs one shell text.
+The two texts are quoted here as the service manager printed them for the running units
+(`systemctl --user show <unit> --property=ExecStart`) on 2026-11-29.
+Save each to a file of its own and start it as the account,
+from any folder;
+neither needs `systemctl --user daemon-reload`.
+
+```sh
+# doc/runbook/hardware-error-watch-on-this-machine.md: start one of the two units from its saved text
+mkdir --parents "$HOME/.local/state/hardware-error-watch"
+systemd-run --user --unit=<the unit's name without .service> --collect --expand-environment=no \
+  --property=Restart=always --property=MemoryMax=256M --property=CPUQuota=20% \
+  --setenv=PATH="$PATH" --setenv=HOME="$HOME" /usr/bin/bash -c "$(cat <the file that holds its text>)"
+```
+
+The text of `hardware-error-watch`,
+the journal follower:
+
+```sh
+# doc/runbook/hardware-error-watch-on-this-machine.md: the journal follower's text, one line
+journalctl --system --follow --lines=0 --output=short-iso | grep --line-buffered --ignore-case --extended-regexp "mce: |machine check|hardware error|edac|segfault at|general protection fault|traps: |invalid opcode|illegal instruction|internal compiler error|BUG: |oops|kernel panic|soft lockup|hard lockup|rcu.*stall|watchdog: |dumped core|class=(checksum|data|io)|csum failed|btrfs (error|critical)|zfs has detected" | grep --line-buffered --invert-match --extended-regexp " sudo\[[0-9]+\]: | systemd\[[0-9]+\]: hardware-error-watch" | while IFS= read -r line; do printf "%s\n" "$line" >> /home/user/.local/state/hardware-error-watch/matches.log; notify-send --urgency=critical --app-name="Hardware error watch" "Possible CPU or memory error" "${line:0:400}"; done
+```
+
+The text of `hardware-error-watch-counters`,
+the counter poll:
+
+```sh
+# doc/runbook/hardware-error-watch-on-this-machine.md: the counter poll's text, one line
+log=/home/user/.local/state/hardware-error-watch/matches.log; clean="THR:0 DFR:0 MCE:0 | all pools are healthy | "; previous=""; while :; do counters=$(awk '$1 ~ /^(MCE|THR|DFR):$/ { s=0; for (i=2;i<=NF;i++) if ($i ~ /^[0-9]+$/) s+=$i; printf "%s%s ", $1, s }' /proc/interrupts); pool=$(zpool status -x 2>&1 | head --lines=1); btrfs=$(cat /sys/fs/btrfs/*/devinfo/*/error_stats 2>/dev/null | awk '$2 != 0' | tr "\n" " "); state="$counters| $pool | $btrfs"; if [ -z "$previous" ]; then if [ "$state" != "$clean" ]; then line="$(date --iso-8601=seconds) counter poll: not clean at its start: [$state]"; printf "%s\n" "$line" >> "$log"; notify-send --urgency=critical --app-name="Hardware error watch" "Hardware counters not clean" "${line:0:400}"; fi; elif [ "$state" != "$previous" ]; then line="$(date --iso-8601=seconds) counter poll: changed from [$previous] to [$state]"; printf "%s\n" "$line" >> "$log"; notify-send --urgency=critical --app-name="Hardware error watch" "Hardware counters changed" "${line:0:400}"; fi; previous="$state"; sleep 60; done
+```
+
+After a reboot,
+read `sudo dmesg` once for the follower's pattern before trusting the journal,
+because the journal misses early boot.
+
+## What replaces it
+
+A round started at 2026-11-29T05:46:15-05:00 builds the watcher as code of this repository,
+with tests:
+every source this machine has enumerated from the kernel's documentation,
+hard evidence told apart from a symptom,
+a reset nobody saw detected at the next start,
+one command that prints every counter and every match since the boot began,
+and a unit file that survives a reboot.
+It installs nothing.
+The coordinating session installs it after reading the round's report,
+and this runbook is rewritten then.
