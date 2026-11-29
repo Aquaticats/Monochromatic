@@ -1665,3 +1665,63 @@ What this leaves undecided:
 whether `cargo-shadow lean` still removes build trees once this rule does,
 or only the other kinds it removes.
 Nothing was asked or changed there.
+
+## The cleanup service was switched on at 2026-11-28T20:00:09-05:00
+
+Recorded 2026-11-28T20:01:07-05:00.
+The owner's answer was "Wait for the fix (Recommended)",
+whose text said the service is switched on after the fix is released,
+a dry run is made again and set beside the earlier one.
+What stood behind the switch:
+
+- The fix is released.
+  `cargo-shadow` `0.1.5-alpha.20` holds the fix for issue 6676 and is the installed program.
+- A second-pass read of that release was read whole:
+  no High finding,
+  seven Medium and thirteen Low.
+  Its one finding that could destroy what cannot be rebuilt is that a Podman volume is removed by its creation age;
+  this account held no Podman volume when the service was started,
+  which a listing at 19:43 showed.
+  Its most important finding is that the release note's second claim does not hold in one case:
+  a tree copied from another can still have a lead inside its origin,
+  so when a real pass removes an origin its copies read as abandoned,
+  and a dry run cannot show that.
+  The cost there is a rebuild of a tree idle a week or more,
+  which the owner accepted for the whole folder the same evening by allowing the 24-hour rule.
+- The dry runs,
+  both of the released program and both before the 24-hour rule first deletes:
+  over the build trees with a twenty-minute bound,
+  1,382 of 16,646 trees were judged and 37 would be removed (21.15 GiB);
+  in the service's own mode with a forty-minute bound,
+  3,246 of 16,684 trees were judged and 111 would be removed (61.29 GiB),
+  332 container images would be removed and 357 kept,
+  no run record and no toolchain would go.
+  Every tree removal named a prerequisite,
+  every named prerequisite was absent when checked,
+  and none was a lead ending in a colon,
+  which was the misreading of the release before.
+  The unit sweep alone,
+  with an eight-minute bound,
+  would remove nothing in what it reached.
+- What made it worth not waiting for the read's fix round:
+  the build folder's dataset held 3.10 TiB,
+  the home had 1444 GiB free at this writing,
+  and it lost about 58 GiB in the forty minutes of the second dry run while rounds were building.
+
+Done:
+`systemctl --user enable --no-reload cargo-shadow-lean.service` and a start,
+with no reload of the manager.
+The manager says the unit's file changed on disk since it loaded it;
+the command it runs is the same.
+The service is a continuous one that restarts itself a minute after each pass.
+Its first lines:
+23 checkouts,
+no run record removed,
+both dated nightlies kept as pinned.
+
+Open:
+a round is fixing what the read found;
+what the first pass removed is to be read from the service's journal
+(`journalctl --user --unit cargo-shadow-lean.service`);
+and whether the service still removes build trees once the 24-hour rule does is undecided,
+as the section on that rule says.

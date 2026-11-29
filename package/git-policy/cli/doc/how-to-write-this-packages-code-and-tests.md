@@ -605,6 +605,54 @@ and a control whose subject is that registration runs the housekeeping itself,
 proving it keeps the registration Git made while removing one made by hand
 (`worktree_clone_add_route/add_index_tests.rs`).
 
+## A fixture's repository is copied one way, and a file that goes is left out
+
+That child's own words are `git maintenance run --auto --quiet --detach`
+(`run-command.c:1980` of Git 2.56.1),
+`maintenance.auto` decides whether a commit starts it at all and defaults to true
+(`:1961`,
+falling back to `gc.auto`,
+`:1963`),
+and `maintenance.autoDetach` defaults to true and is what detaches it,
+so the commit that started it returns first.
+It takes `<object database>/maintenance.lock` before it decides whether a task is due
+(`builtin/gc.c:1398` and `:1401`)
+and removes that file as it ends (`:1434`),
+so the lock appears and goes under anything that reads the repository in that window.
+A copy made with `cp --archive` in that window fails on the file:
+on a GitHub-hosted runner one control's copy died with
+`cp: cannot stat '<fixture>/.git/objects/maintenance.lock': No such file or directory`
+and passed in the next run (issue 6685).
+
+The whole record is `doc/troubleshooting/git-automatic-maintenance-lock-under-a-copy.md`,
+including the two answers not taken and what each costs.
+The answer taken is that a fixture repository is copied by one helper,
+`testing/fixture_repository_copy.rs`'s `copy_a_fixture_repository`,
+which both test targets include by `#[path]`:
+it walks the tree itself,
+keeps each entry's bytes,
+permission bits,
+times and symbolic links,
+and leaves out a listed entry that has gone,
+naming it on standard error instead of failing the copy,
+which is what `subvolume_sync_pass_state_and_checks.rs`'s `vanished_is_counted` already says of a tree pass.
+A control that must change the source between a listing and the reading of its entries passes `after_a_listing`,
+and no fixture copy passes one.
+Every place that copies a fixture repository calls that helper:
+the merge and pull isolation copies,
+the landing twins' `copy_beside`,
+the index reset scene's `copy_of`,
+the repository layout control's copy of a `.git`,
+and the index-files control's copy of a checkout.
+`rg -n '"cp"' src/native` and `rg -n '/usr/bin/cp' src/native` list what is left as of 2026-11-28:
+the wrapper's own bytes (`copy_executable`),
+a `node_modules` tree,
+a package's `target` and `crates` folders,
+and a state name that happens to be `cp`;
+none of them is a repository's.
+A new copy of a fixture repository goes through the helper,
+and a `cp --archive` of one is a defect of the control that writes it.
+
 ## Every wait has a deadline
 
 A test waits for a condition with a bound and fails at the bound with what it waited for,
