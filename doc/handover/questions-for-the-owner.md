@@ -5065,7 +5065,8 @@ whose scratch expires a day after its last change:
   by the round's reading of the source and its control on the value layer,
   the clone was destroyed with no force at all;
   no run against the released binary or a real pool shows it yet;
-- the bookmark rule is waived whenever a force was given,
+- the bookmark rule was waived whenever a force was given when this was written;
+  since the merge that closed issue 6690 one force refuses there and two pass,
   and the report names each bookmark that went;
 - a spelling Git itself refuses counts as no force;
 - a clone mounted somewhere that is no staging folder stays Git's,
