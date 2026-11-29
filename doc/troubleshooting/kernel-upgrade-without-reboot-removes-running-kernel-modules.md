@@ -287,9 +287,15 @@ whose `initramfs` (dated 2026-11-27T14:07-05:00) lists `usr/lib/modules/7.3.6-3-
 and a `linux-cachyos-lts` entry for `6.18.65-1-cachyos-lts`,
 whose installed module tree also has `extramodules/zfs.ko.zst`;
 the LTS initramfs was not listed.
-The file sets `default_entry: 2` and `remember_last_entry: yes`;
-which entry boots by default was not worked out.
-No boot was tested.
+The file sets `default_entry: 2` and `remember_last_entry: yes`.
+For the installed `limine 12.11.1`,
+its `CONFIG.md` at tag `v12.11.1` says the remembered entry "Takes precedence over `default_entry`",
+and the EFI variable `LimineLastBootedEntry-03884334-1756-4978-9c8c-86fb8998b4ea`,
+written at 2026-11-23T15:11:34-05:00 by the current boot,
+holds `CachyOS/linux-cachyos`.
+So the next boot selects the `7.3.6-3-cachyos` entry unless someone picks another in the menu.
+No boot was tested;
+only a reboot can test one.
 
 ## Upstream filing decision
 
