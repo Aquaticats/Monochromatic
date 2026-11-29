@@ -1856,10 +1856,11 @@ Written 2026-11-28T20:01:07-05:00.
   `mpm-shadow` `0.2.7-alpha.23` and `monochromatic-lint` `0.5.2-alpha.28` (lock commit `cf1c9a062f`).
   The class of a line break at no boundary is on at `warn` (`1ac93e0b0f`);
   `doc/planning/repository-linter-stays-at-zero.md` says what held its configuration back for twenty minutes.
-- The cleanup service is on since 20:00:09,
-  with what stood behind the switch in the decision record's last section.
+- The cleanup service ran from 20:00:09 to 20:04:50 and is off again,
+  stopped before it read any build tree.
+  The decision record's last section says what it removed and why switching it on was wrong.
   Owed:
-  read its first pass in its journal.
+  the owner's answer on when it goes on.
 - Second-pass reads read whole:
   `cargo-shadow` `0.1.5-alpha.20` (no High,
   seven Medium,
@@ -2042,14 +2043,13 @@ of `mpm-shadow` `0.2.7-alpha.23`
 (review to `~/temp/agent/mpm-shadow-alpha-23-release-read-2026-11-28/keep/review.md`)
 and of `monochromatic-lint` `0.5.2-alpha.28`
 (review to `~/temp/agent/monochromatic-lint-alpha-28-release-read-2026-11-28/keep/review.md`);
-the cleanup service `cargo-shadow-lean.service`,
-which now removes for real;
 and a dry run of the account's build-folder cleanup,
 which counts what the 24-hour rule would remove.
 Two rented machines were alive at 19:56,
-each of a round that is running
-(`gb-r1` of the section's revision,
-`rf-plan-2` of the round on issues 6671 and 6672).
+while two rounds that rent machines were running
+(the section's revision and the round on issues 6671 and 6672).
+Which round made which is not recorded here,
+and no machine's name belongs in this file.
 The daily update's timer fires next at 2026-11-29T00:26:04-05:00.
 The root unit that copies the old NVMe's live files still runs,
 on its copy of `home`.
