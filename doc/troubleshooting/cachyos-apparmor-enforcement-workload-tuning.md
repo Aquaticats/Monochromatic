@@ -745,7 +745,7 @@ granting only one historical port would be too narrow.
 read-only access to the existing KeePassXC native-messaging JSON.
 
 Other measured local rules grant `basename` to `man//groff`,
-logind's exact `+module:uhid` read,
+logind's exact `+module:uhid` read and its `OsIndications` write,
 the
 portal's own `memory.pressure`,
 and the nested profile-sync-daemon Chromium mountpoints.
@@ -3428,3 +3428,302 @@ and 50 GiB for var where the copy's closing line had read 47.
 
 A size command whose standard error is thrown away hides this class of refusal for any program a profile confines.
 The session's size measurements keep standard error from now on.
+
+## Batch of 2026-11-29T04:30:59-05:00: logind may write `OsIndications`, so `systemctl reboot --firmware-setup` works
+
+### What was refused
+
+On 2026-11-29 the owner ran `sudo systemctl reboot --firmware-setup`,
+then the same command without `sudo`.
+Both printed this line,
+and the machine did not reboot:
+
+```text
+Cannot indicate to EFI to boot into setup mode: Access denied
+```
+
+The audit log holds one denial for each attempt,
+at 04:27:07 and 04:27:13 (-05:00),
+both from the running `systemd-logind` (pid 2489):
+
+```text
+apparmor="DENIED" operation="open" class="file" profile="systemd-logind"
+  name="/sys/firmware/efi/efivars/OsIndications-8be4df61-93ca-11d2-aa0d-00e098032b8c" pid=2489
+  comm="systemd-logind" requested_mask="wc" denied_mask="wc" fsuid=0 ouid=0
+```
+
+`sudo` changed nothing because `systemctl` does not write the variable itself:
+it asks `systemd-logind` over D-Bus,
+and `systemd-logind` runs under the `apparmor.d` profile `systemd-logind` in enforce mode
+(`/proc/2489/attr/apparmor/current` read `systemd-logind (enforce)`).
+Nothing else stood in the way.
+The firmware offers the feature:
+the value of `OsIndicationsSupported` is `0x03`,
+whose bit 0 is `EFI_OS_INDICATIONS_BOOT_TO_FW_UI`.
+`efivarfs` is mounted read-write,
+and `lsattr` shows no immutable flag on `OsIndications`.
+
+### Root cause
+
+Every source line here is systemd v262.2 (commit `63511d7283d7d0e2a2fc28075481afaf1a7be8f5`),
+the version the host runs (`systemd 262 (262.2-1-arch)`).
+
+1.  `systemctl` asks logind's `SetRebootToFirmwareSetup` for `true`
+    and prints whatever message the bus error carries
+    ([`src/systemctl/systemctl-logind.c:280-282`][logind-osindications-systemctl]):
+
+    ```c
+    // src/systemctl/systemctl-logind.c:280-282
+            r = bus_call_method(bus, bus_login_mgr, "SetRebootToFirmwareSetup", &error, NULL, "b", true);
+            if (r < 0)
+                    return log_error_errno(r, "Cannot indicate to EFI to boot into setup mode: %s", bus_error_message(&error, r));
+    ```
+
+2.  logind checks polkit's `org.freedesktop.login1.set-reboot-to-firmware-setup`,
+    which root passes,
+    then sets the flag and returns any failure as a bare errno
+    ([`src/login/logind-dbus.c:3130-3133`][logind-osindications-method]):
+
+    ```c
+    // src/login/logind-dbus.c:3130-3133
+            if (use_efi) {
+                    r = efi_set_reboot_to_firmware(b);
+                    if (r < 0)
+                            return r;
+    ```
+
+3.  Setting the flag changes bit 0 of `OsIndications` and writes only when the value changes
+    ([`src/shared/efi-api.c:235-239`][logind-osindications-flag]):
+
+    ```c
+    // src/shared/efi-api.c:235-239
+            b_new = UPDATE_FLAG(b, EFI_OS_INDICATIONS_BOOT_TO_FW_UI, value);
+
+            /* Avoid writing to efi vars store if we can due to firmware bugs. */
+            if (b != b_new)
+                    return efi_set_variable(EFI_GLOBAL_VARIABLE_STR("OsIndications"), &b_new, sizeof(uint64_t));
+    ```
+
+4.  The write opens the `efivarfs` file for writing with create,
+    which is the `wc` the audit line names
+    ([`src/basic/efivars.c:277-281`][logind-osindications-open]):
+
+    ```c
+    // src/basic/efivars.c:277-281
+            fd = open(p, O_WRONLY|O_CREAT|O_NOCTTY|O_CLOEXEC, 0644);
+            if (fd < 0) {
+                    r = -errno;
+                    goto finish;
+            }
+    ```
+
+5.  The profile grants that variable read only.
+    The installed `/etc/apparmor.d/systemd-logind:191` is built by `apparmor.d-git`
+    `v0.4916.0.r38.g4c4fec7-1` from commit `4c4fec70fcd19307a871b3ecc7f117a9ad989c9f`,
+    whose source holds the same line
+    ([`apparmor.d/groups/systemd/systemd-logind:133`][logind-osindications-profile]);
+    upstream `main` at `53241c5c324cd545d864b0b669d83104bce51c65` still does
+    ([same line on `main`][logind-osindications-profile-main]):
+
+    ```text
+    # apparmor.d/groups/systemd/systemd-logind:133
+      @{sys}/firmware/efi/efivars/OsIndications-@{uuid} r,
+    ```
+
+    So the `open` fails with `EACCES`,
+    and logind returns that errno as the method's error.
+
+6.  sd-bus turns `EACCES` and `EPERM` into the D-Bus error `org.freedesktop.DBus.Error.AccessDenied`
+    with the fixed text "Access denied"
+    ([`src/libsystemd/sd-bus/bus-error.c:112-114`][logind-osindications-bus-error]),
+    the text `systemctl` printed:
+
+    ```c
+    // src/libsystemd/sd-bus/bus-error.c:112-114
+            case EPERM:
+            case EACCES:
+                    return SD_BUS_ERROR_MAKE_CONST(SD_BUS_ERROR_ACCESS_DENIED, "Access denied");
+    ```
+
+    That fixed text is why the line reads like a polkit or `sudo` refusal:
+    the errno of a file `open` inside logind arrives under the same name.
+
+### What was applied
+
+Appended to `/etc/apparmor.d/local/systemd-logind`,
+which already held the `+module:uhid` read,
+and the one profile reloaded with `sudo apparmor_parser --replace /etc/apparmor.d/systemd-logind`
+at 2026-11-29T04:30:59-05:00 (exit 0, early-policy cache written):
+
+```text
+# /etc/apparmor.d/local/systemd-logind
+# Logind writes OsIndications when asked to boot into firmware setup (`systemctl reboot --firmware-setup`).
+@{sys}/firmware/efi/efivars/OsIndications-@{uuid} w,
+```
+
+What it switches on:
+logind may open that one variable for writing;
+`w` covers the create the log also named.
+No other `efivars` variable gains a write,
+and logind itself was not restarted:
+the replaced profile applies to the running process.
+A caller still needs the polkit action,
+and logind skips the write when the bit already reads as asked.
+Tradeoff:
+the profile cannot limit which bits are written,
+so a compromised logind could set other `OsIndications` bits the firmware honours.
+
+`apparmor_parser` printed "file '/etc/apparmor.d/local/systemd-logind' is newer than cache file"
+before "Cache miss" and "Wrote cache":
+the notice an edited local file always produces,
+not a failure.
+
+### Proof
+
+Without rebooting,
+the method `systemctl` uses was called as root,
+first with `true` and then with `false`:
+
+```sh
+# run at 2026-11-29T04:31-05:00
+sudo busctl call org.freedesktop.login1 /org/freedesktop/login1 org.freedesktop.login1.Manager SetRebootToFirmwareSetup b true
+sudo busctl call org.freedesktop.login1 /org/freedesktop/login1 org.freedesktop.login1.Manager SetRebootToFirmwareSetup b false
+```
+
+The `efivarfs` file holds four bytes of attributes and then the 8-byte value,
+read with `od` at each step:
+
+- before:
+  `07 00 00 00 00 00 00 00 00 00 00 00`
+- after `true`:
+  `07 00 00 00 01 00 00 00 00 00 00 00`
+- after `false`:
+  `07 00 00 00 00 00 00 00 00 00 00 00`
+
+Both calls exited 0 with no output.
+The audit log holds 2 logind denials before the reload and 0 after it.
+The `false` call left the variable as it was found,
+so the next ordinary reboot does not stop in the firmware setup.
+
+Not exercised:
+the reboot into the firmware setup screen itself.
+The owner's next `systemctl reboot --firmware-setup` is that test.
+
+### What does not work
+
+`sudo` in front of `systemctl`:
+the refused write is logind's,
+and root only passes the polkit check,
+which never refused anything here.
+
+### Upstream filing decision for this batch
+
+The document-wide "Upstream filing decision" covers local paths the stock profiles never meant to cover,
+and says to reassess when the application and profile disagree on intended behavior.
+This batch is that case:
+stock systemd behind a stock command,
+refused by a stock rule that names the very variable.
+`.out-of-scope/` holds no entry for AppArmor or `apparmor.d` (listed on 2026-11-29).
+
+1.  Upstream fault:
+    yes.
+    The stock profile grants read only on `OsIndications`
+    at the installed commit and on `main`,
+    while logind's `SetRebootToFirmwareSetup` writes it.
+2.  Upstream can fix it:
+    yes,
+    by adding `w` to that line.
+3.  Supported use case:
+    yes.
+    The profile confines logind and lists the variable already;
+    roddhjav/apparmor.d#1143 (merged 2026-06-26) added two `efivars` read rules for logind from a denial report.
+4.  Contribution welcome:
+    yes.
+    `docs/development/index.md:5` says "All contributions are welcome no matter how small."
+    `README.md` has no match for "AI",
+    "LLM" or "contribut";
+    `.github/` holds `FUNDING.yml` and `workflows/main.yml`,
+    with no issue or pull request template.
+    No ban on AI-assisted contributions was found.
+    Checked 2026-11-29 against `main` at `53241c5c324cd545d864b0b669d83104bce51c65`.
+5.  Likely to fix:
+    yes-soft.
+    No won't-fix was found,
+    and #1143 shows the maintainer merging this kind of rule.
+6.  Prototype:
+    yes.
+    The same permission,
+    applied through the local include,
+    passed the proof in "Proof" (this batch);
+    the draft's one-line diff states it in the stock file.
+    It was not built from an upstream clone.
+
+Duplicate and work-in-progress search on 2026-11-29:
+`gh search issues --repo roddhjav/apparmor.d --include-prs` for `OsIndications`,
+`firmware-setup`,
+`efivars` and `reboot firmware` found no report of this denial;
+the `efivars` hits (#1143,
+#949,
+#252,
+#752,
+#756,
+#296) are reads or other programs.
+`gh pr list --state open --search 'logind OR efivars OR OsIndications'` returned none.
+The last commit touching the profile is `26909edde4` of 2026-10-21.
+Trust systems:
+no `VOUCHED` or similar file at the repository root;
+the one workflow,
+`main.yml`,
+was not read.
+
+Readiness items not met:
+
+- No reproduction repository with a CI run exists.
+  A hosted runner would need EFI with writable `efivars`,
+  AppArmor,
+  and this profile enforcing on logind;
+  whether any runner offers that was not checked.
+- `main.yml` was not read for triage or auto-close behavior.
+- Only the installed build of `4c4fec70` was tested;
+  `main` was read,
+  not run.
+
+No recommendation to file.
+Filing puts the poster's account in front of the maintainer,
+an agent-written report judged low-effort can cost the poster standing there,
+and whether to file is the poster's decision.
+
+### Draft pull request (do not file as-is)
+
+~~~md
+# fix(profile): systemd-logind may write OsIndications
+
+`systemctl reboot --firmware-setup` fails with "Cannot indicate to EFI to boot into setup mode: Access denied" while the `systemd-logind` profile enforces. logind's `SetRebootToFirmwareSetup` sets bit 0 of `OsIndications` by opening the variable for writing with create ([src/basic/efivars.c#L277-L281](https://github.com/systemd/systemd/blob/63511d7283d7d0e2a2fc28075481afaf1a7be8f5/src/basic/efivars.c#L277-L281)), and the profile grants that variable read only ([apparmor.d/groups/systemd/systemd-logind#L133](https://github.com/roddhjav/apparmor.d/blob/53241c5c324cd545d864b0b669d83104bce51c65/apparmor.d/groups/systemd/systemd-logind#L133)). sd-bus reports the resulting `EACCES` as "Access denied" ([bus-error.c#L112-L114](https://github.com/systemd/systemd/blob/63511d7283d7d0e2a2fc28075481afaf1a7be8f5/src/libsystemd/sd-bus/bus-error.c#L112-L114)), so it reads like a polkit refusal.
+
+```text
+apparmor="DENIED" operation="open" class="file" profile="systemd-logind" name="/sys/firmware/efi/efivars/OsIndications-8be4df61-93ca-11d2-aa0d-00e098032b8c" comm="systemd-logind" requested_mask="wc" denied_mask="wc" fsuid=0 ouid=0
+```
+
+```diff
+-  @{sys}/firmware/efi/efivars/OsIndications-@{uuid} r,
++  @{sys}/firmware/efi/efivars/OsIndications-@{uuid} rw,
+```
+
+Tested on systemd 262.2 with apparmor.d at 4c4fec7, the rule added through `local/systemd-logind`: `busctl call org.freedesktop.login1 /org/freedesktop/login1 org.freedesktop.login1.Manager SetRebootToFirmwareSetup b true` sets the bit, `b false` clears it, and neither logs a denial.
+
+Drafted with AI assistance; the reproduction, the source trace and the test ran on the poster's machine.
+~~~
+
+### What it leaves
+
+A D-Bus "Access denied" from a confined daemon names neither the daemon nor the file.
+The audit log does,
+so it is the first file to read for this message.
+
+[logind-osindications-systemctl]: https://github.com/systemd/systemd/blob/63511d7283d7d0e2a2fc28075481afaf1a7be8f5/src/systemctl/systemctl-logind.c#L280-L282
+[logind-osindications-method]: https://github.com/systemd/systemd/blob/63511d7283d7d0e2a2fc28075481afaf1a7be8f5/src/login/logind-dbus.c#L3130-L3133
+[logind-osindications-flag]: https://github.com/systemd/systemd/blob/63511d7283d7d0e2a2fc28075481afaf1a7be8f5/src/shared/efi-api.c#L235-L239
+[logind-osindications-open]: https://github.com/systemd/systemd/blob/63511d7283d7d0e2a2fc28075481afaf1a7be8f5/src/basic/efivars.c#L277-L281
+[logind-osindications-bus-error]: https://github.com/systemd/systemd/blob/63511d7283d7d0e2a2fc28075481afaf1a7be8f5/src/libsystemd/sd-bus/bus-error.c#L112-L114
+[logind-osindications-profile]: https://github.com/roddhjav/apparmor.d/blob/4c4fec70fcd19307a871b3ecc7f117a9ad989c9f/apparmor.d/groups/systemd/systemd-logind#L133
+[logind-osindications-profile-main]: https://github.com/roddhjav/apparmor.d/blob/53241c5c324cd545d864b0b669d83104bce51c65/apparmor.d/groups/systemd/systemd-logind#L133
