@@ -206,6 +206,64 @@ The next installation launched Cargo again.
 This recovery preserves the failed records;
 it does not repair the toolchain's general incomplete-install detection.
 
+## The row left the machine-wide plan at 2026-11-28T18:46:58-05:00
+
+Written 2026-11-28T19:09:26-05:00.
+The machine-wide toolchain plan was restored on 2026-11-28 from a copy of the old installation,
+and its row for `below` did not install.
+With cargo's Git fetch working,
+the build script failed at the pinned revision with the diagnostic the section
+"Clang compatibility at 2026-11-03T01:45:58-05:00" records:
+
+```text
+# below v0.11.0 build-script diagnostic, 2026-11-28
+./src/bpf/exitstat.bpf.c:140:39: error: incompatible pointer types initializing 'const struct mm_struct___pre62 *' with an expression of type 'const struct mm_struct *' [-Wincompatible-pointer-types]
+./src/bpf/exitstat.bpf.c:145:40: error: incompatible pointer types initializing 'const struct mm_struct___post62 *' with an expression of type 'const struct mm_struct *' [-Wincompatible-pointer-types]
+```
+
+The cause is that the toolchain tool applies nothing of the selected installation this record describes:
+it sets no `CCC_OVERRIDE_OPTIONS` and builds with the toolchain the machine selects,
+because a plan row has no place to state a build's environment or its toolchain.
+The row's comment named both,
+and a comment is all it was.
+
+The newest upstream revision was tried in a scratch root,
+with and without upstream's lock file,
+and did not build either:
+it failed in a dependency's generated bindings,
+not in the eBPF sources.
+The system's package repositories hold no `below`.
+
+The owner typed "Remove `below`."
+at about 2026-11-28T18:46-05:00,
+and,
+shown afterwards that the row's comment had recorded this build recipe,
+chose "Stay removed (Recommended)" at about 2026-11-28T19:00-05:00.
+The decision record is
+`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`.
+
+The lines taken out of `~/.config/monochromatic-dev/toolchain/toolchain.plan.jsonc`,
+kept here because the session's scratch expires:
+
+```jsonc
+// ~/.config/monochromatic-dev/toolchain/toolchain.plan.jsonc, removed 2026-11-28T18:46:58-05:00
+    // GitHub v0.11.0, requested 2026-11-03; crates.io still publishes 0.9.0.
+    // Pin the release commit because this release has no prebuilt assets.
+    // Rebuild on clang 23: CCC_OVERRIDE_OPTIONS=+-Wno-error=incompatible-pointer-types.
+    // Verified install uses RUSTUP_TOOLCHAIN=stable; see doc/troubleshooting/below-global-install.md.
+    "cargo:below": {
+      "packageId": "below",
+      "request": "git:https://github.com/facebookincubator/below@6d62fc1f705385dfa71474e7c984b34c868ad089",
+      "route": "cargo-git",
+      "bins": ["below"],
+      "os": ["linux"]
+    },
+```
+
+To have `below` again,
+the toolchain tool first needs a way for a row to state a build's environment and toolchain;
+then the row goes back with the recipe as data.
+
 ## Upstream filing decision
 
 - The clang incompatibility is already tracked and fixed in upstream source.

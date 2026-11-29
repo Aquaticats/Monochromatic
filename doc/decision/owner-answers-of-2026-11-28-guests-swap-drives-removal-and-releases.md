@@ -298,6 +298,35 @@ it is Git's own gradation,
 where one force passes what the command itself can answer for and two pass what another person put there,
 and it keeps the one case that can destroy somebody else's dataset behind the second force.
 
+#### One force refuses at a bookmark nothing explains
+
+Added 2026-11-28T19:20:09-05:00.
+A pick of the session's,
+unapproved,
+with the owner's veto open.
+
+The bookmark rule refuses a removal that would leave a bookmark no live snapshot and no plan line explains.
+The second-pass read of `0.6.1-alpha.54` found that the released tree skips the rule while any force is given,
+so one force,
+the spelling the cleanliness refusal itself names for a dirty worktree,
+destroys a clone that holds such a bookmark,
+and the bookmark goes with it.
+No answer and no record named that pass.
+
+By the gradation this section gives,
+a bookmark nothing explains is what a person put there by hand,
+so one force refuses at it,
+naming the bookmark and the two forces that pass it,
+and two forces pass it and say the bookmark went.
+The way not taken is what the tree does today:
+one force passes it,
+which costs a person a bookmark they made,
+without a word,
+at the force Git's own message taught them to give.
+
+The tree does not do this yet;
+an issue and a round carry it.
+
 ### A destruction plan that cannot be read
 
 Without force.
@@ -1474,3 +1503,165 @@ The folder the failed build had left was removed.
 The removed lines are kept in the session's scratch,
 which expires,
 and they are also in the drive copy of the old plan.
+
+## The line-break class: seven things the answers left open, taken with the veto open
+
+Recorded 2026-11-28T18:54:11-05:00.
+Picks of the session's,
+unapproved,
+each with the owner's veto open.
+The proposal,
+`doc/planning/monochromatic-lint-a-line-break-at-no-semantic-boundary-is-or-is-not-a-finding.md`,
+took the owner's answers on 2026-11-28 and named seven things those answers did not decide,
+each with its ways and the way its round would take.
+The session takes each as the proposal's round proposed it:
+
+- The class's rule is named `markdown/semantic-line-breaks-at-no-boundary`.
+  The way not taken is a shorter name without the older rule's name inside it,
+  which costs a reader of the rule list the sight of the two rules side by side.
+- The block of the configuration that turns the older rule off for the notices file turns the class off there too.
+  The way not taken is a block of its own,
+  which costs a second place to keep in step for one file.
+- A finding says the break is at no semantic boundary and that joining repairs it.
+  The ways not taken promise a command the first release does not yet have,
+  or carry the listed words into every finding.
+- A finding sits at the break,
+  as a span of no length,
+  which is the older rule's own shape.
+- A break that is of a reported kind and of a permitted kind at once is reported.
+  The way not taken lets a permitted kind silence a reported one.
+- The listed conjunctions live in one constant,
+  with a test that pins it and the package's record beside it.
+  The way not taken is a data file,
+  which costs a second thing to ship and to read at start.
+- One finding is printed for each break.
+  The round that builds the class measures the size of a whole run's output first,
+  and a cap or one finding for each file comes back as a question if that size is not usable.
+
+### Three answers on what the restore left
+
+Recorded 2026-11-28T19:09:26-05:00.
+Asked together at about 2026-11-28T19:00-05:00,
+because each rests on something the owner had not been shown when the earlier answer was given.
+
+- The link.
+  The earlier question said the wrapper "checks and then runs `/usr/bin/git`".
+  It did not say that the wrapper pushes a commit on its own,
+  which `AGENTS.md` rule `APQ` states for a clone of someone else's repository.
+  Told that,
+  and that the session had read the rule and had not run a commit in another repository to watch it,
+  the owner chose "Keep the link (Recommended)":
+
+  > How:
+  > nothing changes.
+  > Every `git` of this account outside this repository is the wrapper;
+  > a commit in a repository with a remote is pushed after it lands unless that clone's push URL is disabled.
+  > Gives up:
+  > a commit in someone else's repository goes out as soon as it is made,
+  > if you have push rights there and forgot to disable it.
+
+  The survey behind "rules first":
+  of the files under `/etc/apparmor.d`,
+  five include the shared Git rules or name `git` as a program to start.
+  Three belong to profiles that are enforced
+  (`git` itself with its shared rule file,
+  and `gh`),
+  one is in complain mode (`dkms`),
+  and one is a shared rule file no loaded profile uses (`devrun`).
+  Only `gh` and `git` were proved by a run.
+- `below`.
+  Shown that the plan's comment had recorded a way to build it,
+  the owner chose "Stay removed (Recommended)":
+
+  > How:
+  > nothing more.
+  > The removed lines stay in the copy of the old plan on the 860 drive,
+  > and I add a line to `doc/troubleshooting/below-global-install.md` that the row was removed on 2026-11-28 and why.
+  > Gives up:
+  > no `below` on this machine.
+
+  The line is written,
+  as that file's section "The row left the machine-wide plan at 2026-11-28T18:46:58-05:00",
+  with the removed lines themselves.
+- The two tools ahead of the system's.
+  The owner chose "Take both out (Recommended)":
+
+  > How:
+  > I remove the rows for `npm:@github/copilot` and `yt-dlp` from the machine-wide plan,
+  > run the update and install,
+  > and remove what the two managers linked
+  > (`pnpm remove --global` and `uv tool uninstall`,
+  > each for that one package)
+  > if the install leaves them.
+  > CachyOS's `copilot` and `yt-dlp` are then the ones found.
+  > Gives up:
+  > the newest versions of those two;
+  > you get what CachyOS ships.
+
+  Done:
+  the two rows left the plan at 2026-11-28T19:00:47-05:00;
+  the update and the install ran and `list` reads 60 tools in sync;
+  the install removed its own two links and left what pnpm and `uv` had installed,
+  so both were removed with the two commands the option names at 19:01:54;
+  and `copilot` and `yt-dlp` each resolve to `/usr/bin` alone.
+
+  A gap this showed in the toolchain tool:
+  it has no way to take a tool out.
+  A row that leaves the plan leaves the lock,
+  and what a manager installed for it stays installed and stays on `PATH`.
+
+## The 24-hour cleanup of cargo's build folder is allowed its lock
+
+Recorded 2026-11-28T19:16:37-05:00.
+
+The account holds `~/.config/user-tmpfiles.d/cargo-build.conf`,
+written 2026-11-26,
+with one rule:
+`e %h/.cargo/build - - - 24h -`.
+It had been doing nothing,
+because AppArmor refused the lock `systemd-tmpfiles` takes on each folder and it skips a folder it cannot lock
+(268 refusals at the run of 2026-11-28T18:31).
+The session allowed that lock at 19:08:13 under the owner's rule to widen,
+then read what it switches on,
+began to take it back,
+and asked.
+
+What the owner was shown:
+the build folder's dataset has `atime=off`,
+so the rule deletes every build file not rewritten in 24 hours,
+in trees that rounds are using as much as in abandoned ones;
+cargo rebuilds a missing output,
+so the cost is cold builds and not broken trees;
+the folder held 16,646 build trees,
+and free space on the home fell 26.9 GiB in twenty minutes that evening with 1,518 GiB left.
+Three ways were offered,
+ranked remove the rule,
+allow it,
+leave it inert.
+
+The owner chose "Allow the lock",
+which was not the recommendation:
+
+> How:
+> I put the lock rule back in the tmpfiles profile's local file,
+> so from tomorrow 18:31 each daily run deletes every build file not rewritten in 24 hours.
+> Changes for good:
+> one AppArmor rule.
+> Gives up:
+> warm builds:
+> any worktree whose build is older than a day compiles from cold
+> (the wrapper's test build is about 12 to 18 minutes on this machine),
+> and two cleanups then delete in one tree by different rules.
+
+Done:
+the rule had not yet been taken back when the answer came,
+so nothing was put back;
+the unit that would have restored the profile's local file was stopped at 19:16:05,
+and the profile was reloaded with the rule in it.
+The rule and its proof are in `doc/troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md`,
+"Batch of 2026-11-28T19:08:13-05:00".
+
+What this leaves undecided:
+whether `cargo-shadow lean` still removes build trees once this rule does,
+or only the other kinds it removes.
+Nothing was asked or changed there.

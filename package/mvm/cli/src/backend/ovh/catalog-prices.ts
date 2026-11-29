@@ -66,6 +66,12 @@
  rate its own family names. Every one of those comes from the one answer, so a
  create still makes one extra call.
 
+ A flexible twin carries its plain size's hourly plan code and 50 GB of disk of
+ its own, read from the project's flavor list on 2026-11-28 (`b3-16-flex` states
+ `b3-16.consumption` and 50 GB). So one answer prices both machines, and the GB a
+ machine carries is what tells their hours apart: the twin's hour is the same row
+ and address with 50 GB of storage instead of the plain size's amount.
+
  @module
  */
 
@@ -298,8 +304,8 @@ export type OvhPublicCatalog = {
 };
 
 /**
- What one read of the catalogue gives: an hour of each instance size, and the
- currency those prices are stated in.
+ What one read of the catalogue gives: the lines an hour of each instance size is
+ billed by, and the currency those prices are stated in.
  */
 export type PriceIndex = {
   /**
@@ -307,10 +313,39 @@ export type PriceIndex = {
    */
   readonly currency: string;
   /**
-   Whole-hour price per instance plan code, counting every line the machine is
-   billed for; a plan the answer does not price in full is absent.
+   The three lines an hour of an instance plan is billed by, per instance plan
+   code, in the catalogue's own integer units; a plan the answer does not price in
+   full is absent.
    */
-  readonly prices: ReadonlyMap<string, number>;
+  readonly prices: ReadonlyMap<string, OvhPlanHour>;
+};
+
+/**
+ One instance plan's hour, in the three lines OVHcloud bills a machine by and in
+ the catalogue's own integer units, so a caller may add the GB its own machine
+ carries before the one division that states the hour as money.
+ 
+ A flexible twin carries its plain size's plan code, so one record prices both;
+ the GB a machine carries is what tells their hours apart.
+ 
+ @example
+ ```ts
+ const hour: OvhPlanHour = { addressUnits: 432_000, instanceRowUnits: 16_370_000, storageUnitsPerGb: 23_330 };
+ ```
+ */
+export type OvhPlanHour = {
+  /**
+   The plan's own instance row, per hour.
+   */
+  readonly instanceRowUnits: number;
+  /**
+   The public IPv4 address line every machine mvm makes carries, per hour.
+   */
+  readonly addressUnits: number;
+  /**
+   The family's own local storage line, per GB-hour.
+   */
+  readonly storageUnitsPerGb: number;
 };
 
 //endregion Shapes
@@ -506,28 +541,30 @@ function localStorageGbOf({
 }
 
 /**
- Reads the hourly charge for an instance plan's local storage, or {@link NO_PRICE}
- when the answer does not state it.
+ Reads the hourly rate an instance plan's local storage is billed at, or
+ {@link NO_PRICE} when the answer does not state it.
  
  The catalogue's own `local-storage` family names the addon that bills the
  plan's storage, so no storage plan code is written here: the Gen 3 plans name
  the per-GB addon and the earlier ranges name the zero-priced one, which makes
  both cases one rule. A plan naming a family this answer does not price, a
  family holding other than one addon, or a plan with no storage amount has no
- storage charge this read knows.
+ storage rate this read knows. The rate is per GB, not the plan's own charge, so
+ a caller may price a machine carrying another amount of GB: a flexible twin
+ carries its plain size's plan code and 50 GB of its own.
  
  @param addon - an instance plan's own addon
  
  @param addonByPlanCode - every addon of the answer, by plan code
  
- @returns the storage's price per hour in units of 1/{@link PRICE_UNITS_PER_CURRENCY_UNIT}, or {@link NO_PRICE}
+ @returns the storage's price per GB per hour in units of 1/{@link PRICE_UNITS_PER_CURRENCY_UNIT}, or {@link NO_PRICE}
  
  @example
  ```ts
- localStoragePriceUnitsOf({ addon: b3_8, addonByPlanCode }); // 1166500 for its 50 GB
+ localStorageRateUnitsOf({ addon: b3_8, addonByPlanCode }); // 23330 per GB-hour
  ```
  */
-function localStoragePriceUnitsOf({
+function localStorageRateUnitsOf({
   addon,
   addonByPlanCode,
 }: {
@@ -573,37 +610,29 @@ function localStoragePriceUnitsOf({
   if (storage === undefined) {
     return NO_PRICE;
   }
-  /**
-   Per-GB hourly price of the storage line, in the catalogue's own units.
-   */
-  const perGigabyte = hourlyPriceUnitsOf({ addon: storage, },);
-  if (perGigabyte === NO_PRICE) {
-    return NO_PRICE;
-  }
-  return perGigabyte * gigabytes;
+  return hourlyPriceUnitsOf({ addon: storage, },);
 }
 
 /**
- Builds the whole-hour price index of a catalogue answer.
+ Builds the hour-price index of a catalogue answer, in the lines OVHcloud bills a
+ machine by.
  
- A size's hour is its instance row, plus the public IPv4 address line, plus its
- own GB of local storage at the rate its own family names. The lines are added in
- the catalogue's integer units and divided once, so the sum carries no rounding
- of its own. A size whose storage line or storage amount this answer does not
- state is left out, the way a size with no published price is: it is never a
- candidate, rather than being priced as if the line were free. When the answer
- states no price for the address, no machine's hour is known, which is the price
- read the create cannot have.
+ A size's hour is its instance row, the public IPv4 address line, and its own GB
+ of local storage at the rate its own family names. A size whose storage line or
+ storage amount this answer does not state is left out, the way a size with no
+ published price is: it is never a candidate, rather than being priced as if the
+ line were free. When the answer states no price for the address, no machine's
+ hour is known, which is the price read the create cannot have.
  
  @param catalog - the catalogue as the API answered it
  
- @returns every instance plan code the catalogue prices in full, and the currency
+ @returns every instance plan code the catalogue prices in full, its lines, and the currency
  
  @throws Error when the answer states no hourly price for the address line
  
  @example
  ```ts
- priceIndexOf({ catalog }).prices.get('d2-2.consumption'); // 0.02102
+ priceIndexOf({ catalog }).prices.get('d2-2.consumption'); // { instanceRowUnits: 1_670_000, addressUnits: 432_000, storageUnitsPerGb: 0 }
  ```
  */
 export function priceIndexOf({
@@ -633,7 +662,7 @@ export function priceIndexOf({
   /**
    Prices found so far, by instance plan code.
    */
-  const prices = new Map<string, number>();
+  const prices = new Map<string, OvhPlanHour>();
   for (const addon of catalog.addons) {
     if (addon.product !== INSTANCE_PRODUCT) {
       continue;
@@ -646,24 +675,29 @@ export function priceIndexOf({
       continue;
     }
     /**
-     Hourly charge for this plan's own local storage.
+     Hourly rate of this plan's own local storage, at the rate its family names.
      */
-    const storage = localStoragePriceUnitsOf({
+    const storageRate = localStorageRateUnitsOf({
       addon,
       addonByPlanCode,
     },);
-    if (storage === NO_PRICE) {
+    if (storageRate === NO_PRICE) {
       continue;
     }
     /**
-     The hour's three lines, added in the catalogue's own units before one
-     division so the sum carries no rounding of its own.
+     GB the plan's own body states, so a plan that states none is left out.
      */
-    const wholeHourUnits = row + addressPrice
-      + storage;
+    const gigabytes = localStorageGbOf({ addon, },);
+    if (gigabytes === NO_STORAGE) {
+      continue;
+    }
     prices.set(
       addon.planCode,
-      wholeHourUnits / PRICE_UNITS_PER_CURRENCY_UNIT,
+      {
+        addressUnits: addressPrice,
+        instanceRowUnits: row,
+        storageUnitsPerGb: storageRate,
+      },
     );
   }
   return {
@@ -671,6 +705,40 @@ export function priceIndexOf({
       .currencyCode,
     prices,
   };
+}
+
+/**
+ States one hour of a machine as money: the plan's row, the address line, and the
+ GB of local storage the machine itself carries at its family's rate.
+ 
+ The three lines are added in the catalogue's own units and divided once, so the
+ sum carries no rounding of its own. The GB is the caller's, not the plan's: a
+ flexible twin carries its plain size's plan code and 50 GB of its own, and
+ OVHcloud bills the local disk an instance carries ("choose a flex instance that
+ only includes 50 GB of local disk",
+ `https://us.ovhcloud.com/resources/blog/public-cloud-the-end-of-all-inclusive-pricing/`,
+ read on 2026-11-28).
+ 
+ @param hour - the three lines one hour of the plan is billed by
+ 
+ @param storageGb - GB of local storage the machine carries
+ 
+ @returns the hour in the catalogue's currency
+ 
+ @example
+ ```ts
+ planHourOf({ hour, storageGb: 50 }); // 0.179685 for a b3-16-flex
+ ```
+ */
+export function planHourOf({
+  hour,
+  storageGb,
+}: {
+  readonly hour: OvhPlanHour;
+  readonly storageGb: number;
+},): number {
+  return (hour.instanceRowUnits + hour.addressUnits + (hour.storageUnitsPerGb * storageGb))
+    / PRICE_UNITS_PER_CURRENCY_UNIT;
 }
 
 /**

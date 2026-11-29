@@ -238,6 +238,7 @@ await describe({
               '--user',
               '--unit=cli-git-publish-dry',
               '--collect',
+              '--expand-environment=no',
               '--wait',
               '--pipe',
               '--working-directory=/repo/package/git-policy/cli',
@@ -297,6 +298,26 @@ await describe({
             expect(Number(weight)).toBeLessThanOrEqual(ownerMaximumIoWeight);
             expect(maximumUnitIoWeight).toBeLessThanOrEqual(ownerMaximumIoWeight);
             expect(unitIoWeight).toBeLessThanOrEqual(maximumUnitIoWeight);
+          },
+        }),
+        it({
+          name: 'switches the expansion off in front of the cargo call, so no argument of the unit is read by the manager',
+          fn: async () => {
+            /**
+             A crate directory that holds each form the manager would otherwise read.
+             */
+            const workingDirectory = '/r/${NAME}/$NAME/$$';
+            const args = buildPublishDryRunArguments({
+              unitName: 'u',
+              workingDirectory,
+              memoryMax: '1G',
+              cpuQuota: '100%',
+              tasksMax: '64',
+            });
+            expect(args).toContain('--expand-environment=no');
+            expect(args.indexOf('--expand-environment=no')).toBeLessThan(args.indexOf(cargoProgram));
+            expect(args).toContain(`--working-directory=${workingDirectory}`);
+            expect(args.slice(args.indexOf(cargoProgram))).toEqual([cargoProgram, ...buildPublishDryRunTail()]);
           },
         }),
       ],
@@ -370,6 +391,7 @@ await describe({
                   '--user',
                   '--unit=cli-git-publish-dry',
                   '--collect',
+                  '--expand-environment=no',
                   '--wait',
                   '--pipe',
                   '--working-directory=/repo/package/git-policy/cli',
