@@ -860,25 +860,62 @@ A second gate read of the revised page runs before any of the four is put to the
 
 ### An ignored-state copy owed to a worktree that is gone (issue 6557)
 
-`doc/planning/cli-git-owed-ignored-state-copy-of-a-removed-worktree.md`.
-Its ranking is 1 > 2 > 5 > 3 > 4,
-and option 1 is that the worktree's absence settles the claim and the source settles the stage,
-so the wrapper removes the stage folder itself.
-It counted 20 stage folders under `.claude/worktrees/`,
-42,628 MiB by `du` at 2026-11-27T03:56:10-05:00,
-most of them left by the starts of that morning whose `git worktree add` was killed at its bound (issue 6563).
-Its questions are under "What only the owner can answer" in the document.
-That paragraph is the state of 2026-11-27 and no longer holds (noted 2026-11-29T06:55:09-05:00):
-fourteen folders stood on 2026-11-29,
-26,656 MiB,
-and the wrapper's `0.6.1-alpha.56` deletes a stage whose maker is proved gone.
-The owner chose "Let them go (Recommended)" for those fourteen on 2026-11-29
+`doc/planning/cli-git-owed-ignored-state-copy-of-a-removed-worktree.md`,
+revised on 2026-11-29 against a gate read,
+with its readings in
+`doc/planning/cli-git-owed-ignored-state-copy-of-a-removed-worktree-evidence.md`.
+Nothing in it is decided and no code is changed by it.
+
+The fourteen stage folders that stood in this checkout are settled:
+the owner chose "Let them go (Recommended)" on 2026-11-29
 (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
 "The fourteen leftover stage folders go with the wrapper's next install").
-A gate read of 2026-11-29 found the proposal not ready,
-and a round is revising it:
-`cli-git-owed-ignored-state-copy-of-a-removed-worktree-revised-against-its-gate-read-with-what-changed-since-and-questions-that-stand-alone`.
-Its questions come to the owner once that revision has merged.
+That yes covers those fourteen and nothing else.
+
+The rule for a later folder is still open.
+The wrapper's `0.6.1-alpha.56` deletes a stage whose maker is proved gone,
+with no comparison against its source,
+and this checkout's `toolchain.lock.json` still pins `0.6.1-alpha.55`,
+so nothing here has run that rule yet.
+
+**Question 1:
+what happens to a stage folder whose maker is proved gone.**
+The answers:
+keep the rule as built,
+which deletes the folder whole including anything put in it since;
+guard it with a comparison against the source,
+which keeps a folder holding anything the source lacks;
+or delete only at a person's command.
+The page ranks them 1a > 1b > 1c by what each delivers,
+and states that the owner's rule about a person's data bears on the first answer.
+Answered before any work on the rule starts.
+
+**Question 2:
+what the command says about a worktree that is gone.**
+The answers:
+stop the owed line when the destination is gone and unregistered,
+and keep the line about the folder;
+leave both lines as they are;
+or settle the claim and delete its record while the folder stays.
+The page ranks them 2a > 2b > 2c,
+and none of them deletes a record while a folder stands except the third,
+which loses the folder's only name.
+
+**Question 3:
+a line that repeats for a stage the wrapper keeps.**
+Say it once per folder,
+or every time as now.
+This changes words only.
+
+**Question 4:
+a folder that no claim and no journal names.**
+Sweep for it,
+or do not.
+No such folder stood at any reading of 2026-11-29.
+
+The page's section "The decisions that already bind the answer" names the records each answer amends.
+
+A second gate read of the revised page runs before any of the four is put to the owner.
 
 ### How starts from several launchers order their worktree adds (issue 6563)
 
