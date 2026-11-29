@@ -4,10 +4,11 @@ Six rounds,
 and in each round three arms in this order,
 each in its own `systemd-run --user --scope --slice=agent-work.slice` with the caps `command.txt` records:
 
-- arm A: the installed linter, 0.5.2-alpha.26, with `control-configuration.jsonc`,
+- arm A: the installed linter, 0.5.2-alpha.27, with `control-configuration.jsonc`,
   which is the repository configuration without the entry this round adds.
-- arm B: the built linter, 0.5.2-alpha.27, with the same control configuration.
+- arm B: this branch's built linter, also 0.5.2-alpha.27, with the same control configuration.
   It differs from arm A in the binary alone,
+  so a ratio of arm B to arm A is this round's own code against the release it comes from,
   and it says whether this round costs anything with the class off.
 - arm C: the built linter with `repository-markdown-rules.jsonc`,
   which is the repository configuration with the class at `warn`.
