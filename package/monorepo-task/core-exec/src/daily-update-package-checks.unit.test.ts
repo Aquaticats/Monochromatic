@@ -297,6 +297,91 @@ await describe({
             }
           },
         },),
+        it({
+          name: 'takes the kind from what the check runs, so a Rust compile named types gets the Rust bound and the tsc'
+            + ' run in a directory that also holds a Cargo.toml keeps the TypeScript one',
+          fn: async () => {
+            const checks = checksFromTasks({
+              tasks: [
+                // package/git-policy/cli.fuzz/mise.toml, `lint:types`: the compile that timed out in issue 6692.
+                {
+                  name: '//package/git-policy/cli.fuzz:lint:types',
+                  command: 'cargo check --all-targets --locked --offline\ncargo clippy --all-targets --locked --offline -- -D warnings',
+                },
+                // package/git-policy/cli/mise.toml extends the repository's `lint:types` task template (mise.toml,
+                // `[task_templates."lint:types"]`), which mise resolves to this tsc run for a directory that also
+                // holds a Cargo.toml.
+                {
+                  name: '//package/git-policy/cli:lint:types',
+                  command: "node --input-type=module-typescript -e\nrunWorkspaceNode('package/monorepo-task/core-exec', 'tsc-filter', ['--build'])",
+                },
+                // package/browserslist/core-rust/mise.toml, `lint:types`: a directory with the same three files as
+                // package/git-policy/cli, whose check is Rust.
+                {
+                  name: '//package/browserslist/core-rust:lint:types',
+                  command: 'cargo check\ncargo clippy --release --all-targets -- -D warnings',
+                },
+                // package/music-player/android-app/mise.toml, `lint:clippy`: the Rust crate sits in a `rust` folder,
+                // so no Cargo.toml stands in the package directory, and the compile runs from a node dispatcher.
+                {
+                  name: '//package/music-player/android-app:lint:clippy',
+                  command: '{{vars.android_clippy_dispatch}}\nrunAndroidClippy(["clippy", "--release", "--all-targets", "--", "--deny", "warnings"])\n',
+                },
+              ],
+            },);
+            expect(checks.map((check,) => [check.package, check.kind, check.timeoutMs,],),).toEqual([
+              ['package/browserslist/core-rust', 'rust', RUST_CHECK_TIMEOUT_MS,],
+              ['package/git-policy/cli', 'typescript', TYPESCRIPT_CHECK_TIMEOUT_MS,],
+              ['package/git-policy/cli.fuzz', 'rust', RUST_CHECK_TIMEOUT_MS,],
+              ['package/music-player/android-app', 'rust', RUST_CHECK_TIMEOUT_MS,],
+            ],);
+          },
+        },),
+        it({
+          name: 'follows a task that runs other tasks, and gives a check that compiles Rust in any of them the Rust bound',
+          fn: async () => {
+            const checks = checksFromTasks({
+              tasks: [
+                // package/zfs/request-to-openzfs-kernel-device/mise.toml: `lint:types` names two tasks of its own.
+                {
+                  name: '//package/zfs/request-to-openzfs-kernel-device:lint:types',
+                  command: 'mise run lint:types:crate\nmise run lint:types:tooling',
+                },
+                {
+                  name: '//package/zfs/request-to-openzfs-kernel-device:lint:types:crate',
+                  command: 'cargo check\ncargo clippy --release --all-targets -- -D warnings',
+                },
+                {
+                  name: '//package/zfs/request-to-openzfs-kernel-device:lint:types:tooling',
+                  command: 'tsc --noEmit --project tsconfig.json',
+                },
+                // A check that names a task of another package is read through that task too.
+                {
+                  name: '//package/a/b:lint:types',
+                  command: 'mise run //package/c/d:compile',
+                },
+                {
+                  name: '//package/c/d:compile',
+                  command: 'cargo build --locked',
+                },
+              ],
+            },);
+            expect(checks.map((check,) => [check.package, check.kind,],),).toEqual([
+              ['package/a/b', 'rust',],
+              ['package/zfs/request-to-openzfs-kernel-device', 'rust',],
+            ],);
+          },
+        },),
+        it({
+          name: 'takes the kind from the task name when the command names neither the Rust toolchain nor tsc',
+          fn: async () => {
+            const checks = checksFromTasks({ tasks: listingOf(['//package/t/p:lint:clippy', '//package/t/p:lint:types',],), },);
+            expect(checks.map((check,) => [check.task, check.kind, check.timeoutMs,],),).toEqual([
+              ['lint:clippy', 'rust', RUST_CHECK_TIMEOUT_MS,],
+              ['lint:types', 'typescript', TYPESCRIPT_CHECK_TIMEOUT_MS,],
+            ],);
+          },
+        },),
       ],
     },),
     describe({
