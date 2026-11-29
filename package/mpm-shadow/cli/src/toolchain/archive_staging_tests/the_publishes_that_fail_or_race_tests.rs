@@ -116,7 +116,7 @@ fn a_second_install_that_publishes_between_the_two_renames_leaves_nothing_to_rep
         another_install_acts: Some(a_finished_copy_at_the_version_as_another_install),
         ..Plant::default()
     });
-    let published = publish_staged(&staging, &version_dir, BIN);
+    let published = publish_staged(&staging, &version_dir, &[BIN.to_string()]);
     clear_the_plant();
     // What: the answer of that publish.
     // Why: the version's name holds the finished copy, so this call dropped the copy it held and nothing failed.
