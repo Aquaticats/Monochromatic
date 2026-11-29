@@ -300,7 +300,7 @@ fn no_system_of(variables: &[(OsString, OsString)]) -> (bool, bool) {
 /// ```ts
 /// const reads = booleanOk && !noSystem && pathVariable(env, 'GIT_CONFIG_SYSTEM') === undefined;
 /// ```
-pub fn reads_the_compiled_in_system_file(variables: &[(OsString, OsString)]) -> bool {
+pub(crate) fn reads_the_compiled_in_system_file(variables: &[(OsString, OsString)]) -> bool {
     let (no_system, boolean_ok): (bool, bool) = no_system_of(variables);
     return boolean_ok && !no_system && path_variable(variables, "GIT_CONFIG_SYSTEM").is_none();
 }

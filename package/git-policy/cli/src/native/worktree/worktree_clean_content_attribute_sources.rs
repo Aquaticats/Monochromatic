@@ -15,7 +15,6 @@
 //! const macros = convertingMacros(files); // names of macros that lead to a converting attribute
 //! ```
 
-use crate::git_system_config::system_attributes_for;
 use crate::repo_read_config_scan::ScopeEnvironment;
 use crate::repo_read_config_text::parse_bool;
 use crate::worktree_attributes::{
@@ -79,22 +78,35 @@ pub struct ConversionEnvironment {
 }
 
 impl ConversionEnvironment {
-    /// The facts of an environment given as variables.
-    /// The variables name the real Git (the forward-target variable) when the
-    ///  system files are to be learned from it;
-    /// without it the system files are unknown and the content decision refuses.
-    pub fn from_variables(variables: &[(OsString, OsString)]) -> ConversionEnvironment {
+    /// What:
+    ///  The facts of an environment given as variables,
+    /// and the paths of the two system files the caller learned from the Git those variables name:
+    ///  the configuration file and the attributes file.
+    /// Why:
+    ///   A builder that asked would start Git inside the job that makes the content decision,
+    /// which is what the two call changes remove;
+    /// the caller asks before it builds this value and hands nothing where no file is read.
+    ///  Without a forward target nothing can be learned,
+    /// so the system files are unknown and the content decision refuses,
+    ///  as before.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const environment = ConversionEnvironment.fromVariables(variables, systemDefaultFor(variables), systemAttributesDefaultFor(variables));
+    /// ```
+    pub fn from_variables(
+        variables: &[(OsString, OsString)],
+        system_default: Option<PathBuf>,
+        system_attributes: Option<PathBuf>,
+    ) -> ConversionEnvironment {
         let selected: Option<String> = if sets_variable(variables, "GIT_ATTR_SOURCE") {
             Some(String::from("GIT_ATTR_SOURCE is set"))
         } else {
             None
         };
         return ConversionEnvironment {
-            scope: ScopeEnvironment::from_variables(
-                variables,
-                crate::git_system_config::system_default_for(variables),
-            ),
-            system_attributes: system_attributes_from(variables),
+            scope: ScopeEnvironment::from_variables(variables, system_default),
+            system_attributes: system_attributes_from(variables, system_attributes),
             alternate_attribute_source: selected,
             variables: variables.to_vec(),
         };
@@ -139,7 +151,11 @@ pub fn for_context(context: &crate::transaction_git::GitContext) -> ConversionEn
     );
     let variables: Vec<(OsString, OsString)> =
         crate::git_system_config::with_real_git(inherited.as_slice(), context.real_git.as_path());
-    return ConversionEnvironment::from_variables(variables.as_slice());
+    return ConversionEnvironment::from_variables(
+        variables.as_slice(),
+        crate::git_system_config::system_default_for(variables.as_slice()),
+        crate::git_system_config::system_attributes_default_for(variables.as_slice()),
+    );
 }
 
 /// What:
@@ -166,19 +182,25 @@ fn sets_variable(
 }
 
 /// What:
-///  Where the system attributes file is for a Git started with `variables`.
+///  Where the system attributes file is for a Git started with `variables`,
+///  given the path its caller learned from that Git.
 /// Why:
 ///   `GIT_ATTR_NOSYSTEM` is read as Git reads a boolean environment variable (empty is false);
 /// the file is where the
 ///  executable says it is,
 /// never derived from the system configuration path,
 /// which `GIT_CONFIG_SYSTEM` moves alone.
+///  A gate that says the file is read and a caller that learned nothing is `Unknown`,
+/// which refuses rather than assumes a path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function systemAttributesFrom(variables: [string, string][]): SystemAttributes;
+/// function systemAttributesFrom(variables: [string, string][], learned?: string): SystemAttributes;
 /// ```
-pub fn system_attributes_from(variables: &[(OsString, OsString)]) -> SystemAttributes {
+pub fn system_attributes_from(
+    variables: &[(OsString, OsString)],
+    learned: Option<PathBuf>,
+) -> SystemAttributes {
     // The last setting of the variable wins, so the search runs from the end.
     let mut switch: Option<&OsString> = None;
     for (name, value) in variables.iter().rev() {
@@ -194,8 +216,7 @@ pub fn system_attributes_from(variables: &[(OsString, OsString)]) -> SystemAttri
     };
     return match disabled {
         Some(true) => SystemAttributes::Disabled,
-        Some(false) => system_attributes_for(variables)
-            .map_or(SystemAttributes::Unknown, SystemAttributes::File),
+        Some(false) => learned.map_or(SystemAttributes::Unknown, SystemAttributes::File),
         None => SystemAttributes::Unknown,
     };
 }

@@ -239,11 +239,78 @@ pub fn system_config_for(variables: &[(OsString, OsString)]) -> Option<PathBuf> 
 /// ```ts
 /// const path = readsTheCompiledInSystemFile(env) ? systemConfigFor(env) : undefined;
 /// ```
-pub fn system_default_for(variables: &[(OsString, OsString)]) -> Option<PathBuf> {
+pub(crate) fn system_default_for(variables: &[(OsString, OsString)]) -> Option<PathBuf> {
     if !crate::repo_read_config_scan::reads_the_compiled_in_system_file(variables) {
         return None;
     }
     return system_config_for(variables);
+}
+
+/// What:
+///  The system attributes path the callers of a content decision learn before they build its environment,
+///  or nothing when the environment says no such file is read.
+/// Why:
+///   `GIT_ATTR_NOSYSTEM` is a boolean whose bad value also closes the gate,
+///  so a caller that cannot learn a path hands `None` and starts no Git at all;
+///  the decision then reads the same two facts it read before,
+///  and never asks this question itself
+///  (`doc/planning/cli-git-crate-split-round-4-the-five-changed-signatures.md`,
+///  question 6).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const path = readsTheSystemAttributesFile(env) ? systemAttributesFor(env) : undefined;
+/// ```
+pub(crate) fn system_attributes_default_for(variables: &[(OsString, OsString)]) -> Option<PathBuf> {
+    if !reads_the_system_attributes_file(variables) {
+        return None;
+    }
+    return system_attributes_for(variables);
+}
+
+/// What:
+///  Whether the Git these variables name reads its system attributes file.
+/// Why:
+///   `GIT_ATTR_NOSYSTEM` is a boolean like `GIT_CONFIG_NOSYSTEM`,
+///  and a value it cannot parse is the third answer:
+///  Git refuses rather than reading or ignoring the file,
+///  so no path is learned and none is started.
+///  `crate::system_attributes_from` reads the same value for the decision's own gate,
+///  so the two answers agree for every spelling a control hands them
+///  (`worktree_clean_content_tests.rs`).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const reads = parseBool(env.GIT_ATTR_NOSYSTEM) === false;
+/// ```
+fn reads_the_system_attributes_file(variables: &[(OsString, OsString)]) -> bool {
+    // What: the last setting of `GIT_ATTR_NOSYSTEM`, which is the one a child would run with.
+    // Why:  a later entry of a list overrides an earlier one, as it does for a child's environment.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const last = [...variables].reverse().find(([name]) => name === 'GIT_ATTR_NOSYSTEM')?.[1];
+    // ```
+    let mut switch: Option<&OsString> = None;
+    for (name, value) in variables.iter().rev() {
+        if name == "GIT_ATTR_NOSYSTEM" {
+            switch = Some(value);
+            break;
+        }
+    }
+    // What: whether that value turns the file off, read the way Git reads a boolean.
+    // Why:  absent and empty are false, and a value Git cannot parse is unknown, which starts nothing.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const disabled = switch === undefined || switch === '' ? false : parseBool(switch);
+    // ```
+    let disabled: Option<bool> = match switch {
+        None => Some(false),
+        Some(value) if value.is_empty() => Some(false),
+        Some(value) => crate::repo_read_config_text::parse_bool(Some(value.as_encoded_bytes())),
+    };
+    return disabled == Some(false);
 }
 
 /// What:

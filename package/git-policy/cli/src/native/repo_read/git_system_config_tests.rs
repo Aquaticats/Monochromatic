@@ -425,6 +425,105 @@ fn the_reader_that_is_handed_nothing_starts_no_git() {
     );
 }
 
+/// What:
+///  A content decision that is handed nothing starts no Git,
+///  even where the variables name one,
+///  and the caller that learns the attributes path does start it.
+/// Why:
+///  This is what the attributes half of the call change delivers:
+///  the conversion builder reads a `SystemAttributes` it was handed and asks nothing,
+///  so the decision inside the command's blocking job starts no child.
+///  The cache place is the proof again:
+///  a start stores the answer it learned there,
+///  and the fixture gives a cache directory of its own.
+///  The body runs in a child of its own because it copies the host's Git,
+///  and a copy opened for writing by this process can be refused `ETXTBSY` by another
+///  thread's fork in a threaded run (issues 6517 and 6541).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const environment = ConversionEnvironment.fromVariables(variables, undefined);
+/// expect(cacheIsEmpty(cache)).toBe(true); expect(environment.systemAttributes).toBe('unknown');
+/// expect(systemAttributesDefaultFor(variables)).not.toBeUndefined(); expect(cacheIsEmpty(cache)).toBe(false);
+/// ```
+#[test]
+fn the_content_decision_that_is_handed_nothing_starts_no_git() {
+    run_the_body_in_a_child_of_its_own(
+        module_path!(),
+        "the_content_decision_that_is_handed_nothing_starts_no_git",
+        || {
+            let root = fixture("system-attributes-decision-starts-nothing");
+            let git_copy = copy_git(root.as_path(), "git");
+            let cache: PathBuf = root.join("cache");
+            let variables: Vec<(OsString, OsString)> = vec![
+                (
+                    OsString::from(FORWARD_TARGET_VARIABLE),
+                    git_copy.clone().into_os_string(),
+                ),
+                (
+                    OsString::from("XDG_CACHE_HOME"),
+                    cache.clone().into_os_string(),
+                ),
+                (OsString::from("HOME"), root.join("home").into_os_string()),
+            ];
+            // What: the content decision's environment built from the variables alone.
+            // Why:  nothing learned the attributes path here, so the decision must ask nothing.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const environment = ConversionEnvironment.fromVariables(variables, undefined);
+            // ```
+            let environment = crate::worktree_clean_content::ConversionEnvironment::from_variables(
+                variables.as_slice(),
+                None,
+                None,
+            );
+            assert_eq!(
+                environment.system_attributes,
+                crate::worktree_clean_content::SystemAttributes::Unknown,
+                "a decision whose attributes path nothing learned cannot settle it"
+            );
+            assert!(
+                !cache.exists()
+                    || std::fs::read_dir(cache.as_path())
+                        .expect("the cache folder")
+                        .next()
+                        .is_none(),
+                "the content decision started the Git the variables name"
+            );
+            // What: what a caller learns before it builds the same environment.
+            // Why:  the ask stores its answer in the cache, which the line above proves did not happen.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const learned = systemAttributesDefaultFor(variables);
+            // ```
+            let learned: Option<PathBuf> =
+                crate::git_system_config::system_attributes_default_for(variables.as_slice());
+            assert!(
+                learned.is_some(),
+                "the host Git names a system attributes file"
+            );
+            assert_eq!(
+                crate::worktree_clean_content::system_attributes_from(
+                    variables.as_slice(),
+                    learned.clone()
+                ),
+                crate::worktree_clean_content::SystemAttributes::File(learned.expect("a path")),
+                "the path the caller learned is the one the decision reads"
+            );
+            assert!(
+                std::fs::read_dir(cache.as_path())
+                    .expect("the cache folder")
+                    .next()
+                    .is_some(),
+                "the caller's ask left no answer in the cache place"
+            );
+            remove(root.as_path());
+        },
+    );
+}
+
 /// A system file outside `/etc` that carries a decisive key makes the readers decline;
 /// the same repository with a clean
 ///  file there is answered,
