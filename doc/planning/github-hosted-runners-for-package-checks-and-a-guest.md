@@ -488,16 +488,38 @@ Its `Build fast subset` step passed in 360 seconds,
 all five builds including `//package/linter/monochromatic-lint:build`.
 Its `Static changed paths` step found no changed static file,
 because that commit changed none,
-so the run says nothing about the linter on a changed file.
+so that run says nothing about the linter on a changed file.
 Its `Unit fast subset` step stopped at its fourth task,
 `//package/container-limit/core:test:unit`,
 for a failure of the code under test that the next subsection keeps apart from the installs.
 
+Run `46258168787`,
+2026-11-29T11:37:32Z,
+the second dispatch,
+ran the merge of `origin/main` into the round's branch,
+so its changed static files were the ones that merge brought in.
+Its `Install the repository tools` step took 4 seconds again,
+and its `Static changed paths` step then ran the linter,
+which the 2026-11-25 run could not:
+the step's log holds the linter's own JSON findings
+(`"code":"markdown/semantic-line-breaks"` and the warnings beside them)
+instead of `task-run: line 1: monochromatic-lint: command not found`.
+That step still failed,
+on five `markdown/semantic-line-breaks` errors in two files the merge brought from `main`,
+and not on a missing program.
+
 ### What still keeps the profile red, 2026-11-29
 
-Two things,
-and neither is a missing tool.
+Three things,
+and none is a missing tool.
 
+- `Static changed paths` fails on five `markdown/semantic-line-breaks` errors,
+  in `package/mcp/mvm/README.md` line 35,
+  and in `package/mvm/cli/README.md` lines 276 and 307,
+  beside 700 warnings in the files the same merge touched.
+  Those files came from `main`,
+  and the errors are the linter's own findings on them,
+  so the profile now reports a real lint debt where it used to report a missing program.
 - `//package/container-limit/core:test:unit` fails on `main` today:
   its ledger test reports two tracked files that name a container program and that the ledger does not list,
   `package/cargo-shadow/cli/src/lean_podman_real_tests.rs` and `package/git-policy/cli/bin/native-fuzz-base-image.ts`.
@@ -513,13 +535,14 @@ and neither is a missing tool.
   that those two suites pass on a runner is still unmeasured,
   and it stays unmeasured until the ledger test above passes or the step runs its tasks independently.
 
-A run now costs 8 minutes 10 seconds of wall clock for the core job,
-from 11:26:46Z to 11:34:56Z (`46257259129`),
-against the three red runs' 6 minutes 41 seconds to 9 minutes 17 seconds,
-with the installs taking 4 seconds of it.
+A run now costs 8 minutes 10 seconds to 8 minutes 30 seconds of wall clock for the core job,
+from 11:26:46Z to 11:34:56Z for `46257259129` and from 11:37:40Z to 11:46:10Z for `46258168787`,
+against the three red runs' 6 minutes 41 seconds to 9 minutes 17 seconds.
+The installs take 4 seconds of it in both,
+and the builds take 6 minutes to 6 minutes 17 seconds.
 GitHub bills none of it:
 the repository is public,
-and `gh api repos/Aquaticats/Monochromatic/actions/runs/46257259129/timing` reports 0 milliseconds for both jobs.
+and the timing endpoint reports 0 milliseconds for every job of both runs.
 The figure that matters for a decision is therefore the wall clock a queue waits through,
 not a spend.
 
