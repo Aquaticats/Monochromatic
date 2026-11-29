@@ -24,7 +24,10 @@ use crate::worktree_clone_binding_record::binding_inventory::EntryKind;
 use crate::worktree_clone_mount_protocol::clone_mount_intent::MountOperation;
 use crate::worktree_clone_mount_protocol::clone_mount_receipt::ReceiptOutcome;
 use crate::worktree_clone_mount_protocol::request_nonce::RequestNonce;
-use crate::worktree_clone_removal_proof_and_plan::plan_reading::read_the_plan;
+use crate::worktree_clone_removal_proof_and_plan::plan_reading::{
+    read_an_existing_plan,
+    read_the_plan,
+};
 use crate::worktree_clone_removal_proof_and_plan::plan_words::{
     HeadWord,
     SnapshotOutcome,
@@ -45,6 +48,8 @@ use crate::worktree_clone_removal_proof_and_plan::removal_fixtures::{
     ORIGIN_CREATETXG,
     ORIGIN_SNAPSHOT,
     ORIGIN_SNAPSHOT_GUID,
+    OWN_CREATETXG,
+    OWN_GUID,
     OWN_SNAPSHOT,
     RemovalFixture,
     SANOID_SNAPSHOT,
@@ -56,6 +61,7 @@ use crate::worktree_clone_removal_proof_and_plan::removal_fixtures::{
 };
 use crate::worktree_clone_removal_proof_and_plan::removal_force::RemovalForce;
 use crate::worktree_clone_removal_proof_and_plan::removal_forced_acts::ForcedActs;
+use crate::worktree_clone_removal_proof_and_plan::removal_identities::RecordedBinding;
 use crate::worktree_clone_removal_proof_and_plan::removal_stop::RemovalStop;
 use crate::worktree_clone_removal_proof_and_plan::unmount_request::{
     RemovalUnmount,
@@ -482,6 +488,141 @@ fn two_forces_pass_a_bookmark_nothing_explains_and_the_loss_names_it() {
             "bookmark {CLONE}#{AN_UNEXPLAINED_BOOKMARK}, which goes with the clone's head and cannot be restored"
         )),
         "the loss names the bookmark that goes with the head: {loss}"
+    );
+}
+
+/// What:
+///  A destruction plan standing beside a bookmark nothing explains:
+///  the entry refuses at the plan under one force and under two,
+///  and the same pool with that plan taken away reaches the bookmark rule,
+///  where one force refuses at the bookmark and two pass it.
+/// Why:
+///  The removal lineage guest arm's first scene leaves its plan standing for the scene after it,
+///  and that scene met `APlanStands` before it read a bookmark (issue 6722).
+///  The order reads the plan before it enters and adopts one that stands
+///  (`removal_resume::start_the_removal_with_force`),
+///  so a fresh entry meets a plan that stands only where its caller skipped that read,
+///  and the rule a fresh entry reaches is the rule with no plan standing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// plantAPlan(); expect(enter(1)).toBe('a-plan-stands'); expect(enter(2)).toBe('a-plan-stands');
+/// takeThePlanAway(); expect(enter(1)).toBe('bookmarks-refused'); expect(enter(2).lost).toContain(bookmark);
+/// ```
+#[test]
+fn a_standing_plan_beside_a_bookmark_nothing_explains_refuses_before_the_rule_and_the_rule_is_reached_without_it()
+ {
+    let fixture: RemovalFixture = RemovalFixture::healthy("entry-bookmark-under-a-plan");
+    let pool: ScriptedPool = a_pool_holding_an_unexplained_bookmark(&fixture);
+    let recorded: RecordedBinding = fixture.recorded();
+    let plan: PathBuf = fixture.plant_a_plan(
+        HeadWord::Present,
+        vec![fixture.a_line_of_the_plan(
+            OWN_SNAPSHOT,
+            OWN_GUID,
+            OWN_CREATETXG,
+            0,
+            SnapshotOutcome::Planned,
+        )],
+    );
+    for count in [1_usize, 2] {
+        let unmount: ScriptedUnmount = ScriptedUnmount::answering();
+        match enter_the_removal_with_force(&EnteringTheRemoval {
+            entry: &entry(&fixture),
+            reads: &pool,
+            unmount: &unmount,
+            staging: &AStagingFolderAControlAnswers::making_nothing(),
+            clock: &ScriptedClock,
+            force: RemovalForce::of_count(count),
+            forced_before: ForcedActs::nothing(),
+        })
+        .expect_err("a plan that stands stops the entry before the bookmark rule, at every count")
+        {
+            RemovalStop::APlanStands {
+                slot,
+                path,
+            } => {
+                assert_eq!(slot, SLOT);
+                assert_eq!(path, plan, "the refusal names the plan that stands");
+            }
+            other => panic!("a plan that stands is named, not {other:?}"),
+        }
+        assert_eq!(
+            unmount.times_asked(),
+            0,
+            "nothing was unmounted under {count} force(s) beside a plan that stands"
+        );
+    }
+    // What: the plan taken away, which is the state a fresh entry's caller leaves when no removal wrote one.
+    // Why:  the rule this control is about is the one the entry reads after the plan's own read, so the second half
+    //       asks the same pool with no plan standing.
+    std::fs::remove_file(plan.as_path()).expect("the planted plan goes");
+    assert!(
+        read_an_existing_plan(fixture.common(), recorded.clone_guid)
+            .expect("the plans folder reads")
+            .is_none(),
+        "no plan stands for the fresh entries below"
+    );
+    let one: ScriptedUnmount = ScriptedUnmount::answering();
+    let stop: RemovalStop = enter_the_removal_with_force(&EnteringTheRemoval {
+        entry: &entry(&fixture),
+        reads: &pool,
+        unmount: &one,
+        staging: &AStagingFolderAControlAnswers::making_nothing(),
+        clock: &ScriptedClock,
+        force: RemovalForce::of_count(1),
+        forced_before: ForcedActs::nothing(),
+    })
+    .expect_err("one force refuses at a bookmark nothing explains");
+    match &stop {
+        RemovalStop::BookmarksRefused {
+            clone,
+            refused,
+        } => {
+            assert_eq!(clone, CLONE);
+            assert_eq!(
+                refused.len(),
+                1,
+                "the one bookmark nothing explains is refused"
+            );
+            assert_eq!(
+                refused[0].name,
+                format!("{CLONE}#{AN_UNEXPLAINED_BOOKMARK}")
+            );
+        }
+        other => panic!("one force refuses at the bookmark rule, not {other:?}"),
+    }
+    assert!(
+        stop.message().contains("--force --force"),
+        "the refusal names the two forces that pass it: {}",
+        stop.message()
+    );
+    assert_eq!(one.times_asked(), 0, "the refusal came before the unmount");
+    assert_eq!(
+        fixture.the_plan_folder_holds(),
+        0,
+        "the refusal wrote no plan"
+    );
+    let two: ScriptedUnmount = ScriptedUnmount::answering();
+    let entered: EnteredRemoval = enter_the_removal_with_force(&EnteringTheRemoval {
+        entry: &entry(&fixture),
+        reads: &pool,
+        unmount: &two,
+        staging: &AStagingFolderAControlAnswers::making_nothing(),
+        clock: &ScriptedClock,
+        force: RemovalForce::of_count(2),
+        forced_before: ForcedActs::nothing(),
+    })
+    .expect("two forces pass a bookmark nothing explains with no plan standing");
+    assert_eq!(
+        two.times_asked(),
+        1,
+        "the removal went on and asked for its unmount"
+    );
+    let loss: String = entered.lost.text();
+    assert!(
+        loss.contains(&format!("bookmark {CLONE}#{AN_UNEXPLAINED_BOOKMARK}")),
+        "the loss names the bookmark that goes with the clone's head: {loss}"
     );
 }
 
