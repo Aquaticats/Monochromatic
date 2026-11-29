@@ -150,31 +150,48 @@ function inertBackend(): Backend {
 const fakeBackend = inertBackend();
 
 /**
- Registry entry as it was before this file replaced it, restored once the cases finish.
+ The registry entries as they were before this file replaced them, restored once the cases finish.
+ One per kind, so the replacement is undone in full.
  */
-const REAL_HETZNER_ENTRY = BACKENDS[FAKE_BACKEND_KIND];
+const REAL_ENTRIES: Readonly<Record<string, (typeof BACKENDS)[keyof typeof BACKENDS]>> = Object.fromEntries(
+  Object.keys(BACKENDS,)
+    .map(function entryOf(kind,) {
+      return [kind, BACKENDS[kind as keyof typeof BACKENDS],];
+    },),
+);
 
 /**
  Points the handlers at {@link fakeBackend} for as long as the returned value lives.
  
- @returns Disposable that puts the entry the CLI shipped back, including after a failed
-   case, so the real loader is never left replaced
+ Every registered kind is replaced, not only the one these cases name. A handler call that
+ reaches a kind this file left real is a call into this machine: on 2026-11-28 a run of this
+ suite from a branch whose resolver still answered a default for an unnamed backend started a
+ real libvirt template build on this host, because the case for a call naming no backend resolved
+ to `libvirt`, the one kind whose real entry stood here. With every kind a stand-in, no case,
+ and no branch's resolver, can reach a machine.
+ 
+ @returns Disposable that puts the entries the CLI shipped back, including after a failed
+   case, so the real loaders are never left replaced
  
  @example
  ```ts
- using registryEntry = fakeBackendInstalled();
+ using registryEntries = fakeBackendInstalled();
  ```
  */
 function fakeBackendInstalled(): Disposable {
-  BACKENDS[FAKE_BACKEND_KIND] = {
-    meta: REAL_HETZNER_ENTRY.meta,
-    load: async function loadFakeBackend() {
-      return fakeBackend;
-    },
-  };
+  for (const [kind, real,] of Object.entries(REAL_ENTRIES,)) {
+    BACKENDS[kind as keyof typeof BACKENDS] = {
+      meta: real.meta,
+      load: async function loadFakeBackend() {
+        return fakeBackend;
+      },
+    };
+  }
   return {
     [Symbol.dispose]() {
-      BACKENDS[FAKE_BACKEND_KIND] = REAL_HETZNER_ENTRY;
+      for (const [kind, real,] of Object.entries(REAL_ENTRIES,)) {
+        BACKENDS[kind as keyof typeof BACKENDS] = real;
+      }
     },
   };
 }
@@ -361,18 +378,32 @@ await describe({
   name: 'mvm tool handlers',
   concurrency: 1,
   children: [
-    //region Seam: the handlers resolve through the registry entry this file installs
+    //region Seam: the handlers resolve through the registry entries this file installs
 
     it({
-      name: 'resolves its backend through the replacement registry entry',
+      name: 'resolves its backend through the replacement registry entries',
       fn: async () => {
-        const installed = BACKENDS[FAKE_BACKEND_KIND];
-
         // The handlers run from a bundle carrying its own copy of the CLI registry, so the
         // replacement only holds when it is installed on that same object. This case is the
         // positive control: without it, a case could reach a real backend unnoticed.
-        expect(installed,).toBeDefined();
-        expect(await installed?.load(),).toBe(fakeBackend,);
+        expect(Object.keys(BACKENDS,).length,).toBeGreaterThan(0,);
+        for (const kind of Object.keys(BACKENDS,)) {
+          const installed = BACKENDS[kind as keyof typeof BACKENDS];
+          expect(installed,).toBeDefined();
+          expect(await installed.load(),).toBe(fakeBackend,);
+        }
+      },
+    },),
+
+    it({
+      name: 'replaces every kind there is, so no call can reach this machine',
+      fn: async () => {
+        // The case this rests on: a handler call naming a kind this file never installed would
+        // load that kind's real backend, which is a call into this host.
+        for (const kind of Object.keys(REAL_ENTRIES,)) {
+          expect(kind in BACKENDS,).toBe(true,);
+          expect(await BACKENDS[kind as keyof typeof BACKENDS].load(),).toBe(fakeBackend,);
+        }
       },
     },),
 

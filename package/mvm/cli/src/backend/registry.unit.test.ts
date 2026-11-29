@@ -14,12 +14,20 @@ import {
 import {
   BACKENDS,
   BACKEND_ENV_VAR,
-  BACKEND_FLAG,
   isBackendAvailable,
   resolveBackendKind,
   selectBackend,
 } from '../../dist/final/node/index.mjs';
 import * as mvmPackage from '../../dist/final/node/index.mjs';
+
+/**
+ The flag a command names its backend on, written as a person types it.
+ 
+ Spelled here rather than read from the package: the words of the refusal are what these cases
+ are about, and a package that stopped exporting the flag would otherwise stop the file loading
+ instead of failing a claim.
+ */
+const BACKEND_FLAG = '--backend';
 
 /**
  Sets an env var for the duration of a `using` scope, restoring it after.

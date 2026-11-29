@@ -9,13 +9,22 @@ import {
 } from '@monochromatic-dev/fs-path-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import spawn, { type SubprocessError, } from 'nano-spawn';
+import { mkdtemp, } from 'node:fs/promises';
 import { join, } from 'node:path';
 
 import {
   BACKEND_ENV_VAR,
-  BACKEND_FLAG,
   BACKENDS,
 } from '../dist/final/node/index.mjs';
+
+/**
+ The flag a command names its backend on, written as a person types it.
+
+ Spelled here rather than read from the package: the words of a refusal are what this file is
+ about, and a package that stopped exporting the flag would otherwise stop the file loading
+ instead of failing a claim.
+ */
+const BACKEND_FLAG = '--backend';
 
 /** Mise monorepo root for spawn cwd, so the built bin path is invariant to the task's launch directory. */
 const REPO_ROOT = await findRootCached({ marker: MISE_MONOREPO, },);
@@ -26,16 +35,19 @@ const BIN_PATH = 'package/mvm/cli/dist/final/node/cli.mjs';
 //region A world with no host tool in it
 
 /**
- A home no guest can be recorded in and a `PATH` holding nothing, so a command that got past
- backend resolution fails on its first host tool instead of reaching a machine.
+ A `PATH` holding no executable and a home nothing can be written under.
  
- Both are paths this file never creates: a run refused before any backend work writes nothing,
- and a run that did reach a backend finds neither a home to record a guest in nor a tool to
- ask.
+ The `PATH` is a real empty directory, so a command that reached a backend says it found no tool
+ there, which is the positive control these cases rest on. The home is a path under `/dev/null`,
+ which is a file: a command that regressed and reached a backend fails with `ENOTDIR` at its first
+ write instead of recording a guest or downloading an image into this machine's cache.
  */
 const NO_BACKEND_ENV: Readonly<Record<string, string>> = {
-  HOME: join(scratchRoot(), 'mvm-no-backend-home',),
-  PATH: join(scratchRoot(), 'mvm-no-backend-empty-path',),
+  HOME: '/dev/null/mvm-no-backend-home',
+  PATH: await mkdtemp(join(
+    scratchRoot(),
+    'mvm-no-backend-empty-path-',
+  ),),
 };
 
 //endregion A world with no host tool in it
