@@ -1056,8 +1056,15 @@ and an HTTP 429 is retried after its `Retry-After`.
   a kernel before 5.14),
   the run goes on in a process group of its own and prints one line naming the missing capability.
   One answer is not on that list and stops the call instead:
-  a path the manager reports beside a job a start could not wait out within `DISCOVERY_BOUND`,
-  which is a stop that outlasts this tool's bound and would hold the scope launcher with no bound of its own (`RunError::RouteRefused`).
+  a path the manager reports beside a job after a start that did not succeed at all,
+  whether it spent its bound or lost its client before the bound,
+  which is a stop that outlasts this tool's bound and would hold the scope launcher with no bound of its own
+  (`RunError::RouteRefused`).
+  The start's own answer does not decide it:
+  a start that failed inside its bound leaves a job queued exactly as one that spent it does,
+  and both are refused
+  (amended 2026-11-28,
+  `doc/the-route-question-that-is-asked-again-when-one-ask-fails.md`).
   A program that outlives its run is killed on the scope path.
   On that process-group fallback,
   one that stays in the group is killed with the run,
@@ -1450,11 +1457,48 @@ Six mechanisms
   not a source anything was built from,
   so a head read as a lead named a file that never existed and made a live tree look abandoned
   (issue 6676).
-  The prerequisite is read with the file's own escaping,
-  a backslash and a space being one space in a path,
-  and the reason a tree is kept or removed names the prerequisite and the file it was read from,
+  A prerequisite under the build base is no lead either,
+  and that is the second half of the same defect:
+  a copy's rule lists the files its origin's build wrote into the origin's own tree
+  (an `OUT_DIR` file a build script generated and a unit includes),
+  the copy's own tree is not the origin's,
+  so such a path became the copy's lead and said nothing about the copy.
+  While the origin was there the copy was kept for the wrong reason,
+  and once the origin tree or that one file went,
+  the copy read as abandoned
+  (Medium 1 of the alpha.20 read,
+  amended 2026-11-28).
+  A prerequisite is a lead only when it names a source a tree could have been built for,
+  so the registry under this run's `CARGO_HOME`,
+  its git checkouts,
+  `rustlib` and the toolchains are no lead whatever they are called.
+  The reasons a tree is kept or removed name the prerequisite and the file it was read from,
   each quoted,
   so a space or a colon inside a name cannot be read as the end of it.
+  A copy is a tree of the base whose dependency information lists a file another tree of the same base wrote:
+  it is not the origin's tree,
+  its rule heads name the origin's outputs,
+  and nothing it lists names its own workspace,
+  so it is judged as a tree nothing identifies and waits twenty-one days.
+  Every lead of a tree is read,
+  in one sorted order the file system's listing cannot change,
+  and one lead that exists keeps the tree:
+  a tree whose first file lists a source that is gone and whose second lists one that is there is a live tree
+  (Medium 3 of the alpha.20 read).
+  The prerequisite is read with the file's own escaping and no other:
+  a backslash and a space are one space in a path,
+  and a tab or a no-break space is part of the name it is inside,
+  because neither producer escapes it and a cut at it answers a fragment of a path.
+  The bytes are kept as they are,
+  so a name that is not UTF-8 is the name the file system holds.
+  A token that ends in a backslash is read both ways,
+  as the first half of an escaped space and as a path whose own last character is a backslash,
+  and the file system says which of the two names a file
+  (Medium 2 of the alpha.20 read).
+  What that costs:
+  a tree whose only evidence was a prerequisite under the base now waits twenty-one days where it waited seven,
+  and a tree that lists any existing source outside the base is kept while that file exists,
+  which both err toward keeping.
   A workspace counts as gone only when its absence is confirmed:
   a path whose metadata cannot be read (a directory this user may not search,
   an I/O error)
@@ -1469,6 +1513,14 @@ Six mechanisms
   that ledger is the only thing that keeps the other tree from being removed,
   and the ledger goes with the tree,
   so removing it first would let a later pass delete the live workspace inside that other tree.
+  A ledger is believed only when the workspace it names hashes to the key its own folder's name carries,
+  because a record written for another workspace says nothing about this one
+  (Low 3 of the alpha.20 read),
+  and a folder whose ledger disagrees is judged as a tree nothing identifies.
+  A tree that went between the listing and the judgement is kept as one that was gone before it was judged,
+  rather than read as idle since the epoch
+  (Low C of the same read).
+  What the account's twenty-four-hour cleanup of the build folder leaves is named under "What the twenty-four-hour cleanup of the build folder changes".
 - D,
   retention of verification run records under `target/verification`:
   records (`RECORD_PREFIXES` in `src/lean_run_records.rs` names every program of this repository that writes one,
@@ -1559,15 +1611,118 @@ Beyond the build folders,
 `rust-toolchain` files,
 rustup's default and overrides),
 and removes Podman images and volumes that no container uses and no current source names,
-as the user and never as root.
+as the user and never as root,
+each after `GRACE_SECONDS`.
 A container in any state uses its image,
-so an image a container holds is kept;
-that includes a Buildah working container,
+so an image a container holds is kept,
+and that includes a Buildah working container,
 which only `podman ps --external` lists.
 An image is asked for by every tag it carries,
 because Podman refuses an image with more than one tag when it is named by its id,
 and a refusal that says the image is not known counts it as gone,
 because removing one image also removes an ancestor that only it referenced.
+A volume's age is when it was created and never when anything last used it:
+the account keeps no access times,
+so a data volume an occasional `--rm` container mounts looks dangling between two runs,
+and the line that removes one names its creation time and says that creation and not last use is what was read
+(Medium 4 of the alpha.20 read,
+amended 2026-11-28).
+Every reference of an image is asked again with `podman image inspect` just before it is removed,
+and only the references that still name the judged id are asked for:
+the listing a judgement is made from may be up to `LIST_LIMIT` old,
+and a build that moved a tag in between would have made `rmi repo:tag` remove the fresh image
+(Low 9 of the same read).
+A pass whose list Podman could not be asked for says so in its summary and removes nothing of that kind,
+rather than counting nought as though it had looked.
+
+### What a dry run says, and what it cannot
+
+`lean run --dry-run` removes nothing,
+so it takes no build lock,
+scans no process,
+empties no trash folder and finishes no earlier run's deletion.
+`would remove` is therefore an upper bound:
+a real pass takes the locks and scans `/proc` and may keep a tree this list names.
+Every kept tree is counted by the kind of reason it was kept for
+(`kept by reason:
+9 what identifies it is gone,
+and its period has not passed;
+4 its workspace is there,
+...`),
+and `--why-tree <path>` prints that one tree's own sentence
+(`why <path>:
+kept,
+because ...`),
+where a path that is no tree of the base says so instead
+(Low 4 of the alpha.20 read).
+It cannot show what a real pass does after it removes an origin:
+a dry run claims nothing,
+so a tree it keeps because another tree is still there can read as abandoned in the pass that removes that other tree,
+which the trees pass says whenever it would remove something
+(Medium 1 of that read).
+The units pass sizes a profile directory the sweep has not emptied in that same run,
+so its two counts can name the same unit,
+and `profile directories with a running or queued build` is always zero there because a dry run takes no locks.
+It records no position for the next run to continue from,
+which is why its last line never offers one.### What the twenty-four-hour cleanup of the build folder changes
+
+The account's daily cleanup deletes every file under `~/.cargo/build` that was not rewritten in twenty-four hours,
+from 2026-11-29T18:31:45-05:00
+(`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
+"The 24-hour cleanup of cargo's build folder is allowed its lock").
+It deletes files inside trees that are in use as much as inside abandoned ones,
+and the dataset keeps no access times,
+so a tree that is read every day and rewritten never is deleted too.
+Which kinds of tree `lean run` removes is unchanged:
+the owner's answer left "whether `cargo-shadow lean` still removes build trees once this rule does" open,
+so `lean` still removes them,
+and this section says what it does with what the rule leaves.
+
+- A tree whose ledger and dependency-information files are gone is one nothing identifies,
+and it goes twenty-one days after its last write
+(states `s1`,
+`s2`,
+`s6`,
+`s8` and `s10` of the alpha.20 read).
+The folder is mostly a skeleton by then,
+so what a pass removes is far less than it would have been.
+
+- A ledger the rule deleted is written again by the next cargo run through the shadow,
+because `leave_ledger` skips the write only when the record already names this workspace
+(`src/lean_keyed_folder.rs`;
+state `s1` and Medium A of that read).
+A ledger file the rule emptied is written again for the same reason,
+and one left by another workspace is replaced
+(state `s4`).
+
+- A tree whose ledger names a folder that exists and is empty is kept while that folder is there
+(state `s3`,
+Low B of that read).
+The rule deletes that ledger a day after it was written,
+so the state ends then and the tree becomes one nothing identifies.
+The same holds for the guard a ledger gives another tree:
+the tree that records a workspace inside another tree is kept while the record is there,
+and with the record gone both are judged on idleness
+(the two `guard-` bases of that read).
+What guards a live workspace inside a tree once every record is gone is the process scan of a running build and nothing else,
+which is why the next run through the shadow rewriting the record matters.
+
+- A tree whose dependency-information file survives lists only sources that were rewritten within a day,
+so it is either a live tree or a tree far inside its idle period,
+and its lead keeps it while that source exists
+(states `s6` and `s9`).
+
+- The tree directory's own time can be refreshed by the rule's deletions in it,
+and idleness is read from that time,
+so a tree can wait for one pass after the last deletion in it
+(state `s7`,
+Low C of that read).
+
+- A dry run made before 2026-11-29T18:31:45-05:00 and one made after it are not comparable:
+the trees,
+their records and their ages are different,
+so a change of the count between two such runs is the rule's and not a change of this tool's
+(Medium B of that read).
 
 ### The order a run takes its mechanisms in
 
@@ -1666,7 +1821,10 @@ so no bound a person would accept makes one run cover it.
 `RUN_DEADLINE_SECONDS` is 5 h (`src/lean_policy.rs`),
 the service's `RuntimeMaxSec` is that plus thirty minutes,
 both written by the next `cargo-shadow lean service-install`,
-while the unit installed today still holds the old bound's 12,600 s.
+while the unit installed on this account holds `RuntimeMaxSec=19800`,
+read on 2026-11-28 from `~/.config/systemd/user/cargo-shadow-lean.service`;
+the older words here said 12,600 s and were stale
+(Low 6 of the alpha.20 read).
 A pass that runs out of its own deadline ends there,
 or up to thirty minutes later when one large tree's deletion outlasts it,
 and the next pass starts a minute later.
@@ -1765,6 +1923,68 @@ every walk obeys the run's deadline and every `podman`,
 `lean` never starts `cargo`,
 never starts itself,
 and takes no lock of its own (the claim is the rename).
+
+### What a refused route does to a pass
+
+Every program a pass starts goes through the one bounded call that asks the user manager for a delegated scope,
+and one answer refuses that call instead of running it:
+a path the manager reports beside a job after a start that did not succeed at all,
+whether it spent `DISCOVERY_BOUND` or lost its client inside it
+(the route question is the section above,
+and `doc/the-route-question-that-is-asked-again-when-one-ask-fails.md` holds the states).
+The call then prints the refusal's own sentence and not its debug form:
+
+> no delegated control group can be had now:
+<what the manager answered>;
+this call ran none of your command and left the lockfiles as it found them
+
+What that means for a pass:
+
+- The program the refusal stopped never ran,
+so nothing of that mechanism was listed,
+judged or removed by that call.
+A mechanism whose list could not be asked says so in its summary instead of counting nought
+(`podman:
+this pass judged no images and no volumes at all,
+because Podman could not be asked for the list;
+...`),
+and the failure's own words follow it.
+
+- The mechanisms that make no bounded call run as usual:
+the idle trees,
+the older-compiler sweep and the size caps.
+Ones that make a call each are refused one at a time,
+so a pass of this kind removes less and never half of one thing:
+a toolchain line reads `asking rustup to uninstall toolchain <name> ...` and then `skipped <name>:
+no delegated control group can be had now:
+...`,
+and no line says `retired` for a toolchain nothing touched.
+
+- The pass still ends,
+and `cargo-shadow lean run` exits 0.
+Its status says whether the pass ran,
+not whether every mechanism could be asked:
+a run that skipped a mechanism for an environment that is not there is a pass that did its other work.
+
+- Under the service,
+`Restart=always` with `RestartSec=60s` starts the next pass a minute later,
+so `systemctl --user status` of the unit reads the same:
+`active
+(running)` while a pass runs,
+`activating
+(auto-restart)` for the minute between two,
+and never `failed`.
+What a person watching the loop sees is the refusal's lines in the journal once a minute and no change of state.
+A refusal needs a job queued on `app.slice`,
+which is the slice the unit itself lands in when it sets no `Slice=`,
+so a stop of that slice stops this pass too,
+and the case is narrow.
+
+Nothing in this package's records decides that a refused route should give a `lean` pass a failing status,
+so it does not.
+A status of 1 would tell the manager to count a restart failure,
+would say nothing a person could not read in the refusal's own words,
+and would make `lean run --dry-run` a failing command on a host whose manager is busy.
 
 ### What still takes a binary a run is using
 

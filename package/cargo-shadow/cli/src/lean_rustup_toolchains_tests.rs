@@ -131,6 +131,69 @@ fn retire_in(
     return (verdicts, uninstaller.asked.into_inner());
 }
 
+/// What:
+/// `struct Refusing` is an uninstaller that answers the words a refused route leaves and removes nothing.
+/// Why:
+/// The words are the producer's own (`RunError::RouteRefused`'s Display, `bounded_run/bound_and_error.rs`),
+/// and a log that said "retiring" for a toolchain nothing touched is the shape Low 1 of the alpha.20 read reported.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class Refusing { uninstall(): never { throw new Error(ROUTE_REFUSED); } }
+/// ```
+struct Refusing;
+
+/// The words a refused route leaves, copied from `ROUTE_REFUSED_OPENING` and its sentence.
+const ROUTE_REFUSED: &str = "no delegated control group can be had now: the user manager cannot start app.slice, and a job is still queued on app.slice; this call ran none of your command and left the lockfiles as it found them";
+
+impl Uninstaller for Refusing {
+    fn uninstall(
+        &self,
+        _directory_name: &str,
+    ) -> Result<(), String> {
+        return Err(String::from(ROUTE_REFUSED));
+    }
+}
+
+#[test]
+fn a_refused_uninstall_says_the_route_was_refused_and_never_that_the_toolchain_was_retired() {
+    let root = scratch();
+    let directory: PathBuf = root.path().join("toolchains");
+    fs::create_dir_all(&directory).expect("toolchains");
+    let path: PathBuf = toolchain(&directory, "nightly-2026-11-01", 30 * DAY);
+    let installed: Vec<Installed> = installed_toolchains(&directory);
+    let mut log: Vec<String> = Vec::new();
+    let verdicts = retire_nightlies(
+        &installed,
+        &HashSet::new(),
+        &directory.join("no-processes"),
+        i32::try_from(std::process::id()).expect("pid"),
+        GRACE,
+        NOW,
+        false,
+        &Refusing,
+        &Deadline::after(Duration::from_secs(60)),
+        &mut log,
+    );
+    assert!(path.exists(), "nothing removed a directory it could not uninstall");
+    assert!(
+        matches!(&verdicts[0].1, ToolchainVerdict::Skip(why) if why.contains("no delegated control group can be had now")),
+        "{verdicts:?}"
+    );
+    assert!(
+        log.iter().any(|line| {
+            return line.starts_with("asking rustup to uninstall toolchain nightly-2026-11-01-");
+        }),
+        "{log:?}"
+    );
+    assert!(
+        log.iter().all(|line| {
+            return !line.starts_with("retired toolchain ");
+        }),
+        "a toolchain no uninstall touched is never said to have been retired: {log:?}"
+    );
+}
+
 #[test]
 fn only_dated_nightlies_are_candidates() {
     assert_eq!(

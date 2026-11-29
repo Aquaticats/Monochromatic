@@ -109,7 +109,7 @@ impl Uninstaller for RealRustup {
                 "{what} did not finish within {} s",
                 limit.as_secs()
             )),
-            Err(other) => Err(format!("{other:?}")),
+            Err(other) => Err(other.to_string()),
         };
     }
 }

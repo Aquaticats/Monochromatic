@@ -89,7 +89,9 @@ fn an_entry_on_another_device_than_the_claimed_tree_is_left_and_named() {
         "nothing under an entry of another device is removed"
     );
     assert!(
-        deleted.remaining.iter().any(|reason| reason.contains("is on device")),
+        deleted.remaining.iter().any(|reason| {
+            return reason.contains("is on device");
+        }),
         "the removal says which entry it left and on which device: {deleted:?}"
     );
     // What: the same claim deleted with its own device is removed whole.

@@ -94,7 +94,7 @@ const LEAD_BYTES: usize = 4_096;
 /// ```ts
 /// const RULE_HEAD_AND_PREREQUISITES = Buffer.from(': ');
 /// ```
-const RULE_HEAD_AND_PREREQUISITES: [u8; 2] = [b':', b' '];
+const RULE_HEAD_AND_PREREQUISITES: [u8; 2] = *b": ";
 
 /// The one byte both producers use to separate prerequisites,
 /// and the one they escape with a backslash.
@@ -177,7 +177,9 @@ impl SourceScopes {
             // ```ts
             // if (!fragments.includes(fragment)) fragments.push(fragment);
             // ```
-            if !fragments.iter().any(|known| known == fragment) {
+            if !fragments.iter().any(|known| {
+                return known == fragment;
+            }) {
                 fragments.push(String::from(fragment));
             }
         }
@@ -507,7 +509,9 @@ pub fn last_activity(
 /// ```
 fn paths_of(listed: &[u8]) -> Vec<PathBuf> {
     let mut tokens: Vec<&[u8]> = Vec::new();
-    for token in listed.split(|byte| *byte == SEPARATOR) {
+    for token in listed.split(|byte| {
+        return *byte == SEPARATOR;
+    }) {
         if !token.is_empty() {
             tokens.push(token);
         }
@@ -617,7 +621,9 @@ fn paths_a_rule_lists(line: &[u8]) -> Vec<PathBuf> {
     // ```
     let Some(from) = line
         .iter()
-        .position(|byte| *byte != SEPARATOR && *byte != b'\t')
+        .position(|byte| {
+            return *byte != SEPARATOR && *byte != b'\t';
+        })
     else {
         return Vec::new();
     };
@@ -635,7 +641,9 @@ fn paths_a_rule_lists(line: &[u8]) -> Vec<PathBuf> {
     // ```
     let Some(at) = line
         .windows(RULE_HEAD_AND_PREREQUISITES.len())
-        .position(|pair| pair == RULE_HEAD_AND_PREREQUISITES)
+        .position(|pair| {
+            return pair == RULE_HEAD_AND_PREREQUISITES;
+        })
     else {
         return Vec::new();
     };
@@ -655,7 +663,9 @@ fn paths_a_rule_lists(line: &[u8]) -> Vec<PathBuf> {
 /// ```
 fn lines_of(text: &[u8]) -> Vec<&[u8]> {
     let mut lines: Vec<&[u8]> = Vec::new();
-    for line in text.split(|byte| *byte == b'\n') {
+    for line in text.split(|byte| {
+        return *byte == b'\n';
+    }) {
         match line.split_last() {
             Some((b'\r', before)) => lines.push(before),
             _ => lines.push(line),
@@ -707,9 +717,13 @@ fn leads_in(
     let text: &[u8] = if whole {
         &buffer
     } else {
-        match buffer.iter().rposition(|byte| *byte == b'\n') {
+        match buffer.iter().rposition(|byte| {
+            return *byte == b'\n';
+        }) {
             Some(end) => &buffer[..=end],
-            None => match buffer.iter().rposition(|byte| *byte == SEPARATOR) {
+            None => match buffer.iter().rposition(|byte| {
+                return *byte == SEPARATOR;
+            }) {
                 Some(end) => &buffer[..end],
                 None => &[],
             },
@@ -825,9 +839,7 @@ fn ledger_of(tree: &Tree) -> Option<PathBuf> {
             // ```ts
             // const sharded = dirname(tree.path);
             // ```
-            let Some(sharded) = tree.path.parent() else {
-                return None;
-            };
+            let sharded: &Path = tree.path.parent()?;
             return if name_of(&tree.path) == key && name_of(sharded) == shard {
                 Some(root)
             } else {

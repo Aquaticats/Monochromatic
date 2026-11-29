@@ -93,7 +93,7 @@ fn a_keyed_folder_spelled_with_the_target_triple_is_not_retired_while_its_short_
     let pinned: HashSet<String> = HashSet::from([String::from("nightly-2026-11-16")]);
     let folder: Tree = keyed("nightly-2026-11-16-x86_64-unknown-linux-gnu");
     assert!(
-        retired_toolchain_names(&[folder.clone()], &pinned).is_empty(),
+        retired_toolchain_names(std::slice::from_ref(&folder), &pinned).is_empty(),
         "the pinned nightly's folder is not retired"
     );
     // The short spelling is not retired either, which is the case that already held.
@@ -243,7 +243,12 @@ fn every_mechanism_the_command_line_names_is_in_the_order() {
 fn a_partly_removed_tree_is_counted_apart_from_a_removed_one_and_a_skipped_one() {
     let tally: TreeTally = TreeTally {
         judged: 3,
-        kept_by_cause: crate::lean_idle_trees::KEEP_CAUSES.iter().map(|cause| (*cause, 0)).collect(),
+        kept_by_cause: crate::lean_idle_trees::KEEP_CAUSES
+            .iter()
+            .map(|cause| {
+                return (*cause, 0);
+            })
+            .collect(),
         given: 10,
         removed: 1,
         bytes: 1 << 30,

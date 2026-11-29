@@ -258,7 +258,12 @@ pub(crate) fn tree_report(
     let mut tally: TreeTally = TreeTally {
         judged: collection.judged,
         given: chosen.len(),
-        kept_by_cause: KEEP_CAUSES.iter().map(|cause| (*cause, 0)).collect(),
+        kept_by_cause: KEEP_CAUSES
+            .iter()
+            .map(|cause| {
+                return (*cause, 0);
+            })
+            .collect(),
         ..TreeTally::default()
     };
     let mut skips: Vec<String> = Vec::new();
