@@ -859,7 +859,10 @@ fn simple_pushes_by_name_to_a_push_remote_and_to_the_tracked_name_otherwise() {
         destination_of(&s, "refs/heads/feature").as_deref(),
         Some("mirror refs/heads/feature")
     );
-    git(&s.local, &["config", "--unset", "branch.feature.pushRemote"]);
+    git(
+        &s.local,
+        &["config", "--unset", "branch.feature.pushRemote"],
+    );
     git(
         &s.local,
         &["config", "branch.feature.merge", "refs/heads/feature"],
