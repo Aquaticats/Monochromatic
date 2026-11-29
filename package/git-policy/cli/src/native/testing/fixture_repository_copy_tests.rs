@@ -105,7 +105,6 @@ use super::test_support::{
     fixture,
     git,
     remove,
-    repository,
 };
 
 /// What:
@@ -136,7 +135,18 @@ use std::fs::read_link;
 #[test]
 fn a_file_that_goes_between_the_listing_and_the_read_is_left_out() {
     let root: PathBuf = fixture("repository-copy-a-file-that-goes");
-    let repo: PathBuf = repository(root.as_path(), "repo");
+    let repo: PathBuf = root.join("repo");
+    std::fs::create_dir(repo.as_path()).expect("the repository's folder");
+    git(
+        repo.as_path(),
+        &["init", "--quiet", "--initial-branch=main"],
+    );
+    // Automatic maintenance is off in this fixture before its first commit, so no child of its own Git can remove the
+    // lock this control plants:
+    // measured 2026-11-28, the control failed once with `No such file or directory` at that removal because the commit
+    // it had just made started `git maintenance run --auto`, whose run ended and took a lock the control had written
+    // while it held the path.
+    git(repo.as_path(), &["config", "maintenance.auto", "false"]);
     std::fs::write(repo.join("tracked.txt"), b"one\n").expect("a tracked file");
     git(repo.as_path(), &["add", "--", "tracked.txt"]);
     git(repo.as_path(), &["commit", "--quiet", "--message=base"]);
