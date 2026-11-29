@@ -6281,7 +6281,8 @@ then the removal of a clone unmounted from its slot,
 and then the cleanliness proof,
 before the removal's order takes its first step and before anything is written.
 Every one of the four states is reachable at a cloned slot,
-by what a person runs inside the clone: `git bisect start`,
+by what a person runs inside the clone:
+`git bisect start`,
 a rebase stopped at an `edit` or an `exec` step,
 `git checkout --orphan`,
 and `git refs migrate --ref-format=reftable` in the repository the slot belongs to.
