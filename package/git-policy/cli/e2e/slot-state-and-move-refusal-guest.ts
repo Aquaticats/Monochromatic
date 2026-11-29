@@ -18,8 +18,8 @@
  `create` refuses a name `mvm list` already reports, and `all` destroys only a guest its own `create` returned.
 
  The evidence of one run is `slot-state-arm.log`, pulled back into the log directory, and a run passes only when it
- carries every `SLOT-STATE`, `MOVE-REFUSAL`, `REMOVAL`, `PRUNE-POINTER` and `REPAIR` line below and no `SKIP`
- line, so an arm that returned without running fails the run instead of reporting a green suite.
+ carries every line `EXPECTED_MARKERS` names and no `SKIP` line, so an arm that returned without running fails the run
+ instead of reporting a green suite.
  */
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import {
@@ -64,23 +64,14 @@ import {
 } from '../bin/mvm-guest-command-line.ts';
 
 /**
- The backend this run drives, read from the one place every guest step reads it from.
- */
-const backend = guestBackend();
-
-/**
- Milliseconds the guest arm may take.
- */
-const ARM_TIMEOUT_MS = 900_000;
-
-/**
- The environment variable the arm reads, so it never writes a guest fixture on a machine somebody uses.
- */
-const GUEST_VARIABLE = 'CLI_GIT_ZFS_SLOT_STATE_GUEST';
-/**
  The lines a run must find in the guest's arm log, one per class and per move arm plan step 12 runs.
+
  The removal of the known unmounted clone is two markers, because the arm proves both answers: an unforced removal of a
  clone unmounted from its slot refuses and names the one force that passes it, and that one force removes it.
+
+ `slot-state-driver-marker-lines.unit.test.ts` reads this list out of this file and holds it to the arm's own source in
+ both directions, because the arm is Rust of the guest's build and this driver is TypeScript, and nothing else compares
+ the two: a run that ended 1 with a green arm is what that cost (`e2e/README.md`, "The slot-state arm").
  */
 const EXPECTED_MARKERS = [
   'SLOT-STATE mounted class=mounted managed clone dataset=',
@@ -106,6 +97,20 @@ const EXPECTED_MARKERS = [
   'SLOT-STATE done',
 ] as const;
 
+/**
+ The backend this run drives, read from the one place every guest step reads it from.
+ */
+const backend = guestBackend();
+
+/**
+ Milliseconds the guest arm may take.
+ */
+const ARM_TIMEOUT_MS = 900_000;
+
+/**
+ The environment variable the arm reads, so it never writes a guest fixture on a machine somebody uses.
+ */
+const GUEST_VARIABLE = 'CLI_GIT_ZFS_SLOT_STATE_GUEST';
 /**
  How the guest work of one `all` run ended: by itself, or with the failure the run reports.
  */
@@ -242,7 +247,9 @@ async function run(chosen: GuestDriverOptions,): Promise<void> {
     `if grep --quiet '^SKIPPED' /root/slot-state-arm.log; then echo 'the slot-state arm returned without running'; exit 1; fi`,
     ...EXPECTED_MARKERS
       .map(function markerLine(marker: string,): string {
-        return `grep --quiet --fixed-strings ${shellQuote(marker,)} /root/slot-state-arm.log`;
+        // A check that only ends ends with the guest's exit and nothing else, which leaves the next round reading the log
+        // to learn which line the arm stopped printing; the name is said here instead.
+        return `if ! grep --quiet --fixed-strings ${shellQuote(marker,)} /root/slot-state-arm.log; then echo 'the slot-state arm printed no line holding:' ${shellQuote(marker,)}; exit 1; fi`;
       },),
     'cp /root/slot-state-arm.log /mnt/shared/slot-state-arm.log',
   ]
