@@ -479,6 +479,22 @@ the lint itself.
 
 The check needs the shared nightly toolchain with `rustc-dev`,
 `cargo-dylint` and `dylint-link`.
+The Dylint library's directory carries a generated `rust-toolchain.toml`.
+The file names the lock's dated nightly.
+`mise run lint:monochromatic-lint` warms the driver before the offline run.
+It also puts the rustup proxies first in `PATH`,
+and sets `RUSTUP_TOOLCHAIN` to the same toolchain.
+That body is `package/monorepo-task/core-exec/src/lint-monochromatic-lint.ts`.
+What a person has to do is nothing.
+Section "Toolchain" of `package/linter/monochromatic-lint-closure/README.md` says what the file is.
+It also says who writes it.
+A full invocation of the binary that does not pass through that task sees neither the variable nor the warm,
+and reads whatever `PATH` and the driver cache hold.
+On 2026-11-29 the lock's nightly could not build the library at all.
+The compiler it names is `rustc 1.102.0-nightly (6181cc4f0 2026-11-28)`,
+and `dylint_linting` 6.4.0 does not compile on it.
+A run then reports one `core/processing-failure` per package with status `2`.
+`doc/dylint-on-this-machine-2026-11-29/README.md` holds that measurement and the arms beside it.
 Without them,
 or without `cargo` itself,
 every package is skipped with one warning finding each.

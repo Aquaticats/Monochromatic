@@ -1,0 +1,14 @@
+// Measurement configuration for the container arms: the repository's rust block, narrowed to the one rule
+// this round is about, so an arm's records are that rule's and nothing else's.
+[
+  {
+    "name": "rust",
+    "files": ["**/*.rs"],
+    "rules": {
+      "rust/avoidable-closure": {
+        "severity": "warn",
+        "library": "package/linter/monochromatic-lint-closure",
+      },
+    },
+  },
+]
