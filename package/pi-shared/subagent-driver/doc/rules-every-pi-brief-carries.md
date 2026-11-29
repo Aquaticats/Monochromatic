@@ -512,7 +512,8 @@ A wrapper older than that release still pushes such a branch to `main`,
 so its first commit lands there with no merge,
 which is what a round of 2026-11-28 did at `55acf10414`,
 and on a newer wrapper the same branch meets a note that names both commands instead:
-nothing is sent, the commit stays local,
+nothing is sent,
+the commit stays local,
 and the round pushes the branch under its own name.
 Before the first commit on any branch other than the one the worktree came with,
 `git rev-parse --abbrev-ref @{upstream}` either fails or names that same branch on the remote.

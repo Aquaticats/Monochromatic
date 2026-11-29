@@ -14317,8 +14317,7 @@ in-process reader can) gives every value of the multi-valued keys.
   `current`,
   and `simple` with a push remote other than the tracked remote,
   use `refs/heads/<name>`.
-  `upstream` (with its deprecated synonym `tracking`)
-  uses the one `branch.<name>.merge` value,
+  `upstream` (with its deprecated synonym `tracking`) uses the one `branch.<name>.merge` value,
   a differently named one included,
   because that is where the person tracked the branch.
   `simple` on the tracked remote,
