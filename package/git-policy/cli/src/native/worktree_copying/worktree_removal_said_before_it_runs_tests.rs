@@ -117,14 +117,13 @@ fn a_terminal_that_refuses_the_line_still_lets_the_removal_run() {
 ///  and the refused line says the pool is the caller's own answer and removes nothing.
 /// Why:
 ///  The line is what tells a person which of the two arms they met,
-///  and it is the only place the force count a person typed is said back to
-///  them,
+///  and it is the only place the force count a person typed is said back to them,
 ///  so a control holds what each arm says rather than the code holding it alone.
 ///  The line promises nothing of what a count passes:
 ///  issues 6671 to 6673 record three refusals that stand under two forces,
 ///  so the line names `README.md`'s force passage instead,
-///  and this control refuses a line that promises the pass those issues show
-///  never coming.
+///  and this control refuses a line that promises a pass,
+///  which those issues show never comes.
 #[test]
 fn each_arm_says_what_it_promises() {
     let target: &Path = Path::new("/repo/.claude/worktrees/fix-flaky-test");

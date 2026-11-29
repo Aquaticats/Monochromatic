@@ -79,7 +79,8 @@ use crate::testing::mounted_dataset_table::{
     row,
 };
 use crate::worktree_clone_binding_record::binding_words::Phase;
-/// The record's own name for a slot, which every sentence that names one reads.
+/// The record's own name for a slot,
+///  which every sentence that names one reads.
 use crate::worktree_clone_binding_record::registration_home::slot_of;
 use crate::worktree_clone_mount_protocol::clone_mount_intent::IntentReading;
 /// The move's refusal,
@@ -503,8 +504,7 @@ fn a_bound_slots_removal_is_refused_behind_every_global_option() {
 ///  answers for a bound slot,
 ///  in every spelling the command may carry,
 ///  and Git does not run:
-///  a spelling carrying no force meets the refusal a clone unmounted from its
-///  slot gets,
+///  a spelling carrying no force meets the refusal of a clone unmounted from its slot,
 ///  and a spelling carrying a force reaches the step's own proof of the pool.
 /// Why:
 ///  Git's own removal deletes the registration,
@@ -521,16 +521,16 @@ fn a_bound_slots_removal_is_refused_behind_every_global_option() {
 ///  so the slot's state is the known unmounted clone and the wrapper's own
 ///  removal is what answers;
 ///  nothing reads whether such a clone's worktree holds changes,
-///  so a removal carrying no force refuses and names the one force that passes
-///  it
+///  so a removal carrying no force refuses,
+///  and names the one force that passes it
 ///  (`SPEC.md`,
 ///  "and it refuses the removal of a clone unmounted from its slot";
 ///  `doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
 ///  "An unforced removal of an unmounted clone refuses,
 /// where no run of the removal read it while it was mounted").
 ///  The pool is a control's own,
-///  so the forced answer says what the removal would have proved rather than
-///  removing anything.
+///  so the forced answer says what the removal would have proved,
+///  rather than removing anything.
 #[test]
 fn a_bound_slots_removal_whose_folder_is_gone_reaches_the_step_that_answers_for_it() {
     let bound: RegisteredSlot = a_registered_slot("entry-slot-removal-folder-gone");
