@@ -16,9 +16,12 @@
 //! `--edit`
 //!  and similar,
 //! which stop as Git would.
-//! The continuing step is a command run in this process through `run_process`,
+//! The continuing step is a command this process runs through the top level,
 //! so the
-//!  commit policies and hooks apply to it and a later pick of a rebase that conflicts gets the second pass again.
+//!  commit policies and hooks apply to it and a later pick of a rebase that conflicts gets the second pass again;
+//!  the commands themselves,
+//!  and the state that carries them,
+//!  are in `merge_second_pass_finish_step.rs`.
 //!  What a clean run does,
 //! from Git 2.56.0 (`builtin/merge.c`,
 //! `sequencer.c`,
@@ -53,14 +56,10 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! const code = await finishLikeCleanRun({ forward, gitDir }); // undefined: leave the operation stopped
+//! const plan = planFinish({ command, environment, gitDir, configuredOptions, finishes }); // undefined: leave the operation stopped
 //! ```
 
-use crate::child_environment::{
-    CHILD_SET_PREFIX,
-    environment_value,
-};
-use crate::entry::run_nested_process;
+use crate::child_environment::environment_value;
 use crate::forwarded_command::ResolvedCommand;
 use crate::merge_isolation_git_reads::{
     editor_would_open,
@@ -74,21 +73,12 @@ use crate::merge_second_pass_finish_stops::{
     saved_pick_stops,
 };
 use std::ffi::OsString;
-use std::io::{
-    IsTerminal,
-    Write,
-};
+use std::io::IsTerminal;
 use std::path::Path;
-use std::sync::atomic::Ordering;
 
 /// How deep one finish may start the next,
 /// and the figures that bound it.
-use crate::merge_second_pass_finish_nesting::{
-    FINISH_BUDGET,
-    NESTED_FINISHES,
-    finish_budget,
-    nesting_allows,
-};
+use crate::merge_second_pass_finish_nesting::FinishingDepth;
 /// The words a finish reads live in a file of their own;
 /// named here so `merge_second_pass_worktree.rs` and the pass's own words keep their import path.
 pub use crate::merge_second_pass_finish_words::{
@@ -150,115 +140,12 @@ fn operation_in_progress(
 /// A finish the second pass has planned and can run.
 pub struct Finish {
     /// Which operation to end.
-    operation: Operation,
+    pub(super) operation: Operation,
     /// What the person typed that stops or shapes it.
-    stops: Stops,
+    pub(super) stops: Stops,
     /// The Git directory of the worktree,
     /// for the message file and the sequencer files.
-    git_dir: std::path::PathBuf,
-}
-
-/// What:
-///  Decide whether the stopped operation can be finished like a clean run,
-/// and how.
-/// Why:
-///   Anything this does not know exactly leaves the operation stopped with the files staged:
-/// an option it cannot read,
-/// an
-///  operation whose state files are not the ones it knows,
-/// an editor value Git would refuse,
-/// or a finish already
-///  nested as deep as the budget the outermost one set from its input.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function planFinish({ command, environment, gitDir, mergeOptionsSet }): Finish | undefined;
-/// ```
-pub fn plan_finish(
-    command: &ResolvedCommand,
-    environment: &[(OsString, OsString)],
-    git_dir: &Path,
-    configured_options: &[OsString],
-) -> Option<Finish> {
-    let region: &[OsString] = command.region();
-    let word: &[u8] = command.word();
-    // `branch.<name>.mergeoptions` is parsed before the command line (`merge.c` lines 1407 to 1409).
-    let merge_region: Vec<OsString> = configured_options
-        .iter()
-        .chain(region.iter())
-        .cloned()
-        .collect();
-    let (mut stops, continuing): (Stops, bool) = match word {
-        b"merge" => (merge_stops(merge_region.as_slice(), false)?, false),
-        b"pull" => (merge_stops(merge_region.as_slice(), true)?, false),
-        b"rebase" => (Stops::default(), false),
-        b"cherry-pick" | b"revert" => pick_stops(region)?,
-        _ => return None,
-    };
-    // A pick told `--no-commit` leaves no pick head: Git applies the change and stops (`do_pick_commit`), with the index unmerged.
-    let pick_without_commit: bool = matches!(word, b"cherry-pick" | b"revert") && stops.no_commit;
-    let operation: Operation = match operation_in_progress(git_dir, command, stops.squash) {
-        Some(found) => found,
-        None if pick_without_commit => Operation::Pick,
-        None => return None,
-    };
-    // The state must be the one this command makes: a merge's, a rebase's (also a pull's), a pick's.
-    if !matches!(
-        (word, operation),
-        (b"merge" | b"pull", Operation::Merge)
-            | (b"pull" | b"rebase", Operation::Rebase)
-            | (b"cherry-pick" | b"revert", Operation::Pick)
-    ) {
-        return None;
-    }
-    // The outermost finish sets the budget from its input; the finishes nested in it spend it.
-    let running: usize = NESTED_FINISHES.load(Ordering::SeqCst);
-    if running == 0 {
-        FINISH_BUDGET.store(finish_budget(operation, git_dir), Ordering::SeqCst);
-    }
-    if !nesting_allows(running, FINISH_BUDGET.load(Ordering::SeqCst)) {
-        return None;
-    }
-    if continuing {
-        stops = Stops {
-            passed_on: stops.passed_on.clone(),
-            ..saved_pick_stops(git_dir)?
-        };
-    }
-    if operation == Operation::Rebase && todo_needs_editor(git_dir) {
-        return None;
-    }
-    if operation == Operation::Merge && stops.edit.is_none() {
-        stops.edit = Some(merge_edits_by_default(stops.message, environment)?);
-    }
-    if operation == Operation::Pick {
-        // A clean pick edits when asked to, and a revert also on a terminal (`should_edit`).
-        let reverting: bool = word == b"revert" || git_dir.join("REVERT_HEAD").exists();
-        stops.edit = Some(
-            stops
-                .edit
-                .unwrap_or(reverting && std::io::stdin().is_terminal()),
-        );
-        // A range applied with `--no-commit` cannot be continued by Git either (`error_dirty_index`).
-        if stops.no_commit && git_dir.join("sequencer/todo").exists() {
-            return None;
-        }
-    }
-    return Some(Finish {
-        operation,
-        stops,
-        git_dir: git_dir.to_path_buf(),
-    });
-}
-
-/// The invocation's global options followed by `words`.
-fn invocation(
-    command: &ResolvedCommand,
-    words: &[&str],
-) -> Vec<OsString> {
-    let mut arguments: Vec<OsString> = command.arguments[..command.subcommand_index].to_vec();
-    arguments.extend(words.iter().map(OsString::from));
-    return arguments;
+    pub(super) git_dir: std::path::PathBuf,
 }
 
 /// What:
@@ -303,122 +190,94 @@ fn todo_needs_editor(git_dir: &Path) -> bool {
     return false;
 }
 
-/// A command of this invocation run through the wrapper's own path,
-/// nested one level deeper.
-fn run_nested(
-    arguments: &[OsString],
-    environment: &[(OsString, OsString)],
-) -> i32 {
-    NESTED_FINISHES.fetch_add(1, Ordering::SeqCst);
-    let code: i32 = run_nested_process(arguments, environment);
-    NESTED_FINISHES.fetch_sub(1, Ordering::SeqCst);
-    return code;
-}
-
-/// The commit that ends a stopped merge or pick,
-/// run through the wrapper.
-fn commit_step(
-    finish: &Finish,
-    command: &ResolvedCommand,
-    environment: &[(OsString, OsString)],
-) -> i32 {
-    let mut words: Vec<&str> = vec!["commit"];
-    if finish.stops.edit != Some(true) {
-        // A pick passes the same two Git's own `--continue` does (`continue_single_pick`, `sequencer.c` line 5371); a merge
-        // keeps its prepared message as it is, comment lines included, as a clean merge without an editor does.
-        words.extend([
-            "--no-edit",
-            if finish.operation == Operation::Merge {
-                "--cleanup=whitespace"
-            } else {
-                "--cleanup=strip"
-            },
-        ]);
-    }
-    let mut arguments: Vec<OsString> = invocation(command, words.as_slice());
-    arguments.extend(finish.stops.passed_on.iter().cloned());
-    return run_nested(arguments.as_slice(), environment);
-}
-
 /// What:
-///  End the stopped operation the way a clean run ends,
-/// and return the exit status that run gives.
+///  Decide whether the stopped operation can be finished like a clean run,
+/// and how.
 /// Why:
-///   See the module comment.
-/// The message file is cleaned of the conflict hint before the commit,
-/// and a stop requested with
-///  `--no-commit` or `--squash` prints Git's own line and exits 0.
+///   Anything this does not know exactly leaves the operation stopped with the files staged:
+/// an option it cannot read,
+/// an
+///  operation whose state files are not the ones it knows,
+/// an editor value Git would refuse,
+/// or a finish already
+///  nested as deep as the budget the outermost one set from its input.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// async function finish(plan, command, environment, stderr): Promise<number>;
+/// function planFinish({ command, environment, gitDir, mergeOptionsSet }): Finish | undefined;
 /// ```
-pub fn finish(
-    plan: &Finish,
+pub(crate) fn plan_finish(
     command: &ResolvedCommand,
     environment: &[(OsString, OsString)],
-    stderr: &mut dyn Write,
-) -> i32 {
-    let message_file = plan.git_dir.join("MERGE_MSG");
-    if plan.operation != Operation::Rebase
-        && let Ok(message) = std::fs::read(&message_file)
-    {
-        let cleaned: Vec<u8> = without_conflicts_hint(message.as_slice());
-        if cleaned != message {
-            let result = if cleaned.is_empty() {
-                std::fs::remove_file(&message_file)
-            } else {
-                std::fs::write(&message_file, cleaned)
-            };
-            if let Err(error) = result {
-                crate::diagnostic_log::warn(
-                    "wordMergeFinish",
-                    format!(
-                        "the conflict hint could not be cut from {}: {error}",
-                        message_file.display()
-                    )
-                    .as_str(),
-                );
-            }
-        }
-    }
-    match plan.operation {
-        Operation::Rebase => {
-            let mut quiet: Vec<(OsString, OsString)> = environment.to_vec();
-            quiet.push((
-                OsString::from(format!("{CHILD_SET_PREFIX}GIT_EDITOR")),
-                OsString::from(":"),
-            ));
-            return run_nested(
-                invocation(command, &["rebase", "--continue"]).as_slice(),
-                quiet.as_slice(),
-            );
-        }
-        Operation::Merge if plan.stops.no_commit || plan.stops.squash => {
-            let _ = stderr
-                .write_all(b"Automatic merge went well; stopped before committing as requested\n");
-            return 0;
-        }
-        Operation::Pick if plan.stops.no_commit => return 0,
-        _ => {}
-    }
-    let committed: i32 = commit_step(plan, command, environment);
-    if committed != 0
-        || plan.operation != Operation::Pick
-        || !plan.git_dir.join("sequencer/todo").exists()
-    {
-        return committed;
-    }
-    // The rest of the sequence, which also ends it (`sequencer_continue`, `sequencer.c` lines 5617 to 5630).
-    let word: &str = if command.word() == b"revert" || plan.git_dir.join("REVERT_HEAD").exists() {
-        "revert"
-    } else {
-        "cherry-pick"
+    git_dir: &Path,
+    configured_options: &[OsString],
+    finishes: &mut FinishingDepth,
+) -> Option<Finish> {
+    let region: &[OsString] = command.region();
+    let word: &[u8] = command.word();
+    // `branch.<name>.mergeoptions` is parsed before the command line (`merge.c` lines 1407 to 1409).
+    let merge_region: Vec<OsString> = configured_options
+        .iter()
+        .chain(region.iter())
+        .cloned()
+        .collect();
+    let (mut stops, continuing): (Stops, bool) = match word {
+        b"merge" => (merge_stops(merge_region.as_slice(), false)?, false),
+        b"pull" => (merge_stops(merge_region.as_slice(), true)?, false),
+        b"rebase" => (Stops::default(), false),
+        b"cherry-pick" | b"revert" => pick_stops(region)?,
+        _ => return None,
     };
-    return run_nested(
-        invocation(command, &[word, "--continue"]).as_slice(),
-        environment,
-    );
+    // A pick told `--no-commit` leaves no pick head: Git applies the change and stops (`do_pick_commit`), with the index unmerged.
+    let pick_without_commit: bool = matches!(word, b"cherry-pick" | b"revert") && stops.no_commit;
+    let operation: Operation = match operation_in_progress(git_dir, command, stops.squash) {
+        Some(found) => found,
+        None if pick_without_commit => Operation::Pick,
+        None => return None,
+    };
+    // The state must be the one this command makes: a merge's, a rebase's (also a pull's), a pick's.
+    if !matches!(
+        (word, operation),
+        (b"merge" | b"pull", Operation::Merge)
+            | (b"pull" | b"rebase", Operation::Rebase)
+            | (b"cherry-pick" | b"revert", Operation::Pick)
+    ) {
+        return None;
+    }
+    // The outermost finish sets the budget from its input; the finishes nested in it spend it.
+    if !finishes.allows(operation, git_dir) {
+        return None;
+    }
+    if continuing {
+        stops = Stops {
+            passed_on: stops.passed_on.clone(),
+            ..saved_pick_stops(git_dir)?
+        };
+    }
+    if operation == Operation::Rebase && todo_needs_editor(git_dir) {
+        return None;
+    }
+    if operation == Operation::Merge && stops.edit.is_none() {
+        stops.edit = Some(merge_edits_by_default(stops.message, environment)?);
+    }
+    if operation == Operation::Pick {
+        // A clean pick edits when asked to, and a revert also on a terminal (`should_edit`).
+        let reverting: bool = word == b"revert" || git_dir.join("REVERT_HEAD").exists();
+        stops.edit = Some(
+            stops
+                .edit
+                .unwrap_or(reverting && std::io::stdin().is_terminal()),
+        );
+        // A range applied with `--no-commit` cannot be continued by Git either (`error_dirty_index`).
+        if stops.no_commit && git_dir.join("sequencer/todo").exists() {
+            return None;
+        }
+    }
+    return Some(Finish {
+        operation,
+        stops,
+        git_dir: git_dir.to_path_buf(),
+    });
 }
 
 /// Controls for the option readers,

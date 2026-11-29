@@ -439,13 +439,20 @@ the compiler checks that when the item really moves.
 
 ### Changes to how code is called
 
-- The push of an integrated merge (`stacked_merge_push`) plans a whole new invocation through `entry::plan_invocation`,
-  and the clean finish of a merge (`merge_second_pass_finish`) runs a nested command through `entry::run_process`.
-  Both are the top level called from below,
-  and both are recursion inside one process.
-  Proposed:
-  they return "run this command next" to the top level,
-  which runs it in its loop.
+- The push of an integrated merge (`stacked_merge_push`) planned a whole new invocation through `entry::plan_invocation`,
+  and the clean finish of a merge (`merge_second_pass_finish`) ran a nested command through `entry::run_process`.
+  Both were the top level called from below,
+  and both were recursion inside one process.
+  Built on 2026-11-29
+  (`doc/planning/cli-git-crate-split-round-5-run-this-next.md`):
+  the gated merge push answers a `NextCommand` from
+  `foundation::a_command_to_run_next`,
+  the finish answers `FinishAnswer`,
+  the stacking step carries `StackingState` by value,
+  and the top level's loop in `invocation/entry.rs` runs every command a step
+  hands up,
+  with a stack for a handed-up command that itself stops and hands one up.
+  `entry::run_nested_process` is deleted.
   This follows the owner's ban on the wrapper invoking itself;
   open to veto.
 - The one runner of real Git (`transaction_git`) tells the service which step it is in
