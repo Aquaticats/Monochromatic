@@ -90,17 +90,19 @@ pub fn kept_notice_directory(common_dir: &Path) -> PathBuf {
 /// What:
 ///  The file one worktree's record is written under.
 /// Why:
-///  A second removal of the same worktree replaces its record rather than adding a second line,
+///  A second removal of the same worktree reaches the record the first one left,
 /// and a path is what the record is about,
 /// so the name is the path's digest:
 /// two worktrees never share one,
 /// and the name is one no person has to read.
+///  A control that asks what this repository recorded about a worktree names the file by this,
+/// which is the one place the name is made.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const name = `kept-${fnvHex(path)}${RECORD_SUFFIX}`;
 /// ```
-fn record_name(worktree: &Path) -> String {
+pub(crate) fn record_name(worktree: &Path) -> String {
     return format!(
         "kept-{}{RECORD_SUFFIX}",
         fnv_hex(worktree.display().to_string().as_str())

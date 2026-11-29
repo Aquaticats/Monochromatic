@@ -24,6 +24,7 @@ use crate::test_support::{
     fixture,
     git_context,
     remove,
+    the_same_object,
 };
 use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
 use crate::work_item::{
@@ -841,6 +842,23 @@ fn kept_notice_texts(common: &Path) -> Vec<String> {
         texts.push(String::from_utf8(written).expect("the words are UTF-8"));
     }
     return texts;
+}
+
+/// What:
+///  The record this repository holds about a fixture's linked worktree,
+///  by the name the program gives it.
+/// Why:
+///  A control that kept a second name of that record asks whether a later removal left the file that stood there,
+///  and the name is the path's digest,
+///  which only the program makes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const recordOf = (linked) => join(keptNoticeDirectory(linked.common), recordName(linked.worktree));
+/// ```
+fn the_record_of(linked: &Linked) -> PathBuf {
+    return crate::worktree_kept_notices::kept_notice_directory(linked.common.as_path())
+        .join(crate::worktree_kept_notices::record_name(linked.worktree.as_path()));
 }
 
 /// What:
@@ -1948,4 +1966,125 @@ fn a_failed_record_that_is_a_named_pipe_is_answered_at_once() {
         "and it is left where it is, for a person to look at"
     );
     remove(root.as_path());
+}
+
+/// What:
+///  A second removal of one worktree that would say the same words finishes over the record the first one wrote.
+/// Why:
+///  The merge that handed the worktree over is over,
+///  and a later merge records the same worktree again,
+///  so one statement is written twice:
+///  the record is the only thing a person reads about that worktree,
+///  and one nobody has read yet is not replaced by its own words
+///  (issue 6686:
+///  a removal stopped over the `File exists` an existing record answered the publish with).
+#[test]
+fn a_second_removal_that_would_say_the_same_words_leaves_the_record_the_first_one_wrote() {
+    let linked: Linked = a_repository_with_a_linked_worktree_and_ignore_rules(
+        "worktree-hand-over-kept-twice",
+        ".claude/\n",
+    );
+    let item: WorkItem = handed_over(&linked, Some(linked.root.as_path()));
+    let table: PathBuf = an_empty_process_table(linked.root.as_path());
+    let inside: PathBuf = linked.worktree.join(".claude/worktrees/b");
+    crate::test_support::git(
+        linked.worktree.as_path(),
+        &[
+            "worktree",
+            "add",
+            "--quiet",
+            "-b",
+            "sub",
+            inside.to_str().expect("utf8"),
+        ],
+    );
+    let first: Verdict = delete_subvolume_of_with(&item, table.as_path());
+    assert!(
+        matches!(&first, Verdict::Failed(words) if words.contains("another worktree this repository registers is inside it")),
+        "the worktree that holds another one stays, and the reason names it: {first:?}"
+    );
+    let written: PathBuf = the_record_of(&linked);
+    // A second name of the record: the object that stands there stays reachable, so a write over it makes a second object.
+    let also_named: PathBuf = linked.root.join("the-record-as-it-was");
+    std::fs::hard_link(written.as_path(), also_named.as_path())
+        .expect("a second name for the record");
+    let second: Verdict = delete_subvolume_of_with(&item, table.as_path());
+    assert!(
+        matches!(&second, Verdict::Failed(words) if words.contains("another worktree this repository registers is inside it")),
+        "the second removal keeps it with the words it used the first time: {second:?}"
+    );
+    assert!(
+        the_same_object(written.as_path(), also_named.as_path()),
+        "the record the first removal wrote was not written over: {}",
+        written.display()
+    );
+    let texts: Vec<String> = kept_notice_texts(linked.common.as_path());
+    assert_eq!(texts.len(), 1, "one worktree is one line: {texts:?}");
+    assert!(
+        texts[0].contains("another worktree this repository registers is inside it"),
+        "and the line still says what kept it: {texts:?}"
+    );
+    remove(linked.root.as_path());
+}
+
+/// What:
+///  A second removal of one worktree that would say something else leaves the first record as it is.
+/// Why:
+///  What keeps a worktree changes between two removals,
+///  and the record that stands is the words of the removal a person has not read yet:
+///  the second removal's words are said in the service's own line,
+///  and the record is not replaced by them.
+#[test]
+fn a_second_removal_that_would_say_something_else_leaves_the_first_record_as_it_is() {
+    let linked: Linked = a_repository_with_a_linked_worktree_and_ignore_rules(
+        "worktree-hand-over-kept-changed",
+        ".claude/\n",
+    );
+    let item: WorkItem = handed_over(&linked, Some(linked.root.as_path()));
+    let table: PathBuf = an_empty_process_table(linked.root.as_path());
+    let inside: PathBuf = linked.worktree.join(".claude/worktrees/b");
+    crate::test_support::git(
+        linked.worktree.as_path(),
+        &[
+            "worktree",
+            "add",
+            "--quiet",
+            "-b",
+            "sub",
+            inside.to_str().expect("utf8"),
+        ],
+    );
+    let first: Verdict = delete_subvolume_of_with(&item, table.as_path());
+    assert!(
+        matches!(&first, Verdict::Failed(words) if words.contains("another worktree this repository registers is inside it")),
+        "the worktree that holds another one stays, and the reason names it: {first:?}"
+    );
+    let written: PathBuf = the_record_of(&linked);
+    let before: Vec<u8> = std::fs::read(written.as_path()).expect("the record the first removal wrote");
+    // The nested worktree goes and a file Git would keep appears, so the second removal is refused for another reason.
+    crate::test_support::git(
+        linked.repo_root().as_path(),
+        &[
+            "worktree",
+            "remove",
+            "--force",
+            inside.to_str().expect("utf8"),
+        ],
+    );
+    std::fs::write(
+        linked.worktree.join("notes.txt").as_path(),
+        b"what the person was in the middle of\n",
+    )
+    .expect("a file the person wrote");
+    let second: Verdict = delete_subvolume_of_with(&item, table.as_path());
+    assert!(
+        matches!(&second, Verdict::Failed(words) if words.contains("Git refused to remove it")),
+        "the second removal is kept by Git's own sentence: {second:?}"
+    );
+    assert_eq!(
+        std::fs::read(written.as_path()).expect("the record"),
+        before,
+        "the record the first removal wrote is unchanged, and the second removal's words are not in it"
+    );
+    remove(linked.root.as_path());
 }

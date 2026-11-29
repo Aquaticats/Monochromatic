@@ -1,15 +1,21 @@
 //! What:
-//!  The one helper that gives a fixture file a new inode while its bytes and its modification time stay as they were,
+//!  The two helpers that read a fixture file's identity:
+//!  one that gives a file a new inode while its bytes and its modification time stay as they were,
+//!  and one that answers whether two names reach one object,
 //!  shared by the unit tests and the binary-level controls.
 //! Why:
 //!  A worktree copied to another disk keeps every file's bytes and times and gives each a new inode,
 //!  which leaves the stat data every index entry recorded stale while the content is unchanged.
 //!  That is the state a commit has to survive,
 //!  and writing the file again would move its modification time as well.
+//!  A record a program wrote twice over itself is the other reading of the same two numbers:
+//!  the object under its name is another one,
+//!  and a control that kept a second name of the record holds the first object reachable.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! await copyFile(path, beside); await utimes(beside, atime, mtime); await rename(beside, path);
+//! const sameObject = (one, other) => stat(one).dev === stat(other).dev && stat(one).ino === stat(other).ino;
 //! ```
 
 /// `OsString` is owned operating-system text and `PathBuf` an owned path.
@@ -45,4 +51,26 @@ pub fn renew_inode(path: &Path) {
         .set_times(std::fs::FileTimes::new().set_modified(modified))
         .expect("the copy's times");
     std::fs::rename(beside.as_path(), path).expect("the copy over the file");
+}
+
+/// What:
+///  Whether two names reach one object of the file system.
+/// Why:
+///   Nothing a reader of a file sees but the device and the inode says that a name now holds another object,
+///  so a control that asks whether a record was written over compares these two numbers.
+///  The name the record had is kept reachable by a second name in every such control,
+///  so no filesystem can hand the first object's number out again.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const sameObject = (one, other) => stat(one).dev === stat(other).dev && stat(one).ino === stat(other).ino;
+/// ```
+pub fn the_same_object(
+    one: &Path,
+    other: &Path,
+) -> bool {
+    use std::os::unix::fs::MetadataExt;
+    let first: std::fs::Metadata = std::fs::metadata(one).expect("the first name of one object");
+    let second: std::fs::Metadata = std::fs::metadata(other).expect("the second name of one object");
+    return first.dev() == second.dev() && first.ino() == second.ino();
 }
