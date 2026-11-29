@@ -354,7 +354,7 @@ fn a_running_unit_that_greets_nothing_is_restarted_only_at_the_start_ceiling() {
 fn a_repair_tool_is_announced_well_before_its_bounds_end_it() {
     assert_eq!(REPAIR_TOOL_NOTICE_AFTER, Duration::from_secs(2));
     assert!(
-        REPAIR_TOOL_NOTICE_AFTER < REPAIR_TOOL_CEILING,
+        REPAIR_TOOL_NOTICE_AFTER < crate::package_repair_request::REPAIR_TOOL_CEILING,
         "the notice comes long before the ceiling"
     );
     let request: &str = include_str!("../repair/package_repair_request.rs");

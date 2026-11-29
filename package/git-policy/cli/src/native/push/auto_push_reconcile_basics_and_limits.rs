@@ -52,7 +52,7 @@ use crate::journald_native::{
     CLIENT_IDENTIFIER,
     IDENTIFIER,
 };
-use crate::push_deadline_and_patience_settings::push_patience;
+use crate::push_progress::push_patience;
 use std::ffi::OsString;
 /// Tag used for diagnostics from this module.
 pub(crate) const TAG: &str = "monochromatic-git-policy-cli";

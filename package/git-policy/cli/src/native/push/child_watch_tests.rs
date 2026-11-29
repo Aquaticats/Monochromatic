@@ -13,14 +13,19 @@ use crate::child_class::{
 use crate::child_watch_one_shot_run::{
     output_watched,
     output_watched_within,
-    reader_subject,
 };
+use crate::child_watch_step_bounds_and_errors::StepBound;
 use crate::child_watch_step_bounds_and_errors::output_of;
 use crate::output_capture::Capture;
 use crate::test_support::{
     ActionSink,
     SharedSink,
 };
+use crate::transaction_git::{
+    reader_subject,
+    watch_terms_of,
+};
+use crate::wait_ceilings::OBJECT_STEP_CEILING;
 use crate::wait_progress::Cadence;
 use std::io::Write;
 use std::os::fd::AsFd as _;
@@ -74,6 +79,8 @@ fn terms(
         cadence: QUICK,
         notices: Box::new(sink.clone()),
         on_a_landing: false,
+        connected_window: crate::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW,
+        window_variable: CHILD_WAIT_VARIABLE,
     };
 }
 
@@ -134,7 +141,7 @@ const THE_HOLDERS_LIFE: Duration = Duration::from_secs(
 fn the_timeout_sentence_names_the_wait_the_bound_and_the_next_step() {
     let limit: Duration = ChildClass::Object.default_limit();
     let subject: String = format!("git add -- a.md, {}", ChildClass::Object.label());
-    let text: String = watched_timeout_text(subject.as_str(), limit);
+    let text: String = watched_timeout_text(subject.as_str(), limit, CHILD_WAIT_VARIABLE);
     assert!(
         text.starts_with(format!("{subject} showed no sign of work for ").as_str()),
         "{text}"
@@ -165,7 +172,7 @@ fn the_reader_subject_names_the_command_and_its_class() {
 #[test]
 fn the_terms_of_a_class_carry_its_bound_and_a_grace_inside_it() {
     for class in [ChildClass::Plumbing, ChildClass::Object] {
-        let terms: WatchTerms = WatchTerms::for_class(class, false);
+        let terms: WatchTerms = watch_terms_of(class, false);
         assert_eq!(terms.limit, class.limit(), "{class:?}");
         assert!(terms.cadence.grace <= class.notice_grace(), "{class:?}");
         assert!(terms.cadence.grace <= terms.cadence.interval, "{class:?}");
@@ -180,9 +187,12 @@ fn a_short_bound_pulls_the_first_notice_inside_it() {
     for class in [ChildClass::Plumbing, ChildClass::Object] {
         let interval: Duration = class.notice_grace() * 2;
         let short: Duration = class.notice_grace() / 2;
-        assert!(grace_for(class, interval, short) < short, "{class:?}");
+        assert!(
+            grace_for(class.notice_grace(), interval, short) < short,
+            "{class:?}"
+        );
         assert_eq!(
-            grace_for(class, interval, class.default_limit()),
+            grace_for(class.notice_grace(), interval, class.default_limit()),
             class.notice_grace(),
             "{class:?}"
         );
@@ -280,6 +290,8 @@ fn a_wait_that_ends_inside_the_grace_prints_nothing() {
             },
             notices: Box::new(sink.clone()),
             on_a_landing: false,
+            connected_window: crate::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW,
+            window_variable: CHILD_WAIT_VARIABLE,
         },
     );
     std::thread::sleep(Duration::from_millis(50));
@@ -321,6 +333,8 @@ fn a_wait_that_has_ended_is_announced_no_more() {
                 lines: sender,
             }),
             on_a_landing: false,
+            connected_window: crate::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW,
+            window_variable: CHILD_WAIT_VARIABLE,
         },
     );
     watch.begin();
@@ -385,6 +399,8 @@ fn each_wait_is_announced_from_its_own_start() {
                 lines: sender,
             }),
             on_a_landing: false,
+            connected_window: crate::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW,
+            window_variable: CHILD_WAIT_VARIABLE,
         },
     );
     for _wait in 0..2 {
@@ -436,7 +452,10 @@ fn a_command_that_runs_long_is_announced_and_its_output_is_kept() {
             cadence: QUICK,
             notices: Box::new(counted),
             on_a_landing: false,
+            connected_window: crate::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW,
+            window_variable: CHILD_WAIT_VARIABLE,
         },
+        StepBound::EndAt(OBJECT_STEP_CEILING),
     )
     .expect("finished");
     assert_eq!(
@@ -466,6 +485,7 @@ fn a_command_past_the_bound_is_stopped_and_reported() {
         &mut command,
         "git rev-parse HEAD",
         terms(Duration::from_millis(400), &sink),
+        StepBound::EndAt(OBJECT_STEP_CEILING),
     )
     .expect_err("stopped at the bound");
     assert_eq!(failure.kind(), std::io::ErrorKind::TimedOut);
@@ -577,6 +597,7 @@ fn a_command_past_the_bound_is_stopped_with_the_processes_it_started() {
         &mut command,
         "a step with a helper",
         terms(Duration::from_millis(600), &sink),
+        StepBound::EndAt(OBJECT_STEP_CEILING),
     )
     .expect_err("stopped at the bound");
     let waited: Duration = started.elapsed();
@@ -1192,7 +1213,10 @@ fn a_command_that_finishes_at_once_prints_nothing() {
             },
             notices: Box::new(sink.clone()),
             on_a_landing: false,
+            connected_window: crate::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW,
+            window_variable: CHILD_WAIT_VARIABLE,
         },
+        StepBound::EndAt(OBJECT_STEP_CEILING),
     )
     .expect("finished");
     assert!(output.status.success());
@@ -1238,6 +1262,7 @@ fn a_child_that_keeps_working_is_never_ended_however_long_it_runs() {
         &mut working_command(),
         "a working step",
         terms(WORKING_WINDOW, &sink),
+        StepBound::EndAt(OBJECT_STEP_CEILING),
     )
     .expect("a step that keeps working is never ended");
     assert!(
@@ -1264,9 +1289,13 @@ fn a_silent_child_is_ended_after_the_quiet_window_and_a_sibling_is_left_alone() 
             .expect("sibling");
     let mut command: Command = Command::new("sleep");
     command.arg("30").stdin(Stdio::null());
-    let failure: std::io::Error =
-        output_watched(&mut command, "a silent step", terms(WORKING_WINDOW, &sink))
-            .expect_err("a silent step is ended");
+    let failure: std::io::Error = output_watched(
+        &mut command,
+        "a silent step",
+        terms(WORKING_WINDOW, &sink),
+        StepBound::EndAt(OBJECT_STEP_CEILING),
+    )
+    .expect_err("a silent step is ended");
     let sibling_ended: bool = sibling.try_wait().expect("look at the sibling").is_some();
     sibling.kill().expect("kill the sibling");
     sibling.wait().expect("collect the sibling");
@@ -1441,6 +1470,8 @@ fn a_step_whose_watch_is_held_back_is_still_ended_at_its_ceiling() {
             pid_file: pid_file.clone(),
         }),
         on_a_landing: false,
+        connected_window: crate::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW,
+        window_variable: CHILD_WAIT_VARIABLE,
     };
     let (answer, the_end) = std::sync::mpsc::channel::<std::io::Result<Output>>();
     let step = std::thread::Builder::new()
@@ -2259,6 +2290,8 @@ fn a_watcher_whose_child_has_ended_waits_for_a_mark_instead_of_taking_its_ceilin
                 },
                 notices: Box::new(sink),
                 on_a_landing: false,
+                connected_window: crate::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW,
+                window_variable: CHILD_WAIT_VARIABLE,
             };
             let (marks, incoming) = unbounded_channel::<Mark>();
             let task: tokio::task::JoinHandle<()> = tokio::spawn(watch_loop(

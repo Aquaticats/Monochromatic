@@ -22,6 +22,7 @@ use crate::bounded_query::{
     run_bounded_query,
     run_bounded_query_awaiting,
 };
+use crate::child_watch_clock_marks_and_stopping::STOP_GRACE;
 use crate::js_text::trim_javascript;
 /// What a push this invocation ran left,
 /// which the push,
@@ -30,7 +31,6 @@ pub use crate::one_push_attempt_and_its_failure::{
     PushAttempt,
     SingleFlightError,
 };
-use crate::push_deadline_and_patience_settings::STOP_GRACE;
 /// Owned OS strings for Git arguments and the child environment.
 use std::ffi::OsString;
 /// `PathBuf` is an owned filesystem path.

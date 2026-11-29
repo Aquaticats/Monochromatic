@@ -12,6 +12,7 @@ use crate::test_support::{
     git_text,
     remove,
 };
+use std::collections::BTreeMap;
 use std::os::unix::fs::PermissionsExt;
 use std::path::{
     Path,
@@ -518,59 +519,74 @@ fn repo_with_differently_named_upstream(root: &Path) -> (PathBuf, PathBuf, Strin
     return (repo, remote, default);
 }
 
-/// A branch tracking a differently named remote branch is pushed to the tracked branch,
-/// not refused by Git.
+/// A branch tracking a differently named remote branch is not pushed by Git's own default,
+/// so the wrapper pushes nothing either,
+/// and says which two commands a person may choose between.
+/// The setting that decides it is `push.default=simple`,
+/// which is Git's default and is written down nowhere in this fixture.
 #[test]
-fn a_branch_with_a_differently_named_upstream_is_pushed_to_the_tracked_branch() {
+fn a_branch_whose_upstream_has_another_name_is_not_pushed() {
     let root = fixture("ap-renamed-upstream");
     let (repo, remote, default) = repo_with_differently_named_upstream(&root);
     commit_change(&repo, "feature work\n");
     let landed = head_oid(&repo);
+    let before = remote_refs(&remote);
     let (attempted, err) = run(&repo, &landed);
     let result = attempted.expect("auto-push");
-    assert_eq!(result.outcome, AutoPushOutcome::Pushed, "{err}");
+    assert_eq!(result.outcome, AutoPushOutcome::Skipped, "{err}");
+    assert_eq!(result.exit_code, 0, "{err}");
     assert_eq!(
-        String::from_utf8_lossy(&git(&remote, &["rev-parse", &default]).stdout).trim(),
-        landed
+        err,
+        format!("{}\n", result.shown),
+        "the note reaches the terminal"
     );
-    let remote_refs =
-        String::from_utf8_lossy(&git(&remote, &["for-each-ref", "--format=%(refname)"]).stdout)
-            .into_owned();
-    assert!(
-        !remote_refs.contains("refs/heads/feature"),
-        "no branch named after the local one is created on the remote: {remote_refs}"
+    assert_eq!(
+        remote_refs(&remote),
+        before,
+        "nothing reached the remote, the tracked branch least of all"
     );
+    for needle in [
+        "feature",
+        default.as_str(),
+        "push.default",
+        &format!("`git push origin HEAD:{default}`"),
+        "`git push origin HEAD`",
+    ] {
+        assert!(
+            result.shown.contains(needle),
+            "the note names {needle}: {}",
+            result.shown
+        );
+    }
     remove(&root);
 }
 
-/// The service pushes the branch its record names to the branch that branch tracks,
-/// when the two names differ,
-/// and does not
-/// re-point the upstream to a branch of the same name:
-/// the recorded branch is read as the branch it is,
-/// not as an unknown name.
+/// The same refusal for the branch the service pushes by name,
+/// and the branch's own upstream is left where it was.
 #[test]
-fn a_named_branch_with_a_differently_named_upstream_is_pushed_to_the_tracked_branch() {
+fn a_named_branch_whose_upstream_has_another_name_is_not_pushed() {
     let root = fixture("ap-named-renamed-upstream");
     let (repo, remote, default) = repo_with_differently_named_upstream(&root);
     commit_change(&repo, "feature work\n");
     let landed = head_oid(&repo);
+    let before = remote_refs(&remote);
     let (attempted, err) = run_for_branch(&repo, "refs/heads/feature", &landed);
-    assert_eq!(
-        attempted.expect("push").outcome,
-        AutoPushOutcome::Pushed,
-        "{err}"
-    );
-    assert_eq!(
-        remote_tip(&remote, &default).as_deref(),
-        Some(landed.as_str()),
-        "the tracked branch received the commit: {err}"
-    );
-    assert_eq!(
-        remote_tip(&remote, "feature"),
-        None,
-        "no branch named after the local one is created on the remote"
-    );
+    let result = attempted.expect("push");
+    assert_eq!(result.outcome, AutoPushOutcome::Skipped, "{err}");
+    assert_eq!(result.exit_code, 0, "{err}");
+    assert_eq!(remote_refs(&remote), before, "nothing was pushed");
+    for needle in [
+        "feature",
+        default.as_str(),
+        &format!("`git push origin HEAD:{default}`"),
+        "`git push origin HEAD`",
+    ] {
+        assert!(
+            result.shown.contains(needle),
+            "the note names {needle}: {}",
+            result.shown
+        );
+    }
     let tracked = String::from_utf8_lossy(
         &git(&repo, &["rev-parse", "--abbrev-ref", "feature@{upstream}"]).stdout,
     )
@@ -584,11 +600,148 @@ fn a_named_branch_with_a_differently_named_upstream_is_pushed_to_the_tracked_bra
     remove(&root);
 }
 
-/// A differently named upstream whose remote branch moved is reconciled with a merge on the tracked branch.
+/// A branch whose upstream bears its own name is pushed to it as before:
+/// Git's own default pushes there,
+/// so nothing about the new refusal reaches it.
 #[test]
-fn a_differently_named_upstream_that_moved_is_reconciled_on_the_tracked_branch() {
+fn a_branch_whose_upstream_has_its_own_name_is_pushed_as_before() {
+    let root = fixture("ap-same-named-upstream");
+    let repo = root.join("repo");
+    let remote = root.join("remote.git");
+    bare_remote_with_hook(&remote);
+    init_repo_with_commit(&repo);
+    git(
+        &repo,
+        &["remote", "add", "origin", remote.to_str().expect("utf-8")],
+    );
+    git(
+        &repo,
+        &["push", "--quiet", "--set-upstream", "origin", "HEAD"],
+    );
+    let default = current_branch(&repo);
+    git(&repo, &["switch", "--quiet", "--create", "feature"]);
+    git(
+        &repo,
+        &["push", "--quiet", "--set-upstream", "origin", "feature"],
+    );
+    let tracked_before = remote_tip(&remote, default.as_str());
+    commit_change(&repo, "feature work\n");
+    let landed = head_oid(&repo);
+    let (attempted, err) = run(&repo, &landed);
+    let result = attempted.expect("auto-push");
+    assert_eq!(result.outcome, AutoPushOutcome::Pushed, "{err}");
+    assert_eq!(result.exit_code, 0, "{err}");
+    assert_eq!(
+        remote_tip(&remote, "feature").as_deref(),
+        Some(landed.as_str())
+    );
+    assert_eq!(
+        remote_tip(&remote, default.as_str()),
+        tracked_before,
+        "the branch of another name did not move"
+    );
+    remove(&root);
+}
+
+/// A branch made with no tracked upstream,
+/// as `git switch --create <name> --no-track <start>` makes one,
+/// still gets what `SPEC.md` says it gets:
+/// the commit goes to `origin` under the branch's own name,
+/// and the branch takes that remote branch as its upstream.
+#[test]
+fn a_branch_made_without_a_tracked_upstream_is_pushed_to_origin_as_before() {
+    let root = fixture("ap-no-track");
+    let repo = root.join("repo");
+    let remote = root.join("remote.git");
+    bare_remote_with_hook(&remote);
+    init_repo_with_commit(&repo);
+    git(
+        &repo,
+        &["remote", "add", "origin", remote.to_str().expect("utf-8")],
+    );
+    git(
+        &repo,
+        &["push", "--quiet", "--set-upstream", "origin", "HEAD"],
+    );
+    let default = current_branch(&repo);
+    git(
+        &repo,
+        &[
+            "switch",
+            "--quiet",
+            "--create",
+            "feature",
+            "--no-track",
+            &format!("origin/{default}"),
+        ],
+    );
+    let upstream_before = crate::test_support::git_output(
+        &repo,
+        &["rev-parse", "--abbrev-ref", "feature@{upstream}"],
+    );
+    assert!(
+        !upstream_before.status.success(),
+        "a branch made with --no-track tracks nothing"
+    );
+    let tracked_before = remote_tip(&remote, default.as_str());
+    commit_change(&repo, "feature work\n");
+    let landed = head_oid(&repo);
+    let (attempted, err) = run(&repo, &landed);
+    let result = attempted.expect("auto-push");
+    assert_eq!(result.outcome, AutoPushOutcome::Pushed, "{err}");
+    assert_eq!(
+        remote_tip(&remote, "feature").as_deref(),
+        Some(landed.as_str())
+    );
+    assert_eq!(
+        remote_tip(&remote, default.as_str()),
+        tracked_before,
+        "the branch the other one started from did not move"
+    );
+    assert_eq!(
+        String::from_utf8_lossy(
+            &git(&repo, &["rev-parse", "--abbrev-ref", "feature@{upstream}"]).stdout
+        )
+        .trim(),
+        "origin/feature",
+        "the branch now tracks the remote branch it created"
+    );
+    remove(&root);
+}
+
+/// `push.default=current` is the second of the two choices Git names,
+/// so the branch goes to a branch of its own name and nothing else moves.
+#[test]
+fn a_differently_named_upstream_under_push_default_current_gets_a_branch_of_its_own_name() {
+    let root = fixture("ap-renamed-upstream-current");
+    let (repo, remote, default) = repo_with_differently_named_upstream(&root);
+    git(&repo, &["config", "push.default", "current"]);
+    let tracked_before = remote_tip(&remote, default.as_str());
+    commit_change(&repo, "feature work\n");
+    let landed = head_oid(&repo);
+    let (attempted, err) = run(&repo, &landed);
+    let result = attempted.expect("auto-push");
+    assert_eq!(result.outcome, AutoPushOutcome::Pushed, "{err}");
+    assert_eq!(
+        remote_tip(&remote, "feature").as_deref(),
+        Some(landed.as_str())
+    );
+    assert_eq!(
+        remote_tip(&remote, default.as_str()),
+        tracked_before,
+        "the branch it tracks did not move"
+    );
+    remove(&root);
+}
+
+/// `push.default=upstream` is where Git itself does push a differently named upstream,
+/// so the wrapper does too,
+/// and a remote branch that moved is reconciled with a merge there.
+#[test]
+fn a_differently_named_upstream_under_push_default_upstream_is_pushed_and_reconciled() {
     let root = fixture("ap-renamed-upstream-moved");
     let (repo, remote, default) = repo_with_differently_named_upstream(&root);
+    git(&repo, &["config", "push.default", "upstream"]);
     let other = root.join("other");
     git(
         &root,
@@ -632,11 +785,13 @@ fn a_differently_named_upstream_that_moved_is_reconciled_on_the_tracked_branch()
 /// The service's push of a named branch whose tracked remote branch moved is reconciled with a merge,
 /// as the wrapper's own is:
 /// the recorded branch has an upstream,
-/// so a rejection for a moved remote branch can be cured.
+/// so a rejection for a moved remote branch can be cured,
+/// and `push.default=upstream` is the setting where Git pushes there.
 #[test]
 fn a_named_branch_whose_tracked_remote_branch_moved_is_reconciled() {
     let root = fixture("ap-named-moved");
     let (repo, remote, default) = repo_with_differently_named_upstream(&root);
+    git(&repo, &["config", "push.default", "upstream"]);
     let other = root.join("other");
     git(
         &root,
@@ -686,6 +841,27 @@ fn run_for_branch(
     let mut err: Vec<u8> = Vec::new();
     let result = push_once(&push_git(repo), branch_ref, landed, &[], &[], &mut err);
     return (result, String::from_utf8_lossy(&err).into_owned());
+}
+
+/// Every ref of a bare remote with its object,
+/// so a control shows what a push changed and what it left alone.
+fn remote_refs(remote: &Path) -> BTreeMap<String, String> {
+    let listing: String = String::from_utf8_lossy(
+        &git(
+            remote,
+            &["for-each-ref", "--format=%(refname)%09%(objectname)"],
+        )
+        .stdout,
+    )
+    .into_owned();
+    return listing
+        .lines()
+        .filter_map(|line| {
+            return line.split_once('\t').map(|(name, object)| {
+                return (name.to_owned(), object.to_owned());
+            });
+        })
+        .collect();
 }
 
 /// What a bare remote holds under a branch name,
