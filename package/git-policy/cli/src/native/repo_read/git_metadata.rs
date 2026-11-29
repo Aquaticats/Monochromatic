@@ -439,7 +439,8 @@ fn run_a_metadata_read(
     let began: std::time::Instant = std::time::Instant::now();
     let read: std::io::Result<std::process::Output> = match ending {
         ReadEnding::Watched => {
-            let terms: WatchTerms = WatchTerms::for_class(ChildClass::Plumbing, false);
+            let terms: WatchTerms =
+                crate::transaction_git::watch_terms_of(ChildClass::Plumbing, false);
             // What:     The ledger of this read, taken before its child exists, and the watch's own sweep once a stop ends it.
             // Why:      This read was the one caller that passed no ledger; a stopped read leaves the same lock files a step does.
             let after: Option<

@@ -27,6 +27,8 @@ use crate::bounded_query::{
     query_window,
     run_bounded_query_awaiting,
 };
+/// The grace a stopped query gets.
+use crate::child_watch_clock_marks_and_stopping::STOP_GRACE;
 /// The host a destination names,
 /// with no userinfo and no token,
 /// and the hosts a run's own words name.
@@ -34,8 +36,6 @@ use crate::lfs_output_mask::{
     host_of,
     hosts_in,
 };
-/// The grace a stopped query gets.
-use crate::push_deadline_and_patience_settings::STOP_GRACE;
 /// Owned OS strings of the child environment.
 use std::ffi::{
     OsStr,

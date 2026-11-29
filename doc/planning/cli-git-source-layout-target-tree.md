@@ -7145,9 +7145,15 @@ it says which branch a step still needs.
   The proposal's "What round 4 built" states each refusal.
 - Step 5,
   the stand-alone changes:
-  none landed.
-  Every library file that used a program file on 2026-11-07 still does,
-  and the rescan measures 72 such uses in 36 files.
+  started.
+  One commit stands,
+  `bc792ef3b5` (2026-11-29T06:52:56-05:00),
+  on `refactor/git-policy-cli-split-libraries-stand-alone`:
+  the watcher's plain terms and the items that move down,
+  which the round built as one commit because both rewrote the same files.
+  The uses fall from 73 in 35 files to 56 in 28,
+  by this round's own scan of the plan's placement;
+  what is left and what each needs is the note under item 5 of "Next" below.
 - Step 6,
   the flat re-exports:
   still there,
@@ -8213,6 +8219,29 @@ in order:
     step 5's seven changes and the new ones the rescan found,
     one commit each,
     which is what removes the 72 uses in 36 files and with them the crate and folder loops.
+    Note of 2026-11-29T06:54:37-05:00,
+    from the round that opened the branch,
+    whose record is
+    `doc/planning/cli-git-crate-split-round-6-the-libraries-stand-alone.md`:
+    the round rescanned today's tree first,
+    and the count it must remove is 73 uses in 35 files,
+    not the 72 in 36 the record of 2026-11-26 holds,
+    because three rounds have moved items since.
+    One commit landed,
+    the watcher's plain terms and the items that move down
+    (`bc792ef3b5`),
+    which took the count to 56 uses in 28 files;
+    two of the seven changes no longer fit today's tree
+    (`environment_value` and `ChildOutcome`/`outcome_of`),
+    and what replaced each,
+    the uses that remain and what closing each needs,
+    and what item 6 can stand on are in that record.
+    The round stopped there:
+    it did not build the name changes of change 3,
+    the repair's manifest folders or step times,
+    the version files or the test helpers' split,
+    so item 6 still waits on those,
+    and its own record says so.
 6.  `refactor/git-policy-cli-split-flat-re-exports`:
     step 6,
     which rewrites every `use crate::<file>` to name the folder and then deletes the 53 flat re-exports
