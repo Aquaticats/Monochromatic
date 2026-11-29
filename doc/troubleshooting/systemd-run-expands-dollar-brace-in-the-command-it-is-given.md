@@ -7,6 +7,13 @@ What this record states was measured on this host on 2026-11-28 against systemd 
 the source trace was read from the tag `v262.2`;
 no case in it needs a reboot,
 a device or a service manager of the run's own.
+
+The section "Where this repository is exposed" was measured again on 2026-11-28
+and every place it names now passes the switch or, for `cargo-shadow`, keeps its doubling,
+with a control each.
+Those edits are unapproved and non-final as well:
+what was done and checked is stated with each place,
+and the one gap left open is the `AGENTS.md` wording named in "What a round writes".
 The owner declares the work complete.
 
 ## Symptom
@@ -790,23 +797,78 @@ that is right for the whole-argument form and needlessly obscure inside a word.
 
 Each scope below was searched from the worktree root with `rg`,
 uncapped,
-and the counts are what the commands returned on 2026-11-28.
+by named folder,
+on 2026-11-28,
+after the edits this section describes.
 
 Code that names `systemd-run`,
 outside documents:
-`rg -l --glob '!*.md' --glob '!*.json' --glob '!*.lock' --glob '!**/bundle/**' 'systemd-run' package/` returned 135 files.
-Of those,
-the files that build a `systemd-run` argument list were read whole,
-and they are listed below.
+
+```sh
+# package/ code files naming systemd-run
+rg -l --glob '!*.md' --glob '!*.json' --glob '!*.lock' --glob '!**/bundle/**' 'systemd-run' package/
+```
+
+That returned 139 files.
+Four of them name `systemd-run` only because of these edits:
+the new control file `package/repository-move/cli/src/systemd-scope-arguments.unit.test.ts`,
+and comments `package/repository-move/cli/src/constants.ts`,
+`package/repository-move/cli/src/guided-config.ts`
+and `package/nested-wayland-session/cli/src/systemd_tests.rs` gained.
+The same search over the commit before them,
+`git grep --files-with-matches 'systemd-run' HEAD -- package/ ':!*.md' ':!*.json' ':!*.lock'`,
+returns 136 files,
+one of which is a bundled copy under `**/bundle/**`,
+so 135 by the glob above,
+which is the count this section held before.
+Every one of them that builds an argument vector was read whole.
+
+Each folder other than `package/` was searched in its own command,
+so no command searched the repository root recursively:
+
+```sh
+# each folder named on its own
+for d in doc .agents .github .claude .pi .config playwright data lfs; do
+  rg -l --glob '!*.md' --glob '!*.json' --glob '!*.lock' 'systemd-run' "$d"
+done
+```
+
+`doc/` answered with eight files,
+all of them planning or troubleshooting evidence
+(`branch-survey.tsv` and `commands.txt` under `doc/planning/line-break-count-of-2026-11-28-and-what-clears-it/`,
+three container-build logs under `doc/planning/mvm-guest-memory-held-for-a-rounds-life-evidence/`,
+`check-metrics-mapping-on-throwaway-profile.ts` under `doc/troubleshooting/helium-window-freezes/`,
+and `measure_a_publish_and_read_its_absence.py` under
+`doc/troubleshooting/measurements-of-a-start-refused-because-the-program-is-being-written/`),
+and the other eight folders answered with nothing.
 
 Task definitions:
-`rg -n 'systemd-run' --glob '*.toml' --glob '*.kdl' --glob '*.jsonc' .` returned nothing,
-so no `mise` task hands a command to `systemd-run` itself.
+
+```sh
+# no task hands a command to systemd-run itself
+rg -n 'systemd-run' --glob '*.toml' --glob '*.kdl' --glob '*.jsonc' package/ doc/ .agents/ \
+  .github/ .claude/ mise.toml mise.local.toml file-enforcer.config.jsonc
+```
+
+returned no line.
+
+The root's own files were named one by one,
+so no command searched the root recursively:
+
+```sh
+# root files by name
+rg -n 'systemd-run' AGENTS.md CLAUDE.md README.md SECURITY.md mise.toml mise.local.toml \
+  package.json pnpm-workspace.yaml
+```
+
+gave six lines,
+all of them rule text that shows an agent the pattern and none of them an argument vector.
 
 Documents:
 3533 Markdown files under `doc/`,
 `.agents/`,
 `package/` and the root were read by a script that takes a fenced code block as one command,
+by the round that wrote this record,
 and 58 of those blocks mention `systemd-run` while 514 mentions sit outside every block.
 Five blocks hold a dollar sign that reaches `systemd-run`'s argument vector (a single-quoted shell word or a backslash-escaped one);
 each is listed with what happens to it.
@@ -815,79 +877,174 @@ The rule this search exists for is not a file that can be fixed:
 no document in this repository shows a `systemd-run` call whose command holds an unescaped `${...}` today,
 and the failure of 2026-11-28 came from a script a round wrote to this repository's own instructions.
 
-### Code that starts systemd-run
+### Code that builds an argument vector for `systemd-run`
 
-`package/git-policy/cli/bin/native-capped-scope-command.ts`,
-`scopeArguments` (line 249)
-builds `--user --scope --quiet --slice=... --unit=... --property=... -- program args...`
-and passes the program and its arguments through unchanged.
-Its callers are `bin/native-ts-checks.ts` (`mise run <task>`),
-`bin/native-gate-start.ts` (a `systemdRunProgram` and the gate's unit arguments)
-and the gate's own `git` steps,
-none of which holds a dollar today.
-A `$` in any argument of a future check would be read by `systemd-run`:
-`${HOME}` in a check's argument would become the caller's home,
-and `${PIPESTATUS[0]}` would be emptied with the warning.
-No `--expand-environment=no` is passed.
-This is a latent defect,
-not a live one:
-nothing it builds today holds a dollar sign.
-
-`package/mutation-test/cli-cargo-mutants/src/shell-body.ts`,
-`buildShellBody` (line 67),
-builds the shell body that `systemd-run-arguments.ts` (line 33) hands to `sh -c` as a service.
-The body is safe by construction rather than by escaping:
-it writes its own variables as a bare name inside a word,
-and the source spells that as a dollar sign followed by a template substitution at
-`package/mutation-test/cli-cargo-mutants/src/shell-body.ts:115`,
-which is why the shell sees `"$log.$attempt"`:
-
-```ts
-  const attemptLog = `"$${logVariable}.$${attemptVariable}"`;
-```
-
-Measured:
-the shipped shape wrote `campaign.1` and `campaign.2` and exited 0,
-while the same body with every dollar braced (`"${log}.${attempt}"`) lost both names to
-`Referenced but unset environment variable evaluates to an empty string: attempt, log`
-and wrote into `.` instead,
-exiting 2.
-The exposure that remains is the caller's values,
-which `quoteWord` single-quotes for the shell but which the expansion still reads:
-a task argument or log path holding `${` or a whole `$NAME` would be emptied inside those quotes.
-No `--expand-environment=no` is passed.
+Fifteen places build one.
+Fourteen pass `--expand-environment=no`,
+and the fifteenth, `cargo-shadow`, encodes the same grammar by doubling every dollar,
+which this record measured as complete.
+Thirteen of the controls read the vector the place builds,
+because a real scope cannot be started in those packages' tests;
+`cargo-shadow`'s control runs a real scope,
+and one place has no control at all, for the reason its entry gives.
+Every control there is was shown red with the encoding taken out.
 
 `package/cargo-shadow/cli/src/control_group.rs`,
-`escaped` (line 191),
-doubles every dollar sign of every argument and of the program before handing them over,
-and says why in its own comment,
-naming the probe of 2026-11-04.
-Its test `arguments_that_systemd_run_reads_as_a_grammar_reach_the_program_unchanged` runs awkward arguments through a scope.
-This is the boundary discipline this record recommends,
-already in place.
+`escaped`,
+keeps its doubling and gains no switch:
+`$${PIPESTATUS[0]}` reaches the program as `${PIPESTATUS[0]}` and `$$` as `$`,
+so doubling covers all three forms,
+a real scope measures it,
+and the switch would say the same thing a second way.
+Its control is `arguments_that_systemd_run_reads_as_a_grammar_reach_the_program_unchanged`
+in `package/cargo-shadow/cli/src/quiescence_failure_tests.rs`,
+which runs a real scope and now carries one more argument holding all three forms at once
+(`b"${HOME}-$HOME-$$"`).
+Taking the doubling out of `escaped` makes it fail with `an argument was changed on the way`.
+
+`package/crate-release/cli/src/release-steps.ts`,
+`buildPublishDryRunArguments`,
+passes the switch after `--collect`.
+Its control, `switches the expansion off in front of the cargo call` in
+`package/crate-release/cli/src/release-steps.unit.test.ts`,
+reads the vector and gives the crate directory all three forms.
+
+`package/git-policy/cli/bin/native-capped-scope-command.ts`,
+`scopeArguments`,
+passes the switch after `--quiet`,
+so a check's own program and arguments are handed over as written.
+Its control, `hands a braced name, a whole bare name and a double dollar to the program unchanged`
+in `package/git-policy/cli/bin/native-capped-scope-command.unit.test.ts`,
+puts all three forms among the program's arguments and reads the vector.
+
+`package/git-policy/cli/bin/native-gate-unit.ts`,
+`gateUnitArguments`,
+passes the switch after `--collect`.
+The earlier list did not hold it, although `bin/native-gate-start.ts` hands it a gate's whole vector.
+Its control, `switches the expansion off in front of the command it runs`,
+holds the worktree and the log path with all three forms,
+and the test that compares the vector against the captured scratch launcher's
+names the one argument this command adds to that capture.
+
+`package/ide/app/bin/language-confinement-probe.cjs`,
+the `delegate.systemd-run-user` probe,
+passes the switch before its `--`.
+No control runs here:
+the package has no test harness that starts the probe,
+and the delegation it makes is expected to be refused by the confinement,
+so what the switch does to the path it names is not observable from the probe.
+
+`package/music-player/desktop-e2e/src/session-launch.ts`,
+`systemdRunArguments`,
+passes the switch after `--collect`,
+and `package/music-player/desktop-e2e/src/session.ts` runs exactly that vector.
+Its control, `hands a braced name, a whole bare name and a double dollar to the app unchanged`,
+holds the socket path and every app argument.
+
+`package/mutation-test/cli-cargo-mutants/src/systemd-run-arguments.ts`,
+`buildSystemdRunArguments`,
+passes the switch after `--collect`.
+`package/mutation-test/cli-cargo-mutants/src/shell-body.ts` needed no change:
+it writes its own variables as a bare name inside a word,
+which the source spells as `` `"$${logVariable}.$${attemptVariable}"` ``,
+so the shell reads `"$log.$attempt"`,
+and this grammar leaves that alone with the switch on or off;
+only the caller's values, which `quoteWord` single-quotes for the shell,
+were exposed to it.
+Its control, `hands the whole argument ... to the unit unchanged`,
+gives the body each of the three forms in turn.
+
+`package/mvm/cli/src/session-daemon.ts`,
+`startArguments`,
+passes the switch after `--collect`.
+Its control, in `package/mvm/cli/src/cli-session-daemon.unit.test.ts`,
+runs the CLI with `MVM_VIRTQEMUD_COMMAND` naming a daemon whose own words are the three forms,
+and reads the vector the stand-in `systemd-run` recorded.
+
+`package/nested-wayland-session/cli/src/systemd.rs`,
+`build_child_command`,
+passes the switch in the option list of the scope it builds,
+and the wrapper moved into `systemd_run_command` so a test reads the vector
+without asking this machine for a user manager.
+Its control, `the_scope_hands_every_argument_to_the_app_unchanged` in
+`package/nested-wayland-session/cli/src/systemd_tests.rs`,
+gives the app all three forms.
+
+`package/pi-shared/subagent-driver/src/batch-run-as-a-unit.ts`,
+`batchUnitCommandOf`,
+passes the switch after `--collect`.
+The earlier list did not hold it.
+Its control, `hands a braced name, a whole bare name and a double dollar to the batch command unchanged`
+in `package/pi-shared/subagent-driver/src/batch-run-as-a-unit.unit.test.ts`,
+puts one form in each of the batch file, the output file and the checkout folder.
 
 `package/pi-shared/subagent-driver/src/unit-command-of-a-run.ts`,
-`unitCommandOf` (line 159),
-starts a run's unit as `systemd-run --user --wait --unit=... ... node <driver> --run-folder=... --session=...`.
-Every argument is a path or a flag value,
-so a `${` in a run folder or a session path would be read;
-none is built that way today.
+`unitCommandOf`,
+passes the switch after `--collect`.
+Its control, `hands a braced name, a whole bare name and a double dollar to the driver unchanged`
+in `package/pi-shared/subagent-driver/src/run-settings-of-one-run.unit.test.ts`,
+puts one form in the run folder, the working folder, the prompt file and the session path.
 
-`package/repository-move/cli/src/command-runner.ts` (line 149) puts `systemd-run` in front of a transfer command and its arguments;
-`package/music-player/desktop-e2e/src/session-launch.ts`,
-`systemdRunArguments` (line 334) starts the compositor with the app's own arguments;
-`package/nested-wayland-session/cli/src/systemd.rs`,
-`build_child_command` (line 253) wraps the app in a scope;
+`package/repository-move/cli/src/constants.ts`,
+`TRANSFER_SCOPE_BOUNDS`,
+which `package/repository-move/cli/src/command-runner.ts` puts in front of a transfer,
+gains the switch.
+Its control, in `package/repository-move/cli/src/systemd-scope-arguments.unit.test.ts`,
+runs the runner with a stand-in `systemd-run` first on the search path
+that records the vector it was given.
+
+`package/repository-move/cli/src/guided-config.ts`,
+`ROOT_SCOPE` and `USER_SCOPE`,
+gains the switch in both,
+so every printed stage command that carries them is written the same way.
+The earlier list did not hold this place.
+Its control, in the same test file, reads both scope words from `createGuidedConfig`.
+
 `package/wg/cli-quicker/src/bypass-watch-sentinel-launch.ts`,
-`systemdRunArguments` (line 211) starts the sentinel;
-`package/mvm/cli/src/session-daemon.ts` starts the libvirt session daemon;
-`package/crate-release/cli/src/release-steps.ts`,
-`buildPublishDryRunArguments` (line 219) runs `cargo publish --dry-run`;
-`package/ide/app/bin/language-confinement-probe.cjs` (line 139) runs `/usr/bin/touch` as an escape probe;
-`package/git-policy/cli/e2e/start-probe-arms/green-arm.ts` (line 143) runs the guest's `start-probe`.
-Each hands over a program and its arguments rather than a shell script,
-so none carries a dollar today,
-and each would read one in an argument it passed.
+`systemdRunArguments`,
+passes the switch after `--collect`.
+Its control, `hands a braced name, a whole bare name and a double dollar to the sentinel unchanged`
+in `package/wg/cli-quicker/src/bypass-watch-sentinel-launch.unit.test.ts`,
+gives the sentinel's script all three forms.
+
+`package/wg/cli-quicker-exempt/src/sentinel_launch.rs`,
+`systemd_run_arguments`,
+passes the switch after `--collect`.
+The earlier list named only this place's TypeScript sibling.
+Its control, `the_service_hands_a_path_with_every_form_through_unchanged`
+in `package/wg/cli-quicker-exempt/src/sentinel_launch_tests.rs`,
+gives the program path all three forms.
+
+### Shell text that names `systemd-run`
+
+Three places hold the `systemd-run` line inside a shell script a guest runs,
+so a shell builds the vector rather than this repository's code.
+Each now carries the switch as well,
+and none has a control here:
+each arm runs only inside a guest of its own,
+and starting one is not this round's work.
+
+- `package/git-policy/cli/e2e/start-probe-arms/green-arm.ts`, the arm that holds a refused remount.
+- `package/git-policy/cli/e2e/start-probe-arms/refusal-arms.ts`, the arm whose `/dev/zfs` is inaccessible.
+- `package/git-policy/cli/e2e/forced-act-guest-measurement.ts`, the `measure` helper of the mount-namespace measurement.
+
+The earlier list named the first of these as a place that builds an argument list.
+It does not: its `systemd-run` line is one line of a script.
+
+### Argument vectors left as they are
+
+Two argument vectors are written as literals beside the `systemd-run` call they belong to,
+in tests that run only inside a guest:
+
+- `package/git-policy/cli/src/native/binary/binary_zfs_step_22_measurement_guest_tests.rs`,
+  whose vector follows `Command::new("/usr/bin/systemd-run")`.
+- `package/git-policy/cli/src/native/worktree_clone_forced_removal/the_forced_act_guest_arms_locked_unit_tests.rs`,
+  whose vector is the array `a_session_command(fixture, "systemd-run", ...)` is given.
+
+No value from anywhere reaches either:
+their program is `/bin/sleep` and their arguments are a fixed number or a constant,
+so the switch would protect nothing there and a control could not go red.
+They are recorded here so a later reader does not take their absence for an oversight.
 
 ### The documents
 
@@ -920,15 +1077,19 @@ and what happens to it:
 The script that failed on 2026-11-28 was a handover to a round,
 and its shape is what this repository's rules ask for:
 `systemd-run --user --scope --slice=agent-work.slice --property=... bash -c '<script>'`.
-Neither `AGENTS.md` rule `RXI` (every non-trivial command as a background process in its own cgroup) nor `RXS` (the exact invocation)
-mentions the expansion,
-and the brief's own rule file does not either,
-so every round re-derives the pattern and meets the loss for itself.
-That is the live exposure this record exists to close,
-and it is closed by the rule this work adds
+The rule file every brief carries now says it
 (`package/pi-shared/subagent-driver/doc/rules-every-pi-brief-carries.md`,
-"Rules that bind the run");
-the `AGENTS.md` wording is proposed in the round's report.
+"Rules that bind the run",
+which asks for `--expand-environment=no` on a `--scope` run, or the script given as a file),
+so a round meets the rule instead of the loss.
+`AGENTS.md` rule `RXI` (every non-trivial command as a background process in its own cgroup)
+and rule `RXS` (the exact invocation) still say nothing about the expansion,
+and neither does the `CLAUDE.md` copy of them,
+so the pattern an agent copies from the rules alone still loses a dollar.
+That is the gap this record leaves open,
+and the sentence those two rules need is:
+"On every `systemd-run` call, pass `--expand-environment=no`, or give the script as a file,
+because the manager reads a `${NAME}`, a whole `$NAME` and a `$$` in the command it is given."
 
 ### Where this record came from
 
