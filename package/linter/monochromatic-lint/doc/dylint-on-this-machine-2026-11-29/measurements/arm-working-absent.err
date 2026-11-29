@@ -1,0 +1,13 @@
+Running as unit: run-p2625129-i2659379.scope; invocation ID: 35b357a341614336892977e41095ac81
+--- warm, stderr tail ---
+  unable to update registry `crates-io`
+
+Caused by:
+  download of config.json failed
+
+Caused by:
+  transfer too slow: failed to transfer more than 10 bytes in 30s (transferred 0 bytes)
+Error: Error: `cargo` command failed; the full command can be found in `/tmp/tmp.OSa6pZhsBy/.tmpLMVdxs`
+--- lint, stderr tail ---
+--- lint, records ---
+{"message":"rust/avoidable-closure could not check this package: `cargo dylint` exited with 1. The result is incomplete, so the run cannot be trusted. The end of cargo's messages was:\n   Compiling libloading v0.9.1\n   Compiling env_logger v0.11.12\n   Compiling git2 v0.21.0\n   Compiling dylint_driver v6.4.0\nerror: failed to run custom build command for `dylint_driver v6.4.0`\n\nCaused by:\n  process didn't exit successfully: `/tmp/tmp.OSa6pZhsBy/.tmpFneJ8k/target/debug/build/dylint_driver/9f130079cef5d17e/out/build_script_main` (exit status: 1)\n  --- stderr\n  fatal: destination path '/tmp/tmp.OSa6pZhsBy/.tmpAZAlVT' already exists and is not an empty directory.\n  Error: `git` command failed; the full command can be found in `/tmp/tmp.OSa6pZhsBy/.tmpTeZuAF`\nError: \rError: `cargo` command failed; the full command can be found in `/tmp/tmp.OSa6pZhsBy/.tmpeZ8wJY`","code":"core/processing-failure","severity":"error","causes":[],"filename":"package/wg/cli-quicker-exempt/Cargo.toml","labels":[{"span":{"offset":0,"length":0,"line":1,"column":1}}],"related":[]}

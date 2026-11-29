@@ -1,0 +1,3 @@
+# The refusal a bare `channel = ...` line draws in `rust-toolchain.toml`.
+# Captured 2026-11-29 from the first warm probe of this round: rustup refuses the file, and `cargo dylint`
+# reports that it could not read the library directory's toolchain.
