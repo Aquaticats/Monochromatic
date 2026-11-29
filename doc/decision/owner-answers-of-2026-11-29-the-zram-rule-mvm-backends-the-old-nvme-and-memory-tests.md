@@ -125,3 +125,364 @@ the rule stands without an exception.
 What watches for hardware errors meanwhile,
 and what it cannot see,
 is in `doc/runbook/hardware-error-watch-on-this-machine.md`.
+
+## `nfs-utils` is removed, kept off pacman's upgrades, and its read-ahead rule masked
+
+Asked through the question tool at about 06:11 on 2026-11-29,
+with four options from another session's record
+(`doc/troubleshooting/nfsrahead-holds-a-udev-event-ten-seconds-for-a-mount-udev-cannot-see.md`):
+mask the rule,
+remove the package,
+do nothing,
+or skip the `pacman` hook's settle.
+The owner wrote an answer of their own:
+
+> What would we lose if you remove and blocklist nfs-utils?
+> If nothing now,
+> do it and mask the rule as an additional precaution.
+
+What removing it loses,
+read from this machine between 06:11:56 and 06:13:04:
+the package's tools,
+which are what mounts and exports NFS
+(`mount.nfs`,
+`mount.nfs4`,
+`showmount`,
+`exportfs`,
+`nfsstat`,
+the `rpc.*` daemons and `nfsrahead`),
+until it is installed again.
+Nothing on this machine used them:
+no NFS mount,
+no NFS line in `/etc/fstab`,
+no entry in `/etc/exports`,
+no libvirt storage pool,
+mount unit or automount naming NFS,
+every unit the package ships disabled or static and inactive,
+and `pacman` reporting it as explicitly installed,
+required by nothing and optional for nothing.
+So the condition "if nothing now" held,
+and the session did it.
+
+What the session did,
+from 06:13:04 to 06:13:34,
+each step's status 0:
+
+- `pacman --remove nfs-utils`,
+  the one package and no other.
+  Its three dependencies that nothing else requires (`rpcbind`,
+  `nfsidmap` and `gssproxy`) stay installed,
+  because the answer named one package.
+- `IgnorePkg = nfs-utils` in `/etc/pacman.conf`,
+  with a dated comment line before it and a copy of the file as it was beside it
+  (`/etc/pacman.conf.before-nfs-utils-was-ignored-2026-11-29`).
+  `pacman` has no list that forbids a package.
+  Its manual says of this one that it ignores upgrades of the package during a system upgrade,
+  and a print-only run against a copy of the configuration showed that an explicit install of the package still goes through.
+  So the list is a reminder and no lock.
+- `/etc/udev/rules.d/99-nfs.rules` as a link to `/dev/null`,
+  which masks the packaged rule of that name should the package ever return,
+  then `udevadm control --reload`.
+  That rule is the one that runs `nfsrahead` for each new backing device;
+  the package's other rule,
+  `60-nfs.rules`,
+  only applies sysctl settings when an NFS kernel module loads and is not masked.
+
+Not measured:
+the ten-second hold itself after the change.
+The other session measured the hold;
+this one only removed what caused it.
+
+## A worktree removal follows Git without a force in four states: "Follow Git for four"
+
+Asked and answered in the same call.
+Plain `git worktree remove` removes a worktree in nine states that the wrapper refuses until one force is given,
+because its proof of cleanliness cannot read them
+(measured with Git 2.56.1 by the round on issue 6689).
+The options were to keep refusing all nine,
+to follow Git for four,
+or to follow Git for all nine.
+The option the owner chose read:
+
+> a round makes the removal go without a force in the four states where the files are clean and only Git's state is unusual:
+> mid-bisect,
+> a rebase stopped with a clean tree,
+> an unborn `HEAD`,
+> a reftable `HEAD`.
+> The grouping into four and five is my own reading of the nine,
+> not a measurement.
+> The other five stay refused.
+
+So the yes covers those four states where their files are clean,
+and nothing else:
+an assume-unchanged entry,
+a skip-worktree entry,
+an unpopulated gitlink,
+an untracked file under `status.showUntrackedFiles=no` and a held `index.lock` stay refused and pass with one force.
+
+What the session did:
+a round started at 2026-11-29T06:14:15-05:00,
+`git-policy-cli-a-worktree-removal-follows-git-without-a-force-in-four-states-whose-files-are-clean`,
+briefed that a state of the four in which a changed or untracked file can hide from the proof stays refused,
+and that its report says so first.
+
+## A pick taken from words the owner already gave: who provides the Dylint driver
+
+Not an answer of 2026-11-29,
+and recorded here so that it is found beside the answers it rests on.
+The proposal `doc/planning/monochromatic-lint-who-provides-the-dylint-driver-and-what-a-skipped-rule-returns.md`
+left its first,
+second,
+third and eighth questions to the owner.
+The owner's recorded words are "Rust nightly should always be latest."
+and "Make the plan file always track latest and set up a systemd cronjob to update EVERYTHING (not just rust) daily."
+(`doc/planning/toolchain-always-latest.md`).
+The daily update runs again and moved the lock's Rust row to `nightly-2026-11-29` in the night's run,
+so the lock's dated name is the newest nightly with each move recorded.
+The session therefore takes,
+with the owner's veto open:
+the lock's dated name for the library's compiler (question 8),
+a toolchain file generated from the lock (question 1,
+answer K1),
+the lint task's own environment (question 2,
+mechanism T,
+the only one the proposal measured as meeting both needs),
+and the lint task warming the driver (question 3,
+answer B).
+A round started at 2026-11-29T06:14:15-05:00 builds them:
+`monochromatic-lint-the-closure-rule-runs-on-this-machine-its-library-built-with-the-locks-nightly-and-its-driver-warmed-by-the-lint-task`.
+The proposal's questions 4 to 7 stay open.
+
+## `mvm` on OVHcloud may make its machines in any region
+
+Unapproved and non-final.
+Recorded 2026-11-29T06:48:29-05:00 by the coordinating session.
+
+The owner typed,
+while rounds ran,
+in a message that reached the session between two commands timed 2026-11-29T06:44:55-05:00 and 2026-11-29T06:45:25-05:00:
+
+> For mvm:
+> quotas might be becoming a problem on ovh.
+> Make mvm use any region.
+
+With it came a picture of the project's quota page.
+What the picture shows,
+read from it and from nothing else:
+
+- Beauharnois (`BHS5`),
+  marked "1-AZ":
+  4 of 8 servers,
+  8 of 34 vCPUs,
+  and 32 GB of 44 GB of memory in use.
+- Eight more regions,
+  each with nothing in use of 3 servers,
+  6 vCPUs and 25 GB of memory:
+  Milan (`EU-SOUTH-MIL`) and Paris (`EU-WEST-PAR`),
+  both marked "3-AZ",
+  and Frankfurt (`DE1`),
+  Gravelines (`GRA11`),
+  Roubaix (`RBX-A`),
+  Strasbourg (`SBG5`),
+  London (`UK1`) and Warsaw (`WAW1`),
+  each marked "1-AZ".
+
+The four machines in use were the four guest rounds' own,
+one each,
+of the size `b3-8-flex`.
+
+### What follows, by the session's reading, with the veto open
+
+- The bound "in Canada" of the standing yes
+  (`doc/decision/mvm-gains-an-ovhcloud-backend-billed-by-the-second.md`,
+  the owner's "Standing yes,
+  rounds too (Recommended)")
+  no longer says where a machine may stand:
+  a machine `mvm` makes may stand in any region of the one project.
+- Every other bound of that yes stands as it was written:
+  "only machines named `mvm-*` in the one project",
+  "hourly billing and never monthly",
+  "each deleted by the run that made it",
+  "at most six alive at once",
+  "and I list the project's machines and delete leftovers when a round ends and before I end a turn".
+  The listing and the leftovers are now read in every region.
+- "region:
+  ca" in that record stays the reading for the API host,
+  which says where the account is served and not where a machine runs.
+- Why the quota bites:
+  the Canadian region's memory quota holds five machines of 8 GiB,
+  or two of 16 GiB,
+  which is fewer than the six alive the yes allows.
+- A round builds it:
+  `mvm-cli-the-ovhcloud-backend-makes-a-machine-in-any-region-that-has-room-and-finds-it-again-wherever-it-stands`.
+
+### What these words do not decide
+
+- Whether "at most six alive at once" rises now that the other regions hold room.
+  It was asked and is answered in the section "The provider's quotas bound the rented machines alive at once".
+- The order in which regions are tried.
+  The round measures and picks by the owner's rule of 2026-11-28,
+  "Wherever results in fewest total minutes overall to build and release features.",
+  and records its pick with the way not taken.
+
+## The provider's quotas bound the rented machines alive at once
+
+Unapproved and non-final.
+Asked through the question tool after 2026-11-29T06:53:39-05:00 and answered before 2026-11-29T06:54:52-05:00.
+
+The question said what the standing yes holds ("at most six alive at once"),
+what the owner's quota picture showed
+(the Canadian region's memory quota holds five machines of 8 GiB or two of 16 GiB,
+and each of the other eight regions holds three of 8 GiB,
+29 in all),
+that four guest rounds held one machine each that morning so nothing waited on six,
+and that every other bound stays whatever is picked.
+It asked:
+"How many rented machines may be alive at once?"
+
+The owner chose "The quotas are the bound (Recommended)",
+whose text was:
+
+> How:
+> I and the rounds keep no count of our own;
+> a create goes to whichever region has room,
+> and when every region is full the round waits.
+> Changes for good:
+> up to 29 machines of the usual size could be alive at once.
+> Gives up:
+> a ceiling of yours below the provider's on what a runaway batch could rent before my sweep catches it.
+
+The options not chosen were "Twelve" and "Keep six".
+
+What follows:
+
+- "at most six alive at once" of the standing yes
+  (`doc/decision/mvm-gains-an-ovhcloud-backend-billed-by-the-second.md`) is replaced by the provider's quota in each region.
+  No round counts the project's machines before a create any more.
+- The other bounds stand:
+  names that begin `mvm-`,
+  the one project,
+  hourly billing and never monthly,
+  each machine deleted by the run that made it,
+  and the session's listing and deletion of leftovers when a round ends and before a turn ends.
+- Until the round that makes `mvm` walk every region has merged,
+  a create still lands in Canada unless its caller names another region,
+  so Canada's quota is what a round meets first.
+
+## The fourteen leftover stage folders go with the wrapper's next install
+
+Unapproved and non-final.
+Asked in the same call and answered before 2026-11-29T06:54:52-05:00.
+
+What stood:
+fourteen folders `.claude/worktrees/.cli-git-worktree-copy-<id>`,
+26,656 MiB,
+left on 2026-11-26 and 2026-11-27 by `git worktree add` runs that were killed,
+each a private copy of ignored files being prepared for a worktree that is now gone.
+The wrapper's `0.6.1-alpha.56`,
+published 2026-11-29T06:22:36-05:00,
+holds the rule issue 6699 asked for (merges `0f31ac0d9f` and `6ca683b1f9`):
+a stage whose maker is proved gone is deleted whole,
+with no comparison against its source.
+That pick had stood with the veto open in `doc/handover/questions-for-the-owner.md` and had never been put to the owner.
+A gate read of the owed-copy proposal found it on 2026-11-29 and read from the source,
+without a run,
+that the first command in a linked worktree after the install deletes all fourteen.
+The session had written earlier that morning that no release reaps them;
+that sentence read the installed `0.6.1-alpha.55`'s notice as if it were the new release's,
+and it was wrong.
+
+What the session measured before asking,
+by a read-only comparison of every file in the fourteen with the main checkout
+(done 2026-11-29T06:46:31-05:00;
+the script and its lists stood in scratch and expire):
+
+- Outside `node_modules` and `target`,
+  the only entries the main checkout holds nothing of are build output under `dist/` folders
+  and cache marks under `.cache/cargo-shadow/verified/`.
+- Four files stand in the folders in older versions than the main checkout holds:
+  `.env.local.json`
+  (8,684 bytes changed 2026-11-26 in the one folder whose source worktree is gone,
+  against 9,515 bytes changed 2026-11-28 in the main checkout;
+  compared by bytes and never printed),
+  `.config/mise/conf.d/30-toolchain-env.local.toml`,
+  and the two generated copies of `skills/pi-as-subagent/SKILL.md` under `.claude/` and `.factory/`.
+- Every note ending `.local.md` at the top of the folder whose source is gone is byte-identical in the main checkout.
+
+The question said all of that,
+said that the deletion was a reading of source with a run pending,
+and asked:
+"What should happen to the fourteen folders?"
+
+The owner chose "Let them go (Recommended)",
+whose text was:
+
+> How:
+> I do nothing;
+> tonight's install lets the wrapper delete all fourteen at its first command in a linked worktree.
+> Changes for good:
+> 26 GiB comes back and the fourteen 'owed copy' lines stop printing.
+> Gives up:
+> the four older file versions and the old build output.
+
+The options not chosen were "Copy the four first" and "Keep all fourteen".
+
+What that yes covers,
+and what it leaves:
+
+- It covers these fourteen folders.
+  The session copies nothing out of them and deletes none by hand;
+  the release removes them or does not,
+  and what it did is read after the install and written here.
+- It does not decide the rule for a later folder.
+  Whether a stage of a dead maker is deleted with no comparison,
+  only after a comparison with its source,
+  or only at a person's command
+  is still the owner's,
+  and comes with the revised proposal `doc/planning/cli-git-owed-ignored-state-copy-of-a-removed-worktree.md`.
+
+## The LFS token: the owner's two replies, and what the session had failed to read
+
+Unapproved and non-final.
+Recorded 2026-11-29T07:22:47-05:00.
+
+A round printed this repository's LFS upload token on 2026-11-29
+(`doc/troubleshooting/lfs-credential-in-url.md`,
+"What ran on this machine on 2026-11-29").
+The session asked the owner,
+through the question tool,
+"What should happen with the LFS token?",
+with four options about rotating it and moving it out of the address.
+Two things the question stated were wrong:
+that only the owner could set a new secret at the endpoint,
+and that the session had not read the endpoint.
+The repository holds the endpoint as a package,
+`package/config/lfs-r2-worker`,
+with a runbook,
+and its incident record of 2026-11-07 already held the owner's decisions of 2026-11-10
+("Per machine (Recommended)" and "Repo + per-clone command")
+and the steps for this machine,
+which had never run.
+
+The owner chose none of the four and typed:
+
+> We control the lfs setup and we have a pkg about it.
+
+and then,
+after the session had said this machine no longer held a `wrangler` login:
+
+> I've ran `wrangler login`.
+
+What the session did with them,
+as the earlier decisions already ordered:
+moved the token into a credential helper this repository's own Git settings name,
+removed it from `.git/config`,
+rotated it at the Worker,
+and proved each step.
+The times and the outputs are in the incident record.
+
+What the session takes from it:
+before a question about something this repository runs is put to the owner,
+its package,
+its runbook and its records are read whole,
+which `AGENTS.md` already asks.

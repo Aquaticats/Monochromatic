@@ -521,6 +521,56 @@ fn a_directory_override_that_is_not_installed_is_a_missing_prerequisite() {
     );
 }
 
+/// The answer the installed rustup 1.29.3 gives in a directory whose override names a custom toolchain
+/// which is not linked,
+/// captured 2026-11-29 with a scratch `RUSTUP_HOME` and no network
+/// (`doc/closure-check-a-run-that-checked-nothing-2026-11-28/custom-override/active-toolchain.stderr`).
+/// The same answer ended `rustup toolchain install` with no toolchain named
+/// (`custom-override/install.stderr`),
+/// and `rustup toolchain link mine <toolchain directory>` then made the same directory answer
+/// `mine (directory override for '...')`
+/// (`custom-override/after-link.stdout`).
+const A_CUSTOM_TOOLCHAIN_OVERRIDE: &str = "error: override toolchain 'mine' is not installed: the directory override for '/home/user/temp/agent/monochromatic-lint-alpha-31-read-a-skip-names-a-command-that-can-finish-it-and-every-finding-is-fixed-or-answered-scratch/cap/rustup-override/custom-here' specifies an uninstalled toolchain\n";
+
+/// A directory override naming a custom toolchain carries the same phrase a toolchain file does,
+///  and `rustup toolchain install` cannot create that toolchain:
+///  the installed release answered the install with the same refusal,
+///  and the link is the command that made the directory's selection answer.
+///  So the skip names the link beside the install,
+///  because rustup's own words cannot say which of the two names it is reading.
+#[test]
+fn a_custom_toolchain_override_is_offered_the_link_that_creates_it() {
+    let machine: Machine = Machine::new(&COLD);
+    let refused: Scenario = scenario(&[
+        ("show.status", "1"),
+        ("show.stderr", A_CUSTOM_TOOLCHAIN_OVERRIDE),
+    ]);
+    let site: DriverSite = DriverSite {
+        rustup: refused.cargo.clone(),
+        ..machine.site()
+    };
+    let DriverState::Missing(reason) = driver_state(
+        &machine.cargo.cargo,
+        &site,
+        &machine.library.path,
+        LIBRARY_NAME,
+        NEEDED,
+        "WARM",
+    ) else {
+        panic!(
+            "a directory override naming a toolchain that is not linked is a missing prerequisite"
+        );
+    };
+    assert!(
+        reason.contains("`rustup toolchain link <name> <toolchain directory>`"),
+        "the command that creates a custom toolchain is named: {reason}"
+    );
+    assert!(
+        reason.contains("`rustup toolchain install` in lib-fixture"),
+        "the command that installs a channel is still named: {reason}"
+    );
+}
+
 /// A custom toolchain is linked rather than installed,
 /// so its skip gives the link command and never an install that cannot create it.
 /// The answer is built the way rustup 1.29.3 builds it

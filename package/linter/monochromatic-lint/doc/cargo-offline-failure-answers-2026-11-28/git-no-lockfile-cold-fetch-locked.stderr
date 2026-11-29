@@ -1,0 +1,8 @@
+    Updating git repository `file:///home/user/temp/agent/monochromatic-lint-alpha-31-read-a-skip-names-a-command-that-can-finish-it-and-every-finding-is-fixed-or-answered-scratch/cap/gitdep`
+warning: no compatible `git` found
+note: this may become a hard error in the future, see <https://github.com/rust-lang/cargo/issues/17227>
+help: to still use `git` for fetching, install it
+help: to use builtin native git support, re-try with `net.git-fetch-with-cli = false`
+https://doc.rust-lang.org/cargo/reference/config.html#netgit-fetch-with-cli
+error: cannot create the lock file /home/user/temp/agent/monochromatic-lint-alpha-31-read-a-skip-names-a-command-that-can-finish-it-and-every-finding-is-fixed-or-answered-scratch/cap/work/app-nolock-git/Cargo.lock because --locked was passed to prevent this
+help: to generate the lock file without accessing the network, remove the --locked flag and use --offline instead.

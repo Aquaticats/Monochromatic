@@ -3221,7 +3221,11 @@ Beside them:
   `~/temp/agent/briefs-for-gate-reads-written-2026-11-29/`;
   review:
   `~/temp/agent/gate-review-of-the-route-with-the-fewest-minutes-section-2026-11-29/keep/review.md`),
-  which is what the route's four questions wait for.
+  which is what the route's four questions waited for.
+  It returned,
+  a round revised the part,
+  the revision merged as `9a5ef68dbb`,
+  and a second gate read of the revised part is what they wait for now (noted 2026-11-29T07:09:09-05:00).
 - The release chain `release-chain-cargo-shadow-alpha-23-then-mpm-shadow-alpha-26-2026-11-29.service`,
   dispatched at 05:51:39 after both crates' suites passed on `main`
   (`1070 tests run: 1070 passed, 26 skipped` and `1115 tests run: 1115 passed, 6 skipped`);
@@ -3243,20 +3247,295 @@ Beside them:
   (`gpc-gate-wrapper-next-alpha-on-9fde3faf8a-20261129T055457-0500.service`),
   and `0.6.1-alpha.56` follows a green verdict.
 
+A second list of five went out at 2026-11-29T06:06:42-05:00 and a third of two at 06:14:15,
+each from its own script in the same scratch folder:
+
+- `git-policy-cli-crate-split-the-libraries-stand-alone`,
+  on the plan's own branch name `refactor/git-policy-cli-split-libraries-stand-alone`:
+  item 5 of "Next" in `doc/planning/cli-git-source-layout-target-tree.md`.
+- `advisory-core-the-advisory-job-installs-nextest-and-the-linter-so-its-profile-can-be-green`;
+  it may dispatch `advisory-core.yml` on its own branch,
+  three times at most.
+  The hosted-runner proposal's gate read follows its merge.
+- `zfs-recipe-checks-run-with-a-disposable-home-and-leave-nothing-in-the-real-one` (issue 6716).
+- `mvm-cli-a-destroy-leaves-nothing-of-the-machine-under-the-accounts-vms-folder` (issue 6717).
+- `git-policy-cli-the-push-after-a-commit-refuses-a-branch-whose-upstream-has-another-name` (issue 6715),
+  a pick with the owner's veto open.
+- `git-policy-cli-a-worktree-removal-follows-git-without-a-force-in-four-states-whose-files-are-clean`,
+  by the owner's "Follow Git for four" of 2026-11-29.
+- `monochromatic-lint-the-closure-rule-runs-on-this-machine-its-library-built-with-the-locks-nightly-and-its-driver-warmed-by-the-lint-task`,
+  the Dylint proposal's first questions taken from the owner's recorded words,
+  a pick with the veto open.
+
+What ended and merged:
+
+- The round on issue 6707 ended at 06:14:41,
+  its report was read whole,
+  and it merged as `84cff1b0d7`:
+  every task of `package/mvm/cli` and `package/mcp/mvm` that reads a built copy builds it first.
+  It left two findings that are filed:
+  a second case of `cli-session-daemon.unit.test.ts` that the whole suite decides
+  (a comment on issue 6708,
+  and a note in that round's inbox),
+  and `lint:oxlint` red on `main` in both packages (issue 6718).
+  The 21 other packages with the same stale-copy defect are named in `doc/troubleshooting/typescript.md` and have no round yet.
+- The branch that makes `mvm` itself refuse a command naming no backend merged as `14185915d0`,
+  by the owner's answer.
+
+Releases of the morning:
+
+- `cargo-shadow` `0.1.5-alpha.23`,
+  published at 05:55:18;
+  the lock moved (`531791e390`) and the launcher prints that version.
+  Its dry run on the real build folder runs
+  (`cargo-shadow-alpha-23-lean-dry-run-2026-11-29.service`),
+  and its second pass runs.
+  The cleanup service stays stopped and disabled.
+- `mpm-shadow` `0.2.7-alpha.26`,
+  published at 05:59:24.
+  On this checkout its `list` and its `prune --managers --dry-run` print what the installed `0.2.7-alpha.25` prints,
+  status 0 each.
+  Its second pass runs,
+  and is read before the night's daily update installs the release.
+- The wrapper's `0.6.1-alpha.56`,
+  dispatched at 06:14:34 after the second gate ended green on `9fde3faf8a`
+  (`12931 tests run: 12931 passed (7 slow), 52 skipped`);
+  its bump commit is `1a5a5db0a8`.
+  Its second pass is owed once it is published.
+
+Seven Claude Sonnet reads run,
+each a same-vendor second pass:
+the route with the fewest minutes;
+the two releases named here;
+and the four proposals parked since 2026-11-27
+(the owed ignored-state copy,
+the order of worktree adds,
+the `GH009` refusal,
+and `cargo-shadow`'s bound on its Git calls),
+whose questions go to the owner once each read is back.
+
+The owner's answers of the morning,
+and what was done about each,
+are in `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`.
+
+Since that was written,
+by 2026-11-29T06:26:56-05:00:
+
+- The wrapper's `0.6.1-alpha.56` was published at 06:22:36,
+  and its second pass runs.
+  The daily update owns the wrapper's lock row,
+  so the lock is left to it.
+- The round on issue 6714 ended at 06:16:33,
+  its report was read whole,
+  and it merged as `0fbf0e9c77`:
+  Pi `1.7.0` removed its install report and the setting,
+  and a guard case shows the fixture's Pi sends none.
+  The package's suite and lint stay red on two cases and three lines that branch did not write (issue 6719).
+- The cleanup proposal's revision ended at 06:22:19,
+  its report was read whole,
+  and it merged as `c3bff2f326`.
+  The page now says on its first screen that the shipped tree pass tests a retired toolchain before it tests for a live workspace:
+  today that removes nothing,
+  because both dated nightlies with build folders are still pinned,
+  and 12,514 trees go seven idle days after the last of seven checkouts stops pinning `nightly-2026-11-16`.
+  The cleanup service is off,
+  so nothing runs that pass.
+  A third gate read of the page runs.
+- The gate read of the route with the fewest minutes returned three High,
+  nine Medium and six Low,
+  and says the four questions are not ready:
+  the fastest single round is not the fastest overall once the provider's quota is full
+  (five `b3-8-flex` machines finish more rounds a minute than two `b3-16-flex`),
+  and one driver's one arm stood for every guest round.
+  A revision round started at 06:26:18:
+  `mvm-the-route-with-the-fewest-minutes-revised-against-its-gate-read-with-the-quota-counted-and-questions-that-stand-alone`.
+- The owner's bound on a batch is the guests alive at once,
+  six,
+  and nothing else the question offered
+  (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
+  "The rounds that were running,
+  and what bounds a later batch").
+  Four guests were alive at 06:21,
+  one for each guest round.
+
+Since 06:26,
+by 2026-11-29T06:57:31-05:00:
+
+- The owner typed "For mvm:
+  quotas might be becoming a problem on ovh.
+  Make mvm use any region.",
+  and answered two questions:
+  the provider's quotas bound the rented machines alive at once,
+  in place of six,
+  and the fourteen leftover stage folders go with the wrapper's next install.
+  All three stand in `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`.
+  A round builds the first,
+  started at 06:52:22:
+  `mvm-cli-the-ovhcloud-backend-makes-a-machine-in-any-region-that-has-room-and-finds-it-again-wherever-it-stands`.
+  Its machines' names begin `qg-`,
+  so the scan before a billed round's merge reads the label prefixes `qd`,
+  `qr`,
+  `ql`,
+  `qs` and `qg`.
+  Until it merges a create still lands in Canada by default.
+  The four guest rounds,
+  that round and the two revision rounds the answers touch were told through their inboxes.
+- Merged,
+  each with its report read whole:
+  the `mvm` session daemon's two cases (issue 6708,
+  `7935651326`);
+  the wrapper's release smoke step as one tested program (issue 6706,
+  `ba801071d4`),
+  which first runs on a runner at the wrapper's next release and publishes nothing if it fails there;
+  the linter's fix round on its `0.5.2-alpha.31` read (`ed23f5ecb1`),
+  whose next alpha waits for the round on the Dylint driver;
+  the ZFS recipe's checks under a home of their own (`1f09fcc519`),
+  which leaves issue 6716 open for the wrapper's own guest drivers;
+  and the advisory job's two installs (`22d197b24f`).
+- The advisory job is still red on two things of `main`:
+  the container start sites ledger misses two files (issue 6721,
+  a round started at 06:56:55),
+  and five line breaks in the two `mvm` READMEs,
+  fixed in `634e50c089`.
+- Reads returned.
+  `mpm-shadow` `0.2.7-alpha.26`:
+  no High,
+  three Medium,
+  four Low,
+  one Medium a regression that this repository's lock cannot reach,
+  so the night's install stands;
+  its fix round started at 06:38:14.
+  All four gate reads of the parked proposals say not ready,
+  and each has a revision round:
+  the `GH009` push refusal (06:31:04),
+  the owed copy (06:42:30),
+  `cargo-shadow`'s bound on its Git calls (06:44:55),
+  and the order of worktree adds (06:53:39).
+  Still out:
+  the reads of `cargo-shadow` `0.1.5-alpha.23` and of the wrapper's `0.6.1-alpha.56`,
+  and the cleanup proposal's third gate read.
+- What holds the night's install of the wrapper if its read returns a High that can destroy or discard work:
+  first a release that leaves the offending merge out,
+  gated,
+  published before 23:00;
+  failing that,
+  `toolchain-daily-update.timer` stopped for that one night,
+  with the owner told through the question tool.
+- Owed after the night's daily update:
+  read whether the fourteen stage folders are gone,
+  and write what the release did into the decision record.
+- Issues filed since:
+  6719 (`pi-plugin/openai-fast`'s two unit cases and three lint errors),
+  6720 (the test runner starts 32 files under a 5-CPU quota),
+  6721 (the ledger).
+
+By 2026-11-29T07:01:04-05:00:
+
+- `cargo-shadow` `0.1.5-alpha.23`'s read returned one High that is new in that release,
+  four Medium and four Low,
+  each built on fixtures and none run on the real build folder.
+  The High:
+  a relative fragment of a path with an escaped space is taken as a lead,
+  so a tree nothing identifies goes at the shorter bar on a name no build listed.
+  The cleanup service stays stopped and disabled.
+  Its fix round started at 06:58:25:
+  `cargo-shadow-alpha-23-read-a-fragment-of-a-path-is-no-lead-a-pin-is-read-where-rustup-reads-it-and-an-unlistable-folder-keeps-its-tree`.
+  The dry run on the real build folder still ran,
+  with 210 `would remove tree` lines naming 23.9 GiB,
+  neither of the two named trees among them and no line with the High's signature.
+- The cleanup proposal's third gate read says not ready
+  (four High,
+  thirteen Medium,
+  eleven Low;
+  the structure,
+  the citations and the arithmetic hold),
+  and a third revision round started at 07:00:11:
+  `cargo-shadow-cleanup-proposal-revised-against-its-third-gate-read-the-first-screen-the-terms-and-which-answers-bind-which`.
+  By that read,
+  the question on the tree rule must be answered before the cleanup service is switched on.
+- The round on issue 6717 merged with its report read whole:
+  a destroy leaves nothing of the machine under the account's store,
+  on every backend.
+  The eight folders that stood in the real store still stand,
+  and `mvm <backend> leftovers` names them.
+- A gate read of the hosted-runner proposal started,
+  now that the advisory job's two installs are merged.
+- The rented machines at 06:59:21:
+  four,
+  one for each guest round still running,
+  and none of the any-region round's yet.
+
+By 2026-11-29T07:09:09-05:00:
+
+- A round printed a credential.
+  This repository's `.git/config` holds its LFS address with a user name and a token in it,
+  and `git-lfs` writes a second key whose own name is that address.
+  The round that revised the `GH009` proposal ran `git config --list --name-only`,
+  so the token went into its transcript on this disk and to the model provider that served it.
+  The round said so in its report.
+  Done since:
+  the rules every brief carries forbid listing Git's configuration (`c759106cca`),
+  and both gate-read briefs written after it carry the same sentence.
+  The diff of that round was searched for an address that holds a credential before its merge and held none.
+  Done since (noted 2026-11-29T07:22:47-05:00):
+  the token is out of `.git/config`,
+  in a credential helper this repository's own settings name,
+  and it is rotated,
+  with each step proved
+  (`doc/troubleshooting/lfs-credential-in-url.md`,
+  "What ran on this machine on 2026-11-29").
+  The sentence that stood here said only the owner could rotate;
+  that was false:
+  the endpoint is this repository's own package,
+  `package/config/lfs-r2-worker`.
+  Owed:
+  the round that builds the owner's "Per machine (Recommended)" answer and the per-clone command.
+  No rented machine,
+  no address and no token is written in any record.
+- The forced act's third round merged as `9e8f585dc7`,
+  its report read whole:
+  the requester is read from its own control-group line with the tasks of its unit.
+  Two things it leaves open,
+  in the design's own round 3 paragraph:
+  no command asks the read yet,
+  and the ancestor walk still stands beside the unit's tasks,
+  for which the design names no round.
+  Rounds 4 and 7 started at 07:06:51,
+  each told of the other and that they meet in `holder_preflight.rs`:
+  `zfs-forced-act-round-4-another-accounts-task-and-a-system-units-task-are-ended` and
+  `zfs-forced-act-round-7-the-removal-detaches-itself-before-it-ends-its-own-session`.
+  Each must say what a command reaches after it that it did not reach before.
+- The `GH009` proposal's revision merged as `ea372227ed`.
+  All seventeen findings held,
+  its ranking changed to keep trying first,
+  and its four questions stand in `doc/handover/questions-for-the-owner.md`.
+  A second gate read runs.
+- The revision of "The route with the fewest minutes" merged as `9a5ef68dbb`,
+  with its figures recomputed for the owner's two answers of the morning.
+  Its four questions stand in the questions file in place of the two old entries.
+  A second gate read runs.
+
 Not started yet,
 each with its reason:
 
-- The crate split's next step,
-  item 5 of "Next" in `doc/planning/cli-git-source-layout-target-tree.md`
-  (`refactor/git-policy-cli-split-libraries-stand-alone`):
-  its brief needs "Changes so that a library stands alone" laid out by library first.
-- The round that installs `cargo nextest` and `monochromatic-lint` in the advisory job,
-  which the hosted-runner proposal's gate read waits for.
+- The driver suite's load-decided failures:
+  the record's newest part has to be read before a brief can name them.
+- The linter's own test image naming its base by ID:
+  after the round on the `0.5.2-alpha.31` read ends,
+  which works in the same package.
 - The fourteen stage folders under `.claude/worktrees/`:
-  the installed wrapper names each as left by an interrupted add and not changed,
-  because no record of the object its creation made stands beside its claim,
-  so no release reaps them;
-  whether they are removed by hand is the owner's.
+  the installed `0.6.1-alpha.55` names each as left by an interrupted add and not changed.
+  The sentence that stood here until 2026-11-29T06:55:09-05:00,
+  "so no release reaps them",
+  was wrong:
+  `0.6.1-alpha.56` deletes a stage whose maker is proved gone,
+  and by a gate reader's reading of its source it deletes all fourteen at the first command in a linked worktree after its install.
+  The owner chose "Let them go (Recommended)" on 2026-11-29.
+  Owed after the night's daily update:
+  read whether the fourteen are gone and write it into the decision record.
+- The journal's larger cap is written and reads only at journald's next start:
+  `doc/troubleshooting/journald-50m-cap-of-cachyos-settings-drops-early-boot-lines-within-half-an-hour.md`
+  says what the next boot must show.
 
 Another session of the owner's commits to `main` in this checkout the same morning
 (records under `doc/troubleshooting/` and one line of `mise.toml`),

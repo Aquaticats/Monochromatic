@@ -18,6 +18,12 @@
 //! function runDylint(cargo: Path, library: Path, manifest: Path, setup: PackageSetup): Output; // throws string
 //! ```
 
+/// Import the lockfile a git answer is measured against.
+use crate::closure_lockfile::{
+    lockfile_at_or_above,
+    pins_git_source,
+    without_fragment,
+};
 /// Import what an offline answer says and the two messages it earns.
 use crate::closure_offline_answer::{
     OfflineCause,
@@ -572,18 +578,90 @@ pub fn dependencies_missing(
     let stderr: String = String::from_utf8_lossy(&output.stderr).into_owned();
     let stop: OfflineStop = offline_stop(stderr.as_str());
     let directory: String = manifest.parent().map_or_else(String::new, directory_text);
-    return match stop.cause {
+    // What: the answer with a git cause turned into a lockfile state, when the lockfile pins no revision.
+    // Why: cargo answers a git checkout the same way whether or not its lockfile pins the revision,
+    // and only the first of those is a gap a fetch fills.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const decided = measuredAgainstLock(stop, directory);
+    // ```
+    let decided: OfflineStop = measured_against_lock(stop, &directory);
+    return match decided.cause {
         OfflineCause::Missing | OfflineCause::NoVersionMatches => {
-            Dependencies::Cold(cold_message(&stop, directory.as_str()))
+            Dependencies::Cold(cold_message(&decided, directory.as_str()))
         }
-        OfflineCause::LockFileAbsent | OfflineCause::LockFileStale | OfflineCause::Other => {
-            Dependencies::Unreadable(unreadable_message(
-                &stop,
-                directory.as_str(),
-                output.status.to_string().as_str(),
-                stderr.as_str(),
-            ))
-        }
+        OfflineCause::LockFileAbsent
+        | OfflineCause::LockFileStale
+        | OfflineCause::GitSourceUnpinned
+        | OfflineCause::GitLockFileAbsent
+        | OfflineCause::Other => Dependencies::Unreadable(unreadable_message(
+            &decided,
+            directory.as_str(),
+            output.status.to_string().as_str(),
+            stderr.as_str(),
+        )),
+    };
+}
+
+/// What:
+///  The offline answer,
+///  with a git cause decided by the package's lockfile.
+/// Why:
+///  A git checkout the offline copy lacks is a gap `cargo fetch --locked` fills
+///  only when the lockfile already pins the revision the manifest names;
+///  otherwise cargo resolves before it fetches and `--locked` refuses to write the lock,
+///  so the same command ends in `cannot update the lock file` and the package was never checked.
+///  An answer that names no git source is returned as it is.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function measuredAgainstLock(stop: OfflineStop, directory: string): OfflineStop;
+/// ```
+fn measured_against_lock(
+    stop: OfflineStop,
+    directory: &str,
+) -> OfflineStop {
+    let Some(url) = stop.git_source.as_deref() else {
+        return stop;
+    };
+    // What: the lockfile cargo resolves this package's manifest with, when one is there.
+    // Why: a package with none has no revision to pin, and cargo would have to write one.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const lockfile = lockfileAtOrAbove(directory);
+    // ```
+    let lockfile: Option<PathBuf> = lockfile_at_or_above(Path::new(directory));
+    let Some(path) = lockfile else {
+        return OfflineStop {
+            cause: OfflineCause::GitLockFileAbsent,
+            line: stop.line,
+            git_source: stop.git_source,
+        };
+    };
+    // What: the lockfile's text, or nothing when it cannot be read.
+    // Why: a file this process may not read cannot say that the revision is pinned,
+    // so it leaves the state a check that could not be made.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const text = readFileSync(path, 'utf8');
+    // ```
+    let Ok(text) = std::fs::read_to_string(path) else {
+        return OfflineStop {
+            cause: OfflineCause::GitSourceUnpinned,
+            line: stop.line,
+            git_source: stop.git_source,
+        };
+    };
+    if pins_git_source(text.as_str(), without_fragment(url)) {
+        return stop;
+    }
+    return OfflineStop {
+        cause: OfflineCause::GitSourceUnpinned,
+        line: stop.line,
+        git_source: stop.git_source,
     };
 }
 

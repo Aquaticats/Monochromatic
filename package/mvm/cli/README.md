@@ -147,8 +147,12 @@ mvm --backend ovh sizes --vcpus 2 --memory 8
 # Clone a VM (full disk copy, new hostname via cloud-init)
 mvm --backend libvirt create --from dev-01 dev-02
 
-# Destroy a VM and all its storage
+# Destroy a VM and all its storage, its metadata and its shared folder
 mvm --backend libvirt destroy dev-01
+
+# Name the folders under the vms directory that no machine of this backend is
+# behind any more, and remove nothing
+mvm --backend libvirt leftovers
 ```
 
 Or via mise:
@@ -273,7 +277,10 @@ mvm --backend libvirt sizes --vcpus 2 --memory 8
 mvm --backend ovh sizes --vcpus 4 --memory 8
 ```
 
-It takes `--vcpus`, `--memory`, `--server-type`, `--location` and `--image`,
+It takes `--vcpus`,
+`--memory`,
+`--server-type`,
+`--location` and `--image`,
 which are the options that decide a create's size,
 and it reads through the create's own resolution in one place,
 so the size it marks is the size a create takes for those arguments.
@@ -304,7 +311,8 @@ What each backend prints:
   how many server types are offered there with shared cores and fit both floors,
   then the cheapest four by Hetzner's own hourly gross price,
   with the one a create would take marked the same way.
-  A create takes the smallest type that fits, not the cheapest,
+  A create takes the smallest type that fits,
+  not the cheapest,
   so the marked row is not always the first one;
   in `0.0151 EUR per hour gross` the figure is Hetzner's `price_hourly.gross`,
   which its documentation calls "Price with VAT added",
@@ -865,6 +873,49 @@ The window this closed,
 its measurement and what is still open:
 [`doc/troubleshooting/mvm-cli-a-build-never-leaves-its-command-file-absent.md`](../../../doc/troubleshooting/mvm-cli-a-build-never-leaves-its-command-file-absent.md).
 
+### Which tasks read the built copy, and build it first
+
+44 of this package's 47 unit test files read `dist/final/node`,
+counted over the import statements on 2026-11-29:
+41 import `../dist/final/node/index.mjs`,
+one imports the package by its bare name,
+which the exports map resolves to the same file,
+and two read the built launcher `dist/final/node/cli.mjs`.
+A fixture they import,
+`src/backend/ovh/fixture.ovh-api-stand-in.ts`,
+imports it too.
+So every task that reads that copy declares the build in `mise.toml`:
+`test:unit` depends on `build`,
+the two live provisioners `test:hetzner` and `test:ovh` depend on `build`,
+and `lint:types`,
+`lint:oxlint` and `format:oxlint` depend on `build:js:node`,
+the task that writes `dist/final/node`.
+`lint` runs its two readers one after the other rather than through the shared fanout template,
+because each of them builds before it reads and two builds writing one `dist` is the same staleness in a new shape.
+
+Without those declarations a worktree whose copy is older than its sources fails on files the branch never touched:
+on 2026-11-29 a worktree made from `main` ran `lint:types` against the main checkout's build and got 46 `tsc` errors in 12 files,
+every one a name that copy does not export (issue 6707).
+The cost is one `build:js:node` per reader.
+Measured in that worktree against the same task with its declaration removed and restored between runs,
+eight rounds of each arm interleaved,
+each in a scope capped at 3 CPUs,
+8 GiB and 1024 tasks:
+the check took 2.55 to 3.43 s with the build and 2.22 to 3.03 s without it,
+which is 0.87 to 1.45 times as long per round,
+median 1.09 and 1.07 over the means of the two arms.
+The arm without the build spans 0.81 s of its own,
+wider than the 0.19 s the means differ by,
+so what the build adds cannot be separated from the spread on this host;
+the one part it reports itself is rolldown's own line,
+0.10 to 0.17 s across those eight runs.
+A `build:js:node` run on its own took 1.99 to 2.57 s in five runs,
+almost all of it mise's start-up rather than the build,
+and the check does not pay that a second time because mise runs the dependency in its own process.
+`buildAndTest` still builds before it calls `test:unit`,
+which now builds a second time;
+the second build rewrites the same artifact.
+
 ### Refreshing an older checkout's shim
 
 A shim written before this package's `bin` named the source still names
@@ -1129,6 +1180,34 @@ Push copies the host file into that directory and pull reads from it.
 Only the file name of the guest path is used:
 `mvm --backend libvirt push dev-01 ./setup.sh /any/dir/setup.sh` puts the file at `/mnt/shared/setup.sh`.
 
+### What a destroy does with the shared directory
+
+The `shared/` directory is where a guest's files land.
+A file a person pushed,
+and a file the guest wrote,
+sit in the machine's folder rather than in a folder of their own.
+`mvm destroy <name>` removes the machine's whole folder,
+the shared directory and every file inside it included,
+because the folder is the machine's scratch area,
+not a place a person keeps work of their own.
+The destroy says how many files went with it before they go,
+so a file that was still wanted is named rather than silently lost.
+A person who wants one pulls it first:
+
+```sh
+# package/mvm/cli/README.md
+mvm --backend libvirt pull dev-01 /mnt/shared/setup.sh ./setup.sh
+```
+
+The other way was weighed and not taken:
+a destroy that kept the folder when `shared/` held anything,
+and printed where it stood.
+Its cost is the defect this section closes:
+every machine whose guest wrote a file keeps a folder for as long as the host lives,
+and no listing names it,
+which is what issue 6717 reports.
+The owner's veto is open on this pick.
+
 ### Guest agent
 
 When libvirt finds no `virtiofsd`,
@@ -1160,6 +1239,76 @@ Push and pull read and write the guest's own files through the QEMU guest agent:
 - After a transfer,
   the size the guest reports must equal the number of bytes moved.
 - `mvm pull` holds the whole file in memory.
+
+## Folders a machine left behind
+
+Every machine libvirt makes has one folder under `~/.local/share/mvm/vms/`,
+named for the machine.
+That folder holds its disk,
+its seed ISO,
+its domain XML,
+its `meta.json`,
+and the `shared/` directory its files travel through where the guest has a share.
+A destroy removes the folder with the machine.
+A create or a clone that stopped before the domain was defined removes what it made.
+So a folder that is still there names one of these:
+
+- a machine a destroy could not undefine,
+  which the destroy then leaves for a person to read;
+- a machine whose create or clone the kernel ended,
+  a signal that runs no cleanup;
+- a folder a cloud machine's name has on this host,
+  which a `push` naming the local backend for a cloud machine used to make;
+- the template bake's own folder,
+  `template-setup`,
+  left by an `mvm update` that did not finish.
+
+`mvm leftovers` names them and removes nothing:
+
+```sh
+# package/mvm/cli/README.md
+mvm --backend libvirt leftovers
+```
+
+It prints one line per folder,
+the name and the absolute path,
+and says so when there is none.
+A name is accounted for when the backend's listing carries it,
+so a folder is named only where nothing of that backend is behind it:
+
+- On `libvirt` the folder is one no domain in `virsh list --all` carries.
+  That is what a create whose guest agent never answered leaves,
+  measured on this host on 2026-11-18 as `zfs-nested-checkout-probe`
+  (`doc/planning/cli-git-zfs-clones-mounted-under-the-checkout.md`);
+- On `ovh` and `hetzner` the folder is one no instance or server of the project carries,
+  and one that holds no local machine's records.
+  Such a folder is named by the libvirt backend's own list where a libvirt machine holds it,
+  because a cloud backend could not remove it anyway;
+- On every backend a folder names a machine only when that backend's listing holds the name.
+  So a folder named for a machine on a different backend is a leftover to every backend that does not hold it.
+
+A person reads the folder before removing anything,
+because the shared directory is where a guest's files land:
+
+```sh
+# package/mvm/cli/README.md
+ls ~/.local/share/mvm/vms/fm-s1/shared
+mvm --backend ovh destroy fm-s1
+```
+
+`mvm destroy <name>` is the command that ends one name's remains,
+on the backend whose machine it was:
+
+- On `libvirt` a name libvirt no longer defines still has its folder removed,
+  and a name neither defined nor on disk is refused,
+  so a mistyped name still says so;
+- On a cloud backend a name the project no longer holds still has its folder removed,
+  and a folder that holds a local machine's records is refused,
+  naming `mvm --backend libvirt destroy <name>`,
+  because that definition still points at the disk inside it;
+- `destroy --all` removes the folder of every machine it destroys,
+  and on a cloud backend the folders no instance or server carries any more.
+  It never removes a folder that holds another backend's machine.
 
 ## Running commands
 
@@ -1741,9 +1890,16 @@ measurement.
 - **Base images** are cached in `~/.local/share/mvm/images/`
 - **Per-image templates** are stored alongside base images (e.g. `template-ubuntu.qcow2`)
 - **Per-VM storage** lives in `~/.local/share/mvm/vms/<name>/`
-  containing `disk.qcow2`,
+  and holds `disk.qcow2`,
    `seed.iso`,
-   and metadata files
+   metadata files,
+   and the `shared/` directory its files travel through where the guest has one
+- **A machine's folder goes with the machine**:
+  a destroy removes it,
+  and a create or a clone that never finished removes what it made.
+  `mvm leftovers` names the folders no machine of the chosen backend is behind;
+  see [Folders a machine left behind](#folders-a-machine-left-behind)
+  and [What a destroy does with the shared directory](#what-a-destroy-does-with-the-shared-directory)
 - **Disks** use qcow2 backing files from the cached template for fast creation
 - **Cloud-init** seed ISOs are generated using a built-in ISO9660 writer (no `genisoimage` needed)
 - **Console access** uses `virsh console` with auto-login on ttyS0 (no SSH or keys needed)
