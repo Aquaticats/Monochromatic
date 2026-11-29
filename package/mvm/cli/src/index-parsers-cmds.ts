@@ -67,6 +67,9 @@ const fromOption = optional(
     '--from',
     string({ metavar: 'SOURCE', },),
     {
+      // `run` shares this option and parses no --server-type, so the shared line names
+      // only the two floors; the --server-type help says a clone refuses it, and only
+      // the commands that parse that option ever show that help.
       description: message`Clone from an existing VM instead of creating fresh; a clone keeps the source's size, so --vcpus and --memory are refused beside it`,
     },
   ),
@@ -97,7 +100,7 @@ const serverTypeOption = optional(
     string({ metavar: 'TYPE', },),
     {
       description:
-        message`Server type: the Hetzner server type (e.g. cx23) or the OVHcloud flavor name or id (e.g. b3-8); a size named here is made exactly as named, and no floor applies to it, so it cannot be combined with --vcpus or --memory; ignored by the libvirt backend`,
+        message`Server type: the Hetzner server type (e.g. cx23) or the OVHcloud flavor name or id (e.g. b3-8); a size named here is made exactly as named, and no floor applies to it, so it cannot be combined with --vcpus or --memory; refused beside --from, where a clone's size is named by MVM_OVH_FLAVOR or MVM_HCLOUD_SERVER_TYPE; ignored by the libvirt backend`,
     },
   ),
 );

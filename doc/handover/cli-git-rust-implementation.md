@@ -2481,6 +2481,42 @@ Every time in this section was read from a command's output.
   Tonight's update regenerates both,
   and its journal is read for whether they agree afterwards.
 
+#### Started and done between 22:35 and the writing of this section
+
+Written 2026-11-28T22:56:22-05:00.
+Every time in this section was read from a command's output.
+
+- Merged,
+  each after its report was read whole:
+  `86dc0cb62d` at 22:37:37
+  (two forces destroy the origin snapshot of a clone the wrapper could not prove,
+  on whatever dataset it stands;
+  on `main` after it `native:check` exits 0 and the removal's modules ran `588 tests run: 588 passed`);
+  `df4efcf731` at 22:38:18
+  (the cleanup proposal revised against its gate read,
+  now eleven decisions;
+  a second gate read of it runs).
+- The second pass of `cargo-shadow` `0.1.5-alpha.22` was read whole:
+  one High,
+  three Medium,
+  seven Low.
+  The High is a regression:
+  a nightly pinned only in the TOML form of an extension-less `rust-toolchain` file is not read as a pin.
+  No checkout on this machine has that file.
+  The owner's condition for the cleanup service is that neither the dry run nor the read names a removal that should not happen,
+  so the service stays stopped and disabled,
+  and a fix round started at 22:45:33.
+  The dry run of the release is still running;
+  it read the recorded workspace of 16,945 trees in 1,494 s and would retire no toolchain.
+- The copy of the old NVMe's live files ended at 22:45:19 with status 0,
+  and its checksum pass found no entry differing.
+  A fact the session had given the owner was wrong and is withdrawn in the decision record:
+  the old home's 1.3 TiB was in the live tree and is copied.
+  The wrong figure came from a `du` that AppArmor refused the capability to enter a folder,
+  and the profile is widened
+  (`doc/troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md`).
+  No partition of the old drive is formatted before the owner is asked.
+
 #### What this afternoon taught about running the work
 
 - While a crate's release runs,

@@ -30,6 +30,7 @@ import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-ro
 
 import {
   DATA_DIR_ENV,
+  hetznerClone,
   hetznerRun,
 } from '../../../dist/final/node/index.mjs';
 
@@ -121,6 +122,16 @@ const SERVER_ID = 4_242;
  wait returns at once.
  */
 const ACTION_ID = 9_191;
+
+/**
+ More cores than any type the stand-in catalogue has, so the sized walk has nothing
+ to take and refuses.
+ */
+const ASKED_CORES_BEYOND_EVERY_TYPE = Math.max(
+  ...SERVER_TYPES.map(function typeCores(type,) {
+    return type.cores;
+  },),
+) + 1;
 
 //endregion Constants
 
@@ -425,6 +436,42 @@ async function thrownBy(run: () => Promise<unknown>,): Promise<unknown> {
 //endregion Reading a thrown value
 
 await describe({
+  name: 'hetzner clone',
+  concurrency: 1,
+  children: [
+    it({
+      name: 'a clone given a size named outright is refused before anything is read, naming the variable that names a clone\'s size',
+      fn: async () => {
+        using _token = withEnv({
+          name: 'HCLOUD_TOKEN',
+          value: 'tok-test',
+        },);
+        using standIn = installStandIn();
+        /**
+         The refusal this call threw, when it threw one.
+         */
+        const caught = await thrownBy(
+          () => hetznerClone({
+            destination: 'dev-02',
+            serverType: FITTING_TYPE,
+            source: 'dev-01',
+          },),
+        );
+        /**
+         What the refusal says: the type named for the clone, and the one way a
+         clone's size can be named on Hetzner.
+         */
+        const message = caughtValueText(caught,);
+        expect(message,).toContain(FITTING_TYPE,);
+        expect(message,).toContain('MVM_HCLOUD_SERVER_TYPE',);
+        // A refused clone reads nothing, so it snapshots nothing that would bill.
+        expect(standIn.calls,).toHaveLength(0,);
+      },
+    },),
+  ],
+},);
+
+await describe({
   name: 'hetzner one-shot run',
   concurrency: 1,
   children: [
@@ -531,6 +578,39 @@ await describe({
         expect(message,).toContain('at least 2 vCPUs',);
         expect(message,).toContain('keeps');
         expect(standIn.calls,).toHaveLength(0,);
+      },
+    },),
+    it({
+      name: 'a run that no type fits refuses with the one way a run can name a type',
+      fn: async () => {
+        await using _dataDir = await installDataDir();
+        using _token = withEnv({
+          name: 'HCLOUD_TOKEN',
+          value: 'tok-test',
+        },);
+        using standIn = installStandIn();
+        /**
+         The refusal this call threw, when it threw one.
+         */
+        const caught = await thrownBy(
+          () => hetznerRun({
+            command: GUEST_COMMAND,
+            vcpus: ASKED_CORES_BEYOND_EVERY_TYPE,
+          },),
+        );
+        /**
+         What the refusal says: `run` parses no option that names a type, so the
+         variable is the only way it offers.
+         */
+        const message = caughtValueText(caught,);
+        expect(message,).toContain('MVM_HCLOUD_SERVER_TYPE',);
+        expect(message,).not.toContain('--server-type',);
+        // The refusal comes from the size walk, so no server was ever created.
+        expect(
+          standIn.calls.filter(function createServer(call,) {
+            return (call.method === 'POST') && call.url.endsWith('/servers',);
+          },).length,
+        ).toBe(0,);
       },
     },),
   ],

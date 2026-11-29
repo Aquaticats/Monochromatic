@@ -270,23 +270,17 @@ fn quiet_environment(environment: &[(OsString, OsString)]) -> Vec<(OsString, OsS
 /// function finishingStep(state: Finishing, answered?: number): FinishAnswer
 /// ```
 pub(crate) fn finishing_step(
-    state: Box<Finishing>,
+    state: Finishing,
     answered: Option<i32>,
 ) -> FinishAnswer {
-    let Finishing {
-        plan,
-        prefix_arguments,
-        word,
-        environment,
-        answering,
-    } = *state;
-    let mut resume = Finishing {
-        plan,
-        prefix_arguments,
-        word,
-        environment,
-        answering,
-    };
+    // What: the state this step goes on from, kept as the answer hands it back.
+    // Why:  The finish changes one field of it and hands the rest back unchanged, so one value serves both.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let resume = state;
+    // ```
+    let mut resume: Finishing = state;
     return match (resume.answering, answered) {
         (Answering::Nothing, _) => {
             if resume.plan.operation != Operation::Rebase {
@@ -341,7 +335,7 @@ pub(crate) fn finishing_step(
                 return FinishAnswer::Done(committed);
             }
             // The rest of the sequence, which also ends it (`sequencer_continue`, `sequencer.c` lines 5617 to 5630).
-            let word: &str =
+            let continuation_word: &str =
                 if resume.word == b"revert" || resume.plan.git_dir.join("REVERT_HEAD").exists() {
                     "revert"
                 } else {
@@ -350,23 +344,26 @@ pub(crate) fn finishing_step(
             resume.answering = Answering::TheContinuation;
             FinishAnswer::RunThis {
                 command: NextCommand {
-                    arguments: with(resume.prefix_arguments.as_slice(), &[word, "--continue"]),
+                    arguments: with(
+                        resume.prefix_arguments.as_slice(),
+                        &[continuation_word, "--continue"],
+                    ),
                     environment: resume.environment.clone(),
                 },
                 resume: Box::new(resume),
             }
         }
         (Answering::TheContinuation, Some(ended)) => FinishAnswer::Done(ended),
-        (answering, answered) => {
+        (asked_for, status) => {
             // What: the states a finish cannot be in, which would otherwise end it with a silent status.
             // Why:  A finish asked for a status it never asked a command for is a defect of the loop, not an ending.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // throw new Error(`no finish step for ${answering} with ${answered}`);
+            // throw new Error(`no finish step for ${askedFor} with ${status}`);
             // ```
             std::unreachable!(
-                "a finish was asked for a status it never handed a command up for: answering {answering:?}, answered {answered:?}"
+                "a finish was asked for a status it never handed a command up for: answering {asked_for:?}, answered {status:?}"
             )
         }
     };
