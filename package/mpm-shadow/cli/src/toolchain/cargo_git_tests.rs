@@ -111,6 +111,10 @@ fn a_failed_build_from_a_git_source_leaves_nothing_at_the_versions_name() {
         !the_versions_directory(&rig).exists(),
         "a build that failed leaves no directory a later run can take for an installed tool"
     );
+    assert!(
+        !staging_dir_of(&the_versions_directory(&rig)).exists(),
+        "a build that failed removes the hidden directory it was made in"
+    );
 }
 
 #[test]
@@ -174,11 +178,11 @@ fn a_finished_build_is_given_the_versions_name_with_the_bins_the_plan_declares()
 }
 
 #[test]
-fn a_build_that_holds_none_of_the_declared_bins_is_no_install() {
+fn a_build_that_does_not_hold_every_declared_bin_is_no_install() {
     let rig: Rig = one_tool_built_from_a_git_source();
     rig.runner.answer("cargo install --git", "", 0);
     let error = install_tool(&rig.context(), &rig.lock.tools[0])
-        .expect_err("a build with no declared bin is no install");
+        .expect_err("a build that does not hold every declared bin is no install");
     assert!(
         error.message.contains("fd"),
         "the failure names the bin the crate was to hold: {error}"
@@ -186,6 +190,10 @@ fn a_build_that_holds_none_of_the_declared_bins_is_no_install() {
     assert!(
         !the_versions_directory(&rig).exists(),
         "nothing is given the version's name"
+    );
+    assert!(
+        !staging_dir_of(&the_versions_directory(&rig)).exists(),
+        "a build whose declared program is missing removes its hidden directory too"
     );
 }
 
@@ -247,7 +255,7 @@ fn a_tool_that_is_not_installed_and_whose_bin_resolves_nowhere_counts_as_failed(
         "the report says the tool counts as not installed: {report:?}"
     );
     assert!(
-        report.not_installed[0].contains("the bin fd")
+        report.not_installed[0].contains("the bin `fd`")
             && report.not_installed[0].contains("counts as not installed"),
         "the sentence names the program the plan declares: {report:?}"
     );

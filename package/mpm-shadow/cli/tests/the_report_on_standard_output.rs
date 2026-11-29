@@ -159,6 +159,19 @@ impl Fixture {
     }
 
     /// What:
+    /// The directory a tool's version lives in under the toolchain root.
+    /// Why:
+    /// The observers of the archive and `go` routes read a version directory and its programs,
+    /// so an arm that needs a tool in sync plants them here.
+    fn version_directory(
+        &self,
+        tool: &str,
+        version: &str,
+    ) -> PathBuf {
+        return self.toolchain().join(tool).join(version);
+    }
+
+    /// What:
     /// The toolchain root a repository scope installs into,
     /// which is `$XDG_DATA_HOME/monochromatic-dev/toolchain`.
     /// Why:
@@ -556,6 +569,56 @@ fn a_stream_nobody_reads_costs_the_wait_once_however_many_lines_the_command_prin
             "round {round}: {many} lines cost {slower_arm:.3} s and {few} lines cost {smaller_arm:.3} s, so the wait is paid once and not once per line"
         );
     }
+}
+
+/// What:
+/// A `list` report standard output refused ends non-zero even when every tool is in sync.
+/// Why:
+/// The `list` arm above runs over a fixture that drifts,
+/// so its status is 1 whether or not the report arrived and it cannot show the lost-report status
+/// (the second-pass read of `0.2.7-alpha.23`, L2).
+/// Here both of the plan's tools are planted where their observers look, so the only thing that can make the
+/// command end non-zero is the report that did not arrive.
+#[test]
+fn a_list_report_a_refused_standard_output_did_not_take_ends_non_zero_when_every_tool_is_in_sync() {
+    let fixture = Fixture::new(0);
+    fixture.sign_lock();
+    let archive: PathBuf = fixture.version_directory("bin", "0.29.4");
+    fs::create_dir_all(&archive).expect("plant the archive tool's version directory");
+    let golang: PathBuf = fixture.version_directory("go", "1.23.4").join("bin");
+    fs::create_dir_all(&golang).expect("plant the Go toolchain's bin folder");
+    fs::write(golang.join("go"), b"#!/bin/sh\n").expect("write the go program");
+    let mut permissions = fs::metadata(golang.join("go"))
+        .expect("read the program")
+        .permissions();
+    std::os::unix::fs::PermissionsExt::set_mode(&mut permissions, 0o755);
+    fs::set_permissions(golang.join("go"), permissions).expect("make the program executable");
+    let whole = fixture
+        .command(&["list"])
+        .output()
+        .expect("run mpm-shadow list");
+    assert_eq!(
+        whole.status.code(),
+        Some(0),
+        "the fixture is in sync, so `list` ends 0 when its report arrives: {}",
+        String::from_utf8_lossy(&whole.stderr)
+    );
+    let output = fixture
+        .command(&["list"])
+        .stdout(Stdio::from(a_stream_that_refuses_every_byte()))
+        .output()
+        .expect("run mpm-shadow list");
+    assert_eq!(
+        output.status.code(),
+        Some(THE_REPORT_WAS_LOST_EXIT_CODE),
+        "the only thing that changed is the stream, so the lost report is the status: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let said: String = String::from_utf8_lossy(&output.stderr).to_string();
+    assert!(
+        said.contains("the report on standard output did not reach it whole"),
+        "standard error names the report that was lost: {said}"
+    );
 }
 
 /// What:

@@ -15,6 +15,10 @@ use super::fakes::{
 use super::fakes_cargo::finish_install;
 use super::layout::tool_install_dir;
 use super::model::OsFamily;
+use super::sync::{
+    SyncReport,
+    sync_tools,
+};
 use super::observe::{
     format_status,
     observe_all,
@@ -655,4 +659,44 @@ fn a_failed_bin_listing_is_read_as_absent() {
         1,
     );
     assert_eq!(observe_tool(&rig.context(), &tool), None);
+}
+
+/// What:
+/// The two record files a kill leaves at zero bytes, beside the programs cargo had placed, are not an installed tool.
+/// Why:
+/// Cargo's own tracker creates `.crates.toml` and `.crates2.json` when it loads them at the start of an install
+/// (`src/ops/common_for_install_and_uninstall.rs` of cargo `ae8f06eb41b8c4a534d0f280f1b9d287f45ead73`,
+/// `InstallTracker::load`),
+/// so a kill leaves both empty with whatever programs it had moved into `bin`.
+/// The second-pass read of `0.2.7-alpha.23` (L2) ran that state on a release build and found it read as drift and
+/// retried each run, but no control held it.
+#[test]
+fn a_record_two_files_a_kill_emptied_are_not_an_installed_tool() {
+    let rig = Rig::new();
+    let tool = rig.lock.tool("cargo:fd-find").expect("tool").clone();
+    let directory = version_directory(&rig.scope.toolchain_root, "fd-find", "1.2.3");
+    write_executable(&directory.join("bin").join("fd"));
+    fs::write(directory.join(".crates.toml"), "").expect("write the emptied record");
+    fs::write(directory.join(".crates2.json"), "").expect("write the emptied second record");
+    assert_eq!(
+        observe_tool(&rig.context(), &tool),
+        None,
+        "a record with nothing in it names no finished install"
+    );
+    let only: Vec<String> = vec!["cargo:fd-find".to_string()];
+    let report: SyncReport = sync_tools(&rig.context(), Some(&only));
+    assert_eq!(report.installed, vec!["cargo:fd-find".to_string()], "{report:?}");
+    assert!(
+        rig.runner
+            .lines()
+            .iter()
+            .any(|line| return line.starts_with("cargo binstall")),
+        "the next run retries the install rather than counting the tool unchanged"
+    );
+    finish_install(&directory, "fd-find", "1.2.3", &["fd"]);
+    assert_eq!(
+        observe_tool(&rig.context(), &tool),
+        Some("1.2.3".to_string()),
+        "the same two files carrying cargo's record name an installed tool, so this control tells the two apart"
+    );
 }

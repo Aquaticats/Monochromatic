@@ -65,7 +65,7 @@ use super::observe::package_name;
 /// const WHAT_A_LATER_INSTALL_DOES_WITH_A_FINISHED_BUILD =
 ///   'A later install of that version builds it again rather than publishing that copy, ...';
 /// ```
-pub(crate) const WHAT_A_LATER_INSTALL_DOES_WITH_A_FINISHED_BUILD: &str = "A later install of that version builds it again rather than publishing that copy, because nothing hashed those bytes before the build finished; prune --toolchain removes that directory once the process that made it has ended, and an install in another process namespace does not judge that name and leaves the copy where it is";
+pub(crate) const WHAT_A_LATER_INSTALL_DOES_WITH_A_FINISHED_BUILD: &str = "A later install of that version builds it again rather than publishing that copy, because nothing hashed those bytes before the build finished; no install publishes or removes that directory, prune --toolchain removes it once the process that made it has ended, and that prune names the one it cannot judge and leaves it";
 
 /// What:
 /// The executables the plan declares for `tool` that `directory` does not hold.
@@ -182,7 +182,7 @@ pub fn no_install_from_this_build(
         named.push(format!("`{name}`"));
     }
     return ToolchainError::failure(format!(
-        "`cargo install --git` exited 0 for {} at the locked version {} (tool {}), but {} then holds none of the executables the plan declares ({}); \
+        "`cargo install --git` exited 0 for {} at the locked version {} (tool {}), but {} then does not hold every executable the plan declares ({}); \
          a build from a Git source writes one executable per program into the `bin` directory of the root it is given, so the plan's `bins` for {} must \
          name programs the crate holds. Nothing was installed from that build: no version's name was given to it and the exposure folder links none of them",
         package_name(tool),
