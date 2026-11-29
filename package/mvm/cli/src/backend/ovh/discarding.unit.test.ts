@@ -192,7 +192,7 @@ await describe({
       name: 'the discard carries the words a wait ended at its bound with, beside the command that removes the instance',
       fn: async () => {
         await using _env = await installEnv();
-        using _standIn = installStandIn(() => serverErrorAnswer(),);
+        using standIn = installStandIn(() => serverErrorAnswer(),);
         /**
          What the wait threw at its bound, after every read it made failed.
          */
@@ -204,6 +204,13 @@ await describe({
             timeoutMs: SHORT_BOUND_MS,
           },),
         },);
+        /**
+         How many reads the wait made, which a short bound decides: the sentence
+         counting them says one read in one wording and several in another.
+         */
+        const reads = standIn.calls.filter(function instanceRead(call,) {
+          return call.path === cloudPath('/instance/instance-1',);
+        },).length;
         const error = await failedProvisionError({
           failure: waitFailure,
           instance: CREATED_INSTANCE,
@@ -215,7 +222,12 @@ await describe({
          */
         const message = caughtValueText(error,);
         expect(message,).toContain(`did not reach ACTIVE within ${String(SHORT_BOUND_MS,)}ms`,);
-        expect(message,).toContain('reads of the instance failed',);
+        expect(reads,).toBeGreaterThan(0,);
+        expect(message,).toContain(
+          (reads === 1)
+            ? 'one read of the instance failed'
+            : `${String(reads,)} reads of the instance failed`,
+        );
         expect(message,).toContain('keeps being billed',);
         expect(message,).toContain('mvm --backend ovh destroy dev',);
       },

@@ -475,6 +475,7 @@ await describe({
           const instance = await waitUntilRunning({
             instanceId: 'instance-1',
             name: 'dev',
+            pollIntervalMs: 1,
           },);
           expect(instance.status,).toBe('ACTIVE',);
           expect(instanceReads({ calls: standIn.calls, },),).toBe(2,);
@@ -668,7 +669,10 @@ await describe({
               status: 'active',
             },),),
           ],);
-          await waitForSnapshotReady({ imageId: 'snapshot-1', },);
+          await waitForSnapshotReady({
+            imageId: 'snapshot-1',
+            pollIntervalMs: 1,
+          },);
           expect(imageReads({ calls: standIn.calls, },),).toBe(2,);
         },
       },);
