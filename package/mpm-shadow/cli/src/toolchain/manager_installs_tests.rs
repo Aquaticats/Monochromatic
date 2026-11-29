@@ -2976,12 +2976,12 @@ fn a_listed_worktree_whose_directory_holds_no_git_is_a_lock_that_could_not_be_re
     unlisted
         .runner
         .answer_after("pnpm remove", "pnpm list --global", "[{\"dependencies\": {}}]", 0);
-    let retirement = retire_with(&without_a_lock(&unlisted, &host), false, Some(an_install_run_nobody_failed()), &[])
+    let control = retire_with(&without_a_lock(&unlisted, &host), false, Some(an_install_run_nobody_failed()), &[])
         .expect("a plan");
     assert_eq!(
-        retirement.removed.len(),
+        control.removed.len(),
         1,
-        "a path git does not list names nothing: {retirement:?}"
+        "a path git does not list names nothing: {control:?}"
     );
 }
 

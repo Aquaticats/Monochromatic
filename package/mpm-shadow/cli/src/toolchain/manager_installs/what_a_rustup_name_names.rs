@@ -220,7 +220,7 @@ fn the_length_of_a_number(
     extra: usize,
 ) -> Option<usize> {
     match text.first()? {
-        b'0' => Some(1),
+        b'0' => return Some(1),
         digit if digit.is_ascii_digit() => {
             let mut length: usize = 1;
             while length <= extra && text.get(length).is_some_and(u8::is_ascii_digit) {
@@ -228,7 +228,7 @@ fn the_length_of_a_number(
             }
             return Some(length);
         }
-        _ => None,
+        _ => return None,
     }
 }
 
@@ -258,8 +258,8 @@ pub fn the_channel_a_listed_toolchain_names(row: &str) -> Option<String> {
     {
         text.push('-');
         text.push_str(date);
-        let target: &str = &after[DATE_LENGTH..];
-        let target: &str = target.strip_prefix('-').unwrap_or(target);
+        let after_the_date: &str = &after[DATE_LENGTH..];
+        let target: &str = after_the_date.strip_prefix('-').unwrap_or(after_the_date);
         if target.is_empty() || is_a_target_tuple(target) {
             return Some(text);
         }

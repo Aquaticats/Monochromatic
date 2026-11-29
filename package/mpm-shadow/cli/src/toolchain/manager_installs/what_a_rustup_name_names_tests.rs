@@ -1,5 +1,6 @@
 //! Unit tests of the channel a name `rustup toolchain list` printed stands for.
-//! One control per shape rustup can print, plus the two names that begin with a channel and are not it.
+//! One control per shape rustup can print,
+//! plus the two names that begin with a channel and are not it.
 
 use super::what_a_rustup_name_names::the_channel_a_listed_toolchain_names;
 

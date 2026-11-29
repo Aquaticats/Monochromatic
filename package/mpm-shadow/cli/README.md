@@ -2783,7 +2783,8 @@ beside `.postinstall-links.json`.
   so the run keeps what that lock may name and its line says both readings and the two remedies:
   ``left the pnpm package foo 1.0.0 alone: the lock /x/toolchain.lock.json is behind the worktree /x/wt, which git lists and marks prunable while its directory is still there (an empty directory is what an unmounted disk and a worktree a person emptied both leave), so it cannot be read, so nothing it might still ask for is removed; mount that disk if the worktree is on one, or run `git worktree prune` if it is gone``.
   A single unreadable lock is named in the line of each install it keeps;
-  with several, those lines carry the count and each lock has a line of its own,
+  with several,
+  those lines carry the count and each lock has a line of its own,
   so no file and no remedy goes unnamed:
   ``left the uv tool bar 2.0.0 alone: 3 known locks could not be read, so nothing they might still ask for is removed; each is named below``.
   A checkout whose worktrees `git` cannot list names the command to run in it.
@@ -2794,8 +2795,8 @@ beside `.postinstall-links.json`.
   The one refusal is a `--lock` file a person named that is not there,
   which ends the command non-zero,
   because only the person who typed that path can say which file they meant.
-  A worktree whose directory is there, whose `.git` entry is there and whose lock file is not is a lock that
-  declares nothing,
+  A worktree whose directory is there,
+  whose `.git` entry is there and whose lock file is not is a lock that declares nothing,
   which is what its own lock says,
   and that worktree's next `install` puts back what it made look unwanted;
   a directory that is there with no `.git` entry in it is the mount-point state above and keeps what the lock may name.
@@ -2850,7 +2851,9 @@ beside `.postinstall-links.json`.
   (an arch,
   an os or an env name rustup knows),
   and never by a name that merely begins with the channel.
-  A dated nightly beside the bare `nightly`, or `1.80.0-beta.1` beside `1.80.0`, is another toolchain,
+  A dated nightly beside the bare `nightly`,
+  or `1.80.0-beta.1` beside `1.80.0`,
+  is another toolchain,
   so the bare or numbered one leaves with its row and the run ends 0.
   A custom toolchain whose name begins with a channel (`nightly-mytoolchain`) matches no channel either,
   and a channel that is gone is one this tool forgets rather than one it reports as still listed.
@@ -3600,7 +3603,8 @@ What a release that carries more than one round must therefore hold:
 - the release ships no round whose section is missing,
   so the file is the record the note points at.
 
-The check before a release is a reading of that file, not a test:
+The check before a release is a reading of that file,
+not a test:
 every round between the previous release's commit and the one being released has its section,
 and each section's "first shipped" line names a release at or before the one being released.
 

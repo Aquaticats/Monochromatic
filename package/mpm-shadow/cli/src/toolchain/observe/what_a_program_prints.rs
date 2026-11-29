@@ -48,7 +48,8 @@ use super::super::runner::{
 };
 /// Imports `package_name` from this module's parent.
 use super::package_name;
-/// Imports uv's own name rule, which the listing and this lookup both use.
+/// Imports uv's own name rule,
+/// which the listing and this lookup both use.
 use super::super::manager_installs::the_uv_name;
 
 /// What:
@@ -57,8 +58,8 @@ use super::super::manager_installs::the_uv_name;
 /// which folds every run of `-`,
 /// `_` and `.` into one hyphen and lower-cases the rest.
 /// Why:
-/// `parse_uv_tool_list` keys its map with the same rule (`manager_installs::the_uv_name`), so a lock that spells
-/// the tool another way than uv does still finds the tool it asks for.
+/// `parse_uv_tool_list` keys its map with the same rule (`manager_installs::the_uv_name`),
+/// so a lock that spells the tool another way than uv does still finds the tool it asks for.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

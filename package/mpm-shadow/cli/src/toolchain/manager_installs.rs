@@ -50,7 +50,8 @@ mod a_dated_nightly_belongs_to_lean;
 /// The channel a name `rustup toolchain list` printed stands for,
 /// which is how a rustup row is asked whether its toolchain is still there.
 mod what_a_rustup_name_names;
-/// The one name uv knows a tool by, which every uv comparison here goes through.
+/// The one name uv knows a tool by,
+/// which every uv comparison here goes through.
 mod the_uv_name;
 /// The unit tests of the channel a listed rustup toolchain's name stands for.
 #[cfg(test)]
@@ -97,7 +98,9 @@ pub use self::the_sentences::{
 pub use self::a_dated_nightly_belongs_to_lean::is_a_dated_nightly;
 /// Re-exports the channel a listed rustup toolchain's name stands for.
 pub use self::what_a_rustup_name_names::the_channel_a_listed_toolchain_names;
-/// Re-exports uv's own name rule, which the listing, the record and the raw lock reader share.
+/// Re-exports uv's own name rule,
+/// which the listing,
+/// the record and the raw lock reader share.
 pub use self::the_uv_name::the_uv_name;
 /// Re-exports what the known locks still name,
 /// which is the question the plan asks before any removal.

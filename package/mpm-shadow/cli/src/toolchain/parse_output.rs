@@ -22,7 +22,8 @@ use serde_json::Value;
 /// Imports `BTreeMap` from `std::collections`.
 use std::collections::BTreeMap;
 
-/// Imports uv's own name rule, which this listing is keyed by.
+/// Imports uv's own name rule,
+/// which this listing is keyed by.
 use super::manager_installs::the_uv_name;
 
 /// The characters a release tag's name prefix may hold before its `-v<digit>` (`bun-v1.3.14`).
@@ -187,11 +188,13 @@ pub fn parse_bin_list(output: &str) -> BTreeMap<String, String> {
 /// `name vX.Y.Z` rows (indented `- bin` rows are skipped),
 /// keyed by the name uv knows the tool by.
 /// Why:
-/// uv folds every run of `-`, `_` and `.` into one hyphen and lower-cases the rest
+/// uv folds every run of `-`,
+/// `_` and `.` into one hyphen and lower-cases the rest
 /// (`crates/uv-normalize/src/lib.rs`,
 /// `normalize`),
 /// so a record that names the tool another way has to be looked up under the same text;
-/// one rule serves the listing, the record and the raw lock reader
+/// one rule serves the listing,
+/// the record and the raw lock reader
 /// (`manager_installs::the_uv_name`).
 ///
 /// In TS you'd write (pseudocode):

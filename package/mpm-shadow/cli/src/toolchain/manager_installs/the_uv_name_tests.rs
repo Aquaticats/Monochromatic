@@ -1,5 +1,7 @@
-//! Unit tests of uv's name rule, which every uv comparison in this crate goes through.
-//! One control per spelling uv folds together, and the spellings it keeps apart.
+//! Unit tests of uv's name rule,
+//! which every uv comparison in this crate goes through.
+//! One control per spelling uv folds together,
+//! and the spellings it keeps apart.
 
 use super::the_uv_name::the_uv_name;
 

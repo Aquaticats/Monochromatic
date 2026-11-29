@@ -70,7 +70,8 @@ use super::super::layout::applies_to_family;
 use super::super::model::OsFamily;
 /// Imports the managers a name belongs to.
 use super::the_record::Manager;
-/// Imports uv's own name rule, so a lock and the record agree about which tool a name is.
+/// Imports uv's own name rule,
+/// so a lock and the record agree about which tool a name is.
 use super::the_uv_name::the_uv_name;
 
 /// The route text a lock row holds for each manager that installs outside the toolchain root,
