@@ -41,6 +41,15 @@ export const NO_NUMBER: unique symbol = Symbol(
   'returned for a number the caller did not give',
 );
 
+/**
+ The option the CLI's own parser offers to name a size outright.
+
+ A refusal names it only for a caller that has it: `mvm create` and `mvm sizes`
+ parse it and `mvm run` does not, so sending a person of a run to an option that
+ command rejects costs them an unknown-option error and a second try.
+ */
+export const SERVER_TYPE_FLAG = '--server-type';
+
 //endregion Names
 
 //region The request
@@ -93,8 +102,8 @@ export function sizeRequest({
 }
 
 /**
- Whether neither number was given, which is the case in which a backend does
- exactly what it did before the numbers existed.
+ Whether neither number was given, which is the case in which a create is given
+ the default floors, {@link floorsInEffect}.
  
  @param request - the request under test
  
@@ -148,6 +157,142 @@ export function describeSizeRequest({
 }
 
 //endregion The request
+
+//region The floors a create that writes neither number is given
+
+/**
+ Fewest virtual CPUs a create is given when the caller wrote no number at all.
+ 
+ The owner decided on 2026-11-28 that "a create with neither number is given the
+ floors 4 vCPUs and 8 GiB on every backend, for create, run and the MCP tools,
+ and the backend's own order picks among the sizes that fit"
+ (`doc/decision/mvm-gains-an-ovhcloud-backend-billed-by-the-second.md`,
+ "A create without the numbers gets 4 vCPUs and 8 GiB"). Every backend and every
+ command that makes a machine without numbers reads the two numbers here, so they
+ are written once and cannot drift apart.
+ 
+ A caller who writes one number of the two is left to that number alone: the
+ member of the pair the caller did not write stays unconstrained, and the
+ backend's own order picks the size.
+ 
+ @example
+ ```ts
+ DEFAULT_FLOOR_VCPUS; // 4
+ ```
+ */
+export const DEFAULT_FLOOR_VCPUS: number = 4;
+
+/**
+ Least memory, in gibibytes, a create is given when the caller wrote no number.
+ 
+ Stated in gibibytes, which is the unit a create states memory in and the unit a
+ provider's own size list uses: a size OVHcloud lists with 8 meets it, and that
+ machine holds 8000 MiB (7.81 GiB).
+ 
+ @example
+ ```ts
+ DEFAULT_FLOOR_MEMORY_GIB; // 8
+ ```
+ */
+export const DEFAULT_FLOOR_MEMORY_GIB: number = 8;
+
+/**
+ The floors a create has in effect, and whose they are.
+ 
+ A backend reads this instead of the bare request wherever it either chooses a
+ size or says which size it chose, so the line a create prints and the listing
+ that repeats it can say that the numbers were the default's.
+ 
+ @example
+ ```ts
+ floorsInEffect({ named: false, request: {} });
+ // { fromDefault: true, request: { memoryGiB: 8, vcpus: 4 } }
+ ```
+ */
+export type SizeFloors = {
+  /**
+   The floors in effect: the caller's own, or the default's for the number the
+   caller left out.
+   */
+  readonly request: SizeRequest;
+  /**
+   Whether the caller wrote neither number, so the floors above are the default's.
+   */
+  readonly fromDefault: boolean;
+};
+
+/**
+ Reads the floors in effect for one ask, filling both numbers from the default
+ only when the caller wrote neither.
+ 
+ A size named outright is made exactly as typed, so no floor applies to it and the
+ request is answered as it arrived; a caller who wrote one number is answered with
+ that number alone, because the other is a floor that caller never set.
+ 
+ @param named - whether the caller named a size outright, which no floor accompanies
+ 
+ @param request - the floors the caller wrote, possibly neither
+ 
+ @returns the floors in effect and whether the default set them
+ 
+ @example
+ ```ts
+ floorsInEffect({ named: false, request: { vcpus: 2 } });
+ // { fromDefault: false, request: { vcpus: 2 } }
+ ```
+ */
+export function floorsInEffect({
+  named,
+  request,
+}: {
+  readonly named: boolean;
+  readonly request: SizeRequest;
+},): SizeFloors {
+  if (named || (!isEmptySizeRequest({ request, },))) {
+    return {
+      fromDefault: false,
+      request,
+    };
+  }
+  return {
+    fromDefault: true,
+    request: {
+      memoryGiB: DEFAULT_FLOOR_MEMORY_GIB,
+      vcpus: DEFAULT_FLOOR_VCPUS,
+    },
+  };
+}
+
+/**
+ Describes the floors in effect in the words a create's line and a listing's
+ header use, saying where the numbers came from when the default set them.
+ 
+ @param fromDefault - whether the default set the floors, which the phrase then says
+ 
+ @param request - the floors in effect
+ 
+ @returns one noun phrase naming the floors and, for the default's, why they apply
+ 
+ @example
+ ```ts
+ describeFloors({ fromDefault: true, request: { memoryGiB: 8, vcpus: 4 } });
+ // "the default's floors of at least 4 vCPUs and at least 8 GiB of memory (the caller wrote no number)"
+ ```
+ */
+export function describeFloors({
+  fromDefault,
+  request,
+}: SizeFloors,): string {
+  /**
+   The numbers themselves, in the words every backend already uses for a floor.
+   */
+  const asked = describeSizeRequest({ request, },);
+  return (fromDefault)
+    ? `the default's floors of ${asked} (the caller wrote no number)`
+    : asked;
+}
+
+//endregion The floors a create that writes neither number is given
 
 //region Reading the numbers a caller gave
 
@@ -286,6 +431,81 @@ export function refuseSizeAndOverride({
 }
 
 //endregion Refusing a named size beside a number
+
+//region The ways one command names a size outright
+
+/**
+ The ways one command can name a size outright, in the words a refusal uses.
+ 
+ A size is named outright by a flag the command parses and by the provider's own
+ environment variable. Every command reads the variable, so it is always one of
+ the ways; only some commands take the flag, so the caller states which flag it
+ has and a command with none is answered with the variable alone.
+ 
+ @param environmentVariable - the variable this backend reads a size named outright from
+ 
+ @param flag - the option the calling command parses, or `undefined` when it parses none
+ 
+ @returns the ways, joined with `or`
+ 
+ @example
+ ```ts
+ overrideWords({ environmentVariable: 'MVM_OVH_FLAVOR', flag: '--server-type' });
+ // '--server-type or MVM_OVH_FLAVOR'
+ overrideWords({ environmentVariable: 'MVM_OVH_FLAVOR' });
+ // 'MVM_OVH_FLAVOR'
+ ```
+ */
+export function overrideWords({
+  environmentVariable,
+  flag,
+}: {
+  readonly environmentVariable: string;
+  readonly flag: string | undefined;
+},): string {
+  return (flag === undefined) ? environmentVariable : `${flag} or ${environmentVariable}`;
+}
+
+//endregion The ways one command names a size outright
+
+//region Refusing a size named for a clone
+
+/**
+ Refuses a size named outright for a clone, which keeps its source machine's size.
+ 
+ A clone boots its source machine's own disk, so its size is the size that disk
+ was made for. Making the clone anyway would hand a person a machine of another
+ size than they named and say nothing, which is the failure this refusal
+ prevents; a clone's size is named the one way this backend offers, which the
+ refusal spells out.
+ 
+ @param serverType - the size named for the clone, or `undefined` when none was named
+ 
+ @param words - how a person names a clone's size on this backend
+ 
+ @throws Error when a size was named for the clone
+ 
+ @example
+ ```ts
+ refuseNamedSizeOnClone({ serverType: 'b3-16', words: 'MVM_OVH_FLAVOR' });
+ ```
+ */
+export function refuseNamedSizeOnClone({
+  serverType,
+  words,
+}: {
+  readonly serverType: string | undefined;
+  readonly words: string;
+},): void {
+  if (serverType === undefined) {
+    return;
+  }
+  throw new Error(
+    `a clone boots its source machine's own disk and keeps the size that disk was made for, so a size named for the clone cannot be honoured: "${serverType}" was named; a clone's size is named with ${words}, so name it there, or drop the size and clone as the source is`,
+  );
+}
+
+//endregion Refusing a size named for a clone
 
 //region The refusal when nothing fits
 

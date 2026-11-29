@@ -305,7 +305,7 @@ fn continue_the_integration(
     answered: Option<i32>,
     stderr: &mut dyn Write,
 ) -> StackingStep {
-    let next: Result<ReconcileStep, SingleFlightError> = match answered {
+    let stepped: Result<ReconcileStep, SingleFlightError> = match answered {
         Some(code) => enter_the_runtime(integrating.reconciling.answer(PushAttempt {
             exit_code: i64::from(code),
             signal: None,
@@ -313,7 +313,7 @@ fn continue_the_integration(
         })),
         None => enter_the_runtime(integrating.reconciling.step()),
     };
-    let next: ReconcileStep = match next {
+    let next: ReconcileStep = match stepped {
         Ok(step) => step,
         Err(error) => {
             return StackingStep::Done(the_words_of_a_stopped_integration(
@@ -358,14 +358,14 @@ fn continue_the_integration(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function theWordsOfAnIntegration(integrating, integrated): number
+/// function theWordsOfAnIntegration(integrating, integratedAnswer): number
 /// ```
 fn the_words_of_an_integration(
     integrating: &Integrating,
-    integrated: Result<Integrated, SingleFlightError>,
+    integrated_answer: Result<Integrated, SingleFlightError>,
     stderr: &mut dyn Write,
 ) -> i32 {
-    let integrated: Integrated = match integrated {
+    let integrated: Integrated = match integrated_answer {
         Ok(integrated) => integrated,
         Err(error) => {
             return the_words_of_a_stopped_integration(integrating, error, stderr);
@@ -434,10 +434,11 @@ pub(crate) fn stacking_step(
     state: StackingState,
     answered: Option<i32>,
     stderr: &mut dyn Write,
+    forced_arm: &dyn crate::foundation::the_holders_a_forced_removal_hands_over::TheHoldersAForceEnds,
 ) -> StackingStep {
     return match state {
         StackingState::TheCommandItself(forward) => {
-            let ending: PushOutcome = the_push_itself(&forward);
+            let ending: PushOutcome = the_push_itself(&forward, forced_arm);
             match ending {
                 PushOutcome::Ended(code) => StackingStep::Done(code),
                 PushOutcome::Failed {

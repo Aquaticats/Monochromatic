@@ -46,6 +46,9 @@ struct ReachPassage {
 /// settling command's beside it,
 /// because both are reached now and the release still owes a reader a passage
 /// for each.
+/// The forced arm's entry is the third shape of that kind:
+/// two forces reach the arm and the arm makes no ending,
+/// so both documents say that rather than that no command reaches it.
 const REACH_PASSAGES: &[ReachPassage] = &[
     ReachPassage {
         topic: "the cancel command",
@@ -59,8 +62,8 @@ const REACH_PASSAGES: &[ReachPassage] = &[
     },
     ReachPassage {
         topic: "the forced arm and its never-end set",
-        in_spec: "#### The forced arm, built and reachable from no command",
-        in_readme: "The forced arm is built beside the cancel command and reached by no command.",
+        in_spec: "#### The forced arm, reached by two forces and making no ending\n",
+        in_readme: "The forced arm is built beside the cancel command and reached by `git worktree remove --force --force`.",
     },
     ReachPassage {
         topic: "the route's `doctor` checks",

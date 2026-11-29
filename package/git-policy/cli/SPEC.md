@@ -6124,9 +6124,43 @@ and `README.md`'s passage says the same in a person's words):
   A clone the pool answered with another GUID under the record's name finishes here:
   the removal finds the staging folder and the receipt by the pool's answer,
   records the pool's own names and identities in its plan,
-  leaves the checkout's snapshot the cleanup would have destroyed,
+  destroys the one snapshot that clone's own `origin` property named once the clone's head is gone,
+  on whatever dataset of the pool it stands,
+  when no other clone is made from it,
   and prints the dataset it destroyed with both GUIDs,
   in the report and in the sentence that stops a run after that destroy.
+  The name is the pool's answer for the live clone,
+  read before its destroy,
+  never the name the add's record holds,
+  which is about another object when a name was reused.
+  Nothing here writes an origin cleanup record,
+  because that record is the add's own word about a snapshot it made,
+  so the snapshot's fate is one line of the report,
+  and a stop after the destroy carries that line too.
+  A snapshot this run destroyed prints:
+  "the origin cleanup destroyed the snapshot `<the snapshot>`;
+  the checkout keeps every other snapshot it holds,
+  and this line is the whole report of that destruction."
+  A snapshot another clone is still made from is not asked for,
+  and its line names the snapshot and the count that pins it.
+  Its sentence is:
+  "the snapshot `<the snapshot>` the destroyed clone's origin property named is still there:
+  it is still pinned with the two counts beside it;
+  two forces destroy that snapshot only when no other clone depends on it,
+  this removal wrote no record that would try it again,
+  and the checkout keeps it until a person destroys it."
+  A request the pool refuses,
+  and a live reply the plan does not match,
+  leave the same kind of line with the pool's own words for the refusal,
+  `the pool refused the request` and `the objects the record names are not the ones the pool has`,
+  and the removal ends as a removal of the slot either way.
+  The snapshot may stand on a dataset this repository does not own,
+  and the owner answered on 2026-11-28 that the removal destroys it "on whatever dataset of the pool it stands",
+  knowing what it costs:
+  "if a person made that clone by hand from a snapshot of another dataset (another repository,
+  their own data),
+  that snapshot is lost for good" (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
+  "Two forces destroy the origin snapshot wherever it stands").
   Issue 6673 records that the handler does not finish an unmount of a clone standing on its staging folder.
   The live proof two forces use runs the record's four proof checks,
   and the two it reads by judging the pool's own list refuse at every count:
@@ -6134,7 +6168,7 @@ and `README.md`'s passage says the same in a person's words):
   naming that snapshot and both groups,
   and an object the origin-side inventory the add recorded also holds refuses as a hit on the origin side,
   naming that object and its GUID.
-  A clone whose identity differs therefore goes only with the snapshots it made itself.
+  A clone whose identity differs therefore goes with the snapshots it made itself and the one snapshot its `origin` property named.
 - One force goes past Git's own cleanliness refusal,
   past a destruction plan that cannot be read,
   and past a clone an earlier unmount left on the staging folder where the record's GUID proves it;
@@ -6442,7 +6476,7 @@ and the removal's command path asks the same reversal at its stop points through
   and refuses where the plan's head is `gone` or a destroy outcome cannot be attributed,
   leaving every record as it stands.
 
-#### The forced arm, built and reachable from no command
+#### The forced arm, reached by two forces and making no ending
 
 Design:
 `doc/planning/cli-git-zfs-forced-removal-holders-ended-and-caller-spared-design.md`;
@@ -6556,11 +6590,11 @@ A kind the evidence does not show keeps the ending the decision of 2026-11-22 gi
 and its row says that no round shows that ending and names the arm still owed:
 a task of another account and a unit's task take the pinned signal through the root handler,
 and this release runs neither,
-because no command reaches this folder.
+because the arm this build answers with makes no ending.
 The receipt's seven refusal words name what stopped the act.
 No sentence of this release offers `--force` as a way to end a holder,
-the removal a person's command runs ends no holder whatever force count it carries,
-and the only callers of this folder are its own controls and its guest arms.
+and the removal a person's command runs ends no holder,
+because the arm this build answers with makes no ending.
 What a force count does pass is the force section of this heading's own list.
 
 The arm's table has one caller of its own,
@@ -6569,14 +6603,26 @@ which names each holder's kind by the account its task runs as,
 asks the table what that kind owes,
 and answers with the sentence naming every holder,
 its kind and the ending that kind still owes.
-It makes no ending,
-and no command reaches it:
-the removal's own folder may not use this one,
-because this one already uses the removal's folder for its plan's shapes,
+A person's command reaches it,
+and only at two forces:
+the removal's own folder may not use the forced folder,
+because the forced folder already uses the removal's folder for its plan's shapes,
 so the crate's folder-uses rule holds the two folders in one loop it tolerates,
 and that rule lets a round remove a use and never add one.
-Wiring the count to this door waits on untangling that loop,
-which no round has done.
+The executable therefore builds the arm itself and threads it down every frame of the removal's command path,
+and the seam it travels by lives in `foundation`
+(`src/native/foundation/the_holders_a_forced_removal_hands_over.rs`),
+which every one of those frames already names.
+The removal's fresh all-namespace scan before each destroy is where the count reaches it:
+at two forces the scan's holders are handed to the arm,
+and at one force or none the removal stops at those holders as it always did.
+The arm this build has then answers with the sentence and makes no ending,
+so a two-force removal of a held clone stops there,
+with every holder,
+its kind and what that kind owes named,
+and nothing ended and nothing destroyed.
+The endings themselves are the rounds still owed,
+and the guest arms are what shows the act against a real pool.
 
 #### The settling command
 

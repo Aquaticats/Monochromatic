@@ -16,6 +16,7 @@ import {
 } from 'node:path';
 
 import { GuestDriverError, } from './mvm-guest-error.ts';
+import { guestBackend, } from './mvm-guest-backend.ts';
 import type { GuestFacts, } from './mvm-guest-guest-facts.ts';
 import { runVisibleStepCommand, } from './mvm-guest-step-command.ts';
 import { RECIPE_STEP_TIMEOUT_MS, } from './mvm-guest-bounds.ts';
@@ -87,6 +88,9 @@ export async function runGuestRecipeStep({
     argumentWords: [
       RECIPE_DRIVER,
       step,
+      // The recipe refuses a run that names no backend, so the one this driver resolved is named here rather than
+      // left to an inherited variable.
+      ...guestBackend().mvmArgumentWords,
       '--name',
       name,
       '--log-dir',

@@ -146,6 +146,11 @@ export async function copyInputs({
         'Cargo.lock',
         'src',
         'fuzz_targets',
+        // The corpus `controls::tests::every_seed_spells_its_scenario` reads back through `CARGO_MANIFEST_DIR`,
+        // without which every seed answers "unreadable" and the generator controls fail before any target builds
+        // (measured 2026-11-28T21:49:51-05:00; the control landed in `ef06047c8a` and this list never named the
+        // folder, as the planted copy's list did not either until `00bf7a3505`).
+        'seed',
       ],
     },
   ];

@@ -19,8 +19,10 @@
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import {
-  isEmptySizeRequest,
+  describeFloors,
+  floorsInEffect,
   memoryGiBArgument,
+  overrideWords,
   refuseSizeAndOverride,
   sizeRequest,
   vcpusArgument,
@@ -38,6 +40,7 @@ import type {
 import { listServerTypes, } from './api-resources.ts';
 import {
   resolveLocations,
+  SERVER_TYPE_ENV,
   serverTypeOverride,
 } from './config.ts';
 import {
@@ -53,7 +56,6 @@ import {
   describeTypeHour,
   orderServerTypes,
 } from './server-type-words.ts';
-import { cheapestType, } from './server-types.ts';
 import type { HetznerServerType, } from './types.ts';
 
 /**
@@ -118,6 +120,9 @@ function listingRow({
  
  @param memoryGiB - least memory asked for, in gibibytes, or omitted
  
+ @param overrideFlag - the option the calling command parses to name a type
+ outright, or omitted when it parses none
+ 
  @param serverType - type named outright, or omitted to let the floors decide
  
  @param vcpus - fewest virtual CPUs asked for, or omitted
@@ -134,6 +139,7 @@ function listingRow({
 export async function hetznerSizes({
   location,
   memoryGiB,
+  overrideFlag,
   serverType,
   vcpus,
 }: SizesRequest,): Promise<SizesAnswer> {
@@ -156,9 +162,13 @@ export async function hetznerSizes({
    The type a person named, or `''` when mvm picks one.
    */
   const explicitType = serverTypeOverride(serverType,);
+  const overrideOptions = overrideWords({
+    environmentVariable: SERVER_TYPE_ENV,
+    flag: overrideFlag,
+  },);
   refuseSizeAndOverride({
     override: explicitType,
-    overrideOptions: '--server-type or MVM_HCLOUD_SERVER_TYPE',
+    overrideOptions,
     request,
   },);
   /**
@@ -203,40 +213,31 @@ export async function hetznerSizes({
       ],
     };
   }
-  if (isEmptySizeRequest({ request, },)) {
-    /**
-     Cheapest type the locations offer, which is what a create with no numbers makes.
-     */
-    const cheapest = await cheapestType({
-      locations,
-      types,
-    },);
-    return {
-      lines: [
-        `in ${locations.join(', ',)} on Hetzner, a create with no numbers takes the cheapest type the locations offer:`,
-        listingRow({
-          currency,
-          locations,
-          taken: true,
-          type: cheapest,
-        },),
-      ],
-    };
-  }
   /**
-   The types that meet both floors, smallest first, which is the order a create
-   tries them in.
+   The floors in effect: the caller's own, or the two the default sets because the
+   caller wrote neither number, which the header below names so a reader knows
+   where the numbers came from.
+   */
+  const floors = floorsInEffect({
+    named: false,
+    request,
+  },);
+  /**
+   The types that meet the floors in effect, smallest first, which is the order a
+   create tries them in.
    */
   const fitting = typesThatFit({
     locations,
-    request,
+    request: floors.request,
     types,
   },);
   if (fitting.length === 0) {
     throw refusalFor({
+      asked: describeFloors(floors,),
       currency,
       locations,
-      request,
+      overrideOptions,
+      request: floors.request,
       types,
     },);
   }
@@ -298,11 +299,7 @@ export async function hetznerSizes({
       `in ${locations.join(', ',)} on Hetzner, ${String(fitting.length,)} server ${
         (fitting.length === 1) ? 'type is' : 'types are'
       } sold with shared cores and fit ${
-        (request.vcpus === undefined) ? '' : `at least ${String(request.vcpus,)} cores`
-      }${
-        ((request.vcpus !== undefined) && (request.memoryGiB !== undefined)) ? ' and ' : ''
-      }${
-        (request.memoryGiB === undefined) ? '' : `at least ${String(request.memoryGiB,)} GB of memory`
+        describeFloors(floors,)
       }, ordered by Hetzner's own hourly price, cheapest first; the first ${String(rows.length,)}:`,
       ...rows.map(function oneRow(type,) {
         return listingRow({

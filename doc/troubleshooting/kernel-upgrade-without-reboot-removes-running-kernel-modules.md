@@ -6,6 +6,10 @@ not reviewed or approved by the owner.
 The workaround was used for one boot and leaves nothing behind;
 a reboot into the new kernel is the real fix,
 and it has not happened yet.
+At 2026-11-28T23:10:25-05:00 the 2026-11-18 case had ended at a later boot,
+and the same failure had come back for `zfs`;
+"Recurrence recorded at 2026-11-28T23:10:25-05:00" records it,
+and it stays open until the next boot.
 
 ## Symptom
 
@@ -215,6 +219,76 @@ the restored directory is no longer owned by any package.
   every attempt fails the same way while `dm_crypt` cannot load.
 - Plain `depmod -b <root>` on a tree extracted to `<root>/usr/lib/modules`:
   it looks under `<root>/lib/modules` and fails.
+
+## Recurrence recorded at 2026-11-28T23:10:25-05:00: the in-tree modules were back, `zfs` was not
+
+The machine booted `7.3.5-2-cachyos` at 2026-11-23T15:11:32-05:00.
+`/var/log/pacman.log` then shows the kernel and its ZFS module package upgraded twice without a reboot:
+
+```text
+[2026-11-25T13:21:40-0500] [ALPM] upgraded linux-cachyos (7.3.5-2 -> 7.3.6-2)
+[2026-11-25T13:21:49-0500] [ALPM] upgraded linux-cachyos-zfs (7.3.5-2 -> 7.3.6-2)
+[2026-11-27T14:07:11-0500] [ALPM] upgraded linux-cachyos (7.3.6-2 -> 7.3.6-3)
+[2026-11-27T14:07:21-0500] [ALPM] upgraded linux-cachyos-zfs (7.3.6-2 -> 7.3.6-3)
+```
+
+On 2026-11-28 a `pacman -Syu` ran the udev reload hook,
+which sends a `change` event to every device.
+The ZFS pool partition's event ran the ZFS package's udev rule,
+`/usr/lib/udev/rules.d/90-zfs.rules` lines 4 and 5:
+
+```udev
+# /usr/lib/udev/rules.d/90-zfs.rules
+ENV{ID_FS_TYPE}=="zfs", RUN+="/sbin/modprobe zfs"
+ENV{ID_FS_TYPE}=="zfs_member", RUN+="/sbin/modprobe zfs"
+```
+
+and the journal logged:
+
+```text
+(udev-worker)[2880539]: nvme1n1p2: Process '/sbin/modprobe zfs' failed with exit code 1.
+```
+
+The same lookup by hand:
+
+```console
+$ modprobe --dry-run zfs; echo "exit $?"
+modprobe: FATAL: Module zfs not found in directory /lib/modules/7.3.5-2-cachyos
+exit 1
+```
+
+This time `/usr/lib/modules/7.3.5-2-cachyos` did exist.
+It held `kernel/` and the module index files but no `extramodules/`,
+which is where `linux-cachyos-zfs` puts `zfs.ko.zst`.
+`pacman -Qo` reported that no package owns the directory,
+its modification time was 2026-11-25T14:27:19-05:00,
+about an hour after the first upgrade,
+`kernel-modules-hook` was not installed,
+and no `/usr/lib/modules/backup` existed.
+So someone put the running kernel's in-tree modules back by hand,
+and the out-of-tree ZFS module was not part of that.
+No record of that restore was found:
+`rg --fixed-strings '7.3.5-2' doc` turns up only notes that name the running kernel.
+
+Impact:
+`lsmod` showed `zfs` loaded since boot with 10 users,
+so the failing rule changes nothing while the pool is imported.
+ZFS cannot be unloaded and loaded again until a reboot.
+The pacman cache still held `linux-cachyos-zfs-7.3.5-2-x86_64_v4.pkg.tar.zst`,
+so the verified workaround that extracts the cached package into a scratch root would apply to `zfs` too;
+it was not run,
+because nothing needed the module loaded again.
+
+Before the reboot,
+the boot files were checked read-only through `sudo`:
+`/boot/limine.conf` has a `linux-cachyos` entry commented `Kernel version: 7.3.6-3-cachyos`,
+whose `initramfs` (dated 2026-11-27T14:07-05:00) lists `usr/lib/modules/7.3.6-3-cachyos/extramodules/zfs.ko.zst`,
+and a `linux-cachyos-lts` entry for `6.18.65-1-cachyos-lts`,
+whose installed module tree also has `extramodules/zfs.ko.zst`;
+the LTS initramfs was not listed.
+The file sets `default_entry: 2` and `remember_last_entry: yes`;
+which entry boots by default was not worked out.
+No boot was tested.
 
 ## Upstream filing decision
 

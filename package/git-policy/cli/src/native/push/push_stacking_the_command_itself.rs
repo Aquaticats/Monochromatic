@@ -78,11 +78,17 @@ pub(crate) enum PushOutcome {
 /// the status it exited with,
 /// or the signal that ended it.
 ///
+///  `forcedArm` is carried only so the forwarded run has one on every path,
+///  because a push is never a removal of a bound clone and never asks it.
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function thePushItself(forward): PushOutcome
+/// function thePushItself(forward, forcedArm): PushOutcome
 /// ```
-pub(crate) fn the_push_itself(forward: &crate::action::PushForward) -> PushOutcome {
+pub(crate) fn the_push_itself(
+    forward: &crate::action::PushForward,
+    forced_arm: &dyn crate::foundation::the_holders_a_forced_removal_hands_over::TheHoldersAForceEnds,
+) -> PushOutcome {
     let (Some(prefix), Some(region)) = (
         forward.arguments.get(..forward.subcommand_index),
         forward.arguments.get(forward.subcommand_index + 1..),
@@ -115,6 +121,7 @@ pub(crate) fn the_push_itself(forward: &crate::action::PushForward) -> PushOutco
         forward.arguments.as_slice(),
         forward.overlay.as_slice(),
         forward.copy.as_deref(),
+        forced_arm,
     ) {
         ForwardedRun::Ran(0) => return PushOutcome::Ended(0),
         ForwardedRun::Ran(code) => code,

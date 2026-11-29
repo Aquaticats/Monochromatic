@@ -166,7 +166,7 @@ fn plain_git_merge_push(
             command
                 .environment
                 .iter()
-                .map(|(name, value)| (name, value)),
+                .map(|(name, value)| return (name, value)),
         )
         .status()
         .expect("plain Git publishes the merge");
@@ -213,7 +213,12 @@ fn stack(
     };
     let mut answered: Option<i32> = None;
     loop {
-        match stacking_step(state, answered, &mut err) {
+        match stacking_step(
+            state,
+            answered,
+            &mut err,
+            &crate::testing::an_arm_that_ends_nothing::TheArmThatEndsNothing,
+        ) {
             StackingStep::Done(code) => {
                 return (code, String::from_utf8_lossy(&err).into_owned());
             }
@@ -529,6 +534,7 @@ fn a_push_whose_git_a_signal_ended_keeps_the_signal() {
             StackingState::TheCommandItself(Box::new(forward)),
             None,
             &mut err,
+            &crate::testing::an_arm_that_ends_nothing::TheArmThatEndsNothing,
         ) {
             StackingStep::Done(code) => code,
             // What: this push cannot stack, so a command handed up would be a defect of the fixture.

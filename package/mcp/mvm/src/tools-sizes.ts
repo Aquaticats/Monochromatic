@@ -50,10 +50,10 @@ export const sizesTool: ToolEntry = defineTool({
         'Location or comma-separated fallback series (e.g. fsn1,nbg1 or bhs5); ignored by the libvirt backend',
       ),
       vcpus: optionalPositiveInteger(
-        'Fewest virtual CPUs a create may take; omit to keep the backend default',
+        'Fewest virtual CPUs a create may take; omit both this and memory to see the size the default floors of 4 vCPUs and 8 GiB select',
       ),
       memory: optionalPositiveInteger(
-        'Least memory a create may take, in gibibytes; omit to keep the backend default',
+        'Least memory a create may take, in gibibytes; omit both this and vcpus to see the size the default floors of 4 vCPUs and 8 GiB select',
       ),
       backend: BACKEND_ARGUMENT,
     },),
@@ -92,6 +92,7 @@ export const sizesTool: ToolEntry = defineTool({
           ...((memoryGiB === undefined) ? {} : { memoryGiB, }),
           ...((serverType === undefined) ? {} : { serverType, }),
           ...((vcpus === undefined) ? {} : { vcpus, }),
+          overrideFlag: '`server_type`',
         },);
         return textResponse(answer.lines.join('\n',),);
       }

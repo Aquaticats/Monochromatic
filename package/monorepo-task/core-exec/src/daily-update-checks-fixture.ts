@@ -128,6 +128,14 @@ export type FixtureCheckRun = {
    Pass the check ran in.
    */
   readonly pass: 'after' | 'before';
+  /**
+   Kind the discovery gave the check, which decides its pool.
+   */
+  readonly kind: PackageCheck['kind'];
+  /**
+   Time bound the discovery gave the check, in milliseconds.
+   */
+  readonly timeoutMs: number;
 };
 
 /**
@@ -184,6 +192,11 @@ export type FixtureOptions = {
    Checks the repository offers, as task names `//package/x/y:task`, with how each behaves.
    */
   readonly checks: Readonly<Record<string, ScriptedCheck>>;
+  /**
+   What each listed task runs, by task name; a task left out names no command, so its check takes its kind from the
+   task's name, as every check did before the kind came from the command.
+   */
+  readonly commands?: Readonly<Record<string, string>>;
   /**
    File edits per update command label.
    */
@@ -482,10 +495,16 @@ export function packageCheckEffects({
     clock: 0,
   };
   return {
-    listCheckTaskNames: function listCheckTaskNames() {
+    listTasks: function listTasksEffect() {
       return options.listingFails === true
         ? Promise.reject(new Error('mise tasks ls failed',),)
-        : Promise.resolve(Object.keys(options.checks,),);
+        : Promise.resolve(Object.keys(options.checks,)
+          .map(function listed(name,) {
+            return {
+              name,
+              command: options.commands?.[name] ?? '',
+            };
+          },),);
     },
     runCheck: async function runCheck(check: PackageCheck,): Promise<CheckOutcome> {
       /**
@@ -500,6 +519,8 @@ export function packageCheckEffects({
         .push({
           key,
           pass,
+          kind: check.kind,
+          timeoutMs: check.timeoutMs,
         },);
       running.inFlight += 1;
       world.maximumInFlight = Math.max(

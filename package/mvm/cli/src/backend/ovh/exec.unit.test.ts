@@ -71,6 +71,18 @@ const FITTING_FLAVOR_ID = 'flavor-c3';
 const SMALLEST_FLAVOR_ID = 'flavor-d2';
 
 /**
+ Size the default floors select for a run that writes neither number: the
+ smallest in stock with at least four vCPUs and at least 8 GiB, where
+ {@link SMALLEST_FLAVOR_ID} has one vCPU and 2 GiB.
+ */
+const DEFAULT_FLOORS_FLAVOR = 'd2-8';
+
+/**
+ Flavor identifier the create sends for {@link DEFAULT_FLOORS_FLAVOR}.
+ */
+const DEFAULT_FLOORS_FLAVOR_ID = 'flavor-d2-8';
+
+/**
  Command words the run hands its guest, as one string the guest's shell reads.
  */
 const GUEST_COMMAND = 'grep MemTotal /proc/meminfo; nproc';
@@ -80,6 +92,62 @@ const GUEST_COMMAND = 'grep MemTotal /proc/meminfo; nproc';
  size walk falls back to the numbers and picks a size this stand-in can name.
  */
 const PRICE_PATH = '/v1/order/catalog/public/cloud?ovhSubsidiary=CA';
+
+/**
+ Sizes the stand-in catalogue offers in the region a run reads: the smallest size
+ in stock, which meets neither floor the run asks for; the size those floors
+ select; a bigger general-purpose size; and the size the default floors select.
+ 
+ @returns the flavor bodies the stand-in answers a region's list with
+
+ @example
+ ```ts
+ jsonAnswer([...catalogueFlavors()])
+ ```
+ */
+function catalogueFlavors() {
+  return [
+    flavorAnswer({
+      disk: 25,
+      id: SMALLEST_FLAVOR_ID,
+      name: 'd2-2',
+      ram: 2,
+      vcpus: 1,
+    },),
+    flavorAnswer({
+      disk: 50,
+      id: FITTING_FLAVOR_ID,
+      name: FITTING_FLAVOR,
+      ram: ASKED_MEMORY_GIB,
+      vcpus: ASKED_VCPUS,
+    },),
+    flavorAnswer({
+      disk: 50,
+      id: 'flavor-b3',
+      name: 'b3-8',
+      ram: 8,
+      vcpus: ASKED_VCPUS,
+    },),
+    flavorAnswer({
+      disk: 50,
+      id: DEFAULT_FLOORS_FLAVOR_ID,
+      name: DEFAULT_FLOORS_FLAVOR,
+      ram: 8,
+      vcpus: 4,
+    },),
+  ];
+}
+
+/**
+ More virtual CPUs than any size the stand-in catalogue has, so the sized walk has
+ nothing to take and refuses.
+ */
+const ASKED_VCPUS_BEYOND_EVERY_SIZE = Math.max(
+  ...catalogueFlavors()
+    .map(function flavorVcpus(flavor,) {
+      return flavor.vcpus;
+    },),
+) + 1;
 
 /**
  Stand-in for one run: it holds the machine its create made, so the listing a
@@ -128,29 +196,7 @@ function runStandIn(): StandIn {
       return jsonAnswer(regionAnswer(),);
     }
     if (route === `GET ${cloudPath('/flavor',)}?region=bhs5`) {
-      return jsonAnswer([
-        flavorAnswer({
-          disk: 25,
-          id: SMALLEST_FLAVOR_ID,
-          name: 'd2-2',
-          ram: 2,
-          vcpus: 1,
-        },),
-        flavorAnswer({
-          disk: 50,
-          id: FITTING_FLAVOR_ID,
-          name: FITTING_FLAVOR,
-          ram: ASKED_MEMORY_GIB,
-          vcpus: ASKED_VCPUS,
-        },),
-        flavorAnswer({
-          disk: 50,
-          id: 'flavor-b3',
-          name: 'b3-8',
-          ram: 8,
-          vcpus: ASKED_VCPUS,
-        },),
-      ],);
+      return jsonAnswer([...catalogueFlavors(),],);
     }
     if (route === `GET ${cloudPath('/image',)}?region=bhs5`) {
       return jsonAnswer([imageAnswer({},),],);
@@ -303,6 +349,59 @@ await describe({
       },
     },),
     it({
+      name: `a run that writes neither number makes ${DEFAULT_FLOORS_FLAVOR} and says the floors are the default's`,
+      fn: async ctx => {
+        await using env = await installEnv();
+        using standIn = runStandIn();
+        /**
+         Everything written to a console method or to standard error while the run
+         is in flight, which is where a size line reaches a person.
+         */
+        const info = ctx.sinon.stub(console, 'info',);
+        const log = ctx.sinon.stub(console, 'log',);
+        const warn = ctx.sinon.stub(console, 'warn',);
+        const error = ctx.sinon.stub(console, 'error',);
+        const stderr = ctx.sinon.stub(process.stderr, 'write',);
+        stderr.returns(true,);
+
+        await ovhRun({ command: GUEST_COMMAND, },);
+
+        /**
+         The create request the run made, which carries the size it took.
+         */
+        const [created,] = matching({
+          calls: standIn.calls,
+          method: 'POST',
+          path: cloudPath('/instance',),
+        },);
+        if (created === undefined) {
+          throw new Error('expected one create call',);
+        }
+        // A run that writes neither number is given the default floors, so the
+        // one-vCPU size is not what it makes.
+        expect((created.body as { readonly flavorId: string; }).flavorId,).toBe(DEFAULT_FLOORS_FLAVOR_ID,);
+
+        /**
+         Everything the run printed.
+         */
+        const printed = printedText([
+          info,
+          log,
+          warn,
+          error,
+          stderr,
+        ],);
+        expect(printed,).toContain('the default\'s floors of at least 4 vCPUs and at least 8 GiB of memory',);
+        expect(printed,).toContain('the caller wrote no number',);
+        // The machine the run made is the only one the guest's command ran in.
+        const calls = await sshCalls({ dir: env.dir, },);
+        const [execCall,] = calls.filter(function carriesCommand(call,) {
+          return call.at(-1,) === GUEST_COMMAND;
+        },);
+        expect(execCall?.at(-2,),).toBe('ubuntu@192.0.2.10',);
+      },
+    },),
+    it({
       name: 'a run naming a source machine and a floor is refused before anything is read',
       fn: async () => {
         await using _env = await installEnv();
@@ -327,6 +426,34 @@ await describe({
         expect(message,).toContain('at least 2 vCPUs',);
         expect(message,).toContain('keeps');
         expect(standIn.calls,).toHaveLength(0,);
+      },
+    },),
+    it({
+      name: 'a run that no size fits refuses with the one way a run can name a size',
+      fn: async () => {
+        await using _env = await installEnv();
+        using standIn = runStandIn();
+        const caught = await errorFrom({
+          run: () => ovhRun({
+            command: GUEST_COMMAND,
+            vcpus: ASKED_VCPUS_BEYOND_EVERY_SIZE,
+          },),
+        },);
+        /**
+         What the refusal says: `run` parses no option that names a size, so the
+         variable is the only way it offers.
+         */
+        const message = caughtValueText(caught,);
+        expect(message,).toContain('MVM_OVH_FLAVOR',);
+        expect(message,).not.toContain('--server-type',);
+        // The refusal comes from the size walk, so no machine was ever created.
+        expect(
+          matching({
+            calls: standIn.calls,
+            method: 'POST',
+            path: cloudPath('/instance',),
+          },).length,
+        ).toBe(0,);
       },
     },),
   ],

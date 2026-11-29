@@ -251,8 +251,8 @@ fn an_outdated_driver_and_a_cold_cache_are_missing() {
     );
 }
 
-/// A refusal whose message carries no `error` line is quoted by its first line,
-/// and one with no output at all says cargo said nothing;
+/// A refusal whose message carries no `error` line is quoted whole,
+/// and one with no output at all says so;
 /// neither names a crate the cache lacks,
 /// so both are checks that could not be made.
 #[test]
@@ -264,13 +264,12 @@ fn a_probe_failure_without_an_error_line_quotes_what_there_is() {
     let DriverState::Unknown(reason) = plain.state() else {
         panic!("a failure that names no missing crate is no skip");
     };
-    assert!(reason.ends_with(": plain words"), "{reason}");
-    assert!(!reason.contains("more"), "{reason}");
+    assert!(reason.ends_with("fetch:\nplain words\nmore"), "{reason}");
     let silent: Machine = Machine::new(&[("metadata.dylint-driver-probe.status", "101")]);
     let DriverState::Unknown(none) = silent.state() else {
         panic!("a silent failure is no skip");
     };
-    assert!(none.ends_with(": none"), "{none}");
+    assert!(none.ends_with(":\nnone"), "{none}");
 }
 
 /// A missing driver with a cold cache is missing,
@@ -457,6 +456,10 @@ fn a_toolchain_rustup_reports_as_not_installed_is_a_missing_prerequisite() {
         panic!("a toolchain the directory selects and the machine lacks is a skip");
     };
     assert!(
+        uninstalled.contains("`rustup show active-toolchain` failed (exit status: 1)"),
+        "the skip names the command that said it: {uninstalled}"
+    );
+    assert!(
         uninstalled.contains("`rustup toolchain install` in lib-fixture"),
         "{uninstalled}"
     );
@@ -471,6 +474,50 @@ fn a_toolchain_rustup_reports_as_not_installed_is_a_missing_prerequisite() {
             "show|show active-toolchain| RUSTUP_AUTO_INSTALL=0"
         )],
         "the probe tells rustup not to install the toolchain it names"
+    );
+}
+
+/// A directory override that is not installed carries the same rustup phrase a toolchain file does,
+/// and the advice may not claim a toolchain file names that toolchain.
+/// The answer is built the way rustup 1.29.3 builds it
+/// (`src/toolchain.rs`,
+/// `ActiveSource::OverrideDb`,
+/// whose sentence holds `specifies an uninstalled toolchain`).
+#[test]
+fn a_directory_override_that_is_not_installed_is_a_missing_prerequisite() {
+    let machine: Machine = Machine::new(&COLD);
+    let refused: Scenario = scenario(&[
+        ("show.status", "1"),
+        (
+            "show.stderr",
+            "error: override toolchain 'never-installed' is not installed: the directory override for '/w/lib-fixture' specifies an uninstalled toolchain\n",
+        ),
+    ]);
+    let site: DriverSite = DriverSite {
+        rustup: refused.cargo.clone(),
+        ..machine.site()
+    };
+    let DriverState::Missing(reason) = driver_state(
+        &machine.cargo.cargo,
+        &site,
+        &machine.library.path,
+        LIBRARY_NAME,
+        NEEDED,
+        "WARM",
+    ) else {
+        panic!("a directory override naming no installed toolchain is a missing prerequisite");
+    };
+    assert!(
+        reason.contains("`rustup override set` does"),
+        "the other source of the same phrase is named: {reason}"
+    );
+    assert!(
+        !reason.contains("its own toolchain file names"),
+        "a directory override has no toolchain file: {reason}"
+    );
+    assert!(
+        reason.contains("`rustup toolchain install` in lib-fixture"),
+        "{reason}"
     );
 }
 
@@ -551,6 +598,46 @@ fn the_default_toolchain_that_is_not_installed_is_a_missing_prerequisite() {
     assert!(
         !reason.contains("its own toolchain file names"),
         "the default case has no toolchain file that names it: {reason}"
+    );
+}
+
+/// A default that names a linked custom toolchain is not installable,
+/// and rustup builds the same default phrase for it
+/// (`src/config.rs`,
+/// `ensure_active_toolchain`'s `Toolchain::with_source` call,
+/// whose refusal is the phrase above),
+/// so the advice names the link and a new default beside the install.
+#[test]
+fn a_default_naming_a_linked_custom_toolchain_offers_the_link_and_a_new_default() {
+    let machine: Machine = Machine::new(&COLD);
+    let refused: Scenario = scenario(&[
+        ("show.status", "1"),
+        (
+            "show.stderr",
+            "error: override toolchain 'my-linked-toolchain' is not installed: the default toolchain does not describe an installed toolchain\n",
+        ),
+    ]);
+    let site: DriverSite = DriverSite {
+        rustup: refused.cargo.clone(),
+        ..machine.site()
+    };
+    let DriverState::Missing(reason) = driver_state(
+        &machine.cargo.cargo,
+        &site,
+        &machine.library.path,
+        LIBRARY_NAME,
+        NEEDED,
+        "WARM",
+    ) else {
+        panic!("an uninstalled default toolchain is a missing prerequisite");
+    };
+    assert!(
+        reason.contains("`rustup toolchain link <name> <toolchain directory>`"),
+        "the link is offered beside the install: {reason}"
+    );
+    assert!(
+        reason.contains("`rustup default <toolchain>`"),
+        "another default is offered: {reason}"
     );
 }
 
