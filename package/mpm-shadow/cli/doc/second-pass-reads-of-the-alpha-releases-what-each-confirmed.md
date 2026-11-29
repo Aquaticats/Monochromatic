@@ -2989,6 +2989,13 @@ and a row whose `os` excludes this machine's family names no install here,
 which is the question the decoded lock asks before it installs anything.
 The away directory became F1's unknown lock,
 so it keeps what its lock might name.
+The `os` filter was written too strictly at first and the many-worktree fixture caught it:
+the lock of `e7e3be50ab` spells `"os": null` on every row,
+and a reader that refused `null` made every worktree on an older commit unreadable.
+An absent `os` and a `null` one are the same thing now,
+and a string where the list belongs is still refused.
+Control:
+`a_row_whose_os_is_null_names_its_install`.
 Controls:
 `a_uv_tool_another_lock_spells_with_a_capital_is_named`
 and `a_row_for_another_operating_system_names_no_install_here`.
@@ -3098,7 +3105,11 @@ and nothing is removed.
 This round's build ends 0 in all three,
 keeps both installs,
 prints one line per install naming the locked worktree and the remedy,
-says `and 3 more locks could not be read`,
+says `and 2 more locks could not be read`
+(three locks could not be read:
+the mid-merge one it names,
+one whose directory is gone and locked,
+and one that is away and prunable),
 and `list`'s summary counts the two installs as kept because a lock could not be read.
 The record and both managers still hold what they held.
 The transcript itself is scratch and expires;

@@ -2517,6 +2517,36 @@ fn a_uv_tool_another_lock_spells_with_a_capital_is_named() {
 }
 
 #[test]
+fn a_row_whose_os_is_null_names_its_install() {
+    // F4's other half, and the one the many-worktree fixture caught: the lock of `e7e3be50ab` writes
+    // `"os": null` on every row, and a reader that refused it would make every worktree on an older commit
+    // unreadable, which is the state the raw reader exists to read.
+    let text: &str = r#"{"schemaVersion":1,"tools":{"npm:foo":{"request":"npm:foo@1.0.0","version":"1.0.0","route":"mpm-pnpm","bins":["foo"],"os":null}}}"#;
+    let read = super::manager_installs::names_in_lock(
+        text,
+        &std::path::PathBuf::from("/x/toolchain.lock.json"),
+        Host::current().family,
+    )
+    .expect("a null `os` is the older locks' spelling for every family");
+    assert_eq!(
+        read.installs,
+        vec![(Manager::Pnpm, "foo".to_string())],
+        "the install is named"
+    );
+    // A string where the list belongs is refused rather than read as one family.
+    let wrong: &str = r#"{"schemaVersion":1,"tools":{"npm:foo":{"request":"npm:foo@1.0.0","version":"1.0.0","route":"mpm-pnpm","os":"linux"}}}"#;
+    assert!(
+        super::manager_installs::names_in_lock(
+            wrong,
+            &std::path::PathBuf::from("/x/toolchain.lock.json"),
+            Host::current().family
+        )
+        .is_err(),
+        "a text this release cannot read as a family list is refused"
+    );
+}
+
+#[test]
 fn a_row_for_another_operating_system_names_no_install_here() {
     // F4: the decoded lock skips a row whose `os` excludes this machine, so the raw reader has to skip it too;
     // otherwise the install stays for ever on the word of a row that would never be installed here.

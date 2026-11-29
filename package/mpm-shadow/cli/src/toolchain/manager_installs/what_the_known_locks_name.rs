@@ -453,7 +453,18 @@ fn the_os_the_row_names(
     id: &str,
     row: &Map<String, Value>,
 ) -> Result<Option<Vec<OsFamily>>, ToolchainError> {
-    let Some(declared) = row.get("os") else {
+    // What: an `os` of `null`, or no `os` at all, is the spelling this repository's older locks use for
+    //  "every family".
+    // Why: the raw reader exists to read a lock of an older shape that this release's decoder refuses, so a
+    //  spelling only the older locks carry must be read, never refused: the lock of `e7e3be50ab` writes
+    //  `"os": null` on every row, and refusing it would make every worktree on an older commit unreadable.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const declared = row.os;
+    // if (declared === undefined || declared === null) return undefined;
+    // ```
+    let Some(declared) = row.get("os").filter(|value| return !value.is_null()) else {
         return Ok(None);
     };
     let Some(names) = declared.as_array() else {
