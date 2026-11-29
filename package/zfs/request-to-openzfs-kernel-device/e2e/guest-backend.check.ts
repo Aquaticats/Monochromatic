@@ -98,6 +98,21 @@ const RECIPE_TEXT = readFileSync(
   'utf8',
 );
 
+/** The task that starts this recipe, read once, so the words a person's run is given are what the claim below is about. */
+const PACKAGE_MISE_TOML = readFileSync(
+  join(
+    import.meta.dirname,
+    '..',
+    'mise.toml',
+  ),
+  'utf8',
+);
+
+hold(
+  'the task that starts this recipe names the backend its command runs with, so no run of it relies on a default',
+  /^run = "env MVM_BACKEND=[a-z]+ node e2e\/run-fixture\.ts"$/m.test(PACKAGE_MISE_TOML,),
+);
+
 hold(
   'mvm still resolves a flag word before the variable and the variable before the default',
   registry.includes('const candidate = ((raw === undefined) || (raw === \'\'))',),
