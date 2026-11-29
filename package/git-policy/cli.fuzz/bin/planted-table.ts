@@ -64,9 +64,13 @@ export const plants: readonly Plant[] = [
   {
     name: 'a separated global value is not consumed',
     file: 'package/git-policy/cli/src/native/invocation/global_arguments.rs',
+    // `is_value = true;` alone occurs twice in this file: here in `global_scan`, where the value a separated option takes
+    // must not be read as a command, and in `directory_changes`, which skips a `-C` value. The `continue;` beside it is
+    // what makes the plant unique, and it was measured on 2026-11-29: planted in `directory_changes` instead, every
+    // generator control still passes, which is why the needle names this site.
     edits: [{
-      from: 'is_value = true;',
-      to: 'is_value = false;'
+      from: 'is_value = true;\n            continue;',
+      to: 'is_value = false;\n            continue;'
     }],
   },
   {

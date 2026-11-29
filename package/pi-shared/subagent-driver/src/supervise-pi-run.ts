@@ -70,6 +70,8 @@ import {
   writeSummary,
 } from './write-summary.ts';
 import {
+  noteSocketProblemOfTheTemporaryFolder,
+  scratchRootOf,
   temporaryFolderOfTheRun,
   variablesNamingTemporaryFolder,
 } from './temporary-folder-of-a-run.ts';
@@ -156,13 +158,15 @@ export async function supervisePiRun(
   // for nothing.
   await refuseWhenTheFolderHoldsAnEarlierAttempt({ runFolder: options.runFolder, },);
   /**
-   The folder this run's Pi writes its temporary files in, made after the check above: that check refuses a run folder holding any
-   entry at all, so a folder made before it would refuse every run of its own.
+   The folder this run's Pi writes its temporary files in, and the short path the programs it starts are handed for it, made after
+   the check above: that check refuses a run folder holding any entry at all, so a folder made before it would refuse every run of
+   its own. The short path is made inside the folder every run's scratch lives in, because a unix socket a program binds under that
+   path has to have room for the program's own folders and name.
    */
-  /**
-   The folder this run's Pi writes its temporary files in.
-   */
-  const temporaryFolder = await temporaryFolderOfTheRun({ runFolder: options.runFolder, },);
+  const temporary = await temporaryFolderOfTheRun({
+    runFolder: options.runFolder,
+    scratchRoot: scratchRootOf({ environment, },),
+  },);
   /**
    The wall limit in milliseconds, which is what every deadline and timer is computed from.
    */
@@ -230,6 +234,13 @@ export async function supervisePiRun(
       },
     },
   },);
+  // A path this run's programs are handed that a socket cannot be bound under still starts the run, because everything but a
+  // program keeping a socket under its temporary folder works there: the feed says so, so a browser that fails is read against a
+  // reason already on it rather than hunted for.
+  noteSocketProblemOfTheTemporaryFolder({
+    note: record.note,
+    temporary,
+  },);
   /**
    What Pi is started with, and the words that load the extension refusing a change of the main checkout: the run's own
    environment with every credential-named variable removed, its temporary folder, and the folders its guard holds. The feed says
@@ -238,7 +249,7 @@ export async function supervisePiRun(
    */
   const started = await environmentOfARun({
     environment,
-    temporaryFolder,
+    temporaryFolder: temporary.shortFolder,
     workingFolder: options.workingFolder,
     folder: import.meta.dirname,
     note: record.note,

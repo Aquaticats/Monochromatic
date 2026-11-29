@@ -721,12 +721,78 @@ Not taken:
 a preview flag on `create` and `run`,
 which stays available.
 
-### Decision 7 stays open
+### Decision 7 was open when these two were taken
 
 What a create without the numbers gets is a spend choice,
 and it is the owner's.
-It is asked once the list command exists,
-so that each option is shown with the machine and the price the built program prints for it.
-The proposal's own figures for it predate two changes:
-every machine is a flexible instance where its size has a twin,
-and the guest rounds name `b3-8-flex`.
+It was asked once the list command existed,
+so that each option was shown with the machine and the price the built program prints for it:
+section "A create without the numbers gets 4 vCPUs and 8 GiB" of this record.
+
+## A create without the numbers gets 4 vCPUs and 8 GiB: "One default: 4 and 8 (Recommended)"
+
+Recorded 2026-11-28T21:31:52-05:00.
+
+### What the built program printed
+
+`mvm sizes`,
+merged as `bb2ee9dd5f`,
+reads and makes nothing.
+Run against OVHcloud's catalogue on 2026-11-28,
+with no numbers it answered that a create takes `d2-2`:
+1 vCPU,
+2000 MiB of memory,
+25 GB of disk,
+0.02102 CAD per hour,
+with no flexible twin listed for it.
+With `--vcpus 4 --memory 8` it answered that 32 sizes fit and that a create takes `d2-8`:
+4 vCPUs,
+8000 MiB of memory,
+50 GB of disk,
+0.06392 CAD per hour,
+with no flexible twin listed for it either;
+the next three were `c3-8-flex` at 0.162085,
+`b3-16-flex` at 0.179685 and `b2-15-flex` at 0.21912 CAD per hour.
+Each hour counts the instance,
+its public IPv4 address and its local storage,
+excluding tax.
+
+The same evening a round's create with no numbers took `d2-2` by mistake,
+which cannot hold the wrapper's build,
+and the round destroyed it.
+
+### The answer
+
+The owner was asked what a create gets when the caller writes no `--vcpus` and no `--memory`,
+the same for `mvm run` and the MCP tools,
+ranked one default everywhere,
+then no default on a cloud,
+then today's defaults,
+and answered:
+
+> How:
+> a create with neither number is given the floors 4 vCPUs and 8 GiB on every backend,
+> for create,
+> run and the MCP tools,
+> and the backend's own order picks among the sizes that fit
+> (on OVHcloud today d2-8,
+> 0.06392 CAD per hour,
+> no flexible twin listed).
+> Changes for good:
+> a numberless cloud create costs about three times the smallest size's hour,
+> also for a one-line run that needs none of it.
+> Gives up:
+> the cheapest possible machine by omission;
+> a caller who wants it writes --vcpus 1.
+> Hetzner's price for it was not read
+> (no call to Hetzner is allowed).
+
+### What the answer leaves undecided
+
+- What the default costs on Hetzner,
+  which nothing has read.
+- Whether the local backend's own default,
+  4 vCPUs and 8,192 MiB,
+  becomes the same floors read through one place or stays its own constant;
+  the two give the same guest.
+- Whether a caller who writes one number of the two gets the other from the default.

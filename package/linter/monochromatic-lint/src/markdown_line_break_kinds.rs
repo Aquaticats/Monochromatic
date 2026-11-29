@@ -58,8 +58,12 @@ const DASHES: [&str; 3] = ["--", "\u{2014}", "\u{2013}"];
 ///  after the quote markers its container writes and the spacing around it.
 /// Why:
 ///  A quotation's `>` is syntax and not a word,
-///  so a continuation line of a block quote is classed by the prose a reader sees,
-///  which is how the survey classed its `5,602` quoted next lines.
+///  so the survey that counted these breaks classed a quoted line by the prose a reader sees,
+///  which is how its `5,602` quoted next lines were counted.
+///  This crate reads a line the same way,
+///  although a continuation line inside a block quote never reaches a kind at all:
+///  the shipped join's block guard refuses it first,
+///  so nothing this function answers decides a finding for one.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -90,6 +94,36 @@ pub(crate) fn prose(line: &str) -> &str {
 /// ```
 fn opens_parenthesis(text: &str) -> bool {
     return text.starts_with('(');
+}
+
+/// The characters a line opens a span with,
+///  which the survey classes `inline-span` before it compares the line's first word:
+///  a code span,
+///  an emphasis,
+///  a strong emphasis,
+///  a strikethrough,
+///  a link or an image.
+const SPAN_OPENERS: [char; 6] = ['`', '*', '_', '~', '[', '!'];
+
+/// What:
+///  Whether the next line opens a span,
+///  the kind the owner did not permit and the class therefore reports.
+/// Why:
+///  The survey classes a line by the first of its kinds that matches,
+///  and `inline-span` comes before the listed words,
+///  so a line that opens a code span holding a listed word is a span and not a conjunction:
+///  `` `and` something `` is a break the record reports,
+///  and reading only the word would let a permitted kind silence a reported one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function opensSpan(text: string): boolean;
+/// ```
+fn opens_span(text: &str) -> bool {
+    let Some(first): Option<char> = text.chars().next() else {
+        return false;
+    };
+    return SPAN_OPENERS.contains(&first);
 }
 
 /// What:
@@ -134,14 +168,24 @@ fn opens_permitted_word(text: &str) -> bool {
 ///  Both permitted kinds are read from the line after the break alone,
 ///  and this answer says nothing about the line before it:
 ///  a break of a permitted kind and of a reported kind at once is reported,
-///  which the rule decides by asking `ends_in_a_reported_kind` first.
+///  which the rule decides by asking `ends_in_a_reported_kind` first,
+///  and the two kinds the line after the break can name are read in the survey's own order,
+///  so a span wins over a listed word that stands inside it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function permitted(nextLine: string): boolean;
+/// function permitted(nextLine: string): boolean {
+///   const text = prose(nextLine);
+///   if (opensSpan(text)) return false;
+///   return opensParenthesis(text) || opensPermittedWord(text);
+/// }
 /// ```
 pub(crate) fn permitted(next_line: &str) -> bool {
     let text: &str = prose(next_line);
+    // A line that opens a span is the reported kind whatever word stands inside the span.
+    if opens_span(text) {
+        return false;
+    }
     return opens_parenthesis(text) || opens_permitted_word(text);
 }
 

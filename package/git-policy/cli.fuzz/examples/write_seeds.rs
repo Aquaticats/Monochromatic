@@ -13,13 +13,15 @@
 //! for (const seed of SEEDS) writeFile(`seed/wrapper_controls/${seed.name}`, seed.bytes());
 //! ```
 
-/// The width of a mode, which is how many hex digits it takes.
+/// The width of a mode,
+/// which is how many hex digits it takes.
 use git_policy_cli_fuzz::controls::MODE_BYTES;
 /// The seeds and the one encoding of them.
 use git_policy_cli_fuzz::seeds::SEEDS;
 /// Writing the files beside this package.
 use std::fs;
-/// The package's own directory, whatever the working directory is.
+/// The package's own directory,
+/// whatever the working directory is.
 use std::path::{
     Path,
     PathBuf,

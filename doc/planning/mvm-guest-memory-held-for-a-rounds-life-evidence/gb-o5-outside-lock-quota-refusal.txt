@@ -1,6 +1,6 @@
 # The create OVHcloud refused for the project's memory quota, 2026-11-28T22:33:48Z
 #
-# A b3-8-flex machine was asked for when the project held four machines of 8000 MiB, and OVHcloud answered
+# A b3-8-flex machine was asked for when the project held five machines of 8000 MiB, and OVHcloud answered
 # with the quota itself. It is kept because the project's 44000 MiB bound is what held this round's second
 # measurement back, and because the refusal names the numbers. No machine was made, so nothing was billed.
 

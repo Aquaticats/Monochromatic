@@ -20,29 +20,36 @@
  @module
  */
 
+import { tagged, } from '@monochromatic-dev/logger-core/ts';
+
 import {
-  describeSizeRequest,
   isEmptySizeRequest,
-  NoSizeFitsError,
   type SizeRequest,
 } from '../size-request.ts';
 import { listServerTypes, } from './api-resources.ts';
+import {
+  isCurrent,
+  refusalFor,
+  typesThatFit,
+} from './server-type-fit.ts';
+import {
+  hourlyPriceOfType,
+  NOT_OFFERED,
+  priceCurrency,
+} from './server-type-price.ts';
 import type { HetznerServerType, } from './types.ts';
 
-//region Helpers
-
 /**
- Sentinel hourly price meaning "not offered in the requested locations"; any
- real price compares lower.
- */
-const NOT_OFFERED = Number.POSITIVE_INFINITY;
+ Logger root for mvm after removing the package log shim.
 
-/**
- The `cpu_type` a general-purpose plan carries: virtual CPUs shared with other
- machines. A plan sold with dedicated cores is a different product, so mvm never
- picks one without being told its name.
+ @example
+ ```ts
+ const rl = tagged({ tag: someFunction.name, l, },);
+ ```
  */
-const SHARED_CPU_TYPE = 'shared';
+const l = tagged({ tag: 'mvm', },);
+
+//region Names
 
 /**
  How a caller names a server type outright, on the command line and in the
@@ -58,73 +65,105 @@ type PricedServerCandidate = {
   readonly price: number;
 };
 
-/**
- Whether a server type is current (not deprecated). Hetzner sends `null` for
- current types and an object for deprecated ones.
- 
- @param type - server type to inspect
- 
- @returns whether the type is not deprecated
- 
- @example
- ```ts
- isCurrent({ name: 'cx23', architecture: 'x86', deprecation: null, prices: [] }); // true
- ```
- */
-function isCurrent(type: HetznerServerType,): boolean {
-  /**
-   Deprecation marker, typed `unknown` so the null/undefined check is legal.
-   */
-  const dep = type.deprecation;
-  return (dep === undefined) || (dep === null);
-}
-
-/**
- Lowest hourly price of a server type across the requested locations, or
- {@link NOT_OFFERED} when it is offered in none of them.
- 
- @param locations - location codes to consider
- 
- @param type - server type whose prices are scanned
- 
- @returns lowest hourly gross price, or {@link NOT_OFFERED}
- 
- @example
- ```ts
- minHourlyPrice({ type, locations: ['fsn1', 'nbg1'] }); // 0.008
- ```
- */
-function minHourlyPrice(
-  {
-    locations,
-    type,
-  }: {
-    readonly locations: readonly string[];
-    readonly type: HetznerServerType;
-  },
-): number {
-  return type.prices
-    .reduce(
-    function cheaper(
-      best,
-      price,
-    ) {
-      /**
-       This location's hourly price, only when the location is in scope.
-       */
-      const here = locations.includes(price.location,)
-        ? Number(price.price_hourly
-          .gross,)
-        : NOT_OFFERED;
-      return (here < best) ? here : best;
-    },
-    NOT_OFFERED,
-    );
-}
-
-//endregion Helpers
+//endregion Names
 
 //region Resolution
+
+/**
+ Resolves the cheapest non-deprecated server type offered in the given
+ locations, optionally constrained to one CPU architecture, and answers with the
+ record so a caller can say what it holds.
+ 
+ @param architecture - required CPU architecture (e.g. `arm`), or any when omitted
+ 
+ @param locations - location codes the type must be offered in
+ 
+ @param types - server types to choose from, read from Hetzner when omitted
+ 
+ @returns the cheapest matching server type
+ 
+ @throws Error when no non-deprecated type matches in the given locations
+ 
+ @example
+ ```ts
+ const type = await cheapestType({ locations: ['fsn1', 'nbg1', 'hel1'] });
+ type.name; // 'cx23'
+ ```
+ */
+export async function cheapestType(
+  {
+    architecture,
+    locations,
+    types,
+  }: {
+    readonly architecture?: string;
+    readonly locations: readonly string[];
+    readonly types?: readonly HetznerServerType[];
+  },
+): Promise<HetznerServerType> {
+  /**
+   Types to choose from, read from Hetzner only when the caller did not hand a list.
+   */
+  const all = types ?? (await listServerTypes());
+  /**
+   Non-deprecated, architecture-matching types paired with their cheapest
+   in-location price, keeping only those offered in a requested location.
+   */
+  const priced = all
+    .filter(function current(type,) {
+      return isCurrent(type,);
+    },)
+    .filter(function archMatches(type,) {
+      return (architecture === undefined) || (type.architecture === architecture);
+    },)
+    .map(function withPrice(type,): PricedServerCandidate {
+      return {
+        name: type.name,
+        price: hourlyPriceOfType({
+          locations,
+          type,
+        },),
+      };
+    },)
+    .filter(function offered(candidate,) {
+      return candidate.price < NOT_OFFERED;
+    },);
+  /**
+   Head and tail of the candidate list; head seeds the cheapest-wins reduce.
+   */
+  const [first, ...others] = priced;
+  if (first === undefined) {
+    throw new Error(
+      `no non-deprecated Hetzner server type${
+        architecture === undefined ? '' : ` (${architecture})`
+      } offered in: ${locations.join(', ',)}`,
+    );
+  }
+  /**
+   The cheapest candidate's name, which is the one this walk keeps.
+   */
+  const cheapest = others.reduce(
+    function pickCheaper(
+      best,
+      candidate,
+    ) {
+      return (candidate.price < best.price) ? candidate : best;
+    },
+    first,
+  );
+  /**
+   The record of that type, so a caller can say what it holds.
+   */
+  const record = all.find(function named(type,) {
+    return type.name === cheapest.name;
+  },);
+  if (record === undefined) {
+    throw new Error(
+      `the server type ${cheapest.name} was priced but is not in the list it was read from, which this build does not expect`,
+    );
+  }
+  return record;
+}
 
 /**
  Resolves the cheapest non-deprecated server type offered in the given
@@ -153,50 +192,10 @@ export async function resolveCheapestServerType(
     readonly locations: readonly string[];
   },
 ): Promise<string> {
-  /**
-   Non-deprecated, architecture-matching types paired with their cheapest
-   in-location price, keeping only those offered in a requested location.
-   */
-  const priced = (await listServerTypes())
-    .filter(function current(type,) {
-      return isCurrent(type,);
-    },)
-    .filter(function archMatches(type,) {
-      return (architecture === undefined) || (type.architecture === architecture);
-    },)
-    .map(function withPrice(type,): PricedServerCandidate {
-      return {
-        name: type.name,
-        price: minHourlyPrice({
-          locations,
-          type,
-        },),
-      };
-    },)
-    .filter(function offered(candidate,) {
-      return candidate.price < NOT_OFFERED;
-    },);
-  /**
-   Head and tail of the candidate list; head seeds the cheapest-wins reduce.
-   */
-  const [first, ...others] = priced;
-  if (first === undefined) {
-    throw new Error(
-      `no non-deprecated Hetzner server type${
-        architecture === undefined ? '' : ` (${architecture})`
-      } offered in: ${locations.join(', ',)}`,
-    );
-  }
-  return others.reduce(
-    function pickCheaper(
-      best,
-      candidate,
-    ) {
-      return (candidate.price < best.price) ? candidate : best;
-    },
-    first,
-  )
-    .name;
+  return (await cheapestType({
+    locations,
+    ...((architecture === undefined) ? {} : { architecture, }),
+  },)).name;
 }
 
 //endregion Resolution
@@ -204,91 +203,12 @@ export async function resolveCheapestServerType(
 //region Sizes a request may use
 
 /**
- Whether a server type is offered in at least one of the requested locations.
- 
- @param locations - location codes to consider
- 
- @param type - server type whose prices are scanned
- 
- @returns whether any requested location appears among its prices
- 
- @example
- ```ts
- offeredIn({ locations: ['fsn1'], type }); // true
- ```
- */
-function offeredIn({
-  locations,
-  type,
-}: {
-  readonly locations: readonly string[];
-  readonly type: HetznerServerType;
-},): boolean {
-  return type.prices
-    .some(function pricedIn(price,) {
-      return locations.includes(price.location,);
-    },);
-}
-
-/**
- Orders server types smallest first: cores, then memory, then disk, then name.
- Pure, and used by both the choice and the refusal.
- 
- @param types - types to order
- 
- @returns a new array in ascending size order
- 
- @example
- ```ts
- orderServerTypes({ types }); // [cx23, cx33, ...]
- ```
- */
-export function orderServerTypes({
-  types,
-}: {
-  readonly types: readonly HetznerServerType[];
-},): readonly HetznerServerType[] {
-  return types.toSorted(function bySize(
-    left,
-    right,
-  ) {
-    if (left.cores !== right.cores) {
-      return left.cores - right.cores;
-    }
-    if (left.memory !== right.memory) {
-      return left.memory - right.memory;
-    }
-    if (left.disk !== right.disk) {
-      return left.disk - right.disk;
-    }
-    return left.name
-      .localeCompare(right.name,);
-  },);
-}
-
-/**
- Describes one server type as a person reads it in a report or a refusal.
- 
- @param type - server type to describe
- 
- @returns its name with its cores, memory and disk
- 
- @example
- ```ts
- describeServerType(type); // 'cx23 (2 cores, 4 GB of memory, 40 GB of disk)'
- ```
- */
-export function describeServerType(type: HetznerServerType,): string {
-  return `${type.name} (${String(type.cores,)} cores, ${String(type.memory,)} GB of memory, ${String(type.disk,)} GB of disk)`;
-}
-
-/**
  Resolves the smallest server type that meets a size request.
  
  A candidate is a type that is not deprecated, is offered in one of the requested
  locations, is sold with shared virtual CPUs, and has at least the asked cores and
  memory. The smallest such candidate wins, by cores, then memory, then disk, then
- name.
+ name, which is the first of {@link typesThatFit}.
  
  @param locations - location codes the type must be offered in
  
@@ -321,47 +241,29 @@ export async function resolveServerType({
    */
   const all = types ?? (await listServerTypes());
   /**
-   Current types the requested locations offer, before the CPU kind is consulted.
+   The smallest type that meets both floors, in the order a create tries them.
    */
-  const current = all.filter(function usable(type,) {
-    return isCurrent(type,) && offeredIn({
-      locations,
-      type,
-    },);
+  const [smallest,] = typesThatFit({
+    locations,
+    request,
+    types: all,
   },);
-  /**
-   Of those, the ones sold with shared virtual CPUs.
-   */
-  const shared = current.filter(function sharedCpu(type,) {
-    return type.cpu_type === SHARED_CPU_TYPE;
-  },);
-  /**
-   The ones that meet both floors, smallest first.
-   */
-  const fitting = orderServerTypes({
-    types: shared.filter(function meetsFloors(type,) {
-      return ((request.vcpus === undefined) || (type.cores >= request.vcpus))
-        && ((request.memoryGiB === undefined) || (type.memory >= request.memoryGiB));
-    },),
-  },);
-  /**
-   Smallest candidate that meets the request.
-   */
-  const [smallest,] = fitting;
   if (smallest !== undefined) {
     return smallest;
   }
   /**
-   Largest type the locations could have offered, which a refusal names.
+   The account's currency, which a refused create pays nothing for reading and
+   which lets the refusal price the sizes it names.
    */
-  const largest = orderServerTypes({ types: shared, },)
-    .at(-1,);
-  throw new NoSizeFitsError({
-    asked: describeSizeRequest({ request, },),
-    largest: (largest === undefined) ? '' : describeServerType(largest,),
-    leftOut: current.length - shared.length,
-    overrideOptions: HETZNER_OVERRIDE_OPTIONS,
-    place: `in ${locations.join(', ',)} on Hetzner`,
+  const currency = await priceCurrency({ rl: tagged({
+    tag: resolveServerType.name,
+    l,
+  },), },);
+  throw refusalFor({
+    currency,
+    locations,
+    request,
+    types: all,
   },);
 }
 
@@ -370,19 +272,19 @@ export async function resolveServerType({
 //region Choosing the type a create provisions
 
 /**
- Server type a create provisions, with the record the size walk chose when it
- chose one.
+ Server type a create provisions, with the record the walk chose when it chose
+ one.
  */
 export type ChosenServerType = {
+  /**
+   The record of the type to provision, when the walk read one from the list, or
+   {@link NOT_SIZED} when a person named the type outright.
+   */
+  readonly record: HetznerServerType | typeof NOT_SIZED;
   /**
    Type slug to provision.
    */
   readonly serverTypeName: string;
-  /**
-   The record the size walk chose, or {@link NOT_SIZED} when the create named a
-   type outright or asked for no floors.
-   */
-  readonly sized: HetznerServerType | typeof NOT_SIZED;
 };
 
 /**
@@ -424,14 +326,18 @@ export async function chooseServerTypeName({
 },): Promise<ChosenServerType> {
   if (explicitType !== '') {
     return {
+      record: NOT_SIZED,
       serverTypeName: explicitType,
-      sized: NOT_SIZED,
     };
   }
   if (isEmptySizeRequest({ request, },)) {
+    /**
+     Cheapest type the locations offer, with the record that says what it holds.
+     */
+    const cheapest = await cheapestType({ locations, },);
     return {
-      serverTypeName: await resolveCheapestServerType({ locations, },),
-      sized: NOT_SIZED,
+      record: cheapest,
+      serverTypeName: cheapest.name,
     };
   }
   /**
@@ -442,8 +348,8 @@ export async function chooseServerTypeName({
     request,
   },);
   return {
+    record: sized,
     serverTypeName: sized.name,
-    sized,
   };
 }
 

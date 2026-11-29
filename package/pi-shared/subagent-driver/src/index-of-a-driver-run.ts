@@ -60,6 +60,42 @@ export {
   type TemporaryFolderVariables,
   variablesNamingTemporaryFolder,
 } from './temporary-folder-of-a-run.ts';
+export {
+  ShortPathNotMadeError,
+  shortPathToTheTemporaryFolderOfARun,
+  TEMPORARY_FOLDER_LINK_KEY_CHARACTERS,
+  TEMPORARY_FOLDER_LINKS_MODE,
+  TEMPORARY_FOLDER_LINKS_NAME,
+  temporaryFolderLinkNameOf,
+} from './short-path-to-the-temporary-folder-of-a-run.ts';
+export {
+  noteSocketProblemOfTheTemporaryFolder,
+  scratchRootOf,
+} from './temporary-folder-of-a-run.ts';
+
+/**
+ The sockets a test binds: at one path, at a browser's depth under a folder a run is handed, and at the longest path the platform
+ answers for. Exported so a test asks the platform rather than the code under test.
+
+ @internal
+ */
+export {
+  type BindAnswer,
+  bindsABrowsersSocketUnder,
+  bindsSocketAt,
+  pathWithLength,
+  platformSocketPathLimit,
+} from './socket-binding-for-tests.ts';
+
+/**
+ The socket a browser binds under the folder a run's temporary files are given, which the driver answers for before it starts Pi.
+
+ @internal
+ */
+export {
+  bindsATemporaryFolderSocket,
+  browserSocketPathUnder,
+} from './socket-under-the-temporary-folder-of-a-run.ts';
 export { endingLineOf, } from './the-line-a-driver-ends-with.ts';
 export { watchUntilEnded, } from './watch-pi-run.ts';
 export type { WatchRequest, } from './watch-request.ts';

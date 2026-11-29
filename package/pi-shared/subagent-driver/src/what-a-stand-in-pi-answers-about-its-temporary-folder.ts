@@ -6,12 +6,15 @@
  the driver had made the folder before it started Pi. The path is a folder inside a test's disposable run folder and never a value
  the stand-in was handed: no credential of any environment reaches these lines.
 
+ The answer follows a link, because the path the driver hands is a link that stands for the folder (`temporary-folder-of-a-run.ts`):
+ a link to a folder is that folder being there, and reading the entry itself would answer "no" for every run of this driver.
+
  @module
  */
 
 import {
   appendFile,
-  lstat,
+  stat,
 } from 'node:fs/promises';
 // oxlint-disable-next-line no-restricted-syntax/no-system-tmpdir -- a stand-in reads the folder its own process was given, which is what a test asks it about; nothing of this package is written there.
 import { tmpdir, } from 'node:os';
@@ -23,11 +26,11 @@ import { errorCodeOf, } from './error-code-of.ts';
 const NOT_THERE = 'ENOENT';
 
 /**
- Says whether the folder this process's `os.tmpdir()` names was there when the process began.
+ Says whether the folder this process's `os.tmpdir()` names was there when the process began, following a link to it.
 
  @param folder - the folder to ask about
 
- @returns `yes` when it is a folder, `no` when it is not there or is something else
+ @returns `yes` when it leads to a folder, `no` when nothing is there or it leads to something else
 
  @throws the error the look gave, when it was not a missing path
 
@@ -38,7 +41,7 @@ const NOT_THERE = 'ENOENT';
  */
 async function wasThere({ folder, }: { readonly folder: string },): Promise<'yes' | 'no'> {
   try {
-    return (await lstat(folder,)).isDirectory() ? 'yes' : 'no';
+    return (await stat(folder,)).isDirectory() ? 'yes' : 'no';
   }
   catch (error) {
     if (errorCodeOf(error,) === NOT_THERE) {

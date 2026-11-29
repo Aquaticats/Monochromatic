@@ -94,6 +94,10 @@ mod config_pin;
 pub mod configuration;
 /// Internal fixed-registry rule-option validation.
 mod configuration_rules;
+/// The work counts the crate's cost controls read,
+///  carried by a test build alone.
+#[cfg(test)]
+mod counted_work;
 /// Internal typed JSONL findings shared by rule execution and processor mapping.
 #[doc(hidden)]
 pub mod diagnostic;
@@ -281,6 +285,8 @@ mod markdown_line_break_kinds;
 /// Internal link normalization checks.
 #[doc(hidden)]
 pub mod markdown_links;
+/// One paragraph's inline nodes folded once into the byte ranges its words stand in.
+mod markdown_paragraph_prose;
 /// Measured incumbent lexical-boundary conformance fixtures.
 #[cfg(test)]
 mod markdown_parity_tests;

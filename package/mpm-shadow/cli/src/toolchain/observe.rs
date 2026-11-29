@@ -98,13 +98,29 @@ pub fn declared_package_name(declaration: &Declaration) -> String {
     if let Some(package_id) = &declaration.package_id {
         return package_id.clone();
     }
-    return match declaration.request.origin() {
-        Origin::Npm(name)
-        | Origin::Cargo(name)
-        | Origin::Pipx(name)
+    return the_name_a_row_installs(&declaration.id, &declaration.request.origin());
+}
+
+/// What:
+/// The package a lock row installs,
+/// from the two parts a lock's text carries without being decoded:
+/// the row's id and its request.
+/// Why:
+/// A lock of another worktree may have been written by an older release whose entries this crate's decoder refuses,
+/// and a reader that read such a lock as naming nothing would let a deletion take what it protects;
+/// so the raw reader asks the same question here instead of a second rule of its own.
+///
+pub fn the_name_a_row_installs(
+    id: &str,
+    origin: &Origin,
+) -> String {
+    return match origin {
+        Origin::Cargo(name)
         | Origin::Conda(name)
-        | Origin::GoModule(name) => name,
-        _ => declaration.id.clone(),
+        | Origin::GoModule(name)
+        | Origin::Npm(name)
+        | Origin::Pipx(name) => name.clone(),
+        _ => id.to_string(),
     };
 }
 
