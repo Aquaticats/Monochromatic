@@ -897,10 +897,24 @@ fn note_of_an_unseen_character(
         );
     }
     let outside: usize = count - inside;
-    let take_out: &str = if outside == 1 {
-        "take out the one outside the folder's name, and write a whitespace character where it stood if it stood where one belongs"
+    // What: the edit every character outside the folder's name needs, counted when there is more than one.
+    // Why: the sentence splices this in through `{take_out}`,
+    // so the count must be a formatted string: a plain literal would print the placeholder.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const takeOut = outside === 1
+    //   ? "take out the one outside the folder's name, ..."
+    //   : `take out the ${outside} outside the folder's name, ...`;
+    // ```
+    let take_out: String = if outside == 1 {
+        String::from(
+            "take out the one outside the folder's name, and write a whitespace character where it stood if it stood where one belongs",
+        )
     } else {
-        "take out the {outside} outside the folder's name, and write a whitespace character where one stood if it stood where one belongs"
+        format!(
+            "take out the {outside} outside the folder's name, and write a whitespace character where one stood if it stood where one belongs"
+        )
     };
     // What: which characters the rename takes out, said as a group so the clause never points at `that character` after a count.
     // Why: a sentence whose `that character` follows `2 more characters` reads as the wrong one of them.

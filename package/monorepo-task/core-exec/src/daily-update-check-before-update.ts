@@ -6,6 +6,7 @@
  */
 
 import { CHECK_PASS_DEADLINE_MS, } from './daily-update-check-bounds.ts';
+import { FILE_NOT_THERE, } from './daily-update-file-absence.ts';
 import { runChecks, } from './daily-update-check-run.ts';
 import { checksFromTaskNames, } from './daily-update-package-check-discovery.ts';
 import type {
@@ -30,7 +31,8 @@ type ExternalFile = {
 };
 
 /**
- Reads the text of files outside the repository; a file that cannot be read counts as empty.
+ Reads the text of files outside the repository; a file that is not there counts as empty, and so does one that exists
+ and cannot be read.
 
  @param effects - the outside world
 
@@ -56,9 +58,20 @@ export async function readExternal({
    */
   const entries = await Promise.all(paths.map(async function readOne(path,): Promise<ExternalFile> {
     try {
+      /**
+       The file's text, or that nothing is at the path.
+       */
+      const text = await effects.readText(path,);
+      if (text === FILE_NOT_THERE) {
+        effects.log(`a file outside the repository is not there, so it counts as empty: ${path}`,);
+        return {
+          path,
+          text: '',
+        };
+      }
       return {
         path,
-        text: await effects.readText(path,),
+        text,
       };
     }
     catch (error) {

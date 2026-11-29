@@ -2,11 +2,15 @@
 //!  Controls of the record a removal leaves for a worktree it kept:
 //!  the words the person reads,
 //!  that they are read once,
-//!  and that nothing is removed before they are out.
+//!  that nothing is removed before they are out,
+//!  and that a second removal of one worktree reads the record that stands instead of writing over it.
 //! Why:
 //!   The worktree a service keeps stays in the repository with no command of the merge left to say so,
 //!  so the record is the only statement a person gets,
 //!  and a record read twice or never is either noise or silence.
+//!  A removal of one worktree runs more than once
+//!  (a later merge hands the same worktree over again),
+//!  and a statement a person has not read yet is not something a second removal may replace.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -17,12 +21,14 @@ use super::{
     kept_notice_directory,
     kept_worktree_notices,
     record_kept_worktree,
+    record_name,
 };
 use crate::push_failure_notice_shown_then_removed::Notice;
 use crate::test_support::{
     fixture,
     remove,
     shown_notices,
+    the_same_object,
 };
 use std::path::{
     Path,
@@ -41,6 +47,73 @@ use std::path::{
 /// ```
 fn shown(common_dir: &Path) -> Vec<String> {
     return shown_notices(kept_worktree_notices(common_dir));
+}
+
+/// The branch every record of these controls names.
+const BRANCH: &str = "refs/heads/topic";
+
+/// The reason one record of these controls gives,
+/// which is this program's own sentence for a worktree a lock keeps.
+const A_LOCK_KEEPS_IT: &str = "it is locked, and a lock is a promise to keep it";
+
+/// The reason that says something the one above does not,
+/// copied from the refusal the source gives for a worktree nothing proves this program made
+/// (`worktree_remove_hand_over_service_removal.rs`,
+/// the `added_by_the_wrapper` refusal).
+const NOTHING_PROVES_THIS_PROGRAM_MADE_IT: &str =
+    "nothing records that this program made it, so the files Git ignores in it may be yours";
+
+/// What:
+///  The bytes of the record this program writes for `worktree`,
+///  made by the writer in a fixture of its own.
+/// Why:
+///   A control that planted a record by hand would assert on a text it wrote itself,
+///  and a record's grammar belongs to the program:
+///  this is the text the writer makes for those three facts.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const bytes = theRecordTheProgramWrites('a-name', worktree, why); // Buffer
+/// ```
+fn the_record_the_program_writes(
+    name: &str,
+    worktree: &Path,
+    why: &str,
+) -> Vec<u8> {
+    let root: PathBuf = fixture(name);
+    record_kept_worktree(root.as_path(), worktree, BRANCH, why)
+        .expect("the record of a worktree a removal kept");
+    let written: PathBuf = kept_notice_directory(root.as_path()).join(record_name(worktree));
+    let text: Vec<u8> = std::fs::read(written.as_path()).expect("the record's own bytes");
+    remove(root.as_path());
+    return text;
+}
+
+/// What:
+///  Make the publish that runs next on this thread meet `seam` between its staging file and the publish.
+/// Why:
+///  The records' publish is exclusive,
+///  so the one seam another writer's record can appear in is the one between the staging file and the publish
+///  (`private_storage`'s `AFTER_THE_STAGING_FILE_IS_WRITTEN`),
+///  which the next writer meets as the very `File exists` this program reports,
+///  and the same seam is where a disk that is full ends a write.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// afterTheStagingFileIsWritten = seam;
+/// ```
+fn arm_the_seam(seam: impl Fn() -> std::io::Result<()> + 'static) {
+    crate::private_storage::AFTER_THE_STAGING_FILE_IS_WRITTEN.with(|hook| {
+        *hook.borrow_mut() = Some(Box::new(seam));
+    });
+}
+
+/// Take the seam above away again,
+/// so no later write of this thread meets it.
+fn take_the_seam_away() {
+    crate::private_storage::AFTER_THE_STAGING_FILE_IS_WRITTEN.with(|hook| {
+        *hook.borrow_mut() = None;
+    });
 }
 
 /// What:
@@ -222,4 +295,271 @@ fn a_record_whose_line_the_stream_could_not_take_stays_for_the_next_command() {
             remove(root.as_path());
         },
     );
+}
+
+/// What:
+///  A removal of a worktree whose record already says what it would say finishes,
+///  and the record that stands is the one a person has not read yet.
+/// Why:
+///  The same worktree is handed over on every merge whose branch landed,
+///  and the service keeps it again with the same words:
+///  one fact stated twice is one statement,
+///  and a write over it would replace a record nobody has read
+///  (issue 6686:
+///  a removal stopped over the `File exists` an existing record answered the publish with).
+#[test]
+fn a_record_that_already_says_what_this_removal_would_say_is_left_as_it_is() {
+    let root: PathBuf = fixture("kept-notice-same-words");
+    let worktree: PathBuf = root.join("topic");
+    record_kept_worktree(root.as_path(), worktree.as_path(), BRANCH, A_LOCK_KEEPS_IT)
+        .expect("the record of a worktree a removal kept");
+    let written: PathBuf =
+        kept_notice_directory(root.as_path()).join(record_name(worktree.as_path()));
+    // A second name of the record: the object that stands there now stays reachable, so a write over it makes a second
+    //  object rather than handing the same number out again.
+    let also_named: PathBuf = root.join("the-record-as-it-was");
+    std::fs::hard_link(written.as_path(), also_named.as_path())
+        .expect("a second name for the record");
+    record_kept_worktree(root.as_path(), worktree.as_path(), BRANCH, A_LOCK_KEEPS_IT)
+        .expect("the same three facts twice are one record already written");
+    assert!(
+        the_same_object(written.as_path(), also_named.as_path()),
+        "the record that already said it was not written over: {}",
+        written.display()
+    );
+    let texts: Vec<String> = shown(root.as_path());
+    assert_eq!(texts.len(), 1, "one record, one line: {texts:?}");
+    assert!(
+        texts[0].contains(A_LOCK_KEEPS_IT),
+        "and it says why: {texts:?}"
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  A record that says something else is refused with both statements,
+///  and the record that stands is untouched.
+/// Why:
+///  The words a person has not read yet are the whole of what a decision about that worktree rests on,
+///  so a removal whose reason changed says both rather than replacing them,
+///  and the caller's line names why nothing was written.
+#[test]
+fn a_record_that_says_something_else_is_refused_and_both_statements_are_named() {
+    let root: PathBuf = fixture("kept-notice-other-words");
+    let worktree: PathBuf = root.join("topic");
+    record_kept_worktree(root.as_path(), worktree.as_path(), BRANCH, A_LOCK_KEEPS_IT)
+        .expect("the record of a worktree a removal kept");
+    let written: PathBuf =
+        kept_notice_directory(root.as_path()).join(record_name(worktree.as_path()));
+    let before: Vec<u8> = std::fs::read(written.as_path()).expect("the record's bytes");
+    let refused: String = record_kept_worktree(
+        root.as_path(),
+        worktree.as_path(),
+        BRANCH,
+        NOTHING_PROVES_THIS_PROGRAM_MADE_IT,
+    )
+    .expect_err("a record that says something else is not written over");
+    assert!(
+        refused.contains(A_LOCK_KEEPS_IT),
+        "the refusal names the record that stands: {refused}"
+    );
+    assert!(
+        refused.contains(NOTHING_PROVES_THIS_PROGRAM_MADE_IT),
+        "and the words this removal would have recorded: {refused}"
+    );
+    assert_eq!(
+        std::fs::read(written.as_path()).expect("the record's bytes"),
+        before,
+        "the record that was there is unchanged"
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  A record another writer published while this one was staging is read,
+///  and the same words twice are one statement.
+/// Why:
+///  This is the failure the report of 2026-11-28 met:
+///  a removal whose record already exists stopped with `File exists (os error 17)` and left the worktree in place,
+///  although the statement it could not write was the one already standing there.
+#[test]
+fn a_record_another_writer_published_meanwhile_is_read_rather_than_fought_with() {
+    let worktree: PathBuf = fixture("kept-notice-during-write").join("topic");
+    let theirs: Vec<u8> = the_record_the_program_writes(
+        "kept-notice-during-write-before",
+        worktree.as_path(),
+        A_LOCK_KEEPS_IT,
+    );
+    let landing: PathBuf = fixture("kept-notice-during-write-landing");
+    let landed: PathBuf =
+        kept_notice_directory(landing.as_path()).join(record_name(worktree.as_path()));
+    let at: PathBuf = landed.clone();
+    let found: Vec<u8> = theirs.clone();
+    arm_the_seam(move || {
+        std::fs::write(at.as_path(), found.as_slice())?;
+        return Ok(());
+    });
+    let answered: Result<(), String> = record_kept_worktree(
+        landing.as_path(),
+        worktree.as_path(),
+        BRANCH,
+        A_LOCK_KEEPS_IT,
+    );
+    take_the_seam_away();
+    answered.expect("a record that says what this one would say is the statement already made");
+    assert_eq!(
+        std::fs::read(landed.as_path()).expect("the record the other writer made"),
+        theirs,
+        "the words that stand are the other writer's own, written whole"
+    );
+    remove(landing.as_path());
+}
+
+/// What:
+///  A record another writer published meanwhile with other words is refused,
+///  and the refusal names both.
+/// Why:
+///  The two statements are about one worktree and say different things,
+///  so neither may go unread:
+///  the record that stands is left as it is and the caller reads why nothing was written.
+#[test]
+fn a_record_another_writer_published_meanwhile_with_other_words_is_refused_and_both_are_named() {
+    let worktree: PathBuf = fixture("kept-notice-during-write-other").join("topic");
+    let theirs: Vec<u8> = the_record_the_program_writes(
+        "kept-notice-during-write-other-before",
+        worktree.as_path(),
+        NOTHING_PROVES_THIS_PROGRAM_MADE_IT,
+    );
+    let landing: PathBuf = fixture("kept-notice-during-write-other-landing");
+    let landed: PathBuf =
+        kept_notice_directory(landing.as_path()).join(record_name(worktree.as_path()));
+    let at: PathBuf = landed.clone();
+    let found: Vec<u8> = theirs.clone();
+    arm_the_seam(move || {
+        std::fs::write(at.as_path(), found.as_slice())?;
+        return Ok(());
+    });
+    let answered: Result<(), String> = record_kept_worktree(
+        landing.as_path(),
+        worktree.as_path(),
+        BRANCH,
+        A_LOCK_KEEPS_IT,
+    );
+    take_the_seam_away();
+    let refused: String =
+        answered.expect_err("a record that says something else is not written over");
+    assert!(
+        refused.contains(NOTHING_PROVES_THIS_PROGRAM_MADE_IT),
+        "the refusal names the record that stands: {refused}"
+    );
+    assert!(
+        refused.contains(A_LOCK_KEEPS_IT),
+        "and the words this removal would have recorded: {refused}"
+    );
+    assert_eq!(
+        std::fs::read(landed.as_path()).expect("the record the other writer made"),
+        theirs,
+        "the record that stands is unchanged"
+    );
+    remove(landing.as_path());
+}
+
+/// What:
+///  A file another program left at the record's name is neither written over nor removed,
+///  and the refusal names it and the words this removal would have written.
+/// Why:
+///  The name is in a folder a person can see,
+///  and a write that replaced whatever stood there would destroy a statement that is not this program's.
+#[test]
+fn a_file_that_is_no_record_of_this_program_is_not_written_over() {
+    let root: PathBuf = fixture("kept-notice-foreign-at-the-name");
+    let worktree: PathBuf = root.join("topic");
+    let directory: PathBuf = kept_notice_directory(root.as_path());
+    std::fs::create_dir_all(directory.as_path()).expect("the notice folder");
+    let written: PathBuf = directory.join(record_name(worktree.as_path()));
+    std::fs::write(written.as_path(), b"a note of another program\n")
+        .expect("a file of another program's");
+    let refused: String =
+        record_kept_worktree(root.as_path(), worktree.as_path(), BRANCH, A_LOCK_KEEPS_IT)
+            .expect_err("a file that is no record of this program's is not written over");
+    assert!(
+        refused.contains(written.display().to_string().as_str()),
+        "the refusal names the file that stands there: {refused}"
+    );
+    assert!(
+        refused.contains(A_LOCK_KEEPS_IT),
+        "and the words this removal would have recorded: {refused}"
+    );
+    assert_eq!(
+        std::fs::read(written.as_path()).expect("the file of another program's"),
+        b"a note of another program\n",
+        "and nothing of it is removed"
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  A record's name that cannot be read as a record is left as it is,
+///  and the refusal names it and the words this removal would have written.
+/// Why:
+///  Opening a named pipe for reading waits for a writer that may never come,
+///  so the look a refused write makes has to answer at once (issue 6415),
+///  and a name it cannot read is a name it does not write over.
+#[test]
+fn a_name_that_cannot_be_read_as_a_record_is_left_as_it_is() {
+    let root: PathBuf = fixture("kept-notice-unreadable-at-the-name");
+    let worktree: PathBuf = root.join("topic");
+    let directory: PathBuf = kept_notice_directory(root.as_path());
+    std::fs::create_dir_all(directory.as_path()).expect("the notice folder");
+    let written: PathBuf = directory.join(record_name(worktree.as_path()));
+    crate::subvolume_sync_attrs::make_fifo(written.as_path(), 0o600)
+        .expect("a named pipe where a notice goes");
+    let inside: PathBuf = worktree.clone();
+    let refused: String = crate::test_support::finished_within(move || {
+        return record_kept_worktree(root.as_path(), inside.as_path(), BRANCH, A_LOCK_KEEPS_IT);
+    })
+    .expect("a name that cannot be read answers at once")
+    .expect_err("a name that cannot be read as a record is not written over");
+    assert!(
+        refused.contains(written.display().to_string().as_str()),
+        "the refusal names what stands there: {refused}"
+    );
+    assert!(
+        refused.contains(A_LOCK_KEEPS_IT),
+        "and the words this removal would have recorded: {refused}"
+    );
+    assert!(
+        crate::plain_file::read_plain_text(written.as_path()).is_err(),
+        "the pipe is still a pipe, and nothing was written at its name"
+    );
+}
+
+/// What:
+///  A write that fails for a reason other than a name already taken says what the system said.
+/// Why:
+///  A full disk is the write that leaves no record at all,
+///  and the words the system answers are what tells a caller that,
+///  apart from a record that already stands at the name.
+#[test]
+fn a_write_that_fails_for_another_reason_says_what_the_system_said() {
+    let root: PathBuf = fixture("kept-notice-write-refused");
+    let worktree: PathBuf = root.join("topic");
+    arm_the_seam(|| {
+        return Err(std::io::Error::other("the disk filled"));
+    });
+    let answered: Result<(), String> =
+        record_kept_worktree(root.as_path(), worktree.as_path(), BRANCH, A_LOCK_KEEPS_IT);
+    take_the_seam_away();
+    let refused: String = answered.expect_err("a write that failed is no record written");
+    assert!(
+        refused.contains("the disk filled"),
+        "the refusal says what the system answered: {refused}"
+    );
+    assert!(
+        !kept_notice_directory(root.as_path())
+            .join(record_name(worktree.as_path()))
+            .exists(),
+        "and no record stands at the name"
+    );
+    remove(root.as_path());
 }

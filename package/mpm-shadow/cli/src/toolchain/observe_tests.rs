@@ -489,17 +489,27 @@ fn a_go_tool_is_read_from_an_older_version_that_still_holds_its_executable() {
 }
 
 #[test]
-fn the_android_sdk_is_present_when_its_command_line_tools_directory_exists() {
+fn the_android_sdk_is_present_when_its_command_line_tools_and_every_declared_program_are_there() {
     let rig = Rig::new();
     let tool = rig.lock.tool("android-sdk").expect("tool").clone();
     assert_eq!(observe_tool(&rig.context(), &tool), None);
-    fs::create_dir_all(
-        tool_install_dir(&rig.scope.toolchain_root, "android-sdk", "23.0")
-            .expect("a plain name")
-            .join("cmdline-tools")
-            .join("23.0"),
-    )
-    .expect("make");
+    let sdk =
+        tool_install_dir(&rig.scope.toolchain_root, "android-sdk", "23.0").expect("a plain name");
+    fs::create_dir_all(sdk.join("cmdline-tools").join("23.0"))
+        .expect("make the command-line tools' directory");
+    assert_eq!(
+        observe_tool(&rig.context(), &tool),
+        None,
+        "the command-line tools are unpacked before `android sdk install` runs the packages, so the directory alone \
+         proves nothing: the declared programs are what the plan asks an install to expose"
+    );
+    write_executable(
+        &sdk.join("cmdline-tools")
+            .join("23.0")
+            .join("bin")
+            .join("sdkmanager"),
+    );
+    write_executable(&sdk.join("platform-tools").join("adb"));
     assert_eq!(
         observe_tool(&rig.context(), &tool),
         Some("23.0".to_string())

@@ -129,8 +129,10 @@ impl PinRefusal {
             PinRefusal::Missing {
                 path,
             } => format!(
-                "the `user-cache` pin is not at {}. Nothing was created or bound, because a bind made before the cache dataset mounts lands on the home underlay. Ways forward: run the one-time setup that records the pin, then run the removal again.",
-                path.display()
+                "the `user-cache` pin is not at {}. Nothing was created or bound, because a bind made before the cache dataset mounts lands on the home underlay. No release ships the one-time setup that records this pin, so a removal on a pool refuses here until a person records one: as root, before the removal, write that file as one JSON object holding `version` `{}`, `kind` `{}`, the dataset's own name as `source`, the mount root's inode as `root-inode`, and that mount's device as `device`, at mode `0644`, owned by root, then run the removal again. Step 19's setup is the command that would write it, and no release ships one.",
+                path.display(),
+                PIN_VERSION,
+                PIN_KIND
             ),
             PinRefusal::Unreadable {
                 path,
@@ -336,3 +338,8 @@ pub fn write_pin(
         };
     });
 }
+
+/// Controls stay out of the release executable.
+#[cfg(test)]
+#[path = "user_cache_pin_record_tests.rs"]
+mod tests;

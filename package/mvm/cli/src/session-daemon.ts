@@ -235,6 +235,9 @@ function startArguments({
     `--unit=${SESSION_DAEMON_UNIT}`,
     // Removes the unit when the daemon exits, so the fixed name is free for the next start.
     '--collect',
+    // Keeps the manager from reading a `${NAME}`, a whole `$NAME` or a `$$` in the daemon command or its arguments; a daemon
+    // path holding a dollar then reaches virsh's daemon as it was written.
+    '--expand-environment=no',
     `--property=MemoryMax=${memoryMax}`,
     // `continue`: a guest the kernel kills for the cap must not stop the daemon and every other guest.
     '--property=OOMPolicy=continue',

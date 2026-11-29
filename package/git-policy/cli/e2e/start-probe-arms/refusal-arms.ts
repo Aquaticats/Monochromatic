@@ -58,7 +58,7 @@ export async function gateSkip({
     lines: [
       'rm -f $REC',
       'sort /proc/self/mountinfo | sed "s/^[0-9]* //" > /root/skip-table-before.txt',
-      'systemd-run --unit=git-worktree-probe-skip-test --quiet --wait --collect --pipe --property=InaccessiblePaths=/dev/zfs $H start-probe > /root/skip-run.log 2>&1; echo "SKIP exit=$?"',
+      'systemd-run --unit=git-worktree-probe-skip-test --quiet --wait --collect --expand-environment=no --pipe --property=InaccessiblePaths=/dev/zfs $H start-probe > /root/skip-run.log 2>&1; echo "SKIP exit=$?"',
       'cat /root/skip-run.log',
       'cat $REC',
       'if grep -q "^verdict skipped" $REC && grep -q "^skip-reason device" $REC; then echo "SKIP gate-refusal-skipped"; else echo "SKIP gate-refusal-not-skipped"; exit 1; fi',

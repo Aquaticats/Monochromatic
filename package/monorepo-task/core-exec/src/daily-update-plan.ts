@@ -7,6 +7,8 @@
  @module
  */
 
+import { dirname, } from 'node:path';
+
 /**
  Milliseconds in one second.
  */
@@ -119,6 +121,21 @@ export type UpdateGroup = {
    Absolute paths outside the repository that the group changes and restores on failure but never commits.
    */
   readonly externalFiles: readonly string[];
+  /**
+   The external file whose absence means this machine has nothing for the group to do, and the one line the run says
+   when it is absent. Such a group runs no step and reports `unchanged`; its absence is not a failure, because a machine
+   that never had the toolchain the group maintains owes it nothing.
+   */
+  readonly absentMeansNothingToDo?: {
+    /**
+     Absolute path of the file whose absence says there is nothing to do here.
+     */
+    readonly path: string;
+    /**
+     One line for the journal, naming the missing file and what makes one.
+     */
+    readonly line: string;
+  };
   /**
    Steps in the order they run.
    */
@@ -281,6 +298,30 @@ const NO_FILES: PathSelector = {
 };
 
 /**
+ File name of the machine-global plan, beside the lock in the same scope folder (`scope.rs`, `global_scope`: both files
+ are joined onto the profile's `monochromatic-dev/toolchain`).
+ */
+const GLOBAL_PLAN_FILE_NAME = 'toolchain.plan.jsonc';
+
+/**
+ The one line the run says on a machine whose global plan is not there.
+
+ @param globalPlanPath - absolute path of the missing plan
+
+ @returns the line, without a newline
+
+ @example
+ ```ts
+ noGlobalPlanLine('/home/x/.config/monochromatic-dev/toolchain/toolchain.plan.jsonc',);
+ ```
+ */
+export function noGlobalPlanLine(globalPlanPath: string,): string {
+  return `machine-global toolchain: no plan at ${globalPlanPath}, so this machine has no machine-global toolchain to `
+    + 'update and nothing was changed; a plan is written there by hand or seeded from the tools an older install left, '
+    + 'and mpm-shadow only adds tools to a plan that already exists';
+}
+
+/**
  Builds the groups for a machine whose global toolchain lock sits at a path.
 
  @param globalLockPath - absolute path of the machine-global `toolchain.lock.json`
@@ -297,6 +338,10 @@ export function dailyUpdateGroups({
 }: {
   readonly globalLockPath: string;
 },): readonly UpdateGroup[] {
+  /**
+   Absolute path of the machine-global plan, beside its lock.
+   */
+  const globalPlanPath = `${dirname(globalLockPath,)}/${GLOBAL_PLAN_FILE_NAME}`;
   return [
     {
       name: 'repository toolchain',
@@ -332,6 +377,10 @@ export function dailyUpdateGroups({
       commitSubject: '',
       owns: NO_FILES,
       externalFiles: [globalLockPath,],
+      absentMeansNothingToDo: {
+        path: globalPlanPath,
+        line: noGlobalPlanLine(globalPlanPath,),
+      },
       steps: [
         {
           name: 'update and install the machine-global toolchain',

@@ -415,6 +415,20 @@ So a scope that runs `cargo build`,
 `cargo test` or `cargo nextest` takes a `TasksMax` of at least 1,024 on this machine,
 and a failure that names a thread or a process that could not be created is read as the cap first.
 
+### A build folder older than a day is rebuilt from cold
+
+Recorded 2026-11-28T19:22:56-05:00.
+From 2026-11-29T18:31:45-05:00 the account's daily cleanup deletes every file under `~/.cargo/build` that was not
+rewritten in 24 hours,
+by the owner's answer of 2026-11-28
+(`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
+"The 24-hour cleanup of cargo's build folder is allowed its lock").
+The dataset keeps no access times,
+so a build that is read every day and rewritten never is deleted too.
+A worktree whose last build is older than a day therefore compiles from cold:
+that is expected and is no defect to report,
+and a timing that sets a cold build against a warm one says which each was.
+
 ## What another program prints
 
 - A constant,
