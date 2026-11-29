@@ -538,6 +538,79 @@ The trees the answer covers measure 25.57 GiB (root),
 So the answer stands for the copy,
 and no partition of the old drive is formatted before the owner is asked again with that fact.
 
+#### That fact was wrong, and the copy shows what is true
+
+Corrected 2026-11-28T22:56:22-05:00.
+The paragraph before this heading is withdrawn and is kept as it was written.
+
+Live home on the old drive did not hold about 6 GiB.
+It held about 1.3 TiB,
+in the folder `home/user`,
+and the copy took all of it.
+The 6 GiB was the answer of `du` run as root,
+which this machine's AppArmor profile for `du` refused the capability to enter a folder whose mode lets only its owner in.
+`du` printed 0 for that folder and one "Permission denied" line,
+and the commands that measured kept only the sizes
+(`doc/troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md`,
+the batch of 2026-11-28T22:56:22-05:00).
+
+What the copy did,
+from its own log,
+which stood in this session's scratch and expires:
+
+- The old drive was mounted read-only at 2026-11-28T16:00:31-05:00 inside the copy's own mount namespace,
+  with 1803 GiB free on the 860.
+- `rsync` ended with status 0 for root at 16:06:56,
+  for var at 16:15:51 and for home at 19:16:15.
+  For home it counted 9,515,576 regular files and a total size of 1,414,009,972,487 bytes;
+  only home's `.snapshots` folder was left out.
+- The second pass,
+  which compares checksums and writes nothing,
+  found 0 entries differing in root (19:30:46),
+  in var (19:43:48) and in home (22:44:48).
+  That pass's own exit status was not kept,
+  because its output went through a count;
+  what stands for it is that the log holds no error line of `rsync`,
+  that the audit log holds no refusal of `rsync` between the mount and the end,
+  and that the pass over home ran for three hours and one minute,
+  the time of a read of both copies
+  (checked 2026-11-28T23:01:03-05:00).
+- The old drive was unmounted at 22:45:19 and the run ended with status 0,
+  with 773 GiB free on the 860.
+
+Measured on the 860 after the profile was widened,
+read-only,
+between 22:48:51 and 22:54:50:
+root holds 26 GiB of disk blocks,
+var 50,
+`home/linuxbrew` 6 and `home/user` 1304
+(1288 GiB of apparent bytes);
+a count of regular files under the copy's home answers 9,515,576,
+the number `rsync` counted.
+The copy is at `/var/mnt/encrypted/old-nvme-live-files-2026-11-28/`.
+
+So what a format of the old drive destroys is the history:
+the 27 read-only snapshots of home,
+with the older versions of files and the files deleted since each was taken.
+Two small partitions of the old drive were never part of the question and are not copied:
+a 100 MiB FAT partition and a 2 GiB ext4 partition,
+by their sizes and types the old system's boot files.
+
+The old drive's partitions,
+by size and what stands on them now:
+100 MiB FAT;
+1 TiB and 689.1 GiB,
+each an encrypted member of a Btrfs file system,
+the one the copy was mounted from;
+2 GiB ext4;
+64 GiB,
+the zram writeback device this system uses;
+and 128 GiB,
+the swap partition this system uses.
+
+No partition of the old drive is formatted before the owner is asked again,
+with these facts in place of the withdrawn one.
+
 ### A typed memory number on a cloud: the provider's label, printed truly
 
 The question said a size OVHcloud lists with 4 holds 4000 MiB,
@@ -2316,3 +2389,26 @@ this paragraph first called them picks taken):
   with `cargo-zigbuild` targeting the guest's glibc,
   because `doc/decision/container-base-distro.md` decides the base and that route needs no exception to it,
   and the gate read found the time between the two images inside the spread of the runs.
+
+## The owner goes to sleep and asks for a shutdown when the work in flight has ended
+
+Recorded 2026-11-28T23:01:03-05:00.
+Typed by the owner at about 2026-11-28T22:57-05:00,
+while the session was working:
+
+> Let everything already in flight finish and shutdown the system whenever it's a good time for you.
+> I'm going to sleep.
+
+What follows,
+on the session's reading:
+no new round,
+reader,
+release,
+gate or install is started;
+each round that ends is read,
+merged and recorded;
+no question is put through the question tool,
+and what waits for the owner stands at the head of `doc/handover/questions-for-the-owner.md`;
+and the machine is powered off once nothing runs,
+no rented machine is alive,
+and `main` is pushed with the handover saying where everything stands.
