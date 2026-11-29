@@ -65,7 +65,7 @@ function addressOf(args) {
 const originalConnect = net.Socket.prototype.connect;
 net.Socket.prototype.connect = function probedConnect(...args) {
   const { host, port, path } = addressOf(args);
-  record({ kind: 'connect', host: host ?? null, port: port ?? null, path: path ?? null });
+  record({ kind: 'connect', host, port, path });
   if (typeof host === 'string' && !LOOPBACK.has(host)) {
     const error = new Error('probe refused connect to ' + host);
     error.code = 'ECONNREFUSED';
@@ -83,10 +83,28 @@ type Attempt = {
   readonly pid?: number;
   readonly kind: 'loaded' | 'fetch' | 'connect';
   readonly url?: string;
-  readonly host?: string | null;
-  readonly port?: number | null;
-  readonly path?: string | null;
+  readonly host?: string;
+  readonly port?: number;
+  readonly path?: string;
 };
+
+/**
+ Read a file the probe may never have written.
+
+ @param path - file the preload appends to
+
+ @returns the file's text, or an empty string when the probe wrote nothing
+ */
+async function readOptional(path: string,): Promise<string> {
+  try {
+    return await readFile(path, 'utf8',);
+  }
+  catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT')
+      return '';
+    throw error;
+  }
+}
 
 /**
  Read the attempts a child recorded.
@@ -96,15 +114,7 @@ type Attempt = {
  @returns one entry per recorded line, or an empty list for an absent file
  */
 async function readAttempts(recordPath: string,): Promise<Attempt[]> {
-  let text: string;
-  try {
-    text = await readFile(recordPath, 'utf8',);
-  }
-  catch (error) {
-    if ((error as NodeJS.ErrnoException).code === 'ENOENT')
-      return [];
-    throw error;
-  }
+  const text = await readOptional(recordPath,);
   return text.trim().split('\n',)
     .filter(function nonEmpty(line,) {
       return line !== '';
