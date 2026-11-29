@@ -36,6 +36,12 @@
 // image boots, and to the release a cloud guest answers with, printed before the build.
 // `create` refuses a name `mvm list` already reports, and `all` destroys only a
 // guest its own `create` returned, so no run removes another run's guest.
+// A create its bound kills, or one that fails after its provider was asked for a
+// machine, destroys that machine by the name it asked for, on the backend the run
+// resolved, and waits until a listing no longer shows it; when it cannot, the failure
+// names the machine, its backend, its state and the command that removes it
+// (`create-the-machine-step.ts`). The bound a create runs under is sized from the
+// creates this repository recorded and is not the one every other host command gets.
 // Every step writes one log per command under the log directory and prints it.
 
 import { spawnSync, } from 'node:child_process';
@@ -43,10 +49,21 @@ import { closeSync, mkdirSync, openSync, writeFileSync, } from 'node:fs';
 import { join, } from 'node:path';
 
 import {
+  CREATE_BOUNDS,
+  type CreateBounds,
+  createTheMachine,
+} from './create-the-machine-step.ts';
+import {
   type GuestBackend,
   refuseAStepThatNeedsAPowerCycle,
   resolveGuestBackend,
 } from './guest-backend.ts';
+import {
+  host,
+  hostCapture,
+  HOST_COMMAND_TIMEOUT_MS,
+  machinesListedIn,
+} from './host-commands.ts';
 import { loadTheBuiltModuleStep, } from './load-the-built-module-step.ts';
 import { loadTheTemplateModuleStep, } from './load-the-template-module-step.ts';
 
@@ -155,13 +172,6 @@ const RUST_TOOLCHAIN = '1.100.0';
  run used.
  */
 const NEXTEST_VERSION = '0.9.152';
-/**
- Milliseconds one host command may take:
- a create,
- a push,
- a pull or the tarball.
- */
-const HOST_COMMAND_TIMEOUT_MS = 120_000;
 /** Seconds one guest download may take before `curl` gives up. */
 const DOWNLOAD_TIMEOUT_SECONDS = 300;
 /** How often `curl` retries a download that failed mid-transfer. */
@@ -276,52 +286,6 @@ function shellQuote(script: string): string {
   return `'${script.replaceAll("'", `'\\''`)}'`;
 }
 
-/** One host command whose whole output goes to its own log. */
-interface HostCommand {
-  readonly options: Options;
-  readonly command: string;
-  readonly args: readonly string[];
-  readonly log: string;
-}
-
-/** Run one host command whose whole output goes to its own log. */
-function host({ options, command, args, log }: HostCommand): void {
-  const output = openSync(join(options.logDir, log), 'w', 0o600);
-  try {
-    const result = spawnSync(command, args, {
-      stdio: ['ignore', output, output],
-      timeout: HOST_COMMAND_TIMEOUT_MS,
-    });
-    if (result.error || result.status !== 0)
-      throw result.error ?? new Error(`${command} ${args.join(' ')} exited ${result.status}; see ${log}`);
-  } finally {
-    closeSync(output);
-  }
-}
-
-/** One host command whose standard output the recipe reads back. */
-interface HostCapture {
-  readonly options: Options;
-  readonly command: string;
-  readonly args: readonly string[];
-  readonly log: string;
-}
-
-/**
- Run one host command and return its standard output, its output kept in its own log.
- Throws what {@link host} throws, so a listing that failed is never read as no guest.
- */
-function hostCapture({ options, command, args, log }: HostCapture): string {
-  const result = spawnSync(command, args, {
-    encoding: 'utf8',
-    timeout: HOST_COMMAND_TIMEOUT_MS,
-  });
-  writeFileSync(join(options.logDir, log), `${result.stdout}${result.stderr}`, { mode: 0o600, });
-  if (result.error || result.status !== 0)
-    throw result.error ?? new Error(`${command} ${args.join(' ')} exited ${result.status}; see ${log}`);
-  return result.stdout;
-}
-
 /** One guest script, its log and the time it may take. */
 interface GuestScript {
   readonly options: Options;
@@ -411,72 +375,40 @@ function guestNames(options: Options): readonly string[] {
     args: [...options.backend.mvmArgumentWords, 'list'],
     log: 'mvm-list-before-create.log',
   });
-  const names: string[] = [];
-  for (const line of listing.split('\n')) {
-    // `mvm list` pads each name to a fixed column and follows it with the state,
-    // so the first whitespace-separated token is the whole name.
-    const [name = ''] = line.trim().split(' ');
-    if (name.length > 0)
-      names.push(name);
-  }
-  return names;
+  return machinesListedIn(listing)
+    .map(function nameOf(machine: { readonly name: string }): string {
+      return machine.name;
+    });
 }
 
 /**
- Make the folder the host's pushed files land in, on a backend that mounts none there.
+ Create the guest, refusing a name another run already holds, and leave no machine behind when it fails.
 
- A libvirt guest's folder is the virtiofs share `mvm create` mounts, so this runs nothing there. A guest `mvm` reaches
- over `ssh` has no share and its account cannot write outside its own home, so the folder is made once as root, owned by
- that account, and every script the recipe pushes names the same folder on either backend.
+ The step itself is `create-the-machine-step.ts`, which also holds the bound a create runs under and the removal of a
+ machine a failed create asked for.
 
  @param options - the run's options
 
- @throws Error naming the command and its status when the folder could not be made
- */
-function makeThePushedFolder(options: Options): void {
-  const command = options.backend.makesThePushedFolder;
-  if (command === undefined)
-    return;
-  host({
-    options,
-    command: 'mvm',
-    args: [
-      ...options.backend.mvmArgumentWords,
-      'exec',
-      options.name,
-      '--',
-      ...options.backend.rootWords,
-      ...command,
-    ],
-    log: 'mvm-shared-folder.log',
-  });
-}
+ @param bounds - the bounds the create and its removal run under, or {@link CREATE_BOUNDS} for the ones every run of
+ this recipe takes; a check names shorter ones so a removal on the shipped bounds is not held on this host
 
-/** Create the guest, refusing a name another run already holds. */
-function create(options: Options): void {
-  const held: readonly string[] = guestNames(options);
-  if (held.includes(options.name))
-    throw new Error(
-      `guest '${options.name}' already exists; pass another --name so this run destroys only the guest it creates`,
-    );
+ @throws Error naming the name a listing already holds, or the create's own failure beside what became of its machine
+ */
+function create(options: Options, bounds: CreateBounds = CREATE_BOUNDS,): void {
   /**
-   The image word `mvm create` is given: the run's own catalogue name, then its own template, then the backend's default.
-   A libvirt guest's `--image` names a custom template, which `prepare` then only asserts; a cloud backend's names a
-   catalogue image, which `prepare` still installs and builds against, so the two are separate options.
+   The image word `mvm create` is given: the run's own catalogue name, then its own template, then the backend's
+   default. A libvirt guest's `--image` names a custom template, which `prepare` then only asserts; a cloud
+   backend's names a catalogue image, which `prepare` still installs and builds against, so the two are separate
+   options.
    */
   const imageWord = options.guestImage ?? options.image ?? options.backend.defaultGuestImage;
-  host({
-    options,
-    command: 'mvm',
-    args: [
-      ...options.backend.mvmArgumentWords,
-      'create',
-      ...(imageWord === undefined ? [] : ['--image', imageWord,]),
-      options.name,
-    ],
-    log: 'mvm-create.log',
-  });
-  makeThePushedFolder(options);
+  createTheMachine({
+    logDir: options.logDir,
+    name: options.name,
+    backend: options.backend,
+    bounds,
+    ...((imageWord === undefined) ? {} : { imageWord, }),
+  },);
 }
 
 /**
@@ -2040,9 +1972,9 @@ const steps: Record<string, (checked: Options) => void> = {
     let created: boolean = false;
     try {
       create(checked);
-      // From here the guest is this run's to destroy; a `create` that threw
-      // made nothing, or a partial guest whose state is not this run's to
-      // judge, so `all` leaves it in place.
+      // From here the guest is this run's to destroy. A `create` that threw removed
+      // any machine it had asked for itself, so `all` has nothing to destroy when it
+      // never returned, and a name it could not remove is in its own failure.
       created = true;
       prepare(checked);
       run(checked);
@@ -2077,8 +2009,9 @@ const steps: Record<string, (checked: Options) => void> = {
       }
     } else if (!checked.keepGuest) {
       console.error(
-        `zfs step 2 fixture: no guest was destroyed, because this run did not create '${checked.name}'; ` +
-          `run 'mvm --backend libvirt list' and destroy a partial guest yourself`,
+        `zfs step 2 fixture: this run created no guest under '${checked.name}', so it destroyed none; ` +
+          `a create that failed removed the machine it asked for on backend '${checked.backend.kind}' itself, ` +
+          `and its own failure names any machine it could not remove`,
       );
     }
     if (failure !== null)

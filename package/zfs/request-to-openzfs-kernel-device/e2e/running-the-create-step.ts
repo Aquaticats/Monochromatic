@@ -1,0 +1,310 @@
+// One run of the create step against a stand-in `mvm`: its controls, the step, and what the stand-in answered.
+//
+// What:  puts `fixture.stand-in-mvm.ts` on a `PATH` of its own under this package's `target/`, writes the control
+//        files one scenario sets, drives the recipe's own create step (`create-the-machine-step.ts`) against it, and
+//        hands back what the step said, every call the stand-in answered and every machine it still holds.
+// Why a stand-in: the defect is what the recipe does when `mvm create` is killed after a provider has been asked for a
+//        machine, and renting one to show it is what the standing bounds on billed machines forbid a check from doing
+//        (`doc/decision/mvm-gains-an-ovhcloud-backend-billed-by-the-second.md`). No claim about real `mvm` behaviour
+//        rests on this fixture: the stand-in says in itself what it is, and every message it answers is either the real
+//        producer's own words, cited there, or says it is made up.
+// Why the controls are all written: the stand-in reads every control file a scenario could set, so an empty file is
+//        the control a scenario did not set, and no existence test stands between a scenario and its meaning.
+
+import {
+  mkdir,
+  readFile,
+  rm,
+  symlink,
+  writeFile,
+} from 'node:fs/promises';
+import { join, } from 'node:path';
+
+import {
+  createTheMachine,
+  type CreateBounds,
+} from './create-the-machine-step.ts';
+import {
+  type GuestBackendKind,
+  GUEST_BACKENDS,
+} from './guest-backend.ts';
+import {
+  type ListedMachine,
+  machinesListedIn,
+} from './host-commands.ts';
+
+//region The fixture's own folder
+
+/**
+ The folder one run works in, which every run starts by emptying.
+ */
+const WORK = join(
+  import.meta.dirname,
+  '..',
+  'target',
+  'create-the-machine-step-check',
+);
+
+/**
+ The stand-in `mvm` this fixture puts on a `PATH` of its own.
+ */
+const STAND_IN = join(
+  import.meta.dirname,
+  'fixture.stand-in-mvm.ts',
+);
+
+/**
+ The folder the stand-in is reached through, so the recipe's `mvm create` finds it rather than a real `mvm`.
+ */
+const PATH_FOLDER = join(
+  WORK,
+  'bin',
+);
+
+/**
+ The folder the stand-in keeps its controls, its machine store and its call log in.
+ */
+const STATE_FOLDER = join(
+  WORK,
+  'state',
+);
+
+/**
+ The folder the recipe's step writes one log per command into.
+ */
+const LOG_FOLDER = join(
+  WORK,
+  'logs',
+);
+
+/**
+ Every control file the stand-in reads, so a scenario that sets none still leaves all of them there.
+ */
+const CONTROL_NAMES: readonly string[] = [
+  'create-exit',
+  'create-message',
+  'create-records-machine',
+  'create-sleep-ms',
+  'create-state',
+  'destroy-refusal',
+  'exec-exit',
+  'exec-message',
+];
+
+/**
+ The machine store a scenario starts from, written empty when it starts from no machine.
+ */
+const STORE = join(
+  STATE_FOLDER,
+  'machines.txt',
+);
+
+/**
+ The log of every call the stand-in answers.
+ */
+const CALLS = join(
+  STATE_FOLDER,
+  'calls.txt',
+);
+
+//endregion The fixture's own folder
+
+//region One scenario
+
+/**
+ What one run of the create step starts from.
+ */
+export type Scenario = {
+  /**
+   What the run is, in the words a reader needs when a claim about it fails.
+   */
+  readonly name: string;
+  /**
+   The backend the run resolved.
+   */
+  readonly backend: GuestBackendKind;
+  /**
+   The bounds the run names, which are shorter than the shipped ones so a removal is not held on this host.
+   */
+  readonly bounds: CreateBounds;
+  /**
+   The control files this scenario sets, by the name the stand-in reads; every other one is written empty.
+   */
+  readonly controls: Readonly<Record<string, string>>;
+  /**
+   The machines the stand-in holds before the run, as the name a run gave each.
+   */
+  readonly listedBefore?: readonly string[];
+};
+
+/**
+ What one run of the create step said, asked for and left behind.
+ */
+export type Run = {
+  /**
+   What the step threw, in its own words, or nothing when it returned.
+   */
+  readonly said: string;
+  /**
+   Every call the stand-in answered, in the order it answered them.
+   */
+  readonly calls: readonly string[];
+  /**
+   Every machine the stand-in still holds when the run ended.
+   */
+  readonly machines: readonly ListedMachine[];
+};
+
+/**
+ Write one scenario's controls, its machine store and the folder the stand-in is reached through.
+
+ @param scenario - what the run starts from
+ */
+async function writeTheScenario({ scenario, }: { readonly scenario: Scenario },): Promise<void> {
+  await rm(
+    WORK,
+    {
+      recursive: true,
+      force: true,
+    },
+  );
+  await Promise.all([
+    PATH_FOLDER,
+    STATE_FOLDER,
+    LOG_FOLDER,
+  ].map(async function oneFolder(folder: string,): Promise<void> {
+    await mkdir(
+      folder,
+      { recursive: true, },
+    );
+  },));
+  await symlink(
+    STAND_IN,
+    join(
+      PATH_FOLDER,
+      'mvm',
+    ),
+  );
+  await Promise.all(
+    CONTROL_NAMES.map(async function oneControl(controlName: string,): Promise<void> {
+      await writeFile(
+        join(
+          STATE_FOLDER,
+          controlName,
+        ),
+        scenario.controls[controlName] ?? '',
+      );
+    },),
+  );
+  /**
+   One store line per machine the scenario says is there before the run, in the stand-in's own shape.
+   */
+  const listings = (scenario.listedBefore ?? [])
+    .map(function oneMachine(each: string,): string {
+      return `${each} active 2 8`;
+    },);
+  await writeFile(
+    STORE,
+    `${listings.join('\n',)}\n`,
+  );
+  /**
+   The environment this run's `mvm` calls read: the stand-in first on `PATH`, and the folder it answers from.
+   */
+  const environment = process.env;
+  environment.PATH = `${PATH_FOLDER}:${environment.PATH ?? ''}`;
+  environment.MVM_STAND_IN_ROOT = STATE_FOLDER;
+}
+
+/**
+ Read what the stand-in answered and what it still holds.
+
+ @returns every call it answered, in order, and every machine it holds
+ */
+async function whatTheStandInAnswered(): Promise<Pick<Run, 'calls' | 'machines'>> {
+  /**
+   Every call the stand-in answered, in the order it appended them.
+   */
+  const calls = (await readFile(
+    CALLS,
+    'utf8',
+  ))
+    .split('\n',)
+    .filter(function hasText(line: string,): boolean {
+      return line.length > 0;
+    },);
+  return {
+    calls,
+    machines: machinesListedIn(
+      await readFile(
+        STORE,
+        'utf8',
+      ),
+    ),
+  };
+}
+
+/**
+ Run the recipe's own create step once, against one scenario's stand-in.
+
+ @param scenario - what the run starts from
+
+ @returns what the step said when it failed, what the stand-in answered and what it still holds
+
+ @example
+ ```ts
+ const run = await runTheCreateStep({ scenario: KILLED });
+ run.calls; // ['--backend ovh list', '--backend ovh create --image Ubuntu 24.04 guest-a', ...]
+ ```
+ */
+export async function runTheCreateStep({ scenario, }: {
+  readonly scenario: Scenario;
+},): Promise<Run> {
+  await writeTheScenario({ scenario, },);
+  return {
+    said: whatTheStepSaid({ scenario, }),
+    ...await whatTheStandInAnswered(),
+  };
+}
+
+/**
+ Run the recipe's create step once and answer what it said when it failed.
+
+ @param scenario - what the run starts from
+
+ @returns the step's own failure, in its words, or nothing when it returned
+
+ @example
+ ```ts
+ const said = whatTheStepSaid({ scenario: KILLED }); // 'creating ... failed: ...'
+ ```
+ */
+function whatTheStepSaid({ scenario, }: { readonly scenario: Scenario },): string {
+  try {
+    createTheMachine({
+      logDir: LOG_FOLDER,
+      name: 'guest-a',
+      backend: GUEST_BACKENDS[scenario.backend],
+      imageWord: 'Ubuntu 24.04',
+      bounds: scenario.bounds,
+    },);
+    return '';
+  }
+  catch (caught) {
+    return String(caught,);
+  }
+}
+
+/**
+ The bounds every scenario names, which are shorter than the shipped ones so a wait costs milliseconds.
+
+ Half a second is longer than the stand-in's create takes when a scenario does not set a sleep, and the removal's own
+ bounds are long enough to answer rather than to wait.
+ */
+export const SHORT_BOUNDS: CreateBounds = {
+  createMs: 300,
+  removalMs: 5_000,
+  listingMs: 300,
+  pollMs: 50,
+};
+
+//endregion One scenario
