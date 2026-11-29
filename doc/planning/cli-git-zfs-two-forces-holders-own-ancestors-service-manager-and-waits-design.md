@@ -3489,8 +3489,8 @@ and the start time is field 22 of `/proc/<pid>/stat`
 "the time the process started after system boot",
 "expressed in clock ticks").
 A number comes back only after the kernel has handed out every number below it,
-so the control that holds this rule runs in a PID namespace of its own and writes
-`/proc/sys/kernel/ns_last_pid`:
+so the control that holds this rule runs in a PID namespace of its own,
+and writes `/proc/sys/kernel/ns_last_pid`:
 `the_pin_names_the_process_and_not_its_number` pins a child,
 ends and reaps it,
 has the kernel give its number to another task,
@@ -3508,8 +3508,8 @@ each with the kind it was named by and the pair the preflight's endability read 
 (`holder_preflight.rs`,
 `AHolderProvedEndable`,
 which `ForcedPlan::holders_the_act_ends` carries on to the act).
-`end_the_holders_the_request_names` refuses whole a request whose holder list is past one
-scan's bound,
+`end_the_holders_the_request_names` refuses the whole of a request
+whose holder list is past one scan's bound,
 whose kind the table does not end by ending its blockers,
 or whose requester the kernel refuses a descriptor for,
 so no signal is sent to any holder of a request it will not serve.
@@ -3524,16 +3524,14 @@ Seven controls hold it in `blocker_end_tests.rs`,
 one for each end of the wait:
 `a_request_ends_a_task_of_another_account` reads the ask,
 `a_request_kills_a_task_of_a_unit_that_ignores_the_ask` reads the kill,
-`a_task_that_is_still_there_at_the_wait_s_end_is_survived` reads a task the kernel has not
-released,
+`a_task_that_is_still_there_at_the_wait_s_end_is_survived` reads a task the kernel has released nothing of yet,
 `a_request_names_a_task_that_has_gone_and_answers_gone` and
 `a_request_whose_process_has_gone_sends_nothing` read the two proofs of absence,
 and the last two read the two refusals.
 Two controls elsewhere hold the round's other halves:
 `holder_preflight_tests.rs`'s `the_plan_carries_the_holders_the_endability_read_proved`
 holds the pair that travels from the proof to the signal,
-and `holder_endings_tests.rs`'s
-`the_two_kinds_a_request_ends_say_which_control_shows_it_and_what_is_owed`
+and `holder_endings_tests.rs`'s `the_two_kinds_a_request_ends_say_which_control_shows_it_and_what_is_owed`
 holds the two rows' words.
 
 The wait's third end is stated rather than made.
@@ -3542,12 +3540,12 @@ on this machine the descriptor answered `POLLIN` within a millisecond of a `SIGK
 with the child in state `Z`,
 and a task that outlives `SIGKILL` is one in uninterruptible sleep,
 which no run of this crate may put a process into.
-So that control states the kernel's answer through a test-only window beside the pin's own
-two injections
+So that control states the kernel's answer,
+through a test-only window beside the pin's own two injections
 (`member_signalled_through_its_pidfd.rs`),
 as the crate states a process in `D` for the same reason,
-and what it holds is that the stage reads the pin after the kill and reports what it
-answered.
+and what it holds is that the stage reads the pin after the kill,
+and reports what it answered.
 
 The reds.
 Nine guards were planted,
@@ -3563,7 +3561,7 @@ the start time the pin proves,
 the rows' evidence,
 and the plan's carriage of the proved pair.
 Each log is named for its planting under `keep/planted-control-reds/` of this round's
-scratch folder,
+scratch folder of the run that made it,
 and every green run's `test result` line is beside them.
 
 What a command reaches after this round,
@@ -3573,8 +3571,8 @@ No command sends a signal to any process in this build.
 `worktree_clone_removal_proof_and_plan::removal_completion_holder_scan::refuse_the_holders`,
 and that arm makes no ending,
 so the removal stops at its sentence and no holder of any kind is ended.
-The controls that hold that answer are round 2's eight in
-`removal_completion_forced_arm_tests.rs`,
+The controls that hold that answer are round 2's eight,
+in `removal_completion_forced_arm_tests.rs`,
 which still see the arm answer and the removal stop;
 this round's own controls hold what an act that asked the request would get.
 What stops a command from ending these two kinds is that no round in this list gives the
@@ -3863,8 +3861,8 @@ and no round here touches it.
   and this entry.
 - The round that built round 4,
   `c81d5a8cb7` (2026-11-29T07:45:16-05:00),
-  `940989cce4` and
-  `325c1e8e50`:
+  `940989cce4`,
+  and `325c1e8e50`:
   round 4's paragraph rewritten from its touches to what was built,
   the kernel's own grammar for the pin quoted from `pidfd_open(2)`,
   `pidfd_send_signal(2)` and `proc_pid_stat(5)`,
