@@ -1,33 +1,225 @@
-# What the wrapper should do with an ignored-state copy it owes to a worktree that no longer exists
+# What the wrapper should do with an ignored-state copy owed to a worktree that is gone
 
 Status:
 a proposal,
 unapproved and non-final,
-written by the Pi round on branch
-`docs/planning-issue-6557-proposal-for-an-owed-copy-whose-worktree-is-gone`
-on 2026-11-27T04:00:00-05:00,
+and no code,
+test or `SPEC.md` text is changed by it.
+Written by the Pi round on branch
+`docs/planning-issue-6557-proposal-for-an-owed-copy-whose-worktree-is-gone` on 2026-11-27T04:00:00-05:00,
+and revised on 2026-11-29T07:40:33-05:00 by the round on branch
+`docs/planning-cli-git-owed-ignored-state-copy-of-a-removed-worktree-revised-against-its-gate-read-with-what-changed-since-and-questions-that-stand-alone`.
+Read against `main` at `09fec67cb8`,
 for issue 6557.
-Nothing here is decided,
-no code,
-test or `SPEC.md` text is changed by it,
-and no record,
-stage or worktree was settled or deleted by this round.
-What is not yet known:
-what the owner wants a stage folder to cost a person who did not watch the add;
-whether a stage may ever be removed without a person's word;
-whether the launcher's adds should stop leaving claims at all
-(issues 6418 and 6339),
-which decides how much of this matters;
-and how the notices in issue 6557's own repository came to stop,
-which the record there does not say and this round could not reproduce,
-since the record that issue names still stands in this checkout.
+Its readings are in `doc/planning/cli-git-owed-ignored-state-copy-of-a-removed-worktree-evidence.md`.
 
-## The two lines, and what keeps them coming
+A gate read of the first writing came back on 2026-11-29.
+It was a second pass by a reader of the same vendor as this project's coordinating session,
+so not an independent review.
+Its folder expires a day after its last change.
+Its findings are carried here in the reader's own words,
+with this round's verdict on each,
+and this round checked every one against the page,
+the source in its worktree and the records it cites.
 
-The wrapper names one interrupted add with two lines,
-and both come from the recovery that runs before a forwarded command.
+## The order these questions are answered in
 
-The first names the worktree and says the copy is still owed:
+1.  **Question 1 comes first,
+    before any work starts on the rule.**
+    It asks what happens to a stage folder whose maker is proved gone.
+    The rule for that is built in `main` and published in `0.6.1-alpha.56`.
+    This checkout still runs `0.6.1-alpha.55`,
+    so the folders here stand.
+    Nothing is built for a later folder until the answer is given.
+2.  **Question 2 can be answered in the same breath,
+    and its second half follows from Question 1.**
+    It asks what the command says about a worktree that is gone.
+    Its recommended answer deletes no record while a stage stands,
+    so it stands whichever way Question 1 goes.
+    Its third answer keeps the folder and drops the only record that names it,
+    which is worse the more of Question 1's first answer the owner keeps.
+3.  **Questions 3 and 4 can wait.**
+    Question 3 changes words only.
+    Question 4 asks about folders of a kind no command has seen standing.
+4.  **Five things are not questions at all,
+    and this page treats them as work.**
+    Four are this page's own to correct or file.
+    They are the owed line for a destination no registration names,
+    the wording that turned "settle" into a deletion of the folder,
+    the README's summary of the stage rule,
+    and the owner's handover entry for this proposal.
+    The fifth is the launcher's killed adds,
+    and they belong to issue 6563.
+
+## What changed since 2026-11-27
+
+This section is new on 2026-11-29,
+and every line of it was checked against the worktree's own `main`.
+
+### Merge `0f31ac0d9f`, 2026-11-28T21:24:57-05:00, closing issue 6699
+
+A stage folder of an add that has no `.made` record is no longer kept for ever.
+`Provenance::Unrecorded`
+(`package/git-policy/cli/src/native/worktree_copying/worktree_copy_stage_reaping_proof_and_words.rs:157`)
+hands the folder to `maker_standing`
+(`package/git-policy/cli/src/native/worktree_copying/worktree_copy_stage_maker_standing.rs`).
+`reap_the_stage_of_one_claim`
+(`package/git-policy/cli/src/native/worktree_copying/worktree_copy_stage_claim_reaping_of_a_claim.rs:183`)
+removes it whole once the process that made it is proved gone,
+with anything written into it since.
+
+The `.maker` record a release writes beside the claim names that process by its number,
+its start,
+its boot,
+its PID namespace and its machine
+(`worktree_copy_stage_claim.rs:266`).
+A claim an older release wrote has no `.maker` file,
+and the process number,
+start and namespace in its own owner line decide it
+(`worktree_copy_stage_maker_standing.rs:262`).
+
+The pick is recorded with the veto open in `doc/handover/questions-for-the-owner.md:10962` to `:11012`.
+That record says the round asked the owner nothing.
+So the rule was put to nobody when it merged.
+
+What it does to the options of the first writing:
+
+- Option 1's "today" is wrong.
+  The folder is not kept for ever,
+  so the sentence that its recommended guard would replace has no subject.
+  The guard would now sit on top of a rule that already deletes unguarded.
+- Option 2's promise to keep the folder is a change to a rule that removes it,
+  not a keep of the present one.
+- Option 5's stage half describes a rule `main` no longer has.
+- Options 3 and 4 are unaffected by this merge.
+  Both now start from a wrapper that deletes the folder anyway.
+
+### Merge `6ca683b1f9`, 2026-11-28T23:41:08-05:00, closing issue 6703
+
+A stage folder a live command is filling is never removed,
+whoever the claim's owner line names.
+The `.taking` marker names that command,
+and a marker whose command died holds nothing
+(`worktree_copy_stage_claim_reaping_of_a_claim.rs:122`).
+Every removal first checks that the name holds a private directory of this account at its own canonical path
+(`worktree_copy_stage_claim_reaping_of_a_claim.rs:188`).
+Pending journals are read at each claim,
+and an orphan record is swept only when its claim is truly absent.
+
+What it does to the options:
+
+- Every option that removes a folder,
+  which is 1,
+  2 and 4,
+  must go through these two rules.
+  The first writing does not say so,
+  because it was written before them.
+
+### The release that carries both, published 2026-11-29T11:22:18Z
+
+`monochromatic-git-policy-cli-v0.6.1-alpha.56` names `1a5a5db0a8`,
+and both merges are ancestors of it.
+Its GitHub release says `"isDraft":false` and `"isPrerelease":false`.
+`toolchain.lock.json` still pins `0.6.1-alpha.55` for `cargo:monochromatic-git-policy-cli`,
+whose commit contains neither merge.
+So the rule is published,
+and this checkout does not yet run it.
+The gate read,
+written before the release,
+called the rule unreleased.
+That half of its finding is now overtaken,
+and its substance is not.
+
+### The owner's answer about the fourteen folders, 2026-11-29
+
+The owner chose "Let them go (Recommended)" for the fourteen stage folders that stood in this checkout.
+The record is `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`.
+The section is "The fourteen leftover stage folders go with the wrapper's next install".
+
+That yes covers those fourteen folders and nothing else.
+The record says so itself,
+and says the rule for a later folder is still the owner's.
+So the fourteen are settled here,
+by that answer,
+and the question of the rule stands open with the built rule as the incumbent.
+
+What it does to the options:
+
+- The count of folders and the megabytes the first writing argued with are no longer the question.
+  Whatever the owner answers about the rule,
+  these fourteen go at the next install.
+- Option 1 and Option 2 lose their headline figure.
+  Their argument now rests only on a later folder.
+
+### The owner's answer as it was measured after the review
+
+The session compared every file in the fourteen against the main checkout before it asked.
+Outside `node_modules` and `target`,
+the only entries the main checkout holds nothing of are build output under `dist/` folders and cache marks under
+`.cache/cargo-shadow/verified/`.
+Four files stand in the folders in older versions than the main checkout holds.
+They are `.env.local.json`,
+`.config/mise/conf.d/30-toolchain-env.local.toml`,
+and the two generated copies of `skills/pi-as-subagent/SKILL.md`.
+Every note ending `.local.md` in the folder whose source worktree is gone is byte-identical in the main checkout.
+
+This round did not repeat that comparison.
+It opened no file in those folders.
+Its own readings are of names,
+kinds,
+sizes,
+modes and times,
+and they are in the evidence file.
+
+### Merges that moved code without changing what the cited passages do
+
+`1c1d4dc611` moved `RecoveryDestinations`,
+`finishes_destination` and `destination_registration`,
+into `worktree_copy_recovery_destinations.rs`.
+`6be2af0080` split `worktree_copy_owed_copy.rs` into `_making_it` and `_records`.
+`beb61ec46b` and `17cb8febaf` changed a few lines of `worktree_copy_forward.rs` and of the settlement file.
+`559e163abc`,
+`7c4962988d`,
+`e5e097e4c9`,
+`1964c038f1` and `75f2a0e009` changed `worktree_copy_forward.rs` only for the ZFS bound-clone removal.
+`e3f475541a` and `55b3f25e7c` touch the subject only in the maker record's control.
+
+The conditions of `finish_owed_worktree_copies`,
+the pass that prints the owed line,
+are the same
+(`worktree_copy_owed_copy.rs:173` to `:181`).
+No file of the removal path names a claim or a destination record,
+so what `git worktree remove` does with an owed record is unchanged.
+These merges moved most of the `path:line` references the first writing gives.
+Every citation below was checked against this worktree's files.
+
+### What the first writing says that is still true at `09fec67cb8`
+
+- The owed pass asks only whether the destination is this command's own worktree,
+  never whether it exists.
+- In `recover_pending_worktree_copies` the owed pass runs first and the reaping after it
+  (`worktree_copy_recovery.rs:440` to `:449`).
+  A command that reaps a claim still prints the owed line once more before the claim goes.
+- A claim stays while its stage stands
+  (`worktree_copy_stage_claim_reaping_of_a_claim.rs:274` to `:278`).
+- `.made` is still written by the snapshot rung alone
+  (`package/git-policy/cli/src/native/worktree/worktree_snapshot.rs:149` and `:200`).
+- The main checkout runs no recovery for a command that is not a creating or served `git worktree` one
+  (`worktree_copy_forward.rs:91`).
+- The unfilled record still settles when its worktree is gone
+  (`worktree_copy_unfilled_record.rs:496`).
+- Issues 6296,
+  6339,
+  6418 and 6563 are open.
+  The launcher's killed adds are on record in issue 6563.
+
+## What the wrapper does now
+
+### The two lines
+
+The wrapper names one interrupted add with two lines.
+
+The first says the copy is still owed:
 
 ```text
 // package/git-policy/cli/src/native/worktree_copying/worktree_copy_owed_copy_notices.rs:36
@@ -42,13 +234,14 @@ pub fn owed_in_another_worktree_notice(destination: &Path) -> String {
 The second names the stage folder the add left:
 
 ```text
-// package/git-policy/cli/src/native/worktree_copying/worktree_copy_stage_reaping_proof_and_words.rs:206
+// package/git-policy/cli/src/native/worktree_copying/worktree_copy_stage_reaping_proof_and_words.rs:216
 pub(crate) fn kept_stage_words(
     container: &Path,
     reason: &str,
 ) -> String {
+    let quoted: String = crate::stale_ref_lock_message::shell_quote(container);
     return format!(
-        "monochromatic-git-policy-cli: the stage {} was left by an interrupted `git worktree add` and was not changed: {reason}; remove it yourself once nothing needs it (`btrfs subvolume delete` for a snapshot, `rm -r` otherwise).",
+        "monochromatic-git-policy-cli: the stage {} was left by an interrupted `git worktree add` and was not changed: {reason}; when no `git` command of this repository is finishing a copy into that worktree, make its directories writable and remove it yourself: `chmod -R u+w -- {quoted}` and then `rm -r -- {quoted}`, or `btrfs subvolume delete -- {quoted}` when it is a snapshot.",
         quote(container.to_string_lossy().as_ref())
     );
 }
@@ -58,10 +251,10 @@ The first line is printed by the pass that finishes an owed copy,
 which decides it only against the worktree the command runs in:
 
 ```text
-// package/git-policy/cli/src/native/worktree_copying/worktree_copy_owed_copy.rs:551
+// package/git-policy/cli/src/native/worktree_copying/worktree_copy_owed_copy.rs:173
         // The copy fills one worktree, and the command that runs in it is the one that waits: a command in another
         // worktree does not pay for the source's ignored state, and is told which worktree does.
-        if !crate::worktree_copy_recovery::finishes_destination(
+        if !crate::worktree_copy_recovery_destinations::finishes_destination(
             destinations,
             add.destination.as_path(),
         ) {
@@ -71,783 +264,1061 @@ which decides it only against the worktree the command runs in:
 ```
 
 That test asks whether the recorded destination is this command's own worktree.
-It never asks whether the destination still exists,
-so a claim whose worktree is gone prints the same line as one whose worktree stands.
+It never asks whether the destination still exists.
 
-A claim outlives a whole worktree because of what the reaping does with the stage it names:
+The same sentence is also pushed for a dead journal into another worktree,
+and that branch asks the destination's registration first:
 
 ```text
-// package/git-policy/cli/src/native/worktree_copying/worktree_copy_stage_claim_reaping.rs:461
-            // While the stage stands its claim is what names it, so the record, the marker and the claim stay and the next
-            //  command reports them again; a settled worktree keeps its records for the same reason.
-            if settled.keep || stage_stays {
-                continue;
-            }
-            remove_made(claim.as_path())?;
-            remove_file_if_present(record.as_path())?;
-            remove_file_if_present(claim.with_extension(&COMPLETE_SUFFIX[1..]).as_path())?;
-            remove_file_if_present(claim.as_path())?;
+// package/git-policy/cli/src/native/worktree_copying/worktree_copy_recovery.rs:332
+        // first command run there finishes it. A destination no registration names has no command left to run in it, so
+        // its transaction is settled here like any other.
+        if !finishes_destination(destinations, journal.journal.destination_root.as_path())
+            && destination_registration(common_dir, journal.journal.destination_root.as_path())
+                != Registration::Unregistered
+        {
+            notices.push(
+                crate::worktree_copy_owed_copy::owed_in_another_worktree_notice(
+                    journal.journal.destination_root.as_path(),
+```
+
+So the repository already ends one of these two lines on a gone destination,
+and the owed pass does not.
+
+### The stage a dead maker left
+
+A stage a plain copy fills has no `.made` record.
+`provenance_of` answers `Unrecorded` for it
+(`worktree_copy_stage_reaping_proof_and_words.rs:146` to `:158`).
+The reaping then asks the maker,
+and removes the folder whole when the maker is proved gone
+(`worktree_copy_stage_claim_reaping_of_a_claim.rs:183` to `:222`).
+The line it prints names the process and what proved it gone:
+
+```text
+// package/git-policy/cli/src/native/worktree_copying/worktree_copy_stage_reaping_proof_and_words.rs:381
+pub(crate) fn removed_stage_of_a_gone_maker_words(
+    container: &Path,
+    pid: i64,
+    why: &str,
+) -> String {
+    return format!(
+        "monochromatic-git-policy-cli: removed the stage {} that an interrupted `git worktree add` left behind: the process that made it, process {pid}, is not running ({why}).",
+        quote(container.to_string_lossy().as_ref())
+    );
+}
+```
+
+`SPEC.md` states the rule and what it costs a person:
+
+```markdown
+// package/git-policy/cli/SPEC.md:7071
+A process proved gone removes the folder whole,
+in the words that name the process and say the boot or the start that proved it;
+anything a person put there since goes with it,
+which the notice says.
+```
+
+### The record that still holds the line
+
+A claim stays for as long as its stage stands,
+and it is what keeps the owed line coming for a worktree that is gone.
+
+```text
+// package/git-policy/cli/src/native/worktree_copying/worktree_copy_stage_claim_reaping_of_a_claim.rs:274
+    // While the stage stands its claim is what names it, so the record, the marker and the claim stay and the next
+    //  command reports them again; a settled worktree keeps its records for the same reason.
+    if settled.keep || stage_stays {
+        return Ok(());
+    }
+    remove_made(claim)?;
+    remove_maker(claim)?;
+    remove_file_if_present(record.as_path())?;
+    remove_file_if_present(claim.with_extension(&COMPLETE_SUFFIX[1..]).as_path())?;
+    remove_file_if_present(claim)?;
 ```
 
 `settled.keep` is the settlement of the add's destination record,
 and it answers `false` for a worktree that is gone
-(`worktree_copy_interrupted_add_settlement.rs:506` for a planned record,
-`:553` for a bound one).
+(`worktree_copy_interrupted_add_settlement.rs:506` for a planned record and `:553` for a bound one).
 `stage_stays` is what keeps the claim after that.
 
-## The stage is never provable for the route that copies files
+A claim that still owes a copy into another registered worktree is left whole too
+(`worktree_copy_stage_claim_owed_copy_elsewhere.rs:87` to `:93`).
+That test asks the destination's registration,
+so a claim whose destination is unregistered does settle.
 
-The stage of an add is removed only with a record beside the claim:
+### What `git worktree remove` does with an owed record today
 
-```markdown
-// package/git-policy/cli/SPEC.md:6392
-A claim with a destination record beside it was made by an add,
-and its stage is removed only with both proofs:
-the record `<identifier>.made` beside the claim names the container whose creation it recorded,
+The wrapper's removal takes the linked-worktree lifecycle,
+because the ladder serves a removal from any checkout
+(`worktree_copy_forward.rs:71`).
+So a `git worktree remove` in the main checkout prints the lines first,
+removes the worktree,
+and changes no copy record itself.
+Every other command in the main checkout runs no recovery at all
+(`worktree_copy_forward.rs:91`).
+That is why the checkout where a person removed the worktree is silent from then on,
+and why a linked worktree prints the pair.
+
+Measured,
+not read,
+in the evidence file:
+the next command in a linked worktree after the removal prints the owed line once and settles every record,
+on a build of `main`.
+
+### What a person sees, from a run of 2026-11-29
+
+On the build of `main` at `09fec67cb8`,
+in a disposable repository,
+after a `git worktree add` was killed while it staged:
+
+```text
+$ git -C checkouts/other status --porcelain
+monochromatic-git-policy-cli: the ignored-state copy an interrupted `git worktree add` owed "…/checkouts/topic" is still owed; the first command run in that worktree makes it, and this command does not wait for it.
+monochromatic-git-policy-cli: removed the stage "…/checkouts/.cli-git-worktree-copy-0f7b8482-d340-40ca-a0f5-7574084f4005" that an interrupted `git worktree add` left behind: the process that made it, process 1631667, is not running (no process of this boot carries its number and the start time its identity names).
 ```
 
-The rule a person reads says the same,
-and the last three of its clauses are what this issue found missing:
+And after the worktree was removed,
+the same command printed one line and left nothing:
 
-```markdown
-// package/git-policy/cli/README.md:762
-A stage a killed `git worktree add` left beside its destination is removed by the next command
-  that runs the recovery,
-  with one line saying what went,
-  when the record written beside the stage's claim names the object still standing at that name
-  and the folder holds nothing that record cannot account for;
-  a stage nothing proves is named,
-  left whole,
-  and keeps its claim,
-  with the reason it was kept,
-  so a folder holding something you added there is never removed.
+```text
+$ git -C checkouts/other status --porcelain
+monochromatic-git-policy-cli: the ignored-state copy an interrupted `git worktree add` owed "…/checkouts/topic" is still owed; the first command run in that worktree makes it, and this command does not wait for it.
 ```
 
-`SPEC.md` states the promise this issue measured to be false,
-and the reason the promise is printed again on every command:
+On the release this checkout runs,
+the same two scenarios print the pair on every command,
+and the folder stands after all of them.
+The evidence file holds both arms' lines whole.
+
+## What the gate read found
+
+Each finding is in the reader's own words,
+followed by this round's verdict.
+The reader's word for its own confidence is kept.
+`3487c07d65` is the commit it read the proposal at.
+
+### High 1: `main` already removes a copy-route stage on a weaker proof than the proposal asks the owner to approve
+
+The reader's words:
+it named the heading "The stage is never provable for the route that copies files" at line 98,
+the Status lines 16 to 17,
+Question 1 and Question 4,
+and the ranking reason "1 also ends the folders".
+It cited merge `0f31ac0d9f` and `worktree_copy_stage_claim_reaping_of_a_claim.rs:183` to `:240`,
+a pick "with the veto open" in `doc/handover/questions-for-the-owner.md:10962` to `:11012`,
+and its own reading that the first command in a linked worktree after a release carrying that tree removes all
+fourteen folders.
+It said that reading of its own was of the source and not of a run.
+
+Verdict:
+**held,
+and the release half is now overtaken.**
+The rule is in `main`,
+and it is published in `0.6.1-alpha.56`,
+which is an ancestor of nothing this checkout installs:
+`toolchain.lock.json` pins `0.6.1-alpha.55`.
+This round ran the scenarios the reader could not.
+On a build of `main`,
+a stage whose maker is gone is removed whole on the first command in another worktree,
+with a file written into its payload going with it.
+The fourteen folders here are settled by the owner's answer of 2026-11-29.
+The page now states the rule as the incumbent and as the baseline of every option,
+and Question 1 asks whether to keep it.
+
+### High 2: Option 1 as written would remove none of this checkout's fourteen stages
+
+The reader's words:
+it named Option 1's rule,
+its Pros,
+where the option says "a stale stage is removed a day later as easily as a minute later",
+and the ranking reason for 1 over 2.
+Its probes found one stage with a gone source,
+eight with an entry that differs or is absent,
+and every directory of every stage at mode `0700` against `0755` in the source.
+That is what its clause "the same mode" asks for.
+
+Verdict:
+**held.**
+This round measured the same population by name and metadata,
+with no file opened:
+six of the thirteen stages beside a live source hold entries the source no longer holds at the same kind and size,
+and all thirteen have directories whose mode differs.
+Seven pass if directory modes are ignored,
+and they are 802.6 MiB of 26 654.8 MiB.
+So Option 1,
+as worded,
+removes none of the fourteen,
+and it would remove seven if a directory's mode were not compared.
+The page states that beside the option,
+and the question asks the owner to choose a guard knowing it.
+
+### Medium 1: "settle" is worded as a deletion, which would turn a kept stage into a copy's own
+
+The reader's words:
+it named Option 5's phrase "exactly as the unfilled record already settles",
+Option 1's promise that it "settles that claim,
+its destination record,
+its marker and its stage",
+and Option 2's "The claim settles".
+It cited the reaping's test of whether the `.add` record stands beside the claim,
+and the branch that removes a stage with no such record on the private-directory check alone.
+
+Verdict:
+**held.**
+The page now says in the words of each answer that it deletes no record while a stage stands.
+The base change this page recommends skips the owed line and deletes nothing.
+The reader's reading of the code is right:
+a claim whose `.add` record goes while its stage stands
+makes the next command read the folder as a copy's own and remove it whole.
+
+### Medium 2: the options bundle separable decisions, and two ranked pairs use different criteria
+
+The reader's words:
+it named the sentence "Each option is one answer to both questions",
+Option 4,
+and two ranked pairs.
+It said the two questions are independent,
+that Options 1 and 2 are complements rather than alternatives,
+and that a comparison plus a once-per-folder line is the natural "both,
+in this order".
+
+Verdict:
+**held.**
+The options are re-cut.
+There is one answer per question,
+and "both,
+in this order" is reachable for the stage:
+Question 1's second answer is a guard on top of the built rule,
+and Question 3 adds the line's frequency.
+The first writing's Options 3 and 4 are withdrawn,
+and the reasons they carried are kept as things a later proposal would have to answer.
+
+### Medium 3: the owed line has a second emitter, and the closer precedent is in the same recovery file
+
+The reader's words:
+it named the proposal's claim that "both come from the recovery",
+its sentence "The owed copy's pass has no such step",
+and its "the same code path" for the installation kill.
+It cited `worktree_copy_recovery.rs:339`,
+then `:567`,
+which asks `destination_registration` first and settles the journal when the destination is `Unregistered`.
+
+Verdict:
+**held.**
+The page quotes that branch,
+and the recommended change is the one it points at:
+skip the owed line when the destination is unregistered,
+as the journal branch does.
+The order of the two passes is stated too.
+
+### Medium 4: the population the proposal sized has changed, and one of its arguments reverses
+
+The reader's words:
+it named the proposal's count of seventeen claims whose worktree still stood,
+Option 2's "20 lines for 20 folders",
+and the ranking's twenty folders.
+It found all fourteen claims naming a gone,
+unregistered worktree.
+
+Verdict:
+**held.**
+This round's reading agrees:
+14 claims,
+14 destination records,
+14 stage folders,
+and every destination gone and unregistered,
+at 2026-11-29T07:05:34-05:00.
+The first writing's seventeen are no longer a set of standing worktrees.
+The page counts at an instant and says the count moves.
+
+### Medium 5: Option 1's cost sits on a path the owner ruled against, and its size figure is the fixture's
+
+The reader's words:
+it named Option 1's Cons,
+where the option says "this host's stages hold up to 20 000 entries,
+so it is seconds".
+It gave this host's stages at up to 39 471 entries and 5 335 MiB,
+recorded the owner's rules from `doc/planning/cli-git-owed-copy-off-other-commands-path.md`,
+and said the option puts a walk of a stage on every command's recovery path.
+
+Verdict:
+**held.**
+The number 20 000 was the fixture's.
+This host's largest stage holds 39 472 entries and takes 5 334.9 MiB.
+The page states the owner's rule,
+asks where a comparison would run,
+and names the walk's measured cost on this checkout's stages.
+The evidence file records the walk's own figures.
+
+### Medium 6: Option 2's command cannot work by the proposal's own premise, and does not exist
+
+The reader's words:
+it named Option 2's promise that "it refuses a folder it cannot prove the wrapper's own",
+and its sample.
+It found `git monochromatic-git-policy-cli worktree-copy --list` absent from the README,
+and the sample's figures invented.
+
+Verdict:
+**held.**
+Option 2 is re-cut as Question 1's third answer,
+and the page says its command needs a proof,
+and names the three proofs that exist:
+the `.made` record,
+the maker record and the `registration` binding.
+The invented sample is gone.
+
+### Medium 7: Option 3's decisive con rests on a choice the option does not state
+
+The reader's words:
+it named Option 3's "the stage's name goes with it",
+and the ranking reason "deletes the only name of the stage".
+It showed the stage is named by the claim in the journal root,
+a file separate from the destination record.
+
+Verdict:
+**held.**
+Option 3 is withdrawn,
+and the reason is stronger than the reader put it:
+the option as written would lose the stage's only name,
+and an option that keeps the claim would end the owed line without losing the name,
+which is what Question 2's recommended answer does with far less.
+
+### Medium 8: the measurements cannot be re-checked from the repository, and two of them mix builds or dates
+
+The reader's words:
+it named the proposal's "The listings before and after are kept",
+its listing of 2026-11-27T03:42:38-05:00,
+its line "One `git status --porcelain` in a linked worktree here printed 62 notice lines",
+and two Status lines.
+It found the listings unkept,
+and the 62 lines printed on `0.6.1-alpha.44` while every other measurement was of a fresh build.
+
+Verdict:
+**held.**
+Every figure the page now rests on is in the evidence file,
+with the commit and the instant,
+and the 62 lines are gone from the page.
+The 210.9 s command is named as a one-time reading of another build.
+The explanation the reader guessed for the issue's silence is now a measured fact:
+a command in the main checkout prints neither line,
+and every one of this round's commands there printed nothing.
+
+### Medium 9: the proposal's questions do not stand alone, and three of five need replacing
+
+The reader's words:
+it named the heading "What only the owner can answer" and the five questions under it.
+It found Question 1 overtaken,
+the attribution in Question 2 unsupported,
+Question 3's quoted sentence about another folder,
+Question 4 answered in code,
+and Question 5 a fact.
+
+Verdict:
+**held.**
+All five are replaced.
+Each of the four questions below says what it asks in plain words,
+and each names the record it rests on.
+Question 2 of the first writing is gone,
+because the line's frequency now turns on a stage the wrapper keeps.
+Question 3 of the first writing quoted `SPEC.md:7288`,
+which is about the `unreadable` folder;
+this page quotes the same sentence and says what it is about.
+Question 5 is work,
+not a question,
+and it belongs to issue 6563.
+
+### Low 1: every `path:line` moved, one was off before it moved, and quoted text changed
+
+The reader's words:
+it said "the quoted block starts at `:142`" for the citation the proposal gave as `:145`,
+and listed the old and new number of every citation that moved.
+
+Verdict:
+**held.**
+Every citation was re-read in this worktree at `09fec67cb8`,
+and a script checks each `path:line` this page cites against its file.
+The quoted block that started at `:146` is quoted from the line it starts on.
+
+### Low 2: sample lines and an advice use words `main` no longer says
+
+The reader's words:
+it said the sample lines of Options 1 and 5 tell a person that `rm -r` removes a stage,
+and that `rm -r` "can fail on a stage's read-only directories".
+
+Verdict:
+**held.**
+The lines are quoted from the source that prints them,
+and the page's advice is `chmod -R u+w --` then `rm -r --`,
+or `btrfs subvolume delete`,
+which is what the wrapper's own line now says.
+The README's summary passage still omits the maker rule,
+which the next finding covers as work.
+
+### Low 3: figures that do not agree with each other
+
+The reader's words:
+it named figures that disagree,
+among them "The 42 GB become invisible",
+"Two questions,
+asked as three",
+and "The effort to build each is stated".
+
+Verdict:
+**held.**
+The figures are replaced by one reading with its instant,
+which is 14 folders and 26 654.8 MiB allocated,
+and every number the page uses is a count or a size a command printed.
+No figure is described in words any more.
+
+### Low 4: "477 pending journals" is not journals
+
+The reader's words:
+it said the entries the proposal called journals are directories named `settlement.lock.<uuid>.pending`,
+and that no journal stood at its listing.
+
+Verdict:
+**held.**
+The page calls them directories named `settlement.lock.<identifier>.pending`,
+and the evidence file records that no journal stood.
+
+### Low 5: Option 3's Git facts are incomplete
+
+The reader's words:
+it named Option 3's sentence that a worktree removed by `rm -rf` "leaves its administrative directory behind until
+`git worktree prune`".
+
+Verdict:
+**held.**
+`git help worktree` on this machine,
+Git 2.56.1,
+says a working tree deleted without `git worktree remove` has its administrative files removed automatically after
+the grace `gc.worktreePruneExpire` names,
+or by `git worktree prune`.
+Option 3 is withdrawn,
+so the fact is recorded here rather than standing in an option's argument.
+
+### Low 6: one run stands as a diagnosis
+
+The reader's words:
+it said the 210.9 s run,
+which the proposal called "the shape of the same pass under load",
+is one run with no control arm.
+
+Verdict:
+**held.**
+The page keeps the reading as what it is,
+a one-time reading on `0.6.1-alpha.47`,
+and this round's runs of the same shape on two arms did not reproduce it:
+the re-add copied 20 201 entries in 1.869 s and every later command was silent.
+
+### Low 7: invented sample content
+
+The reader's words:
+it named Option 1's second sample,
+which mixes a real identifier with "an entry of the disposable fixture".
+
+Verdict:
+**held.**
+Every block the page shows as a command's output is copied from a run of 2026-11-29 in a disposable repository,
+with `…` standing for the fixture root.
+No sample names a folder of this checkout beside content from the fixture.
+
+## The decisions that already bind the answer
+
+Each quotation below was copied from its file and is checked against that file by a script.
+The commit is `09fec67cb8`.
+
+### The owner's rule about a person's data
+
+From
+`doc/decision/cli-git-never-discarding-a-persons-data-means-refusing-with-an-opt-out-owner-answers-2026-11-12.md:27`:
 
 ```markdown
-// package/git-policy/cli/SPEC.md:3373
-prints the stage it did not remove,
+  a command that could destroy a person's data is refused,
+  and the person runs it anyway with the guard's `--no-enforce-*` option.
+  It does not mean that the wrapper saves a copy of everything and lets the command run.
+```
+
+Which option it bears on:
+the built rule removes a folder whole,
+with no comparison and no refusal.
+That is a command that destroys what the folder holds.
+Question 1's first answer keeps it as built,
+and therefore amends this rule's reach,
+or rests on a reading that a stage folder is not a person's data.
+The owner is the one who can say which.
+Question 1's second and third answers both sit inside the rule.
+
+### The owner's rule that agents never wait on each other
+
+From `doc/decision/cli-git-concurrent-commits.md:117`:
+
+```markdown
+  Agents should never wait on each other on commits or merges.
+```
+
+Which option it bears on:
+a source comparison run on every command's recovery path puts a walk of a stage in front of a command in
+another worktree.
+The first writing's Option 1 did that and did not say so.
+Question 1's second answer therefore has to say where the walk runs.
+
+### The promise `SPEC.md` makes about the records
+
+From `package/git-policy/cli/SPEC.md:3400`:
+
+```markdown
 and keeps the record,
 the marker and the claim while the worktree is
 not proven whole and while that stage still stands:
 so every later command that runs the recovery prints the same report again,
 ```
 
-```markdown
-// package/git-policy/cli/SPEC.md:3549
-The cost:
-an interrupted or failed add keeps naming the same worktree and stage in every command that
-runs the recovery,
-until the person finishes or removes it.
-```
-
-The `.made` record is written by the snapshot rung and by nothing else.
-Its two release call sites are in the btrfs snapshot route:
-
-```text
-// package/git-policy/cli/src/native/worktree/worktree_snapshot.rs:149
-        crate::worktree_copy_stage_made_object::record_made(
-```
-
-```text
-// package/git-policy/cli/src/native/worktree/worktree_snapshot.rs:200
-    if let Err(error) = crate::worktree_copy_stage_made_object::record_creating_at(
-```
-
-The route that copies the ignored state file by file,
-which is the route every filesystem without snapshots takes and the route this machine takes,
-creates the container and records the registration it fills,
-and writes no `.made`:
-
-```text
-// package/git-policy/cli/src/native/worktree_copying/worktree_copy_stage.rs:219
-    create_private_directory(stage_container).map_err(raw_failure_of)?;
-    // The registration goes in before the first byte of the payload, so a container killed at any later instruction says
-    // which copy it belongs to.
-    if let Some(bound) = binding
-        && let Err(error) =
-            crate::worktree_copy_stage_binding::record_stage_binding(stage_container, bound)
-    {
-        std::fs::remove_dir_all(stage_container).map_err(raw_failure_of)?;
-```
-
-So `provenance_of` reads no record and keeps the folder for ever,
-with exactly the reason the issue quotes:
-
-```text
-// package/git-policy/cli/src/native/worktree_copying/worktree_copy_stage_reaping_proof_and_words.rs:145
-    let Some(made) = read_made(claim) else {
-        let stands: bool =
-            std::fs::symlink_metadata(made_record_beside_claim(claim).as_path()).is_ok();
-        // A file that stands there and does not read is damage, which is said differently from an absent record, so the
-        // person knows whether to look at a file of their own or at nothing.
-        return Ok(Provenance::Unproved(match stands {
-            true => String::from(
-                "the record of the object its creation made does not read as this release writes it",
-            ),
-            false => {
-                String::from("no record of the object its creation made stands beside its claim")
-            }
-        }));
-    };
-```
-
-The proof that would remove such a folder is one `SPEC.md` already describes
-for a container no add recorded:
+From `package/git-policy/cli/SPEC.md:3409`:
 
 ```markdown
-// package/git-policy/cli/SPEC.md:3458
+and the records go in the command that finds the worktree whole or gone.
+```
+
+Which option it bears on:
+the second sentence is the promise the recommended change keeps.
+The first is the state the built rule and the recommended change both leave behind for a stage the wrapper keeps.
+Question 2's third answer breaks the second sentence,
+and its first answer keeps it.
+
+### The proof `SPEC.md` describes for a container a copy made
+
+From `package/git-policy/cli/SPEC.md:3483`:
+
+```markdown
 A copy's own container is not held to that record,
 because a copy creates one and records the registration it fills as the step after it:
 a container whose binding names the destination it fills is the copy's own and goes,
 ```
 
-The reaping never applies that sentence to an add's stage.
-It branches on whether a destination record stands beside the claim
-(`worktree_copy_stage_claim_reaping.rs:402`),
-and an add always writes one,
-so a copy-route stage is judged by the snapshot's rule,
-which it can never satisfy.
+Which option it bears on:
+this is a third proof no option of the first writing used.
+The stage a plain copy fills always holds a `registration` naming the destination it was made for,
+so this sentence alone would remove every stage a killed add left.
+Question 1 does not offer it as an answer,
+because it says nothing about what the folder holds,
+and because a stage whose `registration` was cut short would keep its folder.
 
-## What `git worktree remove` does with an owed record today
+### The rule `main` holds for a stage whose maker is gone
 
-The wrapper's removal takes the linked-worktree lifecycle,
-because the ladder serves a removal from any checkout:
-
-```text
-// package/git-policy/cli/src/native/worktree_copying/worktree_copy_forward.rs:63
-/// when a `git worktree add` or `git worktree remove` that the ladder
-///  serves may also run in the main checkout.
-/// Why:
-///   The ladder snapshots or clones from the creating worktree,
-/// and the main checkout is one;
-/// a removal is served from
-///  any checkout.
-```
-
-So a `git worktree remove` run in the main checkout prints both notices first,
-naming the worktree it is about to remove,
-removes the worktree,
-and changes no record.
-The line the removal leaves its own work by is about its units,
-never about the copy records:
+From `package/git-policy/cli/SPEC.md:7071`:
 
 ```markdown
-// package/git-policy/cli/README.md:2180
-When the wrapper serves `git worktree remove <path>` (the subvolume destroy,
-or Git's own removal run as a child),
-it reads the worktree's registration first,
-and once the removal ended well and the registration is gone it stops that worktree's socket unit and then its service
-unit through the user manager,
-never by killing a process by name.
+A process proved gone removes the folder whole,
+in the words that name the process and say the boot or the start that proved it;
+anything a person put there since goes with it,
+which the notice says.
 ```
 
-Every other command in the main checkout runs no recovery at all,
-so the checkout where the person removed the worktree is silent from then on,
-and every linked worktree keeps printing the pair:
+Which option it bears on:
+this is the incumbent,
+and Question 1's first answer is to keep it.
+The second answer amends it by keeping a folder this rule removes.
+The third answer amends it by asking a person first.
 
-```text
-// package/git-policy/cli/src/native/worktree_copying/worktree_copy_forward.rs:83
-    match identity {
-        WorktreeIdentity::OutsideWorktree => return false,
-        WorktreeIdentity::MainWorktree {
-            ..
-        } => {
-            return serves_ladder || creates;
-        }
-```
+### What each question amends
 
-Both remedies either line prints leave the record where it is.
-The second says to remove the folder by hand,
-and the first says the next command in that worktree makes the copy
-or the same `git worktree add` line makes it again.
-Measured below:
-the re-add copies the ignored state into a new worktree and the old claim and stage stand on.
+- Question 1's first answer amends
+  `doc/decision/cli-git-never-discarding-a-persons-data-means-refusing-with-an-opt-out-owner-answers-2026-11-12.md:27`
+  or is read as outside it.
+- Question 1's second answer amends `package/git-policy/cli/SPEC.md:7071` and puts a walk on a path
+  `doc/decision/cli-git-concurrent-commits.md:117` governs.
+- Question 1's third answer amends `package/git-policy/cli/SPEC.md:7071`.
+- Question 2's first answer keeps `package/git-policy/cli/SPEC.md:3409`.
+- Question 2's third answer breaks it.
+- Question 3 changes words the README states,
+  and no decision.
+- Question 4 adds a sweep `package/git-policy/cli/SPEC.md:7288` says a command does not make.
 
-## The one record that does end with its worktree
+## What was measured here
 
-The record of a worktree whose copy *ended* settles on the proof that the worktree is gone,
-which is the answer issue 6557 asks for and the mechanism the other record lacks:
+The readings are in `doc/planning/cli-git-owed-ignored-state-copy-of-a-removed-worktree-evidence.md`,
+with the commit and the instant of each.
 
-```text
-// package/git-policy/cli/src/native/worktree_copying/worktree_copy_unfilled_record.rs:496
-        // `match` on where the worktree stands: one that is gone or was replaced settles the record, one that still
-        // stands is named where it is now, which a `git worktree move` changed from the path the record wrote, and one
-        // whose registration cannot be read is kept for a later pass rather than settled on a guess.
-        match standing_at(common_dir, &copy) {
-            Standing::Nowhere => {
-                remove_file_if_present(path.as_path())?;
-            }
-            Standing::At(destination) => {
-                notices.push(unfilled_notice(&copy, destination.as_path()))
-            }
-            Standing::Unproven => {}
-        }
-```
+The fixture was a repository of two commits,
+20 000 ignored files of 1 024 bytes in 200 directories,
+and a second linked worktree.
+Every add and removal ran through a wrapper built from this worktree,
+or through the release this checkout runs as the control,
+in a repository of its own,
+with its own `HOME` and XDG directories and no session bus.
 
-`standing_at` asks the recorded path's object,
-then the repository's own registrations,
-and its three answers are kept apart on purpose
-(`worktree_copy_unfilled_record.rs:378`).
-The owed copy's pass has no such step.
+On the build of `main`:
 
-## What was measured
+- A whole add took 1.975 s and copied 20 201 entries,
+  and its removal 0.551 s.
+  Neither left a record or a stage.
+- A kill during staging left the `.add`,
+  `.maker` and `.stage` records and a stage folder.
+  The first command in another worktree removed the folder whole in 0.017 s,
+  and a file written into its payload went with it.
+  The owed line came from 20 commands of 20 while the worktree stood.
+- With the worktree removed,
+  1 command of 20 printed the owed line and settled all three records,
+  and one after that printed nothing.
+- A kill during installation left a journal and an unfilled record,
+  and the stage stood.
+  A removal and one command after it settled everything.
+- The same add line again settled the older claim before Git ran,
+  copied 20 201 entries in 1.869 s,
+  and every later command was silent.
 
-The subject was current `main`'s code,
-built as `monochromatic-git-policy-cli 0.6.1-alpha.47` from this worktree's branch,
-which held no commit of its own when the build ran.
-Every add and removal named below ran through that build,
-as a `git` first on `PATH`,
-in one disposable repository under `${HOME}/temp/agent`,
-with a `HOME`,
-an `XDG_RUNTIME_DIR` and a `TMPDIR` of its own,
-no `DBUS_SESSION_BUS_ADDRESS`,
-and every command inside a capped `systemd-run --user --scope --slice=agent-work.slice`.
+On the release this checkout runs,
+the same scenarios printed the pair on 20 commands of 20,
+and the folder stood at the end,
+with the file in it.
 
-The repository held one commit,
-one tracked file and a `.gitignore`,
-and an ignored `build-state/` tree of 20 000 files
-(313 MB by `--apparent-size`,
-138 MB by `du`,
-on this machine's compressed ZFS home).
-A second linked worktree stood beside it from the start,
-so a command could run where the recovery applies.
-Through the build,
-a whole `git worktree add` of that repository took 10.1 s,
-and `git worktree remove` of the clean worktree it made took 1.2 s,
-left no record and no stage.
+This checkout itself held 14 claims,
+14 destination records and 14 stage folders at 2026-11-29T07:05:34-05:00,
+and every destination was gone and unregistered.
+The folders take 221 396 entries and 26 654.8 MiB allocated.
+The walk of each stage against the source its record names is in the evidence file.
 
-Three kills were made,
-by `SIGKILL` to the process group of the add,
-which is what a caller's timeout does to a wrapper that outlives it:
-during the copy's staging,
-during its installation,
-and after the worktree was removed.
-Two more things were then watched:
-a re-add at the same path,
-and a command in the worktree that re-add made.
+## The questions
 
-### A kill during staging reproduces issue 6557
+### Question 1: what happens to a stage folder whose maker is proved gone
 
-The stage's binding appeared 0.846 s after the add started,
-and the group was killed 0.4 s later.
-The records then stood as the issue describes them:
+**In plain words.**
+The wrapper records the process that makes a stage folder.
+When that process is gone and no marker says another command is filling the folder,
+`main` deletes the whole folder.
+It does not compare the folder with the source it was copied from.
+Anything written into the folder since goes with it.
+This checkout's fourteen folders are settled already by the owner's answer.
+The question is what should happen to the next one.
 
-- `<id>.add`,
-  525 bytes,
-  `phase=planned`,
-  and `<id>.stage`,
-  532 bytes,
-  whose owner is dead;
-- the stage folder with `registration` and `payload`,
-  both made,
-  no `.made` record beside the claim;
-- the worktree registered,
-  and its checkout whole.
+Every answer here is about a later folder.
+Nothing is built,
+and no folder of this checkout is touched,
+until the owner answers.
 
-`git worktree remove <path>` printed both notices,
-naming the worktree it was removing,
-exited 0,
-and left every record standing.
-Then 20 `git status --porcelain` commands ran in the second linked worktree:
-**20 of 20 printed both lines**,
-and the records stood after all 20.
-Five of the same command in the main checkout printed neither of them,
-which is where a person who removes a worktree works.
+#### Answer 1a: keep the rule as built
 
-The same state was reached a second time
-(the binding at 0.666 s,
-the kill at 2.367 s)
-and behaved the same,
-so this is not one lucky interleaving.
+**How it works.**
+The reaping removes a stage whole when the maker is proved gone.
+It reads the `.maker` record,
+or the claim's own owner line for a claim an older release wrote,
+and judges that process with the rule every holder of this wrapper is judged by.
+A marker of a live command keeps the folder.
+A name that is not a private directory of this account keeps the folder.
+The line names the process and what proved it gone.
 
-### Both remedies the lines print fail
+**What it stores or changes for good.**
+Nothing new.
+The folder and everything in it is gone,
+and the records that named it go after it.
+The rule is published in `0.6.1-alpha.56`.
 
-Running the same `git worktree add` line again at the same path,
-which is what the first line names as the way to make the copy:
+**What it gives up.**
+A file that exists only in a stage folder,
+when the source worktree is gone or has changed since.
+And a file a person put into a folder after its maker died.
 
-- copied 20 201 ignored entries into the new worktree and exited 0;
-- printed the two notices before its own output;
-- left the old claim,
-  the old destination record and the old stage folder exactly where they were;
-- and the next command in another worktree printed the pair again.
+**An example from this repository's own history.**
+The fourteen folders in this checkout,
+and the one the issue is about.
+`e34a3581`,
+whose source worktree is gone,
+holds 30 932 entries,
+among them an `.env.local.json` and notes ending `.local.md`.
+By this round's metadata walk every one of those entries is absent from its source.
+The session's byte comparison found every `.local.md` note of that folder byte-identical in the main checkout,
+and four files older there than in the main checkout.
+The owner's answer of 2026-11-29 chose this answer for those fourteen.
 
-Removing the stage folder by hand,
-which is what the second line names,
-ended that claim on the next command:
-one recovery settled the claim and its destination record,
-the pair went from two lines to one,
-and the remaining line was the other add's.
-So the stage's existence is what holds its claim,
-and a person who does only half of what the two lines say keeps the other half.
+#### Answer 1b: keep it, and compare the stage with its source first
 
-### A kill during installation settles by itself
+**How it works.**
+Before the folder goes,
+every entry of its `payload` must stand at the same path in the source with the same kind and the same bytes.
+One entry that differs keeps the folder,
+and the line names it.
+A source that cannot be read,
+or that is gone,
+keeps the folder and says so.
+The walk runs when the claim is already orphaned,
+not on every command's path.
+This proposal recommends that a directory's mode is not compared,
+because a stage's directories are private until installed and the source's are not,
+and that a stage over the copy's own ceiling is left alone and named.
+Both of those are this proposal's picks,
+and the owner may veto either.
 
-Killed 2.0 s after the binding (0.188 s),
-the add had already written its journal
-and its record of an unfilled worktree,
-and its stage held all 20 000 payload entries.
-Three commands in the second worktree printed one owed line and one unfilled line each.
-`git worktree remove` printed both.
-Then five commands printed nothing,
-the journal was recovered because the destination was no longer registered,
-the stage went with it,
-and the records and the stage folder were both empty.
-That is the same code path behaving as designed,
-and it is worth keeping in view:
-the permanent case is the one where no journal exists yet.
+**What it stores or changes for good.**
+Nothing durable.
+The folder goes only when every byte in it is in the source too,
+so a later folder that holds something unique stays and is named.
 
-### A command in the worktree is slow, and says nothing true about what it did
+**What it gives up.**
+Space.
+On this checkout's real population the answer removes none of the fourteen as the first writing worded it,
+and seven if directory modes are ignored:
+802.6 MiB of 26 654.8 MiB.
+A source that keeps moving,
+by builds and caches,
+makes a folder fail the comparison more as time passes.
 
-After the re-add,
-one `git status --porcelain` in that worktree took **210.9 s**,
-printed that it was finishing the owed copy and then
-`finished the ignored-state copy ...: copied 0 ignored filesystem entries`,
-and settled every record.
-A command that reports a copy of nothing,
-after three and a half minutes,
-on the first command a person runs there,
-is the shape of the same pass under load.
+**An example from this repository's own history.**
+The same fourteen,
+measured:
+six of the thirteen beside a live source have entries the source no longer holds at the same kind and size,
+and all thirteen have directories whose mode differs.
+The one whose source is gone would be kept by this answer,
+and it is the folder issue 6557 was opened about.
 
-### This checkout's own state
+#### Answer 1c: delete only at a person's command
 
-The state folder is
-`.git/monochromatic-git-policy-cli-worktree-copy/v1` in the main checkout,
-and the stage folders stand beside the worktrees under `.claude/worktrees/`.
-Read by listing only,
-before this round ran any command,
-it held 553 files:
-477 pending journals,
-35 claims,
-35 destination records,
-4 taking marks,
-1 unfilled record and 1 journal,
-with 36 stage folders beside them.
-The same listing at 2026-11-27T03:42:38-05:00,
-after other sessions' commands had run recoveries,
-held 18 claims,
-20 stage folders,
-23 unfilled records,
-477 pending journals,
-and 62 registered worktrees.
-**No claim in either listing had a `.made` record**,
-and 17 of the 18 named a worktree that still stands.
-The one that named a worktree that is gone was
-`e34a3581-2b9a-4e93-91b4-8ac49576ba91`,
-whose destination is
-`.claude/worktrees/split-wrapper-worktree-copying-baseline-worktree-copying-2026-11-26`,
-the very worktree issue 6557 is about,
-and its record stood from 2026-11-26T21:26 until this round looked,
-about six hours later,
-through other sessions' recoveries.
-Its stage folder holds `registration` and a `payload` of 43 entries.
+**How it works.**
+The reaping keeps every stage folder and only names it.
+One management command lists the folders,
+with their size,
+their age and the entries the wrapper cannot account for,
+and removes one only when the person names it.
+The command needs a proof that the folder is the wrapper's own,
+which is the `registration` record the copy writes before its first file,
+or the `.maker` record,
+or the `.made` record.
 
-The other 17 claims at that timestamp,
-`0ae0dc7a`,
-`0ae4afd5`,
-`1294c9cf`,
-`306c3089`,
-`4f28e9cf`,
-`54a80ea9`,
-`554aafbf`,
-`58455fab`,
-`79d86db3`,
-`7d38c492`,
-`8225a120`,
-`90772432`,
-`ad0a4ae8`,
-`b1dfbdd2`,
-`eb834098`,
-`edba1d9b` and
-`f05a2383`,
-each name a worktree that still exists and is still registered,
-so none of them is a notice about a worktree that is gone.
-One of those,
-`edba1d9b`,
-has no stage folder left,
-so its owed line has nothing beside it for the second line to name.
+**What it stores or changes for good.**
+A durable "already said" mark if the line is to be said once.
+The folder stays until a person acts,
+and the person's word is the only deletion.
 
-The stage folders take disk too:
-`du -s --block-size=1M --total` over the ones standing at 2026-11-27T03:56:10-05:00
-came to 42 628 MiB in 16 folders,
-the largest 5 337 MiB and the smallest 1 MiB,
-and their number moves because other sessions' commands settle some of them while this one reads.
+**What it gives up.**
+Automatic reclamation.
+On this machine that was 26 654.8 MiB for two days,
+and a machine nobody reads keeps every folder for ever.
 
-One `git status --porcelain` in a linked worktree here printed 62 notice lines:
-27 owed lines naming 16 distinct worktrees,
-25 stage lines,
-and 10 unfilled lines.
-Two owed lines for one worktree come from two claims,
-since a retried add writes a second claim for the same destination.
+**An example from this repository's own history.**
+This checkout kept its fourteen folders from 2026-11-27 until the owner's answer of 2026-11-29,
+and the release it runs printed the pair on every command in a linked worktree for both days.
+That is the state this answer makes permanent until somebody runs the command.
 
-This round's own first command,
-a read-only `git merge-base` in its worktree,
-ran that recovery and changed those records:
-the claims fell from 35 to 30 and two stage folders went,
-and a later command took them to 18.
-The listings before and after are kept,
-and the change is the wrapper's own doing,
-not a deletion this round made.
+#### Ranking: 1a > 1b > 1c, by what each delivers for a folder nobody watched
 
-### What could not be measured
+**1a above 1b.**
+1a reclaims every folder without a person's step,
+which is the half a person who did not watch the add cannot do for themselves.
+1b reclaims seven of this checkout's fourteen as measured and loads the first command after a removal with a walk.
+It buys safety only where a folder holds something the source lacks,
+and on this checkout that was build output and four older file versions.
+
+**1b above 1c.**
+Both keep what the source lacks.
+1b reclaims what it can prove without a person,
+and 1c leaves 26 654.8 MiB standing on a machine nobody reads,
+which is the state the issue was opened about.
+
+**A note the ranking has to carry.**
+The owner's rule about a person's data says a command that could destroy it is refused,
+with an opt-out.
+1a destroys what a folder holds without a refusal.
+1b and 1c sit inside that rule.
+The ranking above is by what each delivers for space and for nothing lost.
+It is not this round's claim about which the owner's own rule requires.
+
+### Question 2: what the command says about a worktree that is gone
+
+**In plain words.**
+The owed line names a worktree that no longer exists,
+and it comes again from every command in every linked worktree for as long as the claim stands.
+On `main` the claim stands while the stage stands,
+and the stage stands when its maker is not proved gone,
+or when the name is not the wrapper's own,
+or when the filesystem refuses the removal,
+or when a journal names it.
+What should the wrapper say then?
+
+#### Answer 2a: stop the owed line when the destination is gone and unregistered
+
+**How it works.**
+The owed pass asks the destination's registration,
+as the journal branch of the same file already does.
+`Unregistered` settles the journal's line and would settle this one.
+No record is deleted while a stage stands.
+The stage's own line stays,
+and the folder keeps its claim and its name.
+
+**What it stores or changes for good.**
+Nothing durable.
+The person reads one line about the folder instead of two lines about a worktree that is not there.
+
+**What it gives up.**
+The worktree's name in the owed line.
+A reader no longer learns which worktree a kept folder was made for from that line,
+and the folder's name carries the identifier instead.
+
+**An example from this repository's own history.**
+Measured on `main`:
+after the removal,
+one command of 20 printed the owed line,
+and the records went as it ran.
+On the release this checkout runs,
+20 commands of 20 printed the pair,
+and nothing settled.
+
+#### Answer 2b: leave both lines as they are
+
+**How it works.**
+Nothing changes.
+The owed line and the stage line both come again from every command in a linked worktree,
+for as long as the claim and the stage stand.
+
+**What it stores or changes for good.**
+Nothing.
+
+**What it gives up.**
+The end of a line about a worktree that is gone,
+for every folder the reaping keeps.
+Both days this checkout kept its fourteen folders,
+that was the pair on every command.
+
+**An example from this repository's own history.**
+The control arm of this round's runs:
+20 commands of 20 printed both lines,
+and the last one printed them as the first did.
+
+#### Answer 2c: settle the claim and delete its record while the folder stays
+
+**How it works.**
+The claim,
+its destination record and its marker go,
+and the folder is left where it is.
+The line stops because nothing names the folder any more.
+
+**What it stores or changes for good.**
+The folder becomes a folder nothing names.
+The next command cannot report it,
+list it or account for it.
+
+**What it gives up.**
+The only record that names the folder.
+This is the con that sank the first writing's Option 3,
+and the code agrees:
+a stage with no destination record beside its claim is read as a copy's own,
+so the next command removes it whole on the private-directory check alone.
+
+**An example from this repository's own history.**
+`e34a3581` holds an `.env.local.json` among 30 932 entries.
+A folder that nothing names is a folder nobody finds.
+
+#### Ranking: 2a > 2b > 2c, by what each delivers for a reader who did not watch the add
+
+**2a above 2b.**
+Both keep every folder and every record that names one.
+2a ends a line about something that is not there,
+and for a folder the reaping keeps that is the only thing it changes.
+
+**2b above 2c.**
+2b leaves the line,
+and the folder stays named and findable.
+2c stops the line by losing the only name the folder has,
+and then the next command removes the folder on a proof nobody asked for.
+
+### Question 3: a line that repeats for a stage the wrapper keeps
+
+**In plain words.**
+For a folder the reaping keeps,
+which is a folder whose maker still runs,
+or a maker nothing can judge,
+or a name that is not the wrapper's own,
+the stage line comes again from every command.
+Should it be said once,
+with a marker recording that it was said,
+or every time,
+as it is now?
+
+#### Answer 3a: say it once per folder
+
+**How it works.**
+A marker beside the claim records that the line was said.
+The line names the folder and what kept it,
+and it does not come again until something changes.
+
+**What it stores or changes for good.**
+One durable mark per kept folder,
+which has to be kept in step with the claim it describes.
+
+**What it gives up.**
+The repetition that tells a person the folder is still there.
+A machine left alone shows the line once,
+in whatever command happened to run.
+
+**An example from this repository's own history.**
+One command in a linked worktree printed 25 stage lines over this checkout's folders,
+and each of them came again in the next command.
+
+#### Answer 3b: say it every time, as now
+
+**How it works.**
+Nothing changes.
+
+**What it stores or changes for good.**
+Nothing.
+
+**What it gives up.**
+One extra line per kept folder per command.
+With this checkout's fourteen,
+that was 14 lines in every command run in a linked worktree.
+
+**An example from this repository's own history.**
+Both days of the fourteen folders,
+the line came from every command.
+`SPEC.md:3400` states that repetition as the promise the recovery keeps.
+
+#### Ranking: 3b > 3a, by what each delivers for a reader
+
+3b keeps the one signal a person has that a folder still stands,
+at the cost of a line per folder per command.
+3a trades that signal for quiet,
+and adds a record that can fall out of step with the claim it describes.
+This question changes words only.
+It can wait behind Question 1.
+
+### Question 4: a folder that no claim and no journal names
+
+**In plain words.**
+Today nothing sweeps for a folder of the stage kind that no record names.
+Should the wrapper look for one?
+
+#### Answer 4a: do not sweep
+
+**How it works.**
+Nothing changes.
+A folder is reported only while a claim or a journal names it.
+
+**What it stores or changes for good.**
+Nothing.
+
+**What it gives up.**
+A folder whose claim was settled while a journal named it stays until a person finds it.
+
+**An example from this repository's own history.**
+No such folder stood at this round's readings:
+14 claims,
+14 destination records and 14 folders.
+The sentence the first writing quoted for this,
+`package/git-policy/cli/SPEC.md:7288`,
+is about the `unreadable` folder,
+where a command does not sweep by design.
+
+#### Answer 4b: sweep for the stage prefix
+
+**How it works.**
+A pass lists the names beside the worktrees that start with the stage prefix,
+and reports or removes each one nothing names.
+Every removal goes through the private-path check.
+
+**What it stores or changes for good.**
+A pass that reads a folder no record tells it about,
+and one more reason to keep the private-path check strict.
+
+**What it gives up.**
+The guarantee that only a record can cause a folder to be removed.
+A folder a person made with that prefix is a folder the pass has to judge.
+
+**An example from this repository's own history.**
+No instance stands.
+The prefix is `.cli-git-worktree-copy-`,
+which a person can type.
+
+#### Ranking: 4a > 4b, by what each delivers for a folder nothing names
+
+4a removes nothing on a name alone,
+and no such folder stood at any of this round's readings.
+4b would find one,
+at the risk of acting on a folder no record vouches for.
+This question can wait until such a folder is seen.
+
+## What is not a question, and what this proposal will do
+
+### The owed line stops for a destination no registration names
+
+This follows from `SPEC.md:3409`,
+which says the records go in the command that finds the worktree whole or gone,
+and from the journal branch beside the owed pass,
+which already does it.
+The change is to ask the destination's registration in the owed pass,
+and to print no owed line when the answer is `Unregistered`.
+It deletes nothing.
+It is a field and a test,
+not a new command.
+
+### "Settle" must never delete a record while a stage stands
+
+A claim whose destination record goes while its stage stands is read as a copy's own,
+and the next command removes the folder on the private-directory check alone.
+This host held a folder of that shape once,
+recorded in issue 6296.
+So every sentence this proposal writes about a claim says what it deletes,
+and no answer deletes a record while a folder stands.
+
+### The README's summary of the stage rule contradicts its own fuller passage
+
+`package/git-policy/cli/README.md:762` says a stage nothing proves is named,
+left whole and kept.
+`package/git-policy/cli/README.md:7427` says a stage a plain copy fills is decided by its maker,
+and `:7441` says that is what removes a stage whose add was killed long ago.
+A reader who stops at the first passage reads the opposite of what the code does.
+This is a defect of the package's own documentation,
+and it is work,
+not a question.
+
+### The owner's handover entry for this proposal says the folders stay
+
+`doc/handover/questions-for-the-owner.md:485` names this proposal and its ranking.
+The entry now carries the coordinator's note of the owner's answer of 2026-11-29.
+The text this report gives replaces it with the four questions below,
+and with what each answer amends.
+It is the coordinating session's to carry over,
+because a round does not write in that file.
+
+### The launcher's add is killed before it records its binding
+
+The first writing asked this as its fifth question.
+It is a fact rather than a preference,
+and issue 6563 records it:
+adds were killed at their bound while many were in flight.
+So it is not in the owner's list.
+
+## What could not be measured
 
 - A stage the snapshot rung made.
   A btrfs subvolume and its `.made` record need a btrfs fixture root or a guest,
   and this home is ZFS.
-  The snapshot route is the one case where the second line ends by itself after the folder's last write,
-  and it is untested here.
+  This is the one route where the folder's own record proves it and the reaping removes it without the maker.
 - The ZFS clone route,
-  which opens `/dev/zfs` on this host's pool and is not a run's to touch.
-- A removal the wrapper serves with a subvolume destroy,
-  which is what prints the extra line a destroy leaves.
+  and any removal the wrapper serves with a subvolume destroy.
+  Both need `/dev/zfs` on this host's pool,
+  which is not a run's to open.
 - A worktree removed with `rm -rf` rather than `git worktree remove`.
-  Only `git worktree prune` after the directory was gone was run,
-  and a claim whose worktree went that way still printed,
-  because the stage still stood.
-- The load average issue 6557 reports,
-  100 to 235.
-  This host was loaded with other sessions,
-  but no figure here is a comparison against a quiet host.
-- Why the notices stopped in issue 6557's own repository.
-  The record stands here now,
-  so nothing this round could see makes them stop without a command run in that worktree or a person removing the stage.
+- The byte comparison of the seven stages whose entries the source still holds at the same kind and size.
+- The 210.9 s command of the first writing.
+  It was one run with no control arm on `0.6.1-alpha.47`,
+  and this round did not reproduce it on either arm.
 
-## What the owner has to decide
+## Where the readings are
 
-Two questions,
-asked as three,
-because the second splits by who acts.
+`doc/planning/cli-git-owed-ignored-state-copy-of-a-removed-worktree-evidence.md` holds:
 
-What ends the claim of a worktree that is gone:
-a proof the wrapper can take by itself,
-a bound after which no claim counts,
-or a person's command.
+- the fixture's shape and the exact command lines that ran,
+- each scenario's output,
+  with `…` for the fixture root,
+- this checkout's counts,
+  sizes and times,
+  with the instant of each,
+- each standing stage's entries against the source its record names,
+- the release and tag facts,
+  with the commands that answer them,
+- what cannot be measured again.
 
-What ends the stage folder,
-given that the wrapper cannot prove a copy-route stage its own:
-a comparison against the source,
-a person's command,
-never.
-
-## The options
-
-Each option is one answer to both questions.
-Each is designed until its problems show,
-and the effort to build each is stated,
-not used to rank it.
-
-### Option 1: the worktree's absence settles the claim, and the source settles the stage (Recommended)
-
-What it does:
-
-- The owed-copy pass asks where the worktree stands,
-  with the same three answers `standing_at` already gives the unfilled record:
-  at a path,
-  nowhere,
-  or unproven.
-  `Nowhere` settles that claim,
-  its destination record,
-  its marker and its stage in one pass,
-  and prints no line about the worktree.
-- Before the stage goes,
-  the wrapper proves it holds nothing the source does not:
-  every entry of `payload/` must be at a path that source still holds with the same type,
-  the same mode and the same bytes.
-  One entry that differs keeps the folder,
-  and the line names it.
-  A source that cannot be read,
-  or that is gone,
-  keeps the folder and says so,
-  because then the stage is the only copy left.
-- `Unproven` behaves as it does today:
-  kept,
-  and drawn to the person's attention.
-
-Pros:
-
-- Both lines end with the worktree,
-  with no command and no waiting,
-  which is what the issue asks for and what `SPEC.md` already promises.
-- The proof for the stage is the one thing that says whether a person can lose anything,
-  so the folder goes only when every entry it holds is in the source too.
-- The source's own state is the evidence,
-  so a stale stage is removed a day later as easily as a minute later,
-  and nothing new has to be remembered about when it became stale.
-- One line remains for a stage that does hold something unique,
-  and that line can name the entry and the reason,
-  which is a line a person can act on instead of a line about a worktree that is gone.
-
-Cons:
-
-- A comparison of the stage against its source costs one walk of the folder when the obligation is already orphaned,
-  and this host's stages hold up to 20 000 entries,
-  so it is seconds,
-  not milliseconds,
-  on the first command after the removal.
-  It must be bounded by the copy's own ceiling,
-  and a stage of a whole checkout on btrfs is a snapshot,
-  which has to be read through the same rules the accounting already has.
-- The rule needs a definition of "the same bytes" that a file changing under it cannot break,
-  which means a second look at an entry whose first look differed,
-  the way the settling pass already works.
-- It changes the answer for a claim whose worktree a person removed by mistake and re-added at the same path:
-  the record of the earlier add settles,
-  and the new worktree is filled by its own add,
-  which is what the re-add does today anyway.
-
-What a person sees,
-after removing a worktree whose copy was interrupted:
-
-```text
-$ git -C checkouts/other status --porcelain
-# (nothing on standard error)
-```
-
-and,
-where the stage held something the source no longer has:
-
-```text
-$ git -C checkouts/other status --porcelain
-monochromatic-git-policy-cli: the stage "/work/repo/.claude/worktrees/.cli-git-worktree-copy-e34a3581-2b9a-4e93-91b4-8ac49576ba91" was left by an interrupted `git worktree add` of a worktree that is now gone, and it is the only copy of 1 entry its source no longer holds: build-state/d042/f007.bin. It was not changed; `rm -r` removes it.
-```
-
-### Option 2: settle the claim, keep the stage, say it once, and give one command that removes them
-
-What it does:
-
-- The claim settles on the same proof as option 1,
-  and the pair of lines about the worktree end there.
-- The stage line keeps its present rule and its present refusal,
-  and is printed once per stage per repository rather than on every command:
-  a marker beside the claim records that the line was said,
-  and the line names a wrapper command that lists every such folder,
-  with its size,
-  its age and the entries the wrapper cannot account for.
-- That command is the only thing that removes a kept stage,
-  it refuses a folder it cannot prove the wrapper's own,
-  and it removes one only after naming what goes.
-
-Pros:
-
-- Neither line loses anything:
-  the stage is a copy the wrapper made and cannot prove,
-  and a person is told once and given one place to act.
-- It is the smallest change that satisfies the first half of the issue,
-  and it can be built and trusted before any comparison exists.
-- A person who was not watching sees one line and a command,
-  instead of the pair on every command.
-
-Cons:
-
-- The noise falls from a pair per command to one line per stage,
-  and on this host that is 20 lines for 20 folders,
-  printed once but standing until someone runs the command.
-  Nothing removes them by itself,
-  so a machine that nobody reads keeps the folders and their disk.
-- It adds a durable "already said" mark and a management command,
-  so it is more surface than the settlement alone,
-  and the mark is one more record to be kept in step with the claim it describes.
-- The person still has to be told what a folder holds before deciding,
-  and the wrapper's own words cannot say whether it is safe to remove without the comparison of option 1.
-
-What a person sees:
-
-```text
-$ git -C checkouts/other status --porcelain
-monochromatic-git-policy-cli: 3 stage folders of interrupted `git worktree add` runs stand beside this repository, 1.1 GB, and nothing proves they hold anything the source no longer does: `git monochromatic-git-policy-cli worktree-copy --list` names them, and `--remove` removes the ones it can prove are its own.
-```
-
-### Option 3: the obligation lives where Git deletes it
-
-What it does:
-
-- The durable record of a copy still owed moves from the journal root into the worktree's own administrative directory,
-  `.git/worktrees/<name>/`,
-  as soon as Git registers the worktree,
-  and the stage's name is recorded there too.
-- Git's own removal deletes that directory,
-  so the obligation dies with the worktree by construction,
-  and no command has to take a proof about a worktree that is not there.
-- The recovery reads the registrations of this repository instead of the journal root for this record.
-
-Pros:
-
-- It is the only option where the record cannot outlive the worktree,
-  whatever removes it,
-  so no proof about absence is needed at all.
-- Nothing is compared and nothing is waited for;
-  the deletion Git performs is the settlement.
-
-Cons:
-
-- Git's removal deletes the record *before* anything can read it,
-  so the stage's name goes with it,
-  and the folder becomes something nothing names:
-  a stage of a whole checkout,
-  with credentials in it,
-  standing beside the worktrees with no record and no line.
-  That is strictly worse than today for the folder.
-- A worktree removed by `rm -rf` leaves its administrative directory behind until `git worktree prune`,
-  so the record survives the folder and the promise is only kept for Git's own removals.
-- The add writes its first record before Git runs,
-  when the administrative directory does not exist,
-  so an add needs two records and the hand-over between them,
-  and that gap is one more window for a kill.
-
-What a person sees:
-
-```text
-$ git -C checkouts/other status --porcelain
-# (nothing on standard error, for ever)
-$ ls /work/repo/.claude/worktrees
-.cli-git-worktree-copy-e34a3581-2b9a-4e93-91b4-8ac49576ba91  other  …
-# and no command of the wrapper ever names that folder again
-```
-
-### Option 4: expire what nothing has claimed for a bound
-
-What it does:
-
-- A claim whose owner is dead,
-  whose destination is not a registration of this repository,
-  and whose records are unchanged for longer than a bound,
-  is settled on the next recovery,
-  with the stage handled by option 1's comparison or left to option 2's command.
-- The bound is a named constant with its reason beside it,
-  in the shape Git uses for `gc.worktreePruneExpire`.
-
-Pros:
-
-- A removal by any means ends the obligation after a fixed time,
-  so a person who removed a worktree and re-added one within the bound keeps the option of the copy.
-- It needs no new proof about a worktree's absence,
-  only the absence plus the passage of time.
-- The bound is one figure to tune if a stage ever turns out to be worth keeping.
-
-Cons:
-
-- Every line keeps coming for the whole bound,
-  which on this host is the failure the issue reports,
-  only with an end date.
-- It adds a durable instant that has to be written somewhere,
-  and the file's own modification time is not one:
-  a scan or a backup must not extend a stage's life,
-  and nothing today records when the worktree went.
-- With option 1's comparison available,
-  the bound adds a wait to a question that can be answered now,
-  and it still leaves the folder behind for that wait.
-
-What a person sees,
-on the day the bound passes:
-
-```text
-$ git -C checkouts/other status --porcelain
-monochromatic-git-policy-cli: settled the interrupted `git worktree add` of "/work/repo/.claude/worktrees/gone-topic", whose worktree has been gone since 2026-10-30; its stage held nothing its source no longer does, so it was removed.
-```
-
-### Option 5: say less, and only what is true
-
-What it does:
-
-- The owed-copy pass settles a claim whose destination is gone or replaced,
-  exactly as the unfilled record already settles,
-  and prints nothing about a worktree that is not there.
-- The stage line,
-  its rule and its repetition stay exactly as they are,
-  and the line gains one sentence saying the worktree it belongs to is gone,
-  so a reader knows the folder is the only thing left.
-
-Pros:
-
-- The smallest change that makes both lines true,
-  and the only one that needs no new proof,
-  no comparison and no new command.
-- The worktree line ends with the worktree,
-  which is the first half of the issue,
-  on the next command.
-
-Cons:
-
-- The stage line repeats on every command for as long as the folder stands,
-  which is the louder half of the measurement:
-  25 of the 62 lines one command printed here were stage lines,
-  and nothing in this option ends them.
-- It leaves the second half of the issue exactly as it is:
-  a person is still told,
-  on every command,
-  to remove a folder by hand.
-
-What a person sees:
-
-```text
-$ git -C checkouts/other status --porcelain
-monochromatic-git-policy-cli: the stage "/work/repo/.claude/worktrees/.cli-git-worktree-copy-e34a3581-2b9a-4e93-91b4-8ac49576ba91" was left by an interrupted `git worktree add` whose worktree is now gone, and was not changed: no record of the object its creation made stands beside its claim; remove it yourself once nothing needs it (`btrfs subvolume delete` for a snapshot, `rm -r` otherwise).
-```
-
-## Ranking
-
-Ranking:
-1 > 2 > 5 > 3 > 4.
-
-1 above 2:
-both end the line about the worktree on the next command,
-and 1 also ends the folders,
-which is the half a person who was not watching cannot do for themselves.
-2 leaves 20 folders,
-42 628 MiB of them by `du` at 2026-11-27T03:56:10-05:00,
-standing until someone notices a line that was printed once,
-and what it costs on a loaded host is the same walk of the folder that 1 does,
-moved into a command nobody has run.
-For a person who did not watch the add,
-a folder nothing removes is a folder nothing finds.
-
-2 above 5:
-both settle the claim on the same proof and cost the same there,
-and 2 adds the one thing 5 lacks,
-an end to the repeated line and a way to act on it.
-5 leaves 25 lines per command on this host for ever,
-which is what made the issue necessary in the first place.
-
-5 above 3:
-both end the line about the worktree without a person's word,
-and 5 keeps every folder named and findable.
-3 ends the record by letting Git delete it,
-which also deletes the only name of the stage,
-so the folders stand with no record and no line,
-and the 42 GB become invisible rather than noisy.
-A folder a person can read about and remove is better than one nothing names.
-
-3 above 4:
-both leave the folders where they are for now,
-and 3 ends the line about the worktree at once,
-while 4 prints it until the bound passes.
-4 is 1 or 2 with a delay in front of it,
-and the delay buys only the chance to re-add a worktree within the bound,
-which is not the failure this issue reports.
-
-## What only the owner can answer
-
-1. Is a folder whose every entry its source still holds byte for byte safe to remove without asking?
-   This is the line between option 1 and option 2,
-   and it is the question issue 6296's reaping already raised once.
-2. Should the stage line be printed once per folder,
-   or on every command as it is today?
-   The owner chose "prints again from every command" for the unfilled record;
-   whether that applies to a folder a person must remove by hand is a different call.
-3. Should the wrapper look for stage folders that no claim names?
-   Today nothing does (`SPEC.md`,
-   "A record that cannot be read":
-   "The folder is not work:
-   a command does not sweep for it"),
-   so a folder whose claim was settled while a journal named it is invisible.
-4. What should settle the claims and stage folders standing in this checkout now?
-   They were 18 claims and 20 stage folders at 2026-11-27T03:42:38-05:00,
-   and the figures move as other sessions run commands.
-   Nothing here was deleted or settled by this round,
-   and no release can safely guess about a folder whose source may hold the only other copy.
-5. Does the launcher's add keep dying before it records its binding?
-   The claims in this checkout's first listing were written between 2026-11-27T02:38 and 02:56,
-   and every one of them was `phase=planned` with a dead owner,
-   which is one more cause of the same line and belongs to issue 6418 and issue 6339.
+The runs themselves stood in the round's scratch folder,
+which expires a day after its last change.
+Nothing the page rests on is only there.
