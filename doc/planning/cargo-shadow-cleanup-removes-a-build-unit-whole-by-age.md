@@ -4651,7 +4651,7 @@ How checked:
   `first_of_newest.min(grace_start)` (`lean_sweep_plan.rs:87-92`).
 - 4 A's example calls `Refusal::PartlyRemoved` "half-claimed" (1348-1350:
   "a half-claimed unit is reported rather than silently split");
-  it is raised by the deletion step after the claim (`lean_unit_removal.rs:385-407`),
+  it is raised by the deletion step after the claim (`lean_unit_removal.rs:388-409`),
   and a new-layout unit is one path,
   so it cannot be half-claimed.
 - 10 B's example says "37 removed (21.15 GiB)" (2058);
