@@ -28,7 +28,7 @@
 //! ```ts
 //! // manager-installs.ts
 //! export function recordAnInstall(ctx: Context, tool: LockedTool): void
-//! export function retireManagerInstalls(ctx: Context, dryRun: boolean, failedIds: string[]): Retirement
+//! export function retireManagerInstalls(ctx: Context, dryRun: boolean, thisRun: ThisRun | undefined): Retirement
 //! export function leftovers(ctx: Context): Preview
 //! export function leftoversNothingRecords(ctx: Context): string[]
 //! ```
@@ -106,6 +106,7 @@ pub use self::the_plan::{
     PlannedRemoval,
     Preview,
     RemovalBecause,
+    ThisRun,
     leftovers,
     plan_the_retirement,
     the_record_in,

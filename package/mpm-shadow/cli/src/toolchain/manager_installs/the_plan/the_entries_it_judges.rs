@@ -39,6 +39,7 @@ use super::super::the_record::{
 use super::super::the_plan::{
     Plan,
     RemovalBecause,
+    ThisRun,
 };
 
 /// What:
@@ -160,15 +161,36 @@ impl Plan {
 /// which only an install run can say.
 /// Why:
 /// An install run passes the rows that failed and `prune --managers` passes nothing at all,
-/// so "no list" and "a list without this id" are different answers.
+/// so "no run" and "a run without this id" are different answers.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function thisRunFailedIt(failedIds: string[] | undefined, id: string): boolean
+/// function thisRunFailedIt(thisRun: ThisRun | undefined, id: string): boolean
 /// ```
 pub(super) fn this_run_failed_it(
-    failed_ids: Option<&[String]>,
+    this_run: Option<ThisRun<'_>>,
     id: &str,
 ) -> bool {
-    return failed_ids.is_some_and(|failed| return failed.iter().any(|one| return one == id));
+    return this_run.is_some_and(|run| return run.failed.iter().any(|one| return one == id));
+}
+
+/// What:
+/// Whether this run itself installed or completed the row,
+/// which is the only proof a record may be renewed on.
+/// Why:
+/// The record's version is the identity a manager's listing is judged by,
+/// so an entry brought to a version this tool never put there makes a person's own install read as this tool's
+/// and removes it with the row
+/// (the second-pass read of `0.2.7-alpha.25`,
+/// F2).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function thisRunInstalledIt(thisRun: ThisRun | undefined, id: string): boolean
+/// ```
+pub(super) fn this_run_installed_it(
+    this_run: Option<ThisRun<'_>>,
+    id: &str,
+) -> bool {
+    return this_run.is_some_and(|run| return run.installed.iter().any(|one| return one == id));
 }

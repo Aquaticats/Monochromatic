@@ -84,7 +84,7 @@ pub fn the_removal_of(
 /// ```
 pub fn leftovers(ctx: &Context) -> Result<Preview, ToolchainError> {
     let held: Vec<HeldRecord> = held_records(ctx)?;
-    let plan: Plan = plan_the_retirement(ctx, &held, Some(&[]), &[])?;
+    let plan: Plan = plan_the_retirement(ctx, &held, None, &[])?;
     let mut preview: Preview = Preview::default();
     for one in &plan.removals {
         preview.removals.push(the_removal_of(one, false));
@@ -93,6 +93,8 @@ pub fn leftovers(ctx: &Context) -> Result<Preview, ToolchainError> {
         preview.stays.push(sentence.clone());
     }
     preview.drifted = !plan.removals.is_empty();
+    preview.kept = plan.kept_by_a_lock;
+    preview.kept_unread = plan.kept_unread;
     return Ok(preview);
 }
 

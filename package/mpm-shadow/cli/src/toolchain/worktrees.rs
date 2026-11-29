@@ -9,12 +9,17 @@
 //! and the cleanup of old copies reads each worktree's link directories;
 //! all three ask git the same question,
 //! so the list of known locks is written once here and read by both of the first two.
+//! A lock this run cannot read is not an error:
+//! it is a lock that says nothing either way,
+//! so it is carried out with the words a person needs and nothing that depended on it is removed
+//! (the second-pass read of `0.2.7-alpha.25`,
+//! F1).
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! // worktrees.ts
 //! export function listedWorktrees(runner: Runner, root: string): { directory: string; prunable: boolean }[]  // throws
-//! export function worktreeLockFiles(runner: Runner, root: string): string[]  // throws
+//! export function worktreeLockFiles(runner: Runner, root: string): { files: string[]; unreadable: UnreadableLock[] }  // throws
 //! export function knownLocks(scope: Scope, runner: Runner, extra: string[]): KnownLocks  // throws
 //! ```
 
@@ -45,6 +50,57 @@ pub struct ListedWorktree {
     pub directory: PathBuf,
     /// Whether git marks it `prunable` (its directory is gone and `git worktree prune` would drop it).
     pub prunable: bool,
+}
+
+/// What:
+/// One known lock a run could not read,
+/// with what is wrong with it and what a person does about it.
+/// Why:
+/// A lock that cannot be read names nothing,
+/// and a lock read as naming nothing is a lock that protects nothing:
+/// so a run that meets one keeps every install the lock might have asked for,
+/// and the sentence about each has to name the file,
+/// the state and a remedy that works for that state.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type UnreadableLock = { file: string; state: string; remedy: string };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct UnreadableLock {
+    /// The lock the run could not read,
+    /// or the checkout whose lock it could not even name.
+    pub file: PathBuf,
+    /// What is wrong with it,
+    /// as a clause that reads after the file's path
+    /// (`is not JSON: expected value at line 1 column 1`).
+    pub state: String,
+    /// What a person does about it,
+    /// as a clause that names a command or an edit that works for this state.
+    pub remedy: String,
+}
+
+/// The methods of `UnreadableLock`.
+impl UnreadableLock {
+    /// What:
+    /// The whole thing in one line,
+    /// for a command that refuses rather than carries on.
+    /// Why:
+    /// `prune --toolchain` deletes version directories and keeps its refusal,
+    /// so it needs the same words with the outcome it had.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// refusal(): string
+    /// ```
+    pub fn refusal(&self) -> String {
+        return format!(
+            "the lock {} {}, so nothing was deleted; {}",
+            self.file.display(),
+            self.state,
+            self.remedy
+        );
+    }
 }
 
 /// What:
@@ -101,47 +157,101 @@ pub fn listed_worktrees(
     return Ok(listed);
 }
 
-/// The worktree lock files `git worktree list --porcelain` reports for the repository at `root`.
-/// A worktree whose directory is gone is skipped only when git marks it `prunable`;
-/// otherwise (an unmounted disk,
-/// say) the command refuses.
+/// What:
+/// The worktree lock files `git worktree list --porcelain` reports for the repository at `root`,
+/// and the entries whose lock the run could not even name.
+/// Why:
+/// A lock behind a directory that is there is read by whoever needs it and refused there if it is not a lock;
+/// a worktree whose directory is gone cannot be read at all,
+/// and whether git would prune that entry decides nothing about whether the checkout still wants what its lock asks for:
+/// an unmounted disk looks exactly like a deleted folder to `git worktree list`.
+/// So the entry is carried out as a lock nobody could read,
+/// and the run keeps what it might have asked for.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function worktreeLockFiles(runner, root): { files: string[]; unreadable: UnreadableLock[] }  // throws
+/// ```
 pub fn worktree_lock_files(
     runner: &dyn Runner,
     root: &Path,
-) -> Result<Vec<PathBuf>, ToolchainError> {
+) -> Result<(Vec<PathBuf>, Vec<UnreadableLock>), ToolchainError> {
     let listed: Vec<ListedWorktree> = listed_worktrees(runner, root)?;
     let mut files: Vec<PathBuf> = Vec::new();
+    let mut unreadable: Vec<UnreadableLock> = Vec::new();
     for worktree in listed {
         if !worktree.directory.is_dir() {
-            if worktree.prunable {
-                continue;
-            }
-            return Err(ToolchainError::failure(format!(
-                "the worktree {} is listed by git but its directory is missing and not marked prunable, \
-                 so its lock cannot be read; nothing was deleted. Mount it, run `git worktree prune` if it is gone, \
-                 or name its lock with --lock",
-                worktree.directory.display()
-            )));
+            let lock: PathBuf = worktree.directory.join("toolchain.lock.json");
+            // What: the entry git reports whose directory is not there, in one of the two states git knows.
+            // Why: a locked entry is waiting for a disk to come back, and `git worktree prune` leaves it alone;
+            //  an unlocked one is a checkout git would prune, and it could equally be on a disk that is not mounted.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const state = worktree.prunable
+            //   ? 'is in a worktree git would prune, whose directory is missing, so it cannot be read'
+            //   : 'is in a worktree git lists and its directory is missing, so it cannot be read';
+            // ```
+            let state: String = if worktree.prunable {
+                format!(
+                    "is behind the worktree {}, whose directory is missing (git marks the entry prunable)",
+                    worktree.directory.display()
+                )
+            } else {
+                format!(
+                    "is behind the worktree {}, which git lists, is locked and whose directory is missing",
+                    worktree.directory.display()
+                )
+            };
+            // What: the remedy for each of the two states, which are not the same command.
+            // Why: `git worktree prune` does nothing to a locked entry, so naming it there would send a person in a circle;
+            //  a prunable entry is cleared by prune, and a missing directory that is locked is cleared by unlock and remove.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const remedy = worktree.prunable
+            //   ? `mount that disk if the worktree is on one, or run \`git worktree prune\` if it is gone`
+            //   : `mount that disk if the worktree is on one, or run \`git worktree unlock ${dir}\` and then \`git worktree remove ${dir}\` if it is gone`;
+            // ```
+            let remedy: String = if worktree.prunable {
+                "mount that disk if the worktree is on one, or run `git worktree prune` if it is gone".to_string()
+            } else {
+                format!(
+                    "mount that disk if the worktree is on one, or run `git worktree unlock {}` and then \
+                     `git worktree remove {}` if it is gone",
+                    worktree.directory.display(),
+                    worktree.directory.display()
+                )
+            };
+            unreadable.push(UnreadableLock {
+                file: lock,
+                state,
+                remedy,
+            });
+            continue;
         }
         files.push(worktree.directory.join("toolchain.lock.json"));
     }
-    return Ok(files);
+    return Ok((files, unreadable));
 }
 
 /// What:
 /// The locks a decision about what a scope shares with the rest of the machine reads:
 /// the locks git reported,
-/// and the files a caller named.
+/// the files a caller named,
+/// and the ones the run could not name at all.
 /// Why:
-/// The two lists differ in what an absent file means.
+/// The lists differ in what an absent file means.
 /// A lock `git worktree list` reported may be gone by the time it is read,
 /// so a missing one names none;
 /// a lock named with `--lock` may not be missing,
 /// because reading it as naming nothing would let a deletion take what it protects.
+/// A lock behind a directory that is gone names nothing either way,
+/// which is why it travels in `unreadable` and not in `discovered`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type KnownLocks = { discovered: string[]; explicit: string[] };
+/// type KnownLocks = { discovered: string[]; explicit: string[]; unreadable: UnreadableLock[] };
 /// ```
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct KnownLocks {
@@ -151,13 +261,17 @@ pub struct KnownLocks {
     /// Every lock a caller named,
     /// which may not be missing.
     pub explicit: Vec<PathBuf>,
+    /// Every lock the run could not even name,
+    /// with the words about it.
+    pub unreadable: Vec<UnreadableLock>,
 }
 
 /// What:
 /// Every lock the toolchain root's cleanup and the retirement of a manager install judge an install by:
 /// this scope's own lock,
 /// the `toolchain.lock.json` of every worktree `git worktree list --porcelain` reports,
-/// and each file given with `--lock`.
+/// each file given with `--lock`,
+/// and the ones the run could not name.
 /// Why:
 /// What a manager installs under its own home is one install for the whole account,
 /// used by the machine-wide scope and by every checkout,
@@ -175,8 +289,38 @@ pub fn known_locks(
     extra_locks: &[PathBuf],
 ) -> Result<KnownLocks, ToolchainError> {
     let mut discovered: Vec<PathBuf> = vec![scope.lock_file.clone()];
+    let mut unreadable: Vec<UnreadableLock> = Vec::new();
     if scope.kind == ScopeKind::Repo {
-        discovered.extend(worktree_lock_files(runner, &scope.root)?);
+        match worktree_lock_files(runner, &scope.root) {
+            Ok((files, could_not_name)) => {
+                discovered.extend(files);
+                unreadable.extend(could_not_name);
+            }
+            // What: a `git` that cannot list the worktrees leaves every other checkout's lock unnamed.
+            // Why: the checkouts exist and this run cannot see them,
+            //  so what it would otherwise remove on their silence stays, and the words say which command to run.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // Err(error) => unreadable.push({ file: scope.root, state: `is no checkout git can list (${error.message})`, remedy: '...' });
+            // ```
+            Err(error) => unreadable.push(UnreadableLock {
+                file: scope.root.clone(),
+                // What: git's own words with their line breaks collapsed, because the sentence is one line.
+                // Why: git writes a second line about the filesystem boundary, and a report line that breaks in the
+                //  middle reads as a fault in the tool.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // const said = error.message.split(/\s+/).filter(Boolean).join(' ');
+                // ```
+                state: format!(
+                    "names no checkout whose worktrees git can list: it said {:?}",
+                    error.message.split_whitespace().collect::<Vec<&str>>().join(" ")
+                ),
+                remedy: "run `git -C <the checkout> worktree list --porcelain` and fix what it reports".to_string(),
+            }),
+        }
     }
     // What: the machine-wide scope's lock, which no `git worktree list` reports.
     // Why: it asks for the same account-wide installs this scope's rows do,
@@ -193,5 +337,6 @@ pub fn known_locks(
     return Ok(KnownLocks {
         discovered,
         explicit: extra_locks.to_vec(),
+        unreadable,
     });
 }

@@ -1,0 +1,23 @@
+# The toolchain names `cargo-shadow lean` retires and the ones it leaves alone.
+#
+# One name per line: `+` before a name lean retires, `-` before one it does not.
+# `package/mpm-shadow/cli` refuses to uninstall a name in the `+` arm and removes every other rustup
+# toolchain with its row, so its own reader has to answer the same way about every line here.
+# A copy of this file sits beside `package/cargo-shadow/cli/src/lean_rustup_toolchains.rs`, which is the
+# program that does the retiring, and that crate's own control reads its copy.
+# The two copies must stay identical: `the_two_copies_of_the_dates_lean_retires_are_one_file` in
+# `manager_installs_tests.rs` reads both and fails when either changes alone.
++nightly-2026-11-07
++nightly-2026-11-07-x86_64-unknown-linux-gnu
++nightly-1999-01-01
+-nightly
+-nightly-2026-1-07-x
+-nightly-2026-11-077
+-nightly-2026-11-07x
+-nightly-x86_64-unknown-linux-gnu
+-stable
+-stable-x86_64-unknown-linux-gnu
+-1.99.0-x86_64-unknown-linux-gnu
+-1.85.0
+-beta
+-2026-11-07
