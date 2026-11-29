@@ -1215,3 +1215,296 @@ What the pick gives up:
 a person who knows the clone is clean now types a force,
 where Git itself asks for none when a folder is missing.
 The guest arm that asserts such a removal finishes is changed with it.
+
+## The machine-wide toolchain plan is restored, its `git` link is made with rules first, and its tools stand behind the system's
+
+Recorded 2026-11-28T18:27:27-05:00.
+Three answers of the owner's,
+each given through the question tool on 2026-11-28,
+with what each question said and what each answer covers.
+
+### What was asked, and why
+
+The daily update's first run after its timer was turned back on failed at 2026-11-28T18:02:23-05:00.
+Its group for the repository's own toolchain landed (`80bb7b1403`).
+Its next group,
+the machine-wide toolchain,
+ended the whole process on a file that was not there,
+`~/.config/monochromatic-dev/toolchain/toolchain.lock.json`:
+the folder `~/.config/monochromatic-dev/` had not come to this installation with the move to the new drive.
+So the dependency lock groups and the checks after the update never ran.
+The old plan and lock were found in the copy of the old drive's live files on the 860 drive.
+The plan names 63 tools.
+
+### "Restore it now"
+
+The options,
+in the order the question ranked them:
+"Not until issue 6316 (Recommended)",
+"Restore it now",
+"Never on this machine".
+The owner chose "Restore it now".
+That was not the recommendation,
+and it goes ahead of issue 6316,
+on which `doc/handover/cli-git-rust-implementation.md` records the owner's word of 2026-11-23:
+"Because we need to make mpm-shadow prefer system package managers on non-atomic distros first."
+
+The option's text,
+which is what the yes covers:
+"How:
+I copy the old plan and lock into `~/.config/monochromatic-dev/toolchain/` as they were.
+The next update moves all 63 to their newest versions and installs them under your account's toolchain folder."
+
+What was done under it:
+
+- At 2026-11-28T18:12:04-05:00 `toolchain.plan.jsonc` and `toolchain.lock.json` were copied into a new
+  `~/.config/monochromatic-dev/toolchain/` and compared byte for byte with their sources.
+- Nothing else of the old folder was copied.
+  `repository-link.json` describes the old link from the repository to the 860 drive,
+  and its presence makes `mpm-shadow` start a check program on a failed read,
+  a program this installation does not hold
+  (`package/mpm-shadow/cli/src/toolchain/repository_link_cause.rs`).
+  The guard file and the files kept from before the cut-over were not in the option's text.
+- A dry run (`mise run toolchain:outdated:global`,
+  which writes and installs nothing) answered for all 63:
+  35 would move,
+  25 would not,
+  and 3 are pinned.
+- The update and then the install run in a user unit of their own,
+  `machine-wide-toolchain-first-converge-2026-11-28`,
+  started after the second and third answers of this section.
+  The install is never run on the restored lock as it stood,
+  because that would first converge to the versions of 2026-11-16.
+
+### Two things that question got wrong or left out
+
+Both were found by reading the tool's source after the answer,
+and both were put to the owner before anything was installed.
+
+- The question said the toolchain's copy of a tool would come first wherever its launcher folder is ahead on `PATH`.
+  It would not.
+  The machine-wide tools are exposed in a folder of their own,
+  `~/.local/share/monochromatic-dev/toolchain-global/exposure`
+  (`package/mpm-shadow/cli/src/toolchain/scope.rs`,
+  `global_scope`),
+  and nothing on this installation puts that folder on `PATH`.
+  The old installation did it with a global Mise configuration of four settings,
+  as `doc/planning/mpm-global-toolchain-migration.md` describes;
+  this account has no such file.
+- The question did not say that the wrapper's row in the plan makes the link `~/.local/bin/git`.
+  That folder stands ahead of `/usr/bin` on this account's `PATH`,
+  so every `git` the account runs outside this repository becomes the wrapper.
+  The old installation had the same link.
+
+### "Link, rules first (Recommended)"
+
+The question:
+should the install make the link `~/.local/bin/git`.
+The options,
+in the order ranked:
+"Link,
+rules first (Recommended)",
+"No link for now",
+"Link,
+fix as met".
+The owner chose the first.
+
+Its text,
+which is what the yes covers:
+"How:
+before the install I add lines to `/etc/apparmor.d/local/gh` and `local/git` so confined programs may start the
+wrapper at its machine-wide path,
+reload,
+install,
+then prove it with `gh` and a throwaway repository outside this one and read the kernel log.
+Stores:
+the link (every update re-makes it) and those rule lines.
+Gives up:
+an alpha wrapper sits in front of every git call of the account,
+so a wrapper defect reaches every repository.
+Undo:
+delete the one link."
+
+What was done under it by the time of this record:
+the lines were appended and both profiles reloaded at 2026-11-28T18:20:59-05:00,
+and `git` and `gh` were confirmed to work inside the repository after the reload.
+The proof outside the repository waits for the install,
+and its result goes into `doc/troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md`.
+
+### "Behind the system's copies"
+
+The question:
+should the folder of the restored tools go on `PATH`.
+The options,
+in the order ranked:
+"Old Mise config,
+rules first (Recommended)",
+"Behind the system's copies",
+"Not on PATH yet".
+The owner chose "Behind the system's copies",
+which was not the recommendation.
+
+Its text,
+which is what the yes covers:
+"How:
+no Mise config;
+one new file `~/.config/fish/conf.d/` appends the folder to the end of PATH.
+CachyOS's `gh`,
+`git-lfs`,
+`rustup`,
+`deno`,
+`go` keep winning;
+the folder supplies only what the system lacks (for example codex,
+crush,
+kopia,
+llama.cpp).
+No AppArmor change.
+Gives up:
+only fish shells and what they start see it,
+not `mise` runs from elsewhere;
+the system's versions,
+not the newest,
+for tools both have."
+
+So no global Mise configuration is written,
+`GH_PATH` is not set,
+and no AppArmor rule is added for the folder's `git-lfs`.
+The file is written once the install has ended and the folder exists.
+
+### What the three answers leave undecided
+
+- Whether a shell that is not fish,
+  or a `mise` run started from elsewhere,
+  should see the folder.
+- Whether the three other kinds of file in the old folder come back.
+- Whether rounds may call the machine-wide tools.
+  Until that is decided no brief names one.
+- What follows for the machine-wide plan once issue 6316 is built.
+
+### What was done under the three answers
+
+Recorded 2026-11-28T18:50:08-05:00.
+
+- The link.
+  The first install ended at 2026-11-28T18:30:55-05:00 and made `~/.local/bin/git`,
+  which names the machine-wide launcher of the wrapper;
+  run through the link the program answers `0.6.1-alpha.55`.
+  The proof ran at 18:36:31:
+  `gh repo clone` of a public repository into a scratch folder outside this repository,
+  with a `PATH` on which the first `git` is the link,
+  ended with status 0,
+  and `log` and `status` through the link read the clone.
+  The audit log held one denial during it,
+  the launcher's read of `~/.config/monochromatic-dev/toolchain/toolchain.lock.json`;
+  a rule for it was added at 18:37:35,
+  a second clone ended with status 0,
+  and the log holds no denial of the `gh` or `git` profile since.
+- The tools.
+  Of 63 tools the first install installed 56,
+  found 5 as they were,
+  and failed 2,
+  both builds from a Git source.
+  The cause was an AppArmor rule of this machine:
+  the `git` profile denied reading cargo's Git database,
+  23 denials in the audit log.
+  The profile was widened at 18:35:19 and the tool built from the slint repository then installed.
+- The folder on `PATH`.
+  `~/.config/fish/conf.d/monochromatic-machine-wide-toolchain-tools-after-the-systems-own.fish` was written at 18:38:05.
+  Read back in a fresh fish,
+  the folder is the last entry of `PATH`,
+  behind `/usr/bin`:
+  `gh`,
+  `git-lfs`,
+  `rustup`,
+  `deno` and `go` resolve to the system's,
+  and `crush` resolves to the folder.
+- Two things the option's text got wrong,
+  found by that reading.
+  `kopia`,
+  which the text gave as a tool the system lacks,
+  is the system's here.
+  And not every tool of the plan is exposed in that folder:
+  a tool installed through pnpm or through `uv` is linked by its own manager into pnpm's global folder or into
+  `~/.local/bin`,
+  both of which stood ahead of `/usr/bin` on `PATH` before this day.
+  So two names the install wrote on 2026-11-28 are found ahead of a system program of the same name,
+  `copilot` and `yt-dlp`,
+  beside `git`,
+  which the second answer decided.
+  That is not what "Behind the system's copies" says,
+  and it is open:
+  the owner has not been asked whether those two stay.
+- A defect found on the way,
+  filed as issue 6682:
+  a build that failed left a folder a later run took for an installed tool.
+- A check that could not have shown what it was asked.
+  Twice that evening the session read the kernel log for AppArmor denials and reported none.
+  On this machine a denial is written to the audit log,
+  as `doc/troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md` already said.
+  Every count in this section is from the audit log,
+  and `AGENTS.md` gained the rule `AAQ`.
+
+### "Remove `below`."
+
+Typed by the owner at about 2026-11-28T18:46-05:00,
+after the session printed that `cargo:below` had failed again.
+
+What the owner had been shown:
+with the Git fetch working,
+`cargo:below` failed in its build script at the plan's pinned revision,
+a C error in its eBPF sources under clang 23,
+and the system's package repositories hold no `below`.
+The session had also tried the newest upstream revision in a scratch root,
+with and without upstream's lock file,
+and it failed in another crate.
+One thing the owner was not shown before the instruction:
+the plan's own comment above the row recorded a way to build it under clang 23,
+an override of one compiler warning and the stable toolchain,
+with `doc/troubleshooting/below-global-install.md` named beside it.
+The install applies neither,
+which is why the build failed here.
+
+What was done:
+the row and the four comment lines above it were taken out of
+`~/.config/monochromatic-dev/toolchain/toolchain.plan.jsonc` at 2026-11-28T18:46:58-05:00;
+the update and the install then ran,
+the lock holds no row for it,
+and `list` reads 62 tools in sync.
+The folder the failed build had left was removed.
+The removed lines are kept in the session's scratch,
+which expires,
+and they are also in the drive copy of the old plan.
+
+## The line-break class: seven things the answers left open, taken with the veto open
+
+Recorded 2026-11-28T18:54:11-05:00.
+Picks of the session's,
+unapproved,
+each with the owner's veto open.
+The proposal,
+`doc/planning/monochromatic-lint-a-line-break-at-no-semantic-boundary-is-or-is-not-a-finding.md`,
+took the owner's answers on 2026-11-28 and named seven things those answers did not decide,
+each with its ways and the way its round would take.
+The session takes each as the proposal's round proposed it:
+
+- The class's rule is named `markdown/semantic-line-breaks-at-no-boundary`.
+  The way not taken is a shorter name without the older rule's name inside it,
+  which costs a reader of the rule list the sight of the two rules side by side.
+- The block of the configuration that turns the older rule off for the notices file turns the class off there too.
+  The way not taken is a block of its own,
+  which costs a second place to keep in step for one file.
+- A finding says the break is at no semantic boundary and that joining repairs it.
+  The ways not taken promise a command the first release does not yet have,
+  or carry the listed words into every finding.
+- A finding sits at the break,
+  as a span of no length,
+  which is the older rule's own shape.
+- A break that is of a reported kind and of a permitted kind at once is reported.
+  The way not taken lets a permitted kind silence a reported one.
+- The listed conjunctions live in one constant,
+  with a test that pins it and the package's record beside it.
+  The way not taken is a data file,
+  which costs a second thing to ship and to read at start.
+- One finding is printed for each break.
+  The round that builds the class measures the size of a whole run's output first,
+  and a cap or one finding for each file comes back as a question if that size is not usable.

@@ -27,7 +27,9 @@ use super::super::scope::{
 /// Imports `run_status` from `super::super::status_cmd`.
 use super::super::status_cmd::run_status;
 /// Imports what this module uses from `super::what_every_verb_prints`.
-use super::what_every_verb_prints::report;
+use super::what_every_verb_prints::{
+    report,
+};
 
 /// What:
 /// Runs `list` in `scope` and returns the exit code:
@@ -46,8 +48,10 @@ pub(super) fn list_verb(
 ) -> i32 {
     return match run_status(scope, env, &ProcessRunner, &Host::current()) {
         Ok(status_report) => {
-            crate::notices::report(&status_report.text);
-            i32::from(status_report.drifted)
+            // The report is the whole product of `list`, so a caller whose stream did not take it has not
+            // received the answer this verb had for it.
+            let reached = crate::notices::report(&status_report.text);
+            reached.the_status_when_the_report_is_the_only_product(i32::from(status_report.drifted))
         }
         Err(error) => report(&error),
     };

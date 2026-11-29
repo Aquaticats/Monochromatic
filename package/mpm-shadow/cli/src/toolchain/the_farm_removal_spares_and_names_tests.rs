@@ -1020,7 +1020,7 @@ fn a_run_names_the_removals_it_made_before_a_later_one_failed() {
 // What:
 // `#[test] fn a_run_that_fails_a_removal_still_names_the_temporary_link_it_kept()`
 // plants one name no run can judge and two orphans,
-// gives the folder the reverse of name order so the refused removal is the last one the pass reaches,
+// gives the folder name order so the refused removal is the last one the pass reaches,
 // and reads the report.
 // Why:
 // The kept lines are put into the report before the failure is recorded,
@@ -1039,8 +1039,8 @@ fn a_run_that_fails_a_removal_still_names_the_temporary_link_it_kept() {
     std::fs::create_dir_all(&rig.scope.exposure_dir).expect("make the farm");
     let target: PathBuf = a_program_beside_the_farm(&rig, A_DECLARED_BIN);
     // What: the name no run can judge, built the way an earlier build wrote one.
-    // Why: such a name is the kept line this control is about, and its first letter keeps it ahead of the
-    //  orphans in the reverse of name order below.
+    // Why: such a name is the kept line this control is about, and the leading dot it begins with keeps it
+    //  ahead of the orphans in name order below.
     //
     // In TS you'd write (pseudocode):
     // ```ts

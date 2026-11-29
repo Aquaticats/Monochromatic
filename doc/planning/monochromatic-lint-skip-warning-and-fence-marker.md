@@ -1,6 +1,7 @@
 # monochromatic-lint: closure skips as warnings and the fence marker, record of 2026-11-07T23:10:20-05:00
 
-This records three owner answers of 2026-11-07 (the questions file's first section then; that section left the
+This records three owner answers of 2026-11-07 (the questions file's first section then;
+that section left the
 file for this record on 2026-11-19) and what was built for them.
 Release:
 `monochromatic-lint` 0.5.2-alpha.7,

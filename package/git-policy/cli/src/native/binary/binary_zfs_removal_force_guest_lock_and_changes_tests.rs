@@ -311,20 +311,31 @@ fn zfs_removal_force_guest_an_untracked_file_arm() {
 
 /// What:
 ///  Arm 6's staged-change half:
-///  the index at the slot differs from `HEAD` and the files match the index.
+///  the index at the slot holds the file's bytes and `HEAD` does not,
+///  and the slot is the worktree a real add leaves,
+///  whose `.git` is the registration's pointer.
 /// Why:
-///  Git's own cleanliness proof is `update-index --refresh` and `ls-files
+///  Git's own removal runs `git status --porcelain --ignore-submodules=none` at
+///  the worktree (`builtin/worktree.c:1390` at Git `v2.56.1`),
+///  which lists a staged change,
+///  so a staged change alone refuses at exit 128 as a modified file does,
+///  and the arm records that beside stock Git's own answer on a plain worktree
+///  of the same repository.
+///  Issue 6674 read Git as running `update-index --refresh` and `ls-files
 ///  --others`,
-///  neither of which reads `HEAD`,
-///  so a staged change alone is not "modified or untracked" to Git either,
-///  and the arm records what this route does with it rather than assuming the
-///  three kinds of change behave alike
-///  (`builtin/worktree.c` at Git `v2.56.1`).
+///  which no release from `v2.35.0` to `v2.56.1` does,
+///  and a fixture that left the clone's copied administration at the slot gave
+///  the staged add the copy's index rather than the registration's,
+///  so the reading compared the file with an index nothing wrote.
+///  The arm therefore reads which index the add at the slot writes before it
+///  asks the removal anything.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// git(['-C', slot, 'add', THE_TRACKED_FILE]);
-/// expect(arm.wrapperGit(['worktree', 'remove', slot]).status).toBe(0);
+/// expect(gitAt(slot).revParseGitPathIndex()).toBe(registration.index);
+/// expect(arm.wrapperGit(['worktree', 'remove', slot]).status).toBe(1);
+/// expect(arm.wrapperGit(['worktree', 'remove', '--force', slot]).status).toBe(0);
 /// ```
 #[test]
 fn zfs_removal_force_guest_a_staged_change_arm() {
@@ -333,6 +344,27 @@ fn zfs_removal_force_guest_a_staged_change_arm() {
     }
     let arm: Arm = Arm::make(11);
     arm.attach_at_the_slot();
+    // The add's own exchange has run under the mount, so the slot's `.git` is the pointer every command there follows.
+    let slot_git: PathBuf = arm.place.slot.join(".git");
+    let facts: std::fs::Metadata =
+        std::fs::symlink_metadata(slot_git.as_path()).expect("the slot's .git reads");
+    assert!(
+        facts.is_file(),
+        "the add leaves the registration's pointer at the slot, not the clone's copied administration"
+    );
+    let pointer: String =
+        std::fs::read_to_string(slot_git.as_path()).expect("the slot's pointer reads");
+    assert!(
+        pointer.contains(shown(arm.place.registration.as_path())),
+        "the slot's .git names its registration: {pointer}"
+    );
+    let index_the_git_names: PathBuf = arm.registration_index_git_names();
+    println!(
+        "REMOVAL-FORCE arm=6c slot-git=pointer index={}",
+        index_the_git_names.display()
+    );
+    let before: Vec<u8> = std::fs::read(index_the_git_names.as_path())
+        .expect("the registration's index reads before the add");
     std::fs::write(
         arm.place.slot.join(THE_TRACKED_FILE),
         "the arm staged this line\n",
@@ -347,36 +379,138 @@ fn zfs_removal_force_guest_a_staged_change_arm() {
             THE_TRACKED_FILE,
         ],
     );
+    let after: Vec<u8> = std::fs::read(index_the_git_names.as_path())
+        .expect("the registration's index reads after the add");
+    assert_ne!(
+        before, after,
+        "the add at the slot wrote the registration's index, which is the one the reading reads"
+    );
+    assert!(
+        !arm.place.slot.join(".git/index").exists(),
+        "the slot's .git is the pointer, so no second index stands beside it"
+    );
     let staged: std::process::Output = std::process::Command::new("git")
         .args([
             "-C",
             shown(arm.place.slot.as_path()),
             "status",
             "--porcelain",
+            "--ignore-submodules=none",
         ])
         .output()
         .expect("Git's own status of the slot reads");
     let listed: String = String::from_utf8_lossy(staged.stdout.as_slice()).to_string();
     println!("REMOVAL-FORCE arm=6c git-status={}", listed.trim());
-    assert!(
-        listed.contains("A ") || listed.contains("M "),
+    assert_eq!(
+        listed.trim(),
+        "M  a.txt",
         "the slot's only change is staged: {listed}"
     );
-    let sweeper: std::process::Child = arm.start_the_sweeper();
+    // Stock Git's own removal, on a plain worktree of the same repository that holds the same change: that is the
+    // comparison, because the clone at the slot is never handed to Git's own removal.
+    let plain: PathBuf = arm.root.join("plain");
+    command_ok(
+        "git",
+        &[
+            "-C",
+            shown(arm.checkout.as_path()),
+            "worktree",
+            "add",
+            "--quiet",
+            shown(plain.as_path()),
+            "HEAD",
+        ],
+    );
+    std::fs::write(plain.join(THE_TRACKED_FILE), "the arm staged this line\n")
+        .expect("the plain worktree's tracked file is changed");
+    command_ok(
+        "git",
+        &["-C", shown(plain.as_path()), "add", THE_TRACKED_FILE],
+    );
+    let version: std::process::Output = std::process::Command::new("git")
+        .arg("--version")
+        .output()
+        .expect("stock Git's own version reads");
+    let ordinary: std::process::Output = std::process::Command::new("git")
+        .args([
+            "-C",
+            shown(arm.checkout.as_path()),
+            "worktree",
+            "remove",
+            shown(plain.as_path()),
+        ])
+        .output()
+        .expect("stock Git's own removal answers");
+    let opinion: String = String::from_utf8_lossy(ordinary.stderr.as_slice())
+        .trim()
+        .to_string();
+    println!(
+        "REMOVAL-FORCE arm=6c ordinary-git={} exit={:?} said={opinion}",
+        String::from_utf8_lossy(version.stdout.as_slice()).trim(),
+        ordinary.status.code()
+    );
+    assert_eq!(
+        ordinary.status.code(),
+        Some(128),
+        "stock Git's own removal refuses a worktree whose only change is staged: {opinion}"
+    );
+    assert!(
+        opinion.contains("contains modified or untracked files"),
+        "stock Git's refusal is the sentence that offers --force: {opinion}"
+    );
+    command_ok(
+        "git",
+        &[
+            "-C",
+            shown(arm.checkout.as_path()),
+            "worktree",
+            "remove",
+            "--force",
+            shown(plain.as_path()),
+        ],
+    );
+    // The refusal is made before the removal files any unmount request, so no sweeper stands beside it; the one force
+    // below files one and waits for the handler's receipt.
     let none: std::process::Output =
         arm.wrapper_git(&["worktree", "remove", shown(arm.place.slot.as_path())]);
-    arm.stop_the_sweeper(sweeper);
     let said: String = Arm::said(&none);
     println!("REMOVAL-FORCE arm=6c staged-no-force said={said}");
     assert_eq!(
         none.status.code(),
+        Some(1),
+        "the removal refuses what Git's own removal refuses: {said}"
+    );
+    assert!(
+        said.contains(&format!(
+            "the worktree at the slot `{SLOT}` holds modified or untracked files"
+        )),
+        "the refusal is Git's own reading: {said}"
+    );
+    assert!(
+        said.contains(&format!("git worktree remove --force {SLOT}")),
+        "the refusal names the one force that passes it: {said}"
+    );
+    assert!(arm.exists(arm.clone.as_str()), "the clone still stands");
+    assert_eq!(arm.plan_entries(), 0, "no plan was written");
+    let sweeper: std::process::Child = arm.start_the_sweeper();
+    let one: std::process::Output = arm.wrapper_git(&[
+        "worktree",
+        "remove",
+        "--force",
+        shown(arm.place.slot.as_path()),
+    ]);
+    arm.stop_the_sweeper(sweeper);
+    let removed: String = Arm::said(&one);
+    println!("REMOVAL-FORCE arm=6c staged-one-force said={removed}");
+    assert_eq!(
+        one.status.code(),
         Some(0),
-        "a staged change alone is neither modified nor untracked, so the removal runs as Git's own would: {said}"
+        "one force removes a worktree whose only change is staged: {removed}"
     );
     assert!(
         !arm.exists(arm.clone.as_str()),
         "the clone went with the removal"
     );
-    println!("REMOVAL-FORCE arm=6c staged=ahead-of-git-s-own-rule-and-removed");
+    println!("REMOVAL-FORCE arm=6c staged=refused-without-force-as-git-does removed-with-one");
     arm.tear_down();
 }

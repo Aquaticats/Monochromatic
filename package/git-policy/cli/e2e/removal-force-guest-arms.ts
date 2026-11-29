@@ -102,7 +102,7 @@ export const REMOVAL_FORCE_ARMS: readonly RemovalForceArm[] = [
     only: '6c',
     test: 'a_staged_change_arm',
     markers: [
-      'REMOVAL-FORCE arm=6c staged=ahead-of-git-s-own-rule-and-removed',
+      'REMOVAL-FORCE arm=6c staged=refused-without-force-as-git-does removed-with-one',
     ],
   },
 ];

@@ -20,6 +20,41 @@ Runs these cleanup steps in parallel on every session startup or resume:
    `refs`) from the workspace root when they are regular files
 - Removes the ephemeral `.mcp.json` file from the workspace root
 
+## The daily update's state, said at session start
+
+The hook is also the place the repository's daily update becomes visible to a session.
+A timer left disabled,
+or a toolchain lock that no daily update has moved for longer than the timer's own period allows,
+is otherwise found by nobody:
+the update's own notification only exists on a run that the timer never starts.
+
+So every session start also runs the daily update's status entry from source,
+`package/monorepo-task/core-exec/src/daily-update-status.ts`,
+with the workspace as its `--repository`,
+and hands the session whatever it printed as `additionalContext`:
+
+```json
+{"hookSpecificOutput":{"hookEventName":"SessionStart","additionalContext":"The daily update is not landing: the timer is enabled and active, but the toolchain lock last moved 12 days 5 hours ago (commit 8b6e9c6a33, 2026-11-16T17:05:09.000Z), longer than the timer's own 1 day 2 hours allows.\nRestore it with: `systemctl --user start toolchain-daily-update.service`"}}
+```
+
+That sentence is this machine's real output on 2026-11-28T17:50-05:00,
+from the built hook run against a `SessionStart` payload:
+it read the account's service manager and the main checkout's history.
+
+Silence is the healthy answer:
+when the timer runs and the lock moved inside the period,
+the hook writes no stdout at all,
+exactly as it did before it read anything.
+A workspace that holds no such entry (another repository,
+or a checkout older than the entry) is silent too,
+and a run that fails says what it could not read
+and calls nothing a fault.
+
+The reading itself is not this package's:
+the sentence and the reads live in the daily update's own package
+(`package/monorepo-task/core-exec`),
+so the task a person runs and the sentence a session reads cannot disagree.
+
 ## Sandbox roots
 
 Claude Code lays its sandbox out as `/tmp/claude-<uid>/<workspace>/<session>/scratchpad`,

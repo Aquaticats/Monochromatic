@@ -62,7 +62,9 @@ pub struct JsonMember {
 /// which members it holds when it is an object,
 /// and how to read it.
 ///  `&'a JsoncValue` borrows from the tree the document keeps alive
-/// (sibling: an owned `JsoncValue`, a copy);
+/// (sibling:
+///  an owned `JsoncValue`,
+///  a copy);
 /// `JsonText` owns that tree for as long as the document exists.
 /// Why:
 ///  A borrower costs nothing,
@@ -74,7 +76,8 @@ pub struct JsonMember {
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct JsonNode<'a> {
-    /// The value itself, borrowed from the document's tree.
+    /// The value itself,
+    /// borrowed from the document's tree.
     value: &'a JsoncValue,
     /// Span of the whole value,
     /// closing brace or quote included.
@@ -112,7 +115,9 @@ impl<'a> JsonNode<'a> {
     }
 
     /// What:
-    ///  What kind of thing the value is, in the words a message uses: `an object`,
+    ///  What kind of thing the value is,
+    ///  in the words a message uses:
+    ///  `an object`,
     ///  `an array`,
     ///  `a string`,
     ///  `a number`,
@@ -129,7 +134,8 @@ impl<'a> JsonNode<'a> {
     }
 
     /// What:
-    ///  Whether the value is an object, the one kind that can hold a member.
+    ///  Whether the value is an object,
+    ///  the one kind that can hold a member.
     /// Why:
     ///  Adding a member needs an object to add it to,
     /// and a caller that has to refuse the other kinds asks this before it builds a message about them.
@@ -246,7 +252,8 @@ impl SpanCursor {
 /// What:
 ///  Find one value by its key path while reading every span up to it,
 /// and build the member list of the object on that path.
-///  `Option<&[String]>` is "the path still to match, or nothing to look for" (TS:
+///  `Option<&[String]>` is "the path still to match,
+///  or nothing to look for" (TS:
 /// `string[] | undefined`);
 ///  `Option<JsonNode<'a>>` is "a node or nothing".
 /// Why:

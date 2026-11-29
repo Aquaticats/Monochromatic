@@ -3,7 +3,10 @@
 Status:
 incomplete and unapproved.
 Diagnosed by a Claude Code session on 2026-11-25T18:05:00-05:00
-from Pi's installed source, bash-poke's own log, its spool files, and the live session file.
+from Pi's installed source,
+bash-poke's own log,
+its spool files,
+and the live session file.
 bash-poke now steers its poke into a busy agent (commit `6795da19a6`);
 the busy-agent probe in "Busy-agent probe" shows the change.
 The probe is now the package test `package/pi-plugin/bash-poke/src/busy-agent-delivery.unit.test.ts`
@@ -47,7 +50,8 @@ records both jobs:
 ```
 
 The first job ran at 2026-11-25T17:03:53-05:00 and exited within a tenth of a second
-(`tweakcc: command not found`, before `tweakcc` was installed).
+(`tweakcc: command not found`,
+before `tweakcc` was installed).
 The second ran at 2026-11-25T17:04:51-05:00 and exited within a second with the usage text.
 Both outputs are in
 `node_modules/.monochromatic/bash-poke/pi-bash-poke/bffd7428-fdf7-41b5-a456-193c836b3222.log`
@@ -83,7 +87,8 @@ Steer was not weighed there.
 
 ### Pi puts a streaming follow-up in the agent's follow-up queue
 
-`@earendil-works/pi-coding-agent@1.6.0`, `dist/core/agent-session.js:1965-1975`:
+`@earendil-works/pi-coding-agent@1.6.0`,
+`dist/core/agent-session.js:1965-1975`:
 
 ```js
 // @earendil-works/pi-coding-agent@1.6.0 dist/core/agent-session.js
@@ -106,7 +111,8 @@ so the `! sleep 7200` case bash-poke was built for is unaffected.
 
 ### The agent loop drains follow-ups only when the run would stop
 
-`@earendil-works/pi-agent-core@1.6.0`, `dist/agent-loop.js:191` and `:196-203`:
+`@earendil-works/pi-agent-core@1.6.0`,
+`dist/agent-loop.js:191` and `:196-203`:
 
 ```js
 // @earendil-works/pi-agent-core@1.6.0 dist/agent-loop.js
@@ -146,7 +152,8 @@ if (this.isStreaming) {
 ```
 
 bash-poke's progress row is removed when the job exits
-(`package/pi-plugin/bash-poke/src/register.ts`, `reportCompletion`),
+(`package/pi-plugin/bash-poke/src/register.ts`,
+`reportCompletion`),
 so a command that finishes in under a second shows its row for under a second
 and nothing on screen marks it as finished.
 
@@ -207,7 +214,8 @@ rg --count 'bashExecution|"bash-poke"' ~/.pi/agent/sessions/--home-user-Monochro
 ### Delivery that reached the model mid-run
 
 - `@aliou/pi-processes` 0.13.8 sends attention `turn` notifications with `{ triggerTurn: true, deliverAs: "steer" }`
-  (`extensions/processes/notification-sender.ts`, `attentionToSendOptions`).
+  (`extensions/processes/notification-sender.ts`,
+  `attentionToSendOptions`).
   The same session holds 24 `ad-process:notification` entries:
   18 with attention `turn` (steered)
   and 6 with attention `context` (sent with `triggerTurn: false`).
@@ -228,7 +236,8 @@ A disposable,
 credential-free Pi 1.6.0 host in RPC mode loads the built bash-poke artifact
 and a guarded fixture extension.
 The fixture registers a `fauxProvider` that scripts six `wait_step` tool calls of 400 ms each,
-then `RUN_COMPLETE`, then spares.
+then `RUN_COMPLETE`,
+then spares.
 After the first `tool_execution_start`,
 the runner sends `{ "type": "bash", "command": "printf poked" }`.
 The control arm is the same bundle with only `` deliverAs:`steer` `` rewritten to `` deliverAs:`followUp` ``.
@@ -246,15 +255,21 @@ Results on 2026-11-25:
   the poke's `message_end` came after `RUN_COMPLETE`,
   with seven assistant messages before it,
   and the run then took one more turn (`AFTER_POKE`).
-- Steer, first build:
+- Steer,
+  first build:
   the poke landed right after the first tool result,
   with one assistant message before it and `RUN_COMPLETE` after it.
-- Steer, final build after the lint fixes in commit `181cb07a36`:
+- Steer,
+  final build after the lint fixes in commit `181cb07a36`:
   the same order as the first steer run.
-- Steer, final build, with `steeringMode` and `followUpMode` set to `all` in the host's settings
+- Steer,
+  final build,
+  with `steeringMode` and `followUpMode` set to `all` in the host's settings
   (the values the user's own Pi uses):
   the same order.
-- Steer, final build, idle host (the `bash` command sent with no prompt running):
+- Steer,
+  final build,
+  idle host (the `bash` command sent with no prompt running):
   the poke started a run at once and was its first message after the system prompt.
 
 ## Verified workarounds
@@ -268,7 +283,8 @@ by the probe in "Busy-agent probe":
   the model does not see it until the run ends.
 - Use `!!` for output only the human needs.
   Pi's own foreground path runs it at once and streams into the pending area while the agent works
-  (`dist/modes/interactive/interactive-mode.js:6080-6095`, source reading);
+  (`dist/modes/interactive/interactive-mode.js:6080-6095`,
+  source reading);
   the output is excluded from model context.
 - Applied in commit `6795da19a6` by the owner's choice on 2026-11-25:
   bash-poke's busy-agent delivery is `deliverAs: "steer"`,

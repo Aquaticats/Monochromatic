@@ -16,6 +16,7 @@ use super::{
     CARGO_VARIABLE,
     DYLINT_FLAGS,
     ProbeFailure,
+    RUSTUP_INSTALLS_NOTHING,
     cargo_program,
     dependencies_missing,
     dylint_probe,
@@ -192,7 +193,8 @@ fn a_missing_cargo_is_a_reason_for_the_cache_probe() {
 }
 
 /// The dylint run has the exact argument vector,
-/// offline posture and lint flags,
+/// offline posture,
+/// toolchain-install posture and lint flags,
 /// the setup is appended,
 /// and the rest of the environment is inherited unchanged.
 #[test]
@@ -218,7 +220,7 @@ fn the_dylint_run_has_the_documented_arguments_and_environment() {
     assert_eq!(run.stdout, b"{\"reason\":\"build-finished\"}\n");
     assert_eq!(run.stderr, "progress\n");
     let expected: String = format!(
-        "dylint|dylint --path {} --manifest-path {} -- --locked --message-format json --target aarch64-linux-android| DYLINT_RUSTFLAGS={DYLINT_FLAGS} CARGO_NET_OFFLINE=true{} STUB_MARKER=a value with spaces",
+        "dylint|dylint --path {} --manifest-path {} -- --locked --message-format json --target aarch64-linux-android| DYLINT_RUSTFLAGS={DYLINT_FLAGS} CARGO_NET_OFFLINE=true {RUSTUP_INSTALLS_NOTHING}=0{} STUB_MARKER=a value with spaces",
         library.display(),
         manifest.display(),
         inherited_environment()

@@ -19,7 +19,9 @@ which is
 deleted on 2026-11-27;
 what this record uses from it is stated here),
 and it changes wording only:
-no measurement, option, order or recommendation moved,
+no measurement,
+option,
+order or recommendation moved,
 and this revision ran no guest.
 Every High,
 Medium and Low that second review raised is answered here;
@@ -83,32 +85,53 @@ The measurements behind its "measured" lines are in `## The guest probe`.
 
 ### The words this section uses
 
-- `container`: the ZFS dataset the add creates its clones in, beside the checkout dataset.
-- `legacy`: a `mountpoint` value that forbids the pool to mount the dataset itself.
+- `container`:
+  the ZFS dataset the add creates its clones in,
+  beside the checkout dataset.
+- `legacy`:
+  a `mountpoint` value that forbids the pool to mount the dataset itself.
   Only root's own `mount` can place such a dataset at a path.
-- decided grants: the nine permissions the accepted design gives the account at fixed places:
+- decided grants:
+  the nine permissions the accepted design gives the account at fixed places:
   `snapshot` on the checkout;
-  `clone`, `mount` and `destroy` on the checkout's descendants;
+  `clone`,
+  `mount` and `destroy` on the checkout's descendants;
   `create` and `mount` on the container;
-  and `mount`, `userprop` and `destroy` on the container's descendants
+  and `mount`,
+  `userprop` and `destroy` on the container's descendants
   (`REQUIRED_GRANTS`,
   `package/git-policy/cli/src/native/health/doctor_zfs_route/delegation_checks.rs`).
   `mountpoint` is not one of them.
-- removal proof: the check that a clone about to be removed is the clone the add recorded.
+- removal proof:
+  the check that a clone about to be removed is the clone the add recorded.
   It rests on the account holding no permission that could change a dataset's lineage.
-- sweep: the root handler's scan of the container's children,
+- sweep:
+  the root handler's scan of the container's children,
   which attaches the clones the add asked for and refuses one whose properties are wrong.
-- `slot`: the account-owned folder the clone mounts at, and the clone's own name under the container.
-- attach: the handler mounting a clone at its slot through a descriptor,
+- `slot`:
+  the account-owned folder the clone mounts at,
+  and the clone's own name under the container.
+- attach:
+  the handler mounting a clone at its slot through a descriptor,
   a path that never reads `mountpoint`.
-- handler: the root-installed program the design gives clone mount and unmount.
-- root: the machine's superuser, which runs the handler and the boot mount.
-- the account: the managed user the wrapper runs as, which holds the decided grants.
-- plan step 19: the implementation plan's step that installs the boot units and writes the container.
-  It is not built, so today an operator or a fixture makes the container.
-- plan step 14: the implementation plan's removal step.
-  A failed add hands its clone to it, and it settles what the add could not.
-- measured: seen in a throwaway virtual machine in the second revision's round;
+- handler:
+  the root-installed program the design gives clone mount and unmount.
+- root:
+  the machine's superuser,
+  which runs the handler and the boot mount.
+- the account:
+  the managed user the wrapper runs as,
+  which holds the decided grants.
+- plan step 19:
+  the implementation plan's step that installs the boot units and writes the container.
+  It is not built,
+  so today an operator or a fixture makes the container.
+- plan step 14:
+  the implementation plan's removal step.
+  A failed add hands its clone to it,
+  and it settles what the add could not.
+- measured:
+  seen in a throwaway virtual machine in the second revision's round;
   the case is named beside the line.
 
 The add works as the account.
@@ -122,7 +145,8 @@ and in the measured case it left no clone.
 The accepted design says a clone inherits `mountpoint=legacy` from the container,
 and that the account is never granted `mountpoint`.
 C is that sentence:
-the add is the accepted design's one departure, and C brings it back.
+the add is the accepted design's one departure,
+and C brings it back.
 
 Three answers exist.
 C deletes the property from the request and relies on that inheritance.
@@ -135,7 +159,8 @@ Ranking:
 C > B > A.
 C outranks B because B turns the sweep's refusal into a repair,
 and the repair lands after the clone exists;
-with the check in the preflight, C refuses the wrong container before any write.
+with the check in the preflight,
+C refuses the wrong container before any write.
 C outranks A because A is the only answer that gives the account a grant the design forbids,
 and that permission lets the account choose where root's own boot mount places its clone.
 B outranks A because B keeps that list intact and ends at the value C has from creation.
@@ -164,7 +189,8 @@ Three written copies of one sentence are also wrong and get corrected:
 the SPEC's "a clone inherits the origin's mountpoint",
 the comment at `add_zfs.rs:103` to `:109`,
 and the add record design's A9 paragraph.
-A keeps the request and its comment, because its local property makes the origin's value irrelevant;
+A keeps the request and its comment,
+because its local property makes the origin's value irrelevant;
 B and C delete the property and correct the three copies.
 It also leaves a reader to know that an inherited value is a real value,
 where A writes one locally.
@@ -222,7 +248,8 @@ a property value written locally on the clone,
 which survives a change of the container's own `mountpoint`,
 and a clone request that tolerates a container that is not `legacy`.
 The first is a real gain.
-Under C, a change of the container's `mountpoint` by root reaches every existing clone at once,
+Under C,
+a change of the container's `mountpoint` by root reaches every existing clone at once,
 because each holds an inherited value (read from source),
 and the next boot's `zfs mount -a` can mount those clones at the new path.
 `doctor` reports it when run and the sweep refuses at attach;
@@ -258,20 +285,26 @@ because the container's property is setup state that no shipped code
 reads at add time today.
 The accepted design already puts this verification in the preflight:
 "Add and Git registration" item 1 says
-"Before a claim, slot, registration, snapshot or clone is written, verify ..."
+"Before a claim,
+slot,
+registration,
+snapshot or clone is written,
+verify ..."
 (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 "Add and Git registration",
 item 1),
 and A0 of the add's binding record has the add judge the grants with `doctor`'s own check
 and refuse "before any write"
-(`doc/planning/cli-git-zfs-add-binding-record-design.md`, A0).
+(`doc/planning/cli-git-zfs-add-binding-record-design.md`,
+A0).
 Neither list names the container's properties,
 but `doctor` checks them,
 so the preflight is the accepted place for this check.
 The question is whether the add also reads the clone after creation.
 
 Four placements exist.
-In all but the last, the check reads a reply the add already asks for:
+In all but the last,
+the check reads a reply the add already asks for:
 the container's properties arrive in the same kernel reply as its GUID
 (`package/zfs/request-to-openzfs-kernel-device/src/kernel_device/listed_object.rs:36` to `:47`),
 and `check_dataset`,
@@ -285,7 +318,9 @@ Ranking:
 Both > Preflight only > Read the clone after creation only > No check in the add.
 Both outranks Preflight only because the preflight cannot see a change made in the interval it leaves open,
 between the preflight and the clone request,
-where the claim, the slot, the Git registration and the checkout snapshot are written,
+where the claim,
+the slot,
+the Git registration and the checkout snapshot are written,
 and the read after creation names the clone's value and its source instead of leaving the mount wait to time out.
 Preflight only outranks the read after creation only because it refuses before any write,
 where the read after creation is detect-only,
@@ -310,7 +345,8 @@ a registration,
 a snapshot or a clone.
 Worked example:
 a container repointed at `mountpoint=/srv/x` after the last `doctor` run.
-The preflight refuses and names the container, the property and the required value.
+The preflight refuses and names the container,
+the property and the required value.
 If the container is repointed between the preflight and the clone,
 the read after creation reports the clone's value and its source,
 and the add says what it left.
@@ -318,7 +354,8 @@ and the add says what it left.
 What it costs:
 two reads of replies the add already gets,
 and a second refusal sentence to keep true.
-The post-creation half is detect-only, not a refusal:
+The post-creation half is detect-only,
+not a refusal:
 the add issues no destroy,
 so a wrong clone stands until plan step 14's settle.
 
@@ -368,7 +405,8 @@ where the last placement does not.
 #### No check in the add: `doctor` and the sweep only
 
 What it gives:
-nothing new to build, read or keep true.
+nothing new to build,
+read or keep true.
 
 What it costs:
 a wrong container is noticed by `doctor` when it is run,
@@ -412,16 +450,22 @@ and it amends `FORBIDDEN_PERMISSIONS`
 
 ### How to answer
 
-Answer Choice 1 with C, B or A.
-If the answer is C, answer Choice 2 as well,
-with both, preflight only, read the clone after creation only, or no check in the add.
+Answer Choice 1 with C,
+B or A.
+If the answer is C,
+answer Choice 2 as well,
+with both,
+preflight only,
+read the clone after creation only,
+or no check in the add.
 B and A need no Choice 2 answer:
 Choice 2 is only about where C's check runs,
 and the ranks of B and A stand as they are.
 
 ## The question in a form a question dialog can hold
 
-1500 characters at most, for the dialog's question text.
+1500 characters at most,
+for the dialog's question text.
 
 ```text
 ZFS add: the clone's mountpoint, and where its check runs.
@@ -446,7 +490,8 @@ Answer Choice 1 with C, B or A. If C, answer Choice 2 with both, preflight only,
 
 The issue's probe ran in a guest on OpenZFS 2.4.4 as the account,
 with the nine decided grants.
-The transcript, with that line put under its own command:
+The transcript,
+with that line put under its own command:
 
 ```text
 $ zfs clone <checkout>@probe <container>/bare
@@ -589,9 +634,11 @@ which is a build note written after that design was accepted
 (`doc/planning/cli-git-zfs-add-binding-record-design.md`,
 A9),
 and the implementation plan's open item that says "Owned by issue 6462"
-points at that issue, whose request this answer removes.
+points at that issue,
+whose request this answer removes.
 Every answer here except A corrects the two shipped sentences;
-A keeps them, because its local property makes the origin's value irrelevant,
+A keeps them,
+because its local property makes the origin's value irrelevant,
 though still not inherited.
 
 ## What the design forbids, and why, in the record's words
@@ -841,8 +888,10 @@ What it costs:
   The next boot's `zfs mount -a` can mount those clones at the new path,
   as the measured control shows for an inherited mountpoint.
   `doctor` reports it when run and the sweep refuses the clone when it next attaches;
-  neither runs before that scan, and no arm measured the container change.
-  A's local pin is the one answer that covers it, at the cost named under `### A`;
+  neither runs before that scan,
+  and no arm measured the container change.
+  A's local pin is the one answer that covers it,
+  at the cost named under `### A`;
 - the check itself is cheap.
   The kernel's reply for one dataset carries every property with its value and its source,
   in the same object as its GUID
@@ -854,7 +903,8 @@ What it costs:
   and the sweep reads `mountpoint` out of the same shape
   (`sweep_dataset_facts.rs:236` to `:252`,
   `value_of` at `:210` to `:224`).
-  `read_identity` returns `ObjectIdentity`, the GUID pair alone,
+  `read_identity` returns `ObjectIdentity`,
+  the GUID pair alone,
   so keeping the properties is not a one-line change:
   the check needs `facts_of(name, &identity)` from the mount handler's `sweep_dataset_facts.rs`,
   a module the add does not use today,
@@ -1091,7 +1141,8 @@ org.monochromatic:desired-state	v1
 so the refusals are about `mountpoint`,
 not about the clone being unreadable or the account being wrong.
 This block and the four property rows it follows are each put together
-from two places in the log, a command's exit line and the read-back after it.
+from two places in the log,
+a command's exit line and the read-back after it.
 Root's `zfs mount -a` then exited 0 and mounted nothing:
 the container and the clone each read `mounted no`,
 
@@ -1110,7 +1161,8 @@ as `setup-and-negative-control-2026-11-25.log`.
 ### The separating control: a container with an ordinary mountpoint (log one)
 
 A second container was created at `mountpoint=/home/cloneprobe-other`,
-and a bare clone made in it, whose actor the log does not record:
+and a bare clone made in it,
+whose actor the log does not record:
 
 ```text
 other-container exit=0
@@ -1264,7 +1316,8 @@ drwxr-xr-x 6 root root 4096 Nov 25 22:26 ..
 The directory's `root-owned-file` is not in the mount's listing,
 so `overlay=on` let root's mount cover a non-empty directory rather than refuse it
 (`lib/libzfs/libzfs_mount.c:521` to `:528` sets `MS_OVERLAY` from the property,
-and the emptiness check it skips is at `:535` to `:541`, whose comment at `:530` to `:534` says why),
+and the emptiness check it skips is at `:535` to `:541`,
+whose comment at `:530` to `:534` says why),
 and the mount's `nosuid,nodev` are the container's inherited properties.
 The transcript is in that round folder's
 `/home/user/temp/agent/zfs-clone-mountpoint-design-second-revision-2026-11-25/keep/guest-logs/`
@@ -1310,7 +1363,8 @@ The sweep's check exists to refuse a clone whose property is wrong
 and B turns that refusal into a repair,
 one that arrives after the clone exists,
 so the clone stands wrong until the handler's next attach.
-C keeps the refusal, and with the preflight it refuses the wrong container before any write.
+C keeps the refusal,
+and with the preflight it refuses the wrong container before any write.
 
 C outranks A for two reasons.
 A is the only answer that gives the account a grant the design forbids.
@@ -1429,10 +1483,12 @@ which the second revision's guest ran (see `## The guest probe`).
 
 ## The `doctor` gap this decision leans on
 
-Amended 2026-11-25: the gap this section measured is closed.
+Amended 2026-11-25:
+the gap this section measured is closed.
 The check now refuses a creation-time grant of a forbidden permission and names the `zfs unallow -c` command,
 and it expands a named set the account can come to hold and names the permission with the `zfs unallow -s` command
-(`package/git-policy/cli/SPEC.md`, the preflight's delegation passage).
+(`package/git-policy/cli/SPEC.md`,
+the preflight's delegation passage).
 Everything this document decides stays as it is,
 and what the gap meant for the options is kept below as it was written.
 
@@ -1572,7 +1628,8 @@ The review is
 deleted on 2026-11-27;
 what this record uses from it is stated here).
 Each finding is named by its own words.
-It found no High, four Mediums and the Lows this section lists.
+It found no High,
+four Mediums and the Lows this section lists.
 
 ### Medium
 
@@ -1585,10 +1642,15 @@ It found no High, four Mediums and the Lows this section lists.
   that repair landing after the clone exists,
   and A deleting a forbidden name and aiming root's boot mount.
   "C is the accepted design's own sentence" stands in the section's opening as a fact,
-  and the handler's write stands as B's cost, not as a ranking reason.
-  The first review's paragraph, which said the two untrue reasons were gone, now holds.
-- "C's own check covers" A's pin is true for the next add, not for the clones that exist:
-  `### C`'s costs and A's gains state the limit, marked read from source:
+  and the handler's write stands as B's cost,
+  not as a ranking reason.
+  The first review's paragraph,
+  which said the two untrue reasons were gone,
+  now holds.
+- "C's own check covers" A's pin is true for the next add,
+  not for the clones that exist:
+  `### C`'s costs and A's gains state the limit,
+  marked read from source:
   a root change of the container's `mountpoint` reaches every existing clone at once,
   `doctor` and the sweep report it,
   and nothing refuses before the next boot's scan.
@@ -1599,11 +1661,19 @@ It found no High, four Mediums and the Lows this section lists.
   gives "Both" its own paragraph,
   calls the post-creation read detect-only and says a wrong clone stands until plan step 14's settle,
   replaces "wide" with the interval it names,
-  drops the command from the refusal (the check names the container, property and value),
+  drops the command from the refusal (the check names the container,
+  property and value),
   and adds the no-check placement with its reason for last place.
 - "The owner section does not stand alone":
-  a glossary defines container, legacy, the decided grants, removal proof, sweep, slot, attach,
-  plan steps 14 and 19, and measured;
+  a glossary defines container,
+  legacy,
+  the decided grants,
+  removal proof,
+  sweep,
+  slot,
+  attach,
+  plan steps 14 and 19,
+  and measured;
   the log and heading pointers are gone and each measurement is named by its case;
   "no clone is made" is replaced by the measured equivalent request;
   A's two shapes are separated with the shape left for later;
@@ -1614,7 +1684,8 @@ It found no High, four Mediums and the Lows this section lists.
 
 - The third copy of the false inheritance sentence:
   the add record design's A9 paragraph and the implementation plan's issue-6462 item
-  join the correction lists in `### C`'s costs, in "Where a clone's properties actually come from",
+  join the correction lists in `### C`'s costs,
+  in "Where a clone's properties actually come from",
   and in "What changes if the owner picks C";
   the owner section says A keeps the request sentence and B and C correct it.
 - "Its transcript records this" showed the corrected arrangement:
@@ -1626,13 +1697,21 @@ It found no High, four Mediums and the Lows this section lists.
 - `value_of`'s span is corrected to `:210` to `:224`.
 - "Keeping them is the whole change":
   the paragraph now names the `ObjectIdentity`-to-`DatasetFacts` conversion,
-  the cross-module use of `sweep_dataset_facts.rs`, and the preflight's GUID-pair return.
+  the cross-module use of `sweep_dataset_facts.rs`,
+  and the preflight's GUID-pair return.
 - The `overlay` citations:
-  `:521` to `:528` sets the mount flag, the skipped emptiness check is `:535` to `:541`,
-  and its comment is `:530` to `:534`, in both places.
-- The two sweep-run times: 194.76s in the first run and 234.51s in the second.
-- The control's actor: the bare clone's runner is not recorded, and the section says so.
-- "That sentence is false": now false about `mountpoint`, with the `canmount` half said to be true.
+  `:521` to `:528` sets the mount flag,
+  the skipped emptiness check is `:535` to `:541`,
+  and its comment is `:530` to `:534`,
+  in both places.
+- The two sweep-run times:
+  194.76s in the first run and 234.51s in the second.
+- The control's actor:
+  the bare clone's runner is not recorded,
+  and the section says so.
+- "That sentence is false":
+  now false about `mountpoint`,
+  with the `canmount` half said to be true.
 - "The next boot's `zfs mount -a` runs before any handler":
   the design proposal's `:500` to `:510` is cited,
   with the limit that it does not say so in those words for the generated-mount route.
@@ -1641,12 +1720,15 @@ It found no High, four Mediums and the Lows this section lists.
 - The kept command list:
   the guest probe section says it is not in run order and omits one failed `zfs get`.
 - Root mounting account-controlled content:
-  the section says the content is the account's by the design, not by measurement,
+  the section says the content is the account's by the design,
+  not by measurement,
   and that the measured clone held no files.
 - Bold-label bullets and a bold line:
   "Considered and dropped" now uses four headings,
   and the ranking opens as a sentence.
-- Issue 6472's body, which is outside this document, is edited to say eight permissions,
+- Issue 6472's body,
+  which is outside this document,
+  is edited to say eight permissions,
   with `allow` the build's own ninth.
 
 ## Open items

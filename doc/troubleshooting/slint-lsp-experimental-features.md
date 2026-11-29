@@ -460,7 +460,8 @@ boundary by the editor configuration above.
 ## Slint 1.19.0 rejects the numeric setting in Cargo builds 2026-11-17T17:06:38-05:00
 
 Codex checked the published compiler source and reproduced the error in the browser selector build.
-The selector's package task was verified with stable markup. The other Slint packages' feature
+The selector's package task was verified with stable markup.
+The other Slint packages' feature
 requirements still need checking before they move to Slint 1.19.
 
 ### Symptom
@@ -472,7 +473,8 @@ The build script exits with status `101`.
 ### Root cause
 
 The workspace assigns `SLINT_ENABLE_EXPERIMENTAL_FEATURES = "1"` in both `.cargo/config.toml` and
-`.config/mise/conf.d/20-env.toml`. Slint 1.19.0 reads the value as a list of named features.
+`.config/mise/conf.d/20-env.toml`.
+Slint 1.19.0 reads the value as a list of named features.
 `internal/compiler/experimental_features.rs:79` splits it on commas and filters out empty names.
 [Slint feature parser][slint-119-parser]
 
@@ -483,20 +485,28 @@ pub fn parse_list(list: &str) -> (Self, Vec<String>) {
 }
 ```
 
-The Slint release includes a unit test for this exact input. It records `1` as unknown and an empty
-string as a valid empty feature set. The compiler reports each unknown name as an error.
+The Slint release includes a unit test for this exact input.
+It records `1` as unknown and an empty
+string as a valid empty feature set.
+The compiler reports each unknown name as an error.
 [Slint parser test][slint-119-test] [Slint diagnostic][slint-119-diagnostic]
 
 ### Verified workaround
 
 Set `SLINT_ENABLE_EXPERIMENTAL_FEATURES = ""` in the package's `mise.toml` `[env]` when its markup
-uses stable features. The compiler then receives an empty list. The browser selector task built
-with Slint 1.19.0 after this change. The task uses the package's environment even when invoked
+uses stable features.
+The compiler then receives an empty list.
+The browser selector task built
+with Slint 1.19.0 after this change.
+The task uses the package's environment even when invoked
 from the repository root.
 
-Preserving the value `1` for this build reproduces the error. Packages using experimental markup
-must identify the feature names their markup requires before migrating. This is a repository
-configuration migration for the intentional parser change. No upstream report is planned.
+Preserving the value `1` for this build reproduces the error.
+Packages using experimental markup
+must identify the feature names their markup requires before migrating.
+This is a repository
+configuration migration for the intentional parser change.
+No upstream report is planned.
 
 [slint-119-parser]:
   https://github.com/slint-ui/slint/blob/e436f546f71481d786cbc2a74316b1be1ef678c1/internal/compiler/experimental_features.rs#L78-L94
@@ -508,23 +518,37 @@ configuration migration for the intentional parser change. No upstream report is
 ## The migration landed 2026-11-26T22:06:59-05:00
 
 The round that moved the three Slint applications to 1.19.1 named the feature each package needs.
-Every value below was probed with the installed `slint-viewer` 1.19.0, `--check` on the package's
-`ui/app.slint`, unset and then set:
+Every value below was probed with the installed `slint-viewer` 1.19.0,
+`--check` on the package's
+`ui/app.slint`,
+unset and then set:
 
-- `package/music-player/desktop-app`: `internal-types`. `ui/theme.slint` reads
-  `SlintInternal.accent-color`; unset, the compile stops with `error: Cannot access id 'SlintInternal'`,
+- `package/music-player/desktop-app`:
+  `internal-types`.
+  `ui/theme.slint` reads
+  `SlintInternal.accent-color`;
+  unset,
+  the compile stops with `error: Cannot access id 'SlintInternal'`,
   and `internal-types` compiles with no error.
-- `package/terminal/app`: the empty list. The markup uses no experimental feature; `1` fails and the
+- `package/terminal/app`:
+  the empty list.
+  The markup uses no experimental feature;
+  `1` fails and the
   empty value compiles with only `info:` lines.
-- `package/browser-selector/desktop-app`: the empty list, already set for this reason.
+- `package/browser-selector/desktop-app`:
+  the empty list,
+  already set for this reason.
 - The repository-wide value in `.cargo/config.toml` and `.config/mise/conf.d/20-env.toml` is
-  `internal-types`, which is what an editor LSP launched from the repository root needs for the music
+  `internal-types`,
+  which is what an editor LSP launched from the repository root needs for the music
   player and which changes nothing for the other applications.
 
 `FlexboxLayout` needs no feature from 1.19.0 on:
 `i-slint-compiler` 1.19.1 `builtin_elements.rs` gives `experimental_feature(..)` to
-`ComponentContainer` alone, so the comments that asked for this switch on the page-tab bar's behalf
+`ComponentContainer` alone,
+so the comments that asked for this switch on the page-tab bar's behalf
 now name `SlintInternal` instead.
 
-`mise run //package/music-player/desktop-app:lint` (Slint 1.19.1, `cargo check`) passes and
+`mise run //package/music-player/desktop-app:lint` (Slint 1.19.1,
+`cargo check`) passes and
 `slint-viewer --check` reports no error with these values.

@@ -6,6 +6,12 @@ prints that the survey does not count,
 with each script's whole output beside it,
 so that a reader can check a number instead of trusting it.
 
+A round on 2026-11-28 rewrote these five scripts from Python to TypeScript,
+because the repository's rule is that a script is a `.ts` file and never another language's file.
+Each `.ts` file prints the same bytes as the script it replaced on the same input,
+which the folder `doc/evidence-scripts-become-typescript-2026-11-28/README.md` records with the commands.
+The Python each one replaced stays readable at `d1442d3372:<the same path with a .py ending>`.
+
 The survey's own rows are in `../output.txt`.
 Nothing here changes a count:
 each script reads `../output.txt` or a copy of a file at the survey commit,
@@ -14,20 +20,20 @@ and writes nothing.
 
 ## What each file is
 
-- `figures-for-each-kinds-answer.py` and its `.output.txt`:
+- `figures-for-each-kinds-answer.ts` and its `.output.txt`:
   each kind's count in each predicate,
   each predicate's findings and ordinary share under two answers to the kinds question,
   the coverage and clear figures the predicate ranking reads,
   the emphasis bound,
   and each scope's count in each predicate's unit.
   Run:
-  `python3 -I figures-for-each-kinds-answer.py ../output.txt`.
-- `the-rule-files-prose-walked.py` and its `.output.txt`:
+  `node figures-for-each-kinds-answer.ts ../output.txt`.
+- `the-rule-files-prose-walked.ts` and its `.output.txt`:
   the breaks inside paragraphs of `AGENTS.md` at the survey commit,
   and the class of each break at no boundary.
   It reads a copy of that file at `<root>/AGENTS.md`,
   made with `git show bc5b4ca2ba:AGENTS.md > <root>/AGENTS.md`.
-- `the-examples-checked-against-their-files.py` and its `.output.txt`:
+- `the-examples-checked-against-their-files.ts` and its `.output.txt`:
   for every break the proposal quotes,
   the file's own lines,
   the class of the next line's first token,
@@ -36,7 +42,7 @@ and writes nothing.
   and the word counts.
   It prints the quoted text as the file holds it,
   which is the text to paste into the proposal.
-- `forced-clauses-a-rewrap-cannot-clear.py` and its `.output.txt`:
+- `forced-clauses-a-rewrap-cannot-clear.ts` and its `.output.txt`:
   the clauses of two or more lines in `doc/audit`'s Markdown files at the survey commit,
   how many are forced,
   how many of those hold three words or fewer,
@@ -70,7 +76,7 @@ git show bc5b4ca2ba:.agents/skills/css/SKILL.md > <root>/.agents/skills/css/SKIL
 ```
 
 and so on for every path the script names.
-`forced-clauses-a-rewrap-cannot-clear.py` needs each of the `doc/audit` Markdown files
+`forced-clauses-a-rewrap-cannot-clear.ts` needs each of the `doc/audit` Markdown files
 at `<root>/doc-audit` under its own basename.
 
 ## What these figures rest on

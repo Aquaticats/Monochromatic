@@ -11,4 +11,6 @@ library `lint-closure-k`) was not kept by that round and is not reconstructed he
 The third round's K1 measurement,
 `../../third-round-2026-11-28/m15a/`,
 keeps its toolchain file's content in
-`log/library-file.txt` and the configuration it used in `scripts/run-measurements.sh`.
+`log/library-file.txt` and the configuration it used in the script `run-measurements.sh`,
+which was removed on 2026-11-28 with the round's other scripts
+(`git show 2c7ae1ca9e:package/linter/monochromatic-lint/doc/dylint-driver-proposal-evidence-2026-11-28/third-round-2026-11-28/scripts/run-measurements.sh`).

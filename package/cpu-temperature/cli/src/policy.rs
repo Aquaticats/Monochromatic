@@ -34,7 +34,8 @@ const LIMITED: &str = "limited";
 /// CPUFreq attribute for the live userspace ceiling.
 const CEILING: &str = "scaling_max_freq";
 
-/// CPUFreq attribute for the hardware maximum, in kHz.
+/// CPUFreq attribute for the hardware maximum,
+/// in kHz.
 const HARDWARE_MAX: &str = "cpuinfo_max_freq";
 
 /// Recognize kernel CPUFreq policy names before using them to join trusted directories.
@@ -80,7 +81,8 @@ fn read_frequency(path: &Path) -> io::Result<u64> {
     });
 }
 
-/// Write an existing ceiling attribute, preserving write failures for the caller.
+/// Write an existing ceiling attribute,
+/// preserving write failures for the caller.
 fn write_ceiling(
     policy: &Path,
     ceiling: u64,
@@ -111,7 +113,8 @@ fn write_ceiling(
     });
 }
 
-/// Apply one policy's share of the available range, journaling before the sysfs write.
+/// Apply one policy's share of the available range,
+/// journaling before the sysfs write.
 fn limit_policy(
     policy: &Path,
     marker: &Path,
@@ -178,7 +181,8 @@ fn finish(errors: &[String]) -> io::Result<()> {
     return Err(io::Error::other(errors.join("\n")));
 }
 
-/// Limit every policy currently visible to Linux, continuing after individual failures.
+/// Limit every policy currently visible to Linux,
+/// continuing after individual failures.
 pub fn limit_all(
     root: &Path,
     runtime: &Path,
@@ -244,7 +248,8 @@ fn release_policy(
     return fs::remove_file(marker);
 }
 
-/// Release only journaled policies, leaving failed releases pending for a retry.
+/// Release only journaled policies,
+/// leaving failed releases pending for a retry.
 pub fn release_all(
     root: &Path,
     runtime: &Path,
