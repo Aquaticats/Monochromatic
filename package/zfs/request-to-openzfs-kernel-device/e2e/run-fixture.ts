@@ -52,6 +52,7 @@ import {
   CREATE_BOUNDS,
   type CreateBounds,
   createTheMachine,
+  refuseANameThatIsNoName,
 } from './create-the-machine-step.ts';
 import {
   type GuestBackend,
@@ -1091,6 +1092,9 @@ function step3(options: Options): void {
 
 /** Destroy the guest and keep the list of what is left. */
 function destroy(options: Options): void {
+  // A name that reads as an option would make this ask `mvm destroy --all`, which deletes every machine mvm owns on
+  // that backend, so the step refuses one before it starts anything (see `create-the-machine-step.ts`).
+  refuseANameThatIsNoName({ name: options.name, });
   host({ options, command: 'mvm', args: [...options.backend.mvmArgumentWords, 'destroy', options.name], log: 'mvm-destroy.log' });
   host({ options, command: 'mvm', args: [...options.backend.mvmArgumentWords, 'list'], log: 'mvm-list-after-destroy.log' });
 }
