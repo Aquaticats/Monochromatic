@@ -14,6 +14,8 @@
 //! A merge,
 //! a rebase or a held index lock means the index is not the committed state yet,
 //! and the lock a caller holds itself does not.
+//! The index is read apart from `HEAD` because a worktree whose `HEAD` names no commit has one still,
+//! and a proof that cannot compare it with a tree can still judge its entries.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -141,6 +143,35 @@ fn index_unreadable(error: std::io::Error) -> CleanRefusal {
 
 /// What:
 ///  The first entry of the Git directory that marks an operation in progress,
+/// other than the names `accounted_for` holds,
+/// if any.
+/// Why:
+///   The marks are read in one place and their order is Git's own,
+/// so a caller that knows why one mark is not this worktree's state names it here
+/// and every other mark still stops the reading exactly as before.
+///  A caller that accounts for nothing gets the first mark the directory holds.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theFirstMarkOtherThan(gitDir: string, accountedFor: string[]): string | undefined;
+/// ```
+fn the_first_mark_other_than(
+    git_dir: &Path,
+    accounted_for: &[&'static str],
+) -> Option<&'static str> {
+    for name in IN_PROGRESS.iter().copied() {
+        if accounted_for.contains(&name) {
+            continue;
+        }
+        if git_dir.join(name).symlink_metadata().is_ok() {
+            return Some(name);
+        }
+    }
+    return None;
+}
+
+/// What:
+///  The first entry of the Git directory that marks an operation in progress,
 /// if any.
 /// Why:
 ///   A merge,
@@ -156,16 +187,56 @@ pub(crate) fn operation_in_progress(
     git_dir: &Path,
     owned_index_lock: bool,
 ) -> Option<&'static str> {
-    for name in IN_PROGRESS.iter().copied() {
-        if owned_index_lock && name == "index.lock" {
-            continue;
-        }
-        if git_dir.join(name).symlink_metadata().is_ok() {
-            return Some(name);
-        }
-    }
-    return None;
+    return the_first_mark_other_than(
+        git_dir,
+        if owned_index_lock {
+            THE_INDEX_LOCK
+        } else {
+            &[]
+        },
+    );
 }
+
+/// What:
+///  The first entry of the Git directory that marks an operation in progress,
+/// other than the four marks of a bisect and a rebase,
+/// if any.
+/// Why:
+///   A bisect writes its two marks and a stopped rebase keeps its own directory,
+/// and neither changes an index entry or a file of the worktree,
+/// so a removal whose proof reads every other mark refuses exactly the states Git's
+/// own removal refuses and no others
+///  (`builtin/worktree.c`'s `check_clean_worktree` at Git `v2.56.1`,
+/// which asks `git status --porcelain` and nothing about these marks).
+///  A merge,
+/// a cherry-pick,
+/// a revert,
+/// a sequence and a held index lock still stop it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theOperationARemovalReadsThrough(gitDir: string): string | undefined;
+/// ```
+pub(crate) fn the_operation_a_removal_reads_through(git_dir: &Path) -> Option<&'static str> {
+    return the_first_mark_other_than(git_dir, MARKS_A_REMOVAL_READS_THROUGH);
+}
+
+/// The one mark a caller's own index lock stands for.
+const THE_INDEX_LOCK: &[&str] = &["index.lock"];
+
+/// The marks a removal's proof reads through,
+/// and the four states the owner's answer of 2026-11-29 lets a removal pass.
+/// Why a bisect has two:
+///  `git bisect start` writes `BISECT_START` and then `BISECT_LOG`,
+/// and a process killed between them leaves a bisect whose mark is the first.
+/// Why a rebase has two:
+///  `rebase-merge` is the interactive and merge backend's directory and
+///  `rebase-apply` is the patch backend's,
+///  and a rebase stopped at an `edit` or an `exec` step with a clean tree holds one of them.
+///  What neither mark does is touch the index or a file of the worktree,
+/// so the proof that follows still judges every one of those.
+pub(crate) const MARKS_A_REMOVAL_READS_THROUGH: &[&str] =
+    &["BISECT_START", "BISECT_LOG", "rebase-merge", "rebase-apply"];
 
 /// What:
 ///  The commit `HEAD` resolves to,
@@ -284,6 +355,116 @@ impl State {
 }
 
 /// What:
+///  The index of one worktree as its own file holds it:
+///  its bytes,
+///  the whole seconds of its modification time,
+///  the hash length of the repository,
+///  its object format,
+///  and its entries with the stat fields they recorded.
+/// Why:
+///   Two proofs start from this reading and stop at different places:
+/// a proof that compares the index with the tree of `HEAD`,
+///  and one that cannot read that tree at all and asks Git whether the index equals it.
+///  A shape either of them does not know is a refusal of kind `Unreadable` here,
+/// so no caller judges an index this reader could not read.
+///  One open file gives both the bytes and the time,
+/// so the time belongs to the bytes that were proven.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type TheIndexOfAWorktree = { bytes: Uint8Array; indexSeconds: number; hashLength: number; format: ObjectFormat; entries: IndexEntry[]; stats: StatEntry[] };
+/// ```
+pub(crate) struct TheIndexOfAWorktree {
+    /// The bytes of the index file.
+    pub(crate) bytes: Vec<u8>,
+    /// The whole seconds of the index file's modification time.
+    pub(crate) index_seconds: u32,
+    /// The hash length of the repository in bytes.
+    pub(crate) hash_length: usize,
+    /// The object format.
+    pub(crate) format: ObjectFormat,
+    /// The parsed index entries.
+    pub(crate) entries: Vec<IndexEntry>,
+    /// The stat fields of the entries.
+    pub(crate) stats: Vec<StatEntry>,
+}
+
+/// What:
+///  Read the index of a worktree and the stat fields its entries recorded,
+/// in process.
+/// Why:
+///   The proof that compares the index with the tree of `HEAD` and the one that cannot read that tree
+///  read the same index,
+/// so neither reads a second file nor judges a shape the other refused.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function readTheIndex(gitDir: string, commonDir: string): TheIndexOfAWorktree; // throws a CleanRefusal
+/// ```
+pub(crate) fn read_the_index(
+    git_dir: &Path,
+    common_dir: &Path,
+) -> Result<TheIndexOfAWorktree, CleanRefusal> {
+    let hash_length: usize = or_unreadable(
+        repository_hash_length(common_dir),
+        "the repository configuration is unreadable",
+    )?;
+    let format: ObjectFormat = if hash_length == 32 {
+        ObjectFormat::Sha256
+    } else {
+        ObjectFormat::Sha1
+    };
+    // One open file gives both the bytes and the time, so the time belongs to the bytes that were proven.
+    let index_path = git_dir.join("index");
+    let mut index_file: std::fs::File =
+        std::fs::File::open(index_path.as_path()).map_err(index_unreadable)?;
+    let index_seconds: u32 = index_file.metadata().map_err(index_unreadable)?.mtime() as u32;
+    let mut bytes: Vec<u8> = Vec::new();
+    std::io::Read::read_to_end(&mut index_file, &mut bytes).map_err(index_unreadable)?;
+    let entries: Vec<IndexEntry> = or_unreadable(
+        parse_index(bytes.as_slice(), format),
+        "the index has a layout the reader does not know",
+    )?;
+    let stats = or_unreadable(
+        stored_stats(bytes.as_slice(), hash_length),
+        "the index entries have no plain layout",
+    )?;
+    return Ok(TheIndexOfAWorktree {
+        bytes,
+        index_seconds,
+        hash_length,
+        format,
+        entries,
+        stats,
+    });
+}
+
+/// What:
+///  Whether the worktree's Git directory holds no index file at all,
+/// which is how Git leaves one it adds `--orphan`.
+/// Why:
+///  `git worktree add --orphan` runs `git symbolic-ref HEAD <branch>` and checks nothing out
+///  (`make_worktree_orphan` in `builtin/worktree.c` at Git `v2.56.1`),
+/// so the worktree it makes has no index to read,
+///  and a reading that refused that absence would refuse every unborn worktree Git adds.
+///  The operating system's own answer is what tells an absent file from one it could not read,
+///  and only its `NotFound` is an absence;
+///  every other answer refuses,
+///  with the reason the open gave.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theIndexIsAbsent(gitDir: string): boolean; // throws a CleanRefusal
+/// ```
+pub(crate) fn the_index_is_absent(git_dir: &Path) -> Result<bool, CleanRefusal> {
+    return match std::fs::symlink_metadata(git_dir.join("index").as_path()) {
+        Ok(_present) => Ok(false),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(true),
+        Err(error) => Err(index_unreadable(error)),
+    };
+}
+
+/// What:
 ///  Read the index and the tree of `HEAD` of a worktree,
 /// in process,
 ///  from the repository's own store.
@@ -309,30 +490,13 @@ pub(crate) fn read_state(
     git_dir: &Path,
     common_dir: &Path,
 ) -> Result<State, CleanRefusal> {
-    let hash_length: usize = or_unreadable(
-        repository_hash_length(common_dir),
-        "the repository configuration is unreadable",
-    )?;
-    let format: ObjectFormat = if hash_length == 32 {
-        ObjectFormat::Sha256
-    } else {
-        ObjectFormat::Sha1
-    };
-    // One open file gives both the bytes and the time, so the time belongs to the bytes that were proven.
-    let index_path = git_dir.join("index");
-    let mut index_file: std::fs::File =
-        std::fs::File::open(index_path.as_path()).map_err(index_unreadable)?;
-    let index_seconds: u32 = index_file.metadata().map_err(index_unreadable)?.mtime() as u32;
-    let mut bytes: Vec<u8> = Vec::new();
-    std::io::Read::read_to_end(&mut index_file, &mut bytes).map_err(index_unreadable)?;
-    let entries: Vec<IndexEntry> = or_unreadable(
-        parse_index(bytes.as_slice(), format),
-        "the index has a layout the reader does not know",
-    )?;
-    let stats = or_unreadable(
-        stored_stats(bytes.as_slice(), hash_length),
-        "the index entries have no plain layout",
-    )?;
+    let index: TheIndexOfAWorktree = read_the_index(git_dir, common_dir)?;
+    let bytes: Vec<u8> = index.bytes;
+    let index_seconds: u32 = index.index_seconds;
+    let hash_length: usize = index.hash_length;
+    let format: ObjectFormat = index.format;
+    let entries: Vec<IndexEntry> = index.entries;
+    let stats = index.stats;
     let commit: String = or_unreadable(
         head_commit(git_dir, common_dir, format),
         "HEAD is not a plain ref to a commit",

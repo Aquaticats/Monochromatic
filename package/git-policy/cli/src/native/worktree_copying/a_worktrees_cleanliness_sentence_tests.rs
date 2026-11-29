@@ -168,43 +168,6 @@ fn assert_the_sentence_names(
 }
 
 /// What:
-///  A worktree in the middle of a bisect holds nothing a person changed,
-///  and its sentence says a bisect stopped the proof,
-///  not that files are modified or untracked.
-/// Why:
-///  The headline shape of issue 6689:
-///  `git bisect start` writes `BISECT_START` and `BISECT_LOG` into the
-///  worktree's own Git directory and touches no file,
-///  and the proof refuses it while the worktree is clean.
-#[test]
-fn a_clean_bisecting_worktree_is_not_called_modified_or_untracked() {
-    let repository: Repository = a_repository_and_its_worktree("cleanliness-sentence-bisect");
-    git(repository.slot.as_path(), &["bisect", "start"]);
-    git(repository.slot.as_path(), &["bisect", "bad", "HEAD"]);
-    git(repository.slot.as_path(), &["bisect", "good", "HEAD~4"]);
-    assert_eq!(
-        git_text(
-            repository.slot.as_path(),
-            &["status", "--porcelain", "--ignore-submodules=none"]
-        ),
-        "",
-        "the worktree the bisect runs in holds no change of its own"
-    );
-    let sentence: String = the_sentence_of(
-        &repository,
-        CleanRefusalKind::OperationInProgress("BISECT_START"),
-    );
-    assert!(
-        !sentence.contains(MODIFIED_OR_UNTRACKED),
-        "a clean bisecting worktree is not called modified or untracked: {sentence}"
-    );
-    assert_the_sentence_names(
-        sentence.as_str(),
-        &["a bisect is in progress", "bisect reset"],
-    );
-    remove(repository.root.as_path());
-}
-
 /// A skip-worktree entry is named as that flag,
 /// and the flag is what a person clears.
 #[test]
@@ -283,56 +246,6 @@ fn a_gitlink_is_named_as_a_submodule() {
     remove(repository.root.as_path());
 }
 
-/// A head that names no commit is told as a worktree the removal could not prove clean,
-/// and never as files a person changed.
-#[test]
-fn an_unborn_head_is_told_as_a_worktree_that_could_not_be_proven() {
-    let repository: Repository = a_repository_and_its_worktree("cleanliness-sentence-unborn");
-    let repository_folder: &Path = repository
-        .common_dir
-        .parent()
-        .expect("the repository folder");
-    git(
-        repository_folder,
-        &[
-            "worktree",
-            "add",
-            "--quiet",
-            "--orphan",
-            "-b",
-            "unborn",
-            repository
-                .root
-                .join("unborn")
-                .to_str()
-                .expect("a text path"),
-        ],
-    );
-    let unborn: PathBuf = repository.root.join("unborn");
-    let context: crate::transaction_git::GitContext = git_context();
-    let reading = TheLiveCleanliness {
-        context: &context,
-    };
-    let refusal = reading
-        .the_slot_is_clean(&TheSlotToCheck {
-            slot: unborn.as_path(),
-            registration: repository.common_dir.join("worktrees/unborn").as_path(),
-            common_dir: repository.common_dir.as_path(),
-        })
-        .expect_err("a worktree whose HEAD names no commit is not proven clean");
-    assert_eq!(refusal.kind, CleanRefusalKind::Unreadable, "{refusal}");
-    let sentence: String = a_worktrees_cleanliness_sentence("one", &refusal);
-    assert!(
-        !sentence.contains(MODIFIED_OR_UNTRACKED),
-        "an unborn head is not a modified or untracked file: {sentence}"
-    );
-    assert_the_sentence_names(
-        sentence.as_str(),
-        &["could not prove", "HEAD is not a plain ref to a commit"],
-    );
-    remove(repository.root.as_path());
-}
-
 /// A status configured to hide untracked files still leaves the proof refusing the file,
 /// and its sentence names that file.
 #[test]
@@ -362,59 +275,6 @@ fn a_status_that_hides_untracked_files_is_told_by_the_file_it_hides() {
 
 /// A head kept in a reftable store is a head no plain ref file names,
 /// and the sentence says the proof could not be made rather than that files changed.
-#[test]
-fn a_head_of_a_reftable_repository_is_told_as_one_no_plain_ref_names() {
-    let root: PathBuf = fixture("cleanliness-sentence-reftable");
-    let repository: PathBuf = root.join("repo");
-    std::fs::create_dir_all(repository.as_path()).expect("the repository folder");
-    git(
-        repository.as_path(),
-        &[
-            "init",
-            "--quiet",
-            "--initial-branch=main",
-            "--ref-format=reftable",
-        ],
-    );
-    std::fs::write(repository.join("a.txt"), b"one\n").expect("the file writes");
-    git(repository.as_path(), &["add", "a.txt"]);
-    git(
-        repository.as_path(),
-        &["commit", "--quiet", "--message", "one"],
-    );
-    let slot: PathBuf = root.join("slot");
-    git(
-        repository.as_path(),
-        &[
-            "worktree",
-            "add",
-            "--quiet",
-            "-b",
-            "reftabled",
-            slot.to_str().expect("the fixture path is text"),
-        ],
-    );
-    let context: crate::transaction_git::GitContext = git_context();
-    let reading = TheLiveCleanliness {
-        context: &context,
-    };
-    let refusal = reading
-        .the_slot_is_clean(&TheSlotToCheck {
-            slot: slot.as_path(),
-            registration: repository.join(".git/worktrees/slot").as_path(),
-            common_dir: repository.join(".git").as_path(),
-        })
-        .expect_err("a head no ref file names is not proven clean");
-    assert_eq!(refusal.kind, CleanRefusalKind::Unreadable, "{refusal}");
-    let sentence: String = a_worktrees_cleanliness_sentence("one", &refusal);
-    assert!(
-        !sentence.contains(MODIFIED_OR_UNTRACKED),
-        "a reftable head is not a modified or untracked file: {sentence}"
-    );
-    assert_the_sentence_names(sentence.as_str(), &["could not prove"]);
-    remove(root.as_path());
-}
-
 /// A held index lock is a running Git command,
 /// not a changed file.
 #[test]
@@ -438,40 +298,6 @@ fn a_held_index_lock_is_told_as_a_running_git_command() {
 
 /// A rebase stopped on a clean tree is named as a rebase,
 /// and finishing or aborting it is the way on.
-#[test]
-fn a_stopped_rebase_is_named_and_finishing_it_is_the_way_on() {
-    let repository: Repository = a_repository_and_its_worktree("cleanliness-sentence-rebase");
-    let stopped: std::process::Output = git_output(
-        repository.slot.as_path(),
-        &[
-            "-c",
-            "sequence.editor=true",
-            "rebase",
-            "--interactive",
-            "--exec",
-            "false",
-            "HEAD~3",
-        ],
-    );
-    assert!(
-        !stopped.status.success(),
-        "the rebase stops at the step that fails"
-    );
-    let sentence: String = the_sentence_of(
-        &repository,
-        CleanRefusalKind::OperationInProgress("rebase-merge"),
-    );
-    assert!(
-        !sentence.contains(MODIFIED_OR_UNTRACKED),
-        "a stopped rebase is not a modified or untracked file: {sentence}"
-    );
-    assert_the_sentence_names(
-        sentence.as_str(),
-        &["a rebase is in progress", "rebase --abort"],
-    );
-    remove(repository.root.as_path());
-}
-
 /// A modified tracked file keeps the words Git itself uses,
 /// because the worktree really holds one.
 #[test]
@@ -574,19 +400,12 @@ fn a_merge_in_progress_is_named_as_a_merge() {
 ///  about a modified or untracked file,
 ///  so the sentence a kind is given is checked for each kind,
 ///  and not only for the shapes a fixture builds.
+///  The marks of a bisect and of a rebase are absent on purpose:
+///  the proof reads through them,
+///  so no removal answers with either kind any more.
 #[test]
 fn every_kind_is_named_by_its_own_words() {
-    let named: [(&str, CleanRefusalKind, &str); 21] = [
-        (
-            "a bisect start",
-            CleanRefusalKind::OperationInProgress("BISECT_START"),
-            "a bisect is in progress",
-        ),
-        (
-            "a bisect log",
-            CleanRefusalKind::OperationInProgress("BISECT_LOG"),
-            "a bisect is in progress",
-        ),
+    let named: [(&str, CleanRefusalKind, &str); 17] = [
         (
             "a held index lock",
             CleanRefusalKind::OperationInProgress("index.lock"),
@@ -606,16 +425,6 @@ fn every_kind_is_named_by_its_own_words() {
             "a revert",
             CleanRefusalKind::OperationInProgress("REVERT_HEAD"),
             "a revert is in progress",
-        ),
-        (
-            "a rebase's own directory",
-            CleanRefusalKind::OperationInProgress("rebase-merge"),
-            "a rebase is in progress",
-        ),
-        (
-            "a rebase's patch directory",
-            CleanRefusalKind::OperationInProgress("rebase-apply"),
-            "a rebase is in progress",
         ),
         (
             "a sequence",

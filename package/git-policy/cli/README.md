@@ -2573,11 +2573,9 @@ and each kind names what a person ends it with:
 
 - a merge,
   a cherry-pick,
-  a revert,
-  a bisect,
-  a rebase or a sequence of picks is in progress:
+  a revert or a sequence of picks is in progress:
   the sentence names that operation and the command that ends it,
-  such as `git -C <slot> bisect reset` for a bisect and `git -C <slot> merge --abort` for a merge;
+  such as `git -C <slot> merge --abort` for a merge;
 - another Git command holds the slot's index lock:
   the sentence says so and asks for the removal again once that command has finished;
 - an entry is marked skip-worktree or assume-unchanged:
@@ -2590,9 +2588,8 @@ and each kind names what a person ends it with:
 - a submodule stands in the index or in the commit:
   the sentence says nothing here reads what the submodule's own worktree holds;
 - the proof cannot be made at all,
-  because `HEAD` is unborn,
-  is kept in a reftable store,
-  or names something the reader does not know:
+  because the index or the object store has a layout the reader does not know,
+  or a replace ref or a graft moves the commit:
   the sentence says the removal could not prove the worktree clean and gives that reason,
   with `git -C <slot> status` as what a person reads next;
 - a tracked file changed,
@@ -2602,11 +2599,22 @@ and each kind names what a person ends it with:
 
 Each of those sentences ends with `git worktree remove --force <slot>` as the one force that passes it,
 and says that nothing was removed and Git did not run.
-Which shapes refuse is unchanged:
-where this proof refuses a worktree that Git's own removal would delete,
-it still refuses,
+A removal without a force refuses at least what Git's own removal refuses.
+Which of the states Git's own removal deletes without one are passed here is the owner's answer:
+four of the nine issue 6689 measured,
+which are a worktree in the middle of a bisect,
+one whose rebase stopped at an `edit` or an `exec` step with a clean tree,
+one whose `HEAD` is unborn,
+and one whose repository keeps its references in reftable tables.
+The other five stay refused even where their files are clean,
+as an unpopulated gitlink's are,
 in the kind's own words,
-and issue 6689 records the nine shapes where it is the stricter of the two.
+and they are an assume-unchanged entry,
+a skip-worktree entry,
+an unpopulated gitlink,
+an untracked file that `status.showUntrackedFiles=no` hides,
+and an `index.lock` another Git command holds.
+`SPEC.md`'s passage "Which states a removal passes without a force" is the one place that spells each of them out.
 
 A holder is ended by no force count:
 the stop points below cancel the removal and put the clone back,

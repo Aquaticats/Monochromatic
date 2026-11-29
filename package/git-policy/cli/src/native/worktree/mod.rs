@@ -185,6 +185,10 @@
 //! - `worktree_clean.rs`:
 //!   whether a worktree is clean enough to copy from or to remove without asking Git,
 //!   proven in process.
+//! - `worktree_clean_a_removals_proof.rs`:
+//!   the cleanliness proof a removal makes,
+//!   which reads through the marks of a bisect and a stopped rebase and judges a worktree whose
+//!   `HEAD` names no commit by what that state leaves readable.
 //! - `worktree_clone_conversion_decline.rs`:
 //!   how many tracked paths a rule converts,
 //!   and the share past which the rung declines to write them.
@@ -836,6 +840,12 @@ pub mod worktree_subvolume;
 /// proven in process.
 #[cfg(target_os = "linux")]
 pub mod worktree_clean;
+
+/// The cleanliness proof a removal makes,
+/// which reads through the marks of a bisect and a stopped rebase and judges a worktree whose
+/// `HEAD` names no commit by what that state leaves readable.
+#[cfg(target_os = "linux")]
+pub mod worktree_clean_a_removals_proof;
 
 /// What a clean check reads before it judges:
 /// the marks of an operation in progress,

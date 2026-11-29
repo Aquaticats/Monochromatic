@@ -14,6 +14,8 @@
 //! A proof that panicked proves nothing,
 //! and a pool that refused the work says which state it is in,
 //! so either becomes a refusal rather than a claim.
+//! The judgement of a state a caller read for its own reason is `the_tracked_proof_of`,
+//! so a worktree whose state two callers read is judged by one rule.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -36,6 +38,7 @@ use crate::worktree_clean_stat_verdicts::{
     ASSUME_VALID,
     CleanRefusal,
     CleanRefusalKind,
+    StatEntry,
     the_flags_an_entry_carries,
 };
 use crate::worktree_clean_state::{
@@ -211,14 +214,40 @@ pub(crate) fn check_tracked(
     let read_index_and_tree_outcome = read_state(git_dir, common_dir);
     end_step(read_index_and_tree_entered);
     let state: State = read_index_and_tree_outcome?;
+    if let Some(refusal) = the_tracked_proof_of((root, git_dir, common_dir), &state, environment) {
+        return Err(refusal);
+    }
+    let bytes: Vec<u8> = state.bytes.clone();
+    return Ok(state.into_source(bytes));
+}
+
+/// What:
+///  The first refusal of a worktree's tracked files against the index it read,
+///  or nothing when every one of them is the file its entry names.
+/// Why:
+///   A caller that read the same state for its own reason judges it by this one
+///  proof,
+///  so a worktree two callers prove is never proven by two rules.
+///  The index and the tree of `HEAD` are compared first,
+///  because a staged change is the state a person ends before they look at a file,
+///  and then every tracked file,
+///  by its stat data or,
+///  given an `environment`,
+///  by its content where the stat data proves nothing.
+///
+pub(crate) fn the_tracked_proof_of(
+    (root, git_dir, common_dir): (&Path, &Path, &Path),
+    state: &State,
+    environment: Option<&ConversionEnvironment>,
+) -> Option<CleanRefusal> {
     let index_against_tree_entered: bool = begin_step("indexAgainstTree");
     let index_against_tree_outcome =
         index_differs_from_tree(state.entries.as_slice(), state.tree.as_slice());
     end_step(index_against_tree_entered);
     if let Some(refusal) = index_against_tree_outcome {
-        return Err(refusal);
+        return Some(refusal);
     }
-    let differs: Option<CleanRefusal> = match environment {
+    return match environment {
         None => {
             let walk_source_entered: bool = begin_step("walkSource");
             let walked: Option<CleanRefusal> =
@@ -239,11 +268,6 @@ pub(crate) fn check_tracked(
             state.index_seconds,
         ),
     };
-    if let Some(refusal) = differs {
-        return Err(refusal);
-    }
-    let bytes: Vec<u8> = state.bytes.clone();
-    return Ok(state.into_source(bytes));
 }
 
 /// What:
@@ -264,7 +288,33 @@ pub(crate) fn check_tracked(
 /// function entryAResetCannotUndo(state: State): CleanRefusal | undefined;
 /// ```
 pub(crate) fn entry_a_reset_cannot_undo(state: &State) -> Option<CleanRefusal> {
-    for staged in &state.entries {
+    return entry_a_reset_cannot_undo_of(
+        state.entries.as_slice(),
+        state.tree.as_slice(),
+        state.stats.as_slice(),
+    );
+}
+
+/// What:
+///  The same reading for a caller that holds the index and,
+///  where it can read one,
+///  the flattened tree of `HEAD`.
+/// Why:
+///   A worktree whose `HEAD` names no commit has an index and no tree,
+///  and the flags an entry carries are read without a tree at all,
+///  so the state that hides a changed file from Git's own status is refused there
+///  by the same reading as everywhere else.
+///  The order is the one this reading has always had:
+///  the index's flags and gitlinks,
+///  then the commit's gitlinks,
+///  then the entries the index marks assume-unchanged.
+///
+pub(crate) fn entry_a_reset_cannot_undo_of(
+    entries: &[IndexEntry],
+    tree: &[FlatEntry],
+    stats: &[StatEntry],
+) -> Option<CleanRefusal> {
+    for staged in entries {
         let shown: String = String::from_utf8_lossy(&staged.path).into_owned();
         if staged.stage != 0 || staged.extended != 0 {
             let (kind, words): (CleanRefusalKind, &'static str) =
@@ -281,7 +331,7 @@ pub(crate) fn entry_a_reset_cannot_undo(state: &State) -> Option<CleanRefusal> {
             ));
         }
     }
-    for entry in &state.tree {
+    for entry in tree {
         if entry.mode == MODE_GITLINK {
             return Some(CleanRefusal::new(
                 CleanRefusalKind::Submodule,
@@ -292,7 +342,7 @@ pub(crate) fn entry_a_reset_cannot_undo(state: &State) -> Option<CleanRefusal> {
             ));
         }
     }
-    for entry in &state.stats {
+    for entry in stats {
         if entry.flags & ASSUME_VALID != 0 {
             return Some(CleanRefusal::new(
                 CleanRefusalKind::AssumeUnchanged,

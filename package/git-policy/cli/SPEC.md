@@ -4138,13 +4138,17 @@ registration's own proof still uses.
 
 The proof of cleanliness a removal makes is the stat proof every removal makes,
 and a refusal beside a volume is proven again by the files themselves:
-`check_clean_by_content` settles by reading a file every entry its stat data cannot vouch for
+`check_clean_for_a_removal_by_content` settles by reading a file every entry its stat data cannot vouch for
 (the state a worktree is in the moment it was added,
 where a whole-second modification time is not older than the index's and Git's own racy rule says the stat
 data proves nothing either way)
 and makes the untracked scan the ordinary proof makes,
 so a tree refused only because its stat fields prove nothing yet is proven clean and removed around the volume,
 and a tree that proof cannot settle is refused while nothing of it is deleted.
+That face reads through the four states of the passage "Which states a removal passes without a force"
+as the slot's own proof does,
+because it is the same proof
+(`src/native/worktree/worktree_clean_a_removals_proof.rs`).
 
 A removal that found such a volume proves what every removal proves before it deletes anything:
 the worktree is registered,
@@ -6046,7 +6050,7 @@ and the force each spelling carries is counted the way Git counts it
 `worktree_clone_removal_proof_and_plan::removal_force`).
 An unforced removal also reads the files at the slot before anything is written,
 through this crate's own cleanliness proof
-(`worktree_clean::check_clean_by_content`,
+(`worktree_clean_a_removals_proof::check_clean_for_a_removal_by_content`,
 `src/native/worktree_copying/the_slots_cleanliness.rs`),
 because Git runs its own proof only while the count is zero and this route answers before Git does.
 The sentence it prints is chosen by the kind the proof answered
@@ -6057,13 +6061,9 @@ and each kind names what a person ends it with:
 - an operation in progress,
   which is a merge,
   a cherry-pick,
-  a revert,
-  a bisect,
-  a rebase or a sequence of picks,
+  a revert or a sequence of picks,
   named with the command that ends it
-  (`git -C <slot> bisect reset`,
-  `git -C <slot> merge --abort`,
-  `git -C <slot> rebase --abort`,
+  (`git -C <slot> merge --abort`,
   `git -C <slot> cherry-pick --abort`,
   `git -C <slot> revert --abort`);
 - another Git command holding the slot's index lock,
@@ -6081,9 +6081,8 @@ and each kind names what a person ends it with:
 - a submodule in the index or in the commit of `HEAD`,
   named as a submodule whose own worktree nothing here reads;
 - a state the proof could not read,
-  such as an unborn `HEAD`,
-  a head kept in a reftable store,
-  or an index or object store of a layout the reader does not know,
+  such as an index or object store of a layout the reader does not know,
+  or a commit a replace ref or a graft moves,
   told as a worktree the removal could not prove clean,
   with the reason and `git -C <slot> status` as what a person reads next;
 - a modified tracked file,
@@ -6097,11 +6096,7 @@ Which shapes refuse is not the sentence's to change.
 A shape this proof refuses is still refused here,
 in that kind's own words,
 even where Git's own removal would delete it without a force.
-The proof is stricter than Git in nine shapes measured with Git 2.56.1,
-among them a bisect in progress with a clean status,
-an assume-unchanged entry,
-and an unpopulated gitlink
-(issue 6689).
+The passage "Which states a removal passes without a force" below is the one place that says which shapes those are.
 The owner answered on 2026-11-28 that two forces pass every refusal this removal has and that one force passes the states the removal can answer for itself
 ("Two force does everything.
 One force - you pick.",
@@ -6210,6 +6205,95 @@ and `README.md`'s passage says the same in a person's words):
   an unreadable plan whose clone the pool no longer has,
   the deferred-origin checks and the holder scans,
   the settle and the removal's own records.
+
+#### Which states a removal passes without a force
+
+This is the one place that says which states a removal without a force passes
+and which it refuses.
+The owner answered on 2026-11-29 with the option "Follow Git for four":
+a removal goes without a force in the four states where the files are clean and only Git's own state is unusual,
+and the other five stay refused
+(the question is in `doc/handover/questions-for-the-owner.md`,
+"Nine shapes Git removes without a force and the wrapper's cleanliness proof refuses";
+the answer is carried by the round's brief until the coordinating session records it).
+A removal without a force refuses at least what Git's own removal refuses.
+Which of the states Git's own removal deletes without a force are passed here is
+the owner's answer and not this proof's own reading:
+four of the nine issue 6689 measured pass,
+and the other five stay refused even where their files are clean,
+as an unpopulated gitlink's are.
+Git's proof is `git status --porcelain --ignore-submodules=none` and nothing else
+(`check_clean_worktree`,
+`builtin/worktree.c:1372` to `:1407` at Git `v2.56.1`),
+so it never asks whether a bisect is in progress,
+whether a rebase is stopped on a clean tree,
+whether `HEAD` names a commit at all,
+or how a repository keeps its references.
+The proof this route makes is
+`src/native/worktree/worktree_clean_a_removals_proof.rs`,
+whose two faces are the stat proof (`check_clean_for_a_removal`) and the content one
+(`check_clean_for_a_removal_by_content`),
+and it reads through four states and no others:
+
+- a worktree in the middle of a bisect:
+  the two marks a bisect writes are read through,
+  and the index,
+  the tree of `HEAD` and every tracked file are judged exactly as they are anywhere else;
+- a worktree whose rebase stopped at an `edit` or an `exec` step with a clean tree:
+  `rebase-merge` and `rebase-apply` are read through the same way,
+  and a stop that left a conflict,
+  a staged change or a changed file is refused by the entries and the files themselves;
+- a worktree whose `HEAD` is unborn:
+  there is no commit to compare the index with,
+  so "clean" is what Git's own proof makes it,
+  the index holding no entry
+  (every entry of an unborn `HEAD` is a staged addition `git status` lists)
+  and no untracked file standing;
+  Git writes an index for a worktree it adds `--orphan` and a worktree whose index file has gone is read
+  by the operating system's own answer;
+- a worktree of a repository whose references are kept in reftable tables:
+  the object reader's own proof says the store is one of those
+  (`repo_read_odb::ref_store_is_reftable_in_the_repository`),
+  the index is read here,
+  every tracked file is hashed against the blob its entry names,
+  the untracked files are listed by the same Git run every other state makes,
+  and the one comparison the tables keep is Git's own
+  `git diff-index --cached --exit-code --name-only HEAD`,
+  which reads the index and writes nothing.
+
+The five states of the nine issue 6689 measured stay refused,
+each with the kind the proof names,
+each passed by one force:
+
+- an entry the index marks assume-unchanged,
+  and an entry it marks skip-worktree:
+  the flag hides a changed file from `git status`,
+  so the flag is refused before any file is judged,
+  in every one of the four states above included;
+- an unpopulated gitlink:
+  nothing here reads what a submodule's own worktree holds;
+- an untracked file that `status.showUntrackedFiles=no` hides:
+  the untracked files are listed by `git ls-files --others --exclude-standard`,
+  which no such configuration moves;
+- an `index.lock` another Git command holds:
+  the mark is refused as the running command it is.
+
+The route's own refusals run in this order,
+and this is the order the release code has:
+the record of a slot that cannot be read,
+then the slot whose state cannot be proved,
+then whether the slot holds a whole clone at all (and Git decides where it does not),
+then the removal of a clone unmounted from its slot,
+and then the cleanliness proof,
+before the removal's order takes its first step and before anything is written.
+Every one of the four states is reachable at a cloned slot,
+by what a person runs inside the clone:
+`git bisect start`,
+a rebase stopped at an `edit` or an `exec` step,
+`git checkout --orphan`,
+and `git refs migrate --ref-format=reftable` in the repository the slot belongs to.
+None of them is reachable by the wrapper's own add,
+which writes a detached `HEAD` at a commit.
 
 No spelling makes the wrapper end a holder,
 lock another session or force a mount:

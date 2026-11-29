@@ -247,8 +247,11 @@ fn ref_store_is_reftable(common_dir: &Path) -> bool {
 /// as `main`'s reader did,
 ///  and a command's environment moves what Git reads and not what this repository keeps:
 ///  `ObjectDatabase::open_of_the_repository_alone` asks this,
-///  and `ObjectDatabase::open` asks the environment first and then this.
-fn ref_store_is_reftable_in_the_repository(common_dir: &Path) -> bool {
+///  and `ObjectDatabase::open` asks the environment first and then this,
+///  as does a removal's cleanliness proof,
+///  whose question is about the repository's own
+///  files and never about what a command's environment names.
+pub(crate) fn ref_store_is_reftable_in_the_repository(common_dir: &Path) -> bool {
     if common_dir.join("reftable").exists() {
         return true;
     }
