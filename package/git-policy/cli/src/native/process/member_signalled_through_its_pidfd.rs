@@ -171,6 +171,41 @@ fn a_signal_is_refused() -> Option<i32> {
     return SIGNAL_REFUSALS.with(std::cell::Cell::take);
 }
 
+// What:
+//  A control that states the kernel has not noticed a task's end.
+// Why:
+//   A pidfd reports a task's end whichever way the task ended:
+//   the notification follows the last thread's leaving even while the thread group stays a zombie
+//   (measured 2026-11-29 on this run's own child: `poll` on the descriptor answered `POLLIN` 0.325 ms after the
+//   `SIGKILL`, with the child's state `Z`, and reaping it changed nothing),
+//   so the one answer a killed task never gives a control on this host is "still there".
+//   A control of the signal stage's `survived` line states that answer instead,
+//   as `commit/scratch_step_look_below_control_window.rs` states the kernel's `D` for the same reason.
+//   It is one window for the thread, and a release build reads no cell here.
+#[cfg(all(test, target_os = "linux"))]
+thread_local! {
+    /// Whether the next looks on this thread answer that the task still lives.
+    static THE_TASK_LIVES: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// State that the task a pin names has not ended,
+/// as no control can make the kernel withhold a notification.
+#[cfg(all(test, target_os = "linux"))]
+pub(crate) fn state_the_task_has_not_ended() {
+    THE_TASK_LIVES.with(|held| {
+        held.set(true);
+    });
+}
+
+/// Let the kernel's own answer through again,
+/// which every control does before it returns.
+#[cfg(all(test, target_os = "linux"))]
+pub(crate) fn let_the_task_end_be_noticed() {
+    THE_TASK_LIVES.with(|held| {
+        held.set(false);
+    });
+}
+
 /// The descriptor the kernel makes for `pid`,
 /// or nothing where it refuses one at a limit or under a sandbox.
 #[cfg(target_os = "linux")]
@@ -351,6 +386,10 @@ fn a_refusal_means(errno: Option<i32>) -> Delivered {
 /// ```
 #[cfg(target_os = "linux")]
 pub fn has_ended(descriptor: &std::os::fd::OwnedFd) -> bool {
+    #[cfg(test)]
+    if THE_TASK_LIVES.with(std::cell::Cell::get) {
+        return false;
+    }
     use std::os::fd::AsRawFd;
     let mut ask: libc::pollfd = libc::pollfd {
         fd: descriptor.as_raw_fd(),

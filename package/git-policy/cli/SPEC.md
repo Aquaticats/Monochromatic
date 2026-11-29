@@ -6683,15 +6683,60 @@ the wait a stop is given has a value
 and no caller arms a stop with it,
 so the stop is built and measured ahead of its caller.
 
-A kind the evidence does not show keeps the ending the decision of 2026-11-22 gives it,
-and its row says that no round shows that ending and names the arm still owed:
-a task of another account and a unit's task take the pinned signal through the root handler,
-and this release runs neither,
-because the arm this build answers with makes no ending.
+The two kinds only another account's privilege reaches,
+a task of another account and a task of a unit,
+take one mechanism
+(`src/native/worktree_clone_forced_removal/blocker_end.rs`,
+`end_the_holders_the_request_names`):
+
+- The request names each holder by its number,
+  its start time and its kind,
+  and the pair is what the preflight's endability read proved
+  (`src/native/worktree_clone_forced_removal/holder_preflight.rs`,
+  `AHolderProvedEndable`).
+- The pin is taken before any signal.
+  `pidfd_open(2)` makes a file descriptor that refers to the task,
+  and `pidfd_send_signal(2)` sends the signal through that descriptor,
+  which is "a stable reference to a specific process" where `kill(2)` names a number
+  "that may have been recycled for another process".
+  The number and its start time are proved either side of the open,
+  and the start time is the kernel's own field
+  (`proc_pid_stat(5)`,
+  field 22).
+- `SIGTERM`,
+  the wait `T_wait`,
+  and the `SIGKILL` a survivor is given follow through that descriptor alone.
+  The authority is the requester's own pin,
+  read before every signal and after the wait,
+  so a request whose command has gone ends nothing.
+- A request naming a kind the table does not end by ending its blockers,
+  or more holders than one scan reports,
+  is refused whole with its sentence,
+  and nothing is signalled.
+
+Two host controls show the mechanism over children this account started in place of such tasks,
+one for each kind
+(`src/native/worktree_clone_forced_removal/blocker_end_tests.rs`,
+`a_request_ends_a_task_of_another_account`,
+and `a_request_kills_a_task_of_a_unit_that_ignores_the_ask`),
+and a third shows the pin's own rule,
+where the kernel has given a pinned child's ended number to another task
+(`the_pin_names_the_process_and_not_its_number`).
+Those children are stand-ins.
+A real task of another account and a real task of a system unit are what the guest arm's
+`other-account-task-ended` and `system-unit-task-ended` phases end,
+and those phases are round 10's to run,
+so each row says a stand-in showed its ending and names the arm still owed.
+
+Nothing reaches the mechanism in this release.
+No command asks the signal stage:
+the arm this build answers a two-force removal with makes no ending,
+so a two-force removal of a held clone still stops at that arm's sentence,
+with every holder named,
+its kind,
+and nothing ended and nothing destroyed.
 The receipt's seven refusal words name what stopped the act.
-No sentence of this release offers `--force` as a way to end a holder,
-and the removal a person's command runs ends no holder,
-because the arm this build answers with makes no ending.
+No sentence of this release offers `--force` as a way to end a holder.
 What a force count does pass is the force section of this heading's own list.
 
 The arm's table has one caller of its own,

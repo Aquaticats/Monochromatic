@@ -2857,10 +2857,21 @@ and the tasks the kernel lists in that unit's control group are the processes th
 A line whose last component names no unit refuses,
 naming the component it read and the `systemd-run --user --scope` that gives a removal a unit of its own.
 The read and its refusal are built and no command asks them yet.
-Every ending is gated by the evidence the probe rounds recorded,
-so a kind of holder the evidence does not show is identified and named as owed,
-never ended.
-No sentence of this release offers `--force`.
+Every ending is gated by the evidence the probe rounds recorded.
+The two kinds only another account's privilege reaches,
+a task of another account and a task of a unit,
+take one mechanism:
+a request naming each holder by its number,
+its start time and its kind,
+a `pidfd` taken before any signal,
+and `SIGTERM`,
+the wait and `SIGKILL` through that descriptor alone
+(`src/native/worktree_clone_forced_removal/blocker_end.rs`).
+Two host controls show it over children this account started in place of such tasks,
+so each row says a stand-in showed its ending and names the guest arm still owed.
+No command reaches that mechanism,
+so no holder is ended in this release,
+and no sentence of this release offers `--force`.
 A locked holder,
 a copy inside a mount namespace owned by a user namespace of its own,
 is stopped through the account's own user manager when it is a service unit of that manager,
@@ -2868,8 +2879,8 @@ and refuses `holder-locked` when it is not.
 The stop is built and was measured in a guest on 2026-11-27
 (`src/native/process/a_service_unit_stopped_through_the_accounts_manager.rs`,
 `e2e/forced-act-guest.ts`),
-but nothing stops anything yet:
-the wait a stop is given ships with no value,
+but nothing arms a stop yet:
+the wait a stop is given has a value and no caller spends it,
 so a locked holder still refuses.
 
 

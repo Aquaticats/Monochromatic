@@ -22,7 +22,19 @@
 //!  nothing ends a holder of any kind in this build.
 //!  Every answer here names its evidence in one constant beside it,
 //!  so a reader can see which sentence of which log the ending rests on,
-//!  and the answers no round shows say which arm is still owed.
+//!  and a row whose evidence is a stand-in says so rather than calling it the thing itself.
+//!  The two kinds only another account's privilege reaches,
+//!  a task of another account and a task of a unit,
+//!  take one mechanism in `blocker_end.rs`:
+//!  the request names each holder by its number,
+//!  its start time and its kind,
+//!  the pin is taken before any signal,
+//!  and `SIGTERM`,
+//!  the wait and `SIGKILL` follow through the descriptor alone.
+//!  Two host controls show that mechanism,
+//!  over children this account started in place of such tasks,
+//!  and no command reaches it,
+//!  so what its rows record is what those controls showed and not the act.
 //!  The table is data rather than prose so that the wrap-level code has one
 //!  place to ask,
 //!  and a round that measures a new kind changes one row.
@@ -174,10 +186,31 @@ pub const PATH_HOLDER_SHOWN_BY: &str = "this round's guest arm, phases path-hold
 /// and the two shapes it does not cover.
 pub const OTHER_SESSION_SHOWN_BY: &str = "this round's guest arm, phases path-holder-terminated and path-holder-killed: a working directory inside the mounted clone, in a session of its own, was asked out and killed, and the host's unmount and the head destroy then answered gone";
 
-/// The evidence a task of another account or of a unit is owed:
-/// the end is the same pinned signal,
-/// and no round sent one to such a task.
-pub const OTHER_ACCOUNT_OWED: &str = "a task of another account, and a task of a unit the caller cannot signal, end through the same pinned signal and no round shows either: the schedule shows one account's own child, and F8's refusal is the account's, not the handler's";
+/// The evidence a task of another account's own kind has:
+/// the two-forces design's fourth round ran the request that ends such a task,
+/// against one holder of this kind.
+/// What it rests on:
+///  the control named `a_request_ends_a_task_of_another_account` in `blocker_end_tests.rs`,
+///  over a child this account started,
+///  because no control may signal a task it did not start.
+///  The task is a stand-in for another account's,
+///  and the row's owed arm says what would settle the kind itself.
+pub const OTHER_ACCOUNT_SHOWN_BY: &str = "this round's host control `a_request_ends_a_task_of_another_account`: the request named one holder of this kind, the pin was taken before any signal, and the `SIGTERM` through the descriptor ended the task after the ask; the task was a child this account started in place of another account's, because no control may signal a task it did not start";
+
+/// The evidence a unit's task has:
+/// the same round ran the same request against one holder of this kind,
+/// and the holder ignored the ask,
+/// so the row records the wait's other end.
+/// What it rests on:
+///  the control named `a_request_kills_a_task_of_a_unit_that_ignores_the_ask` in `blocker_end_tests.rs`,
+///  over a child this account started,
+///  with no manager asked for anything.
+pub const UNIT_TASK_SHOWN_BY: &str = "this round's host control `a_request_kills_a_task_of_a_unit_that_ignores_the_ask`: the request named one holder of this kind, its pinned `SIGTERM` was ignored, and the wait ended with the `SIGKILL` that ended it; the task was a child this account started in place of a unit's, and no manager was asked for anything";
+
+/// The evidence a real task of either kind is still owed:
+/// every control of this round ends a child of this account,
+/// so neither kind has been ended where its own privilege is what the pin needs.
+pub const OTHER_ACCOUNT_OWED: &str = "the arm that runs the request against a real task of another account and a real task of a system unit in a guest, which round 10 runs: this round's controls stand a child of this account in for each, and no command reaches the request yet";
 
 /// The evidence for way 8:
 /// the unmount by the recorded handle inside the holder's namespace left the
@@ -239,13 +272,13 @@ pub const THE_KINDS: &[KindEvidence] = &[
     KindEvidence {
         kind: HolderKind::OtherAccountTask,
         ending: Ending::EndBlockersThenUnmount,
-        shown_by: "no round shows this kind's end; the schedule that ran is one account's own child",
+        shown_by: OTHER_ACCOUNT_SHOWN_BY,
         owed_arm: OTHER_ACCOUNT_OWED,
     },
     KindEvidence {
         kind: HolderKind::UnitTask,
         ending: Ending::EndBlockersThenUnmount,
-        shown_by: "no round shows this kind's end; no arm sent a pinned signal to a unit's task",
+        shown_by: UNIT_TASK_SHOWN_BY,
         owed_arm: OTHER_ACCOUNT_OWED,
     },
     KindEvidence {
@@ -264,7 +297,7 @@ pub const THE_KINDS: &[KindEvidence] = &[
         kind: HolderKind::LockedHolder,
         ending: Ending::StopTheAccountsOwnUnitThenGoOn,
         shown_by: LOCKED_UNIT_SHOWN_BY,
-        owed_arm: "a locked holder that is not a service unit of the account's own user manager stays refused, which the phase locked-holder-refused shows for a holder made by hand; no arm watches this removal meet a unit of another account or of the system manager, which it may never stop",
+        owed_arm: "a locked holder that is not a service unit of the account's own user manager stays refused, which the phase locked-holder-refused shows for a holder made by hand; no arm yet watches this removal meet a unit of another account or of the system manager",
     },
 ];
 

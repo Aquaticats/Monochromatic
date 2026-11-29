@@ -56,7 +56,9 @@ use super::the_forced_act_guest_fixture::{
 use crate::worktree_clone_forced_removal::blocker_end::{
     Blocker,
     EndResult,
+    TheRequestThatEndsHolders,
     end_the_blockers,
+    end_the_holders_the_request_names,
 };
 use crate::worktree_clone_forced_removal::descriptor_calls::open_directory;
 use crate::worktree_clone_forced_removal::forced_arm_numbers::TimeoutWindow;
@@ -68,6 +70,7 @@ use crate::worktree_clone_forced_removal::holder_endings::{
     ending_of,
 };
 use crate::worktree_clone_forced_removal::holder_preflight::{
+    AHolderProvedEndable,
     ForcedPlan,
     PreflightReads,
     Route,
@@ -117,6 +120,7 @@ use std::path::{
     Path,
     PathBuf,
 };
+use std::process::Command;
 use std::time::Duration;
 
 /// The wait between `SIGTERM` and `SIGKILL` a run of this arm uses,
@@ -760,11 +764,73 @@ fn the_forced_act_guest_arm_tests() {
         "the caller's session's other job lived through the stop: {stopped_unit}"
     );
 
+    // Phase 10: a task of another account. The pin and the signals are the handler's, because that account's task
+    // answers an unprivileged caller `EPERM`; the phase stands in the handler and ends only the task it started.
+    let other_account: String = in_a_private_namespace("other-account-task-ended", &|| {
+        return phase_another_accounts_task(&fixture);
+    });
+    println!("{other_account}");
+    assert!(
+        other_account.contains("account=another"),
+        "the holder runs as an account of its own: {other_account}"
+    );
+    assert!(
+        other_account.contains("control=refused"),
+        "the host's unmount is refused while that task holds the copy: {other_account}"
+    );
+    assert!(
+        other_account.contains("end=exited-after-the-ask"),
+        "the request ends that task after the ask: {other_account}"
+    );
+    assert!(
+        other_account.contains("unmount=accepted") && other_account.contains("destroy=gone"),
+        "the host's unmount and the head destroy follow: {other_account}"
+    );
+    assert!(
+        other_account.contains("caller-job=alive"),
+        "the caller's session's other job lived through the act: {other_account}"
+    );
+
+    // Phase 11: a task of a system unit. The copy is mounted in the root namespace, because the system manager's tree
+    // descends from process 1 and can never see a mount this phase made for itself.
+    let units_task: String = in_a_private_namespace("system-unit-task-ended", &|| {
+        return phase_a_system_units_task(&fixture);
+    });
+    println!("{units_task}");
+    assert!(
+        units_task.contains("unit=forced-act-system-holder"),
+        "the holder is a transient unit of the guest's system manager: {units_task}"
+    );
+    assert!(
+        units_task.contains("manager=system"),
+        "the unit belongs to the system manager and not the account's: {units_task}"
+    );
+    assert!(
+        units_task.contains("control=refused"),
+        "the host's unmount is refused while that unit's task holds the copy: {units_task}"
+    );
+    assert!(
+        units_task.contains("end=exited-after-the-ask"),
+        "the request ends that task after the ask: {units_task}"
+    );
+    assert!(
+        units_task.contains("unit-after=gone"),
+        "no manager restored the unit inside the phase: {units_task}"
+    );
+    assert!(
+        units_task.contains("unmount=accepted") && units_task.contains("destroy=gone"),
+        "the host's unmount and the head destroy follow: {units_task}"
+    );
+    assert!(
+        units_task.contains("caller-job=alive"),
+        "the caller's session's other job lived through the act: {units_task}"
+    );
+
     println!(
         "{}",
         phase_line(
             "arm-finished",
-            &[("phases", "9"), ("result", "every-phase-held")]
+            &[("phases", "11"), ("result", "every-phase-held")]
         )
     );
     fixture.teardown();
@@ -816,6 +882,414 @@ fn wait_for_the_holder(
         pause(Duration::from_millis(20));
     }
     return false;
+}
+
+/// The guest account a task of another account runs as.
+/// Why:
+///  The kind's own privilege is what an unprivileged pin cannot reach,
+///  so the guest keeps one account beside root and the phase makes it once.
+const THE_OTHER_ACCOUNTS_NAME: &str = "forced-act-other";
+
+/// The transient unit of the guest's system manager whose task holds the clone.
+const THE_SYSTEM_UNITS_NAME: &str = "forced-act-system-holder";
+
+/// What:
+///  The guest's second account and its ids,
+///  made by the first phase that needs it.
+/// Why:
+///  A task of another account is a kind no unprivileged caller may signal,
+///  so the arm needs an account that is not root's,
+///  and the account is made once and reused by every run of the arm.
+fn the_other_accounts_ids(fixture: &Fixture) -> (libc::uid_t, libc::gid_t) {
+    let (read, said) = fixture.ask("id", &["-u", THE_OTHER_ACCOUNTS_NAME]);
+    if !read {
+        // The account is not made yet, and the arm makes it: a kind whose task belongs to nobody would show nothing.
+        let (made, why) = fixture.ask(
+            "useradd",
+            &[
+                "--no-create-home",
+                "--no-user-group",
+                THE_OTHER_ACCOUNTS_NAME,
+            ],
+        );
+        assert!(made, "the guest makes the second account: {why} {said}");
+    }
+    let (read_uid, uid_text) = fixture.ask("id", &["-u", THE_OTHER_ACCOUNTS_NAME]);
+    let (read_gid, gid_text) = fixture.ask("id", &["-g", THE_OTHER_ACCOUNTS_NAME]);
+    assert!(
+        read_uid && read_gid,
+        "the second account's two ids are read: {uid_text} {gid_text}"
+    );
+    let uid: libc::uid_t = uid_text.trim().parse().expect("a uid is a number");
+    let gid: libc::gid_t = gid_text.trim().parse().expect("a gid is a number");
+    return (uid, gid);
+}
+
+/// What:
+///  Start one holder as another account,
+///  in a session of its own,
+///  with its working directory inside the clone.
+/// Why:
+///  The kind is told by whose task holds the clone,
+///  and the account is what a pin needs a privilege this process has,
+///  and that account's task does not grant it.
+///  The child gives its group and its user up in that order,
+///  because a process that has left root cannot take a group it is no member of.
+fn hold_as_another_account(
+    slot: &Path,
+    uid: libc::uid_t,
+    gid: libc::gid_t,
+) -> AHolder {
+    // SAFETY: `fork` takes no argument, and the child below returns through `_exit` only.
+    let child: libc::pid_t = unsafe { libc::fork() };
+    assert!(
+        child >= 0,
+        "the other account's holder: {}",
+        std::io::Error::last_os_error()
+    );
+    if child > 0 {
+        return AHolder {
+            pid: child,
+        };
+    }
+    // SAFETY: every one of these takes numbers and reads numbers; none touches memory of ours.
+    let _death: libc::c_int =
+        unsafe { libc::prctl(libc::PR_SET_PDEATHSIG, libc::SIGKILL, 0, 0, 0) };
+    // SAFETY: `setsid` takes no argument and makes this child a session leader of its own.
+    let session: libc::pid_t = unsafe { libc::setsid() };
+    // SAFETY: `getpid` takes no argument and reads one number.
+    if session != unsafe { libc::getpid() } {
+        end_now(1);
+    }
+    // SAFETY: the two calls take one number each and change this child's own ids, in the order a process must.
+    let group_changed: libc::c_int = unsafe { libc::setgid(gid) };
+    if group_changed != 0 {
+        end_now(2);
+    }
+    // SAFETY: as above, and this one gives up the privilege the pin needs, which is the point of the shape.
+    let user_changed: libc::c_int = unsafe { libc::setuid(uid) };
+    if user_changed != 0 {
+        end_now(3);
+    }
+    let inside: std::ffi::CString =
+        std::ffi::CString::new(slot.as_os_str().as_encoded_bytes()).expect("no NUL in the path");
+    // SAFETY: the path is this call's own and outlives it; the child becomes a holder whose working directory is the
+    // clone, which is exactly what a path holder holds.
+    let moved: libc::c_int = unsafe { libc::chdir(inside.as_ptr()) };
+    if moved != 0 {
+        end_now(4);
+    }
+    loop {
+        // SAFETY: `pause` waits for one signal and touches no memory of ours.
+        let _paused: libc::c_int = unsafe { libc::pause() };
+    }
+}
+
+/// What:
+///  The number and start time of the process that asks,
+///  which a request carries as its authority.
+/// Why:
+///  The phase stands in the root handler that a removal's request reaches,
+///  and the stage reads that process before every signal.
+fn the_phases_own_process() -> Blocker {
+    let number: i32 = i32::try_from(std::process::id()).expect("this process's number fits");
+    return Blocker::read(number).expect("this process has a record");
+}
+
+/// What:
+///  What became of the one holder a phase's request named,
+///  in the words the arm's own lines carry.
+/// Why:
+///  A phase greps one word per ending,
+///  and the stage's own answers are the whole of what it proved.
+fn the_request_end(
+    stage: &crate::worktree_clone_forced_removal::blocker_end::SignalStage
+) -> &'static str {
+    return match stage
+        .endings
+        .first()
+        .map(|(_blocker, result)| return *result)
+    {
+        Some(EndResult::ExitedAfterTheAsk) => "exited-after-the-ask",
+        Some(EndResult::Killed) => "killed",
+        Some(EndResult::Survived) => "survived",
+        Some(EndResult::Gone) => "gone",
+        Some(EndResult::Unproven) => "unproven",
+        None => "nothing",
+    };
+}
+
+/// What:
+///  The arm's phase for a task of another account:
+///  the copy refuses the host's unmount while that task holds it,
+///  the request ends the task,
+///  and the host's unmount and the head destroy follow.
+/// Why:
+///  This is one of the two kinds the two-forces design's fourth round gave one mechanism,
+///  and no round had ended a task of this kind at all.
+///  What makes it this kind rather than this account's own is the account its task runs as,
+///  so the phase gives the holder the guest's second account,
+///  and lets the request's own read name it.
+fn phase_another_accounts_task(fixture: &Fixture) -> String {
+    let mut fields: Vec<(&str, &str)> = Vec::new();
+    let caller_job: AHolder = a_job_of_the_callers_session();
+    fixture.a_fresh_clone();
+    let checkout: PathBuf = mount_the_checkout(fixture);
+    let slot: PathBuf = checkout.join(SLOT);
+    mount_the_clone(fixture, slot.as_path());
+    let (uid, gid) = the_other_accounts_ids(fixture);
+    let holder: AHolder = hold_as_another_account(slot.as_path(), uid, gid);
+    // The holder's own session must be outside the caller's, or this phase would measure the protected set instead.
+    assert!(
+        wait_for_the_holder(AShape::SessionOfItsOwn, &holder),
+        "the other account's holder leads a session of its own"
+    );
+    fields.push(("account", "another"));
+    let control: String = match unmount_the_slot(slot.as_path()) {
+        Ok(()) => String::from("accepted"),
+        Err(error) => format!("errno {}", error.raw_os_error().unwrap_or(0)),
+    };
+    fields.push((
+        "control",
+        if control == "accepted" {
+            "unexpectedly-accepted"
+        } else {
+            "refused"
+        },
+    ));
+    let held: Blocker = Blocker::read(holder.pid).expect("the holder's own record is read");
+    let holders: [AHolderProvedEndable; 1] = [AHolderProvedEndable {
+        kind: HolderKind::OtherAccountTask,
+        pid: held.pid,
+        started: held.started,
+    }];
+    let request: TheRequestThatEndsHolders<'_> = TheRequestThatEndsHolders {
+        requester: the_phases_own_process(),
+        holders: &holders,
+    };
+    let stage = end_the_holders_the_request_names(&request, a_harness_window(), pause)
+        .expect("the request names one holder of a kind the stage ends");
+    fields.push(("end", the_request_end(&stage)));
+    let unmounted: String = match unmount_the_slot(slot.as_path()) {
+        Ok(()) => String::from("accepted"),
+        Err(error) => format!("errno {}", error.raw_os_error().unwrap_or(0)),
+    };
+    fields.push(("unmount", unmounted.as_str()));
+    fields.push((
+        "destroy",
+        if destroy_the_clone(fixture) {
+            "gone"
+        } else {
+            "refused"
+        },
+    ));
+    let alive: bool = caller_job.alive();
+    fields.push(("caller-job", if alive { "alive" } else { "gone" }));
+    holder.end();
+    caller_job.end();
+    assert!(
+        alive,
+        "the caller's session's other job lived through the phase"
+    );
+    return phase_line("other-account-task-ended", fields.as_slice());
+}
+
+/// What:
+///  One command run in the guest's root mount namespace,
+///  which is the one the system manager and its units stand on.
+/// Why:
+///  A unit the system manager starts descends from process 1,
+///  so a copy this phase mounted for itself would be invisible to it and the
+///  phase would measure a holder that holds nothing.
+fn in_the_root_namespace(
+    fixture: &Fixture,
+    program: &str,
+    arguments: &[&str],
+) -> (bool, String) {
+    let mut words: Vec<&str> = vec!["--target", "1", "--mount", "--", program];
+    words.extend_from_slice(arguments);
+    return fixture.ask("nsenter", words.as_slice());
+}
+
+/// What:
+///  The number of the task a unit of the guest's system manager runs,
+///  read with a bound.
+/// Why:
+///  A transient unit's main process is made after the start returns,
+///  so a phase that read it once would read `0` and name no holder.
+fn the_system_units_task(unit: &str) -> i32 {
+    let deadline: std::time::Instant = std::time::Instant::now() + Duration::from_secs(10);
+    while std::time::Instant::now() < deadline {
+        let (read, text) = Command::new("systemctl")
+            .args(["show", "--property=MainPID", "--value", unit])
+            .output()
+            .map(|answer| {
+                return (
+                    answer.status.success(),
+                    String::from_utf8_lossy(answer.stdout.as_slice())
+                        .trim()
+                        .to_string(),
+                );
+            })
+            .unwrap_or((false, String::new()));
+        if read {
+            let pid: i32 = text.parse().unwrap_or(0);
+            if pid > 0 {
+                return pid;
+            }
+        }
+        pause(Duration::from_millis(20));
+    }
+    panic!("the unit {unit} names a main process within the phase's bound");
+}
+
+/// What:
+///  Whether the guest's system manager still lists the unit as active.
+/// Why:
+///  A unit whose task was killed may be restored by its own `Restart=`,
+///  and the kind's cost says so,
+///  so the phase states whether the manager brought it back inside the phase.
+fn the_unit_is_active(unit: &str) -> bool {
+    let answer = Command::new("systemctl")
+        .args(["is-active", unit])
+        .output()
+        .expect("the guest's systemctl answers");
+    return String::from_utf8_lossy(answer.stdout.as_slice()).trim() == "active";
+}
+
+/// What:
+///  The arm's phase for a task of a system unit:
+///  the copy is mounted where the manager's own tree sees it,
+///  a transient unit of that manager holds it,
+///  the request ends the unit's task,
+///  and the host's unmount and the head destroy follow.
+/// Why:
+///  The owner's answer of 2026-11-28 ends a system unit's task by the same mechanism,
+///  which is the one another account's task takes,
+///  and no arm had ended a task of either kind.
+///  No manager is asked to stop anything:
+///  the request's own pinned signals are the whole act,
+///  and the phase reads afterwards whether the manager restored the unit.
+fn phase_a_system_units_task(fixture: &Fixture) -> String {
+    let mut fields: Vec<(&str, &str)> = Vec::new();
+    let caller_job: AHolder = a_job_of_the_callers_session();
+    fixture.a_fresh_clone();
+    let checkout: PathBuf = fixture.checkout_path();
+    let slot: PathBuf = checkout.join(SLOT);
+    let checkout_text: String = checkout.to_string_lossy().into_owned();
+    let slot_text: String = slot.to_string_lossy().into_owned();
+    let (made, made_said) =
+        in_the_root_namespace(fixture, "mkdir", &["--parents", checkout_text.as_str()]);
+    assert!(
+        made,
+        "the root namespace makes the checkout's path: {made_said}"
+    );
+    let (mounted, mounted_said) = in_the_root_namespace(
+        fixture,
+        "mount",
+        &[
+            "-t",
+            "zfs",
+            fixture.checkout().as_str(),
+            checkout_text.as_str(),
+        ],
+    );
+    assert!(
+        mounted,
+        "the root namespace mounts the checkout: {mounted_said}"
+    );
+    let (underlay, underlay_said) =
+        in_the_root_namespace(fixture, "mkdir", &["--parents", slot_text.as_str()]);
+    assert!(
+        underlay,
+        "the root namespace makes the slot: {underlay_said}"
+    );
+    let (clone_mounted, clone_said) = in_the_root_namespace(
+        fixture,
+        "mount",
+        &["-t", "zfs", fixture.clone().as_str(), slot_text.as_str()],
+    );
+    assert!(
+        clone_mounted,
+        "the root namespace mounts the clone at the slot: {clone_said}"
+    );
+    fields.push(("manager", "system"));
+    fields.push(("unit", THE_SYSTEM_UNITS_NAME));
+    let working: String = format!("--property=WorkingDirectory={slot_text}");
+    let (started, started_said) = in_the_root_namespace(
+        fixture,
+        "systemd-run",
+        &[
+            "--unit",
+            THE_SYSTEM_UNITS_NAME,
+            working.as_str(),
+            "/usr/bin/sleep",
+            "infinity",
+        ],
+    );
+    assert!(
+        started,
+        "the system manager starts the unit: {started_said}"
+    );
+    let number: i32 = the_system_units_task(THE_SYSTEM_UNITS_NAME);
+    let control: String = match unmount_the_slot(slot.as_path()) {
+        Ok(()) => String::from("accepted"),
+        Err(error) => format!("errno {}", error.raw_os_error().unwrap_or(0)),
+    };
+    fields.push((
+        "control",
+        if control == "accepted" {
+            "unexpectedly-accepted"
+        } else {
+            "refused"
+        },
+    ));
+    let held: Blocker = Blocker::read(number).expect("the unit's task record is read");
+    let holders: [AHolderProvedEndable; 1] = [AHolderProvedEndable {
+        kind: HolderKind::UnitTask,
+        pid: held.pid,
+        started: held.started,
+    }];
+    let request: TheRequestThatEndsHolders<'_> = TheRequestThatEndsHolders {
+        requester: the_phases_own_process(),
+        holders: &holders,
+    };
+    let stage = end_the_holders_the_request_names(&request, a_harness_window(), pause)
+        .expect("the request names one holder of a kind the stage ends");
+    fields.push(("end", the_request_end(&stage)));
+    fields.push((
+        "unit-after",
+        if the_unit_is_active(THE_SYSTEM_UNITS_NAME) {
+            "back"
+        } else {
+            "gone"
+        },
+    ));
+    let unmounted: String = match unmount_the_slot(slot.as_path()) {
+        Ok(()) => String::from("accepted"),
+        Err(error) => format!("errno {}", error.raw_os_error().unwrap_or(0)),
+    };
+    fields.push(("unmount", unmounted.as_str()));
+    fields.push((
+        "destroy",
+        if destroy_the_clone(fixture) {
+            "gone"
+        } else {
+            "refused"
+        },
+    ));
+    let alive: bool = caller_job.alive();
+    fields.push(("caller-job", if alive { "alive" } else { "gone" }));
+    // The unit is the phase's own, and a manager that left it failed would hold the next phase's clone, so it is
+    // stopped here whether the request ended its task or not.
+    let _stopped: (bool, String) =
+        in_the_root_namespace(fixture, "systemctl", &["stop", THE_SYSTEM_UNITS_NAME]);
+    caller_job.end();
+    assert!(
+        alive,
+        "the caller's session's other job lived through the phase"
+    );
+    return phase_line("system-unit-task-ended", fields.as_slice());
 }
 
 /// What:
@@ -1731,6 +2205,8 @@ fn phase_taskless(fixture: &Fixture) -> String {
         parents_not_the_checkout: &[],
         structural: &[],
         unendable: &[],
+        // The walk's own namespace has no task the endability read proved, so the request names none.
+        proved_endable: &[],
         no_destination: &[],
         handle_proved: true,
     };
