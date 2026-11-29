@@ -1709,23 +1709,30 @@ Written 2026-11-28T19:14:52-05:00.
   and the crash handler may read a crashed program under the home;
   both proved.
 
-##### A hazard the session made and is taking back
+##### The build-folder cleanup now deletes by age, by the owner's answer
+
+Corrected 2026-11-28T19:16:37-05:00.
+An earlier text of this passage told a reader to take a rule back;
+the owner has since decided the other way,
+so nothing here is to be reverted.
 
 The same batch let `systemd-tmpfiles` lock the folders of `~/.cargo/build`.
-That lock was all that kept a 24-hour rule in `~/.config/user-tmpfiles.d/cargo-build.conf` from working,
+That lock was all that kept the 24-hour rule in `~/.config/user-tmpfiles.d/cargo-build.conf` from working,
 and on that dataset (`atime=off`) the rule deletes every build file not rewritten in a day,
 in use or not.
-The account's cleanup runs next at 2026-11-29T18:31:45-05:00.
-The user unit `apparmor-tmpfiles-lock-rule-reverts-when-the-dry-run-ends-2026-11-28` restores the profile's local
-file and reloads it when the dry run that counts the consequence ends,
-or thirty minutes after 19:12 if it has not;
-its log is `~/temp/agent/machine-wide-toolchain-plan-restored-from-the-old-drive-copy-2026-11-28/keep/apparmor-tmpfiles-lock-rule-revert.log`.
-Whoever reads this before that log says `REVERTED`:
-check `/etc/apparmor.d/local/systemd-tmpfiles` for a line ending in ` k,`,
-and if it is there,
-copy `keep/apparmor-local-systemd-tmpfiles-to-restore.txt` over that file and run
-`sudo apparmor_parser --replace /etc/apparmor.d/systemd-tmpfiles`.
-Then the owner is asked whether the 24-hour rule is wanted at all.
+Asked,
+with removing the rule recommended,
+the owner chose "Allow the lock" at about 2026-11-28T19:15-05:00.
+The rule stands in `/etc/apparmor.d/local/systemd-tmpfiles`,
+and the unit that would have restored the file was stopped before it did.
+The account's cleanup runs next at 2026-11-29T18:31:45-05:00,
+and from then a worktree whose build is older than a day compiles from cold.
+Two cleanups will then delete in that tree by different rules,
+this one by age and `cargo-shadow lean` by what a tree was built from.
+Owed:
+the count of what the first run removes
+(a dry run was still walking the tree at 19:17),
+and a line in every guest or build brief that a cold build after a day is expected and is no defect.
 
 #### What this afternoon taught about running the work
 

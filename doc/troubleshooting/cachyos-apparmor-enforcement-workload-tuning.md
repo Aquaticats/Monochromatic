@@ -3188,7 +3188,7 @@ The `hetzner` backend's folder,
 `~/.local/share/mvm/hetzner/`,
 is covered by neither rule.
 
-## Batch of 2026-11-28T19:08:13-05:00: `lsb_release` and the search shadow, the crash handler's reader, and a cleanup's lock that was taken back
+## Batch of 2026-11-28T19:08:13-05:00: `lsb_release` and the search shadow, the crash handler's reader, and the build-folder cleanup's lock
 
 Written 2026-11-28T19:14:52-05:00.
 Unapproved and non-final.
@@ -3198,8 +3198,8 @@ cargo's Git database and the launcher's lock",
 listed four kinds of denial the audit log held that evening and said none was acted on.
 The owner's rule is to widen.
 Three were widened here;
-one of the three was then taken back,
-for the reason its own subsection gives;
+one of the three switches a deletion on,
+which its own subsection states with the owner's answer to it;
 the fourth is still open.
 
 ### `lsb_release` may start the search shadow
@@ -3255,7 +3255,7 @@ one `node` was made to abort inside a capped scope at 19:11:06;
 and the audit log holds no denial of the profile after the reload,
 where every aborted `node` before it had left one.
 
-### The build-folder cleanup's lock: appended, and taken back
+### The build-folder cleanup's lock, and what it switches on
 
 `~/.config/user-tmpfiles.d/cargo-build.conf` holds one rule,
 `e %h/.cargo/build - - - 24h -`:
@@ -3290,14 +3290,29 @@ but it is a deletion by age alone in the tree the careful cleanup
 (`doc/planning/lean-build-dirs.md`) is being built for,
 and no record shows the owner chose it.
 
-So the rule is taken back:
-a dry run of the cleanup was started while the lock was allowed,
-to count what it would remove,
-and a named user unit restores the local file from its copy of 19:08:13 and reloads the profile when that dry run
-ends,
-or after thirty minutes if it has not.
-Whether the 24-hour rule is wanted at all is the owner's to say;
-the handover carries the question.
+The session started to take the rule back
+(a dry run of the cleanup to count the consequence,
+and a unit to restore the local file when it ended)
+and put the choice to the owner first.
+Shown the rule,
+the dataset's setting,
+the cost in cold builds and the three ways,
+with removing the rule recommended,
+the owner chose "Allow the lock" at about 2026-11-28T19:15-05:00.
+The unit was stopped at 19:16:05 before it restored anything,
+so the rule of 19:08:13 stands as appended and the profile holds it.
+From 2026-11-29T18:31:45-05:00 the account's daily cleanup deletes every file under `~/.cargo/build` that was not
+rewritten in 24 hours.
+The decision is recorded in
+`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`.
+
+Proof so far:
+the dry run of the cleanup,
+started after the reload,
+has walked the tree for eight minutes with no `file_lock` denial in the audit log,
+where the run of 18:31 left 268.
+What that dry run would remove is not yet counted;
+it still runs.
 
 ### Still open
 

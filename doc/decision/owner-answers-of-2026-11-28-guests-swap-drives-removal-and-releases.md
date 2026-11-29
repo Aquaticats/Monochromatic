@@ -1580,3 +1580,59 @@ because each rests on something the owner had not been shown when the earlier an
   it has no way to take a tool out.
   A row that leaves the plan leaves the lock,
   and what a manager installed for it stays installed and stays on `PATH`.
+
+## The 24-hour cleanup of cargo's build folder is allowed its lock
+
+Recorded 2026-11-28T19:16:37-05:00.
+
+The account holds `~/.config/user-tmpfiles.d/cargo-build.conf`,
+written 2026-11-26,
+with one rule:
+`e %h/.cargo/build - - - 24h -`.
+It had been doing nothing,
+because AppArmor refused the lock `systemd-tmpfiles` takes on each folder and it skips a folder it cannot lock
+(268 refusals at the run of 2026-11-28T18:31).
+The session allowed that lock at 19:08:13 under the owner's rule to widen,
+then read what it switches on,
+began to take it back,
+and asked.
+
+What the owner was shown:
+the build folder's dataset has `atime=off`,
+so the rule deletes every build file not rewritten in 24 hours,
+in trees that rounds are using as much as in abandoned ones;
+cargo rebuilds a missing output,
+so the cost is cold builds and not broken trees;
+the folder held 16,646 build trees,
+and free space on the home fell 26.9 GiB in twenty minutes that evening with 1,518 GiB left.
+Three ways were offered,
+ranked remove the rule,
+allow it,
+leave it inert.
+
+The owner chose "Allow the lock",
+which was not the recommendation:
+
+> How:
+> I put the lock rule back in the tmpfiles profile's local file,
+> so from tomorrow 18:31 each daily run deletes every build file not rewritten in 24 hours.
+> Changes for good:
+> one AppArmor rule.
+> Gives up:
+> warm builds:
+> any worktree whose build is older than a day compiles from cold
+> (the wrapper's test build is about 12 to 18 minutes on this machine),
+> and two cleanups then delete in one tree by different rules.
+
+Done:
+the rule had not yet been taken back when the answer came,
+so nothing was put back;
+the unit that would have restored the profile's local file was stopped at 19:16:05,
+and the profile was reloaded with the rule in it.
+The rule and its proof are in `doc/troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md`,
+"Batch of 2026-11-28T19:08:13-05:00".
+
+What this leaves undecided:
+whether `cargo-shadow lean` still removes build trees once this rule does,
+or only the other kinds it removes.
+Nothing was asked or changed there.
