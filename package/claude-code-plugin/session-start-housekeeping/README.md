@@ -24,9 +24,11 @@ Runs these cleanup steps in parallel on every session startup or resume:
 
 The hook is also the place the repository's daily update becomes visible to a session.
 A timer left disabled,
-or a toolchain lock that no daily update has moved for longer than the timer's own period allows,
+a toolchain lock that no daily update has moved for longer than the timer's own period allows,
+or a run that failed after landing its first group,
 is otherwise found by nobody:
-the update's own notification only exists on a run that the timer never starts.
+the update's own notification only exists on a run that the timer never starts,
+and a run that lands one group before it fails moves the lock the sentence watches.
 
 So every session start also runs the daily update's status entry from source,
 `package/monorepo-task/core-exec/src/daily-update-status.ts`,
@@ -40,9 +42,20 @@ and hands the session whatever it printed as `additionalContext`:
 That sentence is this machine's real output on 2026-11-28T17:50-05:00,
 from the built hook run against a `SessionStart` payload:
 it read the account's service manager and the main checkout's history.
+Since 2026-11-28T18:57:25-05:00 the sentence also names the service's last run,
+so the same entry,
+run from source against this checkout at 2026-11-28T18:56:56-05:00,
+printed:
+
+```text
+The daily update's last run failed: the service manager reports result exit-code with main process status 1, and that run ended Sat 2026-11-28 18:02:22 EST.
+Read why with: `journalctl --user --unit toolchain-daily-update.service --invocation=50ebf7304ee743409a4f43d9a56cd821`
+```
 
 Silence is the healthy answer:
-when the timer runs and the lock moved inside the period,
+when the timer runs,
+the lock moved inside the period,
+and the service's last run either succeeded or is still going,
 the hook writes no stdout at all,
 exactly as it did before it read anything.
 A workspace that holds no such entry (another repository,

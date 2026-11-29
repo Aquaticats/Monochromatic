@@ -20,19 +20,33 @@ and the timer was enabled again at 2026-11-28T17:18:42-05:00,
 when a first run also started.
 Its result was not known when this line was written;
 that run then landed `80bb7b1403` at 2026-11-28T18:02:21-05:00 as a daily update of the repository toolchain lock,
-and the new sentence is silent when it is read after that commit.
+and the sentence as it then stood,
+which read the timer and the lock's age only,
+was silent when it was read after that commit.
 Corrected 2026-11-28T18:27:27-05:00 by the coordinating session:
 that first run did not end well.
 After its repository group landed it failed at 2026-11-28T18:02:23-05:00 in the machine-wide group,
 on a machine-wide lock that this installation did not hold,
 so the dependency lock groups and the checks after the update never ran and no fix-forward issue was opened.
-The new sentence reads the timer and the lock's age only,
-so it reads such a run as healthy;
-that gap is open.
+The service manager's own record of that failure is
+`ExecMainExitTimestamp=Sat 2026-11-28 18:02:22 EST`,
+one second before the time written above,
+caught at 2026-11-28T18:42:15-05:00;
+the sentence prints the manager's time.
+So the sentence read such a run as healthy;
+that gap is closed by the round of 2026-11-28T18:57:25-05:00 (`c6c121ef79`),
+whose sentence names the failed run,
+when it ended,
+the manager's result and main process status for it,
+and the journal of that run bounded by its invocation
+(section "Saying it where a person meets it").
+That round is unapproved and non-final:
+the owner declares completion.
 The machine-wide plan and lock were restored at 2026-11-28T18:12:04-05:00 on the owner's answer
 (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`).
 The cause is recorded as far as it is known in section "The twelve days the timer was off".
-Since this round a session start says a disabled timer or a lock older than the timer allows
+Since the round of 2026-11-28T17:57:50-05:00 a session start says a disabled timer or a lock older than the timer allows,
+and since 2026-11-28T18:57:25-05:00 it also says a last run that failed
 (section "Saying it where a person meets it"),
 and a failed timer install says what it left behind (section "When the install fails").
 
@@ -408,7 +422,9 @@ a failed group never stops the next one.
 ### Saying it where a person meets it
 
 The update's own notification exists only on a run,
-so a timer that never fires is silent by construction:
+so a timer that never fires is silent by construction,
+and so is a run that lands one group and then fails,
+because the lock the sentence watched had already moved:
 the twelve days below were found by a person asking a question,
 not by anything the repository said.
 The state is now said where a session meets it without asking:
@@ -445,12 +461,74 @@ never from a typed number:
   A daily run that moves nothing commits nothing,
   so an old reading can also mean a run that resolved nothing;
   on this machine the floating Rust nightly row moved every day,
-  which is why the reading held for the twelve days.
+  which is why the reading held for the twelve days;
+- the service's last run comes from
+  `systemctl --user show toolchain-daily-update.service`,
+  the same kind of read-only call,
+  for the service's `LoadState`,
+  `ActiveState`,
+  `Result`,
+  `ExecMainStatus`,
+  `ExecMainExitTimestamp` and `InvocationID`.
+  The manager's own failed state is what makes a failure,
+  because the installed `org.freedesktop.systemd1` manual says `Result`
+  "encodes the execution result of the last run" and points to it for the reason
+  a service failed when the unit is in the failed state,
+  so a run in progress is never read as a failure from a result word
+  that can still describe the run before it.
 
-Silence means both states hold.
+What the sentence says about the last run,
+since 2026-11-28T18:57:25-05:00 (`c6c121ef79`):
+
+- a failed run is named with the manager's own `Result` word,
+  the main process status it recorded when it recorded one,
+  and when it ended:
+  `ExecMainExitTimestamp`,
+  which the manual describes as when the service manager detected the main
+  process exit,
+  printed exactly as the manager printed it,
+  so a reader finds the same time in `systemctl --user status`;
+- the one command that shows why is
+  `journalctl --user --unit toolchain-daily-update.service --invocation=<InvocationID>`,
+  bounded to that run by the invocation the manager assigned it,
+  so nobody opens the journal of every run;
+- a service that has never run says that and is not called faulty;
+- a run in progress is not a failed run and adds no line,
+  whether the manager calls its state `activating` or `active`;
+- a service unit that is not installed says that with
+  `mise run toolchain:timer:install`;
+- an answer the manager could not give,
+  or one missing the result or the invocation a failure sentence needs,
+  says what stopped it.
+
+The failed-run lines are added to every state the timer leaves readable,
+so a fresh lock,
+a lock older than the timer allows,
+and a timer that is off each still say a failed last run:
+no combination hides another.
+A timer that is not installed,
+and a manager that cannot be read,
+say what they already said,
+because both leave the service unreadable in the same answer.
+
+Silence means every state holds:
+the timer runs,
+the lock moved inside the period,
+and the service's last run either succeeded or is still going.
 A machine with no user service manager for the account,
 or one where the units were never installed,
 is told what could not be read and is not called faulty.
+
+The entry runs at every session start and resume,
+so the added read was measured against the entry as it stood
+(the sources at `2d119ea4a2`),
+interleaved with it in the same rounds on 2026-11-28T18:57:50-05:00:
+the added `systemctl --user show` costs 4 to 6 ms alone,
+and the timer's own read beside it cost 5 to 6 ms in those rounds;
+the whole entry moved from 107 to 125 ms before the change
+to 115 to 126 ms after it,
+a per-round ratio of 0.96 to 1.18 with a median of 1.03,
+which is the size of the unchanged entry's own run-to-run spread.
 
 The controls are scripted through a runner seam,
 and every program answer they compare against is a capture of this machine's own,
@@ -462,8 +540,31 @@ no manager answering,
 units never installed,
 a unit file that cannot be enabled,
 a history without a daily update,
-and a calendar schedule this check refuses to read as one period.
+a calendar schedule this check refuses to read as one period,
+this machine's own service answer while its last run had failed,
+a succeeded run from `arch-update.service`,
+a run still going from `at-spi-dbus-bus.service`,
+a service that never ran from `app-ivpn-ui@autostart.service`,
+and a service name that does not exist.
+The states no unit of this machine held,
+a oneshot whose start is still running and a failed answer missing its exit
+time,
+its status,
+its result or its invocation,
+are assembled from property lines those captures hold,
+and each control says so where it defines it.
+The control for a fresh lock beside the failed run was red first,
+against the sentence as it then stood (`expected ''`),
+and is green with the change.
 No control talks to this machine's service manager.
+
+The reading has one limit this repository cannot measure here:
+the unit carries no `Restart=`,
+so the manager's `activating` is a start under way;
+a unit that restarts itself passes through that state holding the previous
+run's exit time,
+and this reading would say nothing about it until the manager reported the
+unit failed.
 
 ### When the install fails
 
