@@ -115,7 +115,8 @@ fn a_keyed_folder_spelled_with_the_target_triple_is_not_retired_while_its_short_
 /// What:
 /// `fn report(base: &Path, why: Vec<PathBuf>) -> Vec<String>` is a dry run's lines over one fixture base.
 /// Why:
-/// The lines are what a person reads, and a control holds them against what the pass decided.
+/// The lines are what a person reads,
+/// and a control holds them against what the pass decided.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -547,7 +548,8 @@ fn a_resumed_trees_pass_keeps_a_tree_that_holds_a_workspace_recorded_before_its_
 /// What:
 /// `fn runner(dry_run: bool) -> RunOptions` is the options of a run that only takes the trees pass.
 /// Why:
-/// The note is written from the run's own options, so a control needs a whole set of them.
+/// The note is written from the run's own options,
+/// so a control needs a whole set of them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -134,7 +134,9 @@ fn retire_in(
 /// What:
 /// `struct Refusing` is an uninstaller that answers the words a refused route leaves and removes nothing.
 /// Why:
-/// The words are the producer's own (`RunError::RouteRefused`'s Display, `bounded_run/bound_and_error.rs`),
+/// The words are the producer's own
+/// (`RunError::RouteRefused`'s Display,
+/// `bounded_run/bound_and_error.rs`),
 /// and a log that said "retiring" for a toolchain nothing touched is the shape Low 1 of the alpha.20 read reported.
 ///
 /// In TS you'd write (pseudocode):
@@ -143,7 +145,8 @@ fn retire_in(
 /// ```
 struct Refusing;
 
-/// The words a refused route leaves, copied from `ROUTE_REFUSED_OPENING` and its sentence.
+/// The words a refused route leaves,
+/// copied from `ROUTE_REFUSED_OPENING` and its sentence.
 const ROUTE_REFUSED: &str = "no delegated control group can be had now: the user manager cannot start app.slice, and a job is still queued on app.slice; this call ran none of your command and left the lockfiles as it found them";
 
 impl Uninstaller for Refusing {

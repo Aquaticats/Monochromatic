@@ -160,7 +160,8 @@ fn verdict_of(
 /// Why:
 /// A keyed folder's name is the key of the workspace it was made for (`workspace_key`),
 /// so a fixture that names a toolchain is placed where the shadow would place it:
-/// a folder named otherwise is no keyed folder of that workspace, and its record is checked against its name.
+/// a folder named otherwise is no keyed folder of that workspace,
+/// and its record is checked against its name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

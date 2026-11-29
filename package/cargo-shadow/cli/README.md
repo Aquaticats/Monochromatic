@@ -1644,15 +1644,9 @@ empties no trash folder and finishes no earlier run's deletion.
 `would remove` is therefore an upper bound:
 a real pass takes the locks and scans `/proc` and may keep a tree this list names.
 Every kept tree is counted by the kind of reason it was kept for
-(`kept by reason:
-9 what identifies it is gone,
-and its period has not passed;
-4 its workspace is there,
-...`),
+(`kept by reason: 9 what identifies it is gone, and its period has not passed; 4 its workspace is there, ...`),
 and `--why-tree <path>` prints that one tree's own sentence
-(`why <path>:
-kept,
-because ...`),
+(`why <path>: kept, because ...`),
 where a path that is no tree of the base says so instead
 (Low 4 of the alpha.20 read).
 It cannot show what a real pass does after it removes an origin:
@@ -1946,10 +1940,7 @@ What that means for a pass:
 so nothing of that mechanism was listed,
 judged or removed by that call.
 A mechanism whose list could not be asked says so in its summary instead of counting nought
-(`podman:
-this pass judged no images and no volumes at all,
-because Podman could not be asked for the list;
-...`),
+(`podman: this pass judged no images and no volumes at all, because Podman could not be asked for the list; ...`),
 and the failure's own words follow it.
 
 - The mechanisms that make no bounded call run as usual:
@@ -1957,9 +1948,7 @@ the idle trees,
 the older-compiler sweep and the size caps.
 Ones that make a call each are refused one at a time,
 so a pass of this kind removes less and never half of one thing:
-a toolchain line reads `asking rustup to uninstall toolchain <name> ...` and then `skipped <name>:
-no delegated control group can be had now:
-...`,
+a toolchain line reads `asking rustup to uninstall toolchain <name> ...` and then `skipped <name>: no delegated control group can be had now: ...`,
 and no line says `retired` for a toolchain nothing touched.
 
 - The pass still ends,

@@ -12,8 +12,8 @@
 //! A lead read from a head named a file no file system holds,
 //! so a live tree looked abandoned and was removed on a reason that was false
 //! (issue 6676).
-//! The same shape reaches a copy through a prerequisite, which names a file the origin's build wrote into the origin's own
-//! tree (`OUT_DIR`),
+//! The same shape reaches a copy through a prerequisite,
+//! which names a file the origin's build wrote into its own tree (`OUT_DIR`),
 //! and through the order the file system listed two files in
 //! (Medium 1 and Medium 3 of the alpha.20 read).
 
@@ -345,8 +345,7 @@ fn copied_trees_dependency_file(
 /// Why:
 /// It is the shape the alpha.20 read found in the real base,
 /// `/home/user/.cargo/build/00/1f68fcbc52a924/debug/build/serde_core/746f96b46072504d/out/serde_core-746f96b46072504d.d`,
-/// whose first rule lists the registry sources and then
-/// `.../debug/build/serde_core/71ee63e2cba13ab5/out/private.rs`,
+/// whose first rule lists the registry sources and then `.../debug/build/serde_core/71ee63e2cba13ab5/out/private.rs`,
 /// a file inside the tree the build wrote.
 /// The capture's own roots are replaced by `copied_from` and `tree`,
 /// and its registry root by `registry`;
