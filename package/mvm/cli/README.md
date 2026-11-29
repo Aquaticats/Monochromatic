@@ -147,8 +147,12 @@ mvm --backend ovh sizes --vcpus 2 --memory 8
 # Clone a VM (full disk copy, new hostname via cloud-init)
 mvm --backend libvirt create --from dev-01 dev-02
 
-# Destroy a VM and all its storage
+# Destroy a VM and all its storage, its metadata and its shared folder
 mvm --backend libvirt destroy dev-01
+
+# Name the folders under the vms directory that no machine of this backend is
+# behind any more, and remove nothing
+mvm --backend libvirt leftovers
 ```
 
 Or via mise:
@@ -1129,6 +1133,34 @@ Push copies the host file into that directory and pull reads from it.
 Only the file name of the guest path is used:
 `mvm --backend libvirt push dev-01 ./setup.sh /any/dir/setup.sh` puts the file at `/mnt/shared/setup.sh`.
 
+### What a destroy does with the shared directory
+
+The `shared/` directory is where a guest's files land.
+A file a person pushed,
+and a file the guest wrote,
+sit in the machine's folder rather than in a folder of their own.
+`mvm destroy <name>` removes the machine's whole folder,
+the shared directory and every file inside it included,
+because the folder is the machine's scratch area,
+not a place a person keeps work of their own.
+The destroy says how many files went with it before they go,
+so a file that was still wanted is named rather than silently lost.
+A person who wants one pulls it first:
+
+```sh
+# package/mvm/cli/README.md
+mvm --backend libvirt pull dev-01 /mnt/shared/setup.sh ./setup.sh
+```
+
+The other way was weighed and not taken:
+a destroy that kept the folder when `shared/` held anything,
+and printed where it stood.
+Its cost is the defect this section closes:
+every machine whose guest wrote a file keeps a folder for as long as the host lives,
+and no listing names it,
+which is what issue 6717 reports.
+The owner's veto is open on this pick.
+
 ### Guest agent
 
 When libvirt finds no `virtiofsd`,
@@ -1160,6 +1192,76 @@ Push and pull read and write the guest's own files through the QEMU guest agent:
 - After a transfer,
   the size the guest reports must equal the number of bytes moved.
 - `mvm pull` holds the whole file in memory.
+
+## Folders a machine left behind
+
+Every machine libvirt makes has one folder under `~/.local/share/mvm/vms/`,
+named for the machine.
+That folder holds its disk,
+its seed ISO,
+its domain XML,
+its `meta.json`,
+and the `shared/` directory its files travel through where the guest has a share.
+A destroy removes the folder with the machine.
+A create or a clone that stopped before the domain was defined removes what it made.
+So a folder that is still there names one of these:
+
+- a machine a destroy could not undefine,
+  which the destroy then leaves for a person to read;
+- a machine whose create or clone the kernel ended,
+  a signal that runs no cleanup;
+- a folder a cloud machine's name has on this host,
+  which a `push` naming the local backend for a cloud machine used to make;
+- the template bake's own folder,
+  `template-setup`,
+  left by an `mvm update` that did not finish.
+
+`mvm leftovers` names them and removes nothing:
+
+```sh
+# package/mvm/cli/README.md
+mvm --backend libvirt leftovers
+```
+
+It prints one line per folder,
+the name and the absolute path,
+and says so when there is none.
+A name is accounted for when the backend's listing carries it,
+so a folder is named only where nothing of that backend is behind it:
+
+- On `libvirt` the folder is one no domain in `virsh list --all` carries.
+  That is what a create whose guest agent never answered leaves,
+  measured on this host on 2026-11-18 as `zfs-nested-checkout-probe`
+  (`doc/planning/cli-git-zfs-clones-mounted-under-the-checkout.md`);
+- On `ovh` and `hetzner` the folder is one no instance or server of the project carries,
+  and one that holds no local machine's records.
+  Such a folder is named by the libvirt backend's own list where a libvirt machine holds it,
+  because a cloud backend could not remove it anyway;
+- On every backend a folder names a machine only when that backend's listing holds the name.
+  So a folder named for a machine on a different backend is a leftover to every backend that does not hold it.
+
+A person reads the folder before removing anything,
+because the shared directory is where a guest's files land:
+
+```sh
+# package/mvm/cli/README.md
+ls ~/.local/share/mvm/vms/fm-s1/shared
+mvm --backend ovh destroy fm-s1
+```
+
+`mvm destroy <name>` is the command that ends one name's remains,
+on the backend whose machine it was:
+
+- On `libvirt` a name libvirt no longer defines still has its folder removed,
+  and a name neither defined nor on disk is refused,
+  so a mistyped name still says so;
+- On a cloud backend a name the project no longer holds still has its folder removed,
+  and a folder that holds a local machine's records is refused,
+  naming `mvm --backend libvirt destroy <name>`,
+  because that definition still points at the disk inside it;
+- `destroy --all` removes the folder of every machine it destroys,
+  and on a cloud backend the folders no instance or server carries any more.
+  It never removes a folder that holds another backend's machine.
 
 ## Running commands
 
@@ -1741,9 +1843,16 @@ measurement.
 - **Base images** are cached in `~/.local/share/mvm/images/`
 - **Per-image templates** are stored alongside base images (e.g. `template-ubuntu.qcow2`)
 - **Per-VM storage** lives in `~/.local/share/mvm/vms/<name>/`
-  containing `disk.qcow2`,
+  and holds `disk.qcow2`,
    `seed.iso`,
-   and metadata files
+   metadata files,
+   and the `shared/` directory its files travel through where the guest has one
+- **A machine's folder goes with the machine**:
+  a destroy removes it,
+  and a create or a clone that never finished removes what it made.
+  `mvm leftovers` names the folders no machine of the chosen backend is behind;
+  see [Folders a machine left behind](#folders-a-machine-left-behind)
+  and [What a destroy does with the shared directory](#what-a-destroy-does-with-the-shared-directory)
 - **Disks** use qcow2 backing files from the cached template for fast creation
 - **Cloud-init** seed ISOs are generated using a built-in ISO9660 writer (no `genisoimage` needed)
 - **Console access** uses `virsh console` with auto-login on ttyS0 (no SSH or keys needed)
