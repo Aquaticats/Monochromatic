@@ -247,10 +247,13 @@ const context = await mkdtemp(join(tmpdir(), 'processor-snapshot-'));
 try {
   await cp('src', join(context, 'src'), { recursive: true });
   await cp('fixtures', join(context, 'fixtures'), { recursive: true });
+  // The control that the permitted-word list in `README.md` is the crate's reads this file at compile time.
+  await cp('README.md', join(context, 'README.md'));
   await writeFile(join(context, 'Containerfile'), [
     'FROM ' + base,
     'COPY src /work/package/linter/monochromatic-lint/src',
     'COPY fixtures /work/package/linter/monochromatic-lint/fixtures',
+    'COPY README.md /work/package/linter/monochromatic-lint/README.md',
     'RUN ["cargo","nextest","run","--offline","--locked","--all-targets","--no-run"]',
     'RUN ["cargo","build","--offline","--locked","--lib"]',
     'RUN ["rustc","--edition=2024","--extern","monochromatic_lint=target/debug/libmonochromatic_lint.rlib","-L","dependency=target/debug/deps","src/processors_consumer.rs","--out-dir","target"]',
