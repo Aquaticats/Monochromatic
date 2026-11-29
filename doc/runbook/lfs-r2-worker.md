@@ -39,9 +39,10 @@ so every push today still presents the shared secret this procedure ends by remo
 The deploy,
 the schema step and the removal of the secret are the coordinating session's to run;
 everything else below is what a person at the machine runs.
-Where the change-over stands is recorded in
-`doc/troubleshooting/lfs-credential-in-url.md`,
-"What the per-machine build landed, 2026-11-29" and "The change-over, in order".
+Where the change-over stands is recorded in `doc/troubleshooting/lfs-credential-in-url.md`,
+"What the per-machine build landed,
+2026-11-29" and "The change-over,
+in order".
 
 ## Setup
 
@@ -224,9 +225,11 @@ and only the clones a person names point a helper at it.
     Expected:
     wrangler reports one statement run against the remote database,
     or none when `present` and `clients` already stand.
-    The statement is `CREATE TABLE IF NOT EXISTS`, so repeating this is harmless.
+    The statement is `CREATE TABLE IF NOT EXISTS`,
+    so repeating this is harmless.
 
-2.  Add this machine, on the machine itself,
+2.  Add this machine,
+    on the machine itself,
     with a label an operator will read before revoking it.
 
     ```sh
@@ -237,7 +240,8 @@ and only the clones a person names point a helper at it.
     The task draws 256 bits of randomness,
     writes the row's SHA-256 to D1 with `wrangler d1 execute --file` from a private statement file,
     stores the token into `~/.config/monochromatic-lfs/credentials` through `git credential approve` on standard input,
-    reads it back with `git credential fill`, and prints:
+    reads it back with `git credential fill`,
+    and prints:
 
     ```text
     client id: work-laptop-6f2c1a94
@@ -252,7 +256,8 @@ and only the clones a person names point a helper at it.
     Expected:
     the last line of the task's own output is unchanged and the command exits 0,
     and `stat --format=%a ~/.config/monochromatic-lfs/credentials` prints `600`.
-    The token is printed nowhere: its only copy is that file.
+    The token is printed nowhere:
+    its only copy is that file.
     Record the client id in the note that says which machine holds which row;
     the id is not a secret and the token must not be written down.
     A `--expires` timestamp is optional and refuses the token after that moment.
@@ -270,10 +275,14 @@ and only the clones a person names point a helper at it.
     then the path of that clone's `config`.
     The setting lands in that clone's own config and nowhere else;
     a second run prints `left as it was`.
-    The value names a file and a helper, never the token.
+    The value names a file and a helper,
+    never the token.
 
-4.  Confirm the helper answers, the Worker refuses an anonymous write, and the row is live.
-    This is the write-path check in "What to check", run from that clone;
+4.  Confirm the helper answers,
+    the Worker refuses an anonymous write,
+    and the row is live.
+    This is the write-path check in "What to check",
+    run from that clone;
     it asks `git credential fill` for the credential in memory and prints no credential.
 
     Expected exact output:
@@ -291,12 +300,14 @@ and only the clones a person names point a helper at it.
 ### Rotate one machine's token
 
 A per-machine token is rotated by adding the machine again and revoking the row it replaces.
-The order matters: the new row works before the old one stops.
+The order matters:
+the new row works before the old one stops.
 
 1.  Run `client:add` again with the same label.
-    It draws a new token, writes a new row with a new suffix, and replaces the token in the same
-    credential file, so the clone's helper setting keeps pointing at a file that now holds
-    the new token.
+    It draws a new token,
+    writes a new row with a new suffix,
+    and replaces the token in the same credential file,
+    so the clone's helper setting keeps pointing at a file that now holds the new token.
 
 2.  Verify with the write-path check.
 
@@ -313,8 +324,8 @@ The order matters: the new row works before the old one stops.
 
     Expected:
     the task prints the id and the moment of revocation after wrangler reports the statement run.
-    A revoked row refuses that token on its next request, and the row stays in the table so an
-    operator can still read which machine it was.
+    A revoked row refuses that token on its next request,
+    and the row stays in the table so an operator can still read which machine it was.
 
 ### Set or rotate the shared upload secret
 
@@ -338,8 +349,7 @@ so supply the value by shell redirection from a private file
 and verify the live Worker before trusting the rotation.
 The failure mode,
  its measurements,
- and its source trace are recorded in
-`doc/troubleshooting/wrangler-secret-put-empty-stdin.md`.
+ and its source trace are recorded in `doc/troubleshooting/wrangler-secret-put-empty-stdin.md`.
 
 1.  Generate a token into a private file with no trailing newline,
     so the value never reaches terminal scrollback or shell history.
@@ -425,7 +435,8 @@ The failure mode,
 ### Remove the shared secret, once the last machine is on its own token
 
 This is the last step of the change-over and it has no way back:
-once the secret is gone, a machine without a `clients` row can no longer push.
+once the secret is gone,
+a machine without a `clients` row can no longer push.
 
 1.  Establish which machines still push with the shared secret.
     Each one that has run `client:add` holds a token of its own and needs the secret no longer.
@@ -460,13 +471,17 @@ and only the clones a person names point a helper at that file:
  and nothing global or system-wide is set
 (the incident that ended the old practice is `doc/troubleshooting/lfs-credential-in-url.md`).
 
-1.  Add the machine, once, as the procedure "Add one machine's write credential" describes.
-    That step creates `~/.config/monochromatic-lfs/credentials`, mode 600,
+1.  Add the machine,
+    once,
+    as the procedure "Add one machine's write credential" describes.
+    That step creates `~/.config/monochromatic-lfs/credentials`,
+    mode 600,
     holding the client id and the token.
     The stock `git credential-store` needs nothing installed;
     a keyring-backed helper is a drop-in replacement at the same setting.
 
-2.  Name the clone that pushes, and let the task write that clone's own setting.
+2.  Name the clone that pushes,
+    and let the task write that clone's own setting.
 
     ```sh
     # doc/runbook/lfs-r2-worker.md

@@ -21,7 +21,9 @@ Option B is built on branch
 `feat/lfs-r2-worker-each-machine-pushes-with-a-token-of-its-own-and-one-command-gives-a-clone-its-helper-setting`
 and is not deployed,
 and no machine is migrated to it:
-see "What the per-machine build landed, 2026-11-29" and "The change-over, in order".
+see "What the per-machine build landed,
+2026-11-29" and "The change-over,
+in order".
 Everything else below marked **waiting for the owner** is still undecided and unstarted.
 This file holds no credential:
 every value is withheld,
@@ -522,7 +524,8 @@ and no other pushing machine is named in the repository.
   Note of 2026-11-29T07:47:57-05:00:
   that round ran later the same day and is on a branch,
   not deployed;
-  see "What the per-machine build landed, 2026-11-29".
+  see "What the per-machine build landed,
+  2026-11-29".
 - The package's README and the runbook still show the helper set with `--global`,
   which the owner's answer "Repo + per-clone command" does not allow.
   The same round corrects both.
@@ -535,12 +538,15 @@ and no other pushing machine is named in the repository.
 ## What the per-machine build landed, 2026-11-29
 
 Unapproved and non-final.
-Written 2026-11-29T07:47:57-05:00 by the round that built it.
+Written 2026-11-29T07:47:57-05:00 by the round that built it,
+and its commit list completed at 2026-11-29T08:00:48-05:00.
 
-Built, on branch `feat/lfs-r2-worker-each-machine-pushes-with-a-token-of-its-own-and-one-command-gives-a-clone-its-helper-setting`,
+Built,
+on branch `feat/lfs-r2-worker-each-machine-pushes-with-a-token-of-its-own-and-one-command-gives-a-clone-its-helper-setting`,
 made from `main` at `ba42656a8c`:
 
-- Three commits, in order:
+- Five commits,
+  in order:
   `1dfa5c5920` (2026-11-29T07:39:30-05:00),
   the clients table,
   the token hash and the four checks,
@@ -552,7 +558,13 @@ made from `main` at `ba42656a8c`:
   `67114babae` (2026-11-29T07:46:00-05:00),
   the `client:add`,
   `client:revoke`,
-  `clone:credential-helper` and `secret:remove` tasks.
+  `clone:credential-helper` and `secret:remove` tasks;
+  `098e3e080b` (2026-11-29T07:48:42-05:00),
+  this record,
+  the package README and the runbook;
+  `b839502f63` (2026-11-29T07:59:07-05:00),
+  the statements and the lookup answering rows as the columns returned them,
+  so both stand-ins lost their type assertions and the package's `lint:oxlint` reads zero warnings and zero errors.
 - The `clients` table in the existing `monochromatic-lfs-index` database,
   with the columns this file lists for option B
   (`schema.sql`).
@@ -580,7 +592,8 @@ made from `main` at `ba42656a8c`:
   showed a `--global` helper,
   and the runbook's procedures for a new machine and for a rotation are the per-machine ones.
 
-Not done, and not this round's:
+Not done,
+and not this round's:
 nothing was deployed,
 no secret was set or deleted,
 no row was written to the live database,
@@ -590,16 +603,14 @@ The three ways the round could not prove the live path are listed in its report.
 
 ## The change-over, in order
 
-1.  `mise run //package/config/lfs-r2-worker:index:schema`
-    creates `clients` (idempotent; the deployed Worker ignores the table until step 2).
-2.  `mise run //package/config/lfs-r2-worker:deploy`
-    ships the Worker that reads it.
+1.  `mise run //package/config/lfs-r2-worker:index:schema` creates `clients` (idempotent;
+    the deployed Worker ignores the table until step 2).
+2.  `mise run //package/config/lfs-r2-worker:deploy` ships the Worker that reads it.
 3.  On this machine,
     `mise run //package/config/lfs-r2-worker:client:add --label "..."` adds its row and its private token,
     then `mise run //package/config/lfs-r2-worker:clone:credential-helper <clone>`
     points the clone's own settings at that file.
-4.  The write-path check answers
-    `oid match: true; authenticated PUT: 200; unauthenticated PUT: 401`,
+4.  The write-path check answers `oid match: true; authenticated PUT: 200; unauthenticated PUT: 401`,
     and a push of one object through `git-lfs` ends 0.
 5.  Every other machine that pushes does step 3 and 4 for itself.
 6.  `mise run //package/config/lfs-r2-worker:secret:remove` deletes the shared secret,
@@ -617,13 +628,15 @@ not a round's.
 
 Settled as option B,
 which is per-client revocable tokens without the OIDC verifier,
-and built as "What the per-machine build landed, 2026-11-29" describes;
+and built as "What the per-machine build landed,
+2026-11-29" describes;
 it is not deployed,
 and the shared secret it replaces is still set.
 Building the OIDC verifier for CI stays undecided,
 because no workflow pushes LFS.
 
-What the Worker does until step 2 of "The change-over, in order" runs:
+What the Worker does until step 2 of "The change-over,
+in order" runs:
 one long-lived shared secret;
 reads are anonymous by design (public repository,
 GitHub's
@@ -823,7 +836,8 @@ the table gains a `read` scope and the batch download branch must check it.
 The helper so chosen stands for this repository alone since 2026-11-29
 (see "What ran on this machine on 2026-11-29"),
 and `clone:credential-helper` is the one command that adds that setting to a clone
-(see "What the per-machine build landed, 2026-11-29").
+(see "What the per-machine build landed,
+2026-11-29").
 No helper serves any other host.
 Available here:
 `git credential-store` (plaintext file with mode 0600 on the encrypted volume),
