@@ -64,7 +64,10 @@ export function createMemoryClientsIndex({
    Rows held, keyed by client id.
    */
   const table = new Map<string, ClientRow>(rows.map(function toEntry(row: ClientRow,) {
-    return [row.id, row,];
+    return [
+      row.id,
+      row,
+    ] as const;
   },),);
   return {
     rows: table,
@@ -84,18 +87,21 @@ export function createMemoryClientsIndex({
           boundId = id;
           return statement;
         },
-        all<Row,>(): Promise<{ readonly results: readonly Row[]; }> {
+        all() {
           return Promise.reject(new Error('a clients statement is read with first(), not all()',),);
         },
-        // oxlint-disable-next-line no-restricted-syntax/no-nullish-union -- mirrors D1PreparedStatement.first through the IndexStatement contract
-        first<Row,>(): Promise<Row | null> {
+        first() {
           if (failure !== undefined) {
             return Promise.reject(failure,);
           }
           /**
-           Seeded row for the bound id; a stand-in hands the row shape the query names.
+           Seeded row for the bound id, or nothing when the table holds none.
            */
-          return Promise.resolve((table.get(boundId,) ?? null) as Row | null,);
+          const row = table.get(boundId,);
+          if (row === undefined) {
+            return Promise.resolve(null,);
+          }
+          return Promise.resolve(row,);
         },
         run(): Promise<unknown> {
           return Promise.reject(new Error('a clients statement is read with first(), not run()',),);

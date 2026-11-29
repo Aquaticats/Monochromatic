@@ -49,9 +49,19 @@ const OTHER_TOKEN = 'd'.repeat(TOKEN_LENGTH,);
 const CLIENT_ID = 'this-machine-a3f19c4d';
 
 /**
- Hex characters, the alphabet a token and a hash use.
+ Whether every character of a text is a lowercase hexadecimal digit.
+
+ @param text - text to check
+
+ @returns `true` when the text is hex and not empty
  */
-const HEX = /^[0-9a-f]+$/u;
+function isHex(text: string,): boolean {
+  return (text.length > 0)
+    && Array.from(text,)
+      .every(function isHexDigit(character: string,): boolean {
+        return '0123456789abcdef'.includes(character,);
+      },);
+}
 
 /**
  Expected hash of a token, computed by Node rather than by the package.
@@ -67,13 +77,12 @@ function nodeHashOf(token: string,): string {
 }
 
 /**
- A clients row that authorizes {@link TOKEN}, overridden per case.
-
- @param overrides - fields this case changes
+ A clients row that authorizes {@link TOKEN}; a case spreads it and changes the fields it
+ is about.
 
  @returns the row
  */
-function clientRow(overrides: Partial<ClientRow> = {},): ClientRow {
+function clientRow(): ClientRow {
   return {
     id: CLIENT_ID,
     label: 'this machine',
@@ -82,7 +91,6 @@ function clientRow(overrides: Partial<ClientRow> = {},): ClientRow {
     created: '2026-11-29T00:00:00Z',
     expires: null,
     revoked: null,
-    ...overrides,
   };
 }
 
@@ -140,7 +148,13 @@ await describe({
         it({
           name: 'refuses a credential that is not base64',
           fn: async () => {
-            expect(parseBasicCredential({ header: 'Basic %%%', },),).toEqual({ kind: 'not-base64', },);
+            /**
+             Outcome for a header whose credential is not base64.
+             */
+            const outcome = parseBasicCredential({ header: 'Basic %%%', },);
+            expect(outcome.kind,).toBe('not-base64',);
+            expect('reason' in outcome,).toBe(true,);
+            expect('reason' in outcome ? outcome.reason : '',).toContain('InvalidCharacterError',);
           },
         },),
         it({
@@ -242,7 +256,7 @@ await describe({
              Digest of the fixture token.
              */
             const hash = await hashClientToken({ token: TOKEN, },);
-            expect(hash,).toMatch(HEX,);
+            expect(isHex(hash,),).toBe(true,);
             expect(hash.length,).toBe(64,);
           },
         },),
@@ -265,7 +279,7 @@ await describe({
              */
             const token = generateClientToken();
             expect(TOKEN_BYTES * 8,).toBeGreaterThanOrEqual(128,);
-            expect(token,).toMatch(HEX,);
+            expect(isHex(token,),).toBe(true,);
             expect(token.length,).toBe(TOKEN_LENGTH,);
           },
         },),
@@ -331,7 +345,10 @@ await describe({
               suffix: generateIdSuffix(),
             },);
             expect(id.includes(':',),).toBe(false,);
-            expect(id,).toMatch(/^[a-z0-9-]+$/u,);
+            expect(Array.from(id,)
+              .every(function isIdCharacter(character: string,): boolean {
+                return 'abcdefghijklmnopqrstuvwxyz0123456789-'.includes(character,);
+              },),).toBe(true,);
           },
         },),
       ],
@@ -342,7 +359,9 @@ await describe({
         it({
           name: 'is eight hex characters',
           fn: async () => {
-            expect(generateIdSuffix(),).toMatch(HEX,);
+            expect(
+              isHex(generateIdSuffix(),),
+            ).toBe(true,);
             expect(generateIdSuffix().length,).toBe(8,);
           },
         },),
@@ -360,38 +379,38 @@ await describe({
         it({
           name: 'allows a row whose revoked column holds only whitespace',
           fn: async () => {
-            expect(await failuresOf({ row: clientRow({ revoked: ' ', },), },),).toEqual([],);
+            expect(await failuresOf({ row: { ...clientRow(), revoked: ' ', }, },),).toEqual([],);
           },
         },),
         it({
           name: 'allows a row that was never revoked and never expires',
           fn: async () => {
-            expect(await failuresOf({ row: clientRow({ expires: null, revoked: null, },), },),).toEqual([],);
+            expect(await failuresOf({ row: { ...clientRow(), expires: null, revoked: null, }, },),).toEqual([],);
           },
         },),
         it({
           name: 'refuses a revoked row',
           fn: async () => {
-            expect(await failuresOf({ row: clientRow({ revoked: '2026-11-29T01:00:00Z', },), },),).toEqual(['revoked',],);
+            expect(await failuresOf({ row: { ...clientRow(), revoked: '2026-11-29T01:00:00Z', }, },),).toEqual(['revoked',],);
           },
         },),
         it({
           name: 'refuses a row past its expiry and allows one before it',
           fn: async () => {
-            expect(await failuresOf({ row: clientRow({ expires: '2026-11-29T11:59:59Z', },), },),).toEqual(['expired',],);
-            expect(await failuresOf({ row: clientRow({ expires: '2026-11-29T12:00:01Z', },), },),).toEqual([],);
+            expect(await failuresOf({ row: { ...clientRow(), expires: '2026-11-29T11:59:59Z', }, },),).toEqual(['expired',],);
+            expect(await failuresOf({ row: { ...clientRow(), expires: '2026-11-29T12:00:01Z', }, },),).toEqual([],);
           },
         },),
         it({
           name: 'refuses a row whose expiry does not hold a date',
           fn: async () => {
-            expect(await failuresOf({ row: clientRow({ expires: 'the end of time', },), },),).toEqual(['expired',],);
+            expect(await failuresOf({ row: { ...clientRow(), expires: 'the end of time', }, },),).toEqual(['expired',],);
           },
         },),
         it({
           name: 'refuses a row whose scope is not write',
           fn: async () => {
-            expect(await failuresOf({ row: clientRow({ scope: 'read', },), },),).toEqual(['scope',],);
+            expect(await failuresOf({ row: { ...clientRow(), scope: 'read', }, },),).toEqual(['scope',],);
           },
         },),
         it({
@@ -410,11 +429,12 @@ await describe({
           name: 'reports every failing check in one fixed order',
           fn: async () => {
             expect(await failuresOf({
-              row: clientRow({
+              row: {
+                ...clientRow(),
                 scope: 'read',
                 revoked: '2026-11-29T01:00:00Z',
                 expires: '2026-11-29T11:00:00Z',
-              },),
+              },
               password: OTHER_TOKEN,
             },),).toEqual(['revoked', 'expired', 'scope', 'hash',],);
           },

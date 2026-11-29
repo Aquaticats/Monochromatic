@@ -39,13 +39,11 @@ const LABEL = 'this machine';
 const HASH = 'a'.repeat(64,);
 
 /**
- A clients row as the table holds it.
-
- @param overrides - fields this case changes
+ A clients row as the table holds it; a case spreads it and changes the fields it is about.
 
  @returns the row
  */
-function clientRow(overrides: Partial<ClientRow> = {},): ClientRow {
+function clientRow(): ClientRow {
   return {
     id: CLIENT_ID,
     label: LABEL,
@@ -54,20 +52,40 @@ function clientRow(overrides: Partial<ClientRow> = {},): ClientRow {
     created: '2026-11-29T00:00:00Z',
     expires: null,
     revoked: null,
-    ...overrides,
   };
 }
+
+/**
+ What a stub database answers with.
+ */
+type StubAnswer =
+  | {
+      /**
+       Discriminant: the query matched a row.
+       */
+    readonly kind: 'row';
+      /**
+       Row the query answers.
+       */
+    readonly row: Record<string, unknown>;
+  }
+    | {
+      /**
+       Discriminant: the query matched nothing.
+       */
+      readonly kind: 'none';
+    };
 
 /**
  Database answering one fixed row, so the lookup's row reading is exercised against the
  shapes a real D1 query can return.
 
- @param row - row the query answers, or `null` for no row
+ @param answer - row the query answers, or that it matched nothing
 
- @returns database whose `first` answers `row`, and whose statements refuse every other
+ @returns database whose `first` answers `answer`, and whose statements refuse every other
    method, because the lookup uses none of them
  */
-function stubDatabase(row: Record<string, unknown> | null,): IndexDatabase {
+function stubDatabase(answer: StubAnswer,): IndexDatabase {
   return {
     prepare(sql: string,): IndexStatement {
       expect(sql,).toBe(SELECT_CLIENT_SQL,);
@@ -78,11 +96,14 @@ function stubDatabase(row: Record<string, unknown> | null,): IndexDatabase {
         bind(_id: string,): IndexStatement {
           return statement;
         },
-        all<Row,>(): Promise<{ readonly results: readonly Row[]; }> {
+        all() {
           return Promise.reject(new Error('the clients lookup reads one row with first()',),);
         },
-        first<Row,>(): Promise<Row | null> {
-          return Promise.resolve(row as Row | null,);
+        first() {
+          if (answer.kind === 'none') {
+            return Promise.resolve(null,);
+          }
+          return Promise.resolve(answer.row,);
         },
         run(): Promise<unknown> {
           return Promise.reject(new Error('the clients lookup writes nothing',),);
@@ -91,6 +112,23 @@ function stubDatabase(row: Record<string, unknown> | null,): IndexDatabase {
       return statement;
     },
   };
+}
+
+/**
+ Run one call and answer the value it rejected with.
+
+ @param call - call under test
+
+ @returns the rejected value, or `undefined` when the call resolved
+ */
+async function rejectionOf(call: () => Promise<unknown>,): Promise<unknown> {
+  try {
+    await call();
+    return undefined;
+  }
+  catch (error) {
+    return error;
+  }
 }
 
 await describe({
@@ -123,7 +161,10 @@ await describe({
             expect(await findClient({
               database,
               id: CLIENT_ID,
-            },),).toEqual(clientRow(),);
+            },),).toEqual({
+              kind: 'row',
+              row: clientRow(),
+            },);
           },
         },),
         it({
@@ -136,7 +177,7 @@ await describe({
             expect(await findClient({
               database,
               id: 'another-machine-91be77aa',
-            },),).toBeNull();
+            },),).toEqual({ kind: 'none', },);
           },
         },),
         it({
@@ -147,9 +188,15 @@ await describe({
              */
             const row = clientRow();
             expect(await findClient({
-              database: stubDatabase({ ...row, },),
+              database: stubDatabase({
+                kind: 'row',
+                row: { ...row, },
+              },),
               id: CLIENT_ID,
-            },),).toEqual(row,);
+            },),).toEqual({
+              kind: 'row',
+              row,
+            },);
           },
         },),
         it({
@@ -162,16 +209,15 @@ await describe({
             /**
              Error the lookup raised, if any.
              */
-            let caught: unknown;
-            try {
-              await findClient({
-                database: stubDatabase({ ...withoutLabel, },),
+            const caught = await rejectionOf(async function lookUp() {
+              return await findClient({
+                database: stubDatabase({
+                  kind: 'row',
+                  row: { ...withoutLabel, },
+                },),
                 id: CLIENT_ID,
               },);
-            }
-            catch (error) {
-              caught = error;
-            }
+            },);
             expect(caught,).toBeInstanceOf(TypeError,);
             expect((caught as TypeError).message,).toContain('label',);
           },
@@ -186,16 +232,15 @@ await describe({
             /**
              Error the lookup raised, if any.
              */
-            let caught: unknown;
-            try {
-              await findClient({
-                database: stubDatabase(row,),
+            const caught = await rejectionOf(async function lookUp() {
+              return await findClient({
+                database: stubDatabase({
+                  kind: 'row',
+                  row,
+                },),
                 id: CLIENT_ID,
               },);
-            }
-            catch (error) {
-              caught = error;
-            }
+            },);
             expect(caught,).toBeInstanceOf(TypeError,);
             expect((caught as TypeError).message,).toContain('expires',);
           },
@@ -245,7 +290,7 @@ await describe({
           name: 'writes a present expiry as a quoted timestamp',
           fn: async () => {
             expect(insertClientStatement({
-              row: clientRow({ expires: '2027-01-01T00:00:00Z', },),
+              row: { ...clientRow(), expires: '2027-01-01T00:00:00Z', },
             },),).toContain("'2027-01-01T00:00:00Z', NULL);",);
           },
         },),
@@ -253,7 +298,7 @@ await describe({
           name: 'escapes a label that carries a quote',
           fn: async () => {
             expect(insertClientStatement({
-              row: clientRow({ label: "Ana's laptop", },),
+              row: { ...clientRow(), label: "Ana's laptop", },
             },),).toContain("'Ana''s laptop'",);
           },
         },),
@@ -283,7 +328,7 @@ await describe({
       ],
     },),
     describe({
-      name: 'createMemoryClientsIndex',
+      name: createMemoryClientsIndex.name,
       children: [
         it({
           name: 'answers the seeded row and shows it in rows',
@@ -296,7 +341,7 @@ await describe({
             expect(await database
               .prepare(SELECT_CLIENT_SQL,)
               .bind(CLIENT_ID,)
-              .first<ClientRow>(),).toEqual(clientRow(),);
+              .first(),).toEqual(clientRow(),);
           },
         },),
         it({
@@ -316,25 +361,21 @@ await describe({
             const statement = createMemoryClientsIndex().prepare(SELECT_CLIENT_SQL,)
               .bind(CLIENT_ID,);
             /**
-             Errors the two unused methods raised.
+             What each unused method rejected with.
              */
-            const caught: unknown[] = [];
-            for (const call of [
-              async function readAll() {
+            const rejected = await Promise.all([
+              rejectionOf(async function readAll() {
                 return await statement.all();
-              },
-              async function run() {
+              },),
+              rejectionOf(async function run() {
                 return await statement.run();
-              },
-            ]) {
-              try {
-                await call();
-              }
-              catch (error) {
-                caught.push(error,);
-              }
-            }
-            expect(caught,).toHaveLength(2,);
+              },),
+            ]);
+            expect(rejected,).toHaveLength(2,);
+            expect([...rejected]
+              .every(function isError(value: unknown,): boolean {
+                return Error.isError(value,);
+              },),).toBe(true,);
           },
         },),
         it({
@@ -344,20 +385,12 @@ await describe({
              Error the stand-in reports for every query.
              */
             const failure = new Error('D1 is unreachable',);
-            /**
-             Error the query raised, if any.
-             */
-            let caught: unknown;
-            try {
-              await createMemoryClientsIndex({ failure, },)
+            expect(await rejectionOf(async function query() {
+              return await createMemoryClientsIndex({ failure, },)
                 .prepare(SELECT_CLIENT_SQL,)
                 .bind(CLIENT_ID,)
                 .first();
-            }
-            catch (error) {
-              caught = error;
-            }
-            expect(caught,).toBe(failure,);
+            },),).toBe(failure,);
           },
         },),
       ],

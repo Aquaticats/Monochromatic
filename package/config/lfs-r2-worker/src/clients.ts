@@ -71,37 +71,60 @@ export type FindClientParams = {
 };
 
 /**
+ What the table answered for one id.
+ */
+export type ClientLookup =
+  | {
+      /**
+       Discriminant: the table holds a row with that id.
+       */
+    readonly kind: 'row';
+      /**
+       The row, checked against the columns the table declares.
+       */
+    readonly row: ClientRow;
+  }
+    | {
+      /**
+       Discriminant: the table holds no row with that id.
+       */
+      readonly kind: 'none';
+    };
+
+/**
  Read the clients row for one id.
 
  @param database - database holding the table
 
  @param id - client id from the Basic user name
 
- @returns the row, or `null` when the table holds no row with that id
+ @returns the row the table holds, or that the table holds none
 
  @throws {@link TypeError} when the row lacks a field the table declares, so a broken schema is reported as such instead of as an unknown client
 
  @example
  ```ts
- const row = await findClient({ database: env.INDEX, id: 'this-machine' });
+ const lookup = await findClient({ database: env.INDEX, id: 'this-machine' });
  ```
  */
-// oxlint-disable-next-line no-restricted-syntax/no-nullish-union -- mirrors D1PreparedStatement.first, which answers null for no matching row
 export async function findClient({
   database,
   id,
-}: FindClientParams,): Promise<ClientRow | null> {
+}: FindClientParams,): Promise<ClientLookup> {
   /**
-   Unvalidated row the query returned.
+   Unvalidated row the query returned; the platform answers null for no match.
    */
   const row = await database
     .prepare(SELECT_CLIENT_SQL,)
     .bind(id,)
-    .first<Record<string, unknown>>();
+    .first();
   if (row === null) {
-    return null;
+    return { kind: 'none', };
   }
-  return readClientRow({ row, },);
+  return {
+    kind: 'row',
+    row: readClientRow({ row, },),
+  };
 }
 
 /**
@@ -111,7 +134,7 @@ type ReadClientRowParams = {
   /**
    Row as the database returned it.
    */
-  readonly row: Record<string, unknown>;
+  readonly row: Readonly<Record<string, unknown>>;
 };
 
 /**
@@ -124,35 +147,43 @@ type ReadClientRowParams = {
  @throws {@link TypeError} naming the first field that is missing or of the wrong type
  */
 function readClientRow({ row, }: ReadClientRowParams,): ClientRow {
+  /**
+   Value of the nullable expiry column, which the table declares NULL-able.
+   */
+  const {expires} = row;
+  if ((expires !== null) && ((typeof expires) !== 'string')) {
+    throw new TypeError('clients row has an expires that is neither text nor null',);
+  }
+  /**
+   Value of the nullable revocation column, which the table declares NULL-able.
+   */
+  const {revoked} = row;
+  if ((revoked !== null) && ((typeof revoked) !== 'string')) {
+    throw new TypeError('clients row has a revoked that is neither text nor null',);
+  }
   return {
     id: requiredText({
-      row,
+      value: row.id,
       field: 'id',
     },),
     label: requiredText({
-      row,
+      value: row.label,
       field: 'label',
     },),
     scope: requiredText({
-      row,
+      value: row.scope,
       field: 'scope',
     },),
     hash: requiredText({
-      row,
+      value: row.hash,
       field: 'hash',
     },),
     created: requiredText({
-      row,
+      value: row.created,
       field: 'created',
     },),
-    expires: nullishText({
-      row,
-      field: 'expires',
-    },),
-    revoked: nullishText({
-      row,
-      field: 'revoked',
-    },),
+    expires,
+    revoked,
   };
 }
 
@@ -161,11 +192,11 @@ function readClientRow({ row, }: ReadClientRowParams,): ClientRow {
  */
 type RequiredTextParams = {
   /**
-   Row as the database returned it.
+   Value of a column the table declares `NOT NULL`.
    */
-  readonly row: Record<string, unknown>;
+  readonly value: unknown;
   /**
-   Column the row must hold as text.
+   Column name, for the error a wrong type raises.
    */
   readonly field: string;
 };
@@ -173,67 +204,20 @@ type RequiredTextParams = {
 /**
  Read a text column the table declares `NOT NULL`.
 
- @param row - row as the database returned it
+ @param value - value of the column
 
- @param field - column the row must hold as text
+ @param field - column name, for the error a wrong type raises
 
  @returns the column's text
 
  @throws {@link TypeError} naming the column, so a broken schema reads as such
  */
 function requiredText({
-  row,
+  value,
   field,
 }: RequiredTextParams,): string {
-  /**
-   Value of the column.
-   */
-  const { [field]: value, } = row;
   if ((typeof value) !== 'string') {
     throw new TypeError(`clients row has no string ${field}`,);
-  }
-  return value;
-}
-
-/**
- Parameters for {@link nullishText}.
- */
-type NullishTextParams = {
-  /**
-   Row as the database returned it.
-   */
-  readonly row: Record<string, unknown>;
-  /**
-   Nullable column to read.
-   */
-  readonly field: string;
-};
-
-/**
- Read a nullable text column.
-
- @param row - row as the database returned it
-
- @param field - nullable column to read
-
- @returns the column's text, or `null` for a SQL NULL
-
- @throws {@link TypeError} when the value is neither text nor NULL
- */
-// oxlint-disable-next-line no-restricted-syntax/no-nullish-union -- mirrors the nullable SQL column this reads
-function nullishText({
-  row,
-  field,
-}: NullishTextParams,): string | null {
-  /**
-   Value of the column.
-   */
-  const { [field]: value, } = row;
-  if (value === null) {
-    return null;
-  }
-  if ((typeof value) !== 'string') {
-    throw new TypeError(`clients row has a ${field} that is neither text nor null`,);
   }
   return value;
 }
@@ -264,7 +248,10 @@ type SqlStringLiteralParams = {
  ```
  */
 export function sqlStringLiteral({ value, }: SqlStringLiteralParams,): string {
-  return `'${value.replaceAll("'", "''",)}'`;
+  return `'${value.replaceAll(
+    "'",
+    "''",
+  )}'`;
 }
 
 /**
@@ -338,7 +325,8 @@ export function insertClientStatement({ row, }: InsertClientStatementParams,): s
     ', ',
     row.expires === null ? 'NULL' : sqlStringLiteral({ value: row.expires, },),
     ', NULL);',
-  ].join('',);
+  ]
+    .join('',);
 }
 
 /**

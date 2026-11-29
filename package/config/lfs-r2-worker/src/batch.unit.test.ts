@@ -73,13 +73,12 @@ const CLIENT_ID = 'this-machine-a3f19c4d';
 const CLIENT_TOKEN = 'a1b2c3d4e5f6'.repeat(5,).slice(0, 64,);
 
 /**
- A clients row that authorizes {@link CLIENT_TOKEN}, overridden per case.
-
- @param overrides - fields this case changes
+ A clients row that authorizes {@link CLIENT_TOKEN}; a case spreads it and changes the
+ fields it is about.
 
  @returns the row
  */
-function clientRow(overrides: Partial<ClientRow> = {},): ClientRow {
+function clientRow(): ClientRow {
   return {
     id: CLIENT_ID,
     label: 'this machine',
@@ -90,7 +89,6 @@ function clientRow(overrides: Partial<ClientRow> = {},): ClientRow {
     created: '2026-11-29T00:00:00Z',
     expires: null,
     revoked: null,
-    ...overrides,
   };
 }
 
@@ -370,7 +368,7 @@ await describe({
             const response = await postBatch({
               body: { operation: 'upload', objects: [{ oid: ABSENT_OID, size: 3, },], },
               authorization: `Basic ${btoa(`${CLIENT_ID}:${CLIENT_TOKEN}`,)}`,
-              env: perMachineEnv([clientRow({ revoked: '2026-11-29T09:00:00Z', },),],),
+              env: perMachineEnv([{ ...clientRow(), revoked: '2026-11-29T09:00:00Z', },],),
             },);
             expect(response.status,).toBe(BATCH_UNAUTHORIZED,);
             expect(await response.text(),).toBe('Unauthorized',);

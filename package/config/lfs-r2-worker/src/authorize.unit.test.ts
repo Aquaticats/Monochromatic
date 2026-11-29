@@ -62,13 +62,12 @@ const CLIENT_HASH = createHash('sha256',)
   .digest('hex',);
 
 /**
- A clients row that authorizes {@link CLIENT_TOKEN}, overridden per case.
-
- @param overrides - fields this case changes
+ A clients row that authorizes {@link CLIENT_TOKEN}; a case spreads it and changes the
+ fields it is about.
 
  @returns the row
  */
-function clientRow(overrides: Partial<ClientRow> = {},): ClientRow {
+function clientRow(): ClientRow {
   return {
     id: CLIENT_ID,
     label: 'this machine',
@@ -77,7 +76,6 @@ function clientRow(overrides: Partial<ClientRow> = {},): ClientRow {
     created: '2026-11-29T00:00:00Z',
     expires: null,
     revoked: null,
-    ...overrides,
   };
 }
 
@@ -364,7 +362,7 @@ await describe({
             expect(await allowed({
               request: requestWith(credential(CLIENT_ID, CLIENT_TOKEN,),),
               env: envFor({
-                rows: [clientRow({ revoked: '2026-11-29T09:00:00Z', },),],
+                rows: [{ ...clientRow(), revoked: '2026-11-29T09:00:00Z', },],
               },),
             },),).toBe(false,);
           },
@@ -374,11 +372,11 @@ await describe({
           fn: async () => {
             expect(await allowed({
               request: requestWith(credential(CLIENT_ID, CLIENT_TOKEN,),),
-              env: envFor({ rows: [clientRow({ expires: '2000-01-01T00:00:00Z', },),], },),
+              env: envFor({ rows: [{ ...clientRow(), expires: '2000-01-01T00:00:00Z', },], },),
             },),).toBe(false,);
             expect(await allowed({
               request: requestWith(credential(CLIENT_ID, CLIENT_TOKEN,),),
-              env: envFor({ rows: [clientRow({ expires: '2999-01-01T00:00:00Z', },),], },),
+              env: envFor({ rows: [{ ...clientRow(), expires: '2999-01-01T00:00:00Z', },], },),
             },),).toBe(true,);
           },
         },),
@@ -387,7 +385,7 @@ await describe({
           fn: async () => {
             expect(await allowed({
               request: requestWith(credential(CLIENT_ID, CLIENT_TOKEN,),),
-              env: envFor({ rows: [clientRow({ scope: 'read', },),], },),
+              env: envFor({ rows: [{ ...clientRow(), scope: 'read', },], },),
             },),).toBe(false,);
           },
         },),
@@ -515,12 +513,12 @@ await describe({
              Cases whose row fails one check, with the word the log must carry.
              */
             const cases = [
-              { name: 'revoked', word: 'revoked', row: clientRow({ revoked: '2026-11-29T09:00:00Z', },), },
-              { name: 'expired', word: 'expired', row: clientRow({ expires: '2000-01-01T00:00:00Z', },), },
-              { name: 'scope', word: 'scope', row: clientRow({ scope: 'read', },), },
+              { name: 'revoked', word: 'revoked', row: { ...clientRow(), revoked: '2026-11-29T09:00:00Z', }, },
+              { name: 'expired', word: 'expired', row: { ...clientRow(), expires: '2000-01-01T00:00:00Z', }, },
+              { name: 'scope', word: 'scope', row: { ...clientRow(), scope: 'read', }, },
               { name: 'hash', word: 'hash', row: clientRow(), password: OTHER_TOKEN, },
             ] as const;
-            for (const oneCase of cases) {
+            await Promise.all(cases.map(async function runCase(oneCase) {
               /**
                Logger and records for this case.
                */
@@ -536,7 +534,7 @@ await describe({
               await logger.flush();
               expect(answer,).toBe(false,);
               expect(messagesOf(records,),).toContain(oneCase.word,);
-            }
+            },),);
           },
         },),
         it({
@@ -580,15 +578,15 @@ await describe({
              */
             const env = envFor({
               secret: SECRET,
-              rows: [clientRow(), clientRow({ id: 'revoked-one', revoked: '2026-11-29T09:00:00Z', },),],
+              rows: [clientRow(), { ...clientRow(), id: 'revoked-one', revoked: '2026-11-29T09:00:00Z', },],
             },);
-            for (const request of requests) {
-              await allowed({
+            await Promise.all(requests.map(async function ask(request: Request,) {
+              return await allowed({
                 request,
                 env,
                 logger,
               },);
-            }
+            },),);
             await logger.flush();
             /**
              Everything the log wrote.

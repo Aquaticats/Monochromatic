@@ -59,37 +59,41 @@ export const BASIC_PREFIX: string = 'Basic ';
  */
 export type BasicCredentialResult =
   | {
-    /**
-     Discriminant: a Basic credential was decoded.
-     */
+      /**
+       Discriminant: a Basic credential was decoded.
+       */
     readonly kind: 'credential';
-    /**
-     User name half, which is a client id for the per-machine path.
-     */
+      /**
+       User name half, which is a client id for the per-machine path.
+       */
     readonly username: string;
-    /**
-     Password half, which is a client token.
-     */
+      /**
+       Password half, which is a client token.
+       */
     readonly password: string;
   }
-  | {
-    /**
-     Discriminant: no header was sent.
-     */
-    readonly kind: 'absent';
-  }
-  | {
-    /**
-     Discriminant: the header names a scheme other than Basic.
-     */
-    readonly kind: 'other-scheme';
-  }
-  | {
-    /**
-     Discriminant: the credential is not base64.
-     */
-    readonly kind: 'not-base64';
-  };
+    | {
+      /**
+       Discriminant: no header was sent.
+       */
+      readonly kind: 'absent';
+    }
+    | {
+      /**
+       Discriminant: the header names a scheme other than Basic.
+       */
+      readonly kind: 'other-scheme';
+    }
+    | {
+      /**
+       Discriminant: the credential is not base64.
+       */
+      readonly kind: 'not-base64';
+      /**
+       Why the decoder refused, which names no part of the header.
+       */
+      readonly reason: string;
+    };
 
 /**
  Parameters for {@link parseBasicCredential}.
@@ -127,35 +131,102 @@ export function parseBasicCredential({ header, }: ParseBasicCredentialParams,): 
     return { kind: 'other-scheme', };
   }
   /**
-   Decoded `user:password` text, or a refusal when the encoding is not base64.
+   Decoded `user:password` text, or the decoder's refusal.
    */
-  let decoded: string;
-  try {
-    decoded = atob(header.slice(BASIC_PREFIX.length,)
-      .trim(),);
-  }
-  catch {
-    return { kind: 'not-base64', };
+  const decoded = decodeBase64Text({
+    encoded: header.slice(BASIC_PREFIX.length,)
+      .trim(),
+  },);
+  if (decoded.kind === 'refused') {
+    return {
+      kind: 'not-base64',
+      reason: decoded.reason,
+    };
   }
   /**
    Boundary between the user name and the password.
    */
-  const separator = decoded.indexOf(':',);
+  const separator = decoded.text
+    .indexOf(':',);
   if (separator === (-1)) {
     return {
       kind: 'credential',
       username: '',
-      password: decoded,
+      password: decoded.text,
     };
   }
   return {
     kind: 'credential',
-    username: decoded.slice(
+    username: decoded.text
+      .slice(
       0,
       separator,
-    ),
-    password: decoded.slice(separator + 1,),
+      ),
+    password: decoded.text
+      .slice(separator + 1,),
   };
+}
+
+/**
+ Outcome of decoding the text after a Basic prefix.
+ */
+type Base64TextResult =
+  | {
+      /**
+       Discriminant: the text decoded.
+       */
+    readonly kind: 'text';
+      /**
+       Decoded text.
+       */
+    readonly text: string;
+  }
+    | {
+      /**
+       Discriminant: the text is not base64.
+       */
+      readonly kind: 'refused';
+      /**
+       The decoder's own message, which names no part of the input.
+       */
+      readonly reason: string;
+    };
+
+/**
+ Parameters for {@link decodeBase64Text}.
+ */
+type DecodeBase64TextParams = {
+  /**
+   Text to decode.
+   */
+  readonly encoded: string;
+};
+
+/**
+ Decode base64 text, answering the decoder's refusal instead of throwing.
+
+ @param encoded - text to decode
+
+ @returns the decoded text, or the decoder's message
+
+ @example
+ ```ts
+ decodeBase64Text({ encoded: 'bGZzOnMzY3Iz' });
+ ```
+ */
+function decodeBase64Text({ encoded, }: DecodeBase64TextParams,): Base64TextResult {
+  try {
+    return {
+      kind: 'text',
+      text: atob(encoded,),
+    };
+  }
+  catch (error) {
+    return {
+      kind: 'refused',
+      reason: String(error,),
+    };
+  }
 }
 
 /**
@@ -204,11 +275,29 @@ export function constantTimeEqual({
   }
   /**
    Bitwise OR of every position's difference; zero means the texts match.
+
+   Every position is visited and no branch reads a value, so the run time follows the
+   text's length alone. The projection allocates one number per position, which is what
+   lets the work stay an expression instead of a mutable accumulator.
    */
-  let difference = 0;
-  for (let index = 0; index < left.length; index += 1) {
-    difference |= left.charCodeAt(index,) ^ right.charCodeAt(index,);
-  }
+  const difference = Array.from(
+    { length: left.length, },
+    function differenceAt(
+      _unused: unknown,
+      index: number,
+    ): number {
+      return (left.codePointAt(index,) ?? 0) ^ (right.codePointAt(index,) ?? 0);
+    },
+  )
+    .reduce(
+    function or(
+      accumulated: number,
+      value: number,
+    ): number {
+      return accumulated | value;
+    },
+    0,
+    );
   return difference === 0;
 }
 
@@ -239,11 +328,12 @@ export async function hashClientToken({ token, }: HashClientTokenParams,): Promi
   /**
    Digest of the token's UTF-8 bytes.
    */
-  const digest = await crypto.subtle.digest(
+  const digest = await crypto.subtle
+    .digest(
     HASH_ALGORITHM,
     new TextEncoder()
       .encode(token,),
-  );
+    );
   return hexOf({
     bytes: new Uint8Array(digest,),
   },);
@@ -273,8 +363,8 @@ function hexOf({ bytes, }: HexOfParams,): string {
       return byte
         .toString(16,)
         .padStart(
-          2,
-          '0',
+        2,
+        '0',
         );
     },
   )
@@ -360,27 +450,81 @@ export type SlugOfLabelParams = {
  */
 export function slugOfLabel({ label, }: SlugOfLabelParams,): string {
   /**
-   Label folded to the characters a client id may carry.
+   Label folded to the characters a client id may carry, each run of others collapsed to
+   one hyphen and no hyphen at the start.
    */
-  const slug = label
-    .toLowerCase()
-    .replace(
-      /[^a-z0-9]+/gu,
-      '-',
-    )
-    .replace(
-      /^-+|-+$/gu,
-      '',
-    )
-    .slice(
+  const folded = foldToIdCharacters({ label, },);
+  /**
+   Index of the last character that is not a collapsing hyphen, or `-1` when every
+   character was one.
+   */
+  const lastSignificant = folded.findLastIndex(function isNotHyphen(character: string,): boolean {
+    return character !== '-';
+  },);
+  /**
+   Folded label without the hyphens a trailing run left.
+   */
+  const trimmed = folded.slice(
+    0,
+    lastSignificant + 1,
+  )
+    .join('',);
+  /**
+   Trimmed label cut to the length an id allows, which can cut at a hyphen.
+   */
+  const cut = trimmed.slice(
+    0,
+    ID_SLUG_MAX_LENGTH,
+  );
+  /**
+   Cut label without the hyphen the cut may have left at its end.
+   */
+  const kept = cut.endsWith('-',)
+    ? cut.slice(
       0,
-      ID_SLUG_MAX_LENGTH,
+      (-1),
     )
-    .replace(
-      /-+$/gu,
-      '',
-    );
-  return slug === '' ? 'client' : slug;
+    : cut;
+  return kept === '' ? 'client' : kept;
+}
+
+/**
+ Characters a client id keeps from a label.
+ */
+const ID_CHARACTERS: string = 'abcdefghijklmnopqrstuvwxyz0123456789';
+
+/**
+ Parameters for {@link foldToIdCharacters}.
+ */
+type FoldToIdCharactersParams = {
+  /**
+   Operator's label for the machine.
+   */
+  readonly label: string;
+};
+
+/**
+ Reduce a label to the characters a client id may carry.
+
+ @param label - operator's label for the machine
+
+ @returns one character per allowed character, and one hyphen per run of others
+ */
+function foldToIdCharacters({ label, }: FoldToIdCharactersParams,): readonly string[] {
+  /**
+   Folding under construction.
+   */
+  const folded: string[] = [];
+  for (const character of label.toLowerCase()) {
+    if (ID_CHARACTERS.includes(character,)) {
+      folded.push(character,);
+      continue;
+    }
+    if ((folded.length > 0) && (folded.at(-1) !== '-')) {
+      folded.push('-',);
+    }
+  }
+  return folded;
 }
 
 /**
@@ -499,7 +643,9 @@ export async function checkClientRow({
    Every check that failed, in the fixed order this function documents.
    */
   const failures: ClientRowFailure[] = [];
-  if ((row.revoked !== null) && (row.revoked.trim() !== '')) {
+  if ((row.revoked !== null) && (row.revoked
+    .trim()
+    !== '')) {
     failures.push('revoked',);
   }
   if ((row.expires !== null) && (Number.isNaN(expiresAt,) || (expiresAt <= nowMs))) {

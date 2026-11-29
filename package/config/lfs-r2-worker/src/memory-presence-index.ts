@@ -114,7 +114,7 @@ export function createMemoryPresenceIndex({
           bound = parseOidArray(oidsJson,);
           return statement;
         },
-        all<Row,>(): Promise<{ readonly results: readonly Row[]; }> {
+        all() {
           if (failure !== undefined) {
             return Promise.reject(failure,);
           }
@@ -125,11 +125,10 @@ export function createMemoryPresenceIndex({
               },)
               .map(function toRow(oid: string,) {
                 return { oid, };
-              },) as unknown as readonly Row[],
+              },),
           },);
         },
-        // oxlint-disable-next-line no-restricted-syntax/no-nullish-union -- mirrors D1PreparedStatement.first through the IndexStatement contract; a presence statement is read with all(), so first() refuses instead of answering.
-        first<Row,>(): Promise<Row | null> {
+        first() {
           return Promise.reject(new Error('a presence statement is read with all(), not first()',),);
         },
         run(): Promise<unknown> {

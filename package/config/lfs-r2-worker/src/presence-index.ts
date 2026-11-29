@@ -129,17 +129,47 @@ export async function lookupPresent({
       return await database
         .prepare(SELECT_PRESENT_SQL,)
         .bind(JSON.stringify(chunk,),)
-        .all<{ readonly oid: string; }>();
+        .all();
     },),);
   return {
     kind: 'indexed',
     known: new Set(answers.flatMap(function toOids(answer,) {
       return answer.results
-        .map(function toOid(row,): string {
-          return row.oid;
+        .map(function toOid(row: Readonly<Record<string, unknown>>,): string {
+          return oidOfRow({ row, },);
         },);
     },),),
   };
+}
+
+/**
+ Parameters for {@link oidOfRow}.
+ */
+type OidOfRowParams = {
+  /**
+   One row the presence query returned.
+   */
+  readonly row: Readonly<Record<string, unknown>>;
+};
+
+/**
+ Read the oid a presence row carries.
+
+ @param row - one row the presence query returned
+
+ @returns the oid
+
+ @throws {@link TypeError} when the row carries no string oid, so a changed query is reported instead of read as a missing object
+ */
+function oidOfRow({ row, }: OidOfRowParams,): string {
+  /**
+   Value of the row's oid column.
+   */
+  const { oid, } = row;
+  if ((typeof oid) !== 'string') {
+    throw new TypeError('the presence query returned a row without a string oid',);
+  }
+  return oid;
 }
 
 /**

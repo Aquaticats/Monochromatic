@@ -20,7 +20,7 @@ import {
 } from '@monochromatic-dev/logger-core/ts';
 
 import {
-  type ClientRow,
+  type ClientLookup,
   findClient,
 } from './clients.ts';
 import {
@@ -29,7 +29,10 @@ import {
   constantTimeEqual,
   parseBasicCredential,
 } from './client-tokens.ts';
-import type { WorkerEnv, } from './store.ts';
+import type {
+  IndexDatabase,
+  WorkerEnv,
+} from './store.ts';
 
 /**
  Parameters for {@link sharedSecretDecision}.
@@ -158,20 +161,17 @@ async function perMachineDecision({
     return false;
   }
   /**
-   Row the id selected, or `null` when the table holds none.
+   What the table answered for the id, or why it could not be asked.
    */
-  let row: ClientRow | null;
-  try {
-    row = await findClient({
-      database,
-      id: username,
-    },);
-  }
-  catch (error) {
-    pl.error(`clients table lookup failed for ${username}: ${String(error,)}; refusing the write`,);
+  const lookup = await clientLookup({
+    database,
+    id: username,
+    l: pl,
+  },);
+  if (lookup.kind === 'unreadable') {
     return false;
   }
-  if (row === null) {
+  if (lookup.kind === 'none') {
     pl.warn(`unknown client id ${username}; refusing the write`,);
     return false;
   }
@@ -179,16 +179,86 @@ async function perMachineDecision({
    What the four checks of this row found.
    */
   const verdict = await checkClientRow({
-    row,
+    row: lookup.row,
     password,
     nowMs: Date.now(),
   },);
   if (!verdict.allowed) {
-    pl.warn(`client ${row.id} refused: ${verdict.failures.join(', ',)}`,);
+    pl.warn(`client ${lookup.row
+      .id} refused: ${verdict.failures
+        .join(', ',)}`,);
     return false;
   }
-  pl.info(`client ${row.id} authorized for ${row.scope}`,);
+  pl.info(`client ${lookup.row
+    .id} authorized for ${lookup.row
+      .scope}`,);
   return true;
+}
+
+/**
+ Parameters for {@link clientLookup}.
+ */
+type ClientLookupParams = {
+  /**
+   Clients table binding.
+   */
+  readonly database: IndexDatabase;
+  /**
+   Client id from the Basic user name.
+   */
+  readonly id: string;
+  /**
+   Logger for a failed query.
+   */
+  readonly l: Logger;
+};
+
+/**
+ What the clients query found, or that it could not answer.
+
+ `unreadable` is separate from `none` because a database that could not be asked must not
+ read as an unknown client in the log.
+ */
+type ClientLookupOutcome =
+  | ClientLookup
+    | {
+      /**
+       Discriminant: the query threw, and the reason is logged.
+       */
+      readonly kind: 'unreadable';
+    };
+
+/**
+ Ask the clients table for one id, turning a failed query into a logged refusal.
+
+ @param database - clients table binding
+
+ @param id - client id from the Basic user name
+
+ @param l - logger for a failed query
+
+ @returns the row, that there is none, or that the table could not be read
+
+ @example
+ ```ts
+ await clientLookup({ database: env.INDEX, id: 'this-machine', l });
+ ```
+ */
+async function clientLookup({
+  database,
+  id,
+  l,
+}: ClientLookupParams,): Promise<ClientLookupOutcome> {
+  try {
+    return await findClient({
+      database,
+      id,
+    },);
+  }
+  catch (error) {
+    l.error(`clients table lookup failed for ${id}: ${String(error,)}; refusing the write`,);
+    return { kind: 'unreadable', };
+  }
 }
 
 /**

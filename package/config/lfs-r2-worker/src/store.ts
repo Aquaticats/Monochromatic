@@ -61,8 +61,8 @@ export type ObjectStore = {
  One prepared statement of the index database.
 
  Mirrors the slice of Cloudflare's `D1PreparedStatement` this package uses, so unit
- tests substitute an in-memory database without an adapter. Each reader names the row
- shape it expects at the call site, as the platform's `all<T>()` and `first<T>()` do.
+ tests substitute an in-memory database without an adapter. Rows arrive as the columns
+ returned them, and each reader checks the columns it needs.
  */
 export type IndexStatement = {
   /**
@@ -71,14 +71,15 @@ export type IndexStatement = {
    */
   readonly bind: (value: string,) => IndexStatement;
   /**
-   Run a query and collect every matching row.
+   Run a query and collect every matching row, as the columns returned them.
    */
-  readonly all: <Row,>() => Promise<{ readonly results: readonly Row[]; }>;
+  readonly all: () => Promise<{ readonly results: readonly Readonly<Record<string, unknown>>[]; }>;
   /**
-   Run a query and read its first row; `null` when it matched nothing.
+   Run a query and read its first row, as the columns returned it; `null` when it
+   matched nothing.
    */
   // oxlint-disable-next-line no-restricted-syntax/no-nullish-union -- mirrors Cloudflare D1PreparedStatement.first, which resolves to null for no row and is bound by the platform, not constructed here
-  readonly first: <Row,>() => Promise<Row | null>;
+  readonly first: () => Promise<Readonly<Record<string, unknown>> | null>;
   /**
    Run a write.
    */
