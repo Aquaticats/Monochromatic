@@ -1092,3 +1092,52 @@ fn the_summary_counts_trees_removed_on_a_gone_lead_whose_files_also_list_relativ
         without.lines
     );
 }
+
+/// Low 7 of the alpha.22 read:
+/// `--why-tree` knew a tree by every spelling the README promises while the tree existed,
+/// and after a real removal only by the link spelling and a trailing slash:
+/// a `..` spelling through the real name of a linked base answered "it is not one of the trees of this base".
+/// Every component of a spelling is resolved against what is there,
+/// so the directory that holds the removed tree still resolves the link it is reached through.
+/// The control is the same comparison against another tree, and one against a tree that never existed.
+#[test]
+fn a_removed_tree_is_named_by_every_spelling_of_a_linked_base() {
+    let root = scratch();
+    let real: PathBuf = root.path().join("real-base");
+    let shard: PathBuf = real.join("ab");
+    let tree: PathBuf = shard.join("00000000000071");
+    std::fs::create_dir_all(&tree).expect("the tree");
+    let link: PathBuf = root.path().join("base-link");
+    std::os::unix::fs::symlink(&real, &link).expect("the link");
+    // The tree goes, as a real pass leaves it, and both spellings still have to name it.
+    std::fs::remove_dir_all(&tree).expect("the removal");
+    for spelling in [
+        link.join("ab").join("00000000000071"),
+        real.join("ab").join("00000000000071"),
+        shard
+            .join("..")
+            .join("ab")
+            .join("00000000000071"),
+        root.path()
+            .join("base-link")
+            .join("ab")
+            .join("..")
+            .join("ab")
+            .join("00000000000071"),
+    ] {
+        assert!(
+            crate::lean_run_trees::same_tree(&link.join("ab").join("00000000000071"), &spelling),
+            "{} names the tree the pass judged",
+            spelling.display()
+        );
+    }
+    // The control: another tree of the same base is not it, and neither is a name that never existed.
+    assert!(!crate::lean_run_trees::same_tree(
+        &link.join("ab").join("00000000000071"),
+        &link.join("ab").join("00000000000072")
+    ));
+    assert!(!crate::lean_run_trees::same_tree(
+        &link.join("ab").join("00000000000071"),
+        &root.path().join("no-such-base").join("ab").join("00000000000071")
+    ));
+}

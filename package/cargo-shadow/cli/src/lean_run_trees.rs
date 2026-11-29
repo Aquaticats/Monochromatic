@@ -252,63 +252,68 @@ fn why_kept(
 }
 
 /// What:
-/// `fn same_tree(left: &Path, right: &Path) -> bool` says whether two spellings name the same path.
+/// `pub(crate) fn same_tree(left: &Path, right: &Path) -> bool` says whether two spellings name the same path.
 /// Why:
 /// A person names a tree the way the shell completed it:
-/// `../base/ab/00000000000002`, a path through a symbolic link, or one with a trailing slash.
+/// `../real-base/ab/00000000000002`, a path through a symbolic link, or one with a trailing slash.
 /// Each is the tree the pass judged, and each was answered "it is not one of the trees of this base"
 /// (Low 5 of the alpha.21 read).
+/// A tree a real pass removed is gone, so `canonicalize` fails for both spellings,
+/// and a comparison that then only took `..` out of the text answered "not a tree of this base" for a base reached through a link
+/// (Low 7 of the alpha.22 read).
+/// Every component is therefore resolved against what is there:
+/// the longest existing prefix is canonicalized and the rest is kept as it is written.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const sameTree = (left: string, right: string): boolean => { if (left === right) return true; try { return realpathSync(left) === realpathSync(right); } catch { return resolve(left) === resolve(right); } };
+/// const sameTree = (left: string, right: string): boolean => left === right || resolved(left) === resolved(right);
 /// ```
-fn same_tree(
+pub(crate) fn same_tree(
     left: &Path,
     right: &Path,
 ) -> bool {
     if left == right {
         return true;
     }
-    if let (Ok(one), Ok(other)) = (std::fs::canonicalize(left), std::fs::canonicalize(right)) {
-        return one == other;
-    }
-    let Ok(one) = lexical_absolute(left) else {
-        return false;
-    };
-    let Ok(other) = lexical_absolute(right) else {
-        return false;
-    };
-    return one == other;
+    return resolved(left) == resolved(right);
 }
 
 /// What:
-/// `fn lexical_absolute(path: &Path) -> std::io::Result<PathBuf>` is a path made absolute against this process's directory with its
-/// `.` and `..` components taken out, and its symbolic links left alone.
+/// `fn resolved(path: &Path) -> Option<PathBuf>` is a path with every component that exists resolved to its real name,
+/// and every component that does not exist kept as it is written.
 /// Why:
-/// A tree the pass removed is gone, so it cannot be resolved, and a person's `..` spelling still has to name it.
+/// A removed tree cannot be resolved whole,
+/// and the directory that holds it can:
+/// resolving each component against the one before it turns a base reached through a link into the base itself,
+/// which is what makes a `..` spelling of a removed tree name the tree the pass judged.
+/// A `..` pops the part already resolved, so `link/..` is the parent of the link's target and not of the link.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const lexicalAbsolute = (path: string): string => resolve(path).split('/').reduce((parts, part) => { if (part === '' || part === '.') return parts; if (part === '..') { parts.pop(); return parts; } parts.push(part); return parts; }, [] as string[]).join('/');
+/// const resolved = (path: string): string | undefined => { let at = '/' as string; for (const part of resolve(path).split('/')) { if (part === '' || part === '.') continue; if (part === '..') { at = dirname(at); continue; } const next = join(at, part); at = realpathSync(next, { throwIfNoEntry: false }) ?? next; } return at; };
 /// ```
-fn lexical_absolute(path: &Path) -> std::io::Result<PathBuf> {
+fn resolved(path: &Path) -> Option<PathBuf> {
     let absolute: PathBuf = if path.is_absolute() {
         path.to_path_buf()
     } else {
-        std::env::current_dir()?.join(path)
+        std::env::current_dir().ok()?.join(path)
     };
-    let mut parts: Vec<std::ffi::OsString> = Vec::new();
+    let mut at: PathBuf = PathBuf::from("/");
     for component in absolute.components() {
         match component {
+            std::path::Component::RootDir => at = PathBuf::from("/"),
             std::path::Component::CurDir => {}
             std::path::Component::ParentDir => {
-                parts.pop();
+                at.pop();
             }
-            other => parts.push(other.as_os_str().to_os_string()),
+            std::path::Component::Normal(part) => {
+                let next: PathBuf = at.join(part);
+                at = std::fs::canonicalize(&next).unwrap_or(next);
+            }
+            std::path::Component::Prefix(_) => return None,
         }
     }
-    return Ok(parts.iter().collect());
+    return Some(at);
 }
 
 /// What:
