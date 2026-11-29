@@ -51,6 +51,15 @@ Each is undone by saying so.
   its three dependencies that nothing else requires (`rpcbind`,
   `nfsidmap`,
   `gssproxy`) stay installed.
+- The linter reads the lockfile to judge a cold git source (merged 2026-11-29,
+  `ed23f5ecb1`):
+  a lock that pins a revision of the source stays a skip,
+  and a lock that pins none,
+  or no lockfile,
+  ends with status 2 and names `cargo fetch` without `--locked`.
+  The ways not taken,
+  with what each costs,
+  are in `package/linter/monochromatic-lint/doc/second-pass-reads-of-released-versions.md`.
 - An interim counter poll runs beside the hardware watch's journal follower
   (`doc/runbook/hardware-error-watch-on-this-machine.md`),
   until the round that builds the watcher as repository code is merged and installed.
