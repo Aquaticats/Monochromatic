@@ -5,7 +5,8 @@
 //!  Each of these paths reads unbounded input,
 //!  and a control that timed one would read this machine's load rather than the code,
 //!  so the control counts the work the path did and fails when that work grows with the input squared.
-//!  Test builds only, so a release artifact carries no counter and no branch on one.
+//!  Test builds only,
+//!  so a release artifact carries no counter and no branch on one.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -60,7 +61,8 @@ pub(crate) fn subtree_walks() -> usize {
     return SUBTREE_WALKS.with(|count| return count.get());
 }
 
-/// Count one host position index a projection built, and the bytes it was built over.
+/// Count one host position index a projection built,
+///  and the bytes it was built over.
 pub(crate) fn note_host_index(bytes: usize) {
     HOST_INDEXES.with(|count| return count.set(count.get() + 1));
     HOST_INDEX_BYTES.with(|count| return count.set(count.get() + bytes));

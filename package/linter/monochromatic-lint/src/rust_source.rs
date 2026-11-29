@@ -137,7 +137,8 @@ fn span_in(
 ///  A finding projected from a virtual file is answered against its host's lines and byte columns alone,
 ///  and parsing the host for each label of each finding cost a file's findings times its size
 ///  (`AGENTS.md` rule RG2 asks for one linear pass over unbounded input).
-///  This holds the one linear pass, it shares nothing mutable,
+///  This holds the one linear pass,
+///  it shares nothing mutable,
 ///  and that is what lets one copy serve every finding of a host file.
 ///
 /// In TS you'd write (pseudocode):
@@ -150,6 +151,11 @@ pub(crate) struct RustLineIndex {
     starts: Vec<usize>,
 }
 
+/// What:
+///  Build and ask one host's line index.
+/// Why:
+///  A projected finding's own line and byte column are read here,
+///  and the parse the rule engine needs stays with `RustSource`.
 impl RustLineIndex {
     /// Index one source in a single byte walk.
     pub(crate) fn new(source: &str) -> RustLineIndex {

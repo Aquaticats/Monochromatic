@@ -203,7 +203,8 @@ fn a_line_that_ends_a_sentence_then_carries_a_footnote_reference_is_not_reported
 
 /// A sentence end is a boundary whatever markup follows the period on that line,
 ///  so a line ending in a period and then an inline element is not reported,
-///  and the same line with a word after the period is, which is the positive control.
+///  and the same line with a word after the period is,
+///  which is the positive control.
 #[test]
 fn a_line_that_ends_a_sentence_then_carries_inline_html_is_not_reported() {
     let source: &str = "This ends in html.<sup>1</sup>\nNext sentence words follow\n";
@@ -408,7 +409,8 @@ fn a_break_whose_joined_line_reaches_the_bound_at_the_deeper_indent_is_not_repor
 /// Joining the first pair of a three-line paragraph can leave the second break too long to join,
 ///  so that break's finding goes silent without being repaired,
 ///  which is what the message says beside the repair it offers.
-/// The three lines hold ten words each, so every pair is under the bound and the three together are not.
+/// The three lines hold ten words each,
+///  so every pair is under the bound and the three together are not.
 #[test]
 fn a_join_that_leaves_a_later_break_too_long_silences_it_and_the_message_says_so() {
     // No line of the fixture ends at a break point, which is what makes each break this class's own.

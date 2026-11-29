@@ -94,7 +94,8 @@ mod config_pin;
 pub mod configuration;
 /// Internal fixed-registry rule-option validation.
 mod configuration_rules;
-/// The work counts the crate's cost controls read, carried by a test build alone.
+/// The work counts the crate's cost controls read,
+///  carried by a test build alone.
 #[cfg(test)]
 mod counted_work;
 /// Internal typed JSONL findings shared by rule execution and processor mapping.

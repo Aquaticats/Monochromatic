@@ -9,7 +9,8 @@
 //! // Intersect an authored span at each layer, then resolve the physical host's positions.
 //! ```
 
-/// Count the one index a host file's projection builds, which only a test build carries.
+/// Count the one index a host file's projection builds,
+///  which only a test build carries.
 #[cfg(test)]
 use crate::counted_work;
 /// Import common source coordinates and processor models.
@@ -111,13 +112,22 @@ pub(crate) fn anchor(mapping: &Mapping) -> usize {
 /// type HostPositions = { of: { rust: RustLineIndex } | { markdown: MarkdownPositions } };
 /// ```
 pub(crate) enum HostPositions {
-    /// A Rust host's lines, whose column unit is a byte.
-    Rust(RustLineIndex),
-    /// A Markdown host's lines, whose column unit is a UTF-16 unit.
-    Markdown(MarkdownPositions),
+    /// A Rust host's lines,
+    ///  whose column unit is a byte.
+    Rust(
+        /// The host's own LF line index.
+        RustLineIndex,
+    ),
+    /// A Markdown host's lines,
+    ///  whose column unit is a UTF-16 unit.
+    Markdown(
+        /// The host's own byte and UTF-16 index.
+        MarkdownPositions,
+    ),
 }
 
-/// Render only the kind of index, because the bytes it holds are already in the snapshot beside it.
+/// Render only the kind of index,
+///  because the bytes it holds are already in the snapshot beside it.
 impl std::fmt::Debug for HostPositions {
     /// Name the host language the index was built for.
     fn fmt(
@@ -131,6 +141,12 @@ impl std::fmt::Debug for HostPositions {
     }
 }
 
+/// What:
+///  The index a host file's language needs,
+///  built on the first question about the file.
+/// Why:
+///  Every finding of one host file resolves against the same index,
+///  so one build answers them all.
 impl HostPositions {
     /// What:
     ///  Build the one index the host file's language asks for.

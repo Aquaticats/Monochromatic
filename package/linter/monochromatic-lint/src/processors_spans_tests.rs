@@ -324,9 +324,10 @@ fn processors_host_range_seam_refuses_malformed_spans() {
 
 /// A host file's position index is built once for every finding projected through it,
 ///  and that one build reads the host's bytes once.
-/// The control reads the bytes the builds covered, so a projection that built an index for each finding
-/// would cover the host's size times its findings and fail here.
-/// The counts are the crate's own, because a control that timed the projection would read this machine's load.
+/// The control reads the bytes the builds covered,
+///  so a projection that built an index for each finding would cover the host's size times its findings here.
+/// The counts are the crate's own:
+///  a control that timed the projection would read this machine's load.
 #[test]
 fn a_host_file_s_position_index_is_built_once_for_every_finding() {
     let mut host: String = String::from("//! Alpha beta gamma.\n");

@@ -92,8 +92,7 @@ so nothing else in this round is measurable.
   adds the breaks an earlier reading would have silenced.
   No measurement here separates those four,
   so the 6.4 percent difference is stated and not explained.
-- The memory peak of the arm with the class varies between 495,812 and 877,112 KiB
-  across rounds two to six,
+- The memory peak of the arm with the class varies between 495,812 and 877,112 KiB across rounds two to six,
   while its time runs from 9.988 to 11.091 seconds over the same five rounds,
   about eleven percent,
   so the memory ratio is a range and not a figure.

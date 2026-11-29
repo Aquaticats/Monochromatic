@@ -18,9 +18,11 @@ use crate::markdown_block_start::starts_block_construct;
 /// Import the rule's own break-point ending test,
 ///  so a fragment the rule wants to end a line stays where it is.
 use crate::markdown_break_points::ends_at_break_point;
-/// Import the paragraph's folded inline nodes, which answer the break-point question once per paragraph.
+/// Import the paragraph's folded inline nodes,
+///  which answer the break-point question once per paragraph.
 use crate::markdown_paragraph_prose::ParagraphProse;
-/// Import the column the host shows before a line's words, which a joined line is measured with.
+/// Import the column the host shows before a line's words,
+///  which a joined line is measured with.
 use crate::markdown_prose_context::line_column;
 /// Import the paragraph line-ending lookup every fragment starts from.
 use crate::markdown_prose_context::line_ending;

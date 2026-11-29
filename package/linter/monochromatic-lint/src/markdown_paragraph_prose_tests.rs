@@ -6,7 +6,8 @@
 //! Why:
 //!  The fold answers two questions the break-point rule asks for every pair of a paragraph's lines,
 //!  so a control has to show both answers and the cost of asking them,
-//!  and the cost is counted and not timed, because a clock would read this machine's load.
+//!  and the cost is counted and not timed:
+//!  a clock would read this machine's load.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -50,7 +51,8 @@ fn parsed(source: &str) -> (MarkdownSource, u32) {
 ///  Whether the bytes after a fixture's sentence period carry a word,
 ///  read with the fold the rule reads.
 /// Why:
-///  Two fixtures that differ in one thing, a word after the period,
+///  Two fixtures that differ in one thing:
+///  a word after the period,
 ///  show the markup answer and its positive control together.
 ///
 /// In TS you'd write (pseudocode):
@@ -98,8 +100,10 @@ fn the_words_after_a_break_point_are_read_from_that_point() {
 
 /// A paragraph of many lines costs one visit for each of its nodes and one step for each of its runs,
 ///  and not the square of its length.
-/// The count is what the control reads, because a clock would read this machine's load,
-/// and the fold visited no node before, so the earlier shape's visits grew with the paragraph squared.
+/// The count is what the control reads:
+///  a clock would read this machine's load.
+/// The fold visited no node before the change,
+///  so the earlier shape's visits grew with the paragraph squared.
 #[test]
 fn a_paragraph_of_many_lines_is_folded_once_and_asked_in_one_pass() {
     let line: &str = "alpha *beta* gamma, delta `code` epsilon\n";

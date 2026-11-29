@@ -4,12 +4,13 @@
 //! Why:
 //!  The break-point answer asks which text node holds one byte,
 //!  and whether the rest of a line holds a character a reader reads as words;
-//!  asking the tree for either, once for every pair of lines,
+//!  asking the tree for either for every pair of lines,
 //!  walks the paragraph's whole subtree for every pair,
 //!  so a paragraph's cost grows with the square of its length
 //!  (`AGENTS.md` rule RG2 asks for one linear pass over unbounded input).
 //!  One fold answers both questions,
-//!  and a cursor that only moves forward keeps the work per line to the nodes that line touches.
+//!  and a cursor that only moves forward keeps the work per line to the nodes that line touches,
+//!  so the paragraph is read once.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -37,7 +38,8 @@ use satteri_ast::mdast::MdastNodeType;
 /// type ProseRun = { node: number; start: number; end: number; text: boolean; prose: boolean };
 /// ```
 struct ProseRun {
-    /// The node's own identity, which the break-point answer needs for its own text and ancestors.
+    /// The node's own identity,
+    ///  which the break-point answer needs for its own text and ancestors.
     node: u32,
     /// First byte of the node's source.
     start: usize,
@@ -56,7 +58,8 @@ struct ProseRun {
 ///  in source order,
 ///  with the position of the first run a question can still reach.
 /// Why:
-///  The questions ascend: each pair of lines starts after the pair before it,
+///  The questions ascend:
+///  each pair of lines starts after the pair before it,
 ///  so one cursor answers them all and no node is read twice,
 ///  which is what keeps a paragraph's cost linear in its own bytes.
 ///
@@ -65,7 +68,8 @@ struct ProseRun {
 /// class ParagraphProse { runs: ProseRun[]; cursor: number }
 /// ```
 pub(crate) struct ParagraphProse {
-    /// Every text and inline-code node of the paragraph, in source order.
+    /// Every text and inline-code node of the paragraph,
+    ///  in source order.
     runs: Vec<ProseRun>,
     /// The first run whose bytes end after the last offset a question asked about.
     cursor: usize,
@@ -112,6 +116,11 @@ fn closes_element(tag: &str) -> bool {
     return tag.starts_with("</");
 }
 
+/// What:
+///  Fold one paragraph and answer the two questions the break-point rule asks of it.
+/// Why:
+///  One fold serves every pair of the paragraph's lines,
+///  and the answers read the tree the parse gave.
 impl ParagraphProse {
     /// What:
     ///  Fold one paragraph's inline nodes into its prose runs.
@@ -199,9 +208,8 @@ impl ParagraphProse {
     /// What:
     ///  Whether any word stands in the bytes between `from` and `to`.
     /// Why:
-    ///  A line whose break point is followed only by markup
-    ///  (a footnote reference,
-    ///  an inline tag and the words inside it)
+    ///  A line whose break point is followed only by markup,
+    ///  such as a footnote reference or an inline tag and the words inside it,
     ///  still ends at that break point,
     ///  because no reader reads a word after it.
     ///

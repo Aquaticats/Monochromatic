@@ -156,8 +156,7 @@ fn break_position(
 ///  because the space a join writes would then stand inside the delimited text, where it is a separator.
 ///  A sentence's own end is a boundary whatever markup follows it on that line:
 ///  a footnote reference and an inline tag hold no word,
-///  so a line that ends after the period and then carries only those
-///  still ends at its break point,
+///  so a line that ends after the period and carries only those still ends at its break point,
 ///  and a join there would merge two sentences that no rule then reports.
 ///
 /// In TS you'd write (pseudocode):

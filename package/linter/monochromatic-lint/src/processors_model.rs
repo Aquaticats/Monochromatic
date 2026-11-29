@@ -14,7 +14,8 @@ use crate::diagnostic::{
     Diagnostic,
     Severity,
 };
-/// Import the original host's position index, which one snapshot builds at most once.
+/// Import the original host's position index,
+///  which one snapshot builds at most once.
 use crate::processors_spans::HostPositions;
 /// What:
 ///  Arc shares immutable owned records,

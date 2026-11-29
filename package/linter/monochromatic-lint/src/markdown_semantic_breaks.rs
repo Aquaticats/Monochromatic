@@ -31,7 +31,8 @@ use crate::markdown_fragment_joins::{
     FragmentJoin,
     fragment_joins,
 };
-/// Import the paragraph's folded inline nodes, which answer the break-point question once per paragraph.
+/// Import the paragraph's folded inline nodes,
+///  which answer the break-point question once per paragraph.
 use crate::markdown_paragraph_prose::ParagraphProse;
 /// Import the prose-context helpers that locate each paragraph and the prefix its lines are written with.
 use crate::markdown_prose_context::{
