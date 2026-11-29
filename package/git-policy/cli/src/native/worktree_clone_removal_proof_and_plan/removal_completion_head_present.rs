@@ -212,14 +212,16 @@ pub(super) fn the_head_present_path(
     } else {
         WhichCloneThisRunDestroyed::ThePoolsAnswerUnderTheRecordsName
     };
-    let settle: SettleAnswer = settle_the_registration(input, &plan, destroyed)?;
+    let settle: SettleAnswer = settle_the_registration(input, &plan, destroyed)
+        .map_err(|stop| return the_stop_carrying_the_origins_line(stop, &origin))?;
     let records: RecordsGone = remove_the_removal_records(
         input.entry.common_dir,
         input.entry.slot,
         &plan,
         forced.the_unreadable_plan.as_deref(),
         destroyed,
-    )?;
+    )
+    .map_err(|stop| return the_stop_carrying_the_origins_line(stop, &origin))?;
     return Ok(TheRemovalDone {
         slot: String::from(input.entry.slot),
         dataset: plan.facts.clone_dataset.clone(),
@@ -342,6 +344,37 @@ pub(super) fn publish_the_plan(
             path: folder.path().join(plan.facts.clone_guid.file_name()),
             said: refusal.message(folder.path()),
         }),
+    };
+}
+
+/// What:
+///  One stop after the origin act,
+///  with the line that act printed ahead of it.
+/// Why:
+///  The report is written only by a removal that finishes,
+///  so a run that destroyed a snapshot of the checkout and then stopped at its
+///  settle or at its own records would otherwise lose the only line that says so,
+///  and the plan's file names the snapshot and not its fate
+///  (the shape issue 6672 fixed for the line that names both GUIDs).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// throw theActsOfForceBeforeTheStop([origin.line], stop);
+/// ```
+fn the_stop_carrying_the_origins_line(
+    stop: RemovalStop,
+    origin: &OriginCleanupDone,
+) -> RemovalStop {
+    let OriginCleanupDone::UnprovedClonesOrigin {
+        line,
+        ..
+    } = origin
+    else {
+        return stop;
+    };
+    return RemovalStop::TheActsOfForceBeforeTheStop {
+        lines: vec![line.clone()],
+        then: Box::new(stop),
     };
 }
 

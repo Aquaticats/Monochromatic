@@ -34,10 +34,6 @@
 //!  first snapshot request
 //!  (`src/native/worktree_removal_deferred_origin_check/`).
 //!  The one request names one snapshot and carries no `defer` key.
-//!  **This commit holds the controls and not the act:**
-//!  what stands below is the answer `main` gives,
-//!  so the controls beside this file are proved red before the act is built
-//!  (the commit that follows builds it).
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -45,30 +41,269 @@
 //! console.log(origin.line);
 //! ```
 
+use crate::worktree_clone_origin_cleanup::origin_cleanup_lines::line_of_a_destruction;
+use crate::worktree_clone_origin_cleanup::origin_cleanup_words::BlockReason;
 use crate::worktree_clone_removal_proof_and_plan::plan_record::DestructionPlan;
 use crate::worktree_clone_removal_proof_and_plan::removal_completion_inputs::RemovalCompletion;
+use crate::worktree_clone_removal_proof_and_plan::removal_inventory::LiveObject;
 use crate::worktree_clone_removal_proof_and_plan::removal_report::OriginCleanupDone;
+use monochromatic_zfs_request_to_openzfs_kernel_device::DatasetIdentity;
 
 /// What:
-///  What this run did about the origin snapshot of a clone the pool did not prove.
+///  The act that destroys the one snapshot the destroyed clone's `origin` property named.
 /// Why:
-///  The act the owner's answer asks for is not built in this commit:
-///  what stands here is the answer `main` gives,
-///  so the controls beside this file are red before the act exists.
+///  The removal's own origin cleanup runs on a record this run does not have,
+///  so the act is its own and answers a report line for every way it ends:
+///  a snapshot the pool no longer holds,
+///  one another clone is still made from,
+///  one whose live reply does not match the plan,
+///  a request the pool refused,
+///  and a destroy whose absence proof holds.
+///  Nothing here stops the removal:
+///  the registration and the slot's records still go,
+///  which is what the owner's answer asks for.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const origin = theOriginOfACloneThePoolDidNotProve(input, plan);
 /// ```
 pub(crate) fn the_origin_of_a_clone_the_pool_did_not_prove(
-    _input: &RemovalCompletion<'_>,
-    _plan: &DestructionPlan,
+    input: &RemovalCompletion<'_>,
+    plan: &DestructionPlan,
 ) -> OriginCleanupDone {
-    return OriginCleanupDone::NoRecord {
-        said: String::from(
-            "this run destroyed a clone the pool answered with another GUID than the add's record holds, so it did not attempt the origin cleanup: the snapshot this clone was made from is not the add's own, and nothing proves the add's snapshot belongs to it. Both snapshots stand on the checkout, and a person decides about them",
-        ),
+    let snapshot: String = plan.facts.origin_snapshot.clone();
+    let Some(pool) = plan
+        .facts
+        .origin_dataset
+        .split('/')
+        .next()
+        .filter(|first| return !first.is_empty())
+    else {
+        return left_standing(
+            snapshot.as_str(),
+            BlockReason::Unproved,
+            String::from(
+                "the origin dataset's name fixes no pool, so no request can carry the snapshot",
+            ),
+        );
     };
+    let identity: Box<DatasetIdentity> = match the_live_snapshot(input, plan) {
+        TheLiveSnapshotsAnswer::Absent => {
+            return OriginCleanupDone::UnprovedClonesOrigin {
+                snapshot: snapshot.clone(),
+                stood: None,
+                line: line_of_a_snapshot_already_gone(snapshot.as_str()),
+            };
+        }
+        TheLiveSnapshotsAnswer::Unproved(said) => {
+            return left_standing(snapshot.as_str(), BlockReason::Unproved, said);
+        }
+        TheLiveSnapshotsAnswer::Live {
+            identity,
+        } => identity,
+    };
+    // What: the pool's own clone count decides whether another clone still depends on the snapshot.
+    // Why: the union's `dds_num_clones` is the number of clones made from a snapshot, so a read taken
+    //  after this clone went reports zero only when nothing else is made from it
+    //  (`doc/planning/cli-git-zfs-deferred-destroy-checks-design.md`, F9).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (identity.stats.dds_num_clones !== 0) leaveItStanding();
+    // ```
+    let clones: u64 = identity.stats.dds_num_clones;
+    if clones != 0 {
+        return left_standing(
+            snapshot.as_str(),
+            BlockReason::Dependency,
+            format!("{clones} other clone(s) are made from it"),
+        );
+    }
+    if let Err(error) = input.snapshots.destroy_snaps(pool, &[snapshot.as_str()]) {
+        let errno: u32 = error
+            .errno()
+            .and_then(|held| return u32::try_from(held).ok())
+            .unwrap_or(0);
+        return left_standing(
+            snapshot.as_str(),
+            BlockReason::Refused,
+            format!("the pool refused the destroy with errno {errno} ({error})"),
+        );
+    }
+    return match the_live_snapshot(input, plan) {
+        TheLiveSnapshotsAnswer::Absent => OriginCleanupDone::UnprovedClonesOrigin {
+            snapshot: snapshot.clone(),
+            stood: None,
+            line: line_of_a_destruction(snapshot.as_str()),
+        },
+        TheLiveSnapshotsAnswer::Live {
+            ..
+        } => left_standing(
+            snapshot.as_str(),
+            BlockReason::Refused,
+            String::from("the destroy answered success and the snapshot is still listed"),
+        ),
+        TheLiveSnapshotsAnswer::Unproved(said) => {
+            left_standing(snapshot.as_str(), BlockReason::Unproved, said)
+        }
+    };
+}
+
+/// What:
+///  What one look at the origin dataset's snapshots found about the plan's snapshot.
+/// Why:
+///  The three answers lead three ways:
+///  absent ends the act with nothing destroyed,
+///  live goes on to the pool's count,
+///  and unproved destroys nothing.
+///  The absence is read from the dataset's own listing and the GUID,
+///  because a request that names a snapshot which does not exist is silently ignored
+///  and a name alone would let a person's `zfs destroy` and a recreated snapshot pass
+///  for the one the plan holds
+///  (`doc/planning/cli-git-zfs-origin-cleanup-record-design.md`,
+///  "What proves the origin's identity and lineage later").
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const answer = theLiveSnapshot(input, plan);
+/// ```
+fn the_live_snapshot(
+    input: &RemovalCompletion<'_>,
+    plan: &DestructionPlan,
+) -> TheLiveSnapshotsAnswer {
+    let listed: Vec<LiveObject> = match input.reads.snapshots_of(
+        plan.facts.origin_dataset.as_str(),
+        plan.facts.origin_dataset_guid,
+    ) {
+        Ok(objects) => objects,
+        Err(said) => {
+            return TheLiveSnapshotsAnswer::Unproved(format!(
+                "the snapshots of `{}` could not be listed ({said})",
+                plan.facts.origin_dataset
+            ));
+        }
+    };
+    for object in listed {
+        if object.guid != plan.facts.origin_snapshot_guid {
+            continue;
+        }
+        if object.name != the_own_name(plan.facts.origin_snapshot.as_str())
+            || object.createtxg != plan.facts.origin_snapshot_createtxg
+        {
+            return TheLiveSnapshotsAnswer::Unproved(format!(
+                "the snapshot with the plan's GUID is named `{}` in transaction group {} and the plan holds `{}` in {}",
+                object.name,
+                object.createtxg,
+                plan.facts.origin_snapshot,
+                plan.facts.origin_snapshot_createtxg
+            ));
+        }
+        let full_name: String = object.full_name();
+        return match input.reads.identity(full_name.as_str()) {
+            Ok(identity) => TheLiveSnapshotsAnswer::Live {
+                identity: Box::new(identity),
+            },
+            Err(said) => TheLiveSnapshotsAnswer::Unproved(format!(
+                "the snapshot `{full_name}` did not answer ({said})"
+            )),
+        };
+    }
+    return TheLiveSnapshotsAnswer::Absent;
+}
+
+/// What:
+///  What one look at the origin dataset's snapshots answered.
+/// Why:
+///  The three answers are the three ways the act's readings end,
+///  and each is a value so the absence proof after the request is the same reading.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type TheLiveSnapshotsAnswer = { kind: 'absent' } | { kind: 'live'; identity } | { kind: 'unproved'; said };
+/// ```
+enum TheLiveSnapshotsAnswer {
+    /// No live snapshot of the origin dataset carries the plan's GUID.
+    Absent,
+    /// The plan's snapshot answers with its own name and group.
+    Live {
+        /// The snapshot's own reply,
+        /// boxed so the enum stays small.
+        identity: Box<DatasetIdentity>,
+    },
+    /// Something the look needs could not be read or did not match.
+    Unproved(String),
+}
+
+/// The own name of one full snapshot name,
+/// which is what a listing reports for one of its dataset's objects.
+fn the_own_name(full: &str) -> &str {
+    return full
+        .split_once('@')
+        .map(|pair| return pair.1)
+        .unwrap_or(full);
+}
+
+/// What:
+///  The answer for a snapshot this run left standing,
+///  with the reason in the words the package's refusals use.
+/// Why:
+///  The report is the only trace of an act this run did not finish,
+///  and the reason is the clause a person reads,
+///  so the code and the sentence come from one place.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const done = { kind: 'unproved-clones-origin', snapshot, stood: reason, line };
+/// ```
+fn left_standing(
+    snapshot: &str,
+    reason: BlockReason,
+    detail: String,
+) -> OriginCleanupDone {
+    return OriginCleanupDone::UnprovedClonesOrigin {
+        snapshot: String::from(snapshot),
+        stood: Some(reason),
+        line: line_of_a_snapshot_this_run_left(snapshot, reason, detail.as_str()),
+    };
+}
+
+/// What:
+///  The line one snapshot this run left prints.
+/// Why:
+///  A person reads which snapshot stands,
+///  why,
+///  and that nothing of this route tries it again,
+///  because this run wrote no record for it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// lineOfASnapshotThisRunLeft(name, reason, detail);
+/// ```
+fn line_of_a_snapshot_this_run_left(
+    snapshot: &str,
+    reason: BlockReason,
+    detail: &str,
+) -> String {
+    return format!(
+        "the snapshot `{snapshot}` the destroyed clone's origin property named is still there: {} ({detail}); two forces destroy that snapshot only when no other clone depends on it, this removal wrote no record that would try it again, and the checkout keeps it until a person destroys it.",
+        reason.clause()
+    );
+}
+
+/// What:
+///  The line one snapshot that was already gone prints.
+/// Why:
+///  A removal that found no snapshot destroyed none,
+///  and a person has to read that this is no destruction of this run.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// lineOfASnapshotAlreadyGone(name);
+/// ```
+fn line_of_a_snapshot_already_gone(snapshot: &str) -> String {
+    return format!(
+        "the snapshot `{snapshot}` the destroyed clone's origin property named is not on the checkout, so this removal destroyed no snapshot of it; the checkout keeps every other snapshot it holds."
+    );
 }
 
 /// Controls stay out of the release executable.
