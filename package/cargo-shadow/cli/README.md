@@ -1445,7 +1445,9 @@ Six mechanisms
   verified-idle trees of the host build base.
   A tree goes only when its workspace is confirmed gone (ledger,
   or a lead from dependency information),
-  or its toolchain is retired,
+  or its toolchain is retired
+  (and that line says whether the workspace the tree records exists, so a dry run tells a live workspace's tree from a gone one's,
+  Low 4 of the second-pass read of `0.1.5-alpha.23`),
   or nothing identifies it and it has been idle longer;
   no other tree's workspace lies inside it;
   every profile directory yields its build locks;
@@ -1512,7 +1514,24 @@ Six mechanisms
   and one five levels down is still not seen,
   which Cargo does not write.
   The activity read answers a folder it could not list the same way,
-  so a tree whose writes nobody could see is skipped rather than timed.
+  so a tree whose writes nobody could see is skipped rather than timed:
+  the tree's own folder, the profile directory, the five folders Cargo writes inside one
+  (`build`,
+  `deps`,
+  `incremental`,
+  `.fingerprint` and
+  `examples`)
+  and each unit's folder all answer a listing that failed,
+  and the line names the folder
+  (Medium 3 of the second-pass read of `0.1.5-alpha.23`).
+  A keyed folder whose ledger is there and cannot be read is kept under the same kind of reason and the ledger is named,
+  because the folder's own name proves it was made for some workspace and a ledger nothing could read is no evidence that the
+  workspace is gone;
+  a ledger that is not there at all is a tree from before the record or one whose record was removed,
+  and its dependency information decides it as it always did
+  (Medium 4 of the same read).
+  A tree that was gone before the pass judged it counts as judged,
+  so the pass is finished rather than read as cut by its deadline.
   A file's length and modification time are read before it and after it,
   and a file that moved between the two answers as one the pass did not read whole,
   because a build script writing it can leave a path cut in the middle that names nothing and reads as a gone lead
@@ -1537,6 +1556,13 @@ Six mechanisms
   (GCC's `munge`,
   clang's `PrintFilename`),
   and a rule a compiler broke after a backslash is read as one rule.
+  A reading of those bytes that does not start at the file system's root is a fragment of the path and names no lead:
+  the space written as a backslash and a space is one path, and the token after the backslash,
+  `bar/src/lib.rs`, is what the same bytes spell and not what any rule listed as a prerequisite,
+  so a tree nothing identifies is not removed at seven days on a name no build listed
+  (High 1 of the second-pass read of `0.1.5-alpha.23`).
+  The readings that are absolute stay:
+  a path whose own last character is a backslash, and a C compiler's escaping of the same bytes.
   The bytes are kept as they are,
   so a path reaches the file system as the file holds it.
   A name that is not UTF-8 cannot be read out of such a file on this account's ZFS pool,
@@ -1561,7 +1587,7 @@ Six mechanisms
   although the tree's own sources are the relative names nobody read.
   It is stated here because it is a bar an owner weighs and not a defect of the reader,
   and every dry run and real pass counts it:
-  `judged on a gone absolute lead while the same files also list relative prerequisites, which name no lead because the reader cannot resolve them: N tree(s); the seven-day bar removes these and the twenty-one-day bar does not`
+  `judged on a gone absolute lead while the same files also list relative prerequisites, which name no lead because the reader cannot resolve them: N tree(s), whether they went or were kept inside their period; the seven-day bar reaches these and the twenty-one-day bar does not`
   (Medium 3 of the second-pass read of `0.1.5-alpha.22`).
   A workspace counts as gone only when its absence is confirmed:
   a path whose metadata cannot be read (a directory this user may not search,
@@ -1670,7 +1696,7 @@ Six mechanisms
   so the pause is a twenty-seventh of the shortest one.
 
 Beyond the build folders,
-`lean run` also retires dated nightly toolchains that no checkout pins
+`lean run` also retires dated nightly toolchains that nothing pins
 (`toolchain.lock.json`,
 `.cache/toolchain.env.json`,
 `rust-toolchain` and `rust-toolchain.toml` files,
@@ -1682,15 +1708,31 @@ A `rust-toolchain` file pins what rustup reads from it,
 in both file names and in both of its forms:
 a one-line file is that line as the channel,
 and a file of more lines is TOML whose `[toolchain] channel` is the pin
-(`rust-lang/rustup` commit `03b443ad7504`,
-`src/config.rs:713-745` and `:811-833`;
+(`rust-lang/rustup` commit `c2a1d19eb11d`,
+`src/config.rs:713-744` and `:811-839`;
 `doc/how-rustup-reads-a-pin-file.md`).
 The TOML form of an extension-less `rust-toolchain` stopped being read in `0.1.5-alpha.22`,
 so a nightly pinned only that way was retired and its keyed trees went at seven days although their workspaces exist
 (High 1 of the second-pass read of that release);
 both forms are read again.
+Which directories a pin is read from is rustup's own walk, as far as a pass can see it:
+the root of every registered checkout,
+every folder above every registered checkout,
+the workspace every keyed folder's ledger names and every folder above it,
+rustup's `settings.toml` read as the TOML rustup reads
+(so an override whose key holds `=` keeps its nightly),
+and the fallback settings file named by `RUSTUP_OVERRIDE_UNIX_FALLBACK_SETTINGS` or `/etc/rustup/settings.toml`.
+Where a pass cannot know of a pin it says so rather than pretending the nightly is unpinned:
+a `+toolchain` argument and a `RUSTUP_TOOLCHAIN` a future build names by hand are not records,
+and a folder no tree of this base belongs to names no workspace until something builds there
+(`doc/how-rustup-reads-a-pin-file.md`,
+Medium 1 of the second-pass read of `0.1.5-alpha.23`).
+The pin files of another name are read under a bound of their own:
+`toolchain.lock.json` is 65,049 bytes for 67 tools at `2026-11-29`,
+so the three records other tools write are read up to 1 MiB and a `rust-toolchain` file up to 64 KiB
+(Medium 2 of the same read).
 A pin file that is there and that the reader cannot read as rustup reads it keeps every dated nightly,
-and the line that keeps them names the file and why:
+and the line that keeps them names the file, its size, the bound it passed and why:
 what the pass could not prove unwanted is kept.
 A channel that is commented out pins nothing,
 and this is checked rather than assumed.
@@ -1734,9 +1776,11 @@ and a tree nothing identifies has a count of its own rather than the phrase a tr
 (`kept by reason: 9 what names it is gone or retired, and its period has not passed; 2 nothing identifies its workspace, and its period has not passed; 4 its workspace is there, ...`;
 Low 6 of the alpha.21 read).
 One line of the summary counts the trees judged on a gone absolute lead whose files also listed relative prerequisites,
+whether they went or were kept inside their period,
 in a dry run as in a real pass,
 because that count is what the seven-day bar's asymmetry is weighed from
-(Medium 3 of the second-pass read of `0.1.5-alpha.22`).
+(Medium 3 of the second-pass read of `0.1.5-alpha.22`,
+and Low 1 of the read of `0.1.5-alpha.23`).
 `--why-tree <path>` prints that one tree's own sentence
 (`why <path>: kept, because ...`),
 for any spelling of the path a shell completes:
@@ -1866,6 +1910,14 @@ and each of the two long passes continues where it stopped:
   it is kept under its own reason,
   which names the file,
   and the position is recorded after it.
+  The line that says how far a cut pass got,
+  `the deadline passed after J of N trees`,
+  counts a tree that was gone before the pass judged it as judged,
+  so a pass another run emptied reads as finished rather than as cut
+  (Low 3 of the second-pass read of `0.1.5-alpha.23`),
+  and the line `read the recorded workspace of N trees in S s` counts the trees whose recorded workspace was read rather than the
+  trees the pass was given
+  (Low 2 of the same read).
   A pass that reads every tree before judging any of them judged nothing when its deadline went on reading,
   recorded no position and read the same trees again next time
   (Medium 2 of the second-pass read of `0.1.5-alpha.22`).

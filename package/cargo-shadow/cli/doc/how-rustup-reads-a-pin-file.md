@@ -1,33 +1,51 @@
-# How rustup reads a `rust-toolchain` file, and what `lean` therefore treats as a pin
+# How rustup decides a directory's toolchain, and what `lean` therefore treats as a pin
 
 **Unapproved and non-final.**
-This is what the reader in `src/lean_rustup_toolchains.rs` rests on,
-checked against rustup's own source at one commit.
-The forms below are quoted from that source and not from memory.
+This is what the reader in `src/lean_rustup_toolchains/pins.rs` rests on,
+checked against rustup's own source and user guide at one commit,
+fetched on 2026-11-29.
+The forms below are quoted from that source and not from memory,
+and every line number is that commit's.
 
 ## The source
 
 `rust-lang/rustup`,
-commit `03b443ad7504c455b276ba7234c8d256cb775082`,
+commit `c2a1d19eb11d8738f0891b9b5e378000dfeb4132`,
 `src/config.rs`,
+`src/settings.rs` and
+`doc/user-guide/src/overrides.md`,
 read on 2026-11-29:
 
-- `:713-745` chooses the file.
-  It looks for `rust-toolchain` and `rust-toolchain.toml` in the directory and in each parent.
-  When only `rust-toolchain` is readable,
-  that file is read as `ParseMode::Both`
-  (`:723`).
-  When only `rust-toolchain.toml` is readable,
-  that file is read as `ParseMode::OnlyToml`
-  (`:727`).
-  When both are readable,
-  `rust-toolchain` is the one used and a warning names the other
-  (`:729-744`).
-  When neither is readable,
-  no toolchain file selects a toolchain at all,
-  since the `if let Ok(contents)` arm is not taken
-  (`:748`).
-- `:811-833` `parse_override_file` decides the form:
+- `:661-692` `find_override_config` is the whole order,
+  and it is asked once per build:
+  1. a `+toolchain` argument of the proxy invocation
+     (`:665-669`, `ActiveSource::CommandLine`);
+  2. `RUSTUP_TOOLCHAIN` in the environment
+     (`:670-678`, `ActiveSource::Environment`);
+  3. the directory walk of `:694-809`;
+  4. nothing, which leaves the default of `:972-1000` to decide.
+- `doc/user-guide/src/overrides.md:1-22` states the same five ways in the same order
+  (the shorthand, the variable, a directory override, `rust-toolchain.toml`, the default),
+  and adds that the two directory ways are preferred by their proximity to the current directory.
+- `:694-809` `find_override_from_dir_walk` walks from the current directory up to the root,
+  and at each directory:
+  - first the override database, matched by directory identity
+    (`settings.override_for_dir`, `src/settings.rs:133-146`,
+    which compares the entry's path with the queried directory through `Handle::from_path`);
+  - then the two file names
+    (`:713-744`):
+    when only `rust-toolchain` is readable,
+    that file is read as `ParseMode::Both`
+    (`:723`);
+    when only `rust-toolchain.toml` is readable,
+    that file is read as `ParseMode::OnlyToml`
+    (`:727`);
+    when both are readable,
+    `rust-toolchain` is the one used and a warning names the other
+    (`:729-744`);
+    when neither is readable,
+    no toolchain file selects anything and the walk goes on to the next directory above.
+- `:811-839` `parse_override_file` decides the form:
   `match (contents.lines().count(), parse_mode)`:
   a file of no lines is the `Empty` error,
   a file of exactly one line under `ParseMode::Both` is that whole trimmed line as the channel,
@@ -36,7 +54,7 @@ read on 2026-11-29:
   `OnlyToml` for `rust-toolchain.toml`,
   `Both` for a `rust-toolchain` file,
   so a `rust-toolchain.toml` of one line is TOML and is not the legacy form.
-- `:47-86` the TOML shape:
+- `:46-69` the TOML shape:
   `OverrideFile { toolchain: ToolchainSection }`,
   and `ToolchainSection` holds `channel: Option<String>`,
   `path: Option<PathBuf>`,
@@ -44,12 +62,19 @@ read on 2026-11-29:
   `targets` and `profile`.
   A document without a `toolchain` key is a deserialization error,
   and so is a `channel` that is not a string.
-- `:89-105` `From<T> for OverrideFile`:
+- `:89-108` `From<T> for OverrideFile`:
   a legacy one-line file whose text is an absolute path becomes `path` and not `channel`.
+- `:972-1000` `get_default_resolvable`:
+  the `default_toolchain` of rustup's settings file,
+  and when that names nothing, the fallback settings file's.
+- `:322` `UNIX_FALLBACK_SETTINGS` is `/etc/rustup/settings.toml`,
+  and `:376-386` reads `RUSTUP_OVERRIDE_UNIX_FALLBACK_SETTINGS` for that name when the variable is set.
+- `src/settings.rs:85-96` `Settings` holds `default_toolchain` and `overrides`,
+  a map of directory path to toolchain name.
 
 ## What the reader here does with that
 
-`reading_of_rust_toolchain` in `src/lean_rustup_toolchains.rs` follows those forms:
+`reading_of_rust_toolchain` in `src/lean_rustup_toolchains/pins.rs` follows those forms:
 
 - `rust-toolchain` of one line is that line as the channel,
   with a trailing comment cut away.
@@ -75,8 +100,50 @@ read on 2026-11-29:
   so no toolchain is selected through such a file;
   this reader keeps what it cannot prove unwanted instead of reading that refusal as "pins nothing".
 
-Both file names are read,
+Both file names are read in every directory the reader reaches,
 and the names from both are kept.
 rustup uses `rust-toolchain` alone when both are there,
 so reading both keeps a toolchain rustup would not select.
 That errs toward keeping.
+
+## Which directories the pass reads a pin from, and which it cannot
+
+`pinned_by` builds one pin set for both mechanisms that use it,
+and it reads the pin files of four kinds of directory:
+
+- the root of every registered checkout, which the pass has always read;
+- every folder above every registered checkout, which is the part of rustup's walk a build at the
+  checkout root makes (`pins_in_ancestors_of`);
+- the workspace every keyed folder of the base records, and every folder above it
+  (`pins_in_workspaces_of`):
+  the ledger names the directory the build that wrote that folder ran in,
+  so a workspace below a checkout root,
+  another repository and an unregistered clone are all known this way when someone has built in
+  them through this Cargo home, and no checkout list is asked;
+- rustup's own settings file,
+  read as TOML so that an override whose key holds `=` keeps its value,
+  and the fallback settings file named by
+  `RUSTUP_OVERRIDE_UNIX_FALLBACK_SETTINGS` or `/etc/rustup/settings.toml`.
+
+Each of these is a way `lean run` can know of a pin.
+The four ways it cannot are these,
+and each is a nightly the retirement rule used to treat as unpinned:
+
+- **`+toolchain` and `RUSTUP_TOOLCHAIN` given to a build.** They are not records:
+  a future invocation is not on disk,
+  and the only trace of a running one is the process table,
+  which the toolchains pass reads (`named_in_environments`) and the trees pass does not.
+  A build that names a retired nightly by hand would find its tree gone,
+  which the owner's page for the tree rule already states as that rule's cost
+  (`doc/planning/cargo-shadow-cleanup-removes-a-build-unit-whole-by-age.md`, option A).
+- **A pin in a directory no tree of this base belongs to.** No ledger names it,
+  it is no registered checkout, and nothing here built in it through this Cargo home,
+  so the pass never learns of the directory.
+  The nightly it names may still be retired,
+  and the cost is a cold build the first time that directory builds here.
+- **A pin a `lean run` cannot read at all:** an unreadable file, a file past its kind's bound, a
+  file that is no TOML or no channel string.
+  Every dated nightly is then kept, and the line that keeps them names the file and why.
+- **A pin changed while the pass runs.** The set is read once, before any mechanism runs,
+  so a pin written after that read is not in it; a nightly retired in that window comes back on the
+  next build, which downloads it.
