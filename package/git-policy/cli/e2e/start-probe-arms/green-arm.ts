@@ -140,7 +140,7 @@ export async function green({
     `check 'errno ENOENT' /root/record-absent.txt 'absent source answers ENOENT'`,
     `check 'verdict blocked' /root/record-absent.txt 'absent source blocks the route'`,
     // M9's refused arm: a filtered move_mount answers EPERM, which fails that step and refuses the probe.
-    `systemd-run --unit=git-worktree-probe-test --quiet --wait --collect --property=SystemCallFilter=~move_mount --property=SystemCallErrorNumber=EPERM ${handler} start-probe || true`,
+    `systemd-run --unit=git-worktree-probe-test --quiet --wait --collect --expand-environment=no --property=SystemCallFilter=~move_mount --property=SystemCallErrorNumber=EPERM ${handler} start-probe || true`,
     `cp ${record} /root/record-refused.txt`,
     `check 'step attach-place failed' /root/record-refused.txt 'refused step attach-place errno EPERM'`,
     `check 'errno EPERM' /root/record-refused.txt 'refused step errno EPERM'`,
