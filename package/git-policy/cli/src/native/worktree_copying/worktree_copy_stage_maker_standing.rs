@@ -8,14 +8,20 @@
 //! so that copy's stage was reported and never removed for ever,
 //! while the record of the process that claimed it named exactly the one fact a person needs.
 //! The judgement is the one every holder of this wrapper already gets
-//! (`service_index_identity.rs`,
-//! `holder_state_in`):
-//! a process of an ended boot is gone,
+//! (`what_a_reader_makes_of_a_holders_identity.rs`,
+//! read by the commit service's `holder_state_in`):
+//! a process of an ended boot of this machine is gone,
 //! a process of another PID namespace,
 //! of another machine,
+//! of a boot nobody can place on this machine,
 //! or one this command's `/proc` cannot number is unknown and is never taken for dead,
 //! and only the same boot,
 //! namespace and machine lets its number and its start tick decide.
+//! A deletion reads one part more strictly than a lock does:
+//! a record that names no PID namespace,
+//! or a command that cannot read its own,
+//! names no process table this command can look in,
+//! so the stage is kept and the person is told which part was missing.
 //! A record another release wrote names the process,
 //! its start and its PID namespace and no boot,
 //! and its number and start decide as they always did.
@@ -29,22 +35,20 @@
 //! ```
 
 use crate::holder_identity_parts_and_the_readers_own_facts::{
+    HolderParts,
     ReaderView,
     current_reader_view,
-    non_empty,
+    split_identity,
 };
-use crate::pid_namespace::{
-    current_pid_namespace,
-    is_other_namespace,
-};
-use crate::process_identity::{
-    is_birth_identity,
-    process_birth_identity,
+use crate::process_identity::process_birth_identity;
+use crate::what_a_reader_makes_of_a_holders_identity::{
+    HolderState,
+    WhyUnknown,
+    holder_state_in,
 };
 use crate::worktree_copy_error::WorktreeCopyError;
 use crate::worktree_copy_owner::CopyOwner;
 use crate::worktree_copy_stage_claim_record::read_claim;
-use crate::worktree_copy_stage_maker_record::BOOT_SEPARATOR;
 use crate::worktree_copy_stage_maker_record::{
     MakerRecord,
     StageMaker,
@@ -92,25 +96,6 @@ pub(crate) enum MakerStanding {
 }
 
 /// What:
-///  The parts of an identity this release writes:
-/// its birth identity,
-/// the boot it was read in,
-/// and the PID namespace.
-/// Why:
-///   The parts are read from their order alone,
-/// as the writer spells them,
-/// so the words this module says about one part cannot disagree with the rule that judged it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const [birth, boot, scope] = identity.split('#'); // always three
-/// ```
-fn parts_of(identity: &str) -> (&str, Option<&str>, Option<&str>) {
-    let mut parts = identity.splitn(3, BOOT_SEPARATOR);
-    return (parts.next().unwrap_or(identity), parts.next(), parts.next());
-}
-
-/// What:
 ///  Why the process the record names is gone.
 /// Why:
 ///   An ended boot and a process of this boot that no longer runs are different facts,
@@ -118,15 +103,14 @@ fn parts_of(identity: &str) -> (&str, Option<&str>, Option<&str>) {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const why = goneWords(identity, thisBoot); // 'the boot it ran in has ended' | 'no process carries its number and start'
+/// const why = goneWords(parts); // 'the boot it ran in has ended' | 'no process carries its number and start'
 /// ```
 fn gone_words(
-    identity: &str,
-    boot_now: Option<&str>,
+    parts: &HolderParts<'_>,
+    view: &ReaderView<'_>,
 ) -> String {
-    let (_, boot, _) = parts_of(identity);
-    if let (Some(recorded), Some(here)) = (boot, boot_now)
-        && recorded != here
+    if let Some(recorded) = parts.boot
+        && recorded != view.boot
     {
         return format!(
             "the boot it ran in ({recorded}) has ended, and no process of an ended boot runs"
@@ -141,39 +125,62 @@ fn gone_words(
 ///  Why the process the record names cannot be judged.
 /// Why:
 ///   The person needs the one part that made the comparison impossible:
-/// a boot this host cannot read or compare with,
-/// a record whose parts are not the kinds of text an identity holds,
+/// a part of the record that is not the kind of text it stands for,
+/// a namespace or a machine or a boot this command cannot compare,
+/// a `/proc` that does not number this command as the operating system does,
 /// or a platform that would not report on the process.
-/// The parts are asked in the order the rule in `service_index_identity::holder_state_in` asks them,
+/// The parts are asked in the order the rule asks them,
 /// so the reason names the first one that decided.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const reason = unjudgedWords(pid, identity, bootNow); // the one part that could not be compared
+/// const reason = unjudgedWords(pid, why); // the one part that could not be compared
 /// ```
 fn unjudged_words(
-    pid: i64,
-    identity: &str,
+    why: WhyUnknown,
+    parts: &HolderParts<'_>,
 ) -> String {
-    let (birth, _, _) = parts_of(identity);
-    if !is_birth_identity(birth) {
-        return String::from("the start time it names is not one this host reads");
-    }
-    return format!("the platform would not report on process {pid}");
+    let scope: &str = parts.scope.unwrap_or_default();
+    return match why {
+        WhyUnknown::NoProcessNamed => String::from("its claim names no process this release reads"),
+        WhyUnknown::BirthShape => {
+            String::from("the start time it names is not one this host reads")
+        }
+        WhyUnknown::BootShape => {
+            String::from("the boot it names is not the kind of text a boot identifier is")
+        }
+        WhyUnknown::ScopeShape => {
+            String::from("the PID namespace it names is not the kind of text a namespace is")
+        }
+        WhyUnknown::MachineShape => {
+            String::from("the machine it names is not the kind of text a machine identifier is")
+        }
+        WhyUnknown::AnotherMachine => {
+            String::from("it names another machine, so no boot of this one says anything about it")
+        }
+        WhyUnknown::BootOfNoMachine => String::from(
+            "it names another boot and no machine, so nothing says whether that boot is this machine's",
+        ),
+        WhyUnknown::BootNotReadHere => String::from("it names a boot this command cannot read"),
+        WhyUnknown::ProcfsDoesNotAgree => String::from(
+            "this command's /proc does not number it as the operating system does, so no process number here can be compared",
+        ),
+        WhyUnknown::AnotherNamespace => format!(
+            "it names the PID namespace {scope}, which is not this command's, so its process number means nothing here"
+        ),
+        WhyUnknown::PlatformRefused => String::from("the platform would not report on the process"),
+    };
 }
 
 /// What:
-///  What the records of one claim say about the process that made its stage.
+///  What the records of one claim say about the process that made its stage,
+///  judged against this command's own facts.
 /// Why:
 ///   This is the whole answer the removal of a copy's stage rests on:
 /// the record beside the claim,
 /// checked against the process the claim itself names,
-/// and judged by the rule that judges every holder of this wrapper:
-/// a boot that has ended ends every process in it,
-/// another PID namespace means its number says nothing here,
-/// and only this boot and this namespace let its number and its start decide.
-/// Anything less keeps the folder,
-/// and the reason is the words the person reads.
+/// and judged by the rule that judges every holder of this wrapper,
+/// with a namespace read strictly because a stage is deleted and a lock is only kept.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -185,7 +192,7 @@ pub(crate) fn maker_standing(claim: &Path) -> Result<MakerStanding, WorktreeCopy
 
 /// What:
 ///  What the records of one stage say about the process that made it,
-/// judged against the reader's own facts the caller hands in.
+///  judged against the reader's own facts the caller hands in.
 /// Why:
 ///   A control that asks what another machine's,
 /// another boot's or a `/proc` that does not agree with this process would make of a record hands those facts in,
@@ -253,63 +260,52 @@ pub(crate) fn maker_standing_in(
             }
         },
     };
-    let boot_now: Option<&str> = non_empty(view.boot);
-    let (_, boot, scope) = parts_of(maker.identity.as_str());
-    // A stage is a folder of this machine's filesystem, so a record naming another machine can only be a record
-    // of another stage; the namespace is the part that decides whether this process table means anything, and the
-    // claim's own token names it for every release before this one.
-    let recorded_scope: Option<&str> = match scope {
-        Some(recorded) => Some(recorded),
-        None => named
-            .as_ref()
-            .and_then(|claim_owner| return claim_owner.pid_namespace.as_deref()),
+    let parts: HolderParts<'_> = split_identity(maker.identity.as_str());
+    // A record written before this release names no PID namespace at all, and the claim beside it does: the claim's own
+    // token is where the namespace of every such record is, and it is read only when the record itself names none.
+    let claim_scope: Option<String> = match parts.scope {
+        Some(_) => None,
+        None => named.as_ref().and_then(|owner| {
+            return owner
+                .pid_namespace
+                .as_deref()
+                .and_then(crate::holder_identity_parts_and_the_readers_own_facts::scope_of_link);
+        }),
     };
-    if is_other_namespace(recorded_scope, current_pid_namespace().as_deref()) {
-        return Ok(MakerStanding::Unjudged {
-            pid: Some(maker.pid),
-            reason: format!(
-                "it names the PID namespace {}, which is not this command's, so its process number means nothing here",
-                recorded_scope.unwrap_or_default()
-            ),
-        });
-    }
-    if let (Some(recorded), Some(here)) = (boot, boot_now)
-        && recorded != here
-    {
-        return Ok(MakerStanding::Gone {
-            pid: maker.pid,
-            why: gone_words(maker.identity.as_str(), boot_now),
-        });
-    }
-    // A record that names no boot cannot be told from a record of another boot whose number and start a process of
-    // this one carries, so its number and start decide only when nothing of that number runs.
-    return Ok(match process_birth_identity(maker.pid) {
-        Ok(None) => MakerStanding::Gone {
-            pid: maker.pid,
-            why: gone_words(maker.identity.as_str(), boot_now),
+    let recorded: HolderParts<'_> = match (parts.scope, claim_scope.as_deref()) {
+        (Some(_), _) => parts,
+        (None, Some(scope)) => HolderParts {
+            scope: Some(scope),
+            ..parts
         },
-        Ok(Some(now)) if now == first_part(maker.identity.as_str()) => MakerStanding::Running {
-            pid: maker.pid,
+        // A deletion cannot look in a process table it cannot name, so a namespace absent from both the record and the
+        // claim keeps the stage rather than being read as this command's.
+        (None, None) => {
+            return Ok(MakerStanding::Unjudged {
+                pid: Some(maker.pid),
+                reason: String::from(
+                    "neither its record nor its claim names a PID namespace, so no process table here is shown to be the one its number belongs to",
+                ),
+            });
+        }
+    };
+    // `match` on the rule's answer: only a proved-gone maker removes the stage, and each other answer keeps it in words
+    // the person reads.
+    return Ok(
+        match holder_state_in(Some((maker.pid, recorded)), view, &process_birth_identity) {
+            HolderState::Gone => MakerStanding::Gone {
+                pid: maker.pid,
+                why: gone_words(&recorded, view),
+            },
+            HolderState::Running => MakerStanding::Running {
+                pid: maker.pid,
+            },
+            HolderState::Unknown(why) => MakerStanding::Unjudged {
+                pid: Some(maker.pid),
+                reason: unjudged_words(why, &recorded),
+            },
         },
-        Ok(Some(_)) => MakerStanding::Gone {
-            pid: maker.pid,
-            why: gone_words(maker.identity.as_str(), boot_now),
-        },
-        Err(_unreported) => MakerStanding::Unjudged {
-            pid: Some(maker.pid),
-            reason: unjudged_words(maker.pid, maker.identity.as_str()),
-        },
-    });
-}
-
-/// The birth identity an identity begins with.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const birth = identity.split('#')[0];
-/// ```
-fn first_part(identity: &str) -> &str {
-    return parts_of(identity).0;
+    );
 }
 
 /// Controls stay out of the release executable.

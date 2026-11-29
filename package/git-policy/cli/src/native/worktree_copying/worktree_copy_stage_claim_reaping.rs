@@ -3,16 +3,29 @@
 //! and the removal of the stages that interrupted copies left behind.
 //! Why:
 //!  A claim is the record that a stage may exist.
-//! A claim whose owner is dead and whose stage no journal adopted is reaped;
-//! a
+//! A claim whose owner is dead and whose stage no journal adopted is reaped,
+//! and a stage some other command of this wrapper is filling is never reaped at all,
+//! whoever the claim's owner line names:
+//! the marker of the one command copying into that destination says so,
+//! and a marker whose command died holds nothing.
+//! A
 //!  stage a copy left is a private directory this wrapper made,
 //! while a stage an add left is removed only when the record of
 //!  the object its creation made proves that object still stands there and holds nothing the record cannot account for
 //!  (`worktree_copy_stage_made_object.rs`,
-//! `worktree_copy_stage_entries_the_record_accounts_for.rs`);
-//! a stage that record does
+//! `worktree_copy_stage_entries_the_record_accounts_for.rs`),
+//! or,
+//! when that record is absent because a plain copy fills the stage,
+//! when the record of the process that made the stage proves that process gone
+//! (`worktree_copy_stage_maker_standing.rs`).
+//! Every arm that removes looks at what stands at the name first:
+//! a link,
+//! a folder of another account and a path that is not its own canonical path are kept and named.
+//! A stage a record does
 //!  not prove is reported and never removed,
-//! and the claim stays so that the next command reports it again.
+//! and the claim stays so that the next command reports it again;
+//! a stage that cannot be removed is kept and named too,
+//! and the pass goes on.
 //! What an interrupted `git worktree add` settles to lives beside this file,
 //! and is named here so one import path reaches both.
 //!
@@ -39,6 +52,10 @@ use crate::worktree_copy_journal_removal::{
     remove_file_if_present,
     remove_stage,
 };
+use crate::worktree_copy_owed_taking::{
+    Filling,
+    the_command_filling_the_stage,
+};
 use crate::worktree_copy_owner::token_owner_is_dead;
 use crate::worktree_copy_recovery_destinations::RecoveryDestinations;
 use crate::worktree_copy_selection::js_order;
@@ -56,8 +73,12 @@ use crate::worktree_copy_stage_maker_standing::{
 };
 use crate::worktree_copy_stage_reaping_proof_and_words::{
     Provenance,
+    kept_stage_a_live_command_is_filling_words,
     kept_stage_of_a_live_maker_words,
+    kept_stage_of_an_unjudged_filling_command_words,
     kept_stage_of_an_unjudged_maker_words,
+    kept_stage_that_could_not_be_removed_words,
+    kept_stage_whose_name_is_not_its_own_words,
     kept_stage_words,
     provenance_of,
     removed_copy_stage_words,
@@ -68,7 +89,6 @@ use crate::worktree_copy_stage_reaping_proof_and_words::{
 // The sweeps that remove files rather than stages live beside this file, so this one stays under the line limit.
 pub use crate::worktree_copy_stage_claim_swept_files::remove_dead_temporaries;
 pub(crate) use crate::worktree_copy_stage_claim_swept_files::remove_records_nothing_claims;
-use std::collections::BTreeSet;
 use std::path::{
     Path,
     PathBuf,
@@ -197,6 +217,30 @@ pub fn judge_stage_owners(common_dir: &Path) -> Result<StageVerdicts, WorktreeCo
 }
 
 /// What:
+///  Whether a pending journal names the stage `container` now.
+/// Why:
+///   A journal written after this pass began adopts the stage,
+/// and a set read once before the loop would leave that stage to the removal this pass had already planned;
+/// so the answer is read at the claim it decides,
+/// and a stage a journal names is never removed here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const journaled = (await readPendingJournals(commonDir)).some((pending) => pending.journal.stageContainer === container);
+/// ```
+fn a_journal_names(
+    common_dir: &Path,
+    container: &Path,
+) -> Result<bool, WorktreeCopyError> {
+    for pending in read_pending_journals(common_dir)? {
+        if pending.journal.stage_container == container {
+            return Ok(true);
+        }
+    }
+    return Ok(false);
+}
+
+/// What:
 ///  Accepts a finished action,
 /// or one that found its directory absent,
 /// and reports every other failure.
@@ -269,10 +313,6 @@ pub fn reap_judged_stages(
     let names: Vec<String> = claim_names(root.as_path())?;
     let mut notices: Vec<String> = Vec::new();
     if !names.is_empty() {
-        let mut journaled: BTreeSet<PathBuf> = BTreeSet::new();
-        for pending in read_pending_journals(common_dir)? {
-            journaled.insert(pending.journal.stage_container);
-        }
         for name in names {
             let claim: PathBuf = root.join(name.as_str());
             let Some((container, _owner)) = read_claim(claim.as_path())? else {
@@ -281,6 +321,30 @@ pub fn reap_judged_stages(
             // A live owner's claim is its running add or copy; a claim whose owner cannot be judged is kept, too.
             if !verdicts.names_dead_claim(name.as_str()) {
                 continue;
+            }
+            // A command finishing an interrupted add's owed copy stages under the dead add's own claim, so the claim's
+            // owner says nothing about who is writing there. Its own marker does, and a marker of a live command keeps the
+            // stage whoever the claim names; the marker carries its holder, so one whose command died holds nothing.
+            match the_command_filling_the_stage(root.as_path(), claim.as_path())? {
+                Some(Filling::Running {
+                    pid,
+                }) => {
+                    notices.push(kept_stage_a_live_command_is_filling_words(
+                        container.as_path(),
+                        pid,
+                    ));
+                    continue;
+                }
+                Some(Filling::Unjudged {
+                    reason,
+                }) => {
+                    notices.push(kept_stage_of_an_unjudged_filling_command_words(
+                        container.as_path(),
+                        reason.as_str(),
+                    ));
+                    continue;
+                }
+                None => {}
             }
             let present: bool = still_there(container.as_path())?;
             let record: PathBuf = claim.with_extension(&DESTINATION_SUFFIX[1..]);
@@ -291,7 +355,7 @@ pub fn reap_judged_stages(
             // cannot account for; settling it is one empty folder and a few identity checks, never a copy, so every
             // command may do it wherever it runs. A stage name that is already clear is settled here too.
             if of_an_add
-                && !journaled.contains(&container)
+                && !a_journal_names(common_dir, container.as_path())?
                 && crate::worktree_copy_swapped_add_settlement::settle_before_the_stage_proof(
                     claim.as_path(),
                     container.as_path(),
@@ -300,15 +364,23 @@ pub fn reap_judged_stages(
             {
                 continue;
             }
-            if present && !journaled.contains(&container) {
+            if present && !a_journal_names(common_dir, container.as_path())? {
                 if of_an_add {
                     // Both proofs, or nothing is removed: the record of the object the creation made names the object
                     // standing there, and that object holds nothing the record cannot account for.
                     match provenance_of(claim.as_path(), container.as_path())? {
-                        Provenance::Proved => {
-                            remove_stage(container.as_path())?;
-                            notices.push(removed_stage_words(container.as_path()));
-                        }
+                        Provenance::Proved => match remove_stage(container.as_path()) {
+                            Ok(()) => {
+                                notices.push(removed_stage_words(container.as_path()));
+                            }
+                            Err(error) => {
+                                notices.push(kept_stage_that_could_not_be_removed_words(
+                                    container.as_path(),
+                                    error.0.as_str(),
+                                ));
+                                stage_stays = true;
+                            }
+                        },
                         Provenance::Gone => {}
                         Provenance::Unproved(reason) => {
                             notices.push(kept_stage_words(container.as_path(), reason.as_str()));
@@ -322,12 +394,40 @@ pub fn reap_judged_stages(
                                 pid,
                                 why,
                             } => {
-                                remove_stage(container.as_path())?;
-                                notices.push(removed_stage_of_a_gone_maker_words(
-                                    container.as_path(),
-                                    pid,
-                                    why.as_str(),
-                                ));
+                                // The name is the wrapper's own private folder or nothing there is removed: a link, a
+                                // folder of another account, or a path that is not its own canonical path is kept and the
+                                // person reads what stands there.
+                                match assert_private_path(container.as_path(), Role::PrivateStage) {
+                                    Ok(()) => {}
+                                    // Another command removed it in between, so there is nothing to answer for.
+                                    Err(_gone) if !still_there(container.as_path())? => {}
+                                    Err(error) => {
+                                        notices.push(kept_stage_whose_name_is_not_its_own_words(
+                                            container.as_path(),
+                                            error.0.as_str(),
+                                        ));
+                                        // The claim stays, because it is what names the folder the next command reports.
+                                        continue;
+                                    }
+                                }
+                                // A folder the filesystem refuses to give up is kept and named, as the release before
+                                // this one kept it, rather than ending the command at the first such stage.
+                                match remove_stage(container.as_path()) {
+                                    Ok(()) => {
+                                        notices.push(removed_stage_of_a_gone_maker_words(
+                                            container.as_path(),
+                                            pid,
+                                            why.as_str(),
+                                        ));
+                                    }
+                                    Err(error) => {
+                                        notices.push(kept_stage_that_could_not_be_removed_words(
+                                            container.as_path(),
+                                            error.0.as_str(),
+                                        ));
+                                        stage_stays = true;
+                                    }
+                                }
                             }
                             MakerStanding::Running {
                                 pid,
@@ -355,10 +455,18 @@ pub fn reap_judged_stages(
                     // A copy's stage is a private directory this wrapper made; one another command removed in between is
                     // nobody's failure.
                     match assert_private_path(container.as_path(), Role::PrivateStage) {
-                        Ok(()) => {
-                            remove_stage(container.as_path())?;
-                            notices.push(removed_copy_stage_words(container.as_path()));
-                        }
+                        Ok(()) => match remove_stage(container.as_path()) {
+                            Ok(()) => {
+                                notices.push(removed_copy_stage_words(container.as_path()));
+                            }
+                            Err(error) => {
+                                notices.push(kept_stage_that_could_not_be_removed_words(
+                                    container.as_path(),
+                                    error.0.as_str(),
+                                ));
+                                stage_stays = true;
+                            }
+                        },
                         Err(_) if !still_there(container.as_path())? => {}
                         Err(error) => return Err(error),
                     }
@@ -401,3 +509,10 @@ pub fn reap_judged_stages(
     );
     return Ok(notices);
 }
+
+/// Controls of the reaping against a command still filling a stage,
+/// against what stands at a stage's name,
+/// and against a record whose claim cannot be looked up.
+#[cfg(test)]
+#[path = "worktree_copy_stage_reaping_of_a_filled_stage_tests.rs"]
+mod tests;

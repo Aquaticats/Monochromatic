@@ -14,11 +14,16 @@
 //!  and the entries the wrapper wrote from one a person added after the wrapper died.
 //! Only a stage whose record proves both is removed by the reaping
 //! (`worktree_copy_stage_claim_reaping.rs`);
-//! a stage whose record is absent,
-//! damaged,
-//! or does not match is
+//! a record that is there and damaged,
+//! names another container,
+//! or names no object and no source is
 //!  left alone and reported,
 //! which is the conservative answer for a folder that holds a copy of a checkout's ignored state.
+//! An absent record decides nothing by itself:
+//! it is also the state of a stage a plain copy fills,
+//! and there the record of the process that made the stage decides it
+//! (`worktree_copy_stage_maker_standing.rs`),
+//! so only a maker proved gone lets that folder go and every other answer keeps it.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -286,9 +291,8 @@ pub fn read_made(claim: &Path) -> Option<MadeObject> {
 /// the record is published whole by one rename,
 /// a kill leaves the page cache
 ///  intact,
-/// and a machine crash that loses it only makes a later command report the folder instead of removing
-///  it,
-/// which is the safe direction;
+/// and a machine crash that loses it leaves the record of the process that made the stage to decide the folder,
+/// which keeps it unless that process is proved gone;
 /// a flush on the ladder's path is what the swap of a subvolume makes a
 ///  commit of the whole filesystem,
 /// which waits behind every other writer's data.
@@ -422,8 +426,7 @@ fn made_record_path(
 /// Why:
 ///   A record is only worth keeping while the claim beside it stands,
 /// so a release removes it first:
-/// a command killed after
-///  that leaves a claim whose stage it must report,
+/// a command killed after that leaves a claim whose stage the next pass decides by the record of its maker,
 /// never a record nothing names.
 ///
 /// In TS you'd write (pseudocode):

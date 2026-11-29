@@ -101,8 +101,12 @@ pub(crate) fn remove_records_nothing_claims(root: &Path) -> Result<bool, Worktre
         else {
             continue;
         };
-        if !root.join(format!("{identifier}.stage")).exists() {
-            unclaimed.push(path);
+        // A claim is absent only when the filesystem says it is not there: a lookup this account may not make proves
+        // nothing about the claim, and a record that protects one is never removed on a failure.
+        match std::fs::symlink_metadata(root.join(format!("{identifier}.stage"))) {
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => unclaimed.push(path),
+            Ok(_) => {}
+            Err(_unreadable) => {}
         }
     }
     let mut removed: bool = false;

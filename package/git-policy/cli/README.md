@@ -7407,23 +7407,35 @@ A stage a plain copy fills has no record of an object its creation made,
 and the process that took its name decides it instead:
 the `.maker` record names that process by its number,
 its start,
-its boot and its PID namespace,
-a process of a boot that has ended is gone,
-one of another PID namespace is never taken for dead,
-and only a process proved gone lets the folder go.
+its boot,
+its PID namespace and its machine,
+in the spelling and the order every holder of this wrapper is named in,
+so one rule judges a stage's maker as it judges a lock's holder.
+A process of another boot of this machine is gone,
+and one of another PID namespace,
+of another machine,
+or of a boot this command cannot place on its own machine is never taken for dead.
+A claim whose own token names no PID namespace is not placed on this command's either,
+and the stage stays with the reason.
 That is what removes a stage whose add was killed long ago:
 not the passing of time but the proof that nothing of that add runs.
 The line that says so names the process,
 and anything put into the folder while that process ran goes with it,
 so copy out of a stage whatever you want to keep.
+A stage a live command is filling is never removed,
+whoever the claim's owner line names:
+the first command run in a worktree whose add was interrupted finishes the copy that add owed,
+and it stages into that dead add's own stage name under a `.taking` marker of its own in the common Git directory.
+While that marker's process runs the stage is kept and named,
+and a marker whose command died holds nothing,
+so a stage of a fill that was itself killed becomes removable again.
 A directory whose maker still runs,
 whose identity this command cannot compare,
+whose name does not hold a private directory of this account at its own canonical path,
 or whose `.maker` record a kill cut short,
 stays and is named with the reason and with the command that removes it.
-Deleting one of those by hand never waits for the repository to fall quiet:
-only the command that claimed the stage writes there or reads it,
-so the condition is that the process the line names is gone,
-never that no `git` command runs.
+A stage that cannot be removed is kept and named the same way,
+and the rest of that pass goes on.
 A stage a pending journal names is not one of those,
 because the next command resumes that copy from it,
 and its journal settles it without a person.
@@ -7433,11 +7445,20 @@ which it removes and fills again,
 from a directory another program put at that name,
 which it names and never removes.
 A directory holding nothing but that record,
-or the part of it a kill inside its write left,
+and the part of it a kill inside its write left,
 is a stage of that copy too,
 because no ignored file of the source is there yet.
-Delete a `.cli-git-worktree-copy-*` directory by hand whenever the process the line for it names is not running,
-and never wait for the repository to be quiet first.
+Removing a `.cli-git-worktree-copy-*` directory by hand is safe when two things hold:
+no line of a command says it is filling that stage,
+and no command of this repository is finishing a copy into the worktree it was made for.
+The wrapper makes every directory of a stage writable before it removes one and does not touch its files,
+so a plain `rm -r` can fail on a read-only directory a copy installed:
+make the directories writable first,
+with `chmod -R u+w --` on the quoted path the line names,
+and remove it then,
+or use `btrfs subvolume delete` on the quoted path when the line says it is a snapshot.
+A stage whose line says it stands because its name does not hold a private directory of this account is not one of these:
+nothing about it is the wrapper's to remove.
 Each file the copy installs reaches its destination name only when it holds the source's bytes and permission bits.
 It is filled in a file the filesystem has given no name,
 or in a `.monochromatic-git-policy-cli-partial-*` file of its own where the filesystem has none,
