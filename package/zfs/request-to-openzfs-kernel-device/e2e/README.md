@@ -252,7 +252,11 @@ The create now runs under a bound of its own,
 300 s and three times the slowest create this repository recorded:
 88,129 ms on `ovh` for a `b3-8-flex` machine
 ([`gb-i2-inside-lock-steps.txt`](../../../../doc/planning/mvm-guest-memory-held-for-a-rounds-life-evidence/gb-i2-inside-lock-steps.txt)),
-then 83,028 ms, 81,493 ms, 75 s, 68 s, 64,016 ms,
+then 83,028 ms,
+81,493 ms,
+75 s,
+68 s,
+64,016 ms,
 and 9,825 ms on `libvirt`.
 What it rests on,
 and what a bound half as long and twice as long would have done on those creates,
