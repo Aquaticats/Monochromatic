@@ -6476,7 +6476,7 @@ and the removal's command path asks the same reversal at its stop points through
   and refuses where the plan's head is `gone` or a destroy outcome cannot be attributed,
   leaving every record as it stands.
 
-#### The forced arm, built and reachable from no command
+#### The forced arm, reached by two forces and making no ending
 
 Design:
 `doc/planning/cli-git-zfs-forced-removal-holders-ended-and-caller-spared-design.md`;
@@ -6590,11 +6590,11 @@ A kind the evidence does not show keeps the ending the decision of 2026-11-22 gi
 and its row says that no round shows that ending and names the arm still owed:
 a task of another account and a unit's task take the pinned signal through the root handler,
 and this release runs neither,
-because no command reaches this folder.
+because the arm this build answers with makes no ending.
 The receipt's seven refusal words name what stopped the act.
 No sentence of this release offers `--force` as a way to end a holder,
-the removal a person's command runs ends no holder whatever force count it carries,
-and the only callers of this folder are its own controls and its guest arms.
+and the removal a person's command runs ends no holder,
+because the arm this build answers with makes no ending.
 What a force count does pass is the force section of this heading's own list.
 
 The arm's table has one caller of its own,
@@ -6603,14 +6603,26 @@ which names each holder's kind by the account its task runs as,
 asks the table what that kind owes,
 and answers with the sentence naming every holder,
 its kind and the ending that kind still owes.
-It makes no ending,
-and no command reaches it:
-the removal's own folder may not use this one,
-because this one already uses the removal's folder for its plan's shapes,
+A person's command reaches it,
+and only at two forces:
+the removal's own folder may not use the forced folder,
+because the forced folder already uses the removal's folder for its plan's shapes,
 so the crate's folder-uses rule holds the two folders in one loop it tolerates,
 and that rule lets a round remove a use and never add one.
-Wiring the count to this door waits on untangling that loop,
-which no round has done.
+The executable therefore builds the arm itself and threads it down every frame of the removal's command path,
+and the seam it travels by lives in `foundation`
+(`src/native/foundation/the_holders_a_forced_removal_hands_over.rs`),
+which every one of those frames already names.
+The removal's fresh all-namespace scan before each destroy is where the count reaches it:
+at two forces the scan's holders are handed to the arm,
+and at one force or none the removal stops at those holders as it always did.
+The arm this build has then answers with the sentence and makes no ending,
+so a two-force removal of a held clone stops there,
+with every holder,
+its kind and what that kind owes named,
+and nothing ended and nothing destroyed.
+The endings themselves are the rounds still owed,
+and the guest arms are what shows the act against a real pool.
 
 #### The settling command
 

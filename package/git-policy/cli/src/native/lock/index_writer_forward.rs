@@ -234,7 +234,10 @@ pub(crate) enum BeforeTheSecondPass {
 /// ```ts
 /// async function forwardToRealGit({ args, gitPath, identity }): Promise<void>;
 /// ```
-pub(crate) fn run_coordinated_forward(typed: &CoordinatedForward) -> BeforeTheSecondPass {
+pub(crate) fn run_coordinated_forward(
+    typed: &CoordinatedForward,
+    forced_arm: &dyn crate::foundation::the_holders_a_forced_removal_hands_over::TheHoldersAForceEnds,
+) -> BeforeTheSecondPass {
     // The context runs the location query with the same overlay as the command.
     let context: GitContext = GitContext {
         real_git: typed.real_git.clone(),
@@ -256,6 +259,7 @@ pub(crate) fn run_coordinated_forward(typed: &CoordinatedForward) -> BeforeTheSe
                 typed.arguments.as_slice(),
                 typed.overlay.as_slice(),
                 Some(facts),
+                forced_arm,
             )));
         }
         Err(reason) => {
@@ -378,6 +382,7 @@ pub(crate) fn run_coordinated_forward(typed: &CoordinatedForward) -> BeforeTheSe
             forward.arguments.as_slice(),
             forward.overlay.as_slice(),
             forward.copy.as_ref(),
+            forced_arm,
         )
     };
     let finished: CoordinatedRun = from_forwarded(outcome);

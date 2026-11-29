@@ -22,7 +22,6 @@
 //! const head = destroyTheHead({ plan, folder, probe, device });
 //! ```
 
-use crate::worktree_clone_removal_proof_and_plan::fresh_holder_scan::the_holder_lines;
 use crate::worktree_clone_removal_proof_and_plan::loss_names::NamesToBeLost;
 use crate::worktree_clone_removal_proof_and_plan::plan_names_and_states::{
     the_names_destroyed,
@@ -38,6 +37,7 @@ use crate::worktree_clone_removal_proof_and_plan::removal_destruction::{
     record_the_answer,
     refuse_a_marked_or_replaced_origin,
 };
+use crate::worktree_clone_removal_proof_and_plan::removal_forced_acts::ForcedActs;
 use crate::worktree_clone_removal_proof_and_plan::removal_head_destroy::{
     HeadDestroyRequest,
     HeadDestroyed,
@@ -101,8 +101,7 @@ pub(super) fn the_head_present_path(
     }
     // What force did is read before the plan moves out of the value, because the report prints it and the records' end
     //  removes the plan file a forced run went past.
-    let forced: crate::worktree_clone_removal_proof_and_plan::removal_forced_acts::ForcedActs =
-        entered.forced.clone();
+    let mut forced: ForcedActs = entered.forced.clone();
     let mut plan: DestructionPlan = entered.plan;
     let plan_path: PathBuf = entered.plan_path;
     let pool: String = entered.pool;
@@ -138,6 +137,7 @@ pub(super) fn the_head_present_path(
         pool.as_str(),
         &mut requests,
         &mut residual,
+        &mut forced,
     )?;
     let after_the_batch: Vec<
         crate::worktree_clone_removal_proof_and_plan::removal_inventory::LiveObject,
@@ -162,6 +162,7 @@ pub(super) fn the_head_present_path(
             pool.as_str(),
             &mut requests,
             &mut residual,
+            &mut forced,
         )?;
         let after_the_amendment: Vec<
             crate::worktree_clone_removal_proof_and_plan::removal_inventory::LiveObject,
@@ -175,7 +176,13 @@ pub(super) fn the_head_present_path(
             names: the_states_of(&plan, remaining.as_slice()),
         });
     }
-    residual = residual.max(refuse_the_holders(input, &plan)?);
+    residual = residual.max(
+        crate::worktree_clone_removal_proof_and_plan::removal_completion_holder_scan::refuse_the_holders(
+            input,
+            &plan,
+            &mut forced,
+        )?,
+    );
     refuse_a_marked_or_replaced_origin(input.check, &planned, &plan)?;
     let head: HeadDestroyed = destroy_the_head(&mut HeadDestroyRequest {
         plan: &mut plan,
@@ -261,7 +268,7 @@ pub(super) fn the_head_present_path(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// sendTheRemaining(input, folder, plan, planned, planPath, requests, residual);
+/// sendTheRemaining(input, folder, plan, planned, planPath, requests, residual, forced);
 /// ```
 fn send_the_remaining(
     input: &RemovalCompletion<'_>,
@@ -272,6 +279,7 @@ fn send_the_remaining(
     pool: &str,
     requests: &mut Vec<BatchOutcome>,
     residual: &mut usize,
+    forced: &mut ForcedActs,
 ) -> Result<(), RemovalStop> {
     let live: Vec<crate::worktree_clone_removal_proof_and_plan::removal_inventory::LiveObject> =
         the_live_snapshots(input, plan)?;
@@ -296,7 +304,11 @@ fn send_the_remaining(
         },
     )?;
     for chunk in requested.chunks() {
-        *residual = (*residual).max(refuse_the_holders(input, plan)?);
+        *residual = (*residual).max(
+            crate::worktree_clone_removal_proof_and_plan::removal_completion_holder_scan::refuse_the_holders(
+                input, plan, forced,
+            )?,
+        );
         refuse_a_marked_or_replaced_origin(input.check, planned, plan)?;
         let answer: RequestResult =
             send_request(input.snapshots, the_pool.as_str(), chunk.as_slice()).map_err(
@@ -348,49 +360,4 @@ pub(super) fn publish_the_plan(
             said: refusal.message(folder.path()),
         }),
     };
-}
-
-/// What:
-///  One fresh all-namespace scan before one destroy,
-///  which refuses the holders it sees and reports the reads it could not finish.
-/// Why:
-///  A holder the scan sees blocks destruction even when the slot is clear,
-///  and an incomplete read is the residual the destroy-anyway decision accepts,
-///  so the two answers travel apart.
-///
-/// # Throws
-/// Holders the scan named.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const unfinished = refuseTheHolders(input, plan);
-/// ```
-fn refuse_the_holders(
-    input: &RemovalCompletion<'_>,
-    plan: &DestructionPlan,
-) -> Result<usize, RemovalStop> {
-    let scan = input
-        .holders
-        .holders_of(plan.facts.clone_dataset.as_str(), plan.facts.clone_guid)?;
-    let lines: Vec<String> = the_holder_lines(&scan);
-    if !lines.is_empty() {
-        // The scan before a delete is the design's own stop point: a holder the scan sees stops the destruction and a
-        //  removal without a forced arm puts the clone back rather than going on.
-        let the: TheStopTheRemovalTakes<'_> = TheStopTheRemovalTakes {
-            cancelling: input.cancelling,
-            common_dir: input.entry.common_dir,
-            slot: input.entry.slot,
-            plan: Some(plan),
-            holders: lines.as_slice(),
-            stop: crate::worktree_clone_removal_proof_and_plan::the_self_cancelling_seam::TheStopPoint::ByAScanBeforeADelete,
-        };
-        if let Some(stopped) = cancelled_at(&the) {
-            return Err(stopped);
-        }
-        return Err(RemovalStop::HoldersSeeTheClone {
-            holders: lines,
-            incomplete: scan.incomplete.len(),
-        });
-    }
-    return Ok(scan.incomplete.len());
 }

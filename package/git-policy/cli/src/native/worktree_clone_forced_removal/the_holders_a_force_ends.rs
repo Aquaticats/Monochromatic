@@ -1,24 +1,24 @@
 //! What:
-//!  The caller this arm's table has never had:
-//!  the holders a removal's scan names,
-//!  the kind this build names each of them by,
+//!  The arm this build answers a two-force removal with:
+//!  the kind it names each holder the arm is handed by,
 //!  the ending the table gives that kind,
-//!  and the sentence this build answers while it makes no ending.
+//!  and the sentence it answers while it makes no ending.
 //! Why:
 //!  The design's second round is to hand the force count to the forced arm,
-//!  and that round is blocked here:
-//!  the removal's own folder may not use this one,
-//!  because this one already uses the removal's folder for its plan's shapes,
+//!  and the removal's own folder may not use this one:
+//!  this one already uses the removal's folder for its plan's shapes,
 //!  so the crate's `rust/folder-uses-links` rule holds the two in one loop it
 //!  tolerates and allows a round to remove a use and never add one.
-//!  What is built here is the door such a removal would reach:
+//!  The seam's shapes therefore live in `foundation`,
+//!  which every frame between the crate root and the removal's completion already names
+//!  (`foundation/the_holders_a_forced_removal_hands_over.rs`),
+//!  and the value is threaded down from the crate root that builds this arm.
+//!  What is built here is the arm such a removal is answered by:
 //!  it is asked once per scan that saw a holder,
 //!  it asks `ending_of` for every kind it can name,
 //!  and it says what that answer is.
-//!  No command reaches it,
-//!  and the round's report names the two ways the wiring can land:
-//!  untangle that loop first,
-//!  or thread the arm through the frames above the removal's folder.
+//!  No command reaches it yet,
+//!  and the round that threads the seam down is the one that makes one reach it.
 //!  It ends nothing:
 //!  the mechanism that ends a holder of each kind is what the rounds after this one build,
 //!  and the sentence says so rather than promising an end this build does not make.
@@ -39,6 +39,12 @@
 //! const made = arm.endTheHolders({ slot, dataset, holders });   // throws a refusal this build makes no ending under
 //! ```
 
+use crate::foundation::the_holders_a_forced_removal_hands_over::{
+    AHolderItCannotEnd,
+    TheEndingsItMade,
+    TheHoldersAForceAsksAbout,
+    TheHoldersAForceEnds,
+};
 use crate::worktree_clone_forced_removal::holder_endings::{
     HolderKind,
     KindEvidence,
@@ -50,135 +56,13 @@ use crate::worktree_clone_forced_removal::process_session_record::{
 };
 use crate::worktree_clone_forced_removal::the_refusal_sentences::the_holders_no_ending_was_made_for;
 use std::os::unix::fs::MetadataExt as _;
-use std::path::{
-    Path,
-    PathBuf,
-};
+use std::path::Path;
 
 /// The root the record and the account of one holder's task are read under.
 /// Why:
 ///  A person's machine answers a control's question from the same place a removal reads it,
 ///  and the constant names that one place rather than repeating the literal.
 const THE_PROC_ROOT: &str = "/proc";
-
-/// What:
-///  One holder the removal's own scan named,
-///  as the scan wrote it and as the kernel names its task.
-/// Why:
-///  The removal has the scan's lines and the task's number,
-///  and the arm has the reads that tell a kind,
-///  so the two facts travel together and neither side re-reads the other's.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type AHolderTheScanNamed = { at: string; task: PathBuf };
-/// ```
-pub struct AHolderTheScanNamed {
-    /// The scan's own line about it:
-    /// the namespace,
-    /// and where that namespace holds the clone.
-    pub at: String,
-    /// The live task whose mount table of the namespace the scan read.
-    pub task: PathBuf,
-}
-
-/// What:
-///  Everything one two-force removal tells the arm about the holders it met.
-/// Why:
-///  The slot and the dataset are what the sentence names,
-///  and the holders are what the table is asked about,
-///  so one value carries the whole question and a caller cannot hand a sentence one clone and the table another.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type TheHoldersAForceAsksAbout = { slot; dataset; holders };
-/// ```
-pub struct TheHoldersAForceAsksAbout<'a> {
-    /// The slot the removal is about.
-    pub slot: &'a str,
-    /// The clone's dataset name,
-    /// as the plan holds it.
-    pub dataset: &'a str,
-    /// One entry per holder namespace the scan found.
-    pub holders: &'a [AHolderTheScanNamed],
-}
-
-/// What:
-///  What the arm did,
-///  in the lines the report prints.
-/// Why:
-///  A removal that ended something says so in its report,
-///  and a removal that ended nothing answers with no line,
-///  so the two are told apart by the value rather than by a caller's guess.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type TheEndingsItMade = { lines: string[] };
-/// ```
-#[derive(Clone, Debug, Default, Eq, PartialEq)]
-pub struct TheEndingsItMade {
-    /// One line per act the arm made,
-    /// in the order it made them.
-    pub lines: Vec<String>,
-}
-
-impl TheEndingsItMade {
-    /// Nothing was ended,
-    /// which is every holder the arm met and no longer found.
-    ///
-    /// Why:
-    ///  A holder's task can go between the scan and this read,
-    ///  and a table asked about a task that has gone would name an ending that ends nothing.
-    pub(crate) fn nothing() -> TheEndingsItMade {
-        return TheEndingsItMade::default();
-    }
-}
-
-/// What:
-///  Why the arm made no ending,
-///  in the sentence the person reads.
-/// Why:
-///  A removal stops on this and prints it,
-///  and the sentence is built here because it names the table's own answer,
-///  which only this folder reads.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// class AHolderItCannotEnd { constructor(readonly said: string) {} }
-/// ```
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub struct AHolderItCannotEnd {
-    /// The whole sentence,
-    /// naming every holder,
-    /// the kind each was named by,
-    /// the ending the table gives it and what this build did.
-    pub said: String,
-}
-
-/// What:
-///  What the removal asks when two forces reach the forced arm.
-/// Why:
-///  The removal's order and the arm's own act are one seam,
-///  so a control answers it with a spy and a host control proves the count arrives without ending anything,
-///  while a real run answers with this build's arm.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// interface TheHoldersAForceEnds { endTheHolders(request): TheEndingsItMade; }
-/// ```
-pub trait TheHoldersAForceEnds {
-    /// End the holders a two-force removal met,
-    /// or say why this build made no ending.
-    ///
-    /// # Throws
-    /// A holder whose kind this build cannot name,
-    /// or a table with no ending for the kind it named,
-    /// each carried as the sentence a person reads.
-    fn end_the_holders(
-        &self,
-        request: &TheHoldersAForceAsksAbout<'_>,
-    ) -> Result<TheEndingsItMade, AHolderItCannotEnd>;
-}
 
 /// What:
 ///  The arm this build has:

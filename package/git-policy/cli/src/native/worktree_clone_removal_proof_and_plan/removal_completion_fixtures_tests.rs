@@ -25,6 +25,12 @@ use crate::clone_holder_scan::held_mounts::HeldMount;
 use crate::clone_holder_scan::holder_scan::HolderScan;
 use crate::clone_holder_scan::incomplete_reads::IncompleteRead;
 use crate::clone_holder_scan::namespace_holder::NamespaceHolder;
+use crate::foundation::the_holders_a_forced_removal_hands_over::{
+    AHolderItCannotEnd,
+    TheEndingsItMade,
+    TheHoldersAForceAsksAbout,
+    TheHoldersAForceEnds,
+};
 use crate::worktree_clone_binding_record::binding_inventory::EntryKind;
 use crate::worktree_clone_binding_record::registration_home::home_folder;
 use crate::worktree_clone_mount_handler::sweep_dataset_reader::{
@@ -593,6 +599,40 @@ pub fn complete_with(
     force: crate::worktree_clone_removal_proof_and_plan::removal_force::RemovalForce,
 ) -> Result<crate::worktree_clone_removal_proof_and_plan::removal_report::TheRemovalDone, RemovalStop>
 {
+    return complete_with_the_arm(
+        the,
+        moment,
+        staging,
+        unmount,
+        force,
+        &crate::testing::an_arm_that_ends_nothing::TheArmThatEndsNothing,
+    );
+}
+
+/// What:
+///  The same call over the arm a control answers.
+/// Why:
+///  A control whose subject is what two forces hand the forced arm replaces it with a spy,
+///  so the count's path is what is proved without any ending being made,
+///  and every other control reaches the do-nothing arm through the call above.
+///
+/// # Throws
+/// The stop the removal takes,
+/// or the arm's own refusal carried as one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const done = completeTheRemoval(theCompletion({...}, staging, unmount, force, arm));
+/// ```
+pub fn complete_with_the_arm(
+    the: &TheCompletion<'_>,
+    moment: &str,
+    staging: &dyn RemovalStagingFolder,
+    unmount: &dyn crate::worktree_clone_removal_proof_and_plan::unmount_request::RemovalUnmount,
+    force: crate::worktree_clone_removal_proof_and_plan::removal_force::RemovalForce,
+    arm: &dyn TheHoldersAForceEnds,
+) -> Result<crate::worktree_clone_removal_proof_and_plan::removal_report::TheRemovalDone, RemovalStop>
+{
     let recorded = the.fixture.recorded();
     let at: RemovalEntry<'_> = RemovalEntry {
         common_dir: the.fixture.common(),
@@ -614,10 +654,127 @@ pub fn complete_with(
         budget: the.budget,
         now: moment,
         force,
+        forced_arm: arm,
     };
     return crate::worktree_clone_removal_proof_and_plan::removal_completion::complete_the_removal(
         &input,
     );
+}
+
+/// One holder a spy arm was handed:
+///  the scan's line and the task the scan read the namespace through.
+/// Why:
+///  A control asserts what the removal told the arm rather than what the arm read,
+///  so the scan's own two facts travel into the spy unchanged.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type AHoldersAnswer = { at: string; task: string };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct AHoldersAnswer {
+    /// The scan's own line about the holder.
+    pub at: String,
+    /// The live task the scan read that namespace through.
+    pub task: PathBuf,
+}
+
+/// What:
+///  One request a spy arm kept,
+///  owned so the control can read it after the removal returned.
+/// Why:
+///  The seam borrows the text it is handed,
+///  and a control asserts on it once the removal has finished.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type TheHoldersAForceAsksAboutOwned = { slot: string; dataset: string; holders: AHoldersAnswer[] };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct TheHoldersAForceAsksAboutOwned {
+    /// The slot the removal was about.
+    pub slot: String,
+    /// The clone's dataset name.
+    pub dataset: String,
+    /// The holders the scan named.
+    pub holders: Vec<AHoldersAnswer>,
+}
+
+/// What:
+///  The arm a control answers,
+///  keeping every holder the removal handed it.
+/// Why:
+///  The removal's count is what a control proves reaches the forced arm,
+///  and a spy shows that without a signal,
+///  a unit stopped or a mount changed,
+///  which no control on this machine may reach.
+///  It answers nothing ended unless a control plants a refusal,
+///  so the removal goes on over the scripted pool and the control reads the
+///  rest of the run as it does for any other seam.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const arm = ScriptedForcedArm.endingNothing(); arm.timesAsked();
+/// ```
+pub struct ScriptedForcedArm {
+    /// Every request the removal handed it,
+    /// in order.
+    pub requests: std::cell::RefCell<Vec<TheHoldersAForceAsksAboutOwned>>,
+    /// The refusal every call answers,
+    /// when a control plants one.
+    pub refuses: Option<String>,
+}
+
+impl ScriptedForcedArm {
+    /// An arm that answers every holder with no ending,
+    /// so the removal goes on.
+    pub fn ending_nothing() -> ScriptedForcedArm {
+        return ScriptedForcedArm {
+            requests: std::cell::RefCell::new(Vec::new()),
+            refuses: None,
+        };
+    }
+
+    /// An arm that refuses with one sentence.
+    pub fn refusing(said: String) -> ScriptedForcedArm {
+        return ScriptedForcedArm {
+            requests: std::cell::RefCell::new(Vec::new()),
+            refuses: Some(said),
+        };
+    }
+
+    /// How many times the removal asked it.
+    pub fn times_asked(&self) -> usize {
+        return self.requests.borrow().len();
+    }
+}
+
+impl TheHoldersAForceEnds for ScriptedForcedArm {
+    fn end_the_holders(
+        &self,
+        request: &TheHoldersAForceAsksAbout<'_>,
+    ) -> Result<TheEndingsItMade, AHolderItCannotEnd> {
+        let mut kept: Vec<AHoldersAnswer> = Vec::with_capacity(request.holders.len());
+        for holder in request.holders {
+            kept.push(AHoldersAnswer {
+                at: holder.at.clone(),
+                task: holder.task.clone(),
+            });
+        }
+        self.requests
+            .borrow_mut()
+            .push(TheHoldersAForceAsksAboutOwned {
+                slot: String::from(request.slot),
+                dataset: String::from(request.dataset),
+                holders: kept,
+            });
+        return match &self.refuses {
+            Some(said) => Err(AHolderItCannotEnd {
+                said: said.clone(),
+            }),
+            None => Ok(TheEndingsItMade::nothing()),
+        };
+    }
 }
 
 /// What:

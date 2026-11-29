@@ -434,10 +434,11 @@ pub(crate) fn stacking_step(
     state: StackingState,
     answered: Option<i32>,
     stderr: &mut dyn Write,
+    forced_arm: &dyn crate::foundation::the_holders_a_forced_removal_hands_over::TheHoldersAForceEnds,
 ) -> StackingStep {
     return match state {
         StackingState::TheCommandItself(forward) => {
-            let ending: PushOutcome = the_push_itself(&forward);
+            let ending: PushOutcome = the_push_itself(&forward, forced_arm);
             match ending {
                 PushOutcome::Ended(code) => StackingStep::Done(code),
                 PushOutcome::Failed {

@@ -111,7 +111,7 @@ fn a_terminal_that_refuses_the_line_still_lets_the_removal_run() {
 /// What:
 ///  The live line says that the removal runs,
 ///  that Git does not,
-///  that it ends no holder,
+///  what this command's force count does with a holder,
 ///  how many forces this command carried,
 ///  and where a person reads what that count passes,
 ///  and the refused line says the pool is the caller's own answer and removes nothing.
@@ -124,6 +124,9 @@ fn a_terminal_that_refuses_the_line_still_lets_the_removal_run() {
 ///  and issue 6673 records a refusal that stands under two forces,
 ///  so the line names that passage instead of promising a pass itself,
 ///  and this control refuses the promise `2154b865e2` removed.
+///  The sentence about holders is the count's own:
+///  two forces hand a holder to the forced arm and a smaller count does not,
+///  which is what this build does and what the record's force passage states.
 #[test]
 fn each_arm_says_what_it_promises() {
     let target: &Path = Path::new("/repo/.claude/worktrees/fix-flaky-test");
@@ -136,11 +139,34 @@ fn each_arm_says_what_it_promises() {
     for said in [
         "runs here: a whole managed clone is bound to this slot",
         "Git does not run",
-        "This removal ends no holder",
+        "Two forces hand what holds the clone to the forced arm",
+        "this build's arm makes no ending",
         "`2` force(s) were counted in the words",
         "which refusals this release's count passes and which issues still stand open against the rest",
     ] {
         assert!(live.contains(said), "the live line says {said}: {live}");
+    }
+    // What: a command carrying one force is told the smaller count ends no holder.
+    // Why:  the line is the only place a person reads what the count they typed does with a holder.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(theOpeningLine({ forces: 1 })).toContain('fewer than two forces were given');
+    // ```
+    let one_force: String = the_opening_line(&TheRemovalsOpeningLine {
+        target,
+        plan: None,
+        forces: 1,
+        arm: TheOpeningLinesArm::Live,
+    });
+    for said in [
+        "This removal ends no holder, because fewer than two forces were given",
+        "`1` force(s) were counted in the words",
+    ] {
+        assert!(
+            one_force.contains(said),
+            "the live line at one force says {said}: {one_force}"
+        );
     }
     assert!(
         !live.contains("where two pass every refusal the removal has"),

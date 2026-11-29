@@ -9,6 +9,7 @@
 //!  the two devices,
 //!  the holder scan,
 //!  the settle,
+//!  the forced arm,
 //!  the byte budget and the moment.
 //! Why:
 //!  A control answers each seam without a pool,
@@ -23,9 +24,10 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! type Completion = { entry; reads; unmount; clock; check; probe; snapshots; head; holders; settle; budget; now; force };
+//! type Completion = { entry; reads; unmount; clock; check; probe; snapshots; head; holders; settle; budget; now; force; forcedArm };
 //! ```
 
+use crate::foundation::the_holders_a_forced_removal_hands_over::TheHoldersAForceEnds;
 use crate::worktree_clone_mount_handler::sweep_dataset_reader::DatasetReader;
 use crate::worktree_clone_removal_proof_and_plan::fresh_holder_scan::FreshHolderScan;
 use crate::worktree_clone_removal_proof_and_plan::removal_clock::RemovalClock;
@@ -88,4 +90,7 @@ pub struct RemovalCompletion<'a> {
     /// How many forces the command carried,
     /// which decides the refusals this run passes.
     pub force: RemovalForce,
+    /// The arm two forces hand the holders a fresh scan saw,
+    /// which is the same seam in a release and in a control.
+    pub forced_arm: &'a dyn TheHoldersAForceEnds,
 }

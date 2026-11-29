@@ -18,21 +18,26 @@
 //!  `doc/planning/cli-git-zfs-forced-removal-holders-ended-and-caller-spared-design.md`,
 //!  accepted with its V10 answer "Stop that unit" by
 //!  `doc/decision/cli-git-zfs-step-17-forced-and-cancelled-removal-designs-accepted.md`.
-//!  Nothing in this folder ends a holder,
-//!  and no command reaches it:
+//!  Nothing in this folder ends a holder:
 //!  its table has one caller of its own
 //!  (`the_holders_a_force_ends.rs`),
 //!  which asks it what each holder's kind owes and makes no ending.
-//!  The removal's command path cannot reach that caller yet:
-//!  the removal's own folder may not use this one,
+//!  A person's command reaches that caller,
+//!  because the crate root builds the arm and threads it down every frame of the removal's own command path,
+//!  and the seam's shapes live in `foundation`
+//!  (`foundation/the_holders_a_forced_removal_hands_over.rs`):
+//!  the removal's folder may not use this one,
 //!  because this one already uses the removal's folder for its plan's shapes,
 //!  and the crate's folder-uses rule tolerates that loop,
 //!  and lets a round remove a use and never add one.
+//!  Two forces are the count that reaches the arm,
+//!  one force and none never do,
+//!  and the arm this build has makes no ending:
+//!  so a person's two-force command stops at its sentence,
+//!  naming every holder the scan saw and what that kind owes.
 //!  No sentence of a release offers `--force`,
 //!  the endings themselves are what the rounds still owed build,
 //!  and the guest arms are what shows the act against a real pool.
-//!  A person's two-force command ends no holder,
-//!  so the count and the door are this round's whole finding.
 //!  The cancelled removal and the `cancel-worktree-removal` command are the sibling design's and not built
 //!  here.
 //!  Every ending this folder would make is gated twice:
@@ -162,9 +167,8 @@
 //!   the sentences a forced removal prints,
 //!   other than the service-manager one.
 //! - `the_holders_a_force_ends.rs`:
-//!   the table's one caller:
-//!   the holders a removal's scan names,
-//!   the kind this build names each by,
+//!   the arm this build answers a two-force removal with:
+//!   the kind this build names each holder by,
 //!   the table's answer for that kind,
 //!   and the sentence this build answers while it makes no ending.
 //!
@@ -510,16 +514,9 @@ pub use the_copy_taken_out_of_a_namespace::{
     Ready,
     WayOut,
 };
-/// The table's one caller,
-/// which a two-force removal's holders would be handed to.
-pub use the_holders_a_force_ends::{
-    AHolderItCannotEnd,
-    AHolderTheScanNamed,
-    TheEndingsItMade,
-    TheForcedArmThisBuildHas,
-    TheHoldersAForceAsksAbout,
-    TheHoldersAForceEnds,
-};
+/// The arm this build answers a two-force removal with,
+/// whose table names each holder's kind and what that kind owes.
+pub use the_holders_a_force_ends::TheForcedArmThisBuildHas;
 /// The kernel's mount table as the act reads it.
 pub use the_mount_table_the_act_reads::{
     row_of,
