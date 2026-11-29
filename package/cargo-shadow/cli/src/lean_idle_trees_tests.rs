@@ -1195,3 +1195,69 @@ fn a_tree_whose_read_the_deadline_stopped_is_kept_and_the_file_is_named() {
         "the same file read whole names its gone source as a lead: {read:?}"
     );
 }
+
+/// Low 1 of the alpha.22 read:
+/// a profile directory with no Cargo lock file cannot be locked,
+/// so every real pass skipped the tree it belongs to,
+/// and a dry run listed it as one it would remove.
+/// The two runs now say the same sentence about the same directory,
+/// and the control is a tree whose profile directories all hold a lock file,
+/// which both runs judge.
+#[test]
+fn a_dry_run_skips_a_tree_whose_profile_directory_has_no_lock_file_as_a_real_pass_does() {
+    let root = scratch();
+    let gone: PathBuf = root.path().join("gone");
+    for (index, lockless) in [true, false].iter().enumerate() {
+        let base: PathBuf = root.path().join(format!("base-{index}"));
+        let tree: PathBuf = make_tree(&base, "ab/00000000000061", None);
+        if *lockless {
+            // A directory Cargo writes inside a profile directory, above a profile directory that has its lock:
+            // the walk stops at the first one it finds, and this one cannot be locked.
+            let marked: PathBuf = tree.join("pkg").join("foo-0.1.0");
+            fs::create_dir_all(marked.join("deps")).expect("the marker");
+            fs::remove_file(tree.join("debug").join(BUILD_LOCK)).expect("the lock file goes");
+        }
+        // Past the period a tree nothing identifies waits, so only the lock file stands between it and a removal.
+        age_everything(&tree, NOW - (UNIDENTIFIED_IDLE + 2 * DAY));
+        let (dry, dry_log) = collect_reporting(&base, &[], true);
+        let (real, real_log) = collect_reporting(&base, &[], false);
+        if *lockless {
+            let dry_verdict: TreeVerdict = verdict_of(&dry.outcomes, &tree);
+            let real_verdict: TreeVerdict = verdict_of(&real.outcomes, &tree);
+            let TreeVerdict::Skip(dry_why) = dry_verdict else {
+                panic!("a dry run does not list a tree it would not remove: {dry_verdict:?}");
+            };
+            let TreeVerdict::Skip(real_why) = real_verdict else {
+                panic!("a real pass skips it: {real_verdict:?}");
+            };
+            assert_eq!(
+                dry_why, real_why,
+                "the two runs say the same sentence about the same directory"
+            );
+            assert!(
+                dry_why.contains("no Cargo lock file"),
+                "the sentence says why: {dry_why}"
+            );
+            assert!(tree.exists(), "nothing removed it");
+        } else {
+            assert!(
+                matches!(verdict_of(&dry.outcomes, &tree), TreeVerdict::Removed { .. }),
+                "the control: with every lock file there a dry run judges the tree: {:?}",
+                dry.outcomes
+            );
+            assert!(
+                matches!(verdict_of(&real.outcomes, &tree), TreeVerdict::Removed { .. }),
+                "and a real pass removes it: {:?} {:?}",
+                real.outcomes,
+                real_log
+            );
+            assert!(!tree.exists());
+        }
+        assert!(
+            dry_log.iter().all(|line| {
+                return !line.starts_with("would remove tree ");
+            }) || !*lockless,
+            "{dry_log:?}"
+        );
+    }
+}

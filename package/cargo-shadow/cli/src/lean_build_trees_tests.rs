@@ -1732,3 +1732,25 @@ fn close(
 ) {
     fs::set_permissions(path, fs::Permissions::from_mode(mode)).expect("mode");
 }
+
+/// Low 1 of the alpha.22 read:
+/// the marker list has five names and the comment beside it said four,
+/// so `examples` was the one no control held.
+/// A directory holding only `examples` is a profile directory,
+/// and the control is a directory holding none of the five, which is not.
+#[test]
+fn a_directory_holding_only_examples_is_a_profile_directory() {
+    let root = scratch();
+    let base: PathBuf = root.path().join("base");
+    let tree: PathBuf = make_tree(&base, "ab/00000000000005", None);
+    let marked: PathBuf = tree.join("package").join("foo-0.1.0");
+    fs::create_dir_all(marked.join("examples")).expect("the marker");
+    let plain: PathBuf = tree.join("notes");
+    fs::create_dir_all(plain.join("something")).expect("a directory that is no profile");
+    let profiles: Vec<PathBuf> = crate::lean_build_trees::profile_dirs_of(&tree);
+    assert!(
+        profiles.contains(&marked),
+        "`examples` is one of the directories Cargo writes inside a profile directory: {profiles:?}"
+    );
+    assert!(!profiles.contains(&plain), "{profiles:?}");
+}

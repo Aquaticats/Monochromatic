@@ -1970,6 +1970,17 @@ recorded in the log line of every removal:
   a busy lock,
   a waiter queued in `/proc/locks`,
   a file system that cannot lock and a directory with no lock file all skip it.
+  A profile directory is a directory holding one of those lock files or one of the five directories Cargo writes inside one
+  (`build`,
+  `deps`,
+  `incremental`,
+  `.fingerprint`,
+  `examples`),
+  and the walk stops at the first one it finds;
+  one with no lock file cannot be locked,
+  so its tree is skipped whatever its age,
+  and a dry run says the same sentence about the same directory
+  (Low 1 of the second-pass read of `0.1.5-alpha.22`).
 - A scan of `/proc` finds no process whose working directory,
   program,
   open file or mapped file lies under the entry.

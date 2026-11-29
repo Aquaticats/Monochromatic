@@ -45,6 +45,7 @@ use crate::lean_build_trees::{
     Tree,
     Workspace,
     last_activity,
+    profile_without_a_lock_file,
     workspace_of,
 };
 /// The environment the guards read.
@@ -366,6 +367,26 @@ pub fn collect_idle_trees(
             } if missing(source)
         ) && !toolchain_retired;
         if dry_run {
+            // What: a dry run answers a tree whose profile directory holds no Cargo lock file exactly as a real pass does.
+            // Why: a dry run took no lock, so it listed the tree as one it would remove, and every real pass skipped it
+            // (Low 1 of the alpha.22 read).
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const lockless = profileWithoutALockFile(tree.path);
+            // if (lockless !== undefined) { outcomes.push({ tree, verdict: { skip: `${lockless}: ${NO_LOCK_FILE}` } }); continue; }
+            // ```
+            if let Some(lockless) = profile_without_a_lock_file(&tree.path) {
+                collection.outcomes.push(TreeOutcome {
+                    tree: tree.path.clone(),
+                    verdict: TreeVerdict::Skip(format!(
+                        "{}: {}",
+                        lockless.display(),
+                        crate::lean_guard::NO_LOCK_FILE
+                    )),
+                });
+                continue;
+            }
             let bytes: u64 = tree_bytes(&tree.path, deadline, allocated_bytes_of).bytes;
             emit(
                 log,

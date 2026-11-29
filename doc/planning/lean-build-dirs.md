@@ -1323,12 +1323,19 @@ because a base reached through a link is one directory with two names,
 and a build output named by the other spelling was read as a workspace source
 (Low 1 of the alpha.21 read).
 
-A profile directory is found by a Cargo lock file or by one of the four directories Cargo writes inside one.
-One with no lock file is still locked,
-scanned and timed like any other,
-and nothing proves it quiescent,
-so its tree is kept and the line says why
+A profile directory is a directory that holds a Cargo lock file or one of the five directories Cargo writes inside one
+(`build`, `deps`, `incremental`, `.fingerprint` and `examples`),
+and the walk stops at the first one it finds,
+so a marker directory above a locked profile directory hides that one,
+which keeps the tree rather than removing it.
+One with no lock file cannot be locked at all:
+it is timed and scanned like any other,
+nothing proves it quiescent,
+and its tree is skipped with a line that names the directory and says so
 (Low 4 of the alpha.21 read).
+A dry run says the same sentence about the same directory
+(Low 1 of the alpha.22 read,
+where a dry run listed such a tree as one it would remove while every real pass skipped it).
 
 State `s9` of the alpha.20 read reached the same defect by deleting the origin's file rather than the tree,
 and its own fixture put the origin outside the build base,

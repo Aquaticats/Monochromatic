@@ -309,8 +309,9 @@ pub fn list_trees(base: &Path) -> Vec<Tree> {
 /// A profile directory is found by its lock file, and one whose lock file is not there was invisible to the lock, to the idle figure
 /// and to the process scan, so a build writing into it could be removed
 /// (Low 4 of the alpha.21 read).
-/// `deps`, `build`, `incremental` and `.fingerprint` are the four directories `cargo` makes in a profile directory and in nothing
-/// above one, so their presence is what a profile directory is even when its lock file is not there.
+/// `build`, `deps`, `incremental`, `.fingerprint` and `examples` are the five directories `cargo` makes in a profile directory and in
+/// nothing above one, so their presence is what a profile directory is even when its lock file is not there
+/// (Low 1 of the alpha.22 read, where this said four and left `examples` without a control).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -331,7 +332,8 @@ fn holds_a_profile_marker(directory: &Path) -> bool {
 /// Why:
 /// They are what the locks are taken on and where idleness is read.
 /// A directory with no lock file is still a profile directory, and the guard answers that it cannot be shown quiescent
-/// (`LockOutcome::NoLockFile`), so the tree is kept rather than removed under a running build.
+/// (`LockOutcome::NoLockFile`), so the tree is kept rather than removed under a running build,
+/// and a dry run says the same sentence (`profile_without_a_lock_file`).
 /// The walk stops at a profile directory and never enters its working directories.
 ///
 /// In TS you'd write (pseudocode):
@@ -404,6 +406,25 @@ pub fn profile_dirs_read(tree: &Path) -> Result<Vec<PathBuf>, NotRead> {
     }
     found.sort();
     return Ok(found);
+}
+
+/// What:
+/// `pub fn profile_without_a_lock_file(tree: &Path) -> Option<PathBuf>` is a profile directory of the tree that holds no Cargo lock
+/// file,
+/// and nothing when every one of them does.
+/// Why:
+/// Such a directory cannot be locked, so no real pass removes the tree it belongs to,
+/// and a dry run that listed the tree as one it would remove disagreed with every real pass
+/// (Low 1 of the alpha.22 read).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export const profileWithoutALockFile = (tree: string): string | undefined => profileDirsOf(tree).find((profile) => !hasALockFile(profile));
+/// ```
+pub fn profile_without_a_lock_file(tree: &Path) -> Option<PathBuf> {
+    return profile_dirs_of(tree)
+        .into_iter()
+        .find(|profile| return !has_a_lock_file(profile));
 }
 
 /// What:
