@@ -147,6 +147,9 @@ export function runtimeMaxSecondsOf({ wallSeconds, }: { readonly wallSeconds: nu
 /**
  Builds the command that starts one run's unit.
 
+ `--expand-environment=no` keeps the manager from reading a `${NAME}`, a whole `$NAME` or a `$$` in a run folder,
+ a session path or any other value, so the driver receives the paths it was given (`doc/troubleshooting/systemd-run-expands-dollar-brace-in-the-command-it-is-given.md`).
+
  @param request - what the unit holds and runs
 
  @returns the program and its arguments, each kept whole
@@ -167,6 +170,7 @@ export function unitCommandOf(request: UnitCommandRequest,): {
       '--wait',
       `--unit=${unitNameOfGiven({ name: request.runName, },)}`,
       '--collect',
+      '--expand-environment=no',
       `--property=RuntimeMaxSec=${String(runtimeMaxSecondsOf({ wallSeconds: request.wallSeconds, },),)}`,
       `--property=MemoryMax=${request.memory}`,
       `--property=CPUQuota=${String(request.cpuPercent,)}%`,

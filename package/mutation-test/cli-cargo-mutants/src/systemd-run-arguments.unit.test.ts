@@ -6,6 +6,7 @@ import {
 
 import {
   maximumUnitIoWeight,
+  shellProgram,
   unitIoWeight,
 } from './constants.ts';
 import { buildSystemdRunArguments } from './systemd-run-arguments.ts';
@@ -41,6 +42,7 @@ await describe({
               '--user',
               '--unit=u',
               '--collect',
+              '--expand-environment=no',
               '--property=MemoryMax=12G',
               '--property=CPUQuota=500%',
               '--property=TasksMax=256',
@@ -94,6 +96,26 @@ await describe({
             expect(built.at(-1)).toBe(body);
           },
         }),
+        // The three forms `systemd-run` reads as a grammar of its own, each a whole argument of the command a unit runs.
+        ...['${NAME}', '$NAME', '$$',].map(function mapForm(form,) {
+          return it({
+            name: `hands the whole argument ${form} to the unit unchanged, with the expansion switched off in front of it`,
+            fn: async () => {
+              const built = buildSystemdRunArguments({
+                unit: 'u',
+                memoryMax: '1G',
+                cpuQuota: '100%',
+                tasksMax: 64,
+                workingDirectory: '/w',
+                environment: [],
+                body: form,
+              });
+              expect(built,).toContain('--expand-environment=no',);
+              expect(built.indexOf('--expand-environment=no',),).toBeLessThan(built.indexOf(shellProgram,),);
+              expect(built.at(-1),).toBe(form,);
+            },
+          },);
+        },),
       ],
     }),
   ],

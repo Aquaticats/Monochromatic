@@ -106,3 +106,33 @@ fn named_memory_and_task_limits_replace_the_defaults() {
 fn fixed_disk_weight_constant_stays_within_the_owner_limit() {
     const { assert!(APP_IO_WEIGHT > 0 && APP_IO_WEIGHT <= OWNER_MAXIMUM_IO_WEIGHT) };
 }
+
+/// The three forms `systemd-run` reads as a grammar of its own,
+/// each one whole argument of the app.
+const GRAMMAR_FORMS: [&str; 3] = ["${NAME}", "$NAME", "$$"];
+
+/// A braced name,
+/// a whole bare name and a double dollar reach the app unchanged,
+/// with the manager's own reading of them switched off in front of the separator.
+#[test]
+fn the_scope_hands_every_argument_to_the_app_unchanged() {
+    let app_arguments: Vec<String> = GRAMMAR_FORMS
+        .iter()
+        .map(|form| return form.to_string())
+        .collect();
+    let cmd = systemd_run_command("/app/music-player", &app_arguments, &isolation(Some(200), Some(20)));
+    let words: Vec<String> = cmd
+        .get_args()
+        .map(|word| return word.to_string_lossy().into_owned())
+        .collect();
+    let switch_at = words
+        .iter()
+        .position(|word| return word == "--expand-environment=no")
+        .expect("the switch that turns the manager's expansion off");
+    let program_at = words
+        .iter()
+        .position(|word| return word == "/app/music-player")
+        .expect("the app behind the separator");
+    assert!(switch_at < program_at, "{words:?}");
+    assert_eq!(words[program_at + 1..], app_arguments[..], "{words:?}");
+}

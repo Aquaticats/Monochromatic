@@ -16,7 +16,10 @@
 //!  `--manifest-path`,
 //! and `<subcommand>.stdout`,
 //! `.stderr` and `.status` answer for every other package.
-//!  Every call appends one line to `calls.log`.
+//!  Every call appends one line to `calls.log` beside the program it was started through,
+//!  so a program linked into a subdirectory of its scenario keeps a record of its own there
+//!  (`closure_stub_support.rs`,
+//! `calls_beside`).
 //!  The same program answers `rustup show active-toolchain` in the controls of the driver check,
 //!  and it answers that call only when `RUSTUP_AUTO_INSTALL` is `0`:
 //!  rustup 1.28.1 and later install the toolchain a directory's file names when that variable is not `0`,

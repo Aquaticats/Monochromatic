@@ -138,21 +138,19 @@ pub(super) fn diverged(
 }
 
 /// A byte-for-byte copy of a repository,
-/// for the clean checkout the oracle merges in.
+/// for the clean checkout the oracle merges in,
+/// made by the one copy every fixture repository takes:
+/// an entry that goes while the copy reads it costs the copy nothing,
+/// which a fixture's own `git maintenance run --auto` makes necessary
+/// (its lock file comes and goes under a copy,
+/// issue 6685).
 pub(super) fn copy_of(
     fixture: &Fixture,
     from: &Path,
     name: &str,
 ) -> PathBuf {
     let to: PathBuf = fixture.root.join(name);
-    let copied = Command::new("cp")
-        .arg("--archive")
-        .arg("--")
-        .arg(from)
-        .arg(&to)
-        .status()
-        .expect("cp starts");
-    assert!(copied.success(), "the copy of {from:?} failed");
+    crate::fixture_repository_copy::copy_a_fixture_repository(from, to.as_path(), None);
     return to;
 }
 
