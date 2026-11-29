@@ -49,6 +49,7 @@ import {
   pushWorktreeSnapshot,
   recipe,
 } from '../bin/mvm-guest-host-command.ts';
+import { guestBackend, } from '../bin/mvm-guest-backend.ts';
 import { pullGuestLog, } from '../bin/mvm-guest-detached-script.ts';
 import { runQuietStepCommand, } from '../bin/mvm-guest-step-command.ts';
 import { runWholeGuestRun, } from '../bin/mvm-guest-whole-run.ts';
@@ -108,8 +109,8 @@ async function clearTheOldLog({
   await runQuietStepCommand({
     program: 'mvm',
     argumentWords: [
-      '--backend',
-      'libvirt',
+      // The backend this run resolved, so the guest whose log is cleared is the one every other step of the run drives.
+      ...guestBackend().mvmArgumentWords,
       'exec',
       chosen.name,
       '--',
