@@ -40,7 +40,8 @@ The decision and its context are recorded in `doc/planning/lfs-readme-image-rend
 - Upload is authorized per machine by a row of the `clients` table:
   git-lfs sends the client id as the HTTP Basic user name and that machine's token as the password,
   and the Worker compares the token's SHA-256 against the row's hash.
-  While the change-over runs, the old shared `LFS_WRITE_TOKEN` secret is accepted as well;
+  While the change-over runs,
+  the old shared `LFS_WRITE_TOKEN` secret is accepted as well;
   it is removed once every pushing machine holds a token of its own.
   See "Per-machine write credentials".
 - Objects live in the `monochromatic-lfs` R2 bucket,
@@ -115,10 +116,15 @@ its measurements and the rebuild procedure are in
 Every machine that pushes holds a token of its own,
 and the Worker learns it from the `clients` table of the same D1 database as the presence index
 (`schema.sql`).
-One row per machine: `id` (the Basic user name),
-`label`, `scope` (`write`; reads stay anonymous),
-`hash` (the SHA-256 hex of the token, never the token),
-`created`, `expires` and `revoked`.
+One row per machine:
+`id` (the Basic user name),
+`label`,
+`scope` (`write`;
+reads stay anonymous),
+`hash` (the SHA-256 hex of the token,
+never the token),
+`created`,
+`expires` and `revoked`.
 Rows are written and revoked by mise tasks that call `wrangler d1 execute`;
 there is no endpoint that writes them.
 
@@ -128,12 +134,20 @@ the row is neither revoked nor past its expiry,
 and its scope is `write`.
 The four checks are independent and a refusal is the same `401` whatever failed;
 the Worker's own log names the check and never carries a password or a secret.
-The comparison visits every code unit of both values, so it cannot be timed for a prefix.
+The comparison visits every code unit of both values,
+so it cannot be timed for a prefix.
 The digest is SHA-256 because a token is 256 bits of platform randomness rather than a human password:
 an offline search for its preimage is infeasible at any digest speed,
 and a deliberately slow key-derivation function would spend the CPU a Workers Free request has.
-The platform's supported digests, and the CPU budget a check runs against,
-are in `doc/troubleshooting/lfs-r2-worker-error-1102.md` and the Worker limits page.
+Cloudflare documents SHA-256 among the digests `crypto.subtle.digest` supports
+(<https://developers.cloudflare.com/workers/runtime-apis/web-crypto/>),
+and the 10 ms of CPU a Workers Free request has,
+with database waits outside that count
+(<https://developers.cloudflare.com/workers/platform/limits/>);
+one check costs the digest alone,
+about a thousandth of that budget,
+measured in "What the per-machine build landed,
+2026-11-29" in `doc/troubleshooting/lfs-credential-in-url.md`.
 
 ```sh
 mise run //package/config/lfs-r2-worker:client:add --label "<what this machine is>"
@@ -141,9 +155,12 @@ mise run //package/config/lfs-r2-worker:clone:credential-helper "<path of the cl
 mise run //package/config/lfs-r2-worker:client:revoke --id "<client id>"
 ```
 
-`client:add` prints the client id and the private file, and never the token;
+`client:add` prints the client id and the private file,
+and never the token;
 `client:revoke` timestamps the row so the token stops authorizing writes on its next request.
-The operator procedure, and the order the shared secret goes away in, is `doc/runbook/lfs-r2-worker.md`.
+The operator procedure,
+and the order the shared secret goes away in,
+is `doc/runbook/lfs-r2-worker.md`.
 
 ## README images
 
@@ -189,10 +206,13 @@ mise run //package/config/lfs-r2-worker:secret:remove
 ```
 
 `index:schema` is idempotent and creates whichever table the database lacks:
-`present`, the presence index,
-and `clients`, the per-machine write credentials.
+`present`,
+the presence index,
+and `clients`,
+the per-machine write credentials.
 `secret:remove` deletes the shared secret and asks wrangler for confirmation;
-removing it is the last step of the change-over, once every pushing machine holds a token of its own.
+removing it is the last step of the change-over,
+once every pushing machine holds a token of its own.
 
 `wrangler secret put` stores an **empty** secret without complaint when its stdin delivers no value.
 `authorized()` refuses an absent or blank `LFS_WRITE_TOKEN` as that way in,
@@ -214,11 +234,12 @@ The R2 bucket is created once with `cf r2 buckets create --name monochromatic-lf
 
 A machine that adds images holds a token of its own in a private file of mode 600,
 and only the clones a person names point a credential helper at that file.
-Nothing global is set, and the token never reaches a Git config value, a URL or a command line.
+Nothing global is set,
+and the token never reaches a Git config value,
+a URL or a command line.
 The committed `.lfsconfig` already names the plain Worker URL,
 so no local `lfs.url` is needed.
-`git-lfs` asks `git credential fill` when the Worker answers an upload batch with
-`401` and `LFS-Authenticate: Basic`,
+`git-lfs` asks `git credential fill` when the Worker answers an upload batch with `401` and `LFS-Authenticate: Basic`,
 and the helper named in that clone's own settings answers with the client id and the token.
 
 ```sh
@@ -229,10 +250,11 @@ mise run //package/config/lfs-r2-worker:clone:credential-helper ~/src/Monochroma
 
 `client:add` draws the token,
 writes the row's hash to D1 with `wrangler d1 execute --file`,
-stores the token into `~/.config/monochromatic-lfs/credentials` through
-`git credential approve` on standard input,
+stores the token into `~/.config/monochromatic-lfs/credentials` through `git credential approve` on standard input,
 reads it back with `git credential fill`,
-and prints the client id, the label and the file path, never the token.
+and prints the client id,
+the label and the file path,
+never the token.
 `clone:credential-helper` writes
 
 ```ini
@@ -240,11 +262,14 @@ and prints the client id, the label and the file path, never the token.
 	helper = store --file /home/<you>/.config/monochromatic-lfs/credentials
 ```
 
-into the named clone's own `config`, refuses a path that is no Git repository,
-says which file it wrote, and leaves a second run as it was.
+into the named clone's own `config`,
+refuses a path that is no Git repository,
+says which file it wrote,
+and leaves a second run as it was.
 Reverting is `git config --local --unset-all credential.https://monochromatic-lfs.aquaticat.workers.dev.helper`
 in that clone.
-`doc/runbook/lfs-r2-worker.md` carries the whole procedure, the verification and the rotation.
+`doc/runbook/lfs-r2-worker.md` carries the whole procedure,
+the verification and the rotation.
 The store is the stock `git credential-store` with a file scoped to this host;
 a keyring-backed helper is a drop-in replacement at the same setting.
 

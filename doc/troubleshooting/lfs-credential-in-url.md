@@ -584,6 +584,23 @@ made from `main` at `ba42656a8c`:
   stores the token into the private credential file through `git credential approve` on standard input,
   reads it back with `git credential fill`,
   and prints the client id and never the token.
+- What one check costs:
+  one SHA-256 digest of the presented password,
+  and one D1 query by primary key whose wait Cloudflare does not count as CPU time
+  (`https://developers.cloudflare.com/workers/platform/limits/`,
+  "CPU time",
+  read 2026-11-29).
+  The digest measured 10.17 microseconds per call:
+  `node` (26.13.1) ran 20,000 `crypto.subtle.digest('SHA-256', ...)` calls over a 64-character token
+  in one round on this machine and printed the elapsed time,
+  so one check spends about a thousandth of the 10 ms a Workers Free request has.
+  That is this machine's WebCrypto,
+  not workerd's,
+  and one round is not a rate.
+  SHA-256 is one of the digests the platform documents
+  (`https://developers.cloudflare.com/workers/runtime-apis/web-crypto/`,
+  "Supported algorithms",
+  read 2026-11-29).
 - `clone:credential-helper` writes
   `credential.https://monochromatic-lfs.aquaticat.workers.dev.helper` into the named clone's own settings,
   refuses a path that is no Git repository,
