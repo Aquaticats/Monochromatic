@@ -3183,8 +3183,11 @@ and what each left is in its merge,
 its package's records and the decision record of that day.
 `git log --merges --since='2026-11-29T12:55:00-05:00'` lists the afternoon's 25 merges.
 
-Nine rounds run,
-all started between 17:37 and 18:08 on 2026-11-29:
+Eight rounds run,
+all started between 17:37 and 18:08 on 2026-11-29
+(a ninth,
+on the two `mvm` waits that a failed read ended,
+merged as `cc415896fc` at 18:12 with its report read whole):
 
 - `cargo-shadow-alpha-24-read-a-head-fragment-is-no-lead-an-unregistered-clones-lock-is-a-pin-and-a-dangling-ledger-keeps-its-tree`:
   the second-pass read of `cargo-shadow` `0.1.5-alpha.24` (two High,
@@ -3202,11 +3205,6 @@ all started between 17:37 and 18:08 on 2026-11-29:
   eight Low).
   The night's install of `0.2.7-alpha.27` stands:
   none of this machine's worktrees is locked.
-- `mvm-cli-an-ovhcloud-create-and-a-clone-keep-waiting-when-one-read-of-the-machine-or-the-image-fails`:
-  the two waits the destroy round named,
-  where one failed read deletes a machine or a snapshot.
-  Stand-ins only;
-  it makes no machine.
 - `git-policy-cli-the-gate-images-download-reaches-an-address-that-answers-when-the-names-first-addresses-never-do`:
   the gate image's download tried a name's addresses one after another and met its bound while IPv6 went nowhere.
 - `git-policy-cli-the-forced-acts-pin-control-holds-in-the-gates-container-where-a-test-may-not-mount-proc`:
