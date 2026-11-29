@@ -162,7 +162,8 @@ const LINT_LEVELS: &[(&str, &str)] = &[
         "push/bounded_query_input.rs",
         "#[cfg_attr(not(test),expect(dead_code))]",
     ),
-    // What: the five `dead_code` allows of the forced act's detached child, which no release call reaches yet.
+    // What: the seven `dead_code` allows of the forced act's detached child and the two files it uses, which no
+    //       release call reaches yet.
     // Why:  the removal's order writes the plan that child rereads, and no round of the design's list calls the act
     //       from there, so the round that wires the act deletes these with its first caller.
     //
@@ -180,6 +181,14 @@ const LINT_LEVELS: &[(&str, &str)] = &[
     ),
     (
         "worktree_clone_forced_removal/caller_property.rs",
+        "#[allow(dead_code)]",
+    ),
+    (
+        "worktree_clone_forced_removal/mod.rs",
+        "#[allow(dead_code)]",
+    ),
+    (
+        "worktree_clone_forced_removal/mod.rs",
         "#[allow(dead_code)]",
     ),
     (
