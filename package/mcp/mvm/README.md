@@ -73,7 +73,8 @@ no backend named: every mvm tool call names one with its `backend` argument, one
 
 The advertised schema lists `backend` as required,
 so a client that validates locally refuses such a call too.
-It mirrors the CLI's `--backend` selection, which also has no default.
+It mirrors the CLI's `--backend` selection,
+which also has no default.
  Since
 nothing records which backend a VM lives on,
  pass the same `backend` to
@@ -93,6 +94,18 @@ follow-up tool calls that you used in `create_vm`.
    Tunables:
   `MVM_HCLOUD_SERVER_TYPE`,
    `MVM_HCLOUD_LOCATIONS` (ordered fallback list).
+
+## Tests
+
+The package's own suites never reach a backend.
+`src/tool-handlers.unit.test.ts` replaces the registry entry of every kind the CLI registers with
+one inert stand-in,
+and `src/index.unit.test.ts` names a kind nothing answers to.
+Every kind is replaced rather than only the one the cases name,
+because a handler call that reached a kind left real would be a call into the machine the suite
+runs on:
+on 2026-11-28 a run of these cases from a branch whose resolver still answered a default for an
+unnamed backend started a real libvirt template build on the project's own host.
 
 ## Usage
 

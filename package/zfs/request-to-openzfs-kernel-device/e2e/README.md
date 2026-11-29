@@ -189,7 +189,8 @@ and refuses the run this recipe refuses.
 The owner's answer named this recipe;
 extending it to the command itself was the coordinating session's pick,
 taken with the owner's veto open
-(`src/backend/registry.ts`, `resolveBackendKind`).
+(`src/backend/registry.ts`,
+`resolveBackendKind`).
 
 The module holds what each backend answers for the facts a guest step meets:
 

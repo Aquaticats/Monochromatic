@@ -27,7 +27,9 @@ The owner's answer of 2026-11-28 refused to let a guest start by omission
 and the command follows the same rule as its recipe:
 neither a local guest nor a rented machine starts because a word was left out.
 Commands that ask nothing of a backend keep working without one:
-`mvm --help`, `mvm <subcommand> --help`, and the usage error a malformed command line gets.
+`mvm --help`,
+`mvm <subcommand> --help`,
+and the usage error a malformed command line gets.
 
 This project's own rounds make their guests on `ovh` since 2026-11-28
 (`doc/decision/mvm-gains-an-ovhcloud-backend-billed-by-the-second.md`),
@@ -1653,8 +1655,8 @@ To use an image not in the built-in registry:
    (e.g. `my-custom.qcow2`)
 5. Create VMs from it with `mvm --backend libvirt create --image my-custom dev-01`
 
-A custom template is the local backend's own: a cloud backend boots an image from its
-catalogue instead.
+A custom template is the local backend's own:
+a cloud backend boots an image from its catalogue instead.
 
 mvm uses the custom template as a qcow2 backing file directly,
  skipping the
