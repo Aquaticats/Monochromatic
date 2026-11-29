@@ -342,6 +342,30 @@ await describe({
       },
     },),
 
+    it({
+      name: 'refuses with the ways the calling command names a size, which its own option is part of',
+      fn: async () => {
+        await using _env = await installEnv();
+        using standIn = installStandIn(routed(catalogueRoutes(),),);
+        /**
+         What the refusal threw, for a listing whose caller parses an option named the
+         way the MCP tool names it.
+         */
+        const thrown = await errorFrom({
+          run: () => ovhSizes({
+            location: REGION,
+            overrideFlag: '`server_type`',
+            vcpus: 8,
+          },),
+        },);
+        expect((thrown as Error).message,).toContain('name a size outright with `server_type` or MVM_OVH_FLAVOR',);
+        // A listing reads and writes nothing.
+        expect(standIn.calls.filter(function isWrite(call,) {
+          return call.method !== 'GET';
+        },),).toHaveLength(0,);
+      },
+    },),
+
     //endregion What the listing prints
 
     //region The mark is the create's own size

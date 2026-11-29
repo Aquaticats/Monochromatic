@@ -25,6 +25,16 @@
 //!   and the rule for owners of another one.
 //! - `process_identity.rs`:
 //!   process-birth identities in the incumbent's exact spelling.
+//! - `holder_identity_parts_and_the_readers_own_facts.rs`:
+//!   the parts an owner's identity is spelled in,
+//!   and the boot,
+//!   machine,
+//!   PID namespace and `/proc` agreement a reader compares them with.
+//! - `what_a_reader_makes_of_a_holders_identity.rs`:
+//!   what a reader makes of the holder an identity names:
+//!   gone,
+//!   running,
+//!   or unknown with the one check that decided it.
 //! - `process_start.rs`:
 //!   process start times for lock owners,
 //!   read from `/proc`,
@@ -178,6 +188,16 @@ pub mod pid_namespace;
 
 /// Process-birth identities in the incumbent's exact spelling.
 pub mod process_identity;
+
+/// The parts an owner's identity is spelled in,
+/// and the facts a reader compares them with.
+pub(crate) mod holder_identity_parts_and_the_readers_own_facts;
+
+/// What a reader makes of the holder an identity names:
+/// gone,
+/// running,
+/// or unknown with the one check that decided it.
+pub(crate) mod what_a_reader_makes_of_a_holders_identity;
 
 /// Process start times for lock owners,
 ///  read from `/proc`,

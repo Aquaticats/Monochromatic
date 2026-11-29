@@ -36,7 +36,7 @@ export const createTool: ToolEntry = defineTool({
   name: 'create_vm',
   entry: {
     description:
-      'Creates and starts a new VM on the selected backend. libvirt supports ubuntu (default), fedora, alpine, windows, or a custom template name; hetzner supports ubuntu/debian/fedora/rocky/centos/alma or a literal Hetzner image slug; ovh takes an image shorthand or a catalogue name. Windows libvirt VMs take 15-30 minutes on first creation. `vcpus` and `memory` ask for floors: libvirt gives exactly those, Hetzner takes the smallest server type with at least both, and OVHcloud the cheapest size that fits, or the smallest numbers when no hourly price can be read. A call that writes neither of them is given the default floors of 4 vCPUs and 8 GiB on every backend, and the answer says the floors were the default\'s and what the machine costs. A clone keeps the source size, so `from` cannot be combined with either floor, and `server_type` names a size outright, so it cannot be combined with them either.',
+      'Creates and starts a new VM on the selected backend. libvirt supports ubuntu (default), fedora, alpine, windows, or a custom template name; hetzner supports ubuntu/debian/fedora/rocky/centos/alma or a literal Hetzner image slug; ovh takes an image shorthand or a catalogue name. Windows libvirt VMs take 15-30 minutes on first creation. `vcpus` and `memory` ask for floors: libvirt gives exactly those, Hetzner takes the smallest server type with at least both, and OVHcloud the cheapest size that fits, or the smallest numbers when no hourly price can be read. A call that writes neither of them is given the default floors of 4 vCPUs and 8 GiB on every backend, and the answer says the floors were the default\'s and what the machine costs. A clone keeps the source size, so `from` cannot be combined with either floor and refuses `server_type` too; on a cloud backend a clone\'s size is named by MVM_OVH_FLAVOR or MVM_HCLOUD_SERVER_TYPE. `server_type` names a size outright, so it cannot be combined with either floor.',
     schema: strictArguments({
       name: requiredString(
         'VM name (alphanumeric, hyphens, underscores; hetzner additionally forbids underscores)',
@@ -46,7 +46,7 @@ export const createTool: ToolEntry = defineTool({
         'Image to use (backend-specific): e.g. ubuntu (default), fedora, alpine, windows, or a custom/literal image name',
       ),
       server_type: optionalString(
-        'Hetzner server type (e.g. cx23); defaults to the cheapest non-deprecated type; ignored by the libvirt backend',
+        'Size named outright: a Hetzner server type (e.g. cx23) or an OVHcloud flavor name or id (e.g. b3-8), made exactly as typed. Cannot be combined with vcpus or memory, and refused beside from, because a clone keeps the source size; a clone\'s size is named by MVM_OVH_FLAVOR or MVM_HCLOUD_SERVER_TYPE. Ignored by the libvirt backend',
       ),
       location: optionalString(
         'Hetzner location or comma-separated fallback series (e.g. fsn1,nbg1), or OVHcloud regions (e.g. bhs5); ignored by the libvirt backend',
@@ -110,6 +110,20 @@ export const createTool: ToolEntry = defineTool({
               + 'Drop `from` to create a sized machine, or drop the floors and clone as the source is.',
         },);
       }
+      // A clone boots its source's own disk and keeps its size, so a size named for
+      // it cannot be honoured. Refused before a backend is resolved, naming the two
+      // variables a clone's size can be named by, because this tool's own caller may
+      // select either cloud backend.
+      if ((from !== undefined) && (serverType !== undefined)) {
+        return invalidArgumentsResponse({
+          tag: 'create_vm',
+          text:
+            `\`from\` clones the existing VM "${from}" and a clone keeps the source size, so `
+              + `\`server_type\` cannot be honoured with it: "${serverType}" was named. `
+              + 'A clone\'s size is named by MVM_OVH_FLAVOR on OVHcloud or MVM_HCLOUD_SERVER_TYPE on Hetzner, '
+              + 'so name it there, or drop `server_type` and clone as the source is.',
+        },);
+      }
       try {
         /**
          Backend resolved from the optional `backend` arg, env, or default.
@@ -129,6 +143,7 @@ export const createTool: ToolEntry = defineTool({
             ...(location !== undefined ? { location, } : {}),
             ...(vcpus !== undefined ? { vcpus, } : {}),
             ...(memoryGiB !== undefined ? { memoryGiB, } : {}),
+            overrideFlag: '`server_type`',
           },)).sizeLine;
         }
         else {

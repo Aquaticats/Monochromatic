@@ -202,9 +202,16 @@ pub(crate) fn provenance_of(
 /// and how to remove it,
 /// so a kept folder never waits for something the wrapper will not do.
 ///
+/// What the person may do is said as three facts the code makes true:
+/// every command of the repository reads this name,
+/// the folder's own directories are made writable first and its files need not be,
+/// so a plain `rm -r` can fail on one,
+/// and a command finishing an interrupted add's copy writes there under the dead add's claim,
+/// so the process the line names is not the only one that may be writing.
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// `the stage ${path} was left by an interrupted \`git worktree add\` and was not changed: ${reason}; remove it yourself once nothing needs it (...)`
+/// `the stage ${path} was left by an interrupted \`git worktree add\` and was not changed: ${reason}; when no command is finishing a copy into that worktree, make its directories writable and remove it: chmod and then rm, or btrfs subvolume delete when it is a snapshot`
 /// ```
 pub(crate) fn kept_stage_words(
     container: &Path,
@@ -212,7 +219,7 @@ pub(crate) fn kept_stage_words(
 ) -> String {
     let quoted: String = crate::stale_ref_lock_message::shell_quote(container);
     return format!(
-        "monochromatic-git-policy-cli: the stage {} was left by an interrupted `git worktree add` and was not changed: {reason}; no other `git` command in this repository reads or writes it, so remove it whenever the process that made it is gone: `rm -r -- {quoted}` (or `btrfs subvolume delete -- {quoted}` when it is a snapshot).",
+        "monochromatic-git-policy-cli: the stage {} was left by an interrupted `git worktree add` and was not changed: {reason}; when no `git` command of this repository is finishing a copy into that worktree, make its directories writable and remove it yourself: `chmod -R u+w -- {quoted}` and then `rm -r -- {quoted}`, or `btrfs subvolume delete -- {quoted}` when it is a snapshot.",
         quote(container.to_string_lossy().as_ref())
     );
 }
@@ -270,6 +277,93 @@ pub(crate) fn kept_stage_of_an_unjudged_maker_words(
         container,
         format!("{caused}, and no record of the object its creation made stands beside its claim")
             .as_str(),
+    );
+}
+
+/// What:
+///  The words for a stage a live command is filling,
+///  and for one whose filling command this reaping will not call dead.
+/// Why:
+///   The person reads that the folder is being written now,
+/// by which process,
+/// and that nothing was changed because of it,
+/// and no command to remove it is offered:
+/// what fills it may be a copy of their own that is still going.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// `the stage ${path} was left by an interrupted \`git worktree add\` and was not changed: the command filling it, process ${pid}, still runs.`
+/// ```
+pub(crate) fn kept_stage_a_live_command_is_filling_words(
+    container: &Path,
+    pid: i64,
+) -> String {
+    return format!(
+        "monochromatic-git-policy-cli: the stage {} was left by an interrupted `git worktree add` and was not changed: the command filling it, process {pid}, still runs, so nothing here removes it while that command does.",
+        quote(container.to_string_lossy().as_ref())
+    );
+}
+
+/// The words for a stage whose filling command nothing proves gone,
+/// with the reason the marker could not be judged.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// `… and was not changed: nothing shows whether the command filling it still runs: ${reason}, so nothing here removes it.`
+/// ```
+pub(crate) fn kept_stage_of_an_unjudged_filling_command_words(
+    container: &Path,
+    reason: &str,
+) -> String {
+    return format!(
+        "monochromatic-git-policy-cli: the stage {} was left by an interrupted `git worktree add` and was not changed: nothing shows whether the command filling it still runs: {reason}, so nothing here removes it.",
+        quote(container.to_string_lossy().as_ref())
+    );
+}
+
+/// What:
+///  The words for a stage whose removal the filesystem refused.
+/// Why:
+///   The release before this round kept and named such a folder,
+/// and a refusal is not the command's own failure:
+/// the person reads what stands there,
+/// why it stood,
+/// and the commands that remove it once they can.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// keptStageWords(container, `removing it was refused, so it stands as it was (${cause})`)
+/// ```
+pub(crate) fn kept_stage_that_could_not_be_removed_words(
+    container: &Path,
+    cause: &str,
+) -> String {
+    return kept_stage_words(
+        container,
+        format!("removing it was refused, so it stands as it was ({cause})").as_str(),
+    );
+}
+
+/// What:
+///  The words for a name that does not hold a private stage of this account,
+/// and what the wrapper made of the refusal.
+/// Why:
+///   A link,
+/// a folder of another account and a path that is not its own canonical path are not this wrapper's to remove,
+/// so the person is told what stands there and given no removal command:
+/// the command would act on whatever the name reaches.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// `the stage ${path} was left by an interrupted \`git worktree add\` and was not changed: the name does not hold a private directory of this account at its own canonical path (${cause}), so nothing there is this wrapper's to remove.`
+/// ```
+pub(crate) fn kept_stage_whose_name_is_not_its_own_words(
+    container: &Path,
+    cause: &str,
+) -> String {
+    return format!(
+        "monochromatic-git-policy-cli: the stage {} was left by an interrupted `git worktree add` and was not changed: the name does not hold a private directory of this account at its own canonical path ({cause}), so nothing there is this wrapper's to remove.",
+        quote(container.to_string_lossy().as_ref())
     );
 }
 

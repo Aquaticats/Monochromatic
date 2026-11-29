@@ -230,9 +230,13 @@ fn counted(
 /// The summary is what a person reads first,
 /// and a run that took a row out of the plan read `60 tools in sync` while the package was still on `PATH`;
 /// the count of what is still installed belongs in that line.
-/// Only the installs the tool would remove are counted there:
+/// Only the installs the tool would remove are counted as drift:
 /// a line about an install another program made since is one the tool leaves,
 /// and calling it an install this tool made for a row that left would be false.
+/// An install a known lock still names is counted in a clause of its own,
+/// because `install` leaves it and a person who reads `tools in sync` alone would not know it is there
+/// (the second-pass read of `0.2.7-alpha.25`,
+/// F3).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -287,22 +291,65 @@ fn with_the_leftovers(
     // if (removable.length) clauses.push(`${counted(removable.length, 'install', 'installs')} this tool made for rows that have left`);
     // if (unrecorded.length) clauses.push(`${counted(unrecorded.length, 'program', 'programs')} a manager placed that no record names`);
     // ```
+    // What: one complete clause per kind, each with its own verb, joined into the summary.
+    // Why: the kinds do not share a completion ("still installed" fits a leftover and not an install a lock keeps),
+    //  and a summary that spliced them onto one tail read as a fault in the tool.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const clauses: string[] = [];
+    // if (removals) clauses.push(`${counted(...)} this tool made for a row that has left ... is still installed`);
+    // ...
+    // ```
     let mut clauses: Vec<String> = Vec::new();
     if !preview.removals.is_empty() {
         clauses.push(format!(
-            "{} this tool made for a row that has left or that asks for another install now",
-            counted(preview.removals.len(), "install", "installs")
+            "{} this tool made for a row that has left or that asks for another install now {} still installed",
+            counted(preview.removals.len(), "install", "installs"),
+            if preview.removals.len() == 1 { "is" } else { "are" }
         ));
     }
     if !unrecorded.is_empty() {
         clauses.push(format!(
-            "{} that a manager placed and no record names",
-            counted(unrecorded.len(), "program", "programs")
+            "{} that a manager placed and no record names {} on `PATH`",
+            counted(unrecorded.len(), "program", "programs"),
+            if unrecorded.len() == 1 { "is" } else { "are" }
+        ));
+    }
+    // What: the installs this tool made for a row that has left and `install` will not remove, in a clause of their
+    //  own.
+    // Why: they are named one line each above, and a summary that read `tools in sync` alone left a person
+    //  believing nothing of the sort was installed.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (preview.kept > 0) clauses.push(`${counted(preview.kept, 'install', 'installs')} this tool made for a row that has left stays because a known lock still names it`);
+    // ```
+    if preview.kept > 0 {
+        clauses.push(format!(
+            "{} this tool made for a row that has left {} because a known lock still names {}",
+            counted(preview.kept, "install", "installs"),
+            if preview.kept == 1 { "stays" } else { "stay" },
+            if preview.kept == 1 { "it" } else { "them" }
+        ));
+    }
+    // What: the installs that stay because one of the known locks could not be read, in a clause of their own.
+    // Why: the clause above says a lock names it, and here no lock was read at all, so the two must not share words.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (preview.keptUnread > 0) clauses.push(`${counted(preview.keptUnread, 'install', 'installs')} this tool made for a row that has left stays because a known lock could not be read`);
+    // ```
+    if preview.kept_unread > 0 {
+        clauses.push(format!(
+            "{} this tool made for a row that has left {} because a known lock could not be read",
+            counted(preview.kept_unread, "install", "installs"),
+            if preview.kept_unread == 1 { "stays" } else { "stay" }
         ));
     }
     // What: the report's own summary when nothing counted is still installed.
     // Why: a line about an install this tool leaves is not a count,
-    //  and a summary speaking of "still installed beside the drifted tools" would be about nothing.
+    //  and a summary speaking of installs beside the drifted tools would be about nothing.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -313,20 +360,33 @@ fn with_the_leftovers(
         rebuilt.push('\n');
         return rebuilt;
     }
-    let are: &str = if preview.removals.len() + unrecorded.len() == 1 {
-        "is"
+    // What: whether the sentence says `there is` or `there are`, taken from the first clause's own count.
+    // Why: the joining word follows the first thing named, and a clause's count is what a person hears first.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const first = preview.removals.length || unrecorded.length || preview.kept || preview.keptUnread;
+    // ```
+    let first_count: usize = if !preview.removals.is_empty() {
+        preview.removals.len()
+    } else if !unrecorded.is_empty() {
+        unrecorded.len()
+    } else if preview.kept > 0 {
+        preview.kept
     } else {
-        "are"
+        preview.kept_unread
     };
     if drifted {
         rebuilt.push_str(&format!(
-            "toolchain list: {} {are} still installed beside the tools that drifted from toolchain.lock.json\n",
-            clauses.join(" and ")
+            "toolchain list: {}; beside those, these tools drifted from toolchain.lock.json\n",
+            clauses.join(", and ")
         ));
     } else {
         rebuilt.push_str(&format!(
-            "toolchain list: {total} tools in sync with toolchain.lock.json, but {} {are} still installed; `install` removes what it recorded and names the rest\n",
-            clauses.join(" and ")
+            "toolchain list: {total} tools in sync with toolchain.lock.json, but there {} {}; `install` removes what \
+             it recorded for a row that has left and names the rest\n",
+            if first_count == 1 { "is" } else { "are" },
+            clauses.join(", and ")
         ));
     }
     return rebuilt;

@@ -563,7 +563,7 @@ fn settled_words(swapped: &CompletedSwap) -> String {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// `the stage ${shown} holds the directory Git made for an interrupted \`git worktree add\` and was not changed: ${reason}; remove it yourself once nothing needs it (\`rm -r ${quoted}\`).`
+/// `the stage ${shown} holds the directory Git made for an interrupted \`git worktree add\` and was not changed: ${reason}; make its directories writable and remove it with chmod and then rm.`
 /// ```
 fn stays_words(
     container: &Path,
@@ -571,7 +571,7 @@ fn stays_words(
 ) -> String {
     let quoted: String = shell_quote(container.as_os_str().as_bytes());
     return format!(
-        "monochromatic-git-policy-cli: the stage {} holds the directory Git made for an interrupted `git worktree add` and was not changed: {reason}; remove it yourself once nothing needs it (`rm -r {quoted}`).",
+        "monochromatic-git-policy-cli: the stage {} holds the directory Git made for an interrupted `git worktree add` and was not changed: {reason}; make its directories writable and remove it yourself: `chmod -R u+w -- {quoted}` and then `rm -r -- {quoted}`.",
         quote(container.to_string_lossy().as_ref())
     );
 }

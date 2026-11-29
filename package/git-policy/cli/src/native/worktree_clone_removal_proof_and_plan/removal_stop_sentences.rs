@@ -189,10 +189,13 @@ impl RemovalStop {
                 holders,
                 incomplete,
             } => format!(
-                "a fresh all-namespace scan still sees this clone held, in {} namespace(s):\n{}\n{incomplete} further read(s) could not be completed. Nothing was destroyed for those holders, the plan keeps every line it had, and the clone stays unmounted. Ways forward: release the holders and run the removal again; a scan that sees no holder never proves there is none, and this release's removal ends no holder.",
+                "a fresh all-namespace scan still sees this clone held, in {} namespace(s):\n{}\n{incomplete} further read(s) could not be completed. Nothing was destroyed for those holders, the plan keeps every line it had, and the clone stays unmounted. Ways forward: release the holders and run the removal again; a scan that sees no holder never proves there is none, this removal carried fewer than two forces, and two forces are the count that hands the holders to the forced arm.",
                 holders.len(),
                 holders.join("\n")
             ),
+            RemovalStop::TheForcedArmMadeNoEnding {
+                said,
+            } => String::from(said.as_str()),
             RemovalStop::TheSnapshotsRemain {
                 names,
             } => format!(
@@ -267,7 +270,7 @@ impl RemovalStop {
                 step,
                 said,
             } => format!(
-                "the unmount step `{step}` did not prove the clone absent ({said}), so the removal stops before it records a destruction plan. Nothing was destroyed, every snapshot and bookmark stands, and the clone either stays where the step left it or stands at its slot again. Ways forward: find what holds the clone, release it, and run the removal again; this release's removal ends no holder, and `git worktree remove` offers no way to ask it to."
+                "the unmount step `{step}` did not prove the clone absent ({said}), so the removal stops before it records a destruction plan. Nothing was destroyed, every snapshot and bookmark stands, and the clone either stays where the step left it or stands at its slot again. Ways forward: find what holds the clone, release it, and run the removal again; a removal with one force or none ends no holder, two forces hand the holders to the forced arm, and `git worktree remove` offers no other way to ask it."
             ),
             RemovalStop::TheStagingFolderCouldNotBeMade {
                 step,

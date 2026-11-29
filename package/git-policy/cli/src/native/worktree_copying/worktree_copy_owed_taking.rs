@@ -180,6 +180,104 @@ pub(crate) fn take_the_copy(
 }
 
 /// What:
+///  Which command is filling one stage,
+///  as the markers in the journal root say.
+/// Why:
+///   A marker is the one record of exactly one live command working on one destination,
+/// and its owner is in its own name,
+/// so a reaping that meets a stage under a dead add's claim asks this before it judges anything,
+/// and a live filler keeps the stage whoever the claim names.
+/// A marker whose owner cannot be judged is not read as a dead one's:
+/// what it holds is a folder being written,
+/// so nothing is removed on a guess.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const filling = await theCommandFillingTheStage(root, claim); // undefined | { pid } | { unjudged: reason }
+/// ```
+pub(crate) fn the_command_filling_the_stage(
+    root: &Path,
+    claim: &Path,
+) -> Result<Option<Filling>, WorktreeCopyError> {
+    let Some(stem) = claim.file_stem() else {
+        return Ok(None);
+    };
+    let identifier: String = stem.to_string_lossy().into_owned();
+    for mark in taking_marks_of(root, identifier.as_str())? {
+        // A marker is a file this wrapper wrote, and it is read through the plain reader so a pipe at its name cannot
+        // wait: the same reason the take above reads its own markers that way.
+        let token: Option<String> = match crate::plain_file::read_plain_text(mark.as_path()) {
+            Ok(text) => Some(text.trim().to_string()),
+            Err(_unreadable) => None,
+        };
+        let from_name: Option<CopyOwner> = mark
+            .file_name()
+            .map(|name| return name.to_string_lossy().into_owned())
+            .and_then(|name| return name.strip_suffix(TAKING_SUFFIX).map(str::to_string))
+            .and_then(|mark_stem| {
+                return mark_stem
+                    .rsplit_once('.')
+                    .map(|(_item, owner)| return owner.to_string());
+            })
+            .and_then(|written| return CopyOwner::from_token(written.as_str()));
+        let named: Option<CopyOwner> = token
+            .as_deref()
+            .and_then(CopyOwner::from_token)
+            .or(from_name);
+        // `match` on the owner's standing: a live marker is a live filler, a dead one holds nothing, and a marker whose
+        // owner this command will not judge is kept as one that holds the stage.
+        match token_owner_is_dead(token.as_deref(), mark.as_path()) {
+            Ok(false) => {
+                return Ok(Some(match named {
+                    Some(owner) => Filling::Running {
+                        pid: owner.pid,
+                    },
+                    None => Filling::Unjudged {
+                        reason: String::from(
+                            "a marker of a command whose owner its name does not spell stands in the journal root",
+                        ),
+                    },
+                }));
+            }
+            Ok(true) => {}
+            Err(error) => {
+                return Ok(Some(Filling::Unjudged {
+                    reason: error.0,
+                }));
+            }
+        }
+    }
+    return Ok(None);
+}
+
+/// What:
+///  Which command a stage's own marker says is filling it,
+///  or why this command will not judge that.
+/// Why:
+///   Both answers keep the stage,
+/// and the person reads which of the two it was:
+/// a command that runs now,
+/// or one this command's rules will not call dead.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Filling = { kind: 'running'; pid: number } | { kind: 'unjudged'; reason: string };
+/// ```
+pub(crate) enum Filling {
+    /// A command that runs now is filling the stage.
+    Running {
+        /// The process that holds the marker.
+        pid: i64,
+    },
+    /// Nothing here proves the filler gone,
+    /// in the words the person reads.
+    Unjudged {
+        /// Why the marker's owner could not be judged.
+        reason: String,
+    },
+}
+
+/// What:
 ///  Removes the taking markers of commands that no longer run.
 /// Why:
 ///   A marker holds the copy of one destination back for as long as its owner lives,

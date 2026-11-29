@@ -612,6 +612,61 @@ workers while most of its files wait on processes rather than burn processors.
 This round changes nothing there;
 the choice is the owner's.
 
+## A compaction report that missed its 300 ms bound, seen in the suite on 2026-11-28
+
+One whole-suite run of this package lost one test to a wait that a `300 ms` bound ended,
+and the same file passed three runs alone at a load above that of the run the load was recorded for.
+This section records the measurement and proposes no fix;
+it is unapproved and non-final until the owner says otherwise.
+
+### What was seen
+
+The whole suite ran at `CPUQuota=300%`,
+`TasksMax=3072` and `MemoryMax=20G`,
+started 2026-11-28T22:38:15-05:00,
+and exited 1 after 208.03 s with one failure.
+No load average was recorded for that run.
+
+```text
+[error] [2026-11-29T03:39:17.076Z] [the connection to Pi] [a compaction under way is not silence, so the wait outlives the bound asked for and still takes the answer] [FAIL] (37.0s) AssertionError: expected 'silence' to equal 'answered'  @connection-to-pi.unit.test.ts:432 expect(answer.ending,).toBe('answered',); at fn (file://package/pi-shared/subagent-driver/src/connection-to-pi.unit.test.ts:432:32)
+```
+
+That test sends a prompt with `answerMilliseconds: COMPACTION_BOUND_MILLISECONDS`,
+which is `300 ms`,
+through a stand-in that reports a compaction before it answers.
+The bound stops counting while Pi compacts,
+which is what the test proves;
+a compaction report that reaches the connection after the bound has expired is indistinguishable from silence,
+and that is the ending the test got.
+
+### What was measured either side of it
+
+- The same file run alone three times,
+in a scope capped the same way:
+exit 0 each time,
+including the failing test,
+at load averages `16.94`,
+`20.38` and `22.38`
+(`package/pi-shared/subagent-driver/src/connection-to-pi.unit.test.ts`,
+started 22:42:15,
+22:42:35 and 22:42:58).
+- Two other whole-suite runs of the same tree passed that test:
+the baseline run of 2026-11-28T22:11:13-05:00 and the run of 22:26:42-05:00.
+- A whole-suite run after it,
+started 2026-11-28T22:43:36-05:00 at load average `23.80`,
+exited 0 in 207.17 s with all 241 suite lines passing.
+
+### What this does not prove
+
+The record cannot say which side of the race lost:
+whether the stand-in reported the compaction late,
+whether the report reached the connection late,
+or whether the read of it was descheduled.
+No fix follows,
+and the `300 ms` bound is unchanged.
+Reading the suite as green therefore still depends on the host,
+which is what this document says at its top.
+
 ## Limits of this record
 
 - The failing test name from the original report was never kept,

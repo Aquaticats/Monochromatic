@@ -156,9 +156,13 @@ pub enum RemovalReads<'a> {
 ///  A control hands in a cleanliness of its own,
 ///  so no control reads a person's files.
 ///
+///  The arm arrives here because the crate root builds it and threads it down
+///  every frame a forwarded run passes through,
+///  and only a removal carrying two forces ever asks it anything.
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type TheSlotRemoval = { target, commonDir, force, cleanliness };
+/// type TheSlotRemoval = { target, commonDir, force, cleanliness, forcedArm };
 /// ```
 pub struct TheSlotRemoval<'a> {
     /// The worktree the command names,
@@ -172,6 +176,9 @@ pub struct TheSlotRemoval<'a> {
     /// Git's own reading of the files at the slot,
     /// which a removal without force refuses to take.
     pub cleanliness: &'a dyn TheSlotsCleanliness,
+    /// The arm a removal carrying two forces hands its holders to.
+    pub forced_arm:
+        &'a dyn crate::foundation::the_holders_a_forced_removal_hands_over::TheHoldersAForceEnds,
 }
 
 /// What:
@@ -414,6 +421,7 @@ pub fn the_removal_with(
                         slot.as_str(),
                         crate::worktree_clone_add_route::the_removals_cancelling(),
                         request.force,
+                        request.forced_arm,
                     );
                 },
             });

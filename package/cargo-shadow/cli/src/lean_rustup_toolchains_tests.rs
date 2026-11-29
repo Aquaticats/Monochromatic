@@ -253,23 +253,37 @@ fn a_refused_uninstall_says_the_route_was_refused_and_never_that_the_toolchain_w
 
 #[test]
 fn only_dated_nightlies_are_candidates() {
-    assert_eq!(
-        dated_nightly_name("nightly-2026-11-07-x86_64-unknown-linux-gnu"),
-        Some(String::from("nightly-2026-11-07"))
-    );
-    assert_eq!(
-        dated_nightly_name("nightly-2026-11-07"),
-        Some(String::from("nightly-2026-11-07"))
-    );
-    for other in [
-        "nightly-x86_64-unknown-linux-gnu",
-        "stable-x86_64-unknown-linux-gnu",
-        "1.99.0-x86_64-unknown-linux-gnu",
-        "nightly-2026-1-07-x",
-        "nightly-2026-11-077",
-    ] {
-        assert_eq!(dated_nightly_name(other), None, "{other}");
+    // What: every name of this crate's copy of the list of names lean retires and names it leaves alone.
+    // Why: `package/mpm-shadow/cli` refuses to uninstall a name this function accepts and removes every other
+    //  rustup toolchain with its row, so the two commands have to answer the same way about every name here.
+    //  A copy of this file sits beside that crate's predicate, and a control there reads both copies and fails
+    //  when either changes alone.
+    let text: &str = include_str!("dates_lean_retires.txt");
+    let mut names: usize = 0;
+    for line in text.lines() {
+        if line.is_empty() || line.starts_with('#') {
+            continue;
+        }
+        let (sign, name) = line.split_at(1);
+        names += 1;
+        match sign {
+            // What: the date the toolchain's directory name begins with, which is the name lean returns.
+            // Why: a directory name carries the host triple after the date, and the answer is the channel alone.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // assertEquals(datedNightlyName(name), name.slice(0, 'nightly-'.length + 'YYYY-MM-DD'.length));
+            // ```
+            "+" => assert_eq!(
+                dated_nightly_name(name),
+                Some(name.get(..18).expect("a dated name is long enough").to_string()),
+                "{name} is a dated nightly lean retires"
+            ),
+            "-" => assert_eq!(dated_nightly_name(name), None, "{name} is not"),
+            other => panic!("{other:?} is not a sign this list knows"),
+        }
     }
+    assert!(names > 0, "the list names no toolchain");
 }
 
 #[test]

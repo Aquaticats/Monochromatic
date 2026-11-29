@@ -17,7 +17,7 @@
 //! ```ts
 //! // the-removal.ts
 //! export type Retirement = { removed: string[]; left: string[]; forgotten: string[]; failed: [string, string][] };
-//! export function retireWith(ctx: Context, dryRun: boolean, failedIds: string[] | undefined, extraLocks: string[]): Retirement;
+//! export function retireWith(ctx: Context, dryRun: boolean, thisRun: ThisRun | undefined, extraLocks: string[]): Retirement;
 //! ```
 
 /// Imports the path type the records and a named `--lock` file are held in.
@@ -51,6 +51,7 @@ use super::the_manager_answer::{
 /// Imports the plan the removal works from.
 use super::the_plan::{
     PlannedRemoval,
+    ThisRun,
     plan_the_retirement,
     the_removal_of,
 };
@@ -189,16 +190,16 @@ fn the_bin_removal(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function retireWith(ctx: Context, dryRun: boolean, failedIds: string[] | undefined, extraLocks: string[]): Retirement  // throws
+/// export function retireWith(ctx: Context, dryRun: boolean, thisRun: ThisRun | undefined, extraLocks: string[]): Retirement  // throws
 /// ```
 pub fn retire_with(
     ctx: &Context,
     dry_run: bool,
-    failed_ids: Option<&[String]>,
+    this_run: Option<ThisRun<'_>>,
     extra_locks: &[PathBuf],
 ) -> Result<Retirement, ToolchainError> {
     let held: Vec<HeldRecord> = held_records(ctx)?;
-    let plan = plan_the_retirement(ctx, &held, failed_ids, extra_locks)?;
+    let plan = plan_the_retirement(ctx, &held, this_run, extra_locks)?;
     let mut outcome: Retirement = Retirement {
         left: plan.left,
         forgotten: plan.forgotten,

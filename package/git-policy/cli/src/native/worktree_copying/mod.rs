@@ -310,6 +310,11 @@
 //!   each is moved aside with one line,
 //!   what it named is found again from the records beside it where it can be,
 //!   and the command that met it runs.
+//! - `worktree_copy_stage_claim_reaping_of_a_claim.rs`:
+//!   what one pass does with the stage of one dead claim:
+//!   the fills it keeps,
+//!   the name it looks at before it removes,
+//!   and the records it settles.
 //! - `worktree_copy_stage_claim_reaping.rs`:
 //!   the judging of stage claims and the removal of the stages that interrupted copies left behind.
 //! - `worktree_copy_owed_copy_proofs.rs`:
@@ -556,6 +561,11 @@ pub mod worktree_copy_stage_claim_held_by_a_command;
 /// and the removal of stages an interrupted copy left behind.
 #[cfg(unix)]
 pub mod worktree_copy_stage_claim;
+
+/// What one pass does with the stage of one dead claim,
+/// kept in a file of its own so the judging that calls it stays under the line limit.
+#[cfg(unix)]
+pub(crate) mod worktree_copy_stage_claim_reaping_of_a_claim;
 
 /// The judging of stage claims and the removal of the stages that interrupted copies left behind.
 #[cfg(unix)]

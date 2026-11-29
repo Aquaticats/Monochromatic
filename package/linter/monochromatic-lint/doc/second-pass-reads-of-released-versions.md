@@ -1307,6 +1307,7 @@ in its own capped scope:
 - Whether a group of dead key lines whose edits give one line should name the edit at all.
   The record and the tests say no line is told it reads;
   each line now also names the lines that share its edit and says one of them may be kept.
+
 ## 0.5.2-alpha.26, read on 2026-11-28
 
 The read covered the release commit `af531c6e82`,
@@ -1566,6 +1567,87 @@ The change moves counts of this class down by the breaks whose line ends at a se
 three lines of the read's one sample file,
 and no whole-tree run was made to re-count the tree.
 
+#### The sentence end is read in the prose, and one break asks one question (the second-pass read of 0.5.2-alpha.30's M1, M2 and M3)
+
+Added 2026-11-29.
+A second-pass read of `0.5.2-alpha.30`,
+by a reader of the coordinating session's own vendor and so not an independent review,
+found the two sentences above true only for the shapes they were written on.
+The round of 2026-11-29 fixed what it found in Medium 1,
+Medium 2 and Medium 3.
+
+Medium 2 is that `markdown/semantic-line-breaks` still joined two sentences on a line holding two or more breaks:
+`alpha, beta, end.[^1]` then `Second sentence starts here.` came out as one line,
+which is what the sentence above says it no longer does.
+The words question moved the one forward-only cursor the break-point question read,
+so the second fragment of a line found no text node at its own break point and answered that the line ends at none.
+The fold keeps no cursor now:
+`text_at`,
+`carries_prose` and `last_break_point` each find their first run by binary search,
+so a question asked twice,
+or about an earlier byte than the question before it,
+answers what the first ask answered,
+and the sentence above holds for that shape too.
+
+Medium 1 is that the last break point of a line was taken from the line's raw bytes,
+so one of `. , ; : ? !` inside a footnote label (`.[^fn:1]`),
+a tag's attribute (`.<sup id="fn:1">`),
+a comment or a link's destination hid the sentence end before it.
+`ParagraphProse::last_break_point` answers the last break point the line's own text nodes hold,
+and a code span's own period stays no break point of this rule,
+which the fold's own control on a code span holds.
+
+Medium 3 is that every start tag counted as an element an end tag would close,
+so a void element,
+a start tag the paragraph never answers,
+and text that only looks like a tag (`Option<T>`) all made every later word of the paragraph markup.
+A start tag opens an element only when a later end tag of the same paragraph names it,
+and the void elements are the HTML standard's own list,
+cited where it stands in `markdown_paragraph_prose.rs`.
+
+The read also showed that the words sentence above silences prose:
+`Press the key. <b>Ctrl C copies it</b>`,
+`Done.<span>trailing words here</span>` and `Open the file notes.<code>txt</code>` were all silent,
+where the sentence was written for a marker such as `<sup>1</sup>`.
+This round's pick,
+with the owner's veto open,
+is that a text node standing inside an inline element or a link is markup when it holds no letter and words when it holds one,
+so a marker of digits stays no word and a reader's prose is read.
+Three other readings were built and each was run once over the repository's tracked Markdown and its Rust doc comments
+(7,779 files,
+the paths `doc`,
+`.agents`,
+`package`,
+`package-paused`,
+`.out-of-scope`,
+`package-deprecated`,
+`.github`,
+`.pi`,
+`.config` and the four root Markdown files):
+
+- Every closed element's text is markup,
+which is the release's own reading:
+132,626 findings,
+  and it is the reading that loses the three prose lines above.
+- A named marker list (`sup`,
+`sub` only) is markup:
+132,628 findings,
+  the same finding on every file of that set as the pick,
+  and it costs a list of element names this crate would have to keep,
+  and it silences the words of `<sup>see the note</sup>`.
+- A text node holding no letter is markup wherever it stands:
+132,623 findings,
+  the same two lines added as the pick and five lost,
+  each a break whose remainder is a number or a code-only tail a reader reads
+  (`doc/audit/tech-btf-reader-for-the-zfs-layout-checker-vet-2026-11-20.md:55` is one).
+- The pick adds two findings to the release's set and loses none:
+  `doc/handover/repo-review-2026-10-31.md:3050` and `:3052`,
+  two breaks that a `<name>` start tag the paragraph never closes had silenced.
+
+The records this leaves open are the owner's:
+the pick above waits for a veto,
+and the class's two open questions (`--max-warnings 0` and whether a whole-tree run's output is usable) are untouched.
+
 #### A line that opens a span is the reported kind (the read's L1)
 
 `permitted` read the line's first word before it asked what the line opens,
@@ -1658,10 +1740,21 @@ Each pair of a paragraph's lines walked the whole paragraph's subtree,
 twice:
 once for the text node a break point stands in and once for the words after the break,
 so a paragraph's cost grew with the square of its length.
+The second-pass read of `0.5.2-alpha.30` (its Low 3) found that shape named too widely:
+a plain-text paragraph is one text node,
+so the walk visited one node per pair and no square ever appeared
+(alpha.29 read 0.02 s of CPU on one paragraph of 8,000 plain-text lines with a comma in each,
+and alpha.30 read the same).
+The shape that was costly holds an inline node in many lines,
+which is the paragraph staged below:
+a code span and a comma in every line.
 `markdown_paragraph_prose.rs` folds the paragraph's inline nodes once,
 in source order,
-and one cursor answers every later pair,
 and it is what the sentence-end question reads as well.
+Where this entry said one cursor answers every later pair,
+the round of 2026-11-29 replaced that cursor with a binary search per question,
+because a cursor both questions moved answered the fixer's second fragment with the wrong answer
+(see "The sentence end is read in the prose" above).
 Measured the same way,
 one paragraph of N lines against the same bytes in two-line paragraphs of the same round,
 as CPU seconds:
@@ -1692,6 +1785,43 @@ and they count work and never a clock,
 because a clock would read this machine's load.
 `a_paragraph_of_many_lines_is_folded_once_and_asked_in_one_pass` bounds one subtree walk per paragraph and fails at four times the steps for twice the lines when the scan restarts from the paragraph's first run,
 and `a_fold_that_visits_nothing_fails_the_growth_bound` is its positive control.
+The second-pass read of `0.5.2-alpha.30` (its Low 1) noted that this control counted the words question's steps and not the break-point question's,
+so a break-point question that scanned from the first run passed it.
+The round of 2026-11-29 counts the search's comparisons too:
+with a search that reads every run from the first one the control fails at 6,322 to 25,442 comparisons when the lines double.
+
+#### Outputs the release changed without naming them (the second-pass read of 0.5.2-alpha.30's Low 4)
+
+Added 2026-11-29.
+This entry carries the class's account from `0.5.2-alpha.28` on,
+so what `0.5.2-alpha.30` also changed belongs here.
+The second-pass read of that release found two groups of shapes that went silent in it and that no note of it names,
+each consistent with the boundary rule above rather than a defect:
+
+- `Ask Dr.[^1]` then `Smith about it later today.`;
+`He bought pens, paper, etc.[^1]`;
+  `He waited...[^1]`;
+  and `The value is 3.[^1]` then `14 is the next digits in the same number.`
+  Their footnote-free forms (`Dr.`,
+  `etc.`,
+  `...`,
+  `3.` at a line's end) were already silent in both releases,
+  and the undercount they leave is the one the proposal states for an abbreviation and an ellipsis,
+  which now also covers a footnote after one.
+  `He waited...<sup>1</sup>` was already silent in both.
+- `Read [the docs.](/x/y)` then `in the shell and wait.`,
+and the same with `[^1]` after the link:
+  a period that ends a link's own text at the line's end is a boundary like any line ending in a period.
+  The same shape with an absolute URL (`https://example/x`) stayed reported in `0.5.2-alpha.30`,
+  because the `:` in the URL was the last break point of the line,
+  and the round of 2026-11-29 silences it with the sentence end read in the prose
+  ("The sentence end is read in the prose" above).
+
+Still reported in both releases,
+and unchanged:
+`` Run the command `foo.` `` then `in the shell and wait.`,
+with and without a footnote or a `<sup>` after the span,
+and `3.14` and `notes.txt` in the middle of a line.
 
 ### Where the code and the record disagree about scope, and what this round did
 
@@ -2026,3 +2156,365 @@ and the read found three states read as the wrong one.
   Each is a one-line join on another round's line,
   and the linter reports them as warnings on those lines,
   not on any this round wrote.
+
+## 0.5.2-alpha.31, read on 2026-11-28
+
+The read covered the release `0.5.2-alpha.31` against its previous release `0.5.2-alpha.30`,
+and wrote its text at 2026-11-28T22:59:48-05:00.
+Its counts were no High finding,
+one Medium finding and eight Low findings.
+No round has changed anything for it,
+so every finding under this heading is open.
+What follows is the read's own text,
+lifted 2026-11-28T23:16:29-05:00 by the coordinating session's script from a scratch folder that expires;
+the words are the reader's,
+so "I" in them is the reader.
+
+### Medium 1: a cold git dependency with an absent or stale lock is a skip whose command cannot finish it
+
+Where:
+`src/closure_offline_answer.rs:265` and `:313`.
+
+```rust
+if trimmed.contains(GIT_CHECKOUT_OFFLINE) || trimmed.contains(GIT_LOOKUP_OFFLINE) {
+```
+
+Expected:
+a skip whose command fills the gap,
+as the README says of the git bullet
+(`README.md:524` to `:528`,
+"the same command,
+which fills the git database too")
+and as the capture record says ("A gap a fetch fills",
+`doc/cargo-offline-failure-answers-2026-11-28/README.md:66`).
+
+Found (ran,
+`s03`,
+`s04`,
+`s06`,
+`s11`):
+the record's proof is the one shape where the lock pins the git revision.
+I reproduced that shape and the record holds:
+a lock that pins the rev,
+cold database,
+`cargo fetch --locked` exits 0 and the same probe then exits 0.
+Four other shapes give the same answer line and the same skip,
+and the advised command cannot finish any of them,
+because with `--locked` cargo resolves first and refuses to write the lock:
+
+- the repository's own shape,
+  a rev-pinned git dependency with a tracked lock whose `rev` was bumped in `Cargo.toml`
+  and not in `Cargo.lock` (`s11`).
+  `package/terminal/app/Cargo.toml:74` and `package/ide/app/Cargo.toml:142` pin git revs this way.
+  alpha.30 gave status 2;
+  alpha.31 gives a skip that says `run cargo fetch --locked ... with network access`;
+  that command ends in `error: cannot update the lock file ... because --locked was passed to prevent this`
+  (status 101,
+  run),
+  and `cargo fetch` without `--locked` exits 0.
+- a lock written before the git dependency was added (`s03` G1,
+  G4),
+  same result.
+- no Cargo.lock at all (`s03` G2,
+  `s06`),
+  same result (`cannot create the lock file`).
+- a branch the warm git database lacks,
+  with a manifest the lock does not pin (`s04` G5).
+  This is the only state where the classifier's second phrase,
+  `can't check for updates in offline mode (`,
+  appears
+  (cargo's line reads `failed to lookup reference in preexisting repository, and can't check for updates in offline
+  mode (--offline)`).
+  It exists only for a reference the lock does not pin,
+  so `cargo fetch --locked` can never finish it.
+  The README's description of the git answer ("`you are in the offline mode (--offline)` on its last") does not fit it,
+  and no capture or control holds it.
+
+Effect and rank:
+the status falls from 2 to 0 on states where the lock itself is wrong,
+which `--locked` exists to refuse,
+and the warning's command does not end the warning.
+I weighed the brief's "falls" clause.
+The fall for a cold git source whose lock pins the revision is the release's intended change and is not counted here
+(the skip's command works for it,
+ran).
+For the other shapes,
+every place this repository runs the binary goes through the task `lint:monochromatic-lint`,
+which `depends` on `fetch:rust-dependencies` (`mise.toml:1074` to `:1079`):
+the root `lint` task (`mise.toml:1022`),
+and `.github/workflows/advisory-core.yml:213`,
+`task-run lint:monochromatic-lint -- "${files[@]}"`.
+The other task,
+`format:monochromatic-lint` (`mise.toml:1232`),
+runs `--fix`,
+which skips the closure step.
+There is no git hook (`git config core.hooksPath` is empty;
+no `.githooks`,
+`.husky` or `lefthook.yml`),
+and `rg` found no other use of the binary in `.github/workflows`,
+`monochromatic-git-policy-cli.config.jsonc` or `file-enforcer.config.jsonc`.
+`cargo fetch --locked` exits 101 on a stale lock (ran),
+so the task stops before the linter runs and the fall is not
+seen there.
+A direct run of the binary,
+or a package with no tracked lock (the fetch task visits only tracked locks),
+does see the skip.
+So I rank it Medium:
+a real fall on a reachable shape,
+shadowed in the repository's own checks.
+If the owner runs the binary anywhere without that dependency,
+it is High.
+
+Suggested direction,
+not applied:
+read the lock-refusal phrases (or a lock check) before the git phrases for the skip decision,
+or say in the git skip that the lock must pin the revision,
+and name `cargo fetch` without `--locked` or `cargo update` for the other shapes.
+
+### Low 1: the stale-lockfile message names commands that can move an unrelated pin
+
+Where:
+`src/closure_offline_answer.rs:344`:
+"Update it with `cargo update --offline` in {directory},
+or rewrite it with `cargo generate-lockfile --offline`".
+
+Expected:
+the least change that makes the lock match the manifest.
+Cargo's own `help:` line,
+quoted in the same message,
+says `remove the --locked flag and use --offline instead`,
+which keeps existing pins.
+
+Found (ran,
+`s04` U1,
+`s13`,
+`s13b`):
+a lock pins `libc`,
+the manifest then says `libc = "0.2"` and gains a path dependency.
+From these three runs,
+offline cargo appears to consider only versions whose archive is cached,
+and to fall back to the whole index when none is (inferred from the runs,
+not read in cargo's source).
+So the outcome depends on the cache:
+
+- the pinned version's archive and a newer one's are both cached (`s13b`):
+  `cargo update --offline` and `cargo generate-lockfile --offline` move `libc` from 0.2.189 to 0.2.191,
+  and `cargo metadata --offline` (cargo's remedy) keeps 0.2.189.
+  The next run is warm either way.
+- only the pinned version's archive is cached (`s13`):
+  all three keep the pin and the next run is warm.
+- nothing cached (`s04` U1):
+  the two named commands move the pin from 0.2.100 to 0.2.191 (the newest index entry),
+  and `cargo metadata --offline` keeps 0.2.100 but exits 101 (`failed to download`) after it wrote the lock;
+  both end in a cold skip.
+
+I looked for the state where the named commands leave the next run worse (the brief's High bar) and found none:
+the cost is an unrelated dependency moving to a version already downloaded,
+which a diff of `Cargo.lock` shows.
+The capture record's proof (`stale-lock-metadata-after-update.stderr`) used a fixture with no registry pin,
+so it could
+not show this.
+Why Low:
+advice broader than needed,
+never unworkable.
+
+### Low 2: the git phrases match on any line, so a planted phrase flips verdicts both ways
+
+Where:
+`src/closure_offline_answer.rs:262` to `:268` (scan of every line,
+before any other reading)
+and `:273` to `:277` (lock phrases before cold phrases).
+
+Found (ran,
+`s02`,
+`s07`,
+`s12`).
+No Markdown or TOML file under `package/linter`,
+nor `mise.toml`,
+holds these phrases outside the linter's own README and
+`doc` (`rg`),
+and no `Cargo.toml` under `package` holds `offline mode` (`rg`).
+
+- falls,
+  2 to a skip in alpha.31,
+  with a message that says "cargo names a crate,
+  an archive or a git checkout" about a
+  line that is not cargo's:
+  a folder named `you are in the offline mode (x)` under a lock refusal or an invalid edition or a workspace error;
+  a manifest line `version = not-a-version # you are in the offline mode (--offline)` that cargo quotes;
+  a wrapper line `warning: can't check for updates in offline mode (--offline)` before a manifest error;
+  a package or dependency name holding the phrase (cargo rejects it and the name is in the first error line).
+- rises,
+  0 to 2 in alpha.31:
+  a lock refusal in a folder named `no matching package named x` or `failed to download `x``
+  (alpha.30 read the folder's phrase in cargo's first error line as a cold cache;
+  alpha.31 reads the lock phrase first,
+  which is the right verdict);
+  a coloured answer whose first line is a wrapper line holding a cold phrase
+  (alpha.30 took that first non-empty line,
+  alpha.31 reads cargo's `error` line).
+- unchanged in both releases,
+  and the same defect class:
+  a cold phrase in the first error line of a failure that is not cold
+  (a manifest with `edition = "2099"` in a folder named `no matching package named x`,
+  or a package named so) is a skip.
+
+Why Low:
+each needs a multi-word phrase with spaces and a parenthesis in a path,
+a manifest line or a wrapper line.
+No ordinary checkout of this repository reaches one.
+No control holds that a quoted or wrapper line carrying a phrase stays a failure.
+
+### Low 3: the record says the code names two arms it does not name
+
+`doc/second-pass-reads-of-released-versions.md:1987`:
+"`closure_offline_answer` names what each phrase covers,
+and a typo'd crate name and an unsatisfiable requirement are
+named as the arms they are."
+`rg -i 'typo|mistyped|unsatisf'` over `closure_offline_answer.rs`,
+`closure_cargo.rs`,
+`closure_driver.rs` and `closure_driver_probe.rs` finds nothing.
+Ran (`s06` F1):
+`libc = "=0.0.0"` (no published version) gets the two-cause message,
+which offers a fetch and a
+`cargo update`,
+and `cargo update --offline` fails with the same line (the fetch failed on the network here).
+Ran (`s14` T1):
+`libcc = "1"` in a home whose index holds `libc` prints the same `no matching package named` line as a
+cold registry and gets the skip with `cargo fetch --locked`.
+That a fetch cannot fill a name no index holds is inference;
+the run could not reach a network.
+The message's "either ... or ..." (`closure_offline_answer.rs:308`) has no arm for a wrong manifest.
+
+### Low 4: "cargo's answer does not tell which cause this is" is false for the cache arm
+
+Where:
+`closure_offline_answer.rs:308`,
+`doc/cargo-offline-failure-answers-2026-11-28/README.md:165` ("Nothing in the
+resolution failure does") and `:175` ("the answer prefers neither"),
+`doc/second-pass-reads-of-released-versions.md:1886`.
+
+Found (ran,
+`s03` SI;
+the other arm in `s01` for a directory source and in `s14` R1 for a registry raise with a lock,
+neither of which prints the marker):
+a lock that pins `libc 0.2.191` against an index that lists only up to 0.2.189 prints
+``error: failed to select a version for the requirement `libc = "^0.2"` (locked to 0.2.191)``.
+The `(locked to ...)` text is cargo saying the lock pins a version the index lacks,
+which is the cache arm.
+The raised-requirement capture has no such text.
+The skip is correct and the fetch arm is listed first;
+the message could say which arm it is when the marker is present.
+With the full index restored,
+as a fetch would,
+the same probe gives `failed to download` and a skip that
+`cargo fetch --locked` fills (ran).
+
+### Low 5: message punctuation and attribution
+
+Ran (`s01`,
+`s02`):
+the message of an unreadable answer ends in cargo's last line and `closure_step_package.rs:295` appends
+`. The result is incomplete`,
+so a lock refusal ends `use --offline instead.. The result` (two periods)
+and a manifest error ends after its caret line as `^^^^^^^^^^^^^. The result`.
+A git-phrase line is quoted whole with its `error: ` label
+(`Cargo's line: error: cannot create the lock file ...`,
+P1 in `s02`),
+where every other line is quoted without it.
+In the skip that a wrapper line or a quoted line triggers,
+the message says `cargo names a crate, an archive or a git
+checkout` about text cargo did not print.
+
+### Low 6: a directory override naming a custom toolchain gets an install command that cannot work
+
+Where:
+`src/closure_driver.rs:271` to `:275` (advice for the `Selected` kind)
+and `src/closure_driver_probe.rs:416` to `:430` (the kind comes from the words alone).
+
+Found (ran with a stand-in rustup,
+`s05` R6;
+read of rustup 1.29.3 `src/config.rs` `ensure_active_toolchain` and
+`find_override_from_dir_walk`,
+`src/toolchain.rs` `with_source`):
+for a directory override (the settings file) naming a custom toolchain whose link is gone,
+rustup builds `override toolchain 'mine' is not installed: the directory override for '<path>' specifies an uninstalled
+toolchain`.
+That carries the `specifies an uninstalled toolchain` words,
+so it is the `Selected` kind and the advice is
+`rustup toolchain install` with no toolchain named.
+`ensure_active_toolchain` installs only `OverrideCfg::Official`;
+for a custom override it calls `Toolchain::with_source` and returns that same refusal,
+so the install cannot create it and `rustup toolchain link` is the command.
+The merge's comment covers the override database for an official toolchain,
+which is right
+(`rustup toolchain install` with no names runs `ensure_active_toolchain`,
+`src/cli/rustup_mode.rs:752`),
+and not the custom case.
+alpha.30's advice was wrong for the same state in a different way.
+Rare,
+and the message ends with "Or point that selection at an installed toolchain".
+
+### Low 7: controls
+
+Read only,
+by comparing each rule with the assertions that hold it.
+The full account is under the heading "Item 7:
+the controls".
+The ones that matter:
+removing `GIT_LOOKUP_OFFLINE` from `offline_stop` leaves every control green,
+and so does moving the lock phrases after the cold phrases.
+No control holds a coloured answer behind a line printed before cargo's (the state the strip exists for),
+a phrase on a quoted,
+path or wrapper line staying a failure,
+or the `(locked to` marker.
+
+### Low 8: README and record details
+
+- `README.md:514` and `:554` narrate rounds in a user document
+  ("this round added it there",
+  "This round reads the whole answer"),
+  which reads wrong from the next release on.
+- `src/closure_cargo_tests.rs:191` cites cargo `ede6cefea` while `:152`,
+  `closure_offline_answer.rs:10` and `cargo --version` give `ae8f06eb4`.
+- `doc/cargo-offline-failure-answers-2026-11-28/commands.txt` says the paths in the captures are the folder
+  `alpha29-scratch`,
+  but the captured text carries a different,
+  longer scratch folder name on its first lines
+  and `alpha29-scratch` on the git line.
+  The captures reproduce:
+  I restaged each state and got the same answers apart from paths.
+
+### What I did not review, and why
+
+
+- A real `cargo dylint`,
+  a real driver build and the closure lint itself:
+  forbidden to run;
+  the stand-ins prove only the verdict path (skip,
+  failure,
+  or a run that printed a record).
+- The network arms of every fetch advice (`cargo fetch --locked` for a cold registry,
+  `cargo update` online):
+  no network by rule.
+  I proved the shape (index restored,
+  then the archive-only failure) and the git arms by `file://`.
+- cargo versions other than 1.102.0-nightly (`ae8f06eb4`),
+  other registry kinds (git index,
+  local registry,
+  mirrors),
+  and Windows or macOS (path forms,
+  the escape reader on a Windows console).
+- The real `cargo-shadow` wrapper's output (read its source only).
+- The test suite,
+  which I did not run;
+  every statement about controls is from reading.
+- The diff itself was read in full:
+  all 29 changed files (source whole;
+  test files by their diff and,
+  in full,
+  for the controls this read cites;
+  the capture folder file by file;
+  the README and the record by diff).
+  The test files were not read line by line outside those controls.
+- The seven packages and four document folders already compared by the coordinator.

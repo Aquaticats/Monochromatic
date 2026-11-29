@@ -11,13 +11,17 @@
 //! so another boot's process can carry the same number and the same tick as the one that died.
 //! The identity written here ends in the boot,
 //! the PID namespace and the machine,
-//! as every holder this wrapper knows is named
+//! in the spelling and the order every holder this wrapper knows is named in
 //! (`lock_holder_records.rs`,
-//! `service_index_identity.rs`),
-//! so one rule can judge the process that made a stage:
-//! a process of another boot is gone,
-//! one of another PID namespace or another machine is unknown and is never taken for dead,
-//! and only the same boot,
+//! `service_index_identity.rs`,
+//! `holder_identity_parts_and_the_readers_own_facts.rs`),
+//! so one rule can judge the process that made a stage
+//! (`what_a_reader_makes_of_a_holders_identity.rs`):
+//! a process of another boot of this machine is gone,
+//! one of another PID namespace,
+//! of another machine,
+//! or one no part of the record places on this machine is unknown and is never taken for dead,
+//! and only a record of this machine's own boot,
 //! namespace and machine lets its number and start decide
 //! (`worktree_copy_stage_maker_standing.rs`).
 //! Sibling files rather than a line of the claim:
@@ -32,6 +36,11 @@
 //! const made = await stageMakerBeside(claim); // absent, unreadable, or the record
 //! ```
 
+use crate::holder_identity_parts_and_the_readers_own_facts::{
+    current_boot_id,
+    current_machine_id,
+    non_empty,
+};
 use crate::path_bytes_in_records::{
     hex_of_path,
     path_of_hex,
@@ -62,19 +71,13 @@ pub(crate) const MAKER_SUFFIX: &str = ".maker";
 
 /// What separates the parts of the identity this record writes,
 /// which is the separator the commit service's lock marker uses.
-/// Why it is spelled here:
-///  the module that owns that spelling (`landing/service_index_identity.rs`) is a folder this one may not use
-///  (`layout-allow-list/folder-rule.txt`),
-///  so the same character stands here beside the pointer to it,
-///  and a release that widens one widens both.
-pub(crate) const BOOT_SEPARATOR: char = '#';
-
-/// The kernel file that names this boot.
-const BOOT_IDENTITY_PATH: &str = "/proc/sys/kernel/random/boot_id";
-
-/// The longest boot identifier the kernel writes,
-/// which is one UUID line and its terminator.
-const BOOT_IDENTITY_LIMIT: u64 = 128;
+/// Why it is named here:
+///  it is written once,
+///  in the module this record and that marker both reach
+///  (`holder_identity_parts_and_the_readers_own_facts.rs`),
+///  so a release that widens one widens both.
+pub(crate) const BOOT_SEPARATOR: char =
+    crate::holder_identity_parts_and_the_readers_own_facts::BOOT_SEPARATOR;
 
 /// The line that holds the container's bytes.
 const STAGE_LINE_PREFIX: &str = "stage=";
@@ -109,7 +112,7 @@ pub(crate) struct StageMaker {
     /// the birth identity,
     /// the boot,
     /// the PID namespace and the machine,
-    /// each part after the first where it can be read.
+    /// each part after the first where the writer could read it.
     pub(crate) identity: String,
 }
 
@@ -168,8 +171,7 @@ pub(crate) fn maker_record_beside_claim(claim: &Path) -> PathBuf {
 /// so a reader of a release that knows no machine part sees a part it does not know
 /// and answers unknown,
 /// which keeps the stage.
-/// The namespace part is left out with the machine,
-/// and a record that cannot name the boot is written not at all:
+/// A record that cannot name its boot or its namespace is written not at all:
 /// a claim's owner line then decides,
 /// as it does for the records of every release before this one.
 /// Nothing of this is guessed at,
@@ -183,38 +185,13 @@ fn maker_identity(
     birth: &str,
     namespace: &str,
 ) -> Option<String> {
-    let boot: String = this_boot()?;
-    return Some(format!(
-        "{birth}{BOOT_SEPARATOR}{boot}{BOOT_SEPARATOR}{namespace}"
-    ));
-}
-
-/// What:
-///  This boot's identifier in the one spelling an identity carries:
-///  its thirty-two hexadecimal digits and no dashes.
-/// Why:
-///   The kernel prints a UUID with dashes and a reader that compared the dashed text with a stripped
-///   one would read this boot's own record as another boot's,
-///  which is the answer that removes a folder:
-///  so the dashes go here,
-///  at the one place this release writes the bare spelling,
-///  and a boot the kernel does not name in that shape is not written at all.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const boot = thisBoot(); // '5b86b6aed7…' | undefined
-/// ```
-pub(crate) fn this_boot() -> Option<String> {
-    let bytes: Vec<u8> = crate::plain_file::read_plain_file(
-        std::path::Path::new(BOOT_IDENTITY_PATH),
-        BOOT_IDENTITY_LIMIT,
-    )
-    .ok()?;
-    let text: String = String::from_utf8(bytes).ok()?;
-    let stripped: String = text.trim().replace('-', "");
-    let bare: bool =
-        stripped.len() == 32 && stripped.bytes().all(|byte| return byte.is_ascii_hexdigit());
-    return bare.then_some(stripped);
+    let boot: &str = non_empty(current_boot_id())?;
+    let mut identity: String = format!("{birth}{BOOT_SEPARATOR}{boot}{BOOT_SEPARATOR}{namespace}");
+    if let Some(machine) = non_empty(current_machine_id()) {
+        identity.push(BOOT_SEPARATOR);
+        identity.push_str(machine);
+    }
+    return Some(identity);
 }
 
 /// What:
@@ -341,8 +318,11 @@ pub(crate) fn maker_record_beside(claim: &Path) -> MakerRecord {
 /// a flush on this path is the one thing the add's own records avoid
 /// (`worktree_copy_stage_claim.rs`).
 /// A process whose boot or PID namespace cannot be read is not recorded at all:
-/// a record that leaves a part out would be read as another boot or another namespace,
+/// a record that left the boot out would be read as another boot or another namespace,
 /// and the claim's own owner line decides instead.
+/// The machine is the last part and may be left off,
+/// because a record of a host that cannot name its machine says nothing about which machine it is,
+/// and a reader that has a machine of its own answers unknown for another boot there.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -353,10 +333,17 @@ pub(crate) fn record_stage_maker(
     container: &Path,
     owner: &CopyOwner,
 ) -> Result<(), WorktreeCopyError> {
-    let Some(namespace) = owner.pid_namespace.as_deref() else {
+    // The claim's own token carries the namespace as the kernel's link spells it, `pid:[4026531836]`, because a release
+    // before this one reads it there; the identity this record writes carries the number alone, which is the text a
+    // reader compares, so one number is not written two ways.
+    let Some(namespace) = owner
+        .pid_namespace
+        .as_deref()
+        .and_then(crate::holder_identity_parts_and_the_readers_own_facts::scope_of_link)
+    else {
         return Ok(());
     };
-    let Some(identity) = maker_identity(owner.birth_identity.as_str(), namespace) else {
+    let Some(identity) = maker_identity(owner.birth_identity.as_str(), namespace.as_str()) else {
         return Ok(());
     };
     return write_atomic_unsynced(

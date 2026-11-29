@@ -57,24 +57,52 @@
 //! ```
 
 use crate::service_replay::capture_stamp;
-use std::path::Path;
-use std::sync::OnceLock;
 use std::time::{
     Duration,
     SystemTime,
     UNIX_EPOCH,
 };
 
+/// The first machine ID of the places a control names,
+/// which only a control asks for.
+#[cfg(test)]
+pub(crate) use crate::holder_identity_parts_and_the_readers_own_facts::machine_id_from;
+/// What:
+///  The readings of the boot ID and the machine ID this module's lease comparisons use,
+/// and the shapes those texts are compared in.
+/// Why:
+///  A stage's maker record is judged by the same rule a lock's marker is,
+/// so the spelling and the reading stand in one place both folders may use
+/// (`holder_identity_parts_and_the_readers_own_facts.rs`),
+/// and this module names them under the paths its callers already reach.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { currentBootId, currentMachineId, isBootId, isMachineId, machineIdFrom, BOOT_ID_LENGTH } from '../process/holderIdentityParts';
+/// ```
+pub(crate) use crate::holder_identity_parts_and_the_readers_own_facts::{
+    BOOT_ID_LENGTH,
+    current_boot_id,
+    current_machine_id,
+    is_machine_id,
+};
+
+/// What:
+///  The test-only machine ID a control gives its thread,
+/// kept where the reading that uses it lives.
+/// Why:
+///  The reading moved to the folder both this module and the stage's maker record may use,
+///  so the injection a control hands in moves with it and this path stays the one its callers use.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { testMachine } from '../process/holderIdentityParts';
+/// ```
+#[cfg(test)]
+pub(crate) use crate::holder_identity_parts_and_the_readers_own_facts::test_machine;
+
 /// Separates the parts of a reading when it is written into a claim's file name.
 const FIELD_SEPARATOR: char = '~';
-
-/// The length of a boot ID without its dashes,
-/// and of a machine ID.
-const BOOT_ID_LENGTH: usize = 32;
-
-/// Where a machine ID is kept,
-/// in the order they are tried (`/var/lib/dbus/machine-id` is the older place and often a link to the first).
-const MACHINE_ID_PATHS: &[&str] = &["/etc/machine-id", "/var/lib/dbus/machine-id"];
 
 /// The number of parts in a reading's text before the machine ID was added,
 /// and after.
@@ -110,7 +138,7 @@ pub struct ClaimTime {
 /// The identity's boot part is asked a stricter question,
 /// `is_boot_id`,
 /// because a reader of an identity compares two boot parts as text
-/// (`service_index_identity.rs`,
+/// (`what_a_reader_makes_of_a_holders_identity.rs`,
 /// `holder_state_in`):
 /// two spellings of one boot are no proof of another boot.
 fn is_compact_hex_id(text: &str) -> bool {
@@ -118,89 +146,11 @@ fn is_compact_hex_id(text: &str) -> bool {
 }
 
 /// What:
-///  Whether a byte is a lowercase hexadecimal digit:
-/// `0` to `9` or `a` to `f`.
-/// Why:
-///  A machine ID is written in lowercase,
-/// so an uppercase text is no evidence of a machine.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const isLowercaseHexDigit = (byte: number) => /[0-9a-f]/.test(String.fromCharCode(byte));
-/// ```
-fn is_lowercase_hex_digit(byte: &u8) -> bool {
-    return byte.is_ascii_digit() || (b'a'..=b'f').contains(byte);
-}
-
-/// What:
-///  Whether `text` is a boot ID in the one spelling the kernel and this wrapper write it:
-///  32 lowercase hexadecimal digits.
-/// Why:
-///  An identity's boot part is compared with this host's as text,
-/// and a comparison of two spellings of one boot reads as another boot,
-/// which is proof that the holder is gone.
-/// So the part must be in the spelling `read_boot_id` stores and `current_boot_id` answers,
-/// and a part in any other spelling (capitals,
-///  say) is no boot this reader can compare.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// /^[0-9a-f]{32}$/.test(text)
-/// ```
-pub(crate) fn is_boot_id(text: &str) -> bool {
-    return text.len() == BOOT_ID_LENGTH && text.as_bytes().iter().all(is_lowercase_hex_digit);
-}
-
-/// What:
-///  The boot ID of the current boot as the kernel states it,
-/// lowercase and without dashes;
-/// empty when it cannot be read or is not 32 hexadecimal digits.
-/// Why:
-///   `current_boot_id` reads it once and keeps it,
-///  and every identity written from it carries one spelling,
-///  so this lowers the kernel's text instead of keeping whatever case it printed:
-///  a reader compares two boot parts as text.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const readBootId = () => { try { return readFileSync(BOOT_ID_PATH, 'utf8').trim().replaceAll('-', '').toLowerCase(); } catch { return ''; } }
-/// ```
-fn read_boot_id() -> String {
-    let Ok(text) = std::fs::read_to_string("/proc/sys/kernel/random/boot_id") else {
-        return String::new();
-    };
-    let compact: String = text.trim().replace('-', "").to_ascii_lowercase();
-    return if is_boot_id(compact.as_str()) {
-        compact
-    } else {
-        String::new()
-    };
-}
-
-/// What:
-///  The machine ID of this host from the first of the usual files that holds one;
-/// empty when none does.
-/// Why:
-///  `current_machine_id` reads it once and keeps it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const readMachineId = () => machineIdFrom(MACHINE_ID_PATHS);
-/// ```
-fn read_machine_id() -> String {
-    let mut paths: Vec<&Path> = Vec::new();
-    for path in MACHINE_ID_PATHS {
-        paths.push(Path::new(path));
-    }
-    return machine_id_from(paths.as_slice());
-}
-
-/// What:
 ///  Whole seconds since the Unix epoch of a wall-clock time,
 /// zero when the time is before it.
 /// Why:
 ///  A claim's reading carries wall-clock seconds,
-/// and a clock that reads before the epoch counts as the epoch.
+///  and a clock that reads before the epoch counts as the epoch.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -212,67 +162,6 @@ fn seconds_since_epoch(time: SystemTime) -> u64 {
         Err(_before_the_epoch) => 0,
     };
 }
-
-/// Whether `text` is a machine ID:
-/// 32 lowercase hexadecimal digits that are not all zero.
-/// An uppercase text,
-/// an all-zero one and
-///  a fresh image's `uninitialized` are no evidence of a machine,
-/// and reading one as an ID would make hosts look like one machine.
-pub(crate) fn is_machine_id(text: &str) -> bool {
-    return text.len() == BOOT_ID_LENGTH
-        && text.as_bytes().iter().all(is_lowercase_hex_digit)
-        && !text.trim_start_matches('0').is_empty();
-}
-
-/// The boot ID of this host's current boot,
-/// without dashes,
-/// or nothing when it cannot be read.
-pub(crate) fn current_boot_id() -> &'static str {
-    static BOOT_ID: OnceLock<String> = OnceLock::new();
-    return BOOT_ID.get_or_init(read_boot_id).as_str();
-}
-
-/// What:
-///  The first machine ID that `paths` hold,
-/// or nothing when none holds one.
-/// Why:
-///   A file that is missing,
-/// empty or not 32 hexadecimal digits (a fresh image holds the text `uninitialized`,
-/// a container
-///  may have no file) is no evidence of a machine,
-/// and the next place may still hold one.
-/// Taking the text as an ID would
-///  make every such host look like one machine.
-fn machine_id_from(paths: &[&Path]) -> String {
-    for path in paths {
-        let Ok(text) = std::fs::read_to_string(path) else {
-            continue;
-        };
-        if is_machine_id(text.trim()) {
-            return text.trim().to_owned();
-        }
-    }
-    return String::new();
-}
-
-/// The machine ID of this host,
-/// read once,
-/// or nothing when it cannot be read.
-pub(crate) fn current_machine_id() -> &'static str {
-    #[cfg(test)]
-    if let Some(injected) = test_machine::injected() {
-        return injected;
-    }
-    static MACHINE_ID: OnceLock<String> = OnceLock::new();
-    return MACHINE_ID.get_or_init(read_machine_id).as_str();
-}
-
-/// A machine ID a control gives this thread in place of the host's,
-/// so that a control does not depend on the host having one.
-#[cfg(test)]
-#[path = "claim_time_machine_id_test_support.rs"]
-pub(crate) mod test_machine;
 
 /// Methods over a reading.
 impl ClaimTime {

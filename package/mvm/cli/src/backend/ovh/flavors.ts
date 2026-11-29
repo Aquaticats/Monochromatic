@@ -37,7 +37,9 @@ import {
   describeSizeRequest,
   NEAREST_SIZES_NAMED,
   NoSizeFitsError,
+  overrideWords,
   refuseSizeAndOverride,
+  SERVER_TYPE_FLAG,
   type NearestSize,
   type SizeRequest,
 } from '../size-request.ts';
@@ -55,7 +57,10 @@ import {
   NO_FLAVOR,
 } from './size-words.ts';
 import { listFlavors, } from './api-resources.ts';
-import { flavorOverride, } from './config.ts';
+import {
+  FLAVOR_ENV,
+  flavorOverride,
+} from './config.ts';
 import {
   isKeptFlavor,
 } from './flavor-families.ts';
@@ -96,14 +101,20 @@ export class NoFlavorInStockError extends Error {
 /**
  How a caller names a flavor outright, on the command line and in the environment.
  */
-const OVH_OVERRIDE_OPTIONS = '--server-type or MVM_OVH_FLAVOR';
+export const OVH_OVERRIDE_OPTIONS: string = overrideWords({
+  environmentVariable: FLAVOR_ENV,
+  flag: SERVER_TYPE_FLAG,
+},);
 
 /**
- How a clone names a flavor outright. `create --from` takes no `--server-type`,
+ How a clone names a flavor outright. `create --from` refuses a `--server-type`,
  so the environment variable is the only way a clone can name one, and a refusal
  on that path names only that.
  */
-export const OVH_CLONE_OVERRIDE_OPTIONS = 'MVM_OVH_FLAVOR';
+export const OVH_CLONE_OVERRIDE_OPTIONS: string = overrideWords({
+  environmentVariable: FLAVOR_ENV,
+  flag: undefined,
+},);
 
 //endregion Selection
 
@@ -1162,6 +1173,10 @@ function noSizeFits({
  
  @param override - per-invocation flavor name or identifier from `--server-type`, or `undefined`
  
+ @param overrideOptions - how the calling command can name a size outright, which
+ a refusal spells out; a command that parses no such option names only the
+ environment variable
+ 
  @param priceChoice - the hourly prices, or the record that they could not be read
  
  @param region - region to create in
@@ -1183,18 +1198,20 @@ function noSizeFits({
  */
 export async function resolveFlavorsThatFit({
   override,
+  overrideOptions = OVH_OVERRIDE_OPTIONS,
   priceChoice,
   region,
   request,
 }: {
   readonly override?: string;
+  readonly overrideOptions?: string;
   readonly priceChoice: PriceChoice;
   readonly region: string;
   readonly request: SizeRequest;
 },): Promise<FlavorFit> {
   refuseSizeAndOverride({
     override: flavorOverride(override,),
-    overrideOptions: OVH_OVERRIDE_OPTIONS,
+    overrideOptions,
     request,
   },);
   /**
@@ -1227,13 +1244,13 @@ export async function resolveFlavorsThatFit({
           describeSizeRequest({ request, },)
         }: ${floorsOnly.length} size${(floorsOnly.length === 1) ? '' : 's'} would fit but ${
           (floorsOnly.length === 1) ? 'has' : 'have'
-        } no price in the ${priceChoice.currency} catalogue; name a size outright with ${OVH_OVERRIDE_OPTIONS}`,
+        } no price in the ${priceChoice.currency} catalogue; name a size outright with ${overrideOptions}`,
       );
     }
     throw noSizeFits({
       asked: describeSizeRequest({ request, },),
       flavors,
-      overrideOptions: OVH_OVERRIDE_OPTIONS,
+      overrideOptions,
       place: `region ${region} on OVHcloud`,
       priceChoice,
       request,

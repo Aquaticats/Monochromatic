@@ -77,31 +77,28 @@ fn is_break_point(character: char) -> bool {
 }
 
 /// What:
-///  The last break-point character a stretch of prose holds,
+///  The last break-point character the line's prose holds,
 ///  as its byte offset in the document.
 /// Why:
 ///  The rule breaks after the last break point of a line,
 ///  so that one character decides whether a fragment the join would move
-///  lands where the rule wants a line to end.
+///  lands where the rule wants a line to end;
+///  a break point inside a footnote label,
+///  a tag's attribute,
+///  a comment or a link's destination is no break point a reader reads,
+///  and it must not mask the sentence end that stands before it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function lastBreakPoint(source: string, start: number, end: number): number | undefined;
+/// function lastProseBreakPoint(context: MarkdownSource, prose: ParagraphProse, start: number, end: number): number | undefined;
 /// ```
-fn last_break_point(
-    source: &str,
+fn last_prose_break_point(
+    context: &MarkdownSource,
+    prose: &ParagraphProse,
     start: usize,
     end: usize,
 ) -> Option<usize> {
-    // `Option<usize>` is `Some(offset)` for the last break point seen so far, like `number | undefined`.
-    let mut found: Option<usize> = None;
-    for (index, character) in source[start..end].char_indices() {
-        if is_break_point(character) {
-            // `Some(...)` constructs the present variant of `Option`, so the caller can tell "no break point" from byte zero.
-            found = Some(start + index);
-        }
-    }
-    return found;
+    return prose.last_break_point(context, start, end, is_break_point);
 }
 
 /// What:
@@ -109,7 +106,8 @@ fn last_break_point(
 ///  or nothing when no text node of the paragraph holds that character.
 /// Why:
 ///  The rule moves its break past the closing brackets and quotes its own text node ends at,
-///  and past an emphasis, a strong emphasis or a strikethrough that ends there;
+///  and past an emphasis,
+///  a strong emphasis or a strikethrough that ends there;
 ///  only the parsed tree says which of those characters closes something,
 ///  so `*held,*` completes a break past its `*` and `held,*` breaks straight after the `,`.
 ///  The holder is asked of the paragraph's folded runs,
@@ -122,7 +120,7 @@ fn last_break_point(
 /// ```
 fn break_position(
     context: &MarkdownSource,
-    prose: &mut ParagraphProse,
+    prose: &ParagraphProse,
     at: usize,
 ) -> Option<usize> {
     // `?` hands the absence to the caller at once: no text node holds a break point there.
@@ -150,10 +148,13 @@ fn break_position(
 /// Why:
 ///  A fragment that ends where the rule breaks would be broken off again on the next pass,
 ///  so a join keeps the author's line there;
-///  the answer is the tree's, because only the tree says whether a delimiter closes something:
-///  `*held,*` ends with a `*` that closes an emphasis, where `held,*` ends with a star that closes nothing.
+///  the answer is the tree's,
+///  because only the tree says whether a delimiter closes something:
+///  `*held,*` ends with a `*` that closes an emphasis,
+///  where `held,*` ends with a star that closes nothing.
 ///  A delimiter chain that reaches past the stretch keeps the line too,
-///  because the space a join writes would then stand inside the delimited text, where it is a separator.
+///  because the space a join writes would then stand inside the delimited text,
+///  where it is a separator.
 ///  A sentence's own end is a boundary whatever markup follows it on that line:
 ///  a footnote reference and an inline tag hold no word,
 ///  so a line that ends after the period and carries only those still ends at its break point,
@@ -162,7 +163,7 @@ fn break_position(
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function endsAtBreakPoint(context: MarkdownSource, prose: ParagraphProse, start: number, end: number): boolean {
-///   const at = lastBreakPoint(context.source, start, end);
+///   const at = lastProseBreakPoint(context, prose, start, end);
 ///   if (at === undefined) return false;
 ///   const position = breakPosition(context, prose, at);
 ///   if (position === undefined) return false;
@@ -172,12 +173,12 @@ fn break_position(
 /// ```
 pub(crate) fn ends_at_break_point(
     context: &MarkdownSource,
-    prose: &mut ParagraphProse,
+    prose: &ParagraphProse,
     start: usize,
     end: usize,
 ) -> bool {
-    // `Option<usize>` carries the offset of the last break point of the stretch, like `number | undefined`.
-    let Some(at) = last_break_point(context.source.as_str(), start, end) else {
+    // `Option<usize>` carries the offset of the last break point the line's prose holds, like `number | undefined`.
+    let Some(at) = last_prose_break_point(context, prose, start, end) else {
         return false;
     };
     let Some(position) = break_position(context, prose, at) else {

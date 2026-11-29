@@ -55,12 +55,6 @@ const l = tagged({ tag: 'mvm', },);
 //region Names
 
 /**
- How a caller names a server type outright, on the command line and in the
- environment.
- */
-const HETZNER_OVERRIDE_OPTIONS = '--server-type or MVM_HCLOUD_SERVER_TYPE';
-
-/**
  Observational server candidate paired with cheapest offered price.
  */
 type PricedServerCandidate = {
@@ -240,6 +234,9 @@ export async function resolveCheapestServerType(
  
  @param request - the floors in effect, which are the caller's own or the default's
  
+ @param overrideOptions - how the calling command can name a type outright, which
+ a refusal spells out
+ 
  @param types - server types to choose from, read from Hetzner when omitted
  
  @returns the chosen server type
@@ -255,11 +252,13 @@ export async function resolveCheapestServerType(
 export async function resolveServerType({
   asked,
   locations,
+  overrideOptions,
   request,
   types,
 }: {
   readonly asked?: string;
   readonly locations: readonly string[];
+  readonly overrideOptions?: string;
   readonly request: SizeRequest;
   readonly types?: readonly HetznerServerType[];
 },): Promise<HetznerServerType> {
@@ -292,6 +291,7 @@ export async function resolveServerType({
     request,
     types: all,
     ...((asked === undefined) ? {} : { asked, }),
+    ...((overrideOptions === undefined) ? {} : { overrideOptions, }),
   },);
 }
 
@@ -337,6 +337,9 @@ export const NOT_SIZED: unique symbol = Symbol(
  
  @param locations - location codes the type must be offered in
  
+ @param overrideOptions - how the calling command can name a type outright, which
+ a refusal spells out
+ 
  @param request - the floors the caller wrote, possibly neither
  
  @returns the slug to provision, the record when the size walk chose one, and the floors it read
@@ -351,10 +354,12 @@ export const NOT_SIZED: unique symbol = Symbol(
 export async function chooseServerTypeName({
   explicitType,
   locations,
+  overrideOptions,
   request,
 }: {
   readonly explicitType: string;
   readonly locations: readonly string[];
+  readonly overrideOptions?: string;
   readonly request: SizeRequest;
 },): Promise<ChosenServerType> {
   /**
@@ -379,6 +384,7 @@ export async function chooseServerTypeName({
     asked: describeFloors(floors,),
     locations,
     request: floors.request,
+    ...((overrideOptions === undefined) ? {} : { overrideOptions, }),
   },);
   return {
     floors,

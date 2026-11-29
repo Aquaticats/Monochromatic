@@ -201,6 +201,18 @@ pub fn prune_toolchain(
     //  cannot come to read different sets of locks.
     // Why: a version one of them keeps and the other deletes is the drift that makes one run undo another's work.
     let locks: KnownLocks = known_locks(scope, runner, extra_locks)?;
+    // What: a known lock this run could not read stops the deletion, with the words and the remedy for that state.
+    // Why: a lock read as naming nothing is a lock that protects nothing, and this command deletes directories;
+    //  a person at a terminal typed this command, so a refusal is a remedy they can act on
+    //  (the manager retirement carries the same state as a line and goes on, because a night must not fail for it).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (locks.unreadable.length > 0) throw new Error(locks.unreadable[0].refusal());
+    // ```
+    if let Some(first) = locks.unreadable.first() {
+        return Err(ToolchainError::failure(first.refusal()));
+    }
     let (named, named_archive_tools, every_archive) =
         named_by_all(&locks.discovered, &locks.explicit)?;
     // What: the deletions this run will make, with the versions the other toolchain root forwards to left out.

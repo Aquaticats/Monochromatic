@@ -6476,7 +6476,7 @@ and the removal's command path asks the same reversal at its stop points through
   and refuses where the plan's head is `gone` or a destroy outcome cannot be attributed,
   leaving every record as it stands.
 
-#### The forced arm, built and reachable from no command
+#### The forced arm, reached by two forces and making no ending
 
 Design:
 `doc/planning/cli-git-zfs-forced-removal-holders-ended-and-caller-spared-design.md`;
@@ -6590,11 +6590,11 @@ A kind the evidence does not show keeps the ending the decision of 2026-11-22 gi
 and its row says that no round shows that ending and names the arm still owed:
 a task of another account and a unit's task take the pinned signal through the root handler,
 and this release runs neither,
-because no command reaches this folder.
+because the arm this build answers with makes no ending.
 The receipt's seven refusal words name what stopped the act.
 No sentence of this release offers `--force` as a way to end a holder,
-the removal a person's command runs ends no holder whatever force count it carries,
-and the only callers of this folder are its own controls and its guest arms.
+and the removal a person's command runs ends no holder,
+because the arm this build answers with makes no ending.
 What a force count does pass is the force section of this heading's own list.
 
 The arm's table has one caller of its own,
@@ -6603,14 +6603,26 @@ which names each holder's kind by the account its task runs as,
 asks the table what that kind owes,
 and answers with the sentence naming every holder,
 its kind and the ending that kind still owes.
-It makes no ending,
-and no command reaches it:
-the removal's own folder may not use this one,
-because this one already uses the removal's folder for its plan's shapes,
+A person's command reaches it,
+and only at two forces:
+the removal's own folder may not use the forced folder,
+because the forced folder already uses the removal's folder for its plan's shapes,
 so the crate's folder-uses rule holds the two folders in one loop it tolerates,
 and that rule lets a round remove a use and never add one.
-Wiring the count to this door waits on untangling that loop,
-which no round has done.
+The executable therefore builds the arm itself and threads it down every frame of the removal's command path,
+and the seam it travels by lives in `foundation`
+(`src/native/foundation/the_holders_a_forced_removal_hands_over.rs`),
+which every one of those frames already names.
+The removal's fresh all-namespace scan before each destroy is where the count reaches it:
+at two forces the scan's holders are handed to the arm,
+and at one force or none the removal stops at those holders as it always did.
+The arm this build has then answers with the sentence and makes no ending,
+so a two-force removal of a held clone stops there,
+with every holder,
+its kind and what that kind owes named,
+and nothing ended and nothing destroyed.
+The endings themselves are the rounds still owed,
+and the guest arms are what shows the act against a real pool.
 
 #### The settling command
 
@@ -7013,18 +7025,16 @@ and its stage is removed only with both proofs:
 the record `<identifier>.made` beside the claim names the container whose creation it recorded,
 its lines being `stage=<the container's bytes in lowercase hexadecimal>`,
 `object=<device:inode:birth seconds:birth nanoseconds>` when the identity is recorded,
-and
-`written=<seconds>.<nanoseconds>`,
-with `snapshotParent=<the source's UUID>` and `after=<the transaction the creation must follow>` on a record written
-before the snapshot exists,
+and `written=<seconds>.<nanoseconds>`,
+with `snapshotParent=<the source's UUID>` and `after=<the transaction the creation must follow>`
+on a record written before the snapshot exists,
 and the object at the container's name is still that identity,
 and no entry of the folder is born after the record's `written` instant
 except the ones the wrapper itself writes there after that instant:
 the trash parent `.claude/cli-git-trash` with everything below it,
 `.claude` itself,
 and `.git` with everything below it.
-A record that is absent,
-that does not read as this release writes it,
+A record that stands there and does not read as this release writes it,
 that names another container,
 that names no object and no source and transaction,
 that names one of the pair without the other,
@@ -7032,7 +7042,55 @@ or that is not the identity at the name keeps the stage:
 the notice names the stage,
 the reason nothing in it was changed,
 and the commands that remove it (`btrfs subvolume delete` for a snapshot,
-`rm -r` otherwise).
+`chmod -R u+w` and `rm -r` for a plain folder).
+A stage an add left with no `<identifier>.made` record beside its claim,
+which is every stage a plain copy fills before its first journal stands,
+is decided instead by the record of the process that made it,
+`<identifier>.maker` beside the claim:
+its lines are `stage=<the container's bytes in lowercase hexadecimal>`,
+`pid=<the process that took the claim>`,
+and `identity=<its birth identity>#<the boot>#<the PID namespace number>#<the machine ID>`,
+each part after the first left out when its writer could not read it,
+and it is written only when the boot and the PID namespace were read.
+The stage goes only when that process is proved gone,
+by the rule that judges every holder in this repository
+(`holder_identity_parts_and_the_readers_own_facts.rs`,
+`what_a_reader_makes_of_a_holders_identity.rs`):
+a process of another boot of this machine is gone,
+and one of another PID namespace,
+of another machine,
+or of a boot this command cannot place on its own machine is unknown and is never taken for dead.
+A deletion reads one part more strictly than a lock does:
+a record naming no PID namespace,
+and a claim whose own token names none,
+leave the process number with no table this command can look in,
+so the stage is kept and the reason says which part was missing.
+A record another release wrote names the process,
+its start and its PID namespace and no boot,
+and its number and its start decide as they always did.
+A process proved gone removes the folder whole,
+in the words that name the process and say the boot or the start that proved it;
+anything a person put there since goes with it,
+which the notice says.
+A stage a command of this wrapper is filling is never removed,
+whoever the claim beside it names:
+`<identifier>.<owner>.taking` in the journal root names the one command that copies into one destination,
+and while a marker's owner runs,
+the stage it holds is kept and named.
+The marker's name carries its owner,
+so a command killed while it filled leaves a marker nothing holds,
+and the stage becomes removable again.
+A symbol link,
+a folder of another account,
+or a path that is not its own canonical path at the stage's name is kept,
+because a stage is a private directory this wrapper made;
+the notice names what stands there.
+A stage a pending journal names is never removed,
+because the journal's recovery resumes that copy from it,
+and the journal is asked for at each claim so a journal written while a pass runs is seen.
+A stage whose removal the filesystem refuses is kept and named,
+and the pass goes on with the next claim;
+nothing there was changed.
 A folder holding an entry born after the recorded instant that is not one of the wrapper's own is kept the same way and
 named by the entry,
 because nothing there says whether the wrapper's own interrupted write or a person's copy put it there,

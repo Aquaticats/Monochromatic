@@ -2697,34 +2697,46 @@ beside `.postinstall-links.json`.
   and each is one line of the report:
   `removed the pnpm package wrangler 1.2.3 (it was installed for the row npm:wrangler, which no row of the lock declares any more)`.
 - A row that still installs the same tool through the same manager has not left,
-  whatever version or channel it names now.
+  whatever version it names now.
   A pnpm or uv row is the package its entry records,
-  and a rustup or `bin` row is a tool of its manager,
-  so a version the lock now pins,
-  or a nightly channel the daily update moved from `nightly-2026-10-30` to `nightly-2026-10-31`,
-  keeps the install,
-  and the entry's recorded version (and a rustup entry's channel) follows the row,
-  once this run's install of that row succeeded.
+  and a `bin` row is the programs of its manager,
+  so a version the lock now pins keeps the install,
+  and the entry's recorded version follows the row once this run's own install of that row succeeded.
+  The record follows only an install this run made:
+  a version a person installed first,
+  or one another checkout installed,
+  is not this tool's,
+  so the entry keeps naming what this tool put there and the line says where the install comes from now:
+  `left the pnpm package foo 1.0.0 alone: the lock still declares the row npm:foo, which now names 1.1.0, and that install was already there, so this tool installed nothing for it and the record keeps naming 1.0.0; a manager listing the other version is not this tool's to remove`.
+  That is what keeps a person's install:
+  on the night the row leaves,
+  a manager holding their version is not holding the version the record names,
+  so that install is left and named with the command that removes it.
   A failed install keeps the entry as it was,
-  because a record renewed to a version the manager does not hold would make the manager's older install read as somebody
-  else's and stay forever.
+  because a record renewed to a version the manager does not hold,
+  or to one this tool never installed,
+  would make another program's install read as this tool's and be removed with the row.
   The programs stay as they were recorded,
   because they are what the manager installed for the row that existed then.
   Such an entry is one line of the report when the version moved:
-  `left the rustup toolchain nightly-2026-10-30 alone: the lock still declares the row rust, which now names nightly-2026-10-31, so the record follows it, and the earlier toolchain is left to cargo-shadow lean`.
+  `left the pnpm package foo 1.2.3 alone: the lock still declares the row npm:foo, which now names 2.0.0, so the record follows it`.
   A pnpm,
   uv or `bin` install is upgraded in place by the install that follows,
-  so the move leaves nothing behind;
-  a rustup channel is a toolchain of its own,
-  so the channel the row moved away from stays on the machine,
-  and the line says whether `cargo-shadow lean` retires it or a person runs `rustup toolchain uninstall <channel>`.
+  so the move leaves nothing behind.
 - A row that now asks for another install has not left either:
   another route,
   another package,
   another rustup channel.
+  A channel is a toolchain of its own,
+  so a row the daily update moved from `nightly-2026-10-30` to `nightly-2026-10-31`,
+  or from a numbered release to the next one,
+  asks for another install,
+  and the toolchain it moved away from is judged like any other replaced install.
   Its install before the move leaves only when this run's install of the one it asks for now succeeded,
   so a refused install keeps the row's old install and the report says so:
   `left the uv tool bar 2.0.0 alone: this run's install of its row failed, so what is there is not removed this time`.
+  An install that was already there when the lock moved is not proof either:
+  the older one stays and the line says this tool installed nothing for the row.
   The line for a removal it does make names both installs:
   `removed the uv tool bar 2.0.0 (it was installed for the row bar, which now asks for the mpm-pnpm package bar; this run installed that one first)`.
   `prune --managers` installs nothing,
@@ -2745,12 +2757,28 @@ beside `.postinstall-links.json`.
   `left the pnpm package wrangler 1.2.3 alone: the lock /x/toolchain.lock.json still names it (it was installed for the row npm:wrangler)`.
   A clone git does not list is not a known lock unless it is named with `--lock`,
   which `prune --managers` takes as `prune --toolchain` does.
-- A known lock that cannot be read keeps every install a stale entry would have removed and ends the command non-zero
-  with the file and the error,
-  because a lock read as naming nothing is a lock that protects nothing.
-  The same holds for a registered worktree whose directory is gone and is not marked prunable,
-  and for a `--lock` file that is missing.
-  Nothing is removed in any of those cases.
+- A known lock that cannot be read keeps every install a stale entry would have removed,
+  because a lock read as naming nothing is a lock that protects nothing,
+  and the run goes on:
+  each entry it would have judged is one line naming the file,
+  what is wrong with it and what a person does about it.
+  A worktree in the middle of a merge is the ordinary case:
+  ``left the pnpm package foo 1.0.0 alone: the lock /x/toolchain.lock.json is not JSON: expected value at line 1 column 4, so nothing it might still ask for is removed; finish or abort the merge or edit that left it so, or restore it from a commit; `mpm-shadow lock` in that checkout writes it again from its plan``.
+  A registered worktree whose directory is gone is the same kind of state until a person settles it:
+  a locked entry names `git worktree unlock <path>` and then `git worktree remove <path>`,
+  which a checkout on an unmounted disk does not need;
+  an entry git marks prunable names `git worktree prune` and mounting the disk.
+  A checkout whose worktrees `git` cannot list names the command to run in it.
+  Nothing is removed in any of those cases,
+  and the command's status is that of its installs and its removals,
+  never that of a lock it could not read:
+  a night whose installs all succeeded is a night that succeeded.
+  The one refusal is a `--lock` file a person named that is not there,
+  which ends the command non-zero,
+  because only the person who typed that path can say which file they meant.
+  A worktree whose directory is there and whose lock file is not is a lock that declares nothing,
+  which is what its own lock says,
+  and that worktree's next `install` puts back what it made look unwanted.
   The locks are read only when a recorded install is one no row of this scope's lock asks for.
   The records are not:
   a full `install` and a `list` read the record of every worktree `git worktree list` reports,
@@ -2762,13 +2790,20 @@ beside `.postinstall-links.json`.
   which also asks rustup's settings,
   `RUSTUP_TOOLCHAIN`,
   a seven-day age and whether a process uses it,
-  so the entry is forgotten and the line says whose retirement it is:
-  ``forgot the record of the rustup toolchain nightly-2026-10-30 (it was installed for the row rust): a dated nightly toolchain is retired by `cargo-shadow lean` once no checkout pins it, so this tool leaves it alone``.
+  so the entry is forgotten and the line says whose retirement it is and when it happens:
+  ``forgot the record of the rustup toolchain nightly-2026-10-30 (it was installed for the row rust): a dated nightly toolchain is retired by `cargo-shadow lean` once no checkout pins it, when that command runs, and nothing starts it for you, so this tool leaves it alone``.
+  Nothing here starts `lean`:
+  it retires a nightly a person (or a schedule that person set up) starts it for,
+  so between runs the nightly it would take stays on the machine and this tool's record no longer names it.
+  The same line is printed for a nightly whose row moved to the next one,
+  so the older toolchain of a nightly update is never left unnamed.
   A rustup channel that is not a dated nightly (a numbered release,
   `stable`,
   the bare `nightly`,
   a custom name) has no other owner,
-  so its toolchain leaves with its row like every other entry.
+  so its toolchain leaves with its row,
+  and leaves too when the row moves to another channel:
+  that is what `removed the rustup toolchain 1.80.0 (…)` says.
 - A manager that lists the package at another version than the record names
   is holding an install another run of this tool or another program made since,
   so that install stays and is named with the command that removes it.
