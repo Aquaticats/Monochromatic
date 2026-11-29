@@ -1010,7 +1010,8 @@ to show the backend coming from one place rather than from a literal at each cal
 that branch named it 47 times in 14 files,
 by ``rg -c "'libvirt'" package/git-policy/cli package/zfs/request-to-openzfs-kernel-device``,
 and the release code of both packages names it now in `bin/mvm-guest-backend.ts` and `e2e/guest-backend.ts` alone
-(the controls that refuse a backend word at a call site spell it, which is how they say what they forbid).
+(the controls that refuse a backend word at a call site spell it,
+which is how they say what they forbid).
 The run named `--backend ovh`,
 `--guest-image 'Ubuntu 24.04'`,
 `MVM_OVH_FLAVOR=b3-16`,

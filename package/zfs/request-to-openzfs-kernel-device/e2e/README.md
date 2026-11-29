@@ -171,8 +171,7 @@ mise run //package/zfs/request-to-openzfs-kernel-device:e2e -- create --backend 
 A step whose subject is a reboot or a power cut is not among the examples:
 those steps refuse on `ovh` (the paragraph below names them),
 and the local guest they would need is one no round makes since 2026-11-28
-(`doc/decision/mvm-gains-an-ovhcloud-backend-billed-by-the-second.md`,
-"All guest work runs on OVHcloud, 2026-11-28").
+(`doc/decision/mvm-gains-an-ovhcloud-backend-billed-by-the-second.md`).
 
 `mvm` itself still answers `libvirt` for a run that names nothing
 (`DEFAULT_BACKEND_KIND`),

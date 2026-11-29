@@ -53,7 +53,8 @@ Each host step ran as
 mise run //package/zfs/request-to-openzfs-kernel-device:e2e -- <step>`,
 and the task named `libvirt` for the run in its own command then;
 the `e2e` task names no backend since,
-so a run today names the word, as `-- <step> --backend libvirt`.
+so a run today names the word,
+as `-- <step> --backend libvirt`.
 
 ## What a guest answers about its own modules
 
