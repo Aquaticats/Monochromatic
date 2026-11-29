@@ -2286,8 +2286,7 @@ and what error a `run` gives an agent that cannot answer.
 by the owner,
 and the stamp is the deciding record's own:
 one default everywhere,
-so a create with neither number is given the floors 4 vCPUs and 8 GiB on every
-backend,
+so a create with neither number is given the floors 4 vCPUs and 8 GiB on every backend,
 for `create`,
 `run` and the MCP tools,
 and the backend's own order picks among the sizes that fit.

@@ -139,30 +139,37 @@ and that backend's own order picks among the sizes that fit.
 The owner decided that on 2026-11-28
 (`doc/decision/mvm-gains-an-ovhcloud-backend-billed-by-the-second.md`,
 "A create without the numbers gets 4 vCPUs and 8 GiB"):
-without it a cloud create could take a machine that cannot hold this
-repository's own build.
+without it a cloud create could take a machine that cannot hold this repository's own build.
 Three things follow,
 and each is a line of that decision:
-the line a create prints and the answer an MCP caller gets say the floors were
-the default's,
-`mvm sizes` with no numbers prints the size those floors select and says where
-they came from,
+the line a create prints and the answer an MCP caller gets say the floors were the default's,
+`mvm sizes` with no numbers prints the size those floors select and says where they came from,
 and the cheapest machine by omission is given up,
 so a caller who wants it writes `--vcpus 1`.
 
 What it looks like on OVHcloud,
-from `mvm sizes --vcpus 4 --memory 8` on 2026-11-28:
+from `mvm --backend ovh sizes` with no numbers on 2026-11-29:
 
 ```text
-size at least 4 vCPUs and at least 8 GiB of memory fits d2-8 (4 vCPUs, 8000 MiB (7.81 GiB) of memory, which OVHcloud lists as 8 GiB, 50 GB of disk), and OVHcloud lists no flexible twin for it, so it is taken as it is, 0.06392 CAD per hour counting the instance, its public IPv4 address and its local storage, excluding tax
+region BHS5 on OVHcloud: 32 sizes fit the default's floors of at least 4 vCPUs and at least 8 GiB of memory (the caller wrote no number), ordered cheapest first by the whole hour OVHcloud bills; the first 4:
+* d2-8 (4 vCPUs, 8000 MiB (7.81 GiB) of memory, which OVHcloud lists as 8 GiB, 50 GB of disk), and OVHcloud lists no flexible twin for it, so it is taken as it is, 0.06392 CAD per hour counting the instance, its public IPv4 address and its local storage, excluding tax  <- the one a create would take
 ```
 
-A create that writes neither number prints the same machine with the floors
-named as the default's:
+Writing the same floors out,
+`mvm --backend ovh sizes --vcpus 4 --memory 8`,
+prints the same four rows with the same mark on `d2-8`,
+and only the header differs:
 
 ```text
-the default's floors of at least 4 vCPUs and at least 8 GiB of memory (the caller wrote no number) fit d2-8 (4 vCPUs, 8000 MiB (7.81 GiB) of memory, which OVHcloud lists as 8 GiB, 50 GB of disk), and OVHcloud lists no flexible twin for it, so it is taken as it is, 0.06392 CAD per hour counting the instance, its public IPv4 address and its local storage, excluding tax
+region BHS5 on OVHcloud: 32 sizes fit at least 4 vCPUs and at least 8 GiB of memory, ordered cheapest first by the whole hour OVHcloud bills; the first 4:
 ```
+
+A create that writes neither number prints the machine as
+`the default's floors of at least 4 vCPUs and at least 8 GiB of memory (the caller wrote no number) fit d2-8 (4 vCPUs, 8000 MiB (7.81 GiB) of memory, which OVHcloud lists as 8 GiB, 50 GB of disk), and OVHcloud lists no flexible twin for it, so it is taken as it is, 0.06392 CAD per hour counting the instance, its public IPv4 address and its local storage, excluding tax`.
+That line is what this branch's create tests expect for the stand-in catalogue they hold,
+not a capture of a real create;
+a create is a billed write,
+and this round read and made nothing.
 
 The default fills both numbers only when the caller wrote neither.
 A caller who writes one of the two is left to that number alone:
@@ -174,8 +181,7 @@ so it fills the one the caller left out from its own default,
 which is the same 4 vCPUs and 8 GiB.
 Both numbers live in one place,
 `src/backend/size-request.ts`,
-which every backend and every command that makes a machine without numbers
-reads.
+which every backend and every command that makes a machine without numbers reads.
 
 A size named outright with `--server-type` (or `MVM_OVH_FLAVOR`,
 or `MVM_HCLOUD_SERVER_TYPE`) cannot be combined with either number:
@@ -229,8 +235,7 @@ What each backend prints:
   each saying what it holds and whether it is a flexible twin,
   with the one a create would take marked by a leading `*` and the words
   `<- the one a create would take`.
-  With no numbers it prints the sizes the default floors of 4 vCPUs and 8 GiB
-  select,
+  With no numbers it prints the sizes the default floors of 4 vCPUs and 8 GiB select,
   cheapest first,
   and its header says the floors are the default's and not the caller's.
 - **Hetzner**:
@@ -246,8 +251,7 @@ What each backend prints:
   which is billed as its own product.
   The currency is read from the account's pricing header;
   when that read fails the figures are printed without one.
-  With no numbers the rows are the types the default floors of 4 vCPUs and
-  8 GiB select,
+  With no numbers the rows are the types the default floors of 4 vCPUs and 8 GiB select,
   and the header says the floors are the default's and not the caller's.
 - **libvirt**:
   the one guest a create would allocate,
@@ -450,8 +454,7 @@ it destroys and remakes one,
 so the resizing a twin allows is unused;
 what mvm uses is the 50 GB disk and the owner's sentence.
 
-A create that names no number is given the default floors of 4 vCPUs and
-8 GiB,
+A create that names no number is given the default floors of 4 vCPUs and 8 GiB,
 and takes the cheapest in-stock size that meets them among the families
 OVHcloud sells as general-purpose Linux machines,
 made as its flexible twin.
@@ -1283,11 +1286,9 @@ Notes:
   the smallest type that is not deprecated,
   is sold with shared virtual CPUs,
   and has at least the asked cores and memory wins.
-   A create that writes neither `--vcpus` nor `--memory` is given the default
-  floors of 4 vCPUs and 8 GiB,
+   A create that writes neither `--vcpus` nor `--memory` is given the default floors of 4 vCPUs and 8 GiB,
   and the smallest type that meets them wins.
-   A clone that names no type takes the cheapest type of the snapshot's
-   architecture that meets the same floors;
+   A clone that names no type takes the cheapest type of the snapshot's architecture that meets the same floors;
   see [Choosing a machine's size](#on-the-hetzner-backend).
 - **Location fallback**:
    `--location` (or `MVM_HCLOUD_LOCATIONS`) is an ordered
@@ -1311,8 +1312,7 @@ Notes:
    `push`/`pull` use SCP with a real absolute remote path (not a
   virtiofs filename);
    `clone` snapshots the source live (it is not shut down),
-  boots the cheapest type of the snapshot's architecture that meets the default
-  floors of 4 vCPUs and 8 GiB,
+  boots the cheapest type of the snapshot's architecture that meets the default floors of 4 vCPUs and 8 GiB,
   and the intermediate snapshot is deleted once the destination boots;
    host
   keys are not persisted because Hetzner recycles public IPv4.
@@ -1679,12 +1679,10 @@ measurement.
 ## VM defaults
 
 These are what a libvirt guest gets when the create asks for nothing,
-and the two numbers are the same floors every backend gives a create that
-writes neither `--vcpus` nor `--memory`:
+and the two numbers are the same floors every backend gives a create that writes neither `--vcpus` nor `--memory`:
 `src/config.ts` derives them from the one place that holds the floors,
 `src/backend/size-request.ts`,
-so a change to the default cannot make this host's guest disagree with a
-cloud's machine.
+so a change to the default cannot make this host's guest disagree with a cloud's machine.
 `--vcpus` and `--memory` override them;
 a create that writes one of the two is given the other from here,
 because a domain is defined with both numbers;

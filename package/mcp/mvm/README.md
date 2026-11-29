@@ -16,8 +16,7 @@ MCP server that exposes [mvm](../../mvm/cli/) VM management operations to AI age
    the smallest server type that fits on hetzner,
    and the cheapest size that fits on ovh,
    or the smallest numbers when no hourly price can be read.
-   A call that writes neither floor is given the default floors of 4 vCPUs and
-   8 GiB on every backend,
+   A call that writes neither floor is given the default floors of 4 vCPUs and 8 GiB on every backend,
    and the answer names the floors as the default's and what the machine costs.
    `from` clones an existing VM and keeps its size,
    so a floor beside `from` is refused.
@@ -43,8 +42,7 @@ MCP server that exposes [mvm](../../mvm/cli/) VM management operations to AI age
    the smallest marked,
    and on ovh the sizes that fit ordered cheapest first by the whole hour
    OVHcloud bills with the one a create would take marked.
-   Called with neither floor it prints what the default floors of 4 vCPUs and
-   8 GiB select,
+   Called with neither floor it prints what the default floors of 4 vCPUs and 8 GiB select,
    and its header says the floors are the default's and not the caller's
 - **run_in_vm**,
    **push_to_vm**,
