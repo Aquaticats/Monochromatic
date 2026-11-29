@@ -50,6 +50,13 @@ use crate::lean_keyed_folder::{
     LEDGER_FILE,
     workspace_key,
 };
+use crate::lean_run::{
+    Mechanism,
+    MechanismReport,
+    RunOptions,
+};
+use crate::lean_run_trees::tree_report;
+use crate::lean_rustup_toolchains::Pins;
 use crate::lean_test_support::{
     BUILD_LOCK,
     DAY,
@@ -1262,5 +1269,231 @@ fn a_dry_run_skips_a_tree_whose_profile_directory_has_no_lock_file_as_a_real_pas
             }) || !*lockless,
             "{dry_log:?}"
         );
+    }
+}
+
+/// Low 1 of the alpha.23 read:
+/// the line says the trees were judged on a gone absolute lead while their files also listed relative prerequisites,
+/// and it counted only the trees a dry run would remove or a real pass removed,
+/// so a tree kept inside its period on that same evidence was missing from the number the owner weighs the bar from.
+/// Both trees here are judged on that evidence,
+/// one past the bar and one inside it,
+/// and the count is two.
+#[test]
+fn the_count_of_trees_judged_on_a_gone_lead_with_relative_prerequisites_holds_the_kept_ones_too() {
+    let root = scratch();
+    let base: PathBuf = root.path().join("base");
+    let gone: PathBuf = root.path().join("no-longer-here/src/lib.rs");
+    for (relative, idle) in [("ab/00000000000061", 10 * DAY), ("ab/00000000000062", DAY)] {
+        let tree: PathBuf = make_tree(&base, relative, None);
+        let file: PathBuf = tree.join("debug").join("deps").join("alpha.d");
+        fs::create_dir_all(file.parent().expect("deps")).expect("deps");
+        fs::write(
+            &file,
+            format!(
+                "{}/alpha.d: {} src/lib.rs\n\n",
+                tree.display(),
+                gone.display()
+            ),
+        )
+        .expect("dependency information");
+        age_everything(&tree, NOW - idle);
+    }
+    let mut log: Vec<String> = Vec::new();
+    let collection: TreeCollection = collect_idle_trees(
+        &list_trees(&base),
+        &[],
+        &fixture_scopes(&base),
+        &HashSet::new(),
+        &POLICY,
+        &real_environment(),
+        NOW,
+        true,
+        &Deadline::after(Duration::from_secs(120)),
+        &mut log,
+    );
+    assert_eq!(collection.judged, 2, "{collection:?}");
+    assert_eq!(
+        collection.outcomes.len(),
+        2,
+        "the control the count is read against: both trees are judged: {:?}",
+        collection.outcomes
+    );
+    assert_eq!(
+        collection.gone_lead_with_relative, 2,
+        "both trees are judged on the same evidence, one removed and one kept inside its period: {:?}",
+        collection.outcomes
+    );
+}
+
+/// Low 2 of the alpha.23 read:
+/// the line `read the recorded workspace of N trees in S s` printed how many trees the pass was given,
+/// not how many it read,
+/// and it is the line a live pass's cold cost is measured against.
+/// The clock here lands after the second of three trees,
+/// so two are read and the line says two.
+#[test]
+fn the_reading_line_counts_the_trees_whose_workspace_was_read() {
+    let root = scratch();
+    let base: PathBuf = root.path().join("base");
+    let alive: PathBuf = root.path().join("a-checkout-that-still-exists");
+    fs::create_dir_all(&alive).expect("the workspace");
+    // What: three trees with a profile directory and a ledger and no unit, so the clock is read between two trees rather than inside a
+    // unit walk.
+    // Why: the reading line is the subject here, and a deadline that lands inside a tree's own idleness read would leave that tree
+    // unjudged for a reason that is no part of this control.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const relative of ['ab/00000000000063', 'ab/00000000000064', 'ab/00000000000065']) { const tree = join(base, relative); makeProfile(tree, 'debug'); writeFileSync(join(tree, LEDGER_FILE), `${alive}\n`); ageEverything(tree, NOW - 5 * DAY); }
+    // ```
+    for relative in ["ab/00000000000063", "ab/00000000000064", "ab/00000000000065"] {
+        let tree: PathBuf = base.join(relative);
+        make_profile(&tree, "debug");
+        fs::write(tree.join(LEDGER_FILE), format!("{}\n", alive.display())).expect("ledger");
+        age_everything(&tree, NOW - 5 * DAY);
+    }
+    crate::failpoints::idle_tree_reads::arm_lean_clock_after_trees(2);
+    let mut log: Vec<String> = Vec::new();
+    let collection: TreeCollection = collect_idle_trees(
+        &list_trees(&base),
+        &[],
+        &fixture_scopes(&base),
+        &HashSet::new(),
+        &POLICY,
+        &real_environment(),
+        NOW,
+        true,
+        &Deadline::after(Duration::from_secs(600)),
+        &mut log,
+    );
+    crate::failpoints::idle_tree_reads::disarm_lean_clock();
+    assert_eq!(collection.judged, 2, "{collection:?}");
+    assert_eq!(list_trees(&base).len(), 3, "three trees were given");
+    let line: &String = log
+        .iter()
+        .find(|line| {
+            return line.contains("read the recorded workspace of");
+        })
+        .expect("the pass prints the line");
+    assert!(
+        line.contains("read the recorded workspace of 2 trees"),
+        "the line counts the trees whose workspace was read, and three were given: {line}"
+    );
+}
+
+/// Low 3 of the alpha.23 read:
+/// a tree that was gone before the pass judged it left the pass saying its deadline had passed,
+/// and recording a position the deadline never stopped it at.
+/// The tree is listed and then removed before the pass judges it,
+/// which is what a second pass or a person does between a listing and a judgement.
+/// It counts as judged, so the pass is finished,
+/// and the control is the same fixture with the tree there,
+/// which is judged too.
+#[test]
+fn a_tree_gone_before_it_was_judged_counts_as_judged_and_leaves_no_deadline_line() {
+    let root = scratch();
+    let base: PathBuf = root.path().join("base");
+    let alive: PathBuf = root.path().join("a-checkout-that-still-exists");
+    fs::create_dir_all(&alive).expect("the workspace");
+    let tree: PathBuf = aged_tree(&base, "ab/00000000000066", &alive, 5 * DAY);
+    let trees: Vec<Tree> = list_trees(&base);
+    fs::remove_dir_all(&tree).expect("the tree goes between the listing and the judgement");
+    let options: RunOptions = RunOptions {
+        dry_run: false,
+        only: vec![Mechanism::Trees],
+        deadline: Duration::from_secs(600),
+        start: root.path().to_path_buf(),
+        why_trees: Vec::new(),
+    };
+    let report: MechanismReport = tree_report(
+        &trees,
+        0,
+        &options,
+        &Deadline::after(options.deadline),
+        &real_environment(),
+        &fixture_scopes(&base),
+        &Pins::from_names(&HashSet::new()),
+    );
+    assert_eq!(report.resume_after, None, "{:?}", report.lines);
+    assert!(
+        report.lines.iter().any(|line| {
+            return line.contains("1 of 1 trees judged");
+        }),
+        "{:?}",
+        report.lines
+    );
+    assert!(
+        !report
+            .lines
+            .iter()
+            .any(|line| line.contains("the deadline passed")),
+        "no deadline passed: {:?}",
+        report.lines
+    );
+}
+
+/// Low 4 of the alpha.23 read:
+/// a removal on a retired toolchain said its toolchain was retired and never whether the workspace exists,
+/// so the dry run a person reads showed a live workspace's tree and a gone one's alike.
+/// The control is the same tree under a toolchain nothing retired,
+/// whose reason names the workspace it kept.
+#[test]
+fn a_removal_on_a_retired_toolchain_says_whether_the_workspace_exists() {
+    let root = scratch();
+    let base: PathBuf = root.path().join("base");
+    let alive: PathBuf = root.path().join("workspace-that-still-exists");
+    fs::create_dir_all(&alive).expect("the workspace");
+    let retired: String = String::from("nightly-2026-11-16");
+    let tree: PathBuf = aged_tree(&base, "toolchain/nightly-2026-11-16/ab/00000000000067", &alive, 5 * DAY);
+    let mut retired_names: HashSet<String> = HashSet::new();
+    retired_names.insert(retired.clone());
+    let mut log: Vec<String> = Vec::new();
+    let collection: TreeCollection = collect_idle_trees(
+        &list_trees(&base),
+        &[],
+        &fixture_scopes(&base),
+        &retired_names,
+        &POLICY,
+        &real_environment(),
+        NOW,
+        true,
+        &Deadline::after(Duration::from_secs(120)),
+        &mut log,
+    );
+    let why: String = match &collection.outcomes[0].verdict {
+        TreeVerdict::Removed {
+            reason,
+            ..
+        } => reason.clone(),
+        other => panic!("{other:?}"),
+    };
+    assert!(why.contains("its toolchain is retired"), "{why}");
+    assert!(
+        why.contains(&format!("{}", alive.display())),
+        "the line says the workspace exists: {why}"
+    );
+    assert!(tree.exists(), "a dry run removes nothing");
+    // The control: the same tree under no retired toolchain is kept, and its reason names the workspace.
+    let mut log: Vec<String> = Vec::new();
+    let second: TreeCollection = collect_idle_trees(
+        &list_trees(&base),
+        &[],
+        &fixture_scopes(&base),
+        &HashSet::new(),
+        &POLICY,
+        &real_environment(),
+        NOW,
+        true,
+        &Deadline::after(Duration::from_secs(120)),
+        &mut log,
+    );
+    match &second.outcomes[0].verdict {
+        TreeVerdict::Keep(kept) => assert!(
+            kept.why.contains(&format!("{}", alive.display())),
+            "{}",
+            kept.why
+        ),
+        other => panic!("{other:?}"),
     }
 }

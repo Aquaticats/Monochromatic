@@ -1065,7 +1065,7 @@ fn the_summary_counts_trees_removed_on_a_gone_lead_whose_files_also_list_relativ
         dry.lines
     );
     assert!(
-        counted[0].contains(": 1 tree(s);"),
+        counted[0].contains(": 1 tree(s),"),
         "one of the two trees lists a relative prerequisite: {}",
         counted[0]
     );
@@ -1089,7 +1089,7 @@ fn the_summary_counts_trees_removed_on_a_gone_lead_whose_files_also_list_relativ
     );
     assert!(
         without.lines.iter().any(|line| {
-            return line.contains("relative prerequisites") && line.contains(": 0 tree(s);");
+            return line.contains("relative prerequisites") && line.contains(": 0 tree(s),");
         }),
         "{:?}",
         without.lines

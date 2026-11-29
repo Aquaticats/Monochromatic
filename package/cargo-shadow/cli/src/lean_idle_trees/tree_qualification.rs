@@ -113,10 +113,27 @@ pub(super) fn qualifies(
         TreeKind::Legacy => false,
     };
     let (needed, why): (i64, String) = match workspace {
-        _ if toolchain_retired => (
-            policy.idle_seconds,
-            String::from("its toolchain is retired"),
-        ),
+        // What: the reason says whether the workspace the tree records still exists, when it is known.
+        // Why: a dry run showed a live workspace's tree and a gone one's in the same words, so a person could not tell which of the
+        // removals the retired arm makes are of workspaces that are still there
+        // (Low 4 of the alpha.23 read).
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (toolchainRetired) return [policy.idleSeconds, `its toolchain is retired${'known' in workspace && !missing(workspace.known) ? ` and its workspace ${workspace.known} exists` : ''}`];
+        // ```
+        _ if toolchain_retired => {
+            let exists: String = match workspace {
+                Workspace::Known(root) if !missing(root) => {
+                    format!(" and its workspace {} exists", root.display())
+                }
+                _ => String::new(),
+            };
+            (
+                policy.idle_seconds,
+                format!("its toolchain is retired{exists}"),
+            )
+        }
         // What: a tree whose dependency information could not be read whole is kept, and the reason names the file and why.
         // Why: its leads are what would decide a removal, and a file the reader did not read may name a source that exists
         // (Medium 1 of the alpha.21 read).
