@@ -3175,82 +3175,88 @@ at most four a call.
 
 ### Rounds running
 
-Written 2026-11-29T18:03:52-05:00,
+Written 2026-11-29T18:51:22-05:00,
 from command output.
 It replaces the chronicle of the morning of 2026-11-29 that stood here:
 every round that chronicle named has ended and merged,
 and what each left is in its merge,
 its package's records and the decision record of that day.
-`git log --merges --since='2026-11-29T12:55:00-05:00'` lists the afternoon's 25 merges.
 
-Seven rounds run,
-all started between 17:37 and 18:08 on 2026-11-29
-(a ninth,
-on the two `mvm` waits that a failed read ended,
-merged as `cc415896fc` at 18:12 with its report read whole):
+Three rounds run:
 
-- `cargo-shadow-alpha-24-read-a-head-fragment-is-no-lead-an-unregistered-clones-lock-is-a-pin-and-a-dangling-ledger-keeps-its-tree`:
-  the second-pass read of `cargo-shadow` `0.1.5-alpha.24` (two High,
-  four Medium,
-  six Low).
-  After its merge:
-  the next alpha,
-  its dry run on the real build folder,
-  and a read.
-  The cleanup service stays stopped and disabled until the owner's condition holds
-  (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`).
-- `git-policy-cli-the-gate-images-download-reaches-an-address-that-answers-when-the-names-first-addresses-never-do`:
-  the gate image's download tried a name's addresses one after another and met its bound while IPv6 went nowhere.
-- `git-policy-cli-the-forced-acts-pin-control-holds-in-the-gates-container-where-a-test-may-not-mount-proc`:
-  the one red test of the gate named under "The wrapper's gate and its next release".
 - `ivpn-split-tunnel-ipv6-rule-repair-a-root-timer-rewrites-the-clients-ipv6-rules-when-they-name-no-real-interface`:
   the repair unit the owner chose.
   The session installs it after reading the report,
   with `sudo`,
   never reloading a service manager.
-- `troubleshooting-ivpn-split-tunnel-rules-built-before-an-ipv6-route-send-ipv6-out-with-the-tunnels-source`
-  and `troubleshooting-opensnitch-drops-a-wireguard-tunnels-handshake-to-a-local-proxy-when-it-can-name-no-program-for-it`:
-  the two troubleshooting records,
-  each with a prototype and a draft the owner files or not.
-  Their evidence is in two scratch folders that expire a day after their last change:
-  `~/temp/agent/ivpn-split-tunnel-ipv6-masquerade-rule-names-interface-1-2026-11-29/keep/` and
-  `~/temp/agent/ivpn-tunnel-handshake-dropped-by-opensnitch-2026-11-29/keep/`.
+- `troubleshooting-ivpn-split-tunnel-rules-built-before-an-ipv6-route-send-ipv6-out-with-the-tunnels-source`:
+  the VPN client's troubleshooting record,
+  with a prototype and a draft the owner files or not.
+  Its evidence is in a scratch folder that expires a day after its last change,
+  `~/temp/agent/ivpn-split-tunnel-ipv6-masquerade-rule-names-interface-1-2026-11-29/keep/`.
+- `troubleshooting-shelly-rebuilds-no-aur-package-built-against-kernel-headers-when-the-kernel-changes`,
+  started at about 18:49:
+  the record of the gap the owner named a defect of the AUR helper,
+  with the helper's source read,
+  a container run,
+  the comparable tools,
+  the ways the gap could be closed on this machine,
+  and a draft.
+  It files nothing and installs nothing.
+  After its report is read:
+  the ways go to the owner through the question tool
+  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+  "OpenSnitch's kernel module is rebuilt for the running kernel").
+  Its evidence is in `~/temp/agent/opensnitch-ebpf-module-rebuilt-against-kernel-7.3.6-3-2026-11-29/keep/`,
+  which expires the same way.
 
-- `hardware-error-watch-a-process-a-test-aborts-on-purpose-puts-nothing-on-the-screen-and-is-still-counted`:
-  between 17:22:59 and 18:06 the watcher recorded 50 `fatal-signal` symptoms,
-  48 of them `6/ABRT` of test programs inside the gate's container and 2 of a browser,
-  and showed each on the owner's screen.
-  The round's rule for what is shown is a pick with the owner's veto open;
-  its report carries the entry for the questions file.
-  After its merge the unit is restarted,
-  which the runbook records.
+Two Claude Sonnet reads run,
+each a same-vendor second pass:
+of `mpm-shadow` `0.2.7-alpha.28` and of `cargo-shadow` `0.1.5-alpha.25`
+(briefs under `~/temp/agent/briefs-for-release-reads-written-2026-11-29/`,
+reviews at `~/temp/agent/<tool>-alpha-<number>-release-read-2026-11-29/keep/review.md`).
 
-A waiter reports the first of them to end
+Six rounds ended and merged between 18:15 and 18:44,
+each with its report read whole:
+the `mpm-shadow` read's answers (`a5861d0677`),
+OpenSnitch's troubleshooting record (`71e311ef24`),
+the gate image's download (`510a50cfbd`),
+the hardware watcher's screen rule (`1d933464f2`),
+the forced act's pin control (`cdda34f89f`)
+and the `cargo-shadow` read's answers (`70037b38d1`).
+
+A waiter reports the next round to end
 (the rounds already read are listed in `~/temp/agent/rounds-read-by-the-coordinator-2026-11-29.txt`).
 
 #### The wrapper's gate and its next release
 
-The gate on `main` at `9d32bf07f7` ended at 2026-11-29T17:52:00-05:00:
-`12983 tests run: 12982 passed (6 slow), 1 failed, 53 skipped`.
-The one failure is `worktree_clone_forced_removal::blocker_end::tests::the_pin_names_the_process_and_not_its_number`,
-whose inner half ends on `unshare: mount /proc failed: Operation not permitted`:
-a control of the forced act's round 4 that needs a `/proc` of its own,
-which the gate's container does not give.
-It is a red that holds every run,
-so no release follows it.
+One whole gate runs on `main` at `cdda34f89f`,
+started 2026-11-29T18:42:59-05:00
+(log:
+`~/temp/agent/gate/gpc-gate-wrapper-next-alpha-on-cdda34f89f-20261129T184259-0500.log`;
+verdict:
+`mise run //package/git-policy/cli:native:gate:verdict -- <that log> <seconds>`).
+It holds the two fixes the gate before it lacked:
+the image's download races a name's addresses,
+and the forced act's pin control mounts the restricted procfs the gate's container allows.
 The gate before it,
-on `0049235409`,
-ended in its image build
-(`caniuse-lite 1.0.30001820: no complete answer within 60 seconds`),
-which is the download round's subject.
+on `9d32bf07f7`,
+ended at 17:52:00 with `12983 tests run: 12982 passed (6 slow), 1 failed, 53 skipped`,
+the one failure being that pin control.
 
-`0.6.1-alpha.57` follows a green gate after the pin control's round merges.
+`0.6.1-alpha.57` follows a green gate.
 It carries the push refusal of issue 6715,
 the removal that follows Git in four states,
 the fixes of the `0.6.1-alpha.56` reads,
 the forced act's rounds 4 and 7,
 and the list of published names brought back in step.
 A Claude Sonnet read follows its release.
+
+The same gate is the first real check of the hardware watcher's new rule:
+its tests abort processes by the dozen,
+and the watcher's journal after it is where `SYMPTOM-COUNTED` lines with no notification are read
+(`doc/runbook/hardware-error-watch-on-this-machine.md`,
+"The watcher restarted on the rule for what takes the screen").
 
 #### Releases of 2026-11-29
 
@@ -3262,6 +3268,17 @@ A Claude Sonnet read follows its release.
   Owed after that install and one Git command in a linked worktree:
   read whether the fourteen `.cli-git-worktree-copy-*` folders are gone,
   and write it into the decision record.
+- `cargo-shadow` `0.1.5-alpha.25` (`84bfee8b13`),
+  published at 18:48:08 (-05:00),
+  which carries the round on the `0.1.5-alpha.24` read (merge `70037b38d1`):
+  over that round's fixtures it removes and retires strictly less than the release before.
+  Its dry run on the real build folder runs in the unit `cargo-shadow-alpha-25-lean-dry-run-2026-11-29`,
+  started 18:49:52,
+  writing `~/temp/agent/cargo-shadow-alpha-25-lean-dry-run-2026-11-29.log`
+  (the dry run of the release before took an hour).
+  The cleanup service stays stopped and disabled until the owner's condition holds
+  (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`):
+  the dry run and the read are both read against it.
 - `mpm-shadow` `0.2.7-alpha.28` (`362da2fef1`),
   published at 18:20:10 (-05:00),
   which carries the round on the `0.2.7-alpha.27` read (merge `a5861d0677`,
@@ -3276,11 +3293,8 @@ A Claude Sonnet read follows its release.
   `~/temp/agent/mpm-shadow-alpha-28-release-read-2026-11-29/keep/review.md`),
   and the night's daily update installs this release.
 - `mpm-shadow` `0.2.7-alpha.27` (`997efdbf10`) and `cargo-shadow` `0.1.5-alpha.24` (`d78988023e`),
-  both published in the afternoon.
-  The dry run of `0.1.5-alpha.24` on the real build folder ended 0 at 14:20:06;
-  its lines are not read yet
-  (`~/temp/agent/cargo-shadow-alpha-24-lean-dry-run-2026-11-29.log`),
-  and its read's last section says which lines mean which finding.
+  both published in the afternoon and both superseded the same day.
+  The dry run of `0.1.5-alpha.24` on the real build folder ended 0 at 14:20:06 and named neither of the two trees.
 
 #### What this session changed on the machine on 2026-11-29
 
@@ -3304,6 +3318,18 @@ Each has its record:
   The VPN connected on a fresh attempt at 18:00:03.
   Not shown yet:
   a connection made at boot.
+- OpenSnitch's kernel module was rebuilt against the running kernel's headers at 18:39:48,
+  installed,
+  and the daemon restarted at 18:40:53,
+  on the owner's answer.
+  The probe's map holds the tunnel's packets under their real ports since
+  (`doc/troubleshooting/opensnitch-drops-a-packet-it-can-name-no-process-for-while-its-ui-is-connected.md`,
+  "Rebuild the eBPF module against the running kernel's headers").
+  `bc` was installed again as a dependency for the build,
+  and the old package file is kept under `~/aur/packages-kept-for-rollback/`.
+  Nothing rebuilds the module at the next kernel upgrade:
+  that is the round on the AUR helper and the owner's choice after it.
+- The hardware watcher was restarted at 18:41:11 on the rule for what takes the screen.
 
 The owner's words and each option's text are in
 `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`.
@@ -3311,8 +3337,9 @@ The owner's words and each option's text are in
 Two things seen and not looked into:
 NetworkManager logs `solicit: failure sending router solicitation: Address family not supported by proto` every five to nine minutes,
 which is why the IPv6 route arrived nine minutes after the link;
-and OpenSnitch's kernel probe holds no record of the tunnel's own packets,
-which the second troubleshooting round reads the source for.
+and after the daemon's restart one more of OpenSnitch's probes is attached than since boot,
+`udp_tunnel6_xmit_skb`,
+for a reason not established.
 
 #### Questions for the owner
 
@@ -3322,7 +3349,11 @@ the stage folder rule,
 the LFS deploy,
 the IPv6 repair unit,
 the two IPv6 block rules,
-and OpenSnitch's shipped rule.
+OpenSnitch's shipped rule,
+the rebuild of OpenSnitch's kernel module,
+and that no commit waits for another writer of `main`.
+Carried there with the owner's veto open:
+what the hardware watcher shows of a process's fatal signal.
 Not ready,
 by their second reads,
 and narrowed there to the fewest that unblock a build:
@@ -3355,10 +3386,17 @@ The Dylint choice waits on a whole read of its proposal's decisions 5 to 7.
 - A guest arm for the removal resume's force handling
   (the lineage round's open item):
   it needs a live `unmount` intent on the clone.
-- AppArmor:
-  the `git` profile denies the exec of a test's stand-in programs under `~/temp/agent/<run scratch>/tests-run/`
-  (three audit lines);
-  the widening is not written yet.
+- What the rounds that ended at about 18:35 found outside their own task:
+  `bin/mvm-guest-step-command.unit.test.ts`'s "a signal that ends a driver" fails inside the wrapper package's whole unit run and passes alone,
+  measured four times;
+  the `holder-scan-arm-script-fixture` unit file fails at load when no guest backend is named;
+  `package/zfs/request-to-openzfs-kernel-device/gate.Containerfile` follows redirects the browserslist reader refuses;
+  two more controls want a whole `/proc` and pass in the gate without running
+  (`a_writer_in_a_real_nested_namespace_is_not_judged_gone`,
+  `a_commit_from_a_pid_namespace_lands`);
+  and the repository linter reports twelve `rust/folder-uses-links` errors on `main`,
+  in `src/native/invocation/` and `src/native/worktree_clone_cancel_and_settle_commands/`.
+  None has a round yet.
 - The driver suite's load-decided failures:
   the record's newest part has to be read before a brief can name them.
 - The linter's own test image naming its base by ID,
@@ -3376,10 +3414,19 @@ fetch and fast-forward before each commit and merge.
 
 The daily update's timer fires once a day between 00:00 and 02:00,
 because its unit file sets `RandomizedDelaySec=2h`.
-No round is started and no merge is made in the main checkout while its unit runs;
-the test is `systemctl --user show toolchain-daily-update.service --property=ActiveState --value`
-answering `active` or `activating`,
-read at the head of every round start and merge.
+Nothing waits for it,
+for a release run,
+or for another session:
+commits,
+merges and round starts go ahead while any of them writes to `main`.
+This page said until 2026-11-29 that no round is started and no merge is made while the update's unit runs;
+no record named a failure that rule prevented,
+and the owner's words ended it
+(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+"No commit,
+merge or round start waits for another writer of `main`").
+A release run's push builds its commit again on a `main` that moved.
+A commit or merge that fails because of another writer is a defect to fix or file.
 
 Each Pi round's brief is at `~/temp/agent/pi-runs/<round>-prompt.md`,
 its run under `~/temp/agent/pi-runs/<round>-<number>`,
