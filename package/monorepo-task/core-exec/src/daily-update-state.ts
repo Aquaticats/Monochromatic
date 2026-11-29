@@ -1,11 +1,13 @@
 /**
- What the daily update's own state is: whether the user timer is enabled and running, when a daily update last moved the
- toolchain lock, and the period the timer's own settings allow between two runs.
+ What the daily update's own state is: whether the user timer is enabled and running, whether the service's last run
+ failed, when a daily update last moved the toolchain lock, and the period the timer's own settings allow between two
+ runs.
 
  The reads come from the programs that own each answer, and are never typed as numbers or guessed: the timer's state and
- its scheduling come from the account's service manager (`systemctl --user show`), the unit's random delay is converted by
- systemd itself (`systemd-analyze timespan`), and the lock's last move comes from the repository's history, because the
- lock file holds no timestamp of its own (`toolchain.lock.json` names only `schemaVersion` and `generatedFrom`).
+ its scheduling come from the account's service manager (`systemctl --user show`), the service's last run comes from the
+ same manager, the unit's random delay is converted by systemd itself (`systemd-analyze timespan`), and the lock's last
+ move comes from the repository's history, because the lock file holds no timestamp of its own (`toolchain.lock.json`
+ names only `schemaVersion` and `generatedFrom`).
 
  The history read has one limit, stated where it is taken: a daily run that moves nothing commits nothing, so a lock older
  than the period can also mean a run that resolved nothing. On this machine the lock's floating Rust nightly row moves
@@ -66,7 +68,8 @@ export const MINUTES_PER_HOUR = 60;
 export const HOURS_PER_DAY = 24;
 
 /**
- Properties the check asks the service manager for, in the order the capture holds them.
+ Properties the check asks the timer's manager for, in the order it asks for them. The manager prints its own order, so
+ the answers are read by name.
  */
 export const TIMER_PROPERTIES = [
   'LoadState',
@@ -74,6 +77,20 @@ export const TIMER_PROPERTIES = [
   'ActiveState',
   'TimersCalendar',
   'RandomizedDelayUSec',
+] as const;
+
+/**
+ Properties the check asks the service's manager for, in the order it asks for them: the manager's own state and result
+ word for the last run, the main process status and exit time it recorded for it, and the invocation that bounds that
+ run's journal.
+ */
+export const SERVICE_PROPERTIES = [
+  'LoadState',
+  'ActiveState',
+  'Result',
+  'ExecMainStatus',
+  'ExecMainExitTimestamp',
+  'InvocationID',
 ] as const;
 
 //endregion
@@ -209,6 +226,49 @@ export type TimerSchedule =
     };
 
 /**
+ Which of the service's observable last-run states the service manager reported.
+ */
+export type ServiceLastRun =
+  | {
+    readonly kind: 'failed';
+    /**
+     `Result` as the manager printed it: its own word for why the last run failed.
+     */
+    readonly result: string;
+    /**
+     `ExecMainStatus` as the manager printed it, or the empty string when it printed none.
+     */
+    readonly status: string;
+    /**
+     `ExecMainExitTimestamp` as the manager printed it, or the empty string when it recorded none.
+     */
+    readonly endedAt: string;
+    /**
+     `InvocationID` as the manager printed it: the one value that bounds that run's journal.
+     */
+    readonly invocation: string;
+  }
+    | {
+      readonly kind: 'succeeded';
+    }
+    | {
+      readonly kind: 'in-progress';
+    }
+    | {
+      readonly kind: 'never-ran';
+    }
+    | {
+      readonly kind: 'not-installed';
+    }
+    | {
+      readonly kind: 'unread';
+    /**
+     What stopped the read, in the words of the program that refused it or of the property that was missing.
+     */
+      readonly reason: string;
+    };
+
+/**
  When a daily update last moved the toolchain lock, or why the history gave none.
  */
 export type LastUpdate =
@@ -247,6 +307,10 @@ export type DailyUpdateState = {
    When a daily update last moved the toolchain lock.
    */
   readonly lastUpdate: LastUpdate;
+  /**
+   What the service manager says about the service's last run, or why it gave no answer.
+   */
+  readonly service: ServiceLastRun;
   /**
    The clock the age is measured against.
    */

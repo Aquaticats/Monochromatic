@@ -211,6 +211,7 @@ export {
   microsecondsOfTimespan,
   periodMicrosecondsFrom,
   periodOfCalendarSpec,
+  serviceRunFrom,
   timerAnswerFrom,
 } from './daily-update-state-answers.ts';
 export { mainCheckoutOf, } from './daily-update-state-checkout.ts';
@@ -230,7 +231,9 @@ export {
   type ProgramAnswer,
   type ProgramRunner,
   READ_TIMEOUT_MS,
+  SERVICE_PROPERTIES,
   SERVICE_UNIT,
+  type ServiceLastRun,
   type TimerAnswer,
   type TimerRead,
   type TimerSchedule,
