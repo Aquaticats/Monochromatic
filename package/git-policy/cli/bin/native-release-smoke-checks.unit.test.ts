@@ -361,6 +361,32 @@ await describe({
 
     //endregion
 
+    //region The gate this program is
+
+    describe({
+      name: 'the release workflow',
+      children: [
+        it({
+          name: 'runs this program in the step that decides whether a built wrapper is published',
+          fn: async () => {
+            /**
+             The workflow whose `gpc-build-binary` job builds and packages the release's archive.
+             */
+            const workflow = await readFile(
+              new URL('../../../../.github/workflows/cargo-publish.yml', import.meta.url,),
+              'utf8',
+            );
+            expect(workflow,).toContain('name: Smoke-run the binaries',);
+            expect(workflow,).toContain(
+              'run: node package/git-policy/cli/bin/native-release-smoke.ts --binary',
+            );
+          },
+        },),
+      ],
+    },),
+
+    //endregion
+
     //region A good archive of the release build
 
     describe({
