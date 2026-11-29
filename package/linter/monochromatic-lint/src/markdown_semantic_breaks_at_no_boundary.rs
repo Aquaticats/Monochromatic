@@ -17,7 +17,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! // for each paragraph the sibling rule reports nothing in: for each pair of lines,
+//! // for each paragraph: for each pair of lines,
 //! // report the break when a join is offered and the next line opens no permitted kind.
 //! ```
 
@@ -26,6 +26,8 @@ use crate::diagnostic::{
     Diagnostic,
     Severity,
 };
+/// Import the diagnostic a document whose structure cannot be read reports.
+use crate::markdown_finding::structure_failure;
 /// Import the shipped join's guards,
 ///  which decide whether a later fix can repair the two lines.
 use crate::markdown_fragment_joins::join_offered_by_guards;
@@ -38,11 +40,11 @@ use crate::markdown_line_break_kinds::{
     permitted,
     prose,
 };
-/// Import the paragraph prefix the join measures and the line-ending reader that walks a paragraph.
-use crate::markdown_prose_context::{
-    continuation_indent,
-    line_ending,
-};
+/// Import the paragraph's folded inline nodes,
+///  which answer the break-point question once for every pair of its lines.
+use crate::markdown_paragraph_prose::ParagraphProse;
+/// Import the line-ending reader that walks a paragraph.
+use crate::markdown_prose_context::line_ending;
 /// Import the native document this rule reads.
 use crate::markdown_source::MarkdownSource;
 /// Import the node kind a paragraph is read by.
@@ -116,12 +118,18 @@ fn authored_lines(
 
 /// What:
 ///  The message of one finding.
-///  It says the break is at no semantic boundary and that joining repairs it,
+///  It says the break is at no semantic boundary and that joining the two lines repairs this break,
 ///  names the two lines,
+///  says what a join leaves standing,
 ///  and says the rule has no fix yet.
 /// Why:
 ///  A reader meets this class before any command can clear it,
-///  so the message says what the repair would be and that none ships yet.
+///  so the message says what the repair would be and that none ships yet;
+///  the repair is one line ending at a time,
+///  so it also says the two ways it leaves work behind:
+///  a dash at the break stays in the joined line,
+///  and a following break of the same paragraph can be left too long to join,
+///  which would silence that break's own finding rather than repair it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -132,7 +140,7 @@ fn message(
     next: &str,
 ) -> String {
     return format!(
-        "A line break stands at no semantic boundary, and joining the two lines repairs it: \"{}\" and \"{}\". This rule has no fix yet.",
+        "A line break stands at no semantic boundary, and joining the two lines repairs this break: \"{}\" and \"{}\". A dash at the break stays in the joined line, and joining these two lines can leave a later break of the paragraph too long to join. This rule has no fix yet.",
         prose(previous),
         prose(next)
     );
@@ -148,12 +156,12 @@ fn message(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function paragraphFindings(context, paragraph, indentWidth, severity): Diagnostic[];
+/// function paragraphFindings(context, paragraph, prose, severity): Diagnostic[];
 /// ```
 fn paragraph_findings(
     context: &MarkdownSource,
     paragraph: u32,
-    indent_width: usize,
+    prose: &mut ParagraphProse,
     severity: Severity,
 ) -> Vec<Diagnostic> {
     let source: &str = context.source.as_str();
@@ -178,7 +186,7 @@ fn paragraph_findings(
         }
         // A break the join's guards refuse is not one a later fix could repair,
         //  and the host line's bound is one of those guards.
-        if join_offered_by_guards(context, paragraph, end, previous.from, indent_width).is_none() {
+        if join_offered_by_guards(context, prose, paragraph, end, previous.from).is_none() {
             continue;
         }
         let mut diagnostic: Diagnostic = Diagnostic::new(
@@ -222,8 +230,16 @@ pub fn semantic_line_breaks_at_no_boundary(
         if context.kind(*id) != MdastNodeType::Paragraph {
             continue;
         }
-        let indent_width: usize = continuation_indent(context, *id).chars().count();
-        findings.extend(paragraph_findings(context, *id, indent_width, severity));
+        // One fold of the paragraph answers every pair of its lines,
+        //  and a child-index cycle is a defect of this crate rather than a property of the file.
+        let mut prose: ParagraphProse = match ParagraphProse::new(context, *id) {
+            Ok(folded) => folded,
+            Err(error) => {
+                findings.push(structure_failure(context, RULE, error));
+                return findings;
+            }
+        };
+        findings.extend(paragraph_findings(context, *id, &mut prose, severity));
     }
     return findings;
 }

@@ -27,7 +27,10 @@ pub use crate::processors_model::{
 /// Reuse typed selected Rust settings rather than another rule registry.
 use crate::rust_rule_settings::RustRuleSettings;
 /// Shared immutable owned snapshots use Arc instead of duplicating hosts per virtual file.
-use std::sync::Arc;
+use std::sync::{
+    Arc,
+    OnceLock,
+};
 
 /// Build a direct-parent map whose payload lines are filled by one native extractor.
 pub(crate) fn child(
@@ -46,6 +49,7 @@ pub(crate) fn child(
         parent: Some(Arc::clone(parent)),
         guard,
         anchor,
+        positions: OnceLock::new(),
     };
 }
 
@@ -255,6 +259,7 @@ pub fn extract(
         parent: None,
         guard: Guard::Root,
         anchor: 0,
+        positions: OnceLock::new(),
     });
     let mut pending: Vec<Pending> = vec![Pending {
         mapping: root,

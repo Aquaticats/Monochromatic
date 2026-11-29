@@ -62,12 +62,19 @@ What the arms say:
   so its three ratios describe the load inside those two arms and not the class.
 - In rounds two to six, arm C takes 2.78 to 3.11 times the time of arm B in the same round.
   Its peak memory is 495,812 to 877,112 KiB against 84,424 to 96,192 KiB in arm B.
-- Arm B against arm A is 0.48 to 1.06 across the six rounds,
+- Arm B against arm A is 0.48 to 1.11 across the six rounds
+  (0.48 to 1.09 across rounds two to six, whose round one is the spike this file leaves out),
   which is the scale of this host's own noise:
   the same tree, the same configuration and a binary that differs only in this round's code.
   So nothing this round adds with the class off is measurable.
-- The memory peak of arm C is the whole run holding 132,228 more findings before printing them,
-  and it moves with how many the run holds at once, which is why it is a range and not a figure.
+- The memory peak of arm C is a range and not a figure,
+  and holding the findings does not account for all of it.
+  A synthetic tree of 131,461 findings, measured by the second-pass read of 2026-11-28,
+  peaked about 190 MiB over its baseline,
+  which is some 1.4 KiB for each finding;
+  arm C's excess over arm B in the same rounds is 390 to 770 MiB,
+  so holding the findings explains somewhere between a quarter and a half of it,
+  and what the rest is has no measurement here.
 
 The spread of each arm against itself over rounds two to six:
 
