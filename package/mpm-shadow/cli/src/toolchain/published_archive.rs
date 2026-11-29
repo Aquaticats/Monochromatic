@@ -44,6 +44,8 @@ use crate::version::compare_versions;
 
 /// Imports `has_complete_marker` from `super::archive_staging`.
 use super::archive_staging::has_complete_marker;
+/// Imports the question whether a finished copy lost a program its own record names.
+use super::the_programs_a_finished_install_recorded::a_recorded_program_is_missing;
 /// Imports `CURRENT_LINK_NAME` from `super::cargo_installs`.
 use super::cargo_installs::CURRENT_LINK_NAME;
 /// Imports `ToolchainError` from `super::error`.
@@ -232,6 +234,7 @@ pub fn newest_installed_archive(
         // A listed name is a plain directory name, so the path is always built.
         if let Ok(directory) = tool_install_dir(toolchain_root, id, &name)
             && is_finished(&directory, first_bin)
+            && a_recorded_program_is_missing(&directory).is_none()
         {
             return Some(name);
         }

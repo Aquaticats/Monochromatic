@@ -165,6 +165,9 @@ use std::path::Path;
 
 /// Imports `ToolchainError` from the toolchain error module.
 use super::super::error::ToolchainError;
+/// Imports the programs a claimed copy's own record names,
+/// which are the ones its publish asks the version's name for.
+use super::super::the_programs_a_finished_install_recorded::the_programs_the_fresh_copy_holds;
 /// Imports `file_name_text` from the toolchain helpers.
 use super::super::util::file_name_text;
 /// Imports the question that tells a finished install from an unfinished one.
