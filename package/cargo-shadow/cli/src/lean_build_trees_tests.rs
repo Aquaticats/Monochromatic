@@ -2010,3 +2010,97 @@ fn a_tree_whose_folder_of_fresh_writes_cannot_be_listed_keeps_the_tree_and_the_l
         "{outcomes:?}"
     );
 }
+
+/// Medium 4 of the alpha.23 read:
+/// a keyed folder whose ledger cannot be read fell through to the bars meant for a tree nothing identifies,
+/// so one gone absolute prerequisite in its dependency information removed the tree of a live workspace at seven days.
+/// The ledger is the only record of which workspace the folder was made for,
+/// and the folder's own name proves it was made for some workspace,
+/// so a ledger that is there and cannot be read leaves a tree this pass could not judge.
+/// The three states are the read's: a mode nothing may read, an empty file, and a folder at the ledger's name.
+/// The controls are the same folder with a readable ledger naming a live workspace, which keeps it, and one naming a gone
+/// workspace, which goes, so the control can see both answers.
+#[test]
+fn a_keyed_folder_whose_ledger_cannot_be_read_is_kept_and_the_answer_names_it() {
+    let root = scratch();
+    let live: PathBuf = root.path().join("live-workspace");
+    fs::create_dir_all(&live).expect("the live workspace");
+    let gone: PathBuf = root.path().join("gone-workspace");
+    let gone_source: PathBuf = gone.join("src").join("lib.rs");
+    for (index, how) in ["mode-000", "empty", "a-directory"].iter().enumerate() {
+        let base: PathBuf = root.path().join(format!("base-{index}"));
+        let tree: PathBuf = keyed_folder(&base, "nightly-2026-11-16", &live);
+        let record: PathBuf = tree.join(".cargo-shadow-workspace");
+        written(
+            &dependency_file(&tree, "alpha"),
+            &rule(
+                &format!("{}/alpha.d", tree.display()),
+                &[&gone_source.display().to_string()],
+            ),
+        );
+        match *how {
+            "mode-000" => ledger(&tree, &live),
+            "empty" => {
+                fs::write(&record, "\n").expect("a ledger that names nothing");
+            }
+            _ => {
+                fs::create_dir(&record).expect("a folder at the ledger's name");
+            }
+        }
+        // What: the tree is aged before a mode is set, because a file nothing may open cannot have its time set.
+        // Why: the three states have to differ in nothing but the ledger, and an age written after the close would be part of the
+        // state the collection reads.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // ageEverything(tree, NOW - 5 * DAY); if (how === 'mode-000') chmodSync(record, 0o000);
+        // ```
+        age_everything(&tree, NOW - 5 * DAY);
+        if *how == "mode-000" {
+            fs::set_permissions(&record, fs::Permissions::from_mode(0o000)).expect("mode");
+        }
+        let (outcomes, log) = collected(&base);
+        if *how == "mode-000" {
+            fs::set_permissions(&record, fs::Permissions::from_mode(0o600)).expect("mode");
+        }
+        // What: the tree is kept, and the sentence that keeps it names the ledger the pass could not read.
+        // Why: the workspace exists and only the record of it is unreadable, so a removal here is of a live workspace's cache.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // assert(verdictFor(outcomes, tree).keep.cause === 'unread-information'); assert(verdictFor(outcomes, tree).keep.why.includes(record));
+        // ```
+        match verdict_for(&outcomes, &tree) {
+            TreeVerdict::Keep(kept) => {
+                assert_eq!(kept.cause, KeepCause::UnreadInformation, "{how} {log:?}");
+                assert!(
+                    kept.why.contains(&format!("{record:?}")),
+                    "{how}: the answer names the ledger it could not read: {}",
+                    kept.why
+                );
+            }
+            other => panic!("{how}: a tree the pass could not judge is kept: {other:?}"),
+        }
+    }
+    let base: PathBuf = root.path().join("base-controls");
+    let kept_tree: PathBuf = keyed_folder(&base, "nightly-2026-11-16", &live);
+    ledger(&kept_tree, &live);
+    age_everything(&kept_tree, NOW - 5 * DAY);
+    let gone_tree: PathBuf = keyed_folder(&base, "nightly-2026-11-17", &root.path().join("was-here"));
+    ledger(&gone_tree, &root.path().join("was-here"));
+    age_everything(&gone_tree, NOW - 5 * DAY);
+    assert_eq!(workspace_at(&base, &kept_tree), Workspace::Known(live));
+    assert_eq!(
+        workspace_at(&base, &gone_tree),
+        Workspace::Known(root.path().join("was-here"))
+    );
+    let (outcomes, _log) = collected(&base);
+    match verdict_for(&outcomes, &kept_tree) {
+        TreeVerdict::Keep(kept) => assert_eq!(kept.cause, KeepCause::WorkspacePresent),
+        other => panic!("a live workspace's tree is kept: {other:?}"),
+    }
+    assert!(
+        matches!(verdict_for(&outcomes, &gone_tree), TreeVerdict::Removed { .. }),
+        "{outcomes:?}"
+    );
+}

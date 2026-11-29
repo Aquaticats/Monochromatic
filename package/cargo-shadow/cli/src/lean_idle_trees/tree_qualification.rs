@@ -128,6 +128,26 @@ pub(super) fn qualifies(
         // ```ts
         // case 'unread': return { no: { cause: 'unread-information', why: `the dependency information in ${file} could not be read whole: ${why}` } };
         // ```
+        // What: a tree whose ledger is there and could not be read is kept, and the reason names the ledger and why.
+        // Why: the folder's own name proves it was made for some workspace, and a ledger nothing could read is no evidence that the
+        // workspace is gone, so one gone prerequisite must not decide the removal of a live workspace's cache
+        // (Medium 4 of the alpha.23 read).
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if ('unreadLedger' in workspace) return { no: { cause: 'unread-information', why: `the ledger ${file} that names the workspace of this folder could not be read: ${why}` } };
+        // ```
+        Workspace::UnreadLedger {
+            file,
+            why,
+        } => {
+            return Err(KeepReason {
+                cause: KeepCause::UnreadInformation,
+                why: format!(
+                    "the ledger {file:?} that names the workspace it was made for could not be read, so this tree was not judged: {why}"
+                ),
+            });
+        }
         Workspace::Unread { .. } | Workspace::UnreadFolder { .. } => {
             let Some(reason) = stopped_by_the_deadline(workspace) else {
                 panic!("a workspace that was not read whole is kept for that reason");
@@ -188,6 +208,7 @@ pub(super) fn qualifies(
             Workspace::Unidentified => KeepCause::UnidentifiedWithinItsPeriod,
             _ => KeepCause::WithinItsPeriod,
         };
+
         return Err(KeepReason {
             cause,
             why: format!("idle for {idle} s, within the {needed} s period ({why})"),

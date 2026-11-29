@@ -245,6 +245,100 @@ pub fn leave_ledger(
     }
 }
 
+/// What one read of a keyed folder's ledger found.
+/// Why:
+/// The ledger is the only record of which workspace a keyed folder was made for,
+/// so a ledger that is there and cannot be read is no record either:
+/// read as a folder that was made before the shadow wrote one, it fell to the bars meant for a tree nothing identifies
+/// (Medium 4 of the alpha.23 read).
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum Ledger {
+    /// There is no ledger at the folder's name.
+    Absent,
+    /// The ledger names a workspace root.
+    Named(
+        /// The root it names.
+        PathBuf,
+    ),
+    /// The ledger is there and the pass could not read it as the record it is.
+    Unread {
+        /// The ledger file.
+        file: PathBuf,
+        /// Why it could not be read.
+        why: String,
+    },
+}
+
+/// What:
+/// `pub fn read_ledger_answer(folder: &Path) -> Ledger` is what a keyed folder's ledger says:
+/// the workspace root it names,
+/// that there is none,
+/// or that one is there and could not be read.
+/// Why:
+/// The idle-tree collection has to tell a folder that never had a record from one whose record it could not read,
+/// because the first falls to the leads and the second is a tree the pass could not judge.
+/// The read waits on nothing,
+/// takes a regular file only,
+/// and stops at the length no ledger exceeds,
+/// as `read_ledger` does.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export const readLedgerAnswer = (folder: string): Ledger => { try { const text = readSmallText(join(folder, LEDGER_FILE), LEDGER_BYTES); const line = text.split('\n')[0]; if (line.trim() === '') return { unread: { file: join(folder, LEDGER_FILE), why: 'it holds no line naming a workspace' } }; return { named: line }; } catch (error) { return error.code === 'ENOENT' ? { absent: true } : { unread: { file: join(folder, LEDGER_FILE), why: String(error) } }; } };
+/// ```
+pub fn read_ledger_answer(folder: &Path) -> Ledger {
+    let path: PathBuf = folder.join(LEDGER_FILE);
+    let text: String = match read_small_text(&path, LEDGER_BYTES) {
+        Ok(found) => found,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ledger::Absent,
+        Err(error) => {
+            return Ledger::Unread {
+                file: path,
+                why: error.to_string(),
+            };
+        }
+    };
+    // What: `text.lines().next()?` is the line as it is written, and `str::lines` takes off a line ending and nothing else.
+    // Why: this tool writes the root and one newline, so whitespace inside the line is part of the root:
+    // trimming it turned the ledger of a workspace whose name ends in a space into a record of a name that is not there, and the tree
+    // was removed though its workspace exists (Low 12 of the alpha.21 read).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const line = text.split('\n')[0].replace(/\r$/, '');
+    // ```
+    let Some(line) = text.lines().next() else {
+        return Ledger::Unread {
+            file: path,
+            why: String::from("it holds no line naming a workspace"),
+        };
+    };
+    if line.trim().is_empty() {
+        return Ledger::Unread {
+            file: path,
+            why: String::from("its line names no workspace"),
+        };
+    }
+    let exact: PathBuf = PathBuf::from(line);
+    if !line.starts_with(char::is_whitespace) && !line.ends_with(char::is_whitespace) {
+        return Ledger::Named(exact);
+    }
+    // What: a line with whitespace at either end is read both ways, and the reading that names a directory on disk wins.
+    // Why: a person or another tool may have written the root with spaces around it, and such a ledger still names its workspace;
+    // the exact reading wins when it names one, which is the case a workspace name really holds the space.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const trimmed = line.trim();
+    // return existsSync(trimmed) && !existsSync(line) ? { named: trimmed } : { named: line };
+    // ```
+    let trimmed: PathBuf = PathBuf::from(line.trim());
+    if trimmed.exists() && !exact.exists() {
+        return Ledger::Named(trimmed);
+    }
+    return Ledger::Named(exact);
+}
+
 /// What:
 /// `pub fn read_ledger(folder: &Path) -> Option<PathBuf>` is the workspace root a keyed folder was made for.
 /// Why:
@@ -255,44 +349,20 @@ pub fn leave_ledger(
 /// so the read waits on nothing,
 /// takes a regular file only,
 /// and stops at the length no ledger exceeds.
+/// A ledger that is there and could not be read answers nothing here;
+/// `read_ledger_answer` is the reading that tells that apart from a folder with no ledger at all.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export const readLedger = (folder: string): string | undefined => readSmallText(join(folder, LEDGER_FILE), LEDGER_BYTES);
+/// export const readLedger = (folder: string): string | undefined => { const found = readLedgerAnswer(folder); return 'named' in found ? found.named : undefined; };
 /// ```
 pub fn read_ledger(folder: &Path) -> Option<PathBuf> {
-    let text: String = read_small_text(&folder.join(LEDGER_FILE), LEDGER_BYTES).ok()?;
-    // What: `text.lines().next()?` is the line as it is written, and `str::lines` takes off a line ending and nothing else.
-    // Why: this tool writes the root and one newline, so whitespace inside the line is part of the root:
-    // trimming it turned the ledger of a workspace whose name ends in a space into a record of a name that is not there, and the tree
-    // was removed though its workspace exists (Low 12 of the alpha.21 read).
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const line = text.split('\n')[0].replace(/\r$/, '');
-    // ```
-    let line: &str = text.lines().next()?;
-    if line.trim().is_empty() {
-        return None;
-    }
-    let exact: PathBuf = PathBuf::from(line);
-    if !line.starts_with(char::is_whitespace) && !line.ends_with(char::is_whitespace) {
-        return Some(exact);
-    }
-    // What: a line with whitespace at either end is read both ways, and the reading that names a directory on disk wins.
-    // Why: a person or another tool may have written the root with spaces around it, and such a ledger still names its workspace;
-    // the exact reading wins when it names one, which is the case a workspace name really holds the space.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const trimmed = line.trim();
-    // return existsSync(trimmed) && !existsSync(line) ? trimmed : line;
-    // ```
-    let trimmed: PathBuf = PathBuf::from(line.trim());
-    if trimmed.exists() && !exact.exists() {
-        return Some(trimmed);
-    }
-    return Some(exact);
+    return match read_ledger_answer(folder) {
+        Ledger::Named(root) => Some(root),
+        Ledger::Absent | Ledger::Unread {
+            ..
+        } => None,
+    };
 }
 
 /// What:

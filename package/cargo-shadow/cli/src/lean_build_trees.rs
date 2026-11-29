@@ -44,10 +44,12 @@ use crate::lean_identity::{
     Deadline,
     missing,
 };
-/// The ledger and the keyed directory name.
+/// The ledger and the keyed directory name,
+/// and the answer a ledger gives that tells a folder with no record from one whose record could not be read.
 use crate::lean_keyed_folder::{
     KEYED_DIRECTORY,
-    read_ledger,
+    Ledger,
+    read_ledger_answer,
     workspace_key,
 };
 /// Named reads of paths and text.
@@ -159,6 +161,18 @@ pub enum Workspace {
         /// The folder that was not listed.
         folder: PathBuf,
         /// Why it was not listed.
+        why: String,
+    },
+    /// A keyed folder whose ledger is there and could not be read,
+    /// so nothing says which workspace it was made for.
+    /// Why it is kept:
+    /// the folder's own name proves it was made for some workspace,
+    /// and a ledger nothing could read is no evidence that the workspace is gone
+    /// (Medium 4 of the alpha.23 read).
+    UnreadLedger {
+        /// The ledger file that was not read.
+        file: PathBuf,
+        /// Why it was not read.
         why: String,
     },
 }
@@ -319,26 +333,52 @@ pub fn last_activity(
 }
 
 /// What:
-/// `fn ledger_of(tree: &Tree) -> Option<PathBuf>` is the workspace root the ledger names,
-/// when the ledger is this tree's own record.
+/// `fn ledger_of(tree: &Tree) -> Result<Option<PathBuf>, Workspace>` is the workspace root the ledger names,
+/// when the ledger is this tree's own record,
+/// and the workspace a ledger the pass could not read leaves unknown.
 /// Why:
 /// A keyed folder's own name is the key of the workspace it was made for
 /// (`workspace_key`),
 /// so a ledger whose root hashes to another key was written for another workspace and says nothing about this folder
-/// (Low 3 of the alpha.20 read).
+/// (Low 3 of the alpha.20 read),
+/// while a ledger that is there and cannot be read leaves a tree nothing names
+/// (Medium 4 of the alpha.23 read).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const ledgerOf = (tree: Tree): string | undefined => {
-///   const root = readLedger(tree.path);
-///   if (root === undefined) return undefined;
+/// const ledgerOf = (tree: Tree): string | { unreadLedger: { file: string; why: string } } | undefined => {
+///   const answer = readLedgerAnswer(tree.path);
+///   if ('unread' in answer) return { unreadLedger: answer.unread };
+///   if ('absent' in answer) return undefined;
+///   const root = answer.named;
 ///   if (tree.kind.layout !== 'keyed') return root;
 ///   const [shard, key] = workspaceKey(root);
 ///   return basename(dirname(tree.path)) === key && basename(dirname(dirname(tree.path))) === shard ? root : undefined;
 /// };
 /// ```
-fn ledger_of(tree: &Tree) -> Option<PathBuf> {
-    let root: PathBuf = read_ledger(&tree.path)?;
+fn ledger_of(tree: &Tree) -> Result<Option<PathBuf>, Workspace> {
+    // What: `read_ledger_answer` tells a folder with no ledger from one whose ledger could not be read.
+    // Why: only the second is a tree this pass could not judge, and the first is the tree from before the ledger whose dependency
+    // information decides it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const answer = readLedgerAnswer(tree.path);
+    // ```
+    let answer: Ledger = read_ledger_answer(&tree.path);
+    let root: PathBuf = match answer {
+        Ledger::Named(named) => named,
+        Ledger::Absent => return Ok(None),
+        Ledger::Unread {
+            file,
+            why,
+        } => {
+            return Err(Workspace::UnreadLedger {
+                file,
+                why,
+            });
+        }
+    };
     match &tree.kind {
         TreeKind::Legacy => {
             // What: A tree of Cargo's own template is named by a hash of a configuration, never by a workspace key.
@@ -348,7 +388,7 @@ fn ledger_of(tree: &Tree) -> Option<PathBuf> {
             // ```ts
             // return root;
             // ```
-            return Some(root);
+            return Ok(Some(root));
         }
         TreeKind::Keyed(_) => {
             let (shard, key) = workspace_key(&root);
@@ -361,11 +401,13 @@ fn ledger_of(tree: &Tree) -> Option<PathBuf> {
             // ```ts
             // const sharded = dirname(tree.path);
             // ```
-            let sharded: &Path = tree.path.parent()?;
+            let Some(sharded) = tree.path.parent() else {
+                return Ok(None);
+            };
             return if name_of(&tree.path) == key && name_of(sharded) == shard {
-                Some(root)
+                Ok(Some(root))
             } else {
-                None
+                Ok(None)
             };
         }
     }
@@ -400,8 +442,19 @@ pub fn workspace_of(
     scopes: &SourceScopes,
     deadline: &Deadline,
 ) -> Workspace {
-    if let Some(root) = ledger_of(tree) {
-        return Workspace::Known(root);
+    // What: `ledger_of` answers the workspace a readable ledger names, and the ledger a keyed folder's unreadable one leaves unknown.
+    // Why: a tree whose only record was not read is kept before its dependency information is read at all, because a gone lead
+    // there would decide the removal of a tree the pass could not judge
+    // (Medium 4 of the alpha.23 read).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const known = ledgerOf(tree); if (known !== undefined && 'unreadLedger' in known) return known; if (known !== undefined) return { known }; 
+    // ```
+    match ledger_of(tree) {
+        Ok(Some(root)) => return Workspace::Known(root),
+        Ok(None) => {}
+        Err(unread) => return unread,
     }
     // What: `lead_files` answers a folder it could not list, and that answer keeps the tree.
     // Why: the files behind a listing that failed are files no lead of this tree was read for, and a removal is decided only by
