@@ -182,21 +182,51 @@ not in a hand edit.
 
 ### Toolchain
 
-The package uses the repository's shared floating nightly,
-declared in the root `mise.toml` with the `rustc-dev` component
-(a Dylint library links rustc's own crates)
-and the tools `cargo-dylint` and `dylint-link` (the owner approved this on 2026-10-18).
-`mise install` provisions all three;
-nothing else is needed,
-and the package has no `rust-toolchain.toml` and no toolchain override of its own.
-The exact nightly is whatever `mise.lock` resolves for the `rust` entry.
-Dylint builds a library and every package it lints with that nightly,
-and `cargo dylint` caches its driver in `~/.dylint_drivers` (the optional `DYLINT_DRIVER_PATH` moves it).
+A `rust-toolchain.toml` in this directory names the compiler.
+The channel is the dated nightly that `toolchain.lock.json`'s `rust` row records,
+with the components `llvm-tools-preview` and `rustc-dev`.
+A Dylint library links rustc's own crates,
+and that pair is the one `cargo dylint` writes into the crate it builds its driver from.
+The file decides two things at once,
+which is why it sits here and not in a task.
+`cargo dylint` reads the driver's toolchain name from `rustup show active-toolchain` in this directory,
+and it builds the library with the `cargo` the directory resolves.
+`cargo-dylint` and `dylint-link` come from the lock's own rows.
 
-A floating-nightly upgrade can break the lint source:
-rustc's internal API moves between nightlies,
-so after `mise.lock` moves the nightly,
-build the library and run the tests before relying on the lint,
+The file is generated and owned.
+`mise run toolchain:rust-toolchain-file` writes it from the lock.
+`toolchain:update:daily` runs that in the same commit as a nightly move.
+`package/monorepo-task/core-exec/src/rust-toolchain-file.unit.test.ts` fails when the file and the lock disagree,
+including when the file names an older nightly,
+and when the rust row stops installing `rustc-dev`.
+Do not edit it.
+Edit the plan or the lock.
+
+A person has to do nothing to get the rule.
+`mise run lint:monochromatic-lint` runs the linter with the rustup proxies first in `PATH`,
+and with `RUSTUP_TOOLCHAIN` naming the lock's toolchain.
+It warms the driver first with the linter's own warm command,
+so neither the toolchain variable nor the driver is a step someone remembers.
+That body is `package/monorepo-task/core-exec/src/lint-monochromatic-lint.ts`.
+`cargo dylint` caches its driver in `~/.dylint_drivers`,
+and the optional `DYLINT_DRIVER_PATH` moves it.
+The warm runs on every lint run.
+It costs 0.2 to 0.4 seconds when the driver is current,
+and the build when it is not.
+
+A nightly that moves rustc's internal API can break the lint source,
+and this one does.
+On 2026-11-29 the lock named `nightly-2026-11-29`,
+and `dylint_linting` 6.4.0 does not compile on that compiler.
+The compiler refuses it over a private `ErrorOutputType`.
+So the driver cannot be built,
+and the rule reports a `core/processing-failure` at each package's `Cargo.toml` with exit status `2`,
+instead of checking anything.
+The measurements,
+and what unblocks it,
+are in `package/linter/monochromatic-lint/doc/dylint-on-this-machine-2026-11-29/README.md`.
+Until a `cargo-dylint` release carries upstream's fix,
+build the library and run the tests after a lock move,
 and fix the source if the compiler's API changed.
 The `dylint_linting` and `dylint_testing` crates and the two tools must stay on the same Dylint release.
 

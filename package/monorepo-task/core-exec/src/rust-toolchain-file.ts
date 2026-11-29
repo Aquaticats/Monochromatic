@@ -1,0 +1,238 @@
+/**
+ The generated toolchain file of the Dylint library `package/linter/monochromatic-lint-closure`, and the comparison that
+ says whether the committed copy still agrees with `toolchain.lock.json`.
+
+ `cargo dylint` reads the toolchain name of its driver from `rustup show active-toolchain` run in the library directory,
+ and builds the library with the `cargo` that directory resolves, so the directory's `rust-toolchain.toml` decides both.
+ The library and the driver must be built by a compiler with `rustc-dev`, which the lock's `rust` row installs; naming the
+ lock's own dated nightly here is what makes every run agree without a person exporting anything.
+
+ @module
+ */
+
+/**
+ Repo-relative path of the generated file: the Dylint library's directory, which Dylint and rustup both read.
+ */
+export const RUST_TOOLCHAIN_FILE_PATH = 'package/linter/monochromatic-lint-closure/rust-toolchain.toml';
+
+/**
+ The components the file names, in the order it names them.
+
+ `cargo dylint` writes exactly this pair into the throwaway crate it builds the driver from (`rust_toolchain` in
+ `dylint-6.4.0/src/driver_builder/mod.rs`), and `rustc-dev` is what lets the library link rustc's own crates.
+ */
+export const DYLINT_COMPONENTS: readonly string[] = ['llvm-tools-preview', 'rustc-dev'];
+
+/**
+ The lock's own spelling of a component the file needs, so the control can tell whether the plan still installs it.
+ Rustup knows `llvm-tools-preview` under both spellings; the plan and the lock write `llvm-tools`.
+ */
+export const COMPONENT_PLAN_NAME: Readonly<Record<string, string>> = {
+  'llvm-tools-preview': 'llvm-tools',
+};
+
+/**
+ One tool's row in `toolchain.lock.json`, with only the fields this module reads.
+ */
+type LockRow = {
+  /**
+   The version `toolchain:update` resolved, which the lock's `packageId` and `env.RUSTUP_TOOLCHAIN` restate.
+   */
+  readonly version?: unknown;
+  /**
+   The installer's extra options; a `rustup-toolchain` row lists its components and targets here.
+   */
+  readonly options?: {
+    readonly rustComponents?: readonly unknown[];
+  };
+};
+
+/**
+ The lock as far as this module reads it.
+ */
+type Lock = {
+  readonly tools?: Readonly<Record<string, LockRow | undefined>>;
+};
+
+/**
+ Reads the lock's `rust` row, throwing when the text is not the lock this module knows.
+
+ @param lockText - the whole text of `toolchain.lock.json`
+
+ @returns the row
+
+ @throws {@link Error} When the text holds no `tools.rust` row
+
+ @example
+ ```ts
+ const row = rustRow(lockText);
+ ```
+ */
+function rustRow(lockText: string,): LockRow {
+  /**
+   The parsed lock.
+   */
+  const lock = JSON.parse(lockText,) as Lock;
+  /**
+   The row the Dylint library's compiler comes from.
+   */
+  const row = lock.tools?.rust;
+  if (row === undefined) {
+    throw new Error('toolchain.lock.json holds no tools.rust row, so nothing names the Dylint library\'s compiler',);
+  }
+  return row;
+}
+
+/**
+ Reads the dated nightly the lock's `rust` row installs: the Dylint library's compiler, and the toolchain the driver is
+ filed under.
+
+ @param lockText - the whole text of `toolchain.lock.json`
+
+ @returns the dated name, such as `nightly-2026-11-29`
+
+ @throws {@link Error} When the lock holds no `tools.rust.version`, or it is empty
+
+ @example
+ ```ts
+ const channel = rustToolchainChannelFromLock(lockText);
+ ```
+ */
+export function rustToolchainChannelFromLock(lockText: string,): string {
+  /**
+   The row's resolved version, the field `mpm-shadow` expands `{version}` from.
+   */
+  const version = rustRow(lockText,).version;
+  if ((typeof version !== 'string') || (version === '')) {
+    throw new Error('toolchain.lock.json\'s tools.rust row holds no dated version, so nothing names the compiler',);
+  }
+  return version;
+}
+
+/**
+ The components the lock's own plan installs on that toolchain, in the lock's spelling.
+
+ @param lockText - the whole text of `toolchain.lock.json`
+
+ @returns the component names the row lists, or an empty list
+
+ @example
+ ```ts
+ const installed = rustComponentsFromLock(lockText);
+ ```
+ */
+export function rustComponentsFromLock(lockText: string,): readonly string[] {
+  /**
+   What the row's options say the installer adds.
+   */
+  const listed = rustRow(lockText,).options?.rustComponents ?? [];
+  return listed.filter(function isName(entry,): entry is string {
+    return (typeof entry === 'string') && (entry !== '');
+  },);
+}
+
+/**
+ Renders the file for a channel: a comment naming its source, then the `[toolchain]` table rustup reads.
+
+ The channel is quoted through `JSON.stringify`, so a name carrying a quote or a backslash cannot break the table.
+
+ @param channel - the dated nightly the file names
+
+ @returns the file's whole text, ending in one newline
+
+ @example
+ ```ts
+ const text = rustToolchainFileText({ channel: 'nightly-2026-11-29' });
+ ```
+ */
+export function rustToolchainFileText({
+  channel,
+}: {
+  readonly channel: string;
+},): string {
+  return [
+    '# Generated by `mise run toolchain:rust-toolchain-file` from `toolchain.lock.json`\'s `tools.rust.version`.',
+    '# Edit the lock (or the plan it is resolved from), not this file.',
+    '',
+    '[toolchain]',
+    `channel = ${JSON.stringify(channel,)}`,
+    `components = [${DYLINT_COMPONENTS.map(function quoted(name,) {
+      return JSON.stringify(name,);
+    },).join(', ',)}]`,
+    '',
+  ].join('\n',);
+}
+
+/**
+ The component the file needs that the lock's plan does not install, if there is one.
+
+ @param lockText - the whole text of `toolchain.lock.json`
+
+ @returns the plan's own name for the missing component, or `null` when the plan installs every one
+
+ @example
+ ```ts
+ const missing = componentThePlanDoesNotInstall(lockText);
+ ```
+ */
+export function componentThePlanDoesNotInstall(lockText: string,): string | null {
+  /**
+   The plan's component names, as the lock records them.
+   */
+  const installed = new Set(rustComponentsFromLock(lockText,),);
+  /**
+   The file's needs the plan does not meet.
+   */
+  const missing = DYLINT_COMPONENTS.filter(function isAbsent(name,) {
+    return !installed.has(COMPONENT_PLAN_NAME[name] ?? name);
+  },);
+  return missing.length === 0 ? null : (COMPONENT_PLAN_NAME[missing[0] as string] ?? missing[0] as string);
+}
+
+/**
+ Says whether the committed file still agrees with the lock, which is the control this generation exists for.
+
+ @param lockText - the whole text of `toolchain.lock.json`
+
+ @param fileText - the whole text of the committed file, or `null` when it is not there
+
+ @returns the sentence a failure prints, or `null` when the two agree
+
+ @example
+ ```ts
+ const drift = rustToolchainFileDrift({ lockText, fileText });
+ ```
+ */
+export function rustToolchainFileDrift({
+  lockText,
+  fileText,
+}: {
+  readonly lockText: string;
+  readonly fileText: string | null;
+},): string | null {
+  /**
+   The channel the lock names now.
+   */
+  const channel = rustToolchainChannelFromLock(lockText,);
+  if (fileText === null) {
+    return `${RUST_TOOLCHAIN_FILE_PATH} is missing, so the Dylint library names no compiler; `
+      + `run \`mise run toolchain:rust-toolchain-file\` to write it for ${channel}`;
+  }
+  /**
+   What the file should hold.
+   */
+  const expected = rustToolchainFileText({ channel, },);
+  if (fileText !== expected) {
+    return `${RUST_TOOLCHAIN_FILE_PATH} does not agree with toolchain.lock.json's tools.rust.version (${channel}); `
+      + 'run `mise run toolchain:rust-toolchain-file` and commit the result';
+  }
+  /**
+   The component the plan stopped installing while the file still names it.
+   */
+  const missing = componentThePlanDoesNotInstall(lockText,);
+  if (missing !== null) {
+    return `toolchain.lock.json's tools.rust row no longer installs ${missing}, which `
+      + `${RUST_TOOLCHAIN_FILE_PATH} and Dylint need; put it back in the rust row's rustComponents`;
+  }
+  return null;
+}
