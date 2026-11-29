@@ -13,27 +13,27 @@
  */
 
 import {
-  mkdir,
   mkdtemp,
+  realpath,
   rm,
 } from 'node:fs/promises';
-import {
-  createServer,
-  type Server,
-} from 'node:net';
-import {
-  dirname,
-  join,
-} from 'node:path';
+import { homedir, } from 'node:os';
+import { join, } from 'node:path';
 import {
   describe,
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
-import { makeTemporaryFolderOfARun, } from '../dist/final/node/index.mjs';
+import {
+  bindsSocketAt,
+  makeTemporaryFolderOfARun,
+  pathWithLength,
+  platformSocketPathLimit,
+  shortPathToTheTemporaryFolderOfARun,
+} from '../dist/final/node/index.mjs';
 
-//region What Chrome binds, and how long a run folder is
+//region What a browser binds, and how long a run folder is
 
 /**
  The longest run folder path measured under the runs folder this machine writes them in.
@@ -58,229 +58,16 @@ const CHROME_SOCKET_FOLDER_NAME_START = 'org.chromium.Chromium.';
 const CHROME_SOCKET_FOLDER_RANDOM_CHARACTERS = 6;
 
 /**
- The socket's own name, from `kSingletonSocketFilename` in `chrome/common/chrome_constants.cc`, and from the failure this
+ The socket's own name, from `kSingletonSocketFilename` in `chrome/common/chrome_constants.h`, and from the failure this
  repository's rounds met, which read
  `Socket path too long: <run folder>/temporary-files-pi-wrote/org.chromium.Chromium.3LoIQr/SingletonSocket`.
  */
 const CHROME_SOCKET_FILE_NAME = 'SingletonSocket';
 
 /**
- Longest name one folder of a padded path may carry, kept below the 255 bytes a name holds so that a path is stopped by the length
- asked for and never by a name that may not be that long.
- */
-const LONGEST_PADDING_FOLDER_NAME = 100;
-
-/**
- The longest socket path this file looks for a limit up to, which is above every limit a unix socket path has on a platform this
- package runs on, and short enough that building the paths it probes costs a few folders.
- */
-const LONGEST_PROBED_SOCKET_PATH = 512;
-
-//endregion What Chrome binds, and how long a run folder is
-
-//region Binding a socket
-
-/**
- What binding a socket at one path answered.
- */
-type BindAnswer =
-  | { readonly bound: true }
-  | {
-    /**
-     Nothing is listening at that path, and this is what the operating system said about the bind.
-     */
-    readonly bound: false;
-
-    /**
-     The operating system's own words, which name the call and the path it was about.
-     */
-    readonly reason: string;
-  };
-
-/**
- Binds a socket at one path, or says why it cannot.
-
- The folder the path is in is made first, so that a bind answers about the path's length rather than about a folder that is not
- there.
-
- @param path - the path to bind at
-
- @returns whether anything is listening there, and what the operating system said when nothing is
-
- @example
- ```ts
- const answer = await bindsSocketAt({ path: '/home/a/.cache/test-scratch/x/s' });
- ```
- */
-async function bindsSocketAt({ path, }: { readonly path: string },): Promise<BindAnswer> {
-  await mkdir(dirname(path,), { recursive: true, },);
-  /**
-   The server whose bind answers the question, closed again whatever the answer was.
-   */
-  const server: Server = createServer();
-  try {
-    await new Promise<void>(
-      function startsListening(resolve, reject,) {
-        server.once('error', reject,);
-        server.listen(path, function listening() {
-          resolve();
-        },);
-      },
-    );
-    return { bound: true, };
-  }
-  catch (error) {
-    return { bound: false, reason: String(error,), };
-  }
-  finally {
-    await new Promise<void>(
-      function closes(resolve,) {
-        server.close(function closed() {
-          resolve();
-        },);
-      },
-    );
-    await rm(path, { force: true, },);
-  }
-}
-
-/**
- Builds a path under a folder that is exactly a number of bytes long.
-
- The characters are spread over folders of at most {@link LONGEST_PADDING_FOLDER_NAME} so that a long path is stopped by the length
- asked for and never by a name longer than a name may be.
-
- @param folder - the folder the path starts in, which the path's own folders are not made in yet
-
- @param bytes - the whole length the path is to have in bytes, which is the same as its length in characters for ASCII
-
- @returns the path, whose folders the caller makes before binding anything at it
-
- @throws Error when the folder is already too long for the length asked for
-
- @example
- ```ts
- const path = pathWithLength({ folder: '/home/a/x', bytes: 200 });
- ```
- */
-function pathWithLength({
-  folder,
-  bytes,
-}: {
-  readonly folder: string;
-  readonly bytes: number;
-},): string {
-  /**
-   The characters and the separator after the folder that the length asked for leaves.
-   */
-  const wanted = bytes - folder.length;
-  if (wanted < 2) {
-    throw new Error(`a path of ${String(bytes,)} bytes cannot be made under a folder of ${String(folder.length,)} bytes`,);
-  }
-  /**
-   How many folders the characters are spread over: each costs one separator, and each holds at least one character.
-   */
-  const folders = Math.max(
-    1,
-    Math.ceil((wanted - 1) / (LONGEST_PADDING_FOLDER_NAME + 1),),
-  );
-  /**
-   The characters left once every separator is counted.
-   */
-  const characters = wanted - folders;
-  if (characters < folders) {
-    throw new Error(`a path of ${String(bytes,)} bytes holds too few characters for the folders it needs`,);
-  }
-  /**
-   The character count of each folder, the last of which takes what an even split leaves over.
-   */
-  const lengths = Array.from(
-    { length: folders, },
-    function evenShare() {
-      return Math.floor(characters / folders,);
-    },
-  );
-  lengths[lengths.length - 1] = (lengths[lengths.length - 1] ?? 0) + (characters - (lengths[0] ?? 0) * folders);
-  return join(
-    folder,
-    ...lengths.map(function paddingOf(length,) {
-      return 'p'.repeat(length,);
-    },),
-  );
-}
-
-/**
- The longest socket path this platform's kernel accepts under a folder, found by binding sockets of growing length.
-
- The length is taken from the platform at run time rather than from a figure written here: a unix socket's path holds as many
- bytes as the platform's own address structure does, and this answer is what the kernel's `bind` accepts.
-
- @param folder - a folder the probe sockets are made under, which the caller removes
-
- @returns the longest path, in bytes, that a socket bound under that folder may have
-
- @example
- ```ts
- const limit = await platformSocketPathLimit({ folder: '/home/a/x' });
- ```
- */
-async function platformSocketPathLimit({ folder, }: { readonly folder: string },): Promise<number> {
-  /**
-   The shortest path that can be made under the folder, which is the folder, a separator and one character: no socket path is
-   shorter than this one, so the search starts here rather than below the folder's own length.
-   */
-  const shortest = folder.length + 2;
-  /**
-   The longest length that bound and the shortest length that was refused, which the search below narrows to neighbours.
-   */
-  const bounds = {
-    binds: shortest,
-    refused: Math.max(shortest + 1, LONGEST_PROBED_SOCKET_PATH),
-  };
-  /**
-   What binding at the shortest path answered, which is no answer about the limit when the folder cannot hold a socket at all.
-   */
-  const atTheShortest = await bindsSocketAt({ path: pathWithLength({ folder, bytes: shortest, },), },);
-  if (!atTheShortest.bound) {
-    throw new Error(
-      `not even the shortest socket path under ${folder} (${String(shortest,)} bytes) could be bound: ${atTheShortest.reason}`,
-    );
-  }
-  // The bound is widened by doubling until the platform refuses one, so that a limit above the first guess costs a few binds
-  // rather than every length from one upwards.
-  // oxlint-disable-next-line eslint/no-await-in-loop -- one length's answer decides the next length, so the binds cannot be asked at once
-  while (await bindsSocketAt({ path: pathWithLength({ folder, bytes: bounds.refused, },), },).then(function bound(answer,) {
-    return answer.bound;
-  },)) {
-    bounds.binds = bounds.refused;
-    bounds.refused *= 2;
-    // A platform that takes a longer path than this file probes for is not a platform this package runs on, and guessing further
-    // would bind sockets for no answer.
-    if (bounds.refused > LONGEST_PROBED_SOCKET_PATH) {
-      throw new Error(`a socket bound at ${String(LONGEST_PROBED_SOCKET_PATH,)} bytes, so this file cannot find the limit`,);
-    }
-  }
-  // The limit sits between the longest that bound and the shortest that was refused, and halving that gap finds it: the two
-  // lengths are neighbours when nothing sits between them.
-  while ((bounds.refused - bounds.binds) > 1) {
-    /**
-     The length to try next, halfway between what bound and what was refused.
-     */
-    const middle = Math.floor((bounds.binds + bounds.refused) / 2,);
-    // oxlint-disable-next-line eslint/no-await-in-loop -- the answer decides which half holds the limit, so one bind follows the last
-    const answer = await bindsSocketAt({ path: pathWithLength({ folder, bytes: middle, },), },);
-    if (answer.bound) {
-      bounds.binds = middle;
-    }
-    else {
-      bounds.refused = middle;
-    }
-  }
-  return bounds.binds;
-}
-
-/**
  The path Chrome keeps its singleton socket at, under the temporary folder one of these runs is given.
+
+ It is built here from Chromium's own source rather than taken from this package, so the control does not trust the code it holds.
 
  @param temporaryFolder - the folder a run's temporary files are given, which the variables `TMPDIR`, `TMP` and `TEMP` name
 
@@ -300,6 +87,19 @@ function chromeSocketPathUnder({ temporaryFolder, }: { readonly temporaryFolder:
 }
 
 /**
+ The bytes Chrome puts after the folder it is given, which is its own folder and the socket's name.
+
+ @returns that many bytes, read from the path the builder makes for a folder named by nothing
+ */
+function chromeSocketDepth(): number {
+  return chromeSocketPathUnder({ temporaryFolder: '', },).length;
+}
+
+//endregion What a browser binds, and how long a run folder is
+
+//region The folders this file makes
+
+/**
  A folder this test may write in, removed however the test ends.
  */
 type DisposableFolder = {
@@ -308,7 +108,7 @@ type DisposableFolder = {
 };
 
 /**
- Makes a folder of the test's own.
+ Makes a folder of the test's own, under the scratch folder the harness names.
 
  @returns the folder and its disposer
 
@@ -318,13 +118,46 @@ type DisposableFolder = {
  ```
  */
 async function makeFolder(): Promise<DisposableFolder> {
-  /**
-   The folder, named after what the test holds in it.
-   */
-  const path = await mkdtemp(join(
-    scratchRoot(),
-    'pi-driver-socket-under-temporary-folder-',
-  ),);
+  return disposable(
+    await mkdtemp(join(
+      scratchRoot(),
+      'pi-driver-socket-under-temporary-folder-',
+    ),),
+  );
+}
+
+/**
+ Makes a scratch folder short enough that the short path made inside it leaves room for the socket a browser binds under it.
+
+ The harness's own scratch folder is longer than that: a socket path holds about a hundred and eight bytes, a browser's own folder
+ and name take 45 of them, and the link the driver makes is the scratch folder's path plus the links folder's name and the key.
+
+ @returns the folder and its disposer
+
+ @example
+ ```ts
+ await using shortRoot = await makeShortScratchRoot();
+ ```
+ */
+async function makeShortScratchRoot(): Promise<DisposableFolder> {
+  return disposable(
+    await mkdtemp(join(homedir(), 'temp', 'p',),),
+  );
+}
+
+/**
+ What removes a folder once its test has ended.
+
+ @param path - the folder to remove
+
+ @returns the folder and its disposer
+
+ @example
+ ```ts
+ await using folder = disposable('/home/a/.cache/test-scratch/x');
+ ```
+ */
+function disposable(path: string,): DisposableFolder {
   return {
     path,
     async [Symbol.asyncDispose]() {
@@ -336,7 +169,7 @@ async function makeFolder(): Promise<DisposableFolder> {
   };
 }
 
-//endregion Binding a socket
+//endregion The folders this file makes
 
 //region The path a run is handed
 
@@ -385,23 +218,33 @@ await describe({
       name: 'a socket bound at the depth Chrome binds one',
       children: [
         it({
-          name: 'binds under the folder a run named as long as the longest measured one is handed',
+          name: 'binds under the short path a run named as long as the longest measured one is handed',
           fn: async () => {
             await using folder = await makeFolder();
+            await using shortRoot = await makeShortScratchRoot();
             /**
              The run folder whose path is as long as the longest measured on this machine.
              */
             const runFolder = runFolderAsLongAsTheLongest({ folder: folder.path, },);
             expect(runFolder.length,).toBe(LONGEST_RUN_FOLDER_PATH_BYTES,);
             /**
-             The folder this run's temporary files are given, as the driver makes it and names it in the variables a program
-             reads its temporary folder from.
+             The folder this run's Pi writes its temporary files in, which the driver makes inside the run folder.
              */
             const made = await makeTemporaryFolderOfARun({ runFolder, },);
             /**
+             What the driver hands the run's programs: the short path that stands for that folder.
+             */
+            const short = await shortPathToTheTemporaryFolderOfARun({
+              temporaryFolder: made.folder,
+              scratchRoot: shortRoot.path,
+            },);
+            // The path a program is handed holds a socket at a browser's depth, and the driver's own answer says so: no problem was
+            // left for the run's feed.
+            expect(short.socketProblem,).toBeUndefined();
+            /**
              The path Chrome would keep its singleton socket at, one folder deeper than the folder it is given.
              */
-            const socketPath = chromeSocketPathUnder({ temporaryFolder: made.folder, },);
+            const socketPath = chromeSocketPathUnder({ temporaryFolder: short.path, },);
             /**
              What binding at that path answered.
              */
@@ -411,11 +254,46 @@ await describe({
             // `Socket path too long: <path>`.
             if (!answer.bound) {
               throw new Error(
-                `no socket could be bound at the depth Chrome binds one under the temporary folder of a run named as long as the longest one measured: ${
+                `no socket could be bound at the depth Chrome binds one under the short path a run named as long as the longest one measured is handed: ${
                   String(socketPath.length,)
                 } bytes, in ${socketPath}: ${answer.reason}`,
               );
             }
+            // The files still land in the folder inside the run folder, which is what a run keeps and what its session transcript's
+            // paths lead to once the link is followed.
+            expect(await realpath(short.path,),).toBe(made.folder,);
+          },
+        },),
+        it({
+          name: 'cannot bind under the folder inside the run folder, which is why the run is handed a short path to it',
+          fn: async () => {
+            await using folder = await makeFolder();
+            await using shortRoot = await makeShortScratchRoot();
+            /**
+             The run folder whose path is as long as the longest measured on this machine.
+             */
+            const runFolder = runFolderAsLongAsTheLongest({ folder: folder.path, },);
+            /**
+             The folder this run's Pi writes its temporary files in.
+             */
+            const made = await makeTemporaryFolderOfARun({ runFolder, },);
+            /**
+             What the driver hands the run's programs.
+             */
+            const short = await shortPathToTheTemporaryFolderOfARun({
+              temporaryFolder: made.folder,
+              scratchRoot: shortRoot.path,
+            },);
+            /**
+             The longest socket path this platform accepts, measured here rather than written down.
+             */
+            const limit = await platformSocketPathLimit({ folder: folder.path, },);
+            // The two lengths, held against the platform's own limit: the folder inside the run folder has no room for the socket,
+            // and the short path the run is handed has.
+            expect(made.folder.length + chromeSocketDepth(),).toBeGreaterThan(limit,);
+            expect(short.path.length + chromeSocketDepth(),).toBeLessThanOrEqual(limit,);
+            // And the bind itself says the same, so this is not a comparison of figures alone.
+            expect((await bindsSocketAt({ path: chromeSocketPathUnder({ temporaryFolder: made.folder, },), },)).bound,).toBe(false,);
           },
         },),
         it({

@@ -73,6 +73,17 @@ export const START_UP_ANSWER_MILLISECONDS = 120_000;
 export const START_UP_ANSWER_MILLISECONDS_VARIABLE = 'PI_RUNS_START_UP_ANSWER_MILLISECONDS';
 
 /**
+ The variable that names the folder every run's scratch lives in, which is `${HOME}/temp/agent` unless it is set.
+
+ Rule `ATH` names that folder, and the short path a program is handed for a run's temporary files is made inside it, so the
+ folder's own length is what a program's socket has to live with. A test names a folder of its own, because a link made for a
+ test's run would otherwise stand among the links of the runs this machine keeps
+ (`short-path-to-the-temporary-folder-of-a-run.ts`). No launcher sets it, so no run of this machine is given anything but the
+ folder the rule names.
+ */
+export const SCRATCH_ROOT_VARIABLE = 'PI_RUNS_SCRATCH_ROOT';
+
+/**
  The bound one of the three answers a run waits for while Pi starts is given: the shipped one, or the one the environment names for a
  test.
 
