@@ -12,11 +12,13 @@ use std::path::{
 
 use crate::lean_keyed_folder::{
     LEDGER_FILE,
+    Ledger,
     base_of_template,
     configured_base,
     keyed_build_dir,
     leave_ledger,
     read_ledger,
+    read_ledger_answer,
     toolchain_of,
     workspace_key,
 };
@@ -155,4 +157,37 @@ fn a_ledger_the_cleanup_deleted_or_emptied_is_written_again_by_the_next_run_thro
         with_more,
         "a record that already names this workspace is not rewritten"
     );
+}
+
+#[test]
+fn a_dangling_link_at_the_ledgers_name_is_a_ledger_that_could_not_be_read() {
+    let root = scratch();
+    let tree: PathBuf = root.path().join("toolchain").join("nightly-a").join("ab");
+    fs::create_dir_all(&tree).expect("the keyed folder");
+    // What: a symbolic link at the ledger's name whose own target is gone, which is what a record moved or deleted behind a link
+    // leaves.
+    // Why: the read follows a link, so the link answered as a name that is not there and the tree fell to its leads although the
+    // record is there and nothing read it (Medium 3 of the second-pass read of `0.1.5-alpha.24`).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // symlinkSync(join(root, 'nowhere'), join(tree, LEDGER_FILE));
+    // ```
+    std::os::unix::fs::symlink(root.path().join("nowhere"), tree.join(LEDGER_FILE)).expect("dangling link");
+    match read_ledger_answer(&tree) {
+        Ledger::Unread {
+            file,
+            why,
+        } => {
+            assert_eq!(file, tree.join(LEDGER_FILE));
+            assert!(why.contains("symbolic link that names nothing"), "{why}");
+        }
+        other => panic!("a record that is there and could not be read: {other:?}"),
+    }
+    // A record nothing could read names no workspace, which is the answer the pin reader asks for.
+    assert_eq!(read_ledger(&tree), None);
+    // The control: a folder with no ledger at all is a record that is not there, which is the state that falls to the leads.
+    let plain: PathBuf = root.path().join("toolchain").join("nightly-a").join("cd");
+    fs::create_dir_all(&plain).expect("a folder with no record");
+    assert_eq!(read_ledger_answer(&plain), Ledger::Absent);
 }

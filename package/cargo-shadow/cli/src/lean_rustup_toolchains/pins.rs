@@ -34,15 +34,19 @@
 /// ```
 use crate::lean_text::read_small_text;
 /// What:
-/// `use std::collections::HashSet;` imports the set the pinned names are held in.
+/// `use std::collections::{HashMap, HashSet};` imports the set the pinned names are held in and the map from a name to the files
+/// that named it.
 /// Why:
-/// Membership is the only question asked of it.
+/// Membership is the question asked of the set, and the line that keeps a nightly asks the map where the name was written.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const pinned = new Set<string>()
+/// const pinned = new Map<string, string[]>()
 /// ```
-use std::collections::HashSet;
+use std::collections::{
+    HashMap,
+    HashSet,
+};
 /// What:
 /// `use std::io;` imports the error kind that tells an absent pin file from an unreadable one.
 /// Why:
@@ -196,14 +200,21 @@ pub(super) enum PinForm {
 
 /// What:
 /// `pub struct Pins` is every toolchain name the checkouts and rustup's settings pin,
+/// the file each name was read from,
 /// and every pin file this pass could not read.
 /// Why:
 /// A pin file that is there and could not be read may pin any dated nightly,
 /// so the toolchains it might have pinned are kept and the line says which file
 /// (High 1 of the alpha.22 read).
+/// The file a name was read from is kept beside the name,
+/// because the line that keeps a nightly for it named the nightly alone and left a person to search four kinds of place for the
+/// file that holds it
+/// (Low 2 of the second-pass read of `0.1.5-alpha.24`).
 pub struct Pins {
     /// The names something pins.
     pub names: HashSet<String>,
+    /// The files that named each pin, in the order they were read.
+    pub sources: HashMap<String, Vec<PathBuf>>,
     /// One line for each pin file that is there and could not be read,
     /// naming the file and why.
     pub files_not_read: Vec<String>,
@@ -452,26 +463,60 @@ pub fn pinned_name_naming(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// pins.add(name); pins.notRead(path, why); pins.unreadReason(): string | undefined
+/// pins.addFrom(name, file); pins.notRead(path, why); pins.unreadReason(): string | undefined
 /// ```
 impl Pins {
     /// A pin set whose files were all read.
     pub fn from_names(names: &HashSet<String>) -> Pins {
         return Pins {
             names: names.clone(),
+            sources: HashMap::new(),
             files_not_read: Vec::new(),
         };
     }
 
-    /// Adds a name,
-    /// when it can name a dated nightly.
-    pub(super) fn add(
+    /// What:
+    /// `fn add_from(&mut self, name: &str, file: &Path)` adds a name and the file it was read from.
+    /// Why:
+    /// The line that keeps a nightly for a pin names the file that holds it, so a person finds the pin file left behind by a
+    /// workspace without searching every checkout and every ledger
+    /// (Low 2 of the second-pass read of `0.1.5-alpha.24`).
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const addFrom = (name: string, file: string): void => { add(name); if (!sources.has(name)) sources.set(name, []); sources.get(name).push(file); };
+    /// ```
+    pub(super) fn add_from(
         &mut self,
         name: &str,
+        file: &Path,
     ) {
-        if name.starts_with(NIGHTLY_PREFIX) {
-            self.names.insert(name.to_string());
+        if !name.starts_with(NIGHTLY_PREFIX) {
+            return;
         }
+        self.names.insert(name.to_string());
+        let held: &mut Vec<PathBuf> = self.sources.entry(name.to_string()).or_default();
+        if !held.iter().any(|known| {
+            return known == file;
+        }) {
+            held.push(file.to_path_buf());
+        }
+    }
+
+    /// What:
+    /// `pub fn named_by(&self, name: &str) -> Vec<PathBuf>` is the files that named one pin.
+    /// Why:
+    /// The keep line names one of them, and an empty answer means the name came from a caller that had no file to name.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const namedBy = (name: string): string[] => sources.get(name) ?? [];
+    /// ```
+    pub fn named_by(
+        &self,
+        name: &str,
+    ) -> Vec<PathBuf> {
+        return self.sources.get(name).cloned().unwrap_or_default();
     }
 
     /// Names a pin file that is there and could not be read.
@@ -485,7 +530,7 @@ impl Pins {
     }
 
     /// The reason every dated nightly is kept,
-    /// when a pin file could not be read.
+    /// when a pin file or a ledger could not be read.
     pub fn unread_reason(&self) -> Option<String> {
         let first: &String = self.files_not_read.first()?;
         let more: String = match self.files_not_read.len() {
@@ -493,7 +538,7 @@ impl Pins {
             count => format!(" (and {} more such file(s))", count - 1),
         };
         return Some(format!(
-            "a pin file this pass could not read may name any dated nightly, so every dated nightly is kept until that file is read: {first}{more}"
+            "a pin file or a ledger this pass could not read may name any dated nightly, so every dated nightly is kept until that file is read: {first}{more}"
         ));
     }
 }
