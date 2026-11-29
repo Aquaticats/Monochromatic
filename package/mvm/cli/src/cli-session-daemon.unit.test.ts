@@ -36,7 +36,10 @@ import {
   SESSION_DAEMON_UNIT,
   START_RETRY_INTERVAL_MS,
 } from '../dist/final/node/index.mjs';
-import { CLAIM_DELAY_ENV, } from './fixture.fake-systemd-run.ts';
+import {
+  CLAIM_DELAY_ENV,
+  STARTS_TO_MEET_ENV,
+} from './fixture.fake-systemd-run.ts';
 import {
   createSandbox,
   FAKE_VIRSH_PATH,
@@ -92,6 +95,12 @@ const RETRY_START_TIMEOUT_MS = 3_000;
  the retry, standing for the hundred milliseconds a real `systemd-run` returns in.
  */
 const CLAIM_DELAY_MS_ON_THE_CLOCK = 100;
+
+/**
+ How many processes race for the one unit name in the case about a second starter:
+ their starts are held for each other, so both arrive before either claims it.
+ */
+const PROCESSES_RACING_FOR_THE_UNIT = 2;
 
 /**
  Milliseconds from one refused start to the next on that clock: the claim's own
@@ -281,13 +290,22 @@ await describe({
           sessionDaemon: 'absent',
         },);
         await installFakeSystemdRun({ sandbox, },);
+        /**
+         Variables of both runs: the stand-in `systemd-run` holds each start until
+         both have arrived, so the two processes are rivals however long the host
+         takes to bring one of them up.
+         */
+        const env = {
+          ...fakeVirshEnv(sandbox,),
+          [STARTS_TO_MEET_ENV]: String(PROCESSES_RACING_FOR_THE_UNIT,),
+        };
         const [first, second,] = await Promise.all([
           runCli({
             args: [
               '--verbose',
               'list',
             ],
-            env: fakeVirshEnv(sandbox,),
+            env,
             sandbox,
           },),
           runCli({
@@ -295,7 +313,7 @@ await describe({
               '--verbose',
               'list',
             ],
-            env: fakeVirshEnv(sandbox,),
+            env,
             sandbox,
           },),
         ],);
