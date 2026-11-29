@@ -6597,6 +6597,21 @@ the removal a person's command runs ends no holder whatever force count it carri
 and the only callers of this folder are its own controls and its guest arms.
 What a force count does pass is the force section of this heading's own list.
 
+The arm's table has one caller of its own,
+`src/native/worktree_clone_forced_removal/the_holders_a_force_ends.rs`,
+which names each holder's kind by the account its task runs as,
+asks the table what that kind owes,
+and answers with the sentence naming every holder,
+its kind and the ending that kind still owes.
+It makes no ending,
+and no command reaches it:
+the removal's own folder may not use this one,
+because this one already uses the removal's folder for its plan's shapes,
+so the crate's folder-uses rule holds the two folders in one loop it tolerates,
+and that rule lets a round remove a use and never add one.
+Wiring the count to this door waits on untangling that loop,
+which no round has done.
+
 #### The settling command
 
 Design:

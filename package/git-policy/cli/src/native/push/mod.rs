@@ -260,10 +260,12 @@
 //!   whether the failure is final,
 //!   how many tries the one counted cause gets,
 //!   and the words the person reads.
+//! - `auto_push_reconcile_run.rs`:
+//!   one reconcile run of a rejected push,
+//!   answered step by step.
 //! - `auto_push_reconcile_awaiting.rs`:
-//!   the reconcile loop and its merge push,
-//!   awaited by a task of the runtime,
-//!   which is the one body of those decisions.
+//!   the reconcile run and its merge push,
+//!   awaited by a task of the runtime.
 //! - `auto_push_reconcile.rs`:
 //!   publishing a landed commit that a moved remote branch rejected:
 //!   the merge is made from objects alone and pushed.
@@ -296,12 +298,20 @@
 //!   the manual-push candidate scope of one push:
 //!   the commits and trees the destination lacks.
 //! - `push_stacking.rs`:
-//!   an explicit push that lost a race:
+//!   the marker a push carries when it is the push of an integrated merge.
+//! - `push_stacking_the_command_itself.rs`:
+//!   the push a person typed,
 //!   run as a child,
-//!   merge in what landed on the remote and publish the merge.
+//!   and what its ending leaves for an integration.
 //! - `stacked_merge_push.rs`:
-//!   the push of a merge that integrated a lost race,
-//!   planned and run inside the running wrapper.
+//!   the command that pushes a merge an integration made,
+//!   built for the top level to plan and run.
+//! - `the_stacking_of_a_failed_push.rs`:
+//!   an explicit push that lost a race,
+//!   as a step:
+//!   run as a child,
+//!   merge in what landed on the remote,
+//!   and hand the push of that merge to the top level.
 //! - `blocked_commit_lines.rs`:
 //!   the lines a command prints about a branch the automatic push stops short of.
 //! - `blocked_commit_questions.rs`:
@@ -357,9 +367,22 @@ mod push_slow_server_tests;
 #[cfg(test)]
 mod push_minimum_rate_socket_tests;
 
-/// The push of a merge that integrated a lost race,
-/// planned and run inside the running wrapper.
+/// The command that pushes a merge an integration made,
+/// built for the top level to plan and run.
 pub mod stacked_merge_push;
+
+/// The push a person typed,
+/// run as a child,
+/// and what its ending leaves for an integration.
+pub mod push_stacking_the_command_itself;
+
+/// One reconcile run of a rejected push,
+/// answered step by step.
+pub mod auto_push_reconcile_run;
+
+/// An explicit push that lost a race,
+/// as a step that hands the push of its merge up.
+pub mod the_stacking_of_a_failed_push;
 
 /// The remote-tracking reference a successful push delivered,
 /// brought up to date when Git could not write it.
@@ -692,9 +715,7 @@ pub mod manual_push_range;
 /// and the tracking refs Git keeps.
 pub mod manual_push_range_published_tips;
 
-/// An explicit push that lost a race:
-/// run as a child,
-/// merge in what landed on the remote and publish the merge.
+/// The marker a push carries when it is the push of an integrated merge.
 pub mod push_stacking;
 
 /// Starting a child again when the operating system refuses it for lack of processes,

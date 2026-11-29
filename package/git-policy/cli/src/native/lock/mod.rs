@@ -61,6 +61,15 @@
 //! - `index_writer_forward.rs`:
 //!   running a coordinated forwarded index writer:
 //!   the landing lock held while real Git runs as a child.
+//! - `index_writer_forward_after_the_run.rs`:
+//!   the watch of a branch a commit-adding command may move,
+//!   the marks of the rules text,
+//!   and the status every ending of a coordinated run answers with.
+//! - `index_writer_forward_step.rs`:
+//!   that run as a step:
+//!   the command,
+//!   the second pass over what it left,
+//!   and the commands that end a stopped operation.
 //! - `lock_birth_times.rs`:
 //!   when a lock and its PID file were born,
 //!   with the arm a control hides or coarsens.
@@ -214,6 +223,15 @@ pub mod index_lock_wait;
 /// Running a coordinated forwarded index writer:
 ///  the landing lock held while real Git runs as a child.
 pub mod index_writer_forward;
+
+/// What a coordinated run reads before its command and does after its status.
+pub mod index_writer_forward_after_the_run;
+
+/// A coordinated forwarded index writer as a step:
+/// the command,
+/// the second pass over what it left,
+/// and the commands of a finish.
+pub mod index_writer_forward_step;
 
 /// The lock files a stopped Git child leaves behind,
 /// found and removed once the child and what it started are gone.

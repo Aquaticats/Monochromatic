@@ -42,7 +42,7 @@ use crate::auto_push_single_flight::{
 ///  What one reconcile run integrates,
 /// where,
 /// and how it words and limits itself.
-///  `Option<&str>` is "the branch,
+///  `Option<String>` is "the branch,
 /// or nothing for a detached HEAD".
 /// Why:
 ///   Auto-push and an explicit push share the loop;
@@ -55,21 +55,25 @@ use crate::auto_push_single_flight::{
 /// a remote that did not
 ///  diverge,
 /// and a failure that is not a stale update are left exactly as the push reported them.
+///  Every name it holds is a `String` rather than a `&str`,
+///  so a step of the loop can carry the plan by value past the frame that built it
+///  (`doc/planning/cli-git-crate-split-round-5-run-this-next.md`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// type Reconcile = { destination: Destination; local: string; branchRef?: string; label: string; explicit: boolean };
 /// ```
-pub struct Reconcile<'a> {
+#[derive(Clone, Debug)]
+pub struct Reconcile {
     /// The remote and the ref the rejected push updated.
     pub destination: Destination,
     /// The commit the rejected push sent.
     pub local: String,
     /// The branch that follows the published merge when it can,
     /// or nothing for a detached HEAD.
-    pub branch_ref: Option<&'a str>,
+    pub branch_ref: Option<String>,
     /// The word after `monochromatic-git-policy-cli:` in every line the run adds.
-    pub label: &'a str,
+    pub label: String,
     /// Whether the rejected push was typed by a person and has already shown its own output.
     pub explicit: bool,
 }
@@ -126,8 +130,8 @@ pub(crate) struct Wording {
 /// ```ts
 /// function wordingOf(plan: Reconcile): Wording;
 /// ```
-pub(crate) fn wording_of(plan: &Reconcile<'_>) -> Wording {
-    let label: &str = plan.label;
+pub(crate) fn wording_of(plan: &Reconcile) -> Wording {
+    let label: &str = plan.label.as_str();
     let line_prefix: String = crate::auto_push_reconcile_basics_and_limits::run_line_prefix(label);
     let failed_prefix: String = format!("{line_prefix}not published: ");
     let short: String = plan
@@ -136,7 +140,7 @@ pub(crate) fn wording_of(plan: &Reconcile<'_>) -> Wording {
         .strip_prefix("refs/heads/")
         .unwrap_or(&plan.destination.merge_ref)
         .to_owned();
-    let merged_into: String = match plan.branch_ref {
+    let merged_into: String = match plan.branch_ref.as_deref() {
         Some(reference) => reference
             .strip_prefix("refs/heads/")
             .unwrap_or(reference)
@@ -177,15 +181,14 @@ pub(crate) fn wording_of(plan: &Reconcile<'_>) -> Wording {
 /// ```ts
 /// const autoPushPlan = (destination, local, branchRef): Reconcile => ({ destination, local, branchRef, label: 'auto-push', explicit: false });
 /// ```
-pub fn auto_push_plan<'a>(
+pub fn auto_push_plan(
     destination: Destination,
-    local: &'a str,
-    branch_ref: &'a str,
-) -> Reconcile<'a> {
+    local: &str,
+    branch_ref: &str,
+) -> Reconcile {
     // What:     `Reconcile { .. }` builds the plan record; `local.to_owned()` copies the caller's borrowed text into the owned
-    //           `String` the plan keeps, and `Some(branch_ref)` keeps the branch the merge is into.
-    // Why:      The run outlives the caller's borrow of the branch's name for `branch_ref` only while the caller's frame lives,
-    //           which is the length of the run, and the plan needs no copy of a name it only reads.
+    //           `String` the plan keeps, and `Some(branch_ref.to_owned())` keeps the branch the merge is into.
+    // Why:      A step of the loop outlives the frame that built the plan, so the plan owns every name it reads.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -194,8 +197,8 @@ pub fn auto_push_plan<'a>(
     return Reconcile {
         destination,
         local: local.to_owned(),
-        branch_ref: Some(branch_ref),
-        label: "auto-push",
+        branch_ref: Some(branch_ref.to_owned()),
+        label: String::from("auto-push"),
         explicit: false,
     };
 }

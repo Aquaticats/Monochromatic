@@ -1,10 +1,10 @@
 //! What:
 //!  Publishing a landed commit when the remote branch advanced after the commit landed,
 //! from a command that is not a task of the runtime:
-//!  the loop that does the whole work is the awaited one
+//!  the run that does the whole work is one value of the awaited file
 //! (`auto_push_reconcile_awaiting.rs`),
-//!  and the merge push this side supplied runs on a thread of its own while the loop awaits its
-//!  answer.
+//!  and this side enters the runtime for each of its steps
+//!  and runs the merge push it asks for on the caller's own thread between two of them.
 //! Why:
 //!  A rejected `push` of a branch that the remote moved cannot succeed again,
 //! and an ordinary merge in the active
@@ -25,23 +25,24 @@
 //! and the replaced
 //!  commits stay in the remote history beside the new ones.
 //!  The reconcile of an explicit `git push` is here rather than in the awaited file because its
-//!  merge push is `gated_merge_push`,
-//! which plans and runs a real Git push synchronously
-//! (`push_stacking.rs`);
-//! that push is a start of Git,
-//! and a start of Git from inside the runtime is refused.
+//!  merge push is a command the top level runs
+//! (`push_stacking.rs`):
+//! the run stops at that push and this side runs it,
+//! which is a start of Git
+//! and would be refused from inside the runtime.
 //!  So this file holds no decision of the reconcile:
-//! it hands the one loop a merge push it can await,
-//! and that merge push calls back into this side on a plain thread,
-//! never a job of the blocking pool,
-//! because a job of the pool is inside the runtime and would refuse the same start
+//! it drives the one run between its steps,
+//! and never starts Git from a task of the runtime
 //! (`doc/planning/git-policy-cli-full-tokio.md`).
 
-/// The reconcile loop that is the only body of these decisions,
+/// The one reconcile run that is the only body of these decisions,
+/// the step it answers with,
+/// the way into the runtime for one step,
 /// and the seam a task publishes its merge through.
 use crate::auto_push_reconcile_awaiting::{
-    MergePusherAwaiting,
-    integrate_and_push_awaiting,
+    ReconcileStep,
+    Reconciling,
+    enter_the_runtime,
 };
 /// What one reconcile run integrates,
 /// how it words itself and how it ended,
@@ -98,22 +99,6 @@ use crate::auto_push_reconcile_branch_advance::advance_local_branch;
 /// The synchronous merge commit the control that compares the two faces still asks.
 #[cfg(test)]
 use crate::auto_push_reconcile_merge_commit::commit_merge;
-/// The one place that makes the callable `std::thread::scope` accepts,
-/// and the body it runs.
-use crate::side_by_side_threads::{
-    ScopeBody,
-    in_thread_scope,
-};
-/// A future the loop awaits,
-/// and the box it travels in.
-use std::future::Future;
-use std::pin::Pin;
-/// The scope the bridge runs in,
-/// and the handle of the thread it starts.
-use std::thread::{
-    Scope,
-    ScopedJoinHandle,
-};
 
 /// What:
 ///  What publishes one merge commit to a destination.
@@ -173,243 +158,51 @@ impl MergePusher for PushMergeThroughGit<'_> {
 }
 
 /// What:
-///  One merge the loop asks the thread of this side to push,
-/// and where that thread puts the answer.
+///  Run one reconcile run to its end,
+///  with the merge push this side supplied carried out on the calling thread.
 /// Why:
-///   The push a command outside the runtime supplied runs on a thread of its own,
-/// and the loop awaits its answer as a task;
-/// this message is the whole of what crosses between them.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type MergePushAsked = { destination: Destination; mergeOid: string; answer: (pushed: PushAttempt) => void };
-/// ```
-struct MergePushAsked {
-    /// Where the merge is published.
-    destination: Destination,
-    /// The merge commit to publish.
-    merge_oid: String,
-    /// Where the push's answer goes,
-    /// or nothing when the loop stopped waiting.
-    answer: tokio::sync::oneshot::Sender<Result<PushAttempt, SingleFlightError>>,
-}
-
-/// What:
-///  The merge push of a command outside the runtime,
-/// awaited by the loop as a task.
-/// Why:
-///   That push starts Git synchronously and cannot be called from a task,
-/// so it runs on the plain thread `integrate_and_push` starts,
-/// and the loop awaits the answer here.
-///  An answer that never comes is a failure and not a wait:
-/// a thread that ended or a loop that stopped waiting closes the channel,
-/// and the loop then reports what it knows instead of holding the push for good.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// class MergePushedByAPlainThread implements MergePusherAwaiting { async pushMerge(target, mergeOid) { return await askedOverTheChannel(target, mergeOid); } }
-/// ```
-struct MergePushedByAPlainThread {
-    /// The thread of this side,
-    /// and the channel its asks travel on.
-    asks: std::sync::mpsc::Sender<MergePushAsked>,
-}
-
-impl MergePusherAwaiting for MergePushedByAPlainThread {
-    fn push_merge_awaiting<'a>(
-        &'a mut self,
-        destination: &'a Destination,
-        merge_oid: &'a str,
-    ) -> Pin<Box<dyn Future<Output = Result<PushAttempt, SingleFlightError>> + Send + 'a>> {
-        return Box::pin(async move {
-            let (answer, answered) = tokio::sync::oneshot::channel();
-            let asked = MergePushAsked {
-                destination: destination.clone(),
-                merge_oid: merge_oid.to_owned(),
-                answer,
-            };
-            if self.asks.send(asked).is_err() {
-                return Err(SingleFlightError::Start(std::io::Error::other(
-                    "the thread that pushes the merge of this reconcile is gone, so the merge was not pushed and nothing was \
-                     published; the push's own report stands",
-                )));
-            }
-            return match answered.await {
-                Ok(pushed) => pushed,
-                Err(_ended) => Err(SingleFlightError::Start(std::io::Error::other(
-                    "the thread that pushes the merge of this reconcile ended without an answer, so what became of the merge is \
-                     not known; nothing was force-pushed and the branch was not moved",
-                ))),
-            };
-        });
-    }
-}
-
-/// What:
-///  Push what the loop asks for,
-/// one merge after another,
-/// until the loop is done.
-/// Why:
-///   The thread exists for the length of one reconcile run and no longer:
-/// the channel closes when the loop drops its end,
-/// which is what ends this loop and lets the scope of `integrate_and_push` finish.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// for await (const asked of asks) asked.answer(pushMerge(asked));
-/// ```
-fn push_what_the_loop_asks(
-    asked: std::sync::mpsc::Receiver<MergePushAsked>,
-    push_merge: &mut dyn MergePusher,
-) {
-    for ask in asked {
-        let pushed: Result<PushAttempt, SingleFlightError> =
-            push_merge.push_merge(&ask.destination, ask.merge_oid.as_str());
-        // A loop that stopped waiting has nowhere to put the answer, and the push itself is done either way.
-        let _told = ask.answer.send(pushed);
-    }
-}
-
-/// Whether a control refused the threads of this thread,
-/// as a system with no thread to give does.
-#[cfg(test)]
-fn a_control_refuses_the_merge_push_thread() -> bool {
-    return crate::scoped_start::STARTS_FAIL_ON_THIS_THREAD.with(std::cell::Cell::get);
-}
-
-/// Whether a control refused the merge-push thread;
-/// nothing outside the controls refuses one.
-#[cfg(not(test))]
-fn a_control_refuses_the_merge_push_thread() -> bool {
-    return false;
-}
-
-/// What:
-///  The work of `integrate_and_push` inside one thread scope:
-/// it starts the thread that carries the caller's merge push,
-/// runs the one reconcile loop on the runtime,
-/// and answers how the run ended.
-/// Why:
-///   The scope is what lets a plain thread borrow the caller's pusher,
-/// the plan and the rejected attempt;
-/// `side_by_side_threads` is the one place that makes the callable
-/// `std::thread::scope` accepts,
-/// so no closure of this file carries them.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// class BridgedReconcile implements ScopeBody<Result<Integrated, SingleFlightError>> { run(scope) { ... } }
-/// ```
-struct BridgedReconcile<'run> {
-    /// The coordinator's Git.
-    git: &'run PushGit,
-    /// What the run integrates.
-    plan: &'run Reconcile<'run>,
-    /// The rejected attempt the run starts from.
-    rejected: PushAttempt,
-    /// The merge push of the command that asked for the run.
-    push_merge: &'run mut dyn MergePusher,
-}
-
-impl<'env> ScopeBody<'env> for BridgedReconcile<'env> {
-    type Output = Result<Integrated, SingleFlightError>;
-
-    /// Start the merge push's thread,
-    /// then run the loop on the runtime and wait for it.
-    fn run<'scope>(
-        self,
-        scope: &'scope Scope<'scope, 'env>,
-    ) -> Self::Output {
-        let BridgedReconcile {
-            git,
-            plan,
-            rejected,
-            push_merge,
-        } = self;
-        let (asks, asked) = std::sync::mpsc::channel::<MergePushAsked>();
-        #[cfg_attr(
-            dylint_lib = "monochromatic_lint_closure",
-            expect(
-                avoidable_closure,
-                reason = "`Builder::spawn_scoped` accepts only a callable, and it must carry the channel and the pusher of the caller; see package/git-policy/cli/doc/closure-lint-suppressions.md"
-            )
-        )]
-        let started: std::io::Result<ScopedJoinHandle<'scope, ()>> =
-            if a_control_refuses_the_merge_push_thread() {
-                Err(std::io::Error::from_raw_os_error(libc::EAGAIN))
-            } else {
-                std::thread::Builder::new()
-                    .name(String::from("git-policy-merge-push"))
-                    .spawn_scoped(scope, move || push_what_the_loop_asks(asked, push_merge))
-            };
-        if let Err(refused) = started {
-            debug(
-                TAG,
-                &format!(
-                    "{}; nothing was pushed or changed, and the push's own report stands",
-                    crate::scoped_start::refused_thread_sentence(
-                        "push the merge of a reconcile",
-                        &refused
-                    )
-                ),
-            );
-            return Ok(Integrated::NotDivergent(rejected));
-        }
-        let mut awaited: MergePushedByAPlainThread = MergePushedByAPlainThread {
-            asks,
-        };
-        let answered = crate::lazy_runtime::run_on_runtime(integrate_and_push_awaiting(
-            git,
-            plan,
-            rejected,
-            &mut awaited,
-        ));
-        // The thread ends as soon as this side's end of the channel goes, and the scope waits for it here.
-        drop(awaited);
-        return match answered {
-            Ok(integrated) => integrated,
-            Err(refusal) => Err(SingleFlightError::Start(std::io::Error::other(
-                refusal.to_string(),
-            ))),
-        };
-    }
-}
-
-/// What:
-///  Run the one reconcile loop on this process's runtime,
-/// with the merge push this side supplied carried out on a thread of its own.
-/// Why:
-///   The loop is a task's work,
-/// and a command outside the runtime reaches it by blocking this thread on the runtime once
-/// (`run_on_runtime`),
+///   The run is a task's work,
+/// and a command outside the runtime reaches it by entering the runtime for each step
+/// (`enter_the_runtime`),
 /// as every other synchronous face of the wrapper does.
-///  The merge push cannot travel with the loop:
-/// it starts Git synchronously,
-/// and that is refused from inside the runtime.
-/// It therefore runs on a plain thread beside the loop,
-/// which is the whole bridge,
-/// and that thread ends with the run.
-///  A thread the system refuses is not run here:
-/// the push's own report then stands as it was,
-/// and the branch,
-/// the worktree and the remote are exactly as the failed push left them.
+///  The merge push itself runs between two steps,
+/// on this thread and outside the runtime,
+/// because it starts Git synchronously and that is refused from inside the runtime;
+/// so no thread and no channel stand between the run and its push.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// async function integrateAndPush({ git, plan, rejected, pushMerge }): Promise<Integrated>;
+/// function integrateAndPush({ git, plan, rejected, pushMerge }): Integrated
 /// ```
 pub fn integrate_and_push(
     git: &PushGit,
-    plan: &Reconcile<'_>,
+    plan: &Reconcile,
     rejected: PushAttempt,
     push_merge: &mut dyn MergePusher,
 ) -> Result<Integrated, SingleFlightError> {
-    return in_thread_scope(BridgedReconcile {
-        git,
-        plan,
-        rejected,
-        push_merge,
-    });
+    let mut reconciling: Reconciling = Reconciling::start(git.clone(), plan.clone(), rejected);
+    // What: `next` is what the run does next: end, or ask for its merge to be pushed.
+    // Why:  The driver owns the push and the run owns every decision, so neither is written twice.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let next = enterTheRuntime(reconciling.step());
+    // while (!next.done) { next = enterTheRuntime(reconciling.answer(pushMerge(next.pushMerge))); }
+    // ```
+    let mut next: ReconcileStep = enter_the_runtime(reconciling.step())?;
+    loop {
+        match next {
+            ReconcileStep::Done(integrated) => return integrated,
+            ReconcileStep::PushMerge {
+                destination,
+                merge_oid,
+            } => {
+                let pushed: PushAttempt =
+                    push_merge.push_merge(&destination, merge_oid.as_str())?;
+                next = enter_the_runtime(reconciling.answer(pushed))?;
+            }
+        }
+    }
 }
 
 /// What:
@@ -462,7 +255,7 @@ pub fn reconcile_divergent_push(
         );
         return Ok(rejected);
     };
-    let plan: Reconcile<'_> = auto_push_plan(destination, local, branch_ref);
+    let plan: Reconcile = auto_push_plan(destination, local, branch_ref);
     // The loop takes its push as a value so controls can stand in for it; this one carries the Git context.
     let mut push_merge: PushMergeThroughGit<'_> = PushMergeThroughGit {
         git,

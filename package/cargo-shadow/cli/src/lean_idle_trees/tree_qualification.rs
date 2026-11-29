@@ -57,6 +57,28 @@ pub(super) fn qualifies(
             policy.idle_seconds,
             String::from("its toolchain is retired"),
         ),
+        // What: a tree whose dependency information could not be read whole is kept, and the reason names the file and why.
+        // Why: its leads are what would decide a removal, and a file the reader did not read may name a source that exists
+        // (Medium 1 of the alpha.21 read).
+        // The retired toolchain above is judged first:
+        // a tree under a toolchain nothing pins cannot be built again whatever its leads name,
+        // so its own retirement is the stronger reason.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // case 'unread': return { no: { cause: 'unread-information', why: `the dependency information in ${file} could not be read whole: ${why}` } };
+        // ```
+        Workspace::Unread {
+            file,
+            why,
+        } => {
+            return Err(KeepReason {
+                cause: KeepCause::UnreadInformation,
+                why: format!(
+                    "the dependency information in {file:?} could not be read whole, so the leads of this tree were not all weighed: {why}"
+                ),
+            });
+        }
         Workspace::Known(root) if !missing(root) => {
             return Err(KeepReason {
                 cause: KeepCause::WorkspacePresent,
@@ -96,8 +118,21 @@ pub(super) fn qualifies(
         ),
     };
     if idle <= needed {
+        // What: the cause a tree inside its period is counted under says which of the two bars judged it:
+        // one whose workspace or toolchain names it, and one nothing identifies.
+        // Why: a reader of the count took trees nothing identifies for abandoned ones while both were counted as
+        // "what identifies it is gone" (Low 6 of the alpha.21 read).
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const cause = workspace.kind === 'unidentified' ? 'unidentified-within-its-period' : 'within-its-period';
+        // ```
+        let cause: KeepCause = match workspace {
+            Workspace::Unidentified => KeepCause::UnidentifiedWithinItsPeriod,
+            _ => KeepCause::WithinItsPeriod,
+        };
         return Err(KeepReason {
-            cause: KeepCause::WithinItsPeriod,
+            cause,
             why: format!("idle for {idle} s, within the {needed} s period ({why})"),
         });
     }
