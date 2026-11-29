@@ -33,10 +33,14 @@ import {
 } from './api-resources.ts';
 import {
   DEFAULT_IMAGE,
+  flavorOverride,
   requireCredentials,
 } from './config.ts';
 import { failedProvisionError, } from './discarding.ts';
 import {
+  describeFlavor,
+  describeSize,
+  describeTwinClause,
   hourlyPriceFor,
   NoFlavorInStockError,
   resolveFlavor,
@@ -145,11 +149,8 @@ async function provisionInRegion({
   },);
   rl.info(
     `creating ${name} (flavor ${chosen.flavor
-      .name} with ${String(chosen.flavor
-        .vcpus,)} vCPUs, ${String(chosen.flavor
-          .ram,)} GiB of memory and ${String(chosen.flavor
-            .disk,)} GB of disk, image ${chosen.image
-              .name}) in ${region}`,
+      .name} with ${describeSize({ flavor: chosen.flavor, },)}${chosen.twinClause}, image ${chosen.image
+        .name}) in ${region}`,
   );
   return createInstance({
     flavorId: chosen.flavor
@@ -212,6 +213,11 @@ async function chooseFlavorAndImage({
   readonly flavor: OvhFlavor;
   readonly image: OvhImage;
   readonly priceChoice: PriceChoice;
+  /**
+   What the create's line may say about the size being flexible, or that
+   OVHcloud lists no flexible twin for it.
+   */
+  readonly twinClause: string;
 }> {
   /**
    Image shorthand this create asked for.
@@ -234,6 +240,10 @@ async function chooseFlavorAndImage({
         shorthand,
       },),
       priceChoice,
+      twinClause: describeTwinClause({
+        flavor,
+        named: flavorOverride(override,) !== '',
+      },),
     };
   }
   /**
@@ -272,8 +282,15 @@ async function chooseFlavorAndImage({
         flavor,
         priceChoice,
       },);
+      /**
+       What the line may say about the size being OVHcloud's flexible instance.
+       */
+      const twinClause = describeTwinClause({
+        flavor,
+        named: false,
+      },);
       rl.info(
-        `size ${describeSizeRequest({ request, },)} fits ${flavor.name} (${String(flavor.vcpus,)} vCPUs, ${String(flavor.ram,)} GiB of memory, ${String(flavor.disk,)} GB of disk)${
+        `size ${describeSizeRequest({ request, },)} fits ${describeFlavor(flavor,)}${twinClause}${
           (price === NO_PRICE) ? ', no published hourly price could be read so the smallest numbers win' : `, ${String(price,)} ${(priceChoice.kind === 'priced') ? priceChoice.currency : ''} per hour counting the instance, its public IPv4 address and its local storage, excluding tax${(fit.order === 'price') ? '' : ', read by size because no price was available'}`
         }`,
       );
@@ -281,6 +298,7 @@ async function chooseFlavorAndImage({
         flavor,
         image: imageForCandidate,
         priceChoice,
+        twinClause,
       };
     }
     catch (error: unknown) {
