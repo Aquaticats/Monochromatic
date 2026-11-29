@@ -311,7 +311,6 @@ export {
 export {
   assertNameIsNotDeleting,
   assertNotDeleting,
-  destructionTimeoutMessage,
   findMvmInstance,
   instanceImageUser,
   instanceLoginUser,
@@ -320,11 +319,19 @@ export {
   publicIpv4,
   runningTimeoutMessage,
   waitForSnapshotReady,
-  waitUntilDeleted,
   waitUntilRunning,
+} from './backend/ovh/instances.ts';
+/**
+ The wait that ends an accepted delete, exposed for built-artifact verification.
+
+ @internal
+ */
+export {
+  destructionTimeoutMessage,
+  waitUntilDeleted,
   type DeletedInstance,
   type StillDeleting,
-} from './backend/ovh/instances.ts';
+} from './backend/ovh/delete-wait.ts';
 /**
  OVHcloud lifecycle operations, exposed for built-artifact verification.
 

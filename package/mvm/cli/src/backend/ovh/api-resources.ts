@@ -13,7 +13,11 @@
  */
 
 import { requireCredentials, } from './config.ts';
-import { ovhRequest, } from './api.ts';
+import {
+  maskProjectId,
+  OvhUnreadableAnswerError,
+  ovhRequest,
+} from './api.ts';
 import type {
   OvhFlavor,
   OvhImage,
@@ -52,6 +56,43 @@ function projectPath(suffix: string,): string {
 
 //endregion Paths
 
+//region Answers
+
+/**
+ Describes a body that is not the shape the backend reads, so a message says what
+ came back without printing an answer that may hold another project's data.
+ 
+ @param value - decoded body, as the API sent it
+ 
+ @returns a word or two naming what the body is
+ 
+ @example
+ ```ts
+ describeBody({ value: { message: 'Internal server error' } }); // 'an object whose keys are message'
+ ```
+ */
+function describeBody({ value }: {
+  readonly value: unknown;
+},): string {
+  if (value === null) {
+    return 'null';
+  }
+  if (Array.isArray(value,)) {
+    return 'a list';
+  }
+  if ((typeof value) === 'object') {
+    /**
+     Keys the body carries, joined for the message; none when it carries none.
+     */
+    const keys = Object.keys(value,)
+      .join(', ',);
+    return `an object whose keys are ${keys === '' ? 'none' : keys}`;
+  }
+  return `a ${typeof value}`;
+}
+
+//endregion Answers
+
 //region Instances
 
 /**
@@ -59,16 +100,39 @@ function projectPath(suffix: string,): string {
  
  @returns all instances, in OVHcloud's order
  
+ @throws {@link OvhUnreadableAnswerError} when the answer is not the array of
+ instances this backend reads, so a caller never walks a body of another shape
+ 
  @example
  ```ts
  const instances = await listInstances();
  ```
  */
-export function listInstances(): Promise<readonly OvhInstance[]> {
-  return ovhRequest<readonly OvhInstance[]>({
+export async function listInstances(): Promise<readonly OvhInstance[]> {
+  /**
+   Path of the project's instance listing, which every message about the listing names.
+   */
+  const path = projectPath('/instance',);
+  /**
+   Answer as the API sent it, before it is known to be the array of instances this
+   backend reads.
+   */
+  const listed = await ovhRequest<unknown>({
     method: 'GET',
-    path: projectPath('/instance',),
+    path,
   },);
+  if (!Array.isArray(listed,)) {
+    throw new OvhUnreadableAnswerError({
+      detail: `the listing's body is ${describeBody({ value: listed, },)}, not the array of instances this backend reads`,
+      method: 'GET',
+      path: maskProjectId({
+        path,
+        projectId: requireCredentials()
+          .projectId,
+      },),
+    },);
+  }
+  return listed as readonly OvhInstance[];
 }
 
 /**

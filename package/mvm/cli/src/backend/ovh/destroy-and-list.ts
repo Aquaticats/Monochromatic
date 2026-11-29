@@ -28,9 +28,14 @@ import {
 } from './api-resources.ts';
 import { validateOvhName, } from './config.ts';
 import {
+  destructionTimeoutMessage,
+  waitUntilDeleted,
+  type DeletedInstance,
+  type StillDeleting,
+} from './delete-wait.ts';
+import {
   listMvmInstances,
   mvmInstancesNamed,
-  waitUntilDeleted,
 } from './instances.ts';
 
 /**
