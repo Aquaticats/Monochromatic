@@ -178,6 +178,31 @@ pub fn collect_idle_trees(
     let trash: PathBuf = scopes.base().join(TRASH_DIRECTORY_NAME);
     if !dry_run {
         let sweep = empty_trash(&trash);
+        // What: every entry the sweep deleted is named, and every entry it left because this tool never writes a name like that is
+        // named with the reason.
+        // Why: the sweep emptied the trash without a line, so an entry a person had been told would stay for them went silently
+        // (Low 9 of the alpha.21 read).
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // for (const path of sweep.deleted) emit(`finished an earlier run's claim in ${path}`);
+        // for (const path of sweep.left) emit(`left ${path} in ${trash}: its name is not one this tool's claims have`);
+        // ```
+        for path in &sweep.deleted {
+            emit(
+                log,
+                format!("finished an earlier run's claim in {path}"),
+            );
+        }
+        for path in &sweep.left {
+            emit(
+                log,
+                format!(
+                    "left {path} in {}: its name is not one this tool's claims have, so it was not deleted",
+                    trash.display()
+                ),
+            );
+        }
         if !sweep.modes_added.is_empty() {
             emit(
                 log,

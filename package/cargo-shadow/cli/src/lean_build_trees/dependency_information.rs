@@ -209,7 +209,23 @@ fn paths_of(listed: &[u8]) -> Vec<PathBuf> {
         // ```ts
         // paths.push(joined.join(''));
         // ```
+        let c_native: Vec<Vec<u8>> = c_readings(&joined);
         paths.push(PathBuf::from(OsString::from_vec(joined)));
+        // What: `c_readings(&joined)` adds the reading a C compiler's own escaping gives the same bytes.
+        // Why: rustc escapes the space and nothing else, while GCC's `munge` writes `$$` for `$`, `\#` for `#` and a backslash
+        // before a tab (`libcpp/mkdeps.cc:132-189` of GCC 15) and clang's `PrintFilename` writes `\#` and `$$`
+        // (`clang/lib/Frontend/DependencyFile.cpp:332-343` of clang 20), so one byte string is a path under one producer's escaping
+        // and another path under the other's.
+        // Both are answered, because a live source read as gone removes a tree
+        // (Low 10 of the alpha.21 read).
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // for (const reading of cReadings(joined)) paths.push(reading);
+        // ```
+        for reading in c_native {
+            paths.push(PathBuf::from(OsString::from_vec(reading)));
+        }
         if ambiguous {
             // What: `fragments` is the other reading of the same bytes: each token kept as it was written, backslashes and all,
             // so a path whose own last character is a backslash is named by the first of them.
@@ -226,6 +242,104 @@ fn paths_of(listed: &[u8]) -> Vec<PathBuf> {
         }
     }
     return paths;
+}
+
+/// What:
+/// `fn c_readings(written: &[u8]) -> Vec<Vec<u8>>` is the path the bytes name under a C compiler's own escaping, when that is not the
+/// path they spell as they are.
+/// Why:
+/// A C compiler escapes the characters make reads as syntax:
+/// `$` is written `$$`, `#` is written `\#`, a tab is written as a backslash and a tab, and a backslash before a space is doubled
+/// (`libcpp/mkdeps.cc:132-189` of GCC 15;
+/// `clang/lib/Frontend/DependencyFile.cpp:332-343` of clang 20).
+/// rustc and cargo escape the space alone,
+/// so a path that holds one of those characters is written two ways by the two kinds of producer,
+/// and a reader that understood one of them answered a name no file system holds for the other.
+/// The bytes as written stay the first reading, so a rustc path that really holds `$$` is still named.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const cReadings = (written: Buffer): Buffer[] => { const out: number[] = []; let changed = false; for (let i = 0; i < written.length; i += 1) { const c = written[i]; if (c === 0x24 && written[i + 1] === 0x24) { out.push(0x24); i += 1; changed = true; continue; } if (c === 0x5c && written[i + 1] === 0x23) { out.push(0x23); i += 1; changed = true; continue; } if (c === 0x5c && written[i + 1] === 0x09) { out.push(0x09); i += 1; changed = true; continue; } out.push(c); } return changed ? [Buffer.from(out)] : []; };
+/// ```
+fn c_readings(written: &[u8]) -> Vec<Vec<u8>> {
+    let mut reading: Vec<u8> = Vec::with_capacity(written.len());
+    let mut changed: bool = false;
+    let mut index: usize = 0;
+    while index < written.len() {
+        let byte: u8 = written[index];
+        match written.get(index + 1) {
+            Some(b'$') if byte == b'$' => {
+                reading.push(b'$');
+                index += 2;
+                changed = true;
+            }
+            Some(b'#') if byte == b'\\' => {
+                reading.push(b'#');
+                index += 2;
+                changed = true;
+            }
+            Some(b'\t') if byte == b'\\' => {
+                reading.push(b'\t');
+                index += 2;
+                changed = true;
+            }
+            _ => {
+                reading.push(byte);
+                index += 1;
+            }
+        }
+    }
+    return if changed {
+        vec![reading]
+    } else {
+        Vec::new()
+    };
+}
+
+/// What:
+/// `fn joined_lines(text: &[u8]) -> Vec<Vec<u8>>` is a file's lines with a rule that was broken across lines put back together.
+/// Why:
+/// Both kinds of producer break a long rule after a space and a backslash
+/// (GCC writes `" \\\n"`, `libcpp/mkdeps.cc:395-399`, and clang counts its columns the same way),
+/// and a reader that stopped at the line ending never saw the prerequisites after the break
+/// (Low 10 of the alpha.21 read).
+/// The lines as they are stay a reading of the file,
+/// because a rustc prerequisite can end in a backslash and then the break is not one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const joinedLines = (text: Buffer): Buffer[] => { const lines = linesOf(text).map((line) => Buffer.from(line)); const joined: Buffer[] = []; let held: number[] | undefined; for (const line of lines) { const endsWithBackslash = line.length > 0 && line[line.length - 1] === 0x5c; if (held !== undefined) { held.push(...line); } else { held = [...line]; } if (endsWithBackslash) { held.pop(); continue; } joined.push(Buffer.from(held)); held = undefined; } if (held !== undefined) joined.push(Buffer.from(held)); return joined; };
+/// ```
+fn joined_lines(text: &[u8]) -> Vec<Vec<u8>> {
+    let mut joined: Vec<Vec<u8>> = Vec::new();
+    let mut held: Option<Vec<u8>> = None;
+    for line in lines_of(text) {
+        let mut current: Vec<u8> = match held.take() {
+            Some(previous) => {
+                let mut carried: Vec<u8> = previous;
+                carried.extend_from_slice(line);
+                carried
+            }
+            None => line.to_vec(),
+        };
+        // What: `current.last() == Some(&b'\\')` is the backslash a producer writes at the end of a line it broke.
+        // Why: the rule continues on the next line, and the backslash and the line ending are not part of it.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (current.length > 0 && current[current.length - 1] === 0x5c) { current.pop(); held = current; continue; }
+        // ```
+        if current.last() == Some(&b'\\') {
+            current.pop();
+            held = Some(current);
+            continue;
+        }
+        joined.push(current);
+    }
+    if let Some(last) = held {
+        joined.push(last);
+    }
+    return joined;
 }
 
 /// What:
@@ -353,25 +467,44 @@ pub(super) fn leads_in(
         ));
     }
     let text: &[u8] = &buffer;
-    let mut leads: Vec<PathBuf> = Vec::new();
+    // What: the lines as they are and the rules a continuation put back together are both read.
+    // Why: one rule broken across lines names no prerequisite at any single line, and a rustc file whose path ends in a backslash must not
+    // lose the path it holds (Low 10 of the alpha.21 read).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const physical = linesOf(text).map((line) => pathsARuleLists(line));
+    // const joined = joinedLines(text).map((line) => pathsARuleLists(line));
+    // ```
+    let mut listed: Vec<PathBuf> = Vec::new();
     for line in lines_of(text) {
-        for path in paths_a_rule_lists(line) {
-            // What: `path.has_root()` asks whether the path starts at the file system's root, which is the one spelling a
-            // prerequisite of a rule has; a relative one is a name inside the tree's own output and names no workspace.
-            // Why: Only an absolute path can be checked against the file system from anywhere.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // if (!path.startsWith('/') || path.startsWith(`${tree}/`)) continue;
-            // ```
-            if !path.has_root() || path.starts_with(tree) {
-                continue;
-            }
-            if !scopes.names_a_workspace_source(&path) {
-                continue;
-            }
-            leads.push(path);
+        listed.extend(paths_a_rule_lists(line));
+    }
+    for line in joined_lines(text) {
+        listed.extend(paths_a_rule_lists(&line));
+    }
+    let mut leads: Vec<PathBuf> = Vec::new();
+    for path in listed {
+        // What: `path.has_root()` asks whether the path starts at the file system's root, and `starts_with(tree)` whether it lies
+        // inside the tree that holds the file; a relative one is left out.
+        // Why: A relative prerequisite is named against the directory the compiler ran in, not against the tree
+        // (`translate_dep_info` in cargo's `src/compiler/output_depinfo.rs` writes the paths as `rustc` saw them, relative to its
+        // working directory), and this reader cannot resolve one from a dependency-information file inside a build tree.
+        // So a tree whose only prerequisites are relative names no lead and is one nothing identifies, which waits the longer period:
+        // the reading errs toward keeping, and the sentence that said a relative name is inside the tree's own output was not true
+        // (Low 11 of the alpha.21 read).
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (!path.startsWith('/') || path.startsWith(`${tree}/`)) continue;
+        // ```
+        if !path.has_root() || path.starts_with(tree) {
+            continue;
         }
+        if !scopes.names_a_workspace_source(&path) {
+            continue;
+        }
+        leads.push(path);
     }
     return Ok(leads);
 }

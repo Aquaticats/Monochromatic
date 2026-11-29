@@ -195,10 +195,35 @@ pub fn list_trees(base: &Path) -> Vec<Tree> {
 }
 
 /// What:
-/// `pub fn profile_dirs_of(tree: &Path) -> Vec<PathBuf>` finds the profile directories of a tree:
-/// the directories that hold a Cargo lock file.
+/// `fn holds_a_profile_marker(directory: &Path) -> bool` says whether a directory holds one of the directories Cargo writes inside
+/// a profile directory.
 /// Why:
-/// They are what the locks are taken on.
+/// A profile directory is found by its lock file, and one whose lock file is not there was invisible to the lock, to the idle figure
+/// and to the process scan, so a build writing into it could be removed
+/// (Low 4 of the alpha.21 read).
+/// `deps`, `build`, `incremental` and `.fingerprint` are the four directories `cargo` makes in a profile directory and in nothing
+/// above one, so their presence is what a profile directory is even when its lock file is not there.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const holdsAProfileMarker = (directory: string): boolean => ['build', 'deps', 'incremental', '.fingerprint', 'examples'].some((name) => isDirectory(join(directory, name)));
+/// ```
+fn holds_a_profile_marker(directory: &Path) -> bool {
+    for name in INSIDE_PROFILE {
+        if directory.join(name).is_dir() {
+            return true;
+        }
+    }
+    return false;
+}
+
+/// What:
+/// `pub fn profile_dirs_of(tree: &Path) -> Vec<PathBuf>` finds the profile directories of a tree:
+/// the directories that hold a Cargo lock file or one of the directories Cargo writes inside a profile directory.
+/// Why:
+/// They are what the locks are taken on and where idleness is read.
+/// A directory with no lock file is still a profile directory, and the guard answers that it cannot be shown quiescent
+/// (`LockOutcome::NoLockFile`), so the tree is kept rather than removed under a running build.
 /// The walk stops at a profile directory and never enters its working directories.
 ///
 /// In TS you'd write (pseudocode):
@@ -215,7 +240,7 @@ pub fn profile_dirs_of(tree: &Path) -> Vec<PathBuf> {
                 has_lock = true;
             }
         }
-        if has_lock && depth > 0 {
+        if depth > 0 && (has_lock || holds_a_profile_marker(&directory)) {
             found.push(directory);
             continue;
         }

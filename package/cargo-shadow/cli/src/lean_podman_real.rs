@@ -86,15 +86,25 @@ fn short_id(text: &str) -> String {
 /// Why:
 /// A tag a build moved is not a failure of the pass,
 /// and Podman's own words are how the two are told apart.
+/// Both are the producer's:
+/// `no such object` is what `podman image inspect` prints for a name it cannot look up
+/// (`cmd/podman/inspect/inspect.go:240` of podman v5.5.0,
+/// `fmt.Errorf("no such object: %q", name)`),
+/// and `no such image` is the words of the storage error that lookup is answered with,
+/// which are in the installed `podman` 6.2.1 binary (`strings /usr/bin/podman`,
+/// read 2026-11-28).
+/// The list held `unable to find image` as well, which no `podman image inspect` prints and which is not in that binary,
+/// so it is gone:
+/// a word nothing prints makes a form that is really there read as unaskable, and the image is kept
+/// (Low 8 of the alpha.21 read).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const NOT_AN_IMAGE = ['no such image', 'no such object', 'unable to find image'];
+/// const NOT_AN_IMAGE = ['no such image', 'no such object'];
 /// ```
-pub const NOT_AN_IMAGE: [&str; 3] = [
+pub const NOT_AN_IMAGE: [&str; 2] = [
     "no such image",
     "no such object",
-    "unable to find image",
 ];
 
 /// What Podman is asked for the containers of any state:
@@ -113,7 +123,46 @@ pub const CONTAINER_LIST_ARGUMENTS: [&str; 6] = [
 ];
 
 /// Real Podman.
-pub struct RealPodman;
+/// What: `program` is the `podman` this value runs.
+/// Why: a control of the reader runs a stand-in without touching the machine's own Podman, and the program is the one thing the
+/// control has to choose (Low 8 of the alpha.21 read).
+pub struct RealPodman {
+    /// The `podman` program to run.
+    program: std::path::PathBuf,
+}
+
+/// Real Podman as this account installs it.
+impl RealPodman {
+    /// What:
+    /// `pub fn new() -> RealPodman` is Podman as the search path finds it.
+    /// Why:
+    /// A run uses the `podman` on its `PATH`, as every other program it starts.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const realPodman = (): RealPodman => ({ program: 'podman' });
+    /// ```
+    pub fn new() -> RealPodman {
+        return RealPodman {
+            program: std::path::PathBuf::from("podman"),
+        };
+    }
+
+    /// What:
+    /// `pub fn running(program: &Path) -> RealPodman` is the real reader run against the program given.
+    /// Why:
+    /// It is how a control gives the reader a stand-in instead of this machine's Podman.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const running = (program: string): RealPodman => ({ program });
+    /// ```
+    pub fn running(program: &std::path::Path) -> RealPodman {
+        return RealPodman {
+            program: program.to_path_buf(),
+        };
+    }
+}
 
 /// What:
 /// `fn run(arguments: &[&str], limit: Duration) -> Result<String, String>` runs `podman` with a deadline and returns standard output.
@@ -125,6 +174,7 @@ pub struct RealPodman;
 /// function run(args: string[], limit: number): string  // throws
 /// ```
 fn run(
+    program: &std::path::Path,
     arguments: &[&str],
     limit: Duration,
 ) -> Result<String, String> {
@@ -133,7 +183,7 @@ fn run(
         what: format!("podman {}", arguments.join(" ")),
         rerun: String::from("cargo-shadow lean"),
     };
-    return match output_within(Command::new("podman").args(arguments), None, &bound) {
+    return match output_within(Command::new(program).args(arguments), None, &bound) {
         Ok(output) if output.status.success() => {
             Ok(String::from_utf8_lossy(&output.stdout).to_string())
         }
@@ -256,13 +306,17 @@ impl PodmanApi for RealPodman {
     /// Lists every image row,
     /// one per tag.
     fn images(&self) -> Result<Vec<Image>, String> {
-        return parse_images(&run(&["images", "--all", "--format", "json"], LIST_LIMIT)?);
+        return parse_images(&run(
+            &self.program,
+            &["images", "--all", "--format", "json"],
+            LIST_LIMIT,
+        )?);
     }
 
     /// Lists the image id of every container in any state,
     /// the Buildah working ones included.
     fn container_image_ids(&self) -> Result<Vec<String>, String> {
-        let text: String = run(&CONTAINER_LIST_ARGUMENTS, LIST_LIMIT)?;
+        let text: String = run(&self.program, &CONTAINER_LIST_ARGUMENTS, LIST_LIMIT)?;
         let mut ids: Vec<String> = Vec::new();
         for line in text.lines() {
             let id: String = line.trim().chars().take(12).collect();
@@ -276,6 +330,7 @@ impl PodmanApi for RealPodman {
     /// Lists the volumes no container uses.
     fn dangling_volumes(&self) -> Result<Vec<Volume>, String> {
         return parse_volumes(&run(
+            &self.program,
             &[
                 "volume",
                 "ls",
@@ -309,7 +364,7 @@ impl PodmanApi for RealPodman {
             rerun: String::from("cargo-shadow lean"),
         };
         return match output_within(
-            Command::new("podman").args(["image", "inspect", "--format", "{{.Id}}", reference]),
+            Command::new(&self.program).args(["image", "inspect", "--format", "{{.Id}}", reference]),
             None,
             &bound,
         ) {
@@ -356,7 +411,7 @@ impl PodmanApi for RealPodman {
     ) -> Result<(), String> {
         let mut arguments: Vec<&str> = vec!["rmi"];
         arguments.extend(references.iter().map(String::as_str));
-        run(&arguments, REMOVE_LIMIT)?;
+        run(&self.program, &arguments, REMOVE_LIMIT)?;
         return Ok(());
     }
 
@@ -366,7 +421,14 @@ impl PodmanApi for RealPodman {
         &self,
         name: &str,
     ) -> Result<(), String> {
-        run(&["volume", "rm", name], REMOVE_LIMIT)?;
+        run(&self.program, &["volume", "rm", name], REMOVE_LIMIT)?;
         return Ok(());
     }
 }
+
+/// The tests of the real reader.
+/// `#[path]` keeps its file beside this one and named for what it holds,
+/// so each module declares its own controls and the crate root's list stays a list of subjects.
+#[cfg(test)]
+#[path = "lean_podman_real_tests.rs"]
+mod lean_podman_real_tests;

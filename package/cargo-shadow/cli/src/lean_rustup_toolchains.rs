@@ -152,20 +152,114 @@ fn pins_in(
     {
         pinned.insert(name.to_string());
     }
-    for file in ["rust-toolchain", "rust-toolchain.toml"] {
-        if let Ok(text) = fs::read_to_string(checkout.join(file)) {
-            for line in text.lines() {
-                let trimmed: &str = line
-                    .trim()
-                    .trim_start_matches("channel")
-                    .trim_start_matches([' ', '='])
-                    .trim_matches(['"', ' ']);
-                if trimmed.starts_with("nightly-") {
-                    pinned.insert(trimmed.to_string());
-                }
+    // What: `rust-toolchain` is a file whose first line is the toolchain's name and nothing else, so the whole line is the pin.
+    // Why: it is not TOML, and a reader that looks for `channel =` in it finds nothing.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (existsSync(join(checkout, 'rust-toolchain'))) { for (const line of readFileSync(...).split('\n')) { const name = withoutComment(line).trim(); if (name.startsWith('nightly-')) pinned.add(name); } }
+    // ```
+    if let Ok(text) = fs::read_to_string(checkout.join("rust-toolchain")) {
+        for line in text.lines() {
+            let name: &str = without_comment(line).trim();
+            if name.starts_with("nightly-") {
+                pinned.insert(name.to_string());
             }
         }
     }
+    // What: `rust-toolchain.toml`'s pin is its `channel` value, read through the quotes rustup accepts and past a trailing comment.
+    // Why: `channel = "nightly-2026-11-02" # pinned for the gate` and `channel = 'nightly-2026-11-03'` name nightlies a checkout pins,
+    // and a reader that kept the comment or the single quotes pinned nothing and retired a toolchain a checkout uses
+    // (Low 3 of the alpha.21 read).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const line of text.split('\n')) { const [key, value] = withoutComment(line).split('=', 2); if (key?.trim() !== 'channel' || value === undefined) continue; const name = value.trim().replace(/^["']|["']$/g, '').trim(); if (name.startsWith('nightly-')) pinned.add(name); }
+    // ```
+    if let Ok(text) = fs::read_to_string(checkout.join("rust-toolchain.toml")) {
+        for line in text.lines() {
+            let Some((key, value)) = without_comment(line).split_once('=') else {
+                continue;
+            };
+            if key.trim() != "channel" {
+                continue;
+            }
+            let name: &str = value.trim().trim_matches(['"', '\'']).trim();
+            if name.starts_with("nightly-") {
+                pinned.insert(name.to_string());
+            }
+        }
+    }
+}
+
+/// What:
+/// `fn without_comment(line: &str) -> &str` is a line of a toolchain file up to its comment.
+/// Why:
+/// A `channel` line may carry `# pinned for the gate` after its value,
+/// and a `#` inside the value's quotes is part of the name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const withoutComment = (line: string): string => { let quoted = false; for (let i = 0; i < line.length; i += 1) { const c = line[i]; if (c === '"' || c === "'") quoted = !quoted; if (c === '#' && !quoted) return line.slice(0, i); } return line; };
+/// ```
+fn without_comment(line: &str) -> &str {
+    let mut quoted: bool = false;
+    for (index, character) in line.char_indices() {
+        if character == '"' || character == '\'' {
+            quoted = !quoted;
+            continue;
+        }
+        if character == '#' && !quoted {
+            return &line[..index];
+        }
+    }
+    return line;
+}
+
+/// What:
+/// `pub(crate) fn pinned_name_naming(pinned: &HashSet<String>, short: &str, directory_name: &str) -> Option<String>` is a pin that
+/// names the toolchain a directory holds.
+/// Why:
+/// A pin and a toolchain's folder name each may carry the triple or leave it off
+/// (`nightly-2026-11-16` and `nightly-2026-11-16-x86_64-unknown-linux-gnu`).
+/// The alpha.20 read found the folder spelled long and the pin short;
+/// the alpha.21 read found the other direction, where a short folder was retired although a long pin named it
+/// (Low 2 of that read).
+/// A short pin names the folder whatever its spelling, because rustup reads it as that nightly with any triple.
+/// A pin that carries a triple names the folder only word for word:
+/// `nightly-2026-11-16-aarch64-apple-darwin` leaves the x86-64 folder unpinned,
+/// though the two spellings of one triple name each other.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const pinnedNameNaming = (pinned: Set<string>, short: string, directoryName: string): string | undefined => { for (const pin of pinned) { if (pin === short || pin === directoryName) return pin; if (directoryName === short && pin.startsWith(short) && pin[short.length] === '-') return pin; } };
+/// ```
+pub(crate) fn pinned_name_naming(
+    pinned: &HashSet<String>,
+    short: &str,
+    directory_name: &str,
+) -> Option<String> {
+    for pin in pinned {
+        // What: a pin equal to either spelling, or a pin longer than the short name while the folder is spelled short.
+        // Why: the three cases are the ones rustup itself reads as one toolchain, and a pin of one triple is not a pin of another
+        // (Low 2 of the alpha.21 read).
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (pin === short || pin === directoryName) return pin;
+        // if (directoryName === short && pin.startsWith(short) && pin[short.length] === '-') return pin;
+        // ```
+        if pin == short || pin == directory_name {
+            return Some(pin.clone());
+        }
+        if directory_name == short
+            && let Some(after) = pin.strip_prefix(short)
+            && after.starts_with('-')
+        {
+            return Some(pin.clone());
+        }
+    }
+    return None;
 }
 
 /// What:
@@ -365,12 +459,21 @@ fn judge(
     deadline: &Deadline,
     log: &mut Vec<String>,
 ) -> ToolchainVerdict {
+    // What: `pinned_name_naming` answers a pin that names this toolchain under either spelling, with or without its triple.
+    // Why: a pin of `nightly-2026-11-16-x86_64-unknown-linux-gnu` names the folder `nightly-2026-11-16`
+    // (Low 2 of the alpha.21 read).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const pin = pinnedNameNaming(pinned, [short, toolchain.directoryName]);
+    // if (pin !== undefined) return { keep: `a checkout's lock or rustup's settings pin ${pin}` };
+    // ```
+    if let Some(pin) = pinned_name_naming(pinned, short, toolchain.directory_name.as_str()) {
+        return ToolchainVerdict::Keep(format!(
+            "a checkout's lock or rustup's settings pin {pin}"
+        ));
+    }
     for name in [short, toolchain.directory_name.as_str()] {
-        if pinned.contains(name) {
-            return ToolchainVerdict::Keep(format!(
-                "a checkout's lock or rustup's settings pin {name}"
-            ));
-        }
         if environment_names.contains(name) {
             return ToolchainVerdict::Keep(format!("a process has {TOOLCHAIN_VARIABLE}={name}"));
         }

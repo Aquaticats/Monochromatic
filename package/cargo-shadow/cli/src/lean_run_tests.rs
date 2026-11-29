@@ -50,15 +50,30 @@ use crate::lean_build_trees::{
     Tree,
     TreeKind,
 };
-use crate::lean_run_trees::tree_report;
-use crate::lean_run_trees::trees_in_order;
+use crate::lean_run_trees::{
+    counted_by_cause,
+    tree_report,
+    trees_in_order,
+};
 use crate::lean_run::retired_toolchain_names;
 use crate::lean_run_trees::TreeTally;
+use crate::lean_idle_trees::{
+    IdlePolicy,
+    KeepCause,
+    KEEP_CAUSES,
+    KeepReason,
+    TreeOutcome,
+    TreeVerdict,
+    collect_idle_trees,
+};
 use crate::lean_test_support::{
     DAY,
+    NOW,
     age_everything,
     make_tree,
+    real_environment,
 };
+use crate::lean_build_trees::list_trees;
 use crate::test_scratch::scratch;
 
 /// What:
@@ -163,6 +178,10 @@ fn a_dry_run_counts_the_kept_trees_by_reason_and_answers_for_a_named_one() {
     age_everything(&present, now_seconds() - 90 * DAY);
     age_everything(&young, now_seconds() - 60);
     age_everything(&removable, now_seconds() - 90 * DAY);
+    // A tree nothing identifies and that is inside the longer period waits, and its count says that rather than that what names it
+    // is gone: the two used to be one phrase a reader could take for abandoned trees (Low 6 of the alpha.21 read).
+    let unidentified: PathBuf = make_tree(&base, "ab/00000000000004", None);
+    age_everything(&unidentified, now_seconds() - 60);
     let nowhere: PathBuf = root.path().join("not-a-tree-of-this-base");
     let lines: Vec<String> = report(&base, vec![present.clone(), nowhere.clone()]);
     let said: String = lines.join("\n");
@@ -172,7 +191,11 @@ fn a_dry_run_counts_the_kept_trees_by_reason_and_answers_for_a_named_one() {
         "{said}"
     );
     assert!(
-        said.contains("1 what identifies it is gone, and its period has not passed"),
+        said.contains("1 what names it is gone or retired, and its period has not passed"),
+        "{said}"
+    );
+    assert!(
+        said.contains("1 nothing identifies its workspace, and its period has not passed"),
         "{said}"
     );
     // The named tree's own sentence, and a plain answer for a path that is no tree of the base.
@@ -238,6 +261,274 @@ fn every_mechanism_the_command_line_names_is_in_the_order() {
             "{mechanism:?} is missing from the run order"
         );
     }
+}
+
+/// A dependency-information file of one unit of a legacy fixture tree.
+fn unit_file(
+    tree: &Path,
+    package: &str,
+    text: &str,
+) -> PathBuf {
+    let out: PathBuf = tree
+        .join("debug")
+        .join("build")
+        .join(package)
+        .join("00000000000000aa")
+        .join("out");
+    fs::create_dir_all(&out).expect("out directory");
+    let path: PathBuf = out.join(format!("{package}.d"));
+    fs::write(&path, text).expect("dependency information");
+    return path;
+}
+
+#[test]
+fn a_named_tree_is_answered_however_its_path_is_spelled_and_a_pass_that_stopped_says_so() {
+    let root = scratch();
+    let base: PathBuf = root.path().join("base");
+    let alive: PathBuf = root.path().join("a-workspace-that-exists");
+    fs::create_dir_all(&alive).expect("the workspace");
+    let tree: PathBuf = make_tree(&base, "ab/00000000000005", Some(&alive));
+    age_everything(&tree, now_seconds() - 90 * DAY);
+    // What: a link to the tree, and the tree's own path with a trailing slash.
+    // Why: a person names a tree the way the shell completed it, and each of these answered "it is not one of the trees of this base"
+    // for a tree of the base (Low 5 of the alpha.21 read).
+    //
+    // In TS you'd write (pseudocode):
+    // ```
+    // symlinkSync(tree, link); const lines = report(base, [link, tree + '/']);
+    // ```
+    let link: PathBuf = root.path().join("a-link-to-the-tree");
+    std::os::unix::fs::symlink(&tree, &link).expect("a link to the tree");
+    let trailing: PathBuf = PathBuf::from(format!("{}/", tree.display()));
+    let lines: Vec<String> = report(&base, vec![link, trailing]);
+    let said: String = lines.join("\n");
+    assert!(
+        !said.contains("it is not one of the trees of this base"),
+        "{said}"
+    );
+    assert_eq!(
+        lines
+            .iter()
+            .filter(|line| {
+                return line.contains("kept, because");
+            })
+            .count(),
+        2,
+        "{said}"
+    );
+    // The control: a path that really is no tree of the base is answered with the sentence above, so the assertions are not reading an
+    // answer the run gives to everything.
+    let nowhere: PathBuf = root.path().join("not-a-tree-of-this-base");
+    let other: Vec<String> = report(&base, vec![nowhere]);
+    assert!(
+        other
+            .iter()
+            .any(|line| { return line.contains("it is not one of the trees of this base"); }),
+        "{other:?}"
+    );
+    // A tree the deadline stopped the pass before is not "no tree of this base": the position starts after it, so it is not judged
+    // and not removed, and the line says which of the two happened.
+    let options: RunOptions = RunOptions {
+        dry_run: true,
+        only: vec![Mechanism::Trees],
+        deadline: Duration::from_secs(0),
+        start: PathBuf::from("/"),
+        why_trees: vec![tree.clone()],
+    };
+    let unjudged: MechanismReport = tree_report(
+        &trees_in_order(&base),
+        0,
+        &options,
+        &Deadline::after(Duration::from_secs(0)),
+        &GuardEnvironment::real(),
+        &SourceScopes::new(&base, &root.path().join(".cargo")),
+        &HashSet::new(),
+    );
+    assert!(
+        unjudged.lines.iter().any(|line| {
+            return line.contains("the deadline stopped this pass before it was judged");
+        }),
+        "{:?}",
+        unjudged.lines
+    );
+}
+
+#[test]
+fn a_named_tree_a_dry_run_would_remove_is_answered_with_the_verb_of_a_dry_run() {
+    let root = scratch();
+    let base: PathBuf = root.path().join("base");
+    let removable: PathBuf = make_tree(&base, "ab/00000000000006", Some(&root.path().join("gone")));
+    age_everything(&removable, now_seconds() - 90 * DAY);
+    // What: the same sentence carries the verb of the run that printed it.
+    // Why: a dry run printed a removed tree's reason with no verb at all, so its line and a real pass's line read alike
+    // (Low 5 of the alpha.21 read).
+    //
+    // In TS you'd write (pseudocode):
+    // ```
+    // assert.ok(report(base, [removable]).some((line) => line.includes('why ' + removable + ': would remove:')));
+    // ```
+    let lines: Vec<String> = report(&base, vec![removable.clone()]);
+    let said: String = lines.join("\n");
+    assert!(
+        said.contains(&format!("why {}: would remove: ", removable.display())),
+        "{said}"
+    );
+}
+
+#[test]
+fn a_pass_counts_every_cause_it_can_keep_a_tree_for() {
+    let root = scratch();
+    let base: PathBuf = root.path().join("base");
+    let policy: IdlePolicy = IdlePolicy {
+        idle_seconds: 7 * DAY,
+        unidentified_idle_seconds: 21 * DAY,
+    };
+    // Its workspace is gone and it is a day idle: inside the period a gone workspace waits.
+    let within: PathBuf = make_tree(&base, "ab/00000000000021", Some(&root.path().join("gone-one")));
+    // Nothing identifies it, and it is a day idle.
+    let unidentified: PathBuf = make_tree(&base, "ab/00000000000022", None);
+    // A dependency file names a source that is there.
+    let source: PathBuf = root.path().join("live-workspace").join("src").join("lib.rs");
+    fs::create_dir_all(source.parent().expect("source directory")).expect("source directory");
+    fs::write(&source, b"").expect("source");
+    let present_prerequisite: PathBuf = make_tree(&base, "ab/00000000000023", None);
+    unit_file(&present_prerequisite, "alpha", &format!("/out/alpha.d: {}\n", source.display()));
+    // A ledger names a workspace that is there.
+    let _present_workspace: PathBuf = make_tree(&base, "ab/00000000000024", Some(&root.path().join("live-workspace")));
+    // A dependency file is longer than the read's bound, so its leads were not all weighed.
+    let unread: PathBuf = make_tree(&base, "ab/00000000000025", None);
+    let mut long: String = format!("/out/long.d: {}\n", source.display());
+    long.push_str(&"x".repeat(crate::lean_build_trees::DEPENDENCY_FILE_BYTES));
+    unit_file(&unread, "long", &long);
+    // One tree's record names a workspace inside another, and that one is idle far past the period of a tree nothing identifies.
+    let outer: PathBuf = make_tree(&base, "ab/00000000000026", None);
+    let inside: PathBuf = outer.join("live-inside");
+    fs::create_dir_all(&inside).expect("the workspace inside the outer tree");
+    let _guarded: PathBuf = make_tree(&base, "ab/00000000000027", Some(&inside));
+    // A retired toolchain's tree whose record is the only thing keeping a workspace inside another tree from going. Its folder name
+    // has to be the key of the workspace it records, or its ledger is no record of it.
+    let (shard, key) = crate::lean_keyed_folder::workspace_key(&inside);
+    let _retired_guard: PathBuf = make_tree(
+        &base,
+        &format!("toolchain/nightly-old/{shard}/{key}"),
+        Some(&inside),
+    );
+    // A tree nothing identifies and nothing feeds, old enough to go: the control shows a pass that both keeps and removes, so a
+    // count of kept trees is not a count of every tree the pass met.
+    let _removable: PathBuf = make_tree(&base, "ab/00000000000029", None);
+    // Everything is old unless a cause needs a tree inside its period, and those two are made a day old last.
+    age_everything(&base, NOW - 30 * DAY);
+    for tree in [&within, &unidentified] {
+        age_everything(tree, NOW - DAY);
+    }
+    let mut log: Vec<String> = Vec::new();
+    let collection = collect_idle_trees(
+        &list_trees(&base),
+        &[],
+        &SourceScopes::new(&base, &root.path().join(".cargo")),
+        &HashSet::from([String::from("nightly-old")]),
+        &policy,
+        &real_environment(),
+        NOW,
+        true,
+        &Deadline::after(Duration::from_secs(120)),
+        &mut log,
+    );
+    // What: a tree that went between the listing and the judgement cannot be listed, so its outcome is made here, with the cause
+    // the pass gives it.
+    // Why: the count has to cover every cause a pass can keep a tree for, and this is the one cause no fixture can produce through
+    // the listing.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const outcomes = [...collection.outcomes, { tree: '/gone-before-judged', verdict: { keep: { cause: 'gone-before-judged', why: 'it was gone before this pass judged it' } } }];
+    // ```
+    let mut outcomes: Vec<TreeOutcome> = collection.outcomes;
+    outcomes.push(TreeOutcome {
+        tree: root.path().join("gone-before-judged"),
+        verdict: TreeVerdict::Keep(KeepReason {
+            cause: KeepCause::GoneBeforeJudged,
+            why: String::from("it was gone before this pass judged it"),
+        }),
+    });
+    let counted: Vec<(KeepCause, usize)> = counted_by_cause(&outcomes);
+    let mut missing: Vec<String> = Vec::new();
+    for cause in KEEP_CAUSES {
+        let count: usize = counted
+            .iter()
+            .filter(|(counted_cause, _)| {
+                return *counted_cause == cause;
+            })
+            .map(|(_, count)| {
+                return *count;
+            })
+            .sum();
+        if count == 0 {
+            missing.push(format!("{cause:?}"));
+        }
+    }
+    // A cause a pass counts nowhere is a tree whose reason a reader never sees, so every cause is counted here by a tree kept for it.
+    assert!(missing.is_empty(), "counted nowhere: {missing:?} in {counted:?} from {outcomes:?}");
+    // What: the counts are of the trees the pass kept, and of nothing else.
+    // Why: a count that is short of the kept trees leaves a reader one tree's reason short, and one that is over counts a tree the
+    // pass did not keep.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // assert.equal(counted.reduce((total, [, count]) => total + count, 0), outcomes.filter((outcome) => 'keep' in outcome.verdict).length);
+    // ```
+    let kept: usize = outcomes
+        .iter()
+        .filter(|outcome| {
+            return matches!(outcome.verdict, TreeVerdict::Keep(_));
+        })
+        .count();
+    assert_eq!(
+        counted.iter().map(|(_, count)| { return *count; }).sum::<usize>(),
+        kept,
+        "the counts are of kept trees: {counted:?} from {outcomes:?}"
+    );
+    assert!(
+        log.iter().any(|line| {
+            return line.contains("would remove tree");
+        }),
+        "the control needs a tree the pass removes and one it keeps: {log:?}"
+    );
+}
+
+#[test]
+fn a_keyed_folder_spelled_short_is_not_retired_while_a_long_pin_names_it() {
+    // What: the folder under the base is `nightly-2026-11-16`, and the pin a checkout's rust-toolchain.toml writes is the same
+    // nightly with its triple.
+    // Why: a folder judged by its own name alone was retired although that nightly is pinned, and the trees under it went with it
+    // (Low 2 of the alpha.21 read).
+    //
+    // In TS you'd write (pseudocode):
+    // ```
+    // const pinned = new Set(['nightly-2026-11-16-x86_64-unknown-linux-gnu']);
+    // assert.deepEqual(retiredToolchainNames([keyed('nightly-2026-11-16')], pinned), new Set());
+    // ```
+    let pinned: HashSet<String> = HashSet::from([String::from("nightly-2026-11-16-x86_64-unknown-linux-gnu")]);
+    assert!(
+        retired_toolchain_names(&[keyed("nightly-2026-11-16")], &pinned).is_empty(),
+        "a long pin names the short folder"
+    );
+    // A folder spelled with one triple is another directory, so a pin of a second triple does not name it: the folder goes, which
+    // is the control that the spelling test above is not "any pin keeps any folder".
+    let other_triple: HashSet<String> = HashSet::from([String::from("nightly-2026-11-16-aarch64-apple-darwin")]);
+    assert!(
+        retired_toolchain_names(
+            &[keyed("nightly-2026-11-16-x86_64-unknown-linux-gnu")],
+            &other_triple
+        )
+        .contains("nightly-2026-11-16-x86_64-unknown-linux-gnu"),
+        "a pin of another triple leaves this folder unpinned"
+    );
+    // And with no pin at all the folder is retired, which is the retirement the first assertion holds back.
+    assert!(
+        retired_toolchain_names(&[keyed("nightly-2026-11-16")], &HashSet::new())
+            .contains("nightly-2026-11-16")
+    );
 }
 
 #[test]

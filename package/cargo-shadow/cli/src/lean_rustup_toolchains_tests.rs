@@ -235,6 +235,98 @@ fn an_unpinned_old_nightly_is_uninstalled_and_the_names_that_are_not_nightlies_s
 }
 
 #[test]
+fn a_toolchain_directory_spelled_short_is_kept_while_a_long_pin_names_it() {
+    let root = scratch();
+    let directory: PathBuf = root.path().join("toolchains");
+    let short: PathBuf = directory.join("nightly-2026-11-16");
+    fs::create_dir_all(short.join("bin")).expect("the toolchain");
+    fs::write(short.join("bin").join("rustc"), vec![3_u8; 8192]).expect("compiler");
+    age_everything(&short, NOW - 30 * DAY);
+    let long_pin: String = format!("nightly-2026-11-16-{TRIPLE}");
+    let (kept, asked) = retire(&directory, &[long_pin.as_str()]);
+    // What: a directory named exactly `nightly-2026-11-16` is kept when a checkout pins the same nightly with its triple.
+    // Why: `rust-toolchain.toml` and rustup's settings may write either spelling, and the folder was retired although that nightly is
+    // in use (Low 2 of the alpha.21 read).
+    //
+    // In TS you'd write (pseudocode):
+    // ```
+    // assert.ok(kept[0][1].keep.includes('pin')); assert.deepEqual(asked, []);
+    // ```
+    assert!(
+        matches!(&kept[0].1, ToolchainVerdict::Keep(why) if why.contains("pin")),
+        "{kept:?}"
+    );
+    assert!(asked.is_empty(), "{asked:?}");
+    // The control: with no pin the same directory is asked for and removed, so the assertion above is about the pin.
+    let (unpinned, removed) = retire(&directory, &[]);
+    assert!(
+        matches!(unpinned[0].1, ToolchainVerdict::Retired { .. }),
+        "{unpinned:?}"
+    );
+    assert_eq!(removed, vec![String::from("nightly-2026-11-16")]);
+}
+
+#[test]
+fn a_channel_line_with_a_comment_or_single_quotes_pins_its_nightly() {
+    let root = scratch();
+    // What: three checkouts pin a nightly three ways `cargo` and `rustup` accept: a double-quoted channel with a trailing comment, a
+    // single-quoted channel, and a plain `rust-toolchain` file whose line carries a comment.
+    // Why: the reader trimmed quotes and spaces only, so `channel = "nightly-2026-11-02" # pinned for the gate` kept the comment,
+    // `channel = 'nightly-2026-11-03'` kept its quotes, and both nightlies were judged unpinned although checkouts pin them
+    // (Low 3 of the alpha.21 read).
+    //
+    // In TS you'd write (pseudocode):
+    // ```
+    // writeFileSync(join(a, 'rust-toolchain.toml'), '[toolchain]\nchannel = "nightly-2026-11-02" # pinned for the gate\n');
+    // ```
+    let double_quoted: PathBuf = root.path().join("double-quoted");
+    fs::create_dir_all(&double_quoted).expect("the checkout");
+    fs::write(
+        double_quoted.join("rust-toolchain.toml"),
+        "[toolchain]\nchannel = \"nightly-2026-11-02\" # pinned for the gate\n",
+    )
+    .expect("toolchain file");
+    let single_quoted: PathBuf = root.path().join("single-quoted");
+    fs::create_dir_all(&single_quoted).expect("the checkout");
+    fs::write(
+        single_quoted.join("rust-toolchain.toml"),
+        "[toolchain]\nchannel = 'nightly-2026-11-03'\n",
+    )
+    .expect("toolchain file");
+    let plain: PathBuf = root.path().join("plain");
+    fs::create_dir_all(&plain).expect("the checkout");
+    fs::write(
+        plain.join("rust-toolchain"),
+        "nightly-2026-11-04 # the gate's\n",
+    )
+    .expect("toolchain file");
+    let pinned: HashSet<String> = pinned_by(
+        &[double_quoted, single_quoted, plain],
+        &root.path().join("no-settings"),
+    );
+    for name in [
+        "nightly-2026-11-02",
+        "nightly-2026-11-03",
+        "nightly-2026-11-04",
+    ] {
+        assert!(pinned.contains(name), "{name} is not in {pinned:?}");
+    }
+    // The control: a channel that is commented out is not read as a pin, so the reader is not taking any line that mentions a nightly.
+    let unrelated: PathBuf = root.path().join("unrelated");
+    fs::create_dir_all(&unrelated).expect("the checkout");
+    fs::write(
+        unrelated.join("rust-toolchain.toml"),
+        "[toolchain]\n# channel = \"nightly-2026-11-05\"\npath = \"/somewhere\"\n",
+    )
+    .expect("toolchain file");
+    let second: HashSet<String> = pinned_by(&[unrelated], &root.path().join("no-settings"));
+    assert!(
+        !second.contains("nightly-2026-11-05"),
+        "a commented-out channel pins nothing: {second:?}"
+    );
+}
+
+#[test]
 fn a_nightly_a_checkouts_lock_pins_is_kept() {
     let root = scratch();
     let kept: PathBuf = toolchain(root.path(), "nightly-2026-11-01", 30 * DAY);
