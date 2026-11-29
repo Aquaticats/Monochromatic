@@ -291,7 +291,8 @@ for this unit it reads:
 Warning: The unit file, source configuration file or drop-ins of hardware-error-watch.service changed on disk. Run 'systemctl --user daemon-reload' to reload units.
 ```
 
-The warning is right about the manager's copy and wrong about the unit that runs:
+The warning is right that the manager's own copy is stale,
+and wrong to leave the reader doubting the unit that runs:
 `start` reads the file and the drop-ins from disk,
 as `doc/runbook/hardware-error-watch-on-this-machine.md` records for the install of 2026-11-29,
 where the unit that started carried a drop-in added while a unit of that name was loaded.
@@ -496,3 +497,13 @@ one foreground probe of the watcher with a disposable state folder and a notific
 which read 40 lines of the previous boot and sent nothing;
 and the since-boot command,
 which printed the counters above.
+The round that made the sources line true,
+made one kernel line one record,
+gave the stop and the refused append their controls,
+and rewrote the install steps,
+ran the package's unit tests and both linters,
+rendered this file and `doc/sources-of-cpu-and-memory-error-signs.md`,
+and read the since-boot answer from `src/bin/since-boot.ts` under a throwaway state folder;
+it installed nothing,
+started no unit,
+and touched no unit of the owner's.
