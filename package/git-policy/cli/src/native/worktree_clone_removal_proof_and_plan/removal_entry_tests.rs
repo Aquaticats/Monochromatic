@@ -563,7 +563,7 @@ fn a_standing_plan_beside_a_bookmark_nothing_explains_refuses_before_the_rule_an
         "no plan stands for the fresh entries below"
     );
     let one: ScriptedUnmount = ScriptedUnmount::answering();
-    let refused: RemovalStop = enter_the_removal_with_force(&EnteringTheRemoval {
+    let stop: RemovalStop = enter_the_removal_with_force(&EnteringTheRemoval {
         entry: &entry(&fixture),
         reads: &pool,
         unmount: &one,
@@ -573,7 +573,7 @@ fn a_standing_plan_beside_a_bookmark_nothing_explains_refuses_before_the_rule_an
         forced_before: ForcedActs::nothing(),
     })
     .expect_err("one force refuses at a bookmark nothing explains");
-    match &refused {
+    match &stop {
         RemovalStop::BookmarksRefused {
             clone,
             refused,
@@ -592,9 +592,9 @@ fn a_standing_plan_beside_a_bookmark_nothing_explains_refuses_before_the_rule_an
         other => panic!("one force refuses at the bookmark rule, not {other:?}"),
     }
     assert!(
-        refused.message().contains("--force --force"),
+        stop.message().contains("--force --force"),
         "the refusal names the two forces that pass it: {}",
-        refused.message()
+        stop.message()
     );
     assert_eq!(one.times_asked(), 0, "the refusal came before the unmount");
     assert_eq!(
