@@ -17,6 +17,13 @@ and one command adds the setting to a clone the person chooses.
 The steps listed under "State of this machine" ran on 2026-11-29,
 rotation included:
 see "What ran on this machine on 2026-11-29".
+Option B is built on branch
+`feat/lfs-r2-worker-each-machine-pushes-with-a-token-of-its-own-and-one-command-gives-a-clone-its-helper-setting`
+and is not deployed,
+and no machine is migrated to it:
+see "What the per-machine build landed,
+2026-11-29" and "The change-over,
+in order".
 Everything else below marked **waiting for the owner** is still undecided and unstarted.
 This file holds no credential:
 every value is withheld,
@@ -514,17 +521,139 @@ and no other pushing machine is named in the repository.
   the Worker still knows one shared secret.
   A round builds it,
   with the command that adds the helper setting to a clone.
+  Note of 2026-11-29T07:47:57-05:00:
+  that round ran later the same day and is on a branch,
+  not deployed;
+  see "What the per-machine build landed,
+  2026-11-29".
 - The package's README and the runbook still show the helper set with `--global`,
   which the owner's answer "Repo + per-clone command" does not allow.
   The same round corrects both.
+  Note of 2026-11-29T07:47:57-05:00:
+  both now name `clone:credential-helper`,
+  which writes one clone's own settings.
 - The rules every round's brief carries now forbid listing Git's configuration
   (`package/pi-shared/subagent-driver/doc/rules-every-pi-brief-carries.md`).
+
+## What the per-machine build landed, 2026-11-29
+
+Unapproved and non-final.
+Written 2026-11-29T07:47:57-05:00 by the round that built it,
+and its commit list completed at 2026-11-29T08:00:48-05:00.
+
+Built,
+on branch `feat/lfs-r2-worker-each-machine-pushes-with-a-token-of-its-own-and-one-command-gives-a-clone-its-helper-setting`,
+made from `main` at `ba42656a8c`:
+
+- Five commits,
+  in order:
+  `1dfa5c5920` (2026-11-29T07:39:30-05:00),
+  the clients table,
+  the token hash and the four checks,
+  the in-memory stand-in,
+  and the controls,
+  red until the next commit;
+  `0cc71d9d8c` (2026-11-29T07:39:36-05:00),
+  `authorized()` reading a `clients` row beside the shared secret;
+  `67114babae` (2026-11-29T07:46:00-05:00),
+  the `client:add`,
+  `client:revoke`,
+  `clone:credential-helper` and `secret:remove` tasks;
+  `098e3e080b` (2026-11-29T07:48:42-05:00),
+  this record,
+  the package README and the runbook;
+  `b839502f63` (2026-11-29T07:59:07-05:00),
+  the statements and the lookup answering rows as the columns returned them,
+  so both stand-ins lost their type assertions and the package's `lint:oxlint` reads zero warnings and zero errors.
+- The `clients` table in the existing `monochromatic-lfs-index` database,
+  with the columns this file lists for option B
+  (`schema.sql`).
+- A write is authorized when the Basic user name is a row's id,
+  the password's SHA-256 equals that row's `hash`,
+  the row is not revoked and not past its `expires`,
+  and its `scope` is `write`.
+  The comparison visits every code unit of both values.
+  The four checks are independent,
+  a refusal is the same `401` with the same body whatever failed,
+  and the Worker's log names the check.
+- The shared secret stays a working way in while it is set,
+  and an absent or blank `LFS_WRITE_TOKEN` refuses only that way in,
+  so the secret can be deleted before the per-machine path is trusted alone.
+- `client:add` draws 256 bits,
+  writes the row's hash with `wrangler d1 execute --file` from a private statement file,
+  stores the token into the private credential file through `git credential approve` on standard input,
+  reads it back with `git credential fill`,
+  and prints the client id and never the token.
+- What one check costs:
+  one SHA-256 digest of the presented password,
+  and one D1 query by primary key whose wait Cloudflare does not count as CPU time
+  (`https://developers.cloudflare.com/workers/platform/limits/`,
+  "CPU time",
+  read 2026-11-29).
+  The digest measured 10.17 microseconds per call:
+  `node` (26.13.1) ran 20,000 `crypto.subtle.digest('SHA-256', ...)` calls over a 64-character token
+  in one round on this machine and printed the elapsed time,
+  so one check spends about a thousandth of the 10 ms a Workers Free request has.
+  That is this machine's WebCrypto,
+  not workerd's,
+  and one round is not a rate.
+  SHA-256 is one of the digests the platform documents
+  (`https://developers.cloudflare.com/workers/runtime-apis/web-crypto/`,
+  "Supported algorithms",
+  read 2026-11-29).
+- `clone:credential-helper` writes
+  `credential.https://monochromatic-lfs.aquaticat.workers.dev.helper` into the named clone's own settings,
+  refuses a path that is no Git repository,
+  and leaves a second run as it was.
+- `package/config/lfs-r2-worker/README.md` and `doc/runbook/lfs-r2-worker.md` name those commands where they
+  showed a `--global` helper,
+  and the runbook's procedures for a new machine and for a rotation are the per-machine ones.
+
+Not done,
+and not this round's:
+nothing was deployed,
+no secret was set or deleted,
+no row was written to the live database,
+no machine was migrated,
+and no other copy of the leaked value was touched.
+The three ways the round could not prove the live path are listed in its report.
+
+## The change-over, in order
+
+1.  `mise run //package/config/lfs-r2-worker:index:schema` creates `clients` (idempotent;
+    the deployed Worker ignores the table until step 2).
+2.  `mise run //package/config/lfs-r2-worker:deploy` ships the Worker that reads it.
+3.  On this machine,
+    `mise run //package/config/lfs-r2-worker:client:add --label "..."` adds its row and its private token,
+    then `mise run //package/config/lfs-r2-worker:clone:credential-helper <clone>`
+    points the clone's own settings at that file.
+4.  The write-path check answers `oid match: true; authenticated PUT: 200; unauthenticated PUT: 401`,
+    and a push of one object through `git-lfs` ends 0.
+5.  Every other machine that pushes does step 3 and 4 for itself.
+6.  `mise run //package/config/lfs-r2-worker:secret:remove` deletes the shared secret,
+    last,
+    once no machine needs it.
+    From then on a machine without a row cannot push.
+
+Steps 1,
+2 and 6 change the live Worker and are the coordinating session's,
+not a round's.
 
 ## Open decisions (waiting for the owner)
 
 ### Decision 1: authentication design
 
-What the Worker does today:
+Settled as option B,
+which is per-client revocable tokens without the OIDC verifier,
+and built as "What the per-machine build landed,
+2026-11-29" describes;
+it is not deployed,
+and the shared secret it replaces is still set.
+Building the OIDC verifier for CI stays undecided,
+because no workflow pushes LFS.
+
+What the Worker does until step 2 of "The change-over,
+in order" runs:
 one long-lived shared secret;
 reads are anonymous by design (public repository,
 GitHub's
@@ -721,7 +850,12 @@ the table gains a `read` scope and the batch download branch must check it.
 
 ### Decision 3: credential helper on this machine
 
-No helper serves this host yet (`gh auth git-credential` answers only for GitHub hosts).
+The helper so chosen stands for this repository alone since 2026-11-29
+(see "What ran on this machine on 2026-11-29"),
+and `clone:credential-helper` is the one command that adds that setting to a clone
+(see "What the per-machine build landed,
+2026-11-29").
+No helper serves any other host.
 Available here:
 `git credential-store` (plaintext file with mode 0600 on the encrypted volume),
 `git credential-cache`

@@ -4,6 +4,8 @@
  @module
  */
 
+import { createHash, } from 'node:crypto';
+
 import { tagged, } from '@monochromatic-dev/logger-core';
 import {
   describe,
@@ -15,11 +17,14 @@ import {
   BATCH_BAD_REQUEST,
   BATCH_UNAUTHORIZED,
   BatchRequestError,
+  type ClientRow,
+  createMemoryClientsIndex,
   createMemoryObjectStore,
   handleBatch,
   LFS_JSON,
   parseBatchRequest,
   type WorkerEnv,
+  WRITE_SCOPE,
 } from '@monochromatic-dev/config-lfs-r2-worker';
 
 /**
@@ -56,6 +61,50 @@ const PRESENT_BYTES = new TextEncoder().encode('present object',);
  Batch endpoint URL git-lfs posts to.
  */
 const BATCH_URL = 'https://lfs.test/objects/batch';
+
+/**
+ Client id of the per-machine credential these cases present.
+ */
+const CLIENT_ID = 'this-machine-a3f19c4d';
+
+/**
+ Token the client row is written for.
+ */
+const CLIENT_TOKEN = 'a1b2c3d4e5f6'.repeat(5,).slice(0, 64,);
+
+/**
+ A clients row that authorizes {@link CLIENT_TOKEN}; a case spreads it and changes the
+ fields it is about.
+
+ @returns the row
+ */
+function clientRow(): ClientRow {
+  return {
+    id: CLIENT_ID,
+    label: 'this machine',
+    scope: WRITE_SCOPE,
+    hash: createHash('sha256',)
+      .update(CLIENT_TOKEN,)
+      .digest('hex',),
+    created: '2026-11-29T00:00:00Z',
+    expires: null,
+    revoked: null,
+  };
+}
+
+/**
+ Env whose clients table holds one row and whose shared secret is already removed.
+
+ @param rows - client rows the table holds
+
+ @returns env for one case
+ */
+function perMachineEnv(rows: readonly ClientRow[],): WorkerEnv {
+  return {
+    BUCKET: createMemoryObjectStore({ [PRESENT_OID]: PRESENT_BYTES, },),
+    INDEX: createMemoryClientsIndex({ rows, },),
+  };
+}
 
 /**
  Fresh env whose store holds only the present object.
@@ -274,6 +323,56 @@ await describe({
               authorization: `Basic ${btoa('lfs:wrong',)}`,
             },);
             expect(response.status,).toBe(BATCH_UNAUTHORIZED,);
+          },
+        },),
+        it({
+          name: 'issues an upload action to a client token once the shared secret is gone',
+          fn: async () => {
+            /**
+             Credential the client helper would fill from the private file.
+             */
+            const authorization = `Basic ${btoa(`${CLIENT_ID}:${CLIENT_TOKEN}`,)}`;
+            /**
+             Response for an upload with this machine's own token.
+             */
+            const response = await postBatch({
+              body: { operation: 'upload', objects: [{ oid: ABSENT_OID, size: 3, },], },
+              authorization,
+              env: perMachineEnv([clientRow(),],),
+            },);
+            expect(response.status,).toBe(200,);
+            /**
+             Parsed batch response.
+             */
+            const parsed = await response.json() as BatchResponse;
+            expect(parsed.objects,).toEqual([
+              {
+                oid: ABSENT_OID,
+                size: 3,
+                actions: {
+                  upload: {
+                    href: `https://lfs.test/${ABSENT_OID}`,
+                    header: { Authorization: authorization, },
+                  },
+                },
+              },
+            ],);
+          },
+        },),
+        it({
+          name: 'answers a revoked client with the same 401 as any other refusal and no reason',
+          fn: async () => {
+            /**
+             Response for an upload with a revoked client's token.
+             */
+            const response = await postBatch({
+              body: { operation: 'upload', objects: [{ oid: ABSENT_OID, size: 3, },], },
+              authorization: `Basic ${btoa(`${CLIENT_ID}:${CLIENT_TOKEN}`,)}`,
+              env: perMachineEnv([{ ...clientRow(), revoked: '2026-11-29T09:00:00Z', },],),
+            },);
+            expect(response.status,).toBe(BATCH_UNAUTHORIZED,);
+            expect(await response.text(),).toBe('Unauthorized',);
+            expect(response.headers.get('LFS-Authenticate',),).toBe('Basic realm="monochromatic-lfs"',);
           },
         },),
         it({

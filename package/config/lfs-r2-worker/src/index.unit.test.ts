@@ -4,6 +4,8 @@
  @module
  */
 
+import { createHash, } from 'node:crypto';
+
 import { tagged, } from '@monochromatic-dev/logger-core';
 import {
   describe,
@@ -12,6 +14,8 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import {
+  type ClientRow,
+  createMemoryClientsIndex,
   createMemoryObjectStore,
   handleRequest,
   type MemoryObjectStore,
@@ -26,6 +30,7 @@ import {
   OBJECT_BAD_REQUEST,
   OBJECT_NOT_FOUND,
   OBJECT_UNAUTHORIZED,
+  WRITE_SCOPE,
 } from '@monochromatic-dev/config-lfs-r2-worker';
 
 /**
@@ -370,6 +375,58 @@ await describe({
               path: `/${ABSENT_OID}`,
               init: { method: 'PUT', body: uploaded, headers: { Authorization: AUTHORIZATION, }, },
               env,
+            },);
+            expect(response.status,).toBe(200,);
+            expect(store.objects.get(ABSENT_OID,),).toEqual(uploaded,);
+          },
+        },),
+        it({
+          name: "stores a PUT authorized by this machine's own client token",
+          fn: async () => {
+            /**
+             Token this machine's clients row is written for.
+             */
+            const clientToken = 'a1b2c3d4e5f6'.repeat(5,).slice(0, 64,);
+            /**
+             Row the clients table holds for this machine.
+             */
+            const row: ClientRow = {
+              id: 'this-machine-a3f19c4d',
+              label: 'this machine',
+              scope: WRITE_SCOPE,
+              hash: createHash('sha256',)
+                .update(clientToken,)
+                .digest('hex',),
+              created: '2026-11-29T00:00:00Z',
+              expires: null,
+              revoked: null,
+            };
+            /**
+             Env with no shared secret and this machine's row.
+             */
+            const { store, env: bare, } = fresh();
+            /**
+             The env's fields without the shared secret, which the change-over removes.
+             */
+            const { LFS_WRITE_TOKEN: _unusedSecret, ...withoutSecret } = bare;
+            /**
+             Bytes uploaded.
+             */
+            const uploaded = new TextEncoder().encode('client token bytes',);
+            /**
+             Response for the PUT.
+             */
+            const response = await send({
+              path: `/${ABSENT_OID}`,
+              init: {
+                method: 'PUT',
+                body: uploaded,
+                headers: { Authorization: `Basic ${btoa(`${row.id}:${clientToken}`,)}`, },
+              },
+              env: {
+                ...withoutSecret,
+                INDEX: createMemoryClientsIndex({ rows: [row,], },),
+              },
             },);
             expect(response.status,).toBe(200,);
             expect(store.objects.get(ABSENT_OID,),).toEqual(uploaded,);
