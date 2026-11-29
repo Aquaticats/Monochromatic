@@ -27,7 +27,6 @@ use crate::push_progress::{
 };
 use crate::stop_cause_and_words::StopCause;
 use crate::stop_of_the_service_noticed_by_its_children::StopArm;
-use crate::stopped_git_locks::LockLedger;
 use crate::wait_progress::{
     ChildWaitFacts,
     Ticker,
@@ -73,7 +72,7 @@ pub(crate) async fn watch_loop(
     waiting_for: String,
     pid: u32,
     terms: WatchTerms,
-    locks: LockLedger,
+    after: Option<std::sync::Arc<dyn crate::child_watch_clock_marks_and_stopping::AfterTheStop>>,
     mut stop: Option<StopArm>,
     root_pin: crate::child_watch_clock_marks_and_stopping::RootPin,
 ) {
@@ -124,7 +123,7 @@ pub(crate) async fn watch_loop(
                             &mut marks,
                             flags.stopped.as_ref(),
                             pid,
-                            &locks,
+                            after.clone(),
                             &mut incoming,
                             &root_pin,
                         )
@@ -159,7 +158,7 @@ pub(crate) async fn watch_loop(
             flags.ceiling_hit.store(true, Ordering::Release);
             expired.store(true, Ordering::Release);
             marks.end();
-            stop_process(pid, &locks, &mut incoming, &root_pin).await;
+            stop_process(pid, after.clone(), &mut incoming, &root_pin).await;
             continue;
         }
         let verdict: Option<StopCause> = marks.clock.as_mut().and_then(Clock::check);
@@ -177,7 +176,7 @@ pub(crate) async fn watch_loop(
             // Raised before the child is signalled, so the waiting thread that its end releases reads it as true.
             expired.store(true, Ordering::Release);
             marks.end();
-            stop_process(pid, &locks, &mut incoming, &root_pin).await;
+            stop_process(pid, after.clone(), &mut incoming, &root_pin).await;
             continue;
         }
         let until_notice: Duration = marks.ticker.next_in(since.elapsed());
@@ -198,7 +197,7 @@ pub(crate) async fn watch_loop(
                     &mut marks,
                     flags.stopped.as_ref(),
                     pid,
-                    &locks,
+                    after.clone(),
                     &mut incoming,
                     &root_pin,
                 )
@@ -309,17 +308,17 @@ async fn or_the_stop<T>(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// stopped = true; since = undefined; await stopProcess(pid, locks, rootPin);
+/// stopped = true; since = undefined; await stopProcess(pid, after, rootPin);
 /// ```
 async fn end_for_the_stop(
     marks: &mut Marks,
     stopped: &AtomicBool,
     pid: u32,
-    locks: &LockLedger,
+    after: Option<std::sync::Arc<dyn crate::child_watch_clock_marks_and_stopping::AfterTheStop>>,
     incoming: &mut UnboundedReceiver<Mark>,
     root_pin: &crate::child_watch_clock_marks_and_stopping::RootPin,
 ) {
     stopped.store(true, Ordering::Release);
     marks.end();
-    stop_process(pid, locks, incoming, root_pin).await;
+    stop_process(pid, after, incoming, root_pin).await;
 }

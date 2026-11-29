@@ -394,6 +394,14 @@ fn run_git_watched(
     // ```ts
     // const watched = outputWatchedWithinForAStop(step.command, step.subject, step.ledgerStep, step.terms, step.stoppable, step.bound, step.aStopLetsItFinish, request.startedChild);
     // ```
+    // What:     `SweepTheLocks::before_start` takes the ledger of this step before its child exists, and the watch runs its
+    //           sweep inside its own task once a stop has ended the child.
+    // Why:      This face is on no runtime worker, and the value is built here so the caller names no lock folder.
+    let after: Option<
+        std::sync::Arc<dyn crate::child_watch_clock_marks_and_stopping::AfterTheStop>,
+    > = Some(std::sync::Arc::new(
+        crate::sweeping_the_locks_a_stopped_step_left::SweepTheLocks::before_start(&step.command),
+    ));
     let watched: std::io::Result<std::process::Output> = output_watched_within_for_a_stop(
         &mut step.command,
         step.subject.as_str(),
@@ -402,6 +410,7 @@ fn run_git_watched(
         step.stoppable,
         step.bound,
         step.a_stop_lets_it_finish,
+        after,
         request.started_child.as_ref(),
     );
     // What:     `step_finished(&step, request, watched?)` writes the step into the ledger and turns the child's output into

@@ -18,7 +18,7 @@ use crate::child_watch::{
     StepBound,
     WatchTerms,
 };
-use crate::child_watch_one_shot_run::output_watched_within;
+use crate::child_watch_one_shot_run::output_watched_within_for_a_stop;
 /// Import the shared child-command builder.
 use crate::forwarding::git_command;
 /// Who a real-Git start runs for:
@@ -440,13 +440,25 @@ fn run_a_metadata_read(
     let read: std::io::Result<std::process::Output> = match ending {
         ReadEnding::Watched => {
             let terms: WatchTerms = WatchTerms::for_class(ChildClass::Plumbing, false);
-            output_watched_within(
+            // What:     The ledger of this read, taken before its child exists, and the watch's own sweep once a stop ends it.
+            // Why:      This read was the one caller that passed no ledger; a stopped read leaves the same lock files a step does.
+            let after: Option<
+                std::sync::Arc<dyn crate::child_watch_clock_marks_and_stopping::AfterTheStop>,
+            > = Some(std::sync::Arc::new(
+                crate::sweeping_the_locks_a_stopped_step_left::SweepTheLocks::before_start(
+                    &command,
+                ),
+            ));
+            output_watched_within_for_a_stop(
                 &mut command,
                 subject.as_str(),
                 subject.as_str(),
                 terms,
                 true,
                 StepBound::EndAt(ceiling),
+                false,
+                after,
+                None,
             )
         }
         ReadEnding::Carried => output_of_a_read_within(&mut command, subject.as_str(), ceiling),

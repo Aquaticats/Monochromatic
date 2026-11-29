@@ -2267,7 +2267,7 @@ fn a_watcher_whose_child_has_ended_waits_for_a_mark_instead_of_taking_its_ceilin
                 String::from("a step that already ended"),
                 pid,
                 terms,
-                LockLedger::none(),
+                None,
                 None,
                 pin,
             ));

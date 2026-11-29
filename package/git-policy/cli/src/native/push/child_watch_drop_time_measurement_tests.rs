@@ -11,6 +11,7 @@
 
 use super::*;
 use crate::child_watch_one_shot_run::output_watched;
+use crate::stopped_git_locks::LockLedger;
 use crate::test_support::{
     SharedSink,
     fixture,

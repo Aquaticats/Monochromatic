@@ -72,7 +72,6 @@ use crate::stop_of_the_service_noticed_by_its_children::{
     begin_unfinished_work,
 };
 /// The lock files a stopped step leaves.
-use crate::stopped_git_locks::LockLedger;
 /// The child process types of the one-shot run.
 use std::process::{
     Child,
@@ -207,6 +206,7 @@ pub async fn output_watched_within_for_a_stop_awaiting(
     stoppable: bool,
     bound: StepBound,
     a_stop_lets_it_finish: bool,
+    after: Option<std::sync::Arc<dyn crate::child_watch_clock_marks_and_stopping::AfterTheStop>>,
 ) -> std::io::Result<Output> {
     let ceiling: Option<Duration> = match bound {
         StepBound::EndAt(limit) => Some(limit),
@@ -236,8 +236,6 @@ pub async fn output_watched_within_for_a_stop_awaiting(
         Ok(counted) => counted,
         Err(refusal) => return Err(refused_while_stopping(&refusal)),
     };
-    // Taken before the child starts, so a lock born earlier is never taken for the child's.
-    let locks: LockLedger = LockLedger::before_start(command);
     let spawned: std::io::Result<Child> = spawn_retrying_without_blocking(command).await;
     // The command holds the write ends of the pipes until they are replaced, and the readers see no end of output while it does.
     if pipes.is_some() {
@@ -253,7 +251,7 @@ pub async fn output_watched_within_for_a_stop_awaiting(
         unfinished.take_arm()
     };
     let started: ChildWatch =
-        ChildWatch::start_under_stop(waiting_for, child.id(), terms, locks, arm)
+        ChildWatch::start_under_stop(waiting_for, child.id(), terms, after, arm)
             .kept_as(ledger_step);
     // A step that is not ended at a ceiling gives the watch none: a step that may not be run twice is only announced, and a
     //  command that stops waiting for one leaves it running.
