@@ -6663,8 +6663,9 @@ The module's declaration carries that reason as its `dead_code` excuse.
 
 A removal whose requester sits inside what the act would end stops twice in this release.
 The command's own preflight read is not made by anything,
-and where it were made it refuses a holder that is the command's session or an ancestor with
-`caller-protected-holds`
+and where it were made,
+it refuses a holder that is the command's session or an ancestor,
+with `caller-protected-holds`
 (`src/native/worktree_clone_forced_removal/holder_preflight.rs`).
 The read the detached child makes hands the same holder to the act,
 and passes no other refusal of that list:
@@ -6673,8 +6674,8 @@ a namespace the act cannot enter,
 a locked holder that is no unit of this account's own,
 a parent that is not the checkout's,
 a structure the design refuses,
-and a holder the endability read proved cannot be ended all still
-refuse.
+and a holder the endability read proved cannot be ended,
+all still refuse.
 What a person's two-force command reaches is therefore the arm's sentence and nothing else:
 nothing of this release starts a child,
 detaches one,
