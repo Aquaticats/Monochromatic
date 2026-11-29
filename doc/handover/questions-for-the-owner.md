@@ -38,47 +38,6 @@ no rented machine is alive and everything is pushed.
 What the session left unstarted for the morning is in
 `doc/handover/cli-git-rust-implementation.md`.
 
-### What the next start of this machine boots
-
-Read 2026-11-29T01:28:40-05:00,
-after the night's daily update had ended and changing nothing.
-This is for the owner's eyes at the boot menu,
-and no question.
-
-- The boot loader remembers the entry `CachyOS/linux-cachyos`,
-  which starts kernel `7.3.6-3-cachyos`.
-  The machine has been up since 2026-11-23 15:11:32 on kernel `7.3.5-2-cachyos`,
-  which has no boot entry any more.
-- The other Linux entry is `CachyOS/linux-cachyos-lts`,
-  kernel `6.18.65-1-cachyos-lts`.
-  Its command line turns AppArmor off (`apparmor=0`).
-- Each entry's initramfs holds the ZFS module for its own kernel,
-  and both modules are version `2.4.4-1`,
-  the version loaded now,
-  so the pool's features are known to both.
-  Both command lines name the same root dataset.
-- Neither kernel has been started on this machine yet:
-  both images are dated after the last start
-  (2026-11-27 14:07 and 2026-11-25 13:22).
-  So no start of either has been observed,
-  and only a start can show one.
-  What can be read without starting was read at 2026-11-29T01:31:36-05:00,
-  and all of it agrees:
-  the checksums the boot loader's configuration carries for each entry's kernel and initramfs equal the files';
-  each kernel image in `/boot` is the file its package installed;
-  each ZFS module was built for the kernel it stands beside;
-  each initramfs holds the ZFS hook,
-  the `zpool` and `zfs` programs,
-  the SPL module,
-  the pool cache and the host identifier,
-  and the host identifier file is older than both builds;
-  the root dataset both command lines name is the one mounted now,
-  on a pool that reads `ONLINE`.
-  If the remembered entry does not come up,
-  the menu waits five seconds and the other entry is the way in.
-- The night's daily update upgraded no system package,
-  so none of this moved while it ran.
-
 ### May the old NVMe's partitions be formatted, and what do they become
 
 The copy of the old drive's live files onto the 860 ended at 2026-11-28T22:45:19-05:00 with status 0
@@ -110,7 +69,7 @@ each its own answer:
   zram swap itself depends on the writeback partition:
   a boot without it waits 90 s and has no zram at all
   (`doc/troubleshooting/desktop-freezes-while-many-agent-runs-thrash-zram-swap.md`,
-  "Every boot waited 90 s for the mapping and came up without zram0").
+  "The boots of 2026-11-29 waited 90 s for the mapping and came up without zram0").
 
 What the session would do on a plain yes,
 stated so that the yes covers it:

@@ -2950,6 +2950,13 @@ gated or started after the request.
 
 #### What the morning of 2026-11-29 meets first
 
+The machine came up on the entry the boot loader remembered:
+`uname -r` read `7.3.6-3-cachyos` at 2026-11-29T05:01:04-05:00,
+so the questions file no longer holds "What the next start of this machine boots".
+That boot waited 90 s for the zram writeback mapping and came up without zram swap;
+fixed live and recorded in `doc/troubleshooting/desktop-freezes-while-many-agent-runs-thrash-zram-swap.md`,
+"The boots of 2026-11-29 waited 90 s for the mapping and came up without zram0".
+
 `main` does not build the wrapper since the daily update's dependency commit,
 which moved `jiff` from `0.2.45` to `1.0.3` (issues 6712 and 6713).
 Until that is fixed there is no Clippy,

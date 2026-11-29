@@ -1449,10 +1449,12 @@ The generator run into a scratch folder makes zram0's setup `BindsTo=` and `Afte
 `dev-mapper-old\x2dnvme\x2dzram\x2dwriteback.device` (`src/generator.rs` `handle_zram_bindings` at v1.2.1),
 so a boot without the old drive's mapping sets up no zram swap at all:
 that is the cost of this order.
-A boot with the mapping did the same until 2026-11-29,
-as "Every boot waited 90 s for the mapping and came up without zram0" tells.
+The first boots with the mapping,
+on 2026-11-29,
+did the same,
+as "The boots of 2026-11-29 waited 90 s for the mapping and came up without zram0" tells.
 
-### Every boot waited 90 s for the mapping and came up without zram0 (found 2026-11-29T05:01:04-05:00)
+### The boots of 2026-11-29 waited 90 s for the mapping and came up without zram0 (found 2026-11-29T05:01:04-05:00)
 
 #### Symptom
 
@@ -1513,13 +1515,22 @@ and zram0 was never sized.
 The crypttab line and the generator's configuration date from 2026-11-25 and were applied then without a reboot
 ("The encrypted writeback device" and "A second zram device now,
 zram0 itself from the next boot").
+The machine did not start again until after its power-off at 2026-11-29T03:08:12-05:00:
+read at 2026-11-29T01:28:40-05:00,
+it had been up since 2026-11-23 15:11:32,
+and the coordinating session's swap listings at 2026-11-28T16:25:21-05:00 and 22:55:12-05:00 still show `zram1` at priority 110,
+a device only the hand-made setup of 2026-11-25 created.
+So two boots have run this configuration:
+the one whose journal runs from 04:19:19 to 04:45:13,
+and the observed one,
+whose userspace began at 04:54:52.
 By the rule,
-every boot since then waited the same way and had no zram swap;
-that is inference from the rule,
+the first waited the same way and had no zram swap;
+that is inference,
 because the journal cannot show it:
-it holds no line from PID 1 before 04:56:24 for this boot,
-and none at all for the boot that began at 2026-11-28T01:15:51-05:00 (`journalctl --list-boots`).
-Why early-boot lines are missing is a separate incident,
+it holds no line from PID 1 for that boot,
+nor before 04:56:24 for the observed one.
+Why those lines are missing is a separate incident,
 not looked into here.
 
 #### The fix, applied 2026-11-29T05:06:35-05:00
@@ -1595,8 +1606,9 @@ only the live reopen stands for the fix.
 
 #### Upstream filing decision
 
-Not filed,
-and no draft is kept.
+Not filed.
+The draft at the end of this section is kept as a record and is not to be filed as it stands,
+since constraint 3 fails.
 `.out-of-scope/` holds no entry for systemd or zram-generator (checked 2026-11-29).
 
 1.  Upstream's fault:
@@ -1633,6 +1645,27 @@ The duplicate search on 2026-11-29 found nothing:
 and for `plain dm-crypt urandom device never ready`,
 and `gh search issues --repo systemd/zram-generator` for `writeback crypt` and for `SYSTEMD_READY`,
 each returned no issue.
+
+The draft,
+do not file as-is:
+
+~~~md
+Title: udev: a random-key plain dm-crypt mapping that is never formatted is never marked ready
+
+Labels: udev, cryptsetup
+
+`99-systemd.rules` sets `SYSTEMD_READY=0` on every `CRYPT-*` mapping that shows neither a partition table nor a file system, "since we are probably still calling mke2fs or mkswap on it" ([rules.d/99-systemd.rules.in at v262.2](https://github.com/systemd/systemd/blob/63511d7283d7d0e2a2fc28075481afaf1a7be8f5/rules.d/99-systemd.rules.in#L33-L35)).
+
+A crypttab line with a `/dev/urandom` key and neither `swap` nor `tmp` is never formatted, so its device unit never starts. zram-generator 1.2.1 binds `systemd-zram-setup@zramN.service` to the unit of its `writeback-device=` ([src/generator.rs at v1.2.1](https://github.com/systemd/zram-generator/blob/c2685d18e596c5843b7d9027f6b8379168d753dc/src/generator.rs#L178-L206)), so an encrypted writeback device makes every boot wait out the device timeout and leaves zram unset.
+
+Reproduction (systemd 262.2, zram-generator 1.2.1):
+
+1. `/etc/crypttab`: `wb /dev/disk/by-partuuid/<partition> /dev/urandom plain,cipher=aes-xts-plain64,size=512,sector-size=4096,nofail`
+2. `/etc/systemd/zram-generator.conf.d/wb.conf`: `[zram0]` then `writeback-device = /dev/mapper/wb`
+3. Boot. The console shows "A start job is running for /dev/mapper/wb" for 90 s; `udevadm info --name=/dev/mapper/wb` shows `SYSTEMD_READY=0`; `zramctl` shows `zram0` unsized.
+
+Suggested fix: hold back only the mappings that something will format. For example, systemd-cryptsetup could mark the mappings it opens without `swap`, `tmp` or a pending makefs as ready, and the rule in `rules.d/99-systemd.rules.in` could skip them.
+~~~
 
 [systemd-crypt-not-ready-rule]: https://github.com/systemd/systemd/blob/63511d7283d7d0e2a2fc28075481afaf1a7be8f5/rules.d/99-systemd.rules.in#L33-L35
 [zram-generator-bindings]: https://github.com/systemd/zram-generator/blob/c2685d18e596c5843b7d9027f6b8379168d753dc/src/generator.rs#L178-L206
