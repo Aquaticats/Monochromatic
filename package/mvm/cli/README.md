@@ -273,7 +273,10 @@ mvm --backend libvirt sizes --vcpus 2 --memory 8
 mvm --backend ovh sizes --vcpus 4 --memory 8
 ```
 
-It takes `--vcpus`, `--memory`, `--server-type`, `--location` and `--image`,
+It takes `--vcpus`,
+`--memory`,
+`--server-type`,
+`--location` and `--image`,
 which are the options that decide a create's size,
 and it reads through the create's own resolution in one place,
 so the size it marks is the size a create takes for those arguments.
@@ -304,7 +307,8 @@ What each backend prints:
   how many server types are offered there with shared cores and fit both floors,
   then the cheapest four by Hetzner's own hourly gross price,
   with the one a create would take marked the same way.
-  A create takes the smallest type that fits, not the cheapest,
+  A create takes the smallest type that fits,
+  not the cheapest,
   so the marked row is not always the first one;
   in `0.0151 EUR per hour gross` the figure is Hetzner's `price_hourly.gross`,
   which its documentation calls "Price with VAT added",
@@ -864,6 +868,49 @@ while `mise run //package/mvm/cli:build` or `:test:unit` runs beside them:
 The window this closed,
 its measurement and what is still open:
 [`doc/troubleshooting/mvm-cli-a-build-never-leaves-its-command-file-absent.md`](../../../doc/troubleshooting/mvm-cli-a-build-never-leaves-its-command-file-absent.md).
+
+### Which tasks read the built copy, and build it first
+
+44 of this package's 47 unit test files read `dist/final/node`,
+counted over the import statements on 2026-11-29:
+41 import `../dist/final/node/index.mjs`,
+one imports the package by its bare name,
+which the exports map resolves to the same file,
+and two read the built launcher `dist/final/node/cli.mjs`.
+A fixture they import,
+`src/backend/ovh/fixture.ovh-api-stand-in.ts`,
+imports it too.
+So every task that reads that copy declares the build in `mise.toml`:
+`test:unit` depends on `build`,
+the two live provisioners `test:hetzner` and `test:ovh` depend on `build`,
+and `lint:types`,
+`lint:oxlint` and `format:oxlint` depend on `build:js:node`,
+the task that writes `dist/final/node`.
+`lint` runs its two readers one after the other rather than through the shared fanout template,
+because each of them builds before it reads and two builds writing one `dist` is the same staleness in a new shape.
+
+Without those declarations a worktree whose copy is older than its sources fails on files the branch never touched:
+on 2026-11-29 a worktree made from `main` ran `lint:types` against the main checkout's build and got 46 `tsc` errors in 12 files,
+every one a name that copy does not export (issue 6707).
+The cost is one `build:js:node` per reader.
+Measured in that worktree against the same task with its declaration removed and restored between runs,
+eight rounds of each arm interleaved,
+each in a scope capped at 3 CPUs,
+8 GiB and 1024 tasks:
+the check took 2.55 to 3.43 s with the build and 2.22 to 3.03 s without it,
+which is 0.87 to 1.45 times as long per round,
+median 1.09 and 1.07 over the means of the two arms.
+The arm without the build spans 0.81 s of its own,
+wider than the 0.19 s the means differ by,
+so what the build adds cannot be separated from the spread on this host;
+the one part it reports itself is rolldown's own line,
+0.10 to 0.17 s across those eight runs.
+A `build:js:node` run on its own took 1.99 to 2.57 s in five runs,
+almost all of it mise's start-up rather than the build,
+and the check does not pay that a second time because mise runs the dependency in its own process.
+`buildAndTest` still builds before it calls `test:unit`,
+which now builds a second time;
+the second build rewrites the same artifact.
 
 ### Refreshing an older checkout's shim
 

@@ -1,0 +1,10 @@
+error: failed to get `gdep` as a dependency of package `app-git-bumped v0.1.0 (/home/user/temp/agent/monochromatic-lint-alpha-31-read-a-skip-names-a-command-that-can-finish-it-and-every-finding-is-fixed-or-answered-scratch/cap/work/app-git-bumped)`
+
+Caused by:
+  failed to load source for dependency `gdep`
+
+Caused by:
+  unable to update file:///home/user/temp/agent/monochromatic-lint-alpha-31-read-a-skip-names-a-command-that-can-finish-it-and-every-finding-is-fixed-or-answered-scratch/cap/gitdep?rev=6ad075a549eb53d46de9f85265877a93c7a121fb
+
+Caused by:
+  can't checkout from 'file:///home/user/temp/agent/monochromatic-lint-alpha-31-read-a-skip-names-a-command-that-can-finish-it-and-every-finding-is-fixed-or-answered-scratch/cap/gitdep': you are in the offline mode (--offline)

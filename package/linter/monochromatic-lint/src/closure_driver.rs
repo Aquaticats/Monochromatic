@@ -257,20 +257,27 @@ pub fn driver_state(
                 "the toolchain active in the library {library_name} cannot be read, so no package of that library can be checked: {reason}. Install the Rust toolchain with `mise run toolchain:install`, which also installs `cargo-dylint`, `dylint-link` and the compiler component this check needs"
             ));
         }
-        // What: an official toolchain the library's directory selects.
+        // What: a toolchain the library's directory selects, whose name rustup cannot tell apart.
         // Why: `rustup toolchain install` with no toolchain named installs whatever that directory selects,
         // whether a toolchain file names it or `rustup override set` recorded it,
         // and rustup builds the same `specifies an uninstalled toolchain` ending for both
         // (`ActiveSource::ToolchainFile` and `ActiveSource::OverrideDb`, rustup 1.29.3's `src/toolchain.rs`),
         // so the advice may not claim a toolchain file names it.
+        // The same words also describe a custom toolchain that is linked rather than downloaded,
+        // and the install cannot create one:
+        // the installed rustup 1.29.3 answered `rustup toolchain install` in that directory
+        // with the same refusal, and `rustup toolchain link` is what made the directory answer
+        // (captured 2026-11-29,
+        // `doc/closure-check-a-run-that-checked-nothing-2026-11-28/custom-override/`).
+        // So both commands are named: the words cannot say which name this is.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // return missing('run `rustup toolchain install` with no toolchain named in ' + library);
+        // return missing('run `rustup toolchain install`, or `rustup toolchain link`, in ' + library);
         // ```
         Err(ToolchainGap::NotInstalled(Uninstalled::Selected(reason))) => {
             return DriverState::Missing(format!(
-                "the toolchain selected in the library {library_name} is not installed, so no package of that library can be checked: {reason}. Run `rustup toolchain install` in {library_name} with no toolchain named, which installs the toolchain that directory selects, whether a toolchain file names it or `rustup override set` does; a toolchain file that changes names it again. Or point that selection at an installed toolchain"
+                "the toolchain selected in the library {library_name} is not installed, so no package of that library can be checked: {reason}. Run `rustup toolchain install` in {library_name} with no toolchain named, which installs the toolchain that directory selects when rustup can download it, whether a toolchain file names it or `rustup override set` does, and a toolchain file that changes names it again; a name rustup cannot download is a custom toolchain, which `rustup toolchain link <name> <toolchain directory>` creates instead, and rustup's own words do not say which of the two it is reading; or point that selection at an installed toolchain"
             ));
         }
         // What: a custom toolchain, which rustup links by name and never downloads.

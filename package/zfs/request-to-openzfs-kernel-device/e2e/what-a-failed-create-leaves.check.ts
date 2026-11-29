@@ -21,6 +21,7 @@ import {
   claimsHeld,
   hold,
 } from './the-claims-a-check-holds.ts';
+import { useTheHomeACheckWritesUnder, } from './fixture.the-home-a-check-writes-under.ts';
 import {
   CHECK_THE_LISTING_WORDS,
   LEFT_ON_WORDS,
@@ -28,6 +29,17 @@ import {
   NOTHING_IS_LEFT_WORDS,
   REMOVE_IT_WITH_WORDS,
 } from './what-a-failed-create-leaves.ts';
+
+//region The home this check's subject may write to
+
+/**
+ The home every subject this check starts is given: a folder of this check's own, so the `mvm` this step reaches makes
+ its machine store there, and the removal reads it there, never in the account's home (issue 6716; `AGENTS.md`, rule
+ `THR`).
+ */
+await useTheHomeACheckWritesUnder({ name: 'what-a-failed-create-leaves', },);
+
+//endregion The home this check's subject may write to
 
 //region The scenarios
 
