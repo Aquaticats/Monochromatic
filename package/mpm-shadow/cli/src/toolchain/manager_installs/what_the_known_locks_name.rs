@@ -93,10 +93,32 @@ pub struct NamedInstalls {
     /// Every program the `bin` CLI installed for some known lock's row,
     /// with the lock that names it.
     bin: BTreeMap<String, PathBuf>,
+    /// Every row id some known lock declares,
+    /// with the lock that declares it.
+    ids: BTreeMap<String, PathBuf>,
 }
 
 /// The methods of `NamedInstalls`.
 impl NamedInstalls {
+    /// What:
+    /// The lock that still declares the row `id`,
+    /// or `None` when no known lock declares it.
+    /// Why:
+    /// A row that is still declared asks for some install,
+    /// and when that install is not this one the row's own lock is where the decision belongs:
+    /// this scope removes the old install only when its own run made the new one.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// declaresTheRow(id: string): string | undefined
+    /// ```
+    pub fn declares_the_row(
+        &self,
+        id: &str,
+    ) -> Option<&PathBuf> {
+        return self.ids.get(id);
+    }
+
     /// What:
     /// The lock that still names the install `entry` records,
     /// or `None` when no known lock names it.
@@ -170,7 +192,8 @@ pub fn named_installs(locks: &KnownLocks) -> Result<NamedInstalls, ToolchainErro
                 )));
             }
         };
-        for (manager, name) in names_in_lock(&text, file)? {
+        let in_lock: NamesInLock = names_in_lock(&text, file)?;
+        for (manager, name) in in_lock.installs {
             let map: &mut BTreeMap<String, PathBuf> = match manager {
                 Manager::Pnpm => &mut named.pnpm,
                 Manager::Uv => &mut named.uv,
@@ -181,27 +204,53 @@ pub fn named_installs(locks: &KnownLocks) -> Result<NamedInstalls, ToolchainErro
             // file rather than to whichever of several was read last.
             map.entry(name).or_insert_with(|| return file.clone());
         }
+        for id in in_lock.rows {
+            named.ids.entry(id).or_insert_with(|| return file.clone());
+        }
     }
     return Ok(named);
 }
 
 /// What:
-/// The installs one lock's text names,
-/// each with the manager that installs it.
+/// What one lock's text says:
+/// the installs its manager routes name,
+/// and every row id it declares.
 /// Why:
-/// Only the rows of the four manager routes matter,
+/// The install names are what a removal keeps while anyone still wants it,
+/// and the row ids are what tells a row that is still declared and now asks for another install
+/// from one that left altogether.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type NamesInLock = { installs: [Manager, string][]; rows: string[] };
+/// ```
+#[derive(Clone, Debug, Default, Eq, PartialEq)]
+pub struct NamesInLock {
+    /// The installs the manager routes of the lock name.
+    pub installs: Vec<(Manager, String)>,
+    /// Every row id the lock declares.
+    pub rows: Vec<String>,
+}
+
+/// What:
+/// What one lock's text names:
+/// the installs of the four manager routes,
+/// each with the manager that installs it,
+/// and every row id the lock declares.
+/// Why:
+/// Only the rows of the four manager routes name an install this file judges,
 /// and a row of another route names nothing this file judges;
 /// a row of one of those routes that cannot be read is refused,
 /// because a removal made on a guessed name would take something this tool cannot show it installed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function namesInLock(text: string, file: string): [Manager, string][]  // throws
+/// export function namesInLock(text: string, file: string): NamesInLock  // throws
 /// ```
 pub fn names_in_lock(
     text: &str,
     file: &Path,
-) -> Result<Vec<(Manager, String)>, ToolchainError> {
+) -> Result<NamesInLock, ToolchainError> {
     let origin: String = file.display().to_string();
     let lock: Value = match serde_json::from_str(text) {
         Ok(value) => value,
@@ -217,7 +266,9 @@ pub fn names_in_lock(
         )));
     };
     let mut named: Vec<(Manager, String)> = Vec::new();
+    let mut rows: Vec<String> = Vec::new();
     for (id, row) in tools {
+        rows.push(id.clone());
         let Some(object) = row.as_object() else {
             return Err(ToolchainError::failure(format!(
                 "{origin}: tools.{id} is not an object, so the install it names cannot be told; \
@@ -248,7 +299,10 @@ pub fn names_in_lock(
             }
         }
     }
-    return Ok(named);
+    return Ok(NamesInLock {
+        installs: named,
+        rows,
+    });
 }
 
 /// What:

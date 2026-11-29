@@ -1,6 +1,9 @@
 /**
  Tells a check that the update broke from one that was already broken.
 
+ A check stopped at its time bound after printing an error counts as a failure: the error line is what it saw, and a
+ stop that printed nothing about the package stays unknown.
+
  @module
  */
 
@@ -9,6 +12,88 @@ import type {
   CheckResult,
   CheckVerdict,
 } from './daily-update-package-check-types.ts';
+
+/**
+ How a check stood on one side of the update: how it ended, with a stop that printed an error read as a failure.
+ */
+type CheckStanding = 'failed' | 'not-run' | 'passed' | 'stopped-with-error' | 'timed-out';
+
+/**
+ What a result says about the package.
+
+ @param result - a result
+
+ @returns its standing
+
+ @example
+ ```ts
+ standingOf({ check, status: 'timed-out', seconds: 600.5, firstError, },); // 'stopped-with-error'
+ ```
+ */
+function standingOf(result: CheckResult,): CheckStanding {
+  if (result.status !== 'timed-out')
+    return result.status;
+  return result.firstError === undefined ? 'timed-out' : 'stopped-with-error';
+}
+
+/**
+ How each standing reads before the update, in the words a comparison's reason uses.
+ */
+const BEFORE_WORDS: Readonly<Record<CheckStanding, string>> = {
+  failed: 'failed',
+  'not-run': 'did not run',
+  passed: 'passed',
+  'stopped-with-error': 'printed an error and was stopped at its time bound',
+  'timed-out': 'timed out before printing an error',
+};
+
+/**
+ How each standing reads after the update, in the words a comparison's reason uses.
+ */
+const AFTER_WORDS: Readonly<Record<CheckStanding, string>> = {
+  failed: 'fails after it',
+  'not-run': 'did not run',
+  passed: 'passes after it',
+  'stopped-with-error': 'was stopped at its time bound after printing an error',
+  'timed-out': 'timed out before printing an error',
+};
+
+/**
+ Whether a standing is a check that did not pass, which is what makes a package red.
+
+ @param standing - how a check stood
+
+ @returns true when it did not pass
+
+ @example
+ ```ts
+ isRed('stopped-with-error',); // true
+ ```
+ */
+function isRed(standing: CheckStanding,): boolean {
+  return (standing === 'failed') || (standing === 'stopped-with-error');
+}
+
+/**
+ The sentence that says how a check stood on both sides of the update.
+
+ @param earlier - how it stood before
+
+ @param later - how it stood after
+
+ @returns the words, which name a stop at the bound as what it is
+
+ @example
+ ```ts
+ const reason = standingWords('passed', 'stopped-with-error',);
+ ```
+ */
+function standingWords(earlier: CheckStanding, later: CheckStanding,): string {
+  // Both sides stopped after printing an error: one sentence carries it without repeating the bound twice.
+  if ((earlier === 'stopped-with-error') && (later === 'stopped-with-error'))
+    return 'printed an error before the update and after it, and was stopped at its time bound both times';
+  return `${BEFORE_WORDS[earlier]} before the update and ${AFTER_WORDS[later]}`;
+}
 
 /**
  Key a check is stored under: its package and task.
@@ -94,7 +179,15 @@ export function compareOne({
       reason: 'the check did not exist before the update, so there is nothing to compare with',
     },);
   }
-  if ((before.status === 'timed-out') || (before.status === 'not-run')) {
+  /**
+   How each side stood, with a stop that printed an error counted as a failure.
+   */
+  const earlier = standingOf(before,);
+  /**
+   How the check stood after the update.
+   */
+  const later = standingOf(after,);
+  if ((earlier === 'timed-out') || (earlier === 'not-run')) {
     return verdictOf({
       after,
       before,
@@ -102,7 +195,7 @@ export function compareOne({
       reason: `before the update the check ${before.status}, so it is unknown whether it passed`,
     },);
   }
-  if ((after.status === 'timed-out') || (after.status === 'not-run')) {
+  if ((later === 'timed-out') || (later === 'not-run')) {
     return verdictOf({
       after,
       before,
@@ -110,28 +203,28 @@ export function compareOne({
       reason: `after the update the check ${after.status}, so it is unknown whether it passes`,
     },);
   }
-  if ((before.status === 'passed') && (after.status === 'failed')) {
-    return verdictOf({
-      after,
-      before,
-      verdict: 'newly-red',
-      reason: 'passed before the update and fails after it',
-    },);
-  }
-  if ((before.status === 'failed') && (after.status === 'failed')) {
+  if (isRed(earlier,) && isRed(later,)) {
     return verdictOf({
       after,
       before,
       verdict: 'already-red',
-      reason: 'failed before the update and fails after it',
+      reason: standingWords(earlier, later,),
     },);
   }
-  if (before.status === 'failed') {
+  if (isRed(earlier,)) {
     return verdictOf({
       after,
       before,
       verdict: 'recovered',
-      reason: 'failed before the update and passes after it',
+      reason: standingWords(earlier, later,),
+    },);
+  }
+  if (isRed(later,)) {
+    return verdictOf({
+      after,
+      before,
+      verdict: 'newly-red',
+      reason: standingWords(earlier, later,),
     },);
   }
   return verdictOf({
@@ -146,7 +239,9 @@ export function compareOne({
  Compares the pass before the update with the pass after it.
  A check is newly red only when it passed before and failed after;
  a check that failed before is already red and never reported again;
- a check whose result on either side is not a clear pass or fail (timed out, not run, missing) is unknown.
+ a check stopped at its time bound after printing an error counts as a failure on that side;
+ a check whose result on either side is not a clear pass or fail (stopped at its time bound without printing an error,
+ not run, missing) is unknown.
 
  @param before - results before the update
 

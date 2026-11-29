@@ -155,6 +155,11 @@ pub struct Scope {
     pub guard_file: PathBuf,
     /// Where tool payloads are installed (`.../monochromatic-dev/toolchain` or `toolchain-global`).
     pub toolchain_root: PathBuf,
+    /// The lock file of the other scope,
+    /// where one scope can name it:
+    /// a repository scope reads the machine-wide scope's lock,
+    /// and the machine-wide scope has no list of the checkouts to read back.
+    pub other_scope_lock: Option<PathBuf>,
     /// The toolchain root of the other scope:
     /// `toolchain-global` for the repository scope,
     /// `toolchain` for the global scope.
@@ -254,9 +259,22 @@ pub fn repo_scope(
     let other_toolchain_root: PathBuf = data_home(env, &home)
         .join("monochromatic-dev")
         .join("toolchain-global");
+    // What: the machine-wide scope's lock, which the same account's managers install for as well as this checkout's.
+    // Why: a pnpm package, a uv tool, a rustup toolchain and a `bin` program are one install for the account,
+    //  so a checkout that drops a row must not take the install a machine-wide plan still declares.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // otherScopeLock: join(configHome, 'monochromatic-dev', 'toolchain', LOCK_FILE_NAME)
+    // ```
+    let other_scope_lock: PathBuf = config_home(env, &home)
+        .join("monochromatic-dev")
+        .join("toolchain")
+        .join(LOCK_FILE_NAME);
     return Ok(Scope {
         kind: ScopeKind::Repo,
         root: root.to_path_buf(),
+        other_scope_lock: Some(other_scope_lock),
         plan_file: root.join(PLAN_FILE_NAME),
         lock_file: root.join(LOCK_FILE_NAME),
         guard_file: root.join(".cache").join("toolchain.guard"),
@@ -299,6 +317,10 @@ pub fn global_scope(env: &EnvMap) -> Result<Scope, ToolchainError> {
     return Ok(Scope {
         kind: ScopeKind::Global,
         root: config_dir.clone(),
+        // What: nothing to read back.
+        // Why: a machine-wide scope knows no checkout,
+        //  and a person who wants one read names it with `--lock`.
+        other_scope_lock: None,
         plan_file: config_dir.join(PLAN_FILE_NAME),
         lock_file: config_dir.join(LOCK_FILE_NAME),
         guard_file: config_dir.join(".toolchain.guard"),

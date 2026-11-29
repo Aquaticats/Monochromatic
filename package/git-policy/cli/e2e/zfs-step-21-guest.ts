@@ -25,6 +25,7 @@
 import { mkdir, } from 'node:fs/promises';
 import { resolve, } from 'node:path';
 
+import { guestBackend, } from '../bin/mvm-guest-backend.ts';
 import type {
   GuestFacts,
 } from '../bin/mvm-guest-guest-facts.ts';
@@ -396,4 +397,7 @@ const words: readonly string[] = process.argv
  The step and the values the command line gave it.
  */
 const chosen: Options = options({ argumentsRead: runArguments({ argv: words, },), },);
+// The run's own word decides which machine every step drives, so a run that names no backend is refused here rather
+// than by the step table, which says only which steps this driver has.
+guestBackend();
 await runTheStep(chosen,);

@@ -153,7 +153,8 @@ fn by_path(
 }
 
 /// What:
-/// `fn why_kept(asked: &Path, outcomes: &[TreeOutcome], start: usize, trees: &[Tree]) -> String` is the line a run prints for one
+/// `fn why_kept(asked: &Path, outcomes: &[TreeOutcome], start: usize, trees: &[Tree], dry_run: bool) -> String` is the line a run prints for
+/// one
 /// tree a person named,
 /// saying what the pass decided about it and why.
 /// Why:
@@ -177,17 +178,33 @@ fn why_kept(
     outcomes: &[TreeOutcome],
     start: usize,
     trees: &[Tree],
+    dry_run: bool,
 ) -> String {
     for outcome in outcomes {
-        if outcome.tree != asked {
+        if !same_tree(&outcome.tree, asked) {
             continue;
         }
         return match &outcome.verdict {
-            TreeVerdict::Keep(kept) => format!("  why {}: kept, because {}", asked.display(), kept.why),
+            TreeVerdict::Keep(kept) => {
+                format!("  why {}: kept, because {}", asked.display(), kept.why)
+            }
+            // What: the verb a real pass and a dry run print is the one each of them did, so the same sentence is not printed for two
+            // different outcomes.
+            // Why: a dry run printed a removed tree's reason with no verb, and read as a removal that had happened
+            // (Low 5 of the alpha.21 read).
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const verb = dryRun ? 'would remove' : 'removed';
+            // ```
             TreeVerdict::Removed {
                 reason,
                 ..
-            } => format!("  why {}: {reason}", asked.display()),
+            } => format!(
+                "  why {}: {}: {reason}",
+                asked.display(),
+                if dry_run { "would remove" } else { "removed" }
+            ),
             TreeVerdict::Skip(why) => format!("  why {}: skipped, {why}", asked.display()),
             TreeVerdict::PartlyRemoved {
                 remaining,
@@ -195,18 +212,132 @@ fn why_kept(
             } => format!("  why {}: partly removed, {remaining}", asked.display()),
         };
     }
-    for tree in &trees[..start] {
-        if tree.path == asked {
+    for (index, tree) in trees.iter().enumerate() {
+        if !same_tree(&tree.path, asked) {
+            continue;
+        }
+        if index < start {
             return format!(
                 "  why {}: the pass started after it, so it was not judged",
                 asked.display()
             );
         }
     }
+    // What: a tree of this base that is after the recorded position and has no outcome is one the deadline stopped the pass before,
+    // and a tree of another base is the one sentence that says so.
+    // Why: both fell to "it is not one of the trees of this base", which was false for a tree the deadline left unjudged
+    // (Low 5 of the alpha.21 read).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (trees.slice(start).some((tree) => sameTree(tree.path, asked))) return `why ${asked}: the deadline stopped this pass before it was judged`;
+    // ```
+    if trees[start..].iter().any(|tree| {
+        return same_tree(&tree.path, asked);
+    }) {
+        return format!(
+            "  why {}: the deadline stopped this pass before it was judged",
+            asked.display()
+        );
+    }
     return format!(
         "  why {}: it is not one of the trees of this base",
         asked.display()
     );
+}
+
+/// What:
+/// `fn same_tree(left: &Path, right: &Path) -> bool` says whether two spellings name the same path.
+/// Why:
+/// A person names a tree the way the shell completed it:
+/// `../base/ab/00000000000002`, a path through a symbolic link, or one with a trailing slash.
+/// Each is the tree the pass judged, and each was answered "it is not one of the trees of this base"
+/// (Low 5 of the alpha.21 read).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const sameTree = (left: string, right: string): boolean => { if (left === right) return true; try { return realpathSync(left) === realpathSync(right); } catch { return resolve(left) === resolve(right); } };
+/// ```
+fn same_tree(
+    left: &Path,
+    right: &Path,
+) -> bool {
+    if left == right {
+        return true;
+    }
+    if let (Ok(one), Ok(other)) = (std::fs::canonicalize(left), std::fs::canonicalize(right)) {
+        return one == other;
+    }
+    let Ok(one) = lexical_absolute(left) else {
+        return false;
+    };
+    let Ok(other) = lexical_absolute(right) else {
+        return false;
+    };
+    return one == other;
+}
+
+/// What:
+/// `fn lexical_absolute(path: &Path) -> std::io::Result<PathBuf>` is a path made absolute against this process's directory with its
+/// `.` and `..` components taken out, and its symbolic links left alone.
+/// Why:
+/// A tree the pass removed is gone, so it cannot be resolved, and a person's `..` spelling still has to name it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const lexicalAbsolute = (path: string): string => resolve(path).split('/').reduce((parts, part) => { if (part === '' || part === '.') return parts; if (part === '..') { parts.pop(); return parts; } parts.push(part); return parts; }, [] as string[]).join('/');
+/// ```
+fn lexical_absolute(path: &Path) -> std::io::Result<PathBuf> {
+    let absolute: PathBuf = if path.is_absolute() {
+        path.to_path_buf()
+    } else {
+        std::env::current_dir()?.join(path)
+    };
+    let mut parts: Vec<std::ffi::OsString> = Vec::new();
+    for component in absolute.components() {
+        match component {
+            std::path::Component::CurDir => {}
+            std::path::Component::ParentDir => {
+                parts.pop();
+            }
+            other => parts.push(other.as_os_str().to_os_string()),
+        }
+    }
+    return Ok(parts.iter().collect());
+}
+
+/// What:
+/// `pub(crate) fn counted_by_cause(outcomes: &[TreeOutcome]) -> Vec<(KeepCause, usize)>` is one count per cause a pass can keep a tree
+/// for,
+/// in the order `KEEP_CAUSES` names them.
+/// Why:
+/// It is the `kept by reason` line a person reads,
+/// and the count is the one place a cause is missed:
+/// a cause that is not in `KEEP_CAUSES` is counted nowhere,
+/// so every count starts at zero for every cause and the control that covers each of them reads this answer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const countedByCause = (outcomes: TreeOutcome[]): [KeepCause, number][] => { const counted = KEEP_CAUSES.map((cause) => [cause, 0] as [KeepCause, number]); for (const outcome of outcomes) { if ('keep' in outcome.verdict) { const found = counted.find(([cause]) => cause === outcome.verdict.keep.cause); if (found !== undefined) found[1] += 1; } } return counted; };
+/// ```
+pub(crate) fn counted_by_cause(outcomes: &[TreeOutcome]) -> Vec<(KeepCause, usize)> {
+    let mut counted: Vec<(KeepCause, usize)> = KEEP_CAUSES
+        .iter()
+        .map(|cause| {
+            return (*cause, 0);
+        })
+        .collect();
+    for outcome in outcomes {
+        let TreeVerdict::Keep(kept) = &outcome.verdict else {
+            continue;
+        };
+        for (cause, count) in &mut counted {
+            if *cause == kept.cause {
+                *count += 1;
+            }
+        }
+    }
+    return counted;
 }
 
 /// What:
@@ -258,12 +389,7 @@ pub(crate) fn tree_report(
     let mut tally: TreeTally = TreeTally {
         judged: collection.judged,
         given: chosen.len(),
-        kept_by_cause: KEEP_CAUSES
-            .iter()
-            .map(|cause| {
-                return (*cause, 0);
-            })
-            .collect(),
+        kept_by_cause: counted_by_cause(&collection.outcomes),
         ..TreeTally::default()
     };
     let mut skips: Vec<String> = Vec::new();
@@ -289,13 +415,8 @@ pub(crate) fn tree_report(
                     outcome.tree.display()
                 ));
             }
-            TreeVerdict::Keep(kept) => {
+            TreeVerdict::Keep(_) => {
                 tally.kept += 1;
-                for (cause, count) in &mut tally.kept_by_cause {
-                    if *cause == kept.cause {
-                        *count += 1;
-                    }
-                }
             }
             TreeVerdict::Skip(why) => {
                 tally.skipped += 1;
@@ -333,7 +454,13 @@ pub(crate) fn tree_report(
     // for (const asked of options.whyTrees) lines.push(whyLine(asked, outcomes, start, trees));
     // ```
     for asked in &options.why_trees {
-        lines.push(why_kept(asked, &collection.outcomes, start, trees));
+        lines.push(why_kept(
+            asked,
+            &collection.outcomes,
+            start,
+            trees,
+            options.dry_run,
+        ));
     }
     if options.dry_run && tally.removed > 0 {
         // What: one sentence saying what a dry run cannot show.

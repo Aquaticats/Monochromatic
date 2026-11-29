@@ -6,7 +6,8 @@
 //! Why:
 //! The rename is what makes one owner per item:
 //! a second tool that races finds the item gone,
-//! and a path swapped between the check and the rename is left in the trash for a person to look at.
+//! and a path swapped between the check and the rename is left in the trash,
+//! where the next real pass's sweep deletes it and prints a line naming what it deleted.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -147,7 +148,8 @@ pub fn claim_into_trash(
         }
     };
     if after != item.identity {
-        // The path was swapped between the check and the rename: what moved is not what was judged. It stays in the trash.
+        // The path was swapped between the check and the rename: what moved is not what was judged. It stays in the trash until the
+        // next real pass's sweep deletes it, and that sweep prints a line naming it.
         return Err(Refusal::Changed {
             path: target,
             judged: item.identity,
