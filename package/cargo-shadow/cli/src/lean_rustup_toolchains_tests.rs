@@ -31,6 +31,12 @@ use crate::lean_rustup_toolchains::{
     pinned_by,
     retire_nightlies,
 };
+use crate::lean_build_trees::{
+    Tree,
+    TreeKind,
+};
+use crate::lean_keyed_folder::workspace_key;
+use crate::lean_run::retired_toolchain_names;
 use crate::lean_test_support::{
     DAY,
     NOW,
@@ -179,7 +185,7 @@ fn pins_of(
     let directory: PathBuf = root.join(checkout);
     fs::create_dir_all(&directory).expect("the checkout");
     fs::write(directory.join(file), text).expect("the pin file");
-    return pinned_by(&[directory], &root.join("no-settings.toml"));
+    return pinned_by(&[directory], &root.join("no-settings.toml"), None);
 }
 
 /// What:
@@ -371,6 +377,7 @@ fn a_channel_line_with_a_comment_or_single_quotes_pins_its_nightly() {
     let pinned: Pins = pinned_by(
         &[double_quoted, single_quoted, plain],
         &root.path().join("no-settings"),
+        None,
     );
     assert!(
         pinned.files_not_read.is_empty(),
@@ -396,7 +403,7 @@ fn a_channel_line_with_a_comment_or_single_quotes_pins_its_nightly() {
         "[toolchain]\n# channel = \"nightly-2026-11-05\"\npath = \"/somewhere\"\n",
     )
     .expect("toolchain file");
-    let second: Pins = pinned_by(&[unrelated], &root.path().join("no-settings"));
+    let second: Pins = pinned_by(&[unrelated], &root.path().join("no-settings"), None);
     assert!(
         !second.names.contains("nightly-2026-11-05"),
         "a commented-out channel pins nothing: {:?}",
@@ -420,7 +427,7 @@ fn a_nightly_a_checkouts_lock_pins_is_kept() {
         "{\"tools\":{\"rust\":{\"version\":\"nightly-2026-11-01\"}}}",
     )
     .expect("lock");
-    let pinned: Pins = pinned_by(&[checkout], &root.path().join("no-settings.toml"));
+    let pinned: Pins = pinned_by(&[checkout], &root.path().join("no-settings.toml"), None);
     assert!(pinned.names.contains("nightly-2026-11-01"));
     let names: Vec<&str> = pinned.names.iter().map(String::as_str).collect();
     let (verdicts, asked) = retire(root.path(), &names);
@@ -441,7 +448,7 @@ fn a_nightly_only_a_checkouts_environment_file_names_is_kept_and_so_are_rustups_
     .expect("environment file");
     let settings: PathBuf = root.path().join("settings.toml");
     fs::write(&settings, "default_toolchain = \"nightly-2026-10-12\"\n\n[overrides]\n\"/some/dir\" = \"nightly-2026-10-13\"\n").expect("settings");
-    let pinned: Pins = pinned_by(&[checkout], &settings);
+    let pinned: Pins = pinned_by(&[checkout], &settings, None);
     for name in [
         "nightly-2026-10-31",
         "nightly-2026-10-12",
@@ -612,7 +619,7 @@ fn a_pin_file_this_pass_cannot_read_keeps_every_dated_nightly_and_the_line_names
         } else {
             fs::write(&pin_file, text).expect("the pin file");
         }
-        let pins: Pins = pinned_by(&[directory], &root.path().join("no-settings.toml"));
+        let pins: Pins = pinned_by(&[directory], &root.path().join("no-settings.toml"), None);
         assert_eq!(
             pins.files_not_read.len(),
             1,
@@ -716,4 +723,296 @@ fn a_legacy_line_that_names_an_absolute_path_pins_no_nightly() {
         "{:?}",
         control.names
     );
+}
+
+/// What:
+/// `fn keyed_folder_of(records: &Path, nightly: &str, workspace: &Path) -> (PathBuf, Tree)` makes a base holding one keyed folder
+/// with a ledger that names one workspace,
+/// and answers the base and the tree as the collection names them.
+/// Why:
+/// A keyed folder's ledger is what tells a pass which workspace a nightly was used for,
+/// and that is where rustup's own walk starts.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const keyedFolderOf = (records: string, nightly: string, workspace: string): [string, Tree] => { const base = join(records, 'base'); const [shard, key] = workspaceKey(workspace); const tree = join(base, 'toolchain', nightly, shard, key); mkdirSync(join(tree, 'debug'), { recursive: true }); writeFileSync(join(tree, '.cargo-shadow-workspace'), `${workspace}\n`); return [base, { path: tree, kind: { keyed: nightly } }]; };
+/// ```
+fn keyed_folder_of(
+    records: &Path,
+    nightly: &str,
+    workspace: &Path,
+) -> (PathBuf, Tree) {
+    let base: PathBuf = records.join("base");
+    let (shard, key) = workspace_key(workspace);
+    let tree: PathBuf = base.join("toolchain").join(nightly).join(shard).join(key);
+    fs::create_dir_all(tree.join("debug")).expect("the folder's profile directory");
+    fs::write(
+        tree.join(".cargo-shadow-workspace"),
+        format!("{}\n", workspace.display()),
+    )
+    .expect("the ledger");
+    return (
+        base,
+        Tree {
+            path: tree,
+            kind: TreeKind::Keyed(nightly.to_string()),
+        },
+    );
+}
+
+/// Medium 1 of the alpha.23 read:
+/// a dated nightly counted as pinned only when a file in the root of a registered checkout named it,
+/// while rustup walks up from the directory the build runs in and reads an override for that directory.
+/// A nightly named in a workspace's own folder,
+/// in a folder above a checkout,
+/// in another repository,
+/// or in an unregistered clone therefore looked unpinned,
+/// and the tree and the toolchain of a live workspace went.
+/// Each case is one workspace with one pin,
+/// and the pass knows the workspace from the tree's ledger.
+/// The controls are the same four shapes with a pin naming a nightly nothing has,
+/// and no pin at all,
+/// which are retired.
+#[test]
+fn a_pin_rustup_reads_outside_a_checkouts_root_keeps_the_nightly_it_names() {
+    let pinned: &str = "nightly-2026-11-16";
+    for (index, shape) in [
+        "a-subfolder",
+        "above-the-checkout",
+        "another-repository",
+        "an-unregistered-clone",
+    ]
+    .iter()
+    .enumerate()
+    {
+        let root: PathBuf = scratch().path().join(format!("case-{index}"));
+        // What: `checkout` is the repository the pass was started in, which is one registered checkout.
+        // Why: every shape but the second has a workspace the checkout list does not hold, and only a ledger names it.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const checkout = join(root, 'repo'); mkdirSync(checkout, { recursive: true });
+        // ```
+        let checkout: PathBuf = root.join("repo");
+        fs::create_dir_all(&checkout).expect("the checkout");
+        let workspace: PathBuf = match *shape {
+            "a-subfolder" => {
+                let below: PathBuf = checkout.join("crates").join("foo");
+                fs::create_dir_all(&below).expect("a workspace below the checkout root");
+                fs::write(
+                    below.join("rust-toolchain.toml"),
+                    format!("[toolchain]\nchannel = \"{pinned}\"\n"),
+                )
+                .expect("a pin in the workspace's own folder");
+                below
+            }
+            "above-the-checkout" => {
+                fs::write(
+                    checkout.join("rust-toolchain.toml"),
+                    format!("[toolchain]\nchannel = \"{pinned}\"\n"),
+                )
+                .expect("a pin in the checkout root");
+                // The pin above the checkout is the part of rustup's walk a pass reading the checkout root alone never saw.
+                fs::write(root.join("rust-toolchain"), format!("{pinned}\n"))
+                    .expect("a pin above the checkout");
+                checkout.clone()
+            }
+            "another-repository" => {
+                let other: PathBuf = root.join("other-repository");
+                fs::create_dir_all(&other).expect("another repository");
+                fs::write(
+                    other.join("rust-toolchain.toml"),
+                    format!("[toolchain]\nchannel = \"{pinned}\"\n"),
+                )
+                .expect("a pin in another repository");
+                other
+            }
+            _ => {
+                let clone: PathBuf = root.join("an-unregistered-clone");
+                fs::create_dir_all(clone.join(".git")).expect("a clone with its own Git directory");
+                fs::write(clone.join("rust-toolchain"), format!("{pinned}\n"))
+                    .expect("a pin in the clone");
+                clone
+            }
+        };
+        let (base, tree) = keyed_folder_of(&root.join("records"), pinned, &workspace);
+        let settings: PathBuf = root.join("no-settings.toml");
+        let pins: Pins = pinned_by(std::slice::from_ref(&checkout), &settings, Some(&base));
+        assert!(
+            pins.names.contains(pinned),
+            "{shape}: rustup reads a pin here, so the pass has to: {:?}",
+            pins.names
+        );
+        assert!(
+            retired_toolchain_names(std::slice::from_ref(&tree), &pins).is_empty(),
+            "{shape}: a nightly rustup reads a pin for is not retired"
+        );
+        // What: the controls live in a tree of their own, because a folder above the case's checkout is above every workspace of
+        // that case too.
+        // Why: a control that shares an ancestor with the case would be kept by the case's own pin, and would hold nothing.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const controlRoot = scratch().path().join(`case-${index}-control`); const controlCheckout = join(controlRoot, 'repo'); mkdirSync(controlCheckout, { recursive: true });
+        // ```
+        let control_root: PathBuf = scratch().path().join(format!("case-{index}-control"));
+        let control_checkout: PathBuf = control_root.join("repo");
+        fs::create_dir_all(&control_checkout).expect("the control's checkout");
+        let quiet: PathBuf = control_root.join("workspace-with-no-pin");
+        fs::create_dir_all(&quiet).expect("a workspace with no pin");
+        let (quiet_base, quiet_tree) = keyed_folder_of(&control_root.join("records"), pinned, &quiet);
+        assert_eq!(
+            retired_toolchain_names(
+                std::slice::from_ref(&quiet_tree),
+                &pinned_by(std::slice::from_ref(&control_checkout), &settings, Some(&quiet_base))
+            ),
+            HashSet::from([String::from(pinned)]),
+            "{shape}: with no pin naming it, the nightly is retired"
+        );
+        let other: PathBuf = control_root.join("workspace-with-another-pin");
+        fs::create_dir_all(&other).expect("a workspace naming another nightly");
+        fs::write(
+            other.join("rust-toolchain.toml"),
+            "[toolchain]\nchannel = \"nightly-2026-11-97\"\n",
+        )
+        .expect("a pin naming another nightly");
+        let (other_base, other_tree) = keyed_folder_of(&control_root.join("records-2"), pinned, &other);
+        assert_eq!(
+            retired_toolchain_names(
+                std::slice::from_ref(&other_tree),
+                &pinned_by(std::slice::from_ref(&control_checkout), &settings, Some(&other_base))
+            ),
+            HashSet::from([String::from(pinned)]),
+            "{shape}: a pin naming another nightly leaves this one retired"
+        );
+    }
+}
+
+/// Medium 1 of the alpha.23 read, the pin rustup keeps in its own settings file:
+/// an override is keyed by the directory it applies to,
+/// and a directory name holding `=` was split at the first one,
+/// so the value was read as the rest of a key and the nightly looked unpinned.
+/// The control is the same file with a key holding no `=`.
+#[test]
+fn an_override_whose_directory_name_holds_an_equals_sign_pins_its_nightly() {
+    let root = scratch();
+    let pinned: &str = "nightly-2026-11-16";
+    let workspace: PathBuf = root.path().join("repo").join("p26=x");
+    fs::create_dir_all(&workspace).expect("the workspace");
+    let (base, tree) = keyed_folder_of(&root.path().join("records"), pinned, &workspace);
+    let settings: PathBuf = root.path().join("settings.toml");
+    fs::write(
+        &settings,
+        format!(
+            "version = \"12\"\n\n[overrides]\n\"{}\" = \"{pinned}\"\n",
+            workspace.display()
+        ),
+    )
+    .expect("an override keyed by a directory whose name holds an equals sign");
+    let pins: Pins = pinned_by(&[], &settings, Some(&base));
+    assert!(
+        pins.names.contains(pinned),
+        "the value of an override is the nightly it pins, whatever the key spells: {:?}",
+        pins.names
+    );
+    assert!(
+        retired_toolchain_names(std::slice::from_ref(&tree), &pins).is_empty(),
+        "an override rustup reads keeps its nightly"
+    );
+    // The control: the same file with no `=` in the key pins the same nightly, and a file naming another nightly leaves this one
+    // retired.
+    let plain: PathBuf = root.path().join("plain.toml");
+    fs::write(
+        &plain,
+        format!("version = \"12\"\n\n[overrides]\n\"/somewhere/plain\" = \"{pinned}\"\n"),
+    )
+    .expect("an override with a plain key");
+    assert!(
+        pinned_by(&[], &plain, Some(&base)).names.contains(pinned),
+        "the control pins the same nightly"
+    );
+    let other: PathBuf = root.path().join("other.toml");
+    fs::write(
+        &other,
+        "version = \"12\"\n\n[overrides]\n\"/somewhere/plain\" = \"nightly-2026-11-97\"\n",
+    )
+    .expect("an override naming another nightly");
+    assert_eq!(
+        retired_toolchain_names(
+            std::slice::from_ref(&tree),
+            &pinned_by(&[], &other, Some(&base))
+        ),
+        HashSet::from([String::from(pinned)]),
+        "a file naming another nightly leaves this one retired"
+    );
+}
+
+/// Medium 2 of the alpha.23 read:
+/// every pin file was read under one bound of 64 KiB,
+/// and this repository's own `toolchain.lock.json` is 65,049 bytes at the release,
+/// so the first tool entry added to it would put every dated nightly in the kept set for good and say so in one line a pass.
+/// The bound is now sized from the four kinds of pin file the pass reads:
+/// a lock is 65,049 bytes for 67 tools and grows with the tools,
+/// and one lock file in one registered checkout decides the retirement of every checkout,
+/// because the reason is asked of the whole pin set.
+/// The control is a lock one byte past the new bound,
+/// which is still refused and still keeps every nightly,
+/// so the bound keeps doing what it is for.
+#[test]
+fn a_lock_between_the_old_bound_and_the_new_one_is_read_and_one_past_the_new_one_is_refused() {
+    let root = scratch();
+    let pinned: &str = "nightly-2026-11-16";
+    // What: `lock_of` is a real lock's shape padded with spaces to a chosen length.
+    // Why: the reader's answer has to be about the length and nothing else, and a JSON document with trailing whitespace is the
+    // same document.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const lockOf = (size: number): string => { const text = `{"tools":{"rust":{"version":"${pinned}"}}}`; return text + ' '.repeat(size - text.length); };
+    // ```
+    let lock_of = |size: usize| -> String {
+        let mut text: String =
+            format!("{{\"tools\":{{\"rust\":{{\"version\":\"{pinned}\"}}}}}}");
+        text.push_str(&" ".repeat(size - text.len()));
+        return text;
+    };
+    let checkout: PathBuf = root.path().join("checkout");
+    fs::create_dir_all(&checkout).expect("the checkout");
+    let lock: PathBuf = checkout.join("toolchain.lock.json");
+    let settings: PathBuf = root.path().join("no-settings.toml");
+    // What: 65,049 bytes is the size this repository's own lock had at the release commit, 65,537 is the smallest lock the old
+    // bound refused, and 1,048,576 is the bound the record kind has now.
+    // Why: the three sizes are what the finding is about, and a bound that admits the first must admit the second and the third.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // writeFileSync(lock, lockOf(65537)); assert(pinnedBy([checkout], settings).names.has(pinned));
+    // ```
+    for size in [65_049_usize, 65_537, 1_048_576] {
+        fs::write(&lock, lock_of(size)).expect("the lock");
+        let pins: Pins = pinned_by(std::slice::from_ref(&checkout), &settings, None);
+        assert!(
+            pins.files_not_read.is_empty(),
+            "a lock of {size} bytes is a lock this pass reads: {:?}",
+            pins.files_not_read
+        );
+        assert!(
+            pins.names.contains(pinned),
+            "a lock of {size} bytes pins the nightly it names: {:?}",
+            pins.names
+        );
+    }
+    // The control: one byte past the bound is refused, and the line a person reads names the file, its size and the bound.
+    fs::write(&lock, lock_of(1_048_577)).expect("the lock past the bound");
+    let past: Pins = pinned_by(std::slice::from_ref(&checkout), &settings, None);
+    assert_eq!(
+        past.files_not_read.len(),
+        1,
+        "a lock past the bound is one line: {:?}",
+        past.files_not_read
+    );
+    let line: &String = &past.files_not_read[0];
+    assert!(line.contains(&lock.display().to_string()), "{line}");
+    assert!(line.contains("1048576"), "{line}");
+    assert!(!past.names.contains(pinned), "{:?}", past.names);
 }

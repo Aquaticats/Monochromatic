@@ -208,12 +208,34 @@ fn read_small_text_opened(
     follow_links: bool,
 ) -> io::Result<String> {
     let file: fs::File = open_regular(path, follow_links)?;
+    // What: `file.metadata()?.len()` is the file's own size, read from the descriptor the read is about to use.
+    // Why: a file past the bound was answered with the bound alone, so a reader could not tell a record that outgrew the bound from a
+    // file of another kind put at the name
+    // (Medium 2 of the alpha.23 read).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const size = fstatSync(fd).size;
+    // ```
+    let size: u64 = file.metadata()?.len();
+    if size > u64::try_from(limit).unwrap_or(u64::MAX) {
+        return Err(io::Error::other(format!(
+            "it is {size} bytes, and the most a file of its kind may be is {limit} bytes"
+        )));
+    }
     let mut text: String = String::new();
     file.take(u64::try_from(limit).unwrap_or(u64::MAX).saturating_add(1))
         .read_to_string(&mut text)?;
+    // What: the length is checked again after the read, because a file that grew while it was read holds bytes past the bound.
+    // Why: the size of a file is not a promise about how many bytes the read finds.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (text.length > limit) throw new Error(`it grew past the ${limit} bytes a file of its kind may be`);
+    // ```
     if text.len() > limit {
         return Err(io::Error::other(format!(
-            "larger than the {limit} bytes any file of its kind is"
+            "it grew past the {limit} bytes a file of its kind may be"
         )));
     }
     return Ok(text);
