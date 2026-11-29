@@ -210,6 +210,8 @@ pub async fn output_watched_within_for_a_stop_awaiting(
         std::sync::Arc<dyn crate::child_watch_clock_marks_and_stopping::AfterTheStop>,
     >,
 ) -> std::io::Result<Output> {
+    // The words of a quiet ending are the caller's variable's, and the terms are moved into the watch below.
+    let window_variable: &'static str = terms.window_variable;
     let ceiling: Option<Duration> = match bound {
         StepBound::EndAt(limit) => Some(limit),
         StepBound::LeaveRunning {
@@ -330,6 +332,7 @@ pub async fn output_watched_within_for_a_stop_awaiting(
         the_watch_could_end_it: watch.could_end_the_step(),
         expired: watch.expired(),
         limit: watch.limit(),
+        window_variable,
     };
     let ending: Option<std::io::Error> = ending_of_a_watched_step(waiting_for, outlived);
     // A watch dropped on a worker asks its task to end and then waits there; this asks the same and awaits it instead.

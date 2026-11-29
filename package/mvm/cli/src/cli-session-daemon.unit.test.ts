@@ -428,6 +428,12 @@ await describe({
       fn: async () => {
         await using sandbox = await createSandbox({
           daemonStopsAfterDomainCall: true,
+          domains: [
+            {
+              name: 'mvm-dev',
+              state: 'running',
+            },
+          ],
           sessionDaemon: 'absent',
         },);
         await installFakeSystemdRun({ sandbox, },);

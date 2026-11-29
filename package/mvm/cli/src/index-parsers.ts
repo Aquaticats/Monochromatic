@@ -13,6 +13,7 @@ import {
   createCmd,
   destroyCmd,
   execCmd,
+  leftoversCmd,
   listCmd,
   lsCmd,
   rmCmd,
@@ -47,6 +48,7 @@ export type MvmArgs =
       name: string;
     }
     | { cmd: 'list'; }
+    | { cmd: 'leftovers'; }
     | { cmd: 'update'; }
     | {
       cmd: 'destroy';
@@ -102,6 +104,7 @@ export const parser: Parser<'sync', MvmArgs, any> = or(
   createCmd,
   shellCmd,
   listCmd,
+  leftoversCmd,
   lsCmd,
   updateCmd,
   destroyCmd,

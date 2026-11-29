@@ -170,9 +170,16 @@ export type Run = {
 /**
  Write one scenario's controls, its machine store and the folder the stand-in is reached through.
 
+ The `PATH` and the folder the stand-in answers from reach that one command and no other: the check's own environment
+ stays what every subject it starts inherits, and it holds the home `the-home-a-check-writes-under.ts` gave it.
+
  @param scenario - what the run starts from
+
+ @returns the environment the step's `mvm` calls are given
  */
-async function writeTheScenario({ scenario, }: { readonly scenario: Scenario },): Promise<void> {
+async function writeTheScenario({ scenario, }: {
+  readonly scenario: Scenario;
+},): Promise<Readonly<Record<string, string>>> {
   await rm(
     WORK,
     {
@@ -230,13 +237,11 @@ async function writeTheScenario({ scenario, }: { readonly scenario: Scenario },)
     STORE,
     `${listings.join('\n',)}\n`,
   );
-  /**
-   The environment this run's `mvm` calls read: a `PATH` that holds the stand-in and the `node` its shebang needs,
-   and nothing else, and the folder it answers from.
-   */
-  const environment = process.env;
-  environment.PATH = PATH_FOLDER;
-  environment.MVM_STAND_IN_ROOT = STATE_FOLDER;
+  return {
+    ...process.env,
+    MVM_STAND_IN_ROOT: STATE_FOLDER,
+    PATH: PATH_FOLDER,
+  };
 }
 
 /**
@@ -283,9 +288,15 @@ async function whatTheStandInAnswered(): Promise<Pick<Run, 'calls' | 'machines'>
 export async function runTheCreateStep({ scenario, }: {
   readonly scenario: Scenario;
 },): Promise<Run> {
-  await writeTheScenario({ scenario, },);
+  /**
+   The environment the step's `mvm` calls are given, which this run's own `PATH` and stand-in folder decide.
+   */
+  const environment = await writeTheScenario({ scenario, },);
   return {
-    said: whatTheStepSaid({ scenario, }),
+    said: whatTheStepSaid({
+      scenario,
+      environment,
+    },),
     ...await whatTheStandInAnswered(),
   };
 }
@@ -295,14 +306,22 @@ export async function runTheCreateStep({ scenario, }: {
 
  @param scenario - what the run starts from
 
+ @param environment - the environment the step's `mvm` calls are given
+
  @returns the step's own failure, in its words, or nothing when it returned
 
  @example
  ```ts
- const said = whatTheStepSaid({ scenario: KILLED }); // 'creating ... failed: ...'
+ const said = whatTheStepSaid({ scenario: KILLED, environment }); // 'creating ... failed: ...'
  ```
  */
-function whatTheStepSaid({ scenario, }: { readonly scenario: Scenario },): string {
+function whatTheStepSaid({
+  scenario,
+  environment,
+}: {
+  readonly scenario: Scenario;
+  readonly environment: Readonly<Record<string, string>>;
+},): string {
   try {
     createTheMachine({
       logDir: LOG_FOLDER,
@@ -310,6 +329,7 @@ function whatTheStepSaid({ scenario, }: { readonly scenario: Scenario },): strin
       backend: GUEST_BACKENDS[scenario.backend],
       imageWord: 'Ubuntu 24.04',
       bounds: scenario.bounds,
+      environment,
     },);
     return '';
   }

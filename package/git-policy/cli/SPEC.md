@@ -6491,9 +6491,15 @@ What it never ends is the never-end set:
   and every ancestor of the command from the wrapper's parent to pid 1.
   A holder in that set refuses the removal in both arms,
   and with `--force` the word it answers is `caller-protected-holds`.
-- `--force` is refused outright when the command's parent is the service manager,
-  or when the command's session was started by it,
-  and the refusal tells a person to run the removal as a child of the process that wants it.
+- `--force` is refused when the command's own control-group line names no unit:
+  the removal takes the last component of that line,
+  requires it to end `.service` or `.scope`,
+  and takes the tasks the kernel lists in that unit's control group as the set it never ends,
+  so a line that ends at a slice,
+  a socket,
+  or no unit at all refuses,
+  and the refusal names the component it read,
+  and names the `systemd-run --user --scope` that gives a removal a unit of its own.
 
 Every ending is gated twice:
 by the evidence the probe rounds recorded for that kind of holder
@@ -14317,13 +14323,25 @@ in-process reader can) gives every value of the multi-valued keys.
   `current`,
   and `simple` with a push remote other than the tracked remote,
   use `refs/heads/<name>`.
-  `upstream` (with its deprecated synonym `tracking`),
-  and `simple` on the tracked remote,
-  use the one `branch.<name>.merge` value;
-  a differently named one is pushed to as well,
-  because that is where the person tracked the branch
-  (a linked worktree branch created from `origin/main`),
-  although Git itself refuses it under `simple`.
+  `upstream` (with its deprecated synonym `tracking`) uses the one `branch.<name>.merge` value,
+  a differently named one included,
+  because that is where the person tracked the branch.
+  `simple` on the tracked remote,
+  and the setting left unset,
+  use that value only when it names the branch's own ref;
+  a differently named one is a skip,
+  as it is for Git (`die_push_simple` in `builtin/push.c`),
+  and the note names the branch,
+  the branch it tracks and the remote it tracks it on,
+  the setting that refused it,
+  and the two commands Git names,
+  `git push <remote> HEAD:<tracked>` and `git push <remote> HEAD`,
+  with the setting that makes either choice permanent,
+  `upstream` for the first and `current` for the second.
+  A skip sends nothing and takes no branch's tip anywhere,
+  so the service records a push that was not made,
+  settles the item as done and plans no retry,
+  and a skip whose record cannot be written leaves the claims to their lease (see "Reconcile and bounds").
   Several `branch.<name>.merge` values,
   a triangular `upstream` and a tracked ref outside `refs/heads` are skips,
   as Git refuses them ("multiple upstream branches,
