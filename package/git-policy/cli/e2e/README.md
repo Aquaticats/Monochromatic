@@ -832,25 +832,61 @@ so they detect the regression.
 
 Every guest driver takes the machine its guest lives on from one place,
 `bin/mvm-guest-backend.ts`,
-and that place reads what `mvm` itself reads:
-`--backend`,
-then the `MVM_BACKEND` environment variable,
-then `libvirt`.
-A run that says nothing drives the local guest it always drove,
-so a driver's own command line did not change.
-The one definition of the variable and of the default is
-`package/mvm/cli/src/backend/registry.ts` (`BACKEND_ENV_VAR`,
-`DEFAULT_BACKEND_KIND`),
-and the guest recipe's own module reads the same two the same way
-(`package/zfs/request-to-openzfs-kernel-device/e2e/guest-backend.ts`,
-which the recipe's own `e2e/guest-backend.check.ts` holds against `mvm`'s source).
+and a run that names no backend is refused there,
+before any step reaches a guest.
+The owner decided on 2026-11-28 that a guest starts only when its backend is named,
+after a round whose own script had not set the variable made a guest on the project's machine
+(`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
+"The guest recipe refuses to start when no backend is named"),
+so neither a local guest nor a rented machine can start by omission.
 
-A driver is therefore pointed at another machine by naming it once:
+A run names its backend in one of two ways,
+read in `mvm`'s own order:
+
+- `--backend <libvirt|ovh>` after the driver's step word,
+  which wins over everything else;
+- the `MVM_BACKEND` environment variable.
+
+A run that names neither stops at once,
+saying so and naming both ways and both backends:
+`no backend named: a guest driver drives libvirt, ovh, and MVM_BACKEND or --backend must name one of those`.
+
+Every task in this package that starts a guest driver names `libvirt` for it,
+because the guest each one describes is the local one:
+
+```sh
+# package/git-policy/cli: the task names libvirt, and creates the local guest its description names
+mise run //package/git-policy/cli:e2e:forced-act -- create --name forced-act
+```
+
+That word is in the task's own command,
+so a variable exported beside the task does not reach the driver,
+and the driver's own command line is what names another machine:
 
 ```sh
 # package/git-policy/cli: the driver, and every mvm it starts, on OVHcloud
-MVM_BACKEND=ovh mise run //package/git-policy/cli:e2e:forced-act -- create --name forced-act-ovh
+mise run //package/git-policy/cli:e2e:forced-act -- create --backend ovh --name forced-act-ovh
 ```
+
+A driver started by hand names it the same way,
+with either word:
+
+```sh
+# package/git-policy/cli: the local guest, named in the environment
+MVM_BACKEND=libvirt node e2e/forced-act-guest.ts create --name forced-act
+# package/git-policy/cli: a rented machine, named on the driver's own command line
+MVM_BACKEND=libvirt node e2e/forced-act-guest.ts create --backend ovh --name forced-act-ovh
+```
+
+The one definition of the variable is `package/mvm/cli/src/backend/registry.ts`
+(`BACKEND_ENV_VAR`),
+and `mvm` itself still answers `libvirt` for a run that names nothing
+(`DEFAULT_BACKEND_KIND`):
+that default is `mvm`'s,
+and no driver or recipe of this repository follows it.
+The guest recipe's own module reads the same two inputs the same way
+(`package/zfs/request-to-openzfs-kernel-device/e2e/guest-backend.ts`,
+which the recipe's own `e2e/guest-backend.check.ts` holds against `mvm`'s source).
 
 What that place answers is more than a word on a command line,
 because the two backends differ in four ways a guest step meets on every command:
@@ -1011,7 +1047,9 @@ whose `mvm-create.log` and log files' own times are all it records):
 
 A wrapper driver ran there too,
 `e2e/doctor-zfs-route-guest.ts` with `MVM_BACKEND=ovh MVM_OVH_FLAVOR=b3-16` and no
-other change to how it is called:
+other change to how it is called
+(the tasks name `libvirt` since 2026-11-29,
+so a run of it today names `--backend ovh` on the driver's own command line instead):
 `create` (75 s),
 `prepare` (7 m 05 s,
 kernel `6.8.0-136-generic` read from the
@@ -1129,7 +1167,7 @@ and pulls its log as `store-fsync.log`.
 
 ```sh
 # package/git-policy/cli
-mise run //package/git-policy/cli:e2e:mount-git-worktree-clone-datasets -- all
+mise run //package/git-policy/cli:e2e:mount-git-worktree-clone-datasets -- all --backend libvirt
 ```
 
 The run passes only when the pulled `adoption-arm.log` carries every `ADOPTION` and `STORE` line the driver
@@ -1397,7 +1435,7 @@ so the driver holds no plain long command at all and is not in the list below.
 
 ```sh
 # package/git-policy/cli: one throwaway guest for the whole arm and its measurement
-node e2e/propagation-step-guest.ts all --name zfs-r6-propagation --log-dir /home/user/temp/agent/zfs-private-propagation-step-built-ahead-unwired-scratch/keep/propagation-guest
+MVM_BACKEND=libvirt node e2e/propagation-step-guest.ts all --name zfs-r6-propagation --log-dir /home/user/temp/agent/zfs-private-propagation-step-built-ahead-unwired-scratch/keep/propagation-guest
 ## The ZFS shutdown pass's arm
 
 `shutdown-unmount-guest.ts` runs plan step 19's shutdown pass end to end,
@@ -1457,7 +1495,7 @@ so an arm that returned without running fails the run.
 
 ```sh
 # package/git-policy/cli: one guest for the whole arm
-node e2e/shutdown-unmount-guest.ts all --name <guest> --log-dir <dir>
+MVM_BACKEND=libvirt node e2e/shutdown-unmount-guest.ts all --name <guest> --log-dir <dir>
 ```
 
 ## The ZFS start-probe arms
@@ -1519,11 +1557,11 @@ this section covers only what the no-configuration answer added.
 
 ```sh
 # package/git-policy/cli: one guest of the sweep driver, then the probe's arms
-node e2e/mount-git-worktree-clone-datasets-guest.ts create --name <guest> --log-dir <dir>
-node e2e/mount-git-worktree-clone-datasets-guest.ts prepare --name <guest> --log-dir <dir>
-node e2e/start-probe-guest.ts probe-dataset --name <guest> --log-dir <dir>
-node e2e/start-probe-guest.ts no-configuration --name <guest> --log-dir <dir>
-node e2e/mount-git-worktree-clone-datasets-guest.ts destroy --name <guest> --log-dir <dir>
+MVM_BACKEND=libvirt node e2e/mount-git-worktree-clone-datasets-guest.ts create --name <guest> --log-dir <dir>
+MVM_BACKEND=libvirt node e2e/mount-git-worktree-clone-datasets-guest.ts prepare --name <guest> --log-dir <dir>
+MVM_BACKEND=libvirt node e2e/start-probe-guest.ts probe-dataset --name <guest> --log-dir <dir>
+MVM_BACKEND=libvirt node e2e/start-probe-guest.ts no-configuration --name <guest> --log-dir <dir>
+MVM_BACKEND=libvirt node e2e/mount-git-worktree-clone-datasets-guest.ts destroy --name <guest> --log-dir <dir>
 ```
 
 The driver's build is the two release builds of the handler,
@@ -1635,9 +1673,9 @@ which is what a second look at one phase costs instead of a whole build.
 
 ```sh
 # package/git-policy/cli: one guest, the measurement, then the arm
-node e2e/forced-act-guest.ts all --name <guest> --log-dir <dir>
+MVM_BACKEND=libvirt node e2e/forced-act-guest.ts all --name <guest> --log-dir <dir>
 # the arm alone, after a `run` that built it
-node e2e/forced-act-guest.ts arm --name <guest> --log-dir <dir>
+MVM_BACKEND=libvirt node e2e/forced-act-guest.ts arm --name <guest> --log-dir <dir>
 ```
 
 ## The forced removal's guest arms
@@ -1734,8 +1772,8 @@ which a checkout outside this repository meets first:
 
 ```sh
 # package/git-policy/cli: one guest for every arm, or one arm against a guest whose build stands
-node e2e/removal-force-guest.ts all --name <guest> --log-dir <dir>
-node e2e/removal-force-guest.ts arm --name <guest> --log-dir <dir> --arms 4a
+MVM_BACKEND=libvirt node e2e/removal-force-guest.ts all --name <guest> --log-dir <dir>
+MVM_BACKEND=libvirt node e2e/removal-force-guest.ts arm --name <guest> --log-dir <dir> --arms 4a
 ```
 
 `--fresh` throws the guest's built tree away before building,
@@ -1871,7 +1909,7 @@ where a step's duration is its whole step:
 
   ```sh
   # package/git-policy/cli: one throwaway guest for both arms
-  node e2e/doctor-zfs-route-guest.ts all --name zfs-r4-clone-facts --log-dir <dir>
+  MVM_BACKEND=libvirt node e2e/doctor-zfs-route-guest.ts all --name zfs-r4-clone-facts --log-dir <dir>
   ```
 - `e2e/sanoid-coverage-guest.ts:278` is the Sanoid install,
   with a bound of 600 s.
@@ -2003,7 +2041,7 @@ instance.
 
 ```sh
 # package/git-policy/cli: one throwaway guest for all three arms
-MVM_BACKEND=ovh MVM_OVH_FLAVOR=b3-8-flex mise run //package/git-policy/cli:e2e:cancel-and-settle-commands -- all --name <guest> --log-dir <dir>
+MVM_OVH_FLAVOR=b3-8-flex mise run //package/git-policy/cli:e2e:cancel-and-settle-commands -- all --backend ovh --name <guest> --log-dir <dir>
 ```
 
 The size a guest round names is `b3-8-flex`:
@@ -2058,7 +2096,7 @@ so a round that needs the numbers again runs it by hand.
 
 ```sh
 # package/git-policy/cli: one throwaway guest for the whole measurement
-node e2e/zfs-step-22-measurements-guest.ts all --name <guest> --log-dir <dir>
+MVM_BACKEND=libvirt node e2e/zfs-step-22-measurements-guest.ts all --name <guest> --log-dir <dir>
 ```
 
 ## The step 21 guest arms
@@ -2106,12 +2144,12 @@ starts;
 
 ```sh
 # package/git-policy/cli: one throwaway guest, step by step
-node e2e/zfs-step-21-guest.ts create --name <guest> --log-dir <dir>
-node e2e/zfs-step-21-guest.ts prepare --name <guest> --log-dir <dir>
-node e2e/zfs-step-21-guest.ts tools --name <guest> --log-dir <dir>
-node e2e/zfs-step-21-guest.ts build --name <guest> --log-dir <dir>
-node e2e/zfs-step-21-guest.ts run --name <guest> --log-dir <dir>
-node e2e/zfs-step-21-guest.ts destroy --name <guest> --log-dir <dir>
+MVM_BACKEND=libvirt node e2e/zfs-step-21-guest.ts create --name <guest> --log-dir <dir>
+MVM_BACKEND=libvirt node e2e/zfs-step-21-guest.ts prepare --name <guest> --log-dir <dir>
+MVM_BACKEND=libvirt node e2e/zfs-step-21-guest.ts tools --name <guest> --log-dir <dir>
+MVM_BACKEND=libvirt node e2e/zfs-step-21-guest.ts build --name <guest> --log-dir <dir>
+MVM_BACKEND=libvirt node e2e/zfs-step-21-guest.ts run --name <guest> --log-dir <dir>
+MVM_BACKEND=libvirt node e2e/zfs-step-21-guest.ts destroy --name <guest> --log-dir <dir>
 ```
 ## The lost-event triggers' guest cases
 
@@ -2155,7 +2193,7 @@ its `zfs-zed.service` and its
 
 ```sh
 # package/git-policy/cli: one throwaway guest for the whole arm
-node e2e/lost-event-triggers-guest.ts all --name zfs-r9-lost-event-triggers --log-dir <dir>
+MVM_BACKEND=libvirt node e2e/lost-event-triggers-guest.ts all --name zfs-r9-lost-event-triggers --log-dir <dir>
 ```
 
 The evidence is `lost-event-arm.log`,

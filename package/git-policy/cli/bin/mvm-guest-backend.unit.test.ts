@@ -1,14 +1,19 @@
 import {
+  readFileSync,
+} from 'node:fs';
+import { join, } from 'node:path';
+
+import {
   describe,
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import {
-  DEFAULT_GUEST_BACKEND_KIND,
   GUEST_BACKENDS,
   GUEST_BACKEND_ENV_VAR,
   guestBackend,
+  guestBackendWordOf,
   isGuestBackendKind,
   resolveGuestBackend,
 } from './mvm-guest-backend.ts';
@@ -53,11 +58,22 @@ await describe({
   name: resolveGuestBackend.name,
   children: [
     it({
-      name: 'answers the default when neither the run nor the environment names a backend',
+      name: 'refuses a run that names no backend, and says both ways of naming one',
       fn: async () => {
-        const backend = resolveGuestBackend({ env: {}, },);
-        expect(backend.kind,).toBe(DEFAULT_GUEST_BACKEND_KIND,);
-        expect(backend.kind,).toBe('libvirt',);
+        /** What the refusal said, so the claim rests on the words a person reads. */
+        let said = '';
+        try {
+          resolveGuestBackend({ env: {}, },);
+        }
+        catch (caught) {
+          said = String(caught,);
+        }
+        expect(said,).toContain('no backend named',);
+        expect(said,).toContain(GUEST_BACKEND_ENV_VAR,);
+        expect(said,).toContain('--backend',);
+        for (const kind of Object.keys(GUEST_BACKENDS,)) {
+          expect(said,).toContain(kind,);
+        }
       },
     },),
     it({
@@ -89,10 +105,17 @@ await describe({
       },
     },),
     it({
-      name: 'reads an empty variable as no word at all',
+      name: 'reads an empty variable as no word at all, and refuses it',
       fn: async () => {
-        const backend = resolveGuestBackend({ env: { [GUEST_BACKEND_ENV_VAR]: '', }, },);
-        expect(backend.kind,).toBe(DEFAULT_GUEST_BACKEND_KIND,);
+        /** What the refusal said. */
+        let said = '';
+        try {
+          resolveGuestBackend({ env: { [GUEST_BACKEND_ENV_VAR]: '', }, },);
+        }
+        catch (caught) {
+          said = String(caught,);
+        }
+        expect(said,).toContain('no backend named',);
       },
     },),
     it({
@@ -112,6 +135,13 @@ await describe({
             expect(said,).toContain(kind,);
           }
         }
+      },
+    },),
+    it({
+      name: 'reads the backend word a driver\'s own command line gives after its step',
+      fn: async () => {
+        expect(guestBackendWordOf({ argv: ['create', '--backend', 'ovh',], },),).toBe('ovh',);
+        expect(guestBackendWordOf({ argv: ['create', '--name', 'guest-a',], },),).toBe('',);
       },
     },),
     it({
@@ -193,6 +223,36 @@ function aBackendCase(
     },
   },);
 }
+
+/**
+ The tasks of this package's `mise.toml` whose program is a guest driver, one command line each.
+
+ A task's program ends in `-guest.ts`, which is how every driver this package starts a guest with is named. A driver
+ under another name is outside this reading; the resolver's own refusal is what stops that one, and the controls above
+ hold what that refusal says.
+ */
+const GUEST_DRIVER_TASK_LINES: readonly string[] = readFileSync(
+  join(import.meta.dirname, '..', 'mise.toml',),
+  'utf8',
+)
+  .split('\n',)
+  .filter((line: string,): boolean => /^run = ".*node e2e\/\S*-guest\.ts"$/.test(line,),);
+
+await describe({
+  name: 'the tasks that start a guest driver',
+  children: [
+    it({
+      name: 'every one of them names the backend its command runs with, so no task relies on a default',
+      fn: async () => {
+        // A reading that found no task would pass every claim below.
+        expect(GUEST_DRIVER_TASK_LINES.length,).toBeGreaterThan(0,);
+        for (const line of GUEST_DRIVER_TASK_LINES) {
+          expect(line,).toMatch(/(?:MVM_BACKEND=[a-z]+|--backend [a-z]+)/,);
+        }
+      },
+    },),
+  ],
+},);
 
 await describe({
   name: 'the facts every guest step reads',
