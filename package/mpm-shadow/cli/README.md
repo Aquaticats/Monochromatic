@@ -869,9 +869,11 @@ and the counts and the exit status tell them apart.
 ### A program an install placed and a later change removed
 
 A version directory a release archive was unpacked into says nothing about which of the plan's programs the
-archive held, so `list` could not tell a program the install placed and a later change deleted from a program
-no install of that tool adds. Every archive install now writes `.mpm-shadow-programs` beside the completion
-marker: one line for each declared program the copy held when the install finished,
+archive held,
+so `list` could not tell a program the install placed and a later change deleted from a program
+no install of that tool adds.
+Every archive install now writes `.mpm-shadow-programs` beside the completion marker:
+one line for each declared program the copy held when the install finished,
 written before the marker.
 
 - A copy that no longer holds a program its record names is not finished.
@@ -884,11 +886,11 @@ written before the marker.
 - A copy an earlier release left carries no record,
   and is read as the directory alone was;
   the next install of that version writes one.
-- The newest finished copy of a release archive of this repository is one that holds every program its record
-  names,
+- The newest finished copy of a release archive of this repository is one that holds every program its record names,
   so a newer copy that lost one is not the one `current` names and `list` does not call it installed.
 
-The routes this does not cover, and why:
+The routes this does not cover,
+and why:
 
 - `cargo-binstall` and the registry route:
   cargo's own `check_upgrade` asks only for the binaries it finds in the destination
@@ -900,7 +902,8 @@ The routes this does not cover, and why:
   their observers read the manager's listing,
   which names packages and not programs,
   and no record of the programs an install placed is kept.
-  A record would have to be written by each install, and the repair would be the manager's own.
+  A record would have to be written by each install,
+  and the repair would be the manager's own.
 - `rustup-toolchain`:
   its row is judged by `rustup`'s account of the components and targets it holds,
   and the programs it declares are those components' own binaries.
@@ -1322,13 +1325,17 @@ and the report prints `toolchain install: locked <id> <version> ...` for each.
   because the unpacking finishes before the package step runs,
   so the directory alone says nothing about the packages.
   What it reads is the programs and not the packages:
-  every one of the seventeen programs the shipped plan declares exists in an SDK whose package step finished,
-  while a package that failed after `platform-tools` landed (`platforms/android-*`, the NDK) is one no declared
-  program names, so `list` keeps reading `ok`.
+  The shipped plan declares seventeen programs,
+  and every one of them exists in an SDK whose package step finished.
+  A package step that failed after `platform-tools` landed,
+  such as `platforms/android-*` or the NDK,
+  is one no declared program names,
+  so `list` keeps reading `ok`.
   A re-run does `remove_dir_all` of the version directory and then renames the fresh one in,
   so for that window the programs a person uses are gone;
   no exchange covers that step.
-  Both are open, and closing the first needs a record of the packages an install placed.
+  Both are open,
+  and closing the first needs a record of the packages an install placed.
 - A name taken from the plan,
   the lock or a release tag is joined onto the toolchain root,
   so each must be one plain directory name:
@@ -1518,7 +1525,8 @@ so the version's name is given to a build only when the build has finished:
   no install publishes or removes the directory,
   `prune --toolchain` removes it once the process that made it has ended,
   and that prune names the one it cannot judge and leaves it.
-  No task or timer runs `prune`, so a killed installer's hidden directory stays until a person runs it
+  No task or timer runs `prune`,
+  so a killed installer's hidden directory stays until a person runs it
   (see "What a kill leaves and what the next install does about it").
 
 `list` reads a version of this route as installed when its directory carries the completion marker
@@ -1530,7 +1538,8 @@ A version directory an earlier release left for this route carries no marker,
 because the marker is this release's,
 and the directory itself tells nothing:
 `cargo install --root` makes it before it fetches anything.
-Cargo's own record does tell, and the install reads it:
+Cargo's own record does tell,
+and the install reads it:
 `cargo install` copies the binaries into a staging directory under the root,
 renames them into `bin`,
 and writes `.crates.toml` and `.crates2.json` last,
@@ -1547,8 +1556,8 @@ or no record at all.
 That reading is cargo's source at the version this machine runs
 (`cargo 1.102.0-nightly`,
 commit `ae8f06eb41b8c4a534d0f280f1b9d287f45ead73`:
-`src/ops/cargo_install.rs` renames the staged binaries into `bin` and calls `tracker.save()` after them, and
-`src/ops/common_for_install_and_uninstall.rs` writes the two record files and creates them empty when it loads
+`src/ops/cargo_install.rs` renames the staged binaries into `bin` and calls `tracker.save()` after them,
+and `src/ops/common_for_install_and_uninstall.rs` writes the two record files and creates them empty when it loads
 them).
 
 What a kill leaves at each step,
