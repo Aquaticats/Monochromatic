@@ -103,11 +103,11 @@ use crate::worktree_clone_slot_state::slot_state_readings::{
     read_binding_reading,
 };
 use crate::worktree_copying::a_bound_slots_removal_sentences::{
-    a_dirty_slots_sentence,
     an_unmounted_clones_sentence,
     unproved_slot_sentence,
     unreadable_record_sentence,
 };
+use crate::worktree_copying::a_worktrees_cleanliness_sentence::a_worktrees_cleanliness_sentence;
 use crate::worktree_copying::the_slots_cleanliness::TheSlotsCleanliness;
 use crate::worktree_copying::worktree_removal_said_before_it_runs::{
     TheOpeningLinesArm,
@@ -370,7 +370,7 @@ pub fn the_removal_with(
         return Some(BoundSlotRemovalAnswer {
             stderr: format!(
                 "{}\n",
-                a_dirty_slots_sentence(slot.as_str(), refusal.reason.as_str())
+                a_worktrees_cleanliness_sentence(slot.as_str(), &refusal)
             ),
             code: REFUSED_EXIT_CODE,
         });
