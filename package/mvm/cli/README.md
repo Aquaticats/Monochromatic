@@ -104,6 +104,9 @@ mvm shell dev-01
 # List all managed VMs
 mvm list
 
+# See what a create would take, and what an hour of it costs, without making one
+mvm --backend ovh sizes --vcpus 2 --memory 8
+
 # Clone a VM (full disk copy, new hostname via cloud-init)
 mvm create --from dev-01 dev-02
 
@@ -154,6 +157,82 @@ the libvirt backend gives exactly the numbers,
 the Hetzner backend takes the smallest server type that fits,
 and the OVHcloud backend takes the cheapest size that fits,
 or the smallest numbers when no hourly price can be read.
+
+### Seeing what a create would take, without creating it
+
+`mvm sizes` prints what a create with the same arguments would do,
+and makes nothing:
+
+```sh
+mvm sizes
+mvm sizes --vcpus 2 --memory 8
+mvm --backend ovh sizes --vcpus 4 --memory 8
+```
+
+It takes `--vcpus`, `--memory`, `--server-type`, `--location` and `--image`,
+which are the options that decide a create's size,
+and it reads through the create's own resolution in one place,
+so the size it marks is the size a create takes for those arguments.
+It writes no state and makes no machine,
+and it reads the same sources a create reads:
+the public hourly price catalogue and the project's own flavor list on OVHcloud,
+the server type list and the account's pricing header on Hetzner,
+and nothing at all on libvirt.
+
+What each backend prints:
+
+- **OVHcloud**:
+  the region a create would use,
+  how many sizes are in stock and fit both floors,
+  then the cheapest four of them by the whole hour OVHcloud bills
+  (the instance row,
+  its public IPv4 address,
+  and its own GB of local storage,
+  excluding tax),
+  each saying what it holds and whether it is a flexible twin,
+  with the one a create would take marked by a leading `*` and the words
+  `<- the one a create would take`.
+  With no numbers it prints the one size a create with no numbers takes,
+  which is the smallest in-stock size of a kept family and its flexible twin.
+- **Hetzner**:
+  the locations the prices were read in,
+  how many server types are offered there with shared cores and fit both floors,
+  then the cheapest four by Hetzner's own hourly gross price,
+  with the one a create would take marked the same way.
+  A create takes the smallest type that fits, not the cheapest,
+  so the marked row is not always the first one;
+  in `0.0151 EUR per hour gross` the figure is Hetzner's `price_hourly.gross`,
+  which its documentation calls "Price with VAT added",
+  and it excludes the public IPv4 address every server also gets,
+  which is billed as its own product.
+  The currency is read from the account's pricing header;
+  when that read fails the figures are printed without one.
+- **libvirt**:
+  the one guest a create would allocate,
+  its virtual CPUs,
+  its memory in mebibytes and gibibytes,
+  its disk,
+  and that this machine bills nothing.
+
+Four rows is this build's own choice,
+recorded at `LISTED_SIZES` in `src/backend/sizes-listing.ts`:
+the project's worked example of the listing prints "the four cheapest of the
+sizes that fit"
+(`doc/planning/mvm-create-takes-vcpus-and-memory-and-picks-a-size.md`,
+Decision 3),
+a longer listing puts the marked row among rows a person cannot compare,
+and the header above them says how many sizes fit in all,
+so the cut hides nothing.
+
+When the price read fails on OVHcloud the listing says so,
+orders the sizes by their numbers instead,
+and prints no price,
+which is what a create does with the same failed read.
+When nothing fits,
+the command exits nonzero and prints the same refusal a create would,
+which names the sizes nearest the ask with their numbers,
+their disk,
+their whole hourly price and which way each is off.
 
 ### What the memory number comes to inside the guest
 
