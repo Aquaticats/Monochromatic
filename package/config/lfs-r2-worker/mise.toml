@@ -46,12 +46,249 @@ depends = ["build"]
 run = "wrangler deploy --dry-run"
 
 [tasks."index:schema"]
-description = "Create the presence index table in the remote D1 database (idempotent; requires a prior wrangler login)."
+description = "Create the presence index and clients tables in the remote D1 database (idempotent; requires a prior wrangler login)."
 run = "wrangler d1 execute monochromatic-lfs-index --remote --yes --file schema.sql"
 
 [tasks."secret:write-token"]
-description = "Set or rotate the LFS_WRITE_TOKEN upload secret (reads the value on stdin)."
+description = "Set or rotate the LFS_WRITE_TOKEN shared upload secret (reads the value on stdin). Keep it only while a machine still pushes with it."
 run = "wrangler secret put LFS_WRITE_TOKEN"
+
+[tasks."secret:remove"]
+description = "Remove the shared LFS_WRITE_TOKEN once every pushing machine holds a token of its own; wrangler asks for confirmation. Writes are then authorized by the clients table alone."
+run = "wrangler secret delete LFS_WRITE_TOKEN"
+
+[tasks."client:add"]
+description = "Add one machine's write credential: draw a token into a private file of mode 600, write the token's hash to the clients table with wrangler d1 execute, and print the client id and never the token."
+usage = '''
+flag "--label <label>" help="What this machine is, for the row an operator reads before revoking a machine (for example \"work laptop\")"
+flag "--expires <timestamp>" help="ISO 8601 moment after which the token stops authorizing writes; omitted means never"
+flag "--file <path>" help="Credential file the token is written into (default: ~/.config/monochromatic-lfs/credentials)"
+flag "--dry-run" help="Print the statement and the paths, write nothing, and run no wrangler command"
+'''
+shell = "node --input-type=module-typescript -e"
+run = '''
+import { execFileSync } from 'node:child_process'
+import { chmod, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { homedir } from 'node:os'
+import { dirname, join } from 'node:path'
+import { clientIdFor, constantTimeEqual, generateClientToken, generateIdSuffix, hashClientToken, WRITE_SCOPE } from '{{config_root}}/src/client-tokens.ts'
+import { insertClientStatement } from '{{config_root}}/src/clients.ts'
+/** Host the Worker answers on, and the host its credential is stored for. */
+const HOST = 'monochromatic-lfs.aquaticat.workers.dev'
+/** D1 database the Worker binds as INDEX and the clients table lives in. */
+const DATABASE = 'monochromatic-lfs-index'
+/** Mode of the private credential file: its owner reads and writes it, nobody else reads it. */
+const PRIVATE_FILE_MODE = 0o600
+/** Mode of the directory holding that file. */
+const PRIVATE_DIRECTORY_MODE = 0o700
+/** Git environment for a command that could otherwise open a login prompt. */
+const NO_LOGIN_PROMPT = { GIT_ASKPASS: '', GIT_TERMINAL_PROMPT: '0' }
+/**
+ * Where a git credential call runs: beside the credential file, which is no repository.
+ * git-lfs asks the helper from any directory, and a wrapper that reads PWD rather than
+ * the working directory otherwise believes the call stands in the package folder.
+ */
+const credentialCallLocation = (directory) => ({ cwd: directory, env: { ...process.env, ...NO_LOGIN_PROMPT, PWD: directory } })
+/** Whole seconds, the precision every timestamp in the clients table carries. */
+const ISO_SECONDS = /\.\d+Z$/u
+/** The label an operator reads before revoking this machine. */
+const label = (process.env.usage_label ?? '').trim()
+if (label === '') {
+  throw new Error('client:add needs --label "<what this machine is>": the label is what an operator reads before revoking a machine')
+}
+/** Expiry as the operator gave it, or an empty string for a row that never expires. */
+const expiresInput = (process.env.usage_expires ?? '').trim()
+if (expiresInput !== '' && Number.isNaN(Date.parse(expiresInput))) {
+  throw new Error('--expires ' + JSON.stringify(expiresInput) + ' is not a date the Worker can read: give an ISO 8601 timestamp such as 2027-01-01T00:00:00Z, or leave the flag out')
+}
+/** Expiry in UTC seconds, or null for a row that never expires. */
+const expires = expiresInput === '' ? null : new Date(expiresInput).toISOString().replace(ISO_SECONDS, 'Z')
+/** Credential file the helper will read: the token's one copy on this machine. */
+const credentialFile = (process.env.usage_file ?? '').trim() || join(homedir(), '.config', 'monochromatic-lfs', 'credentials')
+/** Whether the operator asked to see the statement without writing anything. */
+const dryRun = (process.env.usage_dry_run ?? '').trim() === 'true'
+/** Id the Basic user name carries; drawn fresh so two machines never share a row. */
+const clientId = clientIdFor({ label, suffix: generateIdSuffix() })
+/** The token itself: 256 bits of platform randomness, printed nowhere. */
+const token = generateClientToken()
+/** What the row stores instead of the token. */
+const hash = await hashClientToken({ token })
+/** Moment the row is written. */
+const created = new Date().toISOString().replace(ISO_SECONDS, 'Z')
+/** The one statement, carrying the hash and never the token. */
+const statement = insertClientStatement({ row: { id: clientId, label, scope: WRITE_SCOPE, hash, created, expires } })
+if (dryRun) {
+  console.log(statement)
+  console.log('client id: ' + clientId)
+  console.log('label: ' + label)
+  console.log('expires: ' + (expires ?? 'never'))
+  console.log('credential file it would write: ' + credentialFile)
+  console.log('dry run: no row was written, no credential was stored, and the token was printed nowhere')
+  process.exit(0)
+}
+/** Git flags that make git credential use the store file and no other helper. */
+const helperArguments = ['-c', 'credential.helper=', '-c', 'credential.helper=store --file ' + credentialFile]
+/** Private directory for the statement file, so the hash never sits in a world-readable path. */
+const workDirectory = await mkdtemp(join(process.env.TMPDIR ?? '/tmp', 'lfs-client-add-'))
+/** The statement file wrangler reads; the statement is never an argument. */
+const statementFile = join(workDirectory, 'insert-client.sql')
+try {
+  await chmod(workDirectory, PRIVATE_DIRECTORY_MODE)
+  await writeFile(statementFile, statement + '\n', { mode: PRIVATE_FILE_MODE })
+  execFileSync('wrangler', ['d1', 'execute', DATABASE, '--remote', '--yes', '--file', statementFile], { stdio: 'inherit' })
+}
+catch (error) {
+  throw new Error('the clients row was not written, so nothing was stored and no token exists anywhere: ' + String(error), { cause: error })
+}
+finally {
+  await rm(statementFile, { force: true })
+  await rm(workDirectory, { recursive: true, force: true })
+}
+await mkdir(dirname(credentialFile), { recursive: true, mode: PRIVATE_DIRECTORY_MODE })
+execFileSync('git', [...helperArguments, 'credential', 'approve'], {
+  ...credentialCallLocation(dirname(credentialFile)),
+  input: 'protocol=https\nhost=' + HOST + '\nusername=' + clientId + '\npassword=' + token + '\n\n',
+  stdio: ['pipe', 'inherit', 'inherit'],
+})
+await chmod(credentialFile, PRIVATE_FILE_MODE)
+/** What the helper gives back for this host, which is what git-lfs will get. */
+const filled = execFileSync('git', [...helperArguments, 'credential', 'fill'], {
+  ...credentialCallLocation(dirname(credentialFile)),
+  input: 'protocol=https\nhost=' + HOST + '\n\n',
+  encoding: 'utf8',
+})
+/** Fields git credential answered with. */
+const fields = new Map(filled.split('\n').filter((line) => line.includes('=')).map((line) => [line.slice(0, line.indexOf('=')), line.slice(line.indexOf('=') + 1)]))
+if (!constantTimeEqual({ left: fields.get('username') ?? '', right: clientId }) || !constantTimeEqual({ left: fields.get('password') ?? '', right: token })) {
+  throw new Error('the credential file ' + credentialFile + ' did not read back the id and token just written: run git credential fill for ' + HOST + ' to see what it holds, and client:revoke --id ' + clientId + ' to withdraw this row')
+}
+console.log('client id: ' + clientId)
+console.log('label: ' + label)
+console.log('scope: ' + WRITE_SCOPE)
+console.log('created: ' + created)
+console.log('expires: ' + (expires ?? 'never'))
+console.log('row: written to ' + DATABASE + '.clients by wrangler d1 execute')
+console.log('credential file: ' + credentialFile + ' (mode 600, read back with git credential fill)')
+console.log('next: mise run //package/config/lfs-r2-worker:clone:credential-helper <the path of the clone this machine pushes from>')
+console.log('the token was printed nowhere: its only copy on this machine is the credential file')
+'''
+
+[tasks."client:revoke"]
+description = "Revoke one machine's write credential by client id: timestamp the clients row with wrangler d1 execute, so its token stops authorizing writes on the next request."
+usage = '''
+flag "--id <id>" help="Client id client:add printed"
+flag "--dry-run" help="Print the statement, write nothing, and run no wrangler command"
+'''
+shell = "node --input-type=module-typescript -e"
+run = '''
+import { execFileSync } from 'node:child_process'
+import { chmod, mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
+import { revokeClientStatement } from '{{config_root}}/src/clients.ts'
+/** D1 database the Worker binds as INDEX and the clients table lives in. */
+const DATABASE = 'monochromatic-lfs-index'
+/** Mode of the private statement file. */
+const PRIVATE_FILE_MODE = 0o600
+/** Mode of the private directory holding it. */
+const PRIVATE_DIRECTORY_MODE = 0o700
+/** Whole seconds, the precision every timestamp in the clients table carries. */
+const ISO_SECONDS = /\.\d+Z$/u
+/** Id of the machine whose row is revoked. */
+const id = (process.env.usage_id ?? '').trim()
+if (id === '') {
+  throw new Error('client:revoke needs --id <client id>: client:add printed it as "client id: ..."')
+}
+/** Whether the operator asked to see the statement without writing anything. */
+const dryRun = (process.env.usage_dry_run ?? '').trim() === 'true'
+/** Moment the row is revoked. */
+const revoked = new Date().toISOString().replace(ISO_SECONDS, 'Z')
+/** The one statement: it timestamps the row and deletes nothing. */
+const statement = revokeClientStatement({ id, revoked })
+if (dryRun) {
+  console.log(statement)
+  console.log('client id: ' + id)
+  console.log('revoked: ' + revoked)
+  console.log('dry run: no row was written')
+  process.exit(0)
+}
+/** Private directory for the statement file. */
+const workDirectory = await mkdtemp(join(process.env.TMPDIR ?? '/tmp', 'lfs-client-revoke-'))
+/** The statement file wrangler reads; the statement is never an argument. */
+const statementFile = join(workDirectory, 'revoke-client.sql')
+try {
+  await chmod(workDirectory, PRIVATE_DIRECTORY_MODE)
+  await writeFile(statementFile, statement + '\n', { mode: PRIVATE_FILE_MODE })
+  execFileSync('wrangler', ['d1', 'execute', DATABASE, '--remote', '--yes', '--file', statementFile], { stdio: 'inherit' })
+}
+finally {
+  await rm(statementFile, { force: true })
+  await rm(workDirectory, { recursive: true, force: true })
+}
+console.log('client id: ' + id)
+console.log('revoked: ' + revoked)
+console.log('row: updated in ' + DATABASE + '.clients by wrangler d1 execute')
+console.log('the token this client held authorizes nothing from its next request on; any copy of it in a credential file is inert and can be removed')
+'''
+
+[tasks."clone:credential-helper"]
+description = "Point one clone's own Git settings at this machine's private credential file, so git-lfs asks that helper and nothing global changes."
+usage = '''
+arg "<clone>" help="Path to the clone whose own settings get the helper; a subdirectory of a clone is accepted"
+flag "--file <path>" help="Credential file the helper reads (default: ~/.config/monochromatic-lfs/credentials)"
+'''
+shell = "node --input-type=module-typescript -e"
+run = '''
+import { execFileSync } from 'node:child_process'
+import { stat } from 'node:fs/promises'
+import { homedir } from 'node:os'
+import { join } from 'node:path'
+/** Host the Worker answers on, and the host the helper is scoped to. */
+const HOST = 'monochromatic-lfs.aquaticat.workers.dev'
+/** Path of the clone whose settings are written. */
+const clone = (process.env.usage_clone ?? '').trim()
+if (clone === '') {
+  throw new Error('clone:credential-helper needs the path of the clone whose settings it writes')
+}
+/** Credential file the helper reads: one copy of this machine's token. */
+const credentialFile = (process.env.usage_file ?? '').trim() || join(homedir(), '.config', 'monochromatic-lfs', 'credentials')
+/** Settings key a helper for the Worker host hangs on. */
+const key = 'credential.https://' + HOST + '.helper'
+/** Value naming the store file, with no token in it. */
+const value = 'store --file ' + credentialFile
+/** Git environment for a command that could otherwise open a login prompt. */
+const NO_LOGIN_PROMPT = { GIT_ASKPASS: '', GIT_TERMINAL_PROMPT: '0' }
+/** Top level of the clone, or a refusal when the path is no repository. */
+let top
+try {
+  top = execFileSync('git', ['-C', clone, 'rev-parse', '--show-toplevel'], { encoding: 'utf8', env: { ...process.env, ...NO_LOGIN_PROMPT }, stdio: ['ignore', 'pipe', 'pipe'] }).trim()
+}
+catch {
+  throw new Error(JSON.stringify(clone) + ' is not a Git repository (git -C ' + JSON.stringify(clone) + ' rev-parse --show-toplevel failed), so there are no own settings to add a helper to')
+}
+/** Value the clone already carries, or an empty string when it carries none. */
+let previous = ''
+try {
+  previous = execFileSync('git', ['-C', top, 'config', '--local', '--get', key], { encoding: 'utf8', env: { ...process.env, ...NO_LOGIN_PROMPT }, stdio: ['ignore', 'pipe', 'pipe'] }).trim()
+}
+catch {
+  previous = ''
+}
+if (previous !== value) {
+  execFileSync('git', ['-C', top, 'config', '--local', key, value], { env: { ...process.env, ...NO_LOGIN_PROMPT }, stdio: 'inherit' })
+}
+/** What the clone's own settings now hold. */
+const readBack = execFileSync('git', ['-C', top, 'config', '--local', '--get', key], { encoding: 'utf8', env: { ...process.env, ...NO_LOGIN_PROMPT } }).trim()
+/** Git directory whose config holds the setting, named so the reader can look. */
+const gitDirectory = execFileSync('git', ['-C', top, 'rev-parse', '--absolute-git-dir'], { encoding: 'utf8', env: { ...process.env, ...NO_LOGIN_PROMPT } }).trim()
+console.log((previous === value ? 'left as it was' : 'wrote') + ': ' + key + ' = ' + readBack)
+console.log('file: ' + join(gitDirectory, 'config') + ', this clone\'s own settings, shared by its worktrees; no global, system or worktree scope was touched')
+try {
+  await stat(credentialFile)
+}
+catch {
+  console.log('warning: ' + credentialFile + ' does not exist yet; run client:add on this machine, or git-lfs will find no credential for ' + HOST)
+}
+'''
 
 [tasks."check:markdown-urls"]
 description = "HEAD every Worker object URL embedded in repository Markdown and assert 200, an image content type, and a Content-Length equal to the LFS pointer size."
