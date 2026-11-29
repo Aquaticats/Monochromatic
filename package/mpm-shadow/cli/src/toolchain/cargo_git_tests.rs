@@ -256,3 +256,79 @@ fn a_tool_that_is_not_installed_and_whose_bin_resolves_nowhere_counts_as_failed(
         "the bin is named with the tool that is not installed, not as an unresolved link: {report:?}"
     );
 }
+
+/// What:
+/// A version's name that carries the marker and lost a declared program is replaced by the fresh build,
+/// so one install repairs what `list` reads as drift.
+/// Why:
+/// The publish asked the version's name for the marker alone,
+/// so a marked copy that lost a program made every install build the tool and throw the build away as
+/// already there, while `list` read drift for ever (the second-pass read of `0.2.7-alpha.23`, H1).
+/// The state is the one that read planted: a finished install, then its declared program deleted.
+#[test]
+fn a_marked_copy_that_lost_a_declared_program_is_replaced_by_the_fresh_build() {
+    let rig: Rig = one_tool_built_from_a_git_source();
+    rig.runner
+        .on("cargo install --git", a_build_that_finishes());
+    let first: SyncReport = sync_tools(&rig.context(), None);
+    assert_eq!(first.installed, vec!["cargo:fd-find".to_string()], "{first:?}");
+    let version_dir: PathBuf = the_versions_directory(&rig);
+    fs::remove_file(version_dir.join("bin").join("fd"))
+        .expect("delete the declared program the marker was written for");
+    assert_eq!(
+        observe_tool(&rig.context(), &rig.lock.tools[0]),
+        None,
+        "the marker without its program is what `list` reads as drift"
+    );
+    let repairing: SyncReport = sync_tools(&rig.context(), None);
+    assert_eq!(
+        build_lines(&rig.runner).len(),
+        2,
+        "the repairing install built the version again"
+    );
+    assert!(
+        version_dir.join("bin").join("fd").is_file(),
+        "the fresh build replaced the copy that lost its program instead of being dropped as already there"
+    );
+    assert_eq!(repairing.installed, vec!["cargo:fd-find".to_string()], "{repairing:?}");
+    assert!(repairing.failed.is_empty(), "{repairing:?}");
+    assert!(repairing.missing_bins.is_empty(), "{repairing:?}");
+    assert_eq!(
+        observe_tool(&rig.context(), &rig.lock.tools[0]),
+        Some("1.2.3".to_string()),
+        "one install repairs the state, and `list` reads the tool as installed"
+    );
+    assert!(
+        rig.scope.exposure_dir.join("fd").exists(),
+        "the exposure folder links the program the install put back"
+    );
+}
+
+/// What:
+/// Two installs in a row leave `list` reading the tool as installed.
+/// Why:
+/// The repairing install above must not be the only state that reads ok:
+/// the second sync of a finished version has to find it finished and build nothing,
+/// which is the positive control of "the question the publish asks is the question `list` asks".
+#[test]
+fn two_installs_in_a_row_leave_list_reading_ok() {
+    let rig: Rig = one_tool_built_from_a_git_source();
+    rig.runner
+        .on("cargo install --git", a_build_that_finishes());
+    let first: SyncReport = sync_tools(&rig.context(), None);
+    assert_eq!(first.installed, vec!["cargo:fd-find".to_string()], "{first:?}");
+    let second: SyncReport = sync_tools(&rig.context(), None);
+    assert_eq!(
+        build_lines(&rig.runner).len(),
+        1,
+        "the second install found the version finished and started no build"
+    );
+    assert_eq!(second.unchanged, vec!["cargo:fd-find".to_string()], "{second:?}");
+    assert!(second.failed.is_empty(), "{second:?}");
+    assert!(second.missing_bins.is_empty(), "{second:?}");
+    assert_eq!(
+        observe_tool(&rig.context(), &rig.lock.tools[0]),
+        Some("1.2.3".to_string()),
+        "two installs in a row leave `list` reading ok"
+    );
+}

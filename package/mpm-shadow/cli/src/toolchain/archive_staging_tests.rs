@@ -272,7 +272,7 @@ fn the_installer_a_control_kills_between_the_two_renames() {
         kill_between_the_two_renames: true,
         ..Plant::default()
     });
-    publish_staged(&staging, &version_dir, BIN)
+    publish_staged(&staging, &version_dir, &[BIN.to_string()])
         .expect("the publish of a file system that cannot exchange the two names ends in the kill");
     clear_the_plant();
     panic!(
@@ -476,7 +476,7 @@ fn a_copy_that_is_there_is_replaced_in_one_exchange_that_no_kill_can_interrupt()
         kill_between_the_two_renames: true,
         ..Plant::default()
     });
-    let published = publish_staged(&staging, &version_dir, BIN);
+    let published = publish_staged(&staging, &version_dir, &[BIN.to_string()]);
     clear_the_plant();
     assert!(
         published.is_ok(),
@@ -507,7 +507,7 @@ fn where_the_file_system_cannot_exchange_the_two_names_the_copy_is_still_replace
         kill_between_the_two_renames: false,
         ..Plant::default()
     });
-    let published = publish_staged(&staging, &version_dir, BIN);
+    let published = publish_staged(&staging, &version_dir, &[BIN.to_string()]);
     clear_the_plant();
     assert!(published.is_ok(), "{published:?}");
     assert!(is_finished(&version_dir, BIN));
@@ -530,7 +530,7 @@ fn a_finished_copy_another_run_installed_is_kept_and_the_staged_one_is_discarded
     fs::create_dir_all(&staging).expect("make the staging directory");
     fs::write(staging.join("the other run's copy"), "x").expect("write");
 
-    publish_staged(&staging, &version_dir, BIN).expect("the finished copy is kept");
+    publish_staged(&staging, &version_dir, &[BIN.to_string()]).expect("the finished copy is kept");
     assert!(
         !version_dir.join("the other run's copy").exists(),
         "the copy that was there is the one that stays"
@@ -547,7 +547,7 @@ fn a_staged_copy_that_is_gone_leaves_the_copy_that_was_there_untouched() {
     write_executable(&version_dir.join("release-folder").join(BIN));
     let missing: PathBuf = staging_dir_of(&version_dir);
 
-    let published = publish_staged(&missing, &version_dir, BIN).expect_err("nothing to publish");
+    let published = publish_staged(&missing, &version_dir, &[BIN.to_string()]).expect_err("nothing to publish");
     assert!(
         published
             .message
@@ -1988,7 +1988,7 @@ fn the_installer_whose_exchange_a_policy_refuses() {
         answer_the_exchange_with: Some(refusal.parse().expect("an operating system error number")),
         ..Plant::default()
     });
-    publish_staged(&staging, &version_dir, BIN).expect("the two renames publish the copy");
+    publish_staged(&staging, &version_dir, &[BIN.to_string()]).expect("the two renames publish the copy");
     clear_the_plant();
 }
 

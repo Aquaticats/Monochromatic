@@ -149,9 +149,11 @@ pub fn no_install_from_this_build(
 /// Gives the version's name the build that finished in `staging`,
 /// writing the completion marker last.
 /// Why:
-/// The marker is what makes the version's name a finished build rather than a directory some process may still be writing,
-/// and the publish is the archive route's own,
-/// so a copy another install published in the instant between is kept and this one is dropped.
+/// The marker is what makes the version's name a finished build rather than a directory some process may still be writing.
+/// The publish is the archive route's own,
+/// with every program the plan declares as the question it asks of a copy already at the version's name,
+/// so a copy another install published in the instant between is kept and this one is dropped,
+/// while a copy that lost a declared program is replaced instead of making every later run throw its build away.
 /// A publish that fails keeps the finished build under the hidden name this run holds it at,
 /// and the failure ends with what a later install does with it.
 ///
@@ -166,14 +168,16 @@ pub fn publish_the_finished_build(
 ) -> Result<(), ToolchainError> {
     write_completion_marker_without_a_digest(staging, &tool.declaration.id, &tool.version)?;
     // What: the archive route's publish,
-    //  which keeps a finished copy another install put at the version's name and drops this one.
-    // Why: two installs of one version at once must leave the version finished once, not once each.
+    //  which keeps a copy another install put at the version's name only when it holds every declared program,
+    //  and drops this one then.
+    // Why: the question `list` asks of the version's name and the question the publish asks of it must be the same,
+    //  or a marked copy that lost a program reads drift while every install throws its fresh build away.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // publishStaged(staging, versionDirectory, '');
+    // publishStaged(staging, versionDirectory, tool.bins);
     // ```
-    if let Err(error) = publish_staged(staging, version_dir, "") {
+    if let Err(error) = publish_staged(staging, version_dir, &tool.declaration.bins) {
         return Err(ToolchainError::failure(format!(
             "{}. {WHAT_A_LATER_INSTALL_DOES_WITH_A_FINISHED_BUILD}",
             error.message

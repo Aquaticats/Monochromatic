@@ -439,9 +439,14 @@ fn install_archive_files(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // publishStaged(staging, installDir, requiredProgram(tool) ?? '');
+    // const required: string[] = requiredProgram(tool) === undefined ? [] : [requiredProgram(tool)];
+    // publishStaged(staging, installDir, required);
     // ```
-    if let Err(error) = publish_staged(&staging, &install_dir, required_program(tool).unwrap_or(""))
+    let required: Vec<String> = match required_program(tool) {
+        Some(program) => vec![program.to_string()],
+        None => Vec::new(),
+    };
+    if let Err(error) = publish_staged(&staging, &install_dir, &required)
     {
         // What: the failure's own words, followed by what a later install does with the finished copy they name.
         // Why: no install of this tool follows such a failure in this run, so a person reading it has only that later

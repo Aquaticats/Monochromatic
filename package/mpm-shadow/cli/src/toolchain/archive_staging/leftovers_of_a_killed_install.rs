@@ -585,9 +585,10 @@ pub(crate) fn recover_leftovers(
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // outcome.finishedCopy = match publishStaged(claimed.claim, versionDir, firstBin) { ... };
+            // outcome.finishedCopy = match publishStaged(claimed.claim, versionDir, [firstBin]) { ... };
             // ```
-            outcome.finished_copy = match publish_staged(&claimed.claim, version_dir, first_bin)
+            let programs: Vec<String> = vec![first_bin.to_string()];
+            outcome.finished_copy = match publish_staged(&claimed.claim, version_dir, &programs)
                 .map_err(ARecoveryThatFailed::the_publish_kept_its_copy)?
             {
                 Published::Here => FinishedCopy::PublishedHere {

@@ -485,7 +485,7 @@ fn publishing_keeps_a_marked_copy_only_while_its_program_is_still_there() {
 
         // Marker and program: finished, so the copy is kept and the staged one is discarded.
         let discarded = stage("the staged copy");
-        publish_staged(&discarded, &final_dir, BIN).expect("kept");
+        publish_staged(&discarded, &final_dir, &[BIN.to_string()]).expect("kept");
         assert_eq!(
             fs::read_to_string(&program).expect("read"),
             "the copy that was there",
@@ -496,7 +496,7 @@ fn publishing_keeps_a_marked_copy_only_while_its_program_is_still_there() {
         // Marker but no usable program: not finished, so the staged copy replaces it.
         break_program(&program, how);
         let staging = stage("the staged copy");
-        publish_staged(&staging, &final_dir, BIN).expect("replaced");
+        publish_staged(&staging, &final_dir, &[BIN.to_string()]).expect("replaced");
         assert_eq!(
             fs::read_to_string(&program).expect("read"),
             "the staged copy",

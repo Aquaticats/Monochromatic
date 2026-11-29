@@ -152,6 +152,38 @@ pub fn is_finished(
     return first_bin.is_empty() || find_bin_under(version_dir, first_bin).is_some();
 }
 
+/// What:
+/// Whether the copy at a version's name is one a publish may keep:
+/// it carries the completion marker,
+/// and every one of `programs` is still found in it.
+/// An empty slice asks for the marker alone,
+/// which is what a route that names no program has to ask.
+/// Why:
+/// The publish that gives a version its name needs this question about the copy standing there,
+/// and a marker alone is not enough for a route that declares programs:
+/// a person who deleted or made non-executable a declared program would otherwise see every later
+/// install discard the fresh build and report success while `list` read drift for ever
+/// (`archive_staging` names the failure, and the Git route passes every declared program).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function isFinishedHolding(versionDir: string, programs: string[]): boolean
+/// ```
+pub fn is_finished_holding(
+    version_dir: &Path,
+    programs: &[String],
+) -> bool {
+    if !has_complete_marker(version_dir) {
+        return false;
+    }
+    for program in programs {
+        if find_bin_under(version_dir, program).is_none() {
+            return false;
+        }
+    }
+    return true;
+}
+
 /// Orders two version names newest first.
 fn newest_first<T: AsRef<str>>(
     left: &T,
