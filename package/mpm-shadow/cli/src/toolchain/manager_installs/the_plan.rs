@@ -107,6 +107,7 @@ use super::the_sentences::{
     the_lean_retires_it_sentence,
     the_lock_declares_the_row_sentence,
     the_lock_names_it_sentence,
+    the_record_waits_for_install_sentence,
     the_replacement_needs_install_sentence,
     the_row_moved_sentence,
     the_unasked_sentence,
@@ -395,6 +396,17 @@ pub fn plan_the_retirement(
                     continue;
                 }
                 let brought: Entry = the_entry_brought_to(entry, row);
+                if failed_ids.is_none() {
+                    // What: `prune --managers` installs nothing, so it cannot say the version the row now names is
+                    //  on the machine; the record keeps naming what the manager holds.
+                    // Why: a record renewed to a version nothing installed would name an install that is not there.
+                    if brought != *entry {
+                        plan.left
+                            .push(the_record_waits_for_install_sentence(entry, &brought));
+                    }
+                    installs.insert(id.clone(), entry.clone());
+                    continue;
+                }
                 if brought != *entry {
                     plan.left.push(the_row_moved_sentence(entry, &brought));
                 }

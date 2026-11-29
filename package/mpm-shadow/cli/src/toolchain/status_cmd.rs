@@ -254,9 +254,9 @@ fn with_the_leftovers(
     // const body = text.slice(0, text.lastIndexOf('\n', text.length - 2) + 1);
     // ```
     let trimmed: &str = text.trim_end_matches('\n');
-    let body: &str = match trimmed.rfind('\n') {
-        Some(at) => &trimmed[..at + 1],
-        None => "",
+    let (body, summary): (&str, &str) = match trimmed.rfind('\n') {
+        Some(at) => (&trimmed[..at + 1], &trimmed[at + 1..]),
+        None => ("", trimmed),
     };
     let mut rebuilt: String = String::new();
     rebuilt.push_str(body);
@@ -299,6 +299,19 @@ fn with_the_leftovers(
             "{} that a manager placed and no record names",
             counted(unrecorded.len(), "program", "programs")
         ));
+    }
+    // What: the report's own summary when nothing counted is still installed.
+    // Why: a line about an install this tool leaves is not a count,
+    //  and a summary speaking of "still installed beside the drifted tools" would be about nothing.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (clauses.length === 0) { rebuilt += `${summary}\n`; return rebuilt; }
+    // ```
+    if clauses.is_empty() {
+        rebuilt.push_str(summary);
+        rebuilt.push('\n');
+        return rebuilt;
     }
     let are: &str = if preview.removals.len() + unrecorded.len() == 1 {
         "is"

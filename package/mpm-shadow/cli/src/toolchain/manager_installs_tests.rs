@@ -2095,3 +2095,35 @@ fn a_program_in_uvs_link_folder_is_not_called_one_uv_placed() {
         sentences[0]
     );
 }
+
+#[test]
+fn prune_names_the_version_a_row_asks_for_without_renewing_the_record() {
+    // `prune --managers` installs nothing, so its record keeps the version the manager holds and says so.
+    let rig = Rig::new();
+    rig.install_binary("pnpm", "pnpm");
+    let entry = an_entry(&rig, "npm:wrangler", Route::MpmPnpm, Manager::Pnpm, "wrangler", "1.2.3", &["wrangler"]);
+    plant_a_record(&rig, std::slice::from_ref(&entry));
+    let mut tool = rig.tool("npm:wrangler");
+    tool.version = "2.0.0".to_string();
+    let context: Context = Context {
+        scope: &rig.scope,
+        env: &rig.env,
+        runner: &rig.runner,
+        http: &rig.http,
+        host: &Host::current(),
+        tools: std::slice::from_ref(&tool),
+    };
+    let retirement = retire_with(&context, false, None, &[]).expect("a plan");
+    assert!(
+        retirement.left.iter().any(|line| {
+            return line.contains("which now names 2.0.0") && line.contains("renews this record");
+        }),
+        "{:?}",
+        retirement.left
+    );
+    assert_eq!(
+        installs_on_disk(&rig)["npm:wrangler"].version,
+        "1.2.3",
+        "the record still names the version the manager holds"
+    );
+}

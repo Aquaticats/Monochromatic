@@ -135,6 +135,32 @@ pub fn the_replaced_removal_sentence(
 }
 
 /// What:
+/// The line for a recorded install whose row now names another version,
+/// in a run that installs nothing.
+/// Why:
+/// `prune --managers` cannot know that the new version is on the machine,
+/// so it leaves the record naming the version the manager holds,
+/// and the sentence says which version the row asks for now and that `install` renews it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theRecordWaitsForInstallSentence(entry: Entry, after: Entry): string
+/// ```
+pub(super) fn the_record_waits_for_install_sentence(
+    entry: &Entry,
+    after: &Entry,
+) -> String {
+    return format!(
+        "left the {} {} alone: the lock still declares the row {}, which now names {}, and only an `install` that \
+         makes that install renews this record",
+        entry.manager.what(),
+        the_name_and_version(entry),
+        entry.id,
+        after.version
+    );
+}
+
+/// What:
 /// The line for an install a row still declares but has replaced,
 /// which this run may not remove.
 /// Why:

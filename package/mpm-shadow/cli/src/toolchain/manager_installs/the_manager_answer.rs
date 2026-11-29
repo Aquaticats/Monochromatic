@@ -178,6 +178,31 @@ fn the_failed_question(
 }
 
 /// What:
+/// The warning a listing printed on standard error,
+/// or `None` when it printed none.
+/// Why:
+/// uv and the `bin` CLI put diagnostics on standard error and their ordinary answers on standard output,
+/// and a program that exits 0 while saying it skipped something has not answered about everything it holds;
+/// a line that is not a warning is no such sign.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theWarningIn(stderr: string): string | undefined {
+///   const line = stderr.split('\n').find((row) => row.trim().toLowerCase().startsWith('warning:'));
+///   return line?.trim();
+/// }
+/// ```
+fn the_warning_in(stderr: &str) -> Option<String> {
+    for row in stderr.split('\n') {
+        let trimmed: &str = row.trim();
+        if trimmed.to_lowercase().starts_with("warning:") {
+            return Some(trimmed.to_string());
+        }
+    }
+    return None;
+}
+
+/// What:
 /// The answer `rustup toolchain list` gave:
 /// whether the entry's channel is one of the toolchains it holds.
 /// Why:
@@ -269,14 +294,16 @@ fn the_answer_from(
         // What: a uv listing that exits 0, warns on stderr and prints no row for the tool.
         // Why: `uv tool list` skips a tool whose environment or receipt is broken and says so on stderr
         //  (`crates/uv-tool-commands/src/list.rs`), so a missing row after a warning is not proof the tool is gone.
+        //  Only a warning counts: a listing that prints something else there is no sign of a missing row.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // if (outcome.stderr.trim() !== '') return { kind: 'cannot-ask', why: outcome.stderr.trim() };
+        // const warning = theWarningIn(outcome.stderr);
+        // if (warning) return { kind: 'cannot-ask', why: warning };
         // ```
-        if !outcome.stderr.trim().is_empty() {
+        if let Some(warning) = the_warning_in(&outcome.stderr) {
             return ManagerAnswer::CannotAsk {
-                why: outcome.stderr.trim().to_string(),
+                why: warning,
             };
         }
     }
@@ -298,9 +325,9 @@ fn the_answer_from(
                 };
             }
         }
-        if !outcome.stderr.trim().is_empty() {
+        if let Some(warning) = the_warning_in(&outcome.stderr) {
             return ManagerAnswer::CannotAsk {
-                why: outcome.stderr.trim().to_string(),
+                why: warning,
             };
         }
         return ManagerAnswer::Absent;
