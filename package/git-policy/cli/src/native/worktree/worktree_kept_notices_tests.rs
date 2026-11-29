@@ -58,7 +58,8 @@ const A_LOCK_KEEPS_IT: &str = "it is locked, and a lock is a promise to keep it"
 
 /// The reason that says something the one above does not,
 /// copied from the refusal the source gives for a worktree nothing proves this program made
-/// (`worktree_remove_hand_over_service_removal.rs`, the `added_by_the_wrapper` refusal).
+/// (`worktree_remove_hand_over_service_removal.rs`,
+/// the `added_by_the_wrapper` refusal).
 const NOTHING_PROVES_THIS_PROGRAM_MADE_IT: &str =
     "nothing records that this program made it, so the files Git ignores in it may be yours";
 
