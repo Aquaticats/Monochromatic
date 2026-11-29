@@ -3368,3 +3368,63 @@ and the enforced profiles among them are `git` and `gh`.
 A profile that reaches Git by a wider rule was not looked for,
 so a program confined by another profile may still be refused the link;
 the audit log will say.
+
+## Batch of 2026-11-28T22:56:22-05:00: a `du` started by root may read a folder whatever its mode
+
+### What was refused, and what it cost
+
+The profile `du` (`/etc/apparmor.d/du`) lets the program read every path and grants no capability.
+A `du` started by root therefore cannot enter a folder whose mode lets only its owner in:
+the kernel asks for `dac_read_search`,
+the profile refuses it,
+and `du` prints "cannot read directory ...:
+Permission denied" on standard error and counts the folder as 0.
+The audit log named it:
+
+```text
+apparmor="DENIED" operation="capable" class="cap" profile="du" comm="du" capability=2  capname="dac_read_search"
+apparmor="DENIED" operation="capable" class="cap" profile="du" comm="du" capability=1  capname="dac_override"
+```
+
+The cost was a wrong fact given to the owner.
+On 2026-11-28 a `sudo du` over the old drive's live home answered 6 GiB,
+because the user's folder there has mode `0700`,
+and the session concluded that the old home's 1.3 TiB existed only inside its snapshots.
+The copy of that drive counted 9,515,576 regular files in the same tree.
+The same refusal made the copy's own closing size line read 6 GiB for home and 47 GiB for var.
+Each of those commands sent standard error to `/dev/null`,
+so the one line that said why was never read.
+
+### What was applied
+
+Written to `/etc/apparmor.d/local/du`,
+which did not exist,
+and the one profile reloaded with `apparmor_parser --replace /etc/apparmor.d/du` at 2026-11-28T22:48:43-05:00:
+
+```text
+# /etc/apparmor.d/local/du
+capability dac_read_search,
+```
+
+What it switches on:
+a `du` started by root passes the read and search checks of a file's mode,
+which is what a root `du` does on a machine without this profile.
+It grants no write:
+`dac_override`,
+which the log also named and which would pass write checks too,
+is not granted.
+The profile already reads every path (`/** r`),
+so no path is added.
+
+### Proof
+
+The audit log holds 4 denials of `du` before the reload and 0 after it.
+The same measurement,
+read-only and as root,
+answered 0 for the copy's `home/user` before the reload and 1304 GiB after it,
+and 50 GiB for var where the copy's closing line had read 47.
+
+### What it leaves
+
+A size command whose standard error is thrown away hides this class of refusal for any program a profile confines.
+The session's size measurements keep standard error from now on.
