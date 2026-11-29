@@ -1520,7 +1520,7 @@ Six mechanisms
   A tree that went between the listing and the judgement is kept as one that was gone before it was judged,
   rather than read as idle since the epoch
   (Low C of the same read).
-  What the account's twenty-four-hour cleanup of the build folder leaves is named under "What the twenty-four-hour cleanup of the build folder changes".
+  What a twenty-four-hour cleanup of the build folder would leave is named under "What a twenty-four-hour cleanup of the build folder would change".
 - D,
   retention of verification run records under `target/verification`:
   records (`RECORD_PREFIXES` in `src/lean_run_records.rs` names every program of this repository that writes one,
@@ -1660,13 +1660,19 @@ and `profile directories with a running or queued build` is always zero there be
 It records no position for the next run to continue from,
 which is why its last line never offers one.
 
-### What the twenty-four-hour cleanup of the build folder changes
+### What a twenty-four-hour cleanup of the build folder would change
 
-The account's daily cleanup deletes every file under `~/.cargo/build` that was not rewritten in twenty-four hours,
-from 2026-11-29T18:31:45-05:00
+**No cleanup deletes files by age in this folder today.**
+The account's 24-hour rule was written and then suspended before it ever ran,
+at 2026-11-28T20:11:29-05:00
 (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
-"The 24-hour cleanup of cargo's build folder is allowed its lock").
-It deletes files inside trees that are in use as much as inside abandoned ones,
+"The 24-hour rule is suspended,
+and age-based removal is to be proposed inside the cleanup tool"),
+and the page that proposes what replaces it is
+`doc/planning/cargo-shadow-cleanup-removes-a-build-unit-whole-by-age.md`.
+Every passage below describes what `lean` does with what a rule of that kind leaves in the folder,
+and it holds from the first run of such a rule.
+A rule of that kind deletes files inside trees that are in use as much as inside abandoned ones,
 and the dataset keeps no access times,
 so a tree that is read every day and rewritten never is deleted too.
 Which kinds of tree `lean run` removes is unchanged:
@@ -1714,7 +1720,7 @@ and this section says what it does with what the rule leaves.
   (state `s7`,
   Low C of that read).
 
-- A dry run made before 2026-11-29T18:31:45-05:00 and one made after it are not comparable:
+- A dry run made before the first run of such a rule and one made after it are not comparable:
   the trees,
   their records and their ages are different,
   so a change of the count between two such runs is the rule's and not a change of this tool's
