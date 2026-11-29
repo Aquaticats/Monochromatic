@@ -14,6 +14,8 @@ use crate::diagnostic::{
     Diagnostic,
     Severity,
 };
+/// Import the original host's position index, which one snapshot builds at most once.
+use crate::processors_spans::HostPositions;
 /// What:
 ///  Arc shares immutable owned records,
 ///  unlike Rc (single-thread only) or Box (one owner).
@@ -25,6 +27,8 @@ use crate::diagnostic::{
 /// // Immutable objects can share the same parent reference.
 /// ```
 use std::sync::Arc;
+/// Import the cell that holds a value built on the first question about it.
+use std::sync::OnceLock;
 
 /// Language determines parsing and the original host's column convention.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -146,6 +150,9 @@ pub(crate) struct Mapping {
     pub guard: Guard,
     /// Position for empty snippets or extraction failures.
     pub anchor: usize,
+    /// The original host's line and column index,
+    ///  built at most once for this snapshot and shared by every finding projected through it.
+    pub positions: OnceLock<Arc<HostPositions>>,
 }
 
 /// Shared original-host operations for every immutable map layer.
@@ -165,6 +172,24 @@ impl Mapping {
             current = parent;
         }
         return current;
+    }
+
+    /// What:
+    ///  The original host's line and column index,
+    ///  parsed on the first question and shared by every later one.
+    /// Why:
+    ///  A Rust host is parsed once for the whole file and not once for each label of each finding,
+    ///  which is what a Rust doc comment holding a finding for every line otherwise costs.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// function positions(): HostPositions;
+    /// ```
+    pub(crate) fn positions(&self) -> &HostPositions {
+        let root: &Mapping = self.root();
+        return root
+            .positions
+            .get_or_init(|| return Arc::new(HostPositions::new(root)));
     }
 
     /// Carry an unsupported operation to its original host anchor.

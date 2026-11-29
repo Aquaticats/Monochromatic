@@ -18,6 +18,10 @@ use crate::markdown_block_start::starts_block_construct;
 /// Import the rule's own break-point ending test,
 ///  so a fragment the rule wants to end a line stays where it is.
 use crate::markdown_break_points::ends_at_break_point;
+/// Import the paragraph's folded inline nodes, which answer the break-point question once per paragraph.
+use crate::markdown_paragraph_prose::ParagraphProse;
+/// Import the column the host shows before a line's words, which a joined line is measured with.
+use crate::markdown_prose_context::line_column;
 /// Import the paragraph line-ending lookup every fragment starts from.
 use crate::markdown_prose_context::line_ending;
 /// Import the parsed document that answers where the rule's own break lands.
@@ -110,11 +114,11 @@ fn holds_own_break(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function fragmentJoins(context: MarkdownSource, paragraph: number, paragraphEnd: number, fragments: number[], indentWidth: number): (FragmentJoin | undefined)[] {
+/// function fragmentJoins(context: MarkdownSource, prose: ParagraphProse, paragraph: number, paragraphEnd: number, fragments: number[]): (FragmentJoin | undefined)[] {
 ///   const answers = [];
 ///   const given = new Set();
 ///   for (const fragment of fragments) {
-///     const join = fragmentJoin(context, paragraph, paragraphEnd, fragment, indentWidth);
+///     const join = fragmentJoin(context, prose, paragraph, paragraphEnd, fragment);
 ///     if (join === undefined || given.has(`${join.start}:${join.end}`)) { answers.push(undefined); continue; }
 ///     given.add(`${join.start}:${join.end}`);
 ///     answers.push(join);
@@ -124,17 +128,17 @@ fn holds_own_break(
 /// ```
 pub(crate) fn fragment_joins(
     context: &MarkdownSource,
+    prose: &mut ParagraphProse,
     paragraph: u32,
     paragraph_end: usize,
     fragments: &[usize],
-    indent_width: usize,
 ) -> Vec<Option<FragmentJoin>> {
     let mut answers: Vec<Option<FragmentJoin>> = Vec::<Option<FragmentJoin>>::new();
     // One half-open byte range per answer given, so two fragments cannot claim the same line ending.
     let mut given: BTreeSet<(usize, usize)> = BTreeSet::<(usize, usize)>::new();
     for fragment in fragments {
         let answer: Option<FragmentJoin> =
-            fragment_join(context, paragraph, paragraph_end, *fragment, indent_width);
+            fragment_join(context, prose, paragraph, paragraph_end, *fragment);
         // A declined answer, or a range another fragment already claimed, gives this break no join.
         let Some(join) = answer else {
             answers.push(None);
@@ -190,14 +194,14 @@ pub(crate) struct GuardedJoin {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function joinOfferedByGuards(context, paragraph, paragraphEnd, fragment, indentWidth): GuardedJoin | undefined;
+/// function joinOfferedByGuards(context, prose, paragraph, paragraphEnd, fragment): GuardedJoin | undefined;
 /// ```
 pub(crate) fn join_offered_by_guards(
     context: &MarkdownSource,
+    prose: &mut ParagraphProse,
     paragraph: u32,
     paragraph_end: usize,
     fragment: usize,
-    indent_width: usize,
 ) -> Option<GuardedJoin> {
     let source: &str = context.source.as_str();
     if fragment >= paragraph_end {
@@ -221,7 +225,7 @@ pub(crate) fn join_offered_by_guards(
     //  A lexical answer here was measured wrong on this tree: 290 of the lines whose last character is
     //  a break point sit inside a code span, where no text node holds that character and the rule
     //  breaks nothing, so the tree is asked even where the character looks decisive.
-    if ends_at_break_point(context, paragraph, text_from, text_to) {
+    if ends_at_break_point(context, prose, text_from, text_to) {
         return None;
     }
     let next: usize = ending + ending_length;
@@ -244,9 +248,10 @@ pub(crate) fn join_offered_by_guards(
         None => paragraph_end,
     };
     let following: &str = source[text_start..following_end].trim_end_matches([' ', '\t']);
-    // The host counts the widest characters it writes before the lines of this source, so a Rust doc comment's marker and indent are part of the width.
+    // The joined line keeps the line the fragment stands on, so it begins where that line's words begin:
+    //  the host prefix is a doc comment's marker and the line's own indent is its own.
     let width: usize = context.host_prefix_chars
-        + indent_width
+        + line_column(context, paragraph, text_from)
         + text.chars().count()
         + 1
         + following.chars().count();
@@ -272,17 +277,17 @@ pub(crate) fn join_offered_by_guards(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function fragmentJoin(context, paragraph, paragraphEnd, fragment, indentWidth): FragmentJoin | undefined;
+/// function fragmentJoin(context, prose, paragraph, paragraphEnd, fragment): FragmentJoin | undefined;
 /// ```
 fn fragment_join(
     context: &MarkdownSource,
+    prose: &mut ParagraphProse,
     paragraph: u32,
     paragraph_end: usize,
     fragment: usize,
-    indent_width: usize,
 ) -> Option<FragmentJoin> {
     let guarded: GuardedJoin =
-        join_offered_by_guards(context, paragraph, paragraph_end, fragment, indent_width)?;
+        join_offered_by_guards(context, prose, paragraph, paragraph_end, fragment)?;
     if guarded.words > FRAGMENT_WORDS {
         return None;
     }

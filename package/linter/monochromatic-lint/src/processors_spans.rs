@@ -9,6 +9,9 @@
 //! // Intersect an authored span at each layer, then resolve the physical host's positions.
 //! ```
 
+/// Count the one index a host file's projection builds, which only a test build carries.
+#[cfg(test)]
+use crate::counted_work;
 /// Import common source coordinates and processor models.
 use crate::diagnostic::Span;
 /// Use the established Markdown UTF-16 position convention.
@@ -19,7 +22,7 @@ use crate::processors_model::{
     ProcessorLanguage,
 };
 /// Resolve Rust host positions using its existing byte-column convention.
-use crate::rust_source::RustSource;
+use crate::rust_source::RustLineIndex;
 
 /// Map one range to its authored intersection in the direct parent.
 pub(crate) fn direct(
@@ -92,18 +95,86 @@ pub(crate) fn anchor(mapping: &Mapping) -> usize {
     return mapping.anchor.min(mapping.text.len());
 }
 
+/// What:
+///  The original host's own line and column index,
+///  built once for a host file and reused for every label of every finding in it.
+/// Why:
+///  Answering one label's line and column walked the host's bytes,
+///  and answered a Rust host by parsing it,
+///  so a projection that did that for each label cost a file's findings times its size
+///  (`AGENTS.md` rule RG2 asks for one linear pass over unbounded input).
+///  A Rust doc comment now holds a finding for every line,
+///  which is what made that square matter.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type HostPositions = { of: { rust: RustLineIndex } | { markdown: MarkdownPositions } };
+/// ```
+pub(crate) enum HostPositions {
+    /// A Rust host's lines, whose column unit is a byte.
+    Rust(RustLineIndex),
+    /// A Markdown host's lines, whose column unit is a UTF-16 unit.
+    Markdown(MarkdownPositions),
+}
+
+/// Render only the kind of index, because the bytes it holds are already in the snapshot beside it.
+impl std::fmt::Debug for HostPositions {
+    /// Name the host language the index was built for.
+    fn fmt(
+        &self,
+        formatter: &mut std::fmt::Formatter<'_>,
+    ) -> std::fmt::Result {
+        return match self {
+            HostPositions::Rust(_) => write!(formatter, "HostPositions::Rust"),
+            HostPositions::Markdown(_) => write!(formatter, "HostPositions::Markdown"),
+        };
+    }
+}
+
+impl HostPositions {
+    /// What:
+    ///  Build the one index the host file's language asks for.
+    /// Why:
+    ///  Every layer of a projection resolves against the same original bytes,
+    ///  so the index is the root's and never a layer's.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// function build(root: Mapping): HostPositions;
+    /// ```
+    pub(crate) fn new(root: &Mapping) -> HostPositions {
+        #[cfg(test)]
+        counted_work::note_host_index(root.text.len());
+        if root.language == ProcessorLanguage::Rust {
+            return HostPositions::Rust(RustLineIndex::new(root.text.as_str()));
+        }
+        return HostPositions::Markdown(MarkdownPositions::new(root.text.as_str()));
+    }
+
+    /// Resolve one original-host byte range into its own line and column units.
+    pub(crate) fn span(
+        &self,
+        source: &str,
+        start: usize,
+        length: usize,
+    ) -> Span {
+        return match self {
+            HostPositions::Rust(index) => {
+                let mut span: Span = index.span(source, start, length);
+                // A mapped range remains exact even when it crosses multiple original physical lines.
+                span.length = length;
+                span
+            }
+            HostPositions::Markdown(positions) => positions.span(start, length),
+        };
+    }
+}
+
 /// Resolve line and column units from the original host's language.
 pub(crate) fn host_span(
     root: &Mapping,
     start: usize,
     length: usize,
 ) -> Span {
-    if root.language == ProcessorLanguage::Rust {
-        let parsed: RustSource = RustSource::new(root.filename.clone(), root.text.clone());
-        let mut span: Span = parsed.span(start, length);
-        // A mapped range remains exact even when it crosses multiple original physical lines.
-        span.length = length;
-        return span;
-    }
-    return MarkdownPositions::new(root.text.as_str()).span(start, length);
+    return root.positions().span(root.text.as_str(), start, length);
 }

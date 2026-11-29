@@ -31,6 +31,10 @@ use crate::markdown_fragment_joins::JOINED_LINE_LIMIT;
 /// Import the native parse the rule reads.
 use crate::markdown_source::MarkdownSource;
 
+/// The sentence the message ends with,
+///  which says what a join leaves standing and that no fix ships yet.
+const MESSAGE_TAIL: &str = ". A dash at the break stays in the joined line, and joining these two lines can leave a later break of the paragraph too long to join. This rule has no fix yet.";
+
 /// What:
 ///  Run the rule over one Markdown fixture the way a document reaches it.
 /// Why:
@@ -63,10 +67,10 @@ fn quoted_lines(finding: &Diagnostic) -> (String, String) {
     let quoted: &str = finding
         .message
         .strip_prefix(
-            "A line break stands at no semantic boundary, and joining the two lines repairs it: \"",
+            "A line break stands at no semantic boundary, and joining the two lines repairs this break: \"",
         )
         .expect("the message opens with the break")
-        .strip_suffix(". This rule has no fix yet.")
+        .strip_suffix(MESSAGE_TAIL)
         .expect("the message ends with the missing fix")
         .strip_suffix('"')
         .expect("the second line is quoted");
@@ -144,6 +148,30 @@ fn a_break_before_a_code_span_is_reported() {
     );
 }
 
+/// A break whose next line opens a span is reported whatever word stands inside the span,
+///  because the survey classes such a line `inline-span` before it compares the first word,
+///  and the record's answer reports that kind.
+/// The four shapes are the second-pass read's fixture `permit.md`.
+#[test]
+fn a_break_before_a_span_around_a_listed_word_is_reported() {
+    for next in [
+        "`and` something follows",
+        "`for` loops are used",
+        "*which* follows",
+        "**or** follows",
+    ] {
+        let source: String = format!("Tag words here\n{next}\n");
+        let reported: Vec<Diagnostic> = findings(source.as_str());
+        assert_eq!(reported.len(), 1, "{next}");
+        assert_eq!(quoted_lines(&reported[0]).1, String::from(next));
+    }
+    // The positive control: a listed word outside a span is the permitted kind.
+    assert_eq!(
+        findings("Tag words here\nand something follows\n"),
+        Vec::<Diagnostic>::new()
+    );
+}
+
 /// A break whose line ends in a closing bracket is reported,
 ///  on a real break at `.agents/skills/css/SKILL.md:187`,
 ///  whose paragraph the sibling rule reports nothing in and whose earlier breaks
@@ -160,6 +188,28 @@ fn a_break_whose_line_ends_in_a_closing_bracket_is_reported() {
             String::from("over breakpoints.")
         )
     );
+}
+
+/// A sentence end is a boundary whatever markup follows the period on that line,
+///  so a line ending in a period and then a footnote reference is not reported.
+/// The two lines are the second-pass read's real instance,
+///  at `doc/planning/music-player-repository-extraction.md` lines 550 and 551,
+///  and the definition below is what makes the reference a footnote and not literal text.
+#[test]
+fn a_line_that_ends_a_sentence_then_carries_a_footnote_reference_is_not_reported() {
+    let source: &str = "Cargo's documentation recommends package verification\n before upload.[^cargo-publish]\nMaven Central requires controlled coordinates and supports either reverse-DNS\n or GitHub-account namespace verification.[^maven-namespace]\n\n[^cargo-publish]: The Cargo Book, \"Publishing on crates.io\".\n[^maven-namespace]: Sonatype's own documentation.\n";
+    assert_eq!(findings(source), Vec::<Diagnostic>::new());
+}
+
+/// A sentence end is a boundary whatever markup follows the period on that line,
+///  so a line ending in a period and then an inline element is not reported,
+///  and the same line with a word after the period is, which is the positive control.
+#[test]
+fn a_line_that_ends_a_sentence_then_carries_inline_html_is_not_reported() {
+    let source: &str = "This ends in html.<sup>1</sup>\nNext sentence words follow\n";
+    assert_eq!(findings(source), Vec::<Diagnostic>::new());
+    let with_a_word: &str = "This ends in html. and then\nNext sentence words follow\n";
+    assert_eq!(findings(with_a_word).len(), 1);
 }
 
 /// A break whose line ends in a dash is reported,
@@ -273,7 +323,9 @@ fn the_message_names_the_break_its_two_lines_and_the_missing_fix() {
     assert_eq!(reported.len(), 1);
     assert_eq!(
         reported[0].message,
-        "A line break stands at no semantic boundary, and joining the two lines repairs it: \"The runner keeps its record in the folder\" and \"`keep/` holds it.\". This rule has no fix yet."
+        format!(
+            "A line break stands at no semantic boundary, and joining the two lines repairs this break: \"The runner keeps its record in the folder\" and \"`keep/` holds it.\"{MESSAGE_TAIL}"
+        )
     );
     assert!(reported[0].fix.is_none());
     assert_eq!(reported[0].labels.len(), 1);

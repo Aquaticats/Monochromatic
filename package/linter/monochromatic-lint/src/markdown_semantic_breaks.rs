@@ -31,6 +31,8 @@ use crate::markdown_fragment_joins::{
     FragmentJoin,
     fragment_joins,
 };
+/// Import the paragraph's folded inline nodes, which answer the break-point question once per paragraph.
+use crate::markdown_paragraph_prose::ParagraphProse;
 /// Import the prose-context helpers that locate each paragraph and the prefix its lines are written with.
 use crate::markdown_prose_context::{
     continuation_indent,
@@ -134,6 +136,12 @@ pub fn semantic_line_breaks(
     for (paragraph, breaks) in planned {
         let prefix: String = continuation_indent(context, paragraph);
         let (_, paragraph_end): (usize, usize) = context.offsets(paragraph);
+        // One fold of the paragraph answers the rule's own break-point question for every fragment it holds,
+        //  where asking the tree once for each walked the paragraph's whole subtree again per fragment.
+        let Ok(mut prose) = ParagraphProse::new(context, paragraph) else {
+            // A child-index cycle is a defect in this crate, and the fix abstains rather than guess a join.
+            continue;
+        };
         // The text a break leaves on its own line starts one separator past the break point.
         let fragments: Vec<usize> = breaks
             .iter()
@@ -141,10 +149,10 @@ pub fn semantic_line_breaks(
             .collect::<Vec<usize>>();
         let joins: Vec<Option<FragmentJoin>> = fragment_joins(
             context,
+            &mut prose,
             paragraph,
             paragraph_end,
             fragments.as_slice(),
-            prefix.chars().count(),
         );
         for (index, (at, separator)) in breaks.iter().enumerate() {
             // The fix consumes at most the one separating space; the grouped editor resolves competing fixes.
