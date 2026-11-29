@@ -200,8 +200,19 @@ On "Budget on OVH Cloud is no constraint."
 the session let the arms of one measuring round name larger sizes,
 on its own reading.
 Whether rounds in general may do so is the owner's to say.
-The measuring round's report says whether a larger size takes fewer minutes;
-its figures are added under this heading when it ends.
+The measuring round ended at 2026-11-29T02:58-05:00,
+and its figures were added 2026-11-29T03:02:28-05:00.
+For the lock driver's arm,
+in minutes of billed machine time and one run each:
+on `b3-8-flex` the inside build took 32.2 and the outside build 16.4;
+on `b3-16-flex`,
+with four build jobs,
+the inside build took 14.9 and the outside build 8.2.
+So the larger size takes fewer minutes on both routes.
+What it costs beside the money:
+the project's 44000 MiB quota holds two `b3-16-flex` machines where it holds five `b3-8-flex` ones.
+On `b3-8-flex` more build jobs buy nothing,
+because the build already ends before the machine's preparation does.
 
 ### Should the build-folder cleanup weigh a tree's relative prerequisites
 
@@ -280,7 +291,41 @@ By the measurements at hand that is building outside the guest.
 A round is measuring the routes that might take fewer minutes still.
 Nothing is built before the owner accepts a measured design,
 as the option chosen when the proposal was reopened says.
-The round's result is added under this heading when it ends.
+The round's result,
+added 2026-11-29T03:02:28-05:00:
+the fewest minutes that ran end to end is the outside build at four jobs on `b3-16-flex`,
+8.2 minutes of billed machine time for the lock driver's arm,
+against 32.2 for today's inside build on `b3-8-flex` and 16.4 for the outside build on `b3-8-flex`.
+It ran once,
+and its arm passed.
+The measured part is "The route with the fewest minutes" in
+`doc/planning/mvm-guest-memory-held-for-a-rounds-life.md`,
+with its step tables and logs in the folder beside it.
+
+Two routes are faster on paper and were not taken,
+and each is the owner's to open:
+
+- A machine kept alive between rounds,
+  with the outside build:
+  about 4.3 minutes,
+  computed from measured steps.
+  The standing bound "each deleted by the run that made it" keeps it out,
+  and the quota bounds how many could be kept.
+- A preparation kept as a snapshot at the provider:
+  a floor of 2.0 minutes,
+  not measurable today,
+  because `mvm`'s clone stops when it reads the snapshot it has just asked for and deletes the snapshot as it ends.
+  That is a defect of `mvm` and no bound.
+
+So what this heading asks is four things,
+each its own answer:
+whether the outside build at four jobs on `b3-16-flex` is the route;
+whether rounds may name `b3-16-flex`,
+which is the heading on sizes;
+whether the deletion bound changes for a kept machine;
+and whether `mvm`'s clone is fixed so that a kept snapshot can be measured.
+No gate read of the measured part has been made yet,
+and one comes before the question tool.
 
 ### Should anything change about the `nfs-utils` udev rule
 
@@ -13700,3 +13745,108 @@ Each is a pick with the owner's veto open.
   with the fixed stand-in the row leaves cleanly.
   That is a fact about my stand-in and says nothing about the real `bin` CLI,
   so the alpha.24 read's M1 stays open and unmeasured by this round.
+
+## Veto open: what the rounds of the night of 2026-11-28 chose and asked, rounds that ended between 2026-11-29T00:00:28-05:00 and 2026-11-29T02:58:31-05:00 (recorded 2026-11-29T03:02:28-05:00)
+
+What each round below chose that its brief did not decide,
+what it asks the owner,
+and what it leaves open is carried here from the round's own report,
+in the report's words.
+The coordinating session's script lifted the sections,
+and no writer rephrased them:
+the owner had asked for a shutdown once the work in flight had ended,
+so no round was started for this.
+The reports live in scratch that is removed five minutes after the next start-up once it is a day old,
+so this section is the only copy of these picks that outlives the night.
+The runs are unapproved and non-final;
+the owner declares completion.
+A path that begins with a round's scratch folder name,
+or with `keep/`,
+names a file of that scratch,
+which expires with it.
+Under each round stand its name,
+when it ended,
+its branch and the merge commit that brought it to `main`.
+
+### Cargo shadow alpha 22 read a pin rustup reads is a pin here and a folder that could not be listed keeps its tree
+
+Round:
+`cargo-shadow-alpha-22-read-a-pin-rustup-reads-is-a-pin-here-and-a-folder-that-could-not-be-listed-keeps-its-tree`.
+It ended at 2026-11-29T00:00:28-05:00 (`idle`) and wrote no report.
+
+### The route with the fewest minutes for a guest round: report
+
+Round:
+`the-route-with-the-fewest-minutes-for-a-guest-round-measured-with-rented-money-no-object`.
+It ended at 2026-11-29T02:58:31-05:00.
+Branch:
+`docs/git-policy-cli-the-route-with-the-fewest-minutes-for-a-guest-round-measured-with-rented-money-no-object`.
+Merge into `main`:
+`2164f6ce21`.
+
+#### The answer the rule picks
+
+The outside build at four jobs on `b3-16-flex`:
+8.2 minutes of billed machine time for the lock driver's arm,
+24.0 minutes fewer than today's inside control on `b3-8-flex` (32.2) and 8.2 fewer than the route the record adopted
+for now (16.4).
+It ran end to end once (`fm-o7`) and its arm passed with all fifteen `LOCK` lines in 0.48 s.
+Two faster routes are visible and are kept out by a bound,
+or by a defect,
+and neither is crossed here.
+
+#### The computed combinations
+
+- Outside at four jobs on `b3-8-flex`:
+  computed from `fm-o6`'s steps and the four-job build.
+  The build (232.6 s) is
+  hidden inside the create and the preparation (914.0 s),
+  so the window is the control's 16.4 minutes and no fewer.
+  What the job count buys on this size:
+  nothing.
+- A kept machine with the four-job outside build:
+  computed from `fm-s1`'s kept round and
+  `container-build-lock-4-jobs`:
+  source push 14.7 s,
+  build 232.6 s overlapping it,
+  then the unpack,
+  pool,
+  arm and pull
+  measured on the outside route,
+  23.4 s,
+  with no create and no delete:
+  about 256 s,
+  4.3 minutes of clock.
+- A kept machine with the inside build at one job:
+  measured,
+  18.5 minutes.
+- A kept preparation as a snapshot:
+  not computable.
+  The floor is the fastest window minus its preparation,
+  491.1 s - 370.8 s = 120.3 s,
+  or 2.0 minutes,
+  if such a create cost what the catalogue's create cost.
+
+#### The bounds that keep a faster route out of reach
+
+- A machine kept alive with the outside build:
+  about 4.3 minutes,
+  3.9 fewer than the fastest route that ran.
+  Kept out by the standing yes's "each deleted by the run that made it" and by the project's 44000 MiB quota,
+  which allows five `b3-8-flex` machines or two `b3-16-flex` ones where the project runs a dozen rounds.
+  The owner would have to change the deletion bound to take it.
+- A preparation kept as a snapshot at the provider:
+  a 2.0-minute floor,
+  6.2 fewer than the fastest route that ran.
+  Kept out,
+  not by a bound,
+  but by a defect of `mvm`:
+  `waitForSnapshotReady`
+  (`package/mvm/cli/src/backend/ovh/instances.ts:510`) reads the snapshot image and a 404 ends the clone,
+  `selectImage` (`images.ts:278`) matches images by name so no create can name an image identifier,
+  and `ovhClone` (`lifecycle.ts:318`) deletes the snapshot as its scope exits,
+  so nothing keeps one.
+  Neither `mvm` nor any driver was changed here.
+- The 44000 MiB quota also bounds the picked route's concurrency:
+  two `b3-16-flex` machines fit where five
+  `b3-8-flex` ones do.
