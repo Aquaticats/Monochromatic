@@ -18,6 +18,91 @@ or where the likely pick is unclear.
 The non-destructive choices the session made itself are listed at the end,
 so any of them can be undone.
 
+## Open: five questions the reads and rounds of the late evening of 2026-11-28 raised (recorded 2026-11-28T20:37:00-05:00)
+
+Unapproved and non-final.
+None is on the path of the stated priority,
+so each waits here until asked through the question tool.
+The rounds named are merged unless a line says otherwise,
+and their own reports expire with their scratch folders.
+
+### Does the line-break class count against a package's zero-warnings gate
+
+The class `markdown/semantic-line-breaks-at-no-boundary` is on at `warn`.
+Three packages run the repository linter with `--max-warnings 0`
+(`package/git-policy/cli`,
+`package/ide/app` and `package/wg/cli-quicker-exempt`),
+where a warning fails the run.
+Measured on 2026-11-28 with `monochromatic-lint` `0.5.2-alpha.28`:
+they hold 21,780,
+1,234 and 27 findings of the class.
+Each of those runs already exited 1 without the class,
+for one `rust/avoidable-closure` warning each
+(the rule that is skipped because its driver is absent)
+and,
+in the first package,
+25 errors of two Rust rules.
+So nothing turned from passing to failing,
+and the class would keep each failing once those are gone.
+The class has no fixer yet.
+Ways:
+the class is off for those three packages' paths until a fixer exists;
+the linter learns a threshold that leaves one rule out;
+or the findings are joined by hand,
+package by package.
+Nothing was changed.
+
+### Is 58 MiB of output for one whole-tree run usable
+
+The pick recorded for the class said a cap,
+or one finding for each file,
+comes back as a question if the size is not usable.
+The round measured 132,228 findings and about 58 MiB,
+and gave no verdict.
+The root `lint` and `format` tasks pass no `--quiet`,
+so each prints all of it to whoever runs them.
+Ways:
+leave it;
+`--quiet` in the two root tasks;
+one finding for each file;
+a cap with a count of what was left out.
+
+### Nine shapes Git removes without a force and the wrapper's cleanliness proof refuses
+
+Measured with Git 2.56.1 by the round on issue 6689:
+a clean worktree in the middle of a bisect,
+an assume-unchanged entry,
+a skip-worktree entry,
+an unpopulated gitlink,
+an unborn `HEAD`,
+a `HEAD` kept in a reftable store,
+an untracked file under `status.showUntrackedFiles=no`,
+a held `index.lock`,
+and a rebase stopped at an `edit` or `exec` step with a clean tree.
+Each is refused in its own words now and passed by one force.
+Whether any of them should be removed without a force,
+as Git does,
+is not decided.
+
+### What a refused route does to the exit status of a cleanup pass
+
+`cargo-shadow lean run` exits 0 when a route it needs is refused,
+and since `0.1.5-alpha.21` it prints the refusal as a refusal.
+The round argued for keeping 0,
+because a failing status would make a dry run fail on a host whose manager is busy.
+The other way is a non-zero status.
+
+### A stale lockfile fails the closure check where it was skipped
+
+Since the merge that answered the read of `monochromatic-lint` `0.5.2-alpha.27`,
+a package whose `Cargo.lock` is stale is a check that could not be made,
+status 2,
+quoting cargo's line,
+where it was a skip with the advice to fetch.
+The round's reason:
+`cargo fetch --locked` cannot repair a stale lockfile.
+The way not taken keeps the skip.
+
 ## A pick on the check before a command, veto open (recorded 2026-11-28T05:17:09-05:00)
 
 The check before a command is wired with the nudge's switch off

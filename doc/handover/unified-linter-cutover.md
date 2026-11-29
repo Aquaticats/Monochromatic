@@ -415,6 +415,12 @@ The new linter is `monochromatic-lint .` with the worktree configuration.
   used by `run_check.rs`),
   so the findings stay open for a hand fix or an exemption the owner chooses,
   and the fixer adds no comment marker to quoted source.
+  Update,
+  2026-11-28:
+  since `monochromatic-lint` `0.5.2-alpha.27` the rule reports nothing inside a fenced listing
+  or inside a documentation example of a Rust file,
+  which the second-pass read of that release checked against the released program,
+  so no such finding stays open.
   The same change stops `--fix` from rewriting pipe tables,
   from wrapping a URL whose link text holds a backtick,
   and from adding `>` to a broken blockquote line;
