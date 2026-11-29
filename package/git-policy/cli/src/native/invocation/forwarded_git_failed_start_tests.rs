@@ -41,7 +41,7 @@ use crate::forwarded_command::{
     Route,
 };
 use crate::index_writer_forward::CoordinatedForward;
-use crate::invocation::entry_run_forwarded_actions::run_coordinated_action;
+use crate::index_writer_forward_step::a_coordinated_run_started;
 use crate::start_directory::StartDirectory;
 use crate::test_support::{
     REAL_GIT,
@@ -50,6 +50,11 @@ use crate::test_support::{
     isolated_overlay,
     remove,
     repository,
+};
+use crate::what_the_top_level_does_next::the_loop::drive;
+use crate::what_the_top_level_does_next::what_a_step_answers::{
+    Ending,
+    Pending,
 };
 use crate::worktree_identity::resolve_worktree_identity;
 use std::ffi::{
@@ -282,7 +287,16 @@ fn a_coordinated_forward_whose_git_cannot_start_ends_with_status_two_and_its_wor
         environment: Vec::new(),
         copy: None,
     };
-    let code: i32 = run_coordinated_action(&forward);
+    // What: the coordinated run is a step, so the control drives it exactly as the top level does.
+    // Why:  The words a person reads when Git cannot be started come from the arm that tries to start it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const code = drive({ handed: { coordinated: aCoordinatedRunStarted(forward) } });
+    // ```
+    let code: i32 = drive(Ending::Handed(Pending::Coordinated(
+        a_coordinated_run_started(Box::new(forward)),
+    )));
     remove(root.as_path());
     std::process::exit(code);
 }

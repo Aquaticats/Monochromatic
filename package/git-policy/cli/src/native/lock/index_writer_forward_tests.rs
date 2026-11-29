@@ -60,7 +60,16 @@ fn a_coordinated_add_runs_git_and_reports_its_status() {
     let repo: PathBuf = repository(root.as_path(), "repo");
     std::fs::write(repo.join("a.txt"), b"content\n").expect("file to add");
     let forward: CoordinatedForward = add_forward(repo.as_path());
-    assert_eq!(run_coordinated_forward(&forward), CoordinatedRun::Ran(0));
+    assert!(
+        matches!(
+            run_coordinated_forward(&forward),
+            BeforeTheSecondPass::Ran {
+                status: 0,
+                ..
+            }
+        ),
+        "the writer ran and ended with Git's own status"
+    );
     let staged: String =
         crate::test_support::git_text(repo.as_path(), &["ls-files", "--", "a.txt"]);
     assert_eq!(staged, "a.txt");
@@ -80,9 +89,14 @@ fn a_foreign_index_lock_is_gits_refusal_and_is_not_waited_for() {
     std::fs::write(repo.join(".git/index.lock"), b"").expect("foreign lock");
     let forward: CoordinatedForward = add_forward(repo.as_path());
     let began: std::time::Instant = std::time::Instant::now();
-    assert_eq!(
-        run_coordinated_forward(&forward),
-        CoordinatedRun::Ran(128),
+    assert!(
+        matches!(
+            run_coordinated_forward(&forward),
+            BeforeTheSecondPass::Ran {
+                status: 128,
+                ..
+            }
+        ),
         "Git's status for a lock it cannot create"
     );
     assert!(
@@ -126,9 +140,12 @@ fn a_foreign_index_lock_is_gits_refusal_and_is_not_waited_for() {
 /// ```
 #[test]
 fn a_git_child_that_a_signal_ended_keeps_its_signal_through_the_coordinated_forward() {
-    assert_eq!(
-        coordinated_death_of_a_git_killed_by_sigterm(true),
-        CoordinatedRun::Killed(libc::SIGTERM)
+    assert!(
+        matches!(
+            coordinated_death_of_a_git_killed_by_sigterm(true),
+            BeforeTheSecondPass::Ended(CoordinatedRun::Killed(libc::SIGTERM))
+        ),
+        "the death by a signal is the run's whole answer"
     );
 }
 
@@ -146,9 +163,12 @@ fn a_git_child_that_a_signal_ended_keeps_its_signal_through_the_coordinated_forw
 /// ```
 #[test]
 fn a_git_child_that_a_signal_ended_keeps_its_signal_when_no_scratch_place_is_given() {
-    assert_eq!(
-        coordinated_death_of_a_git_killed_by_sigterm(false),
-        CoordinatedRun::Killed(libc::SIGTERM)
+    assert!(
+        matches!(
+            coordinated_death_of_a_git_killed_by_sigterm(false),
+            BeforeTheSecondPass::Ended(CoordinatedRun::Killed(libc::SIGTERM))
+        ),
+        "the death by a signal is the run's whole answer"
     );
 }
 
@@ -167,7 +187,7 @@ fn a_git_child_that_a_signal_ended_keeps_its_signal_when_no_scratch_place_is_giv
 /// ```ts
 /// const standIn = `#!/bin/sh\nfor token in "$@"; do if [ "$token" = "add" ]; then kill -TERM $$; fi; done; exec git "$@"`;
 /// ```
-fn coordinated_death_of_a_git_killed_by_sigterm(home: bool) -> CoordinatedRun {
+fn coordinated_death_of_a_git_killed_by_sigterm(home: bool) -> BeforeTheSecondPass {
     let root: PathBuf = fixture("forward-killed");
     let repo: PathBuf = repository(root.as_path(), "repo");
     std::fs::write(repo.join("a.txt"), b"content\n").expect("file to add");
@@ -186,7 +206,7 @@ fn coordinated_death_of_a_git_killed_by_sigterm(home: bool) -> CoordinatedRun {
         // The scratch place of the kept output is read from the environment of the run's own variables.
         forward.environment = vec![(OsString::from("HOME"), root.join("home").into_os_string())];
     }
-    let run: CoordinatedRun = run_coordinated_forward(&forward);
+    let run: BeforeTheSecondPass = run_coordinated_forward(&forward);
     remove(root.as_path());
     return run;
 }
@@ -210,15 +230,18 @@ fn coordinated_death_of_a_git_killed_by_sigterm(home: bool) -> CoordinatedRun {
 /// ```
 #[test]
 fn a_git_child_of_a_command_that_is_not_run_again_keeps_its_signal() {
-    assert_eq!(
-        plain_route_death_of_a_git_killed_by_sigterm(),
-        CoordinatedRun::Killed(libc::SIGTERM)
+    assert!(
+        matches!(
+            plain_route_death_of_a_git_killed_by_sigterm(),
+            BeforeTheSecondPass::Ended(CoordinatedRun::Killed(libc::SIGTERM))
+        ),
+        "the death by a signal is the run's whole answer"
     );
 }
 
 /// The death of a Git that ends itself by `SIGTERM`,
 /// on the route a command the wrapper may not run again takes.
-fn plain_route_death_of_a_git_killed_by_sigterm() -> CoordinatedRun {
+fn plain_route_death_of_a_git_killed_by_sigterm() -> BeforeTheSecondPass {
     let root: PathBuf = fixture("forward-killed-once");
     let repo: PathBuf = repository(root.as_path(), "repo");
     std::fs::write(repo.join("a.txt"), b"content\n").expect("file to add");
@@ -249,7 +272,7 @@ fn plain_route_death_of_a_git_killed_by_sigterm() -> CoordinatedRun {
         format!("#!/bin/sh\nfor token in \"$@\"; do\nif [ \"$token\" = \"add\" ]; then kill -TERM $$; fi\ndone\nexec {REAL_GIT} \"$@\"\n").as_bytes(),
     );
     forward.real_git = stand_in;
-    let run: CoordinatedRun = run_coordinated_forward(&forward);
+    let run: BeforeTheSecondPass = run_coordinated_forward(&forward);
     remove(root.as_path());
     return run;
 }
@@ -288,7 +311,16 @@ fn a_non_writer_with_a_copy_runs_settled() {
         removal_force: 0,
         quiet: false,
     });
-    assert_eq!(run_coordinated_forward(&forward), CoordinatedRun::Ran(0));
+    assert!(
+        matches!(
+            run_coordinated_forward(&forward),
+            BeforeTheSecondPass::Ran {
+                status: 0,
+                ..
+            }
+        ),
+        "the writer ran and ended with Git's own status"
+    );
     remove(root.as_path());
 }
 
@@ -306,9 +338,12 @@ fn a_non_writer_is_not_coordinated() {
         // These controls name a built-in, which no shell alias runs.
         shell_command: None,
     };
-    assert_eq!(
-        run_coordinated_forward(&forward),
-        CoordinatedRun::NotCoordinated
+    assert!(
+        matches!(
+            run_coordinated_forward(&forward),
+            BeforeTheSecondPass::Ended(CoordinatedRun::NotCoordinated)
+        ),
+        "a non-writer is handed back for an ordinary exec"
     );
     remove(root.as_path());
 }
@@ -324,9 +359,12 @@ fn a_writer_of_another_index_file_is_not_coordinated() {
         OsString::from("GIT_INDEX_FILE"),
         repo.join("other-index").into_os_string(),
     ));
-    assert_eq!(
-        run_coordinated_forward(&other),
-        CoordinatedRun::NotCoordinated
+    assert!(
+        matches!(
+            run_coordinated_forward(&other),
+            BeforeTheSecondPass::Ended(CoordinatedRun::NotCoordinated)
+        ),
+        "a writer of another index is handed back for an ordinary exec"
     );
     remove(root.as_path());
 }
@@ -467,8 +505,11 @@ fn a_merge_over_staged_work_is_completed_and_carries_it() {
         &["--no-edit", "feature"],
         recording_git(&root, log.as_path()).as_path(),
     );
-    let ended: CoordinatedRun = run_coordinated_forward(&forward);
-    assert_eq!(ended, CoordinatedRun::Ran(0), "the merge is completed");
+    let ended: BeforeTheSecondPass = run_coordinated_forward(&forward);
+    assert!(
+        matches!(ended, BeforeTheSecondPass::Ended(CoordinatedRun::Ran(0))),
+        "the merge is completed"
+    );
     assert!(
         !forwarded_a_merge(log.as_path(), &forward),
         "native Git is not started for it"
@@ -518,9 +559,13 @@ fn a_merge_the_wrapper_defers_runs_as_native_git_and_reports_its_status() {
         &["--no-edit", "feature"],
         recording_git(&root, log.as_path()).as_path(),
     );
-    let ended: CoordinatedRun = run_coordinated_forward(&forward);
-    let CoordinatedRun::Ran(code) = ended else {
-        panic!("the deferred merge runs as native Git: {ended:?}");
+    let ended: BeforeTheSecondPass = run_coordinated_forward(&forward);
+    let BeforeTheSecondPass::Ran {
+        status: code,
+        ..
+    } = ended
+    else {
+        panic!("the deferred merge runs as native Git");
     };
     assert!(
         forwarded_a_merge(log.as_path(), &forward),

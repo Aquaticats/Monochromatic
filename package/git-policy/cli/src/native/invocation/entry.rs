@@ -15,16 +15,11 @@
 //! // const action = planInvocation(args, env, inputs); perform(action);
 //! ```
 
-/// The second measurement of an abort or a skip,
-/// owed immediately before Git starts.
-use crate::abort_recheck::recheck_before_the_command;
 use crate::action::{
     Action,
-    REJECTED_EXIT_CODE,
     failure,
     with_leading_notice,
 };
-use crate::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE;
 use crate::announced_query::{
     WRAPPER_VERSION,
     announced_query,
@@ -40,14 +35,6 @@ use crate::effective_target::default_allowed_worktree_dirs;
 use crate::entry_forward_action_planning::forward_action;
 use crate::entry_push_stacking_and_lfs_upload::stack_if_push;
 use crate::entry_repository_link_stop::repository_link_stop;
-use crate::entry_run_forwarded_actions::{
-    finish_forwarded,
-    run_announced,
-    run_coordinated_action,
-    write_stream,
-};
-use crate::exit_report_written::write_exit;
-use crate::forwarding::replace_process_with_real_git;
 use crate::global_arguments::{
     GlobalLayout,
     GlobalOutcome,
@@ -69,14 +56,10 @@ use crate::policy_checks::{
 };
 /// A forwarded command starts with no candidate content.
 use crate::policy_content::LifecycleContent;
-use crate::push_stacking::{
-    STACKED_PUSH_MARKER,
-    run_stacked_push,
-};
+use crate::push_stacking::STACKED_PUSH_MARKER;
 use crate::real_git::{
     ResolutionInputs,
     ResolvedGit,
-    process_resolution_inputs,
     resolve_real_git,
 };
 use crate::real_git_candidate::same_file;
@@ -90,10 +73,6 @@ use crate::rule_require_root::{
 };
 /// The variable that names the forbidden-strings rules list.
 use crate::scanner_selection::RULES_VARIABLE;
-/// The in-process planner that publishes the merge of a push that lost a race.
-use crate::stacked_merge_push::gated_merge_push;
-use crate::started_as_git::refusal_when_started_as_git;
-use crate::worktree_copy_forward::run_forwarded_git;
 use crate::wrapped_command::{
     WrappedOutcome,
     run_wrapped_command,
@@ -425,10 +404,11 @@ fn plan_with_real_git(
 ///   This is everything the executable's `main` does;
 ///  keeping it in the library
 ///       lets the same code be measured by tests and mutation runs.
-///  The current directory is an input rather than a read:
-///  it belongs to the whole process,
-///  so a read here could answer with a directory another test
-///  moved the process to.
+///  What it does, and every command it runs on behalf of a part of the program that handed one up,
+///  is in `what_the_top_level_does_next/`,
+///  which is the one place that plans and runs an invocation
+///       (`doc/planning/cli-git-source-layout-target-tree.md`,
+///       "Run this next").
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -439,185 +419,11 @@ pub fn run_process(
     environment: &[(OsString, OsString)],
     start: &crate::start_directory::StartDirectory,
 ) -> i32 {
-    // The test-only runtime probe answers before anything else of the wrapper runs (nothing in production sets its variable).
-    if crate::runtime_probe::is_requested(environment) {
-        return crate::runtime_probe::run();
-    }
-    // From here on every real-Git start of this process runs with traditional hooks off.
-    crate::hooks_off::activate();
-    // What: The locks a killed command of this repository left are met here, before this command reaches Git.
-    // Why:  A lock whose holder the wrapper's own record proves gone protects nothing, and waiting a minute for that process
-    //       would be a wait the wrapper could have known to skip. Nothing is cleared on a proof that is not complete, so a
-    //       lock of a live Git, of an editor, or of another machine keeps the bounded wait and the report it always had.
-    crate::abandoned_locks::meet_the_locks_of_the_working_directory(environment, start);
-    let action: Action = match process_resolution_inputs(environment, start) {
-        // A monochromatic-git-policy-cli executable that a wrapper started as Git stops before it plans anything or starts anything.
-        Ok(inputs) => {
-            match refusal_when_started_as_git(environment, inputs.own_executable.as_path()) {
-                Some(refusal) => failure(refusal.as_str()),
-                None => plan_invocation(arguments, environment, &inputs),
-            }
-        }
-        Err(error) => failure(
-            format!(
-                "cannot determine this executable or the current directory, so real Git \
-                 cannot be selected safely: {error}"
-            )
-            .as_str(),
-        ),
-    };
-    // `match` picks by variant and binds the fields each one carries.
-    match action {
-        Action::Forward {
-            real_git,
-            arguments: forwarded,
-            overlay,
-            stderr,
-        } => {
-            // The second measurement of an abort or a skip, immediately before the command the person typed:
-            //  work that appeared after the policy pass stops the command here, and nothing was changed.
-            let refusal: Option<String> = recheck_before_the_command();
-            // Warning events reach the caller before Git's own output.
-            write_stream(&mut std::io::stderr(), stderr.as_str());
-            if let Some(text) = refusal.as_deref() {
-                write_stream(&mut std::io::stderr(), text);
-                return REJECTED_EXIT_CODE;
-            }
-            // What: A typed network command whose remote ssh carries relays Git's error stream and names the next step after a
-            //       refusal; every other command keeps the process replacement it has today.
-            // Why:  Only a command ssh carries is relayed (`doc/decision/cli-git-typed-network-command-relays-at-a-new-host-key.md`),
-            //       and a refused start is reported in the words this arm always used.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // const relayed = relayWhenSshCarries(git, argv, env, 'person');
-            // if (relayed?.ran !== undefined) return relayed.ran; if (relayed?.error) return reportCannotStart(relayed.error);
-            // ```
-            // What: One report for a Git that could not be started, whichever way this arm tried to start it.
-            // Why:  The relayed start and the process replacement fail for the same reasons, and one refusal must not be worded
-            //       two ways.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // const cannotStart = (error) => write(2, `monochromatic-git-policy-cli: cannot start ${git}: ${error}...`);
-            // ```
-            let cannot_start = |error: &std::io::Error| {
-                write_stream(
-                    &mut std::io::stderr(),
-                    format!(
-                        "monochromatic-git-policy-cli: cannot start {}: {error}. Hint: if you moved or upgraded Git, check that the file exists and is executable with `ls -l {}`, \
-                         then reinstall Git or the wrapper; no Git command ran.\n",
-                        real_git.display(),
-                        real_git.display()
-                    )
-                    .as_str(),
-                );
-            };
-            #[cfg(unix)]
-            match crate::typed_network_command_relay::relay_when_ssh_carries(
-                real_git.as_path(),
-                forwarded.as_slice(),
-                overlay.as_slice(),
-                crate::hooks_off::StartOwner::Person,
-            ) {
-                Some(Ok(ending)) => return ending.exit_code(),
-                Some(Err(error)) => {
-                    cannot_start(&error);
-                    return ENGINE_FAILURE_EXIT_CODE;
-                }
-                None => {}
-            }
-            let error: std::io::Error = replace_process_with_real_git(
-                real_git.as_path(),
-                forwarded.as_slice(),
-                overlay.as_slice(),
-            );
-            cannot_start(&error);
-            return ENGINE_FAILURE_EXIT_CODE;
-        }
-        Action::ForwardCoordinated {
-            forward,
-            stderr,
-        } => {
-            write_stream(&mut std::io::stderr(), stderr.as_str());
-            return run_coordinated_action(&forward);
-        }
-        Action::ForwardAnnounced {
-            real_git,
-            arguments: forwarded,
-            overlay,
-            announcement,
-            stderr,
-        } => {
-            write_stream(&mut std::io::stderr(), stderr.as_str());
-            return run_announced(
-                real_git.as_path(),
-                forwarded.as_slice(),
-                overlay.as_slice(),
-                announcement.as_str(),
-            );
-        }
-        Action::ForwardSettled {
-            real_git,
-            arguments: forwarded,
-            overlay,
-            copy,
-            stderr,
-        } => {
-            write_stream(&mut std::io::stderr(), stderr.as_str());
-            return finish_forwarded(run_forwarded_git(
-                real_git.as_path(),
-                forwarded.as_slice(),
-                overlay.as_slice(),
-                Some(&*copy),
-            ));
-        }
-        Action::ForwardPush {
-            forward,
-            stderr,
-        } => {
-            write_stream(&mut std::io::stderr(), stderr.as_str());
-            return run_stacked_push(&forward, &gated_merge_push);
-        }
-        Action::Exit {
-            code,
-            stdout,
-            stderr,
-        } => {
-            return write_exit(code, stdout.as_bytes(), stderr.as_bytes());
-        }
-        Action::ExitBytes {
-            code,
-            stdout,
-            stderr,
-        } => {
-            return write_exit(code, stdout.as_slice(), stderr.as_slice());
-        }
-    }
-}
-
-/// What:
-///  Run one invocation nested inside this process,
-///  which was started with the directory this process has.
-/// Why:
-///   A merge or a pick the wrapper finishes starts the wrapper's own planning again in this process;
-///  that run inherits the directory the process was started in,
-///  and it is read here once for it,
-///  because the enclosing run carried no directory this far.
-///  Nothing of this process changes that directory,
-///  so the answer is the entry's.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function runNestedProcess(args: string[], environment: [string, string][]): number;
-/// ```
-pub fn run_nested_process(
-    arguments: &[OsString],
-    environment: &[(OsString, OsString)],
-) -> i32 {
-    let start: crate::start_directory::StartDirectory =
-        crate::start_directory::StartDirectory::read_from_the_process();
-    return run_process(arguments, environment, &start);
+    return crate::what_the_top_level_does_next::the_loop::run_the_program(
+        arguments,
+        environment,
+        start,
+    );
 }
 
 /// The two spellings of the management word:

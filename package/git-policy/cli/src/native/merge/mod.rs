@@ -308,6 +308,10 @@
 //!   the finish of a stopped operation,
 //!   like a clean run,
 //!   after the second pass resolved every conflicted file.
+//! - `merge_second_pass_finish_step.rs`:
+//!   that finish as a step:
+//!   the commit it makes first,
+//!   and the rest of the sequence afterwards.
 //! - `pull_untracked_paths_in_the_way_kept_copies.rs`:
 //!   one such file or link copied beside the Git directory,
 //!   and the numbered folder a pull's copies go into.
@@ -511,6 +515,11 @@ pub mod merge_second_pass_finish_nesting;
 /// like a clean run,
 /// after the second pass resolved every conflicted file.
 pub mod merge_second_pass_finish;
+
+/// The finish of a stopped operation as a step:
+/// the commit it makes first,
+/// and the rest of the sequence afterwards.
+pub mod merge_second_pass_finish_step;
 
 /// Which options make the finish of a stopped operation stop where Git would stop.
 pub mod merge_second_pass_finish_stops;
