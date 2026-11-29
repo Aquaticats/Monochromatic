@@ -11825,9 +11825,9 @@ worktree_clone_removal_proof_and_plan::removal_reads fn LiveRemovalReads::open
 worktree_clone_removal_proof_and_plan::removal_reads fn whole_inventory
 worktree_clone_removal_proof_and_plan::removal_reads struct LiveRemovalReads
 worktree_clone_removal_proof_and_plan::removal_reads trait RemovalPoolReads
-#   19a9050344 fix(git-policy-cli): a two-force removal over a reused name destroys the clone the pool answered and keeps the checkout's other snapshots
-#   publishes the condition the records' end takes, which the published call states in its own arguments
-worktree_clone_removal_proof_and_plan::removal_records_end enum TheRecordTheBindingMustName
+#   752969f82b fix(git-policy-cli): the settle of a removal over a reused name proves the clone the lock belongs to
+#   publishes the clone a run destroyed, which the published records' end states in its own arguments
+worktree_clone_removal_proof_and_plan::removal_records_end enum WhichCloneThisRunDestroyed
 worktree_clone_removal_proof_and_plan::removal_records_end field RecordsGone::files
 worktree_clone_removal_proof_and_plan::removal_records_end field RecordsGone::folder_removed
 worktree_clone_removal_proof_and_plan::removal_records_end field RecordsGone::plan_removed
