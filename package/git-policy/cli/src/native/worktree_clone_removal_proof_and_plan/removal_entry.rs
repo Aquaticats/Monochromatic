@@ -91,7 +91,10 @@ use crate::worktree_clone_removal_proof_and_plan::removal_identities::{
 };
 use crate::worktree_clone_removal_proof_and_plan::removal_reads::RemovalPoolReads;
 use crate::worktree_clone_removal_proof_and_plan::removal_staging_folder::RemovalStagingFolder;
-use crate::worktree_clone_removal_proof_and_plan::removal_stop::RemovalStop;
+use crate::worktree_clone_removal_proof_and_plan::removal_stop::{
+    RemovalStop,
+    WhatThePlanCouldNotDo,
+};
 use crate::worktree_clone_removal_proof_and_plan::unmount_request::{
     ExpectedUnmount,
     RemovalIntent,
@@ -385,6 +388,7 @@ fn enter_the_removal_over(
                     request.entry.common_dir,
                 ),
                 refusal,
+                what_the_plan_could_not_do: WhatThePlanCouldNotDo::HaveItsFolderMade,
             };
         })?;
     let plan_path: PathBuf = folder.publish(&plan).map_err(|refusal| {
@@ -392,6 +396,7 @@ fn enter_the_removal_over(
             slot: String::from(request.entry.slot),
             path: folder.path().join(clone_guid.file_name()),
             refusal,
+            what_the_plan_could_not_do: WhatThePlanCouldNotDo::BePublished,
         };
     })?;
     return Ok(EnteredRemoval {
@@ -528,6 +533,7 @@ pub(super) fn prepare_the_removal_over_a_plan(
                     )
                     .join(recorded.clone_guid.file_name()),
                     refusal,
+                    what_the_plan_could_not_do: WhatThePlanCouldNotDo::BeRead,
                 };
             })?
         }

@@ -47,6 +47,17 @@ impl RemovalStop {
                 then.message()
             );
         }
+        if let RemovalStop::TheActsOfForceBeforeTheStop {
+            lines,
+            then,
+        } = self
+        {
+            return format!(
+                "what force did before this removal stopped, in the order it did it:\n  {}\nthen this removal stopped:\n{}",
+                lines.join("\n  "),
+                then.message()
+            );
+        }
         // The refusals a force count decides print from their own file, so this one holds the stops that no force changes.
         if let Some(sentence) = forced_refusal_sentence(self) {
             return sentence;

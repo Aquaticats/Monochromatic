@@ -484,3 +484,305 @@ fn a_reused_names_removal_with_two_forces_reaches_its_destroy() {
         "the report names the GUID the pool answered"
     );
 }
+
+/// What:
+///  A whole removal with two forces over the state the issue calls the reused
+///  name:
+///  another clone GUID,
+///  another origin snapshot GUID and name,
+///  and another origin dataset GUID,
+///  all of them the pool's answers rather than the add's.
+/// Why:
+///  The second read of issue 6672 asked for exactly this state:
+///  where the identities that differ are the origin's,
+///  a run used to destroy the clone's snapshots and its head and then refuse at
+///  the records' end,
+///  because that end compared the binding's origin fields with the plan's live
+///  ones.
+///  So the control reads the pool's own plan folder,
+///  the registration,
+///  the binding and the printed lines after the run.
+#[test]
+fn a_reused_names_removal_whose_origin_differs_too_reaches_its_destroy() {
+    const ANOTHER_ORIGIN_OWN_NAME: &str =
+        "git-worktree-clone-origin-99887766554433221100ffeeddccbbaa";
+    const ANOTHER_ORIGIN_SNAPSHOT_GUID: u64 = 11_050_373_805_378_911_969;
+    const ANOTHER_ORIGIN_DATASET_GUID: u64 = 4_815_162_342_109_876_545;
+    let another_origin: String = format!("{ORIGIN_DATASET}@{ANOTHER_ORIGIN_OWN_NAME}");
+    let fixture_at: RemovalFixture = a_fixture("a-reused-name-whose-origin-differs-too")
+        .with_origin_snapshot(another_origin.as_str());
+    // What: the GUID the add recorded, read before the run, because the run removes the binding it comes from.
+    // Why: the control compares the plan folder's names after the removal.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const recordedGuid = fixture.recorded().cloneGuid;
+    // ```
+    let recorded_guid: DatasetGuid = fixture_at.recorded().clone_guid;
+    let the_pools_guid: DatasetGuid = guid(THE_GUID_UNDER_A_REUSED_NAME);
+    // The pool answers the clone the record names with another GUID, its origin with another name and GUID, and the
+    // origin dataset with another GUID.
+    let the_live_clone = |properties: NvList| {
+        return Answer::of(
+            the_stats(
+                THE_GUID_UNDER_A_REUSED_NAME,
+                false,
+                CLONE_CREATETXG,
+                0,
+                another_origin.as_str(),
+            ),
+            properties,
+        );
+    };
+    let check: Pool = Pool::new(vec![
+        (CLONE, the_live_clone(NvList::new())),
+        (
+            ORIGIN_DATASET,
+            Answer::of(
+                the_stats(ANOTHER_ORIGIN_DATASET_GUID, false, 2, 1, ""),
+                NvList::new(),
+            ),
+        ),
+        (
+            another_origin.as_str(),
+            Answer::of(
+                the_stats(ANOTHER_ORIGIN_SNAPSHOT_GUID, true, ORIGIN_CREATETXG, 0, ""),
+                origin_properties(Some(MARK_OFF), Some(0)),
+            ),
+        ),
+    ]);
+    let mut pool: LivePool = LivePool::healthy(ANOTHER_ORIGIN_OWN_NAME);
+    for listed in pool.identities.iter_mut() {
+        if listed.0 == CLONE {
+            listed.1 = DatasetIdentity {
+                stats: the_stats(
+                    THE_GUID_UNDER_A_REUSED_NAME,
+                    false,
+                    CLONE_CREATETXG,
+                    0,
+                    another_origin.as_str(),
+                ),
+                properties: NvList::new(),
+            };
+        }
+        if listed.0 == ORIGIN_DATASET {
+            listed.1 = DatasetIdentity {
+                stats: the_stats(ANOTHER_ORIGIN_DATASET_GUID, false, 2, 1, ""),
+                properties: NvList::new(),
+            };
+        }
+        if listed.0 == another_origin {
+            listed.1 = DatasetIdentity {
+                stats: the_stats(ANOTHER_ORIGIN_SNAPSHOT_GUID, true, ORIGIN_CREATETXG, 0, ""),
+                properties: origin_properties(Some(MARK_OFF), Some(0)),
+            };
+        }
+    }
+    let hidden: Rc<Cell<bool>> = Rc::new(Cell::new(false));
+    let probe: EpochProbe = EpochProbe {
+        pool: check,
+        hidden: Rc::clone(&hidden),
+    };
+    let device: ClearingDevice = ClearingDevice::over(&pool);
+    let head: ScriptedHead =
+        ScriptedHead::succeeding(fixture_at.plan_folder(), the_pools_guid, Rc::clone(&hidden));
+    let holders: ScriptedHolders = ScriptedHolders::always(a_clear_scan());
+    let settle: ScriptedSettle = ScriptedSettle::succeeding();
+    let home: PathBuf = fixture("a-reused-name-whose-origin-differs-too-home");
+    let cache_path: PathBuf = home.join(".cache");
+    std::fs::create_dir_all(cache_path.as_path()).expect("the fixture cache is made");
+    let cache: std::fs::File =
+        std::fs::File::open(cache_path.as_path()).expect("the fixture cache opens");
+    let staging: AStagingFolderThatRecordsItsName = AStagingFolderThatRecordsItsName {
+        home: home.clone(),
+        pin: the_fixture_pin(&cache),
+        asked: RefCell::new(Vec::new()),
+    };
+    let unmount: AnUnmountThatOpensThePoolsFolder = AnUnmountThatOpensThePoolsFolder {
+        cache: cache_path,
+        the_pools_guid,
+        seen: RefCell::new(None),
+        answered_nonce: RefCell::new(None),
+    };
+    let done = complete_with(
+        &TheCompletion {
+            fixture: &fixture_at,
+            pool: &pool,
+            check: &probe,
+            probe: &probe,
+            device: &device,
+            head: &head,
+            holders: &holders,
+            settle: &settle,
+            cancelling: None,
+            budget: the_budget(),
+        },
+        NOW,
+        &staging,
+        &unmount,
+        RemovalForce::of_count(2),
+    )
+    .expect("two forces over a reused name whose origin differs too reach the destroy");
+    assert_eq!(
+        done.head,
+        HeadWord::Gone,
+        "the head destroy went and its absence is proved"
+    );
+    assert_eq!(
+        done.plan_path,
+        fixture_at.plan_folder().join(the_pools_guid.file_name()),
+        "the plan stands under the GUID the pool answered"
+    );
+    assert!(
+        !fixture_at
+            .plan_folder()
+            .join(recorded_guid.file_name())
+            .exists(),
+        "no plan stands under the GUID the add recorded"
+    );
+    assert!(
+        !crate::worktree_clone_binding_record::registration_home::home_folder(fixture_at.common())
+            .join(binding_name(SLOT))
+            .exists(),
+        "the binding went, because the slot's claim proved it this removal's"
+    );
+    assert_eq!(
+        settle.calls.get(),
+        1,
+        "the settle was asked once, with the proof the plan's absence gave it"
+    );
+    assert!(
+        done.forced
+            .lines
+            .iter()
+            .any(|line| return line.contains("the record held `")
+                && line.contains("` and the pool answered `")),
+        "the line naming both GUIDs is in the report: {:?}",
+        done.forced
+    );
+    match &done.origin {
+        crate::worktree_clone_removal_proof_and_plan::removal_report::OriginCleanupDone::NoRecord {
+            said,
+        } => assert!(
+            said.contains("destroyed a clone the pool answered with another GUID"),
+            "the report says why the origin cleanup was not attempted: {said}"
+        ),
+        other => panic!("a clone the wrapper could not prove attempts no origin cleanup, not {other:?}"),
+    }
+}
+
+/// What:
+///  A removal that destroys a clone it could not prove and then stops still
+///  prints the line that names the dataset and both GUIDs.
+/// Why:
+///  The report is written only by a removal that finishes,
+///  and the project's answer calls that line the only trace of a destroy nothing
+///  proved,
+///  so a stop after the destroy must carry it (issue 6672's second read).
+#[test]
+fn a_stop_after_an_unproved_clones_destroy_still_names_both_guids() {
+    let fixture_at: RemovalFixture = a_fixture("a-stop-after-an-unproved-destroy");
+    let recorded_guid: DatasetGuid = fixture_at.recorded().clone_guid;
+    let the_pools_guid: DatasetGuid = guid(THE_GUID_UNDER_A_REUSED_NAME);
+    let origin: String = the_origin_full_name();
+    let mut pool: LivePool = LivePool::healthy(ORIGIN_OWN_NAME);
+    for listed in pool.identities.iter_mut() {
+        if listed.0 == CLONE {
+            listed.1 = DatasetIdentity {
+                stats: the_stats(
+                    THE_GUID_UNDER_A_REUSED_NAME,
+                    false,
+                    CLONE_CREATETXG,
+                    0,
+                    origin.as_str(),
+                ),
+                properties: NvList::new(),
+            };
+        }
+    }
+    let check: Pool = Pool::new(vec![
+        (
+            CLONE,
+            Answer::of(
+                the_stats(
+                    THE_GUID_UNDER_A_REUSED_NAME,
+                    false,
+                    CLONE_CREATETXG,
+                    0,
+                    origin.as_str(),
+                ),
+                NvList::new(),
+            ),
+        ),
+        (
+            ORIGIN_DATASET,
+            Answer::of(
+                the_stats(ORIGIN_DATASET_GUID, false, 2, 1, ""),
+                NvList::new(),
+            ),
+        ),
+        (
+            origin.as_str(),
+            Answer::of(
+                the_stats(ORIGIN_SNAPSHOT_GUID, true, ORIGIN_CREATETXG, 0, ""),
+                origin_properties(Some(MARK_OFF), Some(0)),
+            ),
+        ),
+    ]);
+    let hidden: Rc<Cell<bool>> = Rc::new(Cell::new(false));
+    let probe: EpochProbe = EpochProbe {
+        pool: check,
+        hidden: Rc::clone(&hidden),
+    };
+    let device: ClearingDevice = ClearingDevice::over(&pool);
+    let head: ScriptedHead =
+        ScriptedHead::succeeding(fixture_at.plan_folder(), the_pools_guid, Rc::clone(&hidden));
+    let holders: ScriptedHolders = ScriptedHolders::always(a_clear_scan());
+    let settle: ScriptedSettle =
+        ScriptedSettle::refusing(String::from("the control refuses the registration"));
+    let home: PathBuf = fixture("a-stop-after-an-unproved-destroy-home");
+    let cache_path: PathBuf = home.join(".cache");
+    std::fs::create_dir_all(cache_path.as_path()).expect("the fixture cache is made");
+    let cache: std::fs::File =
+        std::fs::File::open(cache_path.as_path()).expect("the fixture cache opens");
+    let staging: AStagingFolderThatRecordsItsName = AStagingFolderThatRecordsItsName {
+        home,
+        pin: the_fixture_pin(&cache),
+        asked: RefCell::new(Vec::new()),
+    };
+    let unmount: AnUnmountThatOpensThePoolsFolder = AnUnmountThatOpensThePoolsFolder {
+        cache: cache_path,
+        the_pools_guid,
+        seen: RefCell::new(None),
+        answered_nonce: RefCell::new(None),
+    };
+    let stop: RemovalStop = complete_with(
+        &TheCompletion {
+            fixture: &fixture_at,
+            pool: &pool,
+            check: &probe,
+            probe: &probe,
+            device: &device,
+            head: &head,
+            holders: &holders,
+            settle: &settle,
+            cancelling: None,
+            budget: the_budget(),
+        },
+        NOW,
+        &staging,
+        &unmount,
+        RemovalForce::of_count(2),
+    )
+    .expect_err("the settle the control refuses stops the removal after the destroy");
+    let said: String = stop.message();
+    assert!(
+        said.contains(recorded_guid.file_name().as_str())
+            && said.contains(the_pools_guid.file_name().as_str()),
+        "the stop names the GUID the record held and the one the pool answered: {said}"
+    );
+    assert!(
+        said.contains("the record held `") && said.contains("` and the pool answered `"),
+        "the line is the one the project calls the only trace of that destroy: {said}"
+    );
+}

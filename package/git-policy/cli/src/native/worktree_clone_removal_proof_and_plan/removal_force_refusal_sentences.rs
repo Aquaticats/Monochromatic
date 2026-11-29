@@ -21,7 +21,10 @@
 //! const sentence = forcedRefusalSentence(stop); // undefined for a stop no force decides
 //! ```
 
-use crate::worktree_clone_removal_proof_and_plan::removal_stop::RemovalStop;
+use crate::worktree_clone_removal_proof_and_plan::removal_stop::{
+    RemovalStop,
+    WhatThePlanCouldNotDo,
+};
 
 /// What:
 ///  The sentence one refusal prints when a force count decided it.
@@ -36,21 +39,38 @@ use crate::worktree_clone_removal_proof_and_plan::removal_stop::RemovalStop;
 /// ```
 pub(super) fn forced_refusal_sentence(stop: &RemovalStop) -> Option<String> {
     return match stop {
+        // What: a plan whose own bytes refuse offers one force, and a folder this run could not make or a plan it could not publish offers none.
+        // Why: one force goes past a plan it cannot read, and no force count passes this route's own write of one, so a sentence that
+        //  offered a force there would send a person to the command they just ran (issue 6671).
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const ways = whatThePlanCouldNotDo === 'be read' ? offersOneForce(slot) : offersNoForce();
+        // ```
         RemovalStop::PlanUnreadable {
             slot,
             path,
             refusal,
-        } => Some(format!(
-            "{}\nWays forward: `git monochromatic-git-policy-cli settle-worktree-clone-record {slot} --confirm-removal-of {slot} --confirm-clone-guid <the last four decimal digits of the clone GUID the record holds>` is the command for a slot whose records must be settled, and it prints the plan it finds without acting on one it cannot read. One force is this route's way through a plan it cannot read: `git worktree remove --force {slot}` proves the clone by the record's GUID against the pool, destroys the clone and its snapshots from the pool's own list, and deletes the plan file with the removal's own records. Issue 6671 records that this release's forced start stops at this same plan instead, and `README.md`'s force passage says what that leaves a person.",
-            refusal.message(path.as_path())
-        )),
+            what_the_plan_could_not_do,
+        } => Some(match what_the_plan_could_not_do {
+            WhatThePlanCouldNotDo::BeRead => format!(
+                "{}\nWays forward: `git monochromatic-git-policy-cli settle-worktree-clone-record {slot} --confirm-removal-of {slot} --confirm-clone-guid <the last four decimal digits of the clone GUID the record holds>` is the command for a slot whose records must be settled, and it prints the plan it finds without acting on one it cannot read. One force is this route's way through a plan it cannot read: `git worktree remove --force {slot}` proves the clone by the record's GUID against the pool, destroys the clone and its snapshots from the pool's own list, and deletes the plan file with the removal's own records.",
+                refusal.message(path.as_path())
+            ),
+            WhatThePlanCouldNotDo::HaveItsFolderMade | WhatThePlanCouldNotDo::BePublished => {
+                format!(
+                    "{}\nWays forward: this removal unmounted nothing and destroyed nothing, and no force count passes this stop: what refused is this route's own write of a plan, not a plan a force could go past. Read the folder's mode and owner and the space and permissions of the repository's common Git directory, then run the removal again. A person who runs it with one force or with two meets this same stop.",
+                    refusal.message(path.as_path())
+                )
+            }
+        }),
         RemovalStop::TheCloneCannotBeProved {
             slot,
             cause,
             recorded_guid,
             answered_guid,
         } => Some(format!(
-            "the clone of the slot `{slot}` cannot be proved: {cause} Nothing was destroyed, and no plan was written. Two forces pass this refusal: `git worktree remove --force --force {slot}` destroys the dataset the slot's record names even when the pool's answer does not match the record, which is the record's GUID `{recorded_guid}` against the pool's `{}`. That destroys whatever now stands under that name, and nothing can prove afterwards which clone it was. Issue 6672 records that a clone whose name was reused stops this pass in this release, and `README.md`'s force passage says so.",
+            "the clone of the slot `{slot}` cannot be proved: {cause} Nothing was destroyed, and no plan was written. Two forces pass this refusal: `git worktree remove --force --force {slot}` destroys the dataset the slot's record names even when the pool's answer does not match the record, which is the record's GUID `{recorded_guid}` against the pool's `{}`. That destroys whatever now stands under that name, and nothing can prove afterwards which clone it was.",
             answered_guid.as_deref().unwrap_or("no answer")
         )),
         RemovalStop::ThePlanIsUnreadableAndTheCloneIsGone {

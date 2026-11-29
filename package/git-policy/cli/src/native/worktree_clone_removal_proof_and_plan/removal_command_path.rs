@@ -101,11 +101,16 @@ impl TheRemovalAnswer {
 ///  whose example reads `2026-11-22T18:28:41-05:00`),
 ///  and the plan's `started=` field writes the same one
 ///  (`started_moment.rs`).
-///  So the clock is read through one function that the control of this file
-///  calls the same way the command does,
+///  So this file reads it through one function that its control calls the same
+///  way the command does,
 ///  and a change of the clock is caught there rather than in a guest.
-///  It is read once per run,
-///  so one run's records agree with each other.
+///  A run reads the moment twice:
+///  here for the origin cleanup record,
+///  and again when the plan's facts are made after the unmount,
+///  through `TheLiveClock::started`,
+///  which is the same `started_moment::now_with_offset`.
+///  The two spellings agree because they come from that one function,
+///  and nothing in this release reads a moment a record's reader refuses.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -174,7 +179,8 @@ pub fn complete_the_bound_clones_removal(
             ));
         }
     };
-    // The moment the records carry is read once, so one run's plan lines agree with each other.
+    // The moment the origin cleanup record carries is read here; the plan's own `started=` comes from `TheLiveClock` after the
+    // unmount, through the same `started_moment::now_with_offset`, so the two spellings agree without being one read.
     let now: String = the_moment_the_records_carry();
     let input: RemovalCompletion<'_> = RemovalCompletion {
         entry: &entry,

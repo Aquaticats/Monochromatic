@@ -71,7 +71,10 @@ use crate::worktree_clone_removal_proof_and_plan::removal_start_inputs::{
     TheStart,
     TheStartingRemoval,
 };
-use crate::worktree_clone_removal_proof_and_plan::removal_stop::RemovalStop;
+use crate::worktree_clone_removal_proof_and_plan::removal_stop::{
+    RemovalStop,
+    WhatThePlanCouldNotDo,
+};
 use crate::worktree_clone_removal_proof_and_plan::unmount_request::{
     ExpectedUnmount,
     RemovalIntent,
@@ -154,6 +157,7 @@ pub fn start_the_removal_with_force(
                         slot: String::from(entry.slot),
                         path: plan_path,
                         refusal,
+                        what_the_plan_could_not_do: WhatThePlanCouldNotDo::BeRead,
                     });
                 }
                 return the_forced_start_past_a_plan(request, &recorded, plan_path.as_path());
@@ -329,6 +333,7 @@ pub fn adopt_the_removal(request: &TheStartingRemoval<'_>) -> Result<EnteredRemo
                 entry.common_dir,
             ),
             refusal,
+            what_the_plan_could_not_do: WhatThePlanCouldNotDo::HaveItsFolderMade,
         };
     })?;
     let plan_path: PathBuf = folder.publish(&plan).map_err(|refusal| {

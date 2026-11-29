@@ -2492,10 +2492,12 @@ and where it differs from that record:
   and destroy the dataset the slot's record names even when the pool's answer does not match the record.
   They also go past a destruction plan that cannot be read and a clone an earlier unmount left on the staging folder,
   which is the same pass one force makes.
-  The lock is the only one of those that finishes in this release:
-  issue 6671 records that the forced start re-reads the plan it was sent past and stops there,
-  issue 6672 records that a clone whose name was reused waits out an unmount that never comes,
-  and issue 6673 records that the handler does not finish an unmount of a clone standing on its staging folder.
+  A clone the pool answered with another GUID under the record's name finishes here:
+  the removal names the clone the handler names,
+  keeps the checkout's other snapshots,
+  and prints the dataset it destroyed with both GUIDs,
+  in the report and in the sentence that stops a run after that destroy.
+  Issue 6673 records that the handler does not finish an unmount of a clone standing on its staging folder.
   The live proof two forces use reads no transferred history and no origin-side hit,
   so a clone whose identity differs goes with the snapshots it inherited,
   where that record's "the four proof checks the forced removal still runs" says they refuse;
@@ -2504,7 +2506,11 @@ and where it differs from that record:
   `builtin/worktree.c`'s `if (!force) check_clean_worktree(wt, av[0])`),
   and past a destruction plan that cannot be read,
   and past a clone an earlier unmount left on the staging folder where the record's GUID proves it;
-  issues 6671 and 6673 record that this release stops at those two passes.
+  issue 6673 records that this release stops at the second of those passes.
+  A plan whose own bytes cannot be read is gone past by one force,
+  and a plans folder this route cannot make or a plan it cannot publish refuses,
+  which no force count passes,
+  and its sentence says so.
   It refuses a person's lock and a clone the wrapper cannot prove,
   each naming two forces,
   the lock's sentence naming `git worktree unlock <slot>` as well.
