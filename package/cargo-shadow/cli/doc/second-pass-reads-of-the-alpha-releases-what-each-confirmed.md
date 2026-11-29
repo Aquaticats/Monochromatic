@@ -1333,8 +1333,10 @@ Control:
 over 65,049, 65,537 and 1,048,576 bytes read and 1,048,577 refused,
 with the line naming the file, its size and the bound.
 Red:
-a lock one byte past the old bound was refused with the line that named only the old bound
-(`keep/evidence/medium2-red-before-the-fix.txt`).
+the released binary refuses that lock and says so with the bound alone,
+`larger than the 65536 bytes any file of its kind is`,
+and keeps every dated nightly for it,
+which `keep/evidence/medium2-probe-released-alpha-23.txt` holds.
 
 ### Medium 3: a write behind a folder nobody could list was invisible
 
@@ -1438,3 +1440,60 @@ and the retired reason was `its toolchain is retired` alone.
   the counts the owner reads from a live pass are still unmeasured here.
 - The release and the service:
   the service stays off until this round's work is released and read again.
+
+### What the released binary and this round's build each remove over the read's states
+
+One fixture holds every state the read built and a healthy one:
+two legacy trees whose dependency information reads an escaped-space path a fragment of,
+the same shape without the space,
+a keyed tree of a live workspace under the nightly its lock pins,
+a keyed tree whose workspace is gone,
+four keyed trees whose nightly only a pin outside a checkout's root names (a subfolder, another repository,
+an unregistered clone, and an override whose key holds `=`),
+a keyed tree with a fresh write behind a `deps` folder nothing may list,
+a keyed tree whose ledger is at mode 000 with a gone absolute lead,
+two keyed trees under the same pinned nightly with a readable ledger (one live workspace and one gone),
+a tree whose `deps` folder nothing may list sits behind its leads,
+and a tree with a relative prerequisite and a gone absolute one.
+Each binary ran a dry run and then a real pass over a fixture of its own,
+under a throwaway `HOME`, `CARGO_HOME`, `RUSTUP_HOME` and build folder,
+with stand-ins for `rustup`, `podman`, `systemctl` and `systemd-run`.
+The release is `0.1.5-alpha.23`'s `x86_64-unknown-linux-gnu` archive,
+whose sha256 equals its release's sums file
+(`02ce4e7c116e6170e13dc803431255e5ee0def31294e92364371a014a6de6008`).
+
+My build removes three trees, and the release removes those same three and eight more:
+
+- `h1-registry-fragment`: my build keeps it, the release removes it, and it is High 1.
+- `h1-own-out-fragment`: the same, and it is High 1's second shape.
+- `h1-control-no-space`: both keep it, so the control shows the reader is not refusing every registry path.
+- `m1-subfolder-pin`: my build keeps it, the release removes it, and it is Medium 1.
+- `m1-another-repository`: the same, and it is Medium 1.
+- `m1-an-unregistered-clone`: the same, and it is Medium 1.
+- `m1-settings-override-with-an-equals-sign`: the same, and it is Medium 1's settings reading.
+- `m3-fresh-write-behind-an-unlistable-deps`: my build keeps it, the release removes it, and it is Medium 3.
+- `m4-ledger-at-mode-000`: my build keeps it, the release removes it, and it is Medium 4.
+- `m4-control-readable-ledger-live-workspace`: both keep it.
+- `m4-control-readable-ledger-gone-workspace`: both remove it, so Medium 4's fix does not keep a tree whose workspace is gone.
+- `healthy-keyed-tree-of-a-live-workspace`: both keep it.
+- `gone-workspace-keyed-tree`: both remove it, so the fixture can see a removal.
+- `a22-deps-unlistable-behind-a-lead`: both keep it, which is the alpha.22 read's Medium 1 state unchanged.
+- `a22-relative-prerequisite-with-a-gone-absolute-lead`: both remove it, which is the asymmetry the owner weighs and
+  this round did not change.
+
+So every tree this round's build removes, the release removes too,
+and each of the eight trees only the release removes is one of this read's findings.
+
+Two probes tell the two apart outside the tree list.
+The first is the same fixture's dry run:
+the release prints eleven `would remove` lines and this round's build three,
+and the release's line for the first shape quotes `"bar/src/lib.rs"`,
+a name no rule lists as a prerequisite.
+The second is a retired-toolchain dry run over a workspace below a checkout root whose own folder pins its nightly:
+the release prints `would retire toolchain nightly-2026-10-03-x86_64-unknown-linux-gnu` and this round's build keeps it
+(`keep/evidence/medium1-probe-toolchains-*.txt`).
+A lock of 65,537 bytes naming its nightly tells them apart in the other direction:
+the release keeps every dated nightly with
+`larger than the 65536 bytes any file of its kind is`,
+and this round's build reads the lock and retires the one nightly nothing names
+(`keep/evidence/medium2-probe-*.txt`).
