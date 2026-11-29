@@ -216,8 +216,8 @@ What each backend prints:
 
 Four rows is this build's own choice,
 recorded at `LISTED_SIZES` in `src/backend/sizes-listing.ts`:
-the project's worked example of the listing prints "the four cheapest of the
-sizes that fit"
+the project's worked example of the listing prints
+"the four cheapest of the sizes that fit"
 (`doc/planning/mvm-create-takes-vcpus-and-memory-and-picks-a-size.md`,
 Decision 3),
 a longer listing puts the marked row among rows a person cannot compare,
