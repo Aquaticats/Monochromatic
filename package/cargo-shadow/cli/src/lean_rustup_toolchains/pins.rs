@@ -37,7 +37,8 @@ use crate::lean_text::read_small_text;
 /// `use std::collections::{HashMap, HashSet};` imports the set the pinned names are held in and the map from a name to the files
 /// that named it.
 /// Why:
-/// Membership is the question asked of the set, and the line that keeps a nightly asks the map where the name was written.
+/// Membership is the question asked of the set,
+/// and the line that keeps a nightly asks the map where the name was written.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -213,7 +214,8 @@ pub(super) enum PinForm {
 pub struct Pins {
     /// The names something pins.
     pub names: HashSet<String>,
-    /// The files that named each pin, in the order they were read.
+    /// The files that named each pin,
+    /// in the order they were read.
     pub sources: HashMap<String, Vec<PathBuf>>,
     /// One line for each pin file that is there and could not be read,
     /// naming the file and why.
@@ -478,7 +480,8 @@ impl Pins {
     /// What:
     /// `fn add_from(&mut self, name: &str, file: &Path)` adds a name and the file it was read from.
     /// Why:
-    /// The line that keeps a nightly for a pin names the file that holds it, so a person finds the pin file left behind by a
+    /// The line that keeps a nightly for a pin names the file that holds it,
+    /// /// /// so a person finds the pin file left behind by a
     /// workspace without searching every checkout and every ledger
     /// (Low 2 of the second-pass read of `0.1.5-alpha.24`).
     ///
@@ -506,7 +509,8 @@ impl Pins {
     /// What:
     /// `pub fn named_by(&self, name: &str) -> Vec<PathBuf>` is the files that named one pin.
     /// Why:
-    /// The keep line names one of them, and an empty answer means the name came from a caller that had no file to name.
+    /// The keep line names one of them,
+    /// and an empty answer means the name came from a caller that had no file to name.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

@@ -25,8 +25,9 @@
 /// What:
 /// `use super::super::Pins;` imports the pin set a member directory's files are added to.
 /// Why:
-/// The reading here only finds the directories; the pin files in them are read by the caller with the same reader a checkout's
-/// root uses.
+/// The reading here only finds the directories,
+/// and the pin files in them are read by the caller,
+/// with the same reader a checkout's root uses.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -36,8 +37,8 @@ use super::super::Pins;
 /// What:
 /// `use crate::lean_build_trees::entries_of;` imports the listing that answers a folder it could not list.
 /// Why:
-/// A member pattern with a wildcard in it is expanded by listing the directory above it, and a listing that failed must not read as
-/// a workspace that has no members.
+/// A member pattern with a wildcard in it is expanded by listing the directory above it;
+/// a listing that failed must not read as a workspace that has no members.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -48,7 +49,8 @@ use crate::lean_build_trees::entries_of;
 /// `use crate::lean_text::{is_directory, name_of, read_small_text};` imports the named small read of a file and the two tests a walk
 /// needs.
 /// Why:
-/// The manifest is a name inside a workspace, so it is read with the read that waits on nothing and stops at a bound,
+/// The manifest is a name inside a workspace,
+/// so it is read with the read that waits on nothing and stops at a bound,
 /// and the walk never follows a link.
 ///
 /// In TS you'd write (pseudocode):
@@ -76,7 +78,8 @@ use std::path::{
 /// What:
 /// `use toml_edit::DocumentMut;` imports the reader of a manifest.
 /// Why:
-/// cargo reads `Cargo.toml` as TOML and names its members in a `[workspace]` table, so this reader does the same.
+/// cargo reads `Cargo.toml` as TOML and names its members in a `[workspace]` table,
+/// so this reader does the same.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -116,7 +119,8 @@ pub(super) enum MemberAnswer {
     Absent,
     /// The directories the manifest names as members.
     Directories(
-        /// Each member directory, sorted and without a repeat.
+        /// Each member directory,
+        /// sorted and without a repeat.
         Vec<PathBuf>,
     ),
     /// The manifest or a listing the patterns needed could not be read.
@@ -213,7 +217,8 @@ pub(super) fn member_directories(root: &Path) -> MemberAnswer {
 /// sorted and without a repeat,
 /// and why the walk could not finish.
 /// Why:
-/// A pattern is a path relative to the workspace root and may hold `*`, `?` or `**`,
+/// A pattern is a path relative to the workspace root and may hold `*`,
+/// `?` or `**`,
 /// as cargo's own member patterns do,
 /// and a directory that cannot be listed leaves members nobody read.
 ///
@@ -269,7 +274,8 @@ fn expand(
 /// `fn descend(directory: &Path, into: &mut Vec<PathBuf>, visited: &mut usize) -> Result<(), String>` adds a directory and every
 /// directory below it.
 /// Why:
-/// A `**` component of a member pattern names every directory at any depth, and each of them may hold a pin file.
+/// A `**` component of a member pattern names every directory at any depth,
+/// and each of them may hold a pin file.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -298,7 +304,8 @@ fn descend(
 /// sorted,
 /// and says why a folder could not be listed.
 /// Why:
-/// A listing that failed hides members, and a walk never follows a link.
+/// A listing that failed hides members,
+/// and a walk never follows a link.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -320,8 +327,8 @@ fn subdirectories(directory: &Path) -> Result<Vec<PathBuf>, String> {
 /// What:
 /// `fn holds_a_wildcard(component: &str) -> bool` says whether a member pattern's component is to be matched rather than joined.
 /// Why:
-/// A component without a wildcard names one directory, and asking the file system what is beside it would find a member that
-/// cannot be there.
+/// A component without a wildcard names one directory;
+/// asking the file system what is beside it would find a member that cannot be there.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -375,7 +382,8 @@ fn component_matches(
 /// `pub(super) fn pins_in_member_directories(root: &Path, pins: &mut Pins)` reads the two pin file names of every member directory
 /// of a workspace.
 /// Why:
-/// rustup reads a pin file in the directory a build runs in, and a build of a member runs in the member's directory
+/// rustup reads a pin file in the directory a build runs in,
+/// and a build of a member runs in the member's directory
 /// (Medium 1 of the second-pass read of `0.1.5-alpha.24`).
 ///
 /// In TS you'd write (pseudocode):

@@ -1446,9 +1446,13 @@ Six mechanisms
   A tree goes only when its workspace is confirmed gone (ledger,
   or a lead from dependency information),
   or its toolchain is retired
-  (and that line says whether the workspace the tree records exists,
-  so a dry run tells a live workspace's tree from a gone one's,
-  Low 4 of the second-pass read of `0.1.5-alpha.23`),
+  (and that line says which of three states its workspace is in:
+  that it exists,
+  that it is gone,
+  or that nothing names it,
+  so a dry run tells a live workspace's tree from a gone one's and from one nothing identifies,
+  Low 4 of the second-pass read of `0.1.5-alpha.23`,
+  completed in the second-pass read of `0.1.5-alpha.24`),
   or nothing identifies it and it has been idle longer;
   no other tree's workspace lies inside it;
   every profile directory yields its build locks;
@@ -1527,12 +1531,22 @@ Six mechanisms
   and each unit's folder all answer a listing that failed,
   and the line names the folder
   (Medium 3 of the second-pass read of `0.1.5-alpha.23`).
-  A keyed folder whose ledger is there and cannot be read is kept under the same kind of reason and the ledger is named,
+  A tree whose ledger is there and cannot be read is kept under the same kind of reason and the ledger is named,
   because the folder's own name proves it was made for some workspace and a ledger nothing could read is no evidence that the
   workspace is gone;
   a ledger that is not there at all is a tree from before the record or one whose record was removed,
   and its dependency information decides it as it always did
-  (Medium 4 of the same read).
+  (Medium 4 of the second-pass read of `0.1.5-alpha.23`).
+  That arm is asked of a tree of either layout and before the retired-toolchain arm,
+  so a tree the pass could not judge is not removed on a retirement;
+  it has no age limit and its line names the ledger,
+  which is what it keeps and for how long (Low 3 of the second-pass read of `0.1.5-alpha.24`).
+  A symbolic link at the ledger's name that names nothing is that state and not an absent record,
+  because the record is there and nothing read it
+  (Medium 3 of the same read),
+  and a folder whose `fingerprint` name holds a plain file is a folder that could not be listed,
+  which keeps the tree for good with the folder named in the line
+  (Low 3 of the same read).
   A tree that was gone before the pass judged it counts as judged,
   so the pass is finished rather than read as cut by its deadline.
   A file's length and modification time are read before it and after it,
@@ -1566,8 +1580,23 @@ Six mechanisms
   is what the same bytes spell and not what any rule listed as a prerequisite,
   so a tree nothing identifies is not removed at seven days on a name no build listed
   (High 1 of the second-pass read of `0.1.5-alpha.23`).
-  The readings that are absolute stay:
-  a path whose own last character is a backslash,
+  A token a rule broke into at an escaped space is a lead only where a file is there at it,
+  whichever end of the path the token is:
+  the leading token of an escaped-space path is an absolute path ending in a backslash,
+  and with a space in `HOME`,
+  `CARGO_HOME`,
+  `RUSTUP_HOME` or the build base the exclusions sit after the space,
+  so that fragment became a lead and a tree nothing identifies went at seven days
+  (High 1 of the second-pass read of `0.1.5-alpha.24`).
+  A token with nothing at it names no lead,
+  so a tree whose only evidence is one waits twenty-one days;
+  a token a file is there at is the other reading of the same bytes,
+  the path whose own last character is a backslash,
+  and a rule whose last token is that path names it too
+  (Medium 2 of the alpha.20 read,
+  Low 6 of the same read).
+  The other readings that are whole paths stay:
+  the path the producer wrote,
   and a C compiler's escaping of the same bytes.
   The bytes are kept as they are,
   so a path reaches the file system as the file holds it.
@@ -1593,7 +1622,7 @@ Six mechanisms
   although the tree's own sources are the relative names nobody read.
   It is stated here because it is a bar an owner weighs and not a defect of the reader,
   and every dry run and real pass counts it:
-  `judged on a gone absolute lead while the same files also list relative prerequisites, which name no lead because the reader cannot resolve them: N tree(s), whether they went or were kept inside their period; the seven-day bar reaches these and the twenty-one-day bar does not`
+  `judged on a gone absolute lead while the same files also list relative prerequisites, which name no lead because the reader cannot resolve them: N tree(s) judged on that evidence, whether they went, were kept inside their period, or were skipped; the seven-day bar reaches these and the twenty-one-day bar does not`
   (Medium 3 of the second-pass read of `0.1.5-alpha.22`).
   A workspace counts as gone only when its absence is confirmed:
   a path whose metadata cannot be read (a directory this user may not search,
@@ -1725,10 +1754,24 @@ Which directories a pin is read from is rustup's own walk,
 as far as a pass can see it:
 the root of every registered checkout,
 every folder above every registered checkout,
-the workspace every keyed folder's ledger names and every folder above it,
+the workspace every keyed folder's ledger names,
+with the same four pin files a registered checkout has
+(its `toolchain.lock.json`,
+its `.cache/toolchain.env.json`,
+and the two `rust-toolchain` names),
+the member directories that workspace's `Cargo.toml` names,
+and every folder above it,
 rustup's `settings.toml` read as the TOML rustup reads
 (so an override whose key holds `=` keeps its nightly),
 and the fallback settings file named by `RUSTUP_OVERRIDE_UNIX_FALLBACK_SETTINGS` or `/etc/rustup/settings.toml`.
+An unregistered clone of this repository is known to the pass only this way,
+and its lock or its environment record is the pin it has
+(High 2 of the second-pass read of `0.1.5-alpha.24`);
+a build of a workspace member runs in the member's directory,
+which is where rustup reads that member's pin
+(Medium 1 of the same read),
+and each workspace root is read once for the whole base rather than once per tree.
+What the member reading cannot see is said where the pin document says it.
 Where a pass cannot know of a pin it says so rather than pretending the nightly is unpinned:
 a `+toolchain` argument and a `RUSTUP_TOOLCHAIN` a future build names by hand are not records,
 and a folder no tree of this base belongs to names no workspace until something builds there
@@ -1743,6 +1786,17 @@ and the line that keeps them names the file,
 its size,
 the bound it passed and why:
 what the pass could not prove unwanted is kept.
+A ledger that is there and could not be read is the same case for the same reason,
+because the pin files of its workspace are read through it,
+and the line names the ledger and says it is one
+(Medium 2 of the second-pass read of `0.1.5-alpha.24`);
+what that keeps is every dated nightly and every tree the retired-toolchain arm would remove,
+for as long as the record cannot be read,
+and a folder the pass may not search is the same freeze through the pin files inside it
+(Medium 4 of the same read).
+The line that keeps a nightly for a pin names the file that wrote it as well as the nightly,
+so a pin file left behind above a gone workspace is found without searching four kinds of place
+(Low 2 of the same read).
 A channel that is commented out pins nothing,
 and this is checked rather than assumed.
 A container in any state uses its image,
@@ -1785,11 +1839,14 @@ and a tree nothing identifies has a count of its own rather than the phrase a tr
 (`kept by reason: 9 what names it is gone or retired, and its period has not passed; 2 nothing identifies its workspace, and its period has not passed; 4 its workspace is there, ...`;
 Low 6 of the alpha.21 read).
 One line of the summary counts the trees judged on a gone absolute lead whose files also listed relative prerequisites,
-whether they went or were kept inside their period,
+whether they went,
+were kept inside their period,
+or were skipped,
 in a dry run as in a real pass,
 because that count is what the seven-day bar's asymmetry is weighed from
 (Medium 3 of the second-pass read of `0.1.5-alpha.22`,
-and Low 1 of the read of `0.1.5-alpha.23`).
+Low 1 of the read of `0.1.5-alpha.23`,
+and Low 5 of the read of `0.1.5-alpha.24`).
 `--why-tree <path>` prints that one tree's own sentence
 (`why <path>: kept, because ...`),
 for any spelling of the path a shell completes:

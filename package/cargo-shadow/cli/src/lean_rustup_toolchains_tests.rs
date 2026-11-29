@@ -1123,8 +1123,9 @@ fn a_lock_between_the_old_bound_and_the_new_one_is_read_and_one_past_the_new_one
 /// `fn keyed_for(base: &Path, toolchain: &str, workspace: &Path, ledger: Option<&str>) -> PathBuf` makes the keyed folder the
 /// shadow would make for a workspace and answers it.
 /// Why:
-/// A keyed folder's name is the key of the workspace it was made for, so a fixture that names a workspace has to be placed where the
-/// shadow places it, and its record is what the pin reader follows.
+/// A keyed folder's name is the key of the workspace it was made for,
+/// so a fixture that names a workspace is placed where the shadow places it,
+/// and its record is what the pin reader follows.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

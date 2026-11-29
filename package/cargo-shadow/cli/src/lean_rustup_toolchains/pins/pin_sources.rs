@@ -77,8 +77,11 @@ use crate::lean_keyed_folder::{
 /// What:
 /// `use std::collections::HashSet;` imports the set of workspace roots already read.
 /// Why:
-/// Every keyed folder of one workspace names the same root, and reading a lock, two records, two pin files and every folder above a
-/// root once per tree was a cost the pass paid for nothing.
+/// Every keyed folder of one workspace names the same root;
+/// reading a lock,
+/// two records and two pin files once per tree,
+/// and every folder above that root,
+/// were a cost the pass paid for nothing.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -113,7 +116,8 @@ use toml_edit::DocumentMut;
 /// What:
 /// `mod workspace_members;` declares the reading of the directories a workspace's manifest names as members.
 /// Why:
-/// A build of a member runs in the member's directory, so the pin files there are ones rustup reads and this pass must read too.
+/// A build of a member runs in the member's directory,
+/// so the pin files there are ones rustup reads and this pass must read too.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -235,7 +239,8 @@ pub(super) fn pins_in_ancestors_of(
 /// so rustup read that folder and its ancestors when it did,
 /// and a workspace that no `git worktree add` registered is known only this way:
 /// its own `toolchain.lock.json` and `.cache/toolchain.env.json` are the pins of an unregistered clone,
-/// and a past release read only the two `rust-toolchain` names here, retired the clone's nightly and removed its tree
+/// and a past release read only the two `rust-toolchain` names here,
+/// retired the clone's nightly and removed its tree
 /// (High 2 of the second-pass read of `0.1.5-alpha.24`).
 /// A ledger that is there and could not be read hides the workspace's own pin files,
 /// so every dated nightly is kept for it and the line names the ledger
