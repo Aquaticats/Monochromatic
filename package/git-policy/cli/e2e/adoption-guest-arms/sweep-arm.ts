@@ -122,7 +122,9 @@ export async function sweepArms({
     `export CLI_GIT_ZFS_SWEEP_POOL=${storePool}`,
     'export CLI_GIT_ZFS_SWEEP_SBIN=/opt/openzfs-2.4.4/sbin',
     `export CLI_GIT_ZFS_SWEEP_CHECKOUT=${sweepCheckout}`,
-    'if cargo nextest run --release --locked --features test-only-switches --test native_binary --no-capture --status-level all '
+    // `--no-fail-fast` runs both arms the filterset selects: the sweep's own line test and the built sweep's layout, and
+    // one failure among them is no reason for the other to report nothing (issue 6710).
+    'if cargo nextest run --release --locked --features test-only-switches --test native_binary --no-capture --no-fail-fast --status-level all '
       + `--filterset "test(zfs_sweep_guest)" > /root/${armLog} 2>&1; then status=0; else status=$?; fi`,
     'tail --lines=60 /root/sweep-arm.log',
     'test "$status" = 0',
