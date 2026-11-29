@@ -39,6 +39,12 @@ use super::install_rust_android::missing_rust_parts;
 use super::load::load_agreeing;
 /// Imports `Lock` from `super::lock`.
 use super::lock::Lock;
+/// Imports what this module uses from `super::manager_installs`.
+use super::manager_installs::{
+    Preview,
+    leftovers,
+    leftovers_nothing_records,
+};
 /// Imports the route a row installs by,
 /// so the Rust question is asked of the rows it applies to.
 use super::model::Route;
@@ -161,8 +167,92 @@ pub fn run_status(
     for line in preview_lines(&plan_old_copies(&context, &[])) {
         text.push_str(&format!("toolchain list: warning: {line}\n"));
     }
+    // What:
+    // what this tool installed for a row through a manager once no row asks for it,
+    // and the programs a manager placed that no record names.
+    // Why:
+    // `list` read every tool in sync while a removed row's package was still first on `PATH` (issue 6687),
+    // so an install the next `install` would remove is drift here and is named with what takes it away.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const stale = leftovers(context);
+    // const unrecorded = leftoversNothingRecords(context);
+    // text = withLeftovers(text, stale, unrecorded, observations.length);
+    // if (stale.drifted) drifted = true;
+    // ```
+    let stale: Preview = leftovers(&context);
+    let unrecorded: Vec<String> = leftovers_nothing_records(&context);
+    let observations_drifted: bool = drifted;
+    if !stale.lines.is_empty() || !unrecorded.is_empty() {
+        text = with_the_leftovers(&text, &stale.lines, &unrecorded, observations.len(), observations_drifted);
+        if stale.drifted {
+            drifted = true;
+        }
+    }
     return Ok(StatusReport {
         text,
         drifted,
     });
+}
+
+/// What:
+/// The report with one `leftover` line per manager install the next `install` would remove,
+/// one per program a manager placed that no record names,
+/// and a summary line that no longer reads `in sync` alone.
+/// Why:
+/// The summary is what a person reads first,
+/// and a run that took a row out of the plan read `60 tools in sync` while the package was still on `PATH`;
+/// the count of what is still installed belongs in that line.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function withTheLeftovers(text: string, removable: string[], unrecorded: string[], total: number, drifted: boolean): string
+/// ```
+fn with_the_leftovers(
+    text: &str,
+    removable: &[String],
+    unrecorded: &[String],
+    total: usize,
+    drifted: bool,
+) -> String {
+    // What: the report without its summary line, which is rebuilt below with the leftovers counted.
+    // Why: the summary is one line at the end,
+    //  and leaving it in place would keep the words `tools in sync` beside a leftover that is not.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const body = text.slice(0, text.lastIndexOf('\n', text.length - 2) + 1);
+    // ```
+    let trimmed: &str = text.trim_end_matches('\n');
+    let body: &str = match trimmed.rfind('\n') {
+        Some(at) => &trimmed[..at + 1],
+        None => "",
+    };
+    let mut rebuilt: String = String::new();
+    rebuilt.push_str(body);
+    for line in removable {
+        rebuilt.push_str(&format!("leftover  {line}\n"));
+    }
+    for line in unrecorded {
+        rebuilt.push_str(&format!("leftover  {line}\n"));
+    }
+    // What: how many installs of each kind are still there, in the summary's own words.
+    // Why: a person has to be able to read the count of what this tool installed and did not take away.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const count = removable.length + unrecorded.length;
+    // ```
+    let count: usize = removable.len() + unrecorded.len();
+    if drifted {
+        rebuilt.push_str(&format!(
+            "toolchain list: {count} installs this tool made are still installed beside the tools that drifted from toolchain.lock.json\n"
+        ));
+    } else {
+        rebuilt.push_str(&format!(
+            "toolchain list: {total} tools in sync with toolchain.lock.json, but {count} installs this tool made are still installed and `install` takes them away\n"
+        ));
+    }
+    return rebuilt;
 }

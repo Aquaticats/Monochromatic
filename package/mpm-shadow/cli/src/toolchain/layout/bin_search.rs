@@ -54,7 +54,7 @@ use super::install_directories::tool_install_dir;
 /// Imports the package managers' directories the search also looks in.
 use super::manager_homes::{
     cargo_bin_dir,
-    pnpm_home,
+    pnpm_home_dir,
     uv_tool_bin_dir,
 };
 
@@ -127,7 +127,7 @@ pub fn bin_search_dirs(
         }
         Route::MpmPnpm => {
             dirs.extend(extra_dirs.iter().cloned());
-            dirs.push(pnpm_home(env, &scope.home));
+            dirs.push(pnpm_home_dir(env, &scope.home));
             dirs.push(scope.toolchain_root.join("node"));
         }
         Route::MpmUvx => {

@@ -19,6 +19,25 @@ use std::path::PathBuf;
 /// Imports `ArgMatches` from `clap`.
 use clap::ArgMatches;
 
+/// Imports what this file uses from `super::super::context`.
+use super::super::context::{
+    Context,
+    Host,
+};
+/// Imports `NoNetwork` from `super::super::http`,
+/// because a prune asks no version and reaches no registry.
+use super::super::http::NoNetwork;
+/// Imports `load_agreeing` from `super::super::load`,
+/// which refuses a lock that disagrees with the plan.
+use super::super::load::load_agreeing;
+/// Imports the lock and plan `load_agreeing` answers with.
+use super::super::lock::Lock;
+use super::super::plan::Plan as ToolchainPlan;
+/// Imports what this file uses from `super::super::manager_installs`.
+use super::super::manager_installs::{
+    leftovers_nothing_records,
+    retire_with,
+};
 /// Imports the runner the cleanup starts git through.
 use super::super::runner::ProcessRunner;
 /// Imports what this file uses from `super::super::scope`.
@@ -61,6 +80,18 @@ pub fn run_prune_command(matches: &ArgMatches) -> i32 {
         }
     }
     let dry_run: bool = matches.get_flag("dry-run");
+    // What: `--managers` is the second scoped prune,
+    //  and it works from the plan, the lock and the record of manager installs.
+    // Why: `--toolchain` deletes version directories under the toolchain root,
+    //  which is a different question from what a package manager installed for a row.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (matches.getFlag('managers')) return runTheManagers(scope, env, dryRun);
+    // ```
+    if matches.get_flag("managers") {
+        return run_the_managers(&scope, &env, dry_run);
+    }
     return match prune_toolchain(&scope, &ProcessRunner, &extras, dry_run) {
         Ok(removed) => {
             let verb: &str = if dry_run { "would delete" } else { "deleted" };
@@ -81,6 +112,90 @@ pub fn run_prune_command(matches: &ArgMatches) -> i32 {
                 return reached.the_status_when_the_report_is_the_only_product(0);
             }
             return 0;
+        }
+        Err(error) => {
+            crate::notices::say(&format!("mpm-shadow: {error}"));
+            error.exit_code()
+        }
+    };
+}
+
+/// What:
+/// `mpm-shadow prune --managers [--global] [--dry-run]`:
+/// removes what this tool installed for a row through a manager once no row of the lock asks for it,
+/// names the programs a manager placed that no record names,
+/// and prints what it would do when given `--dry-run`.
+/// Why:
+/// A person needs to see the removal before it happens,
+/// and the same question `install` asks has to be answerable on its own:
+/// `install` converges, and this shows what a convergence would take away.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function runTheManagers(scope: Scope, env: EnvMap, dryRun: boolean): number
+/// ```
+fn run_the_managers(
+    scope: &Scope,
+    env: &EnvMap,
+    dry_run: bool,
+) -> i32 {
+    let (_plan, lock): (ToolchainPlan, Lock) = match load_agreeing(scope) {
+        Ok(loaded) => loaded,
+        Err(error) => {
+            crate::notices::say(&format!("mpm-shadow: {error}"));
+            return error.exit_code();
+        }
+    };
+    let host: Host = Host::current();
+    let context: Context = Context {
+        scope,
+        env,
+        runner: &ProcessRunner,
+        http: &NoNetwork,
+        host: &host,
+        tools: &lock.tools,
+    };
+    let mut reached = crate::notices::TheReportReachedTheStream::Whole;
+    // What: the programs a manager placed for a name no row declares and no record names,
+    //  which this command names and leaves.
+    // Why: a removal command that silently skipped them would leave them on `PATH` without a word.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const line of leftoversNothingRecords(context)) reportLine(`toolchain prune: ${line}`);
+    // ```
+    for line in leftovers_nothing_records(&context) {
+        reached = crate::notices::report_line(&format!("toolchain prune: {line}"));
+    }
+    return match retire_with(&context, dry_run, &[]) {
+        Ok(retirement) => {
+            for line in retirement
+                .forgotten
+                .iter()
+                .chain(retirement.left.iter())
+                .chain(retirement.removed.iter())
+            {
+                reached = crate::notices::report_line(&format!("toolchain prune: {line}"));
+            }
+            for (id, message) in &retirement.failed {
+                crate::notices::say(&format!("toolchain prune: {id} failed: {message}"));
+            }
+            if retirement.removed.is_empty()
+                && retirement.left.is_empty()
+                && retirement.forgotten.is_empty()
+                && retirement.failed.is_empty()
+            {
+                reached = crate::notices::report_line(&format!(
+                    "nothing to remove for {}: no manager install it recorded is missing from the lock",
+                    scope.lock_file.display()
+                ));
+            }
+            // A dry run deletes nothing, so the lines are the whole of what it produced;
+            // a real run's work is what its status reports, and only a failed removal ends it non-zero.
+            if dry_run {
+                return reached.the_status_when_the_report_is_the_only_product(0);
+            }
+            return i32::from(!retirement.failed.is_empty());
         }
         Err(error) => {
             crate::notices::say(&format!("mpm-shadow: {error}"));

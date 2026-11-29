@@ -77,6 +77,15 @@ pub struct SyncReport {
     /// One sentence per postinstall link an earlier run made and this run removed
     /// because the lock no longer declares it.
     pub retired_links: Vec<String>,
+    /// One sentence per manager install this run removed
+    /// because no row of the lock asks for it any more.
+    pub removed_manager_installs: Vec<String>,
+    /// One sentence per manager install this run left,
+    /// saying what it is and why it is still there.
+    pub manager_installs_left: Vec<String>,
+    /// One sentence per record this run forgot,
+    /// because the manager no longer lists what the record named.
+    pub manager_installs_forgotten: Vec<String>,
     /// One sentence per symbolic link this run removed from the exposure directory
     /// because no row of the lock declares its name.
     pub removed_exposure_links: Vec<String>,

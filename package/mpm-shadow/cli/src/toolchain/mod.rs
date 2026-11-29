@@ -102,6 +102,10 @@ pub mod cargo_installs;
 /// uv and go.
 pub mod install_managers;
 
+/// What this tool installed for a row through a manager,
+/// and the retirement of it when the row leaves.
+pub mod manager_installs;
+
 /// The Rust toolchain and Android SDK routes.
 pub mod install_rust_android;
 
