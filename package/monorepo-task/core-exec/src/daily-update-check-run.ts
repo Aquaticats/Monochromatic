@@ -88,9 +88,7 @@ export async function runOneCheck({
      First error the check printed, or the sentinel when it printed none. A check stopped at its time bound keeps the
      error it saw before the stop: that line is often the only thing that says what it was waiting on.
      */
-    const found = ((status === 'passed') || (status === 'not-run'))
-      ? NO_ERROR_IN_OUTPUT
-      : outcome.firstError ?? NO_ERROR_IN_OUTPUT;
+    const found = status === 'passed' ? NO_ERROR_IN_OUTPUT : outcome.firstError ?? NO_ERROR_IN_OUTPUT;
     log(`check ${status} in ${outcome.seconds} s: ${check.package} ${check.task}${
       found === NO_ERROR_IN_OUTPUT ? '' : ` (${found.code === '' ? found.message : found.code})`
     }`,);

@@ -524,23 +524,28 @@ await describe({
             };
             const stoppedWithError = results.stoppedWithError;
             const stoppedWithoutError = results.stoppedWithoutError;
+            /**
+             The verdict the comparison gives one pair of results.
+             */
+            const verdictOf = (earlier: CheckResult, later: CheckResult,): string | undefined =>
+              compareChecks({ before: [earlier,], after: [later,], },)[0]?.verdict;
             expect({
-              newlyRed: compareChecks({ before: [results.passed,], after: [stoppedWithError,], },)[0],
-              alreadyRed: compareChecks({ before: [stoppedWithError,], after: [stoppedWithError,], },)[0],
-              recovered: compareChecks({ before: [stoppedWithError,], after: [results.passed,], },)[0],
-              redBeforeFailedAfter: compareChecks({ before: [results.failed,], after: [stoppedWithError,], },)[0],
-              noErrorBefore: compareChecks({ before: [stoppedWithoutError,], after: [results.passed,], },)[0],
-              noErrorAfter: compareChecks({ before: [results.passed,], after: [stoppedWithoutError,], },)[0],
-            },).toMatchObject({
-              newlyRed: { verdict: 'newly-red', },
-              alreadyRed: { verdict: 'already-red', },
-              recovered: { verdict: 'recovered', },
-              redBeforeFailedAfter: { verdict: 'already-red', },
-              noErrorBefore: { verdict: 'unknown', },
-              noErrorAfter: { verdict: 'unknown', },
+              newlyRed: verdictOf(results.passed, stoppedWithError,),
+              alreadyRed: verdictOf(stoppedWithError, stoppedWithError,),
+              recovered: verdictOf(stoppedWithError, results.passed,),
+              redBeforeFailedAfter: verdictOf(results.failed, stoppedWithError,),
+              noErrorBefore: verdictOf(stoppedWithoutError, results.passed,),
+              noErrorAfter: verdictOf(results.passed, stoppedWithoutError,),
+            },).toEqual({
+              newlyRed: 'newly-red',
+              alreadyRed: 'already-red',
+              recovered: 'recovered',
+              redBeforeFailedAfter: 'already-red',
+              noErrorBefore: 'unknown',
+              noErrorAfter: 'unknown',
             },);
-            expect(compareChecks({ before: [results.passed,], after: [stoppedWithError,], },)[0]?.reason,).toContain(
-              'time bound',
+            expect(compareChecks({ before: [results.passed,], after: [stoppedWithError,], },)[0]?.reason,).toBe(
+              'passed before the update and was stopped at its time bound after printing an error',
             );
           },
         },),
