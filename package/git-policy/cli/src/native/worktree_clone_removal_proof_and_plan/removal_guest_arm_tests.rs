@@ -38,7 +38,10 @@ use crate::worktree_clone_removal_proof_and_plan::lineage_proof::{
     ProvenRemoval,
     prove_the_lineage,
 };
-use crate::worktree_clone_removal_proof_and_plan::plan_reading::read_the_plan;
+use crate::worktree_clone_removal_proof_and_plan::plan_reading::{
+    read_an_existing_plan,
+    read_the_plan,
+};
 use crate::worktree_clone_removal_proof_and_plan::removal_clock::TheLiveClock;
 use crate::worktree_clone_removal_proof_and_plan::removal_completion_fixtures::AStagingFolderAControlAnswers;
 use crate::worktree_clone_removal_proof_and_plan::removal_entry::{
@@ -178,6 +181,25 @@ fn the_removal_lineage_guest_arms() {
         "REMOVAL healthy=entered snapshots={} bookmarks={}",
         entered.plan.attempts.len(),
         entered.lost.bookmarks.len()
+    );
+
+    // What: scene one's plan is taken away, so the scene that counts the forces drives a fresh entry.
+    // Why:  the shipped removal reads the plan before it enters and adopts one that stands
+    //       (`removal_resume::start_the_removal_with_force`), so a fresh entry meets a plan that stands only where its
+    //       caller skipped that read; the later scene asserts the bookmark rule and the force count, and a scene that
+    //       kept this plan stopped at `APlanStands` before it read a bookmark (issue 6722).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // removeFile(entered.planPath);
+    // expect(readAnExistingPlan(common, recorded.cloneGuid)).toBeUndefined();
+    // ```
+    std::fs::remove_file(entered.plan_path.as_path()).expect("scene one's plan goes");
+    assert!(
+        read_an_existing_plan(common.as_path(), recorded.clone_guid)
+            .expect("the plans folder reads")
+            .is_none(),
+        "no plan stands for the fresh entry the force scenes drive"
     );
 
     // Arm 2: promotion moves the checkout's older history under the clone, and the proof refuses.
