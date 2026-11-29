@@ -331,11 +331,14 @@ export {
  @internal
  */
 export {
-  ovhClone,
-  ovhCreate,
   ovhDestroy,
   ovhDestroyAll,
   ovhList,
+} from './backend/ovh/destroy-and-list.ts';
+export { ovhLeftovers, } from './backend/ovh/leftover-folders.ts';
+export {
+  ovhClone,
+  ovhCreate,
   ovhSizes,
 } from './backend/ovh/lifecycle.ts';
 /**

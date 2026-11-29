@@ -32,6 +32,7 @@ import {
   defineVm,
   startVm,
 } from './virsh.ts';
+import { removeMachineFolder, } from './vm-folder.ts';
 
 /**
  Logger root for mvm after removing the package log shim.
@@ -98,6 +99,31 @@ export async function clone(
   );
 
   rl.info(`cloning VM ${source} to ${destination}`,);
+
+  /**
+   How far this clone got, which decides what a clone that never finished ends:
+   the folder it made for a machine it never defined, and nothing at all once the
+   clone was ready.
+   */
+  const progress = {
+    defined: false,
+    ready: false,
+  };
+  /**
+   Guard ending the folder a clone that never finished made, which also catches
+   the clone refused below for a source that has no disk.
+   */
+  await using _failedClone = {
+    async [Symbol.asyncDispose](): Promise<void> {
+      if (progress.ready)
+        return;
+      await discardAfterFailedClone({
+        defined: progress.defined,
+        name: destination,
+        rl,
+      },);
+    },
+  };
   await mkdir(
     dstVmDir,
     { recursive: true, },
@@ -204,6 +230,7 @@ export async function clone(
     vmDir: dstVmDir,
     xml,
   },);
+  progress.defined = true;
   // Written before the first guest command: exec reads the clone's metadata to pick the guest's shell.
   await writeVmMeta({
     fileTransfer,
@@ -238,4 +265,59 @@ export async function clone(
   rl.info(
     `VM ${destination} is ready (cloned from ${source}). Connect with: mvm shell ${destination}`,
   );
+  progress.ready = true;
+}
+
+/**
+ Ends what a clone that failed leaves on this host, and says which command ends
+ the rest.
+
+ A clone makes its destination folder before it reads anything, so a source with
+ no disk leaves an empty folder behind, and a copy that fails partway leaves a
+ disk nothing defines. Before the domain is defined the folder goes with the
+ clone; once it is defined the folder stays and the person is given the command
+ that removes both.
+
+ @param defined - whether libvirt holds a definition of the clone
+
+ @param name - destination VM name without the mvm- prefix
+
+ @param rl - tagged logger the outcome is reported through
+
+ @example
+ ```ts
+ await discardAfterFailedClone({ defined: false, name: 'dev-02', rl });
+ ```
+ */
+async function discardAfterFailedClone({
+  defined,
+  name,
+  rl,
+}: {
+  readonly defined: boolean;
+  readonly name: string;
+  readonly rl: {
+    readonly debug: (message: string,) => void;
+    readonly info: (message: string,) => void;
+  };
+},): Promise<void> {
+  if (defined) {
+    rl.info(
+      `the failed clone left VM ${name} defined and its folder on disk; \`mvm --backend libvirt destroy ${name}\` removes both`,
+    );
+    return;
+  }
+  try {
+    await removeMachineFolder({
+      name,
+      rl,
+    },);
+  }
+  catch (error) {
+    // The clone's own failure is the one a person has to read, so a folder that
+    // could not be removed is reported instead of replacing that failure.
+    rl.info(
+      `the failed clone could not remove its folder: ${String(error,)}`,
+    );
+  }
 }

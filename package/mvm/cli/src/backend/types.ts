@@ -206,6 +206,18 @@ export type Backend = {
   readonly list: () => Promise<readonly VmInfo[]>;
 
   /**
+   Names the folders under the account's `vms` directory that no machine of this
+   backend is behind, and removes nothing.
+
+   A folder can outlive its machine: a destroy that could not undefine a domain,
+   a create or a clone that stopped halfway, or a name another program wrote a
+   file under. This is what a person reads before removing anything, because a
+   folder the backend cannot account for may hold a file somebody still wants,
+   and may belong to another backend's machine.
+   */
+  readonly leftovers: () => Promise<readonly string[]>;
+
+  /**
    Runs a command inside a named VM.
    
    @param args - Command to run and target VM name

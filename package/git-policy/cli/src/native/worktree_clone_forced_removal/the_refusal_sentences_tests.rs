@@ -3,8 +3,11 @@
 //!  each names the slot as a shell word,
 //!  each says what was not changed,
 //!  the namespace sentence says leaving the folder is not enough,
-//!  and the locked sentence gives the stop command only where the removal may
-//!  not stop the unit itself.
+//!  the locked sentence gives the stop command only where the removal may
+//!  not stop the unit itself,
+//!  and the control-group sentence names what its read found,
+//!  once for each cause,
+//!  and cannot be rewritten by a name it shows.
 //! Why:
 //!  A person's next act is decided by these sentences,
 //!  so each of the design's sentences must be whole.
@@ -21,11 +24,13 @@ use super::{
     a_locked_holder,
     caller_holds_in_its_working_directory,
     the_callers_namespace_holds,
+    the_refusal_text,
 };
 use crate::shown_so_it_cannot_rewrite_the_line::{
     TheWrappingAroundTheName,
     shown_so_it_cannot_rewrite_the_line,
 };
+use crate::worktree_clone_forced_removal::the_requesters_unit::NoUnitNamesThisCommand;
 
 /// A slot with a space in it,
 /// so the quoting is shown rather than assumed.
@@ -352,4 +357,81 @@ fn a_locked_unit_whose_stop_failed_gets_its_own_command_and_state() {
         "the exact command is named with the unit as one shell word, and it reads {text}"
     );
     assert!(text.ends_with('\n'));
+}
+
+/// Every cause names what the read found,
+/// says nothing was changed,
+/// and names the one command that gives the removal a unit of its own.
+#[test]
+fn every_cause_names_what_the_read_found() {
+    let causes: &[(NoUnitNamesThisCommand, &str)] = &[
+        (
+            NoUnitNamesThisCommand::TheLineCouldNotBeRead {
+                said: String::from("No such file or directory (os error 2)"),
+            },
+            "`/proc/self/cgroup` could not be read (No such file or directory (os error 2))",
+        ),
+        (
+            NoUnitNamesThisCommand::NoUnifiedLine,
+            "held no line of the form `0::<path>`",
+        ),
+        (
+            NoUnitNamesThisCommand::NoComponent {
+                line: String::from("0::"),
+            },
+            "its unified line `0::` names no component at all",
+        ),
+        (
+            NoUnitNamesThisCommand::LastComponentIsNoUnit {
+                component: String::from("claude-code-bash"),
+            },
+            "the last component of its unified line, `claude-code-bash`, is no `.service` or `.scope` unit",
+        ),
+        (
+            NoUnitNamesThisCommand::TheTasksCouldNotBeRead {
+                unit: String::from("watcher.service"),
+                said: String::from("No such file or directory (os error 2)"),
+            },
+            "the tasks of the unit `watcher.service` could not be read from that unit's own control group (No such file or directory (os error 2))",
+        ),
+        (
+            NoUnitNamesThisCommand::TheTasksAreNotTheKernels {
+                unit: String::from("watcher.service"),
+            },
+            "the file the kernel lists the tasks of `watcher.service` in held something that is no list of process numbers",
+        ),
+    ];
+    for (cause, found) in causes {
+        let sentence: String = the_refusal_text(A_SLOT, cause);
+        assert!(sentence.contains(found), "{cause:?}: {sentence}");
+        assert!(
+            sentence.contains("Nothing was changed and nothing was ended"),
+            "{cause:?}: {sentence}"
+        );
+        assert!(
+            sentence.contains("`systemd-run --user --scope`"),
+            "{cause:?}: {sentence}"
+        );
+        // The slot is a shell word: one name holding a quote shows it closed and reopened.
+        let quoted_slot: String = the_refusal_text("/home/user/work/it's a slot", cause);
+        assert!(
+            quoted_slot.contains("'/home/user/work/it'\\''s a slot'"),
+            "{cause:?}: {quoted_slot}"
+        );
+    }
+}
+
+/// A component that holds a line break or an escape cannot start a line of the sentence,
+/// and a closing backtick inside it cannot end the wrapping.
+#[test]
+fn a_component_that_holds_a_line_break_cannot_rewrite_the_sentence() {
+    let cause: NoUnitNamesThisCommand = NoUnitNamesThisCommand::LastComponentIsNoUnit {
+        component: String::from("a\n0::/forged.service\u{1b}[2K`"),
+    };
+    let sentence: String = the_refusal_text("one", &cause);
+    assert_eq!(sentence.matches('\n').count(), 3, "{sentence}");
+    assert!(
+        sentence.contains("a\\n0::/forged.service\\u{1b}[2K\\`"),
+        "{sentence}"
+    );
 }
