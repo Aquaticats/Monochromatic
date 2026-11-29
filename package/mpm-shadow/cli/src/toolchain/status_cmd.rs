@@ -184,9 +184,9 @@ pub fn run_status(
     let stale: Preview = leftovers(&context)?;
     let unrecorded: Vec<String> = leftovers_nothing_records(&context);
     let observations_drifted: bool = drifted;
-    if !stale.lines.is_empty() || !unrecorded.is_empty() {
-        text = with_the_leftovers(&text, &stale.lines, &unrecorded, observations.len(), observations_drifted);
-        if stale.drifted {
+    if !stale.removals.is_empty() || !stale.stays.is_empty() || !unrecorded.is_empty() {
+        text = with_the_leftovers(&text, &stale, &unrecorded, observations.len(), observations_drifted);
+        if stale.drifted || !unrecorded.is_empty() {
             drifted = true;
         }
     }
@@ -224,19 +224,23 @@ fn counted(
 /// What:
 /// The report with one `leftover` line per manager install the next `install` would remove,
 /// one per program a manager placed that no record names,
+/// the lines for what that install leaves,
 /// and a summary line that no longer reads `in sync` alone.
 /// Why:
 /// The summary is what a person reads first,
 /// and a run that took a row out of the plan read `60 tools in sync` while the package was still on `PATH`;
 /// the count of what is still installed belongs in that line.
+/// Only the installs the tool would remove are counted there:
+/// a line about an install another program made since is one the tool leaves,
+/// and calling it an install this tool made for a row that left would be false.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function withTheLeftovers(text: string, removable: string[], unrecorded: string[], total: number, drifted: boolean): string
+/// function withTheLeftovers(text: string, preview: Preview, unrecorded: string[], total: number, drifted: boolean): string
 /// ```
 fn with_the_leftovers(
     text: &str,
-    removable: &[String],
+    preview: &super::manager_installs::Preview,
     unrecorded: &[String],
     total: usize,
     drifted: bool,
@@ -256,11 +260,22 @@ fn with_the_leftovers(
     };
     let mut rebuilt: String = String::new();
     rebuilt.push_str(body);
-    for line in removable {
+    for line in &preview.removals {
         rebuilt.push_str(&format!("leftover  {line}\n"));
     }
     for line in unrecorded {
         rebuilt.push_str(&format!("leftover  {line}\n"));
+    }
+    // What: the lines for what `install` leaves, which are neither drift nor the tool's to remove.
+    // Why: `install` prints the same sentences, so `list` and `install` cannot say different things about one record,
+    //  and a person reading `list` sees why a recorded install stays.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const line of preview.stays) rebuilt += `toolchain list: ${line}\n`;
+    // ```
+    for line in &preview.stays {
+        rebuilt.push_str(&format!("toolchain list: {line}\n"));
     }
     // What: the two clauses the summary names, each only when it has a count.
     // Why: "and 0 programs" says nothing a person needs,
@@ -273,10 +288,10 @@ fn with_the_leftovers(
     // if (unrecorded.length) clauses.push(`${counted(unrecorded.length, 'program', 'programs')} a manager placed that no record names`);
     // ```
     let mut clauses: Vec<String> = Vec::new();
-    if !removable.is_empty() {
+    if !preview.removals.is_empty() {
         clauses.push(format!(
-            "{} this tool made for rows that have left",
-            counted(removable.len(), "install", "installs")
+            "{} this tool made for a row that has left or that asks for another install now",
+            counted(preview.removals.len(), "install", "installs")
         ));
     }
     if !unrecorded.is_empty() {
@@ -285,7 +300,7 @@ fn with_the_leftovers(
             counted(unrecorded.len(), "program", "programs")
         ));
     }
-    let are: &str = if removable.len() + unrecorded.len() == 1 {
+    let are: &str = if preview.removals.len() + unrecorded.len() == 1 {
         "is"
     } else {
         "are"

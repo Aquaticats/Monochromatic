@@ -23,6 +23,10 @@ use super::the_record::{
     Entry,
     Manager,
 };
+/// Imports the row type a sentence about a replacement names.
+use super::super::model::LockedTool;
+/// Imports what a row's compared text is.
+use super::super::observe::compared_with_lock;
 /// Imports the predicate that leaves a dated nightly to `cargo-shadow lean`.
 use super::a_dated_nightly_belongs_to_lean::is_a_dated_nightly;
 
@@ -87,6 +91,118 @@ pub(super) fn the_name_of_entry(entry: &Entry) -> String {
         return entry.programs.join(", ");
     }
     return entry.package.clone();
+}
+
+/// What:
+/// The line a removal prints for an install the row has replaced:
+/// what left,
+/// the row it was installed for,
+/// and what that row asks for now.
+/// Why:
+/// The row is still declared,
+/// so the sentence the row-left case prints would be false;
+/// what a person needs to know is which install took this one's place,
+/// and that the run made it before it removed this.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function theReplacedRemovalSentence(entry: Entry, now: string, removed: boolean): string
+/// ```
+pub fn the_replaced_removal_sentence(
+    entry: &Entry,
+    now: &str,
+    removed: bool,
+) -> String {
+    let verb: &str = if removed { "removed" } else { "would remove" };
+    let name: String = the_name_of_entry(entry);
+    let named: String = if name == entry.version {
+        name
+    } else {
+        format!("{name} {}", entry.version)
+    };
+    return format!(
+        "{verb} the {} {named} (it was installed for the row {}, which now asks for {now}; this run installed that \
+         one first)",
+        entry.manager.what(),
+        entry.id
+    );
+}
+
+/// What:
+/// The line for an install a row still declares but has replaced,
+/// which this run may not remove.
+/// Why:
+/// The old install stays until the row's new one is there,
+/// so the sentence says what the row asks for now and which command makes that install,
+/// because `prune --managers` installs nothing and a person has to run `install`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theReplacementNeedsInstallSentence(entry: Entry, tool: LockedTool): string
+/// ```
+pub(super) fn the_replacement_needs_install_sentence(
+    entry: &Entry,
+    tool: &LockedTool,
+) -> String {
+    return format!(
+        "left the {} {} {} alone: the lock still declares the row {}, which now asks for {}, and only an `install` \
+         that makes that install removes this one",
+        entry.manager.what(),
+        the_name_of_entry(entry),
+        entry.version,
+        entry.id,
+        the_install_the_row_asks_for(tool)
+    );
+}
+
+/// What:
+/// The line for an install another known lock's row still declares,
+/// though that row asks for an install other than this one.
+/// Why:
+/// The row exists and its own lock is the one that knows whether its new install succeeded,
+/// so this scope leaves the old install to that run rather than removing what the row may still need.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theLockDeclaresTheRowSentence(entry: Entry): string
+/// ```
+pub(super) fn the_lock_declares_the_row_sentence(entry: &Entry) -> String {
+    return format!(
+        "left the {} {} {} alone: a known lock still declares the row {}, which now asks for another install, \
+         so the run of that lock is the one that replaces this",
+        entry.manager.what(),
+        the_name_of_entry(entry),
+        entry.version,
+        entry.id
+    );
+}
+
+/// What:
+/// What a row asks for now,
+/// in the words the sentences about it use.
+/// Why:
+/// A replaced entry's sentence names the install that took its place,
+/// and each route's identity is a different thing:
+/// a package,
+/// a channel,
+/// or the programs a row declares.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theInstallTheRowAsksFor(tool: LockedTool): string
+/// ```
+pub(super) fn the_install_the_row_asks_for(tool: &LockedTool) -> String {
+    let compared: &str = compared_with_lock(tool);
+    return match Manager::of_route(tool.declaration.route) {
+        Some(Manager::Pnpm) | Some(Manager::Uv) => {
+            format!("the {} package {compared}", tool.declaration.route.as_str())
+        }
+        Some(Manager::Rustup) => format!("the rustup toolchain {compared}"),
+        Some(Manager::Bin) => {
+            format!("the bin programs {}", tool.declaration.bins.join(", "))
+        }
+        None => format!("{} {compared}", tool.declaration.route.as_str()),
+    };
 }
 
 /// What:

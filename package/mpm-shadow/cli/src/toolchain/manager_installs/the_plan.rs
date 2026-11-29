@@ -15,45 +15,62 @@
 //! and the manager is asked what it lists,
 //! because a package at another version than the one this tool recorded was changed by something else since,
 //! and that something else's install stays.
+//! A row that is still declared but now asks for another install is the one case a lock cannot answer:
+//! its old install may leave only when the run that installs the new one succeeded,
+//! so an install run passes the rows that failed and `prune --managers`,
+//! which installs nothing,
+//! passes none.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! type ManagerAnswer = { kind: 'absent' } | { kind: 'listed'; version: string } | { kind: 'cannot-ask'; why: string };
-//! type Plan = { kept: Record; removals: Entry[]; left: string[]; forgotten: string[] };
-//! export function planTheRetirement(ctx: Context, record: Record, failedIds: string[], extraLocks: string[]): Plan;  // throws
+//! type PlannedRemoval = { file: string; entry: Entry; because: RemovalBecause };
+//! type Plan = { held: HeldRecord[]; removals: PlannedRemoval[]; left: string[]; forgotten: string[] };
+//! export function planTheRetirement(ctx: Context, held: HeldRecord[], failedIds: string[] | undefined, extraLocks: string[]): Plan;  // throws
 //! export function leftovers(ctx: Context): Preview;  // throws
 //! ```
 
-/// Imports the sorted map the plan holds.
+/// What `list` prints about the records,
+/// which is the same plan without the removal.
+mod the_preview;
+/// One entry a run judges by the locks and the manager.
+mod the_entries_it_judges;
+
+/// Imports what the plan's judgement pass reads.
+use self::the_entries_it_judges::{
+    Judged,
+    Slot,
+    the_row_of,
+    this_run_failed_it,
+};
+
+/// Re-exports what `list` prints,
+/// the sentence one planned removal reads as,
+/// and the record a control reads back.
+pub use self::the_preview::{
+    leftovers,
+    the_record_in,
+    the_removal_of,
+};
+
+/// Imports the sorted map the plan's records hold.
 use std::collections::BTreeMap;
-/// Imports `PathBuf` from `std::path`.
+/// Imports the path type the records are held by.
 use std::path::PathBuf;
 
 /// Imports `Context` from `super::super::context`.
 use super::super::context::Context;
 /// Imports `ToolchainError` from `super::super::error`.
 use super::super::error::ToolchainError;
-/// Imports `RunOutcome` and `RunRequest` from `super::super::runner`.
-use super::super::runner::{
-    RunOutcome,
-    RunRequest,
-};
-/// Imports `find_bin_under` from `super::super::layout`.
-use super::super::layout::find_bin_under;
 /// Imports `LockedTool` from `super::super::model`.
 use super::super::model::LockedTool;
-/// Imports `package_name` from `super::super::observe`.
+/// Imports what the compared text of a row is,
+/// and the package it installs.
 use super::super::observe::{
     compared_with_lock,
     package_name,
 };
-/// Imports what this module uses from `super::super::parse_output`.
-use super::super::parse_output::{
-    global_pnpm_versions,
-    parse_bin_list,
-    parse_uv_tool_list,
-    version_matches,
-};
+/// Imports what this module compares a listed version with.
+use super::super::parse_output::version_matches;
 /// Imports the locks the retirement reads,
 /// from the registry of lock files.
 use super::super::worktrees::{
@@ -64,22 +81,30 @@ use super::super::worktrees::{
 use super::a_dated_nightly_belongs_to_lean::is_a_dated_nightly;
 /// Imports the entry and record types,
 /// the managers,
-/// and the file the record lives in.
+/// and the scope test the records are read by.
 use super::the_record::{
     Entry,
+    HeldRecord,
     Manager,
     Record,
-    read_record,
-    record_file,
+    physical_path,
+    this_scope,
+};
+/// Imports what the plan asks a manager.
+use super::the_manager_answer::{
+    ManagerAnswer,
+    ask_the_manager,
 };
 /// Imports the sentences for what stays and what left.
 use super::the_sentences::{
     the_changed_sentence,
     the_forgotten_sentence,
     the_held_sentence,
+    the_install_the_row_asks_for,
     the_lean_retires_it_sentence,
+    the_lock_declares_the_row_sentence,
     the_lock_names_it_sentence,
-    the_removal_sentence,
+    the_replacement_needs_install_sentence,
     the_row_moved_sentence,
     the_unasked_sentence,
 };
@@ -89,48 +114,73 @@ use super::what_the_known_locks_name::{
     named_installs,
 };
 
-/// What a manager answered when it was asked what it holds for one recorded install.
+/// What:
+/// Why one recorded install is judged at all,
+/// which decides the sentence a removal prints.
+/// Why:
+/// An install whose row left and one a later install replaced are both removed,
+/// but a sentence that said the lock declares no such row any more would be false for the second,
+/// so the reason travels with the removal rather than being guessed from the record.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type ManagerAnswer = { kind: 'absent' } | { kind: 'listed'; version: string } | { kind: 'cannot-ask'; why: string };
+/// type RemovalBecause = { kind: 'row-left' } | { kind: 'replaced'; now: string };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub enum ManagerAnswer {
-    /// The manager lists nothing under that name.
-    Absent,
-    /// The manager lists it at this version (for rustup,
-    /// at this channel).
-    Listed {
-        /// The version text the manager printed.
-        version: String,
-    },
-    /// The manager could not be asked,
-    /// so nothing is known and nothing is removed.
-    CannotAsk {
-        /// The program's own words,
-        /// or the sentence naming what is missing.
-        why: String,
+pub enum RemovalBecause {
+    /// No row of this scope's lock declares the row the install was made for.
+    RowLeft,
+    /// The row is still declared and now asks for another install,
+    /// which this run's install of it made.
+    Replaced {
+        /// What the row asks for now,
+        /// in words.
+        now: String,
     },
 }
 
+/// What:
+/// One install the plan names for removal:
+/// the record file its entry lives in,
+/// the entry,
+/// and why it goes.
+/// Why:
+/// What a manager installed is one install for the account,
+/// so a removal may belong to another worktree's record,
+/// and the file has to travel with the entry for the write-back.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type PlannedRemoval = { file: string; entry: Entry; because: RemovalBecause };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct PlannedRemoval {
+    /// The record file the entry lives in.
+    pub file: PathBuf,
+    /// The recorded install.
+    pub entry: Entry,
+    /// Why it is judged.
+    pub because: RemovalBecause,
+}
+
+/// What:
 /// What the retirement plans to do with the recorded installs:
-/// the entries it keeps,
+/// the records as they stand after the run,
 /// the entries it removes,
 /// and one sentence per entry it leaves,
 /// including the ones it only forgets.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type Plan = { kept: Record; removals: Entry[]; left: string[]; forgotten: string[] };
+/// type Plan = { held: HeldRecord[]; removals: PlannedRemoval[]; left: string[]; forgotten: string[] };
 /// ```
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct Plan {
-    /// The record after the run,
+    /// The records after the run,
     /// which is what a real run writes back and a dry run does not.
-    pub kept: Record,
+    pub held: Vec<HeldRecord>,
     /// The entries whose manager install is there and is this tool's to remove.
-    pub removals: Vec<Entry>,
+    pub removals: Vec<PlannedRemoval>,
     /// One sentence per entry that stays,
     /// saying what it is and why nothing was removed.
     pub left: Vec<String>,
@@ -141,187 +191,30 @@ pub struct Plan {
 
 /// What `list` prints about the record:
 /// one line per install the next `install` would remove,
+/// the lines for what it would leave,
 /// and whether that makes the scope drift.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type Preview = { lines: string[]; drifted: boolean };
+/// type Preview = { removals: string[]; stays: string[]; drifted: boolean };
 /// ```
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct Preview {
     /// The lines,
     /// one per recorded install the lock no longer asks for and the manager still lists.
-    pub lines: Vec<String>,
-    /// Whether any such install is still there.
+    pub removals: Vec<String>,
+    /// The lines for what stays and what is only forgotten,
+    /// which `install` prints the same way.
+    pub stays: Vec<String>,
+    /// Whether any install the tool would remove is still there.
     pub drifted: bool,
 }
 
 /// What:
-/// The program this manager is run as,
-/// from the toolchain when a row still declares it,
-/// else from its own folder,
-/// else by the name `PATH` resolves.
-/// Why:
-/// The row that installed a package may itself have left the lock,
-/// and the manager is still on the machine:
-/// the removal question is the manager's to answer wherever it is.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function theManagerProgram(ctx: Context, manager: Manager): string
-/// ```
-pub(super) fn the_manager_program_of(
-    ctx: &Context,
-    manager: Manager,
-) -> String {
-    let name: &str = manager.program();
-    if let Some(found) = ctx.find_bin_of(name, name, &[]) {
-        return found.to_string_lossy().to_string();
-    }
-    // What: the `bin` CLI's own folder,
-    //  which is where its route installs it when no row declares the `bin` tool itself.
-    // Why: a plan need not declare `bin`,
-    //  so the folder is searched before the name is left to `PATH`.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (manager === 'bin' && findBinUnder(ctx.scope.toolchain_bin_dir, name)) return found;
-    // ```
-    if manager == Manager::Bin
-        && let Some(found) = find_bin_under(&ctx.scope.toolchain_bin_dir, name)
-    {
-        return found.to_string_lossy().to_string();
-    }
-    return name.to_string();
-}
-
-/// What:
-/// `pnpm remove --global <package>`,
-/// run with the pnpm environment so the removal reads the same store the install wrote.
-/// Why:
-/// pnpm resolves its global store from `PNPM_HOME`,
-/// which this scope sets from its own home,
-/// so the removal has to be given the same environment the install was.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function thePnpmRemoval(ctx: Context, program: string, entry: Entry): RunRequest
-/// ```
-pub(super) fn the_pnpm_removal(
-    ctx: &Context,
-    program: &str,
-    entry: &Entry,
-) -> RunRequest {
-    return ctx.pnpm_request(program, &["remove", "--global", &entry.package]);
-}
-
-/// What:
-/// What the manager lists for one recorded install.
-/// Why:
-/// The record says what this tool installed,
-/// and only the manager can say what is there now;
-/// an answer this tool cannot get proves nothing,
-/// so it is reported as a question that could not be asked.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export function askTheManager(ctx: Context, entry: Entry): ManagerAnswer
-/// ```
-pub fn ask_the_manager(
-    ctx: &Context,
-    entry: &Entry,
-) -> ManagerAnswer {
-    let program: String = the_manager_program_of(ctx, entry.manager);
-    let outcome: RunOutcome = match entry.manager {
-        Manager::Pnpm => ctx.run(&ctx.pnpm_request(
-            &program,
-            &["list", "--global", "--depth=0", "--json"],
-        )),
-        Manager::Uv => ctx.run(&ctx.request(&program, &["tool", "list"])),
-        Manager::Rustup => ctx.run(&ctx.rustup_query(&[
-            "which",
-            "--toolchain",
-            &entry.package,
-            "rustc",
-        ])),
-        Manager::Bin => {
-            let mut request: RunRequest = ctx.request(&program, &["list"]);
-            let mut env: BTreeMap<String, String> = ctx.path_env();
-            env.insert(
-                "BIN_CONFIG".to_string(),
-                ctx.scope.bin_config_file.to_string_lossy().to_string(),
-            );
-            request.env = Some(env);
-            ctx.run(&request)
-        }
-    };
-    return the_answer_from(entry, &outcome);
-}
-
-/// What:
-/// The answer one listing gave,
-/// read the way the route's own observer reads it.
-/// Why:
-/// The removal is verified with the same reading the install was verified with,
-/// so a listing this tool cannot read never counts as "gone".
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function theAnswerFrom(entry: Entry, outcome: RunOutcome): ManagerAnswer
-/// ```
-fn the_answer_from(
-    entry: &Entry,
-    outcome: &RunOutcome,
-) -> ManagerAnswer {
-    if entry.manager == Manager::Rustup {
-        if outcome.succeeded() {
-            return ManagerAnswer::Listed {
-                version: entry.package.clone(),
-            };
-        }
-        return ManagerAnswer::Absent;
-    }
-    if !outcome.succeeded() {
-        return ManagerAnswer::CannotAsk {
-            why: if outcome.stderr.trim().is_empty() {
-                format!("{} exited with status {}", entry.manager.program(), outcome.code)
-            } else {
-                format!(
-                    "{} exited with status {}: {}",
-                    entry.manager.program(),
-                    outcome.code,
-                    outcome.stderr.trim()
-                )
-            },
-        };
-    }
-    let listed: BTreeMap<String, String> = match entry.manager {
-        Manager::Pnpm => match serde_json::from_str(&outcome.stdout) {
-            Ok(parsed) => global_pnpm_versions(&parsed),
-            // Not JSON: the listing named nothing this tool can read, which is the answer "absent".
-            Err(_) => BTreeMap::new(),
-        },
-        Manager::Uv => parse_uv_tool_list(&outcome.stdout),
-        Manager::Bin => parse_bin_list(&outcome.stdout),
-        Manager::Rustup => BTreeMap::new(),
-    };
-    let key: String = match entry.manager {
-        // A uv tool is keyed by its package name with `-` turned into `_`.
-        Manager::Uv => entry.package.replace('-', "_"),
-        Manager::Pnpm => entry.package.clone(),
-        // The `bin` CLI lists its programs by file name.
-        Manager::Bin | Manager::Rustup => entry.programs.first().cloned().unwrap_or_default(),
-    };
-    return match listed.get(&key) {
-        Some(version) => ManagerAnswer::Listed {
-            version: version.clone(),
-        },
-        None => ManagerAnswer::Absent,
-    };
-}
-
-/// What:
-/// Whether a row of this scope's lock still asks this tool to install what the entry records.
+/// Whether a row of this scope's lock still asks for the same install this entry records:
+/// the same row,
+/// route and package,
+/// whatever version or channel it names now.
 /// Why:
 /// A row that still installs the same tool through the same manager is not stale,
 /// whatever version or channel it names now:
@@ -382,12 +275,12 @@ fn the_entry_brought_to(
 }
 
 /// What:
-/// The plan for one scope:
+/// The plan for the records a run reads:
 /// the entries to keep,
 /// the entries to remove,
 /// and the sentences for what stays.
 /// Why:
-/// The record and the lock decide most of it:
+/// The records and the locks decide most of it:
 /// a row that still asks for its install keeps it and the record follows the row,
 /// a row that left keeps an install another known lock still names,
 /// and a dated nightly's retirement is `cargo-shadow lean`'s.
@@ -398,83 +291,183 @@ fn the_entry_brought_to(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function planTheRetirement(ctx: Context, record: Record, failedIds: string[], extraLocks: string[]): Plan  // throws
+/// export function planTheRetirement(ctx: Context, held: HeldRecord[], failedIds: string[] | undefined, extraLocks: string[]): Plan  // throws
 /// ```
 pub fn plan_the_retirement(
     ctx: &Context,
-    record: &Record,
-    failed_ids: &[String],
+    held: &[HeldRecord],
+    failed_ids: Option<&[String]>,
     extra_locks: &[PathBuf],
 ) -> Result<Plan, ToolchainError> {
+    // What: every scope root whose record this run reads, resolved, so an entry of one of them is judged from
+    //  that record's own file and a copy of it elsewhere is left alone.
+    // Why: two worktrees that both hold a copy of one entry would otherwise judge it twice.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const roots = held.map((record) => physicalPath(record.root));
+    // ```
+    let roots: Vec<PathBuf> = held
+        .iter()
+        .map(|one| return physical_path(&one.root))
+        .collect();
+    let own_root: PathBuf = physical_path(&ctx.scope.root);
     let mut plan: Plan = Plan::default();
-    // The scope root as the record spells it, which is how an entry of a copied record is told from one of this scope's.
-    let own_scope: String = ctx.scope.root.to_string_lossy().to_string();
-    let mut stale: Vec<&Entry> = Vec::new();
-    for (id, entry) in record {
-        if entry.scope != own_scope {
-            // A worktree made from another checkout starts with that checkout's record, `.cache` included; that
-            // entry's install was asked for by that checkout's lock, so it leaves this scope's record unjudged.
-            continue;
+    let mut judged: Vec<Judged> = Vec::new();
+    for one in held {
+        let is_own_record: bool = physical_path(&one.root) == own_root;
+        let mut installs: BTreeMap<String, Entry> = BTreeMap::new();
+        let mut superseded: Vec<Entry> = Vec::new();
+        for (id, entry) in &one.record.installs {
+            if !this_scope(&entry.scope, &one.root) {
+                // What: an entry another scope wrote is judged from that scope's record when this run reads it,
+                //  and carried through untouched otherwise.
+                // Why: a record copied into a new worktree still names the checkout's installs,
+                //  and erasing them would erase the only memory of those installs.
+                if roots.iter().any(|root| return this_scope(&entry.scope, root)) {
+                    installs.insert(id.clone(), entry.clone());
+                } else {
+                    judged.push(Judged {
+                        file: one.file.clone(),
+                        slot: Slot::Installs,
+                        entry: entry.clone(),
+                        because: RemovalBecause::RowLeft,
+                    });
+                }
+                continue;
+            }
+            let Some(row) = the_row_of(ctx, id, is_own_record) else {
+                judged.push(Judged {
+                    file: one.file.clone(),
+                    slot: Slot::Installs,
+                    entry: entry.clone(),
+                    because: RemovalBecause::RowLeft,
+                });
+                continue;
+            };
+            if the_lock_still_asks(row, entry) {
+                // What: the row still asks for this install, so it stays; only an install this run succeeded at
+                //  brings the record to the row's new version.
+                // Why: a row whose version moved has not left, and a record renewed while the install failed would
+                //  claim a version the manager does not hold.
+                if this_run_failed_it(failed_ids, id) {
+                    plan.left.push(the_held_sentence(
+                        entry,
+                        "this run's install of its row failed, so what is there is not removed this time",
+                    ));
+                    installs.insert(id.clone(), entry.clone());
+                    continue;
+                }
+                let brought: Entry = the_entry_brought_to(entry, row);
+                if brought != *entry {
+                    plan.left.push(the_row_moved_sentence(entry, &brought));
+                }
+                installs.insert(id.clone(), brought);
+                continue;
+            }
+            // What: the row is still declared and now asks for another install, so this one is superseded.
+            // Why: removing it before the new install succeeded would leave the row with nothing,
+            //  and `prune --managers` installs nothing, so it has no proof either.
+            if this_run_failed_it(failed_ids, id) {
+                plan.left.push(the_held_sentence(
+                    entry,
+                    "this run's install of its row failed, so what is there is not removed this time",
+                ));
+                installs.insert(id.clone(), entry.clone());
+                continue;
+            }
+            if failed_ids.is_none() {
+                plan.left.push(the_replacement_needs_install_sentence(entry, row));
+                installs.insert(id.clone(), entry.clone());
+                continue;
+            }
+            judged.push(Judged {
+                file: one.file.clone(),
+                slot: Slot::Installs,
+                entry: entry.clone(),
+                because: RemovalBecause::Replaced {
+                    now: the_install_the_row_asks_for(row),
+                },
+            });
         }
-        let asking: Option<&LockedTool> = ctx
-            .tools
-            .iter()
-            .find(|tool| return the_lock_still_asks(tool, entry));
-        let Some(tool) = asking else {
-            stale.push(entry);
-            continue;
-        };
-        // What: the row still asks for this install, so it stays; only an install this run succeeded at brings the
-        //  record to the row's new version.
-        // Why: a row whose version moved has not left, and a record left naming the old version would be the
-        //  question a later run asks a manager about an install nothing asks for; but a record renewed while the
-        //  install failed would claim a version the manager does not hold, and a later run would read the manager's
-        //  older install as somebody else's and keep it forever.
-        if failed_ids.iter().any(|failed| return failed == id) {
-            plan.left.push(the_held_sentence(
-                entry,
-                "this run's install of its row failed, so what is there is not removed this time",
-            ));
-            plan.kept.insert(id.clone(), entry.clone());
-            continue;
+        for entry in &one.record.superseded {
+            if !this_scope(&entry.scope, &one.root) {
+                if roots.iter().any(|root| return this_scope(&entry.scope, root)) {
+                    superseded.push(entry.clone());
+                } else {
+                    judged.push(Judged {
+                        file: one.file.clone(),
+                        slot: Slot::Superseded,
+                        entry: entry.clone(),
+                        because: RemovalBecause::RowLeft,
+                    });
+                }
+                continue;
+            }
+            let asking: Option<&LockedTool> = the_row_of(ctx, &entry.id, is_own_record);
+            if asking.is_some_and(|asks| return the_lock_still_asks(asks, entry)) {
+                // The row asks for this install again, so the record's current entry is the one that speaks for it.
+                continue;
+            }
+            judged.push(Judged {
+                file: one.file.clone(),
+                slot: Slot::Superseded,
+                entry: entry.clone(),
+                because: match asking {
+                    Some(asks) => RemovalBecause::Replaced {
+                        now: the_install_the_row_asks_for(asks),
+                    },
+                    None => RemovalBecause::RowLeft,
+                },
+            });
         }
-        let brought: Entry = the_entry_brought_to(entry, tool);
-        if brought != *entry {
-            plan.left.push(the_row_moved_sentence(entry, &brought));
-        }
-        plan.kept.insert(id.clone(), brought);
+        plan.held.push(HeldRecord {
+            file: one.file.clone(),
+            root: one.root.clone(),
+            record: Record {
+                installs,
+                superseded,
+            },
+        });
     }
-    if stale.is_empty() {
+    if judged.is_empty() {
         return Ok(plan);
     }
-    // What: every lock that says whether anyone still wants one of these installs, read once.
-    // Why: the same list the version cleanup reads, so a version one command keeps is an install the other keeps.
     let locks: KnownLocks = known_locks(ctx.scope, ctx.runner, extra_locks)?;
     let named: NamedInstalls = named_installs(&locks)?;
-    for entry in stale {
-        if let Some(lock) = named.naming(entry) {
-            plan.kept.insert(entry.id.clone(), entry.clone());
-            plan.left.push(the_lock_names_it_sentence(entry, lock));
+    for one in judged {
+        if let Some(lock) = named.naming(&one.entry) {
+            plan.keep(&one.entry, one.slot);
+            plan.left.push(the_lock_names_it_sentence(&one.entry, lock));
             continue;
         }
-        if entry.manager == Manager::Rustup && is_a_dated_nightly(&entry.package) {
+        if named.declares_the_row(&one.entry.id).is_some() {
+            plan.keep(&one.entry, one.slot);
+            plan.left.push(the_lock_declares_the_row_sentence(&one.entry));
+            continue;
+        }
+        if one.entry.manager == Manager::Rustup && is_a_dated_nightly(&one.entry.package) {
             // What: a dated nightly's record is forgotten and the toolchain is left in place.
             // Why: `cargo-shadow lean` owns that retirement, and its test is stricter than a lock, so this crate
             //  must not uninstall what another command keeps.
-            plan.forgotten.push(the_lean_retires_it_sentence(entry));
+            plan.forgotten.push(the_lean_retires_it_sentence(&one.entry));
             continue;
         }
-        match ask_the_manager(ctx, entry) {
+        match ask_the_manager(ctx, &one.entry) {
             ManagerAnswer::Absent => {
-                plan.forgotten.push(the_forgotten_sentence(entry));
+                plan.forgotten.push(the_forgotten_sentence(&one.entry));
             }
             ManagerAnswer::Listed {
                 version,
             } => {
-                if version_matches(&version, &entry.version) {
-                    plan.removals.push(entry.clone());
+                if version_matches(&version, &one.entry.version) {
+                    plan.removals.push(PlannedRemoval {
+                        file: one.file,
+                        entry: one.entry,
+                        because: one.because,
+                    });
                 } else {
-                    plan.left.push(the_changed_sentence(entry, &version));
+                    plan.left.push(the_changed_sentence(&one.entry, &version));
                 }
             }
             ManagerAnswer::CannotAsk {
@@ -483,48 +476,10 @@ pub fn plan_the_retirement(
                 // What: the entry stays in the record when the manager could not be asked.
                 // Why: a question that did not answer proves nothing about what is installed,
                 //  so the install is not removed and the next run asks the same question again.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // plan.kept.set(id, entry); plan.left.push(theUnaskedSentence(entry, why));
-                // ```
-                plan.kept.insert(entry.id.clone(), entry.clone());
-                plan.left.push(the_unasked_sentence(entry, &why));
+                plan.keep(&one.entry, one.slot);
+                plan.left.push(the_unasked_sentence(&one.entry, &why));
             }
         }
     }
     return Ok(plan);
-}
-
-/// What:
-/// What `list` prints about the record:
-/// one line per install the next `install` would remove,
-/// the lines for what it would leave,
-/// and nothing written.
-/// Why:
-/// `list` read every tool in sync while a removed row's package was still first on `PATH` (issue 6687),
-/// so it now names what the lock no longer asks for and says what would take it away,
-/// and it says what `install` would say about what stays,
-/// because the two read one plan.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export function leftovers(ctx: Context): Preview  // throws
-/// ```
-pub fn leftovers(ctx: &Context) -> Result<Preview, ToolchainError> {
-    let file: PathBuf = record_file(ctx);
-    let (record, _unreadable): (Record, Option<String>) = read_record(&file);
-    let plan: Plan = plan_the_retirement(ctx, &record, &[], &[])?;
-    let mut preview: Preview = Preview::default();
-    for entry in &plan.removals {
-        preview.lines.push(format!(
-            "the lock no longer asks for this, and `install` removes it: {}",
-            the_removal_sentence(entry, false)
-        ));
-    }
-    for sentence in plan.forgotten.iter().chain(plan.left.iter()) {
-        preview.lines.push(sentence.clone());
-    }
-    preview.drifted = !plan.removals.is_empty();
-    return Ok(preview);
 }

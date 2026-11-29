@@ -35,9 +35,8 @@ use super::super::context::Context;
 /// Imports the record and the file it lives in,
 /// so a program an entry already covers is not called one nothing records.
 use super::the_record::{
-    Record,
-    read_record,
-    record_file,
+    HeldRecord,
+    held_records,
 };
 /// Imports the managers' own directories from `super::super::layout`.
 use super::super::layout::{
@@ -190,7 +189,7 @@ fn the_uv_owner_of(
     name: &str,
 ) -> Option<String> {
     let program: String =
-        super::the_plan::the_manager_program_of(ctx, super::the_record::Manager::Uv);
+        super::the_manager_answer::the_manager_program_of(ctx, super::the_record::Manager::Uv);
     let outcome = ctx.run(&ctx.request(&program, &["tool", "list"]));
     if !outcome.succeeded() {
         return None;
@@ -248,18 +247,30 @@ pub fn leftovers_nothing_records(ctx: &Context) -> Vec<String> {
         // Nothing is linked yet, so nothing of a manager's can stand behind a link of this scope's.
         Err(_) => return Vec::new(),
     };
-    // What: every program the record already speaks for.
+    // What: every program a record already speaks for, the run's own record and each worktree's.
     // Why: an entry of this tool's own says what was installed and why it is still there,
     //  and this scan is only about the programs no entry can speak for.
+    // Why: an install a worktree made is this tool's install as much as the checkout's,
+    //  so saying the tool keeps no record of it would be false, and a person would be sent to remove by hand
+    //  what a later run of this tool retires.
+    //  A record that cannot be read is left to the retirement, which fails the run with the file and both ways out;
+    //  this scan says nothing about a file it could not read rather than calling every program unrecorded.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const recorded = new Set(record.values().flatMap((entry) => entry.programs));
+    // for (const one of heldRecords(ctx) ?? []) for (const entry of [...one.record.installs.values(), ...one.record.superseded]) recorded.push(...entry.programs);
     // ```
-    let (record, _unreadable): (Record, Option<String>) = read_record(&record_file(ctx));
+    let held: Vec<HeldRecord> = held_records(ctx).unwrap_or_default();
     let mut recorded: Vec<String> = Vec::new();
-    for entry in record.values() {
-        recorded.extend(entry.programs.iter().cloned());
+    for one in held {
+        for entry in one
+            .record
+            .installs
+            .values()
+            .chain(one.record.superseded.iter())
+        {
+            recorded.extend(entry.programs.iter().cloned());
+        }
     }
     let mut sentences: Vec<String> = Vec::new();
     for entry in entries.flatten() {
