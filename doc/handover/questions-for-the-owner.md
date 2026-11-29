@@ -541,25 +541,79 @@ Its second is when the checkout's move to its own dataset runs and what holds un
 
 ### A push the server refuses with GH009 (issue 6559)
 
-`doc/planning/cli-git-push-refused-by-the-server-with-gh009.md`.
-Its ranking is B > E > C > A > D:
-B gives the refusal the bounded retry GH006 already gets (five tries over two and a half minutes),
-E is one more try after the first pause.
-Its questions:
-whether a `GH009` refusal gets a bound and which;
-whether one rule should cover both shapes of the refusal,
-the readable `GH009` and the unreadable `(failed)` decline;
-whether the record should name GitHub's documented remedy above the server's words;
-and whether a client-side upload check is wanted at all,
-since no refused push of this boot referenced an LFS object.
+`doc/planning/cli-git-push-refused-by-the-server-with-gh009.md`,
+revised 2026-11-29 against its gate read.
+Nothing in it is a decision,
+it changes no code,
+and the owner declares completion.
 
+What the page says about today.
+A readable refusal arrives with the reason `pre-receive hook declined`,
+and the wrapper reads that reason as a decline the service must not retry
+(owner decision,
+2026-11-03),
+unless the push's output also holds GitHub's `GH006` words.
+A refusal whose reason is a bare `failed` is retried with no count.
+Every push the service makes already uploads the LFS objects it references,
+so a refusal of a push that references none is not the cause GitHub's page names.
+One timed clearance is an upper bound of `204` seconds:
+one `git push origin main` with nothing changed landed the merge of 2026-11-27T17:43:56.
 
-## Open: five choices the rounds of 2026-11-27 left, recorded 2026-11-27T05:47:00-05:00 and revised 2026-11-27T06:24:00-05:00
+Its ranking is C > B > E > A,
+and option D is no longer an answer to this question:
+it repeated B's retry,
+so it is now question 4,
+an upload laid on top of any answer.
 
-Each comes from one round's report,
-restated here because the reports are scratch and expire.
-The rankings are the rounds',
-except where one is marked the coordinator's.
+The questions,
+in the order they must be answered.
+
+1. What should the service do with a readable `GH009` refusal:
+   stay final and rewrite the record (A),
+   one more try after the first pause,
+   about `14` seconds (E),
+   five tries over about two and a half minutes,
+   the last about `164` seconds after the
+   refusal (B),
+   or the schedule every unclassified refusal gets,
+   with pauses up to ten minutes,
+   until the push lands or something moves the branch (C)?
+   C tells nobody and pushes every ten minutes while the branch stays refused;
+   B's bound ends inside the one timed interval;
+   A leaves the publication to a person's hand push,
+   which the handover already asks a session to make for `main`.
+2. Should a plan born of a bare `(failed)` refusal be bounded too:
+   with whatever count question 1 gives and the same last-try rule,
+   left uncounted as it is today,
+   or the readable shape made uncounted instead?
+   `46` of the `49` recorded bare refusals were followed by a later landed push of the
+   branch,
+   which is not shown to be the retry itself.
+3. If question 1 is not C,
+   what should the stop record name besides the server's words:
+   that a push by hand has cleared every refusal whose end the record holds,
+   the server's words alone,
+   or also GitHub's page's steps,
+   `git lfs install` and `git lfs push --all origin`,
+   whose page names no error code and whose cause no measured push had?
+4. Should the service offer the repository's LFS objects again on a refusal,
+   `git lfs push --all <remote>`:
+   no,
+   once before the first try,
+   or before every try?
+
+Not the owner's:
+accepting the sightings,
+which the LFS note records,
+its one-time marks on the figures of a boot's journal that is no longer retained,
+and the tabulation of the two shapes by target ref and by whether the ref was new on origin.
+The page's "Work that is not the owner's" lists them,
+and its "What a person can check" names the script that checks every quotation and citation.
+
+Carried over on 2026-11-29T07:05:13-05:00 from the report of the round that revised the page,
+which merged as `ea372227ed`.
+The page's ranking changed in that revision,
+so one more gate read comes before these are put to the owner.
 
 ### Where a merge the word-level pass finished says so (issue 6529)
 

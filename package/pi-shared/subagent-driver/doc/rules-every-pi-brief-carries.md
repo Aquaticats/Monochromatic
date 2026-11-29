@@ -274,6 +274,22 @@ Each rule is the project's own requirement.
   That ban stands as before,
   and a run does not rely on it alone:
   see the next rule.
+- Never list Git's configuration (`git config --list`,
+  `git config --get-regexp`,
+  with or without `--name-only`,
+  even piped through a filter),
+  and never print a repository's `config` file:
+  a repository's configuration can hold an address with a user name and a token in it,
+  and `git-lfs` writes a key whose own name carries that address,
+  so a listing of names alone prints the token.
+  On 2026-11-29 a round asked which `lfs.` keys this repository holds with `--name-only`,
+  and the token of the LFS address went into its transcript and to the model provider.
+  To learn one setting,
+  ask for it by its name (`git config --get push.default`),
+  and never ask for a key whose value is an address (`lfs.url`,
+  a remote's `url` or `pushurl`):
+  to learn whether such a key is set,
+  ask for a count (`git config --get-all lfs.url | wc --lines`).
 - A run that cannot read a place that holds a credential does not start:
   a store that is there and cannot be read,
   a file of Pi's that cannot be read,
