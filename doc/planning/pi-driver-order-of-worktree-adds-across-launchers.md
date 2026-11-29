@@ -522,12 +522,12 @@ because a reader checking the page against `main` meets them in that order:
 - `18327d05f6`,
   2026-11-28T05:13:00-05:00:
   step 19's guest arms and its reboot arms;
-- `871e0be314`,
-  07:28:29:
-  the shutdown unmount's body;
 - `b30ef786e0`,
   07:14:34:
   step 22's guest-half gaps;
+- `871e0be314`,
+  07:28:29:
+  the shutdown unmount's body;
 - `ce0d52a686`,
   08:01:21:
   the private propagation step;
