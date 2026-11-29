@@ -51,6 +51,15 @@ Each is undone by saying so.
   its three dependencies that nothing else requires (`rpcbind`,
   `nfsidmap`,
   `gssproxy`) stay installed.
+- The linter reads the lockfile to judge a cold git source (merged 2026-11-29,
+  `ed23f5ecb1`):
+  a lock that pins a revision of the source stays a skip,
+  and a lock that pins none,
+  or no lockfile,
+  ends with status 2 and names `cargo fetch` without `--locked`.
+  The ways not taken,
+  with what each costs,
+  are in `package/linter/monochromatic-lint/doc/second-pass-reads-of-released-versions.md`.
 - An interim counter poll runs beside the hardware watch's journal follower
   (`doc/runbook/hardware-error-watch-on-this-machine.md`),
   until the round that builds the watcher as repository code is merged and installed.
@@ -492,9 +501,17 @@ It counted 20 stage folders under `.claude/worktrees/`,
 42,628 MiB by `du` at 2026-11-27T03:56:10-05:00,
 most of them left by the starts of that morning whose `git worktree add` was killed at its bound (issue 6563).
 Its questions are under "What only the owner can answer" in the document.
-Until this is answered the folders stay:
-the wrapper says to remove them by hand once nothing needs them,
-and the coordinator has not removed any.
+That paragraph is the state of 2026-11-27 and no longer holds (noted 2026-11-29T06:55:09-05:00):
+fourteen folders stood on 2026-11-29,
+26,656 MiB,
+and the wrapper's `0.6.1-alpha.56` deletes a stage whose maker is proved gone.
+The owner chose "Let them go (Recommended)" for those fourteen on 2026-11-29
+(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+"The fourteen leftover stage folders go with the wrapper's next install").
+A gate read of 2026-11-29 found the proposal not ready,
+and a round is revising it:
+`cli-git-owed-ignored-state-copy-of-a-removed-worktree-revised-against-its-gate-read-with-what-changed-since-and-questions-that-stand-alone`.
+Its questions come to the owner once that revision has merged.
 
 ### How starts from several launchers order their worktree adds (issue 6563)
 
@@ -10973,6 +10990,12 @@ Kept files a file in this repository cites by path:
 none.
 
 ### A stage whose worktree add is provably dead is reaped, and one that cannot be judged is named
+
+Answered in part on 2026-11-29 (noted 2026-11-29T06:54:52-05:00):
+the owner chose "Let them go (Recommended)" for the fourteen folders that stood,
+recorded in `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+"The fourteen leftover stage folders go with the wrapper's next install".
+The rule for a later folder is still open and comes with the revised owed-copy proposal.
 
 Round:
 `git-policy-cli-a-stage-whose-worktree-add-is-provably-dead-is-reaped-and-one-that-cannot-be-judged-is-named`.

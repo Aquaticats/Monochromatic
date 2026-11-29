@@ -273,7 +273,10 @@ mvm --backend libvirt sizes --vcpus 2 --memory 8
 mvm --backend ovh sizes --vcpus 4 --memory 8
 ```
 
-It takes `--vcpus`, `--memory`, `--server-type`, `--location` and `--image`,
+It takes `--vcpus`,
+`--memory`,
+`--server-type`,
+`--location` and `--image`,
 which are the options that decide a create's size,
 and it reads through the create's own resolution in one place,
 so the size it marks is the size a create takes for those arguments.
@@ -304,7 +307,8 @@ What each backend prints:
   how many server types are offered there with shared cores and fit both floors,
   then the cheapest four by Hetzner's own hourly gross price,
   with the one a create would take marked the same way.
-  A create takes the smallest type that fits, not the cheapest,
+  A create takes the smallest type that fits,
+  not the cheapest,
   so the marked row is not always the first one;
   in `0.0151 EUR per hour gross` the figure is Hetzner's `price_hourly.gross`,
   which its documentation calls "Price with VAT added",

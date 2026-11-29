@@ -3354,6 +3354,77 @@ by 2026-11-29T06:26:56-05:00:
   Four guests were alive at 06:21,
   one for each guest round.
 
+Since 06:26,
+by 2026-11-29T06:57:31-05:00:
+
+- The owner typed "For mvm:
+  quotas might be becoming a problem on ovh.
+  Make mvm use any region.",
+  and answered two questions:
+  the provider's quotas bound the rented machines alive at once,
+  in place of six,
+  and the fourteen leftover stage folders go with the wrapper's next install.
+  All three stand in `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`.
+  A round builds the first,
+  started at 06:52:22:
+  `mvm-cli-the-ovhcloud-backend-makes-a-machine-in-any-region-that-has-room-and-finds-it-again-wherever-it-stands`.
+  Its machines' names begin `qg-`,
+  so the scan before a billed round's merge reads the label prefixes `qd`,
+  `qr`,
+  `ql`,
+  `qs` and `qg`.
+  Until it merges a create still lands in Canada by default.
+  The four guest rounds,
+  that round and the two revision rounds the answers touch were told through their inboxes.
+- Merged,
+  each with its report read whole:
+  the `mvm` session daemon's two cases (issue 6708,
+  `7935651326`);
+  the wrapper's release smoke step as one tested program (issue 6706,
+  `ba801071d4`),
+  which first runs on a runner at the wrapper's next release and publishes nothing if it fails there;
+  the linter's fix round on its `0.5.2-alpha.31` read (`ed23f5ecb1`),
+  whose next alpha waits for the round on the Dylint driver;
+  the ZFS recipe's checks under a home of their own (`1f09fcc519`),
+  which leaves issue 6716 open for the wrapper's own guest drivers;
+  and the advisory job's two installs (`22d197b24f`).
+- The advisory job is still red on two things of `main`:
+  the container start sites ledger misses two files (issue 6721,
+  a round started at 06:56:55),
+  and five line breaks in the two `mvm` READMEs,
+  fixed in `634e50c089`.
+- Reads returned.
+  `mpm-shadow` `0.2.7-alpha.26`:
+  no High,
+  three Medium,
+  four Low,
+  one Medium a regression that this repository's lock cannot reach,
+  so the night's install stands;
+  its fix round started at 06:38:14.
+  All four gate reads of the parked proposals say not ready,
+  and each has a revision round:
+  the `GH009` push refusal (06:31:04),
+  the owed copy (06:42:30),
+  `cargo-shadow`'s bound on its Git calls (06:44:55),
+  and the order of worktree adds (06:53:39).
+  Still out:
+  the reads of `cargo-shadow` `0.1.5-alpha.23` and of the wrapper's `0.6.1-alpha.56`,
+  and the cleanup proposal's third gate read.
+- What holds the night's install of the wrapper if its read returns a High that can destroy or discard work:
+  first a release that leaves the offending merge out,
+  gated,
+  published before 23:00;
+  failing that,
+  `toolchain-daily-update.timer` stopped for that one night,
+  with the owner told through the question tool.
+- Owed after the night's daily update:
+  read whether the fourteen stage folders are gone,
+  and write what the release did into the decision record.
+- Issues filed since:
+  6719 (`pi-plugin/openai-fast`'s two unit cases and three lint errors),
+  6720 (the test runner starts 32 files under a 5-CPU quota),
+  6721 (the ledger).
+
 Not started yet,
 each with its reason:
 
@@ -3363,11 +3434,15 @@ each with its reason:
   after the round on the `0.5.2-alpha.31` read ends,
   which works in the same package.
 - The fourteen stage folders under `.claude/worktrees/`:
-  the installed wrapper names each as left by an interrupted add and not changed,
-  because no record of the object its creation made stands beside its claim,
-  so no release reaps them;
-  the gate read of the owed-copy proposal comes first,
-  then the owner.
+  the installed `0.6.1-alpha.55` names each as left by an interrupted add and not changed.
+  The sentence that stood here until 2026-11-29T06:55:09-05:00,
+  "so no release reaps them",
+  was wrong:
+  `0.6.1-alpha.56` deletes a stage whose maker is proved gone,
+  and by a gate reader's reading of its source it deletes all fourteen at the first command in a linked worktree after its install.
+  The owner chose "Let them go (Recommended)" on 2026-11-29.
+  Owed after the night's daily update:
+  read whether the fourteen are gone and write it into the decision record.
 - The journal's larger cap is written and reads only at journald's next start:
   `doc/troubleshooting/journald-50m-cap-of-cachyos-settings-drops-early-boot-lines-within-half-an-hour.md`
   says what the next boot must show.
