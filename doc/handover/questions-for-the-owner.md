@@ -18,11 +18,11 @@ or where the likely pick is unclear.
 The non-destructive choices the session made itself are listed at the end,
 so any of them can be undone.
 
-## Open: five questions the reads and rounds of the late evening of 2026-11-28 raised (recorded 2026-11-28T20:37:00-05:00)
+## Open: six questions the reads and rounds of the late evening of 2026-11-28 raised (recorded 2026-11-28T20:37:00-05:00)
 
 Unapproved and non-final.
-None is on the path of the stated priority,
-so each waits here until asked through the question tool.
+Five are off the path of the stated priority and one is on it,
+and each waits here until asked through the question tool.
 The rounds named are merged unless a line says otherwise,
 and their own reports expire with their scratch folders.
 
@@ -83,6 +83,23 @@ Each is refused in its own words now and passed by one force.
 Whether any of them should be removed without a force,
 as Git does,
 is not decided.
+
+### Does a forced removal over a clone it could not prove destroy the snapshot that clone was made from
+
+From the round on issues 6671 and 6672,
+merged as `c5e631b502`.
+Two forces remove a clone whose name was reused,
+where the pool answers another GUID than the slot's record.
+The round's build attempts no origin cleanup then:
+the snapshot on the checkout that the destroyed clone was made from stays,
+and the removal's report says that no origin cleanup was attempted.
+Its reason:
+the origin cleanup destroys a checkout snapshot on the add's word,
+and this clone is not the one that word is about.
+The way not taken destroys that snapshot too,
+which leaves nothing behind and destroys something this route cannot attribute to the add.
+This one is on the path of the forced removal,
+and it stands as built until asked.
 
 ### What a refused route does to the exit status of a cleanup pass
 
