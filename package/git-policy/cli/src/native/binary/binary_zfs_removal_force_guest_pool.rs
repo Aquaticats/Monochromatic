@@ -179,8 +179,9 @@ impl Arm {
     pub(super) fn start_the_sweeper(&self) -> Child {
         let binary: PathBuf = super::support_installed_name::installed_name("sweep");
         // The handler's own words are kept beside the arm's log, because a removal that waits for a receipt is a step
-        // whose answer only the handler can give.
-        let log: String = format!("/mnt/shared/sweeps-{}.log", self.pool);
+        // whose answer only the handler can give. Its debug lines are printed only where the verbose switch is on, so
+        // the sweeper is given it: an arm that reports a receipt's outcome word alone cannot say which reader refused.
+        let log: String = the_sweeper_log(self.pool.as_str());
         return Command::new("sh")
             .args([
                 "-c",
@@ -189,6 +190,7 @@ impl Arm {
                 log.as_str(),
             ])
             .env("PATH", self.search_path())
+            .env("MONOCHROMATIC_VERBOSE", "true")
             .stdin(Stdio::null())
             .stdout(Stdio::null())
             .stderr(Stdio::null())
@@ -295,4 +297,10 @@ impl Arm {
     pub(super) fn mounts_of_the_clone(&self) -> Vec<String> {
         return rows_naming(self.clone.as_str());
     }
+}
+
+/// The file one arm's sweeper writes the handler's own lines into,
+/// which the guest's shared folder keeps beside the arm's log.
+pub(super) fn the_sweeper_log(pool: &str) -> String {
+    return format!("/mnt/shared/sweeps-{pool}.log");
 }

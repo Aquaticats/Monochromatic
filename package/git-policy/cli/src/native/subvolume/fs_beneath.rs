@@ -46,6 +46,7 @@
 //! `fs_beneath_owned_removal` the lock file's removal and the publishing of an open file,
 //! and `fs_beneath_permissions` the widening of a directory.
 
+pub(crate) use super::fs_beneath_entries::a_directory_stands_at;
 pub use super::fs_beneath_entries::{
     create_file_at,
     entry_metadata_at,

@@ -1508,3 +1508,75 @@ The session takes each as the proposal's round proposed it:
 - One finding is printed for each break.
   The round that builds the class measures the size of a whole run's output first,
   and a cap or one finding for each file comes back as a question if that size is not usable.
+
+### Three answers on what the restore left
+
+Recorded 2026-11-28T19:09:26-05:00.
+Asked together at about 2026-11-28T19:00-05:00,
+because each rests on something the owner had not been shown when the earlier answer was given.
+
+- The link.
+  The earlier question said the wrapper "checks and then runs `/usr/bin/git`".
+  It did not say that the wrapper pushes a commit on its own,
+  which `AGENTS.md` rule `APQ` states for a clone of someone else's repository.
+  Told that,
+  and that the session had read the rule and had not run a commit in another repository to watch it,
+  the owner chose "Keep the link (Recommended)":
+
+  > How:
+  > nothing changes.
+  > Every `git` of this account outside this repository is the wrapper;
+  > a commit in a repository with a remote is pushed after it lands unless that clone's push URL is disabled.
+  > Gives up:
+  > a commit in someone else's repository goes out as soon as it is made,
+  > if you have push rights there and forgot to disable it.
+
+  The survey behind "rules first":
+  of the files under `/etc/apparmor.d`,
+  five include the shared Git rules or name `git` as a program to start.
+  Three belong to profiles that are enforced
+  (`git` itself with its shared rule file,
+  and `gh`),
+  one is in complain mode (`dkms`),
+  and one is a shared rule file no loaded profile uses (`devrun`).
+  Only `gh` and `git` were proved by a run.
+- `below`.
+  Shown that the plan's comment had recorded a way to build it,
+  the owner chose "Stay removed (Recommended)":
+
+  > How:
+  > nothing more.
+  > The removed lines stay in the copy of the old plan on the 860 drive,
+  > and I add a line to `doc/troubleshooting/below-global-install.md` that the row was removed on 2026-11-28 and why.
+  > Gives up:
+  > no `below` on this machine.
+
+  The line is written,
+  as that file's section "The row left the machine-wide plan at 2026-11-28T18:46:58-05:00",
+  with the removed lines themselves.
+- The two tools ahead of the system's.
+  The owner chose "Take both out (Recommended)":
+
+  > How:
+  > I remove the rows for `npm:@github/copilot` and `yt-dlp` from the machine-wide plan,
+  > run the update and install,
+  > and remove what the two managers linked
+  > (`pnpm remove --global` and `uv tool uninstall`,
+  > each for that one package)
+  > if the install leaves them.
+  > CachyOS's `copilot` and `yt-dlp` are then the ones found.
+  > Gives up:
+  > the newest versions of those two;
+  > you get what CachyOS ships.
+
+  Done:
+  the two rows left the plan at 2026-11-28T19:00:47-05:00;
+  the update and the install ran and `list` reads 60 tools in sync;
+  the install removed its own two links and left what pnpm and `uv` had installed,
+  so both were removed with the two commands the option names at 19:01:54;
+  and `copilot` and `yt-dlp` each resolve to `/usr/bin` alone.
+
+  A gap this showed in the toolchain tool:
+  it has no way to take a tool out.
+  A row that leaves the plan leaves the lock,
+  and what a manager installed for it stays installed and stays on `PATH`.

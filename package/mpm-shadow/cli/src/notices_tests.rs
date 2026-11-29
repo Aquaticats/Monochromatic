@@ -127,6 +127,11 @@ use rustix::pipe::pipe;
 /// ```
 use super::{
     A_WAIT_FOR_A_STREAM_TO_TAKE_THE_BYTES,
+    THE_LONGEST_PAUSE_BETWEEN_TWO_ATTEMPTS,
+    TheBoundAStreamRanOut,
+    TheReasonAStreamTookNoMoreWords,
+    TheReportReachedTheStream,
+    TheWordsAStreamLeftBehind,
     report_line_on,
     say_on,
 };
@@ -656,7 +661,7 @@ fn a_write_a_full_non_blocking_stream_refuses_is_made_when_the_reader_drains() {
     // ```ts
     // sayOn(writing, notice);
     // ```
-    say_on(&mut writing, notice);
+    say_on(&mut writing, notice, &TheBoundAStreamRanOut::not_yet());
     // What: what the reader thread took.
     // Why: its tail is the notice, if the writer waited for room.
     //
@@ -730,7 +735,102 @@ fn a_line_is_never_written_without_its_line_end() {
         // ```ts
         // reportLineOn(writing, line);
         // ```
-        report_line_on(&mut writing, &line);
+        let reached = report_line_on(&mut writing, &line, &TheBoundAStreamRanOut::not_yet());
+        // What: what the pipe holds after the write.
+        // Why: the arms' whole difference is what this holds.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const seen = everythingThePipeHolds(reading);
+        // ```
+        let seen: Vec<u8> = everything_the_pipe_holds(&mut reading);
+        if room == line.len() {
+            assert_eq!(
+                seen, filler,
+                "with room for the line alone, neither the line nor its end went in"
+            );
+            assert_eq!(
+                reached,
+                TheReportReachedTheStream::NotWhole,
+                "a report line the stream would not take whole is answered as one that did not arrive"
+            );
+            continue;
+        }
+        assert_eq!(
+            reached,
+            TheReportReachedTheStream::Whole,
+            "a report line the stream took whole is answered as one that arrived"
+        );
+        assert_eq!(
+            seen.len(),
+            filler.len() + line.len() + 1,
+            "with room for both, the line and its end are in the pipe"
+        );
+        assert_eq!(
+            &seen[filler.len()..],
+            format!("{line}\n").as_bytes(),
+            "the line is there with its line end"
+        );
+    }
+}
+
+/// What:
+/// A notice's line and its line end go out in one write.
+/// Why:
+/// `say` carries every notice and every failure sentence this program says on standard error,
+/// which is the stream a parent process most often leaves non-blocking,
+/// and two writes let a stream take the line and refuse its end:
+/// the next line then joins this one,
+/// which corrupts two lines where one was refused.
+/// `report_line_on` had this control and `say_on` had none,
+/// so replacing its one write with a write of the line and a write of its end stayed green.
+/// The two arms are one pipe state apart,
+/// by one byte of room:
+/// the room for the line alone shows that neither the line nor its end goes in,
+/// and the room for both shows that this writer does deliver them together,
+/// so the first arm cannot be passed by a writer that writes nothing at all.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('a notice line is never written without its line end');
+/// ```
+#[test]
+fn a_notice_line_is_never_written_without_its_line_end() {
+    // What: a line long enough that the room made for it is easy to hit exactly.
+    // Why: the pipe's answer differs by one byte, and that byte is the line end.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const line = 'n'.repeat(200);
+    // ```
+    let line: String = "n".repeat(200);
+    // What: the two rooms the arms give the writer, one byte apart.
+    // Why: the first fits the line alone and the second fits the line with its end.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const rooms = [line.length, line.length + 1];
+    // ```
+    let rooms: [usize; 2] = [line.len(), line.len() + 1];
+    for room in rooms {
+        // What: a one-page pipe holding as much filler as leaves `room` bytes free in its one page.
+        // Why: a page's free end is where a write merges, so the filler's length is what decides the room.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const [reading, writing] = aOnePagePipeWithBothEndsNonBlocking();
+        // const filler = wroteExactly(writing, A_ONE_PAGE_PIPE - room);
+        // ```
+        let (mut reading, mut writing) = a_one_page_pipe_with_both_ends_non_blocking();
+        let filler: Vec<u8> = wrote_exactly(&mut writing, A_ONE_PAGE_PIPE - room);
+        // What: the notice path's one write of the line and its end.
+        // Why: this is the call whose one write cannot lose the line end alone.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // sayOn(writing, line, notYet());
+        // ```
+        say_on(&mut writing, &line, &TheBoundAStreamRanOut::not_yet());
         // What: what the pipe holds after the write.
         // Why: the arms' whole difference is what this holds.
         //
@@ -754,7 +854,7 @@ fn a_line_is_never_written_without_its_line_end() {
         assert_eq!(
             &seen[filler.len()..],
             format!("{line}\n").as_bytes(),
-            "the line is there with its line end"
+            "the notice is there with its line end"
         );
     }
 }
@@ -792,7 +892,7 @@ fn a_write_no_reader_takes_gives_up_within_the_bound() {
     // ```ts
     // sayOn(writing, 'a line nobody reads');
     // ```
-    say_on(&mut writing, "a line nobody reads");
+    say_on(&mut writing, "a line nobody reads", &TheBoundAStreamRanOut::not_yet());
     // What: how long it waited.
     // Why: shorter than the bound would mean it gave up early, longer would mean the bound is not held.
     //
@@ -833,6 +933,244 @@ fn a_write_no_reader_takes_gives_up_within_the_bound() {
     assert_eq!(
         seen, filler,
         "the pipe holds the filler alone, so no byte of the refused line went in"
+    );
+}
+
+/// What:
+/// A stream that answers "not now" to every write and counts the attempts it answered.
+/// Why:
+/// The count is what tells a wait that pauses from a retry that spins,
+/// which no clock reading can show without also measuring the machine's load;
+/// this stand-in is not a real stream and no claim about a real one rests on it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class AStreamThatTakesNothingAndSaysNotNow { attempts = 0; write() { this.attempts += 1; throw wouldBlock(); } }
+/// ```
+struct AStreamThatTakesNothingAndSaysNotNow {
+    /// What:
+    /// how many writes this stream has answered "not now".
+    /// Why:
+    /// every attempt is one of them,
+    /// so the count is the number of attempts.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// attempts: number;
+    /// ```
+    attempts: u32,
+}
+
+/// The never-read stream's own `Write` implementation.
+impl Write for AStreamThatTakesNothingAndSaysNotNow {
+    /// What:
+    /// counts the attempt and answers "not now".
+    /// Why:
+    /// this is a reader that never makes room,
+    /// which is the state the bound exists for.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// write() { this.attempts += 1; throw wouldBlock(); }
+    /// ```
+    fn write(
+        &mut self,
+        _words: &[u8],
+    ) -> std::io::Result<usize> {
+        self.attempts += 1;
+        return Err(std::io::Error::from(ErrorKind::WouldBlock));
+    }
+
+    /// What:
+    /// the required `flush`,
+    /// which has nothing buffered.
+    /// Why:
+    /// `Write` needs it.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// flush() { return 0; }
+    /// ```
+    fn flush(&mut self) -> std::io::Result<()> {
+        return Ok(());
+    }
+}
+
+/// What:
+/// A stream that has run out the bound once costs the command the bound and no more.
+/// Why:
+/// The constant promises that "a reader that stops altogether costs the command this 1 s and no more",
+/// and the writer counted the bound from each call's own first refusal,
+/// so twelve report lines against a stream nobody reads cost twelve waits:
+/// the released `0.2.7-alpha.22` took 2.0 s for two lines and 6.1 s for six on this machine.
+/// The expectation here is the constant and the number of lines,
+/// never a typed duration.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('a stream that ran out the bound once costs the bound and no more');
+/// ```
+#[test]
+fn a_stream_that_ran_out_the_bound_once_costs_the_bound_and_no_more() {
+    // What: the number of lines the command says to one stream.
+    // Why: the cost has to stay this many waits short of one wait per line.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const lines = 4;
+    // ```
+    let lines: u32 = 4;
+    // What: the stream nobody reads, and the memory it and the caller share.
+    // Why: the memory is what carries the first expiry to the later lines.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const stream = new AStreamThatTakesNothingAndSaysNotNow(); const ranOut = notYet();
+    // ```
+    let mut stream = AStreamThatTakesNothingAndSaysNotNow {
+        attempts: 0,
+    };
+    let ran_out = TheBoundAStreamRanOut::not_yet();
+    // What: the instant the first line is written, so the whole cost can be measured.
+    // Why: one wait and not one per line is the claim, and only the sum of the waits shows it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const started = Date.now();
+    // ```
+    let started: Instant = Instant::now();
+    // What: how many attempts each line took.
+    // Why: a line after the first expiry has to make one attempt and drop, which the count says exactly.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const attemptsPerLine = [];
+    // ```
+    let mut attempts_per_line: Vec<u32> = Vec::new();
+    for _ in 0..lines {
+        let before: u32 = stream.attempts;
+        say_on(&mut stream, "a line nobody reads", &ran_out);
+        attempts_per_line.push(stream.attempts - before);
+    }
+    let waited: Duration = started.elapsed();
+    // What: the first line's attempts, which are the ones a wait that pauses makes.
+    // Why: a first line that made one attempt would mean the memory dropped a line the reader might have
+    //  taken, which is the loss the wait exists to prevent.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(attemptsPerLine[0]).toBeGreaterThan(1);
+    // ```
+    assert!(
+        attempts_per_line[0] > 1,
+        "the first line retries until the bound runs out, and it made {} attempts",
+        attempts_per_line[0]
+    );
+    // What: every later line's attempts.
+    // Why: one attempt and a drop is the whole promise, and it is what keeps the cost at one wait.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // attemptsPerLine.slice(1).forEach((made, index) => expect(made).toBe(1));
+    // ```
+    for (index, made) in attempts_per_line.iter().enumerate().skip(1) {
+        assert_eq!(
+            *made,
+            1,
+            "the line after a stream ran out the bound makes one attempt and drops: line {} made {made} attempts",
+            index + 1
+        );
+    }
+    // What: the whole cost of the lines, against the bound and the number of lines.
+    // Why: one wait plus one attempt per later line cannot reach twice the bound, while one wait per line
+    //  reaches the number of lines times the bound, whatever the machine's load.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(waited).toBeLessThan(BOUND * 2);
+    // ```
+    assert!(
+        waited < A_WAIT_FOR_A_STREAM_TO_TAKE_THE_BYTES * 2,
+        "{lines} lines cost one wait of {:?} and no more, and they cost {waited:?}",
+        A_WAIT_FOR_A_STREAM_TO_TAKE_THE_BYTES
+    );
+    // What: that the first line really did wait out the bound.
+    // Why: a writer that dropped every write at once would pass the assertion above without ever waiting.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(waited).toBeGreaterThanOrEqual(BOUND);
+    // ```
+    assert!(
+        waited >= A_WAIT_FOR_A_STREAM_TO_TAKE_THE_BYTES,
+        "the first line waited out the bound of {:?}, and the lines cost {waited:?}",
+        A_WAIT_FOR_A_STREAM_TO_TAKE_THE_BYTES
+    );
+}
+
+/// What:
+/// The wait for room pauses between its attempts.
+/// Why:
+/// A retry that spun would keep a whole processor for the bound and no control would have said so:
+/// the bound's own control reads the time the call took,
+/// and a spin takes exactly the same time.
+/// The count of attempts is what separates them:
+/// a wait that pauses makes about one attempt per pause,
+/// while a spin makes one per system call,
+/// which is thousands in the same second.
+/// The ceiling below is derived from the bound and the longest pause,
+/// with the room the doubling phase and the system calls around each sleep need.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('a wait for room makes few attempts because it pauses');
+/// ```
+#[test]
+fn a_wait_for_room_makes_few_attempts_because_it_pauses() {
+    // What: the most attempts a wait that pauses can make.
+    // Why: the bound divided by the longest pause is the count the pause itself sets, and four times it
+    //  leaves room for the doubling phase and for the scheduling of each sleep.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const most = 4 * BOUND / THE_LONGEST_PAUSE;
+    // ```
+    let most: u128 = 4 * A_WAIT_FOR_A_STREAM_TO_TAKE_THE_BYTES.as_millis()
+        / THE_LONGEST_PAUSE_BETWEEN_TWO_ATTEMPTS.as_millis();
+    // What: the stream nobody reads.
+    // Why: every attempt of the wait is one of its writes.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const stream = new AStreamThatTakesNothingAndSaysNotNow();
+    // ```
+    let mut stream = AStreamThatTakesNothingAndSaysNotNow {
+        attempts: 0,
+    };
+    say_on(&mut stream, "a line nobody reads", &TheBoundAStreamRanOut::not_yet());
+    // What: the attempts that one wait made.
+    // Why: the count is the finding, and a spinning loop cannot stay under the ceiling.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(stream.attempts).toBeLessThan(most);
+    // ```
+    assert!(
+        u128::from(stream.attempts) < most,
+        "the wait pauses between its attempts, so one wait makes about {most} attempts at most, and it made {}",
+        stream.attempts
+    );
+    // What: that it did retry at all.
+    // Why: a writer that gave up on the first "not now" would pass the ceiling without waiting.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(stream.attempts).toBeGreaterThan(1);
+    // ```
+    assert!(
+        stream.attempts > 1,
+        "the wait makes a second attempt after the first refusal, and it made {}",
+        stream.attempts
     );
 }
 
@@ -935,8 +1273,201 @@ fn every_error_kind_a_stream_answers_returns_without_ending_the_process() {
         let mut refusing = AStreamThatRefuses {
             code,
         };
-        say_on(&mut refusing, "a line");
+        say_on(&mut refusing, "a line", &TheBoundAStreamRanOut::not_yet());
     }
+}
+
+/// What:
+/// A stream that takes none of the words and answers nothing.
+/// Why:
+/// `Write::write` may answer `Ok(0)`,
+/// which says the stream took nothing without naming an error,
+/// and the writer has to leave those bytes to its caller rather than retry for ever.
+/// This stand-in is not a real stream and no claim about a real one rests on it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class AStreamThatTakesNothingAndAnswersNothing { write() { return 0; } }
+/// ```
+struct AStreamThatTakesNothingAndAnswersNothing;
+
+/// The silent stream's own `Write` implementation.
+impl Write for AStreamThatTakesNothingAndAnswersNothing {
+    /// What:
+    /// takes none of the words and answers nothing.
+    /// Why:
+    /// this is the answer that is neither bytes taken nor an error.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// write() { return 0; }
+    /// ```
+    fn write(
+        &mut self,
+        _words: &[u8],
+    ) -> std::io::Result<usize> {
+        return Ok(0);
+    }
+
+    /// What:
+    /// the required `flush`,
+    /// which has nothing buffered.
+    /// Why:
+    /// `Write` needs it.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// flush() { return 0; }
+    /// ```
+    fn flush(&mut self) -> std::io::Result<()> {
+        return Ok(());
+    }
+}
+
+/// What:
+/// A stream that takes no bytes and answers nothing is a loss the caller can be told about.
+/// Why:
+/// `Write::write` may answer `Ok(0)`,
+/// which says the stream took none of the words without naming an error,
+/// and the writer leaves those bytes to its caller rather than retrying for ever.
+/// No control reached that answer before,
+/// so a writer that treated it as success left a caller with a short file and no word.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('a stream that takes nothing and answers nothing is a loss');
+/// ```
+#[test]
+fn a_stream_that_takes_nothing_and_answers_nothing_is_a_loss() {
+    // What: a stream that answers `Ok(0)` to every write.
+    // Why: this is the one answer that is neither bytes taken nor an error.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const stream = { write() { return 0; } };
+    // ```
+    let mut stream = AStreamThatTakesNothingAndAnswersNothing;
+    // What: the words one report carries, and what the writer left behind of them.
+    // Why: the count and the reason are what the line on standard error is built from.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const words = 'a report the stream will not take\n'; const left = writeTheWords(stream, words, notYet());
+    // ```
+    let words: &[u8] = "a report the stream will not take\n".as_bytes();
+    let left_behind = super::write_the_words(
+        &mut stream,
+        words,
+        &TheBoundAStreamRanOut::not_yet(),
+    );
+    let Some(left) = left_behind else {
+        panic!("a stream that took nothing still left the words behind");
+    };
+    assert_eq!(left.taken, 0, "the stream took none of the words");
+    assert_eq!(
+        left.of,
+        words.len(),
+        "the loss counts the words the write carried"
+    );
+    assert!(
+        matches!(left.why, TheReasonAStreamTookNoMoreWords::TookNothing),
+        "the writer names the answer that took nothing"
+    );
+}
+
+/// What:
+/// The line standard error carries for a report that did not arrive names the report,
+/// how much of it arrived and what the stream answered.
+/// Why:
+/// The three arms are every way a report is lost,
+/// and a caller whose file is empty has nothing else to read:
+/// a line that named only the error would leave the bytes and the report unnamed,
+/// and one that named only the report would leave the error out.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('the line about a report that did not arrive names the report and the stream\'s answer');
+/// ```
+#[test]
+fn the_line_about_a_report_that_did_not_arrive_names_the_report_and_the_streams_answer() {
+    // What: the line for a stream that refused the report for good.
+    // Why: a full disk is the state a caller most often meets, and the line has to name it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const refused = theLineAboutAReportTheStreamDidNotTake('the report', { taken: 0, of: 76, why: { kind: 'refused', error: enospc() } });
+    // ```
+    let refused: String = super::the_line_about_a_report_the_stream_did_not_take(
+        "the report",
+        &TheWordsAStreamLeftBehind {
+            taken: 0,
+            of: 76,
+            why: TheReasonAStreamTookNoMoreWords::Refused {
+                error: std::io::Error::from_raw_os_error(28),
+            },
+        },
+    );
+    assert!(
+        refused.contains("the report on standard output"),
+        "the line names the report that was lost: {refused}"
+    );
+    assert!(
+        refused.contains("0 of 76 bytes"),
+        "the line says how much of the report arrived: {refused}"
+    );
+    assert!(
+        refused.contains("No space left on device"),
+        "the line names the error the stream answered: {refused}"
+    );
+    // What: the line for a report the stream stopped taking part-way through.
+    // Why: a cut report is the same loss to a caller, and the line has to say where it stopped.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const cut = theLineAboutAReportTheStreamDidNotTake('the report line', { taken: 4096, of: 7866, why: { kind: 'ran-out-the-bound' } });
+    // ```
+    let cut: String = super::the_line_about_a_report_the_stream_did_not_take(
+        "the report line",
+        &TheWordsAStreamLeftBehind {
+            taken: 4096,
+            of: 7866,
+            why: TheReasonAStreamTookNoMoreWords::RanOutTheBound,
+        },
+    );
+    assert!(
+        cut.contains("the report line on standard output"),
+        "the line names the report line that was lost: {cut}"
+    );
+    assert!(
+        cut.contains("4096 of 7866 bytes"),
+        "the line says how much of the report line arrived: {cut}"
+    );
+    assert!(
+        cut.contains(&format!(
+            "took nothing more for {} s",
+            A_WAIT_FOR_A_STREAM_TO_TAKE_THE_BYTES.as_secs()
+        )),
+        "the line names the wait that ran out: {cut}"
+    );
+    // What: the line for a stream that took nothing and answered nothing.
+    // Why: this arm has no error to name, so it must say that it named none.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const nothing = theLineAboutAReportTheStreamDidNotTake('the report', { taken: 0, of: 76, why: { kind: 'took-nothing' } });
+    // ```
+    let nothing: String = super::the_line_about_a_report_the_stream_did_not_take(
+        "the report",
+        &TheWordsAStreamLeftBehind {
+            taken: 0,
+            of: 76,
+            why: TheReasonAStreamTookNoMoreWords::TookNothing,
+        },
+    );
+    assert!(
+        nothing.contains("took nothing and answered nothing"),
+        "the line says the stream answered nothing: {nothing}"
+    );
 }
 
 /// What:
@@ -1196,7 +1727,7 @@ fn a_wait_for_room_and_a_short_write_both_carry_the_whole_line() {
     // ```ts
     // sayOn(waiting, line);
     // ```
-    say_on(&mut waiting, line);
+    say_on(&mut waiting, line, &TheBoundAStreamRanOut::not_yet());
     assert_eq!(
         waiting.taken,
         words.as_bytes(),
@@ -1219,7 +1750,7 @@ fn a_wait_for_room_and_a_short_write_both_carry_the_whole_line() {
     // ```ts
     // sayOn(slowly, line);
     // ```
-    say_on(&mut slowly, line);
+    say_on(&mut slowly, line, &TheBoundAStreamRanOut::not_yet());
     assert_eq!(
         slowly.taken,
         words.as_bytes(),
@@ -1243,7 +1774,7 @@ fn a_wait_for_room_and_a_short_write_both_carry_the_whole_line() {
     // ```ts
     // sayOn(interrupted, line);
     // ```
-    say_on(&mut interrupted, line);
+    say_on(&mut interrupted, line, &TheBoundAStreamRanOut::not_yet());
     assert_eq!(
         interrupted.taken,
         words.as_bytes(),
@@ -1306,21 +1837,26 @@ fn source_files_under(
 
 /// What:
 /// Every word this crate says leaves through `notices`,
-/// so no source file calls one of the print macros.
+/// so no source file calls one of the print macros,
+/// and no source file but `notices` names the process's two streams at all.
 /// Why:
-/// The second-pass read of `0.2.7-alpha.21` found that ten of the eleven notice sites had no control at
-/// all:
+/// The second-pass read of `0.2.7-alpha.21` found that ten of the eleven notice sites had no control at all:
 /// putting one back to `eprintln!` left every test green,
-/// and the defect of `0.2.7-alpha.20`
-/// would come back site by site.
+/// and the defect of `0.2.7-alpha.20` would come back site by site.
 /// This one control covers every site of the crate,
 /// present and future:
 /// any `print!`,
 /// `println!`,
 /// `eprint!` or `eprintln!` in a source file that is not a test file fails it,
 /// because the writer in `notices` is the only place that may write and it writes through `Write`.
+/// The second-pass read of `0.2.7-alpha.22` showed what the macros alone miss:
+/// `std::io::stdout().write_all(..).unwrap()` answers every macro check while it panics on a refusal,
+/// so naming either stream outside `notices` is a finding of its own.
 /// A mention in a comment is not a call,
-/// so the control reads each line up to its own `//`.
+/// so the control reads each line up to its own `//`,
+/// which also means a line whose string holds `//` before a call hides that call:
+/// that is this control's limit,
+/// and it is why the binary-level controls of the streams exist beside it (`tests/the_report_on_standard_output.rs`).
 #[test]
 fn every_word_this_crate_says_leaves_through_this_module() {
     // What: the crate's own folder, which cargo pasted in at compile time.
@@ -1353,6 +1889,15 @@ fn every_word_this_crate_says_leaves_through_this_module() {
     // const macros = ['eprintln!', 'println!', 'eprint!', 'print!'];
     // ```
     let macros: [&str; 4] = ["eprintln!", "println!", "eprint!", "print!"];
+    // What: the two names of the process's streams, which only `notices` may hold.
+    // Why: a writer built on either of them answers every macro check above while it panics or drops a
+    //  refusal, which is what the second-pass read of `0.2.7-alpha.22` named.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const streams = ['stdout()', 'stderr()'];
+    // ```
+    let streams: [&str; 2] = ["stdout()", "stderr()"];
     // What: the calls the control found, one text per finding.
     // Why: a failure names every site at once, so one run tells the whole story.
     //
@@ -1405,11 +1950,33 @@ fn every_word_this_crate_says_leaves_through_this_module() {
                     break;
                 }
             }
+            // What: a name of the process's own streams in any file but the writer itself.
+            // Why: only `notices` may write to them, and a second writer would answer every macro check
+            //  above while it dropped or panicked on a refusal.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (name !== 'notices.rs') for (const stream of streams) if (code.includes(stream)) findings.push(...);
+            // ```
+            if name == "notices.rs" {
+                continue;
+            }
+            for stream in streams {
+                if code.contains(stream) {
+                    findings.push(format!(
+                        "{}:{}: {}",
+                        file.display(),
+                        index + 1,
+                        stream
+                    ));
+                    break;
+                }
+            }
         }
     }
     assert!(
         findings.is_empty(),
-        "every word this crate says goes through `notices`, so a file of `src` calls no print macro; these do: {}",
+        "every word this crate says goes through `notices`, so a file of `src` calls no print macro and names neither stream; these do: {}",
         findings.join(", ")
     );
 }

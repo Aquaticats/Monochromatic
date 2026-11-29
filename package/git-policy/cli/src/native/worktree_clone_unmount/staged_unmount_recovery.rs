@@ -1,8 +1,9 @@
 //! What:
-//!  The finish of an interrupted unmount from the record's handle:
-//!  the four states a killed removal leaves,
-//!  the reading of a current record,
-//!  and the call each state takes.
+//!  The staged-folder recovery's turn:
+//!  the record's reading,
+//!  the `user-cache` pin,
+//!  the mount the folder's own name lands on,
+//!  and the one call each reading takes.
 //! Why:
 //!  The decision lets a later sweep finish an interrupted unmount from the
 //!  record:
@@ -12,7 +13,11 @@
 //!  "How a later sweep finishes an unmount").
 //!  The recovery sits apart from the sweep that files a receipt,
 //!  because the wrapper's arm reads its answer and nothing else does.
-//!
+//!  The three files below this one hold the values,
+//!  the reads and the calls,
+//!  so this turn reads as the order it runs
+//!  (`AGENTS.md`,
+//! rules `MXL` and `LYF`).
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! const outcome = recoverAStagedUnmount(sweep, slot, cloneMountId);
@@ -22,90 +27,30 @@ use super::staged_record_reading::{
     RecordReading,
     read_staged_record,
 };
-use super::staged_unmount_held::{
-    HeldOutcome,
-    HeldUnmount,
-    unmount_the_staged_mount,
+use super::staged_unmount_recovery_calls::{
+    unbind_the_leftover,
+    unmount_the_clone_there,
 };
-use super::staging_calls::StagingCalls;
-use super::user_cache_pin::{
-    UserCachePin,
-    check_live_pin,
+use super::staged_unmount_recovery_outcome::{
+    RecoveryOutcome,
+    StagedSweep,
 };
-use crate::worktree_clone_mount_protocol::DatasetGuid;
+use super::staged_unmount_recovery_reads::{
+    mount_words,
+    nothing_to_finish,
+    reading_words,
+    the_mount_at_the_name,
+};
+use crate::diagnostic_log::debug;
+use crate::fs_mount_options::MountFacts;
 use std::path::Path;
 
-/// What:
-///  One later sweep's reading of a record.
-/// Why:
-///  The sweep opens the folder from the handle and makes the held-descriptor
-///  calls,
-///  so a fresh process finishes what a killed handler left.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type Sweep = { cache; cachePath; guid; boot; pin; calls };
-/// ```
-pub struct StagedSweep<'a> {
-    /// The account's cache descriptor.
-    pub cache: &'a std::fs::File,
-    /// The account's cache folder.
-    pub cache_path: &'a Path,
-    /// The clone's GUID.
-    pub guid: DatasetGuid,
-    /// This boot's identifier.
-    pub boot: &'a str,
-    /// The `user-cache` pin.
-    pub pin: &'a UserCachePin,
-    /// The mount calls.
-    pub calls: &'a dyn StagingCalls,
-}
+/// Module tag for diagnostics,
+/// which names this turn's own logged answers.
+const TAG: &str = "recoverAStagedUnmount";
 
-/// What:
-///  What a later run found when it looked for an interrupted unmount.
-/// Why:
-///  The four kill points leave four distinct states,
-///  and the next run must finish each from the record rather than refuse.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type RecoveryOutcome = { kind: 'finished'; mountId } | { kind: 'bind-removed' } | { kind: 'not-staged'; why } | { kind: 'refused'; step; said };
-/// ```
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub enum RecoveryOutcome {
-    /// The clone is gone and the bind is gone;
-    /// a `done` receipt is owed.
-    Finished {
-        /// The clone's mount number when it was still there,
-        /// or zero when the run only found the bind.
-        mount_id: u64,
-    },
-    /// The bind covered an empty folder while the clone stood at its slot;
-    /// the bind is now gone and the ordinary turn may bind again.
-    BindRemoved,
-    /// No current record describes a staged state.
-    NotStaged,
-    /// The state could not be finished,
-    /// and the step says why.
-    Refused {
-        /// The step that refused.
-        step: String,
-        /// What refused.
-        said: String,
-    },
-}
-
-/// One topmost row at the folder path.
-fn topmost_row(
-    table: &[crate::fs_mount_options::MountFacts],
-    path: &Path,
-) -> Option<crate::fs_mount_options::MountFacts> {
-    return table
-        .iter()
-        .filter(|facts| return facts.mount_point == path)
-        .max_by_key(|facts| return facts.mount_id)
-        .cloned();
-}
+/// The step a mount that is neither the clone nor the cache's bind names.
+const PRE_CALL_CHECK_STEP: &str = "pre-call-check";
 
 /// What:
 ///  Finish an interrupted unmount before the normal turn runs.
@@ -117,7 +62,6 @@ fn topmost_row(
 ///  and a state with neither left files the receipt the waiting command reads.
 ///  The slot is the one path the record does not carry,
 ///  so the caller passes it.
-///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const outcome = recoverAStagedUnmount(sweep, slot);
@@ -137,6 +81,15 @@ pub fn recover_a_staged_unmount(
         folder_path.as_path(),
         sweep.calls,
     );
+    debug(
+        TAG,
+        format!(
+            "the staged-folder record for `{}` reads `{}`",
+            folder_path.display(),
+            reading_words(&reading)
+        )
+        .as_str(),
+    );
     let (record, folder): (
         super::staged_folder_record::StagedFolderRecord,
         std::fs::File,
@@ -151,7 +104,10 @@ pub fn recover_a_staged_unmount(
         | RecordReading::Unrecorded {
             ..
         }
-        | RecordReading::Absent => return RecoveryOutcome::NotStaged,
+        | RecordReading::Absent => {
+            let name: String = super::staging_folder_name::staging_folder_name(sweep.guid);
+            return nothing_to_finish(&reading, folder_path.as_path(), sweep, name.as_str());
+        }
         RecordReading::Refused {
             step,
             said,
@@ -162,22 +118,13 @@ pub fn recover_a_staged_unmount(
             };
         }
     };
-    if let Err(pin) = check_live_pin(sweep.cache, sweep.pin) {
+    if let Err(pin) = super::user_cache_pin::check_live_pin(sweep.cache, sweep.pin) {
         return RecoveryOutcome::Refused {
             step: String::from("user-cache-pin"),
             said: pin.message(),
         };
     }
-    let table = match sweep.calls.mount_table() {
-        Ok(table) => table,
-        Err(refusal) => {
-            return RecoveryOutcome::Refused {
-                step: String::from(refusal.call.word()),
-                said: refusal.message("the recovery could not read the mount table"),
-            };
-        }
-    };
-    let cache_facts = match sweep
+    let cache_facts: MountFacts = match sweep
         .calls
         .mount_facts(sweep.calls.mount_id(sweep.cache).unwrap_or(0))
     {
@@ -189,59 +136,54 @@ pub fn recover_a_staged_unmount(
             };
         }
     };
-    let Some(top) = topmost_row(table.as_slice(), folder_path.as_path()) else {
+    let top: Option<MountFacts> =
+        match the_mount_at_the_name(sweep.calls, sweep.cache, record.component.as_str()) {
+            Ok(top) => top,
+            Err(refusal) => {
+                return RecoveryOutcome::Refused {
+                    step: String::from(refusal.call.word()),
+                    said: refusal.message(
+                        "the recovery could not read the mount the folder's name lands on",
+                    ),
+                };
+            }
+        };
+    let Some(standing) = top else {
+        debug(
+            TAG,
+            format!(
+                "nothing stands on `{}`, so the clone and its bind are already gone",
+                folder_path.display()
+            )
+            .as_str(),
+        );
         return RecoveryOutcome::Finished {
             mount_id: clone_mount_id,
         };
     };
-    if top.source == record.dataset && top.root == Path::new("/") {
-        return match unmount_the_staged_mount(&HeldUnmount {
-            cache: sweep.cache,
-            folder: &folder,
-            name: record.component.as_str(),
-            clone_source: record.dataset.as_str(),
-            calls: sweep.calls,
-        }) {
-            HeldOutcome::Unmounted {
-                ..
-            } => RecoveryOutcome::Finished {
-                mount_id: top.mount_id,
-            },
-            HeldOutcome::Retained {
-                step,
-                said,
-                ..
-            } => RecoveryOutcome::Refused {
-                step,
-                said,
-            },
-        };
+    debug(
+        TAG,
+        format!(
+            "the folder's name `{}` lands on {}",
+            folder_path.display(),
+            mount_words(&standing)
+        )
+        .as_str(),
+    );
+    if standing.source == record.dataset && standing.root == Path::new("/") {
+        return unmount_the_clone_there(sweep, &record, &folder);
     }
-    if top.source == cache_facts.source && top.root != Path::new("/") {
-        let slot_source = table
-            .iter()
-            .find(|facts| return facts.mount_point == slot)
-            .map(|facts| return facts.source.clone());
-        let clone_at_slot: bool = slot_source.as_deref() == Some(record.dataset.as_str());
-        if let Err(refusal) = sweep.calls.unmount_top(&folder) {
-            return RecoveryOutcome::Refused {
-                step: String::from(refusal.call.word()),
-                said: refusal.message("the leftover bind could not be unbound"),
-            };
-        }
-        return if clone_at_slot {
-            RecoveryOutcome::BindRemoved
-        } else {
-            RecoveryOutcome::Finished {
-                mount_id: clone_mount_id,
-            }
-        };
+    if standing.source == cache_facts.source && standing.root != Path::new("/") {
+        return unbind_the_leftover(sweep, &record, &folder, slot, clone_mount_id);
     }
     return RecoveryOutcome::Refused {
-        step: String::from("pre-call-check"),
+        step: String::from(PRE_CALL_CHECK_STEP),
         said: format!(
-            "the topmost mount at the staging folder is {} with source `{}`, which is neither the clone `{}` nor the cache bind `{}`",
-            top.mount_id, top.source, record.dataset, cache_facts.source
+            "the folder's name `{}` lands on {}, which is neither the clone `{}` nor the cache bind `{}`, so nothing was unmounted",
+            folder_path.display(),
+            mount_words(&standing),
+            record.dataset,
+            cache_facts.source
         ),
     };
 }
