@@ -566,6 +566,17 @@ run's exit time,
 and this reading would say nothing about it until the manager reported the
 unit failed.
 
+The command that bounds the journal has a version floor:
+the installed `journalctl` manual marks `--invocation=`
+"Added in version 257",
+and this machine runs systemd 262;
+on an older `journalctl` a reader bounds the same run with `--since` and
+`--until` from `ExecMainStartTimestamp` and `ExecMainExitTimestamp` instead,
+which asks the manager for two more properties and depends on how that
+`journalctl` reads a second-precision boundary.
+This sentence takes the invocation because the manager prints it for exactly this purpose
+and because it cannot include a neighbouring run.
+
 ### When the install fails
 
 `mise run toolchain:timer:install` renders both units,
