@@ -9,14 +9,14 @@ import {
   SELECT_PRESENT_SQL,
 } from './presence-index.ts';
 import type {
-  PresenceIndexDatabase,
-  PresenceIndexStatement,
+  IndexDatabase,
+  IndexStatement,
 } from './store.ts';
 
 /**
  In-memory presence index plus a view of its contents and traffic for assertions.
  */
-export type MemoryPresenceIndex = PresenceIndexDatabase & {
+export type MemoryPresenceIndex = IndexDatabase & {
   /**
    Oids the index currently holds.
    */
@@ -97,7 +97,7 @@ export function createMemoryPresenceIndex({
   return {
     oids,
     statements,
-    prepare(sql: string,): PresenceIndexStatement {
+    prepare(sql: string,): IndexStatement {
       statements.push(sql,);
       if ((sql !== SELECT_PRESENT_SQL) && (sql !== INSERT_PRESENT_SQL)) {
         throw new Error(`unexpected statement: ${sql}`,);
@@ -109,12 +109,12 @@ export function createMemoryPresenceIndex({
       /**
        Statement under construction.
        */
-      const statement: PresenceIndexStatement = {
-        bind(oidsJson: string,): PresenceIndexStatement {
+      const statement: IndexStatement = {
+        bind(oidsJson: string,): IndexStatement {
           bound = parseOidArray(oidsJson,);
           return statement;
         },
-        all(): Promise<{ readonly results: readonly { readonly oid: string; }[]; }> {
+        all<Row,>(): Promise<{ readonly results: readonly Row[]; }> {
           if (failure !== undefined) {
             return Promise.reject(failure,);
           }
@@ -125,8 +125,12 @@ export function createMemoryPresenceIndex({
               },)
               .map(function toRow(oid: string,) {
                 return { oid, };
-              },),
+              },) as unknown as readonly Row[],
           },);
+        },
+        // oxlint-disable-next-line no-restricted-syntax/no-nullish-union -- mirrors D1PreparedStatement.first through the IndexStatement contract; a presence statement is read with all(), so first() refuses instead of answering.
+        first<Row,>(): Promise<Row | null> {
+          return Promise.reject(new Error('a presence statement is read with all(), not first()',),);
         },
         run(): Promise<unknown> {
           if (failure !== undefined) {

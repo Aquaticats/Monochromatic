@@ -129,7 +129,7 @@ export async function lookupPresent({
       return await database
         .prepare(SELECT_PRESENT_SQL,)
         .bind(JSON.stringify(chunk,),)
-        .all();
+        .all<{ readonly oid: string; }>();
     },),);
   return {
     kind: 'indexed',
