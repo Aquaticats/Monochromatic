@@ -334,7 +334,7 @@ pub trait AfterTheStop: Send + Sync {
 #[cfg(unix)]
 pub(crate) async fn stop_process(
     pid: u32,
-    after: Option<std::sync::Arc<dyn AfterTheStop>>,
+    after_the_stop: Option<std::sync::Arc<dyn AfterTheStop>>,
     incoming: &mut UnboundedReceiver<Mark>,
     root_pin: &RootPin,
 ) {
@@ -395,11 +395,11 @@ pub(crate) async fn stop_process(
     // What the caller wanted done after the stop reads and removes files in the repository, which can wait on a disk, so it
     // runs on the blocking pool; where no thread can start it is not run (the owner, 2026-11-07, "Fail plainly": no inline
     // run of a call that can wait on storage), and the next Git command that meets such a lock names it.
-    let Some(after) = after else {
+    let Some(the_action) = after_the_stop else {
         return;
     };
     if let Err(error) = crate::blocking_job::run_blocking_job(move || {
-        after.after_the_stop();
+        the_action.after_the_stop();
     })
     .await
     {
@@ -419,7 +419,7 @@ pub(crate) async fn stop_process(
 #[cfg(not(unix))]
 pub(crate) async fn stop_process(
     _pid: u32,
-    _after: Option<std::sync::Arc<dyn AfterTheStop>>,
+    _after_the_stop: Option<std::sync::Arc<dyn AfterTheStop>>,
     _incoming: &mut UnboundedReceiver<Mark>,
     _root_pin: &RootPin,
 ) {

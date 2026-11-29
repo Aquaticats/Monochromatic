@@ -305,7 +305,7 @@ fn help_is_printed() {
             && finished
                 .standard_output
                 .windows(b"--abandon".len())
-                .any(|window| window == b"--abandon")
+                .any(|window| return window == b"--abandon")
     );
 }
 

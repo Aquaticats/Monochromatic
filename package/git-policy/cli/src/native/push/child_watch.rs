@@ -210,7 +210,7 @@ impl ChildWatch {
         waiting_for: &str,
         pid: u32,
         terms: WatchTerms,
-        after: Option<
+        after_the_stop: Option<
             std::sync::Arc<dyn crate::child_watch_clock_marks_and_stopping::AfterTheStop>,
         >,
         stop: Option<crate::stop_of_the_service_noticed_by_its_children::StopArm>,
@@ -219,7 +219,7 @@ impl ChildWatch {
             waiting_for,
             pid,
             terms,
-            after,
+            after_the_stop,
             stop,
             crate::lazy_runtime::tasks_can_run(),
         );
@@ -245,7 +245,7 @@ impl ChildWatch {
         waiting_for: &str,
         pid: u32,
         terms: WatchTerms,
-        after: Option<
+        after_the_stop: Option<
             std::sync::Arc<dyn crate::child_watch_clock_marks_and_stopping::AfterTheStop>,
         >,
         stop: Option<crate::stop_of_the_service_noticed_by_its_children::StopArm>,
@@ -285,7 +285,17 @@ impl ChildWatch {
         let spawned: Option<JoinHandle<()>> = if a_task_may_run {
             spawn_on_runtime(async move {
                 let _ends_with_the_task: std::sync::mpsc::Sender<()> = ended;
-                watch_loop(incoming, flags, subject, pid, terms, after, stop, root_pin).await;
+                watch_loop(
+                    incoming,
+                    flags,
+                    subject,
+                    pid,
+                    terms,
+                    after_the_stop,
+                    stop,
+                    root_pin,
+                )
+                .await;
             })
         } else {
             None

@@ -206,7 +206,9 @@ pub async fn output_watched_within_for_a_stop_awaiting(
     stoppable: bool,
     bound: StepBound,
     a_stop_lets_it_finish: bool,
-    after: Option<std::sync::Arc<dyn crate::child_watch_clock_marks_and_stopping::AfterTheStop>>,
+    after_the_stop: Option<
+        std::sync::Arc<dyn crate::child_watch_clock_marks_and_stopping::AfterTheStop>,
+    >,
 ) -> std::io::Result<Output> {
     let ceiling: Option<Duration> = match bound {
         StepBound::EndAt(limit) => Some(limit),
@@ -251,7 +253,7 @@ pub async fn output_watched_within_for_a_stop_awaiting(
         unfinished.take_arm()
     };
     let started: ChildWatch =
-        ChildWatch::start_under_stop(waiting_for, child.id(), terms, after, arm)
+        ChildWatch::start_under_stop(waiting_for, child.id(), terms, after_the_stop, arm)
             .kept_as(ledger_step);
     // A step that is not ended at a ceiling gives the watch none: a step that may not be run twice is only announced, and a
     //  command that stops waiting for one leaves it running.

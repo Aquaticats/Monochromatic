@@ -201,7 +201,9 @@ pub fn output_watched_within_for_a_stop(
     stoppable: bool,
     bound: StepBound,
     a_stop_lets_it_finish: bool,
-    after: Option<std::sync::Arc<dyn crate::child_watch_clock_marks_and_stopping::AfterTheStop>>,
+    after_the_stop: Option<
+        std::sync::Arc<dyn crate::child_watch_clock_marks_and_stopping::AfterTheStop>,
+    >,
     started_child: Option<&std::sync::Arc<std::sync::atomic::AtomicI32>>,
 ) -> std::io::Result<Output> {
     let ceiling: Option<Duration> = match bound {
@@ -278,7 +280,7 @@ pub fn output_watched_within_for_a_stop(
         unfinished.take_arm()
     };
     let started: ChildWatch =
-        ChildWatch::start_under_stop(waiting_for, child.id(), terms, after, arm)
+        ChildWatch::start_under_stop(waiting_for, child.id(), terms, after_the_stop, arm)
             .kept_as(ledger_step);
     // A step with no ceiling is waited for as long as it lives: the watch starts without one.
     let watch: ChildWatch = match ceiling {

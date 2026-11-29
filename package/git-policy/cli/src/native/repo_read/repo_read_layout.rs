@@ -414,8 +414,7 @@ pub fn read_layout_after_success_for(
 ///  a scope reader that asked would start Git,
 ///  which is what the call change removes.
 ///  The caller's gate is the ask's own gate,
-///  so an environment that reads no system file
-///  starts no Git here either.
+///  and an environment that reads no system file starts no Git here either.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

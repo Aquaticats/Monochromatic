@@ -9,9 +9,7 @@
 //!  (`doc/planning/cli-git-source-layout.md`,
 //!  "Small helpers to the basic tools").
 //!  Until the crate split's round 4 it lived beside `invocation::action`,
-//!  which made `subvolume`,
-//!  `health` and `worktree` name the folder that decides
-//!  what a command ends in
+//!  which made three folders name the one that decides what a command ends in
 //!  (`doc/planning/cli-git-crate-split-round-4-the-five-changed-signatures.md`,
 //!  question 2).
 //!

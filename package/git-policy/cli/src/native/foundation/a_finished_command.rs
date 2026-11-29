@@ -7,9 +7,7 @@
 //!  Returning that answer as a value keeps the one place that writes a report
 //!  (`invocation::exit_report_written::write_exit`),
 //!  so a later sweep over every exit still sees these commands,
-//!  and it lets `subvolume`,
-//!  `health` and `worktree` stop naming the folder that decides
-//!  what a command ends in
+//!  and it lets three folders stop naming the one that decides what a command ends in
 //!  (`doc/planning/cli-git-crate-split-round-4-the-five-changed-signatures.md`,
 //!  "Commands that only finish").
 //!
