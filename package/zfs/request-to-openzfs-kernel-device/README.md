@@ -307,8 +307,9 @@ so the live tests are
 `#[ignore]`d and run only in a throwaway `mvm` guest:
 
 ```text
-mise run //package/zfs/request-to-openzfs-kernel-device:e2e -- all
-mise run //package/zfs/request-to-openzfs-kernel-device:e2e -- run --name my-guest
+# the `e2e` task names no backend; the run does, and this project's guests run on OVHcloud
+mise run //package/zfs/request-to-openzfs-kernel-device:e2e -- all --backend ovh
+mise run //package/zfs/request-to-openzfs-kernel-device:e2e -- run --backend ovh --name my-guest
 ```
 
 A plan check run on this host reports every live test as skipped,

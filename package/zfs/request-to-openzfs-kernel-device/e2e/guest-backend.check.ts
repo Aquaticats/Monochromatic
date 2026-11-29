@@ -1,12 +1,13 @@
 // Holds the one place the recipe takes its backend from, without a guest.
 //
-// What:  resolves the backend from a run's own word, its environment and the default; reads
-//        what each backend answers for the four facts a guest step needs; and refuses the
-//        steps whose subject is a reboot or a power cut on a backend that cannot power-cycle.
-// Why the mvm source too: the variable and the default are mvm's own, so the check reads
-//        them out of `package/mvm/cli/src/backend/registry.ts` rather than trusting a copy.
-//        A recipe that drifted from mvm's variable would still pass its own tests and would
-//        quietly make a local guest while the run asked for a cloud one.
+// What:  resolves the backend from a run's own word and its environment, and refuses a run that
+//        names neither; reads what each backend answers for the four facts a guest step needs;
+//        refuses the steps whose subject is a reboot or a power cut on a backend that cannot
+//        power-cycle; and holds that no task of this package names a backend for a run.
+// Why the mvm source too: the variable, the default `mvm` still answers, and the refusal this
+//        recipe makes instead of it are told apart by reading `package/mvm/cli/src/backend/registry.ts`
+//        rather than trusting a copy. A recipe that drifted from mvm's variable would still pass
+//        its own tests and would quietly make a local guest while the run asked for a cloud one.
 // Why the recipe's own text: the fault this change was written against is a literal at a
 //        call site, not a wrong answer in one function. A step that names `'libvirt'` or
 //        `/mnt/shared` itself works on one backend whatever this module answers.
@@ -17,7 +18,6 @@ import { readFileSync, } from 'node:fs';
 import { join, } from 'node:path';
 
 import {
-  DEFAULT_GUEST_BACKEND_KIND,
   GUEST_BACKENDS,
   GUEST_BACKEND_ENV_VAR,
   isGuestBackendKind,
@@ -42,7 +42,7 @@ let held: number = 0;
 
  @example
  ```ts
- hold('the default is libvirt', backend.kind === 'libvirt');
+ hold('a run with MVM_BACKEND=ovh gets ovh', resolveGuestBackend({ env: { MVM_BACKEND: 'ovh' } }).kind === 'ovh');
  ```
  */
 function hold(
@@ -80,9 +80,14 @@ hold(
   `the variable read here is mvm's own, ${GUEST_BACKEND_ENV_VAR}`,
   registry.includes(`export const BACKEND_ENV_VAR = '${GUEST_BACKEND_ENV_VAR}';`,),
 );
+/**
+ The kind `mvm` answers a run that names no backend, read from its own registry.
+ `resolveBackendKind` returns {@link MVM_DEFAULT_KIND} when neither the flag nor the variable names one.
+ */
+const MVM_DEFAULT_KIND = /export const DEFAULT_BACKEND_KIND: BackendKind = '([^']+)';/.exec(registry,)?.[1];
 hold(
-  `the default here is mvm's own, ${DEFAULT_GUEST_BACKEND_KIND}`,
-  registry.includes(`export const DEFAULT_BACKEND_KIND: BackendKind = '${DEFAULT_GUEST_BACKEND_KIND}';`,),
+  'mvm still declares a default of its own, which this recipe refuses to follow',
+  MVM_DEFAULT_KIND !== undefined,
 );
 /** The recipe's text, read once, so a literal at a call site is what the claims below are about. */
 const RECIPE_TEXT = readFileSync(
@@ -105,6 +110,49 @@ const CREATE_STEP_TEXT = readFileSync(
   'utf8',
 );
 
+/** The task that starts this recipe, read once, so the words a person's run is given are what the claims below are about. */
+const PACKAGE_MISE_TOML = readFileSync(
+  join(
+    import.meta.dirname,
+    '..',
+    'mise.toml',
+  ),
+  'utf8',
+);
+
+/** The task lines of this package's `mise.toml`, one command line each. */
+const TASK_RUN_LINES: readonly string[] = PACKAGE_MISE_TOML
+  .split('\n',)
+  .filter((line: string,): boolean => line.startsWith('run = ',));
+
+/**
+ The task lines whose program is this recipe, found whatever else the line says.
+
+ The words before and after the recipe stay in what this reading finds, so a task that named a backend beside the recipe
+ is still found and fails the claim below instead of dropping out of the reading. A `run` written over several lines
+ (`run = [`, `run = """`) is read by nothing here, and neither is a task that starts a guest without naming this recipe.
+ */
+const RECIPE_TASK_LINES: readonly string[] = TASK_RUN_LINES
+  .filter((line: string,): boolean => /^run = ".*node e2e\/run-fixture\.ts.*"$/.test(line,));
+
+/** The flag every backend names itself on, read from one backend's own argument words rather than written a second time. */
+const BACKEND_FLAG: string = String(GUEST_BACKENDS.libvirt.mvmArgumentWords.at(0,),);
+
+hold(
+  'the task that starts this recipe was found, so the claims below are about a line that exists',
+  RECIPE_TASK_LINES.length > 0,
+);
+hold(
+  'the task that starts this recipe is the recipe alone, so the run names the backend and no task decides for it',
+  RECIPE_TASK_LINES.every((line: string,): boolean => line === 'run = "node e2e/run-fixture.ts"'),
+);
+hold(
+  'no task of this package names a backend or sets the backend variable in its command',
+  TASK_RUN_LINES.length > 0
+    && TASK_RUN_LINES.every((line: string,): boolean => !line.includes(GUEST_BACKEND_ENV_VAR,)
+      && !line.includes(BACKEND_FLAG,)),
+);
+
 hold(
   'mvm still resolves a flag word before the variable and the variable before the default',
   registry.includes('const candidate = ((raw === undefined) || (raw === \'\'))',),
@@ -114,9 +162,43 @@ hold(
 
 //region Resolution
 
+/**
+ What resolving one run said, or empty text when it answered a backend instead of refusing.
+
+ @param run - the word a run gave `--backend` and the environment it runs with
+
+ @returns the refusal's own words, or empty text when the resolver answered
+
+ @example
+ ```ts
+ refusalOf({ env: {} }); // "no backend named: the guest recipe drives ..."
+ ```
+ */
+function refusalOf(run: {
+  readonly raw?: string | undefined;
+  readonly env: Readonly<Record<string, string | undefined>>;
+},): string {
+  try {
+    resolveGuestBackend(run,);
+  }
+  catch (caught) {
+    return String(caught,);
+  }
+  return '';
+}
+
 hold(
-  'a run that says nothing gets mvm\'s default',
-  resolveGuestBackend({ env: {}, },).kind === DEFAULT_GUEST_BACKEND_KIND,
+  `a run that says nothing is refused, though mvm would answer '${String(MVM_DEFAULT_KIND,)}'`,
+  refusalOf({ env: {}, },).includes('no backend named',),
+);
+hold(
+  'the refusal names both ways of naming a backend',
+  refusalOf({ env: {}, },).includes(GUEST_BACKEND_ENV_VAR,) && refusalOf({ env: {}, },).includes('--backend',),
+);
+hold(
+  'the refusal names every backend this recipe drives',
+  Object.keys(GUEST_BACKENDS,)
+    .every((kind: string,): boolean => refusalOf({ env: {}, },).includes(kind,)),
 );
 hold(
   `a run with ${GUEST_BACKEND_ENV_VAR}=ovh gets ovh`,
@@ -137,8 +219,8 @@ hold(
   },).kind === 'ovh',
 );
 hold(
-  'an empty variable is no word at all',
-  resolveGuestBackend({ env: { [GUEST_BACKEND_ENV_VAR]: '', }, },).kind === DEFAULT_GUEST_BACKEND_KIND,
+  'an empty variable names no backend either, and is refused',
+  refusalOf({ env: { [GUEST_BACKEND_ENV_VAR]: '', }, },).includes('no backend named',),
 );
 
 /**

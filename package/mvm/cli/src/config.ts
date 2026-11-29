@@ -1,6 +1,11 @@
 import { homedir, } from 'node:os';
 import { join, } from 'node:path';
 
+import {
+  DEFAULT_FLOOR_MEMORY_GIB,
+  DEFAULT_FLOOR_VCPUS,
+} from './backend/size-request.ts';
+
 /**
  Prefix applied to all VM names in libvirt to avoid collisions.
  */
@@ -33,11 +38,6 @@ export const VMS_DIR: string = join(
 );
 
 /**
- Default VM memory allocation in MiB. Making it large for builds.
- */
-export const DEFAULT_MEMORY_MIB = 8_192;
-
-/**
  Mebibytes in one gibibyte.
 
  A create states memory in gibibytes, the unit the owner's sentence and every
@@ -46,9 +46,21 @@ export const DEFAULT_MEMORY_MIB = 8_192;
 export const MEBIBYTES_PER_GIBIBYTE = 1_024;
 
 /**
- Default number of virtual CPUs.
+ Default VM memory allocation in MiB. Making it large for builds.
+
+ The number is the floor every backend gives a create that wrote no `--memory`
+ ({@link DEFAULT_FLOOR_MEMORY_GIB}), stated in the unit a domain takes. The local
+ backend keeps its own constant rather than reading the shared floors at call
+ time because a domain must be defined with both numbers: a create that wrote
+ only `--vcpus` still needs a memory figure, and it takes this one.
  */
-export const DEFAULT_VCPUS = 4;
+export const DEFAULT_MEMORY_MIB: number = DEFAULT_FLOOR_MEMORY_GIB * MEBIBYTES_PER_GIBIBYTE;
+
+/**
+ Default number of virtual CPUs, which is the floor every backend gives a create
+ that wrote no `--vcpus` ({@link DEFAULT_FLOOR_VCPUS}).
+ */
+export const DEFAULT_VCPUS: number = DEFAULT_FLOOR_VCPUS;
 
 /**
  Default root disk size for new Linux VMs.

@@ -108,6 +108,13 @@ case \"$1\" in
         ;;
       uninstall)
         : > \"$CASE_STATE/rustup-removed-$channel\"
+        mv \"$tools/$channel-$CASE_TRIPLE\" \"$CASE_STATE/uninstalled-$channel\" 2>/dev/null || :
+        ;;
+      list)
+        for installed in \"$tools\"/*/; do
+          [ -d \"$installed\" ] || continue
+          printf '%s\\n' \"$(basename \"$installed\")\"
+        done
         ;;
     esac
     exit 0
@@ -135,18 +142,25 @@ exit 0
 /// What:
 /// A stand-in for `pnpm`:
 /// `add --global` writes the package's shim and records it,
-/// `list --global` prints the one package this fixture has,
+/// `list --global` prints every package its state holds,
 /// and `remove --global` makes the listing read as empty.
 /// Why:
 /// The retirement asks the manager what it lists and reads the answer back after a removal,
-/// so the listing has to change with the manager's own state;
-/// one package is all the fixture installs.
-/// The stand-in says so where it is defined.
+/// so the listing has to change with the manager's own state,
+/// and a case moves a row from uv to pnpm,
+/// which needs a package other than the fixture's first.
+/// A marker file in the state folder makes `add` refuse,
+/// which is how a case needs a failed install;
+/// the stand-in says so where it is defined.
 const STANDIN_PNPM: &str = "#!/bin/sh
 set -u
 printf 'pnpm %s\\n' \"$*\" >> \"$CASE_LOG\"
 case \"$1\" in
   add)
+    if [ -e \"$CASE_STATE/pnpm-refuses\" ]; then
+      printf 'ERR_PNPM_FIXTURE_REFUSED  the stand-in refuses every install while its marker stands\\n' >&2
+      exit 1
+    fi
     name=${3%@*}
     mkdir --parents \"$PNPM_HOME\"
     printf '#!/bin/sh\\n' > \"$PNPM_HOME/$name\"
@@ -159,11 +173,17 @@ case \"$1\" in
     exit 0
     ;;
   list)
-    if [ ! -e \"$CASE_STATE/pnpm-installed-wrangler\" ] || [ -e \"$CASE_STATE/pnpm-removed-wrangler\" ]; then
-      printf '[{\"dependencies\": {}}]\\n'
-      exit 0
-    fi
-    printf '[{\"dependencies\": {\"wrangler\": {\"version\": \"%s\"}}}]\\n' \"$CASE_PACKAGE_VERSION\"
+    printf '[{\"dependencies\": {'
+    first=1
+    for marker in \"$CASE_STATE\"/pnpm-installed-*; do
+      [ -e \"$marker\" ] || continue
+      name=${marker##*/pnpm-installed-}
+      [ -e \"$CASE_STATE/pnpm-removed-$name\" ] && continue
+      [ $first = 1 ] || printf ','
+      first=0
+      printf '\"%s\": {\"version\": \"%s\"}' \"$name\" \"$CASE_PACKAGE_VERSION\"
+    done
+    printf '}}]\\n'
     exit 0
     ;;
 esac
@@ -227,7 +247,10 @@ case \"$1\" in
     exit 0
     ;;
   remove)
-    : > \"$CASE_STATE/bin-removed-$2\"
+    for named in \"$@\"; do
+      [ \"$named\" = remove ] && continue
+      : > \"$CASE_STATE/bin-removed-$(basename \"$named\")\"
+    done
     exit 0
     ;;
   list)
@@ -270,7 +293,10 @@ struct Row {
 /// ```ts
 /// function rows(channel: string): Row[]
 /// ```
-fn rows(channel: &str) -> Vec<Row> {
+fn rows(
+    channel: &str,
+    moved_to_pnpm: bool,
+) -> Vec<Row> {
     return vec![
         Row {
             id: PNPM_ROW,
@@ -282,9 +308,17 @@ fn rows(channel: &str) -> Vec<Row> {
         },
         Row {
             id: UV_ROW,
-            request: "pipx:slopo@1.2.3",
-            route: "mpm-uvx",
-            manager: Some("uvx"),
+            request: if moved_to_pnpm {
+                "npm:slopo@1.2.3"
+            } else {
+                "pipx:slopo@1.2.3"
+            },
+            route: if moved_to_pnpm {
+                "mpm-pnpm"
+            } else {
+                "mpm-uvx"
+            },
+            manager: Some(if moved_to_pnpm { "pnpm" } else { "uvx" }),
             package_id: Some("slopo".to_string()),
             bins: vec!["slopo"],
         },
@@ -384,10 +418,11 @@ fn artifacts_of(id: &str) -> Value {
 fn plan_and_lock(
     channel: &str,
     keep: &[&str],
+    moved_to_pnpm: bool,
 ) -> (String, String) {
     let mut plan_tools: serde_json::Map<String, Value> = serde_json::Map::new();
     let mut lock_tools: serde_json::Map<String, Value> = serde_json::Map::new();
-    for row in rows(channel) {
+    for row in rows(channel, moved_to_pnpm) {
         // The managers' own rows stay in every round: a scope that stopped declaring them would remove the programs
         // its other rows call, which is not what a round here is about.
         if !keep.contains(&row.id) && !MANAGER_ROWS.contains(&row.id) {
@@ -559,7 +594,23 @@ impl Fixture {
         channel: &str,
         keep: &[&str],
     ) {
-        let (plan, lock) = plan_and_lock(channel, keep);
+        self.write_scope_by(scope, channel, keep, false);
+    }
+
+    /// What:
+    /// `write_scope`,
+    /// with the uv row either installing through `uv` or moved to `pnpm`.
+    /// Why:
+    /// A row that moves to another route is the case the record's `superseded` list exists for,
+    /// and the move has to be a real one on disk for the run to see it.
+    fn write_scope_by(
+        &self,
+        scope: &Path,
+        channel: &str,
+        keep: &[&str],
+        moved_to_pnpm: bool,
+    ) {
+        let (plan, lock) = plan_and_lock(channel, keep, moved_to_pnpm);
         fs::create_dir_all(scope).expect("make the scope");
         fs::write(scope.join(PLAN_FILE_NAME), plan).expect("write the plan");
         fs::write(scope.join(LOCK_FILE_NAME), lock).expect("write the lock");
@@ -941,7 +992,7 @@ fn a_clones_lock_protects_a_shared_install_only_when_it_is_named() {
     // A clone git does not list keeps a lock that still asks for the package, which is not a known lock.
     let clone: PathBuf = fixture.directory.path().join("a-clone");
     fs::create_dir_all(&clone).expect("make the clone");
-    let (_plan, clone_lock) = plan_and_lock(FIRST_CHANNEL, &[PNPM_ROW]);
+    let (_plan, clone_lock) = plan_and_lock(FIRST_CHANNEL, &[PNPM_ROW], false);
     let named_lock: PathBuf = clone.join(LOCK_FILE_NAME);
     fs::write(&named_lock, clone_lock).expect("write the clone's lock");
     fixture.write_scope(&fixture.root, FIRST_CHANNEL, &[]);
@@ -967,5 +1018,63 @@ fn a_clones_lock_protects_a_shared_install_only_when_it_is_named() {
     assert!(
         unnamed_text.contains("would remove the pnpm package wrangler"),
         "a clone git does not list is not a known lock: {unnamed_text}"
+    );
+}
+
+#[test]
+fn a_row_moved_to_another_route_whose_install_fails_keeps_the_install_it_had() {
+    // H1's route case through the built binary: the row moves from `uv` to `pnpm`, pnpm refuses the install,
+    // and the uv tool it had is still the row's only install.
+    let fixture = Fixture::new();
+    fixture.write_scope(&fixture.root, FIRST_CHANNEL, &[UV_ROW]);
+    let first: Output = fixture.run(&fixture.root, &["install"]);
+    let first_text: String = text(&first.stdout) + &text(&first.stderr);
+    assert_eq!(first.status.code(), Some(0), "{first_text}");
+    assert!(
+        fixture.record_of(&fixture.root).contains("\"manager\": \"uv\""),
+        "the uv install is recorded: {}",
+        fixture.record_of(&fixture.root)
+    );
+    fixture.forget_calls();
+
+    fs::write(fixture.state.join("pnpm-refuses"), "").expect("make pnpm refuse its installs");
+    fixture.write_scope_by(&fixture.root, FIRST_CHANNEL, &[UV_ROW], true);
+    let moved: Output = fixture.run(&fixture.root, &["install"]);
+    let moved_text: String = text(&moved.stdout) + &text(&moved.stderr);
+    assert_eq!(moved.status.code(), Some(1), "the refused install fails the run: {moved_text}");
+    assert!(
+        !fixture
+            .calls()
+            .iter()
+            .any(|call| return call.starts_with("uv tool uninstall")),
+        "the install the row had is not removed while its new one is missing: {:?}",
+        fixture.calls()
+    );
+    assert!(
+        fixture
+            .record_of(&fixture.root)
+            .contains("\"manager\": \"uv\""),
+        "the record still names the install that is there: {}",
+        fixture.record_of(&fixture.root)
+    );
+
+    // The pnpm install lands on the next run, and only then does the uv tool leave.
+    fs::remove_file(fixture.state.join("pnpm-refuses")).expect("let pnpm install again");
+    fixture.forget_calls();
+    let replaced: Output = fixture.run(&fixture.root, &["install"]);
+    let replaced_text: String = text(&replaced.stdout) + &text(&replaced.stderr);
+    assert_eq!(replaced.status.code(), Some(0), "{replaced_text}");
+    assert!(
+        fixture
+            .calls()
+            .iter()
+            .any(|call| return call == "uv tool uninstall slopo"),
+        "the install the row replaced is removed once the new one is made: {:?}",
+        fixture.calls()
+    );
+    let record: String = fixture.record_of(&fixture.root);
+    assert!(
+        record.contains("\"manager\": \"pnpm\"") && !record.contains("\"manager\": \"uv\""),
+        "the record names the install the row asks for now and nothing it replaced: {record}"
     );
 }
