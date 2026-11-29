@@ -883,10 +883,9 @@ and `MVM_BACKEND=ovh node e2e/forced-act-guest.ts create --backend libvirt --nam
 
 The one definition of the variable is `package/mvm/cli/src/backend/registry.ts`
 (`BACKEND_ENV_VAR`),
-and `mvm` itself still answers `libvirt` for a run that names nothing
-(`DEFAULT_BACKEND_KIND`):
-that default is `mvm`'s,
-and no driver or recipe of this repository follows it.
+and `mvm` itself refuses a command that names no backend
+(`resolveBackendKind`),
+so neither the command nor a driver nor a recipe of this repository makes a machine by omission.
 The guest recipe's own module reads the same two inputs the same way
 (`package/zfs/request-to-openzfs-kernel-device/e2e/guest-backend.ts`,
 which the recipe's own `e2e/guest-backend.check.ts` holds against `mvm`'s source).
