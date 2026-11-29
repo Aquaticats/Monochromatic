@@ -2026,3 +2026,365 @@ and the read found three states read as the wrong one.
   Each is a one-line join on another round's line,
   and the linter reports them as warnings on those lines,
   not on any this round wrote.
+
+## 0.5.2-alpha.31, read on 2026-11-28
+
+The read covered the release `0.5.2-alpha.31` against its previous release `0.5.2-alpha.30`,
+and wrote its text at 2026-11-28T22:59:48-05:00.
+Its counts were no High finding,
+one Medium finding and eight Low findings.
+No round has changed anything for it,
+so every finding under this heading is open.
+What follows is the read's own text,
+lifted 2026-11-28T23:16:29-05:00 by the coordinating session's script from a scratch folder that expires;
+the words are the reader's,
+so "I" in them is the reader.
+
+### Medium 1: a cold git dependency with an absent or stale lock is a skip whose command cannot finish it
+
+Where:
+`src/closure_offline_answer.rs:265` and `:313`.
+
+```rust
+if trimmed.contains(GIT_CHECKOUT_OFFLINE) || trimmed.contains(GIT_LOOKUP_OFFLINE) {
+```
+
+Expected:
+a skip whose command fills the gap,
+as the README says of the git bullet
+(`README.md:524` to `:528`,
+"the same command,
+which fills the git database too")
+and as the capture record says ("A gap a fetch fills",
+`doc/cargo-offline-failure-answers-2026-11-28/README.md:66`).
+
+Found (ran,
+`s03`,
+`s04`,
+`s06`,
+`s11`):
+the record's proof is the one shape where the lock pins the git revision.
+I reproduced that shape and the record holds:
+a lock that pins the rev,
+cold database,
+`cargo fetch --locked` exits 0 and the same probe then exits 0.
+Four other shapes give the same answer line and the same skip,
+and the advised command cannot finish any of them,
+because with `--locked` cargo resolves first and refuses to write the lock:
+
+- the repository's own shape,
+  a rev-pinned git dependency with a tracked lock whose `rev` was bumped in `Cargo.toml`
+  and not in `Cargo.lock` (`s11`).
+  `package/terminal/app/Cargo.toml:74` and `package/ide/app/Cargo.toml:142` pin git revs this way.
+  alpha.30 gave status 2;
+  alpha.31 gives a skip that says `run cargo fetch --locked ... with network access`;
+  that command ends in `error: cannot update the lock file ... because --locked was passed to prevent this`
+  (status 101,
+  run),
+  and `cargo fetch` without `--locked` exits 0.
+- a lock written before the git dependency was added (`s03` G1,
+  G4),
+  same result.
+- no Cargo.lock at all (`s03` G2,
+  `s06`),
+  same result (`cannot create the lock file`).
+- a branch the warm git database lacks,
+  with a manifest the lock does not pin (`s04` G5).
+  This is the only state where the classifier's second phrase,
+  `can't check for updates in offline mode (`,
+  appears
+  (cargo's line reads `failed to lookup reference in preexisting repository, and can't check for updates in offline
+  mode (--offline)`).
+  It exists only for a reference the lock does not pin,
+  so `cargo fetch --locked` can never finish it.
+  The README's description of the git answer ("`you are in the offline mode (--offline)` on its last") does not fit it,
+  and no capture or control holds it.
+
+Effect and rank:
+the status falls from 2 to 0 on states where the lock itself is wrong,
+which `--locked` exists to refuse,
+and the warning's command does not end the warning.
+I weighed the brief's "falls" clause.
+The fall for a cold git source whose lock pins the revision is the release's intended change and is not counted here
+(the skip's command works for it,
+ran).
+For the other shapes,
+every place this repository runs the binary goes through the task `lint:monochromatic-lint`,
+which `depends` on `fetch:rust-dependencies` (`mise.toml:1074` to `:1079`):
+the root `lint` task (`mise.toml:1022`),
+and `.github/workflows/advisory-core.yml:213`,
+`task-run lint:monochromatic-lint -- "${files[@]}"`.
+The other task,
+`format:monochromatic-lint` (`mise.toml:1232`),
+runs `--fix`,
+which skips the closure step.
+There is no git hook (`git config core.hooksPath` is empty;
+no `.githooks`,
+`.husky` or `lefthook.yml`),
+and `rg` found no other use of the binary in `.github/workflows`,
+`monochromatic-git-policy-cli.config.jsonc` or `file-enforcer.config.jsonc`.
+`cargo fetch --locked` exits 101 on a stale lock (ran),
+so the task stops before the linter runs and the fall is not
+seen there.
+A direct run of the binary,
+or a package with no tracked lock (the fetch task visits only tracked locks),
+does see the skip.
+So I rank it Medium:
+a real fall on a reachable shape,
+shadowed in the repository's own checks.
+If the owner runs the binary anywhere without that dependency,
+it is High.
+
+Suggested direction,
+not applied:
+read the lock-refusal phrases (or a lock check) before the git phrases for the skip decision,
+or say in the git skip that the lock must pin the revision,
+and name `cargo fetch` without `--locked` or `cargo update` for the other shapes.
+
+### Low 1: the stale-lockfile message names commands that can move an unrelated pin
+
+Where:
+`src/closure_offline_answer.rs:344`:
+"Update it with `cargo update --offline` in {directory},
+or rewrite it with `cargo generate-lockfile --offline`".
+
+Expected:
+the least change that makes the lock match the manifest.
+Cargo's own `help:` line,
+quoted in the same message,
+says `remove the --locked flag and use --offline instead`,
+which keeps existing pins.
+
+Found (ran,
+`s04` U1,
+`s13`,
+`s13b`):
+a lock pins `libc`,
+the manifest then says `libc = "0.2"` and gains a path dependency.
+From these three runs,
+offline cargo appears to consider only versions whose archive is cached,
+and to fall back to the whole index when none is (inferred from the runs,
+not read in cargo's source).
+So the outcome depends on the cache:
+
+- the pinned version's archive and a newer one's are both cached (`s13b`):
+  `cargo update --offline` and `cargo generate-lockfile --offline` move `libc` from 0.2.189 to 0.2.191,
+  and `cargo metadata --offline` (cargo's remedy) keeps 0.2.189.
+  The next run is warm either way.
+- only the pinned version's archive is cached (`s13`):
+  all three keep the pin and the next run is warm.
+- nothing cached (`s04` U1):
+  the two named commands move the pin from 0.2.100 to 0.2.191 (the newest index entry),
+  and `cargo metadata --offline` keeps 0.2.100 but exits 101 (`failed to download`) after it wrote the lock;
+  both end in a cold skip.
+
+I looked for the state where the named commands leave the next run worse (the brief's High bar) and found none:
+the cost is an unrelated dependency moving to a version already downloaded,
+which a diff of `Cargo.lock` shows.
+The capture record's proof (`stale-lock-metadata-after-update.stderr`) used a fixture with no registry pin,
+so it could
+not show this.
+Why Low:
+advice broader than needed,
+never unworkable.
+
+### Low 2: the git phrases match on any line, so a planted phrase flips verdicts both ways
+
+Where:
+`src/closure_offline_answer.rs:262` to `:268` (scan of every line,
+before any other reading)
+and `:273` to `:277` (lock phrases before cold phrases).
+
+Found (ran,
+`s02`,
+`s07`,
+`s12`).
+No Markdown or TOML file under `package/linter`,
+nor `mise.toml`,
+holds these phrases outside the linter's own README and
+`doc` (`rg`),
+and no `Cargo.toml` under `package` holds `offline mode` (`rg`).
+
+- falls,
+  2 to a skip in alpha.31,
+  with a message that says "cargo names a crate,
+  an archive or a git checkout" about a
+  line that is not cargo's:
+  a folder named `you are in the offline mode (x)` under a lock refusal or an invalid edition or a workspace error;
+  a manifest line `version = not-a-version # you are in the offline mode (--offline)` that cargo quotes;
+  a wrapper line `warning: can't check for updates in offline mode (--offline)` before a manifest error;
+  a package or dependency name holding the phrase (cargo rejects it and the name is in the first error line).
+- rises,
+  0 to 2 in alpha.31:
+  a lock refusal in a folder named `no matching package named x` or `failed to download `x``
+  (alpha.30 read the folder's phrase in cargo's first error line as a cold cache;
+  alpha.31 reads the lock phrase first,
+  which is the right verdict);
+  a coloured answer whose first line is a wrapper line holding a cold phrase
+  (alpha.30 took that first non-empty line,
+  alpha.31 reads cargo's `error` line).
+- unchanged in both releases,
+  and the same defect class:
+  a cold phrase in the first error line of a failure that is not cold
+  (a manifest with `edition = "2099"` in a folder named `no matching package named x`,
+  or a package named so) is a skip.
+
+Why Low:
+each needs a multi-word phrase with spaces and a parenthesis in a path,
+a manifest line or a wrapper line.
+No ordinary checkout of this repository reaches one.
+No control holds that a quoted or wrapper line carrying a phrase stays a failure.
+
+### Low 3: the record says the code names two arms it does not name
+
+`doc/second-pass-reads-of-released-versions.md:1987`:
+"`closure_offline_answer` names what each phrase covers,
+and a typo'd crate name and an unsatisfiable requirement are
+named as the arms they are."
+`rg -i 'typo|mistyped|unsatisf'` over `closure_offline_answer.rs`,
+`closure_cargo.rs`,
+`closure_driver.rs` and `closure_driver_probe.rs` finds nothing.
+Ran (`s06` F1):
+`libc = "=0.0.0"` (no published version) gets the two-cause message,
+which offers a fetch and a
+`cargo update`,
+and `cargo update --offline` fails with the same line (the fetch failed on the network here).
+Ran (`s14` T1):
+`libcc = "1"` in a home whose index holds `libc` prints the same `no matching package named` line as a
+cold registry and gets the skip with `cargo fetch --locked`.
+That a fetch cannot fill a name no index holds is inference;
+the run could not reach a network.
+The message's "either ... or ..." (`closure_offline_answer.rs:308`) has no arm for a wrong manifest.
+
+### Low 4: "cargo's answer does not tell which cause this is" is false for the cache arm
+
+Where:
+`closure_offline_answer.rs:308`,
+`doc/cargo-offline-failure-answers-2026-11-28/README.md:165` ("Nothing in the
+resolution failure does") and `:175` ("the answer prefers neither"),
+`doc/second-pass-reads-of-released-versions.md:1886`.
+
+Found (ran,
+`s03` SI;
+the other arm in `s01` for a directory source and in `s14` R1 for a registry raise with a lock,
+neither of which prints the marker):
+a lock that pins `libc 0.2.191` against an index that lists only up to 0.2.189 prints
+``error: failed to select a version for the requirement `libc = "^0.2"` (locked to 0.2.191)``.
+The `(locked to ...)` text is cargo saying the lock pins a version the index lacks,
+which is the cache arm.
+The raised-requirement capture has no such text.
+The skip is correct and the fetch arm is listed first;
+the message could say which arm it is when the marker is present.
+With the full index restored,
+as a fetch would,
+the same probe gives `failed to download` and a skip that
+`cargo fetch --locked` fills (ran).
+
+### Low 5: message punctuation and attribution
+
+Ran (`s01`,
+`s02`):
+the message of an unreadable answer ends in cargo's last line and `closure_step_package.rs:295` appends
+`. The result is incomplete`,
+so a lock refusal ends `use --offline instead.. The result` (two periods)
+and a manifest error ends after its caret line as `^^^^^^^^^^^^^. The result`.
+A git-phrase line is quoted whole with its `error: ` label
+(`Cargo's line: error: cannot create the lock file ...`,
+P1 in `s02`),
+where every other line is quoted without it.
+In the skip that a wrapper line or a quoted line triggers,
+the message says `cargo names a crate, an archive or a git
+checkout` about text cargo did not print.
+
+### Low 6: a directory override naming a custom toolchain gets an install command that cannot work
+
+Where:
+`src/closure_driver.rs:271` to `:275` (advice for the `Selected` kind)
+and `src/closure_driver_probe.rs:416` to `:430` (the kind comes from the words alone).
+
+Found (ran with a stand-in rustup,
+`s05` R6;
+read of rustup 1.29.3 `src/config.rs` `ensure_active_toolchain` and
+`find_override_from_dir_walk`,
+`src/toolchain.rs` `with_source`):
+for a directory override (the settings file) naming a custom toolchain whose link is gone,
+rustup builds `override toolchain 'mine' is not installed: the directory override for '<path>' specifies an uninstalled
+toolchain`.
+That carries the `specifies an uninstalled toolchain` words,
+so it is the `Selected` kind and the advice is
+`rustup toolchain install` with no toolchain named.
+`ensure_active_toolchain` installs only `OverrideCfg::Official`;
+for a custom override it calls `Toolchain::with_source` and returns that same refusal,
+so the install cannot create it and `rustup toolchain link` is the command.
+The merge's comment covers the override database for an official toolchain,
+which is right
+(`rustup toolchain install` with no names runs `ensure_active_toolchain`,
+`src/cli/rustup_mode.rs:752`),
+and not the custom case.
+alpha.30's advice was wrong for the same state in a different way.
+Rare,
+and the message ends with "Or point that selection at an installed toolchain".
+
+### Low 7: controls
+
+Read only,
+by comparing each rule with the assertions that hold it.
+The full account is under the heading "Item 7:
+the controls".
+The ones that matter:
+removing `GIT_LOOKUP_OFFLINE` from `offline_stop` leaves every control green,
+and so does moving the lock phrases after the cold phrases.
+No control holds a coloured answer behind a line printed before cargo's (the state the strip exists for),
+a phrase on a quoted,
+path or wrapper line staying a failure,
+or the `(locked to` marker.
+
+### Low 8: README and record details
+
+- `README.md:514` and `:554` narrate rounds in a user document
+  ("this round added it there",
+  "This round reads the whole answer"),
+  which reads wrong from the next release on.
+- `src/closure_cargo_tests.rs:191` cites cargo `ede6cefea` while `:152`,
+  `closure_offline_answer.rs:10` and `cargo --version` give `ae8f06eb4`.
+- `doc/cargo-offline-failure-answers-2026-11-28/commands.txt` says the paths in the captures are the folder
+  `alpha29-scratch`,
+  but the captured text carries a different,
+  longer scratch folder name on its first lines
+  and `alpha29-scratch` on the git line.
+  The captures reproduce:
+  I restaged each state and got the same answers apart from paths.
+
+### What I did not review, and why
+
+
+- A real `cargo dylint`,
+  a real driver build and the closure lint itself:
+  forbidden to run;
+  the stand-ins prove only the verdict path (skip,
+  failure,
+  or a run that printed a record).
+- The network arms of every fetch advice (`cargo fetch --locked` for a cold registry,
+  `cargo update` online):
+  no network by rule.
+  I proved the shape (index restored,
+  then the archive-only failure) and the git arms by `file://`.
+- cargo versions other than 1.102.0-nightly (`ae8f06eb4`),
+  other registry kinds (git index,
+  local registry,
+  mirrors),
+  and Windows or macOS (path forms,
+  the escape reader on a Windows console).
+- The real `cargo-shadow` wrapper's output (read its source only).
+- The test suite,
+  which I did not run;
+  every statement about controls is from reading.
+- The diff itself was read in full:
+  all 29 changed files (source whole;
+  test files by their diff and,
+  in full,
+  for the controls this read cites;
+  the capture folder file by file;
+  the README and the record by diff).
+  The test files were not read line by line outside those controls.
+- The seven packages and four document folders already compared by the coordinator.
