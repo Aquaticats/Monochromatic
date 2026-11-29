@@ -3518,11 +3518,21 @@ the version the host runs (`systemd 262 (262.2-1-arch)`).
     ```
 
 5.  The profile grants that variable read only.
-    The installed `/etc/apparmor.d/systemd-logind:191` is built by `apparmor.d-git`
-    `v0.4916.0.r38.g4c4fec7-1` from commit `4c4fec70fcd19307a871b3ecc7f117a9ad989c9f`,
-    whose source holds the same line
-    ([`apparmor.d/groups/systemd/systemd-logind:133`][logind-osindications-profile]);
-    upstream `main` at `53241c5c324cd545d864b0b669d83104bce51c65` still does
+    The loaded profile is `/etc/apparmor.d/systemd-logind`,
+    which no package owns;
+    its line 191 holds the rule.
+    Its modification time,
+    2026-11-23T08:58:38-05:00,
+    predates the `apparmor.d-git` package `v0.4916.0.r38.g4c4fec7-1`
+    (built 2026-11-23T21:46:22-05:00,
+    installed 2026-11-25T13:21:29-05:00),
+    which puts its sources under `/usr/share/apparmor.d/` instead.
+    The file does not record which commit built it.
+    The source line is the same at the rollout commit this document's "Status" names,
+    `5c34009a6ea104831c9a91a578f9255dbb289fe2`
+    ([`apparmor.d/groups/systemd/systemd-logind:133`][logind-osindications-profile]),
+    at the package's `4c4fec70fcd19307a871b3ecc7f117a9ad989c9f`,
+    and on upstream `main` at `53241c5c324cd545d864b0b669d83104bce51c65`
     ([same line on `main`][logind-osindications-profile-main]):
 
     ```text
@@ -3576,8 +3586,8 @@ so a compromised logind could set other `OsIndications` bits the firmware honour
 
 `apparmor_parser` printed "file '/etc/apparmor.d/local/systemd-logind' is newer than cache file"
 before "Cache miss" and "Wrote cache":
-the notice an edited local file always produces,
-not a failure.
+it reports a local file newer than the cached policy and then rebuilds that cache,
+which it did.
 
 ### Proof
 
@@ -3628,7 +3638,7 @@ refused by a stock rule that names the very variable.
 
 1.  Upstream fault:
     yes.
-    The stock profile grants read only on `OsIndications` at the installed commit and on `main`,
+    The stock profile grants read only on `OsIndications` at every commit read,
     while logind's `SetRebootToFirmwareSetup` writes it.
 2.  Upstream can fix it:
     yes,
@@ -3684,7 +3694,8 @@ Readiness items not met:
   and this profile enforcing on logind;
   whether any runner offers that was not checked.
 - `main.yml` was not read for triage or auto-close behavior.
-- Only the installed build of `4c4fec70` was tested;
+- Only the loaded profile was tested,
+  built from an unrecorded commit;
   `main` was read,
   not run.
 
@@ -3709,7 +3720,7 @@ apparmor="DENIED" operation="open" class="file" profile="systemd-logind" name="/
 +  @{sys}/firmware/efi/efivars/OsIndications-@{uuid} rw,
 ```
 
-Tested on systemd 262.2 with apparmor.d at 4c4fec7, the rule added through `local/systemd-logind`: `busctl call org.freedesktop.login1 /org/freedesktop/login1 org.freedesktop.login1.Manager SetRebootToFirmwareSetup b true` sets the bit, `b false` clears it, and neither logs a denial.
+Tested on systemd 262.2 with the apparmor.d `systemd-logind` profile (the same line at 5c34009 and at 53241c5), the rule added through `local/systemd-logind`: `busctl call org.freedesktop.login1 /org/freedesktop/login1 org.freedesktop.login1.Manager SetRebootToFirmwareSetup b true` sets the bit, `b false` clears it, and neither logs a denial.
 
 Drafted with AI assistance; the reproduction, the source trace and the test ran on the poster's machine.
 ~~~
@@ -3725,5 +3736,5 @@ so it is the first file to read for this message.
 [logind-osindications-flag]: https://github.com/systemd/systemd/blob/63511d7283d7d0e2a2fc28075481afaf1a7be8f5/src/shared/efi-api.c#L235-L239
 [logind-osindications-open]: https://github.com/systemd/systemd/blob/63511d7283d7d0e2a2fc28075481afaf1a7be8f5/src/basic/efivars.c#L277-L281
 [logind-osindications-bus-error]: https://github.com/systemd/systemd/blob/63511d7283d7d0e2a2fc28075481afaf1a7be8f5/src/libsystemd/sd-bus/bus-error.c#L112-L114
-[logind-osindications-profile]: https://github.com/roddhjav/apparmor.d/blob/4c4fec70fcd19307a871b3ecc7f117a9ad989c9f/apparmor.d/groups/systemd/systemd-logind#L133
+[logind-osindications-profile]: https://github.com/roddhjav/apparmor.d/blob/5c34009a6ea104831c9a91a578f9255dbb289fe2/apparmor.d/groups/systemd/systemd-logind#L133
 [logind-osindications-profile-main]: https://github.com/roddhjav/apparmor.d/blob/53241c5c324cd545d864b0b669d83104bce51c65/apparmor.d/groups/systemd/systemd-logind#L133
