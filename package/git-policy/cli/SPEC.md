@@ -6038,6 +6038,64 @@ because Git's own list still holds the registration that names it,
 and the force each spelling carries is counted the way Git counts it
 (`worktree_remove_plan::count_of_the_force`,
 `worktree_clone_removal_proof_and_plan::removal_force`).
+An unforced removal also reads the files at the slot before anything is written,
+through this crate's own cleanliness proof
+(`worktree_clean::check_clean_by_content`,
+`src/native/worktree_copying/the_slots_cleanliness.rs`),
+because Git runs its own proof only while the count is zero and this route answers before Git does.
+The sentence it prints is chosen by the kind the proof answered
+(`src/native/worktree_copying/a_worktrees_cleanliness_sentence.rs`),
+so no worktree is said to hold modified or untracked files when it holds none,
+and each kind names what a person ends it with:
+
+- an operation in progress,
+  which is a merge,
+  a cherry-pick,
+  a revert,
+  a bisect,
+  a rebase or a sequence of picks,
+  named with the command that ends it
+  (`git -C <slot> bisect reset`,
+  `git -C <slot> merge --abort`,
+  `git -C <slot> rebase --abort`,
+  `git -C <slot> cherry-pick --abort`,
+  `git -C <slot> revert --abort`);
+- another Git command holding the slot's index lock,
+  named with the instruction to run the removal again once that command has finished;
+- an entry the index marks skip-worktree or assume-unchanged,
+  named with the command that clears that flag
+  (`git -C <slot> update-index --no-skip-worktree`,
+  `git -C <slot> update-index --no-assume-unchanged`);
+- an intent-to-add entry or a staged change,
+  named with the command that commits it or takes it out of the index
+  (`git -C <slot> add` and `git -C <slot> commit`,
+  `git -C <slot> reset`);
+- an unmerged entry,
+  named with the abort of the operation that made it;
+- a submodule in the index or in the commit of `HEAD`,
+  named as a submodule whose own worktree nothing here reads;
+- a state the proof could not read,
+  such as an unborn `HEAD`,
+  a head kept in a reftable store,
+  or an index or object store of a layout the reader does not know,
+  told as a worktree the removal could not prove clean,
+  with the reason and `git -C <slot> status` as what a person reads next;
+- a modified tracked file,
+  an untracked file no ignore rule covers,
+  and a file whose recorded times no longer prove anything,
+  each named by that state;
+- every one of them names `git worktree remove --force <slot>` as the one force that passes it,
+  and says that nothing was removed and Git did not run.
+
+Which shapes refuse is not the sentence's to change.
+A shape this proof refuses is still refused here,
+in that kind's own words,
+even where Git's own removal would delete it without a force.
+The proof is stricter than Git in nine shapes measured with Git 2.56.1,
+among them a bisect in progress with a clean status,
+an assume-unchanged entry,
+and an unpopulated gitlink
+(issue 6689).
 The owner answered on 2026-11-28 that two forces pass every refusal this removal has and that one force passes the states the removal can answer for itself
 ("Two force does everything.
 One force - you pick.",

@@ -2503,7 +2503,8 @@ and where it differs from that record:
   and an object the origin-side inventory the add recorded also holds refuses as a hit on the origin side,
   naming that object and its GUID.
   A clone whose identity differs therefore goes only with the snapshots it made itself;
-- one force goes past Git's own cleanliness refusal (a worktree holding modified or untracked files,
+- one force goes past Git's own cleanliness refusal (the worktree at the slot is not proven clean,
+  whichever kind stopped the proof,
   which Git itself refuses only while the count is zero,
   `builtin/worktree.c`'s `if (!force) check_clean_worktree(wt, av[0])`),
   and past a destruction plan that cannot be read,
@@ -2533,6 +2534,50 @@ and where it differs from that record:
   an unreadable plan whose clone the pool no longer has,
   the deferred-origin checks and the holder scans,
   the settle and the removal's own records.
+
+No force reads the files at the slot before anything is written,
+through this crate's own cleanliness proof,
+because Git runs its own proof only while the count is zero and this route answers before Git does.
+The sentence a person reads is chosen by the kind the proof answered,
+so a worktree with nothing modified in it is never told it holds modified or untracked files,
+and each kind names what a person ends it with:
+
+- a merge,
+  a cherry-pick,
+  a revert,
+  a bisect,
+  a rebase or a sequence of picks is in progress:
+  the sentence names that operation and the command that ends it,
+  such as `git -C <slot> bisect reset` for a bisect and `git -C <slot> merge --abort` for a merge;
+- another Git command holds the slot's index lock:
+  the sentence says so and asks for the removal again once that command has finished;
+- an entry is marked skip-worktree or assume-unchanged:
+  the sentence names the flag and `git -C <slot> update-index --no-skip-worktree` or
+  `git -C <slot> update-index --no-assume-unchanged`;
+- an entry is an intent-to-add entry or the index holds a staged change:
+  the sentence names that state and the command that commits it or takes it out of the index;
+- an entry is an unmerged conflict:
+  the sentence names the conflict and the abort of the operation that made it;
+- a submodule stands in the index or in the commit:
+  the sentence says nothing here reads what the submodule's own worktree holds;
+- the proof cannot be made at all,
+  because `HEAD` is unborn,
+  is kept in a reftable store,
+  or names something the reader does not know:
+  the sentence says the removal could not prove the worktree clean and gives that reason,
+  with `git -C <slot> status` as what a person reads next;
+- a tracked file changed,
+  an untracked file no ignore rule covers is there,
+  or a recorded time no longer proves anything:
+  the sentence names that state.
+
+Each of those sentences ends with `git worktree remove --force <slot>` as the one force that passes it,
+and says that nothing was removed and Git did not run.
+Which shapes refuse is unchanged:
+where this proof refuses a worktree that Git's own removal would delete,
+it still refuses,
+in the kind's own words,
+and issue 6689 records the nine shapes where it is the stricter of the two.
 
 A holder is ended by no force count:
 the stop points below cancel the removal and put the clone back,

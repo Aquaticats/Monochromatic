@@ -4,8 +4,9 @@
 //!  the record no reader may act on,
 //!  the repair one unproved state names,
 //!  the slot nothing proves,
-//!  the worktree Git itself refuses while the count is zero,
 //!  and the clone unmounted from its slot.
+//!  The sentence for a worktree that is not proven clean lives beside this file,
+//!  in `a_worktrees_cleanliness_sentence.rs`.
 //! Why:
 //!  Each sentence is read by the same command path,
 //!  and they were written beside the decision that chooses them until that file
@@ -135,33 +136,5 @@ pub(super) fn unproved_slot_sentence(
 pub(super) fn an_unmounted_clones_sentence(slot: &str) -> String {
     return format!(
         "`git worktree remove` is refused: the clone bound to the slot `{slot}` is unmounted from its slot, so nothing reads whether its worktree holds modified or untracked files, and this removal destroys the clone and every file in it. Nothing was removed and Git did not run. Ways forward: mount the clone at its slot and run the removal again, which then reads the worktree Git's own removal reads, or run `git worktree remove --force {slot}`, which destroys the clone with whatever its dataset holds: one force passes this refusal."
-    );
-}
-
-/// What:
-///  The sentence one refusal prints where the worktree at the slot holds
-///  changes Git would not delete without a force.
-/// Why:
-///  Git's own removal runs its cleanliness proof only while the count is zero
-///  (`builtin/worktree.c:1464` at Git `v2.56.1`),
-///  and this route reaches the whole clone before Git does,
-///  so without this reading a `git worktree remove` would destroy a clone with
-///  files a person never committed.
-///  The coordinator's pick of 2026-11-28,
-///  with the owner's veto open,
-///  is Git's own gradation:
-///  no force refuses and names `--force`,
-///  and one force passes.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const sentence = aDirtySlotsSentence('one', 'a.txt: modified');
-/// ```
-pub(super) fn a_dirty_slots_sentence(
-    slot: &str,
-    reason: &str,
-) -> String {
-    return format!(
-        "`git worktree remove` is refused: the worktree at the slot `{slot}` holds modified or untracked files ({reason}), and this removal destroys the clone and every file in it. Nothing was removed and Git did not run. Ways forward: commit or discard the changes and run the removal again, or run `git worktree remove --force {slot}`, which is Git's own spelling for deleting a worktree holding changes: one force passes this refusal."
     );
 }

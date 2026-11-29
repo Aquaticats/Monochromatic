@@ -379,8 +379,8 @@ impl<'a> ContentJudge<'a> {
             &shown,
             "cannot be examined",
         )?;
-        if let StatVerdict::Differs(reason) = metadata_verdict(entry, &named, index_seconds) {
-            return Err(reason);
+        if let StatVerdict::Differs(refusal) = metadata_verdict(entry, &named, index_seconds) {
+            return Err(refusal.reason);
         }
         if named.file_type().is_symlink() {
             let target: PathBuf = subject_failure(
@@ -407,8 +407,8 @@ impl<'a> ContentJudge<'a> {
         if held.dev() != named.dev() || held.ino() != named.ino() {
             return Err(changed_while_examined(shown));
         }
-        if let StatVerdict::Differs(reason) = metadata_verdict(entry, &held, index_seconds) {
-            return Err(reason);
+        if let StatVerdict::Differs(refusal) = metadata_verdict(entry, &held, index_seconds) {
+            return Err(refusal.reason);
         }
         if held.len() > CONTENT_LIMIT {
             return Err(too_large_to_compare(shown));
