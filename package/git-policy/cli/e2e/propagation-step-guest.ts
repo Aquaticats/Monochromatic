@@ -385,6 +385,10 @@ const chosen = guestDriverOptions({
   ),
 },);
 
+// The run's own word decides which machine every step drives, so a run that names no backend is refused here rather
+// than by the step table, which says only which steps this driver has.
+guestBackend();
+
 /**
  The step the command line names.
  */

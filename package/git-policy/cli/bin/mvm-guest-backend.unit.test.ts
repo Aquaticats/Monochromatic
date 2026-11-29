@@ -1,3 +1,4 @@
+import { spawnSync, } from 'node:child_process';
 import {
   readFileSync,
   readdirSync,
@@ -347,4 +348,97 @@ await describe({
     .map(function aKind(entry: readonly [string, (typeof EXPECTED_FACTS)[string]],) {
       return aBackendCase(entry[0], entry[1],);
     }),
+},);
+
+/**
+ Every guest driver of this package, one script path under `e2e/` each, read from the folder rather than written down.
+
+ A driver's program ends in `-guest.ts`, which is how every driver this package starts a guest with is named, so a driver
+ added later is read the day it lands.
+ */
+const GUEST_DRIVER_PROGRAMS: readonly string[] = readdirSync(
+  join(import.meta.dirname, '..', 'e2e',),
+  {
+    encoding: 'utf8',
+    recursive: true,
+  },
+)
+  .filter((entry: string,): boolean => entry.endsWith('-guest.ts',),)
+  .sort();
+
+/**
+ The step word this control gives every driver, which no driver has.
+
+ A word a driver knows would run a step, and this control runs none: nothing here reaches `mvm`, a guest or a machine.
+ */
+const NO_DRIVERS_STEP = 'no-such-step';
+
+/**
+ The variables a driver is started without, so the run names no backend and holds no credential of the cloud account.
+
+ The backend variable is what the refusal is about. The rest are the cloud account's own names, which no step of this
+ control reaches, and which a task's environment may carry into the command it starts.
+ */
+const VARIABLES_A_REFUSED_RUN_NAMES_NONE: readonly string[] = [
+  GUEST_BACKEND_ENV_VAR,
+  'OVH_ENDPOINT',
+  'OVH_APPLICATION_KEY',
+  'OVH_APPLICATION_SECRET',
+  'OVH_CONSUMER_KEY',
+  'MVM_OVH_PROJECT_ID',
+];
+
+/**
+ The environment this process runs with, without the variables above.
+
+ @returns the environment a driver of this control starts with
+
+ @example
+ ```ts
+ spawnSync(process.execPath, ['e2e/forced-act-guest.ts', NO_DRIVERS_STEP], { env: environmentWithoutTheBackend() });
+ ```
+ */
+function environmentWithoutTheBackend(): Readonly<Record<string, string | undefined>> {
+  /**
+   The environment, one name and its value each, which this function removes a name from.
+   */
+  const environment: Record<string, string | undefined> = { ...process.env, };
+  for (const name of VARIABLES_A_REFUSED_RUN_NAMES_NONE) {
+    delete environment[name];
+  }
+  return environment;
+}
+
+await describe({
+  name: 'a guest driver started with no backend named',
+  children: [
+    it({
+      name: 'is a driver this reading found, so every case below is about a program that exists',
+      fn: async () => {
+        // A reading that found no driver would pass every case below.
+        expect(GUEST_DRIVER_PROGRAMS.length,).toBeGreaterThan(0,);
+        expect(GUEST_DRIVER_PROGRAMS,).toContain('forced-act-guest.ts',);
+      },
+    },),
+    ...GUEST_DRIVER_PROGRAMS.map(function refusesOne(program: string,) {
+      return it({
+        name: `${program} refuses the run rather than the step`,
+        fn: async () => {
+          /**
+           What the driver said, which this case reads: the refusal names both ways of naming a backend, so a run that
+           names none learns how to name one instead of which steps the driver has.
+           */
+          const started = spawnSync(process.execPath, [join('e2e', program,), NO_DRIVERS_STEP,], {
+            cwd: join(import.meta.dirname, '..',),
+            encoding: 'utf8',
+            env: environmentWithoutTheBackend(),
+            stdio: ['ignore', 'pipe', 'pipe',],
+          },);
+          expect(started.status,).toBe(1,);
+          expect(started.stderr,).toContain('no backend named',);
+          expect(started.stderr,).not.toContain('unknown step',);
+        },
+      },);
+    },),
+  ],
 },);
