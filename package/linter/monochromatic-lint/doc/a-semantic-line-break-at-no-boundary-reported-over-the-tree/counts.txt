@@ -3,7 +3,10 @@
 One run of the built linter (`target/release/monochromatic-lint`, 0.5.2-alpha.27)
 over the whole worktree with `repository-markdown-rules.jsonc`,
 in a scope capped as `command.txt` records,
-on the tree this folder is committed with.
+on the worktree as it stood when the run was made:
+the tree of `f6b447cfe7` with this folder's own files in it.
+A commit after that moves the tree,
+and a later run counts what that tree holds.
 
 The run printed these many findings, counted by code:
 
