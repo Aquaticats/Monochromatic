@@ -453,6 +453,99 @@ That is not evidence they pass on a runner today:
 they were red on this host,
 and a runner's state was measured once.
 
+### The two missing installs, and the runs that show them, 2026-11-29
+
+Both programs the 2026-11-25 runs lacked are installed by the workflow's own tool step,
+from the rows `toolchain.lock.json` already held,
+and the step is one `uses:` with a longer `tools:` list,
+so no shell line and no version entered the workflow:
+
+- `monochromatic-lint` comes from the archive row of `cargo:monochromatic-lint`,
+  checked against the SHA-256 recorded beside its URL,
+  the way `mpm-shadow` and `git-policy-cli` are installed.
+- `nextest` has no archive in its own row,
+  so the step installs the locked `cargo-binstall` from that row's archive and SHA-256,
+  and runs it as `cargo binstall --no-confirm --disable-strategies compile,quick-install --version 0.9.152 --root <cabinet> cargo-nextest`,
+  where the version is the one the `cargo:cargo-nextest` row records.
+  The two disabled strategies keep a missing archive a failure of the step instead of a compile inside the job.
+
+Run `46257259129`,
+2026-11-29T11:26:35Z,
+the first dispatch of this round,
+shows both installs and what they did and did not fix.
+Its `Install the repository tools` step took 4 seconds and printed:
+
+```text
+/home/runner/work/_temp/tool-eAwg2k/monochromatic-lint.tar.gz: OK
+monochromatic-lint 0.5.2-alpha.31
+/home/runner/work/_temp/tool-YPefuA/cargo-binstall.tar.gz: OK
+cargo-binstall:  INFO resolve: Resolving package: 'cargo-nextest@=0.9.152'
+cargo-binstall:  INFO Done in 915.78815ms
+cargo-nextest 0.9.152 (26ebeda79 2026-11-13)
+```
+
+Its `Build fast subset` step passed in 360 seconds,
+all five builds including `//package/linter/monochromatic-lint:build`.
+Its `Static changed paths` step found no changed static file,
+because that commit changed none,
+so that run says nothing about the linter on a changed file.
+Its `Unit fast subset` step stopped at its fourth task,
+`//package/container-limit/core:test:unit`,
+for a failure of the code under test that the next subsection keeps apart from the installs.
+
+Run `46258168787`,
+2026-11-29T11:37:32Z,
+the second dispatch,
+ran the merge of `origin/main` into the round's branch,
+so its changed static files were the ones that merge brought in.
+Its `Install the repository tools` step took 4 seconds again,
+and its `Static changed paths` step then ran the linter,
+which the 2026-11-25 run could not:
+the step's log holds the linter's own JSON findings
+(`"code":"markdown/semantic-line-breaks"` and the warnings beside them)
+instead of `task-run: line 1: monochromatic-lint: command not found`.
+That step still failed,
+on five `markdown/semantic-line-breaks` errors in two files the merge brought from `main`,
+and not on a missing program.
+
+### What still keeps the profile red, 2026-11-29
+
+Three things,
+and none is a missing tool.
+
+- `Static changed paths` fails on five `markdown/semantic-line-breaks` errors,
+  in `package/mcp/mvm/README.md` line 35,
+  and in `package/mvm/cli/README.md` lines 276 and 307,
+  beside 700 warnings in the files the same merge touched.
+  Those files came from `main`,
+  and the errors are the linter's own findings on them,
+  so the profile now reports a real lint debt where it used to report a missing program.
+- `//package/container-limit/core:test:unit` fails on `main` today:
+  its ledger test reports two tracked files that name a container program and that the ledger does not list,
+  `package/cargo-shadow/cli/src/lean_podman_real_tests.rs` and `package/git-policy/cli/bin/native-fuzz-base-image.ts`.
+  Both files came from other rounds' branches,
+  in `d99ab1e262` and `b12487a0be` on 2026-11-28,
+  and the ledger was not widened with them.
+  The same test fails in a worktree of this branch,
+  so it is the branch's state and not a runner's.
+- Because the unit step stops at its first failing task,
+  the two tasks that need `nextest` never start:
+  `//package/forbidden-strings/cli:test` and `//package/linter/monochromatic-lint:test`.
+  The install is shown to work;
+  that those two suites pass on a runner is still unmeasured,
+  and it stays unmeasured until the ledger test above passes or the step runs its tasks independently.
+
+A run now costs 8 minutes 10 seconds to 8 minutes 30 seconds of wall clock for the core job,
+from 11:26:46Z to 11:34:56Z for `46257259129` and from 11:37:40Z to 11:46:10Z for `46258168787`,
+against the three red runs' 6 minutes 41 seconds to 9 minutes 17 seconds.
+The installs take 4 seconds of it in both,
+and the builds take 6 minutes to 6 minutes 17 seconds.
+GitHub bills none of it:
+the repository is public,
+and the timing endpoint reports 0 milliseconds for every job of both runs.
+The figure that matters for a decision is therefore the wall clock a queue waits through,
+not a spend.
+
 ## What a hosted runner is, and is not
 
 Read from GitHub's pages on 2026-11-28,

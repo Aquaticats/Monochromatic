@@ -19,10 +19,10 @@ import {
   instanceLoginUser,
   publicIpv4,
 } from './instances.ts';
+import { ovhDestroy, } from './destroy-and-list.ts';
 import {
   ovhClone,
   ovhCreate,
-  ovhDestroy,
 } from './lifecycle.ts';
 import {
   scpPull,
