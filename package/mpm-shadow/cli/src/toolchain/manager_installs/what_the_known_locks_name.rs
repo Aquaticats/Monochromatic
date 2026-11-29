@@ -18,9 +18,11 @@
 //! says which lock it could not read and what that kept,
 //! and goes on,
 //! because a state one worktree is in must not fail a night whose installs all succeeded
-//! (the second-pass read of `0.2.7-alpha.25`, F1).
+//! (the second-pass read of `0.2.7-alpha.25`,
+//! F1).
 //! A `--lock` file the caller named is the one refusal that stays:
-//! a person typed that path, and a file that is not there is a mistake only they can repair.
+//! a person typed that path,
+//! and a file that is not there is a mistake only they can repair.
 //! A caller imports from `manager_installs` and never from this file.
 //!
 //! In TS you'd write (pseudocode):
@@ -57,14 +59,14 @@ use super::super::observe::the_name_a_row_installs;
 /// Imports `Request` from `super::super::request`.
 use super::super::request::Request;
 /// Imports the known locks the registry of lock files is held in,
-// and the shape of a lock the run could not read.
+/// and the shape of a lock the run could not read.
 use super::super::worktrees::{
     KnownLocks,
     UnreadableLock,
 };
-// Imports the OS family a row may be restricted to,
-// and the rule that says whether a row applies on this machine.
+/// Imports the rule that says whether a row applies on this machine.
 use super::super::layout::applies_to_family;
+/// Imports the OS family a row may be restricted to.
 use super::super::model::OsFamily;
 /// Imports the managers a name belongs to.
 use super::the_record::Manager;
@@ -188,7 +190,8 @@ impl NamedInstalls {
 /// a lock a caller named with `--lock` may not be missing,
 /// because reading it as naming nothing would let a removal take what it protects.
 /// A lock that exists and cannot be read is not refused:
-/// it comes back in `unreadable`, and the plan keeps every entry it would otherwise judge,
+/// it comes back in `unreadable`,
+/// and the plan keeps every entry it would otherwise judge,
 /// so nothing is removed on the silence of a lock nobody could read.
 /// A row whose `os` names another family names no install on this machine,
 /// which is the question the decoded lock asks before it installs anything.
@@ -280,14 +283,22 @@ pub fn named_installs(
                 Manager::Rustup => &mut named.rustup,
                 Manager::Bin => &mut named.bin,
             };
-            let name: String = if manager == Manager::Uv {
+            // What: the key this name is stored under, which is the lower-case spelling for a uv tool.
+            // Why: the map is keyed by what `naming` asks with, and shadowing the loop's own binding would make the
+            //  line below read as if it stored the name the lock spelled.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const key = manager === Manager.Uv ? name.toLowerCase() : name;
+            // ```
+            let key: String = if manager == Manager::Uv {
                 name.to_lowercase()
             } else {
                 name
             };
             // The first lock that names an install is the one a sentence about it names, so a person is sent to one
             // file rather than to whichever of several was read last.
-            map.entry(name).or_insert_with(|| return file.clone());
+            map.entry(key).or_insert_with(|| return file.clone());
         }
         for id in in_lock.rows {
             named.ids.entry(id).or_insert_with(|| return file.clone());
@@ -345,7 +356,8 @@ pub struct NamesInLock {
 /// a row of one of those routes that cannot be read is an error whose words say what is wrong with the text,
 /// because a removal made on a guessed name would take something this tool cannot show it installed.
 /// A row whose `os` excludes this machine's family names no install here:
-/// the decoded lock never installs it, so a worktree whose lock is the only one naming it asks for nothing here.
+/// the decoded lock never installs it,
+/// so a worktree whose lock is the only one naming it asks for nothing here.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

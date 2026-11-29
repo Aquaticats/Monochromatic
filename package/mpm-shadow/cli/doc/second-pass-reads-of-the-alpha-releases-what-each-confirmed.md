@@ -2792,3 +2792,332 @@ the other a record whose row moved its route.
   read,
   not run.
 - Windows and macOS.
+
+## The alpha.25 read: a night that installed everything does not fail on a lock it could not read, and seven findings this round closed or answered (read written 2026-11-29T04:20:00+00:00)
+
+Status:
+**unapproved and non-final**.
+The pass read `0.2.7-alpha.25` (release commit `a2c2c974eb`),
+ran the released binary on stand-ins for `pnpm`,
+`uv`,
+`rustup`,
+the `bin` CLI and `cargo`,
+and named one High,
+one Medium and five Lows,
+F1 to F7.
+It was another agent of the same vendor as the coordinating session,
+so a second pass and not an independent review.
+Its report and transcripts are scratch and expire a day after their last change,
+so what this round leaned on from them is restated here,
+and every red and green below is this round's own:
+a fixture of throwaway home,
+`XDG_*`,
+`CARGO_HOME`,
+`RUSTUP_HOME`,
+`PNPM_HOME`,
+`UV_TOOL_DIR` and `UV_TOOL_BIN_DIR`,
+stand-ins only,
+one process per run in its own capped scope,
+and no real package manager,
+network or toolchain folder.
+
+Between the read and this round,
+`af4df12193` (the merge that answered the alpha.24 read) moved several things the read touched,
+so this round's first act for each finding was a run on `main`'s build,
+which is `a4cffe6940` built from its own copy of the crate,
+to see whether it still stood.
+This round's binary is that commit plus the changes below.
+
+### What `af4df12193` had already closed
+
+- A checkout that drops a row no longer removes the install the machine-wide lock still declares:
+  a repository scope reads the machine-wide scope's lock as a known lock
+  (`scope.other_scope_lock`).
+  Run:
+  the checkout's lock drops `npm:foo` and `pipx:bar` while the machine-wide lock still declares both,
+  and both stay,
+  each line naming the machine-wide lock.
+- The other direction stands,
+  and this round did not change it:
+  the machine-wide scope reads no checkout's lock,
+  so `install --global` removes an install a checkout still declares,
+  and that checkout's `list` then reads `drift`.
+  A person's remedy today is the `install` that checkout runs itself (its next `toolchain:install`),
+  which installs it again from its own lock;
+  closing it for good would mean the machine-wide scope reading every checkout it cannot list,
+  which stores a list of checkouts in the machine-wide scope's own files,
+  and this round answers it rather than storing that.
+- A row moved to another route whose new install failed no longer removes the old install:
+  only a run that made the new one removes it.
+  Run:
+  `bar` moved from `mpm-uvx` to `mpm-pnpm` with `pnpm add` refused,
+  the uv tool stays with `this run's install of its row failed`,
+  and the night pnpm works the uv tool leaves and names both installs.
+- `prune --managers` no longer renews the record of a row that moved,
+  so F2's second case was closed before this round:
+  run,
+  and the record still names the version the manager holds.
+
+### F1 (High): an unreadable known lock no longer fails a night whose installs succeeded
+
+What stood on `main`:
+with one stale entry in the checkout's record,
+`install`,
+`list`
+and `prune --managers` ended 1 on a lock that is not JSON
+(merge-conflict markers,
+an empty file,
+a file cut short),
+on a locked worktree whose directory is gone,
+and on a scope root that is no git work tree.
+The daily update runs `toolchain:install` as a hard step of its `repository toolchain` group,
+so that state failed the group every night until a person repaired that worktree,
+after every install had succeeded.
+The words in the locked-and-gone case named `git worktree prune`,
+which does nothing to a locked entry
+(run:
+the entry is still `locked`),
+and `--lock`,
+which `install` does not take.
+
+What this round changed:
+an unreadable known lock is an `UnreadableLock` carrying the file,
+what is wrong with it and the remedy for that state,
+and the plan keeps every entry it would have judged.
+Each kept entry is one line of the report,
+and the command's status is that of its installs and its removals.
+
+The pick,
+with the owner's veto open,
+is a line with status 0 and not a failure.
+The way not taken is exit 1 with a remedy that works:
+it would still end the daily update's hard step every night for one worktree's lock,
+which is the defect the finding names.
+What the pick costs:
+an install an unreadable lock may still want stays until that lock is readable,
+so a removal can wait for a person,
+and each run says so in one line per kept entry.
+
+The one refusal that stays is a `--lock` file a person named that is not there:
+they typed that path,
+and only they can say which file they meant.
+`prune --toolchain` keeps its refusal too:
+it deletes directories,
+a person runs it at a terminal,
+and the same words are a remedy they can act on there.
+
+A discovered lock that is not there still names nothing,
+which this round left as it was and wrote down:
+a worktree with no lock declares no row,
+which is what its own lock says,
+and a worktree started with `--no-checkout` names nothing for the seconds before its files are written.
+That worktree's own repair install puts back what the state made look unwanted.
+
+Run,
+each state in its own account with a stale entry and one other worktree:
+merge-conflict markers,
+zero bytes,
+a file cut short,
+a locked worktree with no directory,
+a worktree whose directory is away and prunable,
+a scope root that is no git work tree,
+a worktree with no lock file,
+and four worktrees on older commits of the real lock.
+Every one ends 0 and keeps both installs,
+with one line per install and the remedy for the state.
+Controls:
+`a_lock_that_cannot_be_read_keeps_every_install_and_says_so`,
+`a_lock_left_in_the_middle_of_a_merge_keeps_every_install_and_gives_the_remedy`,
+`a_worktree_whose_directory_is_gone_keeps_every_install_and_names_unlock_not_prune`,
+`a_checkout_git_cannot_list_keeps_every_install_and_says_which_command_to_run`,
+`a_lock_that_cannot_be_read_names_the_other_locks_too_when_there_are_more`,
+and end to end `a_known_lock_that_cannot_be_read_leaves_the_install_and_exits_zero`
+and `a_locked_worktree_whose_directory_is_gone_keeps_the_install_and_names_a_remedy_that_works`.
+
+### F2 (Medium): the record follows only an install this run made
+
+What stood on `main`:
+a run whose lock moved to a version a person had already installed installed nothing,
+and still renewed the record to that version.
+The night the row left,
+the tool read the person's install as its own and removed it.
+Run:
+the person runs `pnpm add --global foo@1.1.0`,
+the lock moves to `1.1.0`,
+the run says the record follows the row,
+and the removal takes the person's install.
+
+What this round changed:
+the plan is told what this run installed and what it failed,
+and an entry is renewed only for a row this run installed or completed.
+A row at a version this run did not install keeps the record naming what this tool put there,
+and one line says the install came from somewhere else.
+A replaced install leaves only when this run made the new one,
+which also covers a toolchain that was already on the machine when a channel moved.
+Controls:
+`an_install_run_that_installed_nothing_does_not_renew_the_record`,
+`an_install_a_person_made_at_the_new_version_stays_when_the_row_leaves`,
+and the end-to-end `a_rust_row_whose_channel_moved_keeps_the_earlier_toolchain`,
+whose assertion changed:
+the other worktree installed the second channel first,
+so this checkout's record now keeps naming the toolchain this tool installed.
+
+### F3 (Low): `list`'s summary counts what it keeps
+
+What stood on `main`:
+the summary counted only the installs `install` would remove,
+so two installs kept because a worktree's lock names them were named one line each above a summary
+that read `3 tools in sync` alone.
+
+What this round changed:
+two more clauses,
+one for the installs a known lock still names and one for the installs a lock nobody could read may name,
+each with its own verb.
+Controls:
+`list_names_an_install_it_keeps_because_a_known_lock_still_asks`
+and `list_counts_an_install_a_lock_it_could_not_read_keeps`.
+
+### F4 (Low): the raw lock reader asks the decoded lock's question
+
+What stood on `main`:
+a uv tool another worktree spelled `pipx:Bar` was removed though uv treats `Bar` and `bar` as one tool,
+and a row for another operating system kept an install for ever.
+
+What this round changed:
+a uv tool is compared by its lower-case name,
+and a row whose `os` excludes this machine's family names no install here,
+which is the question the decoded lock asks before it installs anything.
+The away directory became F1's unknown lock,
+so it keeps what its lock might name.
+Controls:
+`a_uv_tool_another_lock_spells_with_a_capital_is_named`
+and `a_row_for_another_operating_system_names_no_install_here`.
+
+### F5 (Low): a rustup channel that moved leaves nothing unnamed
+
+What stood on `main`:
+a rustup row was read as still asking for its install whatever channel it named,
+so a channel that moved left the older toolchain on the machine in no record,
+with no line,
+and `cargo-shadow lean` never comes for a numbered release.
+
+What this round changed:
+a rustup row asks for the channel it names now,
+so a channel that moved is a replaced install.
+A numbered release or the bare `nightly` leaves once the new one is made,
+with the line that names both,
+and a dated nightly is forgotten with the line that names `cargo-shadow lean`.
+Run:
+`1.80.0` to `1.81.0`,
+where the removal happens and names the row's new toolchain,
+and `nightly-2026-11-27` to `nightly-2026-11-28`,
+where the older nightly is forgotten with lean's line and no `rustup` call is made.
+Controls:
+`a_rustup_channel_that_moved_leaves_the_older_toolchain_once_the_new_one_is_installed`,
+`a_dated_nightly_whose_row_moved_is_left_to_lean_with_the_sentence`,
+and `list` and `prune --managers` print the same lines without touching anything.
+
+### F6 (Low): the sentence says when `cargo-shadow lean` runs
+
+What stood on `main`:
+the line said a dated nightly is retired by `cargo-shadow lean` once no checkout pins it,
+and nothing on this machine starts lean on a schedule,
+so a person who read it and waited would keep every night's toolchain.
+
+What this round changed:
+the sentence says the retirement happens when that command runs and that nothing starts it for you.
+Control:
+the same tests as F5,
+which assert the words.
+
+### F7 (Low): one list of the dates lean retires, held by both crates
+
+What stood on `main`:
+the dated-nightly rule is a copy in each crate,
+and no control tied them together:
+a change in either copy left the other silent,
+and the first thing to notice would be a nightly this tool removes or one lean never retires.
+
+What this round changed:
+`package/mpm-shadow/cli/src/toolchain/manager_installs/dates_lean_retires.txt` holds the names,
+one per line with `+` or `-`,
+and `package/cargo-shadow/cli/src/dates_lean_retires.txt` is its copy,
+because the two crates are published separately and neither can read the other's files.
+Each crate's control reads its own copy against its own predicate,
+so a change to either copy of the rule fails there,
+and `the_two_copies_of_the_dates_lean_retires_are_one_file` fails when either list changes alone.
+The way not taken is one published crate both depend on:
+it removes the copies,
+and it needs a third crate released before either CLI can use it.
+Controls:
+`only_the_names_cargo_shadow_retires_are_dated_nightlies` in both crates,
+and `the_two_copies_of_the_dates_lean_retires_are_one_file`.
+
+### The README's passages this round changed
+
+- The record's version follows a row only for an install this run made,
+  with the line a version a person installed first prints,
+  and why that is what keeps a person's install on the night the row leaves.
+- A channel is an install of its own:
+  a row that moved to another channel asks for another install,
+  and the sentence says what happens to the one it left.
+- A known lock that cannot be read keeps every install and is one line per entry,
+  with the file,
+  what is wrong with it and a remedy that works for that state:
+  `git worktree unlock` and `git worktree remove` for a locked entry whose directory is gone
+  (`git worktree prune` leaves it alone),
+  the merge or the commit for a lock that is not JSON,
+  and the command for a checkout git cannot list.
+- The command's status is that of its installs and its removals,
+  never that of a lock it could not read,
+  and the one refusal is a `--lock` file a person named that is not there.
+- A worktree with no lock file declares nothing,
+  and its own next `install` puts back what that made look unwanted.
+- `cargo-shadow lean` retires a dated nightly when that command runs,
+  and nothing starts it.
+- A rustup channel that is not a dated nightly leaves with its row and leaves too when the row moves.
+
+### What a full run reads and removes on a repository with a dozen worktrees
+
+One fixture repository:
+`main`,
+three worktrees on the lock main has,
+three on older commits of the real lock,
+one mid-merge whose conflict is in the lock,
+one locked with its directory gone,
+one with no lock file,
+one away and prunable,
+one naming `pipx:Bar`,
+and one naming `npm:foo` for macOS only.
+Main installs `npm:foo` and `pipx:bar`,
+two worktrees hold a copy of main's record,
+then main's lock drops both rows.
+
+On `main`'s build all three verbs end 1 with the locked-and-gone worktree,
+and nothing is removed.
+This round's build ends 0 in all three,
+keeps both installs,
+prints one line per install naming the locked worktree and the remedy,
+says `and 3 more locks could not be read`,
+and `list`'s summary counts the two installs as kept because a lock could not be read.
+The record and both managers still hold what they held.
+The whole transcript is the round's scratch `keep/` folder,
+which expires.
+
+### What this round did not run
+
+- The released `0.2.7-alpha.26` archive:
+  every red is this branch's build with one rule planted back,
+  and every green is this branch's build.
+- A real `pnpm`,
+  `uv`,
+  `rustup`,
+  `bin` or `cargo`,
+  and no network at all.
+- The daily update itself:
+  what it does with a failing hard step is the read's inference from
+  `daily-update-plan.ts` and this round did not re-read it.
+- `cargo package` of either crate:
+  the two copies of the name list are inside each package's own directory and are read by `include_str!`,
+  which is what kept this from being a path outside one crate.
+- Windows and macOS.

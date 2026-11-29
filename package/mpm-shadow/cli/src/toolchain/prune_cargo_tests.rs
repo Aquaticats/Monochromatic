@@ -165,19 +165,20 @@ fn the_worktree_list_gives_each_lock_and_names_a_worktree_it_could_not_read() {
         "worktree /mnt/offline/tree\nHEAD abc\ndetached\nlocked on a disk that is not mounted\n\n",
         0,
     );
-    let (files, unreadable) = worktree_lock_files(&unmounted.runner, &unmounted.scope.root).expect("lists");
-    assert!(files.is_empty(), "{files:?}");
+    let (nobody_here, locked_and_gone) =
+        worktree_lock_files(&unmounted.runner, &unmounted.scope.root).expect("lists");
+    assert!(nobody_here.is_empty(), "{nobody_here:?}");
     assert!(
-        unreadable[0].refusal().contains("/mnt/offline/tree")
-            && unreadable[0].refusal().contains("nothing was deleted"),
+        locked_and_gone[0].refusal().contains("/mnt/offline/tree")
+            && locked_and_gone[0].refusal().contains("nothing was deleted"),
         "{:?}",
-        unreadable[0]
+        locked_and_gone[0]
     );
     assert!(
-        unreadable[0].remedy.contains("git worktree unlock")
-            && !unreadable[0].remedy.contains("`git worktree prune`"),
+        locked_and_gone[0].remedy.contains("git worktree unlock")
+            && !locked_and_gone[0].remedy.contains("`git worktree prune`"),
         "a locked entry is not cleared by prune, so the remedy is unlock and remove: {}",
-        unreadable[0].remedy
+        locked_and_gone[0].remedy
     );
 
     let failing = Rig::new();

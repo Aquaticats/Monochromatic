@@ -2708,7 +2708,8 @@ beside `.postinstall-links.json`.
   is not this tool's,
   so the entry keeps naming what this tool put there and the line says where the install comes from now:
   `left the pnpm package foo 1.0.0 alone: the lock still declares the row npm:foo, which now names 1.1.0, and that install was already there, so this tool installed nothing for it and the record keeps naming 1.0.0; a manager listing the other version is not this tool's to remove`.
-  That is what keeps a person's install: on the night the row leaves,
+  That is what keeps a person's install:
+  on the night the row leaves,
   a manager holding their version is not holding the version the record names,
   so that install is left and named with the command that removes it.
   A failed install keeps the entry as it was,
@@ -2762,14 +2763,15 @@ beside `.postinstall-links.json`.
   each entry it would have judged is one line naming the file,
   what is wrong with it and what a person does about it.
   A worktree in the middle of a merge is the ordinary case:
-  `left the pnpm package foo 1.0.0 alone: the lock /x/toolchain.lock.json is not JSON: expected value at line 1 column 4, so nothing it might still ask for is removed; finish or abort the merge or edit that left it so, or restore it from a commit; `mpm-shadow lock` in that checkout writes it again from its plan`.
+  ``left the pnpm package foo 1.0.0 alone: the lock /x/toolchain.lock.json is not JSON: expected value at line 1 column 4, so nothing it might still ask for is removed; finish or abort the merge or edit that left it so, or restore it from a commit; `mpm-shadow lock` in that checkout writes it again from its plan``.
   A registered worktree whose directory is gone is the same kind of state until a person settles it:
   a locked entry names `git worktree unlock <path>` and then `git worktree remove <path>`,
   which a checkout on an unmounted disk does not need;
   an entry git marks prunable names `git worktree prune` and mounting the disk.
   A checkout whose worktrees `git` cannot list names the command to run in it.
   Nothing is removed in any of those cases,
-  and the command's status is that of its installs and its removals, never that of a lock it could not read:
+  and the command's status is that of its installs and its removals,
+  never that of a lock it could not read:
   a night whose installs all succeeded is a night that succeeded.
   The one refusal is a `--lock` file a person named that is not there,
   which ends the command non-zero,

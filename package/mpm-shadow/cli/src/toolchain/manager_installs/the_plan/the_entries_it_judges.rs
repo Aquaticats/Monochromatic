@@ -181,7 +181,8 @@ pub(super) fn this_run_failed_it(
 /// The record's version is the identity a manager's listing is judged by,
 /// so an entry brought to a version this tool never put there makes a person's own install read as this tool's
 /// and removes it with the row
-/// (the second-pass read of `0.2.7-alpha.25`, F2).
+/// (the second-pass read of `0.2.7-alpha.25`,
+/// F2).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

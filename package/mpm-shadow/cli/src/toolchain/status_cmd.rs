@@ -235,7 +235,8 @@ fn counted(
 /// and calling it an install this tool made for a row that left would be false.
 /// An install a known lock still names is counted in a clause of its own,
 /// because `install` leaves it and a person who reads `tools in sync` alone would not know it is there
-/// (the second-pass read of `0.2.7-alpha.25`, F3).
+/// (the second-pass read of `0.2.7-alpha.25`,
+/// F3).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

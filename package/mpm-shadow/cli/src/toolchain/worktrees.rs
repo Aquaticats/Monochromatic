@@ -12,7 +12,8 @@
 //! A lock this run cannot read is not an error:
 //! it is a lock that says nothing either way,
 //! so it is carried out with the words a person needs and nothing that depended on it is removed
-//! (the second-pass read of `0.2.7-alpha.25`, F1).
+//! (the second-pass read of `0.2.7-alpha.25`,
+//! F1).
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -58,7 +59,8 @@ pub struct ListedWorktree {
 /// A lock that cannot be read names nothing,
 /// and a lock read as naming nothing is a lock that protects nothing:
 /// so a run that meets one keeps every install the lock might have asked for,
-/// and the sentence about each has to name the file, the state and a remedy that works for that state.
+/// and the sentence about each has to name the file,
+/// the state and a remedy that works for that state.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

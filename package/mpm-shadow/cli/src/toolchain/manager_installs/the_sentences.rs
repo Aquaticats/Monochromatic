@@ -409,7 +409,8 @@ pub(super) fn the_row_moved_sentence(
 /// The sentence says that lean has to be run,
 /// because nothing on this machine starts it on a schedule:
 /// a person who reads "retired by lean" and waits for a night would keep every night's toolchain
-/// (the second-pass read of `0.2.7-alpha.25`, F6).
+/// (the second-pass read of `0.2.7-alpha.25`,
+/// F6).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -455,8 +456,10 @@ pub(super) fn the_held_sentence(
 /// Why:
 /// Nothing proved the install unwanted:
 /// the lock may ask for it and nobody could see,
-/// so the entry stays and the sentence names the file, what is wrong with it and the remedy that works for it
-/// (the second-pass read of `0.2.7-alpha.25`, F1).
+/// so the entry stays and the sentence names the file,
+/// what is wrong with it and the remedy that works for it
+/// (the second-pass read of `0.2.7-alpha.25`,
+/// F1).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -503,7 +506,8 @@ pub(super) fn the_unreadable_lock_sentence(
 /// The version on the machine was put there by a person or by another checkout,
 /// so the record keeps naming what this tool installed,
 /// and the sentence says so rather than let a person believe the record followed the row
-/// (the second-pass read of `0.2.7-alpha.25`, F2).
+/// (the second-pass read of `0.2.7-alpha.25`,
+/// F2).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
