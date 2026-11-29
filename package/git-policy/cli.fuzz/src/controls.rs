@@ -43,6 +43,10 @@ use git_policy_cli::candidate_prediction::{
     PreparedCandidates,
 };
 use git_policy_cli::command_commit::parse_commit_region;
+/// The record of the step a run is inside,
+///  which no fixture of this package is,
+///  so it names no folder.
+use git_policy_cli::current_step_record::CurrentStepRecord;
 /// The record of one tool cache directory the policy may exempt,
 ///  which the shipped checks take as their allowed worktree directories.
 use git_policy_cli::effective_target::ToolCacheDirectory;
@@ -779,6 +783,9 @@ impl RepositoryFacts for FixedFacts {
             global_prefix: Vec::new(),
             // `.map(Path::to_path_buf)` copies the borrowed directory into the owned value the context keeps.
             common_dir: common_directory(&self.location.identity).map(Path::to_path_buf),
+            // `CurrentStepRecord::nothing()` is the record of a run that is not a landing, which no fixture of this
+            // package is: a step it starts is never waited for without a bound and writes no file.
+            step_record: CurrentStepRecord::nothing(),
         };
     }
 }
