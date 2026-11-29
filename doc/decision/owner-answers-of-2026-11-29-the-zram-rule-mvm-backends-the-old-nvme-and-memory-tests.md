@@ -661,6 +661,61 @@ For those nineteen seconds the IPv6 chains lacked the block rule by the session'
 At 17:40:04 the IPv6 chains read the same as the IPv4 ones,
 line for line.
 
+### The repair unit is installed, 2026-11-29T18:56:08-05:00
+
+The round that built it merged as `67b1f002f5`,
+with its report read whole;
+the package is `package/firewall/ivpn-ipv6-rule-repair`.
+The session linked it into the workspace
+(`mise run prepare:pnpm:install`,
+which added the package's entry to `pnpm-lock.yaml` and nothing else),
+built it,
+and installed it by the package's README,
+with `sudo` and no reload of the service manager:
+the two unit files under `/etc/systemd/system/`,
+the built program at `/etc/ivpn-ipv6-rule-repair/repair.mjs`,
+`systemctl enable --no-reload ivpn-ipv6-rule-repair.timer`,
+then `systemctl start` of the timer.
+
+What was read after:
+
+- Before the timer was started,
+  the installed program was run once as root with `--check`,
+  which reads and changes nothing:
+  `nothing to do: IVPN_ST_POSTROUTING (nat) names wlan0, which is an interface of this machine.`
+- The timer is `active` and `enabled`,
+  and it started the service at 18:56:08 and again at 18:57:08,
+  each pass ending with status 0 and the same line;
+  the service's memory peak was 17,575,936 bytes under its cap of 96 MiB.
+- A digest of every chain the VPN client owns,
+  IPv4 and IPv6,
+  was the same before the install,
+  after the read-only pass and after the first timed pass,
+  and the VPN stayed `CONNECTED`.
+- `systemctl start` printed that the unit file changed on disk and named `daemon-reload`,
+  and the timer's `NeedDaemonReload` reads `yes`.
+  That is what adding unit files without a reload leaves:
+  the manager runs the timer from the installed file
+  (`FragmentPath` names it),
+  and the mark clears at the manager's next reload,
+  which this session does not make.
+- `mise run //package/firewall/ivpn-ipv6-rule-repair:check:installed` compared the three installed files with the repository's and reported none missing.
+
+Not shown:
+a repair of this machine's real chains.
+The chains were right when the unit was installed,
+so its passes have had nothing to do,
+and the session did not break a live rule to watch it mended;
+the repair itself is shown in the package's container control against the real `ip6tables`.
+The first real one is owed at the next boot,
+where the client builds its rules before an IPv6 route exists:
+the service's journal then holds one line that is not `nothing to do`.
+
+Two things the round asks and the yes did not cover,
+both carried to `doc/handover/questions-for-the-owner.md`:
+whether the repair may also rewrite chains the client built with no interface at all,
+and what happens to the package once the client's script quotes the word.
+
 ## The VPN's handshake: OpenSnitch's own shipped rule for localhost is switched on
 
 Unapproved and non-final.

@@ -18,6 +18,29 @@ or where the likely pick is unclear.
 The non-destructive choices the session made itself are listed at the end,
 so any of them can be undone.
 
+## Waiting off the priority path: two things the IPv6 repair unit's round asks (recorded 2026-11-29T18:57:46-05:00)
+
+Unapproved and non-final.
+They wait because the owner's priority is guests on OVHcloud,
+and the unit as installed does what the owner chose.
+
+- The VPN client's script has a second shape besides the wrong interface:
+  chains built with no interface at all,
+  which is its own blocking branch
+  (`package/firewall/ivpn-ipv6-rule-repair/doc/what-ivpn-writes-and-what-this-repairs.md`).
+  The repair leaves that shape as the client wrote it,
+  because rewriting it would decide the client's blocking policy,
+  which the owner's yes did not cover.
+  The question,
+  when it is asked:
+  may the repair rewrite that shape too,
+  and to what?
+- The package has nothing left to repair once the client's script quotes the interface word where it calls its rule builder.
+  The question,
+  when it is asked:
+  is the unit's removal then a fresh decision,
+  or decided now?
+
 ## Veto open: what the hardware-error watcher shows of a process's fatal signal (recorded 2026-11-29T18:30:05-05:00)
 
 Unapproved and non-final.

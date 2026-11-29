@@ -3182,13 +3182,23 @@ every round that chronicle named has ended and merged,
 and what each left is in its merge,
 its package's records and the decision record of that day.
 
-Three rounds run:
+Two rounds run that this session briefed,
+and six forks of this session,
+started at about 18:53 on the owner's "Can we parallelize better?",
+are writing briefs for and starting every other ready item at once:
+the wrapper's test and lint follow-ups with the files over the line budget;
+the forced act's remaining rounds,
+each started unless it needs something unmerged;
+the day's unrouted follow-ups;
+other packages' items,
+the linter's closure rule among them;
+the owner's parked questions,
+made ready to ask in `~/temp/agent/owner-questions-made-ready-2026-11-29/keep/questions.md`;
+and the router-solicitation failure,
+on a branch of its own.
+Each fork reports the rounds it started;
+this session reads each round's report and merges.
 
-- `ivpn-split-tunnel-ipv6-rule-repair-a-root-timer-rewrites-the-clients-ipv6-rules-when-they-name-no-real-interface`:
-  the repair unit the owner chose.
-  The session installs it after reading the report,
-  with `sudo`,
-  never reloading a service manager.
 - `troubleshooting-ivpn-split-tunnel-rules-built-before-an-ipv6-route-send-ipv6-out-with-the-tunnels-source`:
   the VPN client's troubleshooting record,
   with a prototype and a draft the owner files or not.
@@ -3216,14 +3226,15 @@ of `mpm-shadow` `0.2.7-alpha.28` and of `cargo-shadow` `0.1.5-alpha.25`
 (briefs under `~/temp/agent/briefs-for-release-reads-written-2026-11-29/`,
 reviews at `~/temp/agent/<tool>-alpha-<number>-release-read-2026-11-29/keep/review.md`).
 
-Six rounds ended and merged between 18:15 and 18:44,
+Seven rounds ended and merged between 18:15 and 18:54,
 each with its report read whole:
 the `mpm-shadow` read's answers (`a5861d0677`),
 OpenSnitch's troubleshooting record (`71e311ef24`),
 the gate image's download (`510a50cfbd`),
 the hardware watcher's screen rule (`1d933464f2`),
-the forced act's pin control (`cdda34f89f`)
-and the `cargo-shadow` read's answers (`70037b38d1`).
+the forced act's pin control (`cdda34f89f`),
+the `cargo-shadow` read's answers (`70037b38d1`)
+and the IPv6 repair unit (`67b1f002f5`).
 
 A waiter reports the next round to end
 (the rounds already read are listed in `~/temp/agent/rounds-read-by-the-coordinator-2026-11-29.txt`).
@@ -3311,8 +3322,14 @@ Each has its record:
 - The VPN client's IPv6 masquerade rule was corrected by hand at 17:30:41,
   and the client rebuilt its own rules right at 17:39 and 18:00.
   The same wrong rule returns whenever the client builds its rules before an IPv6 default route exists,
-  which on this boot was nine minutes;
-  the repair unit is what ends that.
+  which on this boot was nine minutes.
+- The repair unit for that is installed as a root timer since 18:56:08,
+  firing each minute,
+  with nothing to do so far because the chains are right
+  (the decision record,
+  "The repair unit is installed").
+  Owed at the next boot:
+  read the service's journal for the one line that is not `nothing to do`.
 - OpenSnitch's shipped rule "allow localhost connections" is switched on in `/etc/opensnitchd/system-fw.json`,
   with the file as it was kept beside it.
   The VPN connected on a fresh attempt at 18:00:03.
