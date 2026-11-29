@@ -3425,6 +3425,42 @@ by 2026-11-29T06:57:31-05:00:
   6720 (the test runner starts 32 files under a 5-CPU quota),
   6721 (the ledger).
 
+By 2026-11-29T07:01:04-05:00:
+
+- `cargo-shadow` `0.1.5-alpha.23`'s read returned one High that is new in that release,
+  four Medium and four Low,
+  each built on fixtures and none run on the real build folder.
+  The High:
+  a relative fragment of a path with an escaped space is taken as a lead,
+  so a tree nothing identifies goes at the shorter bar on a name no build listed.
+  The cleanup service stays stopped and disabled.
+  Its fix round started at 06:58:25:
+  `cargo-shadow-alpha-23-read-a-fragment-of-a-path-is-no-lead-a-pin-is-read-where-rustup-reads-it-and-an-unlistable-folder-keeps-its-tree`.
+  The dry run on the real build folder still ran,
+  with 210 `would remove tree` lines naming 23.9 GiB,
+  neither of the two named trees among them and no line with the High's signature.
+- The cleanup proposal's third gate read says not ready
+  (four High,
+  thirteen Medium,
+  eleven Low;
+  the structure,
+  the citations and the arithmetic hold),
+  and a third revision round started at 07:00:11:
+  `cargo-shadow-cleanup-proposal-revised-against-its-third-gate-read-the-first-screen-the-terms-and-which-answers-bind-which`.
+  By that read,
+  the question on the tree rule must be answered before the cleanup service is switched on.
+- The round on issue 6717 merged with its report read whole:
+  a destroy leaves nothing of the machine under the account's store,
+  on every backend.
+  The eight folders that stood in the real store still stand,
+  and `mvm <backend> leftovers` names them.
+- A gate read of the hosted-runner proposal started,
+  now that the advisory job's two installs are merged.
+- The rented machines at 06:59:21:
+  four,
+  one for each guest round still running,
+  and none of the any-region round's yet.
+
 Not started yet,
 each with its reason:
 

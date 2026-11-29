@@ -60,6 +60,14 @@ Each is undone by saying so.
   The ways not taken,
   with what each costs,
   are in `package/linter/monochromatic-lint/doc/second-pass-reads-of-released-versions.md`.
+- `mvm destroy` removes the machine's folder under the account's store with whatever its `shared` folder holds,
+  and prints how many files went (merged 2026-11-29 for issue 6717).
+  The way not taken:
+  keep a folder whose `shared` folder holds anything and name it for a person,
+  which is the state the issue was filed about.
+  The same merge makes a push to a name this host keeps no machine record for a refusal,
+  and adds `mvm <backend> leftovers`,
+  which names the folders no listing carries and removes nothing.
 - An interim counter poll runs beside the hardware watch's journal follower
   (`doc/runbook/hardware-error-watch-on-this-machine.md`),
   until the round that builds the watcher as repository code is merged and installed.
