@@ -5,7 +5,9 @@
 //!  the first check's refusal when the mark appears after the look,
 //!  the owed measurement's second half,
 //!  where the mark appears after the batch and the head check refuses,
-//!  and a replacement clone whose different origin is marked.
+//!  and a replacement clone whose different origin is marked,
+//!  which the entry's own proof refuses as a clone the wrapper cannot prove,
+//!  naming both GUIDs and the two forces that pass that refusal.
 //! Why:
 //!  The mark is the kernel's own field and only a real module answers it,
 //!  so the arm runs inside the throwaway `mvm` guest the package's e2e recipe drives
@@ -386,7 +388,7 @@ fn the_removal_destruction_guest_arms() {
         "the look's refusal wrote no plan"
     );
     println!(
-        "DESTRUCTION look=refused cause={} pending=none plan=none",
+        "DESTRUCTION look=refused stop=origin-check-refused cause={} pending=none plan=none",
         look_cause.cause_name()
     );
 
@@ -447,7 +449,7 @@ fn the_removal_destruction_guest_arms() {
         "the plan records no answer"
     );
     println!(
-        "DESTRUCTION first-check=refused cause={} sent=0 lost=nothing",
+        "DESTRUCTION first-check=refused stop=origin-check-refused cause={} sent=0 lost=nothing",
         first_cause.cause_name()
     );
 
@@ -524,7 +526,7 @@ fn the_removal_destruction_guest_arms() {
         "the refusal kept the plan, which is the record of what the batch destroyed"
     );
     println!(
-        "DESTRUCTION head-check=refused cause={} plan=kept registration=kept",
+        "DESTRUCTION head-check=refused stop=origin-check-refused cause={} plan=kept registration=kept",
         head_cause.cause_name()
     );
 
@@ -571,22 +573,91 @@ fn the_removal_destruction_guest_arms() {
             format!("{checkout}@{OTHER_ORIGIN}").as_str(),
         ],
     );
+    // What: the mark on the snapshot the replacement clone stands on, which is the arm's own premise.
+    // Why: this scene is the plan's replacement clone "whose different origin is marked", so an assertion about the
+    //  refusal alone would pass on a fixture whose `-d` never took.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const mark = originMark(reader, `${checkout}@other`); // { marked: true, clones: 1, holds: 0 }
+    // ```
+    assert_eq!(
+        origin_mark(&reader, format!("{checkout}@{OTHER_ORIGIN}").as_str()),
+        OriginMark::Marked {
+            clones: 1,
+            holds: crate::worktree_removal_deferred_origin_check::origin_mark::UserHolds::Counted(
+                0
+            )
+        },
+        "the replacement's origin is marked {MARK_ON} with the one clone it has"
+    );
     let replacement_device: RecordingDevice = RecordingDevice::new();
+    // What: the GUID the pool answers for the name the add's record holds, and the one the record holds.
+    // Why: the name was reused, so the two numbers are what says which clone stands there, and the refusal a
+    //  person reads names both.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const answered = Number(zfsGetGuid(clone));
+    // const recorded = replacementRecorded.cloneGuid;
+    // ```
+    let (answered, _): (u64, u64) = fixture.identity(fixture.clone().as_str());
+    let recorded: String = replacement_recorded.clone_guid.file_name();
     println!("DESTRUCTION step=arm-5-enter");
     let replacement_stop: RemovalStop = replacement_run
         .destroy(&reader, &replacement_device)
         .expect_err("a replacement clone is not the planned one");
     let replacement_message: String = replacement_stop.message();
+    // What: the stop an unforced removal makes of a clone the wrapper cannot prove, with the two GUIDs it compared.
+    // Why: the two-forces answer of 2026-11-28 put every identity refusal of this removal behind the number of forces a
+    //  command carried, so a removal with no force names the two that pass it rather than the field that differed: the
+    //  proof's own `IdentityDiffers` is what the entry turns into this sentence
+    //  (`removal_entry_facts::the_proof_with_force`).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const stop = { kind: 'the-clone-cannot-be-proved', slot, cause, recordedGuid, answeredGuid };
+    // ```
     match &replacement_stop {
-        RemovalStop::IdentityDiffers {
-            field,
-            ..
-        } => assert_eq!(
-            *field, "cloneGuid",
-            "the entry's own proof refuses the replacement's GUID before any mark is judged: {replacement_message}"
-        ),
+        RemovalStop::TheCloneCannotBeProved {
+            slot,
+            cause,
+            recorded_guid,
+            answered_guid,
+        } => {
+            assert_eq!(
+                slot.as_str(),
+                SLOT,
+                "the refusal names the slot this arm removes"
+            );
+            assert_eq!(
+                recorded_guid, &recorded,
+                "the refusal names the GUID the add's record holds: {replacement_message}"
+            );
+            assert_eq!(
+                answered_guid.as_deref(),
+                Some(answered.to_string().as_str()),
+                "the refusal names the GUID the pool answers for the reused name: {replacement_message}"
+            );
+            assert!(
+                cause.contains("cloneGuid"),
+                "the cause names the field the proof compared: {cause}"
+            );
+            assert!(
+                cause.contains(recorded.as_str()) && cause.contains(answered.to_string().as_str()),
+                "the cause names both GUIDs: {cause}"
+            );
+            assert!(
+                replacement_message.contains("Two forces pass this refusal"),
+                "the sentence names the count that passes it: {replacement_message}"
+            );
+            assert!(
+                replacement_message.contains("--force --force"),
+                "the sentence names the two forces' spelling: {replacement_message}"
+            );
+        }
         other => panic!(
-            "the entry's proof refuses a replacement clone, and this run stopped with {other:?}"
+            "the entry's proof refuses a replacement clone as one the wrapper cannot prove, and this run stopped with {other:?}"
         ),
     }
     assert!(
@@ -602,7 +673,9 @@ fn the_removal_destruction_guest_arms() {
         "the marked origin the replacement stands on stands"
     );
     assert_eq!(fixture.plan_entries(), 0, "the refusal wrote no plan");
-    println!("DESTRUCTION replacement=refused field=cloneGuid sent=0");
+    println!(
+        "DESTRUCTION replacement=refused stop=the-clone-cannot-be-proved field=cloneGuid recorded={recorded} answered={answered} origin-marked={MARK_ON} sent=0 plan=none"
+    );
 
     fixture.teardown();
     println!("DESTRUCTION done marks={MARK_OFF}/{MARK_ON}");
