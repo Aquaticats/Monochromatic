@@ -1268,14 +1268,31 @@ every dependency-information file of every profile directory of a tree is read,
 in a sorted order the file system's listing cannot change,
 nothing counts the files,
 and one lead that exists keeps the tree.
-The two bounds the read keeps are one file's bytes and the pass's own deadline:
-a file longer than `DEPENDENCY_FILE_BYTES` (4 MiB,
-thirteen times the largest file this account's base held on 2026-11-28)
-and a read the deadline stopped leave the tree kept under its own reason,
-which names the file and why it was not read,
+The read keeps three bounds: one file's bytes,
+the pass's own deadline,
+and a folder it could not read.
+A file longer than `DEPENDENCY_FILE_BYTES` (4 MiB,
+thirteen times the largest file this account's base held on 2026-11-28),
+a read the deadline stopped,
+and a folder the reader could not list
+each leave the tree kept under its own reason,
+which names the file or the folder and why it was not read,
 because a tree is removed on its leads only when every file of it was read
 (Medium 1 of the alpha.21 read,
-which replayed two trees of this account that the released binary removed after reading their first three hundred files).
+which replayed two trees of this account that the released binary removed after reading their first three hundred files,
+and Medium 1 of the alpha.22 read,
+where a `deps` folder the reader could not list was read as an empty one and the tree went on a gone lead).
+A listing that fails part of the way bounds the read too:
+the standard library ends a directory stream at the first error,
+so the files after it are read by nothing and the folder is answered as one the pass did not list.
+A profile directory is a directory that holds a Cargo lock file or one of the five directories Cargo writes inside one.
+The walk enters three levels below the tree (`PROFILE_DEPTH`) and asks the children of the deepest directory it stops at for a
+lock file or a marker,
+so a profile directory four levels down keeps the tree and is named,
+and one five levels down is still not seen,
+which Cargo does not write.
+The activity read answers a folder it could not list the same way,
+so a tree whose writes nobody could see is skipped rather than timed.
 A token that ends in a backslash has two readings
 (an escaped space,
 and a path whose own last character is a backslash),

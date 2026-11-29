@@ -79,6 +79,25 @@ pub(super) fn qualifies(
                 ),
             });
         }
+        // What: a folder of the tree that could not be listed keeps the tree, and the reason names the folder and why.
+        // Why: the files behind a listing that failed are files no lead was read for, and a removal is decided only by leads every
+        // file of the tree was read for (Medium 1 of the alpha.22 read).
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // case 'unreadFolder': return { no: { cause: 'unread-information', why: `the folder ${folder} could not be listed, so the leads of this tree were not all weighed: ${why}` } };
+        // ```
+        Workspace::UnreadFolder {
+            folder,
+            why,
+        } => {
+            return Err(KeepReason {
+                cause: KeepCause::UnreadInformation,
+                why: format!(
+                    "the folder {folder:?} could not be listed, so the leads of this tree were not all weighed: {why}"
+                ),
+            });
+        }
         Workspace::Known(root) if !missing(root) => {
             return Err(KeepReason {
                 cause: KeepCause::WorkspacePresent,

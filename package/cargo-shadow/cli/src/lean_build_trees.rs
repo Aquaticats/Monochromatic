@@ -7,6 +7,11 @@
 //! Why:
 //! Mechanism C collects whole trees whose workspace is gone and that have been idle,
 //! and each of those facts comes from here.
+//! A folder this pass could not list is answered as a folder it did not read,
+//! never as a folder that holds no files:
+//! a removal is decided by the leads every file of a tree was read for,
+//! and a listing that failed leaves files nobody weighed
+//! (Medium 1 of the alpha.22 read).
 //! A tree has a ledger file when the shadow keyed it (`lean_keyed_folder.rs`).
 //! A tree from before that has none,
 //! so a lead is read from the prerequisites the rules of its dependency-information files list
@@ -27,6 +32,7 @@
 /// Files and directories.
 use std::{
     fs,
+    io,
     os::unix::fs::MetadataExt,
     path::{
         Path,
@@ -128,6 +134,23 @@ pub enum Workspace {
         /// Why it was not read.
         why: String,
     },
+    /// A folder of it could not be listed,
+    /// so the files it holds were never weighed.
+    UnreadFolder {
+        /// The folder that was not listed.
+        folder: PathBuf,
+        /// Why it was not listed.
+        why: String,
+    },
+}
+
+/// A folder this pass could not list.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct NotRead {
+    /// The folder that was not listed.
+    pub folder: PathBuf,
+    /// Why it was not listed.
+    pub why: String,
 }
 
 /// What:
@@ -141,16 +164,99 @@ pub enum Workspace {
 /// const directoriesOf = (path: string): string[] => readdirSync(path, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => join(path, e.name)).sort();
 /// ```
 pub(super) fn directories_of(path: &Path) -> Vec<PathBuf> {
-    let mut found: Vec<PathBuf> = Vec::new();
-    if let Ok(entries) = fs::read_dir(path) {
-        for entry in entries.flatten() {
-            if is_directory(&entry) {
-                found.push(entry.path());
+    return directories_read(path).unwrap_or_default();
+}
+
+/// What:
+/// `pub(super) fn entries_of(directory: &Path) -> Result<Vec<fs::DirEntry>, NotRead>` lists one directory,
+/// and answers a folder it could not list rather than an empty one.
+/// Why:
+/// A listing that fails is not a directory that holds nothing:
+/// the files this pass never saw are exactly the files whose leads were never weighed,
+/// and a folder this user may not read,
+/// a read error,
+/// and a listing that fails part of the way all leave files behind the failure.
+/// Only the file system's own `NotFound` is an empty answer,
+/// because a folder that is gone holds no files whose lead could keep the tree.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const entriesOf = (directory: string): DirEntry[] => { try { return [...readdirSync(directory, { withFileTypes: true })]; } catch (error) { if (error.code === 'ENOENT') return []; throw error; } };
+/// ```
+pub(super) fn entries_of(directory: &Path) -> Result<Vec<fs::DirEntry>, NotRead> {
+    let entries: fs::ReadDir = match fs::read_dir(directory) {
+        Ok(found) => found,
+        Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(Vec::new()),
+        Err(error) => {
+            return Err(NotRead {
+                folder: directory.to_path_buf(),
+                why: format!("it could not be listed: {error}"),
+            });
+        }
+    };
+    // What: `crate::failpoints::listing_that_fails_at(directory)` is the entry a control armed as the one this listing refuses.
+    // Why: a listing that fails part of the way cannot be produced from outside a test build, and a control has to know which files
+    // were read before the failure.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const refused = listingThatFailsAt(directory);
+    // ```
+    #[cfg(test)]
+    let refused: Option<std::ffi::OsString> = crate::failpoints::listing_that_fails_at(directory);
+    #[cfg(not(test))]
+    let refused: Option<std::ffi::OsString> = None;
+    let mut found: Vec<fs::DirEntry> = Vec::new();
+    for entry in entries {
+        let entry: fs::DirEntry = match entry {
+            Ok(read) => read,
+            Err(error) => {
+                return Err(NotRead {
+                    folder: directory.to_path_buf(),
+                    why: format!(
+                        "listing it failed after {} entr(ies): {error}",
+                        found.len()
+                    ),
+                });
             }
+        };
+        if let Some(name) = &refused
+            && entry.file_name() == *name
+        {
+            return Err(NotRead {
+                folder: directory.to_path_buf(),
+                why: format!(
+                    "listing it failed at {}: the entries after it were never read",
+                    name.to_string_lossy()
+                ),
+            });
+        }
+        found.push(entry);
+    }
+    return Ok(found);
+}
+
+/// What:
+/// `fn directories_read(directory: &Path) -> Result<Vec<PathBuf>, NotRead>` lists the subdirectories of a directory,
+/// sorted,
+/// and answers a folder it could not list.
+/// Why:
+/// Both layouts and the profile walk read subdirectories,
+/// and a folder one of them could not list must keep the tree rather than read as empty.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const directoriesRead = (directory: string): string[] => entriesOf(directory).filter((e) => e.isDirectory()).map((e) => join(directory, e.name)).sort();
+/// ```
+pub(super) fn directories_read(directory: &Path) -> Result<Vec<PathBuf>, NotRead> {
+    let mut found: Vec<PathBuf> = Vec::new();
+    for entry in entries_of(directory)? {
+        if is_directory(&entry) {
+            found.push(entry.path());
         }
     }
     found.sort();
-    return found;
+    return Ok(found);
 }
 
 /// What:
@@ -228,23 +334,41 @@ fn holds_a_profile_marker(directory: &Path) -> bool {
 /// export function profileDirsOf(tree: string): string[]
 /// ```
 pub fn profile_dirs_of(tree: &Path) -> Vec<PathBuf> {
+    return profile_dirs_read(tree).unwrap_or_default();
+}
+
+/// What:
+/// `pub fn profile_dirs_read(tree: &Path) -> Result<Vec<PathBuf>, NotRead>` finds the profile directories of a tree,
+/// and answers a folder it could not list or a profile directory below the depth the walk enters.
+/// Why:
+/// A profile directory whose folder cannot be listed holds files no one weighed,
+/// and one below `PROFILE_DEPTH` is never entered at all,
+/// so a tree with either is a tree this pass did not read whole
+/// (Medium 1 of the alpha.22 read).
+/// The walk asks the child directories of every directory it stops at,
+/// so a profile directory one level below the bound is found and named rather than missed.
+/// A profile directory more than one level below the bound is still not seen,
+/// and nothing on this account's base has one:
+/// Cargo writes a profile directory one or two levels under the tree.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function profileDirsRead(tree: string): string[] | NotRead
+/// ```
+pub fn profile_dirs_read(tree: &Path) -> Result<Vec<PathBuf>, NotRead> {
     let mut found: Vec<PathBuf> = Vec::new();
+    let mut at_the_bound: Vec<PathBuf> = Vec::new();
     let mut stack: Vec<(PathBuf, usize)> = vec![(tree.to_path_buf(), 0)];
     while let Some((directory, depth)) = stack.pop() {
-        let mut has_lock: bool = false;
-        for lock_name in LOCK_FILE_NAMES {
-            if directory.join(lock_name).exists() {
-                has_lock = true;
-            }
-        }
-        if depth > 0 && (has_lock || holds_a_profile_marker(&directory)) {
+        if depth > 0 && (has_a_lock_file(&directory) || holds_a_profile_marker(&directory)) {
             found.push(directory);
             continue;
         }
         if depth >= PROFILE_DEPTH {
+            at_the_bound.push(directory);
             continue;
         }
-        for child in directories_of(&directory) {
+        for child in directories_read(&directory)? {
             let name: String = name_of(&child);
             if depth > 0 && INSIDE_PROFILE.contains(&name.as_str()) {
                 continue;
@@ -252,8 +376,48 @@ pub fn profile_dirs_of(tree: &Path) -> Vec<PathBuf> {
             stack.push((child, depth + 1));
         }
     }
+    // What: a directory one level below the bound that holds a lock file or a profile marker is a profile directory this walk
+    // never entered, and the tree is answered as a folder it did not read.
+    // Why: the tree would otherwise be judged on the leads of the profile directories it did find, and this one's files were never
+    // weighed.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const directory of atTheBound) { for (const child of directoriesRead(directory) ?? []) { if (holdsALock(child) || holdsAProfileMarker(child)) return { notRead: { folder: child, why: 'it is a profile directory deeper than the walk enters' } }; } }
+    // ```
+    for directory in at_the_bound {
+        for child in directories_read(&directory)? {
+            if has_a_lock_file(&child) || holds_a_profile_marker(&child) {
+                return Err(NotRead {
+                    folder: child.clone(),
+                    why: format!(
+                        "it is a profile directory deeper than the {PROFILE_DEPTH} levels this walk enters, so the files in it were never read"
+                    ),
+                });
+            }
+        }
+    }
     found.sort();
-    return found;
+    return Ok(found);
+}
+
+/// What:
+/// `fn has_a_lock_file(directory: &Path) -> bool` says whether a directory holds one of Cargo's build lock files.
+/// Why:
+/// It is what makes a directory a profile directory,
+/// and the walk reads it in one place.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const hasALockFile = (directory: string): boolean => LOCK_FILE_NAMES.some((name) => existsSync(join(directory, name)));
+/// ```
+fn has_a_lock_file(directory: &Path) -> bool {
+    for lock_name in LOCK_FILE_NAMES {
+        if directory.join(lock_name).exists() {
+            return true;
+        }
+    }
+    return false;
 }
 
 /// What:
@@ -282,48 +446,68 @@ fn newest_in(
     }
 }
 
+/// Why a tree's idleness was not read.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum ActivityUnknown {
+    /// The pass's deadline passed before the answer was known.
+    DeadlinePassed,
+    /// A folder of the tree could not be listed,
+    /// so a write in it could not be seen.
+    FolderNotRead(
+        /// The folder and why it was not listed.
+        NotRead,
+    ),
+}
+
 /// What:
-/// `pub fn last_activity(tree: &Path, deadline: &Deadline) -> Option<i64>` is the newest write time found in the tree:
+/// `pub fn last_activity(tree: &Path, deadline: &Deadline) -> Result<i64, ActivityUnknown>` is the newest write time found in the
+/// tree:
 /// its directories,
 /// its profile directories' working directories,
 /// and the `invoked.timestamp` of every unit.
 /// Why:
-/// Idleness is "no write in any profile directory".
-/// `None` means the deadline passed before the answer was known.
+/// Idleness is "no write in any profile directory",
+/// and a folder this pass could not list may hold the newest write of all,
+/// so a tree with one is not read rather than read as idle
+/// (Medium 1 of the alpha.22 read).
+/// A tree the deadline stopped is a different answer,
+/// because the pass continues from it rather than keeping it for this reason.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function lastActivity(tree: string, deadline: Deadline): number | undefined
+/// export function lastActivity(tree: string, deadline: Deadline): number | ActivityUnknown
 /// ```
 pub fn last_activity(
     tree: &Path,
     deadline: &Deadline,
-) -> Option<i64> {
+) -> Result<i64, ActivityUnknown> {
     let mut newest: i64 = 0;
     newest_in(tree, &mut newest);
-    for profile in profile_dirs_of(tree) {
+    let profiles: Vec<PathBuf> = profile_dirs_read(tree).map_err(ActivityUnknown::FolderNotRead)?;
+    for profile in profiles {
         newest_in(&profile, &mut newest);
         for name in INSIDE_PROFILE {
             newest_in(&profile.join(name), &mut newest);
         }
         for fingerprints in [profile.join(".fingerprint")] {
-            for unit in directories_of(&fingerprints) {
+            for unit in directories_read(&fingerprints).map_err(ActivityUnknown::FolderNotRead)? {
                 if deadline.passed() {
-                    return None;
+                    return Err(ActivityUnknown::DeadlinePassed);
                 }
                 newest_in(&unit, &mut newest);
             }
         }
-        for package in directories_of(&profile.join("build")) {
+        for package in directories_read(&profile.join("build")).map_err(ActivityUnknown::FolderNotRead)?
+        {
             if deadline.passed() {
-                return None;
+                return Err(ActivityUnknown::DeadlinePassed);
             }
-            for unit in directories_of(&package) {
+            for unit in directories_read(&package).map_err(ActivityUnknown::FolderNotRead)? {
                 newest_in(&unit.join("fingerprint"), &mut newest);
             }
         }
     }
-    return Some(newest);
+    return Ok(newest);
 }
 
 /// What:
@@ -408,8 +592,26 @@ pub fn workspace_of(
     if let Some(root) = ledger_of(tree) {
         return Workspace::Known(root);
     }
+    // What: `lead_files` answers a folder it could not list, and that answer keeps the tree.
+    // Why: the files behind a listing that failed are files no lead of this tree was read for, and a removal is decided only by
+    // leads every file of the tree was read for (Medium 1 of the alpha.22 read).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const files = leadFiles(tree.path);
+    // if ('notRead' in files) return { unreadFolder: files.notRead };
+    // ```
+    let files: Vec<PathBuf> = match lead_files(&tree.path) {
+        Ok(found) => found,
+        Err(not_read) => {
+            return Workspace::UnreadFolder {
+                folder: not_read.folder,
+                why: not_read.why,
+            };
+        }
+    };
     let mut unheld: Option<(PathBuf, PathBuf)> = None;
-    for file in lead_files(&tree.path) {
+    for file in files {
         // What: `deadline.passed()` stops the read and keeps the tree, rather than judging it on the files read so far.
         // Why: The pass's deadline is the read's bound on time; a read the bound stopped has weighed some of the tree's leads and
         // not the rest, and a tree is removed on its leads only when every file was read.

@@ -40,6 +40,7 @@ use std::{
 
 /// The tree readers.
 use crate::lean_build_trees::{
+    ActivityUnknown,
     SourceScopes,
     Tree,
     Workspace,
@@ -243,9 +244,34 @@ pub fn collect_idle_trees(
             });
             continue;
         }
-        let Some(activity) = last_activity(&tree.path, deadline) else {
-            // Its idleness was not read, so nothing was decided about it: the next run judges it first.
-            break;
+        let activity: i64 = match last_activity(&tree.path, deadline) {
+            Ok(read) => read,
+            Err(ActivityUnknown::DeadlinePassed) => {
+                // Its idleness was not read, so nothing was decided about it: the next run judges it first.
+                break;
+            }
+            // What: a folder the activity read could not list keeps the tree, and the line names the folder and why.
+            // Why: a write in a folder nobody could list may be the newest write of the tree, so nothing shows it idle
+            // (Medium 1 of the alpha.22 read).
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if ('folderNotRead' in activity) { outcomes.push({ tree, verdict: { keep: { cause: 'unread-information', why: `the folder ${folder} could not be listed, so its writes were not read: ${why}` } } }); continue; }
+            // ```
+            Err(ActivityUnknown::FolderNotRead(not_read)) => {
+                collection.judged += 1;
+                collection.outcomes.push(TreeOutcome {
+                    tree: tree.path.clone(),
+                    verdict: TreeVerdict::Keep(KeepReason {
+                        cause: KeepCause::UnreadInformation,
+                        why: format!(
+                            "the folder {:?} could not be listed, so its writes were not read: {}",
+                            not_read.folder, not_read.why
+                        ),
+                    }),
+                });
+                continue;
+            }
         };
         collection.judged += 1;
         let (reason, needed): (String, i64) =

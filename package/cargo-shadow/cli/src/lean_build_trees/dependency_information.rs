@@ -23,11 +23,14 @@
 //! export function leadFiles(tree: string): string[]
 //! ```
 
-/// The scopes of the pass and the listing of a tree's profile directories they are asked about.
+/// The scopes of the pass and the listing of a tree's profile directories they are asked about,
+/// and the answer a folder this pass could not list gives.
 use super::{
+    NotRead,
     SourceScopes,
-    directories_of,
-    profile_dirs_of,
+    directories_read,
+    entries_of,
+    profile_dirs_read,
 };
 /// The named read of a file's bytes and the test of a path's extension.
 use crate::lean_text::{
@@ -37,7 +40,6 @@ use crate::lean_text::{
 /// The owners of a path and of a name that may not be text.
 use std::{
     ffi::OsString,
-    fs,
     os::unix::ffi::OsStringExt,
     path::{
         Path,
@@ -504,8 +506,9 @@ pub(super) fn leads_in(
 }
 
 /// What:
-/// `pub(super) fn lead_files(tree: &Path) -> Vec<PathBuf>` is every dependency-information file of every profile directory of a
-/// tree, in one order.
+/// `pub(super) fn lead_files(tree: &Path) -> Result<Vec<PathBuf>, NotRead>` is every dependency-information file of every profile
+/// directory of a tree, in one order,
+/// and answers a folder it could not list.
 /// Why:
 /// Every one of them is read before a tree is removed on its leads,
 /// because a live source named by a file the reader never reached is exactly the case that removed a live tree
@@ -521,30 +524,35 @@ pub(super) fn leads_in(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const leadFiles = (tree: string): string[] => profileDirsOf(tree).flatMap((profile) => [...buildOuts(profile), ...deps(profile)]).sort();
+/// const leadFiles = (tree: string): string[] | NotRead => profileDirsRead(tree).flatMap((profile) => [...buildOuts(profile), ...deps(profile)]).sort();
 /// ```
-pub(super) fn lead_files(tree: &Path) -> Vec<PathBuf> {
+pub(super) fn lead_files(tree: &Path) -> Result<Vec<PathBuf>, NotRead> {
     let mut files: Vec<PathBuf> = Vec::new();
-    for profile in profile_dirs_of(tree) {
-        for package in directories_of(&profile.join("build")) {
-            for unit in directories_of(&package) {
-                if let Ok(entries) = fs::read_dir(unit.join("out")) {
-                    for entry in entries.flatten() {
-                        if extension_is(&entry.path(), "d") {
-                            files.push(entry.path());
-                        }
+    for profile in profile_dirs_read(tree)? {
+        // What: every listing here answers a folder it could not list, and a profile directory with no `build` or no `deps`
+        // folder is an empty listing rather than a failure.
+        // Why: the files behind a failed listing are files no lead was read for, and a tree whose `deps` folder denies the way
+        // was removed on the leads of its other folders (Medium 1 of the alpha.22 read).
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // for (const package of directoriesRead(join(profile, 'build'))) { for (const unit of directoriesRead(package)) { for (const entry of entriesOf(join(unit, 'out'))) { if (entry.name.endsWith('.d')) files.push(entry.path); } } }
+        // ```
+        for package in directories_read(&profile.join("build"))? {
+            for unit in directories_read(&package)? {
+                for entry in entries_of(&unit.join("out"))? {
+                    if extension_is(&entry.path(), "d") {
+                        files.push(entry.path());
                     }
                 }
             }
         }
-        if let Ok(entries) = fs::read_dir(profile.join("deps")) {
-            for entry in entries.flatten() {
-                if extension_is(&entry.path(), "d") {
-                    files.push(entry.path());
-                }
+        for entry in entries_of(&profile.join("deps"))? {
+            if extension_is(&entry.path(), "d") {
+                files.push(entry.path());
             }
         }
     }
     files.sort();
-    return files;
+    return Ok(files);
 }

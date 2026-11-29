@@ -98,6 +98,11 @@ thread_local! {
     /// armed one (`arm_listing_clock_after_checks`),
     /// or `None` on an ordinary run.
     static LISTING_CLOCK_CHECKS: Cell<Option<usize>> = const { Cell::new(None) };
+    /// The one directory whose next listing on this thread refuses one entry by name,
+    /// when a control armed one,
+    /// or `None` on an ordinary run.
+    static LISTING_FAILS_AT_OF: RefCell<Option<(std::path::PathBuf, std::ffi::OsString)>> =
+        const { RefCell::new(None) };
     /// Whether the next member a listing reads has ended by the time its threads are read.
     static CONTAINMENT_MEMBER_ENDED_AT_READ: Cell<bool> = const { Cell::new(false) };
     /// Whether the next look at a run's scope on this thread answers the leftover state of issue 6578,
@@ -592,6 +597,55 @@ pub(crate) fn arm_listing_clock_after_checks(checks: usize) {
 /// ```
 pub(crate) fn take_listing_clock() -> Option<usize> {
     return LISTING_CLOCK_CHECKS.with(Cell::take);
+}
+
+/// What:
+/// `pub fn arm_listing_that_fails_at(directory: &Path, entry: &OsStr)` makes the next listing of exactly this directory on this
+/// thread report an error at this entry's name instead of the entry,
+/// as a listing that fails part of the way does.
+/// Why:
+/// A listing that fails after some of its entries cannot be produced from outside a test build:
+/// the entries come from a directory whose modes a plain user can set, and setting them refuses the whole listing rather than
+/// a part of it.
+/// The arm names the entry so the control knows which files were read before the failure, which the file system's own listing
+/// order would not.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function armListingThatFailsAt(directory: string, entry: string): void
+/// ```
+pub fn arm_listing_that_fails_at(
+    directory: &Path,
+    entry: &std::ffi::OsStr,
+) {
+    LISTING_FAILS_AT_OF.with(|slot| {
+        *slot.borrow_mut() = Some((directory.to_path_buf(), entry.to_os_string()));
+    });
+}
+
+/// What:
+/// `pub(crate) fn listing_that_fails_at(directory: &Path) -> Option<std::ffi::OsString>` takes the entry a control armed for this
+/// directory,
+/// and `None` when none was armed for it.
+/// Why:
+/// The arm reaches one listing of one directory and no other,
+/// so a reader that lists many directories cannot be refused by accident.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function listingThatFailsAt(directory: string): string | undefined
+/// ```
+pub(crate) fn listing_that_fails_at(directory: &Path) -> Option<std::ffi::OsString> {
+    return LISTING_FAILS_AT_OF.with(|slot| {
+        let mut pending = slot.borrow_mut();
+        let matches: bool = pending
+            .as_ref()
+            .is_some_and(|(armed, _entry)| return armed == directory);
+        if !matches {
+            return None;
+        }
+        return pending.take().map(|(_armed, entry)| return entry);
+    });
 }
 
 /// What:

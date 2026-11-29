@@ -920,3 +920,127 @@ fn a_retired_tree_whose_workspace_is_outside_the_base_still_goes() {
         "the workspace is outside the base and is not removed with the tree"
     );
 }
+
+/// Medium 1 of the alpha.22 read,
+/// the state the read staged and the real pass removed:
+/// a tree with no ledger whose `deps` folder holds the one prerequisite that exists,
+/// and whose other file names one that is gone,
+/// was removed on the gone lead while the existing source sat behind a folder the reader could not list.
+/// The tree is ten days idle, past the seven-day period a gone lead sets,
+/// so the only thing that keeps it is the folder nobody could read.
+/// Two controls show the assertions are about the folder:
+/// with the folder open the reader finds the existing source and keeps the tree for it,
+/// and a tree whose only file names a gone source is removed at the same age.
+#[test]
+fn a_real_pass_keeps_a_tree_whose_deps_folder_cannot_be_listed() {
+    let root = scratch();
+    let alive: PathBuf = root.path().join("alive/src/lib.rs");
+    fs::create_dir_all(alive.parent().expect("source directory")).expect("source directory");
+    fs::write(&alive, b"").expect("source");
+    let gone: PathBuf = root.path().join("gone/src/lib.rs");
+    for (index, (closed, with_alive)) in [(true, true), (false, true), (false, false)]
+        .iter()
+        .enumerate()
+    {
+        let base: PathBuf = root.path().join(format!("base-{index}"));
+        let tree: PathBuf = make_tree(&base, "ab/00000000000021", None);
+        let profile: PathBuf = tree.join("debug");
+        let gone_file: PathBuf = profile.join("deps").join("alpha.d");
+        fs::write(
+            &gone_file,
+            format!("{}/alpha.d: {}\n\n", tree.display(), gone.display()),
+        )
+        .expect("dependency information");
+        if *with_alive {
+            let alive_file: PathBuf = profile.join("deps").join("beta.d");
+            fs::write(
+                &alive_file,
+                format!("{}/beta.d: {}\n\n", tree.display(), alive.display()),
+            )
+            .expect("dependency information");
+        }
+        age_everything(&tree, NOW - 10 * DAY);
+        let deps: PathBuf = profile.join("deps");
+        if *closed {
+            close(&deps, 0o000);
+        }
+        let outcomes: Vec<TreeOutcome> = collect(&base, &[], false);
+        if *closed {
+            close(&deps, 0o700);
+        }
+        let kept: TreeVerdict = verdict_of(&outcomes, &tree);
+        match (&kept, closed, with_alive) {
+            (TreeVerdict::Keep(reason), true, _) => {
+                assert_eq!(
+                    reason.cause,
+                    KeepCause::UnreadInformation,
+                    "a folder that cannot be listed keeps the tree as one it did not read: {outcomes:?}"
+                );
+                assert!(
+                    reason.why.contains(&format!("{deps:?}")),
+                    "the reason names the folder nobody could list: {outcomes:?}"
+                );
+            }
+            (TreeVerdict::Keep(reason), false, true) => {
+                assert_eq!(
+                    reason.cause,
+                    KeepCause::PrerequisitePresent,
+                    "a listing that works finds the source that exists: {outcomes:?}"
+                );
+            }
+            (TreeVerdict::Removed { .. }, false, false) => {}
+            (other, closed, with_alive) => panic!(
+                "closed={closed} with_alive={with_alive}: {other:?}"
+            ),
+        }
+        assert_eq!(
+            tree.exists(),
+            *closed || *with_alive,
+            "the tree is on disk exactly when it was kept"
+        );
+    }
+}
+
+/// Medium 1 of the alpha.22 read:
+/// a profile directory four levels down is never entered by the walk,
+/// so a tree whose only existing lead is there is read as a tree whose leads are gone.
+/// The control moves the same file to a profile directory three levels down,
+/// where the walk enters and finds the source.
+#[test]
+fn a_real_pass_keeps_a_tree_whose_only_live_lead_is_below_the_depth_the_walk_enters() {
+    let root = scratch();
+    let alive: PathBuf = root.path().join("alive/src/lib.rs");
+    fs::create_dir_all(alive.parent().expect("source directory")).expect("source directory");
+    fs::write(&alive, b"").expect("source");
+    let base: PathBuf = root.path().join("base");
+    let tree: PathBuf = make_tree(&base, "ab/00000000000022", None);
+    let gone: PathBuf = root.path().join("gone/src/lib.rs");
+    fs::write(
+        tree.join("debug").join("deps").join("alpha.d"),
+        format!("{}/alpha.d: {}\n\n", tree.display(), gone.display()),
+    )
+    .expect("dependency information");
+    let deep: PathBuf = tree.join("x").join("y").join("z").join("release");
+    fs::create_dir_all(deep.join("build").join("deep").join("00000000000000aa").join("out"))
+        .expect("the deep unit");
+    fs::write(
+        deep
+            .join("build")
+            .join("deep")
+            .join("00000000000000aa")
+            .join("out")
+            .join("deep.d"),
+        format!("{}/deep.d: {}\n\n", tree.display(), alive.display()),
+    )
+    .expect("dependency information");
+    age_everything(&tree, NOW - 10 * DAY);
+    let outcomes: Vec<TreeOutcome> = collect(&base, &[], false);
+    match verdict_of(&outcomes, &tree) {
+        TreeVerdict::Keep(kept) => assert!(
+            kept.why.contains(&format!("{deep:?}")),
+            "the reason names the profile directory the walk does not enter: {outcomes:?}"
+        ),
+        other => panic!("a profile directory four levels down was never read: {other:?}"),
+    }
+    assert!(tree.exists());
+}

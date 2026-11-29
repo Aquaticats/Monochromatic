@@ -1488,12 +1488,31 @@ Six mechanisms
   (Medium 3 of the alpha.20 read,
   and Medium 1 of the alpha.21 read,
   where a tree was removed after the reader had read only its first three hundred files).
-  The two bounds the read keeps are one file's bytes and the pass's own deadline:
-  a file longer than `DEPENDENCY_FILE_BYTES` (4 MiB,
-  thirteen times the largest one this account's base held on 2026-11-28)
-  and a read the deadline stopped leave the tree kept under its own reason,
-  which names the file and why it was not read,
+  The read keeps three bounds: one file's bytes,
+  the pass's own deadline,
+  and a folder it could not read.
+  A file longer than `DEPENDENCY_FILE_BYTES` (4 MiB,
+  thirteen times the largest one this account's base held on 2026-11-28),
+  a read the deadline stopped,
+  and a folder the reader could not list
+  each leave the tree kept under its own reason,
+  which names the file or the folder and why it was not read,
   because a removal is decided only by leads every file of the tree was read for.
+  The folders that bound it are the `deps` folder of a profile directory,
+  a unit's `out` folder,
+  the package folder above a unit,
+  and a profile directory the walk cannot enter;
+  a listing that fails part of the way is the same case,
+  because the standard library ends a directory stream at the first error and the files after it are read by nothing
+  (Medium 1 of the second-pass read of `0.1.5-alpha.22`).
+  A profile directory is a directory that holds a Cargo lock file or one of the five directories Cargo writes inside one,
+  and the walk enters three levels below the tree (`PROFILE_DEPTH`),
+  asking the children of the deepest directory it stops at for a lock file or a marker:
+  a profile directory four levels down keeps the tree and is named,
+  and one five levels down is still not seen,
+  which Cargo does not write.
+  The activity read answers a folder it could not list the same way,
+  so a tree whose writes nobody could see is skipped rather than timed.
   The prerequisite is read with every producer's escaping:
   a backslash and a space are one space in a path,
   and a tab or a no-break space is part of the name it is inside,

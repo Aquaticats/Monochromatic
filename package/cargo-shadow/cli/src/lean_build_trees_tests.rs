@@ -20,7 +20,10 @@
 use std::{
     collections::HashSet,
     fs,
-    os::unix::fs::symlink,
+    os::unix::{
+        fs::symlink,
+        fs::PermissionsExt,
+    },
     path::{
         Path,
         PathBuf,
@@ -1498,4 +1501,223 @@ fn a_prerequisite_that_exists_is_shown_whole_in_the_reason_it_is_kept_for() {
         }),
         "{log:?}"
     );
+}
+
+/// Medium 1 of the alpha.22 read:
+/// a folder the reader cannot list was read as a folder that holds no files,
+/// so a tree was removed on the leads of its other folders while an existing source sat behind the refusal.
+/// Each of the three listings a tree's leads are read through is one arm:
+/// the `deps` folder,
+/// a unit's `out` folder,
+/// and the package folder above a unit.
+/// The existing source is inside the closed folder,
+/// and a gone source sits in another file,
+/// so a reader that answers "no files here" decides on the gone one and removes the tree.
+/// Each arm answers `UnreadFolder` naming the folder,
+/// which is what keeps the tree.
+#[test]
+fn a_folder_this_pass_cannot_list_keeps_the_tree_and_the_answer_names_the_folder() {
+    let root = scratch();
+    for (index, which) in ["deps", "unit-out", "package"].iter().enumerate() {
+        let base: PathBuf = root.path().join(format!("base-{index}"));
+        let tree: PathBuf = make_tree(&base, "ab/00000000000002", None);
+        let alive: PathBuf = root.path().join(format!("alive-{index}/src/lib.rs"));
+        fs::create_dir_all(alive.parent().expect("source directory")).expect("source directory");
+        fs::write(&alive, b"").expect("source");
+        let gone: PathBuf = root.path().join(format!("gone-{index}/src/lib.rs"));
+        let profile: PathBuf = tree.join("debug");
+        // One file names a source that is gone, so the other one's answer decides the tree.
+        let gone_file: PathBuf = deps_file(&profile, "alpha");
+        written(
+            &gone_file,
+            &rule(&format!("{}/alpha.d", tree.display()), &[&gone.display().to_string()]),
+        );
+        let closed: PathBuf = match *which {
+            "deps" => {
+                let file: PathBuf = deps_file(&profile, "beta");
+                written(
+                    &file,
+                    &rule(&format!("{}/beta.d", tree.display()), &[&alive.display().to_string()]),
+                );
+                profile.join("deps")
+            }
+            "unit-out" => {
+                let out: PathBuf = profile
+                    .join("build")
+                    .join("z-live")
+                    .join("00000000000000cc")
+                    .join("out");
+                fs::create_dir_all(&out).expect("out directory");
+                written(
+                    &out.join("z-live.d"),
+                    &rule(
+                        &format!("{}/z-live.d", tree.display()),
+                        &[&alive.display().to_string()],
+                    ),
+                );
+                out
+            }
+            _ => {
+                let package: PathBuf = profile.join("build").join("z-live");
+                let out: PathBuf = package.join("00000000000000cc").join("out");
+                fs::create_dir_all(&out).expect("out directory");
+                written(
+                    &out.join("z-live.d"),
+                    &rule(
+                        &format!("{}/z-live.d", tree.display()),
+                        &[&alive.display().to_string()],
+                    ),
+                );
+                package
+            }
+        };
+        close(&closed, 0o000);
+        let answer: Workspace = workspace_at(&base, &tree);
+        close(&closed, 0o700);
+        match answer {
+            Workspace::UnreadFolder {
+                folder,
+                ..
+            } => assert_eq!(
+                folder,
+                closed,
+                "{which}: the answer names the folder it could not list"
+            ),
+            other => panic!("{which}: a folder that cannot be listed is not an empty one: {other:?}"),
+        }
+    }
+}
+
+/// Medium 1 of the alpha.22 read,
+/// the part a listing that fails part of the way hides:
+/// the standard library ends a directory stream at the first error,
+/// so a file listed after it is never read and nothing says so.
+/// The arm refuses the one entry that names the source that exists,
+/// and the other file names the source that is gone,
+/// so a reader that answers from the entries it did read decides on the gone one.
+/// The fault is armed on the `deps` folder by the failpoint,
+/// because a listing that fails part of the way cannot be produced from outside a test build.
+#[test]
+fn a_listing_that_fails_part_of_the_way_keeps_the_tree() {
+    let root = scratch();
+    let base: PathBuf = root.path().join("base");
+    let tree: PathBuf = make_tree(&base, "ab/00000000000003", None);
+    let alive: PathBuf = root.path().join("alive-fails-part-way/src/lib.rs");
+    fs::create_dir_all(alive.parent().expect("source directory")).expect("source directory");
+    fs::write(&alive, b"").expect("source");
+    let gone: PathBuf = root.path().join("gone-fails-part-way/src/lib.rs");
+    let profile: PathBuf = tree.join("debug");
+    let gone_file: PathBuf = deps_file(&profile, "alpha");
+    written(
+        &gone_file,
+        &rule(&format!("{}/alpha.d", tree.display()), &[&gone.display().to_string()]),
+    );
+    let alive_file: PathBuf = deps_file(&profile, "beta");
+    written(
+        &alive_file,
+        &rule(&format!("{}/beta.d", tree.display()), &[&alive.display().to_string()]),
+    );
+    let deps: PathBuf = profile.join("deps");
+    crate::failpoints::arm_listing_that_fails_at(&deps, std::ffi::OsStr::new("beta.d"));
+    let answer: Workspace = workspace_at(&base, &tree);
+    match answer {
+        Workspace::UnreadFolder {
+            folder,
+            why,
+        } => {
+            assert_eq!(folder, deps, "the answer names the folder whose listing failed");
+            assert!(
+                why.contains("beta.d"),
+                "the answer names the entry the listing refused: {why}"
+            );
+        }
+        other => panic!("a listing that failed part of the way leaves files nobody read: {other:?}"),
+    }
+}
+
+/// Medium 1 of the alpha.22 read:
+/// a profile directory below the depth the walk enters was never seen,
+/// so its files were never read and the tree was judged on the leads of the profile directories above it.
+/// The existing source is in a profile directory four levels down,
+/// and the control puts the same file three levels down,
+/// where the walk enters and finds it.
+#[test]
+fn a_profile_directory_below_the_depth_the_walk_enters_keeps_the_tree() {
+    let root = scratch();
+    let base: PathBuf = root.path().join("base");
+    let tree: PathBuf = make_tree(&base, "ab/00000000000004", None);
+    let alive: PathBuf = root.path().join("alive-depth/src/lib.rs");
+    fs::create_dir_all(alive.parent().expect("source directory")).expect("source directory");
+    fs::write(&alive, b"").expect("source");
+    let gone: PathBuf = root.path().join("gone-depth/src/lib.rs");
+    let deep_profile: PathBuf = tree.join("x").join("y").join("z").join("release");
+    let deep_file: PathBuf = unit_dependency_file(&deep_profile, "deep");
+    written(
+        &deep_file,
+        &rule(
+            &format!("{}/deep.d", tree.display()),
+            &[&alive.display().to_string()],
+        ),
+    );
+    let shallow_profile: PathBuf = tree.join("debug");
+    let shallow_file: PathBuf = deps_file(&shallow_profile, "alpha");
+    written(
+        &shallow_file,
+        &rule(&format!("{}/alpha.d", tree.display()), &[&gone.display().to_string()]),
+    );
+    match workspace_at(&base, &tree) {
+        Workspace::UnreadFolder {
+            folder,
+            ..
+        } => assert_eq!(
+            folder, deep_profile,
+            "the answer names the profile directory the walk does not enter"
+        ),
+        other => panic!("a profile directory four levels down was never read: {other:?}"),
+    }
+    // The control: the same file three levels down is inside a profile directory the walk enters, so its source is found and
+    // the answer is the lead it names.
+    let entered: PathBuf = tree.join("p").join("q").join("release");
+    let entered_file: PathBuf = unit_dependency_file(&entered, "entered");
+    written(
+        &entered_file,
+        &rule(
+            &format!("{}/entered.d", tree.display()),
+            &[&alive.display().to_string()],
+        ),
+    );
+    match workspace_at(&base, &tree) {
+        // The deeper directory is still there, so the walk still stops at it; the assertion is that the shallower one is read
+        // once the deeper one is gone.
+        Workspace::UnreadFolder {
+            ..
+        } => {}
+        other => panic!("{other:?}"),
+    }
+    fs::remove_dir_all(tree.join("x")).expect("the deep profile directory");
+    match workspace_at(&base, &tree) {
+        Workspace::Lead {
+            source,
+            ..
+        } => assert_eq!(source, alive, "a profile directory three levels down is read"),
+        other => panic!("{other:?}"),
+    }
+}
+
+/// What:
+/// `fn close(path: &Path, mode: u32)` makes a directory closed to its owner,
+/// after everything in it is written.
+/// Why:
+/// A folder this user may not list is what a listing that cannot read a folder's files looks like,
+/// and it has to be the last step because the files go in first.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const close = (path: string, mode: number): void => chmodSync(path, mode);
+/// ```
+fn close(
+    path: &Path,
+    mode: u32,
+) {
+    fs::set_permissions(path, fs::Permissions::from_mode(mode)).expect("mode");
 }

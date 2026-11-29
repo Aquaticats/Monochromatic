@@ -19,6 +19,7 @@ use super::idle_policy_and_verdicts::TreeVerdict;
 /// Imports the tree being removed,
 /// the profile directories to lock and the activity read again under the locks.
 use crate::lean_build_trees::{
+    ActivityUnknown,
     Tree,
     last_activity,
     profile_dirs_of,
@@ -89,14 +90,27 @@ pub(super) fn collect_one(
         }
     }
     match last_activity(&tree.path, deadline) {
-        Some(activity) if now - activity > needed => {}
-        Some(_) => {
+        Ok(activity) if now - activity > needed => {}
+        Ok(_) => {
             return TreeVerdict::Skip(String::from(
                 "a write happened while the locks were being taken",
             ));
         }
-        None => {
+        Err(ActivityUnknown::DeadlinePassed) => {
             return TreeVerdict::Skip(String::from("the deadline passed while reading the tree"));
+        }
+        // What: a folder the activity read could not list skips the tree, and the line names the folder and why.
+        // Why: a write in it could not be seen, so nothing shows the tree quiescent (Medium 1 of the alpha.22 read).
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // case 'folder-not-read': return { skip: `the folder ${folder} could not be listed, so its writes were not read: ${why}` };
+        // ```
+        Err(ActivityUnknown::FolderNotRead(not_read)) => {
+            return TreeVerdict::Skip(format!(
+                "the folder {:?} could not be listed, so its writes were not read: {}",
+                not_read.folder, not_read.why
+            ));
         }
     }
     let scan: ScanReport = scan_processes(
