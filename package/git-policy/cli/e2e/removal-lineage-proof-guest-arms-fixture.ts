@@ -167,10 +167,10 @@ export const REMOVAL_LINEAGE_ARMS: readonly RemovalLineageArm[] = [
     binary: 'native_binary',
     test: 'zfs_removal_refusal_guest::zfs_removal_refusal_guest',
     lines: [
-      'REMOVAL-ARMS promoted=refused',
-      'REMOVAL-ARMS inherited-tuple=measured',
+      'REMOVAL-ARMS unmounted-clone=refused force=none clone=stands plan=nothing',
+      'REMOVAL-ARMS promoted=refused force=one refusal=the-clone-cannot-be-proved inherited-tuple=measured',
       'REMOVAL-ARMS reverse-promotion=restored-lineage',
-      'REMOVAL-ARMS bookmark-stale=refused',
+      'REMOVAL-ARMS bookmark-stale=refused force=one refusal=bookmarks-refused',
       'REMOVAL-ARMS whole-removal=done clone=gone snapshots=gone records=gone unmount=the-handler',
       'REMOVAL-ARMS done',
     ],

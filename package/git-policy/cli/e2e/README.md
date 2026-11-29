@@ -2233,6 +2233,65 @@ and the entry refuses the plan that stands before it reads a bookmark.
 No round of this batch owns that arm,
 so this part records it and leaves it as it is.
 
+### The refusal arm's scenes, each at the refusal it names, 2026-11-29T06:25:20-05:00
+
+Issue 6709:
+the arm `zfs_removal_refusal_guest` was red in the guest above at its second scene,
+because `b5fda7dced` made an unforced removal of a clone unmounted from its slot refuse before the removal's proof,
+and every scene that meant to reach a proof's refusal asked for one.
+This is one guest,
+prepared by the recipe,
+and a fresh build of `71bd37cadedc2bdaf22d4b7cd496baf958dbfb99`.
+The round's own report holds the three planted builds that showed each changed scene red.
+Only the owner declares it complete:
+what follows is unapproved and non-final.
+
+The guest was a `b3-8-flex` OVHcloud instance.
+Its create's own line printed the flavor word and the image name and nothing of the counts:
+
+```text
+[info] [2026-11-29T11:04:15.360Z] [mvm] [ovhCreate] creating <the machine's name> (flavor b3-8-flex, image Ubuntu 24.04) in <the project's region>
+```
+
+What the guest answered when this round read it before the preparation:
+`PRETTY_NAME="Ubuntu 24.04.4 LTS"`,
+kernel `6.8.0-136-generic`,
+`nproc` 2,
+7,937,932 kB of memory and 48G of disk on `/`.
+The preparation built OpenZFS `2.4.4-1` in it and the module loaded:
+`zfs version` answered `zfs-2.4.4-1` and `zfs-kmod-2.4.4-1`,
+and `/sys/module/zfs/version` answered `2.4.4-1`.
+
+The steps' own wall times,
+each from `date --iso-8601=seconds` at that step's start and end:
+
+- the recipe's `create` ran from 2026-11-29T06:04:14-05:00 to 2026-11-29T06:05:31-05:00;
+- the recipe's `prepare` ran from 2026-11-29T06:06:27-05:00 to 2026-11-29T06:19:05-05:00;
+- `e2e:removal-lineage-proof`'s `run` ran from 2026-11-29T06:25:20-05:00 to 2026-11-29T06:57:55-05:00,
+  and the guest's own build line inside it read ``Finished `release` profile [optimized] target(s) in 30m 46s``.
+
+The arm passed and printed one marker per scene,
+each naming the refusal that scene met,
+in the order the scenes ran:
+
+```text
+REMOVAL-ARMS unmounted-clone=refused force=none clone=stands plan=nothing
+REMOVAL-ARMS promoted=refused force=one refusal=the-clone-cannot-be-proved inherited-tuple=measured guid=17279270717260175007 group=393
+REMOVAL-ARMS reverse-promotion=restored-lineage
+REMOVAL-ARMS bookmark-stale=refused force=one refusal=bookmarks-refused name=removal-refusal/step8/monochromatic-git-worktree-clone-datasets/fix-flaky-test#from-gone
+REMOVAL-ARMS whole-removal=done clone=gone snapshots=gone records=gone unmount=the-handler
+REMOVAL-ARMS done
+```
+
+Its own result line was
+`test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1397 filtered out; finished in 1.39s`,
+where 1397 is how many tests the `native_binary` target holds and not a count of arms.
+The `run` step itself ended 1:
+the library arm `the_removal_destruction_guest_arms` failed at its fifth scene in the same run
+(`the entry's proof refuses a replacement clone, and this run stopped with TheCloneCannotBeProved`),
+which is issue 6679's and not this arm's,
+so neither the arm script's marker greps nor the driver's own marker check ran.
+
 ## Guest work that runs longer than the agent's safe length
 
 A guest command of a driver's step runs in a process group of its own,
