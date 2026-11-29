@@ -1,5 +1,6 @@
 //! What:
-//! What a build from a Git source leaves, and when it counts as finished:
+//! What a build from a Git source leaves,
+//! and when it counts as finished:
 //! the build is made in a hidden directory beside the version's name,
 //! the completion marker is written there last,
 //! and the finished build is then given the version's name in one rename.
@@ -92,7 +93,8 @@ pub fn the_bins_the_plan_declares_that_are_missing(
 /// Why:
 /// A directory alone proves nothing,
 /// and neither does a marker alone:
-/// the marker is written last, so both are the install's own record that the build ended.
+/// the marker is written last,
+/// so both are the install's own record that the build ended.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -113,7 +115,9 @@ pub fn the_build_is_finished(
 /// Why:
 /// Nothing of such a build is exposed,
 /// so the install did not happen and the plan is what has to change:
-/// the message names the directory, the programs the plan asks for, and that remedy.
+/// the message names the directory,
+/// the programs the plan asks for,
+/// and that remedy.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

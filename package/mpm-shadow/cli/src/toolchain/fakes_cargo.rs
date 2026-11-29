@@ -62,7 +62,8 @@ pub(crate) fn fake_binstall(bins: &'static [&'static str]) -> Box<dyn Fn(&RunReq
 /// the crate's executables below `<root>/bin` and cargo's own record beside them.
 /// Why:
 /// A build from a Git source is read back by the marker the install writes and by the executables the plan declares,
-/// so a control has to make the same files a real `cargo install --root` makes; nothing reads the record's source text,
+/// so a control has to make the same files a real `cargo install --root` makes;
+/// nothing reads the record's source text,
 /// which stands for cargo's own `git+<url>?rev=<revision>#<commit>` in cargo's `.crates.toml`.
 pub(crate) fn fake_git_build(bins: &'static [&'static str]) -> Box<dyn Fn(&RunRequest)> {
     return Box::new(move |request: &RunRequest| {

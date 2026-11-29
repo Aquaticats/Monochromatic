@@ -174,7 +174,8 @@ pub fn install_cargo_binstall(
 /// The build is made in a hidden directory beside the version's name and given that name only when it has finished,
 /// because `cargo install --root` creates the directory it is given before it fetches anything,
 /// so a refused fetch would otherwise leave an empty directory every later run reads as an installed tool
-/// (`cargo_git`, issue 6682).
+/// (`cargo_git`,
+/// issue 6682).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

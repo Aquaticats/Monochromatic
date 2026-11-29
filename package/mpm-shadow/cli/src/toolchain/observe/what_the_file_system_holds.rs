@@ -12,7 +12,8 @@
 //! and the executables in the route's `bin` directory are the whole record.
 //! A directory cargo never recorded is an unfinished install and counts as absent,
 //! and so is a directory a `cargo install --git` left before its build finished
-//! (`cargo_git`: the marker and the executables the plan declares are what a finished build leaves).
+//! (`cargo_git`:
+//! the marker and the executables the plan declares are what a finished build leaves).
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -68,7 +69,8 @@ pub(super) fn observe_cargo_binstall(
 /// The unpacking of the command-line tools finishes before `android sdk install` runs the packages,
 /// so a directory named for the version proves that the tools were unpacked and not that the packages are there:
 /// a package step that failed left no `adb` and nothing that reads the directory would say so.
-/// The declared programs are what the exposure folder links, so they are what an install has to hold,
+/// The declared programs are what the exposure folder links,
+/// so they are what an install has to hold,
 /// and the search is the same one the farm makes.
 ///
 /// In TS you'd write (pseudocode):

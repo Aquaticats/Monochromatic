@@ -6,21 +6,38 @@
 //! The issue was found on the route that builds from a Git source,
 //! and the same question has to be asked of every other route with a control,
 //! because each route leaves its own record and only that record decides.
-//! The record each route leaves, and what this file shows of it:
+//! The record each route leaves,
+//! and what this file shows of it:
 //!
-//! - `cargo-binstall`: cargo's own `.crates.toml` in the crate's version directory, so a directory
+//! - `cargo-binstall`:
+//! cargo's own `.crates.toml` in the crate's version directory,
+//! so a directory
 //!   without that record is absent (`a_registry_crate_...`).
-//! - `cargo-git`: the completion marker and the executables the plan declares, in the version directory
-//!   (`cargo_git_tests`, and `a_git_build_...` here).
-//! - `archive`: the version directory, which the unpacking only reaches by a rename after it finished
+//! - `cargo-git`:
+//! the completion marker and the executables the plan declares,
+//! in the version directory
+//!   (`cargo_git_tests`,
+//! and `a_git_build_...` here).
+//! - `archive`:
+//! the version directory,
+//! which the unpacking only reaches by a rename after it finished
 //!   (`an_archive_...`).
-//! - `mpm-pnpm` and `mpm-uvx`: the manager's own listing, which the install reads back
-//!   (`an_npm_tool_...`, `a_pipx_tool_...`).
-//! - `go-install`: the executables a Go install writes into the `GOBIN` it is given (`a_go_tool_...`).
-//! - `bin-sourced`: `bin list`, which names the programs it installed (`a_bin_sourced_tool_...`).
-//! - `rustup-toolchain`: `rustup which`, which resolves the row's channel or answers nothing
+//! - `mpm-pnpm` and `mpm-uvx`:
+//! the manager's own listing,
+//! which the install reads back
+//!   (`an_npm_tool_...`,
+//! `a_pipx_tool_...`).
+//! - `go-install`:
+//! the executables a Go install writes into the `GOBIN` it is given (`a_go_tool_...`).
+//! - `bin-sourced`:
+//! `bin list`,
+//! which names the programs it installed (`a_bin_sourced_tool_...`).
+//! - `rustup-toolchain`:
+//! `rustup which`,
+//! which resolves the row's channel or answers nothing
 //!   (`a_rust_toolchain_...`).
-//! - `android-sdk`: the command-line tools' directory and every program the plan declares
+//! - `android-sdk`:
+//! the command-line tools' directory and every program the plan declares
 //!   (`an_android_sdk_...`).
 //!
 //! Every control runs against the recording fake runner and a disposable scope,

@@ -5,7 +5,9 @@
 //! Why:
 //! The marker is what tells a finished copy from a truncated unpacking
 //! (`archive_staging` says why that matters),
-//! and, for an archive, the fact that lets a later install publish that copy instead of downloading the archive again.
+//! and,
+//! for an archive,
+//! the fact that lets a later install publish that copy instead of downloading the archive again.
 //! A marker this build writes for an archive records the tool,
 //! the version and the archive's SHA-256;
 //! one it writes for a build from a Git source records the tool and the version and no digest,
@@ -99,7 +101,8 @@ pub(crate) enum CompleteMarker {
         /// The SHA-256 the download matched before the copy was unpacked.
         archive_sha256: String,
     },
-    /// A build from a Git source wrote it, or an earlier build did,
+    /// A build from a Git source wrote it,
+    /// or an earlier build did,
     /// naming only the tool and version.
     Unvouched {
         /// The tool the copy was unpacked for.

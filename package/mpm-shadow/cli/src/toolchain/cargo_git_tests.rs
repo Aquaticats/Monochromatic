@@ -66,7 +66,8 @@ fn a_build_that_finishes() -> Box<dyn Fn(&RunRequest)> {
     return fake_git_build(&["fd"]);
 }
 
-/// Every request the runner recorded for the build, as its program and arguments.
+/// Every request the runner recorded for the build,
+/// as its program and arguments.
 fn build_lines(runner: &FakeRunner) -> Vec<String> {
     return runner
         .lines()

@@ -120,8 +120,9 @@ impl Fixture {
     /// What:
     /// Runs the binary with `programs` first on `PATH` and `environment` beside the two variables every run carries.
     /// Why:
-    /// A case whose subject is a program the toolchain starts (a `cargo` build, for one) needs a stand-in for it
-    /// on `PATH`, and the stand-in needs somewhere to record what it was asked and a flag that changes its answer.
+    /// A case whose subject is a program the toolchain starts (a `cargo` build,
+    /// for one) needs a stand-in for it on `PATH`,
+    /// and the stand-in needs somewhere to record what it was asked and a flag that changes its answer.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -1080,7 +1081,8 @@ fn a_global_install_refuses_to_add_a_tool_offline_and_leaves_the_machine_files_a
 //region A build from a Git source (issue 6682)
 
 /// The plan of the case:
-/// one tool, built from a Git source at a pinned revision.
+/// one tool,
+/// built from a Git source at a pinned revision.
 const GIT_PLAN: &str = r#"{
   // One tool, built from a Git source: the case of issue 6682.
   "schemaVersion": 1,
@@ -1094,12 +1096,14 @@ const GIT_PLAN: &str = r#"{
 
 /// What:
 /// A stand-in for `cargo`:
-/// it records every call, refuses the build until `CASE_BUILD_WORKS` exists,
+/// it records every call,
+/// refuses the build until `CASE_BUILD_WORKS` exists,
 /// and then writes what a finished `cargo install --root` writes.
 /// Why:
 /// The case has to show the issue's sequence without a real repository or a real build,
 /// and the refusal is the one a `git fetch` that a policy blocks prints.
-/// The stand-in says so where it is defined: the failure text is the shape issue 6682 quotes for its own run,
+/// The stand-in says so where it is defined:
+/// the failure text is the shape issue 6682 quotes for its own run,
 /// not a capture of a program this test starts.
 const STANDIN_CARGO: &str = "#!/bin/sh
 set -u
@@ -1123,10 +1127,13 @@ exit 0
 ";
 
 /// What:
-/// Writes `content` as a program at `path`, with its execute bits set.
+/// Writes `content` as a program at `path`,
+/// with its execute bits set.
 /// Why:
-/// A script is started through its interpreter, so writing it with `fs::write` and then starting it has no window in
-/// which the kernel refuses it as busy, which is the rule `fixture_programs` keeps for compiled programs.
+/// A script is started through its interpreter,
+/// so writing it with `fs::write` and then starting it has no window in
+/// which the kernel refuses it as busy,
+/// which is the rule `fixture_programs` keeps for compiled programs.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -1152,7 +1159,8 @@ fn write_script(
 }
 
 /// What:
-/// Every line the stand-in `cargo` recorded, in order.
+/// Every line the stand-in `cargo` recorded,
+/// in order.
 /// Why:
 /// The case's point is which builds were started:
 /// the second install has to start the one the first one did not finish.
