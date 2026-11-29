@@ -60,6 +60,8 @@ pub use self::manager_homes::{
     cargo_home_dir,
     manager_native_bin_dirs,
     physical_pnpm_home,
+    pnpm_home_dir,
+    uv_tool_bin_dir,
 };
 /// Re-exports the host's platform id,
 /// its OS family and the OS filter's verdict.

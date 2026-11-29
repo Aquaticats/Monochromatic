@@ -106,6 +106,10 @@ pub mod cargo_installs;
 /// uv and go.
 pub mod install_managers;
 
+/// What this tool installed for a row through a manager,
+/// and the retirement of it when the row leaves.
+pub mod manager_installs;
+
 /// The Rust toolchain and Android SDK routes.
 pub mod install_rust_android;
 
@@ -372,6 +376,11 @@ mod cargo_git_tests;
 /// and that a failed install of the route does not read as one.
 #[cfg(test)]
 mod the_routes_a_failed_install_cannot_read_as_installed_tests;
+
+/// The unit tests of the record of manager installs,
+/// its retirement and the programs no record names.
+#[cfg(test)]
+mod manager_installs_tests;
 
 /// The unit tests of the Rust component and target reconciler.
 #[cfg(test)]
