@@ -16,6 +16,7 @@ use super::{
     CleanupOutcome,
     CleanupRequest,
     clean_up_staging_folder,
+    make_staging_folder,
 };
 use crate::fs_mount_options::MountFacts;
 use crate::staged_folder_identity::StagedFolderIdentity;
@@ -218,7 +219,8 @@ fn a_folder_without_a_claim_is_kept() {
 #[test]
 fn a_folder_whose_owner_lives_is_kept() {
     let fixture = fixture("cleanup-owner-live");
-    // The test process owns the claim, so its token names a live owner.
+    // The test process owns the claim,
+    // so its token names a live owner.
     let owner =
         crate::worktree_copy_owner::current_copy_owner().expect("this process's owner token");
     let no_mounts = || return Vec::new();
@@ -231,4 +233,50 @@ fn a_folder_whose_owner_lives_is_kept() {
         "{outcome:?}"
     );
     assert!(fixture.folder.exists());
+}
+
+/// What:
+///  A folder that stands for the same clone is no second folder and no refusal.
+/// Why:
+///  The removal makes the folder before it asks the handler to bind it,
+///  and an interrupted removal of the same clone leaves the folder standing,
+///  so a run that meets its own folder goes on with it rather than refusing
+///  (issue 6669's second cause,
+/// and the state issue 6673's arm makes).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(makeStagingFolder(cache, guid)).toBe(false);
+/// ```
+#[test]
+fn a_folder_that_stands_is_no_second_folder() {
+    let fixture = fixture("make-folder-stands");
+    let made: bool =
+        make_staging_folder(&fixture.cache, guid()).expect("the standing folder is the state owed");
+    assert!(!made, "the folder stood, so this step made none");
+    assert!(fixture.folder.exists(), "the folder is still there");
+}
+
+/// What:
+///  A link at the folder's name is refused rather than read as the folder.
+/// Why:
+///  The answer that keeps a standing folder is about a directory,
+///  and a link at the name is the one entry this route must never take for its
+///  own folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(() => makeStagingFolder(cache, guid)).toThrow();
+/// ```
+#[test]
+fn a_link_at_the_folders_name_is_refused() {
+    let fixture = fixture("make-folder-link");
+    std::fs::remove_dir(fixture.folder.as_path()).expect("the fixture folder is removed");
+    std::os::unix::fs::symlink(fixture.cache_path.as_path(), fixture.folder.as_path())
+        .expect("the link is made at the folder's name");
+    let refused: Result<bool, String> = make_staging_folder(&fixture.cache, guid());
+    assert!(
+        refused.is_err(),
+        "a link is not the folder this route made: {refused:?}"
+    );
 }
