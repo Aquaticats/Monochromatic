@@ -2838,6 +2838,26 @@ and the tasks the kernel lists in that unit's control group are the processes th
 A line whose last component names no unit refuses,
 naming the component it read and the `systemd-run --user --scope` that gives a removal a unit of its own.
 The read and its refusal are built and no command asks them yet.
+
+The child the act runs in is built and no command starts it yet either
+(`src/native/worktree_clone_forced_removal/the_detached_child.rs`):
+after the destruction plan is written,
+the removal forks,
+and the child starts a session of its own,
+changes to a directory outside the clone,
+ignores `SIGHUP`,
+records itself as the requester,
+rereads the plan it was handed and makes the act,
+while the parent returns.
+The session the command was started in and every ancestor of it travel with the request,
+each by process number and start time,
+so the number the kernel gave one of them once is never taken for it again.
+A person reads what the act came to in the receipt the child files and in the plan,
+not on a terminal that may have gone;
+a failure in that child is read where those files are,
+and no command reads them back for the person yet.
+The preflight's refusal for a holder that is the command's own session or an ancestor is a route for
+that child's read and stays a refusal for the command's.
 Every ending is gated by the evidence the probe rounds recorded,
 so a kind of holder the evidence does not show is identified and named as owed,
 never ended.

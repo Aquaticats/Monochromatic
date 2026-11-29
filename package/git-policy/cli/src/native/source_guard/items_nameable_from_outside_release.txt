@@ -40,6 +40,12 @@
 #       below take their lines. No release code changed with them, so nothing here was published that a build of
 #       0.6.1-alpha.51 did not already publish.
 #
+# What changed on 2026-11-29, in the forced act's round 7: two names joined the list and none left it, because the
+#       preflight now says whether the read is the detached child's own (`PreflightReads::detached`) and hands the
+#       holder that answer makes the act's (`ForcedPlan::protected_holder`). Neither is narrowed to `pub(crate)`,
+#       because both are public fields of published types that the act's own caller reads, and the caller is the
+#       round that wires the act rather than a caller outside this crate that exists today.
+#
 # What changed on 2026-11-28, in the round for the alpha.52 read's L2: one name left this list and none joined
 #       it. The dirty refusal of the linked-worktree policy takes the two places it judged, so it takes one
 #       destructured reading and is built by the checks that read them; nothing outside this crate called it, and
@@ -10096,12 +10102,14 @@ worktree_clone_forced_removal::holder_endings struct KindEvidence
 worktree_clone_forced_removal::holder_endings struct MissingKind
 worktree_clone_forced_removal::holder_preflight enum ForcedRefusal
 worktree_clone_forced_removal::holder_preflight enum Route
+worktree_clone_forced_removal::holder_preflight field ForcedPlan::protected_holder
 worktree_clone_forced_removal::holder_preflight field ForcedPlan::receivers
 worktree_clone_forced_removal::holder_preflight field ForcedPlan::route
 worktree_clone_forced_removal::holder_preflight field PreflightReads::acting
 worktree_clone_forced_removal::holder_preflight field PreflightReads::blind
 worktree_clone_forced_removal::holder_preflight field PreflightReads::copy
 worktree_clone_forced_removal::holder_preflight field PreflightReads::dataset
+worktree_clone_forced_removal::holder_preflight field PreflightReads::detached
 worktree_clone_forced_removal::holder_preflight field PreflightReads::handle_proved
 worktree_clone_forced_removal::holder_preflight field PreflightReads::handled
 worktree_clone_forced_removal::holder_preflight field PreflightReads::locked

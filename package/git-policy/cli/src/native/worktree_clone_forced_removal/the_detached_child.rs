@@ -593,7 +593,11 @@ where
     // SAFETY: `setsid` takes no argument and touches no memory of this process.
     let session: libc::pid_t = unsafe { libc::setsid() };
     if session < 0 {
-        says_what_stopped_it(report, "setsid", std::io::Error::last_os_error().raw_os_error());
+        says_what_stopped_it(
+            report,
+            "setsid",
+            std::io::Error::last_os_error().raw_os_error(),
+        );
         end_now(1);
     }
     let outside: std::ffi::CString =
@@ -606,7 +610,11 @@ where
         };
     // SAFETY: the bytes are this call's own NUL-terminated copy of the directory's name.
     if unsafe { libc::chdir(outside.as_ptr()) } != 0 {
-        says_what_stopped_it(report, "chdir", std::io::Error::last_os_error().raw_os_error());
+        says_what_stopped_it(
+            report,
+            "chdir",
+            std::io::Error::last_os_error().raw_os_error(),
+        );
         end_now(1);
     }
     // SAFETY: `signal` takes a signal number and a disposition and touches no memory of ours.
@@ -615,7 +623,11 @@ where
     close(report);
     let answer: TheActsAnswer = makes_the_act(handed, reread, act);
     let _filed: Result<(), FilingRefusal> = file_the_receipt(handed.receipts, &answer);
-    end_now(if answer.outcome == ReceiptOutcome::Done { 0 } else { 1 });
+    end_now(if answer.outcome == ReceiptOutcome::Done {
+        0
+    } else {
+        1
+    });
 }
 
 /// What:
@@ -724,8 +736,8 @@ where
         requester,
         plan,
     });
-    if let Some(writing) = writing {
-        let _finished = writing.finish();
+    if let Some(still_running) = writing {
+        let _finished = still_running.finish();
     }
     return answer;
 }
@@ -753,7 +765,11 @@ fn writes_the_session_it_started(report: RawFd) {
     let filled: *mut libc::c_char =
         unsafe { libc::getcwd(here.as_mut_ptr().cast::<libc::c_char>(), here.len()) };
     if filled.is_null() {
-        says_what_stopped_it(report, "getcwd", std::io::Error::last_os_error().raw_os_error());
+        says_what_stopped_it(
+            report,
+            "getcwd",
+            std::io::Error::last_os_error().raw_os_error(),
+        );
         end_now(1);
     }
     // SAFETY: a non-null answer is this call's own buffer, which the kernel ended with a NUL byte.
@@ -791,7 +807,7 @@ fn says_what_stopped_it(
     errno: Option<i32>,
 ) {
     let number: String = match errno {
-        Some(errno) => errno.to_string(),
+        Some(answered) => answered.to_string(),
         None => String::from("none"),
     };
     let line: String = format!("{THE_FAILED_LINE} {step} {number}\n");
@@ -843,13 +859,8 @@ fn read_one_line(read_end: RawFd) -> Vec<u8> {
             break;
         }
         // SAFETY: the buffer is this call's own one byte and the descriptor is the parent's read end.
-        let taken: libc::ssize_t = unsafe {
-            libc::read(
-                read_end,
-                one.as_mut_ptr().cast::<libc::c_void>(),
-                one.len(),
-            )
-        };
+        let taken: libc::ssize_t =
+            unsafe { libc::read(read_end, one.as_mut_ptr().cast::<libc::c_void>(), one.len()) };
         if taken <= 0 {
             break;
         }
@@ -894,31 +905,33 @@ fn read_the_session_line(
         return Err(ChildRefusal {
             calling: "read",
             errno: None,
-            said: format!("the child wrote no line beginning `{THE_SESSION_LINE} `, so nothing says which session it started"),
+            said: format!(
+                "the child wrote no line beginning `{THE_SESSION_LINE} `, so nothing says which session it started"
+            ),
         });
     };
-    let Some((leader, rest)) = rest.split_once(" group ") else {
+    let Some((leader_field, after_group)) = rest.split_once(" group ") else {
         return Err(ChildRefusal {
             calling: "read",
             errno: None,
             said: String::from("the child's line names no group"),
         });
     };
-    let Some((group, directory)) = rest.split_once(" cwd ") else {
+    let Some((group_field, directory)) = after_group.split_once(" cwd ") else {
         return Err(ChildRefusal {
             calling: "read",
             errno: None,
             said: String::from("the child's line names no directory"),
         });
     };
-    let Ok(leader) = leader.parse::<i32>() else {
+    let Ok(session) = leader_field.parse::<i32>() else {
         return Err(ChildRefusal {
             calling: "read",
             errno: None,
             said: String::from("the session the child's line names is not a number"),
         });
     };
-    let Ok(group) = group.parse::<i32>() else {
+    let Ok(group) = group_field.parse::<i32>() else {
         return Err(ChildRefusal {
             calling: "read",
             errno: None,
@@ -927,7 +940,7 @@ fn read_the_session_line(
     };
     return Ok(TheDetachedChild {
         number,
-        session: leader,
+        session,
         group,
         directory: PathBuf::from(directory),
     });

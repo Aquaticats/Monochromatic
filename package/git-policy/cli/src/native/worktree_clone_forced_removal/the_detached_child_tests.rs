@@ -35,13 +35,14 @@ use super::{
     ThePlanToReread,
     detach,
 };
+use crate::testing::test_support::fixture;
 use crate::testing::the_destruction_plan_a_control_plants::{
     ACloneAPlanNames,
     APlanAControlPlants,
     a_guid,
     plant,
 };
-use crate::testing::test_support::fixture;
+use crate::worktree_clone_forced_removal::ProgressFile;
 use crate::worktree_clone_forced_removal::caller_chain_walk::CallerChain;
 use crate::worktree_clone_forced_removal::caller_property::{
     CallerIdentity,
@@ -56,7 +57,6 @@ use crate::worktree_clone_forced_removal::process_session_record::{
     read_process_record,
 };
 use crate::worktree_clone_forced_removal::the_progress_file_reads::ProgressReading;
-use crate::worktree_clone_forced_removal::ProgressFile;
 use crate::worktree_clone_mount_protocol::clone_mount_receipt::ReceiptOutcome;
 use crate::worktree_clone_mount_protocol::clone_mount_receipts_folder::ReceiptsFolder;
 use crate::worktree_clone_mount_protocol::dataset_guid::DatasetGuid;
@@ -352,7 +352,10 @@ impl AProcessTable {
     }
 
     /// The reader the walk and the recording take.
-    fn read(&self, pid: i32) -> ReadOutcome {
+    fn read(
+        &self,
+        pid: i32,
+    ) -> ReadOutcome {
         return read_process_record(self.root.as_path(), pid);
     }
 }
@@ -381,7 +384,7 @@ fn close(descriptor: RawFd) {
 /// Write one byte and close the end,
 /// which is how a control lets a reading child go on.
 fn let_the_child_go(write_end: RawFd) {
-    let go: [u8; 1] = [b'x'];
+    let go: [u8; 1] = *b"x";
     // SAFETY: the byte is this control's own and the descriptor is the pipe's write end it holds.
     let _written: libc::ssize_t =
         unsafe { libc::write(write_end, go.as_ptr().cast::<libc::c_void>(), 1) };
@@ -393,13 +396,8 @@ fn let_the_child_go(write_end: RawFd) {
 fn waits_on_the_control(read_end: RawFd) -> bool {
     let mut one: [u8; 1] = [0; 1];
     // SAFETY: the byte is this control's own and the descriptor is the pipe's read end the child inherited.
-    let taken: libc::ssize_t = unsafe {
-        libc::read(
-            read_end,
-            one.as_mut_ptr().cast::<libc::c_void>(),
-            1,
-        )
-    };
+    let taken: libc::ssize_t =
+        unsafe { libc::read(read_end, one.as_mut_ptr().cast::<libc::c_void>(), 1) };
     return taken == 1;
 }
 
@@ -480,7 +478,10 @@ fn the_child_starts_a_session_and_a_group_of_its_own_and_leaves_the_clones_direc
     let handed: TheHandedRequest<'_> = request.handed();
     let child: TheDetachedChild = detach(
         &handed,
-        |_plan: &ThePlanToReread<'_>| Ok(String::from("a plan")),
+        |_plan: &ThePlanToReread<'_>| {
+            let read: Result<String, String> = Ok(String::from("a plan"));
+            return read;
+        },
         |_request| {
             std::fs::write(marker.as_path(), b"ran").expect("the act's own marker");
             return a_done_answer();
@@ -519,9 +520,12 @@ fn the_child_records_itself_as_the_requester_and_the_command_as_its_parent() {
     let command: CallerIdentity = request.command.clone();
     let child: TheDetachedChild = detach(
         &handed,
-        |_plan: &ThePlanToReread<'_>| Ok(String::from("a plan")),
-        |request| {
-            let requester: &CallerIdentity = &request.requester;
+        |_plan: &ThePlanToReread<'_>| {
+            let read: Result<String, String> = Ok(String::from("a plan"));
+            return read;
+        },
+        |held| {
+            let requester: &CallerIdentity = &held.requester;
             std::fs::write(
                 recorded.as_path(),
                 format!(
@@ -588,7 +592,10 @@ fn a_hang_up_sent_to_the_child_does_not_stop_the_act() {
     let handed: TheHandedRequest<'_> = request.handed();
     let child: TheDetachedChild = detach(
         &handed,
-        |_plan: &ThePlanToReread<'_>| Ok(String::from("a plan")),
+        |_plan: &ThePlanToReread<'_>| {
+            let read: Result<String, String> = Ok(String::from("a plan"));
+            return read;
+        },
         |_request| {
             // The child holds a copy of both ends, so it closes the writing one before it reads.
             close(write_end);
@@ -621,11 +628,8 @@ fn the_child_rereads_the_plan_from_the_file_it_was_handed() {
     let folder: PathBuf = fixture(name);
     let common_dir: PathBuf = folder.join("checkout");
     std::fs::create_dir_all(common_dir.as_path()).expect("the fixture's checkout folder");
-    let clone: ACloneAPlanNames = ACloneAPlanNames::a_fixture_clone(
-        common_dir.as_path(),
-        "tank/clones/topic",
-        a_guid(7),
-    );
+    let clone: ACloneAPlanNames =
+        ACloneAPlanNames::a_fixture_clone(common_dir.as_path(), "tank/clones/topic", a_guid(7));
     let planted: PathBuf = plant(&APlanAControlPlants::a_removals_first_write(clone));
     let request: AHandedRequest = AHandedRequest {
         ancestry: RecordedAncestry {
@@ -662,8 +666,8 @@ fn the_child_rereads_the_plan_from_the_file_it_was_handed() {
                     return standing.ok_or_else(|| return String::from("no plan stands"));
                 });
         },
-        |request| {
-            let plan: &DestructionPlan = &request.plan;
+        |held| {
+            let plan: &DestructionPlan = &held.plan;
             std::fs::write(
                 said.as_path(),
                 format!("{} {}", plan.facts.run.as_str(), plan.facts.clone_dataset),
@@ -739,7 +743,10 @@ fn the_act_the_child_makes_files_the_receipt_a_person_reads_after_the_shell_is_g
     let handed: TheHandedRequest<'_> = request.handed();
     let child: TheDetachedChild = detach(
         &handed,
-        |_plan: &ThePlanToReread<'_>| Ok(String::from("a plan")),
+        |_plan: &ThePlanToReread<'_>| {
+            let read: Result<String, String> = Ok(String::from("a plan"));
+            return read;
+        },
         |_request| return a_done_answer(),
     )
     .expect("the child says which session it started");
@@ -748,12 +755,20 @@ fn the_act_the_child_makes_files_the_receipt_a_person_reads_after_the_shell_is_g
     assert_eq!(status, 0, "the child ended as one that finished");
     let listing: Vec<String> = std::fs::read_dir(request.folder.as_path())
         .expect("the fixture folder")
-        .map(|entry| return entry.expect("an entry").file_name().to_string_lossy().to_string())
+        .map(|entry| {
+            return entry
+                .expect("an entry")
+                .file_name()
+                .to_string_lossy()
+                .to_string();
+        })
         .collect();
     let receipt = request
         .receipts
         .read(a_dataset())
-        .unwrap_or_else(|refusal| panic!("the receipts folder refused: {refusal:?}; the folder holds {listing:?}"))
+        .unwrap_or_else(|refusal| {
+            panic!("the receipts folder refused: {refusal:?}; the folder holds {listing:?}")
+        })
         .unwrap_or_else(|| panic!("the child filed no answer; the folder holds {listing:?}"));
     assert!(
         receipt.outcome == ReceiptOutcome::Done,
@@ -774,8 +789,11 @@ fn the_child_publishes_the_acts_first_stage_before_it_acts() {
     let handed: TheHandedRequest<'_> = request.handed();
     let child: TheDetachedChild = detach(
         &handed,
-        |_plan: &ThePlanToReread<'_>| Ok(String::from("a plan")),
-        |request| {
+        |_plan: &ThePlanToReread<'_>| {
+            let read: Result<String, String> = Ok(String::from("a plan"));
+            return read;
+        },
+        |held| {
             // What: the file's own reader, asked inside the act, is what a person sees at that instant.
             // Why:  the stage is published before the act reads anything, so an act that found no file would be a
             //  file written after the act began.
@@ -784,9 +802,9 @@ fn the_child_publishes_the_acts_first_stage_before_it_acts() {
             // ```ts
             // const reading = request.handed.progress.read();
             // ```
-            let reading: Result<ProgressReading, _> = request.handed.progress.read();
+            let reading: Result<ProgressReading, _> = held.handed.progress.read();
             let said: String = match reading {
-                Ok(reading) => reading.stage.word().to_string(),
+                Ok(published) => published.stage.word().to_string(),
                 Err(refusal) => format!("refused: {refusal}"),
             };
             std::fs::write(stage_the_act_saw.as_path(), said).expect("the stage the act saw");
@@ -903,11 +921,10 @@ fn a_session_leader_the_kernel_gave_another_process_refuses_the_detach() {
     let table: AProcessTable = AProcessTable::under("detached-child-other-leader");
     table.holding(700, 1, 700, 700, 100);
     table.holding(701, 1, 701, 701, 110);
-    let chain: CallerChain = CallerChain {
+    let mut chain: CallerChain = CallerChain {
         caller: the_record_of(table.root.as_path(), 701),
         ancestors: Vec::new(),
     };
-    let mut chain: CallerChain = chain;
     chain.caller.session = 700;
     let refused = RecordedAncestry::of_the_caller(&chain, |_pid| {
         let mut another = table.read(701);
@@ -968,12 +985,9 @@ fn the_identity_a_command_reads_of_itself_names_the_process_that_reads_it() {
     let table: AProcessTable = AProcessTable::under("detached-child-own-identity");
     table.holding(4242, 4241, 4242, 4242, 900);
     table.holding(4241, 1, 4241, 4241, 899);
-    let identity: CallerIdentity = the_requester_of_this_process(
-        a_nonce(),
-        table.root.as_path(),
-        4242,
-    )
-    .expect("the fixture's own records answer");
+    let identity: CallerIdentity =
+        the_requester_of_this_process(a_nonce(), table.root.as_path(), 4242)
+            .expect("the fixture's own records answer");
     assert_eq!(
         identity.pid, 4242,
         "the identity names the process that read it"
@@ -1015,10 +1029,7 @@ fn the_identity_a_command_reads_of_itself_names_the_process_that_reads_it() {
 
 #[test]
 fn the_session_line_a_child_writes_is_bounded_and_read_back_field_by_field() {
-    let line: String = format!(
-        "{} 4242 group 4242 cwd /",
-        super::THE_SESSION_LINE
-    );
+    let line: String = format!("{} 4242 group 4242 cwd /", super::THE_SESSION_LINE);
     assert!(
         line.len() < MAXIMUM_SESSION_LINE_BYTES,
         "the line this build writes is inside the bound the parent reads under"

@@ -6630,6 +6630,55 @@ and nothing ended and nothing destroyed.
 The endings themselves are the rounds still owed,
 and the guest arms are what shows the act against a real pool.
 
+Two facts of the act are built and no release call reaches either of them yet.
+
+The first is the child the act runs in
+(`src/native/worktree_clone_forced_removal/the_detached_child.rs`),
+which the project's fifth answer of 2026-11-28 chose
+(`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
+"The removal detaches itself before it ends its own session"):
+after the destruction plan is written the removal forks,
+and the child starts a session of its own,
+changes to a directory outside the clone,
+ignores `SIGHUP`,
+records itself as the requester,
+rereads the plan it was handed,
+and makes the act,
+while the parent returns.
+What travels with the request is the session the command was started in and every ancestor of it,
+each by process number and start time,
+so a number the kernel gave another process after that process ended is never taken for one of them.
+A session leader that has gone,
+or whose number now belongs to a process of another session,
+refuses the detach instead of travelling as a number to signal later.
+The child's traces are the receipt it files and the progress file it publishes,
+because the terminal it was started from may be gone,
+and a step that stops it before it can answer says so through the pipe its parent still reads.
+Nothing calls it:
+the plan it rereads is written by the removal's order,
+and no round of the design's list calls the act from there,
+so the fork belongs after that write and before the first act,
+and the round that wires the act takes it there.
+The module's declaration carries that reason as its `dead_code` excuse.
+
+A removal whose requester sits inside what the act would end stops twice in this release.
+The command's own preflight read is not made by anything,
+and where it were made it refuses a holder that is the command's session or an ancestor with
+`caller-protected-holds`
+(`src/native/worktree_clone_forced_removal/holder_preflight.rs`).
+The read the detached child makes hands the same holder to the act,
+and passes no other refusal of that list:
+a blind read,
+a namespace the act cannot enter,
+a locked holder that is no unit of this account's own,
+a parent that is not the checkout's,
+a structure the design refuses, and a holder the endability read proved cannot be ended all still
+refuse.
+What a person's two-force command reaches is therefore the arm's sentence and nothing else:
+nothing of this release starts a child,
+detaches one,
+or ends a holder.
+
 #### The settling command
 
 Design:

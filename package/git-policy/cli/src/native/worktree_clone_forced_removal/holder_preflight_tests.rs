@@ -350,8 +350,24 @@ fn detaching_passes_no_other_refusal() {
     let structural: [(String, &'static str); 1] =
         [(String::from("mnt:u"), "a mount under the copy")];
     let unendable: [(i32, String); 1] = [(4242, String::from("a kernel thread"))];
-    let cases: [(&str, &[String], &[(String, String)], &[String], &[(String, &'static str)], &[(i32, String)], RefusalWord); 6] = [
-        ("a blind read", &blind, &[], &[], &[], &[], RefusalWord::HolderBlind),
+    let cases: [(
+        &str,
+        &[String],
+        &[(String, String)],
+        &[String],
+        &[(String, &'static str)],
+        &[(i32, String)],
+        RefusalWord,
+    ); 6] = [
+        (
+            "a blind read",
+            &blind,
+            &[],
+            &[],
+            &[],
+            &[],
+            RefusalWord::HolderBlind,
+        ),
         (
             "a namespace the act cannot enter",
             &[],
@@ -398,20 +414,22 @@ fn detaching_passes_no_other_refusal() {
             RefusalWord::HolderUnendable,
         ),
     ];
-    for (what, blind, locked, unenterable, structural, unendable, word) in cases {
+    for (what, a_blind_read, a_locked_holder, not_enterable, a_structure, unendable_here, word) in
+        cases
+    {
         let fixture: Fixture = Fixture::new();
         let mut reads: PreflightReads<'_> = fixture.reads();
         reads.detached = true;
-        reads.blind = blind;
-        reads.locked = locked;
-        reads.unenterable = unenterable;
+        reads.blind = a_blind_read;
+        reads.locked = a_locked_holder;
+        reads.unenterable = not_enterable;
         reads.parents_not_the_checkout = if what == "a parent that is not the checkout's" {
             &elsewhere
         } else {
             &[]
         };
-        reads.structural = structural;
-        reads.unendable = unendable;
+        reads.structural = a_structure;
+        reads.unendable = unendable_here;
         let refused: ForcedRefusal = plan_the_forced_removal(&reads)
             .expect_err("the detached child's read refuses this state too");
         assert_eq!(

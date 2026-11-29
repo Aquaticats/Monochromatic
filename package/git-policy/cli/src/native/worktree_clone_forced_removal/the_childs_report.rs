@@ -16,6 +16,12 @@
 //!  (`doc/planning/cli-git-zfs-forced-removal-holders-ended-and-caller-spared-design.md`,
 //!  "The preflight").
 //!  The child that fills it is `mount_namespace_child.rs`.
+//!  `ChildRefusal` is the shorter answer two other calls speak in as well:
+//!  a namespace child that never reported,
+//!  and the detached child of `the_detached_child.rs`,
+//!  whose pipe the parent reads one line from before it returns,
+//!  and whose absent or failed line is a refusal this shape names by the call that could not be made.
+//!  The report's own three header lines and its table are the namespace child's alone.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
