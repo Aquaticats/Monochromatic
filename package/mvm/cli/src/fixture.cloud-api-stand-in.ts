@@ -377,8 +377,11 @@ globalThis.fetch = async function standInFetch(
   const method = ((request?.method) ?? 'GET').toUpperCase();
   await recordCall(`${method} ${path}`,);
 
+  // OVHcloud answers the clock endpoint with a bare Unix timestamp, which is the
+  // shape both `ovh/python-ovh` (`ovh/client.py`: `time_delta` reads the answer as a
+  // number) and `backend/ovh/api.ts` read, so the stand-in answers a number too.
   if (path === '/1.0/auth/time')
-    return json({ body: { timestamp: 1_800_000_000, }, },);
+    return json({ body: 1_800_000_000, },);
 
   if (method === 'DELETE') {
     /**

@@ -1744,6 +1744,32 @@ and the wait gives up after five minutes with an error that names the machine,
 its last status and the bill,
 and prints `mvm --backend ovh list` and `mvm --backend ovh destroy <name>`.
 
+A read of the listing that OVHcloud does not answer is not the destroy's answer:
+the wait says it at `warn` with OVHcloud's own words,
+keeps the last status it read,
+and reads again after the same three seconds,
+inside those five minutes.
+That covers 429,
+503 and 504 as OVHcloud's own client repeats them,
+408,
+every status at which the server failed to answer,
+a request that got no response,
+and an answer that is not the array of instances.
+A refusal such as a 401 or a 403 ends the destroy at once,
+with OVHcloud's own message,
+and no second read:
+a missing right never improves by waiting,
+and neither does a signature OVHcloud will not accept.
+An error from the five minutes therefore says which machine a read still listed,
+and where the last answering read put it,
+which machine no read answered for,
+and how many reads failed and with what,
+beside the bill and the two commands.
+A round whose destroy still ends 1 lists the project once with `mise run //package/mvm/cli:run -- --backend ovh list`,
+and repeats the destroy only when that listing names the machine again.
+See the troubleshooting record:
+`doc/troubleshooting/mvm-ovh-destroy-wait-fails-on-a-500-from-the-listing.md`.
+
 `list`,
 `destroy --all` and every lookup by name leave out an instance the listing
 calls `DELETED`,

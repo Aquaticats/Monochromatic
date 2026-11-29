@@ -23,6 +23,7 @@
 
 import { createHash, } from 'node:crypto';
 
+import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import { requireCredentials, } from './config.ts';
@@ -78,6 +79,153 @@ const SIGNATURE_ALGORITHM = 'sha1';
 const MILLISECONDS_PER_SECOND = 1_000;
 
 //endregion Constants
+
+//region A request that gave no readable answer
+
+/**
+ A request OVHcloud gave no readable answer to: the connection failed, the name did
+ not resolve, or the body that came back is not the JSON this command reads.
+
+ It is told apart from {@link OvhApiError} because the two say different things: a
+ status is the API's own answer about the request, where this says the request got
+ no answer it could read at all. A caller that repeats work waiting on the API's
+ state may read again after one of these, and may not after a refusal.
+
+ @example
+ ```ts
+ try { await ovhRequest({ method: 'GET', path: '/v1/cloud/project/p/instance' }); }
+ catch (error) { if (error instanceof OvhUnreadableAnswerError) console.error(error.detail); }
+ ```
+ */
+export class OvhUnreadableAnswerError extends Error {
+  /**
+   What came back instead of an answer, or what the request failed with.
+   */
+  readonly detail: string;
+  /**
+   HTTP method of the request.
+   */
+  readonly method: string;
+  /**
+   Path of the request with the project identifier masked.
+   */
+  readonly path: string;
+
+  /**
+   @param detail - what came back instead of an answer, or why the request failed
+   
+   @param method - HTTP method of the request
+   
+   @param path - request path, already masked
+   */
+  constructor({
+    detail,
+    method,
+    path,
+  }: {
+    readonly detail: string;
+    readonly method: string;
+    readonly path: string;
+  },) {
+    super(`OVHcloud ${method} ${path} gave no readable answer: ${detail}`,);
+    this.name = 'OvhUnreadableAnswerError';
+    this.detail = detail;
+    this.method = method;
+    this.path = path;
+  }
+}
+
+/**
+ Sends one request and returns its answer, naming the case where no answer came
+ back at all.
+
+ A network failure is not a status: the API never said whether it read the request,
+ so the caller is told the request got no response rather than a number it never
+ sent.
+
+ @param method - HTTP method, for the message
+ 
+ @param path - request path, already masked, for the message
+ 
+ @param target - complete URL the request goes to
+ 
+ @param init - fetch options: method, headers and body
+ 
+ @returns the API's answer, whatever its status
+ 
+ @throws {@link OvhUnreadableAnswerError} when the request got no response
+ 
+ @example
+ ```ts
+ const res = await readAnswer({ method: 'GET', path: '/v1/me', target: 'https://eu.api.ovh.com/v1/me', init: { method: 'GET' } });
+ ```
+ */
+async function readAnswer({
+  init,
+  method,
+  path,
+  target,
+}: {
+  readonly init?: RequestInit;
+  readonly method: string;
+  readonly path: string;
+  readonly target: string;
+},): Promise<Response> {
+  try {
+    return await fetch(
+      target,
+      init,
+    );
+  }
+  catch (error: unknown) {
+    throw new OvhUnreadableAnswerError({
+      detail: `the request got no response (${caughtValueText(error,)})`,
+      method,
+      path,
+    },);
+  }
+}
+
+/**
+ Reads the JSON body of an answer, naming the case where the body is not JSON.
+
+ @param method - HTTP method, for the message
+ 
+ @param path - request path, already masked, for the message
+ 
+ @param res - the answer whose body is read
+ 
+ @returns the decoded body, as `unknown`: what shape it has is the caller's to check
+ 
+ @throws {@link OvhUnreadableAnswerError} when the body cannot be decoded
+ 
+ @example
+ ```ts
+ const body = await decodeAnswer({ method: 'GET', path: '/v1/me', res });
+ ```
+ */
+async function decodeAnswer({
+  method,
+  path,
+  res,
+}: {
+  readonly method: string;
+  readonly path: string;
+  readonly res: Response;
+},): Promise<unknown> {
+  try {
+    return await res.json();
+  }
+  catch (error: unknown) {
+    throw new OvhUnreadableAnswerError({
+      detail: `the ${String(res.status,)} answer's body is not JSON (${caughtValueText(error,)})`,
+      method,
+      path,
+    },);
+  }
+}
+
+//endregion A request that gave no readable answer
 
 //region Masking
 
@@ -269,7 +417,11 @@ async function readClockOffset({
   /**
    Host's own answer: a bare Unix timestamp, with no authentication.
    */
-  const answer = await fetch(`${endpointRoot}${AUTH_TIME_PATH}`,);
+  const answer = await readAnswer({
+    method: 'GET',
+    path: AUTH_TIME_PATH,
+    target: `${endpointRoot}${AUTH_TIME_PATH}`,
+  },);
   if (!answer.ok) {
     throw new OvhApiError({
       method: 'GET',
@@ -281,8 +433,18 @@ async function readClockOffset({
   /**
    Parsed body; the endpoint answers with a JSON number.
    */
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the clock endpoint answers a bare JSON number
-  const seconds = await answer.json() as number;
+  const seconds = await decodeAnswer({
+    method: 'GET',
+    path: AUTH_TIME_PATH,
+    res: answer,
+  },);
+  if ((typeof seconds) !== 'number') {
+    throw new OvhUnreadableAnswerError({
+      detail: 'the clock endpoint answered something other than a Unix timestamp',
+      method: 'GET',
+      path: AUTH_TIME_PATH,
+    },);
+  }
   /**
    Difference to add to this machine's clock, in whole seconds.
    */
@@ -523,11 +685,11 @@ export async function ovhRequest<T>({
   rl.debug(`${method} ${maskedPath}`,);
 
   /**
-   Raw answer; inspected for ok-ness before anything is parsed.
+   Raw answer; inspected for ok-ness before anything is parsed, and named as no
+   answer at all when the request got none.
    */
-  const res = await fetch(
-    target,
-    {
+  const res = await readAnswer({
+    init: {
       method,
       headers: {
         ...signRequest({
@@ -543,7 +705,10 @@ export async function ovhRequest<T>({
       },
       ...((body === undefined) ? {} : { body: serialized, }),
     },
-  );
+    method,
+    path: maskedPath,
+    target,
+  },);
 
   if (!res.ok) {
     /**
@@ -567,7 +732,11 @@ export async function ovhRequest<T>({
     return undefined as T;
   }
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- trusted OVHcloud API JSON answer
-  return await res.json() as T;
+  return await decodeAnswer({
+    method,
+    path: maskedPath,
+    res,
+  },) as T;
 }
 
 //endregion Request

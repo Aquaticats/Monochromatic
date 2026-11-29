@@ -6,6 +6,10 @@
  label, so the prefix is the only ownership mark available, and it is applied
  before anything is listed, connected to, or deleted.
 
+ The wait that ends an accepted delete lives in `./delete-wait.ts`: it reads the
+ same listing, and a read the provider cannot answer it repeats rather than
+ passing on.
+
  @module
  */
 
@@ -21,6 +25,7 @@ import {
   getInstance,
   listInstances,
 } from './api-resources.ts';
+import { POLL_INTERVAL_MS, } from './polling.ts';
 import {
   type OvhImage,
   type OvhInstance,
@@ -45,11 +50,6 @@ const l = tagged({ tag: 'mvm', },);
 //region Constants
 
 /**
- Delay between instance-status polls.
- */
-const POLL_INTERVAL_MS = 3_000;
-
-/**
  How long to wait for an instance to report itself running. Unmeasured against
  OVHcloud: taken from the Hetzner backend's action timeout and corrected once
  the billed test reports what an instance of the first region of the default list
@@ -69,20 +69,6 @@ const USABLE_IMAGE_STATUS = 'active';
  schema value for.
  */
 const SNAPSHOT_TIMEOUT_MS = 120_000;
-
-/**
- How long to wait for an accepted delete to take the machine out of the
- project's listing.
-
- Measured on 2026-11-28 against the one project: a delete OVHcloud accepted at
- 11:40:42.648Z was listed as `DELETED` at 11:40:54.346Z, 11.7s later; one
- accepted at 11:52:45.307Z was still `DELETING` at 11:53:01.246Z, 15.9s later;
- and a probe of this round read the listing as absent 19.8s after its own
- accepted delete. Five minutes is more than an order of magnitude past every
- reading, equals the wait a create already gives for a machine to start, and
- costs one read of the project's listing every {@link POLL_INTERVAL_MS}.
- */
-const DELETE_TIMEOUT_MS = 300_000;
 
 //endregion Constants
 
@@ -285,39 +271,6 @@ export async function assertNameIsNotDeleting({
 }
 
 //endregion Ownership
-
-//region Shapes
-
-/**
- A machine a delete has been accepted for, and the name its messages use.
- */
-export type DeletedInstance = {
-  /**
-   Instance identifier, the value the project's listing carries.
-   */
-  readonly id: string;
-  /**
-   VM name without the mvm- prefix, named in the messages.
-   */
-  readonly name: string;
-};
-
-/**
- One machine the project still lists after its delete was accepted, with the
- status the last read gave it.
- */
-export type StillDeleting = {
-  /**
-   VM name without the mvm- prefix.
-   */
-  readonly name: string;
-  /**
-   Status the project's listing gave the machine at the last read.
-   */
-  readonly status: string;
-};
-
-//endregion Shapes
 
 //region Addresses
 
@@ -569,158 +522,6 @@ export async function waitForSnapshotReady({
     `snapshot ${imageId} did not report the status "${USABLE_IMAGE_STATUS}" within ${
       String(SNAPSHOT_TIMEOUT_MS,)
     }ms; trying to boot it anyway`,
-  );
-}
-
-/**
- Says why a wait for accepted deletes gave up, naming every machine still
- listed, where each stood, what that costs and both commands that answer it.
- 
- @param pending - machines the project still lists, each with its last status
- 
- @param timeoutMs - how long the wait had
- 
- @returns the sentence the wait throws
- 
- @example
- ```ts
- destructionTimeoutMessage({ pending: [{ name: 'dev-01', status: 'DELETING' }], timeoutMs: 300_000 });
- ```
- */
-export function destructionTimeoutMessage({
-  pending,
-  timeoutMs,
-}: {
-  readonly pending: readonly StillDeleting[];
-  readonly timeoutMs: number;
-},): string {
-  /**
-   Machine names, in the order the wait was given them.
-   */
-  const names = pending.map(function nameOf(entry,) {
-    return entry.name;
-  },);
-  /**
-   Where each machine stood at the last read.
-   */
-  const listed = pending.map(function nameAndStatus(entry,) {
-    return `${entry.name} as ${entry.status}`;
-  },);
-  /**
-   One command per machine, so a reader can repeat any of them.
-   */
-  const commands = pending.map(function destroyCommand(entry,) {
-    return `mvm --backend ovh destroy ${entry.name}`;
-  },);
-  return `deleting ${names.join(', ',)} did not finish within ${
-    String(timeoutMs,)
-  }ms: OVHcloud still lists ${listed.join(', ',)}. OVHcloud bills an instance until it is deleted, so every machine the project still lists is still being paid for. Check the listing with mvm --backend ovh list, and delete again with ${commands.join(', ',)}.`;
-}
-
-/**
- Waits for accepted deletes to take their machines out of the project's
- listing, saying each status once.
-
- A machine is gone when the project stops listing it or lists it as
- {@link INSTANCE_DELETED_STATUS}: only then does nothing bill for it and is its
- name free. A machine the project still lists as {@link INSTANCE_DELETING_STATUS}
- is still billed, so its status is said once and the wait keeps reading.
- 
- @param instances - machines whose deletes OVHcloud has accepted
- 
- @param pollIntervalMs - delay between reads of the listing, the create wait's by default
- 
- @param rl - logger for the status lines, a module one by default
- 
- @param timeoutMs - how long to read before giving up, {@link DELETE_TIMEOUT_MS} by default
- 
- @throws Error from {@link destructionTimeoutMessage} when a machine is still listed at the bound
- 
- @example
- ```ts
- await waitUntilDeleted({ instances: [{ id: 'abc', name: 'dev-01' }] });
- ```
- */
-export async function waitUntilDeleted({
-  instances,
-  pollIntervalMs = POLL_INTERVAL_MS,
-  rl,
-  timeoutMs = DELETE_TIMEOUT_MS,
-}: {
-  readonly instances: readonly DeletedInstance[];
-  readonly pollIntervalMs?: number;
-  readonly rl?: Logger;
-  readonly timeoutMs?: number;
-},): Promise<void> {
-  /**
-   Logger scoped to this wait so its lines are namespaced.
-   */
-  const logger = rl ?? tagged({
-    tag: waitUntilDeleted.name,
-    l,
-  },);
-  /**
-   Deadline after which the wait gives up and names what is still listed.
-   */
-  const deadline = Date.now() + timeoutMs;
-  /**
-   Statuses already said, per instance, so a status met twice is said once.
-   */
-  const said = new Map<string, string>();
-  /**
-   Machines the last read of the listing still held, by instance identifier.
-   */
-  const stillListed = new Map<string, StillDeleting>();
-  do {
-    /**
-     The project's listing as this read found it.
-     */
-    // oxlint-disable-next-line no-await-in-loop -- deliberate serial reading of one project's listing
-    const listed = await listInstances();
-    /**
-     The listing keyed by instance identifier, which is what a delete names.
-     */
-    const byId = new Map(listed.map(function byIdentifier(instance,) {
-      return [
-        instance.id,
-        instance,
-      ] as const;
-    },),);
-    stillListed.clear();
-    for (const target of instances) {
-      /**
-       The machine as this read found it, absent once the project dropped it.
-       */
-      const current = byId.get(target.id,);
-      if ((current === undefined) || (current.status === INSTANCE_DELETED_STATUS)) {
-        continue;
-      }
-      if (current.status !== said.get(target.id,)) {
-        logger.info(`instance ${target.name} is ${current.status}`,);
-        said.set(
-          target.id,
-          current.status,
-        );
-      }
-      stillListed.set(
-        target.id,
-        {
-          name: target.name,
-          status: current.status,
-        },
-      );
-    }
-    if (stillListed.size === 0) {
-      return;
-    }
-    // oxlint-disable-next-line no-await-in-loop -- deliberate serial reading of one project's listing
-    await wait(pollIntervalMs,);
-  } while (Date.now() < deadline);
-  throw new Error(
-    destructionTimeoutMessage({
-      pending: [...stillListed.values(),],
-      timeoutMs,
-    },),
   );
 }
 

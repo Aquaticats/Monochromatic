@@ -27,10 +27,10 @@ import {
   listSnapshots,
 } from './api-resources.ts';
 import { validateOvhName, } from './config.ts';
+import { waitUntilDeleted, } from './delete-wait.ts';
 import {
   listMvmInstances,
   mvmInstancesNamed,
-  waitUntilDeleted,
 } from './instances.ts';
 
 /**
@@ -59,7 +59,7 @@ const l = tagged({ tag: 'mvm', },);
  
  @throws Error when no instance and no folder has that name, when the folder holds
  a local machine's records, or when the project still lists the instance after
- {@link DELETE_TIMEOUT_MS}
+ {@link waitUntilDeleted}'s own bound (`DELETE_TIMEOUT_MS` in `./delete-wait.ts`)
  
  @example
  ```ts
@@ -130,7 +130,8 @@ export async function ovhDestroy({
  than once per machine.
  
  @throws Error when a delete fails, or when the project still lists a deleted
- machine after {@link DELETE_TIMEOUT_MS}
+ machine after {@link waitUntilDeleted}'s own bound (`DELETE_TIMEOUT_MS` in
+ `./delete-wait.ts`)
  
  @example
  ```ts
