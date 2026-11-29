@@ -72,10 +72,6 @@ export type Paths = {
    */
   readonly matchesLog: string;
   /**
-   The append-only log of counter polls that found something.
-   */
-  readonly countersLog: string;
-  /**
    The file carrying the boot id and the baselines a restart reuses.
    */
   readonly stateFile: string;

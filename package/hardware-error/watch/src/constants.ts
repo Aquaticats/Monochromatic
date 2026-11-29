@@ -305,8 +305,3 @@ export const CLEAN_SHUTDOWN_MARKERS = [
   'systemd-shutdown[1]:',
   'Journal stopped',
 ] as const;
-
-/**
- Cadence of the pass log line that says the watcher is alive with nothing to report.
- */
-export const ALIVE_LINE_EVERY_PASSES = 60;

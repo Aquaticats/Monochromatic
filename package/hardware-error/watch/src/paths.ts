@@ -5,7 +5,6 @@ import { homedir, } from 'node:os';
 import { join, } from 'node:path';
 import {
   BOOT_ID_FILE,
-  COUNTERS_LOG_FILE,
   INTERRUPTS_FILE,
   JOURNALCTL,
   MACHINE_CHECK_ROOT,
@@ -108,10 +107,6 @@ export function resolvePaths({
     matchesLog: join(
       stateDir,
       MATCHES_LOG_FILE,
-    ),
-    countersLog: join(
-      stateDir,
-      COUNTERS_LOG_FILE,
     ),
     stateFile: join(
       stateDir,
