@@ -419,7 +419,7 @@ fn a_submodule_entry_is_refused() {
     );
     let refusal: CleanRefusal = check(repo.as_path()).expect_err("submodule");
     assert!(refusal.reason.contains("sub is a submodule"), "{refusal}");
-    assert_eq!(refusal.kind, CleanRefusalKind::NotPlain);
+    assert_eq!(refusal.kind, CleanRefusalKind::Submodule);
     remove(root.as_path());
 }
 
@@ -545,6 +545,11 @@ fn only_ordinary_changes_are_restorable() {
     let kept = [
         CleanRefusalKind::OperationInProgress("index.lock"),
         CleanRefusalKind::Unreadable,
+        CleanRefusalKind::Unmerged,
+        CleanRefusalKind::IntentToAdd,
+        CleanRefusalKind::SkipWorktree,
+        CleanRefusalKind::AssumeUnchanged,
+        CleanRefusalKind::Submodule,
         CleanRefusalKind::NotPlain,
     ];
     assert!(restorable.iter().all(|kind: &CleanRefusalKind| {
@@ -592,22 +597,24 @@ staged
         "the index as read, which proves nothing about the files"
     );
     assert_eq!(found.why, refusal);
-    for (label, arguments, expected) in [
+    for (label, arguments, expected, kind) in [
         (
             "skip-worktree",
             vec!["update-index", "--skip-worktree", "dir/b.txt"],
             "skip-worktree",
+            CleanRefusalKind::SkipWorktree,
         ),
         (
             "assume-unchanged",
             vec!["update-index", "--assume-unchanged", "a.txt"],
             "assume-unchanged",
+            CleanRefusalKind::AssumeUnchanged,
         ),
     ] {
         git(repo.as_path(), arguments.as_slice());
         let hidden = dirty_source(git_dir.as_path(), git_dir.as_path(), why(repo.as_path()))
             .expect_err(label);
-        assert_eq!(hidden.kind, CleanRefusalKind::NotPlain, "{label}");
+        assert_eq!(hidden.kind, kind, "{label}");
         assert!(hidden.reason.contains(expected), "{label}: {hidden}");
         git(
             repo.as_path(),

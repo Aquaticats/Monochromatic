@@ -103,19 +103,20 @@ pub struct Split {
 /// in words.
 /// Why:
 ///   A submodule,
-/// a skip-worktree entry and an assume-unchanged entry are states the proof above never
-///  judges,
-/// and the rung ends with the reason instead of guessing.
+/// a skip-worktree entry, an intent-to-add entry, an unmerged entry and an assume-unchanged entry are
+///  states the proof above never judges,
+/// and the rung ends with the kind and the reason instead of guessing.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// new Refusal('notPlain', `${shown} is a submodule`)
+/// new Refusal({ kind: 'submodule' }, `${shown} is a submodule`)
 /// ```
 fn not_plain(
+    kind: CleanRefusalKind,
     shown: &str,
     reason: &str,
 ) -> CleanRefusal {
-    return CleanRefusal::new(CleanRefusalKind::NotPlain, format!("{shown} {reason}"));
+    return CleanRefusal::new(kind, format!("{shown} {reason}"));
 }
 
 /// What:
@@ -135,8 +136,16 @@ fn kind_of(
 ) -> Result<(), CleanRefusal> {
     return match mode & MODE_TYPE {
         MODE_REGULAR | MODE_SYMLINK => Ok(()),
-        MODE_GITLINK => Err(not_plain(shown, "is a submodule")),
-        _type => Err(not_plain(shown, "is neither a file nor a link")),
+        MODE_GITLINK => Err(not_plain(
+            CleanRefusalKind::Submodule,
+            shown,
+            "is a submodule",
+        )),
+        _type => Err(not_plain(
+            CleanRefusalKind::NotPlain,
+            shown,
+            "is neither a file nor a link",
+        )),
     };
 }
 
@@ -159,7 +168,11 @@ fn flags_refusal(
     shown: &str,
 ) -> Option<CleanRefusal> {
     if entry.flags & ASSUME_VALID != 0 {
-        return Some(not_plain(shown, "is marked assume-unchanged"));
+        return Some(not_plain(
+            CleanRefusalKind::AssumeUnchanged,
+            shown,
+            "is marked assume-unchanged",
+        ));
     }
     return None;
 }
@@ -182,14 +195,17 @@ fn judgeable(
     entry: &StatEntry,
     shown: &str,
 ) -> Result<(), CleanRefusal> {
-    if indexed.stage != 0 {
-        return Err(not_plain(shown, "is unmerged"));
-    }
-    if indexed.extended != 0 {
-        return Err(not_plain(
-            shown,
-            "is an intent-to-add or skip-worktree entry",
-        ));
+    if indexed.stage != 0 || indexed.extended != 0 {
+        let (kind, words): (CleanRefusalKind, &'static str) =
+            crate::worktree_clean_stat_verdicts::the_flags_an_entry_carries(
+                indexed.stage,
+                indexed.extended,
+            )
+            .unwrap_or((
+                CleanRefusalKind::NotPlain,
+                "carries an index flag this rung does not judge",
+            ));
+        return Err(not_plain(kind, shown, words));
     }
     if let Some(refusal) = flags_refusal(entry, shown) {
         return Err(refusal);

@@ -37,6 +37,7 @@ use crate::worktree_clean_stat_verdicts::{
     CleanRefusal,
     CleanRefusalKind,
     file_changed,
+    the_flags_an_entry_carries,
 };
 use crate::worktree_clean_state::{
     CleanSource,
@@ -144,17 +145,19 @@ pub(crate) fn index_differs_from_tree(
     }
     for (staged, committed) in index.iter().zip(tree) {
         if staged.stage != 0 || staged.extended != 0 {
+            let (kind, words): (CleanRefusalKind, &'static str) =
+                the_flags_an_entry_carries(staged.stage, staged.extended).unwrap_or((
+                    CleanRefusalKind::NotPlain,
+                    "carries an index flag this proof does not judge",
+                ));
             return Some(CleanRefusal::new(
-                CleanRefusalKind::NotPlain,
-                format!(
-                    "the index entry {} is unmerged, intent-to-add or skip-worktree",
-                    String::from_utf8_lossy(&staged.path)
-                ),
+                kind,
+                format!("{} {words}", String::from_utf8_lossy(&staged.path)),
             ));
         }
         if staged.mode == MODE_GITLINK {
             return Some(CleanRefusal::new(
-                CleanRefusalKind::NotPlain,
+                CleanRefusalKind::Submodule,
                 format!("{} is a submodule", String::from_utf8_lossy(&staged.path)),
             ));
         }
@@ -253,14 +256,16 @@ pub(crate) fn entry_a_reset_cannot_undo(state: &State) -> Option<CleanRefusal> {
     for staged in &state.entries {
         let shown: String = String::from_utf8_lossy(&staged.path).into_owned();
         if staged.stage != 0 || staged.extended != 0 {
-            return Some(CleanRefusal::new(
-                CleanRefusalKind::NotPlain,
-                format!("the index entry {shown} is unmerged, intent-to-add or skip-worktree"),
-            ));
+            let (kind, words): (CleanRefusalKind, &'static str) =
+                the_flags_an_entry_carries(staged.stage, staged.extended).unwrap_or((
+                    CleanRefusalKind::NotPlain,
+                    "carries an index flag this proof does not judge",
+                ));
+            return Some(CleanRefusal::new(kind, format!("{shown} {words}")));
         }
         if staged.mode == MODE_GITLINK {
             return Some(CleanRefusal::new(
-                CleanRefusalKind::NotPlain,
+                CleanRefusalKind::Submodule,
                 format!("{shown} is a submodule"),
             ));
         }
@@ -268,7 +273,7 @@ pub(crate) fn entry_a_reset_cannot_undo(state: &State) -> Option<CleanRefusal> {
     for entry in &state.tree {
         if entry.mode == MODE_GITLINK {
             return Some(CleanRefusal::new(
-                CleanRefusalKind::NotPlain,
+                CleanRefusalKind::Submodule,
                 format!(
                     "{} is a submodule in HEAD",
                     String::from_utf8_lossy(&entry.path)
@@ -279,7 +284,7 @@ pub(crate) fn entry_a_reset_cannot_undo(state: &State) -> Option<CleanRefusal> {
     for entry in &state.stats {
         if entry.flags & ASSUME_VALID != 0 {
             return Some(CleanRefusal::new(
-                CleanRefusalKind::NotPlain,
+                CleanRefusalKind::AssumeUnchanged,
                 format!(
                     "{} is marked assume-unchanged",
                     String::from_utf8_lossy(&entry.path)

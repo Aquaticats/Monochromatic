@@ -5,6 +5,10 @@
 //!  that end the rung.
 
 use super::*;
+use crate::index_full::{
+    INTENT_TO_ADD,
+    SKIP_WORKTREE,
+};
 use crate::repo_read_index::IndexEntry;
 use crate::subvolume_index::{
     StatFields,
@@ -428,30 +432,42 @@ fn a_submodule_ends_the_split() {
     let world: World = world("submodule", files.as_slice());
     assert_eq!(
         world.split().expect_err("a refusal").kind,
-        CleanRefusalKind::NotPlain
+        CleanRefusalKind::Submodule
     );
     world.remove();
 }
 
-/// A skip-worktree or intent-to-add entry ends the rung with its reason.
+/// A skip-worktree entry and an intent-to-add entry end the rung, each with the
+/// kind that says which flag stopped it.
 #[test]
 fn an_entry_git_does_not_judge_ends_the_split() {
-    let world: World = world("skip-worktree", three_files().as_slice());
-    let mut indexed: Vec<IndexEntry> = world.indexed.clone();
-    indexed[0].extended = 0x4000;
-    assert_eq!(
-        split_the_tree(
+    for (label, extended, kind) in [
+        (
+            "skip-worktree",
+            SKIP_WORKTREE,
+            CleanRefusalKind::SkipWorktree,
+        ),
+        (
+            "intent-to-add",
+            INTENT_TO_ADD,
+            CleanRefusalKind::IntentToAdd,
+        ),
+    ] {
+        let world: World = world(label, three_files().as_slice());
+        let mut indexed: Vec<IndexEntry> = world.indexed.clone();
+        indexed[0].extended = extended;
+        let refusal: CleanRefusal = split_the_tree(
             world.entries.as_slice(),
             indexed.as_slice(),
             world.tree.as_slice(),
             world.root.as_path(),
-            world.index_seconds
+            world.index_seconds,
         )
-        .expect_err("a refusal")
-        .kind,
-        CleanRefusalKind::NotPlain
-    );
-    world.remove();
+        .expect_err(label);
+        assert_eq!(refusal.kind, kind, "{label}");
+        assert!(refusal.reason.contains(label), "{label}: {refusal}");
+        world.remove();
+    }
 }
 
 /// An unmerged entry ends the rung with its reason.
@@ -470,7 +486,7 @@ fn an_unmerged_entry_ends_the_split() {
         )
         .expect_err("a refusal")
         .kind,
-        CleanRefusalKind::NotPlain
+        CleanRefusalKind::Unmerged
     );
     world.remove();
 }
@@ -493,7 +509,7 @@ fn an_assume_unchanged_entry_ends_the_split() {
         )
         .expect_err("a refusal")
         .kind,
-        CleanRefusalKind::NotPlain
+        CleanRefusalKind::AssumeUnchanged
     );
     world.remove();
 }
