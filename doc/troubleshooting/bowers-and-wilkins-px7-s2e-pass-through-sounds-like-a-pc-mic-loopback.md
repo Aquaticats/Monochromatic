@@ -6,7 +6,13 @@ PipeWire 1.6.12,
 WirePlumber 0.5.19,
 BlueZ 5.88,
 with the Px7 S2e connected over Bluetooth in the `a2dp-sink` profile (codec aptX HD).
-The headphones' firmware version was not read.
+The headphones' firmware version could not be read from the PC:
+BlueZ reports their modalias as `bluetooth:v19B5p0030dFFFF`,
+whose device-version field `FFFF` carries no version,
+BlueZ exposes no GATT services for them (so no Device Information service),
+and `sdptool` is not installed to dump the raw SDP records.
+The vendor's own app is the route left;
+it was not tried.
 
 This record is unapproved and not final.
 An agent session ran every probe in "Verification";
