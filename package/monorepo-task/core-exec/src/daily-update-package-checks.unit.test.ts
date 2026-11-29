@@ -960,6 +960,39 @@ await describe({
           },
         },),
         it({
+          name: 'gives a Rust compile named lint:types the Rust bound and the tsc run beside a Cargo.toml the TypeScript one',
+          fn: async () => {
+            const { effects, checkEffects, world, } = fixture({
+              tracked: { 'toolchain.lock.json': LOCK_BEFORE, },
+              checks: {
+                '//package/git-policy/cli.fuzz:lint:types': { before: PASSES, after: PASSES, },
+                '//package/git-policy/cli:lint:types': { before: PASSES, after: PASSES, },
+              },
+              commands: {
+                '//package/git-policy/cli.fuzz:lint:types': 'cargo check --all-targets --locked --offline',
+                '//package/git-policy/cli:lint:types':
+                  "runWorkspaceNode('package/monorepo-task/core-exec', 'tsc-filter', ['--build'])",
+              },
+              edits: { 'mise run toolchain:update': { 'toolchain.lock.json': LOCK_AFTER, }, },
+            },);
+            await runUpdateWithChecks({
+              effects,
+              checkEffects,
+              groups: dailyUpdateGroups({ globalLockPath: FIXTURE_GLOBAL_LOCK, },),
+            },);
+            expect(
+              world.checksRun.filter(function isBaseline(run,) {
+                return run.pass === 'before';
+              },)
+                .map((run,) => [run.key, run.kind, run.timeoutMs,],)
+                .toSorted(),
+            ).toEqual([
+              ['//package/git-policy/cli.fuzz:lint:types', 'rust', RUST_CHECK_TIMEOUT_MS,],
+              ['//package/git-policy/cli:lint:types', 'typescript', TYPESCRIPT_CHECK_TIMEOUT_MS,],
+            ],);
+          },
+        },),
+        it({
           name: 'checks every package before the update and again after it commits, and keeps the commits whatever the checks say',
           fn: async () => {
             const { effects, checkEffects, world, } = fixture({

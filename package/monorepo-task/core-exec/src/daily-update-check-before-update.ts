@@ -6,12 +6,13 @@
  */
 
 import { CHECK_PASS_DEADLINE_MS, } from './daily-update-check-bounds.ts';
+import { CHECK_KINDS, runChecks, } from './daily-update-check-run.ts';
 import { FILE_NOT_THERE, } from './daily-update-file-absence.ts';
-import { runChecks, } from './daily-update-check-run.ts';
 import { checksFromTasks, } from './daily-update-package-check-discovery.ts';
 import type {
   BeforeUpdate,
   CheckEffects,
+  PackageCheck,
 } from './daily-update-package-check-types.ts';
 import type { UpdateGroup, } from './daily-update-plan.ts';
 import type { DailyUpdateEffects, } from './daily-update-run-types.ts';
@@ -96,6 +97,28 @@ export async function readExternal({
 }
 
 /**
+ How many checks of each kind a pass found, as `46 rust and 219 typescript`, so the journal shows which kind each
+ check was given.
+
+ @param checks - the checks of one pass
+
+ @returns the counts, in the order of {@link CHECK_KINDS}
+
+ @example
+ ```ts
+ const counts = kindCounts(checks,); // '46 rust and 219 typescript'
+ ```
+ */
+function kindCounts(checks: readonly PackageCheck[],): string {
+  return CHECK_KINDS.map(function countOf(kind,) {
+    return `${checks.filter(function isKind(check,) {
+      return check.kind === kind;
+    },).length} ${kind}`;
+  },)
+    .join(' and ',);
+}
+
+/**
  Checks every package before the update.
 
  @param effects - the outside world of the update
@@ -137,7 +160,7 @@ export async function checkBeforeUpdate({
    Checks of every package.
    */
   const checks = checksFromTasks({ tasks: await checkEffects.listTasks(), },);
-  effects.log(`checking ${checks.length} package checks before the update`,);
+  effects.log(`checking ${checks.length} package checks before the update: ${kindCounts(checks,)}`,);
   return {
     headBefore,
     externalBefore,
