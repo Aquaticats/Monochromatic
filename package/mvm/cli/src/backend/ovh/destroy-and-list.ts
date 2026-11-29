@@ -184,19 +184,25 @@ export async function ovhDestroyAll(): Promise<void> {
     await deleteSnapshot({ imageId: snapshot.id, },);
   }
   /**
-   Folders this host kept under machines the project no longer holds.
+   The listing this sweep read, which decides which folders it may remove: the
+   machines it deleted, and the names no instance carried before the deletes.
    */
-  const folders = await cloudLeftoverNames({
-    machines: (await listMvmInstances()).map(function unprefixed(instance,) {
-      return instance.name
-        .slice(VM_PREFIX.length,);
-    },),
+  const machines = instances.map(function unprefixed(instance,) {
+    return instance.name
+      .slice(VM_PREFIX.length,);
   },);
+  /**
+   Folders this host kept under names no instance carries.
+   */
+  const leftovers = await cloudLeftoverNames({ machines, },);
   await sweepCloudMachineFolders({
-    names: folders,
+    names: [
+      ...machines,
+      ...leftovers,
+    ],
     rl,
   },);
-  if (folders.length === 0) {
+  if (leftovers.length === 0) {
     rl.info('this host keeps no folder for a machine the project no longer holds',);
   }
 }

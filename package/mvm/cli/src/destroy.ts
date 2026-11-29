@@ -30,10 +30,17 @@ const l = tagged({ tag: 'mvm', },);
  Removes a machine's libvirt definition, if libvirt has one, and reports whether
  it had one.
 
- The answer is read from libvirt's own listing rather than from a failure of
- `undefine`, so a machine libvirt never defined and a machine this call's
- `undefine` lost a race over are told apart from a machine that is still
- defined: the first two are gone, the last refuses to go.
+ The stop and the `undefine` are the two calls this command sent before this
+ round, so a machine that is defined takes no call it did not take then.
+ Whether libvirt had a definition is decided by what those two answered,
+ and the listing is asked only where the `undefine` failed,
+ because that is the one answer a failure cannot settle:
+ libvirt's own words for "no such domain" are quoted differently by each version,
+ and a machine this call's `undefine` lost a race over is gone just as a machine
+ libvirt never defined is.
+ A machine libvirt still defines after the failed `undefine` refuses to go,
+ because removing the disk its definition points at leaves a definition pointing
+ at nothing.
 
  @param name - VM name without the mvm- prefix
 
@@ -59,13 +66,13 @@ async function undefineIfDefined({
     readonly info: (message: string,) => void;
   };
 },): Promise<boolean> {
-  if (!(await listVms()).includes(name,)) {
-    rl.info(`libvirt defines no machine named ${name}`,);
-    return false;
-  }
-
+  /**
+   What the two calls proved about libvirt's definition of this machine.
+   */
+  const found = { defined: false, };
   try {
     await destroyVm({ name, },);
+    found.defined = true;
   }
   catch (error) {
     if (!(Error.isError(error,)))
@@ -76,19 +83,21 @@ async function undefineIfDefined({
 
   try {
     await undefineVm({ name, },);
+    found.defined = true;
   }
   catch (error) {
     /**
      Whether libvirt still defines the machine, which decides whether the folder
      may go: a definition pointing at a removed disk is worse than a folder left.
      */
-    const stillDefined = (await listVms()).includes(name,);
-    if (stillDefined)
+    if ((await listVms()).includes(name,))
       throw error;
 
     rl.debug(`libvirt lost the definition of ${name} while it was removed`,);
   }
-  return true;
+  if (!found.defined)
+    rl.info(`libvirt defines no machine named ${name}`,);
+  return found.defined;
 }
 
 /**

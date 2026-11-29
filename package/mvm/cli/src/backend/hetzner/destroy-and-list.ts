@@ -144,23 +144,28 @@ export async function hetznerDestroyAll(): Promise<void> {
   }
 
   /**
-   Folders this host kept under machines the project no longer holds, which no
-   listing above reaches.
+   The listing this sweep read, which decides which folders it may remove: the
+   servers it deleted, and the names no server carried before the deletes.
    */
-  const folders = await cloudLeftoverNames({
-    machines: (await listMvmServers()).map(function unprefixed(server,) {
-      return server.name
-        .startsWith(VM_PREFIX,)
-        ? server.name
-          .slice(VM_PREFIX.length,)
-        : server.name;
-    },),
+  const machines = servers.map(function unprefixed(server,) {
+    return server.name
+      .startsWith(VM_PREFIX,)
+      ? server.name
+        .slice(VM_PREFIX.length,)
+      : server.name;
   },);
+  /**
+   Folders this host kept under names no server carries.
+   */
+  const leftovers = await cloudLeftoverNames({ machines, },);
   await sweepCloudMachineFolders({
-    names: folders,
+    names: [
+      ...machines,
+      ...leftovers,
+    ],
     rl,
   },);
-  if (folders.length === 0) {
+  if (leftovers.length === 0) {
     rl.info('this host keeps no folder for a machine the project no longer holds',);
   }
 }
