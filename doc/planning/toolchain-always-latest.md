@@ -379,6 +379,62 @@ a failed group never stops the next one.
   second run exit at once,
   a dead holder's lock is replaced.
 
+### A machine with no machine-global toolchain
+
+A machine that never had a machine-global toolchain has no
+`toolchain.plan.jsonc` and no `toolchain.lock.json` in
+`${XDG_CONFIG_HOME:-$HOME/.config}/monochromatic-dev/toolchain/`;
+the installation of 2026-11-16 came without that folder,
+and the first daily run of 2026-11-28 ended on the absent lock.
+Both global tasks refuse there:
+`toolchain:update:global` and `toolchain:install:global` end with
+`mpm-shadow: the toolchain plan <path> does not exist` and exit 2,
+because every verb reads the plan before anything else
+(`package/mpm-shadow/cli/src/toolchain/load.rs`,
+`load` for `update` and `load_agreeing` for `install`),
+and adding a tool needs the plan too
+(`package/mpm-shadow/cli/src/toolchain/install_argument/adding_them_to_the_plan.rs`,
+`add_named_tools`).
+Neither writes an empty lock,
+and neither installs a tool.
+
+So the machine-global group runs no step on such a machine:
+it reports `unchanged`,
+writes one journal line naming the missing plan and what makes one,
+and the run goes on to the dependency group.
+A plan is written into that folder by hand,
+or seeded from the tools an older install left
+(`doc/planning/mpm-global-toolchain-migration.md`,
+"Global plan"),
+because `mpm-shadow` only adds tools to a plan that already exists.
+The absence is not a failure:
+it raises no notification,
+and the exit status stays 0,
+since a machine with no machine-global toolchain is not a failed update.
+The test for it is the plan's absence,
+not the lock's:
+a plan with no lock yet is a machine whose first update writes one,
+and there the lock is recorded as absent,
+so a failed group puts it back by removing it.
+
+### A group that throws
+
+A throw anywhere in a group is that group's failure,
+never the run's:
+nothing from the group is landed,
+its files go back to the state the snapshot read
+(a file that was not there is removed again),
+the notification names the group,
+the groups after it run,
+the package checks after the update run and compare,
+and the exit status is the failed-group status.
+That status is the same one a failed command gives,
+because it is decided by the group's outcome and never by how the failure happened.
+A throw after the snapshot restores the group;
+a throw before any step,
+such as a failure to read one of the group's files,
+has changed nothing and only fails the group.
+
 ## Checking every package after the update
 
 Added 2026-11-07 for the owner's answer "Move anyway,
@@ -469,6 +525,79 @@ a check,
 `gh`) is logged,
 told to the owner,
 and does not change the exit status of the update.
+
+### An unfinished run's baseline (proposal, not built)
+
+Proposal made by the agent that fixed the group runner on 2026-11-28,
+not accepted by the owner,
+and nothing of it is built.
+
+Without it,
+a run that moves the toolchain and ends before its second pass
+(an uncaught throw,
+a killed unit,
+a crash)
+leaves no record that the comparison never happened.
+The next run measures its own baseline with the moved toolchain already installed
+(`package/monorepo-task/core-exec/src/daily-update-check-before-update.ts`,
+`checkBeforeUpdate`),
+so a package the move broke fails in that baseline,
+`compareOne` calls it already red
+(`package/monorepo-task/core-exec/src/daily-update-check-comparison.ts`),
+only a newly red check gets an issue
+(`package/monorepo-task/core-exec/src/daily-update-check-after-update.ts`,
+`checkAfterUpdate`),
+and no later run reports it.
+Already-red checks are left out on purpose,
+so the exceptions the owner named
+(`package/linter/monochromatic-lint-closure`,
+"Wait for Dylint") are not reported every day.
+
+What closes it,
+and keeps the rule above that a baseline is measured in this checkout:
+
+- Kept:
+  the check keys that passed in the baseline,
+  the commit `HEAD` named before the groups ran,
+  the commits the groups made,
+  and the texts of the files outside the repository read before the update.
+  No check output and no error text.
+- Where:
+  `.cache/toolchain-daily-update-baseline.json`,
+  beside the run lock,
+  written after the baseline pass and before the first group runs.
+- For how long:
+  until a run reaches its own second pass and removes it in a `finally`;
+  a record whose commit is no longer an ancestor of `HEAD` is dropped with one
+  journal line,
+  and a record is read by the next run only.
+- How the next run uses it:
+  it compares its own baseline with the stored one,
+  and a check that passed in the stored baseline and fails in the new one is
+  reported as red since the unfinished update,
+  with the commits and the moves the record names,
+  through the same notification and issue path as a newly red check.
+  When `HEAD` at the new baseline is still the commit the record names,
+  the attribution is exact;
+  when other commits landed in between,
+  the issue names both commits and says the cause may be one of them.
+- Cost:
+  one small file in `.cache`,
+  one comparison over the check keys,
+  and the caveat above.
+
+Ways not taken:
+
+- Report every already-red check on every run:
+  that buries the packages the update broke under the ones red for their own
+  reasons,
+  which the owner's answers reject.
+- Keep the whole second pass of the unfinished run:
+  it is the same design carrying output the comparison never reads,
+  and a larger file to keep.
+- Re-run the checks against the toolchain the unfinished run replaced:
+  a toolchain is installed rather than kept per commit,
+  so there is nothing to run those checks against.
 
 ### Bounds and measurements
 

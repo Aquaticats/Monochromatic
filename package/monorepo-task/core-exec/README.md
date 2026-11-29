@@ -318,6 +318,25 @@ the failure rules,
 the measured caps and the check bounds are in
 `doc/planning/toolchain-always-latest.md` ("The daily update" and "Checking every package after the update").
 
+A machine with no machine-global toolchain is not a failed update:
+when the machine-global plan is not beside its lock,
+the machine-global group runs no step and writes one journal line naming the
+missing plan,
+and the run goes on to the dependency group.
+A throw anywhere in a group is that group's failure and nothing else:
+nothing from the group lands,
+its files go back to the state read before it began (a file that was not there is
+removed again),
+the notification names the group,
+the groups after it run,
+and the exit status is the failed-group status.
+
+A run that ends before its second pass leaves its comparison undone,
+and the next run's baseline already holds the toolchain it moved,
+so what that move broke is reported by no run;
+the smallest design that closes this is a proposal in
+`doc/planning/toolchain-always-latest.md` ("An unfinished run's baseline").
+
 After the groups commit,
 the update tells the owner what the update broke:
 
@@ -356,7 +375,8 @@ Tests never reach a real desktop or a real GitHub:
 and `src/daily-update-whole-path.expensive.unit.test.ts` runs the real entry point over a disposable repository with a
 recording stand-in for `gh` and the real `notify-send` on a private session bus,
 behind a guard (`assertHostedOnPrivateBus`) that refuses any other bus.
-The whole-path suite is opt-in, so a plain `test:unit` skips it;
+The whole-path suite is opt-in,
+so a plain `test:unit` skips it;
 it needs the recorder binary of `package/nested-wayland-session/cli`
 (`mise run //package/nested-wayland-session/cli:build:debug`).
 

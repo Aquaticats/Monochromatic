@@ -5,6 +5,10 @@
  @module
  */
 
+import {
+  FILE_NOT_THERE,
+  type FileText,
+} from './daily-update-file-absence.ts';
 import type { DailyUpdateEffects, } from './daily-update-run-types.ts';
 import {
   type PathSelector,
@@ -69,15 +73,15 @@ export type SnapshotFile = {
    */
   readonly absolutePath: string;
   /**
-   Text the file had when the snapshot was taken.
+   Text the file had when the snapshot was taken, or `FILE_NOT_THERE` when nothing was at that path then.
    */
-  readonly text: string;
+  readonly text: FileText;
 };
 
 /**
  Names the parts of every snapshot entry.
 
- @param snapshot - absolute path to original text
+ @param snapshot - absolute path to the text or the absence it had
 
  @returns one named pair per entry, in snapshot order
 
@@ -86,7 +90,7 @@ export type SnapshotFile = {
  snapshotFilesOf(new Map([['/r/a', 'x',],],),); // [{ absolutePath: '/r/a', text: 'x', },]
  ```
  */
-export function snapshotFilesOf(snapshot: ReadonlyMap<string, string>,): readonly SnapshotFile[] {
+export function snapshotFilesOf(snapshot: ReadonlyMap<string, FileText>,): readonly SnapshotFile[] {
   /**
    Entries in snapshot order.
    */
@@ -101,15 +105,16 @@ export function snapshotFilesOf(snapshot: ReadonlyMap<string, string>,): readonl
 }
 
 /**
- Puts files back to the text they had before the group began.
+ Puts files back to the state they had before the group began: a file that was there gets its text back, and a file that
+ was not there is removed again, so a group that created one leaves the machine as it found it.
 
  @param effects - the outside world
 
- @param snapshot - absolute path to original text
+ @param snapshot - absolute path to the text or the absence it had
 
  @param selector - which files to put back; absent means every file in the snapshot, external ones included
 
- @returns the absolute paths whose text had to be written back
+ @returns the absolute paths that had to be written back or removed
 
  @example
  ```ts
@@ -122,7 +127,7 @@ export async function restoreFiles({
   selector,
 }: {
   readonly effects: DailyUpdateEffects;
-  readonly snapshot: ReadonlyMap<string, string>;
+  readonly snapshot: ReadonlyMap<string, FileText>;
   readonly selector?: PathSelector;
 },): Promise<readonly string[]> {
   /**
@@ -141,7 +146,7 @@ export async function restoreFiles({
     },);
   // Files are independent of each other, so they are checked and written back side by side.
   /**
-   Per wanted file: its path when it was written back, empty when it already had its snapshot text.
+   Per wanted file: its path when it was written back, empty when it already had its snapshot state.
    */
   const written = await Promise.all(wantedFiles.map(async function putBack({
     absolutePath,
@@ -150,6 +155,10 @@ export async function restoreFiles({
     // Reading before writing keeps untouched files untouched, so their modification times stay.
     if (await effects.readText(absolutePath,) === text)
       return [];
+    if (text === FILE_NOT_THERE) {
+      await effects.removeFile(absolutePath,);
+      return [absolutePath,];
+    }
     await effects.writeText({
       absolutePath,
       text,
@@ -160,13 +169,14 @@ export async function restoreFiles({
 }
 
 /**
- Reads the text of every file a group may change, before its first command runs.
+ Reads the text of every file a group may change, before its first command runs. A file that is not there is recorded as
+ not there, so putting it back means removing it again.
 
  @param effects - the outside world
 
  @param group - the group
 
- @returns absolute path to text
+ @returns absolute path to the text it had, or to the absence it had
 
  @example
  ```ts
@@ -179,7 +189,7 @@ export async function snapshotGroup({
 }: {
   readonly effects: DailyUpdateEffects;
   readonly group: UpdateGroup;
-},): Promise<ReadonlyMap<string, string>> {
+},): Promise<ReadonlyMap<string, FileText>> {
   /**
    Tracked files the group owns, then the files outside the repository.
    */
@@ -199,11 +209,11 @@ export async function snapshotGroup({
 
   // Reading one file does not depend on reading another, so the files are read side by side.
   /**
-   Each file's path paired with its text.
+   Each file's path paired with its text, or with undefined when nothing is at that path.
    */
   const entries = await Promise.all(absolutePaths.map(async function readOne(absolutePath,): Promise<[
     string,
-    string
+    FileText
   ]> {
     return [
       absolutePath,
@@ -218,7 +228,7 @@ export async function snapshotGroup({
 
  @param effects - the outside world
 
- @param snapshot - texts taken before the group began
+ @param snapshot - the text each file had before the group began, or undefined where nothing was
 
  @returns repository-relative paths
 
@@ -232,7 +242,7 @@ export async function changedOwnedPaths({
   snapshot,
 }: {
   readonly effects: DailyUpdateEffects;
-  readonly snapshot: ReadonlyMap<string, string>;
+  readonly snapshot: ReadonlyMap<string, FileText>;
 },): Promise<readonly string[]> {
   // Files are independent of each other, so they are read side by side.
   /**
