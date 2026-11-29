@@ -15,6 +15,11 @@
 //! // const action = planInvocation(args, env, inputs); perform(action);
 //! ```
 
+/// The command a step hands the top level to run next.
+use crate::a_command_to_run_next::NextCommand;
+/// The locks a killed command of this repository left,
+/// which are met before this command reaches Git.
+use crate::abandoned_locks::meet_the_locks_of_the_working_directory;
 /// The second measurement of an abort or a skip,
 /// owed immediately before Git starts.
 use crate::abort_recheck::recheck_before_the_command;
@@ -24,6 +29,8 @@ use crate::action::{
     failure,
     with_leading_notice,
 };
+/// The status a usage,
+/// configuration or wrapper failure ends with.
 use crate::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE;
 use crate::announced_query::{
     WRAPPER_VERSION,
@@ -40,13 +47,9 @@ use crate::effective_target::default_allowed_worktree_dirs;
 use crate::entry_forward_action_planning::forward_action;
 use crate::entry_push_stacking_and_lfs_upload::stack_if_push;
 use crate::entry_repository_link_stop::repository_link_stop;
-use crate::entry_run_forwarded_actions::{
-    finish_forwarded,
-    run_announced,
-    run_coordinated_action,
-    write_stream,
-};
+/// The report a command that stops without running its request writes.
 use crate::exit_report_written::write_exit;
+/// Beginning a real Git as this process.
 use crate::forwarding::replace_process_with_real_git;
 use crate::global_arguments::{
     GlobalLayout,
@@ -56,10 +59,27 @@ use crate::global_arguments::{
 /// The command Git will run,
 /// and where that command acts.
 use crate::guarded_forwarded_command::GuardedForwarded;
+/// The coordinated run and its one command,
+/// which are steps of their own.
+use crate::index_writer_forward_step::{
+    CoordinatedForwardStep,
+    CoordinatedStep,
+    a_coordinated_run_started,
+    coordinated_step,
+};
+/// The endings of a settled or announced command,
+/// and the one writer every diagnostic line of this file goes through.
+use crate::invocation::entry_run_forwarded_actions::{
+    finish_forwarded,
+    run_announced,
+    write_stream,
+};
 use crate::management::{
     host_filesystem_section,
     plan_management_with_section,
 };
+/// How many finishes are entered and have not answered.
+use crate::merge_second_pass_finish_nesting::FinishingDepth;
 /// The linter the executable gives the Markdown policy.
 /// The shipped checks and their constructor.
 use crate::policy_checks::{
@@ -69,14 +89,12 @@ use crate::policy_checks::{
 };
 /// A forwarded command starts with no candidate content.
 use crate::policy_content::LifecycleContent;
-use crate::push_stacking::{
-    STACKED_PUSH_MARKER,
-    run_stacked_push,
-};
+use crate::push_stacking::STACKED_PUSH_MARKER;
+/// The facts a planner needs about this process.
+use crate::real_git::process_resolution_inputs;
 use crate::real_git::{
     ResolutionInputs,
     ResolvedGit,
-    process_resolution_inputs,
     resolve_real_git,
 };
 use crate::real_git_candidate::same_file;
@@ -88,12 +106,26 @@ use crate::rule_require_root::{
     RequireRootDecision,
     decide_require_root,
 };
+/// What a test-only probe of the runtime asks for.
+use crate::runtime_probe;
 /// The variable that names the forbidden-strings rules list.
 use crate::scanner_selection::RULES_VARIABLE;
-/// The in-process planner that publishes the merge of a push that lost a race.
-use crate::stacked_merge_push::gated_merge_push;
+/// Where the command it runs starts.
+use crate::start_directory::StartDirectory;
+/// The refusal of a command this wrapper is itself running as Git.
 use crate::started_as_git::refusal_when_started_as_git;
-use crate::worktree_copy_forward::run_forwarded_git;
+/// The push of an explicit push that lost a race,
+/// which is a step of its own.
+use crate::the_stacking_of_a_failed_push::{
+    StackingState,
+    StackingStep,
+    stacking_step,
+};
+/// The end of a settled or plain run of the forwarded command.
+use crate::worktree_copy_forward::{
+    ForwardedRun,
+    run_forwarded_git,
+};
 use crate::wrapped_command::{
     WrappedOutcome,
     run_wrapped_command,
@@ -425,10 +457,11 @@ fn plan_with_real_git(
 ///   This is everything the executable's `main` does;
 ///  keeping it in the library
 ///       lets the same code be measured by tests and mutation runs.
-///  The current directory is an input rather than a read:
-///  it belongs to the whole process,
-///  so a read here could answer with a directory another test
-///  moved the process to.
+///  It runs the invocation,
+///  and then the loop below drives every step that invocation handed its work to,
+///  so every command a part of the program hands up is run here
+///       (`doc/planning/cli-git-source-layout-target-tree.md`,
+///       "Run this next").
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -439,19 +472,485 @@ pub fn run_process(
     environment: &[(OsString, OsString)],
     start: &crate::start_directory::StartDirectory,
 ) -> i32 {
-    // The test-only runtime probe answers before anything else of the wrapper runs (nothing in production sets its variable).
-    if crate::runtime_probe::is_requested(environment) {
-        return crate::runtime_probe::run();
+    return drive(run_an_invocation(
+        arguments,
+        environment,
+        start,
+        HowItRuns::AsThePersonTyped,
+    ));
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(crate) enum HowItRuns {
+    /// As this process runs the command a person typed:
+    /// the start's own work first,
+    /// and a plain forward replaces this process.
+    AsThePersonTyped,
+    /// Keeping the wrapper alive:
+    /// the command is planned as a person's would be,
+    /// its plain forward runs as a child,
+    /// and its status comes back to the step that handed it up.
+    KeepingTheWrapperAlive,
+}
+
+/// What:
+///  What one invocation did:
+///  end with a status,
+///  or hand its work to a step.
+/// Why:
+///   A coordinated run and a push that may stack are not finished when their command starts,
+///  so the action they planned hands back the step that carries them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Ending = { done: number } | { handed: Pending };
+/// ```
+pub(crate) enum Ending {
+    /// The invocation ended with this status.
+    Done(i32),
+    /// The action handed its work to a step.
+    Handed(Pending),
+}
+
+/// What:
+///  The step the loop is driving.
+/// Why:
+///   Each part of the program that hands commands up has its own state and its own step,
+///  and the loop holds one of them at a time,
+///  so the answer to all of them is one vocabulary.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Pending = { stacking: StackingState } | { coordinated: CoordinatedForwardStep };
+/// ```
+pub(crate) enum Pending {
+    /// The push of an explicit push that lost a race.
+    Stacking(Box<StackingState>),
+    /// A coordinated forwarded index writer and what follows it.
+    Coordinated(Box<CoordinatedForwardStep>),
+}
+
+/// What:
+///  What a step answers when it is asked what to do next.
+/// Why:
+///   A `Done` ends that step with a status the step below it reads,
+///  and a `RunThis` hands up a command with the state to resume from.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Answer = { done: number } | { runThis: { command: NextCommand; resume: Pending; how: HowItRuns } };
+/// ```
+pub(crate) enum Answer {
+    /// The step ended with this status.
+    Done(i32),
+    /// Run this command,
+    /// then ask the step again with its status.
+    RunThis {
+        /// The command to run.
+        command: NextCommand,
+        /// What to go on with once that command answered.
+        resume: Box<Pending>,
+        /// How the command is run.
+        how: HowItRuns,
+    },
+}
+
+/// What:
+///  What the loop holds while it drives one run.
+/// Why:
+///   A step is asked for its next thing with the status of the command it handed up,
+///  and a finish is entered and left on the loop's own stack,
+///  so the depth every finish is held to is a value here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Driving = { answered?: number; finishes: FinishingDepth };
+/// ```
+pub(crate) struct Driving {
+    /// The status of the command the step about to be asked handed up,
+    /// and nothing when that step has not handed one up.
+    answered: Option<i32>,
+    /// How many finishes are entered and have not answered.
+    finishes: FinishingDepth,
+}
+
+impl Driving {
+    /// What:
+    ///  A loop about to ask its first step,
+    ///  with no command answered yet and no finish entered.
+    /// Why:
+    ///   Every run starts there,
+    ///  and a finish's depth is counted from the moment it is entered.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// static nothing(): Driving { return { finishes: FinishingDepth.nothing() }; }
+    /// ```
+    pub(crate) fn nothing() -> Driving {
+        return Driving {
+            answered: None,
+            finishes: FinishingDepth::nothing(),
+        };
     }
-    // From here on every real-Git start of this process runs with traditional hooks off.
-    crate::hooks_off::activate();
-    // What: The locks a killed command of this repository left are met here, before this command reaches Git.
-    // Why:  A lock whose holder the wrapper's own record proves gone protects nothing, and waiting a minute for that process
-    //       would be a wait the wrapper could have known to skip. Nothing is cleared on a proof that is not complete, so a
-    //       lock of a live Git, of an editor, or of another machine keeps the bounded wait and the report it always had.
-    crate::abandoned_locks::meet_the_locks_of_the_working_directory(environment, start);
+
+    /// What:
+    ///  The status the command this step handed up answered with,
+    ///  taken out so one answer serves one question.
+    /// Why:
+    ///   A status read twice would be read by a step that never asked for it.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// takeTheAnsweredStatus(): number | undefined { const held = this.answered; this.answered = undefined; return held; }
+    /// ```
+    fn take_the_answered_status(&mut self) -> Option<i32> {
+        let held: Option<i32> = self.answered;
+        self.answered = None;
+        return held;
+    }
+
+    /// What:
+    ///  The status the step below reads,
+    ///  once the step now being asked has answered.
+    /// Why:
+    ///   The loop hands each step the status of the command it handed up,
+    ///  and keeps it until that step is asked.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// answeredWith(code): void { this.answered = code; }
+    /// ```
+    pub(crate) fn answered_with(
+        &mut self,
+        code: i32,
+    ) {
+        self.answered = Some(code);
+    }
+}
+
+/// What:
+///  Ask `pending` what the loop does next.
+/// Why:
+///   Each part of the program hands up what only it knows how to build,
+///  and this is the one place that says what that answer means to the loop:
+///  the merge push keeps the wrapper alive,
+///  and a finish's commands are the command path a person's own command takes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function ask(pending: Pending, driving: Driving): Answer
+/// ```
+pub(crate) fn ask(
+    pending: Pending,
+    driving: &mut Driving,
+) -> Answer {
+    let answered: Option<i32> = driving.take_the_answered_status();
+    return match pending {
+        Pending::Stacking(state) => match stacking_step(*state, answered, &mut std::io::stderr()) {
+            StackingStep::Done(code) => Answer::Done(code),
+            StackingStep::RunThis {
+                command,
+                resume,
+            } => Answer::RunThis {
+                command,
+                resume: Box::new(Pending::Stacking(resume)),
+                how: HowItRuns::KeepingTheWrapperAlive,
+            },
+        },
+        Pending::Coordinated(state) => {
+            match coordinated_step(state, answered, &mut driving.finishes) {
+                CoordinatedStep::Done(code) => Answer::Done(code),
+                CoordinatedStep::RunThis {
+                    command,
+                    resume,
+                } => Answer::RunThis {
+                    command,
+                    resume: Box::new(Pending::Coordinated(resume)),
+                    how: HowItRuns::AsThePersonTyped,
+                },
+            }
+        }
+    };
+}
+
+fn status_of_forwarded(run: ForwardedRun) -> i32 {
+    return match run {
+        ForwardedRun::Ran(code) => code,
+        // A push the person's Git was killed in keeps a status of its own here: what the stacked run needs is whether the
+        //  push failed, and a shell's report of the death is 128 + the signal.
+        ForwardedRun::Killed(signal) => crate::forwarding::SIGNAL_EXIT_BASE + signal,
+        ForwardedRun::Failed {
+            stderr,
+            code,
+        } => {
+            write_stream(&mut std::io::stderr(), stderr.as_str());
+            code
+        }
+    };
+}
+
+/// What:
+///  The overlay a command a step handed up runs with:
+///  what the planner asked for and the marker of a push of an integrated merge.
+/// Why:
+///   Git and its hooks must see the marker,
+///   as they did when the merge push was a separate process,
+///  and the child inherits this process's environment rather than the marked one the planner read.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const overlay = [...askedFor, [CLI_GIT_STACKED_PUSH, '1']];
+/// ```
+fn overlay_with_the_marker(mut overlay: Vec<(OsString, OsString)>) -> Vec<(OsString, OsString)> {
+    overlay.push((OsString::from(STACKED_PUSH_MARKER), OsString::from("1")));
+    return overlay;
+}
+
+/// What:
+///  Run the command the person typed as this process:
+///  the second measurement of an abort,
+///  the relay a typed network command gets,
+///  and the process replacement.
+/// Why:
+///   A plain forward is what a person's command has always been,
+///  and the coordinated run's own fallback is that same ending,
+///  so both ask this one function rather than repeating it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function becomeThePersonsCommand(git, argv, env): number
+/// ```
+pub(crate) fn become_the_persons_command(
+    real_git: &Path,
+    arguments: &[OsString],
+    overlay: &[(OsString, OsString)],
+) -> i32 {
+    // The second measurement of an abort or a skip, immediately before the command the person typed:
+    //  work that appeared after the policy pass stops the command here, and nothing was changed.
+    let refusal: Option<String> = recheck_before_the_command();
+    if let Some(text) = refusal.as_deref() {
+        write_stream(&mut std::io::stderr(), text);
+        return REJECTED_EXIT_CODE;
+    }
+    // What: A typed network command whose remote ssh carries relays Git's error stream and names the next step
+    //       after a refusal; every other command keeps the process replacement it has today.
+    // Why:  Only a command ssh carries is relayed
+    //       (`doc/decision/cli-git-typed-network-command-relays-at-a-new-host-key.md`).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const relayed = relayWhenSshCarries(git, argv, env, 'person');
+    // if (relayed?.ran !== undefined) return relayed.ran; if (relayed?.error) return reportCannotStart(relayed.error);
+    // ```
+    #[cfg(unix)]
+    match crate::typed_network_command_relay::relay_when_ssh_carries(
+        real_git,
+        arguments,
+        overlay,
+        crate::hooks_off::StartOwner::Person,
+    ) {
+        Some(Ok(ending)) => return ending.exit_code(),
+        Some(Err(error)) => return become_report(real_git, &error),
+        None => {}
+    }
+    return become_git(real_git, arguments, overlay);
+}
+
+/// What:
+///  Become real Git,
+///  or report why this process could not.
+/// Why:
+///   A plain forward is the process replacement a person's command has always been,
+///  and a Git that cannot be started is one report in every arm that starts one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function becomeGit(realGit, arguments, overlay): number { try { exec(realGit, arguments, overlay); } catch (e) { report(e); } return ENGINE_FAILURE_EXIT_CODE; }
+/// ```
+fn become_git(
+    real_git: &Path,
+    arguments: &[OsString],
+    overlay: &[(OsString, OsString)],
+) -> i32 {
+    let error: std::io::Error = replace_process_with_real_git(real_git, arguments, overlay);
+    write_stream(
+        &mut std::io::stderr(),
+        format!(
+            "monochromatic-git-policy-cli: cannot start {}: {error}. Hint: if you moved or upgraded Git, check that the file exists and is executable with `ls -l {}`, \
+             then reinstall Git or the wrapper; no Git command ran.\n",
+            real_git.display(),
+            real_git.display()
+        )
+        .as_str(),
+    );
+    return ENGINE_FAILURE_EXIT_CODE;
+}
+
+/// What:
+///  Perform the action one invocation planned,
+///  and say whether it ended or handed a step up.
+/// Why:
+///   Every arm is the one a person's own command takes,
+///  and the only difference the loop's two ways of running a command make is in a plain forward:
+///  keeping the wrapper alive means running it as a child and answering its status.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function runTheAction(action: Action, how: HowItRuns): Ending
+/// ```
+pub(crate) fn run_the_action(
+    action: Action,
+    how: HowItRuns,
+) -> Ending {
+    return match action {
+        Action::Forward {
+            real_git,
+            arguments,
+            overlay,
+            stderr,
+        } => {
+            write_stream(&mut std::io::stderr(), stderr.as_str());
+            if how == HowItRuns::KeepingTheWrapperAlive {
+                return Ending::Done(status_of_forwarded(run_forwarded_git(
+                    real_git.as_path(),
+                    arguments.as_slice(),
+                    overlay_with_the_marker(overlay).as_slice(),
+                    None,
+                )));
+            }
+            Ending::Done(become_the_persons_command(
+                real_git.as_path(),
+                arguments.as_slice(),
+                overlay.as_slice(),
+            ))
+        }
+        Action::ForwardCoordinated {
+            forward,
+            stderr,
+        } => {
+            write_stream(&mut std::io::stderr(), stderr.as_str());
+            // What: the coordinated run is a step, so what follows its command waits for the top level to run each command.
+            // Why:  A finish of a stopped operation makes commands only the top level runs.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // return { handed: { coordinated: aCoordinatedRunStarted(forward) } };
+            // ```
+            Ending::Handed(Pending::Coordinated(a_coordinated_run_started(forward)))
+        }
+        Action::ForwardAnnounced {
+            real_git,
+            arguments,
+            overlay,
+            announcement,
+            stderr,
+        } => {
+            write_stream(&mut std::io::stderr(), stderr.as_str());
+            Ending::Done(run_announced(
+                real_git.as_path(),
+                arguments.as_slice(),
+                overlay.as_slice(),
+                announcement.as_str(),
+            ))
+        }
+        Action::ForwardSettled {
+            real_git,
+            arguments,
+            overlay,
+            copy,
+            stderr,
+        } => {
+            write_stream(&mut std::io::stderr(), stderr.as_str());
+            let copy_facts = Some(&*copy);
+            if how == HowItRuns::KeepingTheWrapperAlive {
+                return Ending::Done(status_of_forwarded(run_forwarded_git(
+                    real_git.as_path(),
+                    arguments.as_slice(),
+                    overlay_with_the_marker(overlay).as_slice(),
+                    copy_facts,
+                )));
+            }
+            Ending::Done(finish_forwarded(run_forwarded_git(
+                real_git.as_path(),
+                arguments.as_slice(),
+                overlay.as_slice(),
+                copy_facts,
+            )))
+        }
+        Action::ForwardPush {
+            forward,
+            stderr,
+        } => {
+            write_stream(&mut std::io::stderr(), stderr.as_str());
+            Ending::Handed(Pending::Stacking(Box::new(
+                StackingState::TheCommandItself(forward),
+            )))
+        }
+        Action::Exit {
+            code,
+            stdout,
+            stderr,
+        } => Ending::Done(write_exit(code, stdout.as_bytes(), stderr.as_bytes())),
+        Action::ExitBytes {
+            code,
+            stdout,
+            stderr,
+        } => Ending::Done(write_exit(code, stdout.as_slice(), stderr.as_slice())),
+    };
+}
+
+/// What:
+///  The one report a Git that could not be started gets,
+///  whichever way this process tried to start it.
+/// Why:
+///   The relayed start and the process replacement fail for the same reasons,
+///  and one refusal must not be worded two ways.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function reportCannotStart(git, error): number
+/// ```
+fn become_report(
+    real_git: &Path,
+    error: &std::io::Error,
+) -> i32 {
+    write_stream(
+        &mut std::io::stderr(),
+        format!(
+            "monochromatic-git-policy-cli: cannot start {}: {error}. Hint: if you moved or upgraded Git, check that the file exists and is executable with `ls -l {}`, \
+             then reinstall Git or the wrapper; no Git command ran.\n",
+            real_git.display(),
+            real_git.display()
+        )
+        .as_str(),
+    );
+    return ENGINE_FAILURE_EXIT_CODE;
+}
+
+pub(crate) fn run_an_invocation(
+    arguments: &[OsString],
+    environment: &[(OsString, OsString)],
+    start: &StartDirectory,
+    how: HowItRuns,
+) -> Ending {
+    if how == HowItRuns::AsThePersonTyped {
+        // The test-only runtime probe answers before anything else of the wrapper runs (nothing in production sets its
+        // variable).
+        if runtime_probe::is_requested(environment) {
+            return Ending::Done(runtime_probe::run());
+        }
+        // From here on every real-Git start of this process runs with traditional hooks off.
+        crate::hooks_off::activate();
+        // What: The locks a killed command of this repository left are met here, before this command reaches Git.
+        // Why:  A lock whose holder the wrapper's own record proves gone protects nothing, and waiting a minute for that
+        //       process would be a wait the wrapper could have known to skip. Nothing is cleared on a proof that is not
+        //       complete, so a lock of a live Git, of an editor, or of another machine keeps the bounded wait and the
+        //       report it always had.
+        meet_the_locks_of_the_working_directory(environment, start);
+    }
     let action: Action = match process_resolution_inputs(environment, start) {
-        // A monochromatic-git-policy-cli executable that a wrapper started as Git stops before it plans anything or starts anything.
+        // A monochromatic-git-policy-cli executable that a wrapper started as Git stops before it plans anything or
+        // starts anything.
         Ok(inputs) => {
             match refusal_when_started_as_git(environment, inputs.own_executable.as_path()) {
                 Some(refusal) => failure(refusal.as_str()),
@@ -466,158 +965,95 @@ pub fn run_process(
             .as_str(),
         ),
     };
-    // `match` picks by variant and binds the fields each one carries.
-    match action {
-        Action::Forward {
-            real_git,
-            arguments: forwarded,
-            overlay,
-            stderr,
-        } => {
-            // The second measurement of an abort or a skip, immediately before the command the person typed:
-            //  work that appeared after the policy pass stops the command here, and nothing was changed.
-            let refusal: Option<String> = recheck_before_the_command();
-            // Warning events reach the caller before Git's own output.
-            write_stream(&mut std::io::stderr(), stderr.as_str());
-            if let Some(text) = refusal.as_deref() {
-                write_stream(&mut std::io::stderr(), text);
-                return REJECTED_EXIT_CODE;
-            }
-            // What: A typed network command whose remote ssh carries relays Git's error stream and names the next step after a
-            //       refusal; every other command keeps the process replacement it has today.
-            // Why:  Only a command ssh carries is relayed (`doc/decision/cli-git-typed-network-command-relays-at-a-new-host-key.md`),
-            //       and a refused start is reported in the words this arm always used.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // const relayed = relayWhenSshCarries(git, argv, env, 'person');
-            // if (relayed?.ran !== undefined) return relayed.ran; if (relayed?.error) return reportCannotStart(relayed.error);
-            // ```
-            // What: One report for a Git that could not be started, whichever way this arm tried to start it.
-            // Why:  The relayed start and the process replacement fail for the same reasons, and one refusal must not be worded
-            //       two ways.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // const cannotStart = (error) => write(2, `monochromatic-git-policy-cli: cannot start ${git}: ${error}...`);
-            // ```
-            let cannot_start = |error: &std::io::Error| {
-                write_stream(
-                    &mut std::io::stderr(),
-                    format!(
-                        "monochromatic-git-policy-cli: cannot start {}: {error}. Hint: if you moved or upgraded Git, check that the file exists and is executable with `ls -l {}`, \
-                         then reinstall Git or the wrapper; no Git command ran.\n",
-                        real_git.display(),
-                        real_git.display()
-                    )
-                    .as_str(),
-                );
-            };
-            #[cfg(unix)]
-            match crate::typed_network_command_relay::relay_when_ssh_carries(
-                real_git.as_path(),
-                forwarded.as_slice(),
-                overlay.as_slice(),
-                crate::hooks_off::StartOwner::Person,
-            ) {
-                Some(Ok(ending)) => return ending.exit_code(),
-                Some(Err(error)) => {
-                    cannot_start(&error);
-                    return ENGINE_FAILURE_EXIT_CODE;
-                }
-                None => {}
-            }
-            let error: std::io::Error = replace_process_with_real_git(
-                real_git.as_path(),
-                forwarded.as_slice(),
-                overlay.as_slice(),
-            );
-            cannot_start(&error);
-            return ENGINE_FAILURE_EXIT_CODE;
-        }
-        Action::ForwardCoordinated {
-            forward,
-            stderr,
-        } => {
-            write_stream(&mut std::io::stderr(), stderr.as_str());
-            return run_coordinated_action(&forward);
-        }
-        Action::ForwardAnnounced {
-            real_git,
-            arguments: forwarded,
-            overlay,
-            announcement,
-            stderr,
-        } => {
-            write_stream(&mut std::io::stderr(), stderr.as_str());
-            return run_announced(
-                real_git.as_path(),
-                forwarded.as_slice(),
-                overlay.as_slice(),
-                announcement.as_str(),
-            );
-        }
-        Action::ForwardSettled {
-            real_git,
-            arguments: forwarded,
-            overlay,
-            copy,
-            stderr,
-        } => {
-            write_stream(&mut std::io::stderr(), stderr.as_str());
-            return finish_forwarded(run_forwarded_git(
-                real_git.as_path(),
-                forwarded.as_slice(),
-                overlay.as_slice(),
-                Some(&*copy),
-            ));
-        }
-        Action::ForwardPush {
-            forward,
-            stderr,
-        } => {
-            write_stream(&mut std::io::stderr(), stderr.as_str());
-            return run_stacked_push(&forward, &gated_merge_push);
-        }
-        Action::Exit {
-            code,
-            stdout,
-            stderr,
-        } => {
-            return write_exit(code, stdout.as_bytes(), stderr.as_bytes());
-        }
-        Action::ExitBytes {
-            code,
-            stdout,
-            stderr,
-        } => {
-            return write_exit(code, stdout.as_slice(), stderr.as_slice());
-        }
-    }
+    return run_the_action(action, how);
+}
+
+fn run_what_a_step_handed_up(
+    command: &NextCommand,
+    how: HowItRuns,
+) -> Ending {
+    let start: StartDirectory = StartDirectory::read_from_the_process();
+    return run_an_invocation(
+        command.arguments.as_slice(),
+        command.environment.as_slice(),
+        &start,
+        how,
+    );
 }
 
 /// What:
-///  Run one invocation nested inside this process,
-///  which was started with the directory this process has.
+///  Drive one step,
+///  and everything it hands up,
+///  to its end,
+///  and answer the status the outermost invocation ends with.
 /// Why:
-///   A merge or a pick the wrapper finishes starts the wrapper's own planning again in this process;
-///  that run inherits the directory the process was started in,
-///  and it is read here once for it,
-///  because the enclosing run carried no directory this far.
-///  Nothing of this process changes that directory,
-///  so the answer is the entry's.
+///   A step answers `Done` when it is over,
+///  and then the step that handed a command up reads that status;
+///  a command that stops and hands one up itself is run on the stack above the one that asked for it,
+///  so the order of commands is the order the parts asked for them in.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function runNestedProcess(args: string[], environment: [string, string][]): number;
+/// function drive(first: Ending): number
 /// ```
-pub fn run_nested_process(
-    arguments: &[OsString],
-    environment: &[(OsString, OsString)],
-) -> i32 {
-    let start: crate::start_directory::StartDirectory =
-        crate::start_directory::StartDirectory::read_from_the_process();
-    return run_process(arguments, environment, &start);
+pub(crate) fn drive(first: Ending) -> i32 {
+    let mut driving: Driving = Driving::nothing();
+    // The steps that handed a command up and wait for its status, outermost first.
+    let mut waiting: Vec<Box<Pending>> = Vec::new();
+    let (mut pending, mut answered): (Option<Pending>, Option<i32>) = match first {
+        Ending::Done(code) => return code,
+        Ending::Handed(step) => (Some(step), None),
+    };
+    loop {
+        // What: `held` is the step the loop asks, which is set on every path below.
+        // Why:  A loop that lost it would ask a step that was never handed to it.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const held = pending; pending = undefined;
+        // ```
+        let Some(held) = pending.take() else {
+            std::unreachable!("the loop asks a step it was handed");
+        };
+        if let Some(code) = answered.take() {
+            driving.answered_with(code);
+        }
+        match ask(held, &mut driving) {
+            Answer::Done(code) => match waiting.pop() {
+                // A step answered, so the step below it reads that status.
+                Some(below) => {
+                    pending = Some(*below);
+                    answered = Some(code);
+                }
+                // The outermost step answered, and that is the invocation's status.
+                None => return code,
+            },
+            Answer::RunThis {
+                command,
+                resume,
+                how,
+            } => {
+                waiting.push(resume);
+                match run_what_a_step_handed_up(&command, how) {
+                    // The command ended, so the step that handed it up reads its status.
+                    Ending::Done(code) => {
+                        let Some(below) = waiting.pop() else {
+                            std::unreachable!(
+                                "the step that handed a command up waits for its status"
+                            );
+                        };
+                        pending = Some(*below);
+                        answered = Some(code);
+                    }
+                    // The command stopped and handed one up itself, which the loop runs first.
+                    Ending::Handed(inner) => {
+                        pending = Some(inner);
+                        answered = None;
+                    }
+                }
+            }
+        }
+    }
 }
 
 /// The two spellings of the management word:

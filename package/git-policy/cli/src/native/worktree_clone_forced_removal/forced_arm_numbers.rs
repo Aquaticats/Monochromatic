@@ -300,8 +300,8 @@ impl TimeoutWindow {
 ///  or the constant that stops it.
 /// Why:
 ///  A stop of a unit is the one act a forced removal asks another program for,
-///  and no command reaches this module yet,
-///  so the value is set and the act still stops nothing.
+///  and no command reaches the arm that would ask for it,
+///  so the value is set and the act sends nothing.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -5,10 +5,7 @@
 //! The finish as a whole runs through the built executable in `binary_word_merge_finish_tests.rs`.
 
 use super::*;
-use std::path::{
-    Path,
-    PathBuf,
-};
+use std::path::PathBuf;
 
 /// Command-line words as operating-system text.
 fn words(text: &[&str]) -> Vec<OsString> {
@@ -184,16 +181,6 @@ fn the_default_of_the_merge_editor_follows_git() {
     );
 }
 
-/// One more finish is nested while fewer than the budget run,
-/// and not at the budget.
-#[test]
-fn nesting_stops_at_the_budget() {
-    assert!(nesting_allows(0, 1));
-    assert!(!nesting_allows(1, 1), "a merge has one finish");
-    assert!(nesting_allows(2, 3));
-    assert!(!nesting_allows(3, 3));
-}
-
 /// A rebase todo list asks for an editor at `reword`,
 /// `squash` and `fixup -c`/`-C`,
 /// and not at the plain commands.
@@ -216,71 +203,6 @@ fn a_todo_list_asks_for_an_editor_only_where_a_message_is_edited() {
     assert!(
         !todo_needs_editor(root.as_path()),
         "no todo list, no editor"
-    );
-    crate::test_support::remove(root.as_path());
-}
-
-/// A todo file with `lines` in it,
-/// written under `directory`.
-fn todo_file(
-    root: &Path,
-    directory: &str,
-    name: &str,
-    lines: &[&str],
-) {
-    std::fs::create_dir_all(root.join(directory)).expect("directory");
-    std::fs::write(root.join(directory).join(name), lines.join("\n") + "\n")
-        .expect("the todo list");
-}
-
-/// The number of finishes one outermost finish may nest comes from the input:
-/// a rebase's remaining todo length plus one,
-/// a pick's
-///  sequencer todo length (one for a single pick),
-/// one for a merge;
-/// comments and blank lines are not commands.
-#[test]
-fn the_nesting_bound_is_derived_from_the_todo_list() {
-    let root: PathBuf = crate::test_support::fixture("finish-budget");
-    assert_eq!(finish_budget(Operation::Merge, root.as_path()), 1);
-    assert_eq!(
-        finish_budget(Operation::Rebase, root.as_path()),
-        1,
-        "no remaining todo: the finish itself"
-    );
-    assert_eq!(
-        finish_budget(Operation::Pick, root.as_path()),
-        1,
-        "a single pick has no sequencer todo"
-    );
-    todo_file(
-        root.as_path(),
-        "rebase-merge",
-        "git-rebase-todo",
-        &[
-            "pick 1a subject",
-            "# a comment",
-            "",
-            "pick 2b subject",
-            "exec true",
-        ],
-    );
-    assert_eq!(
-        finish_budget(Operation::Rebase, root.as_path()),
-        4,
-        "three commands plus one"
-    );
-    todo_file(
-        root.as_path(),
-        "sequencer",
-        "todo",
-        &["pick 1a subject", "pick 2b subject", "# comment"],
-    );
-    assert_eq!(finish_budget(Operation::Pick, root.as_path()), 2);
-    assert_eq!(
-        finish_budget(Operation::Merge, root.as_path()),
-        1,
-        "a merge is one finish whatever else is there"
     );
     crate::test_support::remove(root.as_path());
 }
