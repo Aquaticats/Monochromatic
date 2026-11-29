@@ -214,6 +214,28 @@ await describe({
         expect(args.some((argument,) => argument.startsWith('--setenv',),),).toBe(false,);
       },
     },),
+    it({
+      name: 'hands a braced name, a whole bare name and a double dollar to the sentinel unchanged, with the expansion switched off in front of them',
+      fn: async ({ expect, }) => {
+        /**
+         The three forms `systemd-run` reads as a grammar of its own, one per sentinel argument.
+         */
+        const forms = ['${NAME}', '$NAME', '$$',];
+        const args = systemdRunArguments({
+          identity: IDENTITY,
+          scriptArguments: ['/app/bypass-watch-sentinel.mjs', ...forms,],
+          environment: {},
+        },);
+        expect(args,).toContain('--expand-environment=no',);
+        expect(args.indexOf('--expand-environment=no',),).toBeLessThan(args.indexOf('--',),);
+        expect(args.slice(args.indexOf('--',) + 1,),).toEqual([
+          '/usr/bin/env',
+          process.execPath,
+          '/app/bypass-watch-sentinel.mjs',
+          ...forms,
+        ],);
+      },
+    },),
   ],
 },);
 
@@ -459,28 +481,6 @@ await describe({
         const marker = await readSentinelMarker({ statePath, },);
         expect(marker.found ? marker.marker.watcherPid : -1,).toBe(4_242,);
         expect((await readdir(directory,)).filter((name,) => name.endsWith('.tmp',),),).toEqual([],);
-      },
-    },),
-    it({
-      name: 'hands a braced name, a whole bare name and a double dollar to the sentinel unchanged, with the expansion switched off in front of them',
-      fn: async ({ expect, }) => {
-        /**
-         The three forms `systemd-run` reads as a grammar of its own, one per sentinel argument.
-         */
-        const forms = ['${NAME}', '$NAME', '$$',];
-        const args = systemdRunArguments({
-          identity: IDENTITY,
-          scriptArguments: ['/app/bypass-watch-sentinel.mjs', ...forms,],
-          environment: {},
-        },);
-        expect(args,).toContain('--expand-environment=no',);
-        expect(args.indexOf('--expand-environment=no',),).toBeLessThan(args.indexOf('--',),);
-        expect(args.slice(args.indexOf('--',) + 1,),).toEqual([
-          '/usr/bin/env',
-          process.execPath,
-          '/app/bypass-watch-sentinel.mjs',
-          ...forms,
-        ],);
       },
     },),
   ],

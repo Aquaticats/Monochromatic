@@ -291,6 +291,30 @@ await describe({
         expect(['kill', 'pkill', 'signal',].some((word,) => args.join(' ',).includes(word,),),).toBe(false,);
       },
     },),
+    it({
+      name: 'hands a braced name, a whole bare name and a double dollar to the app unchanged, with the expansion switched off in front of them',
+      fn: async ({ expect, }) => {
+        /**
+         The three forms `systemd-run` reads as a grammar of its own, one per app argument.
+         */
+        const forms = ['${NAME}', '$NAME', '$$',];
+        const args = systemdRunArguments({
+          display: VISIBLE,
+          unit: 'music-player-e2e-1-wide',
+          logPath: '/scratch/wide.log',
+          environment: {},
+          compositorPath: '/bin/compositor',
+          socket: `/scratch/${forms[0]}.sock`,
+          options: { ...OPTIONS, appArgs: forms, },
+          releaseBinary: '/app/music-player',
+          limits: DEFAULT_UNIT_LIMITS,
+        },);
+        expect(args,).toContain('--expand-environment=no',);
+        expect(args.indexOf('--expand-environment=no',),).toBeLessThan(args.indexOf('/bin/compositor',),);
+        expect(args,).toContain(`/scratch/${forms[0]}.sock`,);
+        expect(args.slice(args.indexOf('/app/music-player',),),).toEqual(['/app/music-player', ...forms,],);
+      },
+    },),
   ],
 },);
 
@@ -448,30 +472,6 @@ await describe({
         },);
         for (const name of HOST_DISPLAY_NAMES)
           expect(Object.keys(env,),).not.toContain(name,);
-      },
-    },),
-    it({
-      name: 'hands a braced name, a whole bare name and a double dollar to the app unchanged, with the expansion switched off in front of them',
-      fn: async ({ expect, }) => {
-        /**
-         The three forms `systemd-run` reads as a grammar of its own, one per app argument.
-         */
-        const forms = ['${NAME}', '$NAME', '$$',];
-        const args = systemdRunArguments({
-          display: VISIBLE,
-          unit: 'music-player-e2e-1-wide',
-          logPath: '/scratch/wide.log',
-          environment: {},
-          compositorPath: '/bin/compositor',
-          socket: `/scratch/${forms[0]}.sock`,
-          options: { ...OPTIONS, appArgs: forms, },
-          releaseBinary: '/app/music-player',
-          limits: DEFAULT_UNIT_LIMITS,
-        },);
-        expect(args,).toContain('--expand-environment=no',);
-        expect(args.indexOf('--expand-environment=no',),).toBeLessThan(args.indexOf('/bin/compositor',),);
-        expect(args,).toContain(`/scratch/${forms[0]}.sock`,);
-        expect(args.slice(args.indexOf('/app/music-player',),),).toEqual(['/app/music-player', ...forms,],);
       },
     },),
   ],
