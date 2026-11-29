@@ -49,8 +49,10 @@ use crate::lean_policy::{
     UNIDENTIFIED_TREE_IDLE_SECONDS,
 };
 /// The retirement of the dated nightlies a tree's folder names,
-/// and the names the checkouts pin.
+/// which this pass counts under.
 use crate::lean_run::retired_toolchain_names;
+/// The names the checkouts pin,
+/// and the pin files that could not be read.
 use crate::lean_rustup_toolchains::Pins;
 /// The run's options and the report of one mechanism.
 use crate::lean_run::{
@@ -89,7 +91,9 @@ pub struct TreeTally {
     /// Trees skipped for a reason other than the deadline.
     pub skipped: usize,
     /// Trees judged on a gone absolute lead while their files also listed relative prerequisites,
-    /// whether removed, would be removed, or kept inside the seven-day period.
+    /// whether removed,
+    /// would be removed,
+    /// or kept inside the seven-day period.
     pub gone_lead_with_relative: usize,
 }
 
@@ -159,8 +163,7 @@ fn by_path(
 
 /// What:
 /// `fn why_kept(asked: &Path, outcomes: &[TreeOutcome], start: usize, trees: &[Tree], dry_run: bool) -> String` is the line a run prints for
-/// one
-/// tree a person named,
+/// one tree a person named,
 /// saying what the pass decided about it and why.
 /// Why:
 /// A person who wonders about one tree needs that tree's own sentence,
@@ -251,70 +254,11 @@ fn why_kept(
     );
 }
 
-/// What:
-/// `pub(crate) fn same_tree(left: &Path, right: &Path) -> bool` says whether two spellings name the same path.
-/// Why:
-/// A person names a tree the way the shell completed it:
-/// `../real-base/ab/00000000000002`, a path through a symbolic link, or one with a trailing slash.
-/// Each is the tree the pass judged, and each was answered "it is not one of the trees of this base"
-/// (Low 5 of the alpha.21 read).
-/// A tree a real pass removed is gone, so `canonicalize` fails for both spellings,
-/// and a comparison that then only took `..` out of the text answered "not a tree of this base" for a base reached through a link
-/// (Low 7 of the alpha.22 read).
-/// Every component is therefore resolved against what is there:
-/// the longest existing prefix is canonicalized and the rest is kept as it is written.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const sameTree = (left: string, right: string): boolean => left === right || resolved(left) === resolved(right);
-/// ```
-pub(crate) fn same_tree(
-    left: &Path,
-    right: &Path,
-) -> bool {
-    if left == right {
-        return true;
-    }
-    return resolved(left) == resolved(right);
-}
-
-/// What:
-/// `fn resolved(path: &Path) -> Option<PathBuf>` is a path with every component that exists resolved to its real name,
-/// and every component that does not exist kept as it is written.
-/// Why:
-/// A removed tree cannot be resolved whole,
-/// and the directory that holds it can:
-/// resolving each component against the one before it turns a base reached through a link into the base itself,
-/// which is what makes a `..` spelling of a removed tree name the tree the pass judged.
-/// A `..` pops the part already resolved, so `link/..` is the parent of the link's target and not of the link.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const resolved = (path: string): string | undefined => { let at = '/' as string; for (const part of resolve(path).split('/')) { if (part === '' || part === '.') continue; if (part === '..') { at = dirname(at); continue; } const next = join(at, part); at = realpathSync(next, { throwIfNoEntry: false }) ?? next; } return at; };
-/// ```
-fn resolved(path: &Path) -> Option<PathBuf> {
-    let absolute: PathBuf = if path.is_absolute() {
-        path.to_path_buf()
-    } else {
-        std::env::current_dir().ok()?.join(path)
-    };
-    let mut at: PathBuf = PathBuf::from("/");
-    for component in absolute.components() {
-        match component {
-            std::path::Component::RootDir => at = PathBuf::from("/"),
-            std::path::Component::CurDir => {}
-            std::path::Component::ParentDir => {
-                at.pop();
-            }
-            std::path::Component::Normal(part) => {
-                let next: PathBuf = at.join(part);
-                at = std::fs::canonicalize(&next).unwrap_or(next);
-            }
-            std::path::Component::Prefix(_) => return None,
-        }
-    }
-    return Some(at);
-}
+/// Re-exports the comparison of two spellings of one tree,
+/// which lives in a file of its own because this one has no code line left (`rust/max-lines`,
+/// 300),
+/// and keeps its path for the caller that answers `--why-tree`.
+pub(crate) use crate::lean_run::tree_spellings::same_tree;
 
 /// What:
 /// `pub(crate) fn counted_by_cause(outcomes: &[TreeOutcome]) -> Vec<(KeepCause, usize)>` is one count per cause a pass can keep a tree
@@ -360,8 +304,7 @@ pub(crate) fn counted_by_cause(outcomes: &[TreeOutcome]) -> Vec<(KeepCause, usiz
 /// and every kept or skipped tree by its reason.
 /// The trees before the recorded position go in as guards rather than as work:
 /// they are not judged again,
-/// and the trees this pass does judge cannot be removed while one of them records a workspace
-/// inside them.
+/// and the trees this pass does judge cannot be removed while one of them records a workspace inside them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

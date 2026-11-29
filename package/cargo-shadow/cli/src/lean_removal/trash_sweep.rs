@@ -6,10 +6,12 @@
 //! Why:
 //! A run stopped between the move and the delete leaves judged entries in the trash,
 //! and the next pass finishes them under the same identity check as any claimed entry.
-//! The sweep names every entry it deletes, because a deletion nothing reported read as an entry still lying there
+//! The sweep names every entry it deletes,
+//! because a deletion nothing reported read as an entry still lying there
 //! (Low 9 of the alpha.21 read),
 //! and it leaves an entry whose name this tool never writes:
-//! what the trash holds is what was claimed, and a name the claim does not make is not one this tool put there.
+//! what the trash holds is what was claimed,
+//! and a name the claim does not make is not one this tool put there.
 //! The shape a claim's name has is asked of each of its three numbers,
 //! so a date-first name is a person's and not a claim
 //! (Low 3 of the alpha.22 read).
@@ -47,7 +49,8 @@ use std::path::{
 pub struct TrashSweep {
     /// The disk bytes the finished claims freed.
     pub bytes: u64,
-    /// One line for each entry the sweep deleted, so a person sees what went.
+    /// One line for each entry the sweep deleted,
+    /// so a person sees what went.
     pub deleted: Vec<String>,
     /// One line for each entry the sweep left because this tool never writes a name like that.
     pub left: Vec<String>,
@@ -70,7 +73,8 @@ impl TrashSweep {
 }
 
 /// The most digits a process id has on Linux:
-/// `/proc/sys/kernel/pid_max` is 4194304 by default, and a process id is at most that.
+/// `/proc/sys/kernel/pid_max` is 4194304 by default,
+/// and a process id is at most that.
 const PID_DIGITS: usize = 7;
 
 /// The digits a time in nanoseconds since the Unix epoch has had since 2001-09-09,
@@ -88,7 +92,8 @@ const NANOSECOND_DIGITS: usize = 19;
 /// a process id of at most seven digits,
 /// a time in nanoseconds that is either nought or exactly nineteen digits,
 /// and a serial of any length.
-/// A clock set before 2001 writes a shorter count, and its claim is left in the trash rather than deleted:
+/// A clock set before 2001 writes a shorter count,
+/// and its claim is left in the trash rather than deleted:
 /// the sweep fails toward keeping.
 ///
 /// In TS you'd write (pseudocode):
@@ -134,6 +139,69 @@ fn is_digits(text: &str) -> bool {
 }
 
 /// What:
+/// `pub fn emit_sweep(sweep: &TrashSweep, trash: &Path, log: &mut Vec<String>)` prints what a sweep deleted,
+/// what it left,
+/// what it widened and what it could not finish.
+/// Why:
+/// Each of the three passes that sweep a trash folder says the same things about it,
+/// and three copies of the lines is three places for one of them to go silent
+/// (Low 3 of the alpha.22 read,
+/// where two of the three printed neither list).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function emitSweep(sweep: TrashSweep, trash: string, log: string[]): void
+/// ```
+pub fn emit_sweep(
+    sweep: &TrashSweep,
+    trash: &Path,
+    log: &mut Vec<String>,
+) {
+    // What: every entry the sweep deleted is named, and every entry it left because this tool never writes a name like that is
+    // named with the reason.
+    // Why: the sweep emptied the trash without a line, so an entry a person had been told would stay for them went silently
+    // (Low 9 of the alpha.21 read).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const path of sweep.deleted) emit(`finished an earlier run's claim in ${path}`);
+    // for (const path of sweep.left) emit(`left ${path} in ${trash}: ...`);
+    // ```
+    for path in &sweep.deleted {
+        crate::lean_run_report::emit(log, format!("finished an earlier run's claim in {path}"));
+    }
+    for path in &sweep.left {
+        crate::lean_run_report::emit(
+            log,
+            format!(
+                "left {path} in {}: its name is not one this tool's claims have, so it was not deleted",
+                trash.display()
+            ),
+        );
+    }
+    if !sweep.modes_added.is_empty() {
+        crate::lean_run_report::emit(
+            log,
+            format!(
+                "finished an earlier run's deletion in {} ({} disk bytes){};",
+                trash.display(),
+                sweep.bytes,
+                crate::lean_removal::modes_named(&sweep.modes_added)
+            ),
+        );
+    }
+    for failure in &sweep.failures {
+        crate::lean_run_report::emit(
+            log,
+            format!(
+                "could not finish an earlier run's deletion in {}: {failure}",
+                trash.display()
+            ),
+        );
+    }
+}
+
+/// What:
 /// `pub fn empty_trash(trash: &Path) -> TrashSweep` deletes what an earlier run claimed into this trash directory and did not
 /// finish deleting (it was stopped between the move and the delete),
 /// names each entry it deleted,
@@ -142,8 +210,8 @@ fn is_digits(text: &str) -> bool {
 /// Why:
 /// Everything in a trash directory that this tool claimed was judged removable,
 /// so finishing the deletion discards nothing that was not already judged;
-/// an entry whose name the claim does not write was not put there by this tool, and a deletion a person did not ask for is not this
-/// sweep's to make.
+/// an entry whose name the claim does not write was not put there by this tool,
+/// and a deletion a person did not ask for is not this sweep's to make.
 /// Each entry is deleted under the same identity check as any claimed entry,
 /// and by the same walk,
 /// so what a stopped run could not get through is finished here.

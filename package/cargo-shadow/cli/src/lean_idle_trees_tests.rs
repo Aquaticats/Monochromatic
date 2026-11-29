@@ -928,7 +928,8 @@ fn a_retired_tree_whose_workspace_is_outside_the_base_still_goes() {
 /// a tree with no ledger whose `deps` folder holds the one prerequisite that exists,
 /// and whose other file names one that is gone,
 /// was removed on the gone lead while the existing source sat behind a folder the reader could not list.
-/// The tree is ten days idle, past the seven-day period a gone lead sets,
+/// The tree is ten days idle,
+/// past the seven-day period a gone lead sets,
 /// so the only thing that keeps it is the folder nobody could read.
 /// Two controls show the assertions are about the folder:
 /// with the folder open the reader finds the existing source and keeps the tree for it,
@@ -991,8 +992,8 @@ fn a_real_pass_keeps_a_tree_whose_deps_folder_cannot_be_listed() {
                 );
             }
             (TreeVerdict::Removed { .. }, false, false) => {}
-            (other, closed, with_alive) => panic!(
-                "closed={closed} with_alive={with_alive}: {other:?}"
+            (other, was_closed, had_alive) => panic!(
+                "closed={was_closed} with_alive={had_alive}: {other:?}"
             ),
         }
         assert_eq!(
@@ -1049,14 +1050,16 @@ fn a_real_pass_keeps_a_tree_whose_only_live_lead_is_below_the_depth_the_walk_ent
 
 /// Medium 2 of the alpha.22 read:
 /// every tree was read before any tree was judged,
-/// so a pass that spent its deadline reading judged nothing, recorded no position,
+/// so a pass that spent its deadline reading judged nothing,
+/// recorded no position,
 /// and the next pass started at the same tree again.
 /// The clock is this control's own (`arm_lean_clock_after_trees`),
 /// because no test can make an `Instant` pass between two reads:
 /// it reads as past its deadline once one tree has been read.
 /// The first tree is read and judged before the clock moves,
 /// and the second is not read at all.
-/// Neither tree holds a unit, so the idleness read asks the clock nothing and the count is one tree's own.
+/// Neither tree holds a unit,
+/// so the idleness read asks the clock nothing and the count is one tree's own.
 #[test]
 fn a_pass_whose_deadline_lands_between_two_trees_judges_the_first_and_keeps_no_other() {
     let root = scratch();
@@ -1077,7 +1080,7 @@ fn a_pass_whose_deadline_lands_between_two_trees_judges_the_first_and_keeps_no_o
     }
     let first: PathBuf = made[0].clone();
     let second: PathBuf = made[1].clone();
-    crate::failpoints::arm_lean_clock_after_trees(1);
+    crate::failpoints::idle_tree_reads::arm_lean_clock_after_trees(1);
     let mut log: Vec<String> = Vec::new();
     let collection: TreeCollection = collect_idle_trees(
         &list_trees(&base),
@@ -1118,7 +1121,8 @@ fn a_pass_whose_deadline_lands_between_two_trees_judges_the_first_and_keeps_no_o
 /// the other arm:
 /// a deadline already spent when the pass starts reads no tree and judges none,
 /// so the position it started at stands.
-/// The control that this is the clock and not the fixture is the arm above, which judges one tree with the same fixtures.
+/// The control that this is the clock and not the fixture is the arm above,
+/// which judges one tree with the same fixtures.
 #[test]
 fn a_pass_whose_deadline_is_already_spent_judges_nothing() {
     let root = scratch();
@@ -1206,7 +1210,6 @@ fn a_tree_whose_read_the_deadline_stopped_is_kept_and_the_file_is_named() {
 #[test]
 fn a_dry_run_skips_a_tree_whose_profile_directory_has_no_lock_file_as_a_real_pass_does() {
     let root = scratch();
-    let gone: PathBuf = root.path().join("gone");
     for (index, lockless) in [true, false].iter().enumerate() {
         let base: PathBuf = root.path().join(format!("base-{index}"));
         let tree: PathBuf = make_tree(&base, "ab/00000000000061", None);

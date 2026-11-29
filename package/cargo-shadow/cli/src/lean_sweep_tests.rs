@@ -519,7 +519,8 @@ fn a_leftover_with_a_directory_this_user_may_not_write_is_removed_by_the_next_sw
 /// Low 3 of the alpha.22 read:
 /// the units pass read the sweep's counts and printed neither what it deleted nor what it left,
 /// so an entry this tool finished went silently and an entry it refused to touch went without a reason.
-/// The control is the same profile with nothing in its trash, whose pass prints neither line.
+/// The control is the same profile with nothing in its trash,
+/// whose pass prints neither line.
 #[test]
 fn the_units_pass_names_what_the_sweep_deleted_and_what_it_left() {
     let root = scratch();
@@ -564,23 +565,24 @@ fn the_units_pass_names_what_the_sweep_deleted_and_what_it_left() {
 fn the_units_pass_skips_a_profile_directory_with_no_lock_file() {
     let root = scratch();
     let (profile, stale, _current) = stale_and_current(root.path());
-    let outcome: ProfileOutcome = sweep(&profile);
+    let _with_a_lock: ProfileOutcome = sweep(&profile);
     assert!(
         stale.iter().all(|path| {
             return !path.exists();
         }),
         "the control: the stale unit goes while the lock file is there"
     );
-    let (lockless, stale, _current) = stale_and_current(&root.path().join("second"));
+    let (lockless, lockless_stale, _lockless_current) =
+        stale_and_current(&root.path().join("second"));
     fs::remove_file(lockless.join(BUILD_LOCK)).expect("the lock file goes");
-    let outcome: ProfileOutcome = sweep(&lockless);
+    let without_a_lock: ProfileOutcome = sweep(&lockless);
     assert_eq!(
-        outcome.skipped.as_deref(),
+        without_a_lock.skipped.as_deref(),
         Some(crate::lean_guard::NO_LOCK_FILE),
-        "the pass says why it skipped the directory: {outcome:?}"
+        "the pass says why it skipped the directory: {without_a_lock:?}"
     );
     assert!(
-        stale.iter().all(|path| {
+        lockless_stale.iter().all(|path| {
             return path.exists();
         }),
         "nothing under a directory it could not lock was removed"

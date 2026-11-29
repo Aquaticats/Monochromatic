@@ -150,6 +150,7 @@ pub(super) fn qualifies(
         Workspace::Lead {
             source,
             file,
+            ..
         } if !missing(source) => {
             return Err(KeepReason {
                 cause: KeepCause::PrerequisitePresent,
@@ -161,6 +162,7 @@ pub(super) fn qualifies(
         Workspace::Lead {
             source,
             file,
+            ..
         } => (
             policy.idle_seconds,
             format!(

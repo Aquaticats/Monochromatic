@@ -32,7 +32,6 @@
 /// Files and directories.
 use std::{
     fs,
-    io,
     os::unix::fs::MetadataExt,
     path::{
         Path,
@@ -51,19 +50,37 @@ use crate::lean_keyed_folder::{
     read_ledger,
     workspace_key,
 };
-/// Imports the names this file uses from `crate::lean_lock_probe`.
-use crate::lean_lock_probe::LOCK_FILE_NAMES;
 /// Named reads of paths and text.
 use crate::lean_text::{
     all_hex,
-    is_directory,
     name_of,
 };
 
 /// The dependency information a lead is read from.
 mod dependency_information;
+/// The listing of one directory,
+/// and the answer a folder this pass could not list gives.
+mod directory_listing;
+/// Which directories of a tree are profile directories.
+mod profile_directories;
 /// The source scopes a lead is read with.
 mod source_scopes;
+
+/// Re-exports the directory listing and the answer a folder it could not list gives.
+pub use self::directory_listing::{
+    NotRead,
+    directories_of,
+    entries_of,
+};
+/// Imports the listing the profile walk asks a directory for.
+use self::directory_listing::directories_read;
+/// Re-exports the profile directories of a tree.
+pub use self::profile_directories::{
+    INSIDE_PROFILE,
+    profile_dirs_of,
+    profile_dirs_read,
+    profile_without_a_lock_file,
+};
 
 /// Re-exports the size of the read a lead is taken from.
 pub use self::dependency_information::DEPENDENCY_FILE_BYTES;
@@ -75,13 +92,9 @@ use self::dependency_information::{
 /// Re-exports where a tree's sources can lie.
 pub use self::source_scopes::SourceScopes;
 
-/// Directory names inside a profile directory,
-/// never entered when looking for profile directories.
-const INSIDE_PROFILE: [&str; 5] = ["build", "deps", "incremental", ".fingerprint", "examples"];
-
-/// How deep below a tree its profile directories can be (`<triple>/debug`,
-/// `dylint/debug`).
-const PROFILE_DEPTH: usize = 3;
+/// The names of the directories Cargo writes inside a profile directory,
+/// re-exported for the idle figure and the list of files a lead is read from.
+pub use self::profile_directories::PROFILE_DEPTH;
 
 /// Which layout a tree is in.
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -125,7 +138,8 @@ pub enum Workspace {
         file: PathBuf,
         /// Whether the files that were read list a prerequisite as a path that is not absolute.
         /// Why it is carried:
-        /// the reader cannot resolve such a path, so it names no lead,
+        /// the reader cannot resolve such a path,
+        /// so it names no lead,
         /// and a tree removed on a gone absolute lead while its own sources sit behind these is the asymmetry an owner has to weigh.
         lists_relative_prerequisites: bool,
     },
@@ -147,121 +161,6 @@ pub enum Workspace {
         /// Why it was not listed.
         why: String,
     },
-}
-
-/// A folder this pass could not list.
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub struct NotRead {
-    /// The folder that was not listed.
-    pub folder: PathBuf,
-    /// Why it was not listed.
-    pub why: String,
-}
-
-/// What:
-/// `pub(super) fn directories_of(path: &Path) -> Vec<PathBuf>` lists the subdirectories of a directory,
-/// sorted.
-/// Why:
-/// The listing of both layouts uses it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const directoriesOf = (path: string): string[] => readdirSync(path, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => join(path, e.name)).sort();
-/// ```
-pub(super) fn directories_of(path: &Path) -> Vec<PathBuf> {
-    return directories_read(path).unwrap_or_default();
-}
-
-/// What:
-/// `pub(super) fn entries_of(directory: &Path) -> Result<Vec<fs::DirEntry>, NotRead>` lists one directory,
-/// and answers a folder it could not list rather than an empty one.
-/// Why:
-/// A listing that fails is not a directory that holds nothing:
-/// the files this pass never saw are exactly the files whose leads were never weighed,
-/// and a folder this user may not read,
-/// a read error,
-/// and a listing that fails part of the way all leave files behind the failure.
-/// Only the file system's own `NotFound` is an empty answer,
-/// because a folder that is gone holds no files whose lead could keep the tree.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const entriesOf = (directory: string): DirEntry[] => { try { return [...readdirSync(directory, { withFileTypes: true })]; } catch (error) { if (error.code === 'ENOENT') return []; throw error; } };
-/// ```
-pub(super) fn entries_of(directory: &Path) -> Result<Vec<fs::DirEntry>, NotRead> {
-    let entries: fs::ReadDir = match fs::read_dir(directory) {
-        Ok(found) => found,
-        Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(Vec::new()),
-        Err(error) => {
-            return Err(NotRead {
-                folder: directory.to_path_buf(),
-                why: format!("it could not be listed: {error}"),
-            });
-        }
-    };
-    // What: `crate::failpoints::listing_that_fails_at(directory)` is the entry a control armed as the one this listing refuses.
-    // Why: a listing that fails part of the way cannot be produced from outside a test build, and a control has to know which files
-    // were read before the failure.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const refused = listingThatFailsAt(directory);
-    // ```
-    #[cfg(test)]
-    let refused: Option<std::ffi::OsString> = crate::failpoints::listing_that_fails_at(directory);
-    #[cfg(not(test))]
-    let refused: Option<std::ffi::OsString> = None;
-    let mut found: Vec<fs::DirEntry> = Vec::new();
-    for entry in entries {
-        let entry: fs::DirEntry = match entry {
-            Ok(read) => read,
-            Err(error) => {
-                return Err(NotRead {
-                    folder: directory.to_path_buf(),
-                    why: format!(
-                        "listing it failed after {} entr(ies): {error}",
-                        found.len()
-                    ),
-                });
-            }
-        };
-        if let Some(name) = &refused
-            && entry.file_name() == *name
-        {
-            return Err(NotRead {
-                folder: directory.to_path_buf(),
-                why: format!(
-                    "listing it failed at {}: the entries after it were never read",
-                    name.to_string_lossy()
-                ),
-            });
-        }
-        found.push(entry);
-    }
-    return Ok(found);
-}
-
-/// What:
-/// `fn directories_read(directory: &Path) -> Result<Vec<PathBuf>, NotRead>` lists the subdirectories of a directory,
-/// sorted,
-/// and answers a folder it could not list.
-/// Why:
-/// Both layouts and the profile walk read subdirectories,
-/// and a folder one of them could not list must keep the tree rather than read as empty.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const directoriesRead = (directory: string): string[] => entriesOf(directory).filter((e) => e.isDirectory()).map((e) => join(directory, e.name)).sort();
-/// ```
-pub(super) fn directories_read(directory: &Path) -> Result<Vec<PathBuf>, NotRead> {
-    let mut found: Vec<PathBuf> = Vec::new();
-    for entry in entries_of(directory)? {
-        if is_directory(&entry) {
-            found.push(entry.path());
-        }
-    }
-    found.sort();
-    return Ok(found);
 }
 
 /// What:
@@ -300,150 +199,6 @@ pub fn list_trees(base: &Path) -> Vec<Tree> {
         }
     }
     return trees;
-}
-
-/// What:
-/// `fn holds_a_profile_marker(directory: &Path) -> bool` says whether a directory holds one of the directories Cargo writes inside
-/// a profile directory.
-/// Why:
-/// A profile directory is found by its lock file, and one whose lock file is not there was invisible to the lock, to the idle figure
-/// and to the process scan, so a build writing into it could be removed
-/// (Low 4 of the alpha.21 read).
-/// `build`, `deps`, `incremental`, `.fingerprint` and `examples` are the five directories `cargo` makes in a profile directory and in
-/// nothing above one, so their presence is what a profile directory is even when its lock file is not there
-/// (Low 1 of the alpha.22 read, where this said four and left `examples` without a control).
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const holdsAProfileMarker = (directory: string): boolean => ['build', 'deps', 'incremental', '.fingerprint', 'examples'].some((name) => isDirectory(join(directory, name)));
-/// ```
-fn holds_a_profile_marker(directory: &Path) -> bool {
-    for name in INSIDE_PROFILE {
-        if directory.join(name).is_dir() {
-            return true;
-        }
-    }
-    return false;
-}
-
-/// What:
-/// `pub fn profile_dirs_of(tree: &Path) -> Vec<PathBuf>` finds the profile directories of a tree:
-/// the directories that hold a Cargo lock file or one of the directories Cargo writes inside a profile directory.
-/// Why:
-/// They are what the locks are taken on and where idleness is read.
-/// A directory with no lock file is still a profile directory, and the guard answers that it cannot be shown quiescent
-/// (`LockOutcome::NoLockFile`), so the tree is kept rather than removed under a running build,
-/// and a dry run says the same sentence (`profile_without_a_lock_file`).
-/// The walk stops at a profile directory and never enters its working directories.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export function profileDirsOf(tree: string): string[]
-/// ```
-pub fn profile_dirs_of(tree: &Path) -> Vec<PathBuf> {
-    return profile_dirs_read(tree).unwrap_or_default();
-}
-
-/// What:
-/// `pub fn profile_dirs_read(tree: &Path) -> Result<Vec<PathBuf>, NotRead>` finds the profile directories of a tree,
-/// and answers a folder it could not list or a profile directory below the depth the walk enters.
-/// Why:
-/// A profile directory whose folder cannot be listed holds files no one weighed,
-/// and one below `PROFILE_DEPTH` is never entered at all,
-/// so a tree with either is a tree this pass did not read whole
-/// (Medium 1 of the alpha.22 read).
-/// The walk asks the child directories of every directory it stops at,
-/// so a profile directory one level below the bound is found and named rather than missed.
-/// A profile directory more than one level below the bound is still not seen,
-/// and nothing on this account's base has one:
-/// Cargo writes a profile directory one or two levels under the tree.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export function profileDirsRead(tree: string): string[] | NotRead
-/// ```
-pub fn profile_dirs_read(tree: &Path) -> Result<Vec<PathBuf>, NotRead> {
-    let mut found: Vec<PathBuf> = Vec::new();
-    let mut at_the_bound: Vec<PathBuf> = Vec::new();
-    let mut stack: Vec<(PathBuf, usize)> = vec![(tree.to_path_buf(), 0)];
-    while let Some((directory, depth)) = stack.pop() {
-        if depth > 0 && (has_a_lock_file(&directory) || holds_a_profile_marker(&directory)) {
-            found.push(directory);
-            continue;
-        }
-        if depth >= PROFILE_DEPTH {
-            at_the_bound.push(directory);
-            continue;
-        }
-        for child in directories_read(&directory)? {
-            let name: String = name_of(&child);
-            if depth > 0 && INSIDE_PROFILE.contains(&name.as_str()) {
-                continue;
-            }
-            stack.push((child, depth + 1));
-        }
-    }
-    // What: a directory one level below the bound that holds a lock file or a profile marker is a profile directory this walk
-    // never entered, and the tree is answered as a folder it did not read.
-    // Why: the tree would otherwise be judged on the leads of the profile directories it did find, and this one's files were never
-    // weighed.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // for (const directory of atTheBound) { for (const child of directoriesRead(directory) ?? []) { if (holdsALock(child) || holdsAProfileMarker(child)) return { notRead: { folder: child, why: 'it is a profile directory deeper than the walk enters' } }; } }
-    // ```
-    for directory in at_the_bound {
-        for child in directories_read(&directory)? {
-            if has_a_lock_file(&child) || holds_a_profile_marker(&child) {
-                return Err(NotRead {
-                    folder: child.clone(),
-                    why: format!(
-                        "it is a profile directory deeper than the {PROFILE_DEPTH} levels this walk enters, so the files in it were never read"
-                    ),
-                });
-            }
-        }
-    }
-    found.sort();
-    return Ok(found);
-}
-
-/// What:
-/// `pub fn profile_without_a_lock_file(tree: &Path) -> Option<PathBuf>` is a profile directory of the tree that holds no Cargo lock
-/// file,
-/// and nothing when every one of them does.
-/// Why:
-/// Such a directory cannot be locked, so no real pass removes the tree it belongs to,
-/// and a dry run that listed the tree as one it would remove disagreed with every real pass
-/// (Low 1 of the alpha.22 read).
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export const profileWithoutALockFile = (tree: string): string | undefined => profileDirsOf(tree).find((profile) => !hasALockFile(profile));
-/// ```
-pub fn profile_without_a_lock_file(tree: &Path) -> Option<PathBuf> {
-    return profile_dirs_of(tree)
-        .into_iter()
-        .find(|profile| return !has_a_lock_file(profile));
-}
-
-/// What:
-/// `fn has_a_lock_file(directory: &Path) -> bool` says whether a directory holds one of Cargo's build lock files.
-/// Why:
-/// It is what makes a directory a profile directory,
-/// and the walk reads it in one place.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const hasALockFile = (directory: string): boolean => LOCK_FILE_NAMES.some((name) => existsSync(join(directory, name)));
-/// ```
-fn has_a_lock_file(directory: &Path) -> bool {
-    for lock_name in LOCK_FILE_NAMES {
-        if directory.join(lock_name).exists() {
-            return true;
-        }
-    }
-    return false;
 }
 
 /// What:
@@ -602,8 +357,11 @@ fn ledger_of(tree: &Tree) -> Option<PathBuf> {
 /// (Medium 3 of the alpha.20 read),
 /// and because a file the reader never reached is what removed a live tree the read replayed
 /// (Medium 1 of the alpha.21 read).
-/// A file that could not be read whole, or a read the pass's deadline stopped, answers `Unread`:
-/// the tree is kept, and the line that keeps it names the file and the reason,
+/// A file that could not be read whole,
+/// or a read the pass's deadline stopped,
+/// answers `Unread`:
+/// the tree is kept,
+/// and the line that keeps it names the file and the reason,
 /// because the leads of a tree are read to decide a removal and a partial read may not decide one.
 ///
 /// In TS you'd write (pseudocode):

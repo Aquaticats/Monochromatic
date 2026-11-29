@@ -14,8 +14,10 @@
 //! a tree whose reader stopped short was removed while a file it never read named a source that exists.
 //! Nothing counts the files,
 //! and the two bounds the read keeps are on memory and on time:
-//! one file longer than `DEPENDENCY_FILE_BYTES` is not read, and a pass past its deadline stops reading.
-//! A file either bound leaves unread keeps the tree, and the line that keeps it says which file and why.
+//! one file longer than `DEPENDENCY_FILE_BYTES` is not read,
+//! and a pass past its deadline stops reading.
+//! A file either bound leaves unread keeps the tree,
+//! and the line that keeps it says which file and why.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -57,11 +59,15 @@ use std::{
 /// `pub const DEPENDENCY_FILE_BYTES: usize = 4 * 1024 * 1024` is the most one dependency-information file may hold and still be
 /// read whole.
 /// Why:
-/// The whole file has to be read, because a lead the reader never reached is what removed a live tree
+/// The whole file has to be read,
+/// because a lead the reader never reached is what removed a live tree
 /// (Medium 1 of the alpha.21 read),
-/// and the bytes still need a bound, because a file of another kind at a `.d` name would otherwise be read until it ends.
+/// and the bytes still need a bound,
+/// because a file of another kind at a `.d` name would otherwise be read until it ends.
 /// The bound is thirteen times the largest dependency-information file measured on this account's base
-/// (320,950 bytes, in the 647 files of `~/.cargo/build/0a/3bfbb92db6d7c3`, read 2026-11-28),
+/// (320,950 bytes,
+/// in the 647 files of `~/.cargo/build/0a/3bfbb92db6d7c3`,
+/// read 2026-11-28),
 /// so a file of the shape both producers write is read whole and a tree with one that is not is kept rather than judged.
 ///
 /// In TS you'd write (pseudocode):
@@ -264,17 +270,21 @@ fn paths_of(listed: &[u8]) -> Vec<Vec<PathBuf>> {
 }
 
 /// What:
-/// `fn c_readings(written: &[u8]) -> Vec<Vec<u8>>` is the path the bytes name under a C compiler's own escaping, when that is not the
-/// path they spell as they are.
+/// `fn c_readings(written: &[u8]) -> Vec<Vec<u8>>` is the path the bytes name under a C compiler's own escaping,
+/// when that is not the path they spell as they are.
 /// Why:
 /// A C compiler escapes the characters make reads as syntax:
-/// `$` is written `$$`, `#` is written `\#`, a tab is written as a backslash and a tab, and a backslash before a space is doubled
+/// `$` is written `$$`,
+/// `#` is written `\#`,
+/// a tab is written as a backslash and a tab,
+/// and a backslash before a space is doubled
 /// (`libcpp/mkdeps.cc:132-189` of GCC 15;
 /// `clang/lib/Frontend/DependencyFile.cpp:332-343` of clang 20).
 /// rustc and cargo escape the space alone,
 /// so a path that holds one of those characters is written two ways by the two kinds of producer,
 /// and a reader that understood one of them answered a name no file system holds for the other.
-/// The bytes as written stay the first reading, so a rustc path that really holds `$$` is still named.
+/// The bytes as written stay the first reading,
+/// so a rustc path that really holds `$$` is still named.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -315,7 +325,9 @@ fn c_readings(written: &[u8]) -> Vec<Vec<u8>> {
 /// `fn joined_lines(text: &[u8]) -> Vec<Vec<u8>>` is a file's lines with a rule that was broken across lines put back together.
 /// Why:
 /// Both kinds of producer break a long rule after a space and a backslash
-/// (GCC writes `" \\\n"`, `libcpp/mkdeps.cc:395-399`, and clang counts its columns the same way),
+/// (GCC writes `" \\\n"`,
+/// `libcpp/mkdeps.cc:395-399`,
+/// and clang counts its columns the same way),
 /// and a reader that stopped at the line ending never saw the prerequisites after the break
 /// (Low 10 of the alpha.21 read).
 /// The lines as they are stay a reading of the file,
@@ -444,13 +456,13 @@ pub struct Leads {
     /// Whether a prerequisite named a path that is not absolute.
     /// Why it is kept:
     /// such a path is named against the compiler's directory and this reader cannot resolve it,
-    /// so it names no lead here, and whether a tree's files listed one is what an owner needs to weigh the seven-day bar.
+    /// so it names no lead here,
+    /// and whether a tree's files listed one is what an owner needs to weigh the seven-day bar.
     pub lists_relative_prerequisites: bool,
 }
 
 /// `pub(super) fn leads_in(tree: &Path, scopes: &SourceScopes, dependency_file: &Path) -> Result<Leads, String>` is every path a
-/// rule of a
-/// dependency-information file lists that names a source outside the tree,
+/// rule of a dependency-information file lists that names a source outside the tree,
 /// the build base,
 /// the registry,
 /// git and the toolchains,
@@ -460,7 +472,8 @@ pub struct Leads {
 /// and the read of the file waits on nothing:
 /// a dependency-information file is a name inside a build tree,
 /// so a pipe or a device at it must not hold the pass,
-/// and the whole file is read, because a rule the reader never reached is a lead it never weighed.
+/// and the whole file is read,
+/// because a rule the reader never reached is a lead it never weighed.
 /// `Err` is the reason the file could not be read whole,
 /// and a tree with one such file is kept rather than judged on the leads the other files name.
 ///
@@ -487,8 +500,7 @@ fn stamp_of(path: &Path) -> io::Result<(u64, i64, i64)> {
 
 /// What:
 /// `pub(super) fn leads_in(tree: &Path, scopes: &SourceScopes, dependency_file: &Path) -> Result<Leads, String>` is every path a
-/// rule of a
-/// dependency-information file lists that names a source outside the tree,
+/// rule of a dependency-information file lists that names a source outside the tree,
 /// the build base,
 /// the registry,
 /// git and the toolchains,
@@ -498,7 +510,8 @@ fn stamp_of(path: &Path) -> io::Result<(u64, i64, i64)> {
 /// and the read of the file waits on nothing:
 /// a dependency-information file is a name inside a build tree,
 /// so a pipe or a device at it must not hold the pass,
-/// and the whole file is read, because a rule the reader never reached is a lead it never weighed.
+/// and the whole file is read,
+/// because a rule the reader never reached is a lead it never weighed.
 /// `Err` is the reason the file could not be read whole,
 /// and a tree with one such file is kept rather than judged on the leads the other files name.
 ///
@@ -545,7 +558,7 @@ pub(super) fn leads_in(
     // changeTheFileDuringItsRead(dependencyFile);
     // ```
     #[cfg(test)]
-    crate::failpoints::change_the_file_during_its_read(dependency_file);
+    crate::failpoints::idle_tree_reads::change_the_file_during_its_read(dependency_file);
     let after: (u64, i64, i64) = match stamp_of(dependency_file) {
         Ok(found) => found,
         Err(error) => return Err(error.to_string()),
@@ -630,18 +643,20 @@ pub(super) fn leads_in(
 
 /// What:
 /// `pub(super) fn lead_files(tree: &Path) -> Result<Vec<PathBuf>, NotRead>` is every dependency-information file of every profile
-/// directory of a tree, in one order,
+/// directory of a tree,
+/// in one order,
 /// and answers a folder it could not list.
 /// Why:
 /// Every one of them is read before a tree is removed on its leads,
 /// because a live source named by a file the reader never reached is exactly the case that removed a live tree
 /// (Medium 1 of the alpha.21 read):
-/// the first files of a tree are the oldest units', and a tree built again in another workspace has its newer units' sources
-/// in the files that sort last.
+/// the first files of a tree are the oldest units',
+/// and a tree built again in another workspace has its newer units' sources in the files that sort last.
 /// Nothing counts them:
 /// the bounds are one file's bytes and the pass's own deadline,
 /// and either of them leaves the tree kept instead of deciding a removal.
-/// The order is still sorted, and still not the file system's:
+/// The order is still sorted,
+/// and still not the file system's:
 /// two files of one directory came back in different orders on this host (`doc/directory-listing-order.md`),
 /// and one sorted order is the one a person can check a pass against.
 ///

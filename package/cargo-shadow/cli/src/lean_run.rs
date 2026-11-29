@@ -41,7 +41,8 @@
 //! the profile directories the units pass walks (`unit_profile_listing.rs`),
 //! and the dated nightlies no checkout pins (`retired_toolchains.rs`).
 
-/// The toolchain names the checkouts pin, and the pin files that could not be read.
+/// The toolchain names the checkouts pin,
+/// and the pin files that could not be read.
 use crate::lean_rustup_toolchains::Pins;
 /// The borrowed and owned path types the note and the recorded positions are made of.
 use std::path::{
@@ -80,7 +81,31 @@ mod mechanisms_and_options;
 mod report_and_context;
 /// The dated nightlies whose folders exist and that no checkout pins.
 mod retired_toolchains;
-/// The profile directories the units pass walks.
+/// The toolchain step,
+/// in a file of its own because `lean_run_steps.rs` has no code line left (`rust/max-lines`,
+/// 300).
+pub(crate) mod toolchain_step;
+/// What:
+/// `pub(crate) mod tree_spellings;` declares the comparison of two spellings of one tree.
+/// Why:
+/// `--why-tree` answers for a tree by any spelling,
+/// and the comparison is a subject of its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as treeSpellings from './tree_spellings.ts'
+/// ```
+pub(crate) mod tree_spellings;
+/// What:
+/// `mod unit_profile_listing;` declares the profile directories the units pass walks.
+/// Why:
+/// Both the sweep and the size caps read the same directories with the same caps,
+/// and two runs must walk them in one order.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as unitProfileListing from './unit_profile_listing.ts'
+/// ```
 mod unit_profile_listing;
 
 /// Re-exports the dispatch of one mechanism.

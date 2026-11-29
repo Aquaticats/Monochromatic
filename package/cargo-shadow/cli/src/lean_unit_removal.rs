@@ -363,38 +363,14 @@ pub fn apply_removals(
     };
     let trash: PathBuf = profile.join(TRASH_DIRECTORY_NAME);
     let sweep = empty_trash(&trash);
-    // What: every entry this sweep deleted is named, and every entry it left is named with the reason.
-    // Why: the units pass read the sweep's counts and printed neither, so an entry it deleted went silently
-    // (Low 3 of the alpha.22 read).
+    // What: the pass says what the sweep deleted, what it left and what it finished or could not finish.
+    // Why: the lines are written once, in `lean_removal::emit_sweep`, so no one of the three passes goes silent.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // for (const path of sweep.deleted) emit(`finished an earlier run's claim in ${path}`);
-    // for (const path of sweep.left) emit(`left ${path} in ${trash}: its name is not one this tool's claims have, so it was not deleted`);
+    // emitSweep(sweep, trash, log);
     // ```
-    for path in &sweep.deleted {
-        emit(log, format!("finished an earlier run's claim in {path}"));
-    }
-    for path in &sweep.left {
-        emit(
-            log,
-            format!(
-                "left {path} in {}: its name is not one this tool's claims have, so it was not deleted",
-                trash.display()
-            ),
-        );
-    }
-    if !sweep.modes_added.is_empty() {
-        emit(
-            log,
-            format!(
-                "finished an earlier run's deletion in {} ({} disk bytes){};",
-                trash.display(),
-                sweep.bytes,
-                modes_named(&sweep.modes_added)
-            ),
-        );
-    }
+    crate::lean_removal::emit_sweep(&sweep, &trash, log);
     outcome.refusals.extend(sweep.failures);
     let claimed: Vec<Claimed> = claim_all(&guarded, &second, &trash, &mut outcome, log);
     drop(guarded);

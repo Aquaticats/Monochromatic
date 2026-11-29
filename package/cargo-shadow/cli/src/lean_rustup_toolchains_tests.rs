@@ -112,7 +112,7 @@ fn retire_in(
             return (*name).to_string();
         })
         .collect();
-    let pinned_set: Pins = Pins::from_names(&pinned_set);
+    let pins: Pins = Pins::from_names(&pinned_set);
     let uninstaller: Recording = Recording {
         directory,
         asked: RefCell::new(Vec::new()),
@@ -120,7 +120,7 @@ fn retire_in(
     let mut log: Vec<String> = Vec::new();
     let verdicts = retire_nightlies(
         &installed,
-        &pinned_set,
+        &pins,
         proc_root,
         i32::try_from(std::process::id()).expect("pid"),
         GRACE,
@@ -640,7 +640,8 @@ fn a_pin_file_this_pass_cannot_read_keeps_every_dated_nightly_and_the_line_names
 /// because the triple a short folder holds is whatever this host resolves the plain name to,
 /// and this reader does not ask rustup.
 /// The keep errs toward keeping and the comment beside `pinned_name_naming` says so;
-/// the control is the same pin against a folder spelled with a triple, which the pin leaves unpinned.
+/// the control is the same pin against a folder spelled with a triple,
+/// which the pin leaves unpinned.
 #[test]
 fn a_pin_of_another_triple_keeps_a_folder_spelled_short_and_not_one_spelled_with_a_triple() {
     let root = scratch();
@@ -671,8 +672,10 @@ fn a_pin_of_another_triple_keeps_a_folder_spelled_short_and_not_one_spelled_with
 }
 
 /// A legacy one-line pin that names an absolute path names a toolchain directory and no channel,
-/// so it pins no dated nightly (rustup, `config.rs:88-105`).
-/// The control is the same line as a channel name, which pins one.
+/// so it pins no dated nightly (rustup,
+/// `config.rs:88-105`).
+/// The control is the same line as a channel name,
+/// which pins one.
 #[test]
 fn a_legacy_line_that_names_an_absolute_path_pins_no_nightly() {
     let root = scratch();

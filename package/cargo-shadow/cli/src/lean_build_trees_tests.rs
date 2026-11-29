@@ -72,9 +72,11 @@ const POLICY: IdlePolicy = IdlePolicy {
 };
 
 /// What:
-/// `fn deadline() -> Deadline` is the read's bound on time for these fixtures: long enough that no control meets it by accident.
+/// `fn deadline() -> Deadline` is the read's bound on time for these fixtures:
+/// long enough that no control meets it by accident.
 /// Why:
-/// The reader is handed the pass's deadline, and a control of a read the deadline stopped makes one of its own.
+/// The reader is handed the pass's deadline,
+/// and a control of a read the deadline stopped makes one of its own.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -189,7 +191,8 @@ fn written(
 /// `fn unit_dependency_file(profile: &Path, package: &str) -> PathBuf` makes one unit's `out` directory inside the profile
 /// directory it is given and answers the dependency-information file it holds.
 /// Why:
-/// `dependency_file` always writes into the `debug` profile, and a control of a second profile directory needs its file inside
+/// `dependency_file` always writes into the `debug` profile,
+/// and a control of a second profile directory needs its file inside
 /// that second directory.
 ///
 /// In TS you'd write (pseudocode):
@@ -213,8 +216,9 @@ fn unit_dependency_file(
 /// `fn deps_file(profile: &Path, name: &str) -> PathBuf` is the dependency-information file one unit of a profile directory's
 /// `deps` folder holds.
 /// Why:
-/// A tree built by an older Cargo keeps one `.d` file beside its artifacts for each unit, and a `deps` folder holds hundreds of
-/// them, which is the shape the cap was measured on.
+/// A tree built by an older Cargo keeps one `.d` file beside its artifacts for each unit,
+/// and a `deps` folder holds hundreds of them,
+/// which is the shape the cap was measured on.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -229,9 +233,11 @@ fn deps_file(
 }
 
 /// What:
-/// `fn deps_head(profile: &Path, name: &str) -> String` is the head of the rule a `deps` file holds: the artifact the rule writes.
+/// `fn deps_head(profile: &Path, name: &str) -> String` is the head of the rule a `deps` file holds:
+/// the artifact the rule writes.
 /// Why:
-/// A rule's head is an output of the tree and never a source, so a fixture that puts one there shows a reader that takes it.
+/// A rule's head is an output of the tree and never a source,
+/// so a fixture that puts one there shows a reader that takes it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -247,7 +253,8 @@ fn deps_head(
 /// What:
 /// `fn make_source(path: &Path) -> PathBuf` makes a source file that exists and answers its path.
 /// Why:
-/// A lead to a file that is there keeps the tree, so a control of a live lead needs the file.
+/// A lead to a file that is there keeps the tree,
+/// so a control of a live lead needs the file.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -1645,7 +1652,7 @@ fn a_listing_that_fails_part_of_the_way_keeps_the_tree() {
         &rule(&format!("{}/beta.d", tree.display()), &[&alive.display().to_string()]),
     );
     let deps: PathBuf = profile.join("deps");
-    crate::failpoints::arm_listing_that_fails_at(&deps, std::ffi::OsStr::new("beta.d"));
+    crate::failpoints::idle_tree_reads::arm_listing_that_fails_at(&deps, std::ffi::OsStr::new("beta.d"));
     let answer: Workspace = workspace_at(&base, &tree);
     match answer {
         Workspace::UnreadFolder {
@@ -1753,7 +1760,8 @@ fn close(
 /// the marker list has five names and the comment beside it said four,
 /// so `examples` was the one no control held.
 /// A directory holding only `examples` is a profile directory,
-/// and the control is a directory holding none of the five, which is not.
+/// and the control is a directory holding none of the five,
+/// which is not.
 #[test]
 fn a_directory_holding_only_examples_is_a_profile_directory() {
     let root = scratch();
@@ -1791,7 +1799,7 @@ fn a_dependency_file_that_changes_while_it_is_read_keeps_the_tree() {
         &file,
         &rule(&format!("{}/alpha.d", tree.display()), &[&gone.display().to_string()]),
     );
-    crate::failpoints::arm_a_file_that_changes_while_it_is_read(&file);
+    crate::failpoints::idle_tree_reads::arm_a_file_that_changes_while_it_is_read(&file);
     match workspace_at(&base, &tree) {
         Workspace::Unread {
             file: named,
@@ -1815,9 +1823,11 @@ fn a_dependency_file_that_changes_while_it_is_read_keeps_the_tree() {
 
 /// Medium 1 of the alpha.22 read,
 /// the two states it named as read-only and no control held:
-/// a `.d` name that is a link to nothing, and one that cannot be opened.
+/// a `.d` name that is a link to nothing,
+/// and one that cannot be opened.
 /// Both answer as files the pass did not read,
-/// and the control is the same tree with a readable file, which answers the lead it names.
+/// and the control is the same tree with a readable file,
+/// which answers the lead it names.
 #[test]
 fn a_dangling_link_and_an_unreadable_file_at_a_d_name_keep_the_tree() {
     let root = scratch();

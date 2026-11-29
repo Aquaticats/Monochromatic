@@ -1,7 +1,6 @@
 //! The order a lean run takes its mechanisms in:
 //! the cheap ones first and the units pass last,
-//! so a run that reaches its deadline cuts the pass that can afford to wait
-//! instead of the passes behind it.
+//! so a run that reaches its deadline cuts the pass that can afford to wait instead of the passes behind it.
 //! Why:
 //! Measured in the first run (2026-11-07T23:52:28-05:00 to 2026-11-08T01:24:39-05:00,
 //! `doc/handover/cargo-shadow-lean-build-folders.md`):
@@ -918,11 +917,14 @@ fn a_dry_run_that_passes_its_deadline_claims_no_recorded_place() {
 }
 
 /// Medium 2 of the alpha.22 read:
-/// a pass the deadline stops between two trees records the tree it judged, so the next pass goes on from there,
+/// a pass the deadline stops between two trees records the tree it judged,
+/// so the next pass goes on from there,
 /// and it says so in one line.
 /// The clock is this control's own (`arm_lean_clock_after_trees`),
-/// and the trees hold no unit, so the count is one tree's own read.
-/// The control is the arm with no clock moved, which judges both trees and records no position.
+/// and the trees hold no unit,
+/// so the count is one tree's own read.
+/// The control is the arm with no clock moved,
+/// which judges both trees and records no position.
 #[test]
 fn a_pass_the_deadline_stops_between_two_trees_records_the_tree_it_judged() {
     let root = scratch();
@@ -951,7 +953,7 @@ fn a_pass_the_deadline_stops_between_two_trees_records_the_tree_it_judged() {
     };
     let report = |clock_after: Option<usize>| -> MechanismReport {
         if let Some(after) = clock_after {
-            crate::failpoints::arm_lean_clock_after_trees(after);
+            crate::failpoints::idle_tree_reads::arm_lean_clock_after_trees(after);
         }
         return tree_report(
             &trees_in_order(&base),
@@ -979,7 +981,7 @@ fn a_pass_the_deadline_stops_between_two_trees_records_the_tree_it_judged() {
         stopped.lines
     );
     // The control: with no clock moved the same pass judges both trees and records no position.
-    crate::failpoints::disarm_lean_clock();
+    crate::failpoints::idle_tree_reads::disarm_lean_clock();
     let whole: MechanismReport = report(None);
     assert_eq!(whole.resume_after, None, "{:?}", whole.lines);
     assert!(
@@ -994,7 +996,8 @@ fn a_pass_the_deadline_stops_between_two_trees_records_the_tree_it_judged() {
 /// Medium 3 of the alpha.22 read:
 /// a tree whose only absolute lead is gone,
 /// while its own sources are listed relative to the compiler's directory,
-/// reaches the seven-day bar, and a tree that lists nothing relative reaches the same bar on the same evidence.
+/// reaches the seven-day bar,
+/// and a tree that lists nothing relative reaches the same bar on the same evidence.
 /// The difference the reader cannot see is the one the summary now counts:
 /// the line says how many judged trees were removed on a gone absolute lead whose files also listed relative prerequisites,
 /// which is the number the owner decides the bar from.
@@ -1099,7 +1102,8 @@ fn the_summary_counts_trees_removed_on_a_gone_lead_whose_files_also_list_relativ
 /// a `..` spelling through the real name of a linked base answered "it is not one of the trees of this base".
 /// Every component of a spelling is resolved against what is there,
 /// so the directory that holds the removed tree still resolves the link it is reached through.
-/// The control is the same comparison against another tree, and one against a tree that never existed.
+/// The control is the same comparison against another tree,
+/// and one against a tree that never existed.
 #[test]
 fn a_removed_tree_is_named_by_every_spelling_of_a_linked_base() {
     let root = scratch();

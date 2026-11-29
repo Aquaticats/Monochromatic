@@ -8,8 +8,7 @@
 //! A tree is removed only when all hold:
 //! its workspace is gone (confirmed absent,
 //! or it belongs to a retired toolchain,
-//! or nothing identifies its workspace and it has been idle
-//! longer),
+//! or nothing identifies its workspace and it has been idle longer),
 //! it has been idle longer than the period for its case,
 //! no other tree's workspace lies inside it,
 //! every profile directory yields its build locks without waiting,
@@ -60,7 +59,6 @@ use crate::lean_removal::{
     TRASH_DIRECTORY_NAME,
     allocated_bytes_of,
     empty_trash,
-    modes_named,
 };
 /// Imports the names this file uses from `crate::lean_sizes`.
 use crate::lean_sizes::tree_bytes;
@@ -102,8 +100,7 @@ use self::workspace_guards::{
     records_a_workspace_inside,
 };
 /// What:
-/// `pub fn collect_idle_trees(...) -> TreeCollection`
-/// judges every tree it is given and removes the ones that qualify,
+/// `pub fn collect_idle_trees(...) -> TreeCollection` judges every tree it is given and removes the ones that qualify,
 /// holding the workspaces the trees it is not given record as guards.
 /// Why:
 /// It is mechanism C.
@@ -163,48 +160,14 @@ pub fn collect_idle_trees(
     let trash: PathBuf = scopes.base().join(TRASH_DIRECTORY_NAME);
     if !dry_run {
         let sweep = empty_trash(&trash);
-        // What: every entry the sweep deleted is named, and every entry it left because this tool never writes a name like that is
-        // named with the reason.
-        // Why: the sweep emptied the trash without a line, so an entry a person had been told would stay for them went silently
-        // (Low 9 of the alpha.21 read).
+        // What: the pass says what the sweep deleted, what it left and what it finished or could not finish.
+        // Why: the lines are written once, in `lean_removal::emit_sweep`, so no one of the three passes goes silent.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // for (const path of sweep.deleted) emit(`finished an earlier run's claim in ${path}`);
-        // for (const path of sweep.left) emit(`left ${path} in ${trash}: its name is not one this tool's claims have`);
+        // emitSweep(sweep, trash, log);
         // ```
-        for path in &sweep.deleted {
-            emit(log, format!("finished an earlier run's claim in {path}"));
-        }
-        for path in &sweep.left {
-            emit(
-                log,
-                format!(
-                    "left {path} in {}: its name is not one this tool's claims have, so it was not deleted",
-                    trash.display()
-                ),
-            );
-        }
-        if !sweep.modes_added.is_empty() {
-            emit(
-                log,
-                format!(
-                    "finished an earlier run's deletion in {} ({} disk bytes){};",
-                    trash.display(),
-                    sweep.bytes,
-                    modes_named(&sweep.modes_added)
-                ),
-            );
-        }
-        for failure in sweep.failures {
-            emit(
-                log,
-                format!(
-                    "could not finish an earlier run's deletion in {}: {failure}",
-                    trash.display()
-                ),
-            );
-        }
+        crate::lean_removal::emit_sweep(&sweep, &trash, log);
     }
     for tree in trees {
         if deadline.passed() {
@@ -241,7 +204,7 @@ pub fn collect_idle_trees(
         let began: std::time::Instant = std::time::Instant::now();
         let found: Workspace = workspace_of(tree, scopes, deadline);
         reading_nanos += began.elapsed().as_nanos();
-        // What: `crate::failpoints::a_tree_was_read()` counts this tree for a control's clock, when one armed it.
+        // What: `crate::failpoints::idle_tree_reads::a_tree_was_read()` counts this tree for a control's clock, when one armed it.
         // Why: a deadline that lands between two trees is the state this pass has to survive, and no test can make an `Instant` pass
         // between two reads.
         //
@@ -250,7 +213,7 @@ pub fn collect_idle_trees(
         // aTreeWasRead();
         // ```
         #[cfg(test)]
-        crate::failpoints::a_tree_was_read();
+        crate::failpoints::idle_tree_reads::a_tree_was_read();
         // What: a read the deadline stopped keeps the tree under its own reason, which names the file, and the pass stops after it.
         // Why: the tree's files were not all weighed, so it can be neither removed nor judged on what was read, and the trees after
         // it are not read either; counting it as judged is what makes the next pass continue after it rather than at it
@@ -274,7 +237,7 @@ pub fn collect_idle_trees(
             break;
         }
         let activity: i64 = match last_activity(&tree.path, deadline) {
-            Ok(read) => read,
+            Ok(idle_for) => idle_for,
             Err(ActivityUnknown::DeadlinePassed) => {
                 // Its idleness was not read, so nothing was decided about it: the next run judges it first.
                 break;
@@ -317,7 +280,7 @@ pub fn collect_idle_trees(
         };
         let (reason, needed): (String, i64) =
             match qualifies(tree, &found, retired, policy, now, activity) {
-                Ok(found) => found,
+                Ok(qualified) => qualified,
                 Err(why) => {
                     collection.outcomes.push(TreeOutcome {
                         tree: tree.path.clone(),
