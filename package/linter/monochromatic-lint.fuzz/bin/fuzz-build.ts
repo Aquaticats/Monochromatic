@@ -15,8 +15,8 @@ import {
 } from '../../../git-policy/cli/bin/native-verification-process.ts';
 import type { FuzzBaseImage } from '../../../git-policy/cli/bin/native-fuzz-base-image.ts';
 import {
+  buildBounds,
   buildImage,
-  buildImageBuildBounds,
   FuzzVerificationError,
   limits,
   targets,
@@ -47,8 +47,7 @@ function compilerMount(compiler: string): readonly string[] {
 /**
  Build the build image and run the generator controls and Clippy in it.
 
- The build is this campaign's only step that needs the network: the resolver's CachyOS image carries no compiler, and
- the instrumented build links with the one the image installs.
+ The CachyOS image already carries the compiler the instrumented build links with, so this build stays offline.
 
  @param context - the build context with its Containerfile
 
@@ -76,7 +75,7 @@ async function checkInBuildImage({
     command: 'podman',
     args: [
       'build',
-      ...buildImageBuildBounds,
+      ...buildBounds,
       ...base.buildArguments,
       '--tag',
       buildImage,

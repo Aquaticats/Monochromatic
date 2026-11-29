@@ -341,7 +341,8 @@ async function vendorDependencies(context: string): Promise<void> {
  Containerfile of the instrumented build image.
 
  The base is the CachyOS image the resolver names on its latest tag, so the file names it through the `CACHYOS_IMAGE`
- argument and the image installs the toolchain the instrumented build links with.
+ argument. That image already carries gcc, g++ and make, which the instrumented build compiles and links with, so the
+ build installs nothing and stays offline.
 
  @returns the text of the Containerfile
 
@@ -354,13 +355,12 @@ export function buildContainerfile(): string {
   return [
     '# The base is the CachyOS image the resolver names on its latest tag; compiler is a separate read-only input.',
     ...baseImageInstructions(),
-    '# The instrumented build links with the image toolchain: libfuzzer-sys compiles its bundled C++ through the cc',
-    '# crate and links libstdc++ (its build.rs: build.cpp(true) and build.std("c++17")), and rustc links through cc.',
-    '# Arch keeps the C++ compiler out of base-devel, so g++ is named beside it. Nothing is pinned: these are pacman',
-    '# current packages, as the gate base installs its own (doc/decision/container-base-distro.md).',
-    'RUN --mount=type=cache,target=/var/cache/pacman/pkg,sharing=locked \\',
-    '    ["pacman", "--disable-sandbox", "--sync", "--refresh", "--sysupgrade", "--noconfirm", "--needed", \\',
-    '     "base-devel", "g++"]',
+    '# libfuzzer-sys compiles its bundled C++ with the cc crate and links libstdc++ (its build.rs: build.cpp(true) and',
+    '# build.std("c++17")), and rustc links through cc; the CachyOS image already carries gcc, g++, make and ld.',
+    '# The mounted nightly toolchain comes first on PATH, and this check needs that PATH too: the copied cargo-fuzz',
+    '# lives in /usr/local/cargo/bin, which no base image keeps on its own PATH.',
+    'ENV PATH="/toolchain/bin:/usr/local/cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"',
+    'ENV RUSTC="/toolchain/bin/rustc" RUSTDOC="/toolchain/bin/rustdoc"',
     'COPY package /work/package',
     'COPY vendor /work/vendor',
     'COPY .cargo /work/.cargo',
@@ -370,8 +370,6 @@ export function buildContainerfile(): string {
     'WORKDIR /work/package/linter/monochromatic-lint.fuzz',
     // The optimized HIR ASAN build was SIGKILLed under the 2 GiB cap with two compiler jobs.
     'ENV CARGO_BUILD_JOBS=1 CARGO_NET_OFFLINE=true CARGO_PROFILE_DEV_DEBUG=0 CARGO_INCREMENTAL=0',
-    'ENV PATH="/toolchain/bin:/usr/local/cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"',
-    'ENV RUSTC="/toolchain/bin/rustc" RUSTDOC="/toolchain/bin/rustdoc"',
     '',
   ].join('\n');
 }

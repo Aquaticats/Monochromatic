@@ -70,30 +70,14 @@ export const targets: readonly string[] = [
 ];
 
 /**
- The memory and CPU bound of one campaign image build; `podman build` has no process or disk-weight option.
+ Arguments of `podman build` that bound a build container of this campaign: no network, because the resolver's CachyOS
+ image carries the compiler the instrumented build links with and the binaries the run image needs.
  */
-const buildImageLimits: readonly string[] = [
-  '--memory=2g',
-  '--cpu-period=100000',
-  '--cpu-quota=200000',
-];
-
-/**
- Arguments of `podman build` for the instrumented build image, which is the campaign's one step that needs the network:
- the resolver's CachyOS image carries no compiler, and the instrumented build links with one.
- */
-export const buildImageBuildBounds: readonly string[] = [
-  '--pull=never',
-  ...buildImageLimits,
-];
-
-/**
- Arguments of `podman build` for the mount-free run image, which copies binaries onto the base tag the campaign already
- pulled and needs nothing from the network.
- */
-export const runImageBuildBounds: readonly string[] = [
+export const buildBounds: readonly string[] = [
   '--network=none',
   '--http-proxy=false',
   '--pull=never',
-  ...buildImageLimits,
+  '--memory=2g',
+  '--cpu-period=100000',
+  '--cpu-quota=200000',
 ];

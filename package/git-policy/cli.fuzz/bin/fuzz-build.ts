@@ -84,8 +84,8 @@ async function vendoredConfig(context: string): Promise<string> {
  Write the Containerfile of the build image and build it.
 
  The base is the CachyOS image the resolver names on its latest tag, so the build names it through the
- `CACHYOS_IMAGE` argument and this step is the campaign's only one that needs the network: the image carries no
- compiler, and the instrumented build links with one.
+ `CACHYOS_IMAGE` argument. The image already carries the compiler the instrumented build links with, so this build stays
+ offline.
 
  @param context - build context directory holding the copied inputs
 
@@ -104,13 +104,13 @@ async function buildImageFrom({
   const text = [
     '# The base is the CachyOS image the resolver names on its latest tag; the compiler is a separate read-only input.',
     ...baseImageInstructions(),
-    '# The instrumented build links with the image toolchain: libfuzzer-sys compiles its bundled C++ through the cc',
-    '# crate and links libstdc++ (its build.rs: build.cpp(true) and build.std("c++17")), and rustc links through cc.',
-    '# Arch keeps the C++ compiler out of base-devel, so g++ is named beside it. Nothing is pinned: these are pacman',
-    '# current packages, as the gate base installs its own (doc/decision/container-base-distro.md).',
-    'RUN --mount=type=cache,target=/var/cache/pacman/pkg,sharing=locked \\',
-    '    ["pacman", "--disable-sandbox", "--sync", "--refresh", "--sysupgrade", "--noconfirm", "--needed", \\',
-    '     "base-devel", "g++"]',
+    '# libfuzzer-sys compiles its bundled C++ with the cc crate and links libstdc++ (its build.rs: build.cpp(true) and',
+    '# build.std("c++17")), and rustc links through cc; the CachyOS image already carries gcc, g++, make and ld, so',
+    '# nothing is installed here and the whole build stays offline.',
+    '# The mounted nightly toolchain comes first on PATH, and this check needs that PATH too: the copied cargo-fuzz',
+    '# lives in /usr/local/cargo/bin, which no base image keeps on its own PATH.',
+    'ENV PATH="/toolchain/bin:/usr/local/cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"',
+    'ENV RUSTC="/toolchain/bin/rustc" RUSTDOC="/toolchain/bin/rustdoc"',
     'COPY package /work/package',
     'COPY vendor /work/vendor',
     'COPY .cargo /work/.cargo',
@@ -119,8 +119,6 @@ async function buildImageFrom({
     ...nextestCopyLines(),
     'WORKDIR /work/package/git-policy/cli.fuzz',
     `ENV CARGO_BUILD_JOBS=${String(parallelJobs(defaultContainerLimits))} CARGO_NET_OFFLINE=true CARGO_PROFILE_DEV_DEBUG=0 CARGO_INCREMENTAL=0`,
-    'ENV PATH="/toolchain/bin:/usr/local/cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"',
-    'ENV RUSTC="/toolchain/bin/rustc" RUSTDOC="/toolchain/bin/rustdoc"',
     '',
   ].join('\n');
   refusePinnedContainerfile({
@@ -138,6 +136,8 @@ async function buildImageFrom({
     command: 'podman',
     args: [
       'build',
+      '--network=none',
+      '--http-proxy=false',
       '--pull=never',
       ...base.buildArguments,
       ...buildLimitArguments(defaultContainerLimits),

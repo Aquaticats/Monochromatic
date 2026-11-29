@@ -20,10 +20,10 @@ import {
   refusePinnedContainerfile,
 } from '../../../git-policy/cli/bin/native-fuzz-base-image.ts';
 import {
+  buildBounds,
   FuzzVerificationError,
   limits,
   runImage,
-  runImageBuildBounds,
   targets,
 } from './fuzz-constants.ts';
 
@@ -191,7 +191,7 @@ export async function buildRunImage({
     command: 'podman',
     args: [
       'build',
-      ...runImageBuildBounds,
+      ...buildBounds,
       ...base.buildArguments,
       '--tag',
       runImage,

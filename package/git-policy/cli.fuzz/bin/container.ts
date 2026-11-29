@@ -27,7 +27,6 @@ import {
 } from '../../cli/bin/native-verification-process.ts';
 import { buildInstrumentedTargets } from './fuzz-build.ts';
 import {
-  buildImage,
   buildMemory,
   maxInputBytes,
   runImage,
