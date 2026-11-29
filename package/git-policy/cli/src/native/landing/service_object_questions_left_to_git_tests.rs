@@ -281,12 +281,17 @@ fn objects_missing_sees_a_blob_a_subtree_names() {
 /// Why:
 ///  One name on the command line costs its own bytes plus the terminator,
 /// so the count is derived from the host's own limit rather than a guessed number.
+///  The names are all gone,
+///  so the presence ask answers the request and Git is never asked to walk 51,151 gone names one by one:
+///  the walk of them took 10.3 s in the gate's own image at four CPUs where the presence ask took 0.47 s
+///  (`doc/object-database-and-a-reftable-ref-store.md`,
+///  "The cost of asking Git which objects are gone").
 #[test]
 fn a_request_too_large_for_one_command_line_reaches_git() {
     let root: PathBuf = fixture("object-questions-large-request");
     let repo: PathBuf = a_declined_repository(root.as_path(), "files");
     let common_dir: PathBuf = repo.join(".git");
-    let context = crate::test_support::git_context();
+    let (context, log) = recording_context(root.as_path());
     // SAFETY: `sysconf` only reads the process's argument limit and touches no memory of ours.
     let host_limit: i64 = unsafe { libc::sysconf(libc::_SC_ARG_MAX) };
     let limit: usize =
@@ -314,7 +319,124 @@ fn a_request_too_large_for_one_command_line_reaches_git() {
         Some(true),
         "a request this large still reaches Git"
     );
+    let starts: Vec<String> = recorded_starts(log.as_path());
+    assert_eq!(
+        starts.len(),
+        1,
+        "one start answers a request whose names are all gone: {starts:?}"
+    );
+    assert!(
+        starts[0].contains("cat-file --batch-check"),
+        "the start is the presence ask, and Git never walks the {count} gone names: {starts:?}"
+    );
     remove(root.as_path());
+}
+
+/// A request whose own object is gone is answered by the presence ask,
+/// so Git is never asked to report gone names one by one.
+/// Why:
+///  Only a record that says `missing` answers the presence ask,
+///  and one gone object is the whole answer to what the caller asked.
+#[test]
+fn a_gone_named_object_is_answered_without_the_walk() {
+    let root: PathBuf = fixture("object-questions-gone-named");
+    let repo: PathBuf = a_declined_repository(root.as_path(), "files");
+    let common_dir: PathBuf = repo.join(".git");
+    let (context, log) = recording_context(root.as_path());
+    let absent: String = "2".repeat(40);
+    assert_eq!(
+        objects_missing(
+            &context,
+            repo.as_path(),
+            common_dir.as_path(),
+            &[absent.as_str()]
+        ),
+        Some(true),
+        "the named object is gone"
+    );
+    let starts: Vec<String> = recorded_starts(log.as_path());
+    assert_eq!(
+        starts.len(),
+        1,
+        "one start answers a gone named object: {starts:?}"
+    );
+    assert!(
+        starts[0].contains("cat-file --batch-check"),
+        "the start is the presence ask: {starts:?}"
+    );
+    remove(root.as_path());
+}
+
+/// A present named object is walked after the presence ask,
+/// because only a walk finds an object a tree names and the store no longer holds.
+#[test]
+fn a_present_named_object_is_walked_after_the_presence_ask() {
+    let root: PathBuf = fixture("object-questions-present-named");
+    let repo: PathBuf = a_declined_repository(root.as_path(), "files");
+    let common_dir: PathBuf = repo.join(".git");
+    let (tree, _blob) = a_tree_with_one_blob(repo.as_path());
+    let (context, log) = recording_context(root.as_path());
+    assert_eq!(
+        objects_missing(
+            &context,
+            repo.as_path(),
+            common_dir.as_path(),
+            &[tree.as_str()]
+        ),
+        Some(false),
+        "the tree and every object below it are present"
+    );
+    let starts: Vec<String> = recorded_starts(log.as_path());
+    assert_eq!(
+        starts.len(),
+        2,
+        "the presence ask and then the walk: {starts:?}"
+    );
+    assert!(
+        starts[0].contains("cat-file --batch-check"),
+        "the presence ask comes first: {starts:?}"
+    );
+    assert!(
+        starts[1].contains("rev-list --objects"),
+        "the walk comes second: {starts:?}"
+    );
+    remove(root.as_path());
+}
+
+/// The presence ask carries the variable that keeps a partial clone from fetching the object it is asked about,
+/// and its names travel on standard input.
+/// Why:
+///  Measured 2026-11-28 in a partial clone whose cone left a blob out:
+///  without the variable `cat-file --batch-check` fetched the blob and printed it present,
+///  and with it printed `<name> missing`,
+///  which is what the walk prints either way.
+///  A name on the command line would not fit for a large request,
+///  so the bytes go on standard input.
+#[test]
+fn the_presence_ask_carries_the_no_lazy_fetch_variable() {
+    let request: GitRequest = the_presence_request(Path::new("/nowhere"), TWO_NAMES);
+    assert_eq!(
+        request.environment,
+        vec![(OsString::from("GIT_NO_LAZY_FETCH"), OsString::from("1"))],
+        "a partial clone is not asked to fetch what the question is about"
+    );
+    assert_eq!(
+        request.arguments,
+        vec![OsString::from("cat-file"), OsString::from("--batch-check")],
+        "the ask names the object's own presence"
+    );
+    let expected: Vec<u8> = TWO_NAMES
+        .iter()
+        .map(|name| {
+            return format!("{name}\n");
+        })
+        .collect::<String>()
+        .into_bytes();
+    assert_eq!(
+        request.input,
+        Some(expected),
+        "the names travel on standard input"
+    );
 }
 
 /// `object_missing` sees a commit Git built once its object is gone,

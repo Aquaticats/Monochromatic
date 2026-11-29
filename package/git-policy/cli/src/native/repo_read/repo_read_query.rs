@@ -87,7 +87,10 @@ use std::path::PathBuf;
 pub fn answer(query: &Query<'_>) -> Option<Answer> {
     let mut base: Vec<(OsString, OsString)> = std::env::vars_os().collect();
     base.extend(query.variables.iter().cloned());
-    let scope: ScopeEnvironment = ScopeEnvironment::from_variables(base.as_slice());
+    let scope: ScopeEnvironment = ScopeEnvironment::from_variables(
+        base.as_slice(),
+        crate::git_system_config::system_default_for(base.as_slice()),
+    );
     return answer_with(query, std::env::vars_os().collect(), &scope);
 }
 

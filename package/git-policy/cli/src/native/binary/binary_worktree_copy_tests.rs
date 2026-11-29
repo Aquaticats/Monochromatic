@@ -29,6 +29,7 @@ use super::support::{
     stderr_of,
     wrapped,
 };
+use git_policy_cli::current_step_record::CurrentStepRecord;
 use git_policy_cli::transaction_git::GitContext;
 use git_policy_cli::worktree_copy_journal::{
     create_journal_for,
@@ -507,6 +508,7 @@ fn an_interrupted_copy_is_recovered_by_the_next_command() {
         overlay: Vec::new(),
         global_prefix: Vec::new(),
         common_dir: None,
+        step_record: CurrentStepRecord::nothing(),
     };
     let snapshot: StagedSnapshot = stage_ignored_snapshot(
         &context,
@@ -743,6 +745,7 @@ fn an_interrupted_main_checkout_copy_is_made_by_the_first_command_in_its_worktre
         overlay: Vec::new(),
         global_prefix: Vec::new(),
         common_dir: None,
+        step_record: CurrentStepRecord::nothing(),
     };
     let snapshot: StagedSnapshot = stage_ignored_snapshot(
         &context,

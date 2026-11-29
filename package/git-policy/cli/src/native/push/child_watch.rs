@@ -97,7 +97,6 @@ use crate::lazy_runtime::spawn_on_runtime;
 /// kept for the timing records.
 use crate::quiet_ledger;
 /// The lock files a stopped step leaves.
-use crate::stopped_git_locks::LockLedger;
 /// The flag the watcher raises when a wait crossed the bound,
 /// read by the waiting thread.
 use std::sync::Arc;
@@ -185,57 +184,42 @@ pub struct ChildWatch {
 
 impl ChildWatch {
     /// Start watching `pid`,
-    /// a child that holds no Git lock:
-    /// see `start_with_locks`.
+    /// a child that holds nothing to sweep once a stop has ended it:
+    /// see `start_under_stop`.
     pub fn start(
         waiting_for: &str,
         pid: u32,
         terms: WatchTerms,
     ) -> Self {
-        return Self::start_with_locks(waiting_for, pid, terms, LockLedger::none());
-    }
-
-    /// Start watching `pid`:
-    ///  waits marked with `begin` and `end` are announced as waiting for `waiting_for`,
-    /// the child is ended when it shows no
-    ///  sign of work for the terms' window,
-    /// and the lock files the child leaves when it is ended are swept by `locks`.
-    ///  A watch whose task cannot run (the runtime has no worker thread) watches nothing,
-    /// and the waits it marks run unannounced and
-    ///  unended.
-    pub fn start_with_locks(
-        waiting_for: &str,
-        pid: u32,
-        terms: WatchTerms,
-        locks: LockLedger,
-    ) -> Self {
-        return Self::start_under_stop(waiting_for, pid, terms, locks, None);
+        return Self::start_under_stop(waiting_for, pid, terms, None, None);
     }
 
     /// What:
-    ///  `start_with_locks`,
+    ///  `start`,
     /// and the child is ended when the service's stop is told through `stop`.
     /// Why:
     ///  A step the service waits for must not outlive the service (the owner's pick for open choice 12);
-    /// the watcher already knows how to end a child and sweep the locks it leaves,
+    /// the watcher already knows how to end a child and run what its caller asks once it is gone,
     /// so the stop is one more reason for it to do that.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// ChildWatch.startUnderStop(waitingFor, pid, terms, locks, work.takeArm())
+    /// ChildWatch.startUnderStop(waitingFor, pid, terms, after, work.takeArm())
     /// ```
     pub fn start_under_stop(
         waiting_for: &str,
         pid: u32,
         terms: WatchTerms,
-        locks: LockLedger,
+        after_the_stop: Option<
+            std::sync::Arc<dyn crate::child_watch_clock_marks_and_stopping::AfterTheStop>,
+        >,
         stop: Option<crate::stop_of_the_service_noticed_by_its_children::StopArm>,
     ) -> Self {
         return Self::start_when_a_task_may_run(
             waiting_for,
             pid,
             terms,
-            locks,
+            after_the_stop,
             stop,
             crate::lazy_runtime::tasks_can_run(),
         );
@@ -255,13 +239,15 @@ impl ChildWatch {
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// ChildWatch.startWhenATaskMayRun(waitingFor, pid, terms, locks, work.takeArm(), tasksCanRun())
+    /// ChildWatch.startWhenATaskMayRun(waitingFor, pid, terms, after, work.takeArm(), tasksCanRun())
     /// ```
     pub(crate) fn start_when_a_task_may_run(
         waiting_for: &str,
         pid: u32,
         terms: WatchTerms,
-        locks: LockLedger,
+        after_the_stop: Option<
+            std::sync::Arc<dyn crate::child_watch_clock_marks_and_stopping::AfterTheStop>,
+        >,
         stop: Option<crate::stop_of_the_service_noticed_by_its_children::StopArm>,
         a_task_may_run: bool,
     ) -> Self {
@@ -299,7 +285,17 @@ impl ChildWatch {
         let spawned: Option<JoinHandle<()>> = if a_task_may_run {
             spawn_on_runtime(async move {
                 let _ends_with_the_task: std::sync::mpsc::Sender<()> = ended;
-                watch_loop(incoming, flags, subject, pid, terms, locks, stop, root_pin).await;
+                watch_loop(
+                    incoming,
+                    flags,
+                    subject,
+                    pid,
+                    terms,
+                    after_the_stop,
+                    stop,
+                    root_pin,
+                )
+                .await;
             })
         } else {
             None

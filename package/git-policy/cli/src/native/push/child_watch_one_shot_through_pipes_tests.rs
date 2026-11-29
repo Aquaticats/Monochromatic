@@ -24,7 +24,7 @@ const BEYOND_THE_KEPT_TAIL: usize = STEP_OUTPUT_LIMIT + STEP_OUTPUT_LIMIT / 4;
 /// Terms of the Git-question class:
 /// its window is far longer than any control here runs.
 fn long_window_terms() -> WatchTerms {
-    return WatchTerms::for_class(ChildClass::Object);
+    return WatchTerms::for_class(ChildClass::Object, false);
 }
 
 /// A shell command line as a command with no input.
@@ -138,6 +138,7 @@ fn a_run_leaves_no_descriptor_open() {
                     interval: Duration::from_millis(60),
                 },
                 notices: Box::new(sink),
+                on_a_landing: false,
             };
             output_watched(&mut shell("sleep 30"), "a run ended at its window", terms)
                 .expect_err("a silent step is ended");

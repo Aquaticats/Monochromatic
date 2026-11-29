@@ -148,7 +148,7 @@ fn each_change_gits_own_removal_refuses_is_not_clean() {
         let reading = TheLiveCleanliness {
             context: &context,
         };
-        let refused: String = reading
+        let refused: CleanRefusal = reading
             .the_slot_is_clean(&the_places(
                 worktree.as_path(),
                 registration.as_path(),
@@ -161,7 +161,7 @@ fn each_change_gits_own_removal_refuses_is_not_clean() {
             _ => "a.txt",
         };
         assert!(
-            refused.contains(named),
+            refused.reason.contains(named),
             "the refusal names the change a person left ({case}): {refused}"
         );
         // Two plain worktrees hold the state, so the removal that refused one leaves the other for the fixture's own
@@ -204,29 +204,31 @@ fn a_worktree_with_changes_is_not_clean() {
         "a worktree Git added and nobody touched is clean: {untouched:?}"
     );
     std::fs::write(worktree.join("a.txt"), b"changed\n").expect("the edit writes");
-    let modified: String = reading
+    let modified: CleanRefusal = reading
         .the_slot_is_clean(&the_places(
             worktree.as_path(),
             registration.as_path(),
             common.as_path(),
         ))
         .expect_err("a modified tracked file is not clean");
-    assert!(
-        modified.contains("a.txt") || modified.to_lowercase().contains("modif"),
-        "{modified}"
+    assert!(modified.reason.contains("a.txt"), "{modified}");
+    assert_eq!(
+        modified.kind,
+        crate::worktree_clean::CleanRefusalKind::FileChanged
     );
     std::fs::write(worktree.join("a.txt"), b"one\n").expect("the file is put back");
     std::fs::write(worktree.join("new.txt"), b"untracked\n").expect("the untracked file writes");
-    let untracked: String = reading
+    let untracked: CleanRefusal = reading
         .the_slot_is_clean(&the_places(
             worktree.as_path(),
             registration.as_path(),
             common.as_path(),
         ))
         .expect_err("an untracked file is not clean");
-    assert!(
-        untracked.contains("new.txt") || untracked.to_lowercase().contains("untracked"),
-        "{untracked}"
+    assert!(untracked.reason.contains("new.txt"), "{untracked}");
+    assert_eq!(
+        untracked.kind,
+        crate::worktree_clean::CleanRefusalKind::Untracked
     );
     remove(root.as_path());
 }

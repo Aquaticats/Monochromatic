@@ -291,7 +291,7 @@ fn a_refused_named_worktree_is_status_one_and_a_failure_is_status_two() {
 /// Help is status 0 on standard output.
 #[test]
 fn help_is_printed() {
-    let action: Action = convert_action(
+    let finished: Finished = convert_action(
         &ConvertArguments {
             help: true,
             ..ConvertArguments::default()
@@ -301,7 +301,11 @@ fn help_is_printed() {
         None,
     );
     assert!(
-        matches!(action, Action::Exit { code: 0, ref stdout, .. } if stdout.contains("--abandon"))
+        finished.code == 0
+            && finished
+                .standard_output
+                .windows(b"--abandon".len())
+                .any(|window| return window == b"--abandon")
     );
 }
 

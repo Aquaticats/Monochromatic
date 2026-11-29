@@ -22,6 +22,10 @@ use crate::testing::mounted_dataset_table::{
     ScriptedMountTable,
     row,
 };
+use crate::worktree_clean::{
+    CleanRefusal,
+    CleanRefusalKind,
+};
 use crate::worktree_clone_binding_record::binding_inventory::EntryKind;
 use crate::worktree_clone_binding_record::binding_words::Phase;
 use crate::worktree_clone_mount_protocol::clone_mount_intent::IntentReading;
@@ -269,7 +273,7 @@ impl TheSlotsCleanliness for AWorktreeNothingChanged {
     fn the_slot_is_clean(
         &self,
         _places: &crate::worktree_copying::the_slots_cleanliness::TheSlotToCheck<'_>,
-    ) -> Result<(), String> {
+    ) -> Result<(), CleanRefusal> {
         return Ok(());
     }
 }
@@ -1746,7 +1750,7 @@ impl TheSlotsCleanliness for AWorktreeNoControlMayRead {
     fn the_slot_is_clean(
         &self,
         _places: &crate::worktree_copying::the_slots_cleanliness::TheSlotToCheck<'_>,
-    ) -> Result<(), String> {
+    ) -> Result<(), CleanRefusal> {
         panic!("a removal read the cleanliness of a clone that is unmounted");
     }
 }
@@ -1758,7 +1762,10 @@ impl TheSlotsCleanliness for AWorktreeWithChanges {
     fn the_slot_is_clean(
         &self,
         _places: &crate::worktree_copying::the_slots_cleanliness::TheSlotToCheck<'_>,
-    ) -> Result<(), String> {
-        return Err(String::from("`a.txt`: modified"));
+    ) -> Result<(), CleanRefusal> {
+        return Err(CleanRefusal::new(
+            CleanRefusalKind::FileChanged,
+            "`a.txt`: modified",
+        ));
     }
 }

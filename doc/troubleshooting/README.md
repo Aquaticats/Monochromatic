@@ -398,6 +398,8 @@ Found while choosing meow's cache key hash and measuring it on a second machine:
 - [A `pinned` catalog row that refuses a raised floor makes the daily update land nothing](daily-update-pinned-catalog-row-blocks-a-floor.md),
   the safe half of issue 6398:
   the floor never lands without the locks that satisfy it
+- [Cargo rebuilds a build folder a 24-hour cleanup has aged, except for a build running during the sweep](cargo-and-a-build-folder-a-cleanup-by-age-has-partly-emptied.md),
+  which measures each of the five ways such a folder is emptied
 - [A Rust crate whose compile task is named `lint:types` gets the ten-minute TypeScript bound](daily-update-times-out-a-rust-check-named-lint-types.md),
   and a timed-out check's record drops the first error it saw (issue 6692)
 

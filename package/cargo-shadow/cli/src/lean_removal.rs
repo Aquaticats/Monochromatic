@@ -66,6 +66,7 @@ pub use self::deletion_walk::{
 #[cfg(test)]
 pub(crate) use self::deletion_walk::{
     delete_claimed_as,
+    delete_within,
     widened_mode,
 };
 /// Re-exports the item as it was judged and what a deletion did.

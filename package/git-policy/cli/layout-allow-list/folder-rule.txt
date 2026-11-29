@@ -535,7 +535,6 @@ names-group src/native/repository_link_check src/native/invocation
 names-group src/native/service src/native/health
 names-group src/native/service src/native/invocation
 names-group src/native/shadow src/native/invocation
-names-group src/native/subvolume src/native/invocation
 names-group src/native/transaction src/native/invocation
 names-group src/native/worktree src/native/health
 names-group src/native/worktree src/native/invocation
@@ -940,7 +939,6 @@ uses src/native/start_probe -> src/native/mount_namespace_scan
 uses src/native/start_probe -> src/native/subvolume
 uses src/native/start_probe -> src/native/zfs_mounted_dataset
 uses src/native/subvolume -> src/native/foundation
-uses src/native/subvolume -> src/native/invocation
 uses src/native/subvolume -> src/native/lock
 uses src/native/subvolume -> src/native/policy
 uses src/native/subvolume -> src/native/process

@@ -33,7 +33,7 @@
 /// ```ts
 /// import { PolicyEvent } from './policy_events.ts';
 /// ```
-use crate::action::ENGINE_FAILURE_EXIT_CODE;
+use crate::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE;
 use crate::config_schema::PolicyConfig;
 use crate::diagnostics::EngineFailureCode;
 use crate::event_path::EventPath;

@@ -23,6 +23,14 @@ its own section below records each.
 The owner has not approved it,
 and only the owner declares it final.
 
+A round of 2026-11-28 changed one of those questions for issue 6684:
+`objects_missing` now asks `cat-file --batch-check` whether a name is itself gone
+before it asks `rev-list --objects --missing=print` what lies below the trees,
+because the walk's cost grows with each name it reports gone.
+"The cost of asking Git which objects are gone" holds its measurement and its controls,
+and `doc/troubleshooting/git-rev-list-missing-print-costs-per-missing-object.md`
+holds the cost itself.
+
 ## The defect on `main`
 
 `ObjectDatabase::open` refuses a repository whose object names mean more than the files say:
@@ -207,20 +215,20 @@ at the price of Git starts.
 The declines this branch adds are these:
 
 - a stray `reftable` folder in a files repository,
-and a linked worktree whose common directory holds one;
+  and a linked worktree whose common directory holds one;
 - a configuration that cannot be parsed,
-or one larger than one mebibyte (`CONFIG_TEXT_LIMIT`):
+  or one larger than one mebibyte (`CONFIG_TEXT_LIMIT`):
   the read refuses rather than guesses;
 - `extensions.refStorage` spelled `Files`,
-which Git refuses as an unknown format;
+  which Git refuses as an unknown format;
 - `extensions.refStorage` set to `reftable` with no `reftable` folder behind it;
 - a `reftable://` or `files://` payload that puts the store outside the common directory,
   including a reftable folder moved away and a linked worktree of that repository;
 - `GIT_REFERENCE_BACKEND` naming anything but exactly `files`;
 - `GIT_OBJECT_DIRECTORY` or `GIT_ALTERNATE_OBJECT_DIRECTORIES` naming another object store,
-or `GIT_REPLACE_REF_BASE` naming another base of replacement refs,
-in the service's own environment,
-which its Git children inherit.
+  or `GIT_REPLACE_REF_BASE` naming another base of replacement refs,
+  in the service's own environment,
+  which its Git children inherit.
 
 A person who wonders why one of these repositories now starts Git where it did not before
 finds the rule in this section and in the package's `README.md`,
@@ -274,10 +282,24 @@ The controls in the default build:
   a landing that reads one commit twice starts Git once.
 - `service_object_questions_left_to_git::tests::a_request_too_large_for_one_command_line_reaches_git`:
   the names reach Git on standard input at a count derived from the host's own `ARG_MAX`,
-  whose bytes could not fit one command line.
+  whose bytes could not fit one command line,
+  and Git is never asked to walk them,
+  because every one of them is gone:
+  one start,
+  the presence ask.
+- `service_object_questions_left_to_git::tests::a_gone_named_object_is_answered_without_the_walk`:
+  a request whose own object is gone is answered by one start,
+  the presence ask,
+  and never walked.
+- `service_object_questions_left_to_git::tests::a_present_named_object_is_walked_after_the_presence_ask`:
+  a request the store still holds every name of is asked twice,
+  the presence ask and then the walk.
+- `service_object_questions_left_to_git::tests::the_presence_ask_carries_the_no_lazy_fetch_variable`:
+  the presence ask carries `GIT_NO_LAZY_FETCH=1`,
+  and its names travel on standard input.
 - `repo_read_layout::tests::a_ref_store_the_configuration_moves_away_is_left_to_git`:
   a moved reftable store,
-a linked worktree of a reftable repository and a files payload are left to Git,
+  a linked worktree of a reftable repository and a files payload are left to Git,
   each with Git's own answer as the control.
 - `repo_read_layout::tests::a_shallow_or_grafted_history_keeps_the_layout_and_declines_the_reader`:
   a shallow file and a graft file each change the parents Git reads for the commit they cover,
@@ -336,7 +358,7 @@ and none was a build that did not compile.
   and before that assertion was moved first,
   with the service's general words in place of the content-pruned ones;
 - the four question controls,
-with all four questions made to answer nothing,
+  with all four questions made to answer nothing,
   failed as the six tests of `service_object_questions_left_to_git::tests::`:
   `commit_bytes_answers_with_the_commit_git_reads`,
   `objects_missing_sees_a_blob_a_subtree_names`,
@@ -470,14 +492,26 @@ so naming it there would change no answer.
   the replacement a replace ref names included,
   and whose parents and message a reflog row repeats.
 - `objects_missing`:
+  `git cat-file --batch-check <names>` first,
+  which prints one record per name it is given,
+  `<name> missing` for an object it cannot read,
+  and the object's own type for one it can;
+  only when every name is present does it ask
   `git rev-list --objects --no-object-names --missing=print <names>`,
   which prints `?<name>` for each object it cannot read and exits zero,
   for the blobs a request names and the trees it embeds.
+  Git pays for every object the walk reports gone
+  and one gone object answers the question whole,
+  so a request whose content was pruned is answered by the first ask
+  and never walked (see "The cost of asking Git which objects are gone").
   Absence is read from that line and never from how Git ended:
   a Git a signal ended prints no such line,
   and an object it fails for another reason is not called gone
   (a corrupt subtree makes Git exit 128 with no `?` line,
   measured on Git 2.56.1).
+  The presence ask carries `GIT_NO_LAZY_FETCH`,
+  because `cat-file` fetches a promised-but-absent object in a partial clone to name its type
+  where the walk answers gone.
   A commit name is never passed here:
   walking a commit also walks its history,
   which no question asks.
@@ -494,6 +528,68 @@ and no caller then takes the silence for "not missing".
 A commit written with an `encoding` header is one `parse_commit` refuses,
 as it does on a store the reader opens,
 so its reflog row still falls back to the request's own message on `main` and here alike.
+
+## The cost of asking Git which objects are gone
+
+The question `objects_missing` asks is two asks now,
+and the reason is a measured cost of the walk (issue 6684).
+Measured 2026-11-28 in the gate's own image,
+one container per round,
+`podman run --cpus 4 --memory 4g --pids-limit 1024 --blkio-weight 10 --network=none`,
+with the fixture root the tmpfs the gate gives its suite,
+and the names the large-request control derives from `ARG_MAX`
+(51,151 names of 40 digits,
+2,097,191 bytes,
+every one of them gone):
+
+- the control's fixture repositories:
+  46,
+  28 and 32 ms;
+- `rev-list --objects --no-object-names --missing=print --stdin`:
+  9,407,
+  9,533 and 9,478 ms;
+- `cat-file --batch-check` over the same names:
+  474,
+  460 and 483 ms.
+
+So the walk was 99 percent of the control,
+and the control itself measured 13.16,
+10.32 and 11.21 s at four CPUs
+and 13.12,
+9.87 and 11.62 s at the gate's own eight,
+which is one reading of the same single-threaded cost.
+On 2026-11-28 a GitHub-hosted runner with four CPUs ran the same control beside the whole suite
+and its walk crossed the wrapper's 120-second bound for a plumbing step,
+failing both gate runs of that day (issue 6684,
+`doc/planning/github-hosted-runners-for-package-checks-and-a-guest.md`,
+"The trial run of 2026-11-28").
+After the change the control measures 0.89,
+0.57 and 0.57 s at four CPUs
+and 0.58,
+0.57 and 0.58 s at eight,
+which is the presence ask plus the fixture and the test's own work.
+
+Git's cost is per name it reports gone,
+and the walk is the only ask that answers what lies below a tree,
+so the presence ask answers first and the walk is asked only about a store that still holds every name.
+The measured law,
+the probes that exclude the walk's own bookkeeping,
+and the partial clone that makes the presence ask carry `GIT_NO_LAZY_FETCH`
+are in `doc/troubleshooting/git-rev-list-missing-print-costs-per-missing-object.md`.
+
+The controls that hold the change:
+`a_request_too_large_for_one_command_line_reaches_git` asks Git once and never walks its 51,151 gone names;
+`a_gone_named_object_is_answered_without_the_walk` reads one start,
+the presence ask;
+`a_present_named_object_is_walked_after_the_presence_ask` reads two,
+in that order;
+and `the_presence_ask_carries_the_no_lazy_fetch_variable` holds the variable and the standard input.
+With the presence ask skipped,
+the two start-counting controls failed on
+`["rev-list --objects --no-object-names --missing=print --stdin"]` where one presence start and two starts
+were expected,
+and with the variable taken off the request the last failed on `left: []` against
+`right: [("GIT_NO_LAZY_FETCH", "1")]`.
 
 ## The call sites, driven through their callers
 
@@ -909,7 +1005,7 @@ and so does the client's own content check:
 - one `git cat-file commit` for the reflog row's subject and kind;
   a landing remembers the bytes of a commit it has already asked Git for
   (`service_object_questions_left_to_git.rs`,
-`commit_bytes`),
+  `commit_bytes`),
   so a one-commit batch that reads the same commit for its objects and again for its row starts Git once;
 - one `git rev-list --objects` over the objects and trees a request names,
   and one `git cat-file -e` for a commit Git built,
@@ -1005,28 +1101,28 @@ the host carried other sessions' load throughout (rule `NQH`).
   18 on this branch,
   and the last landing's steps show two `git cat-file` starts on `main` and one here;
   `reads_ms` median 7 on `main`,
-7 on the control,
-6 here.
+  7 on the control,
+  6 here.
   Whole command (about 63 ms):
-this branch over `main` median 0.956 (0.199 to 1.945),
+  this branch over `main` median 0.956 (0.199 to 1.945),
   control over `main` 0.974 (0.225 to 1.669),
   this branch over control 0.962 (0.589 to 2.093).
 - Files repository holding a replace ref:
   9 steps per landing on `main` and the control,
-8 here,
+  8 here,
   with the same two-to-one `git cat-file` pair;
   `reads_ms` median 3,
-2 and 1.
+  2 and 1.
   Whole command (about 37 ms):
-this branch over `main` median 0.970 (0.502 to 1.579),
+  this branch over `main` median 0.970 (0.502 to 1.579),
   control over `main` 0.954 (0.463 to 1.360).
 - Files repository with a `.git/shallow` naming the tip:
   9 steps on all three arms and `reads_ms` 3 on all three.
   The one `git cat-file` stays:
   a rewritten history skips `read_commit`,
-so the reflog row is the only question and there is no second one to remember.
+  so the reflog row is the only question and there is no second one to remember.
   Whole command (about 40 ms):
-this branch over `main` median 0.982 (0.248 to 2.463),
+  this branch over `main` median 0.982 (0.248 to 2.463),
   control over `main` 0.977 (0.284 to 2.960).
 
 The identical pair's per-round range is wider than the one-step effect in any single round,
@@ -1052,7 +1148,7 @@ and each has a control in the default build:
   The first pass's failure to resolve `HEAD~1` came from setting the configuration without putting the
   refs under the payload;
   with the refs there,
-Git resolves them.
+  Git resolves them.
 - A reftable repository whose `reftable` folder was moved away and whose configuration names it:
   `git rev-parse --show-ref-format` answers `reftable`,
   and the layout reader declines it (same control).

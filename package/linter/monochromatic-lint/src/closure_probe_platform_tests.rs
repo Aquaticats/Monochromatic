@@ -223,7 +223,28 @@ fn android_setup_takes_the_variables_and_adds_the_target() {
     );
     assert_eq!(
         stub.calls(),
-        vec![String::from("ndk-env|ndk-env --target arm64-v8a|")]
+        vec![String::from(
+            "ndk-env|ndk-env --target arm64-v8a| RUSTUP_AUTO_INSTALL=0"
+        )]
+    );
+}
+
+/// The NDK probe tells `rustup` not to install a toolchain.
+/// Without that line the stand-in refuses the call,
+///  because a proxy that is not told installs the toolchain the directory's file names.
+#[test]
+fn the_ndk_probe_tells_rustup_not_to_install() {
+    let stub = scenario(&[(
+        "ndk-env.stdout",
+        "export CARGO_NDK_SYSROOT_PATH=\"/sdk/ndk/29.0/toolchains/llvm/prebuilt/linux-x86_64/sysroot\"\n",
+    )]);
+    android_setup(&stub.cargo).expect("prepared");
+    let calls: Vec<String> = stub.calls();
+    assert_eq!(calls.len(), 1, "{calls:?}");
+    assert!(
+        calls[0].ends_with("| RUSTUP_AUTO_INSTALL=0"),
+        "the probe tells cargo not to install a toolchain: {}",
+        calls[0]
     );
 }
 

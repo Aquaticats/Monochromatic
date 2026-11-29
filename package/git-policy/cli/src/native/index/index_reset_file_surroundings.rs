@@ -111,7 +111,10 @@ pub(super) fn surroundings(
     if turns_monitor_on(effective.as_slice()) {
         return None;
     }
-    let scope: ScopeEnvironment = ScopeEnvironment::from_variables(effective.as_slice());
+    let scope: ScopeEnvironment = ScopeEnvironment::from_variables(
+        effective.as_slice(),
+        crate::git_system_config::system_default_for(effective.as_slice()),
+    );
     let layout: RepoLayout = read_layout_with(repository, effective.as_slice(), &scope)?;
     let listed = list_config(
         layout.common_dir.as_path(),

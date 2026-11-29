@@ -66,6 +66,8 @@ use super::add_route_steps::{
     step_snapshot,
 };
 use super::add_zfs::TheLiveDevice;
+/// Where the landing a run serves writes the step it is inside.
+use crate::current_step_record::CurrentStepRecord;
 use crate::subvolume_command::REFUSED_EXIT_CODE;
 use crate::transaction_git::GitContext;
 use crate::worktree_clone_binding_record::binding_record::BindingRecord;
@@ -141,6 +143,7 @@ pub fn run_a_zfs_add(
         overlay: overlay.to_vec(),
         global_prefix: Vec::new(),
         common_dir: Some(common_dir.clone()),
+        step_record: CurrentStepRecord::nothing(),
     };
     return match run_the_route(&route, plan, &context, real_git, arguments, overlay) {
         Ok(None) => None,

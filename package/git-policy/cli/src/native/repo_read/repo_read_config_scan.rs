@@ -263,37 +263,94 @@ fn nonempty_variable(
     return None;
 }
 
+/// What:
+///  The two answers `GIT_CONFIG_NOSYSTEM` gives:
+///  whether it turns the system file off,
+///  and whether it was a boolean at all.
+/// Why:
+///   Git reads an absent or empty value as false and a value it cannot parse as a refusal,
+///  and a reader that treats the refusal as "no system file" would resolve a scope Git would not.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const [noSystem, booleanOk] = noSystemOf(variables);
+/// ```
+fn no_system_of(variables: &[(OsString, OsString)]) -> (bool, bool) {
+    return match last_variable(variables, "GIT_CONFIG_NOSYSTEM") {
+        None => (false, true),
+        Some(value) if value.is_empty() => (false, true),
+        Some(value) => match parse_bool(Some(value.as_encoded_bytes())) {
+            Some(truth) => (truth, true),
+            None => (true, false),
+        },
+    };
+}
+
+/// What:
+///  Whether the Git these variables name reads its compiled-in system configuration file.
+/// Why:
+///   `GIT_CONFIG_NOSYSTEM` is a boolean whose bad value also closes the gate,
+///  and `GIT_CONFIG_SYSTEM` replaces the compiled-in file rather than being it,
+///  so neither case has a path for a caller to learn and neither may start a Git.
+///  A caller asks this before it starts the Git whose path it needs,
+///  and the scope reader asks the same function for its own gate,
+///  so one implementation decides both.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const reads = booleanOk && !noSystem && pathVariable(env, 'GIT_CONFIG_SYSTEM') === undefined;
+/// ```
+pub(crate) fn reads_the_compiled_in_system_file(variables: &[(OsString, OsString)]) -> bool {
+    let (no_system, boolean_ok): (bool, bool) = no_system_of(variables);
+    return boolean_ok && !no_system && path_variable(variables, "GIT_CONFIG_SYSTEM").is_none();
+}
+
 impl ScopeEnvironment {
-    /// The facts of an environment as a child would see it:
+    /// What:
+    ///  The facts of an environment as a child would see it:
     /// the process variables with a run's additions over them,
     /// which
     ///  include the forward-target variable naming the real Git;
     /// the wrapper's own environment does not carry it,
     /// so there is
     ///  deliberately no constructor that reads the process environment alone.
-    pub fn from_variables(variables: &[(OsString, OsString)]) -> ScopeEnvironment {
-        // `GIT_CONFIG_NOSYSTEM` is a boolean: absent or false reads the system file, an empty value is false.
-        let (no_system, boolean_ok): (bool, bool) =
-            match last_variable(variables, "GIT_CONFIG_NOSYSTEM") {
-                None => (false, true),
-                Some(value) if value.is_empty() => (false, true),
-                Some(value) => match parse_bool(Some(value.as_encoded_bytes())) {
-                    Some(truth) => (truth, true),
-                    None => (true, false),
-                },
-            };
+    /// Why:
+    ///   The system file's path comes in as `system_default`,
+    ///  which the caller learned from that Git before it built the scope
+    ///  (`git_system_config::system_default_for`):
+    ///  a reader that asked would start Git,
+    ///  which is what the folder exists to avoid.
+    ///  The caller's own gate and this one read the same three facts,
+    ///  so a caller that learns nothing where no file is read hands `None`.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const scope = ScopeEnvironment.fromVariables(env, systemDefault);
+    /// ```
+    pub fn from_variables(
+        variables: &[(OsString, OsString)],
+        system_default: Option<PathBuf>,
+    ) -> ScopeEnvironment {
+        // What: `GIT_CONFIG_NOSYSTEM` read the way Git reads a boolean, and whether it was one at all.
+        // Why:  both the field below and the gate a caller's ask keeps need the same two answers.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const [noSystem, booleanOk] = noSystemOf(env);
+        // ```
+        let (no_system, boolean_ok): (bool, bool) = no_system_of(variables);
         let mut scope: ScopeEnvironment = ScopeEnvironment {
             home: nonempty_variable(variables, "HOME"),
             xdg: nonempty_variable(variables, "XDG_CONFIG_HOME"),
             no_system,
             system: path_variable(variables, "GIT_CONFIG_SYSTEM"),
-            system_default: None,
+            system_default,
             global: path_variable(variables, "GIT_CONFIG_GLOBAL"),
             unresolvable: !boolean_ok,
         };
-        // Git reads its compiled-in system file unless the environment removes or replaces it.
-        if boolean_ok && !scope.no_system && scope.system.is_none() {
-            scope.system_default = crate::git_system_config::system_config_for(variables);
+        // Git reads its compiled-in system file unless the environment removes or replaces it, and the caller
+        // learns that file's path: an answer of nothing there makes the scope unresolvable.
+        if reads_the_compiled_in_system_file(variables) {
             scope.unresolvable = scope.system_default.is_none();
         }
         let mut relative: bool = false;

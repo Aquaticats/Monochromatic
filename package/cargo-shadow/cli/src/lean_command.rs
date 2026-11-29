@@ -200,6 +200,7 @@ pub fn run_lean_action(action: &LeanAction) -> i32 {
             dry_run,
             only,
             deadline_minutes,
+            why_tree,
         } => {
             let seconds: u64 = match deadline_minutes {
                 Some(minutes) => minutes * 60,
@@ -214,6 +215,7 @@ pub fn run_lean_action(action: &LeanAction) -> i32 {
                 only: mechanisms,
                 deadline: Duration::from_secs(seconds),
                 start,
+                why_trees: why_tree.clone(),
             };
             return run_lean(&options);
         }

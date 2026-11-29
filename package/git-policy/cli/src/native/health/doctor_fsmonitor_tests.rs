@@ -9,7 +9,7 @@
 //! and every home and global file is a fixture.
 
 use super::*;
-use crate::action::Action;
+use crate::a_finished_command::Finished;
 use crate::doctor::doctor_action;
 use crate::test_support::{
     fixture,
@@ -47,15 +47,10 @@ fn doctor_stderr(
     repo: &Path,
     code: i32,
 ) -> String {
-    let Action::Exit {
-        code: actual,
-        stderr,
-        ..
-    } = doctor_action(context, repo)
-    else {
-        panic!("doctor must end in an exit action");
-    };
-    assert_eq!(actual, code, "{stderr}");
+    let finished: Finished = doctor_action(context, repo);
+    let stderr: String =
+        String::from_utf8(finished.standard_error).expect("an explanation of text paths");
+    assert_eq!(finished.code, code, "{stderr}");
     return stderr;
 }
 

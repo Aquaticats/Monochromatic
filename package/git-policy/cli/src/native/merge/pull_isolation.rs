@@ -27,9 +27,11 @@
 //! return nativePull();
 //! ```
 
+use crate::child_environment::environment_value;
 /// The inherited environment,
 /// which decides whether the reflog message is already set.
-use crate::child_environment::environment_value;
+/// Where the landing a run serves writes the step it is inside.
+use crate::current_step_record::CurrentStepRecord;
 /// Diagnostics for the log.
 use crate::diagnostic_log::debug;
 /// The command a pull becomes.
@@ -235,6 +237,7 @@ pub fn pull_step(
         overlay: forward.overlay.clone(),
         global_prefix: forward.command.arguments[..forward.command.subcommand_index].to_vec(),
         common_dir: None,
+        step_record: CurrentStepRecord::nothing(),
     };
     let (Some(branch), Some(settings), Some(orig_head)) = (
         line_of(ask(
