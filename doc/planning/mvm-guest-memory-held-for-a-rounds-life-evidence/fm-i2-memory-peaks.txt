@@ -1,0 +1,21 @@
+# guest memory, from the guest's own /proc/meminfo
+samples 371
+MemTotal 7937936 kB
+first sample 2026-11-29T05:44:44.000Z
+last sample 2026-11-29T06:15:36.000Z
+
+window prepare 2026-11-29T05:44:46.000Z to 2026-11-29T05:57:34.000Z samples 153
+  AnonPages highest 1512620 kB at 2026-11-29T05:56:45.000Z; lowest 53880 kB at 2026-11-29T05:52:15.000Z
+  MemAvailable highest 7545344 kB at 2026-11-29T05:44:54.000Z; lowest 5909036 kB at 2026-11-29T05:56:40.000Z
+  Committed_AS highest 840412 kB at 2026-11-29T05:53:30.000Z; lowest 230836 kB at 2026-11-29T05:44:49.000Z
+  SwapFree highest 0 kB at 2026-11-29T05:44:49.000Z; lowest 0 kB at 2026-11-29T05:44:49.000Z
+  SwapTotal highest 0 kB at 2026-11-29T05:44:49.000Z; lowest 0 kB at 2026-11-29T05:44:49.000Z
+  MemTotal highest 7937936 kB at 2026-11-29T05:44:49.000Z; lowest 7937936 kB at 2026-11-29T05:44:49.000Z
+
+window build 2026-11-29T05:57:46.000Z to 2026-11-29T06:15:21.000Z samples 211
+  AnonPages highest 2656736 kB at 2026-11-29T06:10:11.000Z; lowest 53924 kB at 2026-11-29T05:57:50.000Z
+  MemAvailable highest 7452000 kB at 2026-11-29T05:58:10.000Z; lowest 4746604 kB at 2026-11-29T06:10:11.000Z
+  Committed_AS highest 2193864 kB at 2026-11-29T06:07:16.000Z; lowest 271832 kB at 2026-11-29T05:57:50.000Z
+  SwapFree highest 6291452 kB at 2026-11-29T05:58:20.000Z; lowest 0 kB at 2026-11-29T05:57:50.000Z
+  SwapTotal highest 6291452 kB at 2026-11-29T05:58:20.000Z; lowest 0 kB at 2026-11-29T05:57:50.000Z
+  MemTotal highest 7937936 kB at 2026-11-29T05:57:50.000Z; lowest 7937936 kB at 2026-11-29T05:57:50.000Z

@@ -1,0 +1,13 @@
+# guest memory, from the guest's own /proc/meminfo
+samples 154
+MemTotal 7937936 kB
+first sample 2026-11-29T06:19:25.000Z
+last sample 2026-11-29T06:32:11.000Z
+
+window build 2026-11-29T06:50:18.000Z to 2026-11-29T07:08:01.000Z samples 0
+  AnonPages not read
+  MemAvailable not read
+  Committed_AS not read
+  SwapFree not read
+  SwapTotal not read
+  MemTotal not read

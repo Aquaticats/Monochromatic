@@ -1,0 +1,20 @@
+step-begin clone 2026-11-29T06:35:33.612Z
+[info] [2026-11-29T06:35:40.053Z] [mvm] [ovhClone] snapshotting fm-s1 to clone into fm-k1
+mvm: OVHcloud GET /v1/cloud/project/<project>/image/<instance id> answered 404: Object not found
+
+step-end clone 2026-11-29T06:35:42.297Z 8685
+file://<round folder>/guest-round.ts:584
+        refuse(new Error(`the clone exited ${String(code,)}`,),);
+               ^
+
+Error: the clone exited 1
+    at ChildProcess.cloned (file://<round folder>/guest-round.ts:584:16)
+    at ChildProcess.emit (node:events:514:20)
+    at maybeClose (node:internal/child_process:1156:16)
+    at Socket.<anonymous> (node:internal/child_process:526:11)
+    at Socket.emit (node:events:514:20)
+    at Pipe.<anonymous> (node:net:362:12)
+
+Node.js v26.13.1
+
+round-step-exit 1
