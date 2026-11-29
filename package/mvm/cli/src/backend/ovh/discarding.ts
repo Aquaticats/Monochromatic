@@ -9,7 +9,9 @@
 
  A clone's snapshot is deleted the same way, but its failure is only logged: a
  snapshot left behind is swept by `destroy --all`, and it must never mask the
- clone's own failure.
+ clone's own failure. The line that says so names the snapshot, the bill it keeps,
+ and that command, so nothing of the caller's is left billed without a way to
+ remove it.
 
  @module
  */
@@ -109,7 +111,8 @@ export async function failedProvisionError({
 
 /**
  Deletes a clone's snapshot, logging rather than throwing: a snapshot that
- cannot be removed is swept by `destroy --all`.
+ cannot be removed is swept by `destroy --all`, and the line naming it says so,
+ because a snapshot left behind bills for its size every month.
  
  @param imageId - snapshot image identifier
  
@@ -133,7 +136,9 @@ export async function safeDeleteSnapshot({
   }
   catch (error: unknown) {
     rl.info(
-      `snapshot ${imageId} cleanup failed: ${caughtValueText(error,)}`,
+      `snapshot ${imageId} cleanup failed: ${
+        caughtValueText(error,)
+      }. OVHcloud bills a snapshot by its size every month until it is deleted, so it keeps being paid for; remove it with mvm --backend ovh destroy --all, which deletes every mvm-owned machine and snapshot.`,
     );
   }
 }
