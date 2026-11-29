@@ -1269,7 +1269,11 @@ from `doc/planning/cli-git-zfs-step-22-guest-half-measurements.md`,
 So of the three periods,
 one (`T_wait`) rests on an exit measured in single milliseconds,
 one (`T_h`) rests on a sweep this project's own parent now exceeds the window for at about 205 clones,
-and one (`T_stop`) has no measurement at all in step 22.
+and one (`T_stop`) rests on a transient unit's stop that step 22 measured at 6 to 15 milliseconds,
+median 7
+(`doc/planning/cli-git-zfs-step-22-guest-half-measurements.md`,
+"The unmount's wait and the holder scan",
+restated under "The forced arm's three waits").
 The earlier revision of this document wrote that the values rest on "the largest figure each
 bounds" and called the window "260 times the slowest stage",
 which is not a reason to ship it:
@@ -1523,7 +1527,9 @@ itself.
   carried over,
   and **147 times** this round's slowest stop of a unit that holds
   nothing (13.561 ms),
-  where step 22 had no measurement at all.
+  where step 22 measured a transient unit's stop at 6 to 15 milliseconds,
+  median 7,
+  and this round's own slower figure is what sizes the value.
   What it does not cover:
   a service whose own `ExecStop` takes longer than two seconds,
   which the manager's default stop timeout allows up to ninety,
@@ -2427,8 +2433,9 @@ What you lose:
 three seconds for a unit that is not going to stop.
 
 Ranking A > C > B:
-step 22 has no stop measurement at all and this round's slowest stop of a unit that holds nothing
-is 13.561 ms,
+step 22 measured a transient unit's stop at 6 to 15 ms,
+median 7,
+and this round's slowest stop of a unit that holds nothing is 13.561 ms,
 so the wait is a bound on a service's own cleanup and not on the
 manager's answer;
 A is the only arm that neither doubles the cut-short rate (B) nor pays three
@@ -3101,52 +3108,208 @@ none.
 
 ### Round 2: the removal's command path hands two forces to the forced arm
 
-Touches:
-`src/native/worktree_clone_removal_proof_and_plan/removal_command_path.rs`,
+Built,
+by the second of the two ways this round first measured.
+Unapproved and non-final.
+
+The block,
+and the two ways past it.
+The count can only reach the arm from the removal's own folder
+(`src/native/worktree_clone_removal_proof_and_plan/`),
+and the crate's `rust/folder-uses-links` rule refuses that use:
+`worktree_clone_forced_removal` already uses `worktree_clone_removal_proof_and_plan` for its plan's shapes,
+and it reaches the removal's folder in the other direction through `worktree_clone_unmount` and `worktree_copying`,
+so the two folders sit in one loop the layout allow list tolerates today,
+and a tolerated loop may only lose uses.
+The two ways past that loop,
+with what each costs:
+
+- **Untangle the loop first**,
+  which is what the rule's own help asks for:
+  the shortest cut is `worktree_clone_unmount`'s use of `worktree_copying`,
+  and even that leaves `worktree_clone_forced_removal` reaching
+  `worktree_clone_removal_proof_and_plan` through `foundation`,
+  `process`,
+  `subvolume` and this crate's shared test support,
+  so the round that lands this needs a graph without that loop,
+  not one edge of it removed.
+  What it costs:
+  a structural change of several folders,
+  landing before any of it.
+- **Thread the arm down from the crate root**,
+  which adds no allow-list line and closes no loop.
+  What it costs:
+  a removal-only seam in the signatures of the push and lock paths,
+  and every test that builds those frames,
+  for one implementation that never varies.
+
+Which way was taken,
+and why the first is still owed.
+The coordinating session picked the second,
+with the owner's veto open,
+and that is what this round built.
+The first stays work of the crate split and is nobody's here.
+
+Where the seam's shapes live,
+and what the linter said of each placement.
+They live in `src/native/foundation/the_holders_a_forced_removal_hands_over.rs`:
+one holder as the scan named it,
+the question one scan asks,
+what the arm did,
+the refusal a person reads,
+and the trait the removal and the arm meet at.
+`foundation` is the one folder every frame between the crate root and the removal's completion already names,
+so each of them may name the seam without gaining a use.
+Measured with `monochromatic-lint` over the package,
+one placement per run:
+
+- the shapes in the forced folder,
+  named by the removal's folder and by `invocation`,
+  `push` and `worktree_copying`:
+  nine `rust/folder-uses-links` findings,
+  five of them the tolerated loop and four a missing `uses/` link.
+- the arm's own table in the removal's folder,
+  named by the same frames:
+  seven of the same kind,
+  four of the loop and three of a missing link.
+- a shape that already sits in `foundation`,
+  named by every one of those frames:
+  no `rust/folder-uses-links` finding at all,
+  and the one finding such a run gained was `entry.rs`'s own `rust/max-lines` count.
+- the crate root naming the forced folder,
+  which the allow list already tolerates:
+  no finding either,
+  which is why the arm can be built there.
+
+The threading,
+from the crate root to the removal's completion.
+`src/native/main.rs` builds `TheForcedArmThisBuildHas`,
+which it hands to `invocation::entry::run_process`,
+which carries it through `drive`,
+`ask`,
+`run_an_invocation`,
+`run_the_action` and `run_what_a_step_handed_up`.
+The push path carries it through `stacking_step` and `the_push_itself`,
+the lock path through `coordinated_step`,
+`run_coordinated_forward`,
+`the_end_of_the_run` and `after_the_run`,
+and the forwarded run through `run_forwarded_git`,
+`run_forwarded_git_with_its_own_steps` and `run_served`.
+`TheSlotRemoval` holds it,
+and `complete_the_bound_clones_removal` hands it to `RemovalCompletion`,
+whose own field `forced_arm` is where the removal's order reads it.
+The one point it is asked at is
+`worktree_clone_removal_proof_and_plan::removal_completion_holder_scan::refuse_the_holders`,
+the fresh all-namespace scan before each destroy,
+and `RemovalForce::is_twice` is the one count that asks it.
+Every refusal the record keeps past two forces has already passed at that point:
+the lineage proof,
+the plan's own refusals and the lock are the entry's,
+and the deferred-origin check runs before the request the scan guards.
+
+What this round built,
+and what its controls hold.
+`src/native/worktree_clone_forced_removal/the_holders_a_force_ends.rs` is the arm this build answers with:
+one production caller of `ending_of`,
+which names each holder's kind by the account its task runs as,
+asks the table for that kind,
+and answers with the sentence naming every holder,
+its kind,
+the ending the table gives it and the arm that kind still owes,
+while making no ending.
+Eight wiring controls in
+`src/native/worktree_clone_removal_proof_and_plan/removal_completion_forced_arm_tests.rs` drive a whole removal over the scripted pool:
+two forces hand a holder to the arm,
+this build's arm stops the removal with its sentence while nothing is ended and nothing destroyed,
+an arm's refusal is the removal's own stop,
+one force stops at the holders and asks no arm,
+no force does the same,
+an inherited snapshot and an object the origin side recorded each refuse before the arm is asked anything,
+with a scan that saw a holder in hand so a run that reached the arm would be seen to,
+and a scan that saw no holder asks the arm nothing and lets the removal finish.
+Two reds were taken.
+With the whole call planted out of the scan,
+five failed:
+the hand-over,
+this build's arm,
+the arm's refusal,
+one force and no force;
+the three that stayed green are the two refusals and the clear scan,
+which is what those three are about.
+With the count's own guard planted out and the call left in,
+two failed,
+one force and no force,
+which is the guard alone.
+
+The two host gaps the round before this one named,
+and their controls.
+Both are plantable over the scripted pool,
+and each now has one,
+in `removal_completion_tests.rs`:
+
+- a plan that cannot be read while the clone is gone:
+  the plan file holds text the grammar refuses and the pool answers no identity for the clone,
+  and `a_plan_that_cannot_be_read_while_the_clone_is_gone_stops_the_removal` holds the stop,
+  the plan it names,
+  and that nothing was unmounted or destroyed.
+- a lock that could not be deleted:
+  a folder stands where the lock file belongs,
+  which is the one shape the unlink refuses on,
+  and `a_persons_lock_that_cannot_be_deleted_stops_the_removal` holds that the unlink's own failure is the stop,
+  that the sentence says the lock could not be deleted,
+  and that the removal deleted nothing.
+
+The sentences this round corrected.
+No passage says a command reaches no holder,
+because two forces do;
+each says what is true now:
+two forces hand the holders a fresh scan saw to the arm,
+the arm this build has makes no ending,
+and the removal stops at its sentence.
+No passage says the act ends a holder or is shown against a real pool,
+because neither is so.
+
+What round 3 can stand on.
+A count that reaches the arm at one point,
+with the arm's own seam in `foundation` so any frame may name it.
+Seven controls that hold the count's path,
+this build's answer,
+and the two refusals that answer before it.
+The two host controls above,
+which the round before this one had to leave out.
+And the untangling of that folder loop,
+still owed by the crate split and nobody's here.
+
+Touches of this round as built:
+`src/native/foundation/the_holders_a_forced_removal_hands_over.rs`,
+`src/native/foundation/mod.rs`,
+`src/native/testing/an_arm_that_ends_nothing.rs`,
+`src/native/testing/mod.rs`,
+`src/native/main.rs`,
+`src/native/invocation/entry.rs`,
+`src/native/push/`,
+`src/native/lock/`,
+`src/native/worktree_copying/`,
+`src/native/worktree_clone_forced_removal/the_holders_a_force_ends.rs`,
+`src/native/worktree_clone_removal_proof_and_plan/removal_completion_holder_scan.rs`,
+`removal_completion_forced_arm_tests.rs`,
+`removal_completion_tests.rs`,
+`removal_command_path.rs`,
+`removal_completion_inputs.rs`,
+`removal_completion_head_present.rs`,
 `removal_forced_acts.rs`,
-`removal_resume.rs`,
-`src/native/worktree_clone_forced_removal/mod.rs`,
-the source guard's name list (`src/native/source_guard/`),
-and `SPEC.md`'s forced-arm section.
-One production caller of `ending_of` is built,
-and the sentences that say a person's command reaches no holder are corrected.
+`removal_stop.rs`,
+`removal_stop_sentences.rs`,
+`src/native/lib.rs`,
+the source guard's name list and its two pinned passages,
+`SPEC.md`'s forced-arm section,
+`README.md`'s forced-arm passage,
+and this paragraph.
 
 Waits for:
-round 1,
-because a caller whose window cannot arm does nothing.
-Meets the fix rounds:
-**6671 blocks it.**
-The forced start re-reads the plan it was handed and stops
-(`removal_entry.rs`,
-`RemovalStop::PlanUnreadable`),
-so no force count reaches the arm while that stands.
-It meets neither 6672 nor 6673 yet:
-its own evidence is a host control over a scripted pool,
-which finishes no removal.
-
-Must also show,
-from the alpha.54 read of the two-forces release
-(its M5,
-and the issue draft that read left):
-the four proof checks the answers of 2026-11-28 keep under two forces
-run at every count,
-so the record's "three guards stay under two forces" keeps the two the code's live proof did not read
-(history transferred to another clone,
-and a hit on the origin side).
-The round for issue 6691 built that before this one (`9387f117f3`),
-and this round stands on it:
-`prove_the_live_lineage` judges the pool's own list with the clone's live
-transaction group and with the origin-side inventory its caller already read,
-refuses `TransferredHistory` and `OriginSideHit` with the strict proof's own sentences,
-and `removal_entry_tests.rs` holds its three controls together,
-two of them red before that commit and green after it:
-an inherited snapshot and an origin-side bookmark each refuse at two forces,
-and a clone the wrapper cannot prove that inherited nothing still writes its plan and names both snapshots it made.
-What this round still owes is that reading over its own path:
-the control that reaches it through the command handing two forces in,
-which waits on issue 6671,
-and the guest arm against a real pool,
-which is round 10's.
+nothing.
+It meets no fix round,
+and the guest arm against a real pool is round 10's.
 
 ### Round 3: the requester is named by its own control group
 
@@ -3379,3 +3542,15 @@ and no round here touches it.
   Its commit subjects name each step,
   and its own findings came from one same-vendor second pass,
   which is not an independent review either.
+- The round that built round 2 by threading the arm down from the crate root
+  (`a16c6f684f` and the commit after it):
+  round 2's own paragraph rewritten from a block to what was built,
+  the seam's shapes moved to `foundation` with the linter's answer for each placement,
+  the threading named frame by frame,
+  the eight wiring controls and the two host controls the round before it could not write,
+  every sentence about a command reaching no holder replaced with what is true now,
+  and this entry.
+  Its way is a pick the coordinating session made with the owner's veto open,
+  and the other way it measured,
+  untangling the folder loop first,
+  stays work of the crate split.

@@ -61,6 +61,8 @@ struct Fake {
     moved: HashMap<String, Option<String>>,
     /// The references each image removal was given.
     removal_calls: RefCell<Vec<Vec<String>>>,
+    /// The references the second question was asked about, in order.
+    inspect_calls: RefCell<Vec<String>>,
     /// Volume names asked for.
     removed_volumes: RefCell<Vec<String>>,
 }
@@ -75,6 +77,7 @@ impl Fake {
             refusals: HashMap::new(),
             moved: HashMap::new(),
             removal_calls: RefCell::new(Vec::new()),
+            inspect_calls: RefCell::new(Vec::new()),
             removed_volumes: RefCell::new(Vec::new()),
         };
     }
@@ -94,6 +97,7 @@ impl PodmanApi for Fake {
         &self,
         reference: &str,
     ) -> Result<Option<String>, String> {
+        self.inspect_calls.borrow_mut().push(reference.to_string());
         // What: the id of the first row whose `repository:tag` is this reference, which is what Podman answers for a tag.
         // Why: the fixture's rows are the only images it has, so a reference of another name names none.
         //
@@ -264,14 +268,7 @@ fn a_volume_line_names_the_creation_time_and_says_that_creation_is_what_was_read
         created,
     }];
     let mut log: Vec<String> = Vec::new();
-    let outcome: PodmanOutcome = clean_podman(
-        &fake,
-        &HashSet::new(),
-        GRACE,
-        NOW,
-        false,
-        &mut log,
-    );
+    let outcome: PodmanOutcome = clean_podman(&fake, &HashSet::new(), GRACE, NOW, false, &mut log);
     assert_eq!(outcome.volumes, vec![String::from("0123abcd0123abcd")]);
     let line: &String = log
         .iter()
@@ -321,7 +318,9 @@ fn a_tag_a_build_moved_before_the_removal_is_kept_and_the_line_says_why() {
     );
     assert!(
         log.iter().any(|line| {
-            return line.starts_with("keeping image aaa111: the reference localhost/gate:s1 now names the image bbb222");
+            return line.starts_with(
+                "keeping image aaa111: the reference localhost/gate:s1 now names the image bbb222",
+            );
         }),
         "{log:?}"
     );
@@ -332,14 +331,86 @@ fn a_tag_a_build_moved_before_the_removal_is_kept_and_the_line_says_why() {
         image("ccc333", "localhost/gate", "s0", DAY),
     ]);
     let mut second_log: Vec<String> = Vec::new();
-    let removed: PodmanOutcome =
-        clean_podman(&unchanged, &HashSet::new(), GRACE, NOW, false, &mut second_log);
+    let removed: PodmanOutcome = clean_podman(
+        &unchanged,
+        &HashSet::new(),
+        GRACE,
+        NOW,
+        false,
+        &mut second_log,
+    );
     assert_eq!(removed.images, vec![String::from("aaa111")], "{removed:?}");
     assert_eq!(
         unchanged.removal_calls.borrow().len(),
         1,
         "{:?}",
         unchanged.removal_calls.borrow()
+    );
+}
+
+#[test]
+fn a_dry_run_asks_the_tag_again_and_says_would_keep_where_it_would_not_remove() {
+    // What: the listing holds `localhost/gate:s1` naming `aaa111`, and the tag names `bbb222` when the question is asked again.
+    // Why: the dry run printed "would remove" without asking, and a real pass printed "removing" before it kept
+    // (Low 7 of the alpha.21 read).
+    //
+    // In TS you'd write (pseudocode):
+    // ```
+    // fake.moved = new Map([['localhost/gate:s1', 'bbb222']]); const dry = cleanPodman(fake, new Set(), GRACE, NOW, true, log);
+    // ```
+    let mut fake: Fake = Fake::with_images(vec![
+        image("aaa111", "localhost/gate", "s1", 30 * DAY),
+        image("ccc333", "localhost/gate", "s0", DAY),
+    ]);
+    fake.moved = HashMap::from([(
+        String::from("localhost/gate:s1"),
+        Some(String::from("bbb222")),
+    )]);
+    let mut log: Vec<String> = Vec::new();
+    let dry: PodmanOutcome = clean_podman(&fake, &HashSet::new(), GRACE, NOW, true, &mut log);
+    assert!(dry.images.is_empty(), "{dry:?}");
+    assert!(
+        fake.inspect_calls.borrow().iter().any(|reference| {
+            return reference == "localhost/gate:s1";
+        }),
+        "a dry run asks the tag again: {:?}",
+        fake.inspect_calls.borrow()
+    );
+    assert!(
+        !log.iter().any(|line| {
+            return line.starts_with("would remove image aaa111");
+        }),
+        "{log:?}"
+    );
+    assert!(
+        log.iter().any(|line| {
+            return line.starts_with(
+                "keeping image aaa111: the reference localhost/gate:s1 now names the image bbb222",
+            );
+        }),
+        "{log:?}"
+    );
+    // The control: an image whose tag did not move is named by the dry run as one it would remove, and every line that says so comes
+    // after the question was answered.
+    let unchanged: Fake = Fake::with_images(vec![
+        image("aaa111", "localhost/gate", "s1", 30 * DAY),
+        image("ccc333", "localhost/gate", "s0", DAY),
+    ]);
+    let mut second_log: Vec<String> = Vec::new();
+    let would: PodmanOutcome = clean_podman(
+        &unchanged,
+        &HashSet::new(),
+        GRACE,
+        NOW,
+        true,
+        &mut second_log,
+    );
+    assert_eq!(would.images, vec![String::from("aaa111")], "{would:?}");
+    assert!(
+        second_log.iter().any(|line| {
+            return line.starts_with("would remove image aaa111 (localhost/gate:s1)");
+        }),
+        "{second_log:?}"
     );
 }
 

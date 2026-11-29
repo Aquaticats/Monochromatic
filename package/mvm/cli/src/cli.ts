@@ -15,6 +15,7 @@ import {
   describeSizeRequest,
   isEmptySizeRequest,
   memoryGiBArgument,
+  SERVER_TYPE_FLAG,
   sizeRequest,
   vcpusArgument,
   type SizeRequest,
@@ -187,6 +188,7 @@ async function dispatch(): Promise<void> {
         ...(args.serverType !== undefined ? { serverType: args.serverType, } : {}),
         ...(args.location !== undefined ? { location: args.location, } : {}),
         ...(isEmptySizeRequest({ request, },) ? {} : request),
+        overrideFlag: SERVER_TYPE_FLAG,
       },);
     }
     else {
@@ -198,10 +200,32 @@ async function dispatch(): Promise<void> {
           } was asked; drop --from, or drop the size and clone as the source is`,
         );
       }
+      // A size named outright is passed on rather than dropped: a cloud backend
+      // refuses it and names the one way a clone's size can be named there, and
+      // the libvirt backend has no such size to honour, as it has none anywhere.
       await backend.clone({
         destination: args.name,
         source: args.from,
+        ...(args.serverType !== undefined ? { serverType: args.serverType, } : {}),
       },);
+    }
+  }
+  else if (args.cmd
+    === 'sizes') {
+    /**
+     What a create with these arguments would take, read through the create's own
+     resolution and printed without making anything.
+     */
+    const answer = await backend.sizes({
+      ...(args.image !== undefined ? { image: args.image, } : {}),
+      ...(args.serverType !== undefined ? { serverType: args.serverType, } : {}),
+      ...(args.location !== undefined ? { location: args.location, } : {}),
+      ...(args.vcpus !== undefined ? { vcpus: args.vcpus, } : {}),
+      ...(args.memoryGiB !== undefined ? { memoryGiB: args.memoryGiB, } : {}),
+      overrideFlag: SERVER_TYPE_FLAG,
+    },);
+    for (const line of answer.lines) {
+      console.log(line,);
     }
   }
   else if (args.cmd
@@ -306,9 +330,10 @@ async function dispatch(): Promise<void> {
   }
   else {
     /**
-     Execution result from the ephemeral VM.
+     The ephemeral VM's answer: the command's output, and the line naming the size
+     of the machine it ran in, which the backend logged as it made the machine.
      */
-    const result = await backend.run({
+    const { result, } = await backend.run({
       command: args.command,
       ...(args.from !== undefined ? { from: args.from, } : {}),
       ...((args.vcpus === undefined) ? {} : { vcpus: args.vcpus, }),

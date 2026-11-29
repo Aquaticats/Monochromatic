@@ -41,6 +41,7 @@ import {
   pullTool,
   pushTool,
   runTool,
+  sizesTool,
   updateTool,
 } from '../dist/final/node/exports-for-built-artifact-tests.mjs';
 
@@ -66,6 +67,21 @@ const EXEC_RESULT: ExecResult = {
  Bytes the fake hands back for a pull, written to the host by the handler.
  */
 const PULLED_BYTES = Buffer.from('guest file contents',);
+
+/**
+ The size line the fake's create answers with, standing for the line a real
+ backend prints and returns for the same machine.
+ */
+const SIZE_LINE = 'size at least 2 vCPUs fits a stand-in machine';
+
+/**
+ The lines the fake's size listing answers with, standing for what a real backend
+ builds from the same resolution a create runs.
+ */
+const SIZE_ROWS = [
+  `* a stand-in type${'  <- the one a create would take'}`,
+  '  another stand-in type',
+] as const;
 
 /**
  VMs the fake reports from `list`.
@@ -96,7 +112,9 @@ const LISTED_VMS: readonly VmInfo[] = [
  */
 function inertBackend(): Backend {
   return {
-    create: async function create() {},
+    create: async function create() {
+      return { sizeLine: SIZE_LINE, };
+    },
     clone: async function clone() {},
     destroy: async function destroy() {},
     destroyAll: async function destroyAll() {},
@@ -107,13 +125,19 @@ function inertBackend(): Backend {
       return EXEC_RESULT;
     },
     run: async function run() {
-      return EXEC_RESULT;
+      return {
+        created: { sizeLine: SIZE_LINE, },
+        result: EXEC_RESULT,
+      };
     },
     pushFile: async function pushFile() {
       return '';
     },
     pullFile: async function pullFile() {
       return PULLED_BYTES;
+    },
+    sizes: async function sizes() {
+      return { lines: [...SIZE_ROWS,], };
     },
     update: async function update() {},
     shell: async function shell() {},
@@ -373,10 +397,14 @@ await describe({
             expect(create.callCount,).toBe(1,);
             // Absent optionals must not be forwarded as explicit `undefined`: a backend
             // that distinguishes "passed" from "absent" would take the wrong default.
-            expect(create.firstCall.args,).toEqual([{ name: 'dev-01', },],);
+            // The tool offers `server_type`, so a refusal from the create path names it.
+            expect(create.firstCall.args,).toEqual([{
+              name: 'dev-01',
+              overrideFlag: '`server_type`',
+            },],);
             expect(clone.callCount,).toBe(0,);
             expect(firstText(response,),).toBe(
-              'VM dev-01 created and started. Use exec_in_vm to run commands inside it.',
+              `VM dev-01 created and started.\n${SIZE_LINE}\nUse exec_in_vm to run commands inside it.`,
             );
           },
         },),
@@ -400,6 +428,7 @@ await describe({
               image: 'fedora',
               serverType: 'cx23',
               location: 'fsn1,nbg1',
+              overrideFlag: '`server_type`',
             },],);
           },
         },),
@@ -427,12 +456,12 @@ await describe({
           },
         },),
         it({
-          name: 'drops image and server_type when it clones instead of creating',
+          name: 'refuses server_type beside a source machine instead of dropping it',
           fn: async ctx => {
             const create = ctx.sinon.spy(fakeBackend, 'create',);
             const clone = ctx.sinon.spy(fakeBackend, 'clone',);
 
-            await createTool.handler({
+            const response = await createTool.handler({
               name: 'web-03',
               from: 'web-01',
               image: 'fedora',
@@ -440,14 +469,14 @@ await describe({
               backend: FAKE_BACKEND_KIND,
             },);
 
-            // A clone carries a source VM, so neither image nor server type can apply;
-            // forwarding them would promise a choice the backend cannot honour.
-            expect(clone.callCount,).toBe(1,);
-            expect(clone.firstCall.args,).toEqual([{
-              destination: 'web-03',
-              source: 'web-01',
-            },],);
+            // A clone boots its source's own disk and keeps its size, so a size named
+            // for it cannot be honoured. Refusing says so and names both words a clone's
+            // size can be named by; dropping it would hand back a machine of another size.
             expect(create.callCount,).toBe(0,);
+            expect(clone.callCount,).toBe(0,);
+            expect(firstText(response,),).toContain('cx23',);
+            expect(firstText(response,),).toContain('MVM_OVH_FLAVOR',);
+            expect(firstText(response,),).toContain('MVM_HCLOUD_SERVER_TYPE',);
           },
         },),
         it({
@@ -490,6 +519,7 @@ await describe({
               name: 'web-05',
               vcpus: 2,
               memoryGiB: 4,
+              overrideFlag: '`server_type`',
             },],);
           },
         },),
@@ -560,7 +590,8 @@ await describe({
               command: 'uname -a',
               name: 'dev-01',
             },],);
-            expect(firstText(response,),).toBe('stdout:\nLinux dev-01\n\nexit code: 0',);            },
+            expect(firstText(response,),).toBe('stdout:\nLinux dev-01\n\nexit code: 0',);
+          },
         },),
       ],
     },),
@@ -587,11 +618,11 @@ await describe({
           },
         },),
         it({
-          name: 'omits from when the caller named no source VM',
+          name: 'omits from when the caller named no source VM, and carries the size line in its answer',
           fn: async ctx => {
             const run = ctx.sinon.spy(fakeBackend, 'run',);
 
-            await runTool.handler({
+            const response = await runTool.handler({
               command: 'uname -a',
               backend: FAKE_BACKEND_KIND,
             },);
@@ -602,6 +633,10 @@ await describe({
             // The create-fresh path is selected by the absence of `from`, not by an
             // explicit `undefined`, so the key must not be there at all.
             expect(Object.hasOwn(arguments_, 'from',),).toBe(false,);
+            // The answer names the machine the command ran in, above its output.
+            expect(firstText(response,),).toBe(
+              `${SIZE_LINE}\n\nstdout:\nLinux dev-01\n\nexit code: 0`,
+            );
           },
         },),
         it({
@@ -670,6 +705,55 @@ await describe({
 
             expect(update.callCount,).toBe(1,);
             expect(firstText(response,),).toBe('Templates updated successfully.',);
+          },
+        },),
+      ],
+    },),
+
+    describe({
+      name: sizesTool.name,
+      children: [
+        it({
+          name: 'answers with the lines the backend builds for the same arguments',
+          fn: async ctx => {
+            const sizes = ctx.sinon.spy(fakeBackend, 'sizes',);
+
+            const response = await sizesTool.handler({
+              vcpus: 2,
+              memory: 4,
+              backend: FAKE_BACKEND_KIND,
+            },);
+
+            expect(sizes.callCount,).toBe(1,);
+            // The tool forwards the two floors and nothing it was not given.
+            const [arguments_,] = sizes.firstCall.args;
+            expect(arguments_,).toEqual({
+              memoryGiB: 4,
+              vcpus: 2,
+              overrideFlag: '`server_type`',
+            },);
+            expect(firstText(response,),).toBe(SIZE_ROWS.join('\n',),);
+          },
+        },),
+        it({
+          name: 'forwards a named size, a location and an image as the backend reads them',
+          fn: async ctx => {
+            const sizes = ctx.sinon.spy(fakeBackend, 'sizes',);
+
+            await sizesTool.handler({
+              server_type: 'cx23',
+              location: 'fsn1',
+              image: 'ubuntu',
+              backend: FAKE_BACKEND_KIND,
+            },);
+
+            const [arguments_,] = sizes.firstCall.args;
+            expect(arguments_,).toEqual({
+              image: 'ubuntu',
+              location: 'fsn1',
+              serverType: 'cx23',
+              overrideFlag: '`server_type`',
+            },);
           },
         },),
       ],

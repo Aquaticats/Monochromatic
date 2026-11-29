@@ -67,7 +67,7 @@ pub(super) fn retire_the_manager_installs(
     report
         .manager_installs_left
         .extend(leftovers_nothing_records(ctx));
-    match retire_with(ctx, false, &failed_ids) {
+    match retire_with(ctx, false, Some(&failed_ids), &[]) {
         Ok(retirement) => {
             report.removed_manager_installs = retirement.removed;
             report.manager_installs_left.extend(retirement.left);

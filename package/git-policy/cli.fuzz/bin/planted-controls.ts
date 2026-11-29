@@ -78,6 +78,10 @@ const ownInputs = [
   'package/git-policy/cli.fuzz/Cargo.lock',
   'package/git-policy/cli.fuzz/src',
   'package/git-policy/cli.fuzz/fuzz_targets',
+  // The corpus `controls::tests::every_seed_spells_its_scenario` reads back through `CARGO_MANIFEST_DIR`, without which
+  // every seed of the copy answers "unreadable" and the baseline controls fail before any plant runs (measured
+  // 2026-11-29; the control landed in `ef06047c8a` and this list never named the folder).
+  'package/git-policy/cli.fuzz/seed',
 ];
 
 /**

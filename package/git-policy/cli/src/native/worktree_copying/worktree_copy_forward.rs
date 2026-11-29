@@ -125,6 +125,7 @@ pub fn run_forwarded_git(
     arguments: &[OsString],
     overlay: &[(OsString, OsString)],
     copy: Option<&CopyFacts>,
+    forced_arm: &dyn crate::foundation::the_holders_a_forced_removal_hands_over::TheHoldersAForceEnds,
 ) -> ForwardedRun {
     return run_forwarded_git_with_its_own_steps(
         real_git,
@@ -136,6 +137,7 @@ pub fn run_forwarded_git(
                 &crate::worktree_removal_of_a_bound_clone::the_removal_of_a_bound_clone,
             stop_units: &stop_units_of_removed_worktree,
         },
+        forced_arm,
     );
 }
 
@@ -188,6 +190,7 @@ pub fn run_forwarded_git_with_its_own_steps(
     overlay: &[(OsString, OsString)],
     copy: Option<&CopyFacts>,
     steps: TheRunsOwnSteps<'_>,
+    forced_arm: &dyn crate::foundation::the_holders_a_forced_removal_hands_over::TheHoldersAForceEnds,
 ) -> ForwardedRun {
     #[cfg(unix)]
     {
@@ -200,6 +203,7 @@ pub fn run_forwarded_git_with_its_own_steps(
                 overlay,
                 facts,
                 steps.the_bound_slots_removal,
+                forced_arm,
             );
             // Only a removal that ended well can have taken the worktree; the stop checks that its Git directory is gone.
             if let Some(gone) = about.as_ref()
@@ -313,6 +317,7 @@ fn run_served(
     overlay: &[(OsString, OsString)],
     facts: &CopyFacts,
     the_bound_slots_removal: &dyn Fn(&TheSlotRemoval<'_>) -> Option<BoundSlotRemovalAnswer>,
+    forced_arm: &dyn crate::foundation::the_holders_a_forced_removal_hands_over::TheHoldersAForceEnds,
 ) -> ForwardedRun {
     // The ZFS clone route serves one `git worktree add` on the design's checkout
     // dataset, and answers nothing for every other command or checkout
@@ -349,6 +354,7 @@ fn run_served(
             common_dir: common,
             force: RemovalForce::of_count(facts.removal_force),
             cleanliness: &cleanliness,
+            forced_arm,
         }) {
             return ForwardedRun::Failed {
                 stderr: answer.stderr,

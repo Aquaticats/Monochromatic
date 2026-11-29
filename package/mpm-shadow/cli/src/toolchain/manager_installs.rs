@@ -33,12 +33,20 @@
 //! export function leftoversNothingRecords(ctx: Context): string[]
 //! ```
 
-/// The record file,
-/// and the write a successful install makes to it.
+/// The record files,
+/// and the write a successful install makes to one.
 mod the_record;
+/// What a manager answers when it is asked what it holds.
+mod the_manager_answer;
 /// What would leave,
 /// what stays and why.
 mod the_plan;
+/// The installs the known locks still name,
+/// read from the locks the version cleanup already reads.
+mod what_the_known_locks_name;
+/// Whether a rustup channel is a dated nightly,
+/// whose retirement belongs to `cargo-shadow lean`.
+mod a_dated_nightly_belongs_to_lean;
 /// The sentences a retirement says about one install.
 mod the_sentences;
 /// The removal through the manager that installed it.
@@ -52,12 +60,19 @@ mod what_nothing_records;
 /// and the write one install makes.
 pub use self::the_record::{
     Entry,
+    HeldRecord,
     Manager,
     Record,
+    held_records,
+    physical_path,
     read_record,
     record_an_install,
     record_file,
+    the_same_install,
+    the_unreadable_record_sentence,
+    this_scope,
     write_record,
+    write_record_at,
 };
 /// Re-exports the table of manager spellings,
 /// which a control reads to prove every one reads back.
@@ -67,20 +82,41 @@ pub use self::the_sentences::{
     the_command_of,
     the_removal_sentence,
 };
-/// Re-exports what a `list` prints about the record,
+/// Re-exports the predicate that leaves a dated nightly's retirement to `cargo-shadow lean`.
+pub use self::a_dated_nightly_belongs_to_lean::is_a_dated_nightly;
+/// Re-exports what the known locks still name,
+/// which is the question the plan asks before any removal.
+pub use self::what_the_known_locks_name::{
+    NamedInstalls,
+    named_installs,
+    names_in_lock,
+};
+/// Re-exports what a manager answered,
+/// and what a `list` prints about the records,
 /// which is the same plan without the removal.
-pub use self::the_plan::{
+pub use self::the_manager_answer::{
     ManagerAnswer,
-    Preview,
     ask_the_manager,
+};
+/// Re-exports the plan,
+/// its records,
+/// and what `list` prints of it.
+pub use self::the_plan::{
+    Plan,
+    PlannedRemoval,
+    Preview,
+    RemovalBecause,
     leftovers,
     plan_the_retirement,
+    the_record_in,
+    the_removal_of,
 };
 /// Re-exports the plan the retirement works from,
 /// and what the removal did with it.
 pub use self::the_removal::{
     Retirement,
     retire_with,
+    the_record_after,
 };
 /// Re-exports the sentences about programs no record names.
 pub use self::what_nothing_records::leftovers_nothing_records;

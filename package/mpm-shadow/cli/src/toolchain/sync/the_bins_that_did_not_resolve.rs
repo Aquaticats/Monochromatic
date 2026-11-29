@@ -1,16 +1,16 @@
 //! What:
 //! What an install says about a declared bin the exposure folder holds no link for,
 //! in the two cases that line had:
-//! a bin whose tool this run did not install,
-//! which the run counts as not installed and says so,
-//! and a bin whose tool is installed,
+//! a bin whose tool's own install did not finish,
+//! which the run counts as failed and says so,
+//! and a bin whose tool installed,
 //! which keeps the words the line always had.
 //! Why:
 //! The line alone changed no status,
 //! so an install whose tools never got installed ended 0 and the daily update reported a broken machine as healthy
 //! (issue 6682:
 //! `0 installed, 63 unchanged, 0 failed` and exit status 0 for two tools whose build was refused).
-//! A tool this run did not install is not installed,
+//! A tool whose own install did not finish is not installed,
 //! whatever the exposure folder says about its bins,
 //! and that is a thing the counts and the status have to carry;
 //! a bin the install cannot add however often it runs
@@ -36,22 +36,29 @@ use super::super::model::LockedTool;
 use super::what_the_sync_did::SyncReport;
 
 /// What:
-/// `the bin below`,
-/// or `the bins below, slint-lsp`,
+/// ``the bin `below` ``,
+/// or ``the bins `below`, `slint-lsp` ``,
 /// for the names one tool declares and no link was made for.
 /// Why:
 /// The sentence is about one program or about several,
-/// and a sentence that says "the bins below" for one reads as a fault in the tool.
+/// a sentence that says "the bins below" for one reads as a fault in the tool,
+/// and an unquoted program named `below` reads as the word "below",
+/// which the second-pass read of `0.2.7-alpha.23` found in its L8,
+/// so every name is quoted the way this crate's other sentences quote one.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function theBins(names: string[]): string { return names.length === 1 ? `the bin ${names[0]}` : `the bins ${names.join(', ')}`; }
 /// ```
 fn the_bins(names: &[String]) -> String {
-    if names.len() == 1 {
-        return format!("the bin {}", names[0]);
+    let mut quoted: Vec<String> = Vec::new();
+    for name in names {
+        quoted.push(format!("`{name}`"));
     }
-    return format!("the bins {}", names.join(", "));
+    if quoted.len() == 1 {
+        return format!("the bin {}", quoted[0]);
+    }
+    return format!("the bins {}", quoted.join(", "));
 }
 
 /// What:
@@ -119,10 +126,7 @@ pub(super) fn the_bins_that_did_not_resolve(
     for name in &unresolved {
         let declared_by_a_tool_this_run_installed: bool = entries.iter().any(|tool| {
             return tool.declaration.bins.contains(name)
-                && !report
-                    .failed
-                    .iter()
-                    .any(|(id, _message)| return id == &tool.declaration.id);
+                && !report.install_failed.contains(&tool.declaration.id);
         });
         if declared_by_a_tool_this_run_installed {
             report.missing_bins.push(name.clone());
@@ -140,10 +144,7 @@ pub(super) fn the_bins_that_did_not_resolve(
     // }
     // ```
     for tool in entries {
-        let failed_this_run: bool = report
-            .failed
-            .iter()
-            .any(|(id, _message)| return id == &tool.declaration.id);
+        let failed_this_run: bool = report.install_failed.contains(&tool.declaration.id);
         if !failed_this_run {
             continue;
         }

@@ -4,6 +4,8 @@
 //! the gates that the executable adds are exercised in the binary tests.
 
 use super::*;
+use crate::action::PushForward;
+use crate::auto_push_single_flight::PushGit;
 use crate::test_support::{
     fixture,
     git,
@@ -151,40 +153,84 @@ fn region(race: &Race) -> Vec<OsString> {
 }
 
 /// Publish the merge with plain Git in the clone,
-/// as the planner's forwarded push does once the gates pass.
+/// as the top level does with the command a step hands up once the gates pass.
 fn plain_git_merge_push(
-    git: &PushGit,
-    global_prefix: &[OsString],
-    tokens: &[OsString],
-    destination: &[String],
-) -> Result<i32, SingleFlightError> {
+    clone: &std::path::Path,
+    command: &NextCommand,
+) -> i32 {
     let status = std::process::Command::new("/usr/bin/git")
-        .current_dir(&git.cwd)
-        .args(global_prefix)
-        .arg("push")
-        .args(tokens)
-        .args(destination)
+        .current_dir(clone)
+        .args(&command.arguments)
+        .env_clear()
+        .envs(
+            command
+                .environment
+                .iter()
+                .map(|(name, value)| return (name, value)),
+        )
         .status()
-        .map_err(SingleFlightError::Io)?;
-    return Ok(status.code().unwrap_or(1));
+        .expect("plain Git publishes the merge");
+    return status.code().unwrap_or(1);
 }
 
-/// Integrate a failed push of `HEAD` from the local clone;
-/// plain Git publishes the merge.
+/// What:
+///  Drive the stacking of a failed push to its end,
+///  with plain Git publishing the merge the step hands up.
+/// Why:
+///   The step answers a status of its own only when nothing is integrated,
+///  and the top level runs the command it hands up;
+///  this is the same loop with plain Git in place of the wrapper's own planning.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// let state = { integrating }; let answered = undefined;
+/// while (true) { const step = stackingStep(state, answered, err); if ('done' in step) return step.done; answered = plainGitMergePush(clone, step.command); state = step.resume; }
+/// ```
 fn stack(
     race: &Race,
     region: &[OsString],
-) -> (Option<i32>, String) {
+) -> (i32, String) {
     let git_for_local = push_git(&race.local);
-    let request = StackRequest {
-        git: &git_for_local,
-        global_prefix: &[],
-        merge_push: &plain_git_merge_push,
-        region,
+    let failed = PushOutcome::Failed {
+        git: git_for_local,
+        prefix: Vec::new(),
+        region: region.to_vec(),
+        code: 1,
     };
     let mut err: Vec<u8> = Vec::new();
-    let code = stack_failed_push(&request, 1, &mut err);
-    return (code, String::from_utf8_lossy(&err).into_owned());
+    let mut state: StackingState = match before_the_integration(failed, &mut err) {
+        // What: an ending of zero is a push whose destinations already held everything it sent; any other is the rejection standing.
+        // Why:  The caller of `stack_failed_push` read the same two answers.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if ('ended' in before) return (before.ended === 0 ? 0 : undefined, err);
+        // ```
+        BeforeTheIntegration::Ended(code) => {
+            return (code, String::from_utf8_lossy(&err).into_owned());
+        }
+        BeforeTheIntegration::Integrating(integrating) => StackingState::Integrating(integrating),
+    };
+    let mut answered: Option<i32> = None;
+    loop {
+        match stacking_step(
+            state,
+            answered,
+            &mut err,
+            &crate::testing::an_arm_that_ends_nothing::TheArmThatEndsNothing,
+        ) {
+            StackingStep::Done(code) => {
+                return (code, String::from_utf8_lossy(&err).into_owned());
+            }
+            StackingStep::RunThis {
+                command,
+                resume,
+            } => {
+                answered = Some(plain_git_merge_push(&race.local, &command));
+                state = *resume;
+            }
+        }
+    }
 }
 
 /// Whether `ancestor` is reachable from `descendant` in the remote.
@@ -211,7 +257,7 @@ fn a_push_that_lost_a_race_publishes_the_merge_and_the_branch_follows() {
     commit_file(&race.local, "local.txt", "local\n");
     let landed = oid(&race.local, "HEAD");
     let (code, err) = stack(&race, &region(&race));
-    assert_eq!(code, Some(0), "{err}");
+    assert_eq!(code, 0, "{err}");
     let published = oid(&race.remote, &race.default);
     assert!(
         reachable(&race, &landed, &published),
@@ -243,7 +289,7 @@ fn a_detached_head_stays_where_it_is_and_the_report_says_so() {
     commit_file(&race.local, "local.txt", "local\n");
     let landed = oid(&race.local, "HEAD");
     let (code, err) = stack(&race, &region(&race));
-    assert_eq!(code, Some(0), "{err}");
+    assert_eq!(code, 0, "{err}");
     assert_eq!(oid(&race.local, "HEAD"), landed, "HEAD is not moved");
     assert!(err.contains("HEAD is detached"), "{err}");
     assert!(reachable(&race, &landed, &oid(&race.remote, &race.default)));
@@ -278,7 +324,7 @@ fn an_integration_that_stops_on_a_failed_command_names_it_for_the_person() {
         &["config", "gpg.program", signer.to_str().expect("utf-8")],
     );
     let (code, err) = stack(&race, &region(&race));
-    assert_eq!(code, None, "the rejection's own status stands: {err}");
+    assert_eq!(code, 1, "the rejection's own status stands: {err}");
     assert!(
         err.contains("monochromatic-git-policy-cli: push: "),
         "the stop is not worded as the loop words its lines: {err}"
@@ -310,7 +356,7 @@ fn a_conflict_publishes_nothing_and_names_the_paths() {
     let before = oid(&race.remote, &race.default);
     commit_file(&race.local, "base.txt", "local edit\n");
     let (code, err) = stack(&race, &region(&race));
-    assert_eq!(code, Some(1), "{err}");
+    assert_eq!(code, 1, "{err}");
     assert!(err.contains("conflicts in: base.txt"), "{err}");
     assert_eq!(oid(&race.remote, &race.default), before);
     remove(&race.root);
@@ -334,7 +380,7 @@ fn a_push_the_remote_already_holds_ends_with_success() {
         &["update-ref", "refs/remotes/origin/main", before.as_str()],
     );
     let (code, err) = stack(&race, &region(&race));
-    assert_eq!(code, Some(0), "{err}");
+    assert_eq!(code, 0, "{err}");
     assert!(
         err.contains("already holds everything this push sends"),
         "{err}"
@@ -360,7 +406,7 @@ fn a_push_the_remote_moved_past_keeps_its_failure() {
     commit_file(&race.rival, "rival.txt", "rival\n");
     git(&race.rival, &["push", "--quiet", "origin", "HEAD"]);
     let (code, err) = stack(&race, &region(&race));
-    assert_eq!(code, None, "{err}");
+    assert_eq!(code, 1, "{err}");
     assert_eq!(err, "");
     assert!(
         reachable(&race, &pushed, &oid(&race.remote, &race.default)),
@@ -380,7 +426,7 @@ fn a_failure_that_is_not_a_divergence_prints_and_changes_nothing() {
     let race = race("ps-not-divergent");
     commit_file(&race.local, "local.txt", "local\n");
     let (code, err) = stack(&race, &region(&race));
-    assert_eq!(code, None);
+    assert_eq!(code, 1);
     assert_eq!(err, "");
     remove(&race.root);
 }
@@ -400,7 +446,7 @@ fn an_unreachable_remote_prints_and_changes_nothing() {
         ],
     );
     let (code, err) = stack(&race, &region(&race));
-    assert_eq!(code, None);
+    assert_eq!(code, 1);
     assert_eq!(err, "");
     remove(&race.root);
 }
@@ -428,7 +474,7 @@ fn forced_deleting_and_multi_ref_pushes_are_never_integrated() {
             })
             .collect();
         let (code, err) = stack(&race, &region);
-        assert_eq!(code, None, "{arguments:?}: {err}");
+        assert_eq!(code, 1, "{arguments:?}: {err}");
         assert_eq!(err, "", "{arguments:?}");
     }
     assert_eq!(oid(&race.remote, &race.default), before);
@@ -483,7 +529,25 @@ fn a_push_whose_git_a_signal_ended_keeps_the_signal() {
             stack: false,
             start_directory: Some(root.clone()),
         };
-        let code: i32 = run_stacked_push(&forward, &plain_git_merge_push);
+        let mut err: Vec<u8> = Vec::new();
+        let code: i32 = match stacking_step(
+            StackingState::TheCommandItself(Box::new(forward)),
+            None,
+            &mut err,
+            &crate::testing::an_arm_that_ends_nothing::TheArmThatEndsNothing,
+        ) {
+            StackingStep::Done(code) => code,
+            // What: this push cannot stack, so a command handed up would be a defect of the fixture.
+            // Why:  A silent status would hide it.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // throw new Error('a push that does not stack handed a command up');
+            // ```
+            StackingStep::RunThis {
+                ..
+            } => std::unreachable!("a push that does not stack hands no command up"),
+        };
         // Only reached when the death could not end this process: the parent names that status.
         std::process::exit(code);
     }
@@ -491,7 +555,7 @@ fn a_push_whose_git_a_signal_ended_keeps_the_signal() {
     let environment: [(&str, &std::ffi::OsStr); 1] =
         [(PUSH_SIGNAL_CHILD_VARIABLE, std::ffi::OsStr::new("1"))];
     let output: std::process::Output = crate::child_test_process::finished(crate::child_test_process::ChildTest {
-        exact_test: "push::push_stacking::tests::a_push_whose_git_a_signal_ended_keeps_the_signal",
+        exact_test: "push::the_stacking_of_a_failed_push::tests::a_push_whose_git_a_signal_ended_keeps_the_signal",
         environment: environment.as_slice(),
         ..crate::child_test_process::ChildTest::default()
     })

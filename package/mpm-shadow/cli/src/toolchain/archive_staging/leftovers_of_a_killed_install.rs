@@ -587,7 +587,10 @@ pub(crate) fn recover_leftovers(
             // ```ts
             // outcome.finishedCopy = match publishStaged(claimed.claim, versionDir, firstBin) { ... };
             // ```
-            outcome.finished_copy = match publish_staged(&claimed.claim, version_dir, first_bin)
+            // The version's name is asked for the one program this route asked about before the record existed.
+            // A claimed copy that lost a recorded program publishes to a name `list` reads as drift,
+            // and the next install replaces it.
+            outcome.finished_copy = match publish_staged(&claimed.claim, version_dir, &[first_bin.to_string()])
                 .map_err(ARecoveryThatFailed::the_publish_kept_its_copy)?
             {
                 Published::Here => FinishedCopy::PublishedHere {

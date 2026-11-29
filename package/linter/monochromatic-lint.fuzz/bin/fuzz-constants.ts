@@ -45,12 +45,8 @@ export const buildImage: string = `localhost/monochromatic-lint-fuzz-build:${ima
 export const runImage: string = `localhost/monochromatic-lint-fuzz-run:${imageTag}`;
 
 /**
- Same installed Rust runtime image as the subject container tests; the compiler is a separate read-only input.
- */
-export const baseImage = '62ba2f7ce22ba9bc501110d3452c7ae814fba367c46f7eea3629a79286353884';
-
-/**
- Container bounds every campaign container uses.
+ Container bounds every campaign container uses: no network, 2 GiB, 2 CPUs and the lowest disk weight the repository
+ sets, so a fuzz run can never reach the host's network or crowd the disk.
  */
 export const limits: readonly string[] = [
   '--init',
@@ -74,7 +70,8 @@ export const targets: readonly string[] = [
 ];
 
 /**
- Arguments of `podman build` that bound the build container, shared by both images.
+ Arguments of `podman build` that bound a build container of this campaign: no network, because the resolver's CachyOS
+ image carries the compiler the instrumented build links with and the binaries the run image needs.
  */
 export const buildBounds: readonly string[] = [
   '--network=none',

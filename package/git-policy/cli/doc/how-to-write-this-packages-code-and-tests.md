@@ -33,6 +33,17 @@ run each module you touched threaded
 default threads,
 guest arms skipped)
 and name the run's `test result` line.
+Run also the module of every control that asserts the answer or the words you changed,
+wherever it lives:
+search `src/native` for the sentence or for the step's call with `rg`,
+and run each module the search finds beside the modules you touched,
+whatever type the commit carries.
+On 2026-11-28 a change to what an unforced removal answers left controls of another folder,
+`invocation::entry::slot_refusal_spellings`,
+failing on `main` (issue 6697),
+because the round that made it ran only the modules whose files it had edited;
+and a commit typed as documentation rewrote a sentence the release prints,
+which a control of that sentence's own module pinned.
 The `test-only-switches` feature is what lets a control arm a `CLI_GIT_TEST_ONLY_*` variable,
 which a build without it never reads (`foundation/test_only_switches.rs`);
 `native:test:host` and the gate pass it,
@@ -1391,6 +1402,17 @@ it fails until the new path is listed with the role it plays,
 and the `advisory-core` workflow that runs it does so only when its admission gate lets a push to `main`
 through,
 so a merge can land without it (issue 6588).
+
+A round that changes any Rust of this package runs the plain `mise run //package/git-policy/cli:native:clippy`,
+and every feature variant whose lines it touched,
+before it ends.
+Every finding that task reports is a shape the compiler accepts,
+so `cargo check --all-targets` and the repository's linter are green over the same lines and say nothing of it.
+Crate split round five ran both of those and no Clippy task on 2026-11-28,
+and the whole gate on `main` at its merge `0fdded5bda` (2026-11-28T21:50:53-05:00)
+ended `gate-exit-status=1` on eleven findings once its 12,873 tests passed:
+ten bindings that shadowed another or did not need their box in the library,
+and a `return` its tests left out (issue 6705).
 
 A round that writes or moves a line behind a feature name runs that feature's
 `mise run //package/git-policy/cli:native:clippy:<feature>`

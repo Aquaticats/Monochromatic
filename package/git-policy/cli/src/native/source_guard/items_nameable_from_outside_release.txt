@@ -217,6 +217,34 @@ process::a_service_unit_stopped_through_the_accounts_manager struct TheUnitsStop
 worktree_clone_forced_removal::holder_preflight field ForcedPlan::units_to_stop
 worktree_clone_forced_removal::holder_preflight field PreflightReads::locked_units
 
+# New code of the forced act's round 2, published because the arm's table has its one caller and that caller answers a
+#       removal's holders while it makes no ending, one reason per name:
+#   46b1656f1c feat(git-policy-cli): the forced arm's table has its one caller, and the wiring it waits on is measured
+#   publishes the caller the table has never had, the answer this build gives, and the seam a removal's whole order
+#   would reach it through
+worktree_clone_forced_removal::the_holders_a_force_ends struct TheForcedArmThisBuildHas
+# The seam's shapes, moved out of the forced folder by the round that threaded them down from the crate root, one
+#       reason per name:
+#   <commit> feat(git-policy-cli): the removal's command path hands two forces to the forced arm
+#   publishes the seam the removal's own scan hands its holders over through, and the answer the arm gives it; the two
+#   folders may not name each other, so the shapes live in the folder every frame between them already names
+foundation::the_holders_a_forced_removal_hands_over field AHolderItCannotEnd::said
+foundation::the_holders_a_forced_removal_hands_over field AHolderTheScanNamed::at
+foundation::the_holders_a_forced_removal_hands_over field AHolderTheScanNamed::task
+foundation::the_holders_a_forced_removal_hands_over field TheEndingsItMade::lines
+foundation::the_holders_a_forced_removal_hands_over field TheHoldersAForceAsksAbout::dataset
+foundation::the_holders_a_forced_removal_hands_over field TheHoldersAForceAsksAbout::holders
+foundation::the_holders_a_forced_removal_hands_over field TheHoldersAForceAsksAbout::slot
+foundation::the_holders_a_forced_removal_hands_over struct AHolderItCannotEnd
+foundation::the_holders_a_forced_removal_hands_over struct AHolderTheScanNamed
+foundation::the_holders_a_forced_removal_hands_over struct TheEndingsItMade
+foundation::the_holders_a_forced_removal_hands_over struct TheHoldersAForceAsksAbout
+foundation::the_holders_a_forced_removal_hands_over trait TheHoldersAForceEnds
+# The two frames the seam itself travels through, one reason per name, and the same commit as the block above:
+#   the removal's completion keeps the arm beside the count that decides whether it is asked, and the request one
+#   `git worktree remove` of a bound slot builds keeps it so the removal has one on the path its caller takes
+worktree_clone_removal_proof_and_plan::removal_completion_inputs field RemovalCompletion::forced_arm
+worktree_copying::worktree_removal_of_a_bound_clone field TheSlotRemoval::forced_arm
 # The rest of the surface 0.6.1-alpha.47 already had.
 # What: every entry below was nameable at 68af165851 (0.6.1-alpha.47) with the same kind and name: an item declared
 #       `pub` in a module the chain reached, or a `pub` field or method of a type published then. The release that
@@ -3355,7 +3383,6 @@ invocation::effective_target fn uv_cache_dir
 invocation::entry const EARLIER_COMMAND_WORD_NOTICE
 invocation::entry const MANAGEMENT_COMMAND
 invocation::entry fn plan_invocation
-invocation::entry fn run_nested_process
 invocation::entry_repository_link_stop fn repository_link_stop
 invocation::entry_rules_text_change_warm const WORKTREE_MOVING_COMMANDS
 invocation::entry_rules_text_change_warm fn RulesTextMark::ask_if_changed
@@ -4878,7 +4905,6 @@ lock::index_writer_forward field CoordinatedForward::environment
 lock::index_writer_forward field CoordinatedForward::identity
 lock::index_writer_forward field CoordinatedForward::overlay
 lock::index_writer_forward field CoordinatedForward::real_git
-lock::index_writer_forward fn run_coordinated_forward
 lock::index_writer_forward struct CoordinatedForward
 lock::lock_birth_times const BIRTH_TIME_VARIABLE
 lock::lock_birth_times enum BirthTimes
@@ -5365,8 +5391,6 @@ merge::merge_second_pass_conflicts fn is_nul_byte
 merge::merge_second_pass_conflicts fn split_once
 merge::merge_second_pass_conflicts struct Conflict
 merge::merge_second_pass_conflicts struct Stage
-merge::merge_second_pass_finish fn finish
-merge::merge_second_pass_finish fn plan_finish
 merge::merge_second_pass_finish struct Finish
 merge::merge_second_pass_finish_stops const HARMLESS_MERGE_OPTIONS
 merge::merge_second_pass_finish_stops const HARMLESS_PICK_OPTIONS
@@ -5460,7 +5484,6 @@ merge::merge_second_pass_verdicts field Merged::path
 merge::merge_second_pass_verdicts field Merged::stages
 merge::merge_second_pass_verdicts fn is_attributes_path
 merge::merge_second_pass_verdicts struct Merged
-merge::merge_second_pass_worktree fn resolve_after
 merge::merge_second_pass_worktree_watch fn conflicts_of_index
 merge::merge_second_pass_worktree_watch fn watch_before
 merge::merge_second_pass_worktree_watch struct Watch
@@ -6017,7 +6040,6 @@ push::auto_push_reconcile fn integrate_and_push
 push::auto_push_reconcile fn reconcile_divergent_push
 push::auto_push_reconcile trait MergePusher
 push::auto_push_reconcile_awaiting field PushMergeThroughGitAwaiting::git
-push::auto_push_reconcile_awaiting fn integrate_and_push_awaiting
 push::auto_push_reconcile_awaiting fn reconcile_divergent_push_awaiting
 push::auto_push_reconcile_awaiting struct PushMergeThroughGitAwaiting
 push::auto_push_reconcile_awaiting trait MergePusherAwaiting
@@ -6420,14 +6442,6 @@ push::push_server_naming fn ServerNaming::server
 push::push_server_naming fn first_word
 push::push_server_naming struct ServerNaming
 push::push_stacking const STACKED_PUSH_MARKER
-push::push_stacking field StackRequest::git
-push::push_stacking field StackRequest::global_prefix
-push::push_stacking field StackRequest::merge_push
-push::push_stacking field StackRequest::region
-push::push_stacking fn run_stacked_push
-push::push_stacking fn stack_failed_push
-push::push_stacking struct StackRequest
-push::push_stacking type MergePush
 push::push_tracking_ref_repair const UPDATE_BY_PUSH
 push::push_tracking_ref_repair fn bring_up_to_date
 push::push_tracking_ref_repair fn bring_up_to_date_awaiting
@@ -6460,7 +6474,6 @@ push::push_wait_until_done fn wait_until_done_up_to
 push::push_without_its_transport enum TransportGone
 push::push_without_its_transport fn gone
 push::push_without_its_transport fn words
-push::stacked_merge_push fn gated_merge_push
 push::start_retry const START_RETRY_BUDGET
 push::start_retry fn exec_retrying
 push::start_retry fn retry_refused_awaiting_start

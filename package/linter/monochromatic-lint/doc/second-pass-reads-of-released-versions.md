@@ -1307,7 +1307,6 @@ in its own capped scope:
 - Whether a group of dead key lines whose edits give one line should name the edit at all.
   The record and the tests say no line is told it reads;
   each line now also names the lines that share its edit and says one of them may be kept.
-
 ## 0.5.2-alpha.26, read on 2026-11-28
 
 The read covered the release commit `af531c6e82`,
@@ -1500,3 +1499,530 @@ and one in `closure_driver_probe.rs`,
 after `at 1.29.3)`.
 Each is a one-line join,
 and neither is the round's line to rewrite.
+
+## 0.5.2-alpha.28, read on 2026-11-28
+
+The read covered the release merge `09262944ec`,
+between `d0845949d7` (alpha.27) and `139821872d` (alpha.28),
+with the installed binary and fixture trees of its own:
+it built nothing,
+ran no test,
+and wrote no file of this repository.
+Its counts were one High finding by its own ranking,
+which it said plainly was outside the brief's definition of High,
+three Medium findings and eight Low ones.
+It was written at 2026-11-28T20:31:00-05:00 in a scratch folder that expires a day after its last change,
+so what this section uses from it is restated here from the release's own source and from runs of both the released binary and this branch's.
+
+Its binary,
+by sha256 of the installed copy,
+which is what every reproduction here used:
+
+- `0.5.2-alpha.28`:
+  `ec211030c9cf79e70c20230fb38781391042e2f558c35151184275ac4adaddd2`.
+
+That digest is of the file in `~/.cache/toolchain-bin`,
+not of the x86_64 Linux archive's program,
+and `--version` prints `monochromatic-lint 0.5.2-alpha.28`.
+
+What it confirmed,
+and what this round found still to hold:
+the class reports the owner's breaks and leaves the two permitted kinds alone;
+the 120 bound counts a doc comment's marker and indent exactly;
+a join changed no rendering on its sample of 1,213 findings;
+the two rules share no position and settle in three rounds;
+`--quiet`,
+`--silent`,
+`--max-warnings`,
+severity,
+`--fix`,
+suppression directives and the notices exemption behave as the release recorded;
+and CRLF,
+BOM and non-ASCII files report at the right line and column.
+
+### What the round changed
+
+#### A sentence end is a boundary whatever markup follows it (the read's M1)
+
+The read found that a line ending a sentence and then carrying a footnote reference or an inline element was reported,
+and that the join its message offers merges two sentences that no rule then reports:
+the older rule breaks at no point there either,
+because a `[` after the period is no separator.
+`ends_at_break_point` read the tree's own answer for the last break point of the line,
+and neither a footnote reference nor an inline tag is a text node,
+so the answer stood before them and the line looked like one that ends in the middle of a word.
+The controls are `a_line_that_ends_a_sentence_then_carries_a_footnote_reference_is_not_reported`,
+whose two lines are the read's real instance at `doc/planning/music-player-repository-extraction.md` lines 550 and 551,
+and `a_line_that_ends_a_sentence_then_carries_inline_html_is_not_reported`,
+whose positive control is the same line with a word after the period.
+The answer now also asks whether the bytes after that position hold a word,
+and a text node inside an inline element's own tags is markup and not a word.
+Both controls fail when the extra question is taken back out.
+That answer is the one both rules ask,
+so `markdown/semantic-line-breaks` now also leaves such a line ending alone instead of joining it,
+which is the same repair and not a second change.
+
+The change moves counts of this class down by the breaks whose line ends at a sentence and then markup,
+three lines of the read's one sample file,
+and no whole-tree run was made to re-count the tree.
+
+#### A line that opens a span is the reported kind (the read's L1)
+
+`permitted` read the line's first word before it asked what the line opens,
+so `` `and` something ``,
+`` `for` loops ``,
+`*which* follows` and `**or** follows` were kept out of the report by the conjunction kind.
+The proposal classifies a break by the first of the line's kinds that matches,
+in the order `block-marker`,
+`parenthesis`,
+`inline-span`,
+`conjunction`,
+`dash`,
+and the record's answer reports the span kind,
+so the two kinds are now read in that order.
+`a_break_before_a_span_around_a_listed_word_is_reported` fails without the ordering and has the permitted conjunction as its positive control.
+This moves counts up,
+by the read's rough 62 lines in 52 files of the tracked Markdown.
+
+#### The bound counts the column the joined line has (the read's L3)
+
+The bound used the paragraph's first continuation indent,
+which a later line the old hard wrap wrote can be indented deeper than,
+so a joined line of 120 to 123 characters was reported on the read's `deeper2.md` shape.
+The column is now the joined line's own:
+the paragraph's marker column for its first line,
+which is what a list item or a quotation writes before it,
+and the line's own indent for a later one.
+`a_line_indented_deeper_than_the_first_continuation_is_measured_at_its_own_column` and `a_break_whose_joined_line_reaches_the_bound_at_the_deeper_indent_is_not_reported` both fail without it,
+each with the one-character-shorter line as its positive control.
+
+#### The message says what a join leaves standing (the read's L4)
+
+The message said only that joining repairs the break.
+It now says what the repair leaves behind:
+a dash at the break stays in the joined line,
+and joining two lines can take a later break of the same paragraph past the bound,
+which silences that break's own finding instead of repairing it.
+`a_join_that_leaves_a_later_break_too_long_silences_it_and_the_message_says_so` shows the silence on three lines of ten words each,
+and the message's own sentence is pinned whole by `the_message_names_the_break_its_two_lines_and_the_missing_fix`.
+
+#### A host file is indexed once, and a Rust host is not parsed for it (the read's M2)
+
+The read found each finding in a Rust doc comment parsing its host file again:
+`host_span` built a `RustSource`,
+which parses the whole file,
+for every label of every finding,
+so a file's cost was its findings times its size.
+It is now a line scan of the host,
+held once on the root snapshot and shared by every finding projected through it,
+and it answers with the same arithmetic `RustSource::span` answers,
+through the one function both call.
+`a_host_file_s_position_index_is_built_once_for_every_finding` counts the builds and the bytes they covered,
+so an index built per finding covers the host's size times its findings and fails;
+it does fail with the per-call index put back.
+
+Measured on this branch's debug build,
+each arm one run in its own capped scope with one CPU quota,
+the class against the same file under a cheap rule in the same round,
+as CPU seconds,
+and the growth per doubling of the findings:
+
+```text
+doc comments  class before  cheap before  class after  cheap after
+250                   1.12          0.03         0.05         0.03
+500                   4.55          0.08         0.10         0.08
+1000                 19.38          0.24         0.26         0.22
+```
+
+The class arm is 37,
+57 and 81 times the cheap arm before the change and 1.7,
+1.3 and 1.2 times after it,
+and doubling the findings multiplied it by 4.06 and 4.26 before and by 2.0 and 2.6 after.
+At a fixed 250 findings and a file padded to 17,890,
+66,780 and 216,780 bytes,
+the same arms read 1.16,
+10.50 and 39.94 seconds before and 0.04,
+0.08 and 0.23 after,
+against a cheap arm of 0.03,
+0.08 and 0.23:
+the cost was the file's size times its findings,
+and it is now the file's own size.
+Each figure is one run,
+so no spread is measured here,
+and a ratio smaller than this machine's own noise would not be a finding;
+these are ten to eighty times it.
+
+#### One paragraph is folded once (the read's L8)
+
+Each pair of a paragraph's lines walked the whole paragraph's subtree,
+twice:
+once for the text node a break point stands in and once for the words after the break,
+so a paragraph's cost grew with the square of its length.
+`markdown_paragraph_prose.rs` folds the paragraph's inline nodes once,
+in source order,
+and one cursor answers every later pair,
+and it is what the sentence-end question reads as well.
+Measured the same way,
+one paragraph of N lines against the same bytes in two-line paragraphs of the same round,
+as CPU seconds:
+
+```text
+lines  one paragraph before  pairs before  one paragraph after  pairs after
+2000                  0.87          0.06                 0.07         0.06
+4000                  3.25          0.10                 0.14         0.10
+8000                 12.92          0.19                 0.27         0.21
+```
+
+The one-paragraph arm is 14,
+33 and 68 times the two-line-paragraph arm before the change and 1.2,
+1.4 and 1.3 times after it,
+and doubling the lines multiplied it by 3.74 and 3.98 before and by 2.00 and 1.93 after.
+
+The read said the same walk had slowed `markdown/semantic-line-breaks` too.
+Three staged shapes of mine,
+with a break in every line and a paragraph of 2,000 to 8,000 lines,
+were linear on the older rule alone both before and after this change,
+0.05 to 0.16 and 0.05 to 0.19 seconds as the lines quadrupled,
+so the shape the read staged is not one I reproduced;
+what is certain is that the guard both rules ask now takes the fold and walks the paragraph once.
+
+The two counters that hold these costs are in `counted_work.rs`,
+test builds only,
+and they count work and never a clock,
+because a clock would read this machine's load.
+`a_paragraph_of_many_lines_is_folded_once_and_asked_in_one_pass` bounds one subtree walk per paragraph and fails at four times the steps for twice the lines when the scan restarts from the paragraph's first run,
+and `a_fold_that_visits_nothing_fails_the_growth_bound` is its positive control.
+
+### Where the code and the record disagree about scope, and what this round did
+
+Three of the read's Lows are places where the code and the proposal's own text seemed to disagree.
+In each,
+the proposal decides,
+and the code already agreed with it:
+
+- **L2.**
+  A continuation line inside a block quote is not reported,
+  and neither is a next line that starts with `<` or `|`.
+  Predicate `B` is "every `A` break whose two lines the shipped join's guards allow",
+  and the proposal adds:
+  "every other guard is the shipped one."
+  (`doc/planning/monochromatic-lint-a-line-break-at-no-semantic-boundary-is-or-is-not-a-finding.md`,
+  "Report only a break a removal can join (`B`)").
+  A join of a quoted line would have to delete the quotation's marker,
+  so the shipped block guard refuses it and the class leaves it out,
+  and the read is right that the record did not say so.
+  The crate's `README.md` now names the three exemptions,
+  and the `prose` doc comment no longer suggests that a quoted line's kind can decide a finding.
+  No behaviour changed.
+  Whether the class should report a quoted continuation is a question this round leaves to the owner:
+  it needs a join that deletes the marker,
+  which is a fix no release has.
+- **L5.**
+  A footnote definition holds its own paragraph and a tag-like element holds another,
+  and the class walks both.
+  The survey counted the same way:
+  it visits every `Paragraph` node of `visible_nodes`,
+  which is the walk the class makes,
+  so its `221,759` breaks at no boundary include both kinds.
+  The older rule skips them for its own reasons:
+  its `paragraph_for` refuses a `FootnoteDefinition` ancestor,
+  and its `is_tag_like_paragraph` skips a paragraph whose whole source is one tag.
+  So the two rules differ in scope,
+  and the class's side of that difference is the proposal's.
+  The `README.md` now says so,
+  and the module's pseudocode no longer says the class walks only the paragraphs the older rule reports nothing in.
+  No behaviour changed.
+- **L6.**
+  A line that ends in an abbreviation or an ellipsis is a boundary here.
+  The proposal says so,
+  and that the survey therefore undercounts by that small class,
+  in the passage that defines a break at no boundary.
+  The class does exactly that,
+  `ends_at_break_point` reads the final `.` as the boundary and the older rule asks for no break after an abbreviation or an ellipsis,
+  and the read's own sample found every such line ending to be a sentence end.
+  No behaviour changed,
+  and the `README.md` now states it.
+
+### What this round did not do
+
+- The read's High finding,
+  a package gate at `--max-warnings 0` that the class alone fails,
+  and its Medium finding on 58 MiB of output for a whole-tree run:
+  both are choices for the owner,
+  carried by the coordinating session.
+  What this round did is make the `README.md` sentence about the exit status true and name that caller's kind:
+  a caller that passes `--max-warnings <N>` fails its run when warnings exceed `N`,
+  and `package/git-policy/cli`'s `lint` task passes `0`.
+- The read's L7,
+  its record's own figures,
+  is corrected in `doc/a-semantic-line-break-at-no-boundary-reported-over-the-tree/`:
+  the arm B to arm A range,
+  the peak memory ratio and the rounds it spans,
+  the time spread,
+  the claim that holding the findings was the whole extra memory,
+  and the window `command.txt` named.
+  No whole-tree run was made here,
+  and none of those figures was measured again.
+- No whole-tree run of the linter,
+  no release,
+  and no change to a severity,
+  a threshold,
+  a task or an entry of `monochromatic-lint.config.jsonc`.
+
+### Checks run
+
+Each once,
+in this round's worktree,
+in its own capped scope:
+
+- `mise run //package/linter/monochromatic-lint:lint`:
+  `cargo check --locked`,
+  exit 0.
+- `mise run //package/linter/monochromatic-lint:lint:types`:
+  `cargo check --locked` and `cargo clippy --locked --all-targets -- -D warnings`,
+  exit 0.
+- `mise run //package/linter/monochromatic-lint:lint:rustfmt`:
+  `cargo fmt --check`,
+  exit 0.
+- `mise run //package/linter/monochromatic-lint:test`:
+  `1279 tests run: 1279 passed, 3 skipped`,
+  exit 0.
+- The installed `0.5.2-alpha.28` over the two files this round changed:
+  no finding,
+  exit 0.
+
+### Open for the owner
+
+- Whether the class counts against a package gate at `--max-warnings 0`.
+  It does,
+  and `package/git-policy/cli`'s task passes `0`,
+  so that task is red for this class alone until either the tree is joined or the task's threshold moves.
+- Whether 58 MiB of output for a whole-tree run is usable,
+  and whether the root tasks should pass `--quiet`.
+- Whether a continuation line of a block quote,
+  and a next line that starts with `<` or `|`,
+  should be in the class.
+  Reporting them needs a fix that deletes the marker,
+  and neither rule has one today.
+- Whether a paragraph that is entirely one tag-like element should be a paragraph for this class at all,
+  given that the older rule skips it.
+
+## 0.5.2-alpha.29, read on 2026-11-28
+
+The read covered the release `0.5.2-alpha.29`,
+tag `monochromatic-lint-v0.5.2-alpha.29`,
+commit `c2dbac2981`,
+whose previous release is `0.5.2-alpha.28` at `139821872d`,
+and it read that range whole.
+It ran both released binaries against stand-in `rustup`,
+`cargo` and `rustc` programs,
+and it captured real cargo's own answers with the network unreachable.
+Its counts were no High finding,
+four Medium findings and six Low findings,
+and it wrote at 2026-11-28T21:14:12-05:00 in a scratch folder that expires a day after its last change,
+so what this section uses from it is restated here from this round's own source and runs.
+
+The release turned several answers of the closure check into "a check that could not be made",
+which is exit status `2`,
+and the read found three states read as the wrong one.
+
+### What it confirmed
+
+- A cold registry is a skip with `cargo fetch --locked`,
+  in every registry shape the read could build offline.
+- The three rustup phrases and their source lines hold at 1.29.3,
+  and each of the three toolchain kinds has its own command.
+- Every process the linter starts through `cargo`,
+  `rustc` or `rustup` carries `RUSTUP_AUTO_INSTALL=0`,
+  and the semantic engine's `rustc --print sysroot` carries it too.
+- The README's exit-status section matches the binary,
+  and no exit status changed except the ones it named.
+- Both released binaries gave identical findings and exit `0` over `package/jsonc-edit/core-rust`,
+  so no warm state regressed.
+
+### The Medium findings, and what was fixed
+
+- Medium 1,
+  a git dependency whose database the cargo home does not hold was "not a dependency this machine can fetch"
+  and exit `2`.
+  It is the same gap a cold registry is,
+  and `cargo fetch --locked` fills it:
+  the answer's last line says `can't checkout from '...': you are in the offline mode (--offline)`
+  (cargo's `src/sources/git/source.rs:220`),
+  and its first line names the dependency and not the cause
+  (`src/resolver/dep_cache.rs:328`).
+  Fixed:
+  `closure_offline_answer::offline_stop` reads the whole answer for that phrase,
+  so the package is skipped with the fetch command,
+  and the message quotes the checkout line.
+  The control is `a_git_checkout_the_offline_mode_refused_is_a_cold_cache`,
+  which rests on `doc/cargo-offline-failure-answers-2026-11-28/git-checkout-offline.stderr`,
+  a capture this round made.
+  The same round proved the warm arm:
+  `cargo fetch` with the offline flag off copied the `file://` database in,
+  and the same `cargo metadata --offline --locked` then exited `0`.
+  The read's own warm captures had failed because it ran `cargo fetch` with `CARGO_NET_OFFLINE=true`,
+  which refuses a git checkout whatever the database holds.
+- Medium 2,
+  a lockfile a raised requirement made stale was a cold-cache skip with advice that could not help.
+  The read's premise does not hold,
+  and the captures show why:
+  a raise that no offline version satisfies prints `failed to select a version for the requirement`
+  (`raised-requirement.stderr`),
+  while a lockfile cargo refuses to update is a different answer,
+  `cannot update the lock file ... because --locked was passed to prevent this`,
+  printed only when the version the manifest needs **is** available offline
+  (`lock-would-change.stderr`).
+  So cargo never refuses the lock in the state the classifier reads,
+  and the verdict the release gives that state is not the defect.
+  The message was:
+  it offered a fetch that cannot help,
+  which `raised-requirement-fetch-cannot-help.stderr` in the same folder shows failing with the line the probe read,
+  and it dropped cargo's own `note:` about re-vendoring.
+  Fixed:
+  both arms of that phrase now name both causes and both commands,
+  `cargo fetch --locked` for a cache that lacks the version the lockfile pins,
+  and `cargo update` or a re-vendored source for a requirement that outgrew it,
+  with the sentence that cargo's answer does not say which one it is.
+  The control is `a_requirement_the_offline_copy_has_no_version_for_names_both_causes_and_both_commands`,
+  which rests on `raised-requirement.stderr`.
+- Medium 3,
+  a package with a `Cargo.toml` and no `Cargo.lock` went from a skip to exit `2` with a message that offered no
+  command,
+  and no record named the state.
+  Fixed:
+  the verdict stays status `2`,
+  the message names the state and `cargo generate-lockfile --offline` with the directory to run it in,
+  and the crate README and `doc/cargo-offline-failure-answers-2026-11-28/README.md` name it.
+  Cargo's own `help:` line is quoted beside it,
+  and `no-lockfile-generated.Cargo.lock` and `no-lockfile-metadata-after-generate.stderr` show that the
+  command it names writes a lock the same probe then accepts.
+  The control is `a_lockfile_state_names_the_command_that_writes_it`,
+  which holds both lockfile states and rests on `no-lockfile.stderr` and `lock-would-change.stderr`.
+- Medium 4,
+  no control held the third phrase,
+  the one this machine's own cold Dylint driver cache prints,
+  and no red was recorded for the classification controls the release added.
+  Fixed:
+  `an_archive_the_cache_lacks_is_a_cold_cache` holds the phrase and rests on `failed-to-download.stderr`.
+  Every control the read listed was shown to fail with its rule taken out,
+  and so was every control this round added:
+  the phrase,
+  the git checkout,
+  both lockfile states at step and at binary level,
+  the workspace remedy,
+  the resolve probe,
+  the three toolchain advices,
+  the path that holds the words,
+  the rustup that says nothing,
+  the compiler that cannot answer at unit and at step level,
+  the compiler program the bare `cargo` name selects,
+  the skip that names its command,
+  the coloured answer,
+  and the requirement with two causes.
+  Each is recorded by the round's own scratch log,
+  which expires,
+  so what lasts is this list and the controls themselves.
+
+### The Low findings, and what was fixed
+
+- Low 1,
+  the compiler check's new arm had no control at step or binary level,
+  and the README omitted it.
+  Fixed:
+  the compiler program is now its own parameter of the step
+  (`compiler_program_for` and `closure_step::run_closure_step_at_with`),
+  so `a_compiler_that_cannot_answer_is_named_by_a_run_that_prints_no_record` reaches the arm with a stand-in compiler,
+  and its control fails when the arm reports a missing component instead.
+  The README's list of checks that could not be made names `rustc --print sysroot` now.
+- Low 2,
+  the uninstalled-toolchain skip lost the command that printed the words.
+  Fixed:
+  the reason is rustup's refusal,
+  `` `rustup show active-toolchain` failed (exit status: 1): ... ``,
+  which keeps the sentence and names the speaker,
+  and the skip's control asserts it.
+- Low 3,
+  a coloured cargo answer after any earlier line read a cold cache as a failure.
+  Fixed:
+  `cargo_error_line` and `offline_stop` read the answer without its ANSI escapes,
+  in one pass,
+  so `CARGO_TERM_COLOR=always` classifies like a plain answer.
+  The control is `a_coloured_answer_is_read_like_a_plain_one`,
+  which rests on `coloured-cold-registry.stderr`.
+  A `cargo` wrapper's warning line before the error is still skipped,
+  which the same control holds.
+- Low 4,
+  only cargo's first error line was quoted under a sentence about dependencies,
+  so the remedy cargo printed was dropped.
+  Fixed:
+  every "could not be made" message quotes the whole of cargo's answer,
+  and the two lockfile states say what they are before it.
+  `a_workspace_error_keeps_the_remedy_cargo_printed` holds the workspace case,
+  whose remedy has no `help:` label,
+  and `a_manifest_cargo_cannot_parse_is_a_check_that_could_not_be_made` holds the position cargo prints
+  below its error.
+- Low 5,
+  two pieces of install advice were wrong for rare arms.
+  Fixed:
+  `rustup toolchain install` with no toolchain named installs whatever the directory selects,
+  so the advice no longer claims a toolchain file names it
+  (rustup's `ActiveSource::OverrideDb` builds the same phrase),
+  and a default that names a linked custom toolchain is offered the link and
+  `rustup default <toolchain>` beside the install,
+  because `rustup toolchain install` refuses that one
+  (rustup 1.29.3's `src/config.rs`,
+  `ensure_active_toolchain`).
+  The controls are `a_directory_override_that_is_not_installed_is_a_missing_prerequisite` and
+  `a_default_naming_a_linked_custom_toolchain_offers_the_link_and_a_new_default`.
+- Low 6,
+  two sentences claimed more than the code knows.
+  Fixed:
+  the README scopes "It installs no toolchain" to `rustup` 1.28.1 and later,
+  and says that 1.27.1 and older install from `show` and read no such variable;
+  the classifier's comment,
+  which claimed a cold cache is the one failed resolution the package's directory fills,
+  is gone with the classifier:
+  `closure_offline_answer` names what each phrase covers,
+  and a typo'd crate name and an unsatisfiable requirement are named as the arms they are.
+
+### Where the code and the record disagreed, and what this round did
+
+- The crate README said a `cargo metadata --offline --locked` failure that "says anything else"
+  is status `2` "quoting cargo's first error line",
+  and named a lockfile cargo refuses to update among them.
+  It now names the three states that are skips,
+  the lockfile states with the command that writes each,
+  and the whole message that every other failure quotes.
+- `doc/cargo-offline-failure-answers-2026-11-28/README.md` claimed three phrases as the cold cache and said
+  "no phrase is claimed" for a git source and a replaced source.
+  It now holds this round's captures of both,
+  says what tells the states apart and what does not,
+  and records that a raised requirement and a cold cache are not told apart by the answer.
+- The `rustup` record's account of the three kinds holds;
+  this round changed only the advice,
+  not the classification.
+
+### What this round did not do
+
+- No release,
+  no dependency change,
+  and no change to a severity,
+  a threshold,
+  a task,
+  or an entry of `monochromatic-lint.config.jsonc`.
+- The read's remaining work,
+  the class of a line break at no semantic boundary and the two open questions about it,
+  belongs to the alpha.28 entry above and is untouched.
+- The read's own count of "a healthy machine exits 2" for Medium 3 stands:
+  this round kept that verdict,
+  because the release's rule is that a check that could not be made is status `2`,
+  and the state is a package the closure check cannot resolve.
+  What it fixed is that the person is told what creates the lock.
+- Four prose breaks at no semantic boundary stand in files this round changed on lines it did not write:
+  two in `closure_cargo.rs` and `closure_driver_probe.rs` that the alpha.27 entry records,
+  one in `closure_driver_tests.rs`,
+  and one in `closure_step_tests.rs`.
+  Each is a one-line join on another round's line,
+  and the linter reports them as warnings on those lines,
+  not on any this round wrote.

@@ -56,15 +56,15 @@ use super::super::published_archive::{
 };
 /// Imports `Runner` from `super::super::runner`.
 use super::super::runner::Runner;
-/// Imports what this file uses from `super::super::scope`.
-use super::super::scope::{
-    Scope,
-    ScopeKind,
-};
+/// Imports the scope whose toolchain root this prune works on.
+use super::super::scope::Scope;
 /// Imports the directory names the toolchain root keeps for something that is no tool.
 use super::super::segment::RESERVED_TOOL_DIRECTORIES;
-/// Imports `worktree_lock_files` from `super::super::worktrees`.
-use super::super::worktrees::worktree_lock_files;
+/// Imports the locks the cleanup judges what it deletes by.
+use super::super::worktrees::{
+    KnownLocks,
+    known_locks,
+};
 /// Imports the prefix that marks a crate this repository publishes.
 use crate::constants::OWN_CRATE_PREFIX;
 
@@ -197,11 +197,12 @@ pub fn prune_toolchain(
     // Read after the locks, such a version would look like one no lock names, which is exactly what gets deleted.
     let present = present_versions(&scope.toolchain_root)
         .map_err(|error| return after_removing(error, &[]))?;
-    let mut lock_files: Vec<PathBuf> = vec![scope.lock_file.clone()];
-    if scope.kind == ScopeKind::Repo {
-        lock_files.extend(worktree_lock_files(runner, &scope.root)?);
-    }
-    let (named, named_archive_tools, every_archive) = named_by_all(&lock_files, extra_locks)?;
+    // What: every lock this decision reads, from one place, so the version cleanup and the manager retirement
+    //  cannot come to read different sets of locks.
+    // Why: a version one of them keeps and the other deletes is the drift that makes one run undo another's work.
+    let locks: KnownLocks = known_locks(scope, runner, extra_locks)?;
+    let (named, named_archive_tools, every_archive) =
+        named_by_all(&locks.discovered, &locks.explicit)?;
     // What: the deletions this run will make, with the versions the other toolchain root forwards to left out.
     // Why: the link decision below has to know which versions really stay, and that forward is one way one stays.
     let mut planned: Vec<(String, String, PathBuf)> = Vec::new();

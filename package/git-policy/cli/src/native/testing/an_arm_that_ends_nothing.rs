@@ -1,0 +1,53 @@
+//! What:
+//!  The arm a control hands a forwarded run or a removal when its subject is not what the arm does:
+//!  one that answers every question with no ending and nothing said.
+//! Why:
+//!  A control whose subject is the copy,
+//!  the removal or the loop still calls the frames the release threads the arm through,
+//!  and the release's own arm asks the forced folder's table and refuses every holder it is handed,
+//!  which would stop every removal such a control drives.
+//!  So a control that is not about the arm passes this one,
+//!  and the count's own controls pass a spy of their own
+//!  (`worktree_clone_removal_proof_and_plan::removal_completion_fixtures`).
+//!  It ends nothing,
+//!  signals nothing and unmounts nothing.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! class TheArmThatEndsNothing implements TheHoldersAForceEnds { endTheHolders() { return { lines: [] }; } }
+//! ```
+
+use crate::foundation::the_holders_a_forced_removal_hands_over::{
+    AHolderItCannotEnd,
+    TheEndingsItMade,
+    TheHoldersAForceAsksAbout,
+    TheHoldersAForceEnds,
+};
+
+/// What:
+///  An arm that answers every request with no line and no refusal.
+/// Why:
+///  A control that hands it over proves its own subject without the forced folder's table stopping the run,
+///  and a removal that ends nothing goes on as it does with no holder at all.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const arm = new TheArmThatEndsNothing();
+/// ```
+pub struct TheArmThatEndsNothing;
+
+impl TheHoldersAForceEnds for TheArmThatEndsNothing {
+    fn end_the_holders(
+        &self,
+        _request: &TheHoldersAForceAsksAbout<'_>,
+    ) -> Result<TheEndingsItMade, AHolderItCannotEnd> {
+        // What: nothing was ended, so the report gains no line and the removal goes on.
+        // Why:  a control of another subject must not be stopped by the arm it is not about.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return { lines: [] };
+        // ```
+        return Ok(TheEndingsItMade::nothing());
+    }
+}

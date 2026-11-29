@@ -43,6 +43,10 @@ use git_policy_cli::candidate_prediction::{
     PreparedCandidates,
 };
 use git_policy_cli::command_commit::parse_commit_region;
+/// The record of the step a run is inside,
+///  which no fixture of this package is,
+///  so it names no folder.
+use git_policy_cli::current_step_record::CurrentStepRecord;
 /// The record of one tool cache directory the policy may exempt,
 ///  which the shipped checks take as their allowed worktree directories.
 use git_policy_cli::effective_target::ToolCacheDirectory;
@@ -69,7 +73,8 @@ use git_policy_cli::repository_facts_abort_discard::{
     DiscardBaseline,
 };
 use git_policy_cli::repository_location::RepositoryLocation;
-/// The operation a guarded form ends, and the commit a skip writes back.
+/// The operation a guarded form ends,
+/// and the commit a skip writes back.
 use git_policy_cli::rule_abort_operation::{
     AbortOperation,
     OperationEnd,
@@ -122,7 +127,8 @@ use std::ffi::{
     OsStr,
     OsString,
 };
-/// `size_of` is the width of the mode's own type, in bytes.
+/// `size_of` is the width of the mode's own type,
+/// in bytes.
 use std::mem::size_of;
 /// `PathBuf` is an owned filesystem path of raw bytes.
 use std::path::{
@@ -500,7 +506,8 @@ pub struct FixedFacts {
     ///  for whichever pathspecs were asked about.
     pub selection: StagedSelection,
     /// Whether the operation a guarded abort or skip form ends waits;
-    ///  when it does not, `abort_discard` answers that Git refuses the form itself.
+    ///  when it does not,
+    ///  `abort_discard` answers that Git refuses the form itself.
     pub operation_waits: bool,
     /// Whether the person's own work stands in the worktree an abort would write over.
     pub worktree_work: bool,
@@ -622,7 +629,8 @@ impl RepositoryFacts for FixedFacts {
 
     /// What:
     ///  Answer with the directory whose `.git` is the repository's common directory:
-    ///  the main checkout of the linked worktree, or the worktree itself.
+    ///  the main checkout of the linked worktree,
+    ///  or the worktree itself.
     /// Why:
     ///   A refusal of a shared remote setting names the checkout that owns the file,
     ///  and the fake location puts that file at `<main>/.git/config`,
@@ -775,12 +783,16 @@ impl RepositoryFacts for FixedFacts {
             global_prefix: Vec::new(),
             // `.map(Path::to_path_buf)` copies the borrowed directory into the owned value the context keeps.
             common_dir: common_directory(&self.location.identity).map(Path::to_path_buf),
+            // `CurrentStepRecord::nothing()` is the record of a run that is not a landing, which no fixture of this
+            // package is: a step it starts is never waited for without a bound and writes no file.
+            step_record: CurrentStepRecord::nothing(),
         };
     }
 }
 
 /// What:
-///  The answers one frontier run gives its repository, as bits of one unsigned integer.
+///  The answers one frontier run gives its repository,
+///  as bits of one unsigned integer.
 /// Why:
 ///   The fuzzer chooses them and the seeds carry them,
 ///  so both need one width to read and write:
@@ -794,7 +806,8 @@ impl RepositoryFacts for FixedFacts {
 /// ```
 pub type Mode = u16;
 
-/// The bytes an input spends on its mode, which is the width of `Mode` itself.
+/// The bytes an input spends on its mode,
+/// which is the width of `Mode` itself.
 pub const MODE_BYTES: usize = size_of::<Mode>();
 
 /// What:
@@ -893,6 +906,9 @@ pub fn fixed_facts(mode: Mode) -> FixedFacts {
             identity,
             // `Vec::<u8>::new()` is an empty owned byte list: the command runs at the top level.
             prefix: Vec::<u8>::new(),
+            // `None` is the absent variant of "the common directory or nothing": no repository exists for this
+            // fixture, so Git names no common directory for it either, and the slot refusals run over nothing here.
+            common_directory_outside_a_worktree: None,
         },
         index: if mode & INDEX_DIFFERS != 0 {
             IndexVsHead::Differs
@@ -967,7 +983,8 @@ const PUSH_DRY_RUN_STARTS: &[&[u8]] = &[b"--dr"];
 const PUSH_DRY_RUN_LETTER: u8 = b'n';
 
 /// What:
-///  `GIT_FATAL_STATUS` is the exit status Git gives a fatal error, 128;
+///  `GIT_FATAL_STATUS` is the exit status Git gives a fatal error,
+///  128;
 ///  `i32` is the 32-bit signed integer a child's status is read into,
 ///  where the sibling `i64` is wider than any status and the sibling `u8` cannot hold a negative one.
 /// Why:

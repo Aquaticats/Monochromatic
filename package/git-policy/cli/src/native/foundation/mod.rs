@@ -19,6 +19,15 @@
 //! - `a_finished_command.rs`:
 //!   what a command that only finishes hands back:
 //!   the exit status and the bytes of each stream.
+//! - `a_command_to_run_next.rs`:
+//!   the command a step hands the top level to run next:
+//!   its arguments and the environment it runs with.
+//! - `the_holders_a_forced_removal_hands_over.rs`:
+//!   the seam a removal carrying two forces hands the holders its own scan saw over through:
+//!   one holder as the scan named it,
+//!   the question one scan asks,
+//!   what the arm did,
+//!   and the refusal a person reads.
 //! - `an_engine_failure_exit_code.rs`:
 //!   the status a usage,
 //!   configuration or wrapper failure ends with.
@@ -537,6 +546,16 @@ pub mod current_step_record;
 /// What a command that only finishes hands back:
 /// the exit status and the bytes of each stream.
 pub mod a_finished_command;
+
+/// The command a step hands the top level to run next:
+/// its arguments and the environment it runs with.
+pub mod a_command_to_run_next;
+
+/// The seam a forced removal hands the holders its own scan saw over through:
+/// one holder as the scan named it,
+/// the question one scan asks,
+/// what the arm did and the refusal a person reads.
+pub mod the_holders_a_forced_removal_hands_over;
 
 /// The status a usage,
 /// configuration or wrapper failure ends with.

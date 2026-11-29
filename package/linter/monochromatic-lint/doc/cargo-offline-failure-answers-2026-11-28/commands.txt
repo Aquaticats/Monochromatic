@@ -1,0 +1,54 @@
+The command behind each file in
+package/linter/monochromatic-lint/doc/cargo-offline-failure-answers-2026-11-28/,
+made 2026-11-28 with cargo 1.102.0-nightly (ae8f06eb4 2026-11-21).
+Each ran in a `systemd-run --user --scope --slice=agent-work.slice` scope with MemoryMax=4G,
+CPUQuota=200%, TasksMax=512, IOWeight=1 and RuntimeMaxSec=900, started by a node script the round
+wrote in its scratch folder; the `env --ignore-environment` word list is the whole environment of the
+child. The paths in these commands and in the captures are the round's scratch folder; they are part
+of the capture, and no other record cites them.
+
+no-matching-package.stderr
+  /usr/bin/unshare --user --net /usr/bin/env --ignore-environment HOME=/home/user/temp/agent/alpha29-scratch/cargo-fixtures/home CARGO_HOME=/home/user/temp/agent/alpha29-scratch/cargo-fixtures/ch-cold-reg RUSTC=/home/user/.rustup/toolchains/nightly-2026-11-28-x86_64-unknown-linux-gnu/bin/rustc PATH=/nonexistent CARGO_NET_OFFLINE=true /home/user/.rustup/toolchains/nightly-2026-11-28-x86_64-unknown-linux-gnu/bin/cargo metadata --offline --locked --format-version 1 --manifest-path Cargo.toml
+
+coloured-cold-registry.stderr
+  /usr/bin/unshare --user --net /usr/bin/env --ignore-environment HOME=/home/user/temp/agent/alpha29-scratch/cargo-fixtures/home CARGO_HOME=/home/user/temp/agent/alpha29-scratch/cargo-fixtures/ch-cold-reg RUSTC=/home/user/.rustup/toolchains/nightly-2026-11-28-x86_64-unknown-linux-gnu/bin/rustc PATH=/nonexistent CARGO_TERM_COLOR=always CARGO_NET_OFFLINE=true /home/user/.rustup/toolchains/nightly-2026-11-28-x86_64-unknown-linux-gnu/bin/cargo metadata --offline --locked --format-version 1 --manifest-path Cargo.toml
+
+raised-requirement.stderr
+  /usr/bin/unshare --user --net /usr/bin/env --ignore-environment HOME=/home/user/temp/agent/alpha29-scratch/cargo-fixtures/home CARGO_HOME=/home/user/temp/agent/alpha29-scratch/cargo-fixtures/ch-vend RUSTC=/home/user/.rustup/toolchains/nightly-2026-11-28-x86_64-unknown-linux-gnu/bin/rustc PATH=/nonexistent CARGO_NET_OFFLINE=true /home/user/.rustup/toolchains/nightly-2026-11-28-x86_64-unknown-linux-gnu/bin/cargo metadata --offline --locked --format-version 1 --manifest-path Cargo.toml
+
+raised-requirement-fetch-cannot-help.stderr
+  /usr/bin/unshare --user --net /usr/bin/env --ignore-environment HOME=/home/user/temp/agent/alpha29-scratch/cargo-fixtures/home CARGO_HOME=/home/user/temp/agent/alpha29-scratch/cargo-fixtures/ch-vend RUSTC=/home/user/.rustup/toolchains/nightly-2026-11-28-x86_64-unknown-linux-gnu/bin/rustc PATH=/nonexistent CARGO_NET_OFFLINE=true /home/user/.rustup/toolchains/nightly-2026-11-28-x86_64-unknown-linux-gnu/bin/cargo fetch --locked
+  (the command that entry's message offers for the cache arm, which cannot fill this arm: status 101)
+
+no-lockfile.stderr
+  /usr/bin/unshare --user --net /usr/bin/env --ignore-environment HOME=/home/user/temp/agent/alpha29-scratch/cargo-fixtures/home CARGO_HOME=/home/user/temp/agent/alpha29-scratch/cargo-fixtures/ch-nolock RUSTC=/home/user/.rustup/toolchains/nightly-2026-11-28-x86_64-unknown-linux-gnu/bin/rustc PATH=/nonexistent CARGO_NET_OFFLINE=true /home/user/.rustup/toolchains/nightly-2026-11-28-x86_64-unknown-linux-gnu/bin/cargo metadata --offline --locked --format-version 1 --manifest-path Cargo.toml
+
+stale-lock-file.stderr
+  /usr/bin/unshare --user --net /usr/bin/env --ignore-environment HOME=/home/user/temp/agent/alpha29-scratch/cargo-fixtures/home CARGO_HOME=/home/user/temp/agent/alpha29-scratch/cargo-fixtures/ch-stale RUSTC=/home/user/.rustup/toolchains/nightly-2026-11-28-x86_64-unknown-linux-gnu/bin/rustc PATH=/nonexistent CARGO_NET_OFFLINE=true /home/user/.rustup/toolchains/nightly-2026-11-28-x86_64-unknown-linux-gnu/bin/cargo metadata --offline --locked --format-version 1 --manifest-path Cargo.toml
+
+manifest-parse-error.stderr
+  /usr/bin/unshare --user --net /usr/bin/env --ignore-environment HOME=/home/user/temp/agent/alpha29-scratch/cargo-fixtures/home CARGO_HOME=/home/user/temp/agent/alpha29-scratch/cargo-fixtures/ch-parse RUSTC=/home/user/.rustup/toolchains/nightly-2026-11-28-x86_64-unknown-linux-gnu/bin/rustc PATH=/nonexistent CARGO_NET_OFFLINE=true /home/user/.rustup/toolchains/nightly-2026-11-28-x86_64-unknown-linux-gnu/bin/cargo metadata --offline --locked --format-version 1 --manifest-path Cargo.toml
+
+failed-to-download.stderr
+  /usr/bin/unshare --user --net /usr/bin/env --ignore-environment HOME=/home/user/temp/agent/alpha29-scratch/cargo-fixtures/home CARGO_HOME=/home/user/temp/agent/alpha29-scratch/cargo-fixtures/ch-index RUSTC=/home/user/.rustup/toolchains/nightly-2026-11-28-x86_64-unknown-linux-gnu/bin/rustc PATH=/nonexistent CARGO_NET_OFFLINE=true /home/user/.rustup/toolchains/nightly-2026-11-28-x86_64-unknown-linux-gnu/bin/cargo metadata --offline --locked --format-version 1 --manifest-path Cargo.toml
+
+lock-would-change.stderr
+  /usr/bin/unshare --user --net /usr/bin/env --ignore-environment HOME=/home/user/temp/agent/alpha29-scratch/cargo-fixtures/home CARGO_HOME=/home/user/temp/agent/alpha29-scratch/cargo-fixtures/ch-index RUSTC=/home/user/.rustup/toolchains/nightly-2026-11-28-x86_64-unknown-linux-gnu/bin/rustc PATH=/nonexistent CARGO_NET_OFFLINE=true /home/user/.rustup/toolchains/nightly-2026-11-28-x86_64-unknown-linux-gnu/bin/cargo metadata --offline --locked --format-version 1 --manifest-path Cargo.toml
+
+git-checkout-offline.stderr
+  /usr/bin/unshare --user --net /usr/bin/env --ignore-environment HOME=/home/user/temp/agent/alpha29-scratch/cargo-fixtures/home CARGO_HOME=/home/user/temp/agent/alpha29-scratch/cargo-fixtures/ch-git-cold RUSTC=/home/user/.rustup/toolchains/nightly-2026-11-28-x86_64-unknown-linux-gnu/bin/rustc PATH=/nonexistent CARGO_NET_OFFLINE=true /home/user/.rustup/toolchains/nightly-2026-11-28-x86_64-unknown-linux-gnu/bin/cargo metadata --offline --locked --format-version 1 --manifest-path Cargo.toml
+
+workspace-outsider.stderr
+  /usr/bin/unshare --user --net /usr/bin/env --ignore-environment HOME=/home/user/temp/agent/alpha29-scratch/cargo-fixtures/home CARGO_HOME=/home/user/temp/agent/alpha29-scratch/cargo-fixtures/ch-ws RUSTC=/home/user/.rustup/toolchains/nightly-2026-11-28-x86_64-unknown-linux-gnu/bin/rustc PATH=/nonexistent CARGO_NET_OFFLINE=true /home/user/.rustup/toolchains/nightly-2026-11-28-x86_64-unknown-linux-gnu/bin/cargo metadata --offline --locked --format-version 1 --manifest-path Cargo.toml
+
+no-lockfile-generated.Cargo.lock
+  /usr/bin/unshare --user --net /usr/bin/env --ignore-environment HOME=/home/user/temp/agent/alpha29-scratch/cargo-fixtures/home CARGO_HOME=/home/user/temp/agent/alpha29-scratch/cargo-fixtures/ch-nolock RUSTC=/home/user/.rustup/toolchains/nightly-2026-11-28-x86_64-unknown-linux-gnu/bin/rustc PATH=/nonexistent CARGO_NET_OFFLINE=true /home/user/.rustup/toolchains/nightly-2026-11-28-x86_64-unknown-linux-gnu/bin/cargo generate-lockfile --offline
+  (what the command that entry's message names wrote, printed nothing and exited 0)
+
+no-lockfile-metadata-after-generate.stderr
+  /usr/bin/unshare --user --net /usr/bin/env --ignore-environment HOME=/home/user/temp/agent/alpha29-scratch/cargo-fixtures/home CARGO_HOME=/home/user/temp/agent/alpha29-scratch/cargo-fixtures/ch-nolock RUSTC=/home/user/.rustup/toolchains/nightly-2026-11-28-x86_64-unknown-linux-gnu/bin/rustc PATH=/nonexistent CARGO_NET_OFFLINE=true /home/user/.rustup/toolchains/nightly-2026-11-28-x86_64-unknown-linux-gnu/bin/cargo metadata --offline --locked --format-version 1 --manifest-path Cargo.toml
+  (the same package after that, which now resolves: empty and status 0)
+
+stale-lock-metadata-after-update.stderr
+  /usr/bin/unshare --user --net /usr/bin/env --ignore-environment HOME=/home/user/temp/agent/alpha29-scratch/cargo-fixtures/home CARGO_HOME=/home/user/temp/agent/alpha29-scratch/cargo-fixtures/ch-stale RUSTC=/home/user/.rustup/toolchains/nightly-2026-11-28-x86_64-unknown-linux-gnu/bin/rustc PATH=/nonexistent CARGO_NET_OFFLINE=true /home/user/.rustup/toolchains/nightly-2026-11-28-x86_64-unknown-linux-gnu/bin/cargo metadata --offline --locked --format-version 1 --manifest-path Cargo.toml
+  (the stale-lock package after `cargo update --offline`: status 0, and a warning about the fixture's own missing library target)

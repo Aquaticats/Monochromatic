@@ -92,14 +92,27 @@ pub fn run_prune_command(matches: &ArgMatches) -> i32 {
     // if (matches.getFlag('managers')) return runTheManagers(scope, env, dryRun);
     // ```
     if matches.get_flag("managers") {
-        return run_the_managers(&scope, &env, dry_run);
+        return run_the_managers(&scope, &env, &extras, dry_run);
     }
     return match prune_toolchain(&scope, &ProcessRunner, &extras, dry_run) {
         Ok(removed) => {
             let verb: &str = if dry_run { "would delete" } else { "deleted" };
+            // What: whether every line of this report reached standard output,
+            //  taken from the whole report and not from its last line.
+            // Why: a dry run's result is every path it names,
+            //  so one lost line leaves a caller with part of it and the status has to say so
+            //  (the second-pass read of `0.2.7-alpha.23`, M1).
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // for (const path of removed) reached = reached.andTheLineAfter(reportLine(`${verb} ${path}`));
+            // ```
             let mut reached = crate::notices::TheReportReachedTheStream::Whole;
             for path in &removed {
-                reached = crate::notices::report_line(&format!("{verb} {}", path.display()));
+                reached = reached.and_the_line_after(crate::notices::report_line(&format!(
+                    "{verb} {}",
+                    path.display()
+                )));
             }
             if removed.is_empty() {
                 reached = crate::notices::report_line(&format!(
@@ -135,11 +148,12 @@ pub fn run_prune_command(matches: &ArgMatches) -> i32 {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function runTheManagers(scope: Scope, env: EnvMap, dryRun: boolean): number
+/// function runTheManagers(scope: Scope, env: EnvMap, extraLocks: string[], dryRun: boolean): number
 /// ```
 fn run_the_managers(
     scope: &Scope,
     env: &EnvMap,
+    extra_locks: &[PathBuf],
     dry_run: bool,
 ) -> i32 {
     let (_plan, lock): (ToolchainPlan, Lock) = match load_agreeing(scope) {
@@ -167,10 +181,18 @@ fn run_the_managers(
     // ```ts
     // for (const line of leftoversNothingRecords(context)) reportLine(`toolchain prune: ${line}`);
     // ```
+    // What: every line of this report, accumulated rather than replaced by the last one.
+    // Why: the same rule the dry run above keeps, on the verb that prints what a manager placed.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const line of leftoversNothingRecords(context)) reached = reached.andTheLineAfter(reportLine(`toolchain prune: ${line}`));
+    // ```
     for line in leftovers_nothing_records(&context) {
-        reached = crate::notices::report_line(&format!("toolchain prune: {line}"));
+        reached =
+            reached.and_the_line_after(crate::notices::report_line(&format!("toolchain prune: {line}")));
     }
-    return match retire_with(&context, dry_run, &[]) {
+    return match retire_with(&context, dry_run, None, extra_locks) {
         Ok(retirement) => {
             for line in retirement
                 .forgotten
@@ -178,7 +200,8 @@ fn run_the_managers(
                 .chain(retirement.left.iter())
                 .chain(retirement.removed.iter())
             {
-                reached = crate::notices::report_line(&format!("toolchain prune: {line}"));
+                reached = reached
+                    .and_the_line_after(crate::notices::report_line(&format!("toolchain prune: {line}")));
             }
             for (id, message) in &retirement.failed {
                 crate::notices::say(&format!("toolchain prune: {id} failed: {message}"));

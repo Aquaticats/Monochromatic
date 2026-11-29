@@ -58,7 +58,6 @@ use crate::merge_isolation::{
 /// cherry-pick or revert created.
 use crate::merge_second_pass_worktree::{
     Watch,
-    resolve_after,
     watch_before,
 };
 /// A pull that merges,
@@ -187,6 +186,40 @@ fn written_real_index(
 }
 
 /// What:
+///  What a coordinated forward left for the work after the command:
+///  its own ending,
+///  or the status it ran with and what the second pass and the sweep read.
+/// Why:
+///   A command that ran may have stopped on a conflict,
+///  and what follows that run is a step of the top level,
+///  so this run answers with what that step reads
+///   and not with an answer already decided.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type BeforeTheSecondPass = { ended: CoordinatedRun } | { ran: { status: number; watch?: Watch; mergeWindow?: [GitContext, LandedWindow] } };
+/// ```
+pub(crate) enum BeforeTheSecondPass {
+    /// The run ended here,
+    /// and this is its whole answer.
+    Ended(CoordinatedRun),
+    /// The command ran with this status,
+    /// and what it left is the second pass's to read.
+    Ran {
+        /// The status Git exited with.
+        status: i32,
+        /// The unmerged paths the index held before the command.
+        watch: Option<Watch>,
+        /// The branch as a merge found it,
+        /// for the sweep once the operation has ended.
+        merge_window: Option<(
+            GitContext,
+            crate::worktree_landed_after_a_merge::LandedWindow,
+        )>,
+    },
+}
+
+/// What:
 ///  Run the forward when it stays alive around Git,
 /// and say when it does not.
 /// Why:
@@ -201,7 +234,10 @@ fn written_real_index(
 /// ```ts
 /// async function forwardToRealGit({ args, gitPath, identity }): Promise<void>;
 /// ```
-pub fn run_coordinated_forward(typed: &CoordinatedForward) -> CoordinatedRun {
+pub(crate) fn run_coordinated_forward(
+    typed: &CoordinatedForward,
+    forced_arm: &dyn crate::foundation::the_holders_a_forced_removal_hands_over::TheHoldersAForceEnds,
+) -> BeforeTheSecondPass {
     // The context runs the location query with the same overlay as the command.
     let context: GitContext = GitContext {
         real_git: typed.real_git.clone(),
@@ -216,20 +252,29 @@ pub fn run_coordinated_forward(typed: &CoordinatedForward) -> CoordinatedRun {
         Ok(None) => {
             // A copy keeps the wrapper alive around Git; otherwise the caller may replace the process.
             let Some(facts) = typed.copy.as_ref() else {
-                return CoordinatedRun::NotCoordinated;
+                return BeforeTheSecondPass::Ended(CoordinatedRun::NotCoordinated);
             };
-            return from_forwarded(run_forwarded_git(
+            return BeforeTheSecondPass::Ended(from_forwarded(run_forwarded_git(
                 typed.real_git.as_path(),
                 typed.arguments.as_slice(),
                 typed.overlay.as_slice(),
                 Some(facts),
+                forced_arm,
+            )));
+        }
+        Err(reason) => {
+            return BeforeTheSecondPass::Ended(failed_with(
+                EngineFailureCode::ContentUnavailable,
+                reason.as_str(),
             ));
         }
-        Err(reason) => return failed_with(EngineFailureCode::ContentUnavailable, reason.as_str()),
     };
     // The version check runs once per process, before the first work that depends on Git's behavior.
     if let Err(reason) = check_git_version(&context) {
-        return failed_with(EngineFailureCode::ContentUnavailable, reason.as_str());
+        return BeforeTheSecondPass::Ended(failed_with(
+            EngineFailureCode::ContentUnavailable,
+            reason.as_str(),
+        ));
     }
     // A pull that merges runs its fetch here and goes on as the `git merge FETCH_HEAD` it ends with; any other pull is native Git's.
     let merge_of_pull: CoordinatedForward;
@@ -238,7 +283,7 @@ pub fn run_coordinated_forward(typed: &CoordinatedForward) -> CoordinatedRun {
     let forward: &CoordinatedForward = if typed.command.word() == b"pull" {
         match pull_step(typed, location.real_index_path.as_path()) {
             PullStep::Native => typed,
-            PullStep::Ended(run) => return run,
+            PullStep::Ended(run) => return BeforeTheSecondPass::Ended(run),
             PullStep::Merge {
                 forward: merge,
                 makes_commit,
@@ -304,7 +349,7 @@ pub fn run_coordinated_forward(typed: &CoordinatedForward) -> CoordinatedRun {
                 let _ = std::io::stdout().write_all(stdout.as_bytes());
                 let _ = std::io::stderr().write_all(stderr.as_bytes());
                 swept_after_a_merge(merge_window.as_ref(), &forward.identity, code);
-                return CoordinatedRun::Ran(code);
+                return BeforeTheSecondPass::Ended(CoordinatedRun::Ran(code));
             }
         }
     }
@@ -313,10 +358,10 @@ pub fn run_coordinated_forward(typed: &CoordinatedForward) -> CoordinatedRun {
     // The second measurement of an abort or a skip, immediately before the command the person typed:
     //  work that appeared after the policy pass stops the command.
     if let Some(refusal) = recheck_before_the_command() {
-        return CoordinatedRun::Failed {
+        return BeforeTheSecondPass::Ended(CoordinatedRun::Failed {
             stderr: refusal,
             code: crate::action::REJECTED_EXIT_CODE,
-        };
+        });
     }
     // A command that takes the index lock before it changes anything is run again when the commit service took the index first.
     let outcome: ForwardedRun = if forward.copy.is_none()
@@ -337,28 +382,27 @@ pub fn run_coordinated_forward(typed: &CoordinatedForward) -> CoordinatedRun {
             forward.arguments.as_slice(),
             forward.overlay.as_slice(),
             forward.copy.as_ref(),
+            forced_arm,
         )
     };
     let finished: CoordinatedRun = from_forwarded(outcome);
-    // A merge, rebase, cherry-pick or revert that Git stopped with a conflict gets the word-level second pass.
-    // The pass awaits every Git start it makes, so a person's command reaches it through one entry of the runtime.
-    if let CoordinatedRun::Ran(code) = &finished {
-        let passed_on: Option<i32> = resolve_after(
-            second_pass_watch.as_ref(),
-            forward,
-            *code,
-            &mut std::io::stderr(),
-        );
-        // Every conflicted file resolved and the operation was ended like a clean run: that run's status is the command's.
-        if let Some(ended) = passed_on {
-            swept_after_a_merge(merge_window.as_ref(), &forward.identity, ended);
-            return CoordinatedRun::Ran(ended);
-        }
-    }
-    if let CoordinatedRun::Ran(code) = &finished {
-        swept_after_a_merge(merge_window.as_ref(), &forward.identity, *code);
-    }
-    return finished;
+    // What: a command that ran is what the step reads further; every other ending is the caller's whole answer.
+    // Why:  A merge, rebase, cherry-pick or revert that Git stopped on a conflict gets the word-level second pass,
+    //  which a step of its own reads, and the sweep after a landed merge belongs after the operation was ended too.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (finished.kind !== 'ran') return { ended: finished };
+    // return { ran: { status: finished.code, watch: secondPassWatch, mergeWindow } };
+    // ```
+    return match finished {
+        CoordinatedRun::Ran(status) => BeforeTheSecondPass::Ran {
+            status,
+            watch: second_pass_watch,
+            merge_window,
+        },
+        other => BeforeTheSecondPass::Ended(other),
+    };
 }
 
 /// What:
@@ -373,7 +417,7 @@ pub fn run_coordinated_forward(typed: &CoordinatedForward) -> CoordinatedRun {
 /// ```ts
 /// sweptAfterAMerge(window, identity, code); // nothing when this command was no merge
 /// ```
-fn swept_after_a_merge(
+pub(super) fn swept_after_a_merge(
     merge_window: Option<&(
         GitContext,
         crate::worktree_landed_after_a_merge::LandedWindow,

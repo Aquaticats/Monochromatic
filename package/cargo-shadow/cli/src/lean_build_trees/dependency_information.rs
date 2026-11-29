@@ -8,10 +8,18 @@
 //! and a prerequisite under the build base or in the registry names no workspace.
 //! The reader is its own file because it is the part a wrong verdict comes from,
 //! and because the tree listing is already long.
+//! Every dependency-information file of every profile directory is read before a tree is removed on its leads,
+//! because the first files of a tree are the oldest units' and a live source can be named by the last one
+//! (Medium 1 of the alpha.21 read):
+//! a tree whose reader stopped short was removed while a file it never read named a source that exists.
+//! Nothing counts the files,
+//! and the two bounds the read keeps are on memory and on time:
+//! one file longer than `DEPENDENCY_FILE_BYTES` is not read, and a pass past its deadline stops reading.
+//! A file either bound leaves unread keeps the tree, and the line that keeps it says which file and why.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! export function leadsIn(tree: string, scopes: SourceScopes, dependencyFile: string): string[]
+//! export function leadsIn(tree: string, scopes: SourceScopes, dependencyFile: string): string[]  // throws when the file could not be read whole
 //! export function leadFiles(tree: string): string[]
 //! ```
 
@@ -21,7 +29,7 @@ use super::{
     directories_of,
     profile_dirs_of,
 };
-/// The named read of a file's first bytes and the test of a path's extension.
+/// The named read of a file's bytes and the test of a path's extension.
 use crate::lean_text::{
     extension_is,
     read_small_bytes,
@@ -37,11 +45,22 @@ use std::{
     },
 };
 
-/// How many dependency-info files are read for a lead.
-const LEAD_FILES: usize = 300;
-
-/// How many bytes of a dependency-info file are read.
-pub const LEAD_BYTES: usize = 4_096;
+/// What:
+/// `pub const DEPENDENCY_FILE_BYTES: usize = 4 * 1024 * 1024` is the most one dependency-information file may hold and still be
+/// read whole.
+/// Why:
+/// The whole file has to be read, because a lead the reader never reached is what removed a live tree
+/// (Medium 1 of the alpha.21 read),
+/// and the bytes still need a bound, because a file of another kind at a `.d` name would otherwise be read until it ends.
+/// The bound is thirteen times the largest dependency-information file measured on this account's base
+/// (320,950 bytes, in the 647 files of `~/.cargo/build/0a/3bfbb92db6d7c3`, read 2026-11-28),
+/// so a file of the shape both producers write is read whole and a tree with one that is not is kept rather than judged.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const DEPENDENCY_FILE_BYTES = 4 * 1024 * 1024;
+/// ```
+pub const DEPENDENCY_FILE_BYTES: usize = 4 * 1024 * 1024;
 
 /// What:
 /// `const RULE_HEAD_AND_PREREQUISITES: &[u8] = b": "` is what stands between a rule's head and the paths it lists:
@@ -190,7 +209,23 @@ fn paths_of(listed: &[u8]) -> Vec<PathBuf> {
         // ```ts
         // paths.push(joined.join(''));
         // ```
+        let c_native: Vec<Vec<u8>> = c_readings(&joined);
         paths.push(PathBuf::from(OsString::from_vec(joined)));
+        // What: `c_readings(&joined)` adds the reading a C compiler's own escaping gives the same bytes.
+        // Why: rustc escapes the space and nothing else, while GCC's `munge` writes `$$` for `$`, `\#` for `#` and a backslash
+        // before a tab (`libcpp/mkdeps.cc:132-189` of GCC 15) and clang's `PrintFilename` writes `\#` and `$$`
+        // (`clang/lib/Frontend/DependencyFile.cpp:332-343` of clang 20), so one byte string is a path under one producer's escaping
+        // and another path under the other's.
+        // Both are answered, because a live source read as gone removes a tree
+        // (Low 10 of the alpha.21 read).
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // for (const reading of cReadings(joined)) paths.push(reading);
+        // ```
+        for reading in c_native {
+            paths.push(PathBuf::from(OsString::from_vec(reading)));
+        }
         if ambiguous {
             // What: `fragments` is the other reading of the same bytes: each token kept as it was written, backslashes and all,
             // so a path whose own last character is a backslash is named by the first of them.
@@ -207,6 +242,100 @@ fn paths_of(listed: &[u8]) -> Vec<PathBuf> {
         }
     }
     return paths;
+}
+
+/// What:
+/// `fn c_readings(written: &[u8]) -> Vec<Vec<u8>>` is the path the bytes name under a C compiler's own escaping, when that is not the
+/// path they spell as they are.
+/// Why:
+/// A C compiler escapes the characters make reads as syntax:
+/// `$` is written `$$`, `#` is written `\#`, a tab is written as a backslash and a tab, and a backslash before a space is doubled
+/// (`libcpp/mkdeps.cc:132-189` of GCC 15;
+/// `clang/lib/Frontend/DependencyFile.cpp:332-343` of clang 20).
+/// rustc and cargo escape the space alone,
+/// so a path that holds one of those characters is written two ways by the two kinds of producer,
+/// and a reader that understood one of them answered a name no file system holds for the other.
+/// The bytes as written stay the first reading, so a rustc path that really holds `$$` is still named.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const cReadings = (written: Buffer): Buffer[] => { const out: number[] = []; let changed = false; for (let i = 0; i < written.length; i += 1) { const c = written[i]; if (c === 0x24 && written[i + 1] === 0x24) { out.push(0x24); i += 1; changed = true; continue; } if (c === 0x5c && written[i + 1] === 0x23) { out.push(0x23); i += 1; changed = true; continue; } if (c === 0x5c && written[i + 1] === 0x09) { out.push(0x09); i += 1; changed = true; continue; } out.push(c); } return changed ? [Buffer.from(out)] : []; };
+/// ```
+fn c_readings(written: &[u8]) -> Vec<Vec<u8>> {
+    let mut reading: Vec<u8> = Vec::with_capacity(written.len());
+    let mut changed: bool = false;
+    let mut index: usize = 0;
+    while index < written.len() {
+        let byte: u8 = written[index];
+        match written.get(index + 1) {
+            Some(b'$') if byte == b'$' => {
+                reading.push(b'$');
+                index += 2;
+                changed = true;
+            }
+            Some(b'#') if byte == b'\\' => {
+                reading.push(b'#');
+                index += 2;
+                changed = true;
+            }
+            Some(b'\t') if byte == b'\\' => {
+                reading.push(b'\t');
+                index += 2;
+                changed = true;
+            }
+            _ => {
+                reading.push(byte);
+                index += 1;
+            }
+        }
+    }
+    return if changed { vec![reading] } else { Vec::new() };
+}
+
+/// What:
+/// `fn joined_lines(text: &[u8]) -> Vec<Vec<u8>>` is a file's lines with a rule that was broken across lines put back together.
+/// Why:
+/// Both kinds of producer break a long rule after a space and a backslash
+/// (GCC writes `" \\\n"`, `libcpp/mkdeps.cc:395-399`, and clang counts its columns the same way),
+/// and a reader that stopped at the line ending never saw the prerequisites after the break
+/// (Low 10 of the alpha.21 read).
+/// The lines as they are stay a reading of the file,
+/// because a rustc prerequisite can end in a backslash and then the break is not one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const joinedLines = (text: Buffer): Buffer[] => { const lines = linesOf(text).map((line) => Buffer.from(line)); const joined: Buffer[] = []; let held: number[] | undefined; for (const line of lines) { const endsWithBackslash = line.length > 0 && line[line.length - 1] === 0x5c; if (held !== undefined) { held.push(...line); } else { held = [...line]; } if (endsWithBackslash) { held.pop(); continue; } joined.push(Buffer.from(held)); held = undefined; } if (held !== undefined) joined.push(Buffer.from(held)); return joined; };
+/// ```
+fn joined_lines(text: &[u8]) -> Vec<Vec<u8>> {
+    let mut joined: Vec<Vec<u8>> = Vec::new();
+    let mut held: Option<Vec<u8>> = None;
+    for line in lines_of(text) {
+        let mut current: Vec<u8> = match held.take() {
+            Some(previous) => {
+                let mut carried: Vec<u8> = previous;
+                carried.extend_from_slice(line);
+                carried
+            }
+            None => line.to_vec(),
+        };
+        // What: `current.last() == Some(&b'\\')` is the backslash a producer writes at the end of a line it broke.
+        // Why: the rule continues on the next line, and the backslash and the line ending are not part of it.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (current.length > 0 && current[current.length - 1] === 0x5c) { current.pop(); held = current; continue; }
+        // ```
+        if current.last() == Some(&b'\\') {
+            current.pop();
+            held = Some(current);
+            continue;
+        }
+        joined.push(current);
+    }
+    if let Some(last) = held {
+        joined.push(last);
+    }
+    return joined;
 }
 
 /// What:
@@ -235,12 +364,9 @@ fn paths_a_rule_lists(line: &[u8]) -> Vec<PathBuf> {
     // ```ts
     // const from = line.findIndex((b) => b !== 0x20 && b !== 0x09);
     // ```
-    let Some(from) = line
-        .iter()
-        .position(|byte| {
-            return *byte != SEPARATOR && *byte != b'\t';
-        })
-    else {
+    let Some(from) = line.iter().position(|byte| {
+        return *byte != SEPARATOR && *byte != b'\t';
+    }) else {
         return Vec::new();
     };
     if line[from] == b'#' {
@@ -291,7 +417,8 @@ fn lines_of(text: &[u8]) -> Vec<&[u8]> {
 }
 
 /// What:
-/// `pub(super) fn leads_in(tree: &Path, scopes: &SourceScopes, dependency_file: &Path) -> Vec<PathBuf>` is every path a rule of a
+/// `pub(super) fn leads_in(tree: &Path, scopes: &SourceScopes, dependency_file: &Path) -> Result<Vec<PathBuf>, String>` is every path a
+/// rule of a
 /// dependency-information file lists that names a source outside the tree,
 /// the build base,
 /// the registry,
@@ -301,86 +428,100 @@ fn lines_of(text: &[u8]) -> Vec<&[u8]> {
 /// and the read of the file waits on nothing:
 /// a dependency-information file is a name inside a build tree,
 /// so a pipe or a device at it must not hold the pass,
-/// and the first bytes are all a lead is read from.
+/// and the whole file is read, because a rule the reader never reached is a lead it never weighed.
+/// `Err` is the reason the file could not be read whole,
+/// and a tree with one such file is kept rather than judged on the leads the other files name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function leadsIn(tree: string, scopes: SourceScopes, dependencyFile: string): string[]
+/// function leadsIn(tree: string, scopes: SourceScopes, dependencyFile: string): string[]  // throws when unread
 /// ```
 pub(super) fn leads_in(
     tree: &Path,
     scopes: &SourceScopes,
     dependency_file: &Path,
-) -> Vec<PathBuf> {
-    let Ok(buffer) = read_small_bytes(dependency_file, LEAD_BYTES) else {
-        return Vec::new();
-    };
-    // What: `buffer.len() < LEAD_BYTES` says whether the whole file was read.
-    // Why: A read that filled the buffer may have cut its last rule in two, and half a rule names nothing.
+) -> Result<Vec<PathBuf>, String> {
+    // What: `DEPENDENCY_FILE_BYTES.saturating_add(1)` asks for one byte past the bound, so a file longer than the bound answers as
+    // longer instead of being read as a file that ends there.
+    // Why: A prefix of a file is not the file: the rules after the cut are exactly the leads a cut reader misses.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const whole = buffer.length < LEAD_BYTES;
+    // const buffer = readSmallBytes(dependencyFile, DEPENDENCY_FILE_BYTES + 1);
+    // if (buffer.length > DEPENDENCY_FILE_BYTES) throw new Error(`longer than ${DEPENDENCY_FILE_BYTES} bytes`);
     // ```
-    let whole: bool = buffer.len() < LEAD_BYTES;
-    // What: `text` is the buffer cut back to the last whole line, or to the last space when it holds no line ending at all.
-    // Why: A rule cut in two is not a rule, and the tokens before it are whole ones.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const text = whole ? buffer : buffer.slice(0, buffer.lastIndexOf('\n') + 1 || buffer.lastIndexOf(' '));
-    // ```
-    let text: &[u8] = if whole {
-        &buffer
-    } else {
-        match buffer.iter().rposition(|byte| {
-            return *byte == b'\n';
-        }) {
-            Some(end) => &buffer[..=end],
-            None => match buffer.iter().rposition(|byte| {
-                return *byte == SEPARATOR;
-            }) {
-                Some(end) => &buffer[..end],
-                None => &[],
-            },
-        }
-    };
-    let mut leads: Vec<PathBuf> = Vec::new();
-    for line in lines_of(text) {
-        for path in paths_a_rule_lists(line) {
-            // What: `path.has_root()` asks whether the path starts at the file system's root, which is the one spelling a
-            // prerequisite of a rule has; a relative one is a name inside the tree's own output and names no workspace.
-            // Why: Only an absolute path can be checked against the file system from anywhere.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // if (!path.startsWith('/') || path.startsWith(`${tree}/`)) continue;
-            // ```
-            if !path.has_root() || path.starts_with(tree) {
-                continue;
-            }
-            if !scopes.names_a_workspace_source(&path) {
-                continue;
-            }
-            leads.push(path);
-        }
+    let buffer: Vec<u8> =
+        match read_small_bytes(dependency_file, DEPENDENCY_FILE_BYTES.saturating_add(1)) {
+            Ok(bytes) => bytes,
+            Err(error) => return Err(error.to_string()),
+        };
+    if buffer.len() > DEPENDENCY_FILE_BYTES {
+        return Err(format!(
+            "it is longer than the {DEPENDENCY_FILE_BYTES} bytes one dependency-information file may hold and be read whole"
+        ));
     }
-    return leads;
+    let text: &[u8] = &buffer;
+    // What: the lines as they are and the rules a continuation put back together are both read.
+    // Why: one rule broken across lines names no prerequisite at any single line, and a rustc file whose path ends in a backslash must not
+    // lose the path it holds (Low 10 of the alpha.21 read).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const physical = linesOf(text).map((line) => pathsARuleLists(line));
+    // const joined = joinedLines(text).map((line) => pathsARuleLists(line));
+    // ```
+    let mut listed: Vec<PathBuf> = Vec::new();
+    for line in lines_of(text) {
+        listed.extend(paths_a_rule_lists(line));
+    }
+    for line in joined_lines(text) {
+        listed.extend(paths_a_rule_lists(&line));
+    }
+    let mut leads: Vec<PathBuf> = Vec::new();
+    for path in listed {
+        // What: `path.has_root()` asks whether the path starts at the file system's root, and `starts_with(tree)` whether it lies
+        // inside the tree that holds the file; a relative one is left out.
+        // Why: A relative prerequisite is named against the directory the compiler ran in, not against the tree
+        // (`translate_dep_info` in cargo's `src/compiler/output_depinfo.rs` writes the paths as `rustc` saw them, relative to its
+        // working directory), and this reader cannot resolve one from a dependency-information file inside a build tree.
+        // So a tree whose only prerequisites are relative names no lead and is one nothing identifies, which waits the longer period:
+        // the reading errs toward keeping, and the sentence that said a relative name is inside the tree's own output was not true
+        // (Low 11 of the alpha.21 read).
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (!path.startsWith('/') || path.startsWith(`${tree}/`)) continue;
+        // ```
+        if !path.has_root() || path.starts_with(tree) {
+            continue;
+        }
+        if !scopes.names_a_workspace_source(&path) {
+            continue;
+        }
+        leads.push(path);
+    }
+    return Ok(leads);
 }
 
 /// What:
-/// `pub(super) fn lead_files(tree: &Path) -> Vec<PathBuf>` is the dependency-information files of a tree a lead is read from,
-/// in one order.
+/// `pub(super) fn lead_files(tree: &Path) -> Vec<PathBuf>` is every dependency-information file of every profile directory of a
+/// tree, in one order.
 /// Why:
-/// A lead is read from the first bytes of each of them,
-/// and the order must not be the file system's:
+/// Every one of them is read before a tree is removed on its leads,
+/// because a live source named by a file the reader never reached is exactly the case that removed a live tree
+/// (Medium 1 of the alpha.21 read):
+/// the first files of a tree are the oldest units', and a tree built again in another workspace has its newer units' sources
+/// in the files that sort last.
+/// Nothing counts them:
+/// the bounds are one file's bytes and the pass's own deadline,
+/// and either of them leaves the tree kept instead of deciding a removal.
+/// The order is still sorted, and still not the file system's:
 /// two files of one directory came back in different orders on this host (`doc/directory-listing-order.md`),
-/// and a pass whose verdict turned on which came first would answer differently on the same tree
-/// (Medium 3 of the alpha.20 read).
+/// and one sorted order is the one a person can check a pass against.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const leadFiles = (tree: string): string[] => profileDirsOf(tree).flatMap((profile) => [...buildOuts(profile), ...deps(profile)]).sort().slice(0, LEAD_FILES);
+/// const leadFiles = (tree: string): string[] => profileDirsOf(tree).flatMap((profile) => [...buildOuts(profile), ...deps(profile)]).sort();
 /// ```
 pub(super) fn lead_files(tree: &Path) -> Vec<PathBuf> {
     let mut files: Vec<PathBuf> = Vec::new();
@@ -395,12 +536,9 @@ pub(super) fn lead_files(tree: &Path) -> Vec<PathBuf> {
                     }
                 }
             }
-            if files.len() >= LEAD_FILES {
-                break;
-            }
         }
         if let Ok(entries) = fs::read_dir(profile.join("deps")) {
-            for entry in entries.flatten().take(LEAD_FILES) {
+            for entry in entries.flatten() {
                 if extension_is(&entry.path(), "d") {
                     files.push(entry.path());
                 }
@@ -408,6 +546,5 @@ pub(super) fn lead_files(tree: &Path) -> Vec<PathBuf> {
         }
     }
     files.sort();
-    files.truncate(LEAD_FILES);
     return files;
 }

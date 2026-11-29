@@ -2,21 +2,29 @@
 //! The removal itself:
 //! the manager's own command that takes one install away,
 //! the read-back that proves it went,
-//! and the record the run writes afterwards.
+//! and the records the run writes afterwards.
 //! Why:
 //! `install` converges the exposure folder to the lock by removing what no row declares,
 //! and this is the same step for what a manager installed for such a row:
-//! a real run removes and then writes the record of what is still there,
+//! a real run removes and then writes the records of what is still there,
 //! a dry run prints the same lines and writes nothing,
 //! and a removal the manager refused is a failure that keeps the entry,
 //! so the next run tries again.
+//! What a manager installed is one install for the whole account,
+//! so the entry may live in another checkout's record and the write-back goes to that file.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! // the-removal.ts
 //! export type Retirement = { removed: string[]; left: string[]; forgotten: string[]; failed: [string, string][] };
-//! export function retireWith(ctx: Context, dryRun: boolean, failedIds: string[]): Retirement;
+//! export function retireWith(ctx: Context, dryRun: boolean, failedIds: string[] | undefined, extraLocks: string[]): Retirement;
 //! ```
+
+/// Imports the path type the records and a named `--lock` file are held in.
+use std::path::{
+    Path,
+    PathBuf,
+};
 
 /// Imports `RunRequest` from `super::super::runner`.
 use super::super::runner::RunRequest;
@@ -28,23 +36,26 @@ use super::super::error::ToolchainError;
 /// Imports what this module uses from `super::the_record`.
 use super::the_record::{
     Entry,
+    HeldRecord,
     Manager,
     Record,
-    read_record,
-    record_file,
-    write_record,
+    held_records,
+    the_same_install,
+    write_record_at,
 };
 /// Imports the plan and the answer the manager gave.
-use super::the_plan::{
+use super::the_manager_answer::{
     ManagerAnswer,
     ask_the_manager,
+};
+/// Imports the plan the removal works from.
+use super::the_plan::{
+    PlannedRemoval,
     plan_the_retirement,
+    the_removal_of,
 };
-/// Imports the sentences a retirement says.
-use super::the_sentences::{
-    the_name_of_entry,
-    the_removal_sentence,
-};
+/// Imports the sentence that names what an entry holds.
+use super::the_sentences::the_name_of_entry;
 
 /// What:
 /// What a retirement run did:
@@ -76,112 +87,225 @@ pub struct Retirement {
 }
 
 /// What:
-/// The requests that take one recorded install away,
-/// in the order they run.
+/// The request that takes one recorded install away,
+/// with the program and its arguments as a person would type them.
 /// Why:
-/// Each manager has one command for it,
-/// and the `bin` CLI takes one program at a time,
-/// so a bin-sourced row is several requests.
+/// Each manager has one command for the install it made,
+/// and the `bin` CLI takes each program by the path of the file it installed,
+/// which is the only spelling its own name resolution accepts
+/// (see `the_bin_removal`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function theRemovalRequests(ctx: Context, entry: Entry): RunRequest[]
+/// function theRemovalRequest(ctx: Context, entry: Entry): RunRequest
 /// ```
-fn the_removal_requests(
+fn the_removal_request(
     ctx: &Context,
     entry: &Entry,
-) -> Vec<RunRequest> {
-    let program: String = super::the_plan::the_manager_program_of(ctx, entry.manager);
-    let mut requests: Vec<RunRequest> = Vec::new();
-    match entry.manager {
-        Manager::Pnpm => requests.push(super::the_plan::the_pnpm_removal(ctx, &program, entry)),
-        Manager::Uv => requests.push(ctx.request(
-            &program,
-            &["tool", "uninstall", &entry.package],
-        )),
-        Manager::Rustup => requests.push(ctx.request(
-            &program,
-            &["toolchain", "uninstall", &entry.package],
-        )),
-        Manager::Bin => {
-            // What: one `bin remove <name>` per program the row declared,
-            //  each run with the configuration file this scope seeded.
-            // Why: the `bin` CLI removes one program at a time,
-            //  and its configuration is what tells it which folder those programs are in.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // for (const name of entry.programs) requests.push(binRequest(program, ['remove', name], ctx));
-            // ```
-            for name in &entry.programs {
-                let mut request: RunRequest = ctx.request(&program, &["remove", name]);
-                let mut env = ctx.path_env();
-                env.insert(
-                    "BIN_CONFIG".to_string(),
-                    ctx.scope.bin_config_file.to_string_lossy().to_string(),
-                );
-                request.env = Some(env);
-                requests.push(request);
-            }
-        }
+) -> RunRequest {
+    let program: String = super::the_manager_answer::the_manager_program_of(ctx, entry.manager);
+    return match entry.manager {
+        Manager::Pnpm => the_pnpm_removal(ctx, &program, entry),
+        Manager::Uv => ctx.request(&program, &["tool", "uninstall", &entry.package]),
+        Manager::Rustup => ctx.request(&program, &["toolchain", "uninstall", &entry.package]),
+        Manager::Bin => the_bin_removal(ctx, &program, entry),
+    };
+}
+
+/// What:
+/// `pnpm remove --global <package>`,
+/// run with the pnpm environment so the removal reads the same store the install wrote.
+/// Why:
+/// pnpm resolves its global store from `PNPM_HOME`,
+/// which this scope sets from its own home,
+/// so the removal has to be given the same environment the install was.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function thePnpmRemoval(ctx: Context, program: string, entry: Entry): RunRequest
+/// ```
+fn the_pnpm_removal(
+    ctx: &Context,
+    program: &str,
+    entry: &Entry,
+) -> RunRequest {
+    return ctx.pnpm_request(program, &["remove", "--global", &entry.package]);
+}
+
+/// What:
+/// `bin remove <path>...` for every program the row declared,
+/// with each path spelled in full inside the toolchain's bin folder,
+/// run with the configuration file this scope seeded.
+/// Why:
+/// The `bin` CLI resolves its argument with `exec.LookPath` and then requires the answer to be the path its own
+/// configuration holds (`getBinPath`,
+/// `cmd/root.go:134-157` of `v0.30.0`).
+/// The child's `PATH` starts with the exposure folder,
+/// where an installed program is still linked while the retirement runs,
+/// so a bare name resolves to that link and `bin remove` refuses it with
+/// `binary path <exposure>/<name> not found` (`cmd/remove.go`).
+/// A name with a slash is looked up as a path and is the configuration's own spelling,
+/// so one call takes every program the row declared and one run is enough.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theBinRemoval(ctx: Context, program: string, entry: Entry): RunRequest
+/// ```
+fn the_bin_removal(
+    ctx: &Context,
+    program: &str,
+    entry: &Entry,
+) -> RunRequest {
+    let mut args: Vec<String> = vec!["remove".to_string()];
+    for name in &entry.programs {
+        args.push(
+            ctx.scope
+                .toolchain_bin_dir
+                .join(name)
+                .to_string_lossy()
+                .to_string(),
+        );
     }
-    return requests;
+    let mut request: RunRequest = ctx.request(program, &args.iter().map(String::as_str).collect::<Vec<&str>>());
+    let mut env = ctx.path_env();
+    env.insert(
+        "BIN_CONFIG".to_string(),
+        ctx.scope.bin_config_file.to_string_lossy().to_string(),
+    );
+    request.env = Some(env);
+    return request;
 }
 
 /// What:
 /// Runs the plan's removals and answers with what happened.
 /// Why:
-/// A real run removes what the plan names and writes the record that remains;
-/// a dry run prints the lines of that same plan and touches neither the manager nor the record;
+/// A real run removes what the plan names and writes the records that remain;
+/// a dry run prints the lines of that same plan and touches neither the manager nor a record;
 /// and a removal whose manager refused keeps its entry so the next run asks again.
+/// A record that cannot be written after its removal happened is a failure of its own,
+/// named beside the removals rather than in place of them:
+/// the package is gone,
+/// and the sentence that says so is what a person needs.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function retireWith(ctx: Context, dryRun: boolean, failedIds: string[]): Retirement
+/// export function retireWith(ctx: Context, dryRun: boolean, failedIds: string[] | undefined, extraLocks: string[]): Retirement  // throws
 /// ```
 pub fn retire_with(
     ctx: &Context,
     dry_run: bool,
-    failed_ids: &[String],
+    failed_ids: Option<&[String]>,
+    extra_locks: &[PathBuf],
 ) -> Result<Retirement, ToolchainError> {
-    let file = record_file(ctx);
-    let (record, unreadable): (Record, Option<String>) = read_record(&file);
-    if let Some(warning) = unreadable {
-        return Err(ToolchainError::failure(warning));
-    }
-    let plan = plan_the_retirement(ctx, &record, failed_ids);
+    let held: Vec<HeldRecord> = held_records(ctx)?;
+    let plan = plan_the_retirement(ctx, &held, failed_ids, extra_locks)?;
     let mut outcome: Retirement = Retirement {
         left: plan.left,
         forgotten: plan.forgotten,
         ..Retirement::default()
     };
-    let mut remaining: Record = plan.kept;
-    for entry in &plan.removals {
+    let mut after: Vec<HeldRecord> = plan.held;
+    for one in &plan.removals {
         if dry_run {
-            outcome.removed.push(the_removal_sentence(entry, false));
-            remaining.insert(entry.id.clone(), entry.clone());
+            outcome.removed.push(the_removal_of(one, false));
             continue;
         }
-        match remove_one(ctx, entry) {
-            Ok(()) => outcome.removed.push(the_removal_sentence(entry, true)),
+        match remove_one(ctx, &one.entry) {
+            Ok(()) => outcome.removed.push(the_removal_of(one, true)),
             Err(error) => {
                 // The manager refused, or its own listing still names the install afterwards: the record keeps
                 // the entry, so the next run asks the same question again.
                 outcome
                     .failed
-                    .push((entry.id.clone(), error.message.clone()));
-                remaining.insert(entry.id.clone(), entry.clone());
+                    .push((one.entry.id.clone(), error.message.clone()));
+                put_it_back(&mut after, &held, one);
             }
         }
     }
-    if !dry_run {
-        write_record(ctx, &remaining)?;
+    if !dry_run
+        && let Err(error) = write_the_changed_records(&held, &after)
+    {
+        outcome
+            .failed
+            .push(("manager installs record".to_string(), error.message));
     }
     return Ok(outcome);
 }
 
 /// What:
-/// Runs one entry's removal requests and proves it went by asking the manager again.
+/// Puts the entry of a removal that failed back into the record it came from,
+/// in the list it was read from.
+/// Why:
+/// A refused removal must leave the record as it was,
+/// and a superseded entry is not the install the row asks for now,
+/// so it goes back under `superseded` rather than among the current installs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function putItBack(after: HeldRecord[], held: HeldRecord[], removal: PlannedRemoval): void
+/// ```
+fn put_it_back(
+    after: &mut [HeldRecord],
+    held: &[HeldRecord],
+    removal: &PlannedRemoval,
+) {
+    let was_superseded: bool = held
+        .iter()
+        .find(|one| return one.file == removal.file)
+        .is_some_and(|one| {
+            return !one
+                .record
+                .installs
+                .get(&removal.entry.id)
+                .is_some_and(|current| return the_same_install(current, &removal.entry));
+        });
+    for one in after.iter_mut() {
+        if one.file != removal.file {
+            continue;
+        }
+        if was_superseded {
+            if !one.record.superseded.contains(&removal.entry) {
+                one.record.superseded.push(removal.entry.clone());
+            }
+        } else {
+            one.record
+                .installs
+                .insert(removal.entry.id.clone(), removal.entry.clone());
+        }
+        return;
+    }
+}
+
+/// What:
+/// Writes every record whose content this run changed,
+/// and leaves the others untouched.
+/// Why:
+/// A record this run read but did not judge should stay exactly as it is,
+/// and a write a second run does not need is a chance to lose that run's entry.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function writeTheChangedRecords(before: HeldRecord[], after: HeldRecord[]): void  // throws
+/// ```
+fn write_the_changed_records(
+    before: &[HeldRecord],
+    after: &[HeldRecord],
+) -> Result<(), ToolchainError> {
+    for one in after {
+        let unchanged: bool = before
+            .iter()
+            .find(|was| return was.file == one.file)
+            .is_some_and(|was| return was.record == one.record);
+        if unchanged {
+            continue;
+        }
+        write_record_at(&one.file, &one.record)?;
+    }
+    return Ok(());
+}
+
+/// What:
+/// Runs one entry's removal request and proves it went by asking the manager again.
 /// Why:
 /// A manager that exits 0 has still not said the install is gone,
 /// and this tool never reports a removal it did not see:
@@ -195,40 +319,27 @@ fn remove_one(
     ctx: &Context,
     entry: &Entry,
 ) -> Result<(), ToolchainError> {
-    let requests: Vec<RunRequest> = the_removal_requests(ctx, entry);
-    // What: the first request as a person would type it, which the failure sentences name.
-    // Why: a person reads the command that failed, and repeating it by hand is the remedy the sentence offers.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const first = requests.length > 0 ? commandText(requests[0]) : manager.program();
-    // ```
-    let first: String = match requests.first() {
-        Some(request) => the_command_text(request),
-        None => entry.manager.program().to_string(),
-    };
-    for request in &requests {
-        let outcome = ctx.run(request);
-        if !outcome.succeeded() {
-            return Err(ToolchainError::failure(format!(
-                "`{}` could not remove the {} {} (installed for the row {}): it exited with status {}: {}; \
-                 fix what {} reports and run the command again",
-                first,
-                entry.manager.what(),
-                the_name_of_entry(entry),
-                entry.id,
-                outcome.code,
-                outcome.stderr.trim(),
-                entry.manager.program()
-            )));
-        }
+    let request: RunRequest = the_removal_request(ctx, entry);
+    let command: String = the_command_text(&request);
+    let outcome = ctx.run(&request);
+    if !outcome.succeeded() {
+        return Err(ToolchainError::failure(format!(
+            "`{command}` could not remove the {} {} (installed for the row {}): it exited with status {}: {}; \
+             fix what {} reports and run the command again",
+            entry.manager.what(),
+            the_name_of_entry(entry),
+            entry.id,
+            outcome.code,
+            outcome.stderr.trim(),
+            entry.manager.program()
+        )));
     }
     return match ask_the_manager(ctx, entry) {
         ManagerAnswer::Absent => Ok(()),
         ManagerAnswer::Listed {
             version,
         } => Err(ToolchainError::failure(format!(
-            "`{first}` exited 0 for the {} {} (installed for the row {}), but {} still lists it at {version}; \
+            "`{command}` exited 0 for the {} {} (installed for the row {}), but {} still lists it at {version}; \
              check that {} can remove it, then run the command again",
             entry.manager.what(),
             the_name_of_entry(entry),
@@ -239,7 +350,7 @@ fn remove_one(
         ManagerAnswer::CannotAsk {
             why,
         } => Err(ToolchainError::failure(format!(
-            "`{first}` ran for the {} {} (installed for the row {}), but {} could not be asked afterwards \
+            "`{command}` ran for the {} {} (installed for the row {}), but {} could not be asked afterwards \
              whether it went ({why}); run `mpm-shadow list` once {} answers",
             entry.manager.what(),
             the_name_of_entry(entry),
@@ -266,4 +377,19 @@ fn the_command_text(request: &RunRequest) -> String {
         return request.command.clone();
     }
     return format!("{} {}", request.command, request.args.join(" "));
+}
+
+/// What:
+/// The record of one file,
+/// as a control reads it back.
+/// Why:
+/// A controlled removal has to show what the file holds afterwards,
+/// not only what the run printed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theRecordAfter(file: string): Record
+/// ```
+pub fn the_record_after(file: &Path) -> Record {
+    return super::the_plan::the_record_in(file);
 }

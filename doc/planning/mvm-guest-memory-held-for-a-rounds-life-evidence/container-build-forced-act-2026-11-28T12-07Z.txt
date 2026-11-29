@@ -3,7 +3,7 @@
 # The same image and scope as the lock driver's, at that driver's own path and with its own flags:
 # /opt/forced-act, test --release --lib --no-run --locked -j 1, which carries no --features test-only-switches.
 
-Running as unit: run-p3552843-i104160016.scope; invocation ID: 6f1432372480403587603d019d34bd81
+Running as unit: run-p3552843-i104160016.scope; invocation ID: <masked>
 2026-11-28T07:07:29-05:00
 == the image and its glibc
 PRETTY_NAME=Ubuntu 24.04.5 LTS
@@ -12,7 +12,10 @@ ldd (Ubuntu GLIBC 2.39-0ubuntu8.9) 2.39
 == the toolchain the guest recipe pins
   % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current
                                  Dload  Upload   Total   Spent    Left  Speed
-  0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0 37 20.3M   37 7802k    0     0  21.0M      0 --:--:-- --:--:-- --:--:-- 20.9M100 20.3M  100 20.3M    0     0  19.5M      0  0:00:01  0:00:01 --:--:-- 19.6M
+
+  0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0
+ 37 20.3M   37 7802k    0     0  21.0M      0 --:--:-- --:--:-- --:--:-- 20.9M
+100 20.3M  100 20.3M    0     0  19.5M      0  0:00:01  0:00:01 --:--:-- 19.6M
 /root/rustup-init: OK
 ldd-after-packages ldd (Ubuntu GLIBC 2.39-0ubuntu8.12) 2.39
 rustc 1.100.0 (0ef1bc386 2026-11-09)

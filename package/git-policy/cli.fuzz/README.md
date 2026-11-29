@@ -465,7 +465,13 @@ The subject's `lint:sidecar-locks`
 fails on a lock that fell behind,
 and the subject's container gate runs the same check before it builds anything;
 the root `lint` still reaches this package's own `lint`,
-which compiles the targets against the subject.
+which compiles the targets against the subject,
+and the subject's own `lint` compiles this package with `lint:sidecar-compiles`
+(`package/git-policy/cli/bin/native-sidecar-compile-check.ts`),
+so a type the subject publishes that moves fails the subject's own lint in the run that moved it
+(issue 6683:
+two fields moved and this package did not compile on `main` for two days,
+while only the workflow below was red).
 `mise run //package/git-policy/cli.fuzz:lock:members` records the versions again,
 and `lock:subject` seeds this lock from the subject's,
 so both lock the same registry versions.
@@ -545,6 +551,42 @@ configuration file reading,
 repository facts read from Git,
 transaction recovery on disk,
 or the management grammar.
+
+### The base image
+
+Both container images start from the newest CachyOS image this host's CPU can run,
+always on its `latest` tag,
+as `doc/decision/container-base-distro.md` decides.
+`bin/native-fuzz-base-image.ts` asks the resolver in `package/test-harness/core-matrix`,
+pulls that tag once per campaign
+(and says so when the registry cannot be reached,
+continuing on the copy the host holds),
+and hands the reference to each Containerfile's `CACHYOS_IMAGE` build argument.
+No image ID,
+version tag or digest is written anywhere,
+so no later sweep of the image store removes the image a campaign starts from,
+which is what had broken this task when the base was pinned by an ID (issue 6694).
+A host that is not x86-64 is refused with the resolver's own refusal,
+because these Containerfiles are pacman-based and have no Alpine variant.
+
+The instrumented build image installs nothing:
+the CachyOS image already carries the compiler that build needs,
+because `libfuzzer-sys` compiles its bundled C++ through the `cc` crate and links `libstdc++`
+(its `build.rs`,
+`build.cpp(true)` and `build.std("c++17")`),
+and `rustc` links through `cc`.
+A container of that image reports `gcc`,
+`g++`,
+`cc`,
+`make`,
+`ld` and `ar` on `PATH`,
+so both the build image and the mount-free run image build offline.
+Both Containerfiles are checked against this rule before podman reads them
+(`refusePinnedContainerfile`),
+and the subject's unit tests cover the naming rules,
+the refusals
+and a scan of this sidecar's scripts
+(`package/git-policy/cli/bin/native-test-base.unit.test.ts`).
 
 ## Owner answers of 2026-11-10
 

@@ -538,6 +538,79 @@ The trees the answer covers measure 25.57 GiB (root),
 So the answer stands for the copy,
 and no partition of the old drive is formatted before the owner is asked again with that fact.
 
+#### That fact was wrong, and the copy shows what is true
+
+Corrected 2026-11-28T22:56:22-05:00.
+The paragraph before this heading is withdrawn and is kept as it was written.
+
+Live home on the old drive did not hold about 6 GiB.
+It held about 1.3 TiB,
+in the folder `home/user`,
+and the copy took all of it.
+The 6 GiB was the answer of `du` run as root,
+which this machine's AppArmor profile for `du` refused the capability to enter a folder whose mode lets only its owner in.
+`du` printed 0 for that folder and one "Permission denied" line,
+and the commands that measured kept only the sizes
+(`doc/troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md`,
+the batch of 2026-11-28T22:56:22-05:00).
+
+What the copy did,
+from its own log,
+which stood in this session's scratch and expires:
+
+- The old drive was mounted read-only at 2026-11-28T16:00:31-05:00 inside the copy's own mount namespace,
+  with 1803 GiB free on the 860.
+- `rsync` ended with status 0 for root at 16:06:56,
+  for var at 16:15:51 and for home at 19:16:15.
+  For home it counted 9,515,576 regular files and a total size of 1,414,009,972,487 bytes;
+  only home's `.snapshots` folder was left out.
+- The second pass,
+  which compares checksums and writes nothing,
+  found 0 entries differing in root (19:30:46),
+  in var (19:43:48) and in home (22:44:48).
+  That pass's own exit status was not kept,
+  because its output went through a count;
+  what stands for it is that the log holds no error line of `rsync`,
+  that the audit log holds no refusal of `rsync` between the mount and the end,
+  and that the pass over home ran for three hours and one minute,
+  the time of a read of both copies
+  (checked 2026-11-28T23:01:03-05:00).
+- The old drive was unmounted at 22:45:19 and the run ended with status 0,
+  with 773 GiB free on the 860.
+
+Measured on the 860 after the profile was widened,
+read-only,
+between 22:48:51 and 22:54:50:
+root holds 26 GiB of disk blocks,
+var 50,
+`home/linuxbrew` 6 and `home/user` 1304
+(1288 GiB of apparent bytes);
+a count of regular files under the copy's home answers 9,515,576,
+the number `rsync` counted.
+The copy is at `/var/mnt/encrypted/old-nvme-live-files-2026-11-28/`.
+
+So what a format of the old drive destroys is the history:
+the 27 read-only snapshots of home,
+with the older versions of files and the files deleted since each was taken.
+Two small partitions of the old drive were never part of the question and are not copied:
+a 100 MiB FAT partition and a 2 GiB ext4 partition,
+by their sizes and types the old system's boot files.
+
+The old drive's partitions,
+by size and what stands on them now:
+100 MiB FAT;
+1 TiB and 689.1 GiB,
+each an encrypted member of a Btrfs file system,
+the one the copy was mounted from;
+2 GiB ext4;
+64 GiB,
+the zram writeback device this system uses;
+and 128 GiB,
+the swap partition this system uses.
+
+No partition of the old drive is formatted before the owner is asked again,
+with these facts in place of the withdrawn one.
+
 ### A typed memory number on a cloud: the provider's label, printed truly
 
 The question said a size OVHcloud lists with 4 holds 4000 MiB,
@@ -1827,6 +1900,8 @@ Recorded 2026-11-28T20:12:15-05:00.
 The handover commit `66ec1ac03a` wrote the names of two rented machines into
 `doc/handover/cli-git-rust-implementation.md`,
 against the session's own rule that keeps a machine's name out of every committed file.
+(That rule was narrowed by the owner at 2026-11-28T21:13:29-05:00:
+section "A destroyed machine's label may stay in evidence" of this record.)
 `dcd66c31da` replaced them with a count six minutes later.
 The names are labels a round chose,
 printed by the listing without the `mvm-` prefix the provider's side carries
@@ -1920,3 +1995,420 @@ is unchanged.
 - Whether the cleanup service keeps its other rule for build trees,
   a worktree gone and seven idle days,
   beside removal by age.
+
+## A destroyed machine's label may stay in evidence: "Destroyed labels stay (Recommended)"
+
+Recorded 2026-11-28T21:13:29-05:00.
+
+### What the owner was not told before
+
+When the owner answered "Leave the history (Recommended)" about two machine names in a handover commit,
+this record called the rule "the session's own rule that keeps a machine's name out of every committed file".
+`main` did not keep that rule then.
+`doc/planning/mvm-guest-memory-held-for-a-rounds-life-evidence/` held 30 files named after the labels rounds gave
+their rented machines,
+and `doc/planning/mvm-guest-memory-held-for-a-rounds-life.md` held 41 lines with such labels,
+all merged between 2026-11-28T08:37:48-05:00 and 2026-11-28T18:25:17-05:00,
+before that answer.
+The coordinating session had merged them and did not say so when it asked.
+A scan of a later round's branch found the same kind of label again
+(8 labels on 67 added lines and in 8 new file names,
+7 of them already on `main`,
+every machine destroyed and none in the provider's listing at the time of the scan),
+and the merge was held until the owner was asked.
+
+### The answer
+
+The owner was asked what the rule covers,
+ranked destroyed machines' labels stay,
+then neutral labels from now on,
+then rename everything,
+and answered:
+
+> How:
+> the rule becomes:
+> never the label of a machine that is alive,
+> and never an address,
+> provider identifier,
+> project,
+> account or key;
+> a round's own label for a machine it has destroyed may appear in evidence.
+> The waiting round merges as it is and main's 30 files stay.
+> Stores for good:
+> those labels in the public repository,
+> with their sizes,
+> times and prices.
+> Gives up:
+> a reader learns what rounds called machines that no longer exist
+> (the provider's side called each mvm-<label>).
+> Ranks first:
+> nothing identifying is stored and the evidence keeps one naming.
+
+### What the rule is now
+
+- The label of a machine that is alive goes into no committed file,
+  no record and no issue.
+- An address,
+  a provider's identifier,
+  a project,
+  an account and a key go into none of them,
+  whatever became of the machine.
+- A round's own label for a machine it has destroyed may appear in evidence.
+- Every listing of rented machines is still printed with its name column masked.
+
+Before a round that rented a machine is merged,
+its added lines,
+its new file names and its commit messages are scanned in one command for addresses,
+identifiers,
+keys and provider host names,
+and every label in them is set against the provider's listing at that moment:
+a label the listing still holds comes out before the merge.
+The scan of this round had left the labels out of its first pass,
+and only a second pass found them.
+
+### Done under that answer
+
+The held round merged as `9a70541054`.
+
+## The guest recipe refuses to start when no backend is named: "Refuse to start (Recommended)"
+
+Recorded 2026-11-28T21:13:29-05:00.
+
+### What happened
+
+The round whose revision merged as `9a70541054` made its first attempt on this machine:
+a guest of this project ran on the local libvirt backend for about two and a half minutes,
+by the round's own report,
+against the decision that all guest work runs on OVHcloud.
+The round destroyed it by name.
+The coordinating session listed the local guests at 2026-11-28T21:00:40-05:00 and found none.
+
+The cause is in `package/git-policy/cli/bin/mvm-guest-backend.ts`:
+`resolveGuestBackend` hands back the `libvirt` backend when neither `--backend` nor `MVM_BACKEND` names one
+(`DEFAULT_GUEST_BACKEND_KIND = 'libvirt'`),
+and the round's own script had not set the variable.
+
+### The answer
+
+The owner was asked what the recipe does when no backend is named,
+ranked refuse,
+then default to OVHcloud,
+then keep the local default,
+and answered:
+
+> How:
+> the recipe throws unless MVM_BACKEND or --backend names a backend,
+> and its message names both.
+> Changes for good:
+> every driver run and test that relied on the unnamed default must name libvirt or ovh.
+> Gives up:
+> one more word for a person who wants a local guest.
+> Ranks first:
+> neither a local guest nor a rented machine can start by omission.
+
+### Done, and what the same round's report leaves open
+
+Issue 6700 holds the defect and the answer.
+The same report names two more things,
+neither decided by this answer:
+
+- The ZFS fixture recipe bounds every host command at 120 s,
+  and a create that outlasted the bound was killed while the provider's machine stayed,
+  until the round destroyed it by name.
+  Issue 6701 holds it.
+- `mvm create` with no numbers took the backend's own smallest ask and not the size guest rounds name.
+  That is evidence for the open decision of the sizes proposal,
+  what a create without the numbers gets.
+
+## Two forces destroy the origin snapshot of a clone the wrapper could not prove: "Destroy it too"
+
+Recorded 2026-11-28T21:13:29-05:00.
+
+### The case
+
+`git worktree remove --force --force <slot>` over a clone whose name was reused,
+where the pool answers another GUID than the slot's record,
+destroys that clone since `c5e631b502`
+(section "How far force reaches" of this record).
+A clone is made from a snapshot on the checkout.
+For a clone the wrapper can prove is its own,
+the removal also cleans that origin snapshot up.
+For the unproved clone the build of `c5e631b502` attempts no origin cleanup:
+the snapshot stays,
+and the report says that none was attempted.
+
+### The answer
+
+The owner was asked whether two forces destroy that snapshot too.
+The coordinating session ranked leaving it first,
+because the wrapper cannot attribute the snapshot to its own add
+and a destroyed snapshot cannot be brought back.
+The owner chose the other option:
+
+> How:
+> after the clone's destroy,
+> the removal destroys the snapshot the clone's origin property named,
+> when no other clone depends on it.
+> Changes for good:
+> a snapshot is destroyed without proof that the wrapper made it.
+> Gives up:
+> if a person made that clone by hand from a snapshot of their own,
+> that snapshot is lost for good.
+> Ranks second:
+> nothing is left behind,
+> at the price of an unrecoverable loss in the hand-made case.
+
+### What the answer leaves undecided
+
+- What the report says of a snapshot another clone still depends on.
+  The option's own words destroy it only "when no other clone depends on it",
+  so such a snapshot stays;
+  whether the removal names it and its dependants is the build's pick,
+  open to the owner's veto.
+- Whether a bookmark made from that snapshot goes with it.
+- Whether the checkout's other snapshots,
+  which the build of `c5e631b502` leaves,
+  are touched.
+  The answer names one snapshot,
+  the one the clone's origin property named.
+- Whether an origin snapshot on a dataset other than the checkout's own is covered.
+  The question described the snapshot as one on the checkout.
+  The owner was asked and answered at 2026-11-28T21:46:55-05:00:
+  section "Two forces destroy the origin snapshot wherever it stands" of this record.
+
+## The cleanup service stays off until the tool reads every dependency file: "Fix the cap first (Recommended)"
+
+Recorded 2026-11-28T21:26:58-05:00.
+
+### What stood before the question
+
+By the answer "After the next alpha (Recommended)" of this record,
+`cargo-shadow-lean.service` stayed stopped and disabled until the next release was installed and dry-run.
+`cargo-shadow` `0.1.5-alpha.21` is that release.
+Its dry run in the service's own mode ended at 2026-11-28T21:12:07-05:00:
+it judged every one of 16,800 build trees and would remove 209 of them (56.46 GiB by disk blocks),
+no image,
+no volume and no toolchain.
+Every one of the 209 was idle for seven days or longer.
+104 name a workspace in a worktree whose folder is gone.
+105 name a source file that is gone,
+89 of them in a worktree of this repository whose folder is gone and 16 in scratch under `~/temp`.
+
+The coordinating session had recorded that the service goes on unless the release's second-pass read names a removal
+that should not happen.
+The read names one kind.
+`package/cargo-shadow/cli/src/lean_build_trees/dependency_information.rs` reads at most 300 dependency files of a tree
+(`LEAD_FILES`),
+so a tree whose first 300 files name a source that is gone is removed although later files name sources that exist.
+The reader replayed two real trees of this account through the released program and both were removed:
+`~/.cargo/build/0a/3bfbb92db6d7c3` and `~/.cargo/build/0b/90145823060507`,
+idle 8.78 and 9.98 days by the reader's own reading of the idle figure.
+Both are in the dry run's list,
+1.1 GiB together.
+The reader counted this shape in 4 of 379 older-layout trees it sampled.
+A tree removed that way costs one cold rebuild.
+
+The read also restates what the owner decided on 2026-11-07 and this release did not change:
+a Podman volume no container mounts is removed by its creation age.
+
+### The answer
+
+The owner was asked what happens now,
+ranked fix the cap first,
+then on now,
+then off until the proposal on removal by age is decided,
+and answered:
+
+> How:
+> the service stays off.
+> A round makes the tool read every dependency file of a tree (or keep a tree it could not read whole),
+> corrects the README's passage that still says the 24-hour rule is in force,
+> each with a control;
+> I release the next alpha,
+> install it,
+> dry-run it,
+> and check that the two named trees are no longer listed.
+> Then I switch the service on without asking again,
+> unless that dry run or its read names another removal that should not happen.
+> Changes for good:
+> nothing is removed meanwhile.
+> Gives up:
+> nothing cleans for some more hours while rounds keep building.
+
+### What ends the wait
+
+The service goes on when all of these hold,
+and the owner is asked again when the third does not:
+
+- the next release of `cargo-shadow` is installed;
+- its dry run in the service's own mode lists neither of the two named trees;
+- neither that dry run nor that release's second-pass read names another removal that should not happen.
+
+## Two forces destroy the origin snapshot wherever it stands: "Any origin, wherever it is"
+
+Recorded 2026-11-28T21:46:55-05:00.
+
+The question behind "Destroy it too" described the snapshot a clone was made from as one on the checkout,
+which is where an add of this wrapper makes it.
+A clone that stands at a reused name can have been made by hand from a snapshot of any dataset in the pool,
+and that answer did not say whether such a snapshot is covered.
+Until the owner said,
+the coordinating session bounded the round that builds it to a snapshot of the checkout's own dataset.
+The owner was asked which bound is wanted,
+ranked the checkout's own snapshots only,
+then any origin,
+and chose the second:
+
+> How:
+> after the clone's destroy,
+> the removal destroys the snapshot the clone's origin property named on whatever dataset of the pool it stands,
+> when no other clone depends on it.
+> Changes for good:
+> a snapshot of a dataset this repository does not own can be destroyed by a removal in this repository.
+> Gives up:
+> if a person made that clone by hand from a snapshot of another dataset
+> (another repository,
+> their own data),
+> that snapshot is lost for good.
+> Ranks second:
+> nothing is left behind anywhere,
+> at that price.
+
+The round was told at once that the bound is lifted.
+What stays as the first answer left it:
+a snapshot another clone depends on is not destroyed.
+
+## Where the wrapper's test binaries are built: the owner's rule, in the owner's own words
+
+Recorded 2026-11-28T21:46:55-05:00.
+
+### The question, and the answer
+
+The owner was asked the first of five questions of the proposal section
+"Should the crate's test binaries be built outside the guest?"
+(`doc/planning/mvm-guest-memory-held-for-a-rounds-life.md`),
+after that section's gate read found no High finding:
+does the build of the wrapper's test binaries leave the rented guest.
+Three options were offered and ranked:
+outside for every arm,
+then outside for some drivers,
+then keep building inside.
+The figures the question gave,
+all of the lock driver's route on `b3-8-flex`:
+a round that builds inside holds its machine 29.3 minutes;
+with the binaries built in a container on this machine while the guest is created and prepared,
+13.0 and 13.9 minutes;
+each container build took 2.86 to 3.63 GiB of this machine's memory and two CPUs for 12 to 14 minutes.
+
+The owner chose none of the three and typed:
+
+> Wherever results in fewest total minutes overall to build and release features.
+> Budget on OVH Cloud is no constraint.
+
+### How the coordinating session reads it
+
+This is the session's reading,
+open to the owner's correction.
+
+- It is a rule for choosing,
+  and the choice follows from measurement:
+  the route that takes the fewest minutes on the clock from a change to its release,
+  over all the work,
+  is the route.
+- Rented money does not weigh against time.
+  Where a choice trades the two,
+  time decides.
+- The rule lifts none of the bounds of the standing yes for billed runs
+  (hourly billing,
+  the machines alive at once,
+  the region,
+  the names,
+  deletion by the run that made the machine),
+  and it does not move the provider's quota.
+  Where one of those is what keeps the minutes up,
+  the owner is asked.
+- One earlier answer of the owner is set aside for the arms of one measuring round,
+  on this reading alone and not on the owner's word:
+  "Cheapest that fits (Recommended)"
+  (`doc/decision/mvm-gains-an-ovhcloud-backend-billed-by-the-second.md`).
+  That round's arms may name sizes above `b3-8-flex`,
+  a flexible twin where one is listed and never a GPU size,
+  because a size is what its measurement varies.
+  Every other round still names `b3-8-flex`.
+  Whether rounds may name a larger size from now on is the owner's to say and is asked at the next dialog.
+  Added 2026-11-28T22:01:47-05:00.
+
+### What the measurements at hand decide
+
+Of the three options,
+building outside for every arm takes the fewest minutes of a round's own clock,
+by the section's step files:
+1,759.2 s inside against 780.9 s and 836.8 s outside.
+By the owner's rule it is the route among the options measured.
+That is a criterion applied and not a design accepted.
+The option the owner chose when this proposal was reopened says of it
+"It returns as a measured design for you to accept;"
+and "no driver changes before that.",
+so no helper and no driver change is built until the owner accepts the measured design through a question.
+Corrected 2026-11-28T22:01:47-05:00:
+this paragraph first said the route was adopted.
+
+### What is not measured, and could take fewer minutes still
+
+- The preparation,
+  which was 671 to 749 s of every round on `b3-8-flex` and builds OpenZFS and installs `cargo-nextest` in the guest each time,
+  kept in an image or a snapshot a round starts from.
+- A larger rented size,
+  which the rule no longer prices out,
+  building inside with more than one job.
+- The container build with more than one job.
+- One build a commit where the design makes one for each driver.
+
+A round measures these,
+and the route follows what it shows.
+
+### The section's other four questions
+
+They were to be asked only if the first answer was not "keep building inside".
+They are not decided.
+They go to the owner with the measured design,
+each with what the session proposes
+(corrected 2026-11-28T22:01:47-05:00:
+this paragraph first called them picks taken):
+
+- how an arm starts:
+  the pushed test binary is started directly,
+  the one shape that has run;
+- how many builds a commit pays for:
+  one for each driver now,
+  and the shared build is among what the measuring round times;
+- where the build code lives:
+  one shared helper;
+- which image builds:
+  the newest CachyOS image the repository's resolver picks,
+  with `cargo-zigbuild` targeting the guest's glibc,
+  because `doc/decision/container-base-distro.md` decides the base and that route needs no exception to it,
+  and the gate read found the time between the two images inside the spread of the runs.
+
+## The owner goes to sleep and asks for a shutdown when the work in flight has ended
+
+Recorded 2026-11-28T23:01:03-05:00.
+Typed by the owner at about 2026-11-28T22:57-05:00,
+while the session was working:
+
+> Let everything already in flight finish and shutdown the system whenever it's a good time for you.
+> I'm going to sleep.
+
+What follows,
+on the session's reading:
+no new round,
+reader,
+release,
+gate or install is started;
+each round that ends is read,
+merged and recorded;
+no question is put through the question tool,
+and what waits for the owner stands at the head of `doc/handover/questions-for-the-owner.md`;
+and the machine is powered off once nothing runs,
+no rented machine is alive,
+and `main` is pushed with the handover saying where everything stands.

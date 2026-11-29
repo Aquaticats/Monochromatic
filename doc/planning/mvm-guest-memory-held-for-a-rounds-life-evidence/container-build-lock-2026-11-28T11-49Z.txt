@@ -6,7 +6,7 @@
 # commit f855df5467, with the driver's own flags: build --release --test native_binary --locked
 # --features test-only-switches --jobs 1.
 
-Running as unit: run-p3405309-i104008365.scope; invocation ID: 23101558e92649fc8679982e7ab14167
+Running as unit: run-p3405309-i104008365.scope; invocation ID: <masked>
 2026-11-28T06:49:20-05:00
 == the image and its glibc
 PRETTY_NAME=Ubuntu 24.04.5 LTS
@@ -15,7 +15,10 @@ ldd (Ubuntu GLIBC 2.39-0ubuntu8.9) 2.39
 == the toolchain the guest recipe pins
   % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current
                                  Dload  Upload   Total   Spent    Left  Speed
-  0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0 69 20.3M   69 14.0M    0     0  19.8M      0  0:00:01 --:--:--  0:00:01 19.8M100 20.3M  100 20.3M    0     0  19.5M      0  0:00:01  0:00:01 --:--:-- 19.5M
+
+  0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0
+ 69 20.3M   69 14.0M    0     0  19.8M      0  0:00:01 --:--:--  0:00:01 19.8M
+100 20.3M  100 20.3M    0     0  19.5M      0  0:00:01  0:00:01 --:--:-- 19.5M
 /root/rustup-init: OK
 ldd-after-packages ldd (Ubuntu GLIBC 2.39-0ubuntu8.12) 2.39
 rustc 1.100.0 (0ef1bc386 2026-11-09)

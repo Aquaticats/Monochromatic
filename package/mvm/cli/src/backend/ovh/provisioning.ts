@@ -1,14 +1,14 @@
 /**
- Getting an instance up and reachable: the region fallback, the flavor and image
- choice inside each region, and the wait until SSH answers as the account the
- image itself names.
+ Getting an instance up and reachable: the size and image choice, the region
+ fallback, and the wait until SSH answers as the account the image itself names.
 
- A create walks the region fallback list and creates in the first region that
- can give the size asked for, which without a number is the smallest in-stock size
- of a family mvm picks without being told one; a region that offers none is
- skipped before any request that would create something. Everything after the
- create runs under one guard: if it fails, the instance is deleted before the
- failure is reported.
+ A create makes nothing until the whole resolution has answered: the region
+ fallback, the flavor list and the hourly prices are read, the size and the image
+ are chosen, and only then is the key ensured and the instance created. So a
+ region that can give nothing is walked past before any request that would create
+ something or leave a key behind, and a refusal leaves the project as it was.
+ Everything after the create runs under one guard: if it fails, the instance is
+ deleted before the failure is reported.
 
  @module
  */
@@ -19,38 +19,13 @@ import {
 } from '@monochromatic-dev/logger-core/ts';
 
 import { VM_PREFIX, } from '../../config.ts';
+import type { SizeRequest, } from '../size-request.ts';
 import {
-  describeSizeRequest,
-  isEmptySizeRequest,
-  type SizeRequest,
-  NoSizeFitsError
-} from '../size-request.ts';
-import { NO_PRICE, } from './catalog-prices.ts';
-import { readPriceChoice, } from './read-price-choice.ts';
-import {
-  createInstance,
-  listImages,
-} from './api-resources.ts';
-import {
-  DEFAULT_IMAGE,
-  flavorOverride,
-  requireCredentials,
-} from './config.ts';
+  describePlannedMachine,
+  makePlannedMachine,
+  planOvhCreate,
+} from './create-plan.ts';
 import { failedProvisionError, } from './discarding.ts';
-import {
-  describeFlavor,
-  describeSize,
-  describeTwinClause,
-  hourlyPriceFor,
-  NoFlavorInStockError,
-  resolveFlavor,
-  resolveFlavorsThatFit,
-  type PriceChoice,
-} from './flavors.ts';
-import {
-  resolveImage,
-  selectImage,
-} from './images.ts';
 import {
   assertNameIsNotDeleting,
   instanceImageUser,
@@ -58,12 +33,9 @@ import {
   publicIpv4,
   waitUntilRunning,
 } from './instances.ts';
-import { resolveRegions, } from './regions.ts';
 import { ensureSshKeyId, } from './ssh-key.ts';
 import { waitForSsh, } from './ssh.ts';
 import type {
-  OvhFlavor,
-  OvhImage,
   OvhInstance,
 } from './types.ts';
 
@@ -92,232 +64,6 @@ export type SshTarget = {
 //region Provisioning
 
 /**
- Creates an instance in one region, from that region's own flavor and image lists.
- 
- @param image - image shorthand such as `ubuntu`
- 
- @param name - full instance name including the mvm- prefix
- 
- @param region - region to create in
- 
- @param rl - logger for progress
- 
- @param serverType - per-invocation flavor name or identifier, or omitted
- 
- @param sshKeyId - identifier of the key to inject
- 
- @returns the instance as OVHcloud answers the create
- 
- @throws {@link NoFlavorInStockError} when the region has nothing in stock
- 
- @throws Error when the image matches nothing in the region
- 
- @example
- ```ts
- const created = await provisionInRegion({ name: 'mvm-dev', region: 'bhs5', rl, sshKeyId });
- ```
- */
-async function provisionInRegion({
-  image,
-  name,
-  priceChoice,
-  region,
-  request,
-  rl,
-  serverType,
-  sshKeyId,
-}: {
-  readonly image?: string;
-  readonly name: string;
-  readonly priceChoice: PriceChoice;
-  readonly region: string;
-  readonly request: SizeRequest;
-  readonly rl: Logger;
-  readonly serverType?: string;
-  readonly sshKeyId: string;
-},): Promise<OvhInstance> {
-  /**
-   Size and image this region gives the instance.
-   */
-  const chosen = await chooseFlavorAndImage({
-    priceChoice,
-    region,
-    request,
-    rl,
-    ...((image === undefined) ? {} : { image, }),
-    ...((serverType === undefined) ? {} : { override: serverType, }),
-  },);
-  rl.info(
-    `creating ${name} (flavor ${chosen.flavor
-      .name} with ${describeSize({ flavor: chosen.flavor, },)}${chosen.twinClause}, image ${chosen.image
-        .name}) in ${region}`,
-  );
-  return createInstance({
-    flavorId: chosen.flavor
-      .id,
-    imageId: chosen.image
-      .id,
-    name,
-    region,
-    sshKeyId,
-  },);
-}
-
-/**
- Chooses the size and the image to create with in one region.
- 
- Without a size request this takes the smallest in-stock size of a family mvm
- picks without being told one, then the newest plain image it can boot; a region
- with no such size in stock refuses. With a request it is the size walk: the kept
- families in stock that meet both floors, smallest first, and the first of them
- that boots an image the region offers.
- 
- @param image - image shorthand such as `ubuntu`, or omitted for `ubuntu`
- 
- @param override - per-invocation flavor name or identifier, or omitted
- 
- @param region - region to create in
- 
- @param request - the floors the caller set
- 
- @param rl - logger for the image the size walk settled on
- 
- @returns the flavor and the image to create with
- 
- @throws {@link NoFlavorInStockError} when the region has nothing in stock
- 
- @throws {@link NoSizeFitsError} when no size the region may use meets the request, or when every size it has in stock belongs to a family it does not pick without being told one
- 
- @throws Error when the image matches nothing, or no size that fits boots one
- 
- @example
- ```ts
- const chosen = await chooseFlavorAndImage({ region: 'bhs5', request: { vcpus: 2 }, rl });
- ```
- */
-async function chooseFlavorAndImage({
-  image,
-  override,
-  priceChoice,
-  region,
-  request,
-  rl,
-}: {
-  readonly image?: string;
-  readonly override?: string;
-  readonly priceChoice: PriceChoice;
-  readonly region: string;
-  readonly request: SizeRequest;
-  readonly rl: Logger;
-}): Promise<{
-  readonly flavor: OvhFlavor;
-  readonly image: OvhImage;
-  readonly priceChoice: PriceChoice;
-  /**
-   What the create's line may say about the size being flexible, or that
-   OVHcloud lists no flexible twin for it.
-   */
-  readonly twinClause: string;
-}> {
-  /**
-   Image shorthand this create asked for.
-   */
-  const shorthand = image ?? DEFAULT_IMAGE;
-  if (isEmptySizeRequest({ request, },)) {
-    /**
-     Smallest in-stock size of a family mvm may pick without being told one; a
-     region whose sizes are all families it leaves out refuses instead.
-     */
-    const flavor = await resolveFlavor({
-      region,
-      ...((override === undefined) ? {} : { override, }),
-    },);
-    return {
-      flavor,
-      image: await resolveImage({
-        flavor,
-        region,
-        shorthand,
-      },),
-      priceChoice,
-      twinClause: describeTwinClause({
-        flavor,
-        named: flavorOverride(override,) !== '',
-      },),
-    };
-  }
-  /**
-   Images this region offers, read once for every candidate the size walk tries.
-   */
-  const images = await listImages({ region, },);
-  /**
-   Sizes that meet the request, smallest first.
-   */
-  const fit = await resolveFlavorsThatFit({
-    priceChoice,
-    region,
-    request,
-    ...((override === undefined) ? {} : { override, }),
-  },);
-  /**
-   Refusals the image walk made, in candidate order; the first is reported when
-   no candidate could boot one.
-   */
-  const refusals: unknown[] = [];
-  for (const flavor of fit.flavors) {
-    try {
-      /**
-       Image this candidate would boot.
-       */
-      const imageForCandidate = selectImage({
-        flavor,
-        images,
-        region,
-        shorthand,
-      },);
-      /**
-       Hourly price of this candidate, or {@link NO_PRICE} when none could be read.
-       */
-      const price = hourlyPriceFor({
-        flavor,
-        priceChoice,
-      },);
-      /**
-       What the line may say about the size being OVHcloud's flexible instance.
-       */
-      const twinClause = describeTwinClause({
-        flavor,
-        named: false,
-      },);
-      rl.info(
-        `size ${describeSizeRequest({ request, },)} fits ${describeFlavor(flavor,)}${twinClause}${
-          (price === NO_PRICE) ? ', no published hourly price could be read so the smallest numbers win' : `, ${String(price,)} ${(priceChoice.kind === 'priced') ? priceChoice.currency : ''} per hour counting the instance, its public IPv4 address and its local storage, excluding tax${(fit.order === 'price') ? '' : ', read by size because no price was available'}`
-        }`,
-      );
-      return {
-        flavor,
-        image: imageForCandidate,
-        priceChoice,
-        twinClause,
-      };
-    }
-    catch (error: unknown) {
-      refusals.push(error,);
-    }
-  }
-  /**
-   Refusal the smallest candidate earned, which is the one a create would hit.
-   */
-  const [firstRefusal,] = refusals;
-  if (Error.isError(firstRefusal,)) {
-    throw firstRefusal;
-  }
-  throw new Error(
-    `no size in ${region} boots an image matching "${shorthand}": ${refusals.length === 0 ? 'no size that fits was in stock' : 'every candidate was refused'}`,
-  );
-}
-
-/**
  Creates an instance in the first region of the fallback list that can give the
  size asked for, which without a number is the smallest in-stock size of a family
  mvm picks without being told one.
@@ -328,23 +74,29 @@ async function chooseFlavorAndImage({
  
  @param name - VM name without the mvm- prefix
  
- @param rl - logger for progress and skipped regions
+ @param overrideFlag - the option the calling command parses to name a size
+ outright, or omitted when it parses none
+ 
+ @param request - the floors the caller set
+ 
+ @param rl - logger for progress, the price read and skipped regions
  
  @param serverType - per-invocation flavor name or identifier, or omitted
  
- @returns the instance as OVHcloud answers the create
+ @returns the instance as OVHcloud answers the create, and the line naming the size it was made with
  
- @throws Error when no region has a flavor in stock, no region can give the size asked for, or the image matches nothing
+ @throws Error when a size is named beside a floor, when no region has a flavor in stock or a size that fits, or when the image matches nothing
  
  @example
  ```ts
- const created = await provisionInstance({ name: 'dev-01', rl });
+ const { instance, sizeLine } = await provisionInstance({ name: 'dev-01', request: {}, rl });
  ```
  */
 export async function provisionInstance({
   image,
   location,
   name,
+  overrideFlag,
   request,
   rl,
   serverType,
@@ -352,78 +104,67 @@ export async function provisionInstance({
   readonly image?: string;
   readonly location?: string;
   readonly name: string;
+  readonly overrideFlag: string | undefined;
   readonly rl: Logger;
   readonly request: SizeRequest;
   readonly serverType?: string;
-},): Promise<OvhInstance> {
+},): Promise<{
+  readonly instance: OvhInstance;
+  readonly sizeLine: string;
+}> {
   /**
    Full instance name including the mvm- prefix.
    */
   const fullName = `${VM_PREFIX}${name}`;
   await assertNameIsNotDeleting({ name, },);
   /**
-   Key identifier injected into the instance so SSH can connect afterwards.
+   Everything this create would make, read before anything exists: the region, the
+   size, its price and the image it boots.
+   */
+  const plan = await planOvhCreate({
+    overrideFlag,
+    request,
+    rl,
+    ...((image === undefined) ? {} : { image, }),
+    ...((location === undefined) ? {} : { location, }),
+    ...((serverType === undefined) ? {} : { serverType, }),
+  },);
+  /**
+   The machine the plan takes, which is the first it would try.
+   */
+  const [taken,] = plan.candidates;
+  /**
+   The line naming the size, its numbers and what an hour of it costs, which the
+   list command and the answer an MCP caller gets both carry.
+   */
+  const sizeLine = describePlannedMachine({
+    candidate: taken,
+    plan,
+  },);
+  rl.info(sizeLine,);
+  rl.info(
+    `creating ${fullName} (flavor ${taken.flavor
+      .name}, image ${taken.image
+        .name}) in ${plan.region}`,
+  );
+  /**
+   Key identifier injected into the instance so SSH can connect afterwards,
+   ensured only once a size and an image have been chosen.
    */
   const sshKeyId = await ensureSshKeyId();
   /**
-   Regions to try, in fallback order, each with the same request.
+   Instance OVHcloud created; from here on a failure has to delete it.
    */
-  const regions = await resolveRegions(location,);
-  /**
-   Hourly prices of this create, read once, or the record that they could not be.
-   */
-  const priceChoice = await readPriceChoice({ rl, },);
-  /**
-   One refusal per region that had nothing usable, reported together when no
-   region can give the machine.
-   */
-  const refusals: NoSizeFitsError[] = [];
-  for (const region of regions) {
-    try {
-      // oxlint-disable-next-line no-await-in-loop -- sequential so a region with nothing in stock falls through to the next
-      return await provisionInRegion({
-        name: fullName,
-        priceChoice,
-        region,
-        request,
-        rl,
-        sshKeyId,
-        ...((image === undefined) ? {} : { image, }),
-        ...((serverType === undefined) ? {} : { serverType, }),
-      },);
-    }
-    catch (error: unknown) {
-      if (error instanceof NoFlavorInStockError) {
-        rl.info(`${region} has no flavor in stock, trying the next region`,);
-        continue;
-      }
-      if (error instanceof NoSizeFitsError) {
-        rl.info(`${region} has no size that fits, trying the next region`,);
-        refusals.push(error,);
-        continue;
-      }
-      throw error;
-    }
-  }
-  if (refusals.length > 0) {
-    /**
-     What the regions could not give: the floors asked back, or, when no number
-     was asked, the kind of size a create that names none takes.
-     */
-    const wanted = isEmptySizeRequest({ request, },)
-      ? 'a size mvm picks without being told one'
-      : describeSizeRequest({ request, },);
-    throw new Error(
-      `no region among ${regions.join(', ',)} can give ${wanted}: ${
-        refusals.map(function oneRefusal(refusal: { readonly message: string; },) {
-          return refusal.message;
-        },)
-          .join(' | ')}`,
-    );
-  }
-  throw new Error(
-    `no flavor is in stock in any of: ${regions.join(', ',)}`,
-  );
+  const instance = await makePlannedMachine({
+    candidate: taken,
+    name: fullName,
+    region: plan.region,
+    sshKeyId,
+  },);
+  return {
+    instance,
+    sizeLine,
+  };
 }
 
 //endregion Provisioning

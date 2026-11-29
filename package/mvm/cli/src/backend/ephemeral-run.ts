@@ -13,7 +13,11 @@ import { randomBytes, } from 'node:crypto';
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
-import type { ExecResult, } from '../exec.ts';
+import type {
+  CreatedMachine,
+  RunOutcome,
+  Backend
+} from './types.ts';
 import {
   describeSizeRequest,
   isEmptySizeRequest,
@@ -21,7 +25,6 @@ import {
   sizeRequest,
   type SizeRequest,
 } from './size-request.ts';
-import type { Backend, } from './types.ts';
 
 /**
  Logger root for mvm after removing the package log shim.
@@ -52,6 +55,39 @@ export type EphemeralOps = Pick<
   Backend,
   'clone' | 'create' | 'destroy' | 'exec'
   >;
+
+/**
+ Clones the source machine and answers with no size line, because a clone keeps
+ its source's own size and made no size choice of its own.
+ 
+ @param name - name the clone is given
+ 
+ @param ops - backend operations the clone runs through
+ 
+ @param source - machine to clone
+ 
+ @returns the size line of a clone, which is empty
+ 
+ @example
+ ```ts
+ const created = await cloneKeepingSourceSize({ name: 'ephemeral-1', ops, source: 'base-01' });
+ ```
+ */
+async function cloneKeepingSourceSize({
+  name,
+  ops,
+  source,
+}: {
+  readonly name: string;
+  readonly ops: Pick<EphemeralOps, 'clone'>;
+  readonly source: string;
+},): Promise<CreatedMachine> {
+  await ops.clone({
+    destination: name,
+    source,
+  },);
+  return { sizeLine: '', };
+}
 
 /**
  Generates a unique ephemeral VM name using a random hex suffix.
@@ -115,7 +151,7 @@ export async function ephemeralRun(
     readonly ops: EphemeralOps;
     readonly vcpus?: number;
   },
-): Promise<ExecResult> {
+): Promise<RunOutcome> {
   /**
    The floors this call set, empty when it set none.
    */
@@ -214,16 +250,24 @@ export async function ephemeralRun(
     },
   };
 
-  await (from !== undefined
-    ? ops.clone({
-      destination: name,
-      source: from,
-    },)
-    : ops.create({
+  /**
+   What making the machine answered, which names the size it was made with. A
+   clone keeps its source's size and made no size choice of its own, so it names
+   none. No override flag is passed either: the command this helper serves is
+   `run`, which parses no option that names a size outright, so its refusals name
+   only the environment variable.
+   */
+  const created: CreatedMachine = (from === undefined)
+    ? await ops.create({
       name,
       ...((memoryGiB === undefined) ? {} : { memoryGiB, }),
       ...((vcpus === undefined) ? {} : { vcpus, }),
-    },));
+    },)
+    : await cloneKeepingSourceSize({
+      name,
+      ops,
+      source: from,
+    },);
 
   /**
    Captured stdio and exit code from the guest command; returned to the caller.
@@ -232,5 +276,8 @@ export async function ephemeralRun(
     command,
     name,
   },);
-  return result;
+  return {
+    created,
+    result,
+  };
 }

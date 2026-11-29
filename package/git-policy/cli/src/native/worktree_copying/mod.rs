@@ -226,6 +226,15 @@
 //!   the durable record of the object one stage's creation made:
 //!   its identity,
 //!   and the instant the wrapper last wrote into it.
+//! - `worktree_copy_stage_maker_record.rs`:
+//!   the durable record of the process that took a stage claim:
+//!   its process id,
+//!   and its identity in the spelling every holder of this wrapper carries.
+//! - `worktree_copy_stage_maker_standing.rs`:
+//!   what that record says about the process now:
+//!   gone,
+//!   running,
+//!   or nothing this command can compare.
 //! - `worktree_copy_stage_claim_swept_files.rs`:
 //!   the two sweeps of the journal root that remove files rather than stages,
 //!   kept beside the reaping so that file stays under the line limit.
@@ -581,6 +590,19 @@ pub mod worktree_copy_stage_made_object;
 /// The first entry of a stage container that the record of its creation's object cannot account for.
 #[cfg(target_os = "linux")]
 pub mod worktree_copy_stage_entries_the_record_accounts_for;
+
+/// The durable record of the process that took a stage claim:
+/// its process id,
+/// and its identity in the spelling every holder of this wrapper carries.
+#[cfg(unix)]
+pub mod worktree_copy_stage_maker_record;
+
+/// What that record says about the process now:
+/// gone,
+/// running,
+/// or nothing this command can compare.
+#[cfg(unix)]
+pub mod worktree_copy_stage_maker_standing;
 
 /// What the filesystem says about the snapshot a command recorded before making it:
 /// the source it is taken from,

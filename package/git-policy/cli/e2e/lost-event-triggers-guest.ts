@@ -356,4 +356,7 @@ const words: readonly string[] = process.argv
 const chosen: Options = options({
   argumentsRead: runArguments({ argv: words, },),
 },);
+// The run's own word decides which machine every step drives, so a run that names no backend is refused here rather
+// than by the step table, which says only which steps this driver has.
+guestBackend();
 await runTheStep(chosen,);

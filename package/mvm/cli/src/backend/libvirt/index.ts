@@ -22,6 +22,7 @@ import {
 import { list, } from '../../list.ts';
 import { run, } from '../../run.ts';
 import { shell, } from '../../shell.ts';
+import { sizes, } from '../../sizes.ts';
 import type { Backend, } from '../types.ts';
 import { update, } from '../../update.ts';
 
@@ -46,5 +47,6 @@ export const libvirtBackend: Backend = {
   pushFile,
   run,
   shell,
+  sizes,
   update,
 };
