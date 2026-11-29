@@ -168,7 +168,10 @@ export function destructionTimeoutMessage({
     );
   }
   if (readFailures.length > 0) {
-    known.push(failedReadsSentence({ readFailures, subject: "the project's listing", },),);
+    known.push(failedReadsSentence({
+      readFailures,
+      subject: "the project's listing",
+    },),);
   }
   /**
    One command per machine, so a reader can repeat any of them.

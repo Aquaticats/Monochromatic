@@ -117,27 +117,36 @@ export function isRepeatableStatus({ status }: {
  wait follows, so a wait keeps what it last read and this answer's words say why
  it could not read anything.
  */
-export type ReadAttempt<T> =
-  | {
-    /**
-     Which of the two answers this read gave.
-     */
-    readonly kind: 'answer';
-    /**
-     The state this read read.
-     */
-    readonly value: T;
-  }
-  | {
-    /**
-     What the provider said, or what came back instead of the state.
-     */
-    readonly detail: string;
-    /**
-     Which of the two answers this read gave.
-     */
-    readonly kind: 'failed';
-  };
+export type AnsweredRead<T> = {
+  /**
+   Which of the two answers this read gave.
+   */
+  readonly kind: 'answer';
+  /**
+   The state this read read.
+   */
+  readonly value: T;
+};
+
+/**
+ One read of the provider's state that gave no state, with what came back
+ instead of it.
+ */
+export type FailedRead = {
+  /**
+   What the provider said, or what came back instead of the state.
+   */
+  readonly detail: string;
+  /**
+   Which of the two answers this read gave.
+   */
+  readonly kind: 'failed';
+};
+
+/**
+ Which of the two answers one read gave.
+ */
+export type ReadAttempt<T> = AnsweredRead<T> | FailedRead;
 
 /**
  Reads the provider's state once for a wait, telling a read that gave no answer
@@ -209,7 +218,10 @@ export async function readForWait<T>({ read }: {
  failedReadsSentence({ readFailures: ['OVHcloud GET ... answered 500: Internal server error'], subject: "the project's listing" });
  ```
  */
-export function failedReadsSentence({ readFailures, subject }: {
+export function failedReadsSentence({
+  readFailures,
+  subject,
+}: {
   readonly readFailures: readonly string[];
   readonly subject: string;
 },): string {

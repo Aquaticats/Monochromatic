@@ -560,7 +560,11 @@ export async function waitUntilRunning({
      The instance as it stands now, or what the provider said instead.
      */
     // oxlint-disable-next-line no-await-in-loop -- deliberate serial polling of one instance
-    const read = await readForWait({ read: () => getInstance({ instanceId, },), },);
+    const read = await readForWait({
+      read: function readInstance() {
+        return getInstance({ instanceId, },);
+      },
+    },);
     if (read.kind === 'failed') {
       readFailures.push(read.detail,);
       logger.warn(
@@ -648,9 +652,10 @@ export async function waitForSnapshotReady({
    */
   const deadline = Date.now() + timeoutMs;
   /**
-   Status the last answering read gave the image, `''` when no read answered.
+   Statuses the answering reads gave, each kept when it changes, so the bound can
+   name the one the last answering read gave.
    */
-  let lastStatus = '';
+  const seen: string[] = [];
   /**
    Every read that gave no answer, in the words it gave, oldest first.
    */
@@ -660,7 +665,11 @@ export async function waitForSnapshotReady({
      The image as it stands now, or what the provider said instead.
      */
     // oxlint-disable-next-line no-await-in-loop -- deliberate serial polling of one image
-    const read = await readForWait({ read: () => getImage({ imageId, },), },);
+    const read = await readForWait({
+      read: function readImage() {
+        return getImage({ imageId, },);
+      },
+    },);
     if (read.kind === 'failed') {
       readFailures.push(read.detail,);
       logger.warn(
@@ -670,17 +679,23 @@ export async function waitForSnapshotReady({
       await wait(pollIntervalMs,);
       continue;
     }
-    if (read.value.status === USABLE_IMAGE_STATUS) {
+    /**
+     The image as this read found it.
+     */
+    const image = read.value;
+    if (image.status === USABLE_IMAGE_STATUS) {
       return;
     }
-    lastStatus = read.value.status;
+    if (image.status !== seen.at(-1,)) {
+      seen.push(image.status,);
+    }
     // oxlint-disable-next-line no-await-in-loop -- deliberate serial polling of one image
     await wait(pollIntervalMs,);
   }
   logger.warn(
     snapshotTimeoutMessage({
       imageId,
-      lastStatus,
+      lastStatus: seen.at(-1,) ?? '',
       readFailures,
       timeoutMs,
     },),

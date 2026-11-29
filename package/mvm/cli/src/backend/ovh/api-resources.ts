@@ -133,11 +133,19 @@ function describeBody({ value }: {
 function isInstanceBody({ value }: {
   readonly value: unknown;
 },): boolean {
-  if ((typeof value !== 'object') || (value === null) || Array.isArray(value,)) {
+  if (!isObjectBody(value,)) {
     return false;
   }
-  return ('status' in value) && ((typeof value.status) === 'string')
-    && ('ipAddresses' in value) && Array.isArray(value.ipAddresses,);
+  if (!('status' in value)) {
+    return false;
+  }
+  if ((typeof value.status) !== 'string') {
+    return false;
+  }
+  if (!('ipAddresses' in value)) {
+    return false;
+  }
+  return Array.isArray(value.ipAddresses,);
 }
 
 /**
@@ -156,10 +164,41 @@ function isInstanceBody({ value }: {
 function isImageBody({ value }: {
   readonly value: unknown;
 },): boolean {
-  if ((typeof value !== 'object') || (value === null) || Array.isArray(value,)) {
+  if (!isObjectBody(value,)) {
     return false;
   }
-  return ('status' in value) && ((typeof value.status) === 'string');
+  if (!('status' in value)) {
+    return false;
+  }
+  return (typeof value.status) === 'string';
+}
+
+/**
+ Whether a body is an object this backend may read fields from, which a list is
+ not: a list belongs to a read that expects a listing.
+
+ The value arrives positionally rather than in an object because a type predicate
+ cannot name a binding a destructuring pattern introduced, and this one has to
+ narrow what its caller reads.
+ 
+ @param value - decoded body, as the API sent it
+ 
+ @returns whether the body is an object and not a list
+ 
+ @example
+ ```ts
+ isObjectBody({ status: 'ACTIVE' }); // true
+ isObjectBody([]); // false
+ ```
+ */
+function isObjectBody(value: unknown,): value is object {
+  if ((typeof value) !== 'object') {
+    return false;
+  }
+  if (value === null) {
+    return false;
+  }
+  return !Array.isArray(value,);
 }
 
 //endregion Answers
@@ -229,7 +268,7 @@ export async function getInstance({
   /**
    Answer as the API sent it, before it is known to be the instance this backend reads.
    */
-  const read = await ovhRequest<unknown>({
+  const read = await ovhRequest<OvhInstance>({
     method: 'GET',
     path,
   },);
@@ -240,7 +279,7 @@ export async function getInstance({
       path: maskedProjectPath(path,),
     },);
   }
-  return read as OvhInstance;
+  return read;
 }
 
 /**
@@ -396,7 +435,7 @@ export async function getImage({
   /**
    Answer as the API sent it, before it is known to be the image this backend reads.
    */
-  const read = await ovhRequest<unknown>({
+  const read = await ovhRequest<OvhImage>({
     method: 'GET',
     path,
   },);
@@ -407,7 +446,7 @@ export async function getImage({
       path: maskedProjectPath(path,),
     },);
   }
-  return read as OvhImage;
+  return read;
 }
 
 //endregion Flavors and images
