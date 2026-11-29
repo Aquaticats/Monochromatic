@@ -397,7 +397,10 @@ fn a_bookmark_nothing_explains_refuses_no_force_and_one_and_names_the_two_that_p
                     1,
                     "the one bookmark nothing explains is the one refused"
                 );
-                assert_eq!(refused[0].name, format!("{CLONE}#{AN_UNEXPLAINED_BOOKMARK}"));
+                assert_eq!(
+                    refused[0].name,
+                    format!("{CLONE}#{AN_UNEXPLAINED_BOOKMARK}")
+                );
             }
             other => panic!("a bookmark nothing explains refuses as that, not {other:?}"),
         }

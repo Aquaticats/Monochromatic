@@ -85,7 +85,8 @@ pub(super) fn forced_refusal_sentence(stop: &RemovalStop) -> Option<String> {
         } => {
             // The spelling is built from the count the rule reads, so a sentence cannot name a count the code no
             //  longer keeps.
-            let the_passing_flags: String = ["--force"; THE_FORCES_THAT_PASS_WHAT_A_PERSON_PUT_THERE].join(" ");
+            let the_passing_flags: String =
+                ["--force"; THE_FORCES_THAT_PASS_WHAT_A_PERSON_PUT_THERE].join(" ");
             let mut lines: Vec<String> = Vec::with_capacity(refused.len());
             for bookmark in refused {
                 lines.push(format!(
