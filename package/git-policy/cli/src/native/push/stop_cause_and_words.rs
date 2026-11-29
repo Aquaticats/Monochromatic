@@ -18,9 +18,7 @@
 //! // stop-cause-and-words.ts: StopCause, StopReport, StopWindow, stalledReason, PUSH_QUEUED_LINE
 //! ```
 
-use crate::push_deadline_advice::extend_clause;
-use crate::push_deadline_and_patience_settings::PUSH_DEADLINE_VARIABLE;
-use crate::push_minimum_rate::PUSH_MINIMUM_RATE_VARIABLE;
+/// Time spans.
 use std::time::Duration;
 
 /// What a person is told when a push is ended for showing no progress:
@@ -156,17 +154,54 @@ pub(crate) fn traffic_clause(report: &StopReport) -> String {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// report.minimum === 0 || report.carried === 0 ? '' : `set ${PUSH_MINIMUM_RATE_VARIABLE} to a smaller number ...`
+/// report.minimum === 0 || report.carried === 0 ? '' : `set ${minimumRateVariable} to a smaller number ...`
 /// ```
-pub(crate) fn floor_clause(report: &StopReport) -> String {
+pub(crate) fn floor_clause(
+    report: &StopReport,
+    minimum_rate_variable: &str,
+) -> String {
     if report.minimum == 0 || report.carried == 0 {
         return String::new();
     }
     return format!(
-        " Hint: {PUSH_MINIMUM_RATE_VARIABLE} sets the least traffic a connection must carry in one window of {} seconds to count \
+        " Hint: {minimum_rate_variable} sets the least traffic a connection must carry in one window of {} seconds to count \
          as progress, and a smaller number lets a line slower than this one through.",
         report.limit.as_secs()
     );
+}
+
+/// What:
+///  The words a stopped push is told in,
+/// as the program that starts the push states them:
+/// what was run,
+/// the server it named,
+/// how a person allows it longer,
+/// and the names of the two settings a stop may point at.
+/// Why:
+///   The words of a stop are this file's job and the names in them are the program's:
+/// the variable that sets the stall window,
+/// the variable that sets the least traffic a window must carry,
+/// and the advice that changes the window are the program's own,
+/// so the watcher that stops a run reads them from the caller and names no setting itself.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type PushStopWords = { label: string; named?: string; advice: string; stallVariable: string; minimumRateVariable: string };
+/// ```
+pub(crate) struct PushStopWords<'a> {
+    /// What was run,
+    /// as the notice of the wait names it.
+    pub(crate) label: &'a str,
+    /// The server the run named,
+    /// or nothing when its destination said nothing about one.
+    pub(crate) named: Option<&'a str>,
+    /// How a person allows the push longer,
+    /// in the words of the program that runs it.
+    pub(crate) advice: &'a str,
+    /// The name of the variable that sets the stall window.
+    pub(crate) stall_variable: &'a str,
+    /// The name of the variable that sets the least traffic a window must carry.
+    pub(crate) minimum_rate_variable: &'a str,
 }
 
 /// What:
@@ -190,12 +225,12 @@ pub(crate) fn floor_clause(report: &StopReport) -> String {
 /// `${label} held its connection to ${server ? `the server \`${server}\`` : 'the remote'} open ... fixed at ${limit} seconds`
 /// ```
 pub(crate) fn stalled_reason(
-    label: &str,
+    words: &PushStopWords<'_>,
     report: &StopReport,
-    named: Option<&str>,
 ) -> String {
+    let label: &str = words.label;
     // What the line calls the other end: the server the run named, or the remote a destination says nothing about.
-    let other_end: String = match named {
+    let other_end: String = match words.named {
         Some(host) => format!("the server `{host}`"),
         None => String::from("the remote"),
     };
@@ -207,7 +242,7 @@ pub(crate) fn stalled_reason(
             report.limit.as_secs(),
             report.moved,
             report.elapsed.as_secs(),
-            extend_clause()
+            words.advice
         ),
         StopWindow::Connected => format!(
             "monochromatic-git-policy-cli: {label} held its connection to {other_end} open for {} seconds {} and was stopped \
@@ -220,9 +255,9 @@ pub(crate) fn stalled_reason(
             report.carried,
             report.minimum,
             report.elapsed.as_secs(),
-            PUSH_DEADLINE_VARIABLE,
+            words.stall_variable,
             report.limit.as_secs(),
-            floor_clause(report)
+            floor_clause(report, words.minimum_rate_variable)
         ),
     };
 }

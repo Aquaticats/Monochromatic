@@ -303,7 +303,7 @@ fn an_oversized_head_is_still_the_commit_it_names() {
         Path::new(REAL_GIT),
         prefix(repo.as_path()).as_slice(),
         &[],
-        crate::child_watch::WatchTerms::from_environment(),
+        crate::transaction_git::object_reader_terms(),
         4,
     )
     .expect("reader starts");

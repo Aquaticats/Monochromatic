@@ -150,6 +150,54 @@ fn push_git(root: &Path) -> PushGit {
 }
 
 /// What:
+///  The destination the two settings that reach the branch's upstream name,
+///  for a branch whose upstream bears another name.
+/// Why:
+///   The reconcile merges the tip of the branch a rejected push targeted,
+///  and `simple` pushes that branch nowhere while `upstream` pushes to it;
+///  a destination read the old way merged a branch no push had touched.
+#[test]
+fn a_differently_named_upstream_is_no_destination_under_the_default_setting() {
+    let root = fixture("destination-renamed-upstream");
+    git(&root, &["init", "--quiet", "--initial-branch=main"]);
+    git(
+        &root,
+        &["commit", "--quiet", "--allow-empty", "--message=base"],
+    );
+    git(
+        &root,
+        &[
+            "remote",
+            "add",
+            "origin",
+            "https://example.invalid/repo.git",
+        ],
+    );
+    git(&root, &["config", "branch.feature.remote", "origin"]);
+    git(
+        &root,
+        &["config", "branch.feature.merge", "refs/heads/main"],
+    );
+    let context = push_git(&root);
+    assert_eq!(
+        read_destination(&context, "refs/heads/feature").expect("a read of the settings"),
+        None,
+        "`push.default` is unset, so Git uses `simple` and pushes the branch nowhere"
+    );
+    git(&root, &["config", "push.default", "upstream"]);
+    let named = read_destination(&context, "refs/heads/feature").expect("a read of the settings");
+    assert_eq!(
+        named,
+        Some(Destination {
+            remote: String::from("origin"),
+            merge_ref: String::from("refs/heads/main"),
+        }),
+        "`upstream` pushes to the branch it tracks"
+    );
+    remove(&root);
+}
+
+/// What:
 ///  The awaited faces of the destination read answer what the synchronous faces answer,
 /// for each shape of the configuration.
 /// Why:

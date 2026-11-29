@@ -30,13 +30,13 @@ use crate::candidate_object::{
     parse_object_id,
 };
 use crate::child_watch::WatchTerms;
-use crate::child_watch_one_shot_run::reader_subject;
 use crate::test_support::{
     SharedSink,
     executable,
     fixture,
     remove,
 };
+use crate::transaction_git::reader_subject;
 use crate::wait_progress::Cadence;
 use std::path::{
     Path,
@@ -103,6 +103,8 @@ fn a_process_that_never_answers_is_announced_then_stopped_at_the_bound() {
             },
             notices: Box::new(sink.clone()),
             on_a_landing: false,
+            connected_window: crate::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW,
+            window_variable: crate::child_class::CHILD_WAIT_VARIABLE,
         },
     )
     .expect("stand-in starts");

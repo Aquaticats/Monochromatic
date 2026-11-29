@@ -38,12 +38,12 @@ use crate::child_watch::{
 };
 /// The failure type of the auto-push coordination.
 use crate::one_push_attempt_and_its_failure::SingleFlightError;
-/// The patience a wait runs under,
-/// as the progress window or one fixed limit.
-use crate::push_deadline_and_patience_settings::Patience;
 /// The clock a wait is judged by,
 /// and its reading of the signs of work.
 use crate::push_progress::Clock;
+/// The patience a wait runs under,
+/// as the progress window or one fixed limit.
+use crate::push_progress::Patience;
 /// The look that sees a flood,
 /// and the wait that ends a run.
 use crate::push_wait_until_done::{

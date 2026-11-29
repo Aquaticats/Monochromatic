@@ -557,10 +557,19 @@ Read-only commands,
   that push sends the commit below the refused one,
   and the upstream is set by the first push that can name the branch.
   A branch with an upstream is pushed to it,
-   including a branch whose upstream has another name,
-  such as a linked worktree branch created from `origin/main`:
-   Git itself refuses that push under its default `push.default=simple`,
-  so the wrapper names the tracked branch.
+   and a branch whose upstream has another name is not pushed,
+  as Git's own default refuses it:
+   such a branch is usually a linked worktree branch created from `origin/main`,
+  which Git gave `main` as its upstream but which is no branch of `main`.
+   Nothing is pushed,
+  the commit stays where it is,
+   and the note names the branch,
+  the branch it tracks,
+   and the two commands a person can choose between:
+  `git push <remote> HEAD:<tracked>` sends it to the branch it tracks,
+   and `git push <remote> HEAD` sends it to a branch of its own name.
+   A person who wants either for good sets `push.default` to `upstream` or to `current`,
+  and `push.default=upstream` is the setting under which the wrapper does push a branch to a differently named upstream.
   The resident service pushes the branch its record names and never reads `HEAD`.
    It sends the branch only where a plain `git push` of that branch would send it:
    a `remote.<name>.push` refspec is applied to the local refs the way Git applies it
@@ -2832,8 +2841,12 @@ the executable builds the arm and threads it down the removal's own command path
 What it never ends is the caller's session and every ancestor of the command up to the first process:
 a holder there refuses the removal in both arms,
 and with `--force` the word it answers is `caller-protected-holds`.
-`--force` is refused outright when the command's parent is the service manager,
-or when its session was started by it.
+`--force` asks the command's own control-group line which unit it belongs to:
+the last component of that line must end `.service` or `.scope`,
+and the tasks the kernel lists in that unit's control group are the processes the removal never ends there.
+A line whose last component names no unit refuses,
+naming the component it read and the `systemd-run --user --scope` that gives a removal a unit of its own.
+The read and its refusal are built and no command asks them yet.
 Every ending is gated by the evidence the probe rounds recorded,
 so a kind of holder the evidence does not show is identified and named as owed,
 never ended.

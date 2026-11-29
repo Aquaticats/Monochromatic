@@ -24,6 +24,7 @@ use crate::bounded_push::{
 };
 use crate::child_watch::WatchTerms;
 use crate::child_watch_one_shot_run::output_watched;
+use crate::child_watch_step_bounds_and_errors::StepBound;
 use crate::process_tree::TreeMember;
 use crate::push_limit_held_for_an_ordering::{
     LimitHeldForAnOrdering,
@@ -53,6 +54,7 @@ use crate::testing::strace_the_controls_run_under::{
     strace_available_or_acknowledged,
     strace_program,
 };
+use crate::wait_ceilings::OBJECT_STEP_CEILING;
 use std::cell::Cell;
 use std::os::unix::process::CommandExt;
 use std::path::{
@@ -932,8 +934,15 @@ fn watched_step(
         },
         notices: Box::new(std::io::sink()),
         on_a_landing: false,
+        connected_window: crate::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW,
+        window_variable: crate::child_class::CHILD_WAIT_VARIABLE,
     };
-    let ended = output_watched(&mut command, "git update-ref --stdin", terms);
+    let ended = output_watched(
+        &mut command,
+        "git update-ref --stdin",
+        terms,
+        StepBound::EndAt(OBJECT_STEP_CEILING),
+    );
     assert_eq!(
         ended.expect_err("the step is stopped at its bound").kind(),
         std::io::ErrorKind::TimedOut
@@ -1173,8 +1182,15 @@ fn a_watched_stop_gives_a_catchable_signal_first() {
         },
         notices: Box::new(std::io::sink()),
         on_a_landing: false,
+        connected_window: crate::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW,
+        window_variable: crate::child_class::CHILD_WAIT_VARIABLE,
     };
-    let ended = output_watched(&mut command, "a trapping shell", terms);
+    let ended = output_watched(
+        &mut command,
+        "a trapping shell",
+        terms,
+        StepBound::EndAt(OBJECT_STEP_CEILING),
+    );
     assert_eq!(
         ended.expect_err("stopped for being quiet").kind(),
         std::io::ErrorKind::TimedOut

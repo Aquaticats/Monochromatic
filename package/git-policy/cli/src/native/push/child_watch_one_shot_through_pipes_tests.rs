@@ -10,7 +10,9 @@
 use super::*;
 use crate::child_class::ChildClass;
 use crate::child_watch_one_shot_run::output_watched;
+use crate::child_watch_step_bounds_and_errors::StepBound;
 use crate::output_capture::STEP_OUTPUT_LIMIT;
+use crate::wait_ceilings::OBJECT_STEP_CEILING;
 use std::process::{
     Command,
     Output,
@@ -24,7 +26,7 @@ const BEYOND_THE_KEPT_TAIL: usize = STEP_OUTPUT_LIMIT + STEP_OUTPUT_LIMIT / 4;
 /// Terms of the Git-question class:
 /// its window is far longer than any control here runs.
 fn long_window_terms() -> WatchTerms {
-    return WatchTerms::for_class(ChildClass::Object, false);
+    return crate::transaction_git::watch_terms_of(ChildClass::Object, false);
 }
 
 /// A shell command line as a command with no input.
@@ -56,6 +58,7 @@ fn a_step_that_writes_far_more_than_the_kept_tail_returns_every_byte_of_both_str
         &mut shell(line.as_str()),
         "a loud step",
         long_window_terms(),
+        StepBound::EndAt(OBJECT_STEP_CEILING),
     )
     .expect("the step ran to its end");
     assert_eq!(output.status.code(), Some(3));
@@ -90,6 +93,7 @@ fn a_call_from_inside_the_runtime_is_refused_and_starts_no_child() {
             &mut shell(line.as_str()),
             "a step started from inside the runtime",
             long_window_terms(),
+            StepBound::EndAt(OBJECT_STEP_CEILING),
         );
     })
     .expect("the runtime");
@@ -119,14 +123,20 @@ fn a_run_leaves_no_descriptor_open() {
         "a_run_leaves_no_descriptor_open",
         || {
             // The first run builds the runtime and its reactor, whose own descriptors stay for the life of the process.
-            output_watched(&mut shell("exit 0"), "the warm-up", long_window_terms())
-                .expect("the warm-up ran");
+            output_watched(
+                &mut shell("exit 0"),
+                "the warm-up",
+                long_window_terms(),
+                StepBound::EndAt(OBJECT_STEP_CEILING),
+            )
+            .expect("the warm-up ran");
             let before: usize = open_descriptors();
             for _ in 0..3 {
                 output_watched(
                     &mut shell("printf out; printf err >&2"),
                     "a run to its end",
                     long_window_terms(),
+                    StepBound::EndAt(OBJECT_STEP_CEILING),
                 )
                 .expect("the run");
             }
@@ -139,9 +149,16 @@ fn a_run_leaves_no_descriptor_open() {
                 },
                 notices: Box::new(sink),
                 on_a_landing: false,
+                connected_window: crate::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW,
+                window_variable: crate::child_class::CHILD_WAIT_VARIABLE,
             };
-            output_watched(&mut shell("sleep 30"), "a run ended at its window", terms)
-                .expect_err("a silent step is ended");
+            output_watched(
+                &mut shell("sleep 30"),
+                "a run ended at its window",
+                terms,
+                StepBound::EndAt(OBJECT_STEP_CEILING),
+            )
+            .expect_err("a silent step is ended");
             assert_eq!(open_descriptors(), before);
         },
     );

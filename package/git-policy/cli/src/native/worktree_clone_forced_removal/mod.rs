@@ -70,9 +70,10 @@
 //!   the walk from the command to the first process,
 //!   the two checks each step makes,
 //!   and the protected set it proves.
-//! - `started_by_the_service_manager.rs`:
-//!   the refusal of a `--force` command the service manager started,
-//!   and the plain words it prints.
+//! - `the_requesters_unit.rs`:
+//!   the unit a removal's own control-group line names,
+//!   the tasks the kernel lists in that unit's control group,
+//!   and the refusal a line that names no unit answers.
 //! - `holder_scan_file.rs`:
 //!   how root's finding reaches the account's wrapper:
 //!   the second root-owned file beside the receipt,
@@ -164,8 +165,7 @@
 //!   which the records record makes the record of
 //!   who a forced removal ended.
 //! - `the_refusal_sentences.rs`:
-//!   the sentences a forced removal prints,
-//!   other than the service-manager one.
+//!   the sentences a forced removal prints.
 //! - `the_holders_a_force_ends.rs`:
 //!   the arm this build answers a two-force removal with:
 //!   the kind this build names each holder by,
@@ -194,8 +194,9 @@ pub mod caller_property;
 /// The walk to the first process and the protected set.
 pub mod caller_chain_walk;
 
-/// The refusal of a command the service manager started.
-pub mod started_by_the_service_manager;
+/// The unit a removal's own control-group line names,
+/// and its tasks.
+pub mod the_requesters_unit;
 
 /// How root's finding reaches the wrapper.
 pub mod holder_scan_file;
@@ -460,20 +461,6 @@ pub use removal_progress_file::{
     ProgressFile,
     ProgressRefusal,
 };
-/// The refusal of a command the service manager started.
-pub use started_by_the_service_manager::{
-    MANAGER_COMMAND,
-    ManagerKind,
-    ManagerPlace,
-    ManagerReads,
-    ManagerRefusal,
-    THE_FIRST_PROCESS,
-    command_word,
-    manager_of,
-    started_by_the_service_manager,
-    the_refusal_text,
-    unified_cgroup_path,
-};
 /// The walk that finds a mount namespace no task holds.
 pub use taskless_namespace_walk::{
     TasklessNamespace,
@@ -564,6 +551,24 @@ pub use the_refusal_sentences::{
     a_locked_holder,
     caller_holds_in_its_working_directory,
     the_callers_namespace_holds,
+    the_refusal_text,
+};
+/// The unit a removal's own control-group line names,
+/// its tasks,
+/// and the refusal of a line that names one.
+pub use the_requesters_unit::{
+    CONTROL_GROUP_ROOT,
+    NoUnitNamesThisCommand,
+    OWN_CONTROL_GROUP_LINE,
+    THE_LINE_LIMIT,
+    THE_TASKS_FILE,
+    THE_TASKS_LIMIT,
+    THE_UNIT_ENDINGS,
+    TheRequestersUnit,
+    TheUnitOfTheLine,
+    read_the_requesters_unit,
+    the_tasks_the_kernel_lists,
+    the_unit_the_line_names,
 };
 /// The act's first stage.
 pub use the_structural_stage::make_the_way_ready;

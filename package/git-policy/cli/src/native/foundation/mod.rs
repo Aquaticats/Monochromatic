@@ -34,12 +34,13 @@
 //! - `a_panic_that_ends_one_item.rs`:
 //!   one item's work awaited with a panic in it kept as that item's answer,
 //!   so one item's failure ends that item and not the task that ran the wave.
+//! - `call_catching_panics.rs`:
+//!   a call turned into a value when it panics,
+//!   for the places that guard a function and its state,
+//!   and the count of calls whose panic their caller reports itself.
 //! - `blocking_job.rs`:
 //!   a blocking call on tokio's blocking pool,
 //!   with "no thread to start" as an error value instead of a panic.
-//! - `call_catching_panics.rs`:
-//!   a call turned into a value when it panics,
-//!   for the places that guard a function and its state.
 //! - `call_catching_panics_awaiting.rs`:
 //!   a future awaited with the panic of any one of its polls as an error value,
 //!   for the places that guard work that awaits.

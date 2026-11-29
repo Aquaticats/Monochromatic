@@ -33,14 +33,14 @@
 //! const [outcome, ceilingStop] = await waitUntilItEndsTheStopOrTheCeiling(owned, stop, ceiling, 'a Git step of a commit');
 //! ```
 
-/// The grace a stopped child gets before a task of the runtime collects it.
-use crate::bounded_push::STOP_GRACE;
 /// The stop of a push,
 /// which a stop of the service asks for.
 use crate::bounded_push::stop_push;
 /// The child,
 /// held here until it is reaped.
 use crate::child_awaited_through_a_pidfd::OwnedChild;
+/// The grace a stopped child gets before a task of the runtime collects it.
+use crate::child_watch_clock_marks_and_stopping::STOP_GRACE;
 /// The end of a child as the wrapper's exit reads it.
 use crate::forwarding::{
     ChildOutcome,

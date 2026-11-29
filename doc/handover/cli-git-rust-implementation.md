@@ -3221,7 +3221,11 @@ Beside them:
   `~/temp/agent/briefs-for-gate-reads-written-2026-11-29/`;
   review:
   `~/temp/agent/gate-review-of-the-route-with-the-fewest-minutes-section-2026-11-29/keep/review.md`),
-  which is what the route's four questions wait for.
+  which is what the route's four questions waited for.
+  It returned,
+  a round revised the part,
+  the revision merged as `9a5ef68dbb`,
+  and a second gate read of the revised part is what they wait for now (noted 2026-11-29T07:09:09-05:00).
 - The release chain `release-chain-cargo-shadow-alpha-23-then-mpm-shadow-alpha-26-2026-11-29.service`,
   dispatched at 05:51:39 after both crates' suites passed on `main`
   (`1070 tests run: 1070 passed, 26 skipped` and `1115 tests run: 1115 passed, 6 skipped`);
@@ -3424,6 +3428,92 @@ by 2026-11-29T06:57:31-05:00:
   6719 (`pi-plugin/openai-fast`'s two unit cases and three lint errors),
   6720 (the test runner starts 32 files under a 5-CPU quota),
   6721 (the ledger).
+
+By 2026-11-29T07:01:04-05:00:
+
+- `cargo-shadow` `0.1.5-alpha.23`'s read returned one High that is new in that release,
+  four Medium and four Low,
+  each built on fixtures and none run on the real build folder.
+  The High:
+  a relative fragment of a path with an escaped space is taken as a lead,
+  so a tree nothing identifies goes at the shorter bar on a name no build listed.
+  The cleanup service stays stopped and disabled.
+  Its fix round started at 06:58:25:
+  `cargo-shadow-alpha-23-read-a-fragment-of-a-path-is-no-lead-a-pin-is-read-where-rustup-reads-it-and-an-unlistable-folder-keeps-its-tree`.
+  The dry run on the real build folder still ran,
+  with 210 `would remove tree` lines naming 23.9 GiB,
+  neither of the two named trees among them and no line with the High's signature.
+- The cleanup proposal's third gate read says not ready
+  (four High,
+  thirteen Medium,
+  eleven Low;
+  the structure,
+  the citations and the arithmetic hold),
+  and a third revision round started at 07:00:11:
+  `cargo-shadow-cleanup-proposal-revised-against-its-third-gate-read-the-first-screen-the-terms-and-which-answers-bind-which`.
+  By that read,
+  the question on the tree rule must be answered before the cleanup service is switched on.
+- The round on issue 6717 merged with its report read whole:
+  a destroy leaves nothing of the machine under the account's store,
+  on every backend.
+  The eight folders that stood in the real store still stand,
+  and `mvm <backend> leftovers` names them.
+- A gate read of the hosted-runner proposal started,
+  now that the advisory job's two installs are merged.
+- The rented machines at 06:59:21:
+  four,
+  one for each guest round still running,
+  and none of the any-region round's yet.
+
+By 2026-11-29T07:09:09-05:00:
+
+- A round printed a credential.
+  This repository's `.git/config` holds its LFS address with a user name and a token in it,
+  and `git-lfs` writes a second key whose own name is that address.
+  The round that revised the `GH009` proposal ran `git config --list --name-only`,
+  so the token went into its transcript on this disk and to the model provider that served it.
+  The round said so in its report.
+  Done since:
+  the rules every brief carries forbid listing Git's configuration (`c759106cca`),
+  and both gate-read briefs written after it carry the same sentence.
+  The diff of that round was searched for an address that holds a credential before its merge and held none.
+  Done since (noted 2026-11-29T07:22:47-05:00):
+  the token is out of `.git/config`,
+  in a credential helper this repository's own settings name,
+  and it is rotated,
+  with each step proved
+  (`doc/troubleshooting/lfs-credential-in-url.md`,
+  "What ran on this machine on 2026-11-29").
+  The sentence that stood here said only the owner could rotate;
+  that was false:
+  the endpoint is this repository's own package,
+  `package/config/lfs-r2-worker`.
+  Owed:
+  the round that builds the owner's "Per machine (Recommended)" answer and the per-clone command.
+  No rented machine,
+  no address and no token is written in any record.
+- The forced act's third round merged as `9e8f585dc7`,
+  its report read whole:
+  the requester is read from its own control-group line with the tasks of its unit.
+  Two things it leaves open,
+  in the design's own round 3 paragraph:
+  no command asks the read yet,
+  and the ancestor walk still stands beside the unit's tasks,
+  for which the design names no round.
+  Rounds 4 and 7 started at 07:06:51,
+  each told of the other and that they meet in `holder_preflight.rs`:
+  `zfs-forced-act-round-4-another-accounts-task-and-a-system-units-task-are-ended` and
+  `zfs-forced-act-round-7-the-removal-detaches-itself-before-it-ends-its-own-session`.
+  Each must say what a command reaches after it that it did not reach before.
+- The `GH009` proposal's revision merged as `ea372227ed`.
+  All seventeen findings held,
+  its ranking changed to keep trying first,
+  and its four questions stand in `doc/handover/questions-for-the-owner.md`.
+  A second gate read runs.
+- The revision of "The route with the fewest minutes" merged as `9a5ef68dbb`,
+  with its figures recomputed for the owner's two answers of the morning.
+  Its four questions stand in the questions file in place of the two old entries.
+  A second gate read runs.
 
 Not started yet,
 each with its reason:

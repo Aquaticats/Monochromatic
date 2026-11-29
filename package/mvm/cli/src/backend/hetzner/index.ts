@@ -17,12 +17,15 @@ import {
   hetznerShell,
 } from './exec.ts';
 import {
-  hetznerClone,
-  hetznerCreate,
   hetznerDestroy,
   hetznerDestroyAll,
   hetznerList,
+} from './destroy-and-list.ts';
+import {
+  hetznerClone,
+  hetznerCreate,
 } from './lifecycle.ts';
+import { hetznerLeftovers, } from './leftover-folders.ts';
 import { hetznerSizes, } from './sizes.ts';
 import { hetznerUpdate, } from './update.ts';
 
@@ -41,6 +44,7 @@ export const hetznerBackend: Backend = {
   destroy: hetznerDestroy,
   destroyAll: hetznerDestroyAll,
   exec: hetznerExec,
+  leftovers: hetznerLeftovers,
   list: hetznerList,
   pullFile: hetznerPull,
   pushFile: hetznerPush,
