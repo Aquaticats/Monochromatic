@@ -558,7 +558,8 @@ fn the_pin_names_the_process_and_not_its_number() {
 ///  so the namespace's own procfs has to stand at that path before the first read.
 ///  The gate's container lets a user namespace mount this view and no full one:
 ///  podman overmounts parts of the container's `/proc`
-///  (`/proc/sys` among them, read-only),
+///  (`/proc/sys` among them,
+///  read-only),
 ///  so the kernel's visibility check refuses a full procfs mount there
 ///  (`proc(5)`,
 ///  "Mount restrictions",
@@ -599,27 +600,39 @@ fn mount_the_proc_of_this_pid_namespace() {
 #[derive(Default)]
 #[repr(C)]
 struct CloneArguments {
-    /// The `CLONE_*` bits, none of which this control asks for.
+    /// The `CLONE_*` bits,
+    /// none of which this control asks for.
     flags: u64,
-    /// Where the kernel writes the new task's descriptor, which this control does not ask for.
+    /// Where the kernel writes the new task's descriptor,
+    /// which this control does not ask for.
     pidfd: u64,
-    /// Where to write the new task's own thread number, which this control does not ask for.
+    /// Where to write the new task's own thread number,
+    /// which this control does not ask for.
     child_tid: u64,
-    /// Where to write the new task's number in the parent, which this control does not ask for.
+    /// Where to write the new task's number in the parent,
+    /// which this control does not ask for.
     parent_tid: u64,
-    /// The signal the new task's end sends the parent, which is `SIGCHLD` for a child to be waited for.
+    /// The signal the new task's end sends the parent,
+    /// which is `SIGCHLD` for a child to be waited for.
     exit_signal: u64,
-    /// The top of the new task's stack, which is zero because this task shares no memory with its parent.
+    /// The top of the new task's stack,
+    /// which is zero because this task shares no memory with its parent.
     stack: u64,
-    /// How big that stack is, which is zero for the same reason.
+    /// How big that stack is,
+    /// which is zero for the same reason.
     stack_size: u64,
-    /// The new task's thread-local storage, which this control sets nothing for.
+    /// The new task's thread-local storage,
+    /// which this control sets nothing for.
     tls: u64,
-    /// Where the numbers asked for are written, one per namespace level from the innermost out.
+    /// Where the numbers asked for are written,
+    /// one per namespace level from the innermost out.
     set_tid: u64,
-    /// How many numbers that place holds, which is one: this PID namespace's own level.
+    /// How many numbers that place holds,
+    /// which is one:
+    /// this PID namespace's own level.
     set_tid_size: u64,
-    /// The control group the new task joins, which this control names none of.
+    /// The control group the new task joins,
+    /// which this control names none of.
     cgroup: u64,
 }
 
@@ -631,7 +644,8 @@ struct CloneArguments {
 ///  so the task is ended and waited for here,
 ///  and it leads a group of its own that the thread's fixtures end however the test ends.
 struct ATaskOfANumber {
-    /// The number this task holds in this PID namespace, which is also the number of the group it leads.
+    /// The number this task holds in this PID namespace,
+    /// which is also the number of the group it leads.
     number: i32,
 }
 
@@ -728,7 +742,8 @@ impl ATaskOfANumber {
     }
 
     /// What:
-    ///  Whether the task has ended, which reaps it when it has.
+    ///  Whether the task has ended,
+    ///  which reaps it when it has.
     /// Why:
     ///  A task that took a number and is still there is what the pin's signal must not reach,
     ///  so the control asks the kernel rather than trusting the count it did.
@@ -745,7 +760,8 @@ impl ATaskOfANumber {
     ///  End the task and reap it.
     /// Why:
     ///  The control ends what it started on every path,
-    ///  and a task whose end was already reaped answers that it has no child left, which is not a failure here.
+    ///  and a task whose end was already reaped answers that it has no child left,
+    ///  which is not a failure here.
     fn end(self) {
         // SAFETY: `kill` names the task this control started and touches no memory of ours.
         unsafe {
@@ -760,7 +776,9 @@ impl ATaskOfANumber {
 }
 
 /// What:
-///  Wait, bounded, until the task of `number` leads the group of that number.
+///  Wait,
+///  bounded,
+///  until the task of `number` leads the group of that number.
 /// Why:
 ///  The task makes itself a group leader between its own start and its `exec`,
 ///  and the thread's fixtures end a group only by a number they were given after proving it holds a member,
