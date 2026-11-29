@@ -24,8 +24,8 @@
 //!  so the process that ends them must be in neither:
 //!  `setsid(2)` makes the caller the leader of a new session and of a new process group,
 //!  its session and group numbers both its own process number,
-//!  and "the calling process will be the only process in the new process group and in the new
-//!  session".
+//!  and "The calling process will be the only process in the new process group and in the new
+//!  session."
 //!  The same page refuses the call from a process group leader ("EPERM ... Thus,
 //!  in particular,
 //!  setsid() fails if the calling process is already a process group leader")
