@@ -41,6 +41,10 @@ use std::path::{
     PathBuf,
 };
 use std::process::Command;
+use std::time::{
+    Duration,
+    Instant,
+};
 
 /// The date both runs give their commits.
 const PINNED_DATE: &str = "2026-02-03T04:05:06+0000";
@@ -130,25 +134,28 @@ fn pinned(command: &mut Command) {
 
 /// A byte copy of `repo` beside it,
 /// so both copies hold the same objects and the same configuration,
-/// stopped with a failure that names the copy when it takes longer than `NATIVE_GIT_BOUND_SECONDS`.
+/// made by the one copy every fixture repository takes,
+/// and failing with a message that names the copy when it takes longer than `NATIVE_GIT_BOUND_SECONDS`.
+///  The copy has no child process to end, so the bound is measured around it rather than put in front of it:
+/// a copy that is merely slow fails here,
+/// and one that is stuck is the run's own bound's to end.
 pub(super) fn copy_beside(
     fixture: &Fixture,
     repo: &Path,
     name: &str,
 ) -> PathBuf {
     let copy: PathBuf = fixture.root.join(name);
-    let status = Command::new("/usr/bin/timeout")
-        .arg("--signal=KILL")
-        .arg(NATIVE_GIT_BOUND_SECONDS)
-        .arg("cp")
-        .arg("--archive")
-        .arg(repo)
-        .arg(&copy)
-        .status()
-        .expect("cp starts");
+    let started: Instant = Instant::now();
+    super::fixture_repository_copy::copy_a_fixture_repository(repo, copy.as_path(), None);
+    let taken: Duration = started.elapsed();
+    let bound: Duration = Duration::from_secs(
+        NATIVE_GIT_BOUND_SECONDS
+            .parse()
+            .expect("the bound names whole seconds"),
+    );
     assert!(
-        status.success(),
-        "copying {} to {} for a control failed: it was ended at its {NATIVE_GIT_BOUND_SECONDS} s bound or cp refused ({status:?})",
+        taken < bound,
+        "copying {} to {} for a control took {taken:?}, past the {NATIVE_GIT_BOUND_SECONDS} s bound",
         repo.display(),
         copy.display()
     );
