@@ -3364,9 +3364,10 @@ Fourteen controls hold it:
 twelve in `the_requesters_unit_tests.rs`,
 whose texts are this machine's own lines,
 and two in `the_refusal_sentences_tests.rs`.
-Seven reds were taken,
-each by planting one guarded line out:
-the ending check (three controls fail),
+Six plantings were made,
+each taking one guarded line out,
+and ten controls failed across them:
+the ending check (three controls),
 the empty-component skip (one),
 the pick of the unified line (three),
 the number parse (one),
