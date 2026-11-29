@@ -139,7 +139,7 @@ fn the_pnpm_removal(
 /// Why:
 /// The `bin` CLI resolves its argument with `exec.LookPath` and then requires the answer to be the path its own
 /// configuration holds (`getBinPath`,
-/// `cmd/root.go:128-156` of `v0.30.0`).
+/// `cmd/root.go:134-157` of `v0.30.0`).
 /// The child's `PATH` starts with the exposure folder,
 /// where an installed program is still linked while the retirement runs,
 /// so a bare name resolves to that link and `bin remove` refuses it with

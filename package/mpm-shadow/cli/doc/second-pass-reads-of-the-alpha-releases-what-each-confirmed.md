@@ -2501,7 +2501,7 @@ and `list --global` names what the machine-wide plan still declares.
 ### M1: `bin remove` resolved its name through the exposure folder
 
 `bin`'s own source says how:
-`getBinPath` (`cmd/root.go:128-156` of `marcosnils/bin` `v0.30.0`,
+`getBinPath` (`cmd/root.go:134-157` of `marcosnils/bin` `v0.30.0`,
 the version `toolchain.lock.json` pins) calls `exec.LookPath(name)`,
 then requires the answer to be the path its configuration holds
 (`os.ExpandEnv(bin.Path) == f`),
