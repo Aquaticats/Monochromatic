@@ -15,8 +15,11 @@
 //! ```ts
 //! // the-removal.ts
 //! export type Retirement = { removed: string[]; left: string[]; forgotten: string[]; failed: [string, string][] };
-//! export function retireWith(ctx: Context, dryRun: boolean, failedIds: string[]): Retirement;
+//! export function retireWith(ctx: Context, dryRun: boolean, failedIds: string[], extraLocks: string[]): Retirement;
 //! ```
+
+/// Imports the directory type a named `--lock` file is held in.
+use std::path::PathBuf;
 
 /// Imports `RunRequest` from `super::super::runner`.
 use super::super::runner::RunRequest;
@@ -137,19 +140,20 @@ fn the_removal_requests(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function retireWith(ctx: Context, dryRun: boolean, failedIds: string[]): Retirement
+/// export function retireWith(ctx: Context, dryRun: boolean, failedIds: string[], extraLocks: string[]): Retirement  // throws
 /// ```
 pub fn retire_with(
     ctx: &Context,
     dry_run: bool,
     failed_ids: &[String],
+    extra_locks: &[PathBuf],
 ) -> Result<Retirement, ToolchainError> {
     let file = record_file(ctx);
     let (record, unreadable): (Record, Option<String>) = read_record(&file);
     if let Some(warning) = unreadable {
         return Err(ToolchainError::failure(warning));
     }
-    let plan = plan_the_retirement(ctx, &record, failed_ids);
+    let plan = plan_the_retirement(ctx, &record, failed_ids, extra_locks)?;
     let mut outcome: Retirement = Retirement {
         left: plan.left,
         forgotten: plan.forgotten,

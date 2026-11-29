@@ -101,7 +101,7 @@ fn prune_command(verb: &Verb) -> Command {
                 .conflicts_with("toolchain")
                 .help(
                     "Instead, remove what this tool installed for a row through pnpm, uv, rustup or the bin CLI \
-                     when no row of the lock asks for it any more, and name the programs a manager placed that no \
+                     when no known lock names it any more, and name the programs a manager placed that no \
                      record of this tool names",
                 ),
         )
@@ -121,8 +121,10 @@ fn prune_command(verb: &Verb) -> Command {
             Arg::new("lock")
                 .long("lock")
                 .action(ArgAction::Append)
-                .requires("toolchain")
-                .help("With --toolchain: another toolchain.lock.json whose versions must be kept (repeatable), for example a clone git does not list"),
+                .help(
+                    "With --toolchain or --managers: another toolchain.lock.json whose versions and manager \
+                     installs must be kept (repeatable), for example a clone git does not list",
+                ),
         );
 }
 
