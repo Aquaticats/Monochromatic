@@ -136,7 +136,7 @@ pub struct ReaderView<'a> {
 /// ```ts
 /// /^\d+$/.test(text)
 /// ```
-fn is_pid_scope(text: &str) -> bool {
+pub(crate) fn is_pid_scope(text: &str) -> bool {
     return !text.is_empty() && text.as_bytes().iter().all(u8::is_ascii_digit);
 }
 

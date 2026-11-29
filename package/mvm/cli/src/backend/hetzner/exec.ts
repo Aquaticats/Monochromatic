@@ -11,6 +11,7 @@
 
 import { ephemeralRun, } from '../ephemeral-run.ts';
 import type { ExecResult, } from '../../exec.ts';
+import type { RunOutcome, } from '../types.ts';
 import { getMvmServerByName, } from './api-resources.ts';
 import { validateHetznerName, } from './config.ts';
 import {
@@ -204,7 +205,7 @@ export function hetznerRun(
     readonly memoryGiB?: number;
     readonly vcpus?: number;
   },
-): Promise<ExecResult> {
+): Promise<RunOutcome> {
   return ephemeralRun({
     command,
     ...(from !== undefined ? { from, } : {}),

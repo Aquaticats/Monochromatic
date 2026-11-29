@@ -121,10 +121,14 @@ Each rule is the project's own requirement.
   `--pids-limit`)
   or a throwaway VM (`mvm`),
   whose bus is not this machine's.
-  A private `dbus-daemon` on a socket in the run folder,
+  A private `dbus-daemon` on a socket under the run's `$TMPDIR`,
   with `DBUS_SESSION_BUS_ADDRESS` pointed at it,
   is fine;
   it never joins this machine's bus.
+  A socket under `$TMPDIR` fits a socket path;
+  the run folder itself does not
+  (`package/pi-shared/subagent-driver/README.md`,
+  "Why a run is handed a short path to its temporary folder").
   On 2026-11-11 a probe's nested `systemd --user` took the name `org.freedesktop.systemd1` on the session bus
   for almost three hours,
   and every `systemctl --user` and `systemd-run --user` call in that time went to it.

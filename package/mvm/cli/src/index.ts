@@ -63,11 +63,55 @@ export { createWithFallback, } from './backend/hetzner/lifecycle.ts';
  @internal
  */
 export {
-  describeServerType,
-  orderServerTypes,
+  cheapestType,
+  chooseServerTypeName,
   resolveCheapestServerType,
   resolveServerType,
 } from './backend/hetzner/server-types.ts';
+/**
+ The Hetzner server-type rules a size request is judged by, exposed for
+ built-artifact verification.
+
+ @internal
+ */
+export {
+  refusalFor,
+  typesThatFit,
+} from './backend/hetzner/server-type-fit.ts';
+/**
+ The Hetzner hourly price read, exposed for built-artifact verification.
+
+ @internal
+ */
+export {
+  hourlyPriceOfType,
+  NOT_OFFERED,
+  priceCurrency,
+} from './backend/hetzner/server-type-price.ts';
+/**
+ The words a Hetzner server type is described in, exposed for built-artifact
+ verification.
+
+ @internal
+ */
+export {
+  describeServerType,
+  describeTypeHour,
+  orderServerTypes,
+} from './backend/hetzner/server-type-words.ts';
+/**
+ The Hetzner size listing, exposed for built-artifact verification.
+
+ @internal
+ */
+export { hetznerSizes, } from './backend/hetzner/sizes.ts';
+/**
+ The account's pricing header, exposed for built-artifact verification.
+
+ @internal
+ */
+export { getPricing, } from './backend/hetzner/api-resources.ts';
+export type { HetznerPricing, } from './backend/hetzner/types.ts';
 /**
  Hetzner SSH and scp argument builders, exposed for built-artifact verification.
 
@@ -161,26 +205,64 @@ export {
  @internal
  */
 export {
-  describeFlavor,
-  describeSize,
-  describeTwinClause,
-  flexibleTwinName,
   flavorsThatFit,
   flexTwinOf,
   hourlyPriceFor,
-  isFlexFlavor,
   largestFlavor,
-  NO_FLAVOR,
+  nearestSizes,
   NoFlavorInStockError,
   orderFlavors,
   resolveFlavor,
   resolveFlavorsThatFit,
   selectFlavor,
   sizeTaken,
-  type FlexTwin,
   type PriceChoice,
   type TakenSize,
 } from './backend/ovh/flavors.ts';
+/**
+ The words an OVHcloud size is described in, exposed for built-artifact
+ verification.
+
+ @internal
+ */
+export {
+  describeFlavor,
+  describeHourlyPrice,
+  describeMachine,
+  describeMachineHolding,
+  describeSize,
+  describeTwinClause,
+  flexibleTwinName,
+  NO_FLAVOR,
+} from './backend/ovh/size-words.ts';
+export type { FlexTwin, } from './backend/ovh/flavors.ts';
+/**
+ The shape every size listing shares, exposed for built-artifact verification.
+
+ @internal
+ */
+export {
+  LISTED_SIZES,
+  NOT_TAKEN_MARK,
+  TAKEN_MARK,
+} from './backend/sizes-listing.ts';
+/**
+ The local guest's allocation, exposed for built-artifact verification.
+
+ @internal
+ */
+export {
+  describeGuestAllocation,
+  guestAllocation,
+  guestOfImage,
+  type GuestAllocation,
+} from './guest-allocation.ts';
+/**
+ The local backend's size listing, exposed for built-artifact verification.
+
+ @internal
+ */
+export { sizes, } from './sizes.ts';
 /**
  The families mvm may pick a machine size from, exposed for built-artifact
  verification.
@@ -235,7 +317,22 @@ export {
   ovhDestroy,
   ovhDestroyAll,
   ovhList,
+  ovhSizes,
 } from './backend/ovh/lifecycle.ts';
+/**
+ The plan a create on OVHcloud reads before it makes anything, exposed for
+ built-artifact verification.
+
+ @internal
+ */
+export {
+  describeCandidate,
+  describePlannedMachine,
+  planOvhCreate,
+  type CreateKind,
+  type OvhCreateCandidate,
+  type OvhCreatePlan,
+} from './backend/ovh/create-plan.ts';
 /**
  OVHcloud exec and file transfer, exposed for built-artifact verification.
 
@@ -312,6 +409,10 @@ export type {
   Backend,
   BackendKind,
   BackendMeta,
+  CreatedMachine,
+  RunOutcome,
+  SizesAnswer,
+  SizesRequest,
 } from './backend/types.ts';
 export * from './clone.ts';
 /**

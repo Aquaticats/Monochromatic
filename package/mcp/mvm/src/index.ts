@@ -24,6 +24,7 @@ import {
   pullTool,
   pushTool,
 } from './tools-transfer.ts';
+import { sizesTool, } from './tools-sizes.ts';
 
 
 
@@ -55,6 +56,7 @@ const server = createMcpServer({
     updateTool,
     pushTool,
     pullTool,
+    sizesTool,
   ],
 },);
 

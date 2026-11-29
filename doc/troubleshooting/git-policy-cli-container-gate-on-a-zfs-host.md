@@ -4259,3 +4259,26 @@ Between the release commit and `3860e76bff` nothing under `package/git-policy/cl
 
 While it ran,
 seventeen Pi rounds and the daily toolchain update's first run were live on the machine.
+
+### The gates on `c5e631b502` and `1a2583c6d1`, read 2026-11-28T21:46:55-05:00
+
+Two whole gates on `main` on the evening of 2026-11-28.
+
+The first started at 20:42:52 on `c5e631b502` and ended with
+`Summary [1005.588s] 12858 tests run: 12852 passed (7 slow), 6 failed, 52 skipped`
+and `gate-exit-status=1`.
+The failures were five controls of `invocation::entry::slot_refusal_spellings`
+and `worktree_copying::worktree_removal_said_before_it_runs::tests::each_arm_says_what_it_promises`,
+which are issue 6697:
+controls that still asked for the answer `main` gave before an unforced removal of an unmounted clone began to refuse.
+No other test failed.
+
+The second started at 21:23:16 on `1a2583c6d1`,
+which holds the fix for issue 6697 (`b07ba78d49`),
+and ended with
+`Summary [ 988.202s] 12858 tests run: 12858 passed (5 slow), 52 skipped`
+and `gate-exit-status=0`.
+It is the last whole pass at this writing.
+No gate container was left after either.
+It does not cover the merge for issue 6699 (`0f31ac0d9f`),
+which landed after it started.
