@@ -247,7 +247,9 @@ async function run(chosen: GuestDriverOptions,): Promise<void> {
     `if grep --quiet '^SKIPPED' /root/slot-state-arm.log; then echo 'the slot-state arm returned without running'; exit 1; fi`,
     ...EXPECTED_MARKERS
       .map(function markerLine(marker: string,): string {
-        return `grep --quiet --fixed-strings ${shellQuote(marker,)} /root/slot-state-arm.log`;
+        // A check that only ends ends with the guest's exit and nothing else, which leaves the next round reading the log
+        // to learn which line the arm stopped printing; the name is said here instead.
+        return `if ! grep --quiet --fixed-strings ${shellQuote(marker,)} /root/slot-state-arm.log; then echo 'the slot-state arm printed no line holding:' ${shellQuote(marker,)}; exit 1; fi`;
       },),
     'cp /root/slot-state-arm.log /mnt/shared/slot-state-arm.log',
   ]
