@@ -31,7 +31,8 @@
 //!  (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
 //!  "The removal detaches itself before it ends its own session"),
 //!  the plan that child rereads is written by the order's entry
-//!  (`removal_entry.rs`, `enter_the_removal_with_force`),
+//!  (`removal_entry.rs`,
+//!  `enter_the_removal_with_force`),
 //!  and the child's own pieces are built and held by
 //!  `worktree_clone_forced_removal::the_detached_child`.
 //!  So the call belongs between the entry's return and the first act the order makes,

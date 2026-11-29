@@ -3550,6 +3550,11 @@ detached child makes,
 and stays `ProtectedHolds` for the read a command makes.
 Every other refusal of that list still refuses in both reads,
 which is what `detaching_passes_no_other_refusal` holds.
+The child's own file, the set the request records and the line it says its session through sit in
+three files,
+because one file that held all of it passed the linter's code-line limit,
+and the line's file and the child's use each other in one direction only,
+which the folder's file-order rule holds.
 Thirteen controls hold the child,
 the six reds show which line each one rests on,
 and every control owns its child through the number its own `fork` answered,
@@ -3601,6 +3606,8 @@ and the place the fork belongs, named in the command path's own doc.
 Touches of this round as built:
 `src/native/worktree_clone_forced_removal/the_detached_child.rs`,
 `the_detached_child_tests.rs`,
+`the_recorded_set_a_forced_act_may_end.rs`,
+`the_line_the_child_says_its_session_in.rs`,
 `mod.rs`,
 `caller_property.rs`,
 `removal_progress_file.rs`,

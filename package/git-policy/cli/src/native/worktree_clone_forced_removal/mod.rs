@@ -171,6 +171,17 @@
 //!   the kind this build names each holder by,
 //!   the table's answer for that kind,
 //!   and the sentence this build answers while it makes no ending.
+//! - `the_recorded_set_a_forced_act_may_end.rs`:
+//!   what the request records of the processes its child may end:
+//!   one process by number and start time,
+//!   the session and its leader,
+//!   every ancestor,
+//!   and the refusals a record that cannot be proved answers.
+//! - `the_line_the_child_says_its_session_in.rs`:
+//!   the one line the detached child writes to the parent that forked it:
+//!   the session and the group it leads and the directory it changed to,
+//!   or the call that stopped it,
+//!   with the bound the parent reads it under and the handle the parent keeps.
 //! - `the_detached_child.rs`:
 //!   the child that takes the act out of the session of the command that asked:
 //!   the session it starts,
@@ -289,6 +300,29 @@ pub mod the_refusal_sentences;
 
 /// The holders a two-force removal reaches this folder by.
 pub mod the_holders_a_force_ends;
+
+/// What a forced removal's request records of the processes its child may end.
+/// Why:
+///  The set travels with the request and the child the act runs in names it,
+///  and no release call reaches either yet,
+///  so the excuse names the same round as the child's own.
+#[allow(
+    dead_code,
+    reason = "the removal's order writes the plan the child rereads, and no release call reaches the detach from there yet; the round that wires the forced act to the order deletes this"
+)]
+pub(crate) mod the_recorded_set_a_forced_act_may_end;
+
+/// The one line the detached child writes to the parent that forked it,
+/// in both shapes.
+/// Why:
+///  The child and the line it speaks are compiled for the crate and for no other,
+///  and no release call reaches either yet,
+///  so the excuse names the same round as the child's own.
+#[allow(
+    dead_code,
+    reason = "the removal's order writes the plan the child rereads, and no release call reaches the detach from there yet; the round that wires the forced act to the order deletes this"
+)]
+pub(crate) mod the_line_the_child_says_its_session_in;
 
 /// The child that takes the act out of the session of the command that asked.
 /// Why:

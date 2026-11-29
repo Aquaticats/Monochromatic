@@ -336,8 +336,11 @@ fn the_detached_child_hands_the_protected_holder_to_the_act() {
 ///  Every other refusal of the preflight still refuses when the read is the detached child's own.
 /// Why:
 ///  Detaching passes the protected set and nothing else,
-///  so a read the act cannot make, a holder the kernel locked, a namespace it cannot enter,
-///  a parent that is not the checkout's, a structure it refuses and a holder it cannot end are all
+///  so a read the act cannot make,
+///  a holder the kernel locked,
+///  a namespace it cannot enter,
+///  a parent that is not the checkout's,
+///  a structure it refuses and a holder it cannot end are all
 ///  still refusals,
 ///  and a change that let any of them through would be a state the answer never gave away.
 #[test]

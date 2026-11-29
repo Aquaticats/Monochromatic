@@ -14,7 +14,8 @@
 //!  so each control below holds the child through the number its own fork answered,
 //!  waits for it,
 //!  and ends it before it returns however the control ends (`OwnedDetachedChild`).
-//!  No control here opens `/dev/zfs`, mounts anything,
+//!  No control here opens `/dev/zfs`,
+//!  mounts anything,
 //!  or speaks to this account's service manager:
 //!  the act each child makes is the control's own closure writing a fixture file.
 //!
@@ -26,11 +27,7 @@
 //! ```
 
 use super::{
-    MAXIMUM_SESSION_LINE_BYTES,
-    RecordedAncestry,
-    RecordedProcess,
     THE_OUTSIDE_DIRECTORY,
-    TheDetachedChild,
     TheHandedRequest,
     ThePlanToReread,
     detach,
@@ -56,7 +53,18 @@ use crate::worktree_clone_forced_removal::process_session_record::{
     parse_process_record,
     read_process_record,
 };
+use crate::worktree_clone_forced_removal::the_line_the_child_says_its_session_in::{
+    MAXIMUM_SESSION_LINE_BYTES,
+    THE_SESSION_LINE,
+    TheDetachedChild,
+    read_the_session_line,
+};
 use crate::worktree_clone_forced_removal::the_progress_file_reads::ProgressReading;
+use crate::worktree_clone_forced_removal::the_recorded_set_a_forced_act_may_end::{
+    RecordedAncestry,
+    RecordedProcess,
+    SessionLeaderRefusal,
+};
 use crate::worktree_clone_mount_protocol::clone_mount_receipt::ReceiptOutcome;
 use crate::worktree_clone_mount_protocol::clone_mount_receipts_folder::ReceiptsFolder;
 use crate::worktree_clone_mount_protocol::dataset_guid::DatasetGuid;
@@ -161,7 +169,8 @@ fn a_progress_file(directory: &Path) -> ProgressFile {
 /// class OwnedDetachedChild { #done = false; done(): number { killpg(...); return waitpid(...); } }
 /// ```
 struct OwnedDetachedChild {
-    /// The child's number, which its group is named by too.
+    /// The child's number,
+    /// which its group is named by too.
     number: libc::pid_t,
     /// Whether this guard has already ended and reaped it.
     finished: std::cell::Cell<bool>,
@@ -281,7 +290,9 @@ fn the_record_of(
 
 /// What:
 ///  One `/proc/<pid>/stat` line for a fixture process table,
-///  with the parent, the group, the session and the start time a control states.
+///  with the parent,
+///  the group,
+///  the session and the start time a control states.
 /// Why:
 ///  The kernel's field order is the reader's own (`process_session_record.rs`),
 ///  and a control that wrote the whole line by hand would drift from it.
@@ -419,7 +430,8 @@ fn a_done_answer() -> TheActsAnswer {
 ///  the command's own identity,
 ///  and the directory outside the clone.
 /// Why:
-///  A control whose subject is the session, the directory or the identity does not need an ancestry,
+///  A control whose subject is the session,
+///  the directory or the identity does not need an ancestry,
 ///  and one whose subject is the ancestry builds its own request.
 struct AHandedRequest {
     /// The recorded set the child may end.
@@ -937,7 +949,7 @@ fn a_session_leader_the_kernel_gave_another_process_refuses_the_detach() {
     .expect_err("a number in another session is not the session's leader");
     assert_eq!(
         refused,
-        super::SessionLeaderRefusal::AnotherProcess {
+        SessionLeaderRefusal::AnotherProcess {
             pid: 700,
             found: 701,
         },
@@ -958,7 +970,7 @@ fn a_session_leader_that_has_gone_or_cannot_be_read_refuses_the_detach() {
         .expect_err("the table answers nothing for the leader");
     assert_eq!(
         gone,
-        super::SessionLeaderRefusal::Gone {
+        SessionLeaderRefusal::Gone {
             pid: 700,
         },
         "a leader the table does not answer for is a refusal and never a number to signal"
@@ -972,7 +984,7 @@ fn a_session_leader_that_has_gone_or_cannot_be_read_refuses_the_detach() {
     .expect_err("a read this process may not make is a refusal");
     assert_eq!(
         blind,
-        super::SessionLeaderRefusal::Blind {
+        SessionLeaderRefusal::Blind {
             pid: 700,
             errno: libc::EACCES,
         },
@@ -1029,13 +1041,13 @@ fn the_identity_a_command_reads_of_itself_names_the_process_that_reads_it() {
 
 #[test]
 fn the_session_line_a_child_writes_is_bounded_and_read_back_field_by_field() {
-    let line: String = format!("{} 4242 group 4242 cwd /", super::THE_SESSION_LINE);
+    let line: String = format!("{} 4242 group 4242 cwd /", THE_SESSION_LINE);
     assert!(
         line.len() < MAXIMUM_SESSION_LINE_BYTES,
         "the line this build writes is inside the bound the parent reads under"
     );
     let child: TheDetachedChild =
-        super::read_the_session_line(4242, line.as_str()).expect("the line this build writes");
+        read_the_session_line(4242, line.as_str()).expect("the line this build writes");
     assert_eq!(
         child,
         TheDetachedChild {
@@ -1046,10 +1058,10 @@ fn the_session_line_a_child_writes_is_bounded_and_read_back_field_by_field() {
         },
         "the parent reads the session, the group and the directory out of the line"
     );
-    let other = super::read_the_session_line(4242, "other 4242 group 4242 cwd /")
+    let other = read_the_session_line(4242, "other 4242 group 4242 cwd /")
         .expect_err("a line this build did not write is refused");
     assert!(
-        other.said.contains(super::THE_SESSION_LINE),
+        other.said.contains(THE_SESSION_LINE),
         "the refusal names the word the line must begin with: {}",
         other.said
     );

@@ -178,7 +178,8 @@ impl ProgressFile {
     }
 
     /// What:
-    ///  The same folder, owner and heartbeat,
+    ///  The same folder,
+    ///  owner and heartbeat,
     ///  answering the request whose nonce the child reread out of the plan it was handed.
     /// Why:
     ///  The parent builds the file before it forks and the child acts under the request the plan

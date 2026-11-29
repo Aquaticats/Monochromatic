@@ -6672,7 +6672,8 @@ a blind read,
 a namespace the act cannot enter,
 a locked holder that is no unit of this account's own,
 a parent that is not the checkout's,
-a structure the design refuses, and a holder the endability read proved cannot be ended all still
+a structure the design refuses,
+and a holder the endability read proved cannot be ended all still
 refuse.
 What a person's two-force command reaches is therefore the arm's sentence and nothing else:
 nothing of this release starts a child,

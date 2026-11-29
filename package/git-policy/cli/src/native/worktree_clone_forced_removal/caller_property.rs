@@ -465,11 +465,15 @@ pub(crate) fn the_boots_own_identifier() -> Result<String, OwnIdentityRefusal> {
 
 /// What:
 ///  The identity of one process,
-///  read from the kernel now: its number, its start time, its recorded parent and that parent's
+///  read from the kernel now:
+///  its number,
+///  its start time,
+///  its recorded parent and that parent's
 ///  start time.
 /// Why:
 ///  The project's fifth answer makes the process that writes the request the requester of record,
-///  and after the detach that process is the child, not the command,
+///  and after the detach that process is the child,
+///  not the command,
 ///  so the identity is read rather than taken from the command that started the process.
 ///  The parent's start time is read while the parent still answers,
 ///  which is why a caller reads this before it forks:
