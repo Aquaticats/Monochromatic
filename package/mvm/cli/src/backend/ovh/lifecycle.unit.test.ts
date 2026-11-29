@@ -48,6 +48,7 @@ import {
   quotaAnswer,
   regionAnswer,
   routedAnswers as routed,
+  serverErrorAnswer,
   sshCalls,
   sshKeyAnswer,
   withEnv,
@@ -1369,6 +1370,34 @@ await describe({
       },
     },),
 
+    it({
+      name: 'destroy returns when a read of the listing fails in the wait, once a later read names no machine',
+      fn: async () => {
+        await using _env = await installEnv();
+        using standIn = installStandIn(routed({
+          [`GET ${cloudPath('/instance',)}`]: [
+            jsonAnswer([instanceAnswer({
+              id: 'instance-dev',
+              name: 'mvm-dev',
+            },),],),
+            serverErrorAnswer(),
+            jsonAnswer([],),
+          ],
+          [`DELETE ${cloudPath('/instance/instance-dev',)}`]: [new Response(null, { status: 204, },),],
+        },),);
+        await ovhDestroy({ name: 'dev', },);
+        expect(matching({
+          calls: standIn.calls,
+          method: 'DELETE',
+          path: cloudPath('/instance/instance-dev',),
+        },),).toHaveLength(1,);
+        expect(matching({
+          calls: standIn.calls,
+          method: 'GET',
+          path: cloudPath('/instance',),
+        },),).toHaveLength(3,);
+      },
+    },),
     it({
       name: 'a destroy finds a machine standing in a region outside the one the project is searched from first',
       fn: async () => {

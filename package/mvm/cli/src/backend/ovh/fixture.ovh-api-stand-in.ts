@@ -237,6 +237,30 @@ export function failureAnswer({
 }
 
 /**
+ Answers a request with the body OVHcloud answered a `500` with in the captured
+ run: one message and no code.
+
+ The message is the one the destroy's own error line carried, which is the
+ `message` of the body the API sent
+ (`doc/troubleshooting/mvm-ovh-destroy-wait-fails-on-a-500-from-the-listing.md`,
+ the `answered 500: Internal server error` line), and the absence of a code is
+ that same line having none.
+ 
+ @returns a response with status 500 and that body
+ 
+ @example
+ ```ts
+ using standIn = installStandIn(() => serverErrorAnswer());
+ ```
+ */
+export function serverErrorAnswer(): Response {
+  return Response.json(
+    { message: 'Internal server error', },
+    { status: 500, },
+  );
+}
+
+/**
  Replaces `globalThis.fetch` with a handler, answering the clock path itself so
  no test has to, and recording every call.
  
