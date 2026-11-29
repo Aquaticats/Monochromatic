@@ -101,6 +101,9 @@ const l = tagged({ tag: 'mvm', },);
  
  @param name - VM name without the mvm- prefix
  
+ @param overrideFlag - the option the calling command parses to name a size
+ outright, or omitted when it parses none
+ 
  @param serverType - per-invocation flavor name or identifier
  
  @param vcpus - fewest virtual CPUs the machine may have, or omitted
@@ -129,6 +132,7 @@ export async function ovhCreate({
   readonly memoryGiB?: number;
   readonly serverType?: string;
   readonly location?: string;
+  readonly overrideFlag?: string;
   readonly vcpus?: number;
 },): Promise<CreatedMachine> {
   validateOvhName(name,);
@@ -305,6 +309,9 @@ export async function ovhSizes({
  
  @param destination - destination VM name without the mvm- prefix
  
+ @param serverType - size a caller named outright for the clone, which a clone
+ cannot be made at
+ 
  @param source - source VM name without the mvm- prefix
  
  @throws Error on an invalid name, a missing source, or a failed provision
@@ -319,6 +326,7 @@ export async function ovhClone({
   source,
 }: {
   readonly destination: string;
+  readonly serverType?: string;
   readonly source: string;
 },): Promise<void> {
   validateOvhName(destination,);

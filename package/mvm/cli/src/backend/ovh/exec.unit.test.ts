@@ -94,6 +94,62 @@ const GUEST_COMMAND = 'grep MemTotal /proc/meminfo; nproc';
 const PRICE_PATH = '/v1/order/catalog/public/cloud?ovhSubsidiary=CA';
 
 /**
+ Sizes the stand-in catalogue offers in the region a run reads: the smallest size
+ in stock, which meets neither floor the run asks for; the size those floors
+ select; a bigger general-purpose size; and the size the default floors select.
+ 
+ @returns the flavor bodies the stand-in answers a region's list with
+
+ @example
+ ```ts
+ jsonAnswer([...catalogueFlavors()])
+ ```
+ */
+function catalogueFlavors() {
+  return [
+    flavorAnswer({
+      disk: 25,
+      id: SMALLEST_FLAVOR_ID,
+      name: 'd2-2',
+      ram: 2,
+      vcpus: 1,
+    },),
+    flavorAnswer({
+      disk: 50,
+      id: FITTING_FLAVOR_ID,
+      name: FITTING_FLAVOR,
+      ram: ASKED_MEMORY_GIB,
+      vcpus: ASKED_VCPUS,
+    },),
+    flavorAnswer({
+      disk: 50,
+      id: 'flavor-b3',
+      name: 'b3-8',
+      ram: 8,
+      vcpus: ASKED_VCPUS,
+    },),
+    flavorAnswer({
+      disk: 50,
+      id: DEFAULT_FLOORS_FLAVOR_ID,
+      name: DEFAULT_FLOORS_FLAVOR,
+      ram: 8,
+      vcpus: 4,
+    },),
+  ];
+}
+
+/**
+ More virtual CPUs than any size the stand-in catalogue has, so the sized walk has
+ nothing to take and refuses.
+ */
+const ASKED_VCPUS_BEYOND_EVERY_SIZE = Math.max(
+  ...catalogueFlavors()
+    .map(function flavorVcpus(flavor,) {
+      return flavor.vcpus;
+    },),
+) + 1;
+
+/**
  Stand-in for one run: it holds the machine its create made, so the listing a
  lookup reads carries that machine's own name, and drops it once deleted.
  
@@ -140,36 +196,7 @@ function runStandIn(): StandIn {
       return jsonAnswer(regionAnswer(),);
     }
     if (route === `GET ${cloudPath('/flavor',)}?region=bhs5`) {
-      return jsonAnswer([
-        flavorAnswer({
-          disk: 25,
-          id: SMALLEST_FLAVOR_ID,
-          name: 'd2-2',
-          ram: 2,
-          vcpus: 1,
-        },),
-        flavorAnswer({
-          disk: 50,
-          id: FITTING_FLAVOR_ID,
-          name: FITTING_FLAVOR,
-          ram: ASKED_MEMORY_GIB,
-          vcpus: ASKED_VCPUS,
-        },),
-        flavorAnswer({
-          disk: 50,
-          id: 'flavor-b3',
-          name: 'b3-8',
-          ram: 8,
-          vcpus: ASKED_VCPUS,
-        },),
-        flavorAnswer({
-          disk: 50,
-          id: DEFAULT_FLOORS_FLAVOR_ID,
-          name: DEFAULT_FLOORS_FLAVOR,
-          ram: 8,
-          vcpus: 4,
-        },),
-      ],);
+      return jsonAnswer([...catalogueFlavors(),],);
     }
     if (route === `GET ${cloudPath('/image',)}?region=bhs5`) {
       return jsonAnswer([imageAnswer({},),],);
@@ -399,6 +426,34 @@ await describe({
         expect(message,).toContain('at least 2 vCPUs',);
         expect(message,).toContain('keeps');
         expect(standIn.calls,).toHaveLength(0,);
+      },
+    },),
+    it({
+      name: 'a run that no size fits refuses with the one way a run can name a size',
+      fn: async () => {
+        await using _env = await installEnv();
+        using standIn = runStandIn();
+        const caught = await errorFrom({
+          run: () => ovhRun({
+            command: GUEST_COMMAND,
+            vcpus: ASKED_VCPUS_BEYOND_EVERY_SIZE,
+          },),
+        },);
+        /**
+         What the refusal says: `run` parses no option that names a size, so the
+         variable is the only way it offers.
+         */
+        const message = caughtValueText(caught,);
+        expect(message,).toContain('MVM_OVH_FLAVOR',);
+        expect(message,).not.toContain('--server-type',);
+        // The refusal comes from the size walk, so no machine was ever created.
+        expect(
+          matching({
+            calls: standIn.calls,
+            method: 'POST',
+            path: cloudPath('/instance',),
+          },).length,
+        ).toBe(0,);
       },
     },),
   ],

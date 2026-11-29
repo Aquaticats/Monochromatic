@@ -58,6 +58,40 @@ import {
 type Routes = Readonly<Record<string, readonly Response[]>>;
 
 /**
+ Sizes the stand-in catalogue offers in every region: the smallest size in stock,
+ which has one vCPU and 2 GiB, and a size that meets the default floors.
+ 
+ @returns the flavor bodies the stand-in answers a region's list with
+
+ @example
+ ```ts
+ jsonAnswer([...catalogueFlavors()])
+ ```
+ */
+function catalogueFlavors() {
+  return [
+    flavorAnswer(),
+    flavorAnswer({
+      disk: 50,
+      id: 'd2-8',
+      ram: 8,
+      vcpus: 4,
+    },),
+  ];
+}
+
+/**
+ More virtual CPUs than any size the stand-in catalogue has, so the sized walk has
+ nothing to take and refuses.
+ */
+const ASKED_VCPUS_BEYOND_EVERY_SIZE = Math.max(
+  ...catalogueFlavors()
+    .map(function flavorVcpus(flavor,) {
+      return flavor.vcpus;
+    },),
+) + 1;
+
+/**
  The answers a successful create needs, from the key upload to the instance
  reporting itself running.
  */
@@ -68,15 +102,7 @@ function createRoutes(): Routes {
     [`POST ${cloudPath('/sshkey',)}`]: [jsonAnswer(sshKeyAnswer(),),],
     [`GET ${cloudPath('/region',)}`]: [jsonAnswer(['bhs5',],),],
     [`GET ${cloudPath('/region/bhs5',)}`]: [jsonAnswer(regionAnswer(),),],
-    [`GET ${cloudPath('/flavor',)}?region=bhs5`]: [jsonAnswer([
-      flavorAnswer(),
-      flavorAnswer({
-        disk: 50,
-        id: 'd2-8',
-        ram: 8,
-        vcpus: 4,
-      },),
-    ],),],
+    [`GET ${cloudPath('/flavor',)}?region=bhs5`]: [jsonAnswer([...catalogueFlavors(),],),],
     [`GET ${cloudPath('/image',)}?region=bhs5`]: [jsonAnswer([imageAnswer(),],),],
     [`POST ${cloudPath('/instance',)}`]: [jsonAnswer(instanceAnswer({ status: 'BUILD', },),),],
     [`GET ${cloudPath('/instance/instance-1',)}`]: [
@@ -112,15 +138,7 @@ function cloneRoutes(): Routes {
       name: 'mvm-clone-dev-dev-2',
       visibility: 'private',
     },),),],
-    [`GET ${cloudPath('/flavor',)}?region=bhs5`]: [jsonAnswer([
-      flavorAnswer(),
-      flavorAnswer({
-        disk: 50,
-        id: 'd2-8',
-        ram: 8,
-        vcpus: 4,
-      },),
-    ],),],
+    [`GET ${cloudPath('/flavor',)}?region=bhs5`]: [jsonAnswer([...catalogueFlavors(),],),],
     [`GET ${cloudPath('/sshkey',)}`]: [jsonAnswer([],),],
     [`POST ${cloudPath('/sshkey',)}`]: [jsonAnswer(sshKeyAnswer(),),],
     [`POST ${cloudPath('/instance',)}`]: [jsonAnswer(instanceAnswer({
@@ -977,9 +995,100 @@ await describe({
 
     //endregion The size a create asks for
 
+    //region The ways a refusal names a size
+
+    it({
+      name: 'a create whose command parses a size option refuses with both ways it can name a size',
+      fn: async () => {
+        await using _env = await installEnv();
+        using standIn = installStandIn(
+          routed(createRoutes(),),
+        );
+        const error = await errorFrom({
+          run: () => ovhCreate({
+            name: 'dev',
+            overrideFlag: '--server-type',
+            vcpus: ASKED_VCPUS_BEYOND_EVERY_SIZE,
+          },),
+        },);
+        /**
+         What the refusal says: the walk found nothing, and names both ways a
+         command that parses `--server-type` has.
+         */
+        const message = caughtValueText(error,);
+        expect(message,).toContain('--server-type or MVM_OVH_FLAVOR',);
+        // The walk read the region and its sizes, and made no machine.
+        expect(standIn.calls.length,).toBeGreaterThan(0,);
+        expect(
+          matching({
+            calls: standIn.calls,
+            method: 'POST',
+            path: cloudPath('/instance',),
+          },).length,
+        ).toBe(0,);
+      },
+    },),
+    it({
+      name: 'a create whose command parses no size option refuses with the variable alone',
+      fn: async () => {
+        await using _env = await installEnv();
+        using standIn = installStandIn(
+          routed(createRoutes(),),
+        );
+        const error = await errorFrom({
+          run: () => ovhCreate({
+            name: 'dev',
+            vcpus: ASKED_VCPUS_BEYOND_EVERY_SIZE,
+          },),
+        },);
+        /**
+         What the refusal says: a command that parses no size option has only the
+         variable, and naming an option it rejects costs a person a second try.
+         */
+        const message = caughtValueText(error,);
+        expect(message,).toContain('MVM_OVH_FLAVOR',);
+        expect(message,).not.toContain('--server-type',);
+        expect(
+          matching({
+            calls: standIn.calls,
+            method: 'POST',
+            path: cloudPath('/instance',),
+          },).length,
+        ).toBe(0,);
+      },
+    },),
+
+    //endregion The ways a refusal names a size
+
     //endregion Create
 
     //region Clone
+
+    it({
+      name: 'a clone given a size named outright is refused before anything is read, naming the variable that names a clone\'s size',
+      fn: async () => {
+        await using _env = await installEnv();
+        using standIn = installStandIn(
+          routed(cloneRoutes(),),
+        );
+        const error = await errorFrom({
+          run: () => ovhClone({
+            destination: 'dev-2',
+            serverType: 'b3-16',
+            source: 'dev',
+          },),
+        },);
+        /**
+         What the refusal says: the size named for the clone, and the one way a
+         clone's size can be named on OVHcloud.
+         */
+        const message = caughtValueText(error,);
+        expect(message,).toContain('b3-16',);
+        expect(message,).toContain('MVM_OVH_FLAVOR',);
+        // A refused clone reads nothing, so it snapshots nothing that would bill.
+        expect(standIn.calls,).toHaveLength(0,);
+      },
+    },),
 
     it({
       name: 'a clone boots the snapshot in the source region and deletes the snapshot once the clone runs',

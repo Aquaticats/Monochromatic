@@ -221,6 +221,9 @@ export async function createWithFallback(
  
  @param name - VM name without the mvm- prefix
  
+ @param overrideFlag - the option the calling command parses to name a size
+ outright, or omitted when it parses none
+ 
  @param serverType - per-invocation server type override
  
  @throws Error on invalid name, unsupported image, or exhausted locations
@@ -245,6 +248,7 @@ export async function hetznerCreate(
     readonly memoryGiB?: number;
     readonly serverType?: string;
     readonly location?: string;
+    readonly overrideFlag?: string;
     readonly vcpus?: number;
   },
 ): Promise<CreatedMachine> {
@@ -495,6 +499,7 @@ export async function hetznerClone(
     source,
   }: {
     readonly destination: string;
+    readonly serverType?: string;
     readonly source: string;
   },
 ): Promise<void> {
