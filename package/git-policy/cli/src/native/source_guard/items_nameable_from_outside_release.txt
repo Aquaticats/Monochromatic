@@ -6128,6 +6128,7 @@ push::child_watch struct ChildWatch
 push::child_watch_clock_marks_and_stopping field WatchTerms::cadence
 push::child_watch_clock_marks_and_stopping field WatchTerms::limit
 push::child_watch_clock_marks_and_stopping field WatchTerms::notices
+push::child_watch_clock_marks_and_stopping field WatchTerms::on_a_landing
 push::child_watch_clock_marks_and_stopping fn WatchTerms::for_class
 push::child_watch_clock_marks_and_stopping fn WatchTerms::from_environment
 push::child_watch_clock_marks_and_stopping fn grace_for
@@ -7027,12 +7028,6 @@ service::service_busy_answers_and_name_checks enum EarlyAnswer
 service::service_busy_answers_and_name_checks field GroupAdmission::dropped
 service::service_busy_answers_and_name_checks field GroupAdmission::unavailable
 service::service_busy_answers_and_name_checks struct GroupAdmission
-service::service_busy_step_record_on_this_thread fn detail
-service::service_busy_step_record_on_this_thread fn enter_step
-service::service_busy_step_record_on_this_thread fn on_landing_thread
-service::service_busy_step_record_on_this_thread fn use_on_this_thread
-service::service_busy_step_record_on_this_thread struct DetailGuard
-service::service_busy_step_record_on_this_thread struct StepGuard
 service::service_busy_withdrawals_beside_a_stuck_write fn LandingBoard::withdraw_early
 service::service_busy_words_of_a_stuck_write fn LandingBoard::describe
 service::service_busy_words_of_a_stuck_write fn LandingBoard::inside_notice
@@ -8620,6 +8615,7 @@ transaction::transaction_git_request_and_reply_types field GitContext::common_di
 transaction::transaction_git_request_and_reply_types field GitContext::global_prefix
 transaction::transaction_git_request_and_reply_types field GitContext::overlay
 transaction::transaction_git_request_and_reply_types field GitContext::real_git
+transaction::transaction_git_request_and_reply_types field GitContext::step_record
 transaction::transaction_git_request_and_reply_types field GitOutput::code
 transaction::transaction_git_request_and_reply_types field GitOutput::stderr
 transaction::transaction_git_request_and_reply_types field GitOutput::stdout
@@ -13129,3 +13125,11 @@ worktree_clone_record_settling::settling_standing_records fn an_unreadable_plan_
 #   8435949845 refactor(git-policy-cli): the three commands that only finish hand back `Finished`
 #   publishes what the three commands that only finish hand back, which their `pub` faces return
 foundation::a_finished_command struct Finished
+
+# New code of commit 0d05febee1, published because the commit's own code is, one reason per name:
+#   0d05febee1 refactor(git-policy-cli): the current step record rides the run's context
+#   publishes the record a run keeps of the step it is inside, which every initializer of the run's context answers
+foundation::current_step_record struct CurrentStepRecord
+#   0d05febee1 refactor(git-policy-cli): the current step record rides the run's context
+#   publishes the record of a run that is not a landing, which the binary targets build a run with
+foundation::current_step_record fn CurrentStepRecord::nothing
