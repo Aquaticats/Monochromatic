@@ -88,24 +88,34 @@ fn prune_command(verb: &Verb) -> Command {
             Arg::new("toolchain")
                 .long("toolchain")
                 .action(ArgAction::SetTrue)
+                .conflicts_with("managers")
                 .help(
                     "Instead, clean the toolchain root: delete the cargo tool versions no known lock names, \
                      and the release-archive versions of this repository's tools that are older than the newest finished one",
                 ),
         )
         .arg(
+            Arg::new("managers")
+                .long("managers")
+                .action(ArgAction::SetTrue)
+                .conflicts_with("toolchain")
+                .help(
+                    "Instead, remove what this tool installed for a row through pnpm, uv, rustup or the bin CLI \
+                     when no row of the lock asks for it any more, and name the programs a manager placed that no \
+                     record of this tool names",
+                ),
+        )
+        .arg(
             Arg::new("global")
                 .long("global")
                 .action(ArgAction::SetTrue)
-                .requires("toolchain")
-                .help("With --toolchain: prune the machine-global toolchain root"),
+                .help("With --toolchain or --managers: act on the machine-global scope"),
         )
         .arg(
             Arg::new("dry-run")
                 .long("dry-run")
                 .action(ArgAction::SetTrue)
-                .requires("toolchain")
-                .help("With --toolchain: list what would be deleted and delete nothing"),
+                .help("With --toolchain or --managers: list what would be deleted and delete nothing"),
         )
         .arg(
             Arg::new("lock")
@@ -227,8 +237,33 @@ pub fn run_cli(arguments: Vec<String>) -> i32 {
     // if (matches.subcommand?.name === 'prune') { ... }
     // ```
     if let Some(("prune", prune_matches)) = matches.subcommand() {
-        if prune_matches.get_flag("toolchain") {
+        // What: `--toolchain` and `--managers` select one of the two scoped prunes,
+        //  and neither flag leaves the legacy crate-cache prune.
+        // Why: both scoped prunes read a scope,
+        //  so either flag has to reach the command that resolves one,
+        //  and a bare `prune` keeps doing what it did before.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (m.getFlag('toolchain') || m.getFlag('managers')) return runPruneCommand(m);
+        // return pruneNow();
+        // ```
+        if prune_matches.get_flag("toolchain") || prune_matches.get_flag("managers") {
             return run_prune_command(prune_matches);
+        }
+        // `--global`, `--dry-run` and `--lock` say nothing about the crate-cache prune, so a command line
+        // carrying one of them without a mode is refused rather than silently pruning the shared cargo home.
+        for flag in ["global", "dry-run", "lock"] {
+            if prune_matches.contains_id(flag)
+                && prune_matches.value_source(flag) == Some(clap::parser::ValueSource::CommandLine)
+            {
+                crate::notices::say(&format!(
+                    "mpm-shadow: `prune --{flag}` needs `--toolchain` or `--managers`: it changes the toolchain root, \
+                     the manager installs or the machine-global scope, and a bare `prune` deletes superseded cached \
+                     crate versions only"
+                ));
+                return USAGE_EXIT_CODE;
+            }
         }
         return prune_now();
     }

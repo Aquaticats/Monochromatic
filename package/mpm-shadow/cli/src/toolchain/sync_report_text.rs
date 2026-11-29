@@ -64,6 +64,15 @@ pub fn format_sync_report(report: &SyncReport) -> String {
     for line in &report.retired_links {
         text.push_str(&format!("toolchain install: {line}\n"));
     }
+    for line in &report.manager_installs_forgotten {
+        text.push_str(&format!("toolchain install: {line}\n"));
+    }
+    for line in &report.removed_manager_installs {
+        text.push_str(&format!("toolchain install: {line}\n"));
+    }
+    for line in &report.manager_installs_left {
+        text.push_str(&format!("toolchain install: {line}\n"));
+    }
     for line in &report.removed_exposure_links {
         text.push_str(&format!("toolchain install: {line}\n"));
     }

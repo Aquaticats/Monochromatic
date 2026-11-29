@@ -50,9 +50,19 @@ pub fn cargo_bin_dir(
     return cargo_home_dir(env, home).join("bin");
 }
 
+/// What:
 /// `$UV_TOOL_BIN_DIR`,
-/// default `~/.local/bin`.
-pub(super) fn uv_tool_bin_dir(
+/// default `~/.local/bin`:
+/// the directory uv links a tool's console scripts into.
+/// Why:
+/// The mpm-uvx route searches it for a tool's programs,
+/// and the manager-installs record asks it which programs a uv tool put there.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function uvToolBinDir(env: EnvMap, home: string): string
+/// ```
+pub fn uv_tool_bin_dir(
     env: &EnvMap,
     home: &Path,
 ) -> PathBuf {
@@ -62,9 +72,19 @@ pub(super) fn uv_tool_bin_dir(
     };
 }
 
+/// What:
 /// `$PNPM_HOME`,
-/// default `~/.local/share/pnpm`.
-pub(super) fn pnpm_home(
+/// default `~/.local/share/pnpm`:
+/// the directory pnpm keeps its global store and its executable shims in.
+/// Why:
+/// The mpm-pnpm route searches it for a tool's programs,
+/// and the manager-installs record names it as the folder a program no record names sits in.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function pnpmHomeDir(env: EnvMap, home: string): string
+/// ```
+pub fn pnpm_home_dir(
     env: &EnvMap,
     home: &Path,
 ) -> PathBuf {
@@ -93,7 +113,7 @@ pub fn physical_pnpm_home(
     env: &EnvMap,
     home: &Path,
 ) -> PathBuf {
-    let spelled: PathBuf = pnpm_home(env, home);
+    let spelled: PathBuf = pnpm_home_dir(env, home);
     let mut missing_tail: Vec<std::ffi::OsString> = Vec::new();
     let mut existing: &Path = &spelled;
     // Walk up until an ancestor resolves; the names walked past are re-appended in their original order.
@@ -136,7 +156,7 @@ pub fn manager_native_bin_dirs(
         scope.toolchain_bin_dir.clone(),
         cargo_bin_dir(env, &scope.home),
         uv_tool_bin_dir(env, &scope.home),
-        pnpm_home(env, &scope.home).join("bin"),
+        pnpm_home_dir(env, &scope.home).join("bin"),
     ];
     if let Some(prefix) = env.get("npm_config_prefix") {
         dirs.push(PathBuf::from(prefix).join("bin"));
