@@ -169,7 +169,110 @@ await describe({
             expect(report.findings[0]?.verdict,).toBe('attested',);
             expect(report.lines.join('\n',),).toContain('1 attested machine-check',);
             expect(report.lines.join('\n',),).toContain('2 machine-check-vocabulary',);
-            expect(report.lines.join('\n',),).toContain('something was seen: 1 lines of hard evidence and 0 symptoms',);
+            expect(report.lines.join('\n',),).toContain('something was seen: 1 lines of hard evidence, 0 symptoms shown on the screen, and 0 symptoms counted and not shown',);
+          },
+        },),
+        it({
+          name: 'counts what the screen showed beside what it only counted, and says where the counted ones are',
+          fn: async function countedBesideShown() {
+            /**
+             This test's own disposable state folder.
+             */
+            await using folder = await mkdtempDisposable(join(scratchRoot(), 'since-boot-counted-',),);
+            /**
+             The paths that folder and the recorded host live at.
+             */
+            const paths = pathsIn(folder.path,);
+            await mkdir(paths.stateDir, { recursive: true, },);
+            /**
+             A record of one process a test aborted on purpose, as a watcher that decided the screen keeps.
+             */
+            const countedAbort = {
+              verdict: 'observed',
+              kind: 'fatal-signal',
+              at: '2026-11-29T22:46:36.560015Z',
+              message: 'Process 3761929 (strace) of user 100999 terminated abnormally with signal 6/ABRT, processing...',
+              reason: 'systemd-coredump recorded a process ending on a fatal signal',
+              source: 'journal',
+              screen: 'counted',
+              screenWhy: 'the record names signal 6/ABRT, which no hardware exception delivers',
+            };
+            /**
+             A record of a fault of the owner's own program, which the screen showed.
+             */
+            const shownFault = {
+              verdict: 'observed',
+              kind: 'fatal-signal',
+              at: '2026-11-29T23:00:01.000000Z',
+              message: 'Process 424242 (node) of user 1000 terminated abnormally with signal 11/SEGV, processing...',
+              reason: 'systemd-coredump recorded a process ending on a fatal signal',
+              source: 'journal',
+              screen: 'normal',
+            };
+            await writeFile(
+              paths.matchesLog,
+              [
+                countedAbort,
+                countedAbort,
+                shownFault,
+              ].map(function toLine(finding,) {
+                return `${JSON.stringify(finding,)}\n`;
+              },)
+                .join('',),
+              'utf8',
+            );
+            /**
+             The state a watcher would have left in this boot.
+             */
+            const state = {
+              bootId: 'e3a5152b-aa5c-4ebc-be74-921bb86ea809',
+              bootTimeSeconds: 1_795_947_535,
+              startedAt: '2026-11-29T10:19:40.000Z',
+              bootCounters: {
+                interrupts: { MCE: 0, MCP: 12, THR: 0, DFR: 0, },
+                interruptRowsAbsent: [],
+                blockCounters: {},
+                aerCounters: {},
+                aerUncorrectableCounters: {},
+                machineCheck: {
+                  cpus: 1,
+                  checkIntervalSeconds: 0x3_00,
+                  banksFullyDisabled: [],
+                  ignoreCorrected: false,
+                  dontLogCorrected: false,
+                  printAll: false,
+                },
+              },
+              lookalikes: {},
+              sources: [],
+              resetVerdict: 'previous-boot-clean',
+              resetDetail: 'the previous boot ended with systemd-shutdown',
+            };
+            await writeFile(
+              paths.stateFile,
+              JSON.stringify(state,),
+              'utf8',
+            );
+            /**
+             The answer the command prints.
+             */
+            const report = await sinceBoot({
+              tree: recordedHost(HOST,).tree,
+              paths,
+              lookUp: async function noCommand() {
+                return { found: false, };
+              },
+            },);
+            /**
+             The whole answer, which the assertions read.
+             */
+            const answer = report.lines.join('\n',);
+            expect(report.findings,).toHaveLength(3,);
+            expect(answer,).toContain('2 observed fatal-signal (counted, not shown)',);
+            expect(answer,).toContain('1 observed fatal-signal',);
+            expect(answer,).toContain(`something was seen: 0 lines of hard evidence, 1 symptoms shown on the screen, and 2 symptoms counted and not shown; each counted one is in ${paths.matchesLog} and listed above with its line`,);
+            // Every counted record is listed with its own line, so a reader reaches the line and not only the count.
+            expect(answer.split('observed fatal-signal (counted, not shown): ',).length - 1,).toBe(2,);
           },
         },),
         it({

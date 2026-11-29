@@ -4,8 +4,14 @@
 // reset verdict. Keeping that in one module is what makes the answers uniform: a finding the log already
 // holds is dropped, a finding the log refuses is still said and shown, and a later delivery of it tries the
 // append again instead of losing the line.
+//
+// It is also the one place that decides between the screen and the count, and it asks `screenFor` rather than
+// deciding itself. A counted finding is written to the log with its verdict and the reason it was counted,
+// and said on the watcher's own journal as a counted symptom: the record is never dropped, and a person who
+// asks what the machine saw is told the number.
 
 import type { Logger, } from '@monochromatic-dev/logger-core/ts';
+import { SCREEN_COUNTED, } from './constants.ts';
 import {
   findingKeys,
 } from './pass.ts';
@@ -13,6 +19,10 @@ import {
   notificationFor,
   type Notification,
 } from './notify.ts';
+import {
+  screenFor,
+  shownAt,
+} from './screen.ts';
 import { appendJsonLine, } from './state-files.ts';
 import type {
   Finding,
@@ -93,9 +103,21 @@ export function recorderFor({
     },
     say(finding: Finding,): void {
       /**
+       What this finding did with the screen, which the line names so a reader of the journal sees it.
+       */
+      const { screen, } = screenFor(finding,);
+      /**
+       The tier as a person reads it: the evidence, a symptom, or a symptom that stayed in the count.
+       */
+      const tier = finding.verdict === 'attested'
+        ? 'HARDWARE-EVIDENCE'
+        : screen === SCREEN_COUNTED
+          ? 'SYMPTOM-COUNTED'
+          : 'SYMPTOM';
+      /**
        The line as a person reads it: the tier, the kind, and the evidence.
        */
-      const line = `${finding.verdict === 'attested' ? 'HARDWARE-EVIDENCE' : 'SYMPTOM'} ${finding.kind} ${finding.message}`;
+      const line = `${tier} ${finding.kind} ${finding.message}`;
       if (finding.verdict === 'attested') l.warn(line,);
       else l.info(line,);
     },
@@ -121,31 +143,42 @@ export function recorderFor({
         return !announced.has(key,);
       },);
       for (const key of keys) announced.add(key,);
+      /**
+       What this finding does with the screen, decided once so the log, the journal line and the screen all
+       say the same thing.
+       */
+      const decision = screenFor(finding,);
       // A log that refuses the append must not end the watch, and it must not lose the line either: the
       // finding is said on the watcher's own journal now, and a later delivery of the same line tries the
       // append again.
       try {
         await appendJsonLine({
           path: paths.matchesLog,
-          value: finding,
+          value: {
+            ...finding,
+            screen: decision.screen,
+            ...(decision.screen === SCREEN_COUNTED ? { screenWhy: decision.why, } : {}),
+          },
         },);
         for (const key of keys) seen.add(key,);
       } catch (error) {
         l.error(`RECORD-FAILED ${String(error,)}: this line was not recorded: ${finding.message}`,);
       }
       /**
-       Whether this finding goes to the screen: the caller may say a lookback's symptom does not.
+       The urgency this finding is shown at, or the absence when it is counted and shown to nobody.
        */
+      const urgency = shownAt(decision.screen,);
       /**
        Whether the caller wants a news finding shown at all: a lookback's symptom is recorded and not shown.
        */
-      const wanted = news && (options.notify !== false);
-      /**
-       Whether a notifier is there to show it.
-       */
-      const show = wanted && (notify !== undefined);
-      if (show) {
-        await notify(notificationFor(finding,),);
+      if (news
+        && (options.notify !== false)
+        && urgency.found
+        && (notify !== undefined)) {
+        await notify(notificationFor({
+          finding,
+          screen: urgency.value,
+        },),);
       }
       return news;
     },

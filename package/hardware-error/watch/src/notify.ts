@@ -1,11 +1,9 @@
-// Puts a finding on the owner's screen, and decides how loudly.
+// Puts a finding on the owner's screen, at the urgency the decision in `screen.ts` gave it.
 //
-// The screen is for evidence. A machine check, a firmware record, a filesystem checksum failure or a reset
-// without a clean shutdown takes a critical notification, which the desktop keeps on screen until it is
-// dismissed. A symptom (a process's fatal signal, a kernel oops, a drive's I/O error) takes a normal
-// notification, which fades. That split is the answer to "one process's fault among many test runs that
-// crash on purpose": the test container's abort still lands in the log and in the since-boot count, but it
-// never takes the screen the way a machine check does.
+// This module renders and runs the program; it does not decide whether something is worth the screen. The
+// rule for that is one place (`screenFor`), because it is the rule the owner asked for and the one a reader
+// has to be able to check: what could be a sign of a CPU or memory error is shown, and a process a test
+// aborts on purpose is counted and shown to nobody.
 //
 // The program this starts is named by one constant, and a test passes its own program, so no test can put
 // a notification on this machine's screen.
@@ -15,15 +13,16 @@ import {
   MAX_NOTIFY_BODY_CHARS,
   NOTIFY_SEND,
   NOTIFY_TITLE,
-  URGENCY_CRITICAL,
-  URGENCY_NORMAL,
 } from './constants.ts';
 import {
   found,
   NOT_FOUND,
   type Found,
 } from './found.ts';
-import type { Finding, } from './types.ts';
+import type {
+  Finding,
+  ShownScreen,
+} from './types.ts';
 
 /**
  The notification one finding deserves.
@@ -40,22 +39,30 @@ export type Notification = {
   /**
    `critical` for evidence the desktop keeps on screen, `normal` for a symptom that fades.
    */
-  readonly urgency: string;
+  readonly urgency: ShownScreen;
 };
 
 /**
- Builds the notification for one finding.
+ Builds the notification for one finding the decision shows.
  
  @param finding - the finding, as it was recorded
+ 
+ @param screen - the urgency the screen's rule gave it
  
  @returns the summary, the body and the urgency
 
  @example
  ```ts
- notificationFor(finding,).urgency; // 'critical' for a machine check
+ notificationFor({ finding, screen: 'critical', },).urgency; // 'critical' for a machine check
  ```
  */
-export function notificationFor(finding: Finding,): Notification {
+export function notificationFor({
+  finding,
+  screen,
+}: Readonly<{
+  finding: Finding;
+  screen: ShownScreen;
+}>): Notification {
   /**
    The unit and container the line came from, when journald named them.
    */
@@ -77,7 +84,7 @@ export function notificationFor(finding: Finding,): Notification {
       0,
       MAX_NOTIFY_BODY_CHARS,
     )}...`,
-    urgency: finding.verdict === 'attested' ? URGENCY_CRITICAL : URGENCY_NORMAL,
+    urgency: screen,
   };
 }
 
@@ -92,7 +99,7 @@ export function notificationFor(finding: Finding,): Notification {
 
  @example
  ```ts
- await sendNotification({ notification: notificationFor(finding,), },);
+ await sendNotification({ notification: notificationFor({ finding, screen: 'normal', },), },);
  ```
  */
 export async function sendNotification({
