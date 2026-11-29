@@ -2137,6 +2137,102 @@ in the order nextest printed them:
      Summary [   2.421s] 1 test run: 1 passed, 1397 skipped
 ```
 
+### The destruction arm's replacement-clone scene, 2026-11-29T05:57:16-05:00
+
+Issue 6679 is the destruction arm's fifth scene.
+It expected the lineage proof's own `IdentityDiffers` for a clone replaced under the slot's name.
+Since `7c4962988d` gave every stop the force count reads,
+the entry answers `TheCloneCannotBeProved`,
+so the arm's expectation is what the records contradict,
+and the code is what they state.
+This part is one `b3-8-flex` guest,
+the recipe's `create` and `prepare`,
+and two fresh builds of `fix/git-policy-cli-zfs-step-15-destruction-guest-arm-is-green-in-a-guest-with-the-clone-guid-refusal-explained`.
+The first build is `a9f60e62d7`,
+and its run is the red one.
+The second build is `fcbb41f64f`,
+and its run is the green one.
+The arm's own file and a host control are the whole of the change,
+no release source of the package is touched,
+and only the owner declares it complete:
+what follows is unapproved and non-final.
+
+The guest was made with `MVM_BACKEND=ovh MVM_OVH_FLAVOR=b3-8-flex`,
+and the create's own lines printed the size and the image it took.
+They are abridged here,
+because a committed record names no machine identifier:
+the machine's name and the project's region stand in angle brackets.
+
+```text
+[info] [2026-11-29T10:57:36.989Z] [mvm] [ovhCreate] the size named outright, made as typed, is b3-8-flex (2 vCPUs, 8000 MiB (7.81 GiB) of memory, which OVHcloud lists as 8 GiB, 50 GB of disk), 0.097985 CAD per hour counting the instance, its public IPv4 address and its local storage, excluding tax
+[info] [2026-11-29T10:57:36.989Z] [mvm] [ovhCreate] creating <the machine's name> (flavor b3-8-flex, image Ubuntu 24.04) in <the project's region>
+```
+
+It booted kernel `6.8.0-136-generic`,
+and the preparation built and loaded OpenZFS `2.4.4-1` in it:
+
+```text
+prepare: the guest now runs the module this recipe built (zfs 2.4.4-1, spl 2.4.4-1, from /lib/modules/6.8.0-136-generic/extra/zfs.ko and /lib/modules/6.8.0-136-generic/extra/spl.ko)
+```
+
+`zfs version` answered `zfs-2.4.4-1` and `zfs-kmod-2.4.4-1` beside it.
+
+The steps' own wall times,
+each from `date --iso-8601=seconds` at that step's start and end:
+
+- the recipe's `create` ran from 2026-11-29T05:57:16-05:00 to 2026-11-29T05:58:39-05:00;
+- the recipe's `prepare` ran from 2026-11-29T05:59:01-05:00 to 2026-11-29T06:09:54-05:00;
+- the first `run` ran from 2026-11-29T06:10:21-05:00 to 2026-11-29T06:38:12-05:00,
+and the guest's `cargo build --release --tests` inside it was 26 m 07 s;
+- the second `run` ran from 2026-11-29T06:45:12-05:00 to 2026-11-29T07:13:08-05:00,
+and the build inside it was 26 m 08 s;
+- the recipe's `destroy` ran from 2026-11-29T07:15:28-05:00 to 2026-11-29T07:16:11-05:00.
+
+The red run stopped at the fifth scene and sent no request.
+Its line is the panic the driver's own nextest run printed:
+
+```text
+DESTRUCTION step=arm-5-enter
+thread 'worktree_clone_removal_proof_and_plan::removal_destruction_guest_arm_tests::the_removal_destruction_guest_arms' (150929) panicked at src/native/worktree_clone_removal_proof_and_plan/removal_destruction_guest_arm_tests.rs:588:18:
+the entry's proof refuses a replacement clone, and this run stopped with TheCloneCannotBeProved { slot: "fix-flaky-test", cause: "the pool answers `16044311636830445294` for `zfsstep15destruction/clones/fix-flaky-test`'s `cloneGuid`, where the add recorded `18103453430312760743`", recorded_guid: "18103453430312760743", answered_guid: Some("16044311636830445294") }
+```
+
+The green run's destruction arm passed,
+and it printed the line each of its five scenes makes,
+in the order it made them:
+
+```text
+DESTRUCTION healthy=destroyed snapshots=2 remaining=0 head=present
+DESTRUCTION look=refused stop=origin-check-refused cause=origin-marked-before-the-unmount pending=none plan=none
+DESTRUCTION first-check=refused stop=origin-check-refused cause=origin-marked-for-deferred-destroy sent=0 lost=nothing
+DESTRUCTION head-check=refused stop=origin-check-refused cause=origin-marked-for-deferred-destroy plan=kept registration=kept
+DESTRUCTION replacement=refused stop=the-clone-cannot-be-proved field=cloneGuid recorded=15096168031852009954 answered=16034008650642207384 origin-marked=1 sent=0 plan=none
+DESTRUCTION done marks=0/1
+```
+
+Its own nextest run printed `test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 11584 filtered out`.
+The cancel,
+finish-pass and completion arms printed their markers unchanged,
+which are the lines the part above records.
+The refusal arm in the `native_binary` target passed too,
+with its five `REMOVAL-ARMS` lines and `test result: ok. 1 passed`.
+
+The step ended 1 on the step-14 lineage arm.
+This run was the first to reach that arm.
+`--no-fail-fast` is what let every arm run,
+and the scene it stops at was added on 2026-11-28 by `42656b1848`:
+
+```text
+thread 'worktree_clone_removal_proof_and_plan::removal_guest_arm_tests::the_removal_lineage_guest_arms' (162473) panicked at src/native/worktree_clone_removal_proof_and_plan/removal_guest_arm_tests.rs:325:18:
+one force refuses at the bookmark rule, not APlanStands { slot: "fix-flaky-test", path: "/home/zfs-step-14-fixture/repo/.git/monochromatic-git-policy-cli/clone-destruction-plans/6990944645625972490" }
+```
+
+That arm's first scene enters the removal and writes a destruction plan.
+The scene that expects one force to refuse at a bookmark nothing explains then enters the same fixture with one force,
+and the entry refuses the plan that stands before it reads a bookmark.
+No round of this batch owns that arm,
+so this part records it and leaves it as it is.
+
 ## Guest work that runs longer than the agent's safe length
 
 A guest command of a driver's step runs in a process group of its own,

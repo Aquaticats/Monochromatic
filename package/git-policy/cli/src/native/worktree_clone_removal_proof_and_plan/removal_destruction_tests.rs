@@ -725,6 +725,108 @@ fn a_replacement_clone_refuses_before_any_request() {
     );
 }
 
+/// What:
+///  A clone the pool answers with another GUID under the record's name,
+///  which is what a name used again leaves,
+///  stops the destruction step as a clone the wrapper cannot prove,
+///  naming the slot,
+///  the field that differed,
+///  both GUIDs,
+///  and the two forces that pass it.
+/// Why:
+///  The two-forces answer of 2026-11-28 put the lineage proof's own identity refusal
+///  behind the number of forces a command carried:
+///  one force or none refuses at a clone the wrapper cannot prove and names two forces
+///  (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
+///  "One force"),
+///  so the proof's `IdentityDiffers` never reaches a caller and this is the stop it becomes.
+///  This control is the guest destruction arm's fifth scene over the scripted pool,
+///  where the arm makes the same state against a real one
+///  (`removal_destruction_guest_arm_tests.rs`).
+#[test]
+fn a_clone_the_pool_answers_with_another_guid_refuses_naming_two_forces() {
+    let fixture: RemovalFixture = RemovalFixture::healthy("destruction-replaced-clone");
+    // What: the GUID the pool answers under the record's name, one more than the add recorded.
+    // Why: a replacement clone is another object, so its number is the only thing that tells it apart.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const answered = CLONE_GUID + 1;
+    // ```
+    let answered: u64 = CLONE_GUID + 1;
+    let pool: ScriptedPool = fixture.healthy_pool().with(
+        CLONE,
+        DatasetIdentity {
+            stats: the_stats(answered, false, CLONE_CREATETXG, 0, ORIGIN_SNAPSHOT),
+            properties: NvList::new(),
+        },
+    );
+    let check: Pool = an_unmarked_pool();
+    let device: ScriptedDevice = ScriptedDevice::succeeding();
+    let stop: RemovalStop = destroy(&fixture, &pool, &check, &device, both_names_budget())
+        .expect_err("a clone of another GUID is not the recorded one");
+    let message: String = stop.message();
+    // What: the stop the proof's identity refusal becomes once the force count decides it.
+    // Why: this is the sentence the guest arm's fifth scene reads, so a host control holds it without a pool.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const stop = { kind: 'the-clone-cannot-be-proved', slot, cause, recordedGuid, answeredGuid };
+    // ```
+    match &stop {
+        RemovalStop::TheCloneCannotBeProved {
+            slot,
+            cause,
+            recorded_guid,
+            answered_guid,
+        } => {
+            assert_eq!(slot, fixture.recorded().slot.as_str());
+            assert_eq!(recorded_guid, &CLONE_GUID.to_string());
+            assert_eq!(
+                answered_guid.as_deref(),
+                Some(answered.to_string().as_str())
+            );
+            assert!(cause.contains(CLONE), "the cause names the clone: {cause}");
+            assert!(
+                cause.contains("cloneGuid"),
+                "the cause names the field: {cause}"
+            );
+            assert!(
+                cause.contains(&CLONE_GUID.to_string()),
+                "the cause names the recorded GUID: {cause}"
+            );
+            assert!(
+                cause.contains(&answered.to_string()),
+                "the cause names the pool's GUID: {cause}"
+            );
+        }
+        other => panic!(
+            "a clone the pool answers with another GUID refuses as one that cannot be proved, not {other:?}"
+        ),
+    }
+    assert!(
+        message.contains("Nothing was destroyed, and no plan was written."),
+        "the sentence promises what the refusal left: {message}"
+    );
+    assert!(
+        message.contains("Two forces pass this refusal"),
+        "the sentence names two forces as the way through: {message}"
+    );
+    assert!(
+        message.contains("--force --force"),
+        "the sentence names the spelling those two forces are written in: {message}"
+    );
+    assert!(
+        device.sent.borrow().is_empty(),
+        "no request follows a refusal"
+    );
+    assert_eq!(
+        fixture.the_plan_folder_holds(),
+        0,
+        "a refusal before the unmount writes no plan"
+    );
+}
+
 #[test]
 fn an_empty_set_sends_no_request_and_the_head_check_still_runs() {
     let fixture: RemovalFixture = RemovalFixture::healthy("destruction-empty-set");
