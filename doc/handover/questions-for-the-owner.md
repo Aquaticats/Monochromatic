@@ -802,16 +802,61 @@ because a dialog holds the session and no round merges until it is answered
 
 ### The 60 s bound on the Git calls `cargo-shadow` makes before a command (issue 6555)
 
-`doc/planning/cargo-shadow-bound-on-the-git-calls-before-a-command.md`.
-The round measured the same call at 80 ms to 130.6 s on this repository under load.
-Its ranking is D > A > C > B > E > F > G:
-D caches the base and its lockfiles per commit and so removes 39 of the 40 Git starts it counted;
-A judges the calls by the progress meter the wrapper already uses instead of a wall clock.
-Its questions:
-may a Git call before a command take minutes on a loaded host as long as it is working;
-if a wall clock stays,
-what number and from which measurement;
-and whether the wrapper's "no sign of work for its quiet window" rule is the project's answer here too.
+`doc/planning/cargo-shadow-bound-on-the-git-calls-before-a-command.md`,
+revised on 2026-11-29 against a gate read of that day,
+with each of the read's findings carried into the page.
+Four questions,
+in the order they must be answered.
+
+1.  Does the repository's Git wrapper belong inside this bound?
+    (Before any work:
+    most of each read's time is the wrapper's own.)
+    A read starts `git` from `PATH`;
+    on 2026-11-29 that cost 76.5 ms to 77.5 ms of an 85.5 ms lockfile read,
+    against Git's own 8 ms to 9 ms.
+    The wrapper may also make a worktree's owed copy before a command,
+    under a six-minute ceiling,
+    inside a three-second one.
+    Options:
+    the wrapper stops copying before a read-only query (first),
+    start real Git for these four reads (second),
+    stay on the wrapper (third).
+2.  What should end one of these calls?
+    Options:
+    the meter with a ceiling (first),
+    the meter with none (second),
+    a wall clock of 11 minutes (third),
+    the 60 s of today (last).
+    A number would follow the wrapper's recorded derivation,
+    five times the longest measured reading rounded up to a whole minute,
+    unless you say otherwise.
+3.  What should a stopped call lead to?
+    Three outcomes are shipped today and they are not one policy.
+    Options:
+    refuse both reads (first),
+    refuse only the lockfile read (second),
+    leave today's warning and widening (last).
+4.  May a cache of base lockfiles exist,
+    and who removes it?
+    (Can wait:
+    on the path the recorded stops took it saves at most one `git show`.)
+    Options:
+    no cache (first),
+    a cache removed by `lean` (second),
+    a cache removed by its own rule (third).
+
+What is work and not a question:
+logging the reader's decline reason,
+which would have named `extensions.worktreeConfig` on the first run;
+reading `config.worktree` so the files answer the base,
+which is the fix the issue names;
+telling an absent lockfile from an unreadable one before any refusal can be built;
+giving the silent `git check-ignore` stop a voice;
+carrying the 2026-11-29 measurement beside the shipped limit;
+and the acceptance evidence a real heavy day would give,
+since synthetic load is banned.
+
+A second gate read of the revised page runs before any of the four is put to the owner.
 
 ### An ignored-state copy owed to a worktree that is gone (issue 6557)
 
