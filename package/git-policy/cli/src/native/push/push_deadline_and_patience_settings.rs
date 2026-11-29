@@ -56,21 +56,6 @@ pub const PUSH_DEADLINE_VARIABLE: &str = "CLI_GIT_PUSH_DEADLINE_SECONDS";
 /// 30 seconds").
 pub const DEFAULT_PUSH_DEADLINE: Duration = Duration::from_secs(30);
 
-/// How long a stopped push gets to end after the polite stop signal before it is killed.
-///  Citation:
-/// partial.
-/// The helpers of a stopped push were measured on 2026-11-03 to outlive it for 60 seconds,
-/// and a `git-lfs` that
-///  never answers for good,
-/// and empty tracking-ref locks appeared about 37 seconds after a stop;
-/// those justify the kill that
-///  follows the grace and the sweep,
-/// not five seconds,
-/// and no measurement of how long Git takes to remove its own locks on a
-///  polite stop exists.
-/// An open question for the owner.
-pub const STOP_GRACE: Duration = Duration::from_secs(5);
-
 /// The variable a control sets to shorten the window a run whose connection is open may stay silent for.
 ///  It is named as a control's because the window is fixed for every shipped run (`SPEC.md`,
 /// "Every wait has a
@@ -135,7 +120,6 @@ pub fn positive_seconds(
 ) -> Option<Duration> {
     return positive_count(name, value).map(Duration::from_secs);
 }
-
 /// What:
 ///  Read a positive whole number of seconds from the child environment.
 /// Why:
@@ -247,53 +231,6 @@ pub fn connected_window(environment: &[(OsString, OsString)]) -> Duration {
             |value| return positive_seconds(CONNECTED_WINDOW_VARIABLE, value.as_os_str()),
         );
     return named.unwrap_or(crate::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW);
-}
-
-/// What:
-///  How long a bounded child may take:
-/// a fixed time,
-/// or a time without any sign of work and without an open connection.
-/// Why:
-///   A slow push that keeps moving data is working and should finish,
-/// and one whose connection to a remote is open is waiting
-///  for the remote and should wait too;
-/// one that shows nothing and holds no connection is stuck and should stop fast.
-/// A query has
-///  no transfer to measure and keeps a fixed bound.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type Patience = { kind: 'fixed'; ms: number } | { kind: 'progress'; stallMs: number };
-/// ```
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum Patience {
-    /// Stop after this long,
-    /// whatever the child does.
-    Fixed(Duration),
-    /// Stop after `stall` without data moved,
-    /// processor time used,
-    /// or a task at work,
-    /// by the child and everything it started,
-    ///  unless a process of them holds an open connection to a remote:
-    /// that is waited for,
-    /// however long it takes.
-    Progress {
-        /// How long the child may show nothing while no connection is open.
-        stall: Duration,
-    },
-}
-
-/// The patience of a push from the environment:
-/// the stall window.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// ({ kind: 'progress', stallMs: pushDeadline(env) })
-/// ```
-pub fn push_patience(environment: &[(OsString, OsString)]) -> Patience {
-    return Patience::Progress {
-        stall: push_deadline(environment),
-    };
 }
 
 /// Remove exactly one trailing `\n` or `\r\n`,

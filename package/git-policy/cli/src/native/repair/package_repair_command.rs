@@ -47,8 +47,6 @@
 //!   the wait that reads a child's end,
 //!   and the reaping of a leader a stop left behind.
 
-/// Import the patience of a run that ends on a stall.
-use crate::bounded_push::Patience;
 /// Import a child owned until it is reaped,
 /// and awaiting it on the runtime through its pidfd.
 use crate::child_awaited_through_a_pidfd::{
@@ -96,6 +94,8 @@ use crate::package_repair_start::{
 };
 /// Import the clock that reads the signs of work of a process tree.
 use crate::push_progress::Clock;
+/// Import the patience of a run that ends on a stall.
+use crate::push_progress::Patience;
 /// Import the ledger one tool's longest quiet gap is kept in.
 use crate::quiet_ledger;
 /// Import the bound after which a tool is announced.

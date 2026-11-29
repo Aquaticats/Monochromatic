@@ -22,7 +22,7 @@
 //! const status = await owned.wait();           // never blocks the event loop
 //! ```
 
-use crate::bounded_push::STOP_GRACE;
+use crate::child_watch_clock_marks_and_stopping::STOP_GRACE;
 use crate::member_signalled_through_its_pidfd::{
     Delivered,
     kill_members,

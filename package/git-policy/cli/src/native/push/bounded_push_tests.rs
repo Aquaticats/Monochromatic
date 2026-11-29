@@ -17,6 +17,7 @@ use crate::push_wait_until_done::is_flood;
 use crate::test_support::scratch_environment;
 // The floor a connected stop is judged on, and the window a connected run is stopped by, which the wait line names.
 use crate::push_minimum_rate::PUSH_MINIMUM_RATE_VARIABLE;
+use crate::stop_cause_and_words::PushStopWords;
 use crate::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW;
 
 /// An environment holding the given pairs.
@@ -653,7 +654,13 @@ fn the_wait_line_names_the_connected_window_that_ends_the_wait() {
 fn a_connected_stop_says_its_window_is_fixed_and_a_stall_stop_offers_the_setting() {
     let window: Duration = CONNECTED_PUSH_QUIET_WINDOW;
     let connected: String = stalled_reason(
-        "git push",
+        &PushStopWords {
+            label: "git push",
+            named: None,
+            advice: extend_clause().as_str(),
+            stall_variable: PUSH_DEADLINE_VARIABLE,
+            minimum_rate_variable: PUSH_MINIMUM_RATE_VARIABLE,
+        },
         &StopReport {
             window: StopWindow::Connected,
             limit: window,
@@ -662,7 +669,6 @@ fn a_connected_stop_says_its_window_is_fixed_and_a_stall_stop_offers_the_setting
             carried: 0,
             minimum: 0,
         },
-        None,
     );
     assert!(
         connected.contains("limit=connected"),
@@ -687,7 +693,13 @@ fn a_connected_stop_says_its_window_is_fixed_and_a_stall_stop_offers_the_setting
         "a stop that knew no server says the remote: {connected}"
     );
     let named: String = stalled_reason(
-        "git push",
+        &PushStopWords {
+            label: "git push",
+            named: Some("127.0.0.1:8080"),
+            advice: extend_clause().as_str(),
+            stall_variable: PUSH_DEADLINE_VARIABLE,
+            minimum_rate_variable: PUSH_MINIMUM_RATE_VARIABLE,
+        },
         &StopReport {
             window: StopWindow::Connected,
             limit: window,
@@ -696,11 +708,16 @@ fn a_connected_stop_says_its_window_is_fixed_and_a_stall_stop_offers_the_setting
             carried: 0,
             minimum: 0,
         },
-        Some("127.0.0.1:8080"),
     );
     // The run that held the connection is the one the stop names, so an upload is not reported as a plain push.
     let upload: String = stalled_reason(
-        "git-lfs push",
+        &PushStopWords {
+            label: "git-lfs push",
+            named: None,
+            advice: extend_clause().as_str(),
+            stall_variable: PUSH_DEADLINE_VARIABLE,
+            minimum_rate_variable: PUSH_MINIMUM_RATE_VARIABLE,
+        },
         &StopReport {
             window: StopWindow::Connected,
             limit: window,
@@ -709,7 +726,6 @@ fn a_connected_stop_says_its_window_is_fixed_and_a_stall_stop_offers_the_setting
             carried: 0,
             minimum: 0,
         },
-        None,
     );
     assert!(
         upload.contains("git-lfs push held its connection"),
@@ -724,7 +740,13 @@ fn a_connected_stop_says_its_window_is_fixed_and_a_stall_stop_offers_the_setting
         "a stop names the server the run waited for: {named}"
     );
     let stalled: String = stalled_reason(
-        "git push",
+        &PushStopWords {
+            label: "git push",
+            named: None,
+            advice: extend_clause().as_str(),
+            stall_variable: PUSH_DEADLINE_VARIABLE,
+            minimum_rate_variable: PUSH_MINIMUM_RATE_VARIABLE,
+        },
         &StopReport {
             window: StopWindow::Stall,
             limit: window,
@@ -733,7 +755,6 @@ fn a_connected_stop_says_its_window_is_fixed_and_a_stall_stop_offers_the_setting
             carried: 0,
             minimum: 0,
         },
-        None,
     );
     assert!(
         stalled.contains("limit=stall"),
@@ -765,7 +786,13 @@ fn a_connected_stop_says_its_window_is_fixed_and_a_stall_stop_offers_the_setting
 fn a_connected_stop_that_carried_bytes_names_them_and_the_floor_that_judged_them() {
     let window: Duration = CONNECTED_PUSH_QUIET_WINDOW;
     let trickled: String = stalled_reason(
-        "git push",
+        &PushStopWords {
+            label: "git push",
+            named: None,
+            advice: extend_clause().as_str(),
+            stall_variable: PUSH_DEADLINE_VARIABLE,
+            minimum_rate_variable: PUSH_MINIMUM_RATE_VARIABLE,
+        },
         &StopReport {
             window: StopWindow::Connected,
             limit: window,
@@ -774,7 +801,6 @@ fn a_connected_stop_that_carried_bytes_names_them_and_the_floor_that_judged_them
             carried: 150,
             minimum: 1024,
         },
-        None,
     );
     assert!(
         trickled.contains("carried_bytes=150"),
@@ -797,7 +823,13 @@ fn a_connected_stop_that_carried_bytes_names_them_and_the_floor_that_judged_them
         "the setting that lets a slower line through is named: {trickled}"
     );
     let silent: String = stalled_reason(
-        "git push",
+        &PushStopWords {
+            label: "git push",
+            named: None,
+            advice: extend_clause().as_str(),
+            stall_variable: PUSH_DEADLINE_VARIABLE,
+            minimum_rate_variable: PUSH_MINIMUM_RATE_VARIABLE,
+        },
         &StopReport {
             window: StopWindow::Connected,
             limit: window,
@@ -806,7 +838,6 @@ fn a_connected_stop_that_carried_bytes_names_them_and_the_floor_that_judged_them
             carried: 0,
             minimum: 1024,
         },
-        None,
     );
     assert!(
         silent.contains("with nothing moving"),

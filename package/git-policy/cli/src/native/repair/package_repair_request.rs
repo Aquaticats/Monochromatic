@@ -55,6 +55,48 @@ const VALUE_OPTIONS: &[&str] = &["-b", "-B", "--reason"];
 /// end only on no progress.
 const TOOL_QUIET_WINDOW: Duration = Duration::from_secs(600);
 
+/// The longest one package-manager tool of a worktree repair (`pnpm install`,
+/// `cargo metadata`,
+/// `cargo clean`,
+/// `mpm-shadow install`)
+///  runs,
+/// whatever it shows,
+/// before the wrapper ends it with its whole process group.
+/// The quiet window of 600 seconds
+///  (`package_repair.rs`) ends a tool that shows nothing;
+/// this ends one that keeps showing something (owner,
+/// 2026-11-04,
+/// "Silence
+///  plus a ceiling (Recommended)":
+/// "Keep ending on silence,
+/// and add a generous overall ceiling per tool,
+/// measured from real runs,
+///  after which it's ended with an error naming the tool.
+/// Con:
+/// an extremely slow but working run on a huge repository can hit the
+///  ceiling").
+///  Measured:
+/// the add timing log of this repository (79 adds,
+/// 2026-11-03T08:55:46Z to 2026-11-04T13:53:17Z;
+/// 69 of them hold the
+///  per-tool `work` figures):
+/// the longest `pnpm install` stage took 53.1 s,
+/// the longest `mpm-shadow install` stage 30.0 s,
+/// and
+///  the longest whole Cargo stage 211.2 s (it holds every `cargo metadata` and `cargo clean` of an add,
+/// 34 workspaces at most,
+/// so
+///  it bounds any one of them).
+/// Margin:
+/// the smallest whole number of minutes that is at least five times the longest,
+/// the factor the
+///  service-side ceilings use (`SERVICE_HOLD_CEILING`),
+/// so 5 times 211.2 s is 1,056 s and 18 minutes is 1,080 s.
+/// The sample is one
+///  repository over two days with warm package stores,
+/// no cold `pnpm install` of a large dependency graph.
+pub const REPAIR_TOOL_CEILING: Duration = Duration::from_secs(18 * 60);
+
 /// What:
 ///  The switches of the person's `git worktree add` that change what a repair may do.
 /// Why:
@@ -226,7 +268,7 @@ impl RepairEnvironment {
         return RepairEnvironment {
             search_path: std::env::var_os("PATH"),
             quiet_window: TOOL_QUIET_WINDOW,
-            ceiling: crate::wait_ceilings::REPAIR_TOOL_CEILING,
+            ceiling: REPAIR_TOOL_CEILING,
             workers: workers_for(available),
             start_directory: crate::start_directory::StartDirectory::read_from_the_process(),
         };
