@@ -1,0 +1,120 @@
+[tasks.build]
+extends = "build"
+
+[tasks."build:js"]
+extends = "build:js"
+
+[tasks."build:js:node"]
+extends = "build:js:node"
+
+[tasks."watch:build:js:node"]
+extends = "watch:build:js:node"
+
+[tasks.buildAndTest]
+description = "Build the program the unit runs, then run the unit tests"
+run = ["mise run build", "mise run test:unit"]
+
+[tasks.lint]
+extends = "lint"
+
+[tasks."lint:types"]
+extends = "lint:types"
+
+[tasks."lint:oxlint"]
+extends = "lint:oxlint"
+
+[tasks."format:oxlint"]
+extends = "format:oxlint"
+
+[tasks."test:unit"]
+extends = "test:unit"
+
+[tasks."check"]
+description = "Read this machine's IPv6 default route and IVPN's chains, and print what one pass would do, changing nothing"
+run = "node src/bin/repair.ts --check"
+
+[tasks."control:real-ip6tables"]
+description = "Run the repair against the kernel's own ip6tables, in a network namespace of its own inside a capped container, and print one line per control"
+# Wrap this task in a capped scope of its own, as every command of a run is:
+#   systemd-run --user --scope --slice=agent-work.slice --property=MemoryMax=2G --property=CPUQuota=200% \
+#     --property=TasksMax=256 --property=IOWeight=1 --property=RuntimeMaxSec=600 --expand-environment=no \
+#     -- mise run //package/firewall/ivpn-ipv6-rule-repair:control:real-ip6tables
+# The container carries no part of this machine's network, and only the capability its own namespace needs.
+shell = "node --input-type=module-typescript -e"
+run = '''
+const { spawn, } = await import('node:child_process');
+const { once, } = await import('node:events');
+const packageFolder = process.env.MISE_CONFIG_ROOT ?? process.cwd();
+const container = [
+  'run',
+  '--rm',
+  '--network=none',
+  '--cap-add=NET_ADMIN',
+  '--cap-add=NET_RAW',
+  '--cpus=1',
+  '--memory=512m',
+  '--pids-limit=128',
+  '--blkio-weight=10',
+  '--volume',
+  `${packageFolder}:/package:ro`,
+  '--volume',
+  '/usr/bin/node:/usr/bin/node:ro',
+  'docker.io/cachyos/cachyos-v4:latest',
+  '/usr/bin/node',
+  '/package/control/repair-against-real-ip6tables.ts',
+];
+const child = spawn('podman', container, { stdio: 'inherit', },);
+const [status,] = await once(child, 'exit',);
+if (status !== 0) throw new Error(`the control ended with ${String(status,)}`,);
+'''
+
+[tasks."check:installed"]
+description = "Fail when an installed unit, timer or script differs from the repository's, and print the install steps and the command that confirms the running timer"
+# The install is three steps, and none of them reloads or re-executes a service manager: the copies are
+# `install` calls, `enable` carries `--no-reload`, and `start` loads the unit files from disk as they now stand.
+shell = "node --input-type=module-typescript -e"
+run = '''
+const { readFile, lstat, } = await import('node:fs/promises');
+const { join, } = await import('node:path');
+const repository = process.env.MISE_CONFIG_ROOT ?? process.cwd();
+const installs = [
+  {
+    from: 'systemd/ivpn-ipv6-rule-repair.service',
+    to: '/etc/systemd/system/ivpn-ipv6-rule-repair.service',
+  },
+  {
+    from: 'systemd/ivpn-ipv6-rule-repair.timer',
+    to: '/etc/systemd/system/ivpn-ipv6-rule-repair.timer',
+  },
+  {
+    from: 'dist/final/node/repair.mjs',
+    to: '/etc/ivpn-ipv6-rule-repair/repair.mjs',
+  },
+];
+const copy = installs
+  .map((one) => `install -Dm644 -o root -g root ${one.from} ${one.to}`,)
+  .join(' && ');
+const enable = 'systemctl enable --no-reload ivpn-ipv6-rule-repair.timer';
+const start = 'systemctl start ivpn-ipv6-rule-repair.timer';
+const steps = `copy it there with \`${copy}\`, then run \`${enable}\` and \`${start}\` (README, "Install")`;
+for (const one of installs) {
+  const source = join(repository, one.from,);
+  const stats = await lstat(one.to,).catch(() => null);
+  if (stats === null) throw new Error(`${one.to} is not installed; ${steps}`,);
+  if (stats.isSymbolicLink()) {
+    throw new Error(
+      `${one.to} is a link: a unit file the manager loads is a copy, and a link into a checkout or a worktree that later moves dangles. Replace the link with a copy: \`${copy}\`, then \`${enable}\` and \`${start}\` (README, "Install")`,
+    );
+  }
+  if (await readFile(one.to, 'utf8',) !== await readFile(source, 'utf8',)) {
+    throw new Error(
+      `${one.to} differs from ${source}; copy the file again with \`install -Dm644 -o root -g root ${one.from} ${one.to}\`, then \`systemctl restart ivpn-ipv6-rule-repair.timer\` when it is already started (README, "Install")`,
+    );
+  }
+}
+console.log('every installed file is a regular copy of the repository\\'s');
+console.log('the running timer carries the installed file when this names its path:');
+console.log('  systemctl show ivpn-ipv6-rule-repair.timer --property=FragmentPath,Unit,NextElapseUSecRealtime');
+console.log('the unit the timer starts carries it when this names its path and its command:');
+console.log('  systemctl show ivpn-ipv6-rule-repair.service --property=FragmentPath,ExecStart');
+'''
