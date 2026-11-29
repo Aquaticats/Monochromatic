@@ -36,19 +36,14 @@
 //! const proven = proveTheLineage(reads, recorded);
 //! ```
 
-use crate::worktree_clone_binding_record::binding_inventory::{
-    EntryKind,
-    InventoryRecord,
-};
+use crate::worktree_clone_binding_record::binding_inventory::InventoryRecord;
 use crate::worktree_clone_mount_protocol::dataset_guid::DatasetGuid;
 use crate::worktree_clone_removal_proof_and_plan::plan_record::PlanSnapshot;
 use crate::worktree_clone_removal_proof_and_plan::removal_identities::RecordedBinding;
-use crate::worktree_clone_removal_proof_and_plan::removal_inventory::{
-    LiveInventory,
-    LiveObject,
-};
+use crate::worktree_clone_removal_proof_and_plan::removal_inventory::LiveInventory;
 use crate::worktree_clone_removal_proof_and_plan::removal_reads::RemovalPoolReads;
 use crate::worktree_clone_removal_proof_and_plan::removal_stop::RemovalStop;
+use crate::worktree_clone_removal_proof_and_plan::the_clones_own_objects::prove_every_object_belongs;
 use crate::worktree_removal_deferred_origin_check::origin_mark::{
     OriginMark,
     mark_of_reply,
@@ -253,13 +248,8 @@ pub fn prove_the_lineage(
             };
         })?;
     // What: the inventory is judged against the record's own transaction group, which every identity above was just compared with.
-    // Why: the two checks come before any plan is written, so a clone that inherited history stops with nothing destroyed.
-    prove_every_object_belongs(
-        &inventory,
-        recorded.clone_dataset.as_str(),
-        recorded.clone_createtxg,
-        origin_inventory,
-    )?;
+    // Why: the two readings come before any plan is written, so a clone that inherited history stops with nothing destroyed.
+    prove_every_object_belongs(&inventory, recorded.clone_createtxg, origin_inventory)?;
     let own_snapshots: Vec<PlanSnapshot> = inventory.own_snapshots(recorded.clone_createtxg);
     return Ok(ProvenRemoval {
         identities: ProvenIdentities {
@@ -366,12 +356,7 @@ pub fn prove_the_live_lineage(
         })?;
     // What: the pool's own list is judged exactly as a proved clone's list is, with the clone's live group as the boundary.
     // Why: two forces destroy what the clone made, so a snapshot the checkout made and an object the origin side holds must refuse before the list becomes a plan.
-    prove_every_object_belongs(
-        &inventory,
-        recorded.clone_dataset.as_str(),
-        clone.createtxg,
-        origin_inventory,
-    )?;
+    prove_every_object_belongs(&inventory, clone.createtxg, origin_inventory)?;
     let every: Vec<PlanSnapshot> = inventory.every_snapshot();
     return Ok(ProvenRemoval {
         identities: ProvenIdentities {
@@ -383,81 +368,6 @@ pub fn prove_the_live_lineage(
         inventory,
         own_snapshots: every,
     });
-}
-
-/// What:
-///  Whether every live object is the clone's own:
-///  each snapshot newer than the clone,
-///  and no object carrying a GUID the origin side recorded.
-/// Why:
-///  A promoted clone's snapshot list holds the transferred origin names at or below the origin
-///  snapshot's group,
-///  and item 13 saw a bookmark travel with an unchanged tuple,
-///  so the transaction group and the origin-side GUIDs are the two facts that tell inherited history
-///  from a clone's own.
-///  The clone's own group and the inventory are the caller's,
-///  so the proof of a clone the wrapper proves and the proof a forced removal
-///  makes judge the same two facts,
-///  and the group a forced removal compares is the clone's live one rather than a
-///  recorded identity it could not prove.
-///
-/// # Throws
-/// The first object that is not the clone's own,
-/// which is the one a person needs to see.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// proveEveryObjectBelongsToTheClone(inventory, clone, cloneCreatetxg, originInventory);
-/// ```
-fn prove_every_object_belongs(
-    inventory: &LiveInventory,
-    clone: &str,
-    clone_createtxg: u64,
-    origin_inventory: &InventoryRecord,
-) -> Result<(), RemovalStop> {
-    for object in &inventory.objects {
-        if object.kind == EntryKind::Snapshot && object.createtxg <= clone_createtxg {
-            // What: the inherited snapshot's name, the group it was made in, and the clone's own group go into the refusal.
-            // Why: a group at or below the clone's cannot be the clone's own, so a retry cannot change this answer.
-            return Err(RemovalStop::TransferredHistory {
-                clone: String::from(clone),
-                snapshot: object.full_name(),
-                createtxg: object.createtxg,
-                clone_createtxg,
-            });
-        }
-        if let Some(held) = origin_side_hit(object, origin_inventory) {
-            return Err(RemovalStop::OriginSideHit {
-                kind: object.kind,
-                name: object.full_name(),
-                guid: held.guid,
-            });
-        }
-    }
-    return Ok(());
-}
-
-/// What:
-///  The origin-side inventory's entry one live object's GUID matches,
-///  whatever its kind.
-/// Why:
-///  Item 13 saw the bookmark move with an unchanged tuple,
-///  so a comparison that read only snapshots would miss the very object it measured.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const hit = originInventory.entries.find(e => e.guid === object.guid);
-/// ```
-fn origin_side_hit(
-    object: &LiveObject,
-    origin_inventory: &InventoryRecord,
-) -> Option<crate::worktree_clone_binding_record::binding_inventory::InventoryEntry> {
-    for entry in &origin_inventory.entries {
-        if entry.guid == object.guid {
-            return Some(entry.clone());
-        }
-    }
-    return None;
 }
 
 /// One identity read,
