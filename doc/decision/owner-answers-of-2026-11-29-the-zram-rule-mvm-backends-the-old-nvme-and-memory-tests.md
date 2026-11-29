@@ -660,3 +660,72 @@ and it put one back in each chain at 17:40:04.
 For those nineteen seconds the IPv6 chains lacked the block rule by the session's hand.
 At 17:40:04 the IPv6 chains read the same as the IPv4 ones,
 line for line.
+
+## The VPN's handshake: OpenSnitch's own shipped rule for localhost is switched on
+
+Unapproved and non-final.
+Recorded 2026-11-29T18:00:17-05:00.
+
+The owner typed,
+on 2026-11-29 about 17:41 (-05:00):
+
+> It looks like my IVPN doesn't connect?
+
+and then "I just enabled logging."
+and,
+at about 17:57,
+"The VPN just connected."
+
+What was found,
+which a troubleshooting record is to hold with its sources:
+the VPN client's WireGuard tunnel sends its handshake to the client's own local V2Ray proxy on loopback;
+OpenSnitch queues every new UDP packet,
+could give these no program,
+and for a packet with no program its code reads no rule and denies whenever its UI is connected;
+so the tunnel had received nothing all day.
+A test rule of the session's,
+loopback UDP to the proxy's port and nothing else,
+was followed four seconds later by the tunnel's first received bytes and by `VPN : CONNECTED` at 17:55:07.
+
+One question followed through the question tool,
+with three options:
+"Enable shipped rule (Recommended)",
+"Turn on InterceptUnknown" and
+"Keep the test rule only".
+
+The owner chose:
+
+> Enable shipped rule (Recommended)
+
+What the option's own text said,
+which is what the yes covers:
+OpenSnitch ships,
+switched off,
+a rule named "allow localhost connections" in its own firewall file `/etc/opensnitchd/system-fw.json`;
+the session switches it on,
+keeping a copy of the file as it was;
+IPv4 packets to `127.0.0.0/8` then skip OpenSnitch's queue;
+the session removes its test rule and reconnects once with `ivpn connect -last` to prove a fresh connection passes.
+It gives up that loopback connections no longer appear in OpenSnitch's event list,
+and that its deny rules no longer apply to loopback,
+where they already lost to the owner's rule `000-allow-localhost`.
+
+What the yes does not cover:
+`InterceptUnknown`,
+any other rule of that file,
+and any change to the VPN client's settings.
+
+It ran at 2026-11-29T17:59:44-05:00:
+one field of the file changed (`"Enabled": false` to `true`,
+by `diff`),
+the copy is `/etc/opensnitchd/system-fw.json.before-allow-localhost-was-enabled-2026-11-29`,
+and OpenSnitch's chain held `ip daddr 127.0.0.0-127.255.255.255 accept` ahead of its queue rule three seconds later.
+The session's test rule was removed at 18:00:01 (none left in the chain),
+`ivpn connect -last` then answered `VPN : CONNECTED` with `Connected : 2026-11-29 18:00:03 -0500 EST`,
+two seconds after it was asked,
+on a proxy port other than the one the test rule had named,
+and the tunnel link had received bytes.
+So a fresh connection passes on the shipped rule alone.
+Not shown yet:
+a connection made at boot,
+which the next boot shows.
