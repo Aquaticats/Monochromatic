@@ -44,6 +44,7 @@ import {
 import {
   refusalFor,
   typesThatFit,
+  HETZNER_OVERRIDE_OPTIONS,
 } from './server-type-fit.ts';
 import {
   hourlyPriceOfType,
@@ -158,7 +159,7 @@ export async function hetznerSizes({
   const explicitType = serverTypeOverride(serverType,);
   refuseSizeAndOverride({
     override: explicitType,
-    overrideOptions: '--server-type or MVM_HCLOUD_SERVER_TYPE',
+    overrideOptions: HETZNER_OVERRIDE_OPTIONS,
     request,
   },);
   /**

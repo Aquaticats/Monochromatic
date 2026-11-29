@@ -22,6 +22,7 @@ import {
   describeFloors,
   floorsInEffect,
   NoSizeFitsError,
+  overrideWords,
   refuseSizeAndOverride,
   type SizeFloors,
   type SizeRequest,
@@ -33,6 +34,7 @@ import {
 } from './api-resources.ts';
 import {
   DEFAULT_IMAGE,
+  FLAVOR_ENV,
   flavorOverride,
 } from './config.ts';
 import {
@@ -278,6 +280,9 @@ type RegionAnswer =
  
  @param override - per-invocation flavor name or identifier, or `''` for none
  
+ @param overrideOptions - how the calling command can name a size outright, which
+ a refusal spells out
+ 
  @param priceChoice - the hourly prices, or the record that they could not be read
  
  @param region - region to resolve in
@@ -297,6 +302,7 @@ async function regionPlan({
   floors,
   image,
   override,
+  overrideOptions,
   priceChoice,
   region,
   rl,
@@ -304,6 +310,7 @@ async function regionPlan({
   readonly floors: SizeFloors;
   readonly image?: string;
   readonly override: string;
+  readonly overrideOptions: string;
   readonly priceChoice: PriceChoice;
   readonly region: string;
   readonly rl: Logger;
@@ -319,6 +326,7 @@ async function regionPlan({
        */
       const flavor = await resolveFlavor({
         override,
+        overrideOptions,
         region,
       },);
       return {
@@ -363,6 +371,7 @@ async function regionPlan({
    the refusal that says why the region can give none of them.
    */
   const answer = await flavorsThatFitOrRefusal({
+    overrideOptions,
     priceChoice,
     region,
     request: floors.request,
@@ -445,6 +454,9 @@ type FitAnswer =
  A region that can give none is one a create walks past, so this reads no further
  than the region's own lists and says so rather than failing the whole command.
  
+ @param overrideOptions - how the calling command can name a size outright, which
+ the refusal this answers with spells out
+ 
  @param priceChoice - the hourly prices, or the record that they could not be read
  
  @param region - region to resolve in
@@ -461,11 +473,13 @@ type FitAnswer =
  ```
  */
 async function flavorsThatFitOrRefusal({
+  overrideOptions,
   priceChoice,
   region,
   request,
   rl,
 }: {
+  readonly overrideOptions: string;
   readonly priceChoice: PriceChoice;
   readonly region: string;
   readonly request: SizeRequest;
@@ -474,6 +488,7 @@ async function flavorsThatFitOrRefusal({
   try {
     return {
       fit: await resolveFlavorsThatFit({
+        overrideOptions,
         priceChoice,
         region,
         request,
@@ -504,6 +519,10 @@ async function flavorsThatFitOrRefusal({
  
  @param location - per-invocation region or comma-separated fallback series, or omitted
  
+ @param overrideFlag - the option the calling command parses to name a size
+ outright, or omitted when it parses none, so a refusal names only the ways that
+ command has
+ 
  @param request - the floors the caller wrote, possibly neither, which the default
  fills when the caller wrote no number at all
  
@@ -523,12 +542,14 @@ async function flavorsThatFitOrRefusal({
 export async function planOvhCreate({
   image,
   location,
+  overrideFlag,
   request,
   rl,
   serverType,
 }: {
   readonly image?: string;
   readonly location?: string;
+  readonly overrideFlag: string | undefined;
   readonly request: SizeRequest;
   readonly rl: Logger;
   readonly serverType?: string;
@@ -537,9 +558,17 @@ export async function planOvhCreate({
    Size the environment or the command line names outright, `''` for none.
    */
   const override = flavorOverride(serverType,);
+  /**
+   How the calling command can name a size outright: the flag it parses, if it
+   parses one, and the environment variable every command reads.
+   */
+  const overrideOptions = overrideWords({
+    environmentVariable: FLAVOR_ENV,
+    flag: overrideFlag,
+  },);
   refuseSizeAndOverride({
     override,
-    overrideOptions: '--server-type or MVM_OVH_FLAVOR',
+    overrideOptions,
     request,
   },);
   /**
@@ -572,6 +601,7 @@ export async function planOvhCreate({
     const answer = await regionPlan({
       floors,
       override,
+      overrideOptions,
       priceChoice,
       region,
       rl,

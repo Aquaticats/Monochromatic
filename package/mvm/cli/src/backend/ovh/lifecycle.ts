@@ -23,7 +23,10 @@ import {
   describeFloors,
   floorsInEffect,
   memoryGiBArgument,
+  overrideWords,
+  refuseNamedSizeOnClone,
   refuseSizeAndOverride,
+  SERVER_TYPE_FLAG,
   sizeRequest,
   vcpusArgument,
   type SizeRequest,
@@ -51,6 +54,7 @@ import {
   listSnapshots,
 } from './api-resources.ts';
 import {
+  FLAVOR_ENV,
   flavorOverride,
   validateOvhName,
 } from './config.ts';
@@ -124,6 +128,7 @@ export async function ovhCreate({
   location,
   memoryGiB,
   name,
+  overrideFlag,
   serverType,
   vcpus,
 }: {
@@ -155,7 +160,10 @@ export async function ovhCreate({
   // ways reads nothing and creates nothing at all.
   refuseSizeAndOverride({
     override: flavorOverride(serverType,),
-    overrideOptions: '--server-type or MVM_OVH_FLAVOR',
+    overrideOptions: overrideWords({
+      environmentVariable: FLAVOR_ENV,
+      flag: overrideFlag,
+    },),
     request,
   },);
   /**
@@ -171,6 +179,7 @@ export async function ovhCreate({
     rl,
     ...((image === undefined) ? {} : { image, }),
     ...((location === undefined) ? {} : { location, }),
+    overrideFlag,
     ...((serverType === undefined) ? {} : { serverType, }),
   },);
   /**
@@ -242,6 +251,7 @@ export async function ovhSizes({
    Everything a create would make, read without making any of it.
    */
   const plan = await planOvhCreate({
+    overrideFlag: SERVER_TYPE_FLAG,
     request,
     rl,
     ...((image === undefined) ? {} : { image, }),
@@ -323,12 +333,19 @@ export async function ovhSizes({
  */
 export async function ovhClone({
   destination,
+  serverType,
   source,
 }: {
   readonly destination: string;
   readonly serverType?: string;
   readonly source: string;
 },): Promise<void> {
+  // Refused before the source is read, so a clone that cannot honour a size never
+  // snapshots anything that would bill for it.
+  refuseNamedSizeOnClone({
+    serverType,
+    words: OVH_CLONE_OVERRIDE_OPTIONS,
+  },);
   validateOvhName(destination,);
   /**
    Logger scoped to this clone so steps are namespaced.

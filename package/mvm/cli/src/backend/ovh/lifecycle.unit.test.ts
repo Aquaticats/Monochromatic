@@ -30,6 +30,7 @@ import {
   ovhDestroyAll,
   ovhExec,
   ovhList,
+  SERVER_TYPE_FLAG,
 } from '../../../dist/final/node/index.mjs';
 import {
   cloudPath,
@@ -656,6 +657,7 @@ await describe({
           run: () => ovhCreate({
             memoryGiB: 40,
             name: 'dev',
+            overrideFlag: SERVER_TYPE_FLAG,
             vcpus: 8,
           },),
         },);
