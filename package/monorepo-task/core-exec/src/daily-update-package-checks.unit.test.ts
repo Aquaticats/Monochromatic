@@ -137,6 +137,23 @@ const ZBUS_BREAK_OUTPUT = [
 const ZBUS_ERROR: FirstError = errorIn(ZBUS_BREAK_OUTPUT,);
 
 /**
+ What the sidecar printed before the daily update stopped it at its bound on 2026-11-28.
+
+ Copied from the two lines `doc/troubleshooting/daily-update-times-out-a-rust-check-named-lint-types.md` records for
+ that run (issue 6692); the location lines and the closing summary of a real rustc output are left out because the
+ record quotes those two lines only, and no assertion here rests on them.
+ */
+const SIDECAR_TIMEOUT_OUTPUT = [
+  'error[E0063]: missing field `commit_correction` in initializer of `FindingEvent`',
+  'error[E0063]: missing field `common_directory_outside_a_worktree` in initializer of `RepositoryLocation`',
+].join('\n',);
+
+/**
+ The first error of that output.
+ */
+const SIDECAR_TIMEOUT_ERROR: FirstError = errorIn(SIDECAR_TIMEOUT_OUTPUT,);
+
+/**
  A Cargo lock text with a given zbus version and one unrelated crate.
 
  @param zbusVersion - version recorded for zbus
@@ -463,6 +480,68 @@ await describe({
               recovered: 'recovered',
               stillGreen: 'still-green',
             },);
+          },
+        },),
+        it({
+          name: 'treats a check stopped at its bound after printing an error as what it is, and a stop that printed none as unknown',
+          fn: async () => {
+            /**
+             The sidecar's own check: a Rust compile bounded by the Rust kind.
+             */
+            const check = onlyFirst(checksFromTasks({
+              tasks: [
+                {
+                  name: '//package/git-policy/cli.fuzz:lint:types',
+                  command: 'cargo check --all-targets --locked --offline',
+                },
+              ],
+            },),);
+            /**
+             Every result the comparison has to tell apart.
+             */
+            const results: Readonly<Record<'failed' | 'passed' | 'stoppedWithError' | 'stoppedWithoutError', CheckResult>> = {
+              passed: {
+                check,
+                status: 'passed',
+                seconds: 3,
+              },
+              failed: {
+                check,
+                status: 'failed',
+                seconds: 3,
+              },
+              stoppedWithError: {
+                check,
+                status: 'timed-out',
+                seconds: 600.5,
+                firstError: SIDECAR_TIMEOUT_ERROR,
+              },
+              stoppedWithoutError: {
+                check,
+                status: 'timed-out',
+                seconds: 600.5,
+              },
+            };
+            const stoppedWithError = results.stoppedWithError;
+            const stoppedWithoutError = results.stoppedWithoutError;
+            expect({
+              newlyRed: compareChecks({ before: [results.passed,], after: [stoppedWithError,], },)[0],
+              alreadyRed: compareChecks({ before: [stoppedWithError,], after: [stoppedWithError,], },)[0],
+              recovered: compareChecks({ before: [stoppedWithError,], after: [results.passed,], },)[0],
+              redBeforeFailedAfter: compareChecks({ before: [results.failed,], after: [stoppedWithError,], },)[0],
+              noErrorBefore: compareChecks({ before: [stoppedWithoutError,], after: [results.passed,], },)[0],
+              noErrorAfter: compareChecks({ before: [results.passed,], after: [stoppedWithoutError,], },)[0],
+            },).toMatchObject({
+              newlyRed: { verdict: 'newly-red', },
+              alreadyRed: { verdict: 'already-red', },
+              recovered: { verdict: 'recovered', },
+              redBeforeFailedAfter: { verdict: 'already-red', },
+              noErrorBefore: { verdict: 'unknown', },
+              noErrorAfter: { verdict: 'unknown', },
+            },);
+            expect(compareChecks({ before: [results.passed,], after: [stoppedWithError,], },)[0]?.reason,).toContain(
+              'time bound',
+            );
           },
         },),
         it({
@@ -853,6 +932,46 @@ await describe({
           },
         },),
         it({
+          name: 'keeps the first error a check printed before its time bound stopped it, and names it on the journal line',
+          fn: async () => {
+            /**
+             Lines the pass wrote to the journal.
+             */
+            const lines: string[] = [];
+            /**
+             The check that stopped, named as the journal names it.
+             */
+            const stoppedCheck = '//package/git-policy/cli.fuzz:lint:types';
+            const { checkEffects, } = fixture({
+              tracked: {},
+              checks: {
+                [stoppedCheck]: {
+                  before: {
+                    exitCode: 1,
+                    timedOut: true,
+                    seconds: 600.5,
+                    output: SIDECAR_TIMEOUT_OUTPUT,
+                  },
+                  after: PASSES,
+                },
+              },
+            },);
+            const [result,] = await runChecks({
+              effects: checkEffects,
+              checks: checksFromTasks({
+                tasks: [{ name: stoppedCheck, command: 'cargo check --all-targets --locked --offline', },],
+              },),
+              deadlineAt: CHECK_PASS_DEADLINE_MS,
+              log: (line,) => lines.push(line,),
+            },);
+            expect(result?.status,).toBe('timed-out',);
+            expect(result?.firstError,).toEqual(SIDECAR_TIMEOUT_ERROR,);
+            expect(lines,).toEqual([
+              `check timed-out in 600.5 s: package/git-policy/cli.fuzz lint:types (${SIDECAR_TIMEOUT_ERROR.code})`,
+            ],);
+          },
+        },),
+        it({
           name: 'marks a check that ran past its bound as timed out and one that starts after the deadline as not run',
           fn: async () => {
             const names = Array.from({ length: TYPESCRIPT_CHECK_PARALLEL + 2, }, (_, index,) => `//package/t/p${index}:lint:types`,);
@@ -1100,6 +1219,44 @@ await describe({
             },);
             expect(world.ghCalls.some((call,) => call.args[1] === 'create',),).toBe(false,);
             expect(world.ghCalls.find((call,) => call.args[1] === 'comment',)?.args[2],).toBe('9',);
+          },
+        },),
+        it({
+          name: 'opens an issue for the check that printed an error and was stopped at its bound, naming the error',
+          fn: async () => {
+            const { effects, checkEffects, world, } = fixture({
+              tracked: {
+                'toolchain.lock.json': LOCK_BEFORE,
+                'package/git-policy/cli.fuzz/Cargo.lock': cargoLock('5.19.0',),
+              },
+              checks: {
+                '//package/git-policy/cli.fuzz:lint:types': {
+                  before: PASSES,
+                  after: {
+                    exitCode: 1,
+                    timedOut: true,
+                    seconds: 600.5,
+                    output: SIDECAR_TIMEOUT_OUTPUT,
+                  },
+                },
+              },
+              commands: { '//package/git-policy/cli.fuzz:lint:types': 'cargo check --all-targets --locked --offline', },
+              edits: {
+                'mise run toolchain:update': { 'toolchain.lock.json': LOCK_AFTER, },
+                'mise exec -- cargo-shadow update': { 'package/git-policy/cli.fuzz/Cargo.lock': cargoLock('6.2.1',), },
+              },
+            },);
+            const result = await runUpdateWithChecks({
+              effects,
+              checkEffects,
+              groups: dailyUpdateGroups({ globalLockPath: FIXTURE_GLOBAL_LOCK, },),
+            },);
+            expect(result.checks.newlyRed.map((entry,) => entry.check.package,),).toEqual(['package/git-policy/cli.fuzz',],);
+            expect(result.checks.unknown,).toEqual([],);
+            const creates = world.ghCalls.filter((call,) => call.args[1] === 'create',);
+            expect(creates.length,).toBe(1,);
+            expect(creates[0]?.stdin,).toContain(SIDECAR_TIMEOUT_ERROR.code,);
+            expect(creates[0]?.stdin,).toContain('`zbus` 5.19.0 to 6.2.1',);
           },
         },),
         it({
