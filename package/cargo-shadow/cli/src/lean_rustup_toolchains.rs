@@ -8,13 +8,19 @@
 //! A toolchain is kept when any checkout pins it
 //! (`toolchain.lock.json` `.tools.rust.version`,
 //! `.cache/toolchain.env.json` `RUSTUP_TOOLCHAIN`,
-//! or a `rust-toolchain` file),
+//! or a `rust-toolchain`/`rust-toolchain.toml` file),
 //! when rustup's own settings name it as the default or an override,
 //! when a process runs a program from it or has it in its environment,
 //! or when it is younger than the grace period.
 //! Stable releases and the channel names are never touched.
 //! The removal is rustup's own (`rustup toolchain uninstall`),
 //! after the identity of the directory is checked once more.
+//! What a `rust-toolchain` file pins is what rustup reads from it,
+//! in both of the file names rustup reads and in both of its forms,
+//! and a pin file that is there and cannot be read as rustup reads it keeps every dated nightly:
+//! what a pass could not prove unwanted is kept,
+//! and the line that keeps them names the file
+//! (`doc/how-rustup-reads-a-pin-file.md`).
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -23,8 +29,33 @@
 
 /// The streaming log line.
 use crate::lean_run_report::emit;
+/// What:
+/// `mod pins;` declares the reading of the pin files a checkout leaves,
+/// in a file of its own because this one has no code line left (`rust/max-lines`,
+/// 300).
+/// Why:
+/// What pins a toolchain is what rustup reads,
+/// and that reading is a subject of its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as pins from './lean_rustup_toolchains/pins.ts'
+/// ```
+mod pins;
+
+/// Re-exports the pin set the retirement asks about,
+/// the read that builds it,
+/// and the answer a pin of either spelling gives.
+pub use self::pins::{
+    Pins,
+    pinned_by,
+    pinned_name_naming,
+};
+
 /// Files,
-/// sets and paths.
+/// sets,
+/// the error kind that tells an absent pin file from an unreadable one,
+/// and paths.
 use std::{
     collections::HashSet,
     fs,
@@ -34,6 +65,7 @@ use std::{
         PathBuf,
     },
 };
+
 
 /// The proof and the identity.
 use crate::lean_identity::{
@@ -54,7 +86,7 @@ use crate::lean_sizes::tree_bytes;
 use crate::lean_text::is_directory;
 
 /// The environment variable that names a toolchain.
-const TOOLCHAIN_VARIABLE: &str = "RUSTUP_TOOLCHAIN";
+pub(crate) const TOOLCHAIN_VARIABLE: &str = "RUSTUP_TOOLCHAIN";
 
 /// One installed toolchain.
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -121,176 +153,6 @@ pub fn dated_nightly_name(directory_name: &str) -> Option<String> {
         return None;
     }
     return Some(format!("nightly-{date}"));
-}
-
-/// What:
-/// `fn pins_in(checkout: &Path, pinned: &mut HashSet<String>)` adds the toolchain names a checkout pins.
-/// Why:
-/// A checkout that has not re-run the install still uses the older nightly its environment file names.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function pinsIn(checkout: string, pinned: Set<string>): void
-/// ```
-fn pins_in(
-    checkout: &Path,
-    pinned: &mut HashSet<String>,
-) {
-    if let Ok(text) = fs::read_to_string(checkout.join("toolchain.lock.json"))
-        && let Ok(value) = serde_json::from_str::<serde_json::Value>(&text)
-        && let Some(version) = value
-            .pointer("/tools/rust/version")
-            .and_then(serde_json::Value::as_str)
-    {
-        pinned.insert(version.to_string());
-    }
-    if let Ok(text) = fs::read_to_string(checkout.join(".cache").join("toolchain.env.json"))
-        && let Ok(value) = serde_json::from_str::<serde_json::Value>(&text)
-        && let Some(name) = value
-            .get(TOOLCHAIN_VARIABLE)
-            .and_then(serde_json::Value::as_str)
-    {
-        pinned.insert(name.to_string());
-    }
-    // What: `rust-toolchain` is a file whose first line is the toolchain's name and nothing else, so the whole line is the pin.
-    // Why: it is not TOML, and a reader that looks for `channel =` in it finds nothing.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (existsSync(join(checkout, 'rust-toolchain'))) { for (const line of readFileSync(...).split('\n')) { const name = withoutComment(line).trim(); if (name.startsWith('nightly-')) pinned.add(name); } }
-    // ```
-    if let Ok(text) = fs::read_to_string(checkout.join("rust-toolchain")) {
-        for line in text.lines() {
-            let name: &str = without_comment(line).trim();
-            if name.starts_with("nightly-") {
-                pinned.insert(name.to_string());
-            }
-        }
-    }
-    // What: `rust-toolchain.toml`'s pin is its `channel` value, read through the quotes rustup accepts and past a trailing comment.
-    // Why: `channel = "nightly-2026-11-02" # pinned for the gate` and `channel = 'nightly-2026-11-03'` name nightlies a checkout pins,
-    // and a reader that kept the comment or the single quotes pinned nothing and retired a toolchain a checkout uses
-    // (Low 3 of the alpha.21 read).
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // for (const line of text.split('\n')) { const [key, value] = withoutComment(line).split('=', 2); if (key?.trim() !== 'channel' || value === undefined) continue; const name = value.trim().replace(/^["']|["']$/g, '').trim(); if (name.startsWith('nightly-')) pinned.add(name); }
-    // ```
-    if let Ok(text) = fs::read_to_string(checkout.join("rust-toolchain.toml")) {
-        for line in text.lines() {
-            let Some((key, value)) = without_comment(line).split_once('=') else {
-                continue;
-            };
-            if key.trim() != "channel" {
-                continue;
-            }
-            let name: &str = value.trim().trim_matches(['"', '\'']).trim();
-            if name.starts_with("nightly-") {
-                pinned.insert(name.to_string());
-            }
-        }
-    }
-}
-
-/// What:
-/// `fn without_comment(line: &str) -> &str` is a line of a toolchain file up to its comment.
-/// Why:
-/// A `channel` line may carry `# pinned for the gate` after its value,
-/// and a `#` inside the value's quotes is part of the name.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const withoutComment = (line: string): string => { let quoted = false; for (let i = 0; i < line.length; i += 1) { const c = line[i]; if (c === '"' || c === "'") quoted = !quoted; if (c === '#' && !quoted) return line.slice(0, i); } return line; };
-/// ```
-fn without_comment(line: &str) -> &str {
-    let mut quoted: bool = false;
-    for (index, character) in line.char_indices() {
-        if character == '"' || character == '\'' {
-            quoted = !quoted;
-            continue;
-        }
-        if character == '#' && !quoted {
-            return &line[..index];
-        }
-    }
-    return line;
-}
-
-/// What:
-/// `pub(crate) fn pinned_name_naming(pinned: &HashSet<String>, short: &str, directory_name: &str) -> Option<String>` is a pin that
-/// names the toolchain a directory holds.
-/// Why:
-/// A pin and a toolchain's folder name each may carry the triple or leave it off
-/// (`nightly-2026-11-16` and `nightly-2026-11-16-x86_64-unknown-linux-gnu`).
-/// The alpha.20 read found the folder spelled long and the pin short;
-/// the alpha.21 read found the other direction, where a short folder was retired although a long pin named it
-/// (Low 2 of that read).
-/// A short pin names the folder whatever its spelling, because rustup reads it as that nightly with any triple.
-/// A pin that carries a triple names the folder only word for word:
-/// `nightly-2026-11-16-aarch64-apple-darwin` leaves the x86-64 folder unpinned,
-/// though the two spellings of one triple name each other.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const pinnedNameNaming = (pinned: Set<string>, short: string, directoryName: string): string | undefined => { for (const pin of pinned) { if (pin === short || pin === directoryName) return pin; if (directoryName === short && pin.startsWith(short) && pin[short.length] === '-') return pin; } };
-/// ```
-pub(crate) fn pinned_name_naming(
-    pinned: &HashSet<String>,
-    short: &str,
-    directory_name: &str,
-) -> Option<String> {
-    for pin in pinned {
-        // What: a pin equal to either spelling, or a pin longer than the short name while the folder is spelled short.
-        // Why: the three cases are the ones rustup itself reads as one toolchain, and a pin of one triple is not a pin of another
-        // (Low 2 of the alpha.21 read).
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // if (pin === short || pin === directoryName) return pin;
-        // if (directoryName === short && pin.startsWith(short) && pin[short.length] === '-') return pin;
-        // ```
-        if pin == short || pin == directory_name {
-            return Some(pin.clone());
-        }
-        if directory_name == short
-            && let Some(after) = pin.strip_prefix(short)
-            && after.starts_with('-')
-        {
-            return Some(pin.clone());
-        }
-    }
-    return None;
-}
-
-/// What:
-/// `pub fn pinned_by(checkouts: &[PathBuf], settings: &Path) -> HashSet<String>` is every toolchain name some checkout pins,
-/// plus the default and the overrides in rustup's settings file.
-/// Why:
-/// All of them are kept.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export function pinnedBy(checkouts: string[], settings: string): Set<string>
-/// ```
-pub fn pinned_by(
-    checkouts: &[PathBuf],
-    settings: &Path,
-) -> HashSet<String> {
-    let mut pinned: HashSet<String> = HashSet::new();
-    for checkout in checkouts {
-        pins_in(checkout, &mut pinned);
-    }
-    if let Ok(text) = fs::read_to_string(settings) {
-        for line in text.lines() {
-            if let Some((_, value)) = line.split_once('=') {
-                let name: &str = value.trim().trim_matches('"');
-                if name.starts_with("nightly-") {
-                    pinned.insert(name.to_string());
-                }
-            }
-        }
-    }
-    return pinned;
 }
 
 /// What:
@@ -380,12 +242,13 @@ pub fn installed_toolchains(toolchains: &Path) -> Vec<Installed> {
 }
 
 /// What:
-/// `pub fn retire_nightlies(installed: &[Installed], pinned: &HashSet<String>, proc_root: &Path, own_pid: i32, grace_seconds: i64, now: i64, dry_run: bool, uninstaller: &dyn Uninstaller, deadline: &Deadline, log: &mut Vec<String>) -> Vec<(String, ToolchainVerdict)>`
+/// `pub fn retire_nightlies(installed: &[Installed], pinned: &Pins, proc_root: &Path, own_pid: i32, grace_seconds: i64, now: i64, dry_run: bool, uninstaller: &dyn Uninstaller, deadline: &Deadline, log: &mut Vec<String>) -> Vec<(String, ToolchainVerdict)>`
 /// retires every dated nightly that nothing holds.
 /// Why:
 /// It is the owner's answer "Rust toolchains (Recommended)":
 /// nightlies no checkout's lock pins,
-/// each after the grace period.
+/// each after the grace period,
+/// and none of them while a pin file this pass could not read may name one.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -393,7 +256,7 @@ pub fn installed_toolchains(toolchains: &Path) -> Vec<Installed> {
 /// ```
 pub fn retire_nightlies(
     installed: &[Installed],
-    pinned: &HashSet<String>,
+    pinned: &Pins,
     proc_root: &Path,
     own_pid: i32,
     grace_seconds: i64,
@@ -448,7 +311,7 @@ pub fn retire_nightlies(
 fn judge(
     toolchain: &Installed,
     short: &str,
-    pinned: &HashSet<String>,
+    pinned: &Pins,
     environment_names: &HashSet<String>,
     proc_root: &Path,
     own_pid: i32,
@@ -459,16 +322,28 @@ fn judge(
     deadline: &Deadline,
     log: &mut Vec<String>,
 ) -> ToolchainVerdict {
+    // What: a pin file that could not be read keeps every dated nightly, and the line names the file.
+    // Why: such a file may name this one, and a toolchain removed while a checkout uses it costs the download and every rebuild
+    // of its trees (High 1 of the alpha.22 read).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const unread = pinned.unreadReason();
+    // if (unread !== undefined) return { keep: unread };
+    // ```
+    if let Some(why) = pinned.unread_reason() {
+        return ToolchainVerdict::Keep(why);
+    }
     // What: `pinned_name_naming` answers a pin that names this toolchain under either spelling, with or without its triple.
     // Why: a pin of `nightly-2026-11-16-x86_64-unknown-linux-gnu` names the folder `nightly-2026-11-16`
     // (Low 2 of the alpha.21 read).
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const pin = pinnedNameNaming(pinned, [short, toolchain.directoryName]);
+    // const pin = pinnedNameNaming(pinned.names, [short, toolchain.directoryName]);
     // if (pin !== undefined) return { keep: `a checkout's lock or rustup's settings pin ${pin}` };
     // ```
-    if let Some(pin) = pinned_name_naming(pinned, short, toolchain.directory_name.as_str()) {
+    if let Some(pin) = pinned_name_naming(&pinned.names, short, toolchain.directory_name.as_str()) {
         return ToolchainVerdict::Keep(format!("a checkout's lock or rustup's settings pin {pin}"));
     }
     for name in [short, toolchain.directory_name.as_str()] {
@@ -535,7 +410,7 @@ fn judge(
             judged.inode,
             now - modified,
             scan.describe(),
-            pinned.len()
+            pinned.names.len()
         ),
     );
     return match uninstaller.uninstall(&toolchain.directory_name) {

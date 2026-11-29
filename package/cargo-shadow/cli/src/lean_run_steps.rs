@@ -15,24 +15,14 @@
 //! export function sweepAndCap(profiles: [string, number][], dryRun: boolean, deadline: Deadline, env: GuardEnvironment): string[]
 //! ```
 
-/// Sets,
-/// paths and child processes.
+/// Paths and child processes.
 use std::{
-    collections::HashSet,
     path::{
         Path,
         PathBuf,
     },
-    process::Command,
-    time::Duration,
 };
 
-/// Imports the names this file uses from `crate::bounded_run`.
-use crate::bounded_run::{
-    Bound,
-    RunError,
-    output_within,
-};
 /// Imports the names this file uses from `crate::lean_container_references`.
 use crate::lean_container_references::collect_references;
 /// Imports the names this file uses from `crate::lean_guard`.
@@ -59,13 +49,10 @@ use crate::lean_removal::allocated_bytes_of;
 use crate::lean_run_records_glue::sweep_records_directory;
 /// Imports the names this file uses from `crate::lean_run_report`.
 use crate::lean_run_report::gib;
-/// Imports the names this file uses from `crate::lean_rustup_toolchains`.
-use crate::lean_rustup_toolchains::{
-    ToolchainVerdict,
-    Uninstaller,
-    installed_toolchains,
-    retire_nightlies,
-};
+/// Re-exports the toolchain step,
+/// which lives in a file of its own because this one has no code line left (`rust/max-lines`,
+/// 300).
+pub use crate::lean_run::toolchain_step::run_toolchains;
 /// Imports the names this file uses from `crate::lean_size_caps`.
 use crate::lean_size_caps::SizeCap;
 /// Imports the names this file uses from `crate::lean_sweep_plan`.
@@ -75,44 +62,6 @@ use crate::lean_unit_removal::{
     ProfileOutcome,
     apply_removals,
 };
-
-/// How long one `rustup toolchain uninstall` may take.
-const UNINSTALL_LIMIT: Duration = Duration::from_secs(600);
-
-/// The real `rustup`.
-struct RealRustup;
-
-/// Uninstalls a toolchain through `rustup`.
-impl Uninstaller for RealRustup {
-    /// Runs `rustup toolchain uninstall` with a deadline.
-    fn uninstall(
-        &self,
-        directory_name: &str,
-    ) -> Result<(), String> {
-        let bound: Bound = Bound {
-            limit: UNINSTALL_LIMIT,
-            what: format!("rustup toolchain uninstall {directory_name}"),
-            rerun: String::from("cargo-shadow lean run"),
-        };
-        return match output_within(
-            Command::new("rustup").args(["toolchain", "uninstall", directory_name]),
-            None,
-            &bound,
-        ) {
-            Ok(output) if output.status.success() => Ok(()),
-            Ok(output) => Err(String::from_utf8_lossy(&output.stderr).trim().to_string()),
-            Err(RunError::TimedOut {
-                what,
-                limit,
-                ..
-            }) => Err(format!(
-                "{what} did not finish within {} s",
-                limit.as_secs()
-            )),
-            Err(other) => Err(other.to_string()),
-        };
-    }
-}
 
 /// What:
 /// `pub struct UnitsPass` is what one pass over the profile directories did.
@@ -265,64 +214,6 @@ pub fn run_records(
         directories.len(),
         gib(bytes)
     )];
-}
-
-/// What:
-/// `pub fn run_toolchains(toolchains: &Path, pinned: &HashSet<String>, dry_run: bool, deadline: &Deadline, environment: &GuardEnvironment) -> Vec<String>`
-/// retires the dated nightlies nothing holds.
-/// Why:
-/// The owner's answer "Rust toolchains (Recommended)".
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export function runToolchains(toolchains: string, pinned: Set<string>, dryRun: boolean, deadline: Deadline, env: GuardEnvironment): string[]
-/// ```
-pub fn run_toolchains(
-    toolchains: &Path,
-    pinned: &HashSet<String>,
-    dry_run: bool,
-    deadline: &Deadline,
-    environment: &GuardEnvironment,
-) -> Vec<String> {
-    let installed = installed_toolchains(toolchains);
-    let mut log: Vec<String> = Vec::new();
-    let verdicts = retire_nightlies(
-        &installed,
-        pinned,
-        &environment.proc_root,
-        environment.own_pid,
-        GRACE_SECONDS,
-        now_seconds(),
-        dry_run,
-        &RealRustup,
-        deadline,
-        &mut log,
-    );
-    let verb: &str = if dry_run { "would retire" } else { "retired" };
-    let mut lines: Vec<String> = Vec::new();
-    let mut retired: usize = 0;
-    let mut bytes: u64 = 0;
-    for (name, verdict) in &verdicts {
-        match verdict {
-            ToolchainVerdict::Retired {
-                bytes: freed,
-            } => {
-                retired += 1;
-                bytes += freed;
-            }
-            ToolchainVerdict::Keep(why) => lines.push(format!("  kept {name}: {why}")),
-            ToolchainVerdict::Skip(why) => lines.push(format!("  skipped {name}: {why}")),
-        }
-    }
-    lines.insert(
-        0,
-        format!(
-            "toolchains: {} dated nightlies judged; {verb} {retired} ({})",
-            verdicts.len(),
-            gib(bytes)
-        ),
-    );
-    return lines;
 }
 
 /// What:

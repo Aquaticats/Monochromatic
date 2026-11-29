@@ -130,6 +130,19 @@ impl Deadline {
 
     /// Whether the deadline has passed.
     pub fn passed(&self) -> bool {
+        // What: `crate::failpoints::idle_tree_reads::lean_clock_has_moved()` is a control's own clock, when it armed one.
+        // Why: the deadline is an `Instant`, and a test cannot make one pass at a chosen point of a walk
+        // (`arm_lean_clock_after_trees`).
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const moved = leanClockHasMoved();
+        // if (moved === true) return true;
+        // ```
+        #[cfg(test)]
+        if crate::failpoints::idle_tree_reads::lean_clock_has_moved() == Some(true) {
+            return true;
+        }
         return Instant::now() >= self.at;
     }
 

@@ -57,6 +57,7 @@ use crate::lean_test_support::{
     NOW,
     age_everything,
     make_pipe,
+    make_profile,
     make_tree,
     real_environment,
     set_time,
@@ -558,7 +559,8 @@ fn a_prerequisite_longer_than_the_read_is_read_whole_and_names_the_gone_source_i
         ),
         Workspace::Lead {
             source: named,
-            file: out.join("alpha.d")
+            file: out.join("alpha.d"),
+            lists_relative_prerequisites: false
         }
     );
     age_everything(&tree, NOW - 2 * DAY);
@@ -919,4 +921,346 @@ fn a_retired_tree_whose_workspace_is_outside_the_base_still_goes() {
         alive.exists(),
         "the workspace is outside the base and is not removed with the tree"
     );
+}
+
+/// Medium 1 of the alpha.22 read,
+/// the state the read staged and the real pass removed:
+/// a tree with no ledger whose `deps` folder holds the one prerequisite that exists,
+/// and whose other file names one that is gone,
+/// was removed on the gone lead while the existing source sat behind a folder the reader could not list.
+/// The tree is ten days idle,
+/// past the seven-day period a gone lead sets,
+/// so the only thing that keeps it is the folder nobody could read.
+/// Two controls show the assertions are about the folder:
+/// with the folder open the reader finds the existing source and keeps the tree for it,
+/// and a tree whose only file names a gone source is removed at the same age.
+#[test]
+fn a_real_pass_keeps_a_tree_whose_deps_folder_cannot_be_listed() {
+    let root = scratch();
+    let alive: PathBuf = root.path().join("alive/src/lib.rs");
+    fs::create_dir_all(alive.parent().expect("source directory")).expect("source directory");
+    fs::write(&alive, b"").expect("source");
+    let gone: PathBuf = root.path().join("gone/src/lib.rs");
+    for (index, (closed, with_alive)) in [(true, true), (false, true), (false, false)]
+        .iter()
+        .enumerate()
+    {
+        let base: PathBuf = root.path().join(format!("base-{index}"));
+        let tree: PathBuf = make_tree(&base, "ab/00000000000021", None);
+        let profile: PathBuf = tree.join("debug");
+        let gone_file: PathBuf = profile.join("deps").join("alpha.d");
+        fs::write(
+            &gone_file,
+            format!("{}/alpha.d: {}\n\n", tree.display(), gone.display()),
+        )
+        .expect("dependency information");
+        if *with_alive {
+            let alive_file: PathBuf = profile.join("deps").join("beta.d");
+            fs::write(
+                &alive_file,
+                format!("{}/beta.d: {}\n\n", tree.display(), alive.display()),
+            )
+            .expect("dependency information");
+        }
+        age_everything(&tree, NOW - 10 * DAY);
+        let deps: PathBuf = profile.join("deps");
+        if *closed {
+            close(&deps, 0o000);
+        }
+        let outcomes: Vec<TreeOutcome> = collect(&base, &[], false);
+        if *closed {
+            close(&deps, 0o700);
+        }
+        let kept: TreeVerdict = verdict_of(&outcomes, &tree);
+        match (&kept, closed, with_alive) {
+            (TreeVerdict::Keep(reason), true, _) => {
+                assert_eq!(
+                    reason.cause,
+                    KeepCause::UnreadInformation,
+                    "a folder that cannot be listed keeps the tree as one it did not read: {outcomes:?}"
+                );
+                assert!(
+                    reason.why.contains(&format!("{deps:?}")),
+                    "the reason names the folder nobody could list: {outcomes:?}"
+                );
+            }
+            (TreeVerdict::Keep(reason), false, true) => {
+                assert_eq!(
+                    reason.cause,
+                    KeepCause::PrerequisitePresent,
+                    "a listing that works finds the source that exists: {outcomes:?}"
+                );
+            }
+            (TreeVerdict::Removed { .. }, false, false) => {}
+            (other, was_closed, had_alive) => panic!(
+                "closed={was_closed} with_alive={had_alive}: {other:?}"
+            ),
+        }
+        assert_eq!(
+            tree.exists(),
+            *closed || *with_alive,
+            "the tree is on disk exactly when it was kept"
+        );
+    }
+}
+
+/// Medium 1 of the alpha.22 read:
+/// a profile directory four levels down is never entered by the walk,
+/// so a tree whose only existing lead is there is read as a tree whose leads are gone.
+/// The control moves the same file to a profile directory three levels down,
+/// where the walk enters and finds the source.
+#[test]
+fn a_real_pass_keeps_a_tree_whose_only_live_lead_is_below_the_depth_the_walk_enters() {
+    let root = scratch();
+    let alive: PathBuf = root.path().join("alive/src/lib.rs");
+    fs::create_dir_all(alive.parent().expect("source directory")).expect("source directory");
+    fs::write(&alive, b"").expect("source");
+    let base: PathBuf = root.path().join("base");
+    let tree: PathBuf = make_tree(&base, "ab/00000000000022", None);
+    let gone: PathBuf = root.path().join("gone/src/lib.rs");
+    fs::write(
+        tree.join("debug").join("deps").join("alpha.d"),
+        format!("{}/alpha.d: {}\n\n", tree.display(), gone.display()),
+    )
+    .expect("dependency information");
+    let deep: PathBuf = tree.join("x").join("y").join("z").join("release");
+    fs::create_dir_all(deep.join("build").join("deep").join("00000000000000aa").join("out"))
+        .expect("the deep unit");
+    fs::write(
+        deep
+            .join("build")
+            .join("deep")
+            .join("00000000000000aa")
+            .join("out")
+            .join("deep.d"),
+        format!("{}/deep.d: {}\n\n", tree.display(), alive.display()),
+    )
+    .expect("dependency information");
+    age_everything(&tree, NOW - 10 * DAY);
+    let outcomes: Vec<TreeOutcome> = collect(&base, &[], false);
+    match verdict_of(&outcomes, &tree) {
+        TreeVerdict::Keep(kept) => assert!(
+            kept.why.contains(&format!("{deep:?}")),
+            "the reason names the profile directory the walk does not enter: {outcomes:?}"
+        ),
+        other => panic!("a profile directory four levels down was never read: {other:?}"),
+    }
+    assert!(tree.exists());
+}
+
+/// Medium 2 of the alpha.22 read:
+/// every tree was read before any tree was judged,
+/// so a pass that spent its deadline reading judged nothing,
+/// recorded no position,
+/// and the next pass started at the same tree again.
+/// The clock is this control's own (`arm_lean_clock_after_trees`),
+/// because no test can make an `Instant` pass between two reads:
+/// it reads as past its deadline once one tree has been read.
+/// The first tree is read and judged before the clock moves,
+/// and the second is not read at all.
+/// Neither tree holds a unit,
+/// so the idleness read asks the clock nothing and the count is one tree's own.
+#[test]
+fn a_pass_whose_deadline_lands_between_two_trees_judges_the_first_and_keeps_no_other() {
+    let root = scratch();
+    let base: PathBuf = root.path().join("base");
+    let alive: PathBuf = root.path().join("a-checkout-that-still-exists");
+    fs::create_dir_all(&alive).expect("the workspace");
+    let mut made: Vec<PathBuf> = Vec::new();
+    for relative in ["ab/00000000000031", "ab/00000000000032"] {
+        let tree: PathBuf = base.join(relative);
+        make_profile(&tree, "debug");
+        fs::write(
+            tree.join(LEDGER_FILE),
+            format!("{}\n", alive.display()),
+        )
+        .expect("ledger");
+        age_everything(&tree, NOW - 5 * DAY);
+        made.push(tree);
+    }
+    let first: PathBuf = made[0].clone();
+    let second: PathBuf = made[1].clone();
+    crate::failpoints::idle_tree_reads::arm_lean_clock_after_trees(1);
+    let mut log: Vec<String> = Vec::new();
+    let collection: TreeCollection = collect_idle_trees(
+        &list_trees(&base),
+        &[],
+        &fixture_scopes(&base),
+        &HashSet::new(),
+        &POLICY,
+        &real_environment(),
+        NOW,
+        true,
+        &Deadline::after(Duration::from_secs(600)),
+        &mut log,
+    );
+    assert_eq!(
+        collection.judged, 1,
+        "the deadline landed after the first tree, which is judged: {:?}",
+        collection.outcomes
+    );
+    assert_eq!(
+        collection.outcomes.len(),
+        1,
+        "no tree after the one the clock stopped the pass at is judged: {:?}",
+        collection.outcomes
+    );
+    assert_eq!(collection.outcomes[0].tree, first, "{:?}", collection.outcomes);
+    assert!(
+        matches!(collection.outcomes[0].verdict, TreeVerdict::Keep(_)),
+        "{:?}",
+        collection.outcomes
+    );
+    assert!(
+        second.exists() && first.exists(),
+        "a dry run removes nothing"
+    );
+}
+
+/// Medium 2 of the alpha.22 read,
+/// the other arm:
+/// a deadline already spent when the pass starts reads no tree and judges none,
+/// so the position it started at stands.
+/// The control that this is the clock and not the fixture is the arm above,
+/// which judges one tree with the same fixtures.
+#[test]
+fn a_pass_whose_deadline_is_already_spent_judges_nothing() {
+    let root = scratch();
+    let base: PathBuf = root.path().join("base");
+    let alive: PathBuf = root.path().join("a-checkout-that-still-exists");
+    fs::create_dir_all(&alive).expect("the workspace");
+    let tree: PathBuf = aged_tree(&base, "ab/00000000000033", &alive, 5 * DAY);
+    let mut log: Vec<String> = Vec::new();
+    let collection: TreeCollection = collect_idle_trees(
+        &list_trees(&base),
+        &[],
+        &fixture_scopes(&base),
+        &HashSet::new(),
+        &POLICY,
+        &real_environment(),
+        NOW,
+        false,
+        &Deadline::after(Duration::ZERO),
+        &mut log,
+    );
+    assert_eq!(collection.judged, 0, "{collection:?}");
+    assert!(collection.outcomes.is_empty(), "{collection:?}");
+    assert!(tree.exists(), "a tree the pass never judged is not removed");
+}
+
+/// Medium 2 of the alpha.22 read,
+/// the third arm:
+/// a tree whose read the deadline stopped is kept under its own reason,
+/// which names the file it stopped at,
+/// rather than judged on the leads of the files that were read.
+/// The deadline here is one that has already passed,
+/// so `workspace_of` answers at the first file it would read.
+#[test]
+fn a_tree_whose_read_the_deadline_stopped_is_kept_and_the_file_is_named() {
+    let root = scratch();
+    let base: PathBuf = root.path().join("base");
+    let tree: PathBuf = make_tree(&base, "ab/00000000000034", None);
+    let gone: PathBuf = root.path().join("gone/src/lib.rs");
+    let file: PathBuf = tree.join("debug").join("deps").join("alpha.d");
+    fs::write(&file, format!("{}/alpha.d: {}\n\n", tree.display(), gone.display()))
+        .expect("dependency information");
+    let answer: Workspace = workspace_of(
+        &Tree {
+            path: tree.clone(),
+            kind: TreeKind::Legacy,
+        },
+        &fixture_scopes(&base),
+        &Deadline::after(Duration::ZERO),
+    );
+    match answer {
+        Workspace::Unread {
+            file: named,
+            why,
+        } => {
+            assert_eq!(named, file, "the answer names the file the read stopped at");
+            assert!(
+                why.contains("deadline"),
+                "the answer says the deadline stopped the read: {why}"
+            );
+        }
+        other => panic!("a read the deadline stopped is not a read of the whole tree: {other:?}"),
+    }
+    // The control: the same tree read with a deadline that has not passed answers the lead its file names.
+    let read: Workspace = workspace_of(
+        &Tree {
+            path: tree,
+            kind: TreeKind::Legacy,
+        },
+        &fixture_scopes(&base),
+        &Deadline::after(Duration::from_secs(600)),
+    );
+    assert!(
+        matches!(read, Workspace::Lead { .. }),
+        "the same file read whole names its gone source as a lead: {read:?}"
+    );
+}
+
+/// Low 1 of the alpha.22 read:
+/// a profile directory with no Cargo lock file cannot be locked,
+/// so every real pass skipped the tree it belongs to,
+/// and a dry run listed it as one it would remove.
+/// The two runs now say the same sentence about the same directory,
+/// and the control is a tree whose profile directories all hold a lock file,
+/// which both runs judge.
+#[test]
+fn a_dry_run_skips_a_tree_whose_profile_directory_has_no_lock_file_as_a_real_pass_does() {
+    let root = scratch();
+    for (index, lockless) in [true, false].iter().enumerate() {
+        let base: PathBuf = root.path().join(format!("base-{index}"));
+        let tree: PathBuf = make_tree(&base, "ab/00000000000061", None);
+        if *lockless {
+            // A directory Cargo writes inside a profile directory, above a profile directory that has its lock:
+            // the walk stops at the first one it finds, and this one cannot be locked.
+            let marked: PathBuf = tree.join("pkg").join("foo-0.1.0");
+            fs::create_dir_all(marked.join("deps")).expect("the marker");
+            fs::remove_file(tree.join("debug").join(BUILD_LOCK)).expect("the lock file goes");
+        }
+        // Past the period a tree nothing identifies waits, so only the lock file stands between it and a removal.
+        age_everything(&tree, NOW - (UNIDENTIFIED_IDLE + 2 * DAY));
+        let (dry, dry_log) = collect_reporting(&base, &[], true);
+        let (real, real_log) = collect_reporting(&base, &[], false);
+        if *lockless {
+            let dry_verdict: TreeVerdict = verdict_of(&dry.outcomes, &tree);
+            let real_verdict: TreeVerdict = verdict_of(&real.outcomes, &tree);
+            let TreeVerdict::Skip(dry_why) = dry_verdict else {
+                panic!("a dry run does not list a tree it would not remove: {dry_verdict:?}");
+            };
+            let TreeVerdict::Skip(real_why) = real_verdict else {
+                panic!("a real pass skips it: {real_verdict:?}");
+            };
+            assert_eq!(
+                dry_why, real_why,
+                "the two runs say the same sentence about the same directory"
+            );
+            assert!(
+                dry_why.contains("no Cargo lock file"),
+                "the sentence says why: {dry_why}"
+            );
+            assert!(tree.exists(), "nothing removed it");
+        } else {
+            assert!(
+                matches!(verdict_of(&dry.outcomes, &tree), TreeVerdict::Removed { .. }),
+                "the control: with every lock file there a dry run judges the tree: {:?}",
+                dry.outcomes
+            );
+            assert!(
+                matches!(verdict_of(&real.outcomes, &tree), TreeVerdict::Removed { .. }),
+                "and a real pass removes it: {:?} {:?}",
+                real.outcomes,
+                real_log
+            );
+            assert!(!tree.exists());
+        }
+        assert!(
+            dry_log.iter().all(|line| {
+                return !line.starts_with("would remove tree ");
+            }) || !*lockless,
+            "{dry_log:?}"
+        );
+    }
 }

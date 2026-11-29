@@ -26,6 +26,66 @@ use crate::lean_identity::missing;
 /// Imports the set of names the retired toolchains are held in.
 use std::collections::HashSet;
 /// What:
+/// `pub(super) fn matters(workspace: &Workspace) -> bool` says whether a tree's leads were not all weighed,
+/// so that no removal and no other reason may be decided for it.
+/// Why:
+/// A read the pass's deadline stopped leaves the leads of a tree half weighed,
+/// and a tree removed on half a reading is what Medium 1 of the alpha.21 read found.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const matters = (workspace: Workspace): boolean => 'unread' in workspace || 'unreadFolder' in workspace;
+/// ```
+pub(super) fn matters(workspace: &Workspace) -> bool {
+    return matches!(
+        workspace,
+        Workspace::Unread {
+            ..
+        } | Workspace::UnreadFolder {
+            ..
+        }
+    );
+}
+
+/// What:
+/// `pub(super) fn stopped_by_the_deadline(workspace: &Workspace) -> Option<KeepReason>` is the reason a tree whose dependency information
+/// was not read whole is kept for,
+/// and `None` for a workspace that was read.
+/// Why:
+/// The reason is written in one place,
+/// so the decision and the pass's own answer for a read the deadline stopped cannot say two different things,
+/// and both name the file or the folder and why it was not read
+/// (Medium 2 and Medium 1 of the alpha.22 read).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const stoppedByTheDeadline = (workspace: Workspace): KeepReason | undefined => 'unread' in workspace ? { cause: 'unread-information', why: `the dependency information in ${workspace.file} could not be read whole, so the leads of this tree were not all weighed: ${workspace.why}` } : 'unreadFolder' in workspace ? { cause: 'unread-information', why: `the folder ${workspace.folder} could not be listed, so the leads of this tree were not all weighed: ${workspace.why}` } : undefined;
+/// ```
+pub(super) fn stopped_by_the_deadline(workspace: &Workspace) -> Option<KeepReason> {
+    return match workspace {
+        Workspace::Unread {
+            file,
+            why,
+        } => Some(KeepReason {
+            cause: KeepCause::UnreadInformation,
+            why: format!(
+                "the dependency information in {file:?} could not be read whole, so the leads of this tree were not all weighed: {why}"
+            ),
+        }),
+        Workspace::UnreadFolder {
+            folder,
+            why,
+        } => Some(KeepReason {
+            cause: KeepCause::UnreadInformation,
+            why: format!(
+                "the folder {folder:?} could not be listed, so the leads of this tree were not all weighed: {why}"
+            ),
+        }),
+        _ => None,
+    };
+}
+
+/// What:
 /// `pub(super) fn qualifies(tree: &Tree, workspace: &Workspace, retired: &HashSet<String>, policy: &IdlePolicy, now: i64, activity: i64) -> Result<(String, i64), KeepReason>`
 /// decides from the facts whether a tree qualifies:
 /// `Ok((reason, idle period that applied))` when it does,
@@ -68,16 +128,11 @@ pub(super) fn qualifies(
         // ```ts
         // case 'unread': return { no: { cause: 'unread-information', why: `the dependency information in ${file} could not be read whole: ${why}` } };
         // ```
-        Workspace::Unread {
-            file,
-            why,
-        } => {
-            return Err(KeepReason {
-                cause: KeepCause::UnreadInformation,
-                why: format!(
-                    "the dependency information in {file:?} could not be read whole, so the leads of this tree were not all weighed: {why}"
-                ),
-            });
+        Workspace::Unread { .. } | Workspace::UnreadFolder { .. } => {
+            let Some(reason) = stopped_by_the_deadline(workspace) else {
+                panic!("a workspace that was not read whole is kept for that reason");
+            };
+            return Err(reason);
         }
         Workspace::Known(root) if !missing(root) => {
             return Err(KeepReason {
@@ -95,6 +150,7 @@ pub(super) fn qualifies(
         Workspace::Lead {
             source,
             file,
+            ..
         } if !missing(source) => {
             return Err(KeepReason {
                 cause: KeepCause::PrerequisitePresent,
@@ -106,6 +162,7 @@ pub(super) fn qualifies(
         Workspace::Lead {
             source,
             file,
+            ..
         } => (
             policy.idle_seconds,
             format!(

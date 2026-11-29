@@ -1488,12 +1488,46 @@ Six mechanisms
   (Medium 3 of the alpha.20 read,
   and Medium 1 of the alpha.21 read,
   where a tree was removed after the reader had read only its first three hundred files).
-  The two bounds the read keeps are one file's bytes and the pass's own deadline:
-  a file longer than `DEPENDENCY_FILE_BYTES` (4 MiB,
-  thirteen times the largest one this account's base held on 2026-11-28)
-  and a read the deadline stopped leave the tree kept under its own reason,
-  which names the file and why it was not read,
+  The read keeps three bounds:
+  one file's bytes,
+  the pass's own deadline,
+  and a folder it could not read.
+  A file longer than `DEPENDENCY_FILE_BYTES` (4 MiB,
+  thirteen times the largest one this account's base held on 2026-11-28),
+  a read the deadline stopped,
+  and a folder the reader could not list each leave the tree kept under its own reason,
+  which names the file or the folder and why it was not read,
   because a removal is decided only by leads every file of the tree was read for.
+  The folders that bound it are the `deps` folder of a profile directory,
+  a unit's `out` folder,
+  the package folder above a unit,
+  and a profile directory the walk cannot enter;
+  a listing that fails part of the way is the same case,
+  because the standard library ends a directory stream at the first error and the files after it are read by nothing
+  (Medium 1 of the second-pass read of `0.1.5-alpha.22`).
+  A profile directory is a directory that holds a Cargo lock file or one of the five directories Cargo writes inside one,
+  and the walk enters three levels below the tree (`PROFILE_DEPTH`),
+  asking the children of the deepest directory it stops at for a lock file or a marker:
+  a profile directory four levels down keeps the tree and is named,
+  and one five levels down is still not seen,
+  which Cargo does not write.
+  The activity read answers a folder it could not list the same way,
+  so a tree whose writes nobody could see is skipped rather than timed.
+  A file's length and modification time are read before it and after it,
+  and a file that moved between the two answers as one the pass did not read whole,
+  because a build script writing it can leave a path cut in the middle that names nothing and reads as a gone lead
+  (Low 4 of the same read).
+  A tree whose one file is over the bound keeps its tree for good and reads that file again on every pass:
+  the bound is thirteen times the largest such file this account held on 2026-11-28,
+  so no tree here is affected,
+  and a reader that skipped the file instead would remove a tree on leads it never weighed
+  (Low 5 of the same read).
+  Idleness is read from the file times and the pass's own clock,
+  so a clock stepped weeks forward puts every tree past its bar at once.
+  Nothing in the pass sees that,
+  and a persisted reference that a step is measured against is the owner's decision and not this reader's,
+  which is why it is stated here and not fixed
+  (Low 6 of the same read).
   The prerequisite is read with every producer's escaping:
   a backslash and a space are one space in a path,
   and a tab or a no-break space is part of the name it is inside,
@@ -1519,6 +1553,16 @@ Six mechanisms
   a tree whose only evidence was a prerequisite under the base now waits twenty-one days where it waited seven,
   and a tree that lists any existing source outside the base is kept while that file exists,
   which both err toward keeping.
+  A prerequisite that is not absolute is one the reader cannot resolve,
+  because it is named against the directory the compiler ran in,
+  so it names no lead and the tree stays at the twenty-one-day bar.
+  That is an asymmetry when the same tree's files also list a gone absolute prerequisite:
+  the seven-day bar applies on that one gone path
+  although the tree's own sources are the relative names nobody read.
+  It is stated here because it is a bar an owner weighs and not a defect of the reader,
+  and every dry run and real pass counts it:
+  `judged on a gone absolute lead while the same files also list relative prerequisites, which name no lead because the reader cannot resolve them: N tree(s); the seven-day bar removes these and the twenty-one-day bar does not`
+  (Medium 3 of the second-pass read of `0.1.5-alpha.22`).
   A workspace counts as gone only when its absence is confirmed:
   a path whose metadata cannot be read (a directory this user may not search,
   an I/O error)
@@ -1629,11 +1673,27 @@ Beyond the build folders,
 `lean run` also retires dated nightly toolchains that no checkout pins
 (`toolchain.lock.json`,
 `.cache/toolchain.env.json`,
-`rust-toolchain` files,
+`rust-toolchain` and `rust-toolchain.toml` files,
 rustup's default and overrides),
 and removes Podman images and volumes that no container uses and no current source names,
 as the user and never as root,
 each after `GRACE_SECONDS`.
+A `rust-toolchain` file pins what rustup reads from it,
+in both file names and in both of its forms:
+a one-line file is that line as the channel,
+and a file of more lines is TOML whose `[toolchain] channel` is the pin
+(`rust-lang/rustup` commit `03b443ad7504`,
+`src/config.rs:713-745` and `:811-833`;
+`doc/how-rustup-reads-a-pin-file.md`).
+The TOML form of an extension-less `rust-toolchain` stopped being read in `0.1.5-alpha.22`,
+so a nightly pinned only that way was retired and its keyed trees went at seven days although their workspaces exist
+(High 1 of the second-pass read of that release);
+both forms are read again.
+A pin file that is there and that the reader cannot read as rustup reads it keeps every dated nightly,
+and the line that keeps them names the file and why:
+what the pass could not prove unwanted is kept.
+A channel that is commented out pins nothing,
+and this is checked rather than assumed.
 A container in any state uses its image,
 so an image a container holds is kept,
 and that includes a Buildah working container,
@@ -1673,6 +1733,10 @@ Every kept tree is counted by the kind of reason it was kept for,
 and a tree nothing identifies has a count of its own rather than the phrase a tree whose workspace is gone has
 (`kept by reason: 9 what names it is gone or retired, and its period has not passed; 2 nothing identifies its workspace, and its period has not passed; 4 its workspace is there, ...`;
 Low 6 of the alpha.21 read).
+One line of the summary counts the trees judged on a gone absolute lead whose files also listed relative prerequisites,
+in a dry run as in a real pass,
+because that count is what the seven-day bar's asymmetry is weighed from
+(Medium 3 of the second-pass read of `0.1.5-alpha.22`).
 `--why-tree <path>` prints that one tree's own sentence
 (`why <path>: kept, because ...`),
 for any spelling of the path a shell completes:
@@ -1796,6 +1860,15 @@ In the plan's order that pass came second and starved the Podman pass of the dea
 What a deadline cuts off waits for the next run,
 and each of the two long passes continues where it stopped:
 
+- The idle-trees pass reads one tree and judges it before it reads the next,
+  so a pass the deadline cuts has already decided every tree it read:
+  the tree whose read the deadline stopped is the last one it reads,
+  it is kept under its own reason,
+  which names the file,
+  and the position is recorded after it.
+  A pass that reads every tree before judging any of them judged nothing when its deadline went on reading,
+  recorded no position and read the same trees again next time
+  (Medium 2 of the second-pass read of `0.1.5-alpha.22`).
 - The idle-trees pass and the units pass record the last tree and the last profile directory they judged,
   in one line each,
   in `lean-progress` under `$XDG_STATE_HOME/cargo-shadow`,
@@ -1829,10 +1902,13 @@ and each of the two long passes continues where it stopped:
   Both files are created readable and writable by this user alone (`0600`).
   A staging name that cannot be created is reported once and costs the run its position,
   never the run itself.
-- A resumed idle-trees pass still holds the whole base's workspaces as guards.
+- Every pass reads the ledger of every tree of the base before it judges the first,
+  and a resumed pass holds the whole base's workspaces as guards the same way.
   The trees before the recorded position are not judged again,
   but their ledgers are read,
-  because a tree this pass judges may hold the workspace one of them records:
+  because a tree this pass judges may hold the workspace one of them records.
+  The trees after the one the deadline stops the pass at are not judged either,
+  and their ledgers are guards for the trees it does judge:
   without them a resumed pass removed a tree that a pass from the front keeps,
   and the live sources inside it with it.
   Only the ledger is read for those trees,
@@ -1909,6 +1985,17 @@ recorded in the log line of every removal:
   a busy lock,
   a waiter queued in `/proc/locks`,
   a file system that cannot lock and a directory with no lock file all skip it.
+  A profile directory is a directory holding one of those lock files or one of the five directories Cargo writes inside one
+  (`build`,
+  `deps`,
+  `incremental`,
+  `.fingerprint`,
+  `examples`),
+  and the walk stops at the first one it finds;
+  one with no lock file cannot be locked,
+  so its tree is skipped whatever its age,
+  and a dry run says the same sentence about the same directory
+  (Low 1 of the second-pass read of `0.1.5-alpha.22`).
 - A scan of `/proc` finds no process whose working directory,
   program,
   open file or mapped file lies under the entry.
@@ -1954,7 +2041,20 @@ recorded in the log line of every removal:
 - The entry's device and inode are read when it is judged,
   before it is moved into a trash directory on the same file system by an atomic rename that never replaces,
   and again just before it is deleted.
-  A mismatch leaves the entry in the trash and removes nothing.
+  A mismatch leaves the entry in the trash under the claim's name and this pass removes nothing more,
+  and the next pass's sweep deletes what stands there under a fresh identity read of its own
+  rather than under the judgement that claimed it,
+  which is what a swept entry has always been:
+  no lock,
+  no idle test and no process scan is made again for it.
+  The interval between the two reads is the one a swapped path has to fit in,
+  and the cost of the worst case is a rebuild.
+  The sweep's names are the claim's own shape,
+  asked of each of its three numbers,
+  and every entry it deletes and every entry it leaves is named
+  (Low 3 of the second-pass read of `0.1.5-alpha.22`;
+  the sentence before it said a mismatch removes nothing,
+  while the sweep deletes it).
 - A directory inside the claimed entry that this user owns and may not write
   (`0500`,
   `0555`,

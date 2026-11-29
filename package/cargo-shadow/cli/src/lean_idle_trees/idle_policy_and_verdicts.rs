@@ -73,12 +73,14 @@ pub const KEEP_CAUSES: [KeepCause; 8] = [
     KeepCause::GoneBeforeJudged,
 ];
 
-/// The order the causes are counted in, and the guard that keeps a new cause from being counted nowhere.
+/// The order the causes are counted in,
+/// and the guard that keeps a new cause from being counted nowhere.
 impl KeepCause {
     /// What:
     /// `pub fn first_counted() -> KeepCause` is the cause a pass counts first.
     /// Why:
-    /// The order is a chain, and its head is written once here.
+    /// The order is a chain,
+    /// and its head is written once here.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -217,4 +219,12 @@ pub struct TreeCollection {
     /// How many of the trees it was given the pass judged before the deadline stopped it,
     /// which is the position the next run continues after.
     pub judged: usize,
+    /// How many of the trees it judged were removed or would be removed on a gone absolute lead while the files that lead was read
+    /// from also listed relative prerequisites.
+    /// Why it is counted:
+    /// the reader cannot resolve a relative prerequisite,
+    /// so such a tree is removed at the seven-day bar on evidence that may name a source that exists,
+    /// and the owner decides from a number whether the bar should weigh them
+    /// (Medium 3 of the alpha.22 read).
+    pub gone_lead_with_relative: usize,
 }

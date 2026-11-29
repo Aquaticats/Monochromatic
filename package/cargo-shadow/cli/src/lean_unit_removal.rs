@@ -363,17 +363,14 @@ pub fn apply_removals(
     };
     let trash: PathBuf = profile.join(TRASH_DIRECTORY_NAME);
     let sweep = empty_trash(&trash);
-    if !sweep.modes_added.is_empty() {
-        emit(
-            log,
-            format!(
-                "finished an earlier run's deletion in {} ({} disk bytes){};",
-                trash.display(),
-                sweep.bytes,
-                modes_named(&sweep.modes_added)
-            ),
-        );
-    }
+    // What: the pass says what the sweep deleted, what it left and what it finished or could not finish.
+    // Why: the lines are written once, in `lean_removal::emit_sweep`, so no one of the three passes goes silent.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // emitSweep(sweep, trash, log);
+    // ```
+    crate::lean_removal::emit_sweep(&sweep, &trash, log);
     outcome.refusals.extend(sweep.failures);
     let claimed: Vec<Claimed> = claim_all(&guarded, &second, &trash, &mut outcome, log);
     drop(guarded);

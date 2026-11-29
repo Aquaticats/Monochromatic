@@ -31,6 +31,14 @@ use crate::lean_proc_scan::{
     scan_processes,
 };
 
+/// What:
+/// `pub const NO_LOCK_FILE: &str` is the reason a directory with no Cargo lock file cannot be shown quiescent.
+/// Why:
+/// A dry run says the same sentence as a real pass about the same directory,
+/// and one copy of it is what keeps the two runs from disagreeing
+/// (Low 1 of the alpha.22 read).
+pub const NO_LOCK_FILE: &str = "no Cargo lock file, so nothing shows the directory quiescent";
+
 /// Where the guard reads the machine's lock table and process table,
 /// replaceable so tests read fixtures.
 #[derive(Clone, Debug)]
@@ -122,9 +130,7 @@ pub fn guard_profile(
             ));
         }
         LockOutcome::NoLockFile => {
-            return Guard::Skip(String::from(
-                "no Cargo lock file, so nothing shows the directory quiescent",
-            ));
+            return Guard::Skip(String::from(NO_LOCK_FILE));
         }
     };
     let identities = identities_of_existing(locks.names());

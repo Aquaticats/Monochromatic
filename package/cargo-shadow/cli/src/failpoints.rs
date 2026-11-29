@@ -4,8 +4,7 @@
 //! Why:
 //! Review finding (4c):
 //! rollback and finalization failures must be provoked deterministically,
-//! also by a process that ignores
-//! directory permissions (a root user),
+//! also by a process that ignores directory permissions (a root user),
 //! so the refusal-precedence tests do not skip.
 //!
 //! In TS you'd write (pseudocode):
@@ -94,8 +93,7 @@ thread_local! {
     /// Whether the next listing a stop's report makes on this thread reads no member of any group.
     static CONTAINMENT_LISTING_FINDS_NO_MEMBER: Cell<bool> = const { Cell::new(false) };
     /// How many deadline checks the next listing's own clock lets pass before it reads as past its deadline,
-    /// when a control
-    /// armed one (`arm_listing_clock_after_checks`),
+    /// when a control armed one (`arm_listing_clock_after_checks`),
     /// or `None` on an ordinary run.
     static LISTING_CLOCK_CHECKS: Cell<Option<usize>> = const { Cell::new(None) };
     /// Whether the next member a listing reads has ended by the time its threads are read.
@@ -182,8 +180,7 @@ pub enum Point {
     /// The stop of a scope reports that a member could not be stopped within the bound.
     ContainmentStopStuck,
     /// The stop of a scope after the program started finds a member that survives every signal:
-    /// the stop runs its real loop to its
-    /// deadline and then reports that the member could not be stopped.
+    /// the stop runs its real loop to its deadline and then reports that the member could not be stopped.
     ContainmentSurvivor,
     /// The stop of a scope after the program started fails with an error.
     ContainmentStopError,
@@ -227,8 +224,7 @@ pub enum Point {
 /// `pub fn arm_output_file_sync_of(path: &Path)` makes the next data barrier of exactly this file on this thread fail.
 /// Why:
 /// A one-shot `OutputFileSync` fails at whichever output the run reaches first (the lockfile),
-/// so a barrier that is
-/// skipped for the manifest alone stays green (sixth certification pass,
+/// so a barrier that is skipped for the manifest alone stays green (sixth certification pass,
 /// group 5).
 ///
 /// In TS you'd write (pseudocode):
@@ -609,3 +605,18 @@ pub(crate) fn take_listing_clock() -> Option<usize> {
 /// ```
 #[path = "failpoints_retire_reads.rs"]
 pub(crate) mod retire_reads;
+
+/// What:
+/// `#[path = "failpoints_idle_tree_reads.rs"] pub(crate) mod idle_tree_reads;` declares the switches of the idle-trees pass's own
+/// reads from the file beside this one.
+/// Why:
+/// This file has no code line left (`rust/max-lines`,
+/// 300),
+/// and those switches are the pass's reads rather than another step's one-shot failure.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // idle-tree-reads.failpoints.ts, imported by the module that declares this one
+/// ```
+#[path = "failpoints_idle_tree_reads.rs"]
+pub(crate) mod idle_tree_reads;

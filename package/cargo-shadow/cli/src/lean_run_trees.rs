@@ -48,8 +48,12 @@ use crate::lean_policy::{
     TREE_IDLE_SECONDS,
     UNIDENTIFIED_TREE_IDLE_SECONDS,
 };
-/// The retirement of the dated nightlies a tree's folder names.
+/// The retirement of the dated nightlies a tree's folder names,
+/// which this pass counts under.
 use crate::lean_run::retired_toolchain_names;
+/// The names the checkouts pin,
+/// and the pin files that could not be read.
+use crate::lean_rustup_toolchains::Pins;
 /// The run's options and the report of one mechanism.
 use crate::lean_run::{
     MechanismReport,
@@ -86,6 +90,11 @@ pub struct TreeTally {
     pub kept_by_cause: Vec<(KeepCause, usize)>,
     /// Trees skipped for a reason other than the deadline.
     pub skipped: usize,
+    /// Trees judged on a gone absolute lead while their files also listed relative prerequisites,
+    /// whether removed,
+    /// would be removed,
+    /// or kept inside the seven-day period.
+    pub gone_lead_with_relative: usize,
 }
 
 /// What:
@@ -154,8 +163,7 @@ fn by_path(
 
 /// What:
 /// `fn why_kept(asked: &Path, outcomes: &[TreeOutcome], start: usize, trees: &[Tree], dry_run: bool) -> String` is the line a run prints for
-/// one
-/// tree a person named,
+/// one tree a person named,
 /// saying what the pass decided about it and why.
 /// Why:
 /// A person who wonders about one tree needs that tree's own sentence,
@@ -246,65 +254,11 @@ fn why_kept(
     );
 }
 
-/// What:
-/// `fn same_tree(left: &Path, right: &Path) -> bool` says whether two spellings name the same path.
-/// Why:
-/// A person names a tree the way the shell completed it:
-/// `../base/ab/00000000000002`, a path through a symbolic link, or one with a trailing slash.
-/// Each is the tree the pass judged, and each was answered "it is not one of the trees of this base"
-/// (Low 5 of the alpha.21 read).
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const sameTree = (left: string, right: string): boolean => { if (left === right) return true; try { return realpathSync(left) === realpathSync(right); } catch { return resolve(left) === resolve(right); } };
-/// ```
-fn same_tree(
-    left: &Path,
-    right: &Path,
-) -> bool {
-    if left == right {
-        return true;
-    }
-    if let (Ok(one), Ok(other)) = (std::fs::canonicalize(left), std::fs::canonicalize(right)) {
-        return one == other;
-    }
-    let Ok(one) = lexical_absolute(left) else {
-        return false;
-    };
-    let Ok(other) = lexical_absolute(right) else {
-        return false;
-    };
-    return one == other;
-}
-
-/// What:
-/// `fn lexical_absolute(path: &Path) -> std::io::Result<PathBuf>` is a path made absolute against this process's directory with its
-/// `.` and `..` components taken out, and its symbolic links left alone.
-/// Why:
-/// A tree the pass removed is gone, so it cannot be resolved, and a person's `..` spelling still has to name it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const lexicalAbsolute = (path: string): string => resolve(path).split('/').reduce((parts, part) => { if (part === '' || part === '.') return parts; if (part === '..') { parts.pop(); return parts; } parts.push(part); return parts; }, [] as string[]).join('/');
-/// ```
-fn lexical_absolute(path: &Path) -> std::io::Result<PathBuf> {
-    let absolute: PathBuf = if path.is_absolute() {
-        path.to_path_buf()
-    } else {
-        std::env::current_dir()?.join(path)
-    };
-    let mut parts: Vec<std::ffi::OsString> = Vec::new();
-    for component in absolute.components() {
-        match component {
-            std::path::Component::CurDir => {}
-            std::path::Component::ParentDir => {
-                parts.pop();
-            }
-            other => parts.push(other.as_os_str().to_os_string()),
-        }
-    }
-    return Ok(parts.iter().collect());
-}
+/// Re-exports the comparison of two spellings of one tree,
+/// which lives in a file of its own because this one has no code line left (`rust/max-lines`,
+/// 300),
+/// and keeps its path for the caller that answers `--why-tree`.
+pub(crate) use crate::lean_run::tree_spellings::same_tree;
 
 /// What:
 /// `pub(crate) fn counted_by_cause(outcomes: &[TreeOutcome]) -> Vec<(KeepCause, usize)>` is one count per cause a pass can keep a tree
@@ -341,7 +295,7 @@ pub(crate) fn counted_by_cause(outcomes: &[TreeOutcome]) -> Vec<(KeepCause, usiz
 }
 
 /// What:
-/// `pub(crate) fn tree_report(trees: &[Tree], start: usize, options: &RunOptions, deadline: &Deadline, environment: &GuardEnvironment, scopes: &SourceScopes, pinned: &HashSet<String>) -> MechanismReport`
+/// `pub(crate) fn tree_report(trees: &[Tree], start: usize, options: &RunOptions, deadline: &Deadline, environment: &GuardEnvironment, scopes: &SourceScopes, pinned: &Pins) -> MechanismReport`
 /// runs mechanism C from the recorded position and returns its summary lines and where it stopped.
 /// Why:
 /// It reports removed trees by count and size,
@@ -350,12 +304,11 @@ pub(crate) fn counted_by_cause(outcomes: &[TreeOutcome]) -> Vec<(KeepCause, usiz
 /// and every kept or skipped tree by its reason.
 /// The trees before the recorded position go in as guards rather than as work:
 /// they are not judged again,
-/// and the trees this pass does judge cannot be removed while one of them records a workspace
-/// inside them.
+/// and the trees this pass does judge cannot be removed while one of them records a workspace inside them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function treeReport(trees: Tree[], start: number, options: RunOptions, deadline: Deadline, env: GuardEnvironment, scopes: SourceScopes, pinned: Set<string>): MechanismReport
+/// function treeReport(trees: Tree[], start: number, options: RunOptions, deadline: Deadline, env: GuardEnvironment, scopes: SourceScopes, pinned: Pins): MechanismReport
 /// ```
 pub(crate) fn tree_report(
     trees: &[Tree],
@@ -364,7 +317,7 @@ pub(crate) fn tree_report(
     deadline: &Deadline,
     environment: &GuardEnvironment,
     scopes: &SourceScopes,
-    pinned: &HashSet<String>,
+    pinned: &Pins,
 ) -> MechanismReport {
     let retired: HashSet<String> = retired_toolchain_names(trees, pinned);
     let policy: IdlePolicy = IdlePolicy {
@@ -390,6 +343,7 @@ pub(crate) fn tree_report(
         judged: collection.judged,
         given: chosen.len(),
         kept_by_cause: counted_by_cause(&collection.outcomes),
+        gone_lead_with_relative: collection.gone_lead_with_relative,
         ..TreeTally::default()
     };
     let mut skips: Vec<String> = Vec::new();
@@ -430,6 +384,19 @@ pub(crate) fn tree_report(
         "removed"
     };
     let mut lines: Vec<String> = vec![tally.line(verb)];
+    // What: one line says that no tree is retired under a toolchain while a pin file the pass could not read may name one.
+    // Why: the trees of that toolchain are then judged by their own evidence alone, and a reader of the counts must see why
+    // (High 1 of the alpha.22 read).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (pinned.unreadReason() !== undefined) lines.push(`  no tree is judged on a retired toolchain: ${pinned.unreadReason()}`);
+    // ```
+    if let Some(why) = pinned.unread_reason() {
+        lines.push(format!(
+            "  no tree is judged on a retired toolchain: {why}"
+        ));
+    }
     // What: `kept_by_cause` is printed as one line, one phrase and count per kind, so a person can see why the rest stayed.
     // Why: a dry run that printed only `kept 14` left every kept tree unexplained (Low 4 of the alpha.20 read).
     //
@@ -437,6 +404,21 @@ pub(crate) fn tree_report(
     // ```ts
     // const counted = tally.keptByCause.filter(([, count]) => count > 0).map(([cause, count]) => `${count} ${words(cause)}`);
     // ```
+    // What: one line counts the trees judged on a gone absolute lead while the same files also listed relative prerequisites.
+    // Why: a relative prerequisite names no lead here because the reader cannot resolve it, so such a tree reaches the seven-day bar
+    // on evidence that may name a source that exists, and the owner decides from this number whether the bar should weigh them
+    // (Medium 3 of the alpha.22 read).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (tally.judged > 0) lines.push(`  judged on a gone absolute lead while the same files also list relative prerequisites: ${tally.goneLeadWithRelative} tree(s)`);
+    // ```
+    if tally.judged > 0 {
+        lines.push(format!(
+            "  judged on a gone absolute lead while the same files also list relative prerequisites, which name no lead because the reader cannot resolve them: {} tree(s); the seven-day bar removes these and the twenty-one-day bar does not",
+            tally.gone_lead_with_relative
+        ));
+    }
     if tally.kept > 0 {
         let mut counted: Vec<String> = Vec::new();
         for (cause, count) in &tally.kept_by_cause {

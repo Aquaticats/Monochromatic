@@ -7,6 +7,11 @@
 //! Why:
 //! Mechanism C collects whole trees whose workspace is gone and that have been idle,
 //! and each of those facts comes from here.
+//! A folder this pass could not list is answered as a folder it did not read,
+//! never as a folder that holds no files:
+//! a removal is decided by the leads every file of a tree was read for,
+//! and a listing that failed leaves files nobody weighed
+//! (Medium 1 of the alpha.22 read).
 //! A tree has a ledger file when the shadow keyed it (`lean_keyed_folder.rs`).
 //! A tree from before that has none,
 //! so a lead is read from the prerequisites the rules of its dependency-information files list
@@ -45,19 +50,37 @@ use crate::lean_keyed_folder::{
     read_ledger,
     workspace_key,
 };
-/// Imports the names this file uses from `crate::lean_lock_probe`.
-use crate::lean_lock_probe::LOCK_FILE_NAMES;
 /// Named reads of paths and text.
 use crate::lean_text::{
     all_hex,
-    is_directory,
     name_of,
 };
 
 /// The dependency information a lead is read from.
 mod dependency_information;
+/// The listing of one directory,
+/// and the answer a folder this pass could not list gives.
+mod directory_listing;
+/// Which directories of a tree are profile directories.
+mod profile_directories;
 /// The source scopes a lead is read with.
 mod source_scopes;
+
+/// Re-exports the directory listing and the answer a folder it could not list gives.
+pub use self::directory_listing::{
+    NotRead,
+    directories_of,
+    entries_of,
+};
+/// Imports the listing the profile walk asks a directory for.
+use self::directory_listing::directories_read;
+/// Re-exports the profile directories of a tree.
+pub use self::profile_directories::{
+    INSIDE_PROFILE,
+    profile_dirs_of,
+    profile_dirs_read,
+    profile_without_a_lock_file,
+};
 
 /// Re-exports the size of the read a lead is taken from.
 pub use self::dependency_information::DEPENDENCY_FILE_BYTES;
@@ -69,13 +92,9 @@ use self::dependency_information::{
 /// Re-exports where a tree's sources can lie.
 pub use self::source_scopes::SourceScopes;
 
-/// Directory names inside a profile directory,
-/// never entered when looking for profile directories.
-const INSIDE_PROFILE: [&str; 5] = ["build", "deps", "incremental", ".fingerprint", "examples"];
-
-/// How deep below a tree its profile directories can be (`<triple>/debug`,
-/// `dylint/debug`).
-const PROFILE_DEPTH: usize = 3;
+/// The names of the directories Cargo writes inside a profile directory,
+/// re-exported for the idle figure and the list of files a lead is read from.
+pub use self::profile_directories::PROFILE_DEPTH;
 
 /// Which layout a tree is in.
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -117,6 +136,12 @@ pub enum Workspace {
         /// The file whose rule lists it,
         /// which names the tree it was copied from when the tree was copied.
         file: PathBuf,
+        /// Whether the files that were read list a prerequisite as a path that is not absolute.
+        /// Why it is carried:
+        /// the reader cannot resolve such a path,
+        /// so it names no lead,
+        /// and a tree removed on a gone absolute lead while its own sources sit behind these is the asymmetry an owner has to weigh.
+        lists_relative_prerequisites: bool,
     },
     /// Nothing identifies it.
     Unidentified,
@@ -128,29 +153,14 @@ pub enum Workspace {
         /// Why it was not read.
         why: String,
     },
-}
-
-/// What:
-/// `pub(super) fn directories_of(path: &Path) -> Vec<PathBuf>` lists the subdirectories of a directory,
-/// sorted.
-/// Why:
-/// The listing of both layouts uses it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const directoriesOf = (path: string): string[] => readdirSync(path, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => join(path, e.name)).sort();
-/// ```
-pub(super) fn directories_of(path: &Path) -> Vec<PathBuf> {
-    let mut found: Vec<PathBuf> = Vec::new();
-    if let Ok(entries) = fs::read_dir(path) {
-        for entry in entries.flatten() {
-            if is_directory(&entry) {
-                found.push(entry.path());
-            }
-        }
-    }
-    found.sort();
-    return found;
+    /// A folder of it could not be listed,
+    /// so the files it holds were never weighed.
+    UnreadFolder {
+        /// The folder that was not listed.
+        folder: PathBuf,
+        /// Why it was not listed.
+        why: String,
+    },
 }
 
 /// What:
@@ -192,71 +202,6 @@ pub fn list_trees(base: &Path) -> Vec<Tree> {
 }
 
 /// What:
-/// `fn holds_a_profile_marker(directory: &Path) -> bool` says whether a directory holds one of the directories Cargo writes inside
-/// a profile directory.
-/// Why:
-/// A profile directory is found by its lock file, and one whose lock file is not there was invisible to the lock, to the idle figure
-/// and to the process scan, so a build writing into it could be removed
-/// (Low 4 of the alpha.21 read).
-/// `deps`, `build`, `incremental` and `.fingerprint` are the four directories `cargo` makes in a profile directory and in nothing
-/// above one, so their presence is what a profile directory is even when its lock file is not there.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const holdsAProfileMarker = (directory: string): boolean => ['build', 'deps', 'incremental', '.fingerprint', 'examples'].some((name) => isDirectory(join(directory, name)));
-/// ```
-fn holds_a_profile_marker(directory: &Path) -> bool {
-    for name in INSIDE_PROFILE {
-        if directory.join(name).is_dir() {
-            return true;
-        }
-    }
-    return false;
-}
-
-/// What:
-/// `pub fn profile_dirs_of(tree: &Path) -> Vec<PathBuf>` finds the profile directories of a tree:
-/// the directories that hold a Cargo lock file or one of the directories Cargo writes inside a profile directory.
-/// Why:
-/// They are what the locks are taken on and where idleness is read.
-/// A directory with no lock file is still a profile directory, and the guard answers that it cannot be shown quiescent
-/// (`LockOutcome::NoLockFile`), so the tree is kept rather than removed under a running build.
-/// The walk stops at a profile directory and never enters its working directories.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export function profileDirsOf(tree: string): string[]
-/// ```
-pub fn profile_dirs_of(tree: &Path) -> Vec<PathBuf> {
-    let mut found: Vec<PathBuf> = Vec::new();
-    let mut stack: Vec<(PathBuf, usize)> = vec![(tree.to_path_buf(), 0)];
-    while let Some((directory, depth)) = stack.pop() {
-        let mut has_lock: bool = false;
-        for lock_name in LOCK_FILE_NAMES {
-            if directory.join(lock_name).exists() {
-                has_lock = true;
-            }
-        }
-        if depth > 0 && (has_lock || holds_a_profile_marker(&directory)) {
-            found.push(directory);
-            continue;
-        }
-        if depth >= PROFILE_DEPTH {
-            continue;
-        }
-        for child in directories_of(&directory) {
-            let name: String = name_of(&child);
-            if depth > 0 && INSIDE_PROFILE.contains(&name.as_str()) {
-                continue;
-            }
-            stack.push((child, depth + 1));
-        }
-    }
-    found.sort();
-    return found;
-}
-
-/// What:
 /// `fn newest_in(directory: &Path, newest: &mut i64)` raises `newest` to the modification time of the directory and of every
 /// entry one level down.
 /// Why:
@@ -282,48 +227,68 @@ fn newest_in(
     }
 }
 
+/// Why a tree's idleness was not read.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum ActivityUnknown {
+    /// The pass's deadline passed before the answer was known.
+    DeadlinePassed,
+    /// A folder of the tree could not be listed,
+    /// so a write in it could not be seen.
+    FolderNotRead(
+        /// The folder and why it was not listed.
+        NotRead,
+    ),
+}
+
 /// What:
-/// `pub fn last_activity(tree: &Path, deadline: &Deadline) -> Option<i64>` is the newest write time found in the tree:
+/// `pub fn last_activity(tree: &Path, deadline: &Deadline) -> Result<i64, ActivityUnknown>` is the newest write time found in the
+/// tree:
 /// its directories,
 /// its profile directories' working directories,
 /// and the `invoked.timestamp` of every unit.
 /// Why:
-/// Idleness is "no write in any profile directory".
-/// `None` means the deadline passed before the answer was known.
+/// Idleness is "no write in any profile directory",
+/// and a folder this pass could not list may hold the newest write of all,
+/// so a tree with one is not read rather than read as idle
+/// (Medium 1 of the alpha.22 read).
+/// A tree the deadline stopped is a different answer,
+/// because the pass continues from it rather than keeping it for this reason.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function lastActivity(tree: string, deadline: Deadline): number | undefined
+/// export function lastActivity(tree: string, deadline: Deadline): number | ActivityUnknown
 /// ```
 pub fn last_activity(
     tree: &Path,
     deadline: &Deadline,
-) -> Option<i64> {
+) -> Result<i64, ActivityUnknown> {
     let mut newest: i64 = 0;
     newest_in(tree, &mut newest);
-    for profile in profile_dirs_of(tree) {
+    let profiles: Vec<PathBuf> = profile_dirs_read(tree).map_err(ActivityUnknown::FolderNotRead)?;
+    for profile in profiles {
         newest_in(&profile, &mut newest);
         for name in INSIDE_PROFILE {
             newest_in(&profile.join(name), &mut newest);
         }
         for fingerprints in [profile.join(".fingerprint")] {
-            for unit in directories_of(&fingerprints) {
+            for unit in directories_read(&fingerprints).map_err(ActivityUnknown::FolderNotRead)? {
                 if deadline.passed() {
-                    return None;
+                    return Err(ActivityUnknown::DeadlinePassed);
                 }
                 newest_in(&unit, &mut newest);
             }
         }
-        for package in directories_of(&profile.join("build")) {
+        for package in directories_read(&profile.join("build")).map_err(ActivityUnknown::FolderNotRead)?
+        {
             if deadline.passed() {
-                return None;
+                return Err(ActivityUnknown::DeadlinePassed);
             }
-            for unit in directories_of(&package) {
+            for unit in directories_read(&package).map_err(ActivityUnknown::FolderNotRead)? {
                 newest_in(&unit.join("fingerprint"), &mut newest);
             }
         }
     }
-    return Some(newest);
+    return Ok(newest);
 }
 
 /// What:
@@ -392,8 +357,11 @@ fn ledger_of(tree: &Tree) -> Option<PathBuf> {
 /// (Medium 3 of the alpha.20 read),
 /// and because a file the reader never reached is what removed a live tree the read replayed
 /// (Medium 1 of the alpha.21 read).
-/// A file that could not be read whole, or a read the pass's deadline stopped, answers `Unread`:
-/// the tree is kept, and the line that keeps it names the file and the reason,
+/// A file that could not be read whole,
+/// or a read the pass's deadline stopped,
+/// answers `Unread`:
+/// the tree is kept,
+/// and the line that keeps it names the file and the reason,
 /// because the leads of a tree are read to decide a removal and a partial read may not decide one.
 ///
 /// In TS you'd write (pseudocode):
@@ -408,8 +376,27 @@ pub fn workspace_of(
     if let Some(root) = ledger_of(tree) {
         return Workspace::Known(root);
     }
+    // What: `lead_files` answers a folder it could not list, and that answer keeps the tree.
+    // Why: the files behind a listing that failed are files no lead of this tree was read for, and a removal is decided only by
+    // leads every file of the tree was read for (Medium 1 of the alpha.22 read).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const files = leadFiles(tree.path);
+    // if ('notRead' in files) return { unreadFolder: files.notRead };
+    // ```
+    let files: Vec<PathBuf> = match lead_files(&tree.path) {
+        Ok(found) => found,
+        Err(not_read) => {
+            return Workspace::UnreadFolder {
+                folder: not_read.folder,
+                why: not_read.why,
+            };
+        }
+    };
     let mut unheld: Option<(PathBuf, PathBuf)> = None;
-    for file in lead_files(&tree.path) {
+    let mut lists_relative_prerequisites: bool = false;
+    for file in files {
         // What: `deadline.passed()` stops the read and keeps the tree, rather than judging it on the files read so far.
         // Why: The pass's deadline is the read's bound on time; a read the bound stopped has weighed some of the tree's leads and
         // not the rest, and a tree is removed on its leads only when every file was read.
@@ -436,7 +423,10 @@ pub fn workspace_of(
         // if ('unread' in found) return { unread: { file, why: found.unread } };
         // ```
         let found: Vec<PathBuf> = match leads_in(&tree.path, scopes, &file) {
-            Ok(leads) => leads,
+            Ok(read) => {
+                lists_relative_prerequisites |= read.lists_relative_prerequisites;
+                read.leads
+            }
             Err(why) => {
                 return Workspace::Unread {
                     file,
@@ -457,6 +447,7 @@ pub fn workspace_of(
                 return Workspace::Lead {
                     source,
                     file,
+                    lists_relative_prerequisites,
                 };
             }
             if unheld.is_none() {
@@ -468,6 +459,7 @@ pub fn workspace_of(
         Some((source, file)) => Workspace::Lead {
             source,
             file,
+            lists_relative_prerequisites,
         },
         None => Workspace::Unidentified,
     };

@@ -469,3 +469,69 @@ fn a_directory_that_is_not_there_yet_is_named_and_not_a_failure() {
         "{notes:?}"
     );
 }
+
+/// Low 3 of the alpha.22 read:
+/// the records pass read the sweep's counts and printed neither what it deleted nor what it left.
+/// The control is a directory whose trash is empty,
+/// whose pass prints neither line.
+#[test]
+fn the_records_pass_names_what_the_sweep_deleted_and_what_it_left() {
+    let root = scratch();
+    let policy: RetentionPolicy = RetentionPolicy {
+        max_age_seconds: 14 * crate::lean_test_support::DAY,
+        protect_seconds: crate::lean_test_support::DAY,
+        max_bytes: 1 << 40,
+    };
+    let directory: PathBuf = root.path().join("verification");
+    fs::create_dir_all(&directory).expect("the verification directory");
+    let trash: PathBuf = directory.join(crate::lean_removal::TRASH_DIRECTORY_NAME);
+    let claimed: PathBuf = trash.join("4242-1712345678901234567-1-test-one");
+    fs::create_dir_all(&claimed).expect("a claim an earlier run left");
+    let foreign: PathBuf = trash.join("2026-11-28-notes");
+    fs::create_dir_all(&foreign).expect("a note a person left");
+    let mut log: Vec<String> = Vec::new();
+    let _outcome: RecordsOutcome = sweep_run_records(
+        &directory,
+        &policy,
+        &real_environment(),
+        NOW,
+        false,
+        &Deadline::after(Duration::from_secs(60)),
+        length_bytes,
+        &mut log,
+    );
+    assert!(
+        log.iter().any(|line| {
+            return line.starts_with("finished an earlier run's claim in ")
+                && line.contains(&claimed.display().to_string());
+        }),
+        "the entry the sweep deleted is named: {log:?}"
+    );
+    assert!(
+        log.iter().any(|line| {
+            return line.starts_with("left ") && line.contains(&foreign.display().to_string());
+        }),
+        "the entry the sweep refused is named with the reason: {log:?}"
+    );
+    // The control: a directory whose trash holds nothing prints neither line.
+    let quiet_directory: PathBuf = root.path().join("quiet-verification");
+    fs::create_dir_all(&quiet_directory).expect("the second verification directory");
+    let mut quiet: Vec<String> = Vec::new();
+    let _other: RecordsOutcome = sweep_run_records(
+        &quiet_directory,
+        &policy,
+        &real_environment(),
+        NOW,
+        false,
+        &Deadline::after(Duration::from_secs(60)),
+        length_bytes,
+        &mut quiet,
+    );
+    assert!(
+        quiet.iter().all(|line| {
+            return !line.starts_with("finished an earlier run's claim in ")
+                && !line.starts_with("left ");
+        }),
+        "a sweep with nothing to do says nothing about the trash: {quiet:?}"
+    );
+}

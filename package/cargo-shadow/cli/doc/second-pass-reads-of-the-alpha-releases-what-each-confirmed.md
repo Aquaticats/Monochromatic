@@ -993,3 +993,197 @@ is unchanged.
 - The release,
   the service's unit on this machine,
   and anything under `~/.cargo` beyond the two trees.
+
+## The alpha.22 read: a pin rustup reads, a folder that could not be listed, and a deadline spent reading
+
+Recorded 2026-11-28T23:01:02-05:00.
+The read itself is `/home/user/temp/agent/cargo-shadow-alpha-22-release-read-2026-11-28/keep/review.md`,
+which expires a day after its last change and is not cited as this record's evidence.
+One High,
+three Medium and seven Low findings,
+and this round fixed each or answered it.
+Every fix was red first,
+with the released shape put back and the new control run against it.
+
+### High 1, a regression: a nightly pinned in the TOML form of an extension-less `rust-toolchain` was retired
+
+A pin of a dated nightly is now what rustup reads from a `rust-toolchain` or `rust-toolchain.toml` file,
+taken from rustup's own source at commit `03b443ad7504c455b276ba7234c8d256cb775082`
+(`src/config.rs:713-745` chooses the file and its parse mode,
+`:811-833` reads a one-line file as its channel and any other as TOML,
+`:1302-1315` says `rust-toolchain.toml` is TOML even when it holds one line),
+quoted in `doc/how-rustup-reads-a-pin-file.md`.
+`0.1.5-alpha.22` read only the legacy one-line form of the extension-less file,
+so the toolchain was retired and its keyed trees went seven days after their last write although their workspaces exist.
+A pin file that is there and cannot be read as rustup reads it now keeps every dated nightly,
+and the line that keeps them names the file;
+the same answer holds for `toolchain.lock.json`,
+`.cache/toolchain.env.json` and rustup's `settings.toml`.
+Controls:
+`every_form_rustup_reads_pins_its_nightly_including_the_toml_form_of_rust_toolchain`,
+`a_pin_file_this_pass_cannot_read_keeps_every_dated_nightly_and_the_line_names_it`,
+`a_pin_of_another_triple_keeps_a_folder_spelled_short_and_not_one_spelled_with_a_triple`,
+and `a_legacy_line_that_names_an_absolute_path_pins_no_nightly`.
+Red:
+`toml-extension-less: the pin this checkout writes names nightly-2026-11-02, and the toolchain it names is kept:
+[("nightly-2026-11-02-x86_64-unknown-linux-gnu", Retired { bytes: 1536 })]`.
+
+### Medium 1: a folder that could not be listed was read as a folder holding nothing
+
+`entries_of` tells the file system's own `NotFound` from every other refusal and from an error the stream returns part of the
+way,
+and answers `NotRead { folder, why }`;
+`profile_dirs_read` and `lead_files` carry it,
+`workspace_of` answers `Workspace::UnreadFolder`,
+and `qualifies` keeps the tree under `KeepCause::UnreadInformation` with the folder named.
+`last_activity` answers `ActivityUnknown::FolderNotRead` the same way,
+so a tree whose writes nobody could see is skipped rather than timed.
+The walk asks the children of the deepest directory it stops at for a lock file or a marker,
+so a profile directory four levels down is named;
+one five levels down is still not seen,
+and the README says so.
+A listing that fails part of the way is reachable only through `failpoints::arm_listing_that_fails_at`.
+Controls:
+`a_folder_this_pass_cannot_list_keeps_the_tree_and_the_answer_names_the_folder`,
+`a_listing_that_fails_part_of_the_way_keeps_the_tree`,
+`a_profile_directory_below_the_depth_the_walk_enters_keeps_the_tree`,
+`a_real_pass_keeps_a_tree_whose_deps_folder_cannot_be_listed`,
+and `a_real_pass_keeps_a_tree_whose_only_live_lead_is_below_the_depth_the_walk_enters`.
+Red:
+`deps: a folder that cannot be listed is not an empty one: Unidentified`.
+
+### Medium 2: every tree was read before any tree was judged
+
+The pass reads one tree and judges it before it reads the next,
+so a deadline that goes on reading has already decided what it read,
+and a tree whose read the deadline stopped is kept under its own reason,
+counted as judged,
+and the position is recorded after it.
+The guards are unchanged:
+the ledger of every tree of the base is read before the first tree is judged.
+The line `read the recorded workspace of N trees in S s` now reports the pass's own reading time and is printed after it.
+The deadline is moved by `failpoints::arm_lean_clock_after_trees`,
+which counts trees rather than deadline checks,
+because no test can make an `Instant` pass between two reads.
+Controls:
+`a_pass_whose_deadline_lands_between_two_trees_judges_the_first_and_keeps_no_other`,
+`a_pass_whose_deadline_is_already_spent_judges_nothing`,
+`a_tree_whose_read_the_deadline_stopped_is_kept_and_the_file_is_named`,
+and `a_pass_the_deadline_stops_between_two_trees_records_the_tree_it_judged`.
+Red,
+with the released order put back:
+`idle trees: 0 of 2 trees judged; ... kept 0; skipped 0` against an expected position.
+
+### Medium 3, the owner's: a relative prerequisite names no lead, and a gone absolute one sets the seven-day bar
+
+The bars are unchanged.
+The README states the asymmetry where the bars are,
+and a dry run and a real pass print one line counting the trees judged on a gone absolute lead whose files also listed
+relative prerequisites:
+`judged on a gone absolute lead while the same files also list relative prerequisites, which name no lead because the reader
+cannot resolve them: N tree(s); the seven-day bar removes these and the twenty-one-day bar does not`.
+`leads_in` answers whether a rule listed such a path,
+and a rule's first reading is what decides that,
+because the further readings of the same bytes are not prerequisites of their own.
+Control:
+`the_summary_counts_trees_removed_on_a_gone_lead_whose_files_also_list_relative_prerequisites`,
+with a base holding no relative prerequisite as its control.
+
+### Low 1: a lock-less profile directory was listed by a dry run and skipped by every real pass
+
+`lean_guard::NO_LOCK_FILE` is the sentence both runs print,
+`profile_without_a_lock_file` is the read-only question a dry run asks,
+and the marker list's five names are `build`,
+`deps`,
+`incremental`,
+`.fingerprint` and `examples`.
+Controls:
+`a_dry_run_skips_a_tree_whose_profile_directory_has_no_lock_file_as_a_real_pass_does`,
+`a_directory_holding_only_examples_is_a_profile_directory`,
+and `the_units_pass_skips_a_profile_directory_with_no_lock_file`.
+
+### Low 2: a short-spelled folder is kept for a pin of any triple, and the comment now says so
+
+The keep is right and the comment was wrong:
+the triple a short folder holds is what this host resolves the plain name to,
+which this reader does not ask rustup.
+Control:
+`a_pin_of_another_triple_keeps_a_folder_spelled_short_and_not_one_spelled_with_a_triple`.
+
+### Low 3: a date-first name was taken for a claim, and two sweeps printed neither list
+
+A claim's name is asked of each of its three numbers:
+a process id of at most seven digits,
+a time in nanoseconds that is either nought or exactly nineteen digits,
+and a serial of any length.
+The units pass and the records pass now print one line for each entry the sweep deleted and each it left.
+Controls:
+`a_sweep_deletes_a_claimed_name_and_leaves_a_name_this_tool_never_writes`,
+`the_units_pass_names_what_the_sweep_deleted_and_what_it_left`,
+and `the_records_pass_names_what_the_sweep_deleted_and_what_it_left`.
+Red:
+`".../2026-11-28-notes" is not among the entries left`.
+
+### Low 4: a file read without asking whether it was read whole
+
+A file's length and modification time are read before it and after it,
+and a file that moved answers as one the pass did not read whole.
+The other half of the finding,
+a lead read once and judged long after,
+is narrowed by the pass judging one tree at a time and by `qualifies` asking `missing` of the lead it keeps.
+Control:
+`a_dependency_file_that_changes_while_it_is_read_keeps_the_tree`,
+whose change is planted by a failpoint that appends one byte to the file.
+
+### Low 5 and Low 6: the byte bound and the pass's clock
+
+Both are stated in the README and the plan and neither is changed.
+A tree whose one file is over 4 MiB keeps its tree for good and reads that file again on every pass,
+which the bound's own measurement makes unreachable here.
+Idleness is read from file times against the pass's clock,
+and a persisted reference for measuring a clock step is the owner's decision,
+not a change this reader may make.
+
+### Low 7: `--why-tree` after a real removal did not know a tree by every spelling
+
+`same_tree` resolves every component of a spelling against what is there,
+so a removed tree is still named through a link,
+a real path and a `..`.
+Control:
+`a_removed_tree_is_named_by_every_spelling_of_a_linked_base`.
+Red:
+`.../real-base/ab/00000000000071 names the tree the pass judged`.
+
+### The controls the read called weak
+
+Two of them were called tautologies and both can fail:
+reordering `KEEP_CAUSES` fails `the_causes_a_pass_counts_are_one_chain_and_the_list_holds_every_one`,
+and adding `unable to find image` back to `NOT_AN_IMAGE` fails
+`the_words_that_say_a_reference_names_no_image_are_the_producers_own`.
+What the image control cannot do is prove the two words are podman's,
+because no container runs here,
+and its comment says where they came from.
+`four_identical_trees_with_seven_hundred_files_get_one_verdict` now puts the one lead that exists at the file that sorts last,
+so a reader that stops short fails it,
+and `a_second_profile_directory_whose_files_alone_name_an_existing_source_keeps_the_tree` gains its positive control.
+Three states no control held are held now:
+a dangling link and an unreadable file at a `.d` name,
+the units pass over a lock-less profile directory,
+and the records pass's sweep caller.
+
+### What this round did not run
+
+- `lean`,
+  in any form,
+  against the account's cargo home or build folder.
+  Every fixture was under the round's own scratch folder,
+  and no binary was run outside it.
+- The real base's trees:
+  the cold cost of the reader and the number of trees in the Medium 3 shape are still unmeasured,
+  and the line `read the recorded workspace of N trees in S s` is what a live pass will answer them with.
+- A real Podman,
+  rustup,
+  systemctl or systemd-run:
+  every fixture used a stand-in.
+- The release and the service:
+  the service stays off until this round's work is released and read again.

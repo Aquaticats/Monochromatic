@@ -8,8 +8,7 @@
 //! A tree is removed only when all hold:
 //! its workspace is gone (confirmed absent,
 //! or it belongs to a retired toolchain,
-//! or nothing identifies its workspace and it has been idle
-//! longer),
+//! or nothing identifies its workspace and it has been idle longer),
 //! it has been idle longer than the period for its case,
 //! no other tree's workspace lies inside it,
 //! every profile directory yields its build locks without waiting,
@@ -40,10 +39,12 @@ use std::{
 
 /// The tree readers.
 use crate::lean_build_trees::{
+    ActivityUnknown,
     SourceScopes,
     Tree,
     Workspace,
     last_activity,
+    profile_without_a_lock_file,
     workspace_of,
 };
 /// The environment the guards read.
@@ -58,7 +59,6 @@ use crate::lean_removal::{
     TRASH_DIRECTORY_NAME,
     allocated_bytes_of,
     empty_trash,
-    modes_named,
 };
 /// Imports the names this file uses from `crate::lean_sizes`.
 use crate::lean_sizes::tree_bytes;
@@ -84,8 +84,14 @@ pub use self::idle_policy_and_verdicts::{
 };
 /// Imports the removal of one qualified tree.
 use self::qualified_tree_removal::collect_one;
-/// Imports the decision that a tree qualifies.
-use self::tree_qualification::qualifies;
+/// Imports the decision that a tree qualifies,
+/// whether it was read at all,
+/// and the reason a read the deadline stopped keeps it for.
+use self::tree_qualification::{
+    matters,
+    qualifies,
+    stopped_by_the_deadline,
+};
 /// Re-exports the guard list the records of the trees make.
 pub use self::workspace_guards::ledger_roots;
 /// Imports the record questions a pass asks of the guard list.
@@ -94,8 +100,7 @@ use self::workspace_guards::{
     records_a_workspace_inside,
 };
 /// What:
-/// `pub fn collect_idle_trees(...) -> TreeCollection`
-/// judges every tree it is given and removes the ones that qualify,
+/// `pub fn collect_idle_trees(...) -> TreeCollection` judges every tree it is given and removes the ones that qualify,
 /// holding the workspaces the trees it is not given record as guards.
 /// Why:
 /// It is mechanism C.
@@ -124,49 +129,26 @@ pub fn collect_idle_trees(
     log: &mut Vec<String>,
 ) -> TreeCollection {
     let mut collection: TreeCollection = TreeCollection::default();
-    // The workspaces are read once for the whole list, before the deadline applies to the judging,
-    // so the run says how long that took: it is a fixed cost of every pass, however small the bound is.
-    let reading_began: std::time::Instant = std::time::Instant::now();
-    // The trees this pass does not judge are guards all the same, so their records are read first:
-    // a resumed pass starts in the middle of the list, and a tree before that position may record a workspace
-    // inside a tree this pass would otherwise remove.
+    // The trees this pass does not judge are guards all the same, and so are the trees after the one it is reading,
+    // so every ledger is read first.
+    // Only the ledger is read here, never the dependency information:
+    // a guard costs one small file read where identifying an unlabelled tree costs a walk over its dependency files.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const roots = [...ledgerRoots(earlier, deadline), ...ledgerRoots(trees, deadline)];
+    // ```
     let mut roots: Vec<(PathBuf, PathBuf)> = ledger_roots(earlier, deadline);
-    // Read once and kept: the same answer decides whether a tree holds another tree's workspace,
-    // and whether the tree itself qualifies.
-    let mut workspaces: Vec<Workspace> = Vec::with_capacity(trees.len());
-    for tree in trees {
-        // What: `workspace_of(tree, scopes, deadline)` is handed the tree itself, so the ledger of a keyed folder can be checked
-        // against the key its folder's name carries.
-        // Why: A ledger written for another workspace is no record of this one, and believing it removed a live tree.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const found = workspaceOf(tree, scopes);
-        // ```
-        // What: `workspace_of(tree, scopes, deadline)` reads every dependency-information file of the tree, and answers that it could
-        // not read one rather than deciding on the leads of the files it did read.
-        // Why: the deadline is the read's bound on time, and a read it stopped keeps the tree (Medium 1 of the alpha.21 read).
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const found = workspaceOf(tree, scopes, deadline);
-        // ```
-        let found: Workspace = workspace_of(tree, scopes, deadline);
-        if let Workspace::Known(root) = &found {
-            roots.push((tree.path.clone(), root.clone()));
-        }
-        workspaces.push(found);
-    }
-    if !trees.is_empty() || !earlier.is_empty() {
-        emit(
-            log,
-            format!(
-                "read the recorded workspace of {} trees in {} s",
-                trees.len() + earlier.len(),
-                reading_began.elapsed().as_secs()
-            ),
-        );
-    }
+    roots.extend(ledger_roots(trees, deadline));
+    // What: `reading_seconds` is the time the pass spent reading the recorded workspace of the trees it judged.
+    // Why: it is the cold cost of a pass and the figure a reader compares against the run's deadline, and it is no longer one
+    // phase of the pass but the sum of the reads it made (Medium 2 of the alpha.22 read).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let readingNanos = 0;
+    // ```
+    let mut reading_nanos: u128 = 0;
     // What: `scopes.base().join(TRASH_DIRECTORY_NAME)` is the trash folder the claimed tree is moved into, which must be on the
     // same file system as the base.
     // Why: The claim is an atomic rename, and a rename across file systems is a copy that can be interrupted.
@@ -178,50 +160,16 @@ pub fn collect_idle_trees(
     let trash: PathBuf = scopes.base().join(TRASH_DIRECTORY_NAME);
     if !dry_run {
         let sweep = empty_trash(&trash);
-        // What: every entry the sweep deleted is named, and every entry it left because this tool never writes a name like that is
-        // named with the reason.
-        // Why: the sweep emptied the trash without a line, so an entry a person had been told would stay for them went silently
-        // (Low 9 of the alpha.21 read).
+        // What: the pass says what the sweep deleted, what it left and what it finished or could not finish.
+        // Why: the lines are written once, in `lean_removal::emit_sweep`, so no one of the three passes goes silent.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // for (const path of sweep.deleted) emit(`finished an earlier run's claim in ${path}`);
-        // for (const path of sweep.left) emit(`left ${path} in ${trash}: its name is not one this tool's claims have`);
+        // emitSweep(sweep, trash, log);
         // ```
-        for path in &sweep.deleted {
-            emit(log, format!("finished an earlier run's claim in {path}"));
-        }
-        for path in &sweep.left {
-            emit(
-                log,
-                format!(
-                    "left {path} in {}: its name is not one this tool's claims have, so it was not deleted",
-                    trash.display()
-                ),
-            );
-        }
-        if !sweep.modes_added.is_empty() {
-            emit(
-                log,
-                format!(
-                    "finished an earlier run's deletion in {} ({} disk bytes){};",
-                    trash.display(),
-                    sweep.bytes,
-                    modes_named(&sweep.modes_added)
-                ),
-            );
-        }
-        for failure in sweep.failures {
-            emit(
-                log,
-                format!(
-                    "could not finish an earlier run's deletion in {}: {failure}",
-                    trash.display()
-                ),
-            );
-        }
+        crate::lean_removal::emit_sweep(&sweep, &trash, log);
     }
-    for (index, tree) in trees.iter().enumerate() {
+    for tree in trees {
         if deadline.passed() {
             break;
         }
@@ -243,14 +191,96 @@ pub fn collect_idle_trees(
             });
             continue;
         }
-        let Some(activity) = last_activity(&tree.path, deadline) else {
-            // Its idleness was not read, so nothing was decided about it: the next run judges it first.
+        // What: `workspace_of(tree, scopes, deadline)` is read here and judged a few lines below, before the next tree is read.
+        // Why: reading every tree before judging any of them meant a pass that spent its deadline reading judged nothing,
+        // recorded no position, and made the next pass read the same trees again (Medium 2 of the alpha.22 read).
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const began = performance.now();
+        // const found = workspaceOf(tree, scopes, deadline);
+        // readingNanos += performance.now() - began;
+        // ```
+        let began: std::time::Instant = std::time::Instant::now();
+        let found: Workspace = workspace_of(tree, scopes, deadline);
+        reading_nanos += began.elapsed().as_nanos();
+        // What: `crate::failpoints::idle_tree_reads::a_tree_was_read()` counts this tree for a control's clock, when one armed it.
+        // Why: a deadline that lands between two trees is the state this pass has to survive, and no test can make an `Instant` pass
+        // between two reads.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // aTreeWasRead();
+        // ```
+        #[cfg(test)]
+        crate::failpoints::idle_tree_reads::a_tree_was_read();
+        // What: a read the deadline stopped keeps the tree under its own reason, which names the file, and the pass stops after it.
+        // Why: the tree's files were not all weighed, so it can be neither removed nor judged on what was read, and the trees after
+        // it are not read either; counting it as judged is what makes the next pass continue after it rather than at it
+        // (Medium 2 of the alpha.22 read).
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (deadline.passed() && 'unread' in found) { judged += 1; outcomes.push({ tree, verdict: { keep: unreadReason(found) } }); break; }
+        // ```
+        if deadline.passed()
+            && matters(&found)
+        {
+            collection.judged += 1;
+            collection.outcomes.push(TreeOutcome {
+                tree: tree.path.clone(),
+                verdict: TreeVerdict::Keep(
+                    stopped_by_the_deadline(&found)
+                        .expect("a workspace that was not read is kept for that reason"),
+                ),
+            });
             break;
+        }
+        let activity: i64 = match last_activity(&tree.path, deadline) {
+            Ok(idle_for) => idle_for,
+            Err(ActivityUnknown::DeadlinePassed) => {
+                // Its idleness was not read, so nothing was decided about it: the next run judges it first.
+                break;
+            }
+            // What: a folder the activity read could not list keeps the tree, and the line names the folder and why.
+            // Why: a write in a folder nobody could list may be the newest write of the tree, so nothing shows it idle
+            // (Medium 1 of the alpha.22 read).
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if ('folderNotRead' in activity) { outcomes.push({ tree, verdict: { keep: { cause: 'unread-information', why: `the folder ${folder} could not be listed, so its writes were not read: ${why}` } } }); continue; }
+            // ```
+            Err(ActivityUnknown::FolderNotRead(not_read)) => {
+                collection.judged += 1;
+                collection.outcomes.push(TreeOutcome {
+                    tree: tree.path.clone(),
+                    verdict: TreeVerdict::Keep(KeepReason {
+                        cause: KeepCause::UnreadInformation,
+                        why: format!(
+                            "the folder {:?} could not be listed, so its writes were not read: {}",
+                            not_read.folder, not_read.why
+                        ),
+                    }),
+                });
+                continue;
+            }
         };
         collection.judged += 1;
+        // What: `toolchain_retired` is the same question `qualifies` asks first, kept here because the count below is only of
+        // removals that rest on a lead.
+        // Why: a tree under a retired toolchain is removed for that reason, whatever its leads list.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const toolchainRetired = 'keyed' in tree.kind && retired.has(tree.kind.keyed);
+        // ```
+        let toolchain_retired: bool = match &tree.kind {
+            crate::lean_build_trees::TreeKind::Keyed(name) => retired.contains(name),
+            crate::lean_build_trees::TreeKind::Legacy => false,
+        };
         let (reason, needed): (String, i64) =
-            match qualifies(tree, &workspaces[index], retired, policy, now, activity) {
-                Ok(found) => found,
+            match qualifies(tree, &found, retired, policy, now, activity) {
+                Ok(qualified) => qualified,
                 Err(why) => {
                     collection.outcomes.push(TreeOutcome {
                         tree: tree.path.clone(),
@@ -270,9 +300,7 @@ pub fn collect_idle_trees(
             continue;
         }
         // The record this tree holds may be what keeps another tree from being removed, so it stays while it does.
-        if let Some(guarded) =
-            records_a_workspace_inside(&workspaces[index], &[trees, earlier], &tree.path)
-        {
+        if let Some(guarded) = records_a_workspace_inside(&found, &[trees, earlier], &tree.path) {
             collection.outcomes.push(TreeOutcome {
                 tree: tree.path.clone(),
                 verdict: TreeVerdict::Keep(KeepReason {
@@ -285,7 +313,43 @@ pub fn collect_idle_trees(
             });
             continue;
         }
+        // What: `gone_lead_with_relative` says the removal rests on a gone absolute lead while the same files also list relative
+        // prerequisites.
+        // Why: it is the asymmetry Medium 3 of the alpha.22 read names, and the pass counts it so an owner can decide from a number.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const goneLeadWithRelative = 'lead' in found && found.lead.relativePrerequisites > 0 && missing(found.lead.source) && !toolchainRetired;
+        // ```
+        let gone_lead_with_relative: bool = matches!(
+            &found,
+            Workspace::Lead {
+                source,
+                lists_relative_prerequisites: true,
+                ..
+            } if missing(source)
+        ) && !toolchain_retired;
         if dry_run {
+            // What: a dry run answers a tree whose profile directory holds no Cargo lock file exactly as a real pass does.
+            // Why: a dry run took no lock, so it listed the tree as one it would remove, and every real pass skipped it
+            // (Low 1 of the alpha.22 read).
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const lockless = profileWithoutALockFile(tree.path);
+            // if (lockless !== undefined) { outcomes.push({ tree, verdict: { skip: `${lockless}: ${NO_LOCK_FILE}` } }); continue; }
+            // ```
+            if let Some(lockless) = profile_without_a_lock_file(&tree.path) {
+                collection.outcomes.push(TreeOutcome {
+                    tree: tree.path.clone(),
+                    verdict: TreeVerdict::Skip(format!(
+                        "{}: {}",
+                        lockless.display(),
+                        crate::lean_guard::NO_LOCK_FILE
+                    )),
+                });
+                continue;
+            }
             let bytes: u64 = tree_bytes(&tree.path, deadline, allocated_bytes_of).bytes;
             emit(
                 log,
@@ -294,6 +358,9 @@ pub fn collect_idle_trees(
                     tree.path.display()
                 ),
             );
+            if gone_lead_with_relative {
+                collection.gone_lead_with_relative += 1;
+            }
             collection.outcomes.push(TreeOutcome {
                 tree: tree.path.clone(),
                 verdict: TreeVerdict::Removed {
@@ -313,10 +380,31 @@ pub fn collect_idle_trees(
             deadline,
             log,
         );
+        if gone_lead_with_relative && !matches!(verdict, TreeVerdict::Skip(_)) {
+            collection.gone_lead_with_relative += 1;
+        }
         collection.outcomes.push(TreeOutcome {
             tree: tree.path.clone(),
             verdict,
         });
+    }
+    // What: the reading line is printed after the pass, because the reads are the pass rather than a phase of it.
+    // Why: it is the figure a reader compares against the run's deadline, and a pass whose reads took the deadline must still
+    // show what it spent (Medium 2 of the alpha.22 read).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // emit(`read the recorded workspace of ${trees.length + earlier.length} trees in ${Math.floor(readingNanos / 1e9)} s`);
+    // ```
+    if !trees.is_empty() || !earlier.is_empty() {
+        emit(
+            log,
+            format!(
+                "read the recorded workspace of {} trees in {} s",
+                trees.len() + earlier.len(),
+                reading_nanos / 1_000_000_000
+            ),
+        );
     }
     let _ = std::fs::remove_dir(&trash);
     return collection;

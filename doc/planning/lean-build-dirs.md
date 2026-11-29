@@ -720,7 +720,8 @@ whose section left for this file on 2026-11-19):
   grace periods and size caps are measured and recorded as coordinator picks with the owner's veto open.
 - "Rust toolchains (Recommended)" and "Podman images,
   volumes (Recommended)":
-  remove nightlies that no checkout's lock pins,
+  remove nightlies that no checkout's lock,
+  environment file or `rust-toolchain` file pins,
   and images and volumes no container uses and no current image tag of this repository names,
   each after the grace period.
 
@@ -1263,19 +1264,61 @@ and it waits the period a tree nothing identifies waits
 (twenty-one days,
 not seven).
 
+The pass reads one tree and judges it before it reads the next,
+so a deadline that goes on reading has already decided every tree the pass read:
+the tree whose read the deadline stopped is the last one it reads,
+it is kept under its own reason with the file named,
+and the recorded position is after it,
+where the next pass goes on.
+A pass that read every tree before judging any judged nothing when its deadline went on reading,
+recorded no position,
+and read the same trees again next time
+(Medium 2 of the alpha.22 read).
+Every ledger of the base is read before the first tree is judged,
+because a tree this pass judges may hold the workspace another tree records,
+and a tree after the deadline's stop is a guard as much as one before the recorded position.
+
 A tree whose first file lists a source that is gone and whose last lists one that is there is a live tree:
 every dependency-information file of every profile directory of a tree is read,
 in a sorted order the file system's listing cannot change,
 nothing counts the files,
 and one lead that exists keeps the tree.
-The two bounds the read keeps are one file's bytes and the pass's own deadline:
-a file longer than `DEPENDENCY_FILE_BYTES` (4 MiB,
-thirteen times the largest file this account's base held on 2026-11-28)
-and a read the deadline stopped leave the tree kept under its own reason,
-which names the file and why it was not read,
+The read keeps three bounds:
+one file's bytes,
+the pass's own deadline,
+and a folder it could not read.
+A file longer than `DEPENDENCY_FILE_BYTES` (4 MiB,
+thirteen times the largest file this account's base held on 2026-11-28),
+a read the deadline stopped,
+and a folder the reader could not list each leave the tree kept under its own reason,
+which names the file or the folder and why it was not read,
 because a tree is removed on its leads only when every file of it was read
 (Medium 1 of the alpha.21 read,
-which replayed two trees of this account that the released binary removed after reading their first three hundred files).
+which replayed two trees of this account that the released binary removed after reading their first three hundred files,
+and Medium 1 of the alpha.22 read,
+where a `deps` folder the reader could not list was read as an empty one and the tree went on a gone lead).
+A listing that fails part of the way bounds the read too:
+the standard library ends a directory stream at the first error,
+so the files after it are read by nothing and the folder is answered as one the pass did not list.
+A profile directory is a directory that holds a Cargo lock file or one of the five directories Cargo writes inside one.
+The walk enters three levels below the tree (`PROFILE_DEPTH`) and asks the children of the deepest directory it stops at for a
+lock file or a marker,
+so a profile directory four levels down keeps the tree and is named,
+and one five levels down is still not seen,
+which Cargo does not write.
+The activity read answers a folder it could not list the same way,
+so a tree whose writes nobody could see is skipped rather than timed.
+A file's length and modification time are read before it and after it:
+a file that moved between the two answers as one that was not read whole,
+because a build script writing it can leave a path cut in the middle
+(Low 4 of the alpha.22 read).
+A tree whose one file is over the byte bound keeps its tree for good and reads that file again on every pass,
+which the bound's measurement makes rare
+(Low 5 of that read).
+Idleness is read from the file times against the pass's own clock,
+and a clock stepped weeks forward puts every tree past its bar at once;
+a persisted reference to measure a step against is the owner's decision and is not built
+(Low 6 of that read).
 A token that ends in a backslash has two readings
 (an escaped space,
 and a path whose own last character is a backslash),
@@ -1292,12 +1335,22 @@ because a base reached through a link is one directory with two names,
 and a build output named by the other spelling was read as a workspace source
 (Low 1 of the alpha.21 read).
 
-A profile directory is found by a Cargo lock file or by one of the four directories Cargo writes inside one.
-One with no lock file is still locked,
-scanned and timed like any other,
-and nothing proves it quiescent,
-so its tree is kept and the line says why
+A profile directory is a directory that holds a Cargo lock file or one of the five directories Cargo writes inside one
+(`build`,
+`deps`,
+`incremental`,
+`.fingerprint` and `examples`),
+and the walk stops at the first one it finds,
+so a marker directory above a locked profile directory hides that one,
+which keeps the tree rather than removing it.
+One with no lock file cannot be locked at all:
+it is timed and scanned like any other,
+nothing proves it quiescent,
+and its tree is skipped with a line that names the directory and says so
 (Low 4 of the alpha.21 read).
+A dry run says the same sentence about the same directory
+(Low 1 of the alpha.22 read,
+where a dry run listed such a tree as one it would remove while every real pass skipped it).
 
 State `s9` of the alpha.20 read reached the same defect by deleting the origin's file rather than the tree,
 and its own fixture put the origin outside the build base,
@@ -1306,6 +1359,38 @@ with the base exclusion the shape that is real is closed.
 A prerequisite of a copy outside the base is still a lead,
 and a gone one removes the tree seven days after its last write,
 which is what a path outside the base has always meant.
+
+A prerequisite that is not absolute names no lead:
+it is named against the directory the compiler ran in,
+which a dependency-information file inside a build tree cannot be resolved from,
+so such a tree stays at the twenty-one-day bar.
+That is an asymmetry when the same tree's files also list a gone absolute prerequisite,
+because the seven-day bar then applies on that one gone path
+although the tree's own sources are the relative names nobody read.
+Whether the bar should weigh them is the owner's,
+and the pass counts it so that decision has a number:
+`judged on a gone absolute lead while the same files also list relative prerequisites, which name no lead because the reader cannot resolve them: N tree(s); the seven-day bar removes these and the twenty-one-day bar does not`
+(Medium 3 of the alpha.22 read).
+
+#### What pins a toolchain, as built (amended 2026-11-29)
+
+A dated nightly is retired only when nothing pins it,
+and what pins it is what rustup reads from a `rust-toolchain` or `rust-toolchain.toml` file in a registered checkout,
+beside `toolchain.lock.json`,
+`.cache/toolchain.env.json` and rustup's default and overrides.
+rustup reads a one-line `rust-toolchain` as that line and any other file as TOML whose `[toolchain] channel` is the name
+(`rust-lang/rustup` commit `03b443ad7504`,
+`src/config.rs:713-745` and `:811-833`,
+quoted in `package/cargo-shadow/cli/doc/how-rustup-reads-a-pin-file.md`).
+`0.1.5-alpha.22` read only the legacy one-line form of the extension-less file,
+so a nightly pinned in its TOML form was retired and every tree keyed to it went seven days after its last write;
+that is High 1 of the second-pass read of that release,
+and both forms are read again.
+A pin file that is there and cannot be read as rustup reads it keeps every dated nightly,
+and the line that keeps them names the file:
+a pin removed while a checkout uses it costs the download and every rebuild of its trees,
+which the tool cannot undo,
+while a kept nightly costs disk until someone reads the line.
 
 #### What a deletion inside the build folder changes for `lean`, and the suspended twenty-four-hour rule (amended 2026-11-28)
 
@@ -1560,7 +1645,8 @@ and the section "Measured picks" holds the numbers.
   the tools' first run,
   under their own locks.
 - Scope:
-  dated nightlies no checkout's lock pins,
+  dated nightlies no checkout's lock,
+  environment file or `rust-toolchain` file pins,
   and images and volumes no container uses and no current source names,
   each after the grace period.
 - Container builds:

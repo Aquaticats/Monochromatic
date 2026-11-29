@@ -1,7 +1,6 @@
 //! The order a lean run takes its mechanisms in:
 //! the cheap ones first and the units pass last,
-//! so a run that reaches its deadline cuts the pass that can afford to wait
-//! instead of the passes behind it.
+//! so a run that reaches its deadline cuts the pass that can afford to wait instead of the passes behind it.
 //! Why:
 //! Measured in the first run (2026-11-07T23:52:28-05:00 to 2026-11-08T01:24:39-05:00,
 //! `doc/handover/cargo-shadow-lean-build-folders.md`):
@@ -50,6 +49,7 @@ use crate::lean_progress::{
     Progress,
 };
 use crate::lean_run::retired_toolchain_names;
+use crate::lean_rustup_toolchains::Pins;
 use crate::lean_run::{
     Mechanism,
     MechanismReport,
@@ -106,23 +106,23 @@ fn a_keyed_folder_spelled_with_the_target_triple_is_not_retired_while_its_short_
     let pinned: HashSet<String> = HashSet::from([String::from("nightly-2026-11-16")]);
     let folder: Tree = keyed("nightly-2026-11-16-x86_64-unknown-linux-gnu");
     assert!(
-        retired_toolchain_names(std::slice::from_ref(&folder), &pinned).is_empty(),
+        retired_toolchain_names(std::slice::from_ref(&folder), &Pins::from_names(&pinned)).is_empty(),
         "the pinned nightly's folder is not retired"
     );
     // The short spelling is not retired either, which is the case that already held.
     assert!(
-        retired_toolchain_names(&[keyed("nightly-2026-11-16")], &pinned).is_empty(),
+        retired_toolchain_names(&[keyed("nightly-2026-11-16")], &Pins::from_names(&pinned)).is_empty(),
         "the short spelling of a pinned nightly is not retired"
     );
     // The positive control: a dated nightly nobody pins is retired in either spelling.
     assert_eq!(
-        retired_toolchain_names(&[keyed("nightly-2026-11-01")], &pinned),
+        retired_toolchain_names(&[keyed("nightly-2026-11-01")], &Pins::from_names(&pinned)),
         HashSet::from([String::from("nightly-2026-11-01")])
     );
     assert_eq!(
         retired_toolchain_names(
             &[keyed("nightly-2026-11-01-x86_64-unknown-linux-gnu")],
-            &pinned
+            &Pins::from_names(&pinned)
         ),
         HashSet::from([String::from("nightly-2026-11-01-x86_64-unknown-linux-gnu")])
     );
@@ -161,7 +161,7 @@ fn report(
         &Deadline::after(Duration::from_secs(120)),
         &GuardEnvironment::real(),
         &scopes,
-        &HashSet::new(),
+        &Pins::from_names(&HashSet::new()),
     )
     .lines;
 }
@@ -350,7 +350,7 @@ fn a_named_tree_is_answered_however_its_path_is_spelled_and_a_pass_that_stopped_
         &Deadline::after(Duration::from_secs(0)),
         &GuardEnvironment::real(),
         &SourceScopes::new(&base, &root.path().join(".cargo")),
-        &HashSet::new(),
+        &Pins::from_names(&HashSet::new()),
     );
     assert!(
         unjudged.lines.iter().any(|line| {
@@ -543,7 +543,7 @@ fn a_keyed_folder_spelled_short_is_not_retired_while_a_long_pin_names_it() {
     let pinned: HashSet<String> =
         HashSet::from([String::from("nightly-2026-11-16-x86_64-unknown-linux-gnu")]);
     assert!(
-        retired_toolchain_names(&[keyed("nightly-2026-11-16")], &pinned).is_empty(),
+        retired_toolchain_names(&[keyed("nightly-2026-11-16")], &Pins::from_names(&pinned)).is_empty(),
         "a long pin names the short folder"
     );
     // A folder spelled with one triple is another directory, so a pin of a second triple does not name it: the folder goes, which
@@ -553,14 +553,14 @@ fn a_keyed_folder_spelled_short_is_not_retired_while_a_long_pin_names_it() {
     assert!(
         retired_toolchain_names(
             &[keyed("nightly-2026-11-16-x86_64-unknown-linux-gnu")],
-            &other_triple
+            &Pins::from_names(&other_triple)
         )
         .contains("nightly-2026-11-16-x86_64-unknown-linux-gnu"),
         "a pin of another triple leaves this folder unpinned"
     );
     // And with no pin at all the folder is retired, which is the retirement the first assertion holds back.
     assert!(
-        retired_toolchain_names(&[keyed("nightly-2026-11-16")], &HashSet::new())
+        retired_toolchain_names(&[keyed("nightly-2026-11-16")], &Pins::from_names(&HashSet::new()))
             .contains("nightly-2026-11-16")
     );
 }
@@ -582,6 +582,7 @@ fn a_partly_removed_tree_is_counted_apart_from_a_removed_one_and_a_skipped_one()
         partly_bytes: 1 << 29,
         kept: 1,
         skipped: 0,
+        gone_lead_with_relative: 0,
     };
     let line: String = tally.line("removed");
     assert!(line.contains("3 of 10 trees judged"), "{line}");
@@ -629,7 +630,7 @@ fn a_trees_pass_continues_after_the_recorded_tree_and_starts_at_the_front_withou
         why_trees: Vec::new(),
     };
     let environment: GuardEnvironment = GuardEnvironment::real();
-    let pinned: HashSet<String> = HashSet::new();
+    let pinned: Pins = Pins::from_names(&HashSet::new());
     let checkouts: Vec<PathBuf> = vec![root.path().to_path_buf()];
     let mut progress: Progress = Progress::default();
     progress.set(LongPass::Trees, Some(first.clone()));
@@ -716,7 +717,7 @@ fn the_units_pass_continues_after_the_recorded_profile_directory() {
         why_trees: Vec::new(),
     };
     let environment: GuardEnvironment = GuardEnvironment::real();
-    let pinned: HashSet<String> = HashSet::new();
+    let pinned: Pins = Pins::from_names(&HashSet::new());
     let checkouts: Vec<PathBuf> = Vec::new();
     let run_with = |after: Option<PathBuf>, deadline: Duration| -> MechanismReport {
         let mut progress: Progress = Progress::default();
@@ -810,7 +811,7 @@ fn a_resumed_trees_pass_keeps_a_tree_that_holds_a_workspace_recorded_before_its_
         why_trees: Vec::new(),
     };
     let environment: GuardEnvironment = GuardEnvironment::real();
-    let pinned: HashSet<String> = HashSet::new();
+    let pinned: Pins = Pins::from_names(&HashSet::new());
     let checkouts: Vec<PathBuf> = vec![root.path().to_path_buf()];
     let run_with = |after: Option<PathBuf>| -> MechanismReport {
         let mut progress: Progress = Progress::default();
@@ -913,4 +914,234 @@ fn a_dry_run_that_passes_its_deadline_claims_no_recorded_place() {
     );
     // Without a state directory neither sentence offers a place.
     assert!(!deadline_note(&runner(false), None).contains("lean-progress"));
+}
+
+/// Medium 2 of the alpha.22 read:
+/// a pass the deadline stops between two trees records the tree it judged,
+/// so the next pass goes on from there,
+/// and it says so in one line.
+/// The clock is this control's own (`arm_lean_clock_after_trees`),
+/// and the trees hold no unit,
+/// so the count is one tree's own read.
+/// The control is the arm with no clock moved,
+/// which judges both trees and records no position.
+#[test]
+fn a_pass_the_deadline_stops_between_two_trees_records_the_tree_it_judged() {
+    let root = scratch();
+    let base: PathBuf = root.path().join("base");
+    let alive: PathBuf = root.path().join("a-checkout-that-still-exists");
+    std::fs::create_dir_all(&alive).expect("the workspace");
+    for relative in ["ab/00000000000041", "ab/00000000000042"] {
+        let tree: PathBuf = base.join(relative);
+        crate::lean_test_support::make_profile(&tree, "debug");
+        std::fs::write(
+            tree.join(crate::lean_keyed_folder::LEDGER_FILE),
+            format!("{}\n", alive.display()),
+        )
+        .expect("ledger");
+        age_everything(&tree, NOW - 5 * DAY);
+    }
+    let trees: Vec<crate::lean_build_trees::Tree> = trees_in_order(&base);
+    assert_eq!(trees.len(), 2, "{trees:?}");
+    let first: PathBuf = trees[0].path.clone();
+    let options: RunOptions = RunOptions {
+        dry_run: true,
+        only: vec![Mechanism::Trees],
+        deadline: Duration::from_secs(600),
+        start: root.path().to_path_buf(),
+        why_trees: Vec::new(),
+    };
+    let report = |clock_after: Option<usize>| -> MechanismReport {
+        if let Some(after) = clock_after {
+            crate::failpoints::idle_tree_reads::arm_lean_clock_after_trees(after);
+        }
+        return tree_report(
+            &trees_in_order(&base),
+            0,
+            &options,
+            &Deadline::after(options.deadline),
+            &real_environment(),
+            &crate::lean_build_trees::SourceScopes::new(&base, &root.path().join(".cargo")),
+            &Pins::from_names(&HashSet::new()),
+        );
+    };
+    let stopped: MechanismReport = report(Some(1));
+    assert_eq!(
+        stopped.resume_after.as_ref(),
+        Some(&first),
+        "the pass records the tree it judged, so the next one starts after it: {:?}",
+        stopped.lines
+    );
+    assert!(
+        stopped.lines.iter().any(|line| {
+            return line.contains("the deadline passed after 1 of 2 trees")
+                && line.contains(&first.display().to_string());
+        }),
+        "one line says where the deadline stopped the pass: {:?}",
+        stopped.lines
+    );
+    // The control: with no clock moved the same pass judges both trees and records no position.
+    crate::failpoints::idle_tree_reads::disarm_lean_clock();
+    let whole: MechanismReport = report(None);
+    assert_eq!(whole.resume_after, None, "{:?}", whole.lines);
+    assert!(
+        whole.lines.iter().any(|line| {
+            return line.contains("2 of 2 trees judged");
+        }),
+        "{:?}",
+        whole.lines
+    );
+}
+
+/// Medium 3 of the alpha.22 read:
+/// a tree whose only absolute lead is gone,
+/// while its own sources are listed relative to the compiler's directory,
+/// reaches the seven-day bar,
+/// and a tree that lists nothing relative reaches the same bar on the same evidence.
+/// The difference the reader cannot see is the one the summary now counts:
+/// the line says how many judged trees were removed on a gone absolute lead whose files also listed relative prerequisites,
+/// which is the number the owner decides the bar from.
+/// A dry run and a real pass both print it.
+#[test]
+fn the_summary_counts_trees_removed_on_a_gone_lead_whose_files_also_list_relative_prerequisites() {
+    let root = scratch();
+    let base: PathBuf = root.path().join("base");
+    let gone: PathBuf = root.path().join("no-longer-here/src/lib.rs");
+    for (relative, with_a_relative_prerequisite) in
+        [("ab/00000000000051", true), ("ab/00000000000052", false)]
+    {
+        let tree: PathBuf = make_tree(&base, relative, None);
+        let profile: PathBuf = tree.join("debug");
+        let file: PathBuf = profile.join("deps").join("alpha.d");
+        std::fs::create_dir_all(file.parent().expect("deps")).expect("deps");
+        let rule: String = if with_a_relative_prerequisite {
+            format!(
+                "{}/alpha.d: {} src/lib.rs\n\n",
+                tree.display(),
+                gone.display()
+            )
+        } else {
+            format!("{}/alpha.d: {}\n\n", tree.display(), gone.display())
+        };
+        std::fs::write(&file, rule).expect("dependency information");
+        age_everything(&tree, now_seconds() - 10 * DAY);
+    }
+    let trees: Vec<crate::lean_build_trees::Tree> = trees_in_order(&base);
+    assert_eq!(trees.len(), 2, "{trees:?}");
+    let options: RunOptions = RunOptions {
+        dry_run: true,
+        only: vec![Mechanism::Trees],
+        deadline: Duration::from_secs(600),
+        start: root.path().to_path_buf(),
+        why_trees: Vec::new(),
+    };
+    let dry: MechanismReport = tree_report(
+        &trees,
+        0,
+        &options,
+        &Deadline::after(options.deadline),
+        &real_environment(),
+        &crate::lean_build_trees::SourceScopes::new(&base, &root.path().join(".cargo")),
+        &Pins::from_names(&HashSet::new()),
+    );
+    assert!(
+        dry.lines.iter().any(|line| {
+            return line.contains("would remove 2 (");
+        }),
+        "both trees reach the seven-day bar: {:?}",
+        dry.lines
+    );
+    let counted: Vec<&String> = dry
+        .lines
+        .iter()
+        .filter(|line| {
+            return line.contains("relative prerequisites");
+        })
+        .collect();
+    assert_eq!(
+        counted.len(),
+        1,
+        "one line counts the trees of this shape: {:?}",
+        dry.lines
+    );
+    assert!(
+        counted[0].contains(": 1 tree(s);"),
+        "one of the two trees lists a relative prerequisite: {}",
+        counted[0]
+    );
+    // The control: the same base with no relative prerequisite anywhere counts none.
+    let second: PathBuf = root.path().join("base-without-relative");
+    let plain: PathBuf = make_tree(&second, "ab/00000000000053", None);
+    std::fs::write(
+        plain.join("debug").join("deps").join("alpha.d"),
+        format!("{}/alpha.d: {}\n\n", plain.display(), gone.display()),
+    )
+    .expect("dependency information");
+    age_everything(&plain, now_seconds() - 10 * DAY);
+    let without: MechanismReport = tree_report(
+        &trees_in_order(&second),
+        0,
+        &options,
+        &Deadline::after(options.deadline),
+        &real_environment(),
+        &crate::lean_build_trees::SourceScopes::new(&second, &root.path().join(".cargo")),
+        &Pins::from_names(&HashSet::new()),
+    );
+    assert!(
+        without.lines.iter().any(|line| {
+            return line.contains("relative prerequisites") && line.contains(": 0 tree(s);");
+        }),
+        "{:?}",
+        without.lines
+    );
+}
+
+/// Low 7 of the alpha.22 read:
+/// `--why-tree` knew a tree by every spelling the README promises while the tree existed,
+/// and after a real removal only by the link spelling and a trailing slash:
+/// a `..` spelling through the real name of a linked base answered "it is not one of the trees of this base".
+/// Every component of a spelling is resolved against what is there,
+/// so the directory that holds the removed tree still resolves the link it is reached through.
+/// The control is the same comparison against another tree,
+/// and one against a tree that never existed.
+#[test]
+fn a_removed_tree_is_named_by_every_spelling_of_a_linked_base() {
+    let root = scratch();
+    let real: PathBuf = root.path().join("real-base");
+    let shard: PathBuf = real.join("ab");
+    let tree: PathBuf = shard.join("00000000000071");
+    std::fs::create_dir_all(&tree).expect("the tree");
+    let link: PathBuf = root.path().join("base-link");
+    std::os::unix::fs::symlink(&real, &link).expect("the link");
+    // The tree goes, as a real pass leaves it, and both spellings still have to name it.
+    std::fs::remove_dir_all(&tree).expect("the removal");
+    for spelling in [
+        link.join("ab").join("00000000000071"),
+        real.join("ab").join("00000000000071"),
+        shard
+            .join("..")
+            .join("ab")
+            .join("00000000000071"),
+        root.path()
+            .join("base-link")
+            .join("ab")
+            .join("..")
+            .join("ab")
+            .join("00000000000071"),
+    ] {
+        assert!(
+            crate::lean_run_trees::same_tree(&link.join("ab").join("00000000000071"), &spelling),
+            "{} names the tree the pass judged",
+            spelling.display()
+        );
+    }
+    // The control: another tree of the same base is not it, and neither is a name that never existed.
+    assert!(!crate::lean_run_trees::same_tree(
+        &link.join("ab").join("00000000000071"),
+        &link.join("ab").join("00000000000072")
+    ));
+    assert!(!crate::lean_run_trees::same_tree(
+        &link.join("ab").join("00000000000071"),
+        &root.path().join("no-such-base").join("ab").join("00000000000071")
+    ));
 }

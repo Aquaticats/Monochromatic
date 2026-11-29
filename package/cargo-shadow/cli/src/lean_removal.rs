@@ -82,6 +82,7 @@ pub use self::refusal_text::{
 /// Re-exports what finishing an earlier run's claims did and the sweep that does it.
 pub use self::trash_sweep::{
     TrashSweep,
+    emit_sweep,
     empty_trash,
 };
 

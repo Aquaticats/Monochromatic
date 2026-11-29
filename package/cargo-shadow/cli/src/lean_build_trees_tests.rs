@@ -20,7 +20,10 @@
 use std::{
     collections::HashSet,
     fs,
-    os::unix::fs::symlink,
+    os::unix::{
+        fs::symlink,
+        fs::PermissionsExt,
+    },
     path::{
         Path,
         PathBuf,
@@ -69,9 +72,11 @@ const POLICY: IdlePolicy = IdlePolicy {
 };
 
 /// What:
-/// `fn deadline() -> Deadline` is the read's bound on time for these fixtures: long enough that no control meets it by accident.
+/// `fn deadline() -> Deadline` is the read's bound on time for these fixtures:
+/// long enough that no control meets it by accident.
 /// Why:
-/// The reader is handed the pass's deadline, and a control of a read the deadline stopped makes one of its own.
+/// The reader is handed the pass's deadline,
+/// and a control of a read the deadline stopped makes one of its own.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -186,7 +191,8 @@ fn written(
 /// `fn unit_dependency_file(profile: &Path, package: &str) -> PathBuf` makes one unit's `out` directory inside the profile
 /// directory it is given and answers the dependency-information file it holds.
 /// Why:
-/// `dependency_file` always writes into the `debug` profile, and a control of a second profile directory needs its file inside
+/// `dependency_file` always writes into the `debug` profile,
+/// and a control of a second profile directory needs its file inside
 /// that second directory.
 ///
 /// In TS you'd write (pseudocode):
@@ -210,8 +216,9 @@ fn unit_dependency_file(
 /// `fn deps_file(profile: &Path, name: &str) -> PathBuf` is the dependency-information file one unit of a profile directory's
 /// `deps` folder holds.
 /// Why:
-/// A tree built by an older Cargo keeps one `.d` file beside its artifacts for each unit, and a `deps` folder holds hundreds of
-/// them, which is the shape the cap was measured on.
+/// A tree built by an older Cargo keeps one `.d` file beside its artifacts for each unit,
+/// and a `deps` folder holds hundreds of them,
+/// which is the shape the cap was measured on.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -226,9 +233,11 @@ fn deps_file(
 }
 
 /// What:
-/// `fn deps_head(profile: &Path, name: &str) -> String` is the head of the rule a `deps` file holds: the artifact the rule writes.
+/// `fn deps_head(profile: &Path, name: &str) -> String` is the head of the rule a `deps` file holds:
+/// the artifact the rule writes.
 /// Why:
-/// A rule's head is an output of the tree and never a source, so a fixture that puts one there shows a reader that takes it.
+/// A rule's head is an output of the tree and never a source,
+/// so a fixture that puts one there shows a reader that takes it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -244,7 +253,8 @@ fn deps_head(
 /// What:
 /// `fn make_source(path: &Path) -> PathBuf` makes a source file that exists and answers its path.
 /// Why:
-/// A lead to a file that is there keeps the tree, so a control of a live lead needs the file.
+/// A lead to a file that is there keeps the tree,
+/// so a control of a live lead needs the file.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -607,7 +617,8 @@ fn a_registry_source_under_a_cargo_home_that_is_not_the_default_is_no_lead() {
         workspace_at(&base, &tree),
         Workspace::Lead {
             source: collected_away.clone(),
-            file: dependency_file(&tree, "alpha")
+            file: dependency_file(&tree, "alpha"),
+            lists_relative_prerequisites: false,
         }
     );
     // What: `SourceScopes::new(&base, &elsewhere)` is the scopes of a run whose CARGO_HOME is that other folder.
@@ -752,6 +763,7 @@ fn a_prerequisite_with_a_tab_or_a_no_break_space_names_the_file_that_holds_it() 
             Workspace::Lead {
                 source: source.clone(),
                 file: dependency_file(&tree, "alpha"),
+                lists_relative_prerequisites: false,
             },
             "{name:?}"
         );
@@ -891,6 +903,7 @@ fn a_prerequisite_of_a_later_rule_is_the_lead() {
         Workspace::Lead {
             source: gone,
             file: dependency_file(&tree, "alpha"),
+            lists_relative_prerequisites: false,
         }
     );
 }
@@ -924,6 +937,7 @@ fn a_prerequisite_with_an_escaped_space_names_one_path_that_holds_the_space() {
         Workspace::Lead {
             source,
             file,
+            lists_relative_prerequisites: false,
         }
     );
 }
@@ -957,6 +971,7 @@ fn a_prerequisite_longer_than_any_real_path_is_read_whole_and_named() {
         Workspace::Lead {
             source: named,
             file,
+            lists_relative_prerequisites: false,
         }
     );
 }
@@ -1075,6 +1090,7 @@ fn an_existing_lead_in_the_301st_file_of_a_deps_folder_keeps_the_tree() {
         Workspace::Lead {
             source: existing,
             file: deps_file(&profile, "a300"),
+            lists_relative_prerequisites: false,
         }
     );
     age_everything(&tree, NOW - 60 * DAY);
@@ -1111,6 +1127,7 @@ fn an_existing_lead_in_the_last_of_seven_hundred_files_keeps_the_tree() {
         Workspace::Lead {
             source: existing,
             file: deps_file(&profile, "a699"),
+            lists_relative_prerequisites: false,
         }
     );
     age_everything(&tree, NOW - 60 * DAY);
@@ -1133,7 +1150,15 @@ fn four_identical_trees_with_seven_hundred_files_get_one_verdict() {
         let profile: PathBuf = tree.join("debug");
         for index in 0..700 {
             let name: String = format!("a{index:03}");
-            let listed: &Path = if index == 0 { &existing } else { &gone };
+            // What: the one lead that exists is the file that sorts last, and every file before it names a source that is gone.
+            // Why: with the live lead at the first file a reader that stopped at any count kept the tree anyway, so the control
+            // could not fail for a reader that stops short; at the last file it fails for one (item 6 of the alpha.22 read).
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const listed = index === 699 ? existing : gone;
+            // ```
+            let listed: &Path = if index == 699 { &existing } else { &gone };
             written(
                 &deps_file(&profile, &name),
                 &rule(
@@ -1205,6 +1230,7 @@ fn a_second_profile_directory_whose_files_alone_name_an_existing_source_keeps_th
         Workspace::Lead {
             source: existing,
             file: unit_dependency_file(&release, "beta"),
+            lists_relative_prerequisites: false,
         }
     );
     age_everything(&tree, NOW - 60 * DAY);
@@ -1212,6 +1238,14 @@ fn a_second_profile_directory_whose_files_alone_name_an_existing_source_keeps_th
     assert!(
         matches!(verdict_for(&outcomes, &tree), TreeVerdict::Keep(_)),
         "{outcomes:?}"
+    );
+    // The control: with the second profile directory gone the same tree is removed,
+    // so the keep above is that directory's file and not the first one's gone lead.
+    fs::remove_dir_all(&release).expect("the second profile directory");
+    let (without, _) = collected(&base);
+    assert!(
+        matches!(verdict_for(&without, &tree), TreeVerdict::Removed { .. }),
+        "the second profile directory is what keeps the tree: {without:?}"
     );
 }
 
@@ -1303,6 +1337,7 @@ fn a_prerequisite_a_c_compiler_escaped_names_the_file_that_holds_it() {
             Workspace::Lead {
                 source: source.clone(),
                 file: dependency_file(&tree, "alpha"),
+                lists_relative_prerequisites: false,
             },
             "{directory}"
         );
@@ -1328,6 +1363,7 @@ fn a_rule_a_c_compiler_broke_across_lines_names_the_prerequisite_after_the_break
         Workspace::Lead {
             source,
             file: dependency_file(&tree, "alpha"),
+            lists_relative_prerequisites: false,
         }
     );
 }
@@ -1411,6 +1447,7 @@ fn a_file_whose_every_prerequisite_is_excluded_sends_the_search_to_the_next_file
         Workspace::Lead {
             source: gone,
             file: dependency_file(&tree, "beta"),
+            lists_relative_prerequisites: false,
         }
     );
 }
@@ -1498,4 +1535,331 @@ fn a_prerequisite_that_exists_is_shown_whole_in_the_reason_it_is_kept_for() {
         }),
         "{log:?}"
     );
+}
+
+/// Medium 1 of the alpha.22 read:
+/// a folder the reader cannot list was read as a folder that holds no files,
+/// so a tree was removed on the leads of its other folders while an existing source sat behind the refusal.
+/// Each of the three listings a tree's leads are read through is one arm:
+/// the `deps` folder,
+/// a unit's `out` folder,
+/// and the package folder above a unit.
+/// The existing source is inside the closed folder,
+/// and a gone source sits in another file,
+/// so a reader that answers "no files here" decides on the gone one and removes the tree.
+/// Each arm answers `UnreadFolder` naming the folder,
+/// which is what keeps the tree.
+#[test]
+fn a_folder_this_pass_cannot_list_keeps_the_tree_and_the_answer_names_the_folder() {
+    let root = scratch();
+    for (index, which) in ["deps", "unit-out", "package"].iter().enumerate() {
+        let base: PathBuf = root.path().join(format!("base-{index}"));
+        let tree: PathBuf = make_tree(&base, "ab/00000000000002", None);
+        let alive: PathBuf = root.path().join(format!("alive-{index}/src/lib.rs"));
+        fs::create_dir_all(alive.parent().expect("source directory")).expect("source directory");
+        fs::write(&alive, b"").expect("source");
+        let gone: PathBuf = root.path().join(format!("gone-{index}/src/lib.rs"));
+        let profile: PathBuf = tree.join("debug");
+        // One file names a source that is gone, so the other one's answer decides the tree.
+        let gone_file: PathBuf = deps_file(&profile, "alpha");
+        written(
+            &gone_file,
+            &rule(&format!("{}/alpha.d", tree.display()), &[&gone.display().to_string()]),
+        );
+        let closed: PathBuf = match *which {
+            "deps" => {
+                let file: PathBuf = deps_file(&profile, "beta");
+                written(
+                    &file,
+                    &rule(&format!("{}/beta.d", tree.display()), &[&alive.display().to_string()]),
+                );
+                profile.join("deps")
+            }
+            "unit-out" => {
+                let out: PathBuf = profile
+                    .join("build")
+                    .join("z-live")
+                    .join("00000000000000cc")
+                    .join("out");
+                fs::create_dir_all(&out).expect("out directory");
+                written(
+                    &out.join("z-live.d"),
+                    &rule(
+                        &format!("{}/z-live.d", tree.display()),
+                        &[&alive.display().to_string()],
+                    ),
+                );
+                out
+            }
+            _ => {
+                let package: PathBuf = profile.join("build").join("z-live");
+                let out: PathBuf = package.join("00000000000000cc").join("out");
+                fs::create_dir_all(&out).expect("out directory");
+                written(
+                    &out.join("z-live.d"),
+                    &rule(
+                        &format!("{}/z-live.d", tree.display()),
+                        &[&alive.display().to_string()],
+                    ),
+                );
+                package
+            }
+        };
+        close(&closed, 0o000);
+        let answer: Workspace = workspace_at(&base, &tree);
+        close(&closed, 0o700);
+        match answer {
+            Workspace::UnreadFolder {
+                folder,
+                ..
+            } => assert_eq!(
+                folder,
+                closed,
+                "{which}: the answer names the folder it could not list"
+            ),
+            other => panic!("{which}: a folder that cannot be listed is not an empty one: {other:?}"),
+        }
+    }
+}
+
+/// Medium 1 of the alpha.22 read,
+/// the part a listing that fails part of the way hides:
+/// the standard library ends a directory stream at the first error,
+/// so a file listed after it is never read and nothing says so.
+/// The arm refuses the one entry that names the source that exists,
+/// and the other file names the source that is gone,
+/// so a reader that answers from the entries it did read decides on the gone one.
+/// The fault is armed on the `deps` folder by the failpoint,
+/// because a listing that fails part of the way cannot be produced from outside a test build.
+#[test]
+fn a_listing_that_fails_part_of_the_way_keeps_the_tree() {
+    let root = scratch();
+    let base: PathBuf = root.path().join("base");
+    let tree: PathBuf = make_tree(&base, "ab/00000000000003", None);
+    let alive: PathBuf = root.path().join("alive-fails-part-way/src/lib.rs");
+    fs::create_dir_all(alive.parent().expect("source directory")).expect("source directory");
+    fs::write(&alive, b"").expect("source");
+    let gone: PathBuf = root.path().join("gone-fails-part-way/src/lib.rs");
+    let profile: PathBuf = tree.join("debug");
+    let gone_file: PathBuf = deps_file(&profile, "alpha");
+    written(
+        &gone_file,
+        &rule(&format!("{}/alpha.d", tree.display()), &[&gone.display().to_string()]),
+    );
+    let alive_file: PathBuf = deps_file(&profile, "beta");
+    written(
+        &alive_file,
+        &rule(&format!("{}/beta.d", tree.display()), &[&alive.display().to_string()]),
+    );
+    let deps: PathBuf = profile.join("deps");
+    crate::failpoints::idle_tree_reads::arm_listing_that_fails_at(&deps, std::ffi::OsStr::new("beta.d"));
+    let answer: Workspace = workspace_at(&base, &tree);
+    match answer {
+        Workspace::UnreadFolder {
+            folder,
+            why,
+        } => {
+            assert_eq!(folder, deps, "the answer names the folder whose listing failed");
+            assert!(
+                why.contains("beta.d"),
+                "the answer names the entry the listing refused: {why}"
+            );
+        }
+        other => panic!("a listing that failed part of the way leaves files nobody read: {other:?}"),
+    }
+}
+
+/// Medium 1 of the alpha.22 read:
+/// a profile directory below the depth the walk enters was never seen,
+/// so its files were never read and the tree was judged on the leads of the profile directories above it.
+/// The existing source is in a profile directory four levels down,
+/// and the control puts the same file three levels down,
+/// where the walk enters and finds it.
+#[test]
+fn a_profile_directory_below_the_depth_the_walk_enters_keeps_the_tree() {
+    let root = scratch();
+    let base: PathBuf = root.path().join("base");
+    let tree: PathBuf = make_tree(&base, "ab/00000000000004", None);
+    let alive: PathBuf = root.path().join("alive-depth/src/lib.rs");
+    fs::create_dir_all(alive.parent().expect("source directory")).expect("source directory");
+    fs::write(&alive, b"").expect("source");
+    let gone: PathBuf = root.path().join("gone-depth/src/lib.rs");
+    let deep_profile: PathBuf = tree.join("x").join("y").join("z").join("release");
+    let deep_file: PathBuf = unit_dependency_file(&deep_profile, "deep");
+    written(
+        &deep_file,
+        &rule(
+            &format!("{}/deep.d", tree.display()),
+            &[&alive.display().to_string()],
+        ),
+    );
+    let shallow_profile: PathBuf = tree.join("debug");
+    let shallow_file: PathBuf = deps_file(&shallow_profile, "alpha");
+    written(
+        &shallow_file,
+        &rule(&format!("{}/alpha.d", tree.display()), &[&gone.display().to_string()]),
+    );
+    match workspace_at(&base, &tree) {
+        Workspace::UnreadFolder {
+            folder,
+            ..
+        } => assert_eq!(
+            folder, deep_profile,
+            "the answer names the profile directory the walk does not enter"
+        ),
+        other => panic!("a profile directory four levels down was never read: {other:?}"),
+    }
+    // The control: the same file three levels down is inside a profile directory the walk enters, so its source is found and
+    // the answer is the lead it names.
+    let entered: PathBuf = tree.join("p").join("q").join("release");
+    let entered_file: PathBuf = unit_dependency_file(&entered, "entered");
+    written(
+        &entered_file,
+        &rule(
+            &format!("{}/entered.d", tree.display()),
+            &[&alive.display().to_string()],
+        ),
+    );
+    match workspace_at(&base, &tree) {
+        // The deeper directory is still there, so the walk still stops at it; the assertion is that the shallower one is read
+        // once the deeper one is gone.
+        Workspace::UnreadFolder {
+            ..
+        } => {}
+        other => panic!("{other:?}"),
+    }
+    fs::remove_dir_all(tree.join("x")).expect("the deep profile directory");
+    match workspace_at(&base, &tree) {
+        Workspace::Lead {
+            source,
+            ..
+        } => assert_eq!(source, alive, "a profile directory three levels down is read"),
+        other => panic!("{other:?}"),
+    }
+}
+
+/// What:
+/// `fn close(path: &Path, mode: u32)` makes a directory closed to its owner,
+/// after everything in it is written.
+/// Why:
+/// A folder this user may not list is what a listing that cannot read a folder's files looks like,
+/// and it has to be the last step because the files go in first.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const close = (path: string, mode: number): void => chmodSync(path, mode);
+/// ```
+fn close(
+    path: &Path,
+    mode: u32,
+) {
+    fs::set_permissions(path, fs::Permissions::from_mode(mode)).expect("mode");
+}
+
+/// Low 1 of the alpha.22 read:
+/// the marker list has five names and the comment beside it said four,
+/// so `examples` was the one no control held.
+/// A directory holding only `examples` is a profile directory,
+/// and the control is a directory holding none of the five,
+/// which is not.
+#[test]
+fn a_directory_holding_only_examples_is_a_profile_directory() {
+    let root = scratch();
+    let base: PathBuf = root.path().join("base");
+    let tree: PathBuf = make_tree(&base, "ab/00000000000005", None);
+    let marked: PathBuf = tree.join("package").join("foo-0.1.0");
+    fs::create_dir_all(marked.join("examples")).expect("the marker");
+    let plain: PathBuf = tree.join("notes");
+    fs::create_dir_all(plain.join("something")).expect("a directory that is no profile");
+    let profiles: Vec<PathBuf> = crate::lean_build_trees::profile_dirs_of(&tree);
+    assert!(
+        profiles.contains(&marked),
+        "`examples` is one of the directories Cargo writes inside a profile directory: {profiles:?}"
+    );
+    assert!(!profiles.contains(&plain), "{profiles:?}");
+}
+
+/// Low 4 of the alpha.22 read:
+/// a dependency-information file was read once with nothing asking whether it was read whole,
+/// so a file a build script is writing could end in the middle of a path,
+/// and a cut path names nothing and reads as a gone lead.
+/// The file's length and time are read before it and after it,
+/// and a file that moved between the two answers as one the pass did not read.
+/// The change is planted by a failpoint between the read and the stamp after it,
+/// which is the only place a reader can see it,
+/// and the control reads the same file with nothing changing it.
+#[test]
+fn a_dependency_file_that_changes_while_it_is_read_keeps_the_tree() {
+    let root = scratch();
+    let base: PathBuf = root.path().join("base");
+    let tree: PathBuf = make_tree(&base, "ab/00000000000006", None);
+    let gone: PathBuf = root.path().join("gone/src/lib.rs");
+    let file: PathBuf = dependency_file(&tree, "alpha");
+    written(
+        &file,
+        &rule(&format!("{}/alpha.d", tree.display()), &[&gone.display().to_string()]),
+    );
+    crate::failpoints::idle_tree_reads::arm_a_file_that_changes_while_it_is_read(&file);
+    match workspace_at(&base, &tree) {
+        Workspace::Unread {
+            file: named,
+            why,
+        } => {
+            assert_eq!(named, file, "the answer names the file that moved");
+            assert!(
+                why.contains("changed while it was read"),
+                "the answer says the file moved while it was read: {why}"
+            );
+        }
+        other => panic!("a file that moved under the read was not read whole: {other:?}"),
+    }
+    // The control: the same file with nothing changing it answers the lead its rule names.
+    let read: Workspace = workspace_at(&base, &tree);
+    assert!(
+        matches!(read, Workspace::Lead { .. }),
+        "an unchanged file is read whole and names its lead: {read:?}"
+    );
+}
+
+/// Medium 1 of the alpha.22 read,
+/// the two states it named as read-only and no control held:
+/// a `.d` name that is a link to nothing,
+/// and one that cannot be opened.
+/// Both answer as files the pass did not read,
+/// and the control is the same tree with a readable file,
+/// which answers the lead it names.
+#[test]
+fn a_dangling_link_and_an_unreadable_file_at_a_d_name_keep_the_tree() {
+    let root = scratch();
+    let alive: PathBuf = root.path().join("alive/src/lib.rs");
+    fs::create_dir_all(alive.parent().expect("source directory")).expect("source directory");
+    fs::write(&alive, b"").expect("source");
+    for (index, which) in ["dangling", "unreadable"].iter().enumerate() {
+        let base: PathBuf = root.path().join(format!("base-{index}"));
+        let tree: PathBuf = make_tree(&base, "ab/00000000000007", None);
+        let file: PathBuf = deps_file(&tree.join("debug"), "alpha");
+        match *which {
+            "dangling" => {
+                symlink("/nowhere/at/all", &file).expect("a link to nothing");
+            }
+            _ => {
+                written(
+                    &file,
+                    &rule(&format!("{}/alpha.d", tree.display()), &[&alive.display().to_string()]),
+                );
+                fs::set_permissions(&file, fs::Permissions::from_mode(0o000)).expect("mode");
+            }
+        }
+        let answer: Workspace = workspace_at(&base, &tree);
+        if *which == "unreadable" {
+            fs::set_permissions(&file, fs::Permissions::from_mode(0o600)).expect("mode");
+        }
+        match answer {
+            Workspace::Unread {
+                file: named,
+                ..
+            } => assert_eq!(named, file, "{which}: the answer names the file"),
+            other => panic!("{which}: a file the pass did not read keeps the tree: {other:?}"),
+        }
+    }
 }
