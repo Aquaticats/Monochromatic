@@ -83,6 +83,24 @@ pub enum OriginCleanupDone {
         /// or nothing while its reason did not change.
         line: Option<String>,
     },
+    /// The forced removal of a clone the pool did not prove:
+    /// the one snapshot that clone's `origin` property named,
+    /// and what this run did with it.
+    ///
+    /// Why:
+    ///  This run has no record to carry a cleanup past the clone,
+    ///  because the record is the add's own word about a snapshot it made,
+    ///  so the snapshot's fate is the line a person reads and nothing is tried
+    ///  again.
+    UnprovedClonesOrigin {
+        /// The snapshot the destroyed clone was made from.
+        snapshot: String,
+        /// Why it is still on the checkout,
+        /// or nothing when this run left none behind.
+        stood: Option<BlockReason>,
+        /// The line a person reads about it.
+        line: String,
+    },
 }
 
 /// What:
@@ -202,6 +220,7 @@ impl TheRemovalDone {
                 Some(text) => format!("  {text}"),
                 None => format!("  the origin cleanup of `{snapshot}` is {} ({detail}) and its reason did not change this run.", reason.clause()),
             },
+            OriginCleanupDone::UnprovedClonesOrigin { line, .. } => format!("  {line}"),
             OriginCleanupDone::NoRecord { said } => format!("  no origin cleanup record was attempted ({said})."),
             OriginCleanupDone::Unreadable { path, said } => format!("  the origin cleanup record at {} could not be read ({said}), so nothing was destroyed on its word.", path.display()),
         });
