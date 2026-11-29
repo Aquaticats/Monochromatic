@@ -5,7 +5,6 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import {
-  DEFAULT_GUEST_BACKEND_KIND,
   GUEST_BACKENDS,
   GUEST_BACKEND_ENV_VAR,
   guestBackend,
@@ -53,11 +52,22 @@ await describe({
   name: resolveGuestBackend.name,
   children: [
     it({
-      name: 'answers the default when neither the run nor the environment names a backend',
+      name: 'refuses a run that names no backend, and says both ways of naming one',
       fn: async () => {
-        const backend = resolveGuestBackend({ env: {}, },);
-        expect(backend.kind,).toBe(DEFAULT_GUEST_BACKEND_KIND,);
-        expect(backend.kind,).toBe('libvirt',);
+        /** What the refusal said, so the claim rests on the words a person reads. */
+        let said = '';
+        try {
+          resolveGuestBackend({ env: {}, },);
+        }
+        catch (caught) {
+          said = String(caught,);
+        }
+        expect(said,).toContain('no backend named',);
+        expect(said,).toContain(GUEST_BACKEND_ENV_VAR,);
+        expect(said,).toContain('--backend',);
+        for (const kind of Object.keys(GUEST_BACKENDS,)) {
+          expect(said,).toContain(kind,);
+        }
       },
     },),
     it({
@@ -89,10 +99,17 @@ await describe({
       },
     },),
     it({
-      name: 'reads an empty variable as no word at all',
+      name: 'reads an empty variable as no word at all, and refuses it',
       fn: async () => {
-        const backend = resolveGuestBackend({ env: { [GUEST_BACKEND_ENV_VAR]: '', }, },);
-        expect(backend.kind,).toBe(DEFAULT_GUEST_BACKEND_KIND,);
+        /** What the refusal said. */
+        let said = '';
+        try {
+          resolveGuestBackend({ env: { [GUEST_BACKEND_ENV_VAR]: '', }, },);
+        }
+        catch (caught) {
+          said = String(caught,);
+        }
+        expect(said,).toContain('no backend named',);
       },
     },),
     it({
