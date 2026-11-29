@@ -6090,10 +6090,11 @@ and each kind names what a person ends it with:
 - every one of them names `git worktree remove --force <slot>` as the one force that passes it,
   and says that nothing was removed and Git did not run.
 
-Which shapes refuse is not the sentence's to change:
-a shape this proof refuses and Git's own removal would delete without a force
-is refused here in that kind's own words,
-and the proof is stricter than Git in nine shapes measured with Git 2.56.1,
+Which shapes refuse is not the sentence's to change.
+A shape this proof refuses is still refused here,
+in that kind's own words,
+even where Git's own removal would delete it without a force.
+The proof is stricter than Git in nine shapes measured with Git 2.56.1,
 among them a bisect in progress with a clean status,
 an assume-unchanged entry,
 and an unpopulated gitlink
