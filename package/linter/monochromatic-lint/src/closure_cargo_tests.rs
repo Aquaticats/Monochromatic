@@ -519,6 +519,40 @@ const GIT_SOURCE_URL: &str = "file:///home/user/temp/agent/alpha29-scratch/cargo
 /// The revision that url pins in the capture the answer was made against.
 const GIT_SOURCE_REVISION: &str = "2a7cf9e04dfea971316a2ec9512b015eaad074b9";
 
+/// The answer of a crate name no index holds,
+///  which is the same sentence cargo prints for a name the cold index has no entry for.
+/// Copied from the answer this round measured 2026-11-29 in a throwaway home whose index held `libc`
+///  and whose manifest asked for `libcc`
+///  (`doc/cargo-offline-failure-answers-2026-11-28/a-name-no-index-holds.stderr`),
+///  every line,
+///  with cargo 1.102.0-nightly (`39eba940b`).
+const A_NAME_NO_INDEX_HOLDS: &str = "error: no matching package named `libcc` found\nlocation searched: crates.io index\nrequired by package `app-typo v0.1.0 (/home/user/temp/agent/monochromatic-lint-alpha-31-read-a-skip-names-a-command-that-can-finish-it-and-every-finding-is-fixed-or-answered-scratch/cap/typo-work)`\nnote: offline mode (via `--offline`) can sometimes cause surprising resolution failures\nhelp: if this error is too confusing you may wish to retry without `--offline`\n";
+
+/// A mistyped crate name answers with the cold-index sentence,
+///  which no classifier can tell apart from a cold index,
+///  so the skip says that its command fills only the cache
+///  and that a name no index holds is a state a fetch cannot end.
+#[test]
+fn a_name_no_index_holds_is_named_beside_the_cold_index() {
+    let stub = scenario(&[
+        ("metadata.status", "101"),
+        ("metadata.stderr", A_NAME_NO_INDEX_HOLDS),
+    ]);
+    let manifest: PathBuf = stub.directory.join("Cargo.toml");
+    let Dependencies::Cold(reason) = dependencies_missing(&stub.cargo, &manifest) else {
+        panic!("the answer for a name no index holds is the cold-index sentence");
+    };
+    assert!(reason.contains("cargo fetch --locked"), "{reason}");
+    assert!(
+        reason.contains("not one any index holds") && reason.contains("a mistyped dependency reads"),
+        "the arm a fetch cannot fill is named: {reason}"
+    );
+    assert!(
+        reason.contains("`libcc`"),
+        "the crate cargo could not find is quoted: {reason}"
+    );
+}
+
 /// A crate whose index entry the cache holds and whose archive it does not is a cold cache:
 /// the third phrase the classifier reads,
 ///  and the one this machine's own driver cache prints.

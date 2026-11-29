@@ -511,8 +511,41 @@ pub(crate) fn cold_message(
             stop.line
         );
     }
+    // What: the crate cargo could not find, when its line names one.
+    // Why: `no matching package named` is the same sentence for a name no index holds and for a crate a
+    // cold index has no entry for, so the message says which arm a fetch cannot fill and names the crate.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const unfindable = stop.line.split('`')[1];
+    // ```
+    let mut named: String = String::new();
+    if stop.line.contains(NO_MATCHING_PACKAGE) {
+        // What: the text between the first backticks, which is the crate's name.
+        // Why: cargo prints ``no matching package named `NAME` found``, so the odd piece is the name.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const parts = stop.line.split('`');
+        // const name = parts.length > 1 ? parts[1] : undefined;
+        // ```
+        let mut pieces = stop.line.split('`');
+        let _before: Option<&str> = pieces.next();
+        if let Some(name) = pieces.next() {
+            // What: the sentence that names the arm a fetch cannot fill.
+            // Why: a name no index holds answers before any fetch, and `cargo fetch --locked` changes nothing.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // named = ` Cargo's line names \`${name}\`: if that name is not one any index holds, which is what a mistyped dependency reads as, no fetch ends this.`;
+            // ```
+            named = format!(
+                " If that name is not one any index holds, which is how a mistyped dependency reads, no fetch ends this, so check the name in the manifest against the crate's published name; the line names `{name}`.",
+            );
+        }
+    }
     return format!(
-        "its dependencies are not all in the cargo cache (`cargo metadata --offline --locked` failed) and cargo names a crate, an archive or a git checkout the offline copy does not hold; run `cargo fetch --locked` in {directory} with network access, which this linter does not do. Cargo's line: {}",
+        "its dependencies are not all in the cargo cache (`cargo metadata --offline --locked` failed) and cargo names a crate, an archive or a git checkout the offline copy does not hold; run `cargo fetch --locked` in {directory} with network access, which this linter does not do.{named} Cargo's line: {}",
         stop.line
     );
 }
