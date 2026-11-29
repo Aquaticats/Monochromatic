@@ -93,6 +93,18 @@ const RECIPE_TEXT = readFileSync(
   'utf8',
 );
 
+/**
+ The create step's own text, read once: the folder a cloud guest's pushes land in is made there, so the claims about
+ it are claims about that file rather than about the recipe that calls it.
+ */
+const CREATE_STEP_TEXT = readFileSync(
+  join(
+    import.meta.dirname,
+    'create-the-machine-step.ts',
+  ),
+  'utf8',
+);
+
 hold(
   'mvm still resolves a flag word before the variable and the variable before the default',
   registry.includes('const candidate = ((raw === undefined) || (raw === \'\'))',),
@@ -306,7 +318,9 @@ hold(
 );
 hold(
   'the recipe makes the folder its pushes land in, through the module, before any step pushes',
-  RECIPE_TEXT.includes('makesThePushedFolder',) && RECIPE_TEXT.includes('mvm-shared-folder.log',),
+  RECIPE_TEXT.includes('createTheMachine(',)
+    && CREATE_STEP_TEXT.includes('makesThePushedFolder',)
+    && CREATE_STEP_TEXT.includes('mvm-shared-folder.log',),
 );
 hold(
   'every guest variable the arms read carries the guest hostname, which is what they compare `gethostname()` with',

@@ -2303,6 +2303,77 @@ Written 2026-11-28T21:55:53-05:00.
   each billed brief names its own prefix,
   and the scan's list is taken from the briefs of the rounds still unmerged.
 
+#### Started and done between 22:00 and the writing of this section
+
+Written 2026-11-28T22:15:13-05:00.
+Every time in this section was read from a command's output.
+
+- Merged,
+  each after its report was read whole:
+  `d3e91c5c63` at 22:08:08
+  (`cargo-shadow`:
+  the cleanup reads every dependency file of a tree before it removes the tree,
+  and eleven findings of the read of `0.1.5-alpha.21` are fixed);
+  `10f266ed43` at 22:09:50
+  (issue 6701,
+  closed by it:
+  a create the guest recipe's bound kills removes the machine it asked for,
+  and a name that reads as an option is refused);
+  `f573442372` at 22:10:07
+  (`monochromatic-lint`:
+  the findings of the read of `0.5.2-alpha.29`);
+  `6e5afdd632`
+  (the open picks of twenty-three rounds,
+  moved into `doc/handover/questions-for-the-owner.md`).
+  That last merge carries its title alone:
+  the command that wrote its message file was refused whole by a command guard,
+  and the retry did not write the file again.
+  Its message stands as a comment on the commit.
+- `cargo-shadow` `0.1.5-alpha.22` was published at 2026-11-29T03:11:53Z.
+  Its archive agrees with the release's own checksums file,
+  the lock was moved to it by name and it is installed (`1d6f2c0a2b`).
+  Its dry run,
+  the service's own command plus `--dry-run` in the service's own working directory,
+  runs in the unit `cargo-shadow-alpha-22-lean-dry-run-in-the-checkout-2026-11-28`
+  and writes to this session's scratch;
+  a first start outside the repository ended at once,
+  because `lean run` finds its checkouts from the directory it is started in.
+  A Claude Sonnet second pass of the release runs.
+  The cleanup service stays stopped and disabled until the dry run lists neither of the two named trees
+  and neither it nor that read names another removal that should not happen.
+- Filed:
+  issue 6703
+  (the stage reaping removes a stage another command is filling,
+  and removes without looking at what stands at the name),
+  with a fix round started at 22:03:31;
+  issue 6704
+  (the releases of `monochromatic-lint` carry no checksums file),
+  with a round started at 22:07:05 beside a round on issue 6409
+  (the Pi driver package's own lint and type checks).
+- On `main` after forced act round two,
+  the source guard and the forced arm's modules:
+  `382 tests run: 382 passed, 11148 skipped`.
+- The linter built from `main` is being run beside the released `0.5.2-alpha.30` over seven packages and four document folders
+  before `0.5.2-alpha.31` is released,
+  because the daily update installs whatever release is newest.
+- Comments on commits,
+  each a correction:
+  on `86a7133013`
+  (its title names a time the clock had not reached);
+  on `e01bbb5b29`
+  ("rds" for "reds" in its message);
+  and two on `3e93682149`,
+  the first of which was wrong.
+  It repeated a round's report,
+  which said the message misnames a constant,
+  without reading the message,
+  which names no such constant;
+  the second retracts it.
+- A round reported that commands it started late failed with `No such file or directory`
+  on paths under its long scratch folder name,
+  for files that were there before and after.
+  Nothing explains it yet.
+
 #### What this afternoon taught about running the work
 
 - While a crate's release runs,
@@ -2426,19 +2497,18 @@ at most four a call.
 
 ### Rounds running
 
-At 2026-11-28T21:55:53-05:00 these Pi rounds have a run folder and no end:
+At 2026-11-28T22:15:13-05:00 these Pi rounds have a run folder and no end:
 
-- `cargo-shadow-alpha-21-read-every-dependency-file-of-a-tree-is-read-and-every-finding-is-fixed-or-answered`
+- `cargo-publish-every-release-that-uploads-archives-writes-its-checksums-file-and-a-check-fails-when-one-does-not`
 - `cargo-shadow-cleanup-proposal-revised-against-its-gate-read-the-dependants-decision-and-the-copied-tree`
 - `daily-update-a-rust-crates-check-takes-the-rust-bound-and-a-timed-out-check-keeps-the-error-it-saw`
 - `fuzz-sidecars-name-their-base-image-as-the-record-decides-and-both-smoke-campaigns-build-again`
+- `git-policy-cli-the-stage-reaping-never-removes-a-stage-a-live-command-is-filling-and-looks-before-it-removes`
 - `guest-tasks-name-no-backend-so-the-runs-own-word-decides-and-omission-is-refused`
-- `monochromatic-lint-alpha-29-read-a-cold-git-source-is-a-cold-cache-and-a-check-that-could-not-be-made-names-its-remedy`
 - `mpm-shadow-alpha-24-read-a-moved-row-whose-install-failed-keeps-what-works-and-every-finding-is-fixed-or-answered`
 - `mvm-cli-a-create-without-numbers-gets-four-vcpus-and-eight-gib-on-every-backend`
-- `open-picks-of-the-late-evening-rounds-of-2026-11-28-moved-from-expiring-reports-into-the-questions-file`
+- `subagent-driver-the-packages-own-lint-and-type-checks-pass-on-main-and-in-a-fresh-worktree`
 - `the-route-with-the-fewest-minutes-for-a-guest-round-measured-with-rented-money-no-object`
-- `zfs-fixture-recipe-a-create-its-bound-kills-leaves-no-machine`
 - `zfs-forced-act-the-arm-is-threaded-down-from-the-crate-root-so-two-forces-reach-it`
 - `zfs-guest-arms-run-on-the-merged-tree-after-the-evenings-removal-merges`
 - `zfs-two-forces-destroy-the-origin-snapshot-of-a-clone-the-wrapper-could-not-prove`
@@ -2448,12 +2518,12 @@ A round started in the last minutes may still be making its worktree and is then
 Beside them,
 two Claude Sonnet second-pass reads,
 each writing `keep/review.md` in a folder of its own under `~/temp/agent/`:
-`second-pass-read-of-the-stage-reaping-before-a-release-carries-it-2026-11-28`
-and `monochromatic-lint-alpha-30-release-read-2026-11-28`.
+`monochromatic-lint-alpha-30-release-read-2026-11-28`
+and `cargo-shadow-alpha-22-release-read-2026-11-28`.
 The whole gate on `main` at `0fdded5bda` runs.
-The cleanup service `cargo-shadow-lean.service` is stopped and disabled,
-and stays so until the next release of `cargo-shadow` is installed and dry-run.
-2 rented machines were alive at this writing,
+The dry run of `cargo-shadow` `0.1.5-alpha.22` runs in its own unit and removes nothing.
+The cleanup service `cargo-shadow-lean.service` is stopped and disabled.
+3 rented machines were alive at this writing,
 while three rounds that rent machines were running.
 The daily update's timer fires next between 00:00 and 02:00 on 2026-11-29:
 its unit file sets `RandomizedDelaySec=2h`,
@@ -2463,7 +2533,7 @@ the test is `systemctl --user show toolchain-daily-update.service --property=Act
 answering `active` or `activating`,
 read at the head of every round start and merge from midnight on.
 The root unit that copies the old NVMe's live files still runs.
-The home had 1347 GiB free at this writing.
+The home had 1377 GiB free at this writing.
 
 Each Pi round's brief is at `~/temp/agent/pi-runs/<round>-prompt.md`,
 its run under `~/temp/agent/pi-runs/<round>-<number>`,
