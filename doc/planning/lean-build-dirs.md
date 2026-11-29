@@ -720,7 +720,8 @@ whose section left for this file on 2026-11-19):
   grace periods and size caps are measured and recorded as coordinator picks with the owner's veto open.
 - "Rust toolchains (Recommended)" and "Podman images,
   volumes (Recommended)":
-  remove nightlies that no checkout's lock, environment file or `rust-toolchain` file pins,
+  remove nightlies that no checkout's lock,
+  environment file or `rust-toolchain` file pins,
   and images and volumes no container uses and no current image tag of this repository names,
   each after the grace period.
 
@@ -1282,14 +1283,14 @@ every dependency-information file of every profile directory of a tree is read,
 in a sorted order the file system's listing cannot change,
 nothing counts the files,
 and one lead that exists keeps the tree.
-The read keeps three bounds: one file's bytes,
+The read keeps three bounds:
+one file's bytes,
 the pass's own deadline,
 and a folder it could not read.
 A file longer than `DEPENDENCY_FILE_BYTES` (4 MiB,
 thirteen times the largest file this account's base held on 2026-11-28),
 a read the deadline stopped,
-and a folder the reader could not list
-each leave the tree kept under its own reason,
+and a folder the reader could not list each leave the tree kept under its own reason,
 which names the file or the folder and why it was not read,
 because a tree is removed on its leads only when every file of it was read
 (Medium 1 of the alpha.21 read,
@@ -1335,7 +1336,10 @@ and a build output named by the other spelling was read as a workspace source
 (Low 1 of the alpha.21 read).
 
 A profile directory is a directory that holds a Cargo lock file or one of the five directories Cargo writes inside one
-(`build`, `deps`, `incremental`, `.fingerprint` and `examples`),
+(`build`,
+`deps`,
+`incremental`,
+`.fingerprint` and `examples`),
 and the walk stops at the first one it finds,
 so a marker directory above a locked profile directory hides that one,
 which keeps the tree rather than removing it.
@@ -1372,9 +1376,11 @@ and the pass counts it so that decision has a number:
 
 A dated nightly is retired only when nothing pins it,
 and what pins it is what rustup reads from a `rust-toolchain` or `rust-toolchain.toml` file in a registered checkout,
-beside `toolchain.lock.json`, `.cache/toolchain.env.json` and rustup's default and overrides.
+beside `toolchain.lock.json`,
+`.cache/toolchain.env.json` and rustup's default and overrides.
 rustup reads a one-line `rust-toolchain` as that line and any other file as TOML whose `[toolchain] channel` is the name
-(`rust-lang/rustup` commit `03b443ad7504`, `src/config.rs:713-745` and `:811-833`,
+(`rust-lang/rustup` commit `03b443ad7504`,
+`src/config.rs:713-745` and `:811-833`,
 quoted in `package/cargo-shadow/cli/doc/how-rustup-reads-a-pin-file.md`).
 `0.1.5-alpha.22` read only the legacy one-line form of the extension-less file,
 so a nightly pinned in its TOML form was retired and every tree keyed to it went seven days after its last write;
@@ -1639,7 +1645,8 @@ and the section "Measured picks" holds the numbers.
   the tools' first run,
   under their own locks.
 - Scope:
-  dated nightlies no checkout's lock, environment file or `rust-toolchain` file pins,
+  dated nightlies no checkout's lock,
+  environment file or `rust-toolchain` file pins,
   and images and volumes no container uses and no current source names,
   each after the grace period.
 - Container builds:

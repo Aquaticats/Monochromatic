@@ -1488,14 +1488,14 @@ Six mechanisms
   (Medium 3 of the alpha.20 read,
   and Medium 1 of the alpha.21 read,
   where a tree was removed after the reader had read only its first three hundred files).
-  The read keeps three bounds: one file's bytes,
+  The read keeps three bounds:
+  one file's bytes,
   the pass's own deadline,
   and a folder it could not read.
   A file longer than `DEPENDENCY_FILE_BYTES` (4 MiB,
   thirteen times the largest one this account's base held on 2026-11-28),
   a read the deadline stopped,
-  and a folder the reader could not list
-  each leave the tree kept under its own reason,
+  and a folder the reader could not list each leave the tree kept under its own reason,
   which names the file or the folder and why it was not read,
   because a removal is decided only by leads every file of the tree was read for.
   The folders that bound it are the `deps` folder of a profile directory,
@@ -1524,8 +1524,9 @@ Six mechanisms
   (Low 5 of the same read).
   Idleness is read from the file times and the pass's own clock,
   so a clock stepped weeks forward puts every tree past its bar at once.
-  Nothing in the pass sees that, and a persisted reference that a step is measured against is the owner's decision and not this
-  reader's, which is why it is stated here and not fixed
+  Nothing in the pass sees that,
+  and a persisted reference that a step is measured against is the owner's decision and not this reader's,
+  which is why it is stated here and not fixed
   (Low 6 of the same read).
   The prerequisite is read with every producer's escaping:
   a backslash and a space are one space in a path,
@@ -1681,14 +1682,14 @@ A `rust-toolchain` file pins what rustup reads from it,
 in both file names and in both of its forms:
 a one-line file is that line as the channel,
 and a file of more lines is TOML whose `[toolchain] channel` is the pin
-(`rust-lang/rustup` commit `03b443ad7504`, `src/config.rs:713-745` and `:811-833`;
+(`rust-lang/rustup` commit `03b443ad7504`,
+`src/config.rs:713-745` and `:811-833`;
 `doc/how-rustup-reads-a-pin-file.md`).
 The TOML form of an extension-less `rust-toolchain` stopped being read in `0.1.5-alpha.22`,
 so a nightly pinned only that way was retired and its keyed trees went at seven days although their workspaces exist
 (High 1 of the second-pass read of that release);
 both forms are read again.
-A pin file that is there and that the reader cannot read as rustup reads it
-keeps every dated nightly,
+A pin file that is there and that the reader cannot read as rustup reads it keeps every dated nightly,
 and the line that keeps them names the file and why:
 what the pass could not prove unwanted is kept.
 A channel that is commented out pins nothing,
@@ -2044,13 +2045,16 @@ recorded in the log line of every removal:
   and the next pass's sweep deletes what stands there under a fresh identity read of its own
   rather than under the judgement that claimed it,
   which is what a swept entry has always been:
-  no lock, no idle test and no process scan is made again for it.
+  no lock,
+  no idle test and no process scan is made again for it.
   The interval between the two reads is the one a swapped path has to fit in,
   and the cost of the worst case is a rebuild.
-  The sweep's names are the claim's own shape, asked of each of its three numbers,
+  The sweep's names are the claim's own shape,
+  asked of each of its three numbers,
   and every entry it deletes and every entry it leaves is named
   (Low 3 of the second-pass read of `0.1.5-alpha.22`;
-  the sentence before it said a mismatch removes nothing, while the sweep deletes it).
+  the sentence before it said a mismatch removes nothing,
+  while the sweep deletes it).
 - A directory inside the claimed entry that this user owns and may not write
   (`0500`,
   `0555`,

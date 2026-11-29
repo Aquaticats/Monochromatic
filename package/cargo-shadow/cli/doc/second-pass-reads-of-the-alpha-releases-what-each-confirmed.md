@@ -997,13 +997,13 @@ is unchanged.
 ## The alpha.22 read: a pin rustup reads, a folder that could not be listed, and a deadline spent reading
 
 Recorded 2026-11-28T23:01:02-05:00.
-The read itself is
-`/home/user/temp/agent/cargo-shadow-alpha-22-release-read-2026-11-28/keep/review.md`,
+The read itself is `/home/user/temp/agent/cargo-shadow-alpha-22-release-read-2026-11-28/keep/review.md`,
 which expires a day after its last change and is not cited as this record's evidence.
 One High,
 three Medium and seven Low findings,
 and this round fixed each or answered it.
-Every fix was red first, with the released shape put back and the new control run against it.
+Every fix was red first,
+with the released shape put back and the new control run against it.
 
 ### High 1, a regression: a nightly pinned in the TOML form of an extension-less `rust-toolchain` was retired
 
@@ -1017,7 +1017,8 @@ quoted in `doc/how-rustup-reads-a-pin-file.md`.
 so the toolchain was retired and its keyed trees went seven days after their last write although their workspaces exist.
 A pin file that is there and cannot be read as rustup reads it now keeps every dated nightly,
 and the line that keeps them names the file;
-the same answer holds for `toolchain.lock.json`, `.cache/toolchain.env.json` and rustup's `settings.toml`.
+the same answer holds for `toolchain.lock.json`,
+`.cache/toolchain.env.json` and rustup's `settings.toml`.
 Controls:
 `every_form_rustup_reads_pins_its_nightly_including_the_toml_form_of_rust_toolchain`,
 `a_pin_file_this_pass_cannot_read_keeps_every_dated_nightly_and_the_line_names_it`,
@@ -1069,7 +1070,8 @@ Controls:
 `a_pass_whose_deadline_is_already_spent_judges_nothing`,
 `a_tree_whose_read_the_deadline_stopped_is_kept_and_the_file_is_named`,
 and `a_pass_the_deadline_stops_between_two_trees_records_the_tree_it_judged`.
-Red, with the released order put back:
+Red,
+with the released order put back:
 `idle trees: 0 of 2 trees judged; ... kept 0; skipped 0` against an expected position.
 
 ### Medium 3, the owner's: a relative prerequisite names no lead, and a gone absolute one sets the seven-day bar
@@ -1091,7 +1093,10 @@ with a base holding no relative prerequisite as its control.
 
 `lean_guard::NO_LOCK_FILE` is the sentence both runs print,
 `profile_without_a_lock_file` is the read-only question a dry run asks,
-and the marker list's five names are `build`, `deps`, `incremental`, `.fingerprint` and `examples`.
+and the marker list's five names are `build`,
+`deps`,
+`incremental`,
+`.fingerprint` and `examples`.
 Controls:
 `a_dry_run_skips_a_tree_whose_profile_directory_has_no_lock_file_as_a_real_pass_does`,
 `a_directory_holding_only_examples_is_a_profile_directory`,
@@ -1142,7 +1147,8 @@ not a change this reader may make.
 ### Low 7: `--why-tree` after a real removal did not know a tree by every spelling
 
 `same_tree` resolves every component of a spelling against what is there,
-so a removed tree is still named through a link, a real path and a `..`.
+so a removed tree is still named through a link,
+a real path and a `..`.
 Control:
 `a_removed_tree_is_named_by_every_spelling_of_a_linked_base`.
 Red:
@@ -1167,10 +1173,17 @@ and the records pass's sweep caller.
 
 ### What this round did not run
 
-- `lean`, in any form, against the account's cargo home or build folder.
+- `lean`,
+  in any form,
+  against the account's cargo home or build folder.
   Every fixture was under the round's own scratch folder,
   and no binary was run outside it.
-- The real base's trees: the cold cost of the reader and the number of trees in the Medium 3 shape are still unmeasured,
+- The real base's trees:
+  the cold cost of the reader and the number of trees in the Medium 3 shape are still unmeasured,
   and the line `read the recorded workspace of N trees in S s` is what a live pass will answer them with.
-- A real Podman, rustup, systemctl or systemd-run: every fixture used a stand-in.
-- The release and the service: the service stays off until this round's work is released and read again.
+- A real Podman,
+  rustup,
+  systemctl or systemd-run:
+  every fixture used a stand-in.
+- The release and the service:
+  the service stays off until this round's work is released and read again.

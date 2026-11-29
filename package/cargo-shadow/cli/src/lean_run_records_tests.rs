@@ -472,7 +472,8 @@ fn a_directory_that_is_not_there_yet_is_named_and_not_a_failure() {
 
 /// Low 3 of the alpha.22 read:
 /// the records pass read the sweep's counts and printed neither what it deleted nor what it left.
-/// The control is a directory whose trash is empty, whose pass prints neither line.
+/// The control is a directory whose trash is empty,
+/// whose pass prints neither line.
 #[test]
 fn the_records_pass_names_what_the_sweep_deleted_and_what_it_left() {
     let root = scratch();
