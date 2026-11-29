@@ -188,8 +188,8 @@ fn a_cold_cache_names_the_fetch_command_and_the_directory() {
 /// which changes nothing about them.
 /// Both answers are cargo 1.102.0-nightly's own (`ede6cefea`),
 /// captured from real offline failures in a throwaway cargo home
-/// (`doc/cargo-offline-failure-answers-2026-11-28/stale-lock-file.stderr` and
-/// `manifest-parse-error.stderr`,
+/// (`doc/cargo-offline-failure-answers-2026-11-28/stale-lock-file.stderr`,
+/// and `manifest-parse-error.stderr`,
 /// each line 1).
 #[test]
 fn a_failure_that_names_no_missing_crate_is_a_check_that_could_not_be_made() {

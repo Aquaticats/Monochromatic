@@ -380,8 +380,8 @@ fn quote_answer(stderr: &str) -> String {
 ///  whose message a failed `show active-toolchain` carries),
 ///  and each was captured from the installed rustup with a scratch home:
 ///  `override toolchain '<name>' is not installed: the toolchain file at '<path>' specifies an uninstalled toolchain`
-///  (`doc/closure-check-a-run-that-checked-nothing-2026-11-28/arm-a-before/active-toolchain.txt`; the phrase is built at
-///  `src/toolchain.rs:100`),
+///  (`doc/closure-check-a-run-that-checked-nothing-2026-11-28/arm-a-before/active-toolchain.txt`,
+///  whose phrase `src/toolchain.rs:100` builds),
 ///  `custom toolchain '<name>' specified in override file '<path>' is not installed` (`src/config.rs:722`),
 ///  and `the default toolchain does not describe an installed toolchain`
 ///  (`src/toolchain.rs:104`).

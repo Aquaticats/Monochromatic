@@ -253,7 +253,8 @@ fn an_outdated_driver_and_a_cold_cache_are_missing() {
 
 /// A refusal whose message carries no `error` line is quoted by its first line,
 /// and one with no output at all says cargo said nothing;
-/// neither names a crate the cache lacks, so both are checks that could not be made.
+/// neither names a crate the cache lacks,
+/// so both are checks that could not be made.
 #[test]
 fn a_probe_failure_without_an_error_line_quotes_what_there_is() {
     let plain: Machine = Machine::new(&[
