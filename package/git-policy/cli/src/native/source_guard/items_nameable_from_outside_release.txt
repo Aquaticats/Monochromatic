@@ -6119,7 +6119,6 @@ push::child_watch fn ChildWatch::limit
 push::child_watch fn ChildWatch::never_stop
 push::child_watch fn ChildWatch::start
 push::child_watch fn ChildWatch::start_under_stop
-push::child_watch fn ChildWatch::start_with_locks
 push::child_watch fn ChildWatch::stops_waiting_after
 push::child_watch fn ChildWatch::unwatched
 push::child_watch fn ChildWatch::what_watches_the_step
@@ -6130,6 +6129,7 @@ push::child_watch_clock_marks_and_stopping field WatchTerms::limit
 push::child_watch_clock_marks_and_stopping field WatchTerms::notices
 push::child_watch_clock_marks_and_stopping field WatchTerms::on_a_landing
 push::child_watch_clock_marks_and_stopping fn WatchTerms::for_class
+push::child_watch_clock_marks_and_stopping trait AfterTheStop
 push::child_watch_clock_marks_and_stopping fn WatchTerms::from_environment
 push::child_watch_clock_marks_and_stopping fn grace_for
 push::child_watch_clock_marks_and_stopping struct WatchTerms
@@ -13133,3 +13133,8 @@ foundation::current_step_record struct CurrentStepRecord
 #   0d05febee1 refactor(git-policy-cli): the current step record rides the run's context
 #   publishes the record of a run that is not a landing, which the binary targets build a run with
 foundation::current_step_record fn CurrentStepRecord::nothing
+
+# New code of commit 09873593af, published because the commit's own code is, one reason per name:
+#   09873593af refactor(git-policy-cli): a caller builds the sweeper of a stopped step and the watch runs it
+#   publishes what a caller hands the watch to run once it has ended the child, which its `pub` faces take
+push::child_watch_clock_marks_and_stopping trait AfterTheStop
