@@ -342,16 +342,29 @@ the update tells the owner what the update broke:
 
 - Before anything is updated,
   every package is checked through its own `mise` task:
-  `lint:clippy` for a Rust crate,
-  `lint:types` for a TypeScript package.
+  `lint:clippy`,
+  `lint:types`,
+  or both where a package carries both.
+  A check's kind comes from what its task runs,
+  never from the task's name:
+  a command that names the Rust toolchain anywhere,
+  including in a task it runs through `mise run`,
+  is a Rust check with the thirty-minute bound,
+  and a command that names only `tsc` is a TypeScript check with the ten-minute one.
   A package with neither task is not checked.
+  The journal names the split:
+  `checking 266 package checks before the update: 47 rust and 219 typescript`.
 - After the groups commit,
   every package is checked again,
   when the update moved anything.
   The commits are never waited on and never undone by this.
 - A check that passed before and fails after is newly red;
   one that failed before is already red and is never reported;
-  one that timed out or never ran is unknown,
+  a check stopped at its time bound after printing an error counts as a failure,
+  and its journal line carries that error's code;
+  one that timed out without printing an error,
+  or never ran,
+  is unknown,
   and is named in the notification and never gets an issue.
 - Each newly red package gets one GitHub issue through `gh` in this repository,
   labeled `needs-triage`
@@ -360,6 +373,7 @@ the update tells the owner what the update broke:
   what moved in the package's lock and in the toolchain locks,
   the first error with its
   code,
+  which for a check stopped at its time bound is the error it printed before the stop,
   and the command that reproduces it.
   An open issue with the same package,
   check and cause gets a comment instead.

@@ -127,9 +127,9 @@ export async function movesFor({
 }
 
 /**
- First error to show for a failed check, with a stand-in when it printed no error line.
+ First error to show for a check that did not pass, with a stand-in when it printed no error line.
 
- @param result - the failed result
+ @param result - the failed or stopped result
 
  @returns the error
 

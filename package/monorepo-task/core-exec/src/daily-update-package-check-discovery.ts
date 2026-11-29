@@ -1,5 +1,10 @@
 /**
- Which checks the daily update runs for which packages.
+ Which checks the daily update runs for which packages, and what kind each one is.
+
+ A check's kind decides the time bound it gets and which pool it shares. The kind comes from what the check's task
+ runs: a task that compiles Rust anywhere in its command, including in a task it runs through `mise run`, is a Rust
+ check, whatever the task is called. The package's files cannot decide it, and the task's name cannot either
+ (`doc/troubleshooting/daily-update-times-out-a-rust-check-named-lint-types.md`).
 
  Rationale: `doc/planning/toolchain-always-latest.md` ("Checking every package after the update").
 
@@ -12,6 +17,7 @@ import {
 } from './daily-update-check-bounds.ts';
 import type {
   CheckKind,
+  ListedTask,
   PackageCheck,
 } from './daily-update-package-check-types.ts';
 
@@ -26,38 +32,46 @@ export const RUST_CHECK_TASK = 'lint:clippy';
 export const TYPESCRIPT_CHECK_TASK = 'lint:types';
 
 /**
- What a task counts as and how long it may run.
- */
-type CheckTask = {
-  /**
-   Kind of package the task checks.
-   */
-  readonly kind: CheckKind;
-  /**
-   Longest the task may run, in milliseconds.
-   */
-  readonly timeoutMs: number;
-};
+ What kind a check of each task name is when its command names neither the Rust toolchain nor `tsc`.
 
-/**
- Kind and time bound of each task that counts as a check.
+ This is the fallback only. On 2026-11-28, 15 of the repository's 266 checks were a Rust compile named `lint:types`,
+ and one check named `lint:types` was the `tsc` run of a package whose directory also holds a `Cargo.toml`
+ (`package/git-policy/cli`).
  */
-const CHECK_TASKS: ReadonlyMap<string, CheckTask> = new Map([
+const KIND_BY_TASK_NAME: ReadonlyMap<string, CheckKind> = new Map([
   [
     RUST_CHECK_TASK,
-    {
-      kind: 'rust',
-      timeoutMs: RUST_CHECK_TIMEOUT_MS,
-    },
+    'rust',
   ],
   [
     TYPESCRIPT_CHECK_TASK,
-    {
-      kind: 'typescript',
-      timeoutMs: TYPESCRIPT_CHECK_TIMEOUT_MS,
-    },
+    'typescript',
   ],
 ],);
+
+/**
+ Longest a check of each kind may run.
+ */
+const BOUND_BY_KIND: Readonly<Record<CheckKind, number>> = {
+  rust: RUST_CHECK_TIMEOUT_MS,
+  typescript: TYPESCRIPT_CHECK_TIMEOUT_MS,
+};
+
+/**
+ Words that name the Rust toolchain in what a task runs. `cargo` also covers `cargo-shadow`, `cargo nextest` and
+ `cargo fuzz`, and `clippy` covers a dispatcher whose command names only the lint it runs.
+ */
+const RUST_TOOLCHAIN_IN_COMMAND = /\b(?:cargo|clippy|nextest|rustc|rustup)\b/iu;
+
+/**
+ The TypeScript compiler's name in what a task runs: the repository's own wrapper is `tsc-filter`.
+ */
+const TYPESCRIPT_COMPILER_IN_COMMAND = /\btsc\b/iu;
+
+/**
+ A task a command runs through `mise run`, with its name as the words after the verb.
+ */
+const MISE_RUN_REFERENCE = /\bmise\s+run\s+([^\s'"]+)/gu;
 
 /**
  Every package task name starts with this: two slashes and the `package` folder.
@@ -75,27 +89,126 @@ const PACKAGE_PATH_SEGMENTS = 3;
 const TASK_SEPARATOR = ':';
 
 /**
- Picks the checks out of the task names `mise tasks ls --all` prints.
+ What kind a command says its check is, or nothing when it names neither the Rust toolchain nor `tsc`.
 
- @param taskNames - names such as `//package/a/b:lint:clippy`; root tasks and tasks that are no check are ignored
+ A command that compiles Rust anywhere is a Rust check even when `tsc` runs in the same task: the compile costs
+ minutes and the bound has to cover it.
+
+ @param command - what a task runs
+
+ @returns the kind, or nothing when the command names no tool of either kind
+
+ @example
+ ```ts
+ kindFromCommand('cargo check --all-targets',); // 'rust'
+ kindFromCommand("runWorkspaceNode('package/monorepo-task/core-exec', 'tsc-filter', [])",); // 'typescript'
+ ```
+ */
+function kindFromCommand(command: string,): CheckKind | undefined {
+  if (RUST_TOOLCHAIN_IN_COMMAND.test(command,))
+    return 'rust';
+  if (TYPESCRIPT_COMPILER_IN_COMMAND.test(command,))
+    return 'typescript';
+  return undefined;
+}
+
+/**
+ Everything a task runs, including the tasks its own command runs through `mise run`, to the end of that chain.
+
+ @param commands - what each task runs, by task name
+
+ @param taskName - the task to read
+
+ @param read - the tasks read so far, so a task that runs itself ends the walk
+
+ @returns the commands, joined by newlines
+
+ @example
+ ```ts
+ const command = commandChainOf({ commands, taskName: '//package/a/b:lint:types', read: new Set(), },);
+ ```
+ */
+function commandChainOf({
+  commands,
+  taskName,
+  read,
+}: {
+  readonly commands: ReadonlyMap<string, string>;
+  readonly taskName: string;
+  readonly read: Set<string>;
+},): string {
+  if (read.has(taskName,))
+    return '';
+  read.add(taskName,);
+  /**
+   What this task runs.
+   */
+  const command = commands.get(taskName,) ?? '';
+  /**
+   Position of the colon that ends the package a task belongs to.
+   */
+  const separator = taskName.indexOf(TASK_SEPARATOR,);
+  /**
+   The package a bare task name in this command belongs to.
+   */
+  const packagePrefix = separator === (-1) ? taskName : taskName.slice(
+    0,
+    separator,
+  );
+  /**
+   This task's command and every task it runs.
+   */
+  const parts: string[] = [command,];
+  for (const match of command.matchAll(MISE_RUN_REFERENCE,)) {
+    /**
+     The task the command names.
+     */
+    const reference = match[1];
+    if (reference === undefined)
+      continue;
+    parts.push(commandChainOf({
+      commands,
+      taskName: reference.startsWith('//',) ? reference : `${packagePrefix}:${reference}`,
+      read,
+    },),);
+  }
+  return parts.filter(function hasText(part,) {
+    return part !== '';
+  },)
+    .join('\n',);
+}
+
+/**
+ Picks the checks out of the tasks `mise tasks ls --all --json` lists.
+
+ @param tasks - every task with what it runs; root tasks and tasks that are no check are ignored
 
  @returns one check per package and check task, ordered by package and then task
 
  @example
  ```ts
- checksFromTaskNames({ taskNames: ['//package/a/b:lint:clippy', '//package/a/b:build',], },); // one Rust check
+ checksFromTasks({ tasks: [{ name: '//package/a/b:lint:clippy', command: 'cargo clippy', },], },); // one Rust check
  ```
  */
-export function checksFromTaskNames({
-  taskNames,
+export function checksFromTasks({
+  tasks,
 }: {
-  readonly taskNames: readonly string[];
+  readonly tasks: readonly ListedTask[];
 },): readonly PackageCheck[] {
+  /**
+   What each task runs, by task name, which a check's own command is read through.
+   */
+  const commands = new Map(tasks.map(function commandOf(task,) {
+    return [
+      task.name,
+      task.command,
+    ] as const;
+  },),);
   /**
    Checks found so far.
    */
   const checks: PackageCheck[] = [];
-  for (const taskName of taskNames) {
+  for (const { name: taskName, } of tasks) {
     if (!taskName.startsWith(PACKAGE_TASK_PREFIX,))
       continue;
     /**
@@ -116,17 +229,25 @@ export function checksFromTaskNames({
      */
     const task = taskName.slice(separator + TASK_SEPARATOR.length,);
     /**
-     What the task counts as; absent for a task that is no check.
+     What kind a check of this task name is when its command names no tool; absent for a task that is no check.
      */
-    const checkTask = CHECK_TASKS.get(task,);
-    if ((checkTask !== undefined) && (directory.split('/',)
+    const nameKind = KIND_BY_TASK_NAME.get(task,);
+    if ((nameKind !== undefined) && (directory.split('/',)
       .length
       === PACKAGE_PATH_SEGMENTS)) {
+      /**
+       What the check compiles, which its command decides and its name answers for a command that names neither tool.
+       */
+      const kind = kindFromCommand(commandChainOf({
+        commands,
+        taskName,
+        read: new Set(),
+      },),) ?? nameKind;
       checks.push({
         package: directory,
-        kind: checkTask.kind,
+        kind,
         task,
-        timeoutMs: checkTask.timeoutMs,
+        timeoutMs: BOUND_BY_KIND[kind],
       },);
     }
   }
