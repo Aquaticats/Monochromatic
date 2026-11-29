@@ -2494,9 +2494,21 @@ and where it differs from that record:
   which is the same pass one force makes.
   A clone the pool answered with another GUID under the record's name finishes here:
   the removal names the clone the handler names,
+  destroys the one snapshot that clone's `origin` property named once the clone's head is gone,
+  wherever that snapshot stands in the pool,
+  when no other clone is made from it,
   keeps the checkout's other snapshots,
   and prints the dataset it destroyed with both GUIDs,
   in the report and in the sentence that stops a run after that destroy.
+  It also prints which snapshot of the checkout went,
+  or which one stood and why,
+  in the same words the origin cleanup uses:
+  a snapshot another clone is still made from stands and is named with the count that pins it,
+  and a snapshot the pool refuses stands and is named with the pool's own refusal.
+  The owner answered on 2026-11-28 that the snapshot is destroyed wherever it stands,
+  knowing that a clone someone made by hand from a snapshot of another repository,
+  or of their own data,
+  loses that snapshot for good.
   Issue 6673 records that the handler does not finish an unmount of a clone standing on its staging folder.
   The live proof two forces use runs the record's four proof checks,
   and the two it reads by judging the pool's own list refuse at every count:
