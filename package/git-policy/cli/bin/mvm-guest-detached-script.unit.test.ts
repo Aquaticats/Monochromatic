@@ -252,6 +252,8 @@ async function driveTheStart({
         PATH: `${join(folder, 'bin',)}:/usr/bin:/bin`,
         HOME: folder,
         LANG: 'C.UTF-8',
+        // The driver program names the backend it drives: a driver refuses a run that names none.
+        MVM_BACKEND: 'libvirt',
         DETACHED_SCRIPT_MODULE_URL: `file://${join(import.meta.dirname, 'mvm-guest-detached-script.ts',)}`,
         GUEST_NAME: guestName,
         LOG_DIR: logDirectory,

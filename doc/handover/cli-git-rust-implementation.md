@@ -2374,6 +2374,113 @@ Every time in this section was read from a command's output.
   for files that were there before and after.
   Nothing explains it yet.
 
+#### Started and done between 22:16 and the writing of this section
+
+Written 2026-11-28T22:24:22-05:00.
+Every time in this section was read from a command's output.
+
+- The whole gate on `0fdded5bda` ran every test green,
+  `12873 tests run: 12873 passed (7 slow), 52 skipped`,
+  and failed its Clippy step on eleven errors the crate split's fifth round wrote
+  (`doc/troubleshooting/git-policy-cli-container-gate-on-a-zfs-host.md`).
+  Issue 6705 is filed and a round fixes it,
+  started at 22:21:02.
+  The three other rounds that change the wrapper's Rust were told through their inboxes to leave those eleven findings alone,
+  and each message was delivered.
+- Merged,
+  each after its report was read whole:
+  `a2d9019e88` at 22:20:20
+  (`mvm`:
+  a create that writes neither number gets 4 vCPUs and 8 GiB on every backend);
+  `af4df12193` at 22:20:27
+  (`mpm-shadow`:
+  the findings of the read of `0.2.7-alpha.24`;
+  on `main` after it `1099 tests run: 1099 passed, 6 skipped`);
+  `a4cffe6940` at 22:22:29
+  (issue 6700,
+  closed by it:
+  a guest run that names no backend is refused,
+  and no guest task names one;
+  the ZFS package's tooling checks and the wrapper's guest-backend unit file exit 0 on `main`).
+- The merge of the open picks before these went in with a scan that printed what it found and merged anyway.
+  It found one address,
+  `192.0.2.10`,
+  which is a documentation address in a test.
+  The scan now refuses the merge when it finds an address outside the documentation and private ranges,
+  an identifier,
+  a provider's host name,
+  key material,
+  or a label the live listing holds.
+- `monochromatic-lint` `0.5.2-alpha.31` was dispatched at 22:16:03,
+  after the linter built from `main` gave the same exit status and the same findings as the released `0.5.2-alpha.30`
+  over seven packages and four document folders.
+  Its version commit landed at 22:17:05.
+- The second pass of `monochromatic-lint` `0.5.2-alpha.30` was read:
+  no High,
+  four Medium,
+  five Low,
+  none of which shows on this repository's files today.
+  A round on them started at 22:17:49.
+- `mpm-shadow` is not released tonight.
+  The merge on `main` widens what a full install reads and removes
+  (the record of every worktree),
+  and the read of `0.2.7-alpha.25` found that a lock a run cannot read ends an install that succeeded with status 1.
+  A round on that read started at 22:23:55,
+  and its transcript of a many-worktree fixture is read before the next release is installed.
+- Started at 22:23:55 beside it:
+  a round on issue 6702,
+  and a round that makes `mvm` itself refuse a command that names no backend.
+  That last one is the session's pick with the owner's veto open:
+  the owner's answer named the guest recipe,
+  and the same omission still makes a local guest through `mvm create`.
+
+#### Started and done between 22:25 and the writing of this section
+
+Written 2026-11-28T22:32:11-05:00.
+Every time in this section was read from a command's output.
+
+- Merged,
+  each after its report was read whole:
+  `ecdddd04ae` at 22:28:44
+  (issue 6704,
+  closed by it:
+  three release groups of `cargo-publish.yml` wrote no checksums file,
+  the linter's,
+  `forbidden-strings`' and the Git wrapper's,
+  and each writes one now;
+  a unit test fails when a group writes none);
+  `9761275e5a` at 22:30:44
+  (issue 6692,
+  closed by it:
+  the daily update takes a check's kind from what its task runs,
+  and a check stopped at its bound keeps the error it printed).
+- The daily update runs `package/monorepo-task/core-exec/src/daily-update.ts` from the main checkout,
+  so tonight's run uses the merged code.
+  Its own task listing and check discovery,
+  run from `main`'s source over this repository and changing nothing,
+  answered 3339 tasks and 266 checks,
+  47 of them Rust and 219 TypeScript,
+  with `package/git-policy/cli.fuzz`'s `lint:types` a Rust check bounded at 1,800,000 ms.
+  The module's tests exit 0 on `main` after the package was built in the main checkout;
+  before that build they could not start,
+  because they import the package's built output and the main checkout's was dated 2026-11-01.
+- `monochromatic-lint` `0.5.2-alpha.31` was published at 2026-11-29T03:27:40Z.
+  A Claude Sonnet second pass of it runs.
+  It was published a minute before issue 6704's fix merged,
+  so it is the last release of the linter without a checksums file.
+- Filed:
+  issue 6706
+  (the wrapper's release smoke step holds three pipes against the workflow ratchet's two,
+  and nothing lints a changed workflow).
+  No round is started on it:
+  the step is a release gate,
+  and its rewrite is shown against a real build's archives.
+- The round on issue 6692 met two failing tests of the package's full suite that are not its own:
+  the Playwright image version and the `BUN_VERSION` a Dockerfile restates,
+  each a generated file out of step with its lock on `main`.
+  Tonight's update regenerates both,
+  and its journal is read for whether they agree afterwards.
+
 #### What this afternoon taught about running the work
 
 - While a crate's release runs,

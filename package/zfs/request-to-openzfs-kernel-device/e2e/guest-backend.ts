@@ -4,8 +4,11 @@
 
  `mvm` itself resolves a backend from `--backend`, then from `MVM_BACKEND`, and falls back to `libvirt`
  (`package/mvm/cli/src/backend/registry.ts`, `resolveBackendKind`). This module reads the same two inputs the same way,
- so the recipe and every `mvm` it starts agree without a word being repeated at a call site, and so a run that says
- nothing keeps making the local guest it always made.
+ so the recipe and every `mvm` it starts agree without a word being repeated at a call site, and it refuses a run that
+ names neither. The owner decided on 2026-11-28 that a guest starts only when its backend is named
+ (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
+ "The guest recipe refuses to start when no backend is named"), after a round whose script had not set the variable made
+ a guest on the project's own machine: neither a local guest nor a rented machine starts by omission.
 
  What differs between the backends is not only a word on a command line. A libvirt guest is a domain this host owns:
  `mvm exec` reaches it through the QEMU guest agent, which runs as root, its files arrive in a virtiofs share mounted at
@@ -83,11 +86,6 @@ export type GuestBackend = {
  (`package/mvm/cli/src/backend/registry.ts`, `BACKEND_ENV_VAR`).
  */
 export const GUEST_BACKEND_ENV_VAR = 'MVM_BACKEND';
-
-/**
- The backend a run that says nothing gets, which is the one `mvm` itself falls back to.
- */
-export const DEFAULT_GUEST_BACKEND_KIND = 'libvirt';
 
 /**
  The account an OVHcloud Ubuntu image logs in as.
@@ -182,11 +180,11 @@ export function isGuestBackendKind(value: string,): value is GuestBackendKind {
 }
 
 /**
- The backend a run's own word, its environment and the default resolve to.
+ The backend a run's own word and its environment resolve to.
 
- The precedence is `mvm`'s own: an explicit `--backend` word wins over {@link GUEST_BACKEND_ENV_VAR}, an empty word
- falls through to the variable, and a run that names neither gets {@link DEFAULT_GUEST_BACKEND_KIND}. A word naming a
- backend this recipe cannot drive refuses here, by name, rather than at the first step that reaches the guest.
+ The precedence is `mvm`'s own: an explicit `--backend` word wins over {@link GUEST_BACKEND_ENV_VAR}, and an empty word
+ falls through to the variable. A run that names neither refuses here, and so does a word naming a backend this recipe
+ cannot drive: both name what the recipe can drive, rather than at the first step that reaches the guest.
 
  @param raw - the word the run gave `--backend`, or `undefined` when the run gave none
 
@@ -194,12 +192,14 @@ export function isGuestBackendKind(value: string,): value is GuestBackendKind {
 
  @returns the backend every step of the run drives
 
+ @throws Error when nothing names a backend, naming both ways of naming one and the backends this recipe can drive
+
  @throws Error naming the word and the backends this recipe can drive
 
  @example
  ```ts
  resolveGuestBackend({ raw: undefined, env: { MVM_BACKEND: 'ovh' } }).kind; // 'ovh'
- resolveGuestBackend({ raw: undefined, env: {} }).kind; // 'libvirt'
+ resolveGuestBackend({ raw: undefined, env: {} }); // throws: no backend named
  ```
  */
 export function resolveGuestBackend({
@@ -213,12 +213,19 @@ export function resolveGuestBackend({
    The word that decides: the run's own when it gave one, and otherwise the environment's.
    */
   const word = ((raw === undefined) || (raw === '')) ? env[GUEST_BACKEND_ENV_VAR] : raw;
+  /**
+   The kinds this recipe drives, as one refusal lists them.
+   */
+  const kinds = Object.keys(GUEST_BACKENDS,)
+    .join(', ',);
   if ((word === undefined) || (word === '')) {
-    return GUEST_BACKENDS[DEFAULT_GUEST_BACKEND_KIND];
+    throw new Error(
+      `no backend named: the guest recipe drives ${kinds}, and ${GUEST_BACKEND_ENV_VAR} or --backend must name one of those`,
+    );
   }
   if (!isGuestBackendKind(word,)) {
     throw new Error(
-      `unknown backend '${word}': the guest recipe drives ${Object.keys(GUEST_BACKENDS,).join(', ',)}, and ${GUEST_BACKEND_ENV_VAR} or --backend must name one of those`,
+      `unknown backend '${word}': the guest recipe drives ${kinds}, and ${GUEST_BACKEND_ENV_VAR} or --backend must name one of those`,
     );
   }
   return GUEST_BACKENDS[word];

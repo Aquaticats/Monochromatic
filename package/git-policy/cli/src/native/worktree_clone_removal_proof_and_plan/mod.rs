@@ -150,6 +150,9 @@
 //!   as named seams a control answers without a pool.
 //! - `removal_origin_step.rs`:
 //!   the answers removal origin step holds.
+//! - `removal_origin_of_an_unproved_clone.rs`:
+//!   the one snapshot a destroyed clone's own `origin` property named,
+//!   destroyed after that clone when no other clone depends on it.
 //! - `removal_settle_step.rs`:
 //!   the Git settle of one removal,
 //!   called only with the proof that this slot's clone is gone.
@@ -229,6 +232,7 @@ pub mod removal_forced_start;
 pub mod removal_head_destroy;
 pub mod removal_identities;
 pub mod removal_inventory;
+mod removal_origin_of_an_unproved_clone;
 pub mod removal_origin_step;
 pub mod removal_reading;
 pub mod removal_reads;

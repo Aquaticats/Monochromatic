@@ -15,7 +15,10 @@
  - the forced run's live proof and its snapshot batch: the names the pool lists are the names the report records as
    destroyed, in the pool's order, and the head goes after them;
  - a clone the wrapper cannot prove, because the name its record holds answers another GUID: no force and one force
-   refuse, and two forces destroy it naming both GUIDs;
+   refuse, and two forces destroy it naming both GUIDs, destroy the snapshot that clone's own `origin` property named,
+   and leave the checkout's own snapshot the add recorded standing;
+ - the same clone whose origin snapshot a second clone is still made from: two forces destroy the clone and leave that
+   snapshot standing, and the report names it and the count that pins it;
  - a destruction plan whose file cannot be read: the settling command and the removal with no force, with one force and
    with two, and the state the building round chose to refuse when the clone is gone as well;
  - a person's lock Git wrote on a real registration: no force and one force refuse it, and two forces delete the lock and
