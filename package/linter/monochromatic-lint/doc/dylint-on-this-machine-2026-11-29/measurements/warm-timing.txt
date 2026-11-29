@@ -1,0 +1,14 @@
+# The warm's cost on this host, three rounds each, alternating, 2026-11-29.
+# The warm command alone: `env --unset=CARGO_NET_OFFLINE cargo dylint --path <library> --manifest-path package/wg/cli-quicker-exempt/Cargo.toml -- --locked`
+# The library and the package were compiled before round 1; the library copy names nightly-2026-11-16;
+# CARGO_HOME and DYLINT_DRIVER_PATH were this run's scratch folders, so no host cache was touched.
+# Each round ran in its own `systemd-run --user --scope --slice=agent-work.slice` with MemoryMax=6G,
+# CPUQuota=400%, TasksMax=1024, IOWeight=1 and RuntimeMaxSec=1200.
+round=1 arm=absent status=0 warm_ms=44263
+round=1 arm=present status=0 warm_ms=368
+round=2 arm=absent status=0 warm_ms=41373
+round=2 arm=present status=0 warm_ms=174
+round=3 arm=absent status=0 warm_ms=36247
+round=3 arm=present status=0 warm_ms=172
+# absent over present, round by round: 120.3, 237.8, 210.7; median 210.7, span 120.3 to 237.8.
+# The present arm's own spread is 172 to 368 ms, a factor of 2.1.

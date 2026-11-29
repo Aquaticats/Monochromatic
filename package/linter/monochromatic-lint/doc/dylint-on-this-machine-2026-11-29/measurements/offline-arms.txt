@@ -1,0 +1,6 @@
+# A lint run without the network, 2026-11-29. Both arms ran under
+# `unshare --user --map-root-user --net`, a network namespace holding only loopback, inside their own
+# `systemd-run --user --scope --slice=agent-work.slice` with MemoryMax=6G, CPUQuota=400%, TasksMax=1024,
+# IOWeight=1 and RuntimeMaxSec=900.
+offline present: warm_status=0 warm_ms=179 lint_status=0 lint_ms=384 records=6 closure_records=6 skips=0 processing_failures=0
+offline absent: warm_status=1 warm_ms=22347 lint_status=2 lint_ms=8777 records=1 closure_records=0 skips=0 processing_failures=1
