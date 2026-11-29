@@ -456,6 +456,7 @@ pub(super) fn prepare_the_removal_over_a_plan(
                     slot: entry.slot,
                     reads: request.reads,
                     force: request.force,
+                    origin_inventory: &origin_inventory,
                     recorded: &recorded,
                     stop,
                 },
