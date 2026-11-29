@@ -33,6 +33,7 @@ import {
   renderIssue,
   runChecks,
   runUpdateWithChecks,
+  taskCommandOf,
   toolchainLockMoves,
   CHECK_PASS_DEADLINE_MS,
   LISTED_ISSUE_LINES,
@@ -397,6 +398,35 @@ await describe({
               ['lint:clippy', 'rust', RUST_CHECK_TIMEOUT_MS,],
               ['lint:types', 'typescript', TYPESCRIPT_CHECK_TIMEOUT_MS,],
             ],);
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: taskCommandOf.name,
+      children: [
+        it({
+          name: 'reads a listed task as the shell it runs with and every line of its run, one per line',
+          fn: async () => {
+            expect(
+              taskCommandOf({
+                name: '//package/git-policy/cli.fuzz:lint:types',
+                shell: null,
+                run: ['cargo check --all-targets --locked --offline', 'cargo clippy --all-targets',],
+              },),
+            ).toBe('cargo check --all-targets --locked --offline\ncargo clippy --all-targets',);
+            expect(
+              taskCommandOf({ name: '//package/a/b:lint:types', shell: 'node --input-type=module-typescript -e', run: [], },),
+            ).toBe('node --input-type=module-typescript -e',);
+          },
+        },),
+        it({
+          name: 'answers nothing for a task that names no command, or for a value that is no task at all',
+          fn: async () => {
+            expect(taskCommandOf({ name: '//package/a/b:lint', depends: ['lint:types',], run: null, },),).toBe('',);
+            expect(taskCommandOf({ name: '//package/a/b:lint', run: [1,], },),).toBe('',);
+            expect(taskCommandOf(null,),).toBe('',);
+            expect(taskCommandOf('a task',),).toBe('',);
           },
         },),
       ],

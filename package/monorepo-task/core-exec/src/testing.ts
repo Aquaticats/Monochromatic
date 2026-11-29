@@ -192,6 +192,10 @@ export {
   toolchainLockMoves,
 } from './daily-update-lock-moves.ts';
 export { checksFromTasks, } from './daily-update-package-check-discovery.ts';
+export {
+  hasTaskName,
+  taskCommandOf,
+} from './daily-update-check-effects.ts';
 export type {
   CheckComparison,
   CheckEffects,
