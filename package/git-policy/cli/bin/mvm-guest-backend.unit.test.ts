@@ -8,6 +8,7 @@ import {
   GUEST_BACKENDS,
   GUEST_BACKEND_ENV_VAR,
   guestBackend,
+  guestBackendWordOf,
   isGuestBackendKind,
   resolveGuestBackend,
 } from './mvm-guest-backend.ts';
@@ -129,6 +130,13 @@ await describe({
             expect(said,).toContain(kind,);
           }
         }
+      },
+    },),
+    it({
+      name: 'reads the backend word a driver\'s own command line gives after its step',
+      fn: async () => {
+        expect(guestBackendWordOf({ argv: ['create', '--backend', 'ovh',], },),).toBe('ovh',);
+        expect(guestBackendWordOf({ argv: ['create', '--name', 'guest-a',], },),).toBe('',);
       },
     },),
     it({
