@@ -13,8 +13,7 @@ row `rust`):
 reached through `cargo-shadow 0.1.5-alpha.20`.
 
 Every build ran in its own `systemd-run --user --scope --slice=agent-work.slice`,
-and every file the measurements read or wrote stayed in the run's own worktree
-or its own scratch folder.
+and every file the measurements read or wrote stayed in the run's own worktree or its own scratch folder.
 No build folder on this host was read,
 written or deleted,
 and `~/.cargo/build` was not walked.
@@ -56,8 +55,7 @@ and how to get going again:
   and never recovers by itself (arm 3D).
   Remove that build script's unit folder,
   which is `~/.cargo/build/<shard>/<remainder>/debug/build/<crate>/<unit-hash>`,
-  or run `cargo clean --package <crate>` from the package with the same `build.build-dir` value
-  in effect;
+  or run `cargo clean --package <crate>` from the package with the same `build.build-dir` value in effect;
   both are in "Verified workarounds".
 
 ## Symptom
@@ -96,8 +94,9 @@ which is what the top of this record says how to do.
 
 ## What was measured
 
-Recorded from the run's own clock (`date --iso-8601=seconds`) between
-2026-11-28T19:29:33-05:00 and 2026-11-28T19:46:01-05:00.
+Recorded from the run's own clock,
+`date --iso-8601=seconds`,
+between 2026-11-28T19:29:33-05:00 and 2026-11-28T19:46:01-05:00.
 
 ### Machine, toolchain and scope
 
@@ -113,8 +112,9 @@ Recorded from the run's own clock (`date --iso-8601=seconds`) between
   ```
 
   The toy workspace ran at `CPUQuota=300%` and `MemoryMax=4G`;
-  the real crate of arm 4 ran at `CPUQuota=100%` and `MemoryMax=4G`
-  so that its build was long enough to act in (see arm 4);
+  the real crate of arm 4 ran at `CPUQuota=100%` and `MemoryMax=4G`,
+  so that its build was long enough to act in
+  (see arm 4);
   the 135-package crate of the cost measurement ran at `CPUQuota=300%` and `MemoryMax=8G`.
 - A time in this record is wall time,
   measured with `date +%s%3N` around the scoped command,
@@ -141,14 +141,14 @@ Two consequences decide how this measurement had to be built.
 
 - `--target-dir` alone moves nothing that matters.
   Measured:
-  a fresh build with `--target-dir <folder>` and no other override wrote
-  6 files under that folder (`.../debug/bin-prints`,
+  a fresh build with `--target-dir <folder>` and no other override wrote 6 files there:
+  the binary `.../debug/bin-prints`,
   its `.d`,
   the proc-macro cdylib,
   `examples/`,
-  and cargo's two lock files:
-  `find <folder> -type f | wc --lines`),
-  and the intermediates went to the configured build dir.
+  and cargo's two lock files,
+  which `find <folder> -type f | wc --lines` counted.
+  The intermediates went to the configured build dir instead.
   There is no `deps/` and no `.fingerprint/` in a package's `target/` on this machine.
 - The layout is per unit,
   not per category.
@@ -163,15 +163,16 @@ Two consequences decide how this measurement had to be built.
   `fingerprint/` the freshness records,
   and `run/` a build script's run record.
   A `test` build puts its test executables in `out/` too,
-  which is why
-  `cargo test --no-run` names them there (arm 5).
+  which is why `cargo test --no-run` names them there (arm 5).
 
 So every arm below gives two folders,
 as the account does:
-a **build folder** (the analogue of `~/.cargo/build/<shard>/<remainder>`,
-the one the cleanup deletes)
-and a **target folder** (the analogue of `<workspace>/target/`,
-which the cleanup never touches).
+a **build folder**,
+the analogue of `~/.cargo/build/<shard>/<remainder>`,
+which is the one the cleanup deletes,
+and a **target folder**,
+the analogue of `<workspace>/target/`,
+which the cleanup never touches.
 
 ### The rule this imitates, and what the guard allows
 
@@ -182,9 +183,11 @@ The account's rule is `e %h/.cargo/build - - - 24h -`
 Instead,
 for each arm a marker file was touched at the chosen moment,
 `find <build-dir> -type f ! -newer <marker> -print` listed the files older than it,
-the list was checked with `rg --count --invert-match --fixed-strings <build-dir>/`,
-and only then were those files deleted,
-followed by the folders they left empty.
+the list was checked with `rg --count --invert-match --fixed-strings <build-dir>/` to confirm every
+path lay under the build folder,
+and only then was the deletion issued,
+over literal folder names,
+followed by the removal of the folders it left empty.
 
 This repository's guard on deletions refuses a path a shell computes,
 so a deletion is issued as literal folder names.
@@ -202,10 +205,8 @@ and each arm states exactly where it was coarser than the rule:
 
 `find -delete`,
 a path built from a variable,
-and a deletion re-expressed through another
-program are all refused here (`AGENTS.md` rule `RLW`),
-so a deletion is the list above
-followed by `rm --recursive --force` over names a reader can check.
+and a deletion re-expressed through another program are all refused here (`AGENTS.md` rule `RLW`),
+so a deletion is the list above followed by `rm --recursive --force` over names a reader can check.
 
 ### The toy workspace
 
@@ -372,11 +373,12 @@ cargo -Z unstable-options -C <fixture> \
 `-Z unstable-options` is needed for `-C`.
 `--config build.build-dir` overrides the account's value for the run,
 which is what kept every intermediate inside the run's own scratch folder.
-That the build went where it was told was checked each round from the folder's own
-contents (`find <build-dir> -type f | wc --lines`,
-`ls -a <target-dir>/debug`)
-and from `--verbose`,
-whose `--out-dir` arguments are under `<build-dir>`.
+Each round checked that the build went where it was told,
+from the folder's own contents:
+`find <build-dir> -type f | wc --lines` lists what it holds,
+and `ls -a <target-dir>/debug` lists what reached the target folder.
+`--verbose` says the same,
+its `--out-dir` arguments naming `<build-dir>`.
 
 The real crates,
 each built with the same two overrides:
@@ -386,8 +388,7 @@ each built with the same two overrides:
   one binary,
   no build script.
   This is the crate of arm 4,
-  chosen small so that the folders a deletion names stay short enough
-  to write literally.
+  chosen small so that the folders a deletion names stay short enough to write literally.
 - `package/forbidden-strings/cli`:
   135 packages in its `Cargo.lock`,
   one binary,
@@ -495,16 +496,16 @@ or left stale?
 No,
 in this arm.
 Everything whose fingerprint went was compiled again,
-and the binary that cargo had judged fresh was compiled again because a dependency's
-fingerprint information had changed.
+and the binary that cargo had judged fresh,
+because a dependency's fingerprint information had changed,
+was compiled again.
 No unit linked against a file that was gone:
 the check ran before the link.
 
 Cost:
 279 ms against 30 to 60 ms warm,
 a factor of 5 to 9,
-and less than a cold build
-because the rebuilt units kept their incremental sessions.
+and less than a cold build because the rebuilt units kept their incremental sessions.
 
 ### Arm 3: outputs gone, fingerprints kept, and the other way round
 
@@ -638,7 +639,8 @@ no build script.
 - The deletion removed the unit folders of `itoa`,
   `memchr` and `zmij`,
   every file in which was older than the marker (the cold build had finished at 19:42).
-  The folders the running compiler writes into (the crate's own and the incremental folder)
+  The folders the running compiler writes into,
+  the crate's own and the incremental folder,
   were kept,
   so the deletion was coarser than the rule in one direction only:
   it left the crate's own older files,
@@ -736,8 +738,7 @@ a factor of 2.5 to 6.4.
 `CPUQuota=300%`:
 
 - Two cold builds from an empty build folder:
-  103,239 ms (`Finished ... in 1m 40s`) and
-  84,953 ms (`Finished ... in 1m 24s`).
+  103,239 ms (`Finished ... in 1m 40s`) and 84,953 ms (`Finished ... in 1m 24s`).
   Both printed `Blocking waiting for file lock on package cache`,
   three times and once,
   so both include waiting for another session's cargo;
@@ -745,21 +746,18 @@ a factor of 2.5 to 6.4.
   and the spread of 18 s between them is that wait plus host load.
 - Warm builds:
   345 ms (`Finished ... in 0.13s`),
-  and one run at 3,400 ms
-  that printed `Blocking waiting for file lock on package cache` three times.
+  and one run at 3,400 ms that printed `Blocking waiting for file lock on package cache` three times.
 
-So a cold build of a large real crate on this machine costs between 85 and 103 seconds
+So a cold build of a large real crate on this machine costs between 85 and 103 seconds,
 where the warm build costs about a third of a second,
 a factor of roughly 250 to 300,
-and the factor is not tighter than that because
-this host is shared and its package cache locks are shared.
+and the factor is not tighter than that because this host is shared and its package cache locks are shared.
 
 ## What does not work
 
 - **Building again after a build-script `out/` folder is gone.**
   Arm 3D:
-  two more builds printed the
-  same two error lines.
+  two more builds printed the same two error lines.
   Cargo does not re-run a build script whose fingerprint still matches.
 - **`cargo clean --package <crate>` where cargo did not create the target dir.**
   A target folder made with `mkdir` and then used through `--target-dir` has no `CACHEDIR.TAG`,
@@ -790,28 +788,24 @@ this host is shared and its package cache locks are shared.
 
 1. **A build that failed because a build script's output folder went missing** (arm 3D).
    Run `cargo clean --package <crate>` from the package,
-   with the same `build.build-dir` value
-   in effect,
+   with the same `build.build-dir` value in effect,
    and build again.
    Measured on a fresh fixture whose target dir cargo had created:
    `Removed 26 files, 488.1KiB total`,
-   then a build that exited 0 and compiled
-   `build-script-writes-a-constant` and `bin-prints`.
+   then a build that exited 0 and compiled `build-script-writes-a-constant` and `bin-prints`.
    Tradeoff:
    the clean removes that crate's final artifacts too,
    so its dependents link again,
    which here took 0.17 s.
 
 2. **The same failure where `cargo clean` refuses because of the tag** (that is,
-   where the target
-   dir came into being another way).
+   where the target dir came into being another way).
    Remove the build script's unit folder by name instead,
    for example `rm --recursive ~/.cargo/build/<shard>/<remainder>/debug/build/<crate>/<unit-hash>`,
    and build again.
    Measured:
    deleting only that unit's `fingerprint/` folder was enough;
-   the next build
-   exited 0 in 1,352 ms.
+   the next build exited 0 in 1,352 ms.
    Tradeoff:
    the whole crate and everything above it compiles again,
    which is the same cost as the clean,
@@ -834,8 +828,7 @@ this host is shared and its package cache locks are shared.
   time,
   `Fresh`,
   `Dirty`,
-  `Compiling` and error line above is a real invocation
-  of the pinned toolchain,
+  `Compiling` and error line above is a real invocation of the pinned toolchain,
   quoted from that invocation's saved log.
   Paths that were the run's own scratch folder are written as `<build-dir>`,
   `<target-dir>` and `<fixture>`,
@@ -850,13 +843,19 @@ this host is shared and its package cache locks are shared.
   2,
   3A,
   3B,
-  3C and 5,
-  and neither holds for arms 4 and 3D as measured.
-- The layout facts (`build-dir` splitting intermediates from final artifacts,
-  nothing of interest in a package's `target/`) rest on this machine's configuration and on
-  `doc/decision/cargo-build-dir-host-cache.md`,
-  and were re-checked here by listing the folders
-  a build created.
+  3C and 5.
+  Arm 4 keeps the first,
+  since the next build rebuilt what was gone,
+  and breaks the second,
+  since a build that ran across the sweep failed.
+  Arm 3D breaks the first,
+  since cargo did not rebuild the missing output,
+  and it costs work until a folder is removed.
+- The layout facts rest on this machine's configuration,
+  and on `doc/decision/cargo-build-dir-host-cache.md`:
+  `build-dir` splits intermediates from final artifacts,
+  and nothing of interest sits in a package's `target/`.
+  Both were re-checked here by listing the folders a build created.
 - Cargo's own source was not read.
   It is not part of the pinned toolchain's components on this machine,
   and no statement above claims what cargo's code does:
@@ -894,8 +893,7 @@ nothing here is upstream's fault in a way that needs a report:
   not cargo's.
 - Arm 3D is the one case where cargo could plausibly be argued to be at fault:
   the build script's run unit does not notice that a file it wrote has gone.
-  Filing that would need the six-constraint audit in
-  `.agents/skills/troubleshooting-doc/SKILL.md`,
+  Filing that would need the six-constraint audit in `.agents/skills/troubleshooting-doc/SKILL.md`,
   a source trace with commit-pinned citations,
   a duplicate search and a runnable reproduction,
   none of which this measurement round did.
@@ -903,8 +901,7 @@ nothing here is upstream's fault in a way that needs a report:
 ## Open questions
 
 - Could a sweep that never runs across a build be had,
-  by giving the rule a cutoff longer than this
-  host's longest build,
+  by giving the rule a cutoff longer than this host's longest build,
   or by having it skip while a `cargo` or `rustc` runs under the workload slice?
   Not tried here:
   the rule is the owner's,
@@ -912,16 +909,13 @@ nothing here is upstream's fault in a way that needs a report:
 - Does a build script that writes one file per run,
   and reads it from a later unit,
   hit the arm 3D failure on every cargo version in use here,
-  or only on this nightly's
-  per-unit layout?
+  or only on this nightly's per-unit layout?
   Not measured;
   only this toolchain was run.
 - Would arm 4 fail the same way if the sweep ran at the start of a build instead of 1.5 s in?
   The timing of the deletion inside the build was not varied.
 - Does `cargo-shadow lean`,
   the other cleanup that removes build trees,
-  ever leave a build
-  script's `out/` folder behind its fingerprint?
+  ever leave a build script's `out/` folder behind its fingerprint?
   Not measured;
-  the decision record says the two
-  cleanups then delete in one tree by different rules.
+  the decision record says the two cleanups then delete in one tree by different rules.
