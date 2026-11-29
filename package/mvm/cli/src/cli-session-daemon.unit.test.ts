@@ -7,6 +7,12 @@
 
  Each test has its own sandbox, so the tests run side by side.
 
+ The case that counts how many starts fit a deadline runs the retry on a clock the
+ case hands it, so the count follows from what it injected rather than from how
+ fast the machine was: a whole-suite run of this package's files puts thirty of
+ them on the host at once, which cost each `systemd-run` start several hundred
+ milliseconds of spawning against ten alone (measured 2026-11-29, issue 6708).
+
  @module
  */
 
@@ -21,11 +27,14 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import {
+  ANSWER_POLL_INTERVAL_MS,
   CAP_DENOMINATOR,
   CAP_NUMERATOR,
   MEMINFO_PATH,
+  retryStartsUntil,
   SESSION_DAEMON_IDLE_TIMEOUT_SECONDS,
   SESSION_DAEMON_UNIT,
+  START_RETRY_INTERVAL_MS,
 } from '../dist/final/node/index.mjs';
 import { CLAIM_DELAY_ENV, } from './fixture.fake-systemd-run.ts';
 import {
@@ -66,17 +75,40 @@ const START_TIMEOUT_ENV = 'MVM_SESSION_DAEMON_START_TIMEOUT_MS';
 const SHORT_START_TIMEOUT_MS = 800;
 
 /**
- Milliseconds the stand-in `systemd-run` waits before it answers in the retry test,
- short enough that several attempts fit inside {@link RETRY_START_TIMEOUT_MS}.
+ Milliseconds the stand-in `systemd-run` waits before it answers, so a case that
+ drives the built `mvm` spends its time on the retry rather than on the wait.
  */
 const CLAIM_DELAY_MS_FOR_RETRIES = 10;
 
 /**
- Milliseconds the retry test lets mvm wait, long enough that several start attempts
- fit inside it even on a loaded host, and far below the thirty seconds mvm would
- otherwise spend before giving up.
+ Milliseconds the cases give a run that every start refuses: far below the thirty
+ seconds the built `mvm` would otherwise spend before giving up, so the case ends
+ in a few seconds.
  */
 const RETRY_START_TIMEOUT_MS = 3_000;
+
+/**
+ Milliseconds one refused start takes on the clock the injected-clock case hands
+ the retry, standing for the hundred milliseconds a real `systemd-run` returns in.
+ */
+const CLAIM_DELAY_MS_ON_THE_CLOCK = 100;
+
+/**
+ Milliseconds from one refused start to the next on that clock: the claim's own
+ delay, then the round of questions that carries the clock past a whole retry
+ interval, because a later attempt needs that much of the deadline left.
+ */
+const START_SPACING_MS_ON_THE_CLOCK = CLAIM_DELAY_MS_ON_THE_CLOCK
+  + (ANSWER_POLL_INTERVAL_MS * Math.ceil(START_RETRY_INTERVAL_MS / ANSWER_POLL_INTERVAL_MS,));
+
+/**
+ How many refused starts that spacing fits inside {@link RETRY_START_TIMEOUT_MS}:
+ one at once, one every spacing after it, and none once less than a whole retry
+ interval is left.
+ */
+const STARTS_IN_THE_DEADLINE = Math.floor(
+  (RETRY_START_TIMEOUT_MS - START_RETRY_INTERVAL_MS) / START_SPACING_MS_ON_THE_CLOCK,
+) + 1;
 
 /**
  Derives the cap mvm must give the unit from this machine's own total memory and
@@ -435,13 +467,61 @@ await describe({
     },),
 
     it({
-      name: 'retries the start inside its deadline and then says the unit name stayed loaded',
+      name: 'retries the start every retry interval until its deadline, on a clock the case hands it',
+      fn: async () => {
+        /**
+         The clock the retry reads, in milliseconds since it began.
+         */
+        const clock = { nowMs: 0, };
+        /**
+         Milliseconds left of the deadline each start attempt was handed, in the order they ran.
+         */
+        const budgetsMs: number[] = [];
+        /**
+         What ended the retry.
+         */
+        const outcome = await retryStartsUntil({
+          deadlineMs: RETRY_START_TIMEOUT_MS,
+          players: {
+            answers() {
+              return Promise.resolve(false,);
+            },
+            now() {
+              return clock.nowMs;
+            },
+            async start({ remainingMs, },) {
+              budgetsMs.push(remainingMs,);
+              clock.nowMs += CLAIM_DELAY_MS_ON_THE_CLOCK;
+              return { state: 'already-loaded', } as const;
+            },
+            waitFor(milliseconds,) {
+              clock.nowMs += milliseconds;
+              return Promise.resolve();
+            },
+          },
+        },);
+        // Every attempt was refused, and the deadline, not an answer, is what ended the retry.
+        expect(outcome,).toEqual({
+          lastStartRefused: true,
+          state: 'deadline',
+        },);
+        expect(clock.nowMs,).toBeGreaterThanOrEqual(RETRY_START_TIMEOUT_MS,);
+        // A later attempt is never handed a budget too small to start anything and report its own timeout.
+        expect(Math.min(...budgetsMs.slice(1,),),).toBeGreaterThanOrEqual(START_RETRY_INTERVAL_MS,);
+        // One start at once with the whole deadline, then one every spacing this case's own clock and claim make, and no more.
+        expect(budgetsMs[0],).toBe(RETRY_START_TIMEOUT_MS,);
+        expect(budgetsMs,).toHaveLength(STARTS_IN_THE_DEADLINE,);
+      },
+    },),
+
+    it({
+      name: 'says the unit name stayed loaded and names the remedy when its deadline ends with every start refused',
       fn: async () => {
         await using sandbox = await createSandbox({
           domains: DOMAINS,
           sessionDaemon: 'absent',
         },);
-        // Every attempt inside the shortened deadline finds the name of a unit still loaded.
+        // Every attempt the built mvm makes inside the shortened deadline finds the name of a unit still loaded.
         await installFakeSystemdRun({
           outcomes: [
             'refused',
@@ -474,8 +554,8 @@ await describe({
         },);
         expect(result.exitCode,).toBe(1,);
         const starts = await systemdRunCalls(sandbox,);
-        // More than one attempt inside the deadline, every one of them refused, and the run ended when the deadline did.
-        expect(starts.length,).toBeGreaterThan(1,);
+        // Every start the built mvm made in this run was refused, however many the host's speed let it make.
+        expect(starts.length,).toBeGreaterThan(0,);
         expect(
           starts.every(function refused(call,) {
             return !call.accepted;
