@@ -13557,3 +13557,105 @@ and neither is a change:
   and its log is in this scratch folder's
   `keep/`;
   nothing in the committed record rests on a stand-in.
+
+## Veto open: what the rounds of the night of 2026-11-28 chose and asked, rounds that ended between 2026-11-28T23:47:07-05:00 and 2026-11-28T23:47:07-05:00 (recorded 2026-11-28T23:51:58-05:00)
+
+What each round below chose that its brief did not decide,
+what it asks the owner,
+and what it leaves open is carried here from the round's own report,
+in the report's words.
+The coordinating session's script lifted the sections,
+and no writer rephrased them:
+the owner had asked for a shutdown once the work in flight had ended,
+so no round was started for this.
+The reports live in scratch that is removed five minutes after the next start-up once it is a day old,
+so this section is the only copy of these picks that outlives the night.
+The runs are unapproved and non-final;
+the owner declares completion.
+A path that begins with a round's scratch folder name,
+or with `keep/`,
+names a file of that scratch,
+which expires with it.
+Under each round stand its name,
+when it ended,
+its branch and the merge commit that brought it to `main`.
+
+### The second-pass read of `0.2.7-alpha.25`: every finding fixed or answered
+
+Round:
+`mpm-shadow-alpha-25-read-an-install-that-succeeded-does-not-fail-on-a-lock-it-could-not-read-and-every-finding-is-fixed-or-answered`.
+It ended at 2026-11-28T23:47:07-05:00.
+Branch:
+`fix/mpm-shadow-cli-mpm-shadow-alpha-25-read-an-install-that-succeeded-does-not-fail-on-a-lock-it-could-not-read-and-every-finding-is-fixed-or-answered`.
+Merge into `main`:
+`a6002716c3`.
+
+#### Choices this brief did not decide
+
+Each is a pick with the owner's veto open.
+
+- **An unreadable lock is a line with status 0,
+  not a failure.**
+  Way not taken:
+  exit 1 with a remedy that works.
+  Cost of the pick:
+  a removal can wait for a person,
+  and a worktree left without a lock keeps its stale installs.
+  Cost of the other:
+  the daily update's hard step fails every night one worktree is mid-merge.
+- **A discovered lock that is not there names nothing.**
+  Way not taken:
+  treat it as unknown,
+  like an unreadable one.
+  Cost of the pick:
+  a worktree started with `--no-checkout`,
+  or one whose lock a person deleted,
+  lets an install it might want leave for one night.
+  Cost of the other:
+  every removal waits while any worktree on the machine sits without a lock,
+  and nothing on a healthy machine would ever tell them apart.
+- **The record follows a row only for an install this run made,
+  including a reconcile.**
+  Way not taken:
+  follow whenever the run's install of that row did not fail,
+  which is what `main` did.
+  Cost of the pick:
+  a checkout whose lock moves to a toolchain another checkout installed keeps naming
+  the older toolchain until `lean` or the row's departure settles it,
+  with one line each run.
+  Cost of the other:
+  a person's install is removed as this tool's on the night the row leaves.
+- **A rustup row asks for the channel it names now.**
+  Way not taken:
+  read a rustup row as always asking for its install,
+  which is what `main` did.
+  Cost of the pick:
+  a nightly update prints one line per channel move.
+  Cost of the other:
+  the older toolchain stays on the machine in no record,
+  and nobody is told.
+- **`prune --toolchain` keeps its refusal for a lock it could not read.**
+  Way not taken:
+  the same line-and-status-0 rule as the manager retirement.
+  Cost of the pick:
+  one state fails a command a person typed,
+  with the words and the remedy in it.
+  Cost of the other:
+  a deletion command reports success while deleting nothing,
+  unless it grows a warning channel of its own.
+- **F7 is one list of names with a copy in each crate,
+  not a third published crate.**
+  Way not taken:
+  a small shared crate both depend on.
+  Cost of the pick:
+  two files that must stay identical,
+  with a control that says so.
+  Cost of the other:
+  a new crate to publish before either CLI can use it,
+  and a release ordering to keep.
+- **The `bin` row's removal is not this round's to change.**
+  My stand-in keyed its state by a program's bare name while the tool passes the full path,
+  which made every `bin` removal read as refused until the stand-in was fixed;
+  with the fixed stand-in the row leaves cleanly.
+  That is a fact about my stand-in and says nothing about the real `bin` CLI,
+  so the alpha.24 read's M1 stays open and unmeasured by this round.

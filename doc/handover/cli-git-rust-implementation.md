@@ -2732,6 +2732,41 @@ the round measuring the fastest route,
 which holds the one rented machine alive,
 and the dry run of `cargo-shadow` `0.1.5-alpha.22`.
 
+#### The round on the read of `mpm-shadow` `0.2.7-alpha.25` is merged, and the dry run of `cargo-shadow` ended
+
+Written 2026-11-28T23:51:58-05:00.
+Every time in this section was read from a command's output.
+
+- `a6002716c3` at 23:48:50:
+  an install that succeeded does not fail on a lock it could not read,
+  and every finding of the read is fixed or answered.
+  On `main` after it `mise run //package/mpm-shadow/cli:test` ran `1115 tests run: 1115 passed, 6 skipped`
+  and `mise run //package/cargo-shadow/cli:test` ran `1048 tests run: 1048 passed, 26 skipped`,
+  the controls of the lock and of the list of dates among the names that passed.
+  The two copies of that list are identical.
+  The release `0.2.7-alpha.26` is the morning's,
+  with its second pass and its dry run on this checkout before any daily update installs it.
+- Tonight's daily update installs `0.2.7-alpha.25`,
+  the release with the defect this round fixed:
+  its `toolchain:install` step fails when a worktree's lock cannot be read.
+  Whether that happens here is read from the update's journal when it ends.
+- The dry run of `cargo-shadow` `0.1.5-alpha.22` ended at 23:46:48 and removed nothing.
+  It would remove 155 of 16,945 trees,
+  each idle between seven and twenty-one days,
+  and neither tree the owner named.
+  The cleanup service stays stopped and disabled:
+  the release's read names a removal that should not happen,
+  and the round fixing it still runs.
+  The counts stand in `doc/handover/questions-for-the-owner.md`,
+  under the question on a tree's relative prerequisites.
+
+Still running when this was written:
+the round on the read of `cargo-shadow` `0.1.5-alpha.22`,
+whose batch ends at 02:45:33 at the latest,
+and the round measuring the fastest route,
+which holds the one rented machine alive and whose batch ends at 05:49:05 at the latest,
+both on 2026-11-29.
+
 #### What this afternoon taught about running the work
 
 - While a crate's release runs,
