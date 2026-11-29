@@ -2807,6 +2807,55 @@ the round measuring the fastest route,
 which holds the one rented machine alive and whose batch ends at 05:49:05 at the latest.
 The daily update's timer fires at 00:06:13.
 
+#### The daily update of 2026-11-29 ended with a success result
+
+Written 2026-11-29T01:28:40-05:00.
+Every figure in this section was read from the unit's journal or from a command's output.
+
+The unit ran from 00:06:13 to 01:26:27 and ended `success`,
+where the run before it had ended `failed`.
+
+- It checked 266 package checks before the update,
+  47 Rust and 219 TypeScript,
+  which is what issue 6692's fix makes it find;
+  41 of them failed before it changed anything.
+- The repository toolchain group landed as `da86c68ade`:
+  Rust moved from `nightly-2026-11-28` to `nightly-2026-11-29`,
+  `monochromatic-lint` from `0.5.2-alpha.28` to `0.5.2-alpha.31`,
+  and `mpm-shadow` from `0.2.7-alpha.23` to `0.2.7-alpha.25`.
+  Its `toolchain:install` step ended `2 installed, 65 unchanged, 0 failed`,
+  so the defect of `0.2.7-alpha.25` that fails an install on an unreadable worktree lock did not show here.
+- The machine-global toolchain group changed no file.
+- The dependency locks group landed as `e1e04c611a`,
+  59 files,
+  with 107 newly locked crate versions in 39 lockfiles.
+- After the update 43 of the 266 checks failed.
+  Three failed that had passed before,
+  and the update opened an issue for each:
+  `package/git-policy/cli` `lint:clippy` and `package/git-policy/cli.fuzz` `lint:types`,
+  both on a crate the new lock names and the offline cargo cache does not hold
+  (issues 6712 and 6713),
+  and `package/pi-plugin/openai-fast` `lint:types` (issue 6714).
+  One that had failed before passed after.
+- 23 of the failures,
+  before and after alike,
+  are a type check answering `TS2305` in the main checkout:
+  a name the package's built copy does not export.
+  That is the defect issue 6707 names for `package/mvm/cli`,
+  in 23 packages,
+  and the issue carries the list.
+- It upgraded no system package,
+  and it left the checkout as it found it.
+
+What that leaves for the morning:
+the wrapper's Clippy does not run offline on `main` until the new lock's crates are fetched (issue 6712),
+which comes before the whole gate.
+
+Read after it for the shutdown,
+changing nothing:
+the boot entries are as they were read before it,
+and what the next start boots stands at the head of `doc/handover/questions-for-the-owner.md`.
+
 #### What this afternoon taught about running the work
 
 - While a crate's release runs,
