@@ -60,8 +60,20 @@ and no question.
 - Neither kernel has been started on this machine yet:
   both images are dated after the last start
   (2026-11-27 14:07 and 2026-11-25 13:22).
-  That a start works is read from the files and was not tested;
-  only a start tests it.
+  So no start of either has been observed,
+  and only a start can show one.
+  What can be read without starting was read at 2026-11-29T01:31:36-05:00,
+  and all of it agrees:
+  the checksums the boot loader's configuration carries for each entry's kernel and initramfs equal the files';
+  each kernel image in `/boot` is the file its package installed;
+  each ZFS module was built for the kernel it stands beside;
+  each initramfs holds the ZFS hook,
+  the `zpool` and `zfs` programs,
+  the SPL module,
+  the pool cache and the host identifier,
+  and the host identifier file is older than both builds;
+  the root dataset both command lines name is the one mounted now,
+  on a pool that reads `ONLINE`.
   If the remembered entry does not come up,
   the menu waits five seconds and the other entry is the way in.
 - The night's daily update upgraded no system package,

@@ -2856,6 +2856,42 @@ changing nothing:
 the boot entries are as they were read before it,
 and what the next start boots stands at the head of `doc/handover/questions-for-the-owner.md`.
 
+#### A mistake of this session at 01:29: the boot image was unpacked into the checkout, and removed
+
+Written 2026-11-29T01:31:36-05:00.
+
+While reading what the default initramfs holds,
+this session ran `lsinitcpio --extract` as root without first changing into the scratch folder it had made,
+so the image was unpacked into the top of the main checkout at 2026-11-29T01:29:40-05:00:
+eleven folders,
+eight files and five links,
+62 MiB,
+all owned by root.
+
+What was checked before anything was removed:
+each of the 24 entries was owned by root and created in that one second;
+`git ls-files` named no tracked file under any of them;
+none was a mount point;
+no process had one as its working folder;
+no `git worktree add` was running,
+so nothing copied them;
+`git status` showed no tracked file changed;
+and the top of the checkout held no stray `HEAD`,
+`objects` or `refs`,
+so the ignored names `config` and `hooks` among the 24 were this unpacking's and no earlier leftover.
+The unpacked `etc` held the image's own ten entries and no key.
+
+The 24 entries were then removed by their literal paths.
+Afterwards the top of the checkout holds nothing owned by root,
+`git status` shows only the file another session had changed,
+and `main` equals `origin/main`.
+Nothing of it was committed,
+pushed or read beyond file names.
+
+What prevents it:
+a command that unpacks or writes into "here" names its target folder in the same command,
+and the listing form of the tool was all the check needed.
+
 #### What this afternoon taught about running the work
 
 - While a crate's release runs,
