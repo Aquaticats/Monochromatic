@@ -900,7 +900,7 @@ The arm without the build spans 0.81 s of its own,
 wider than the 0.19 s the means differ by,
 so what the build adds cannot be separated from the spread on this host;
 the one part it reports itself is rolldown's own line,
-0.18 to 0.23 s in the three runs that print it.
+0.10 to 0.17 s across those eight runs.
 A `build:js:node` run on its own took 1.99 to 2.57 s in five runs,
 almost all of it mise's start-up rather than the build,
 and the check does not pay that a second time because mise runs the dependency in its own process.
