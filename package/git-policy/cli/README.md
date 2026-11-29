@@ -2588,14 +2588,15 @@ and each kind names what a person ends it with:
 
 Each of those sentences ends with `git worktree remove --force <slot>` as the one force that passes it,
 and says that nothing was removed and Git did not run.
-A removal without a force refuses what Git's own removal refuses,
-and the states Git's own removal deletes without one where their files are clean are passed here too:
+A removal without a force refuses at least what Git's own removal refuses.
+Which of the states Git's own removal deletes without one are passed here is the owner's answer:
 four of the nine issue 6689 measured,
 which are a worktree in the middle of a bisect,
 one whose rebase stopped at an `edit` or an `exec` step with a clean tree,
 one whose `HEAD` is unborn,
 and one whose repository keeps its references in reftable tables.
-The other five stay refused,
+The other five stay refused even where their files are clean,
+as an unpopulated gitlink's are,
 in the kind's own words,
 and they are an assume-unchanged entry,
 a skip-worktree entry,
