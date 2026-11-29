@@ -2582,6 +2582,39 @@ fn list_names_an_install_it_keeps_because_a_known_lock_still_asks() {
     assert!(!status.drifted, "an install a known lock names is not drift");
 }
 
+#[test]
+fn list_counts_an_install_a_lock_it_could_not_read_keeps() {
+    // F3 and F1 together: an install an unreadable lock keeps is not drift, and the summary says why it stays
+    // rather than reading `tools in sync` alone.
+    let rig = Rig::new();
+    let entry = an_entry(
+        &rig,
+        "npm:gone",
+        Route::MpmPnpm,
+        Manager::Pnpm,
+        "gone",
+        "1.0.0",
+        &["gone"],
+    );
+    plant_a_record(&rig, std::slice::from_ref(&entry));
+    let _other: std::path::PathBuf = with_another_worktree(&rig, "<<<<<<< HEAD\n");
+    fs::write(
+        &rig.scope.plan_file,
+        "{\n  \"schemaVersion\": 1,\n  \"tools\": {}\n}\n",
+    )
+    .expect("write an empty plan");
+    write_the_lock_holding(&rig, &[]);
+    let status = run_status(&rig.scope, &rig.env, &rig.runner, &rig.host).expect("a report");
+    assert!(
+        status
+            .text
+            .contains("1 install this tool made for a row that has left stays because a known lock could not be read"),
+        "the summary says why the install stays: {}",
+        status.text
+    );
+    assert!(!status.drifted, "an install no readable lock contradicts is not drift");
+}
+
 /// What:
 /// The toolchain names `cargo-shadow lean` retires and the ones it leaves alone,
 /// as `(name, whether lean retires it)`,

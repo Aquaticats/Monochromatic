@@ -1083,14 +1083,6 @@ fn a_row_moved_to_another_route_whose_install_fails_keeps_the_install_it_had() {
 
 //region F1: a night whose installs all succeeded does not fail on a lock it could not read
 
-/// What:
-/// The scope's record file,
-/// which is where a stale entry lives.
-/// Why:
-/// The state F1 is about needs an entry whose row the lock no longer declares,
-/// and only the record can hold one.
-const RECORD_PATH: [&str; 3] = [".cache", "toolchain-launchers", ".manager-installs.json"];
-
 #[test]
 fn a_known_lock_that_cannot_be_read_leaves_the_install_and_exits_zero() {
     // F1: `npm:wrangler` is installed and recorded, the checkout's lock drops its row, and the other worktree's

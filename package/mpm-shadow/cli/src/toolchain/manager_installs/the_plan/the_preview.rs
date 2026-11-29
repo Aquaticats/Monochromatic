@@ -94,6 +94,7 @@ pub fn leftovers(ctx: &Context) -> Result<Preview, ToolchainError> {
     }
     preview.drifted = !plan.removals.is_empty();
     preview.kept = plan.kept_by_a_lock;
+    preview.kept_unread = plan.kept_unread;
     return Ok(preview);
 }
 

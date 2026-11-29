@@ -192,12 +192,12 @@ pub fn worktree_lock_files(
             // ```
             let state: String = if worktree.prunable {
                 format!(
-                    "is in the worktree {}, whose directory is missing and which git marks prunable, so it cannot be read",
+                    "is behind the worktree {}, whose directory is missing (git marks the entry prunable)",
                     worktree.directory.display()
                 )
             } else {
                 format!(
-                    "is in the worktree {}, which git lists while its directory is missing and which git does not mark prunable, so it cannot be read",
+                    "is behind the worktree {}, which git lists, is locked and whose directory is missing",
                     worktree.directory.display()
                 )
             };
@@ -304,7 +304,18 @@ pub fn known_locks(
             // ```
             Err(error) => unreadable.push(UnreadableLock {
                 file: scope.root.clone(),
-                state: format!("is no checkout whose worktrees git can list ({})", error.message),
+                // What: git's own words with their line breaks collapsed, because the sentence is one line.
+                // Why: git writes a second line about the filesystem boundary, and a report line that breaks in the
+                //  middle reads as a fault in the tool.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // const said = error.message.split(/\s+/).filter(Boolean).join(' ');
+                // ```
+                state: format!(
+                    "names no checkout whose worktrees git can list: it said {:?}",
+                    error.message.split_whitespace().collect::<Vec<&str>>().join(" ")
+                ),
                 remedy: "run `git -C <the checkout> worktree list --porcelain` and fix what it reports".to_string(),
             }),
         }

@@ -308,7 +308,8 @@ pub fn named_installs(
 /// function theRemedyForALockThatIsNotALock(): string
 /// ```
 fn the_remedy_for_a_lock_that_is_not_a_lock() -> String {
-    return "finish or abort the merge or edit that left it so, or run `mpm-shadow lock` in that checkout to write             it again"
+    return "finish or abort the merge or edit that left it so, or restore it from a commit; `mpm-shadow lock` in \
+that checkout writes it again from its plan"
         .to_string();
 }
 

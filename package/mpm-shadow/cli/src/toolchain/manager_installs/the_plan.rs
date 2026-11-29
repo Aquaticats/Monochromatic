@@ -206,6 +206,9 @@ pub struct Plan {
     /// How many entries stay only because a known lock still names them or still declares their row,
     /// which `list`'s summary counts apart from drift.
     pub kept_by_a_lock: usize,
+    /// How many entries stay only because a known lock could not be read,
+    /// which is a different sentence from the one above and is counted apart.
+    pub kept_unread: usize,
 }
 
 /// What `list` prints about the record:
@@ -230,6 +233,8 @@ pub struct Preview {
     /// How many recorded installs stay only because a known lock still names them,
     /// which the summary names so `tools in sync` is not read as `nothing of the sort is installed`.
     pub kept: usize,
+    /// How many recorded installs stay only because a known lock could not be read.
+    pub kept_unread: usize,
 }
 
 /// What:
@@ -575,6 +580,7 @@ pub fn plan_the_retirement(
             plan.keep(&one.entry, one.slot);
             plan.left
                 .push(the_unreadable_lock_sentence(&one.entry, &named.unreadable));
+            plan.kept_unread += 1;
         }
         return Ok(plan);
     }
