@@ -165,6 +165,15 @@ const LOCK_WOULD_CHANGE: &str = "error: cannot update the lock file /home/user/t
 /// every line.
 const GIT_CHECKOUT_OFFLINE: &str = "error: failed to get `gdep` as a dependency of package `app-git v0.1.0 (/home/user/temp/agent/monochromatic-lint-alpha-29-read-a-cold-git-source-is-a-cold-cache-and-a-check-that-could-not-be-made-names-its-remedy-scratch/cargo-fixtures/app-git)`\n\nCaused by:\n  failed to load source for dependency `gdep`\n\nCaused by:\n  unable to update file:///home/user/temp/agent/alpha29-scratch/cargo-fixtures/gitdep?rev=2a7cf9e04dfea971316a2ec9512b015eaad074b9\n\nCaused by:\n  can't checkout from 'file:///home/user/temp/agent/alpha29-scratch/cargo-fixtures/gitdep': you are in the offline mode (--offline)\n";
 
+/// The answer of a git reference the warm database does not hold,
+///  which is the only state that prints the lookup phrase.
+/// Copied from the capture this run made
+/// (`doc/cargo-offline-failure-answers-2026-11-28/git-lookup-offline.stderr`),
+/// every line,
+///  made with cargo 1.102.0-nightly (`39eba940b`).
+/// The path inside it is the round's fixture folder and is part of the capture.
+const GIT_LOOKUP_OFFLINE_ANSWER: &str = "error: failed to get `gdep` as a dependency of package `app-git v0.1.0 (/home/user/temp/agent/alpha31-shapes/work/branch-unpinned)`\n\nCaused by:\n  failed to load source for dependency `gdep`\n\nCaused by:\n  unable to update file:///home/user/temp/agent/alpha31-shapes/gitdep?branch=side\n\nCaused by:\n  failed to lookup reference in preexisting repository, and can't check for updates in offline mode (--offline)\n\nCaused by:\n  failed to find branch `side`\n\nCaused by:\n  cannot locate remote-tracking branch 'origin/side'; class=Reference (4); code=NotFound (-3)\n";
+
 /// The answer of a requirement raised past the vendored versions.
 /// Copied from the capture `doc/cargo-offline-failure-answers-2026-11-28/raised-requirement.stderr`,
 /// every line.
@@ -338,6 +347,123 @@ fn a_git_checkout_the_offline_mode_refused_is_a_cold_cache() {
         "the answer's first line names no cause: {reason}"
     );
 }
+
+/// The same answer with a lockfile that pins the revision it names stays a skip,
+///  because `cargo fetch --locked` fills that database and writes no lockfile
+///  (measured 2026-11-29: status 0, and the probe then exited 0 in the same home).
+#[test]
+fn a_git_checkout_a_lock_pins_stays_a_cold_cache() {
+    let stub = scenario(&[
+        ("metadata.status", "101"),
+        ("metadata.stderr", GIT_CHECKOUT_OFFLINE),
+        (
+            "Cargo.lock",
+            lock_with_source(git_lock_source(GIT_SOURCE_URL, GIT_SOURCE_REVISION).as_str()).as_str(),
+        ),
+    ]);
+    let manifest: PathBuf = stub.directory.join("Cargo.toml");
+    let Dependencies::Cold(reason) = dependencies_missing(&stub.cargo, &manifest) else {
+        panic!("a git database a lock points at is the gap a fetch fills");
+    };
+    assert!(reason.contains("cargo fetch --locked"), "{reason}");
+}
+
+/// A git dependency whose lockfile pins no revision for the source cargo names
+///  is a check that could not be made:
+///  cargo resolves before it fetches, so `--locked` refuses to write the lock
+///  and the command the skip named cannot end it.
+#[test]
+fn a_git_checkout_a_lock_does_not_pin_is_no_cold_cache() {
+    let other: String = String::from("0".repeat(GIT_SOURCE_REVISION.len()));
+    let stub = scenario(&[
+        ("metadata.status", "101"),
+        ("metadata.stderr", GIT_CHECKOUT_OFFLINE),
+        (
+            "Cargo.lock",
+            lock_with_source(git_lock_source(GIT_SOURCE_URL, other.as_str()).as_str()).as_str(),
+        ),
+    ]);
+    let manifest: PathBuf = stub.directory.join("Cargo.toml");
+    let Dependencies::Unreadable(reason) = dependencies_missing(&stub.cargo, &manifest) else {
+        panic!("a lockfile that pins no revision of the source is not a gap a fetch fills");
+    };
+    assert!(
+        !reason.contains("cargo fetch --locked"),
+        "the command that cannot write the lock is not named: {reason}"
+    );
+    assert!(
+        reason.contains("cargo fetch") && reason.contains("without `--locked`"),
+        "the command that writes the lock is named: {reason}"
+    );
+    assert!(
+        reason.contains("pins no revision"),
+        "the lockfile state is named: {reason}"
+    );
+    assert!(
+        reason.contains("Cargo.lock"),
+        "the file to write is named: {reason}"
+    );
+}
+
+/// The same answer with no lockfile at all is a check that could not be made,
+///  and it names the file to write rather than a bigger cache.
+#[test]
+fn a_git_checkout_with_no_lockfile_is_no_cold_cache() {
+    let stub = scenario(&[
+        ("metadata.status", "101"),
+        ("metadata.stderr", GIT_CHECKOUT_OFFLINE),
+    ]);
+    let manifest: PathBuf = stub.directory.join("Cargo.toml");
+    let Dependencies::Unreadable(reason) = dependencies_missing(&stub.cargo, &manifest) else {
+        panic!("a package whose lock is missing is not a gap a fetch fills");
+    };
+    assert!(!reason.contains("cargo fetch --locked"), "{reason}");
+    assert!(reason.contains("Cargo.lock"), "{reason}");
+}
+
+/// A branch the lockfile pins no revision for,
+///  which is the one state that prints the lookup phrase,
+///  is the same check that could not be made.
+#[test]
+fn a_git_reference_a_lock_does_not_pin_is_no_cold_cache() {
+    let stub = scenario(&[
+        ("metadata.status", "101"),
+        ("metadata.stderr", GIT_LOOKUP_OFFLINE_ANSWER),
+    ]);
+    let manifest: PathBuf = stub.directory.join("Cargo.toml");
+    let Dependencies::Unreadable(reason) = dependencies_missing(&stub.cargo, &manifest) else {
+        panic!("a reference no lock pins is not a gap a fetch fills");
+    };
+    assert!(!reason.contains("cargo fetch --locked"), "{reason}");
+    assert!(
+        reason.contains("failed to lookup reference in preexisting repository"),
+        "the line that names the cause is quoted: {reason}"
+    );
+}
+
+/// The lockfile line of a git dependency the answer named,
+///  built the way cargo writes it
+///  (`source = "git+<url>?<ref>#<revision>"`,
+///  measured on 2026-11-29 in a throwaway cargo home with cargo 1.102.0-nightly (`39eba940b`)).
+/// The url is the one the answer's own `unable to update <url>` line names,
+///  and the revision is the commit the lock pins.
+fn git_lock_source(url: &str, revision: &str) -> String {
+    return format!("source = \"git+{url}#{revision}\"\n");
+}
+
+/// A `Cargo.lock` for a package with one git dependency,
+///  so a scenario holds the file the answer is measured against.
+fn lock_with_source(source: &str) -> String {
+    return format!(
+        "# This file is automatically @generated by Cargo.\nversion = 4\n\n[[package]]\nname = \"app-git\"\nversion = \"0.1.0\"\ndependencies = [\n \"gdep\",\n]\n\n[[package]]\nname = \"gdep\"\nversion = \"0.1.0\"\n{source}"
+    );
+}
+
+/// The url of `GIT_CHECKOUT_OFFLINE`'s git source, as cargo printed it in the answer.
+const GIT_SOURCE_URL: &str = "file:///home/user/temp/agent/alpha29-scratch/cargo-fixtures/gitdep?rev=2a7cf9e04dfea971316a2ec9512b015eaad074b9";
+
+/// The revision that url pins in the capture the answer was made against.
+const GIT_SOURCE_REVISION: &str = "2a7cf9e04dfea971316a2ec9512b015eaad074b9";
 
 /// A crate whose index entry the cache holds and whose archive it does not is a cold cache:
 /// the third phrase the classifier reads,
