@@ -177,6 +177,32 @@ impl ProgressFile {
         return format!("{}{PROGRESS_FILE_SUFFIX}", self.dataset.file_name());
     }
 
+    /// What:
+    ///  The same folder, owner and heartbeat,
+    ///  answering the request whose nonce the child reread out of the plan it was handed.
+    /// Why:
+    ///  The parent builds the file before it forks and the child acts under the request the plan
+    ///  carries,
+    ///  so the nonce is the one field the child supplies and the reader that takes the file back
+    ///  must see the request the act answered rather than the one the parent meant to send.
+    #[allow(
+        dead_code,
+        reason = "the child that answers the request it reread from the plan is the detach's, and no release call reaches the detach yet"
+    )]
+    pub(crate) fn answering(
+        &self,
+        nonce: RequestNonce,
+    ) -> ProgressFile {
+        return ProgressFile {
+            folder: self.folder.clone(),
+            owner: self.owner,
+            dataset: self.dataset,
+            nonce,
+            heartbeat: self.heartbeat,
+            stage_word: Arc::new(AtomicU64::new(FIRST_STAGE.order() as u64)),
+        };
+    }
+
     /// Open the folder and prove it is the designed one.
     pub(super) fn open_the_folder(&self) -> Result<std::fs::File, ProgressRefusal> {
         let path: &Path = self.folder.as_path();

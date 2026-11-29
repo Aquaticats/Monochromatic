@@ -22,6 +22,14 @@
 //!  The byte length is bounded before any field is split,
 //!  because a value of another account's choosing would otherwise decide how
 //!  long one split runs.
+//!  The writer this round built is the detached child of a two-force removal
+//!  (`the_detached_child.rs`),
+//!  which reads its own number and start time from the kernel and records the command it was
+//!  forked from as its parent,
+//!  so "the command that asked" in the paragraph above is that child once the removal detaches:
+//!  it writes the request and it runs until the act's last step.
+//!  The child reads the identity before anything else acts,
+//!  because a property that named a process which has gone proves nothing.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -29,6 +37,11 @@
 //! const identity = parseCallerProperty(value);
 //! ```
 
+use crate::worktree_clone_forced_removal::process_session_record::{
+    ProcessRecord,
+    ReadOutcome,
+    read_process_record,
+};
 use crate::worktree_clone_mount_protocol::clone_mount_property_names::{
     FIELD_SEPARATOR,
     NONCE_HEX_DIGITS,
@@ -38,6 +51,7 @@ use crate::worktree_clone_mount_protocol::request_nonce::{
     NonceRefusal,
     RequestNonce,
 };
+use crate::worktree_clone_unmount::staging_calls::BOOT_ID_PATH;
 
 /// The longest caller value the grammar admits,
 /// in bytes:
@@ -339,6 +353,181 @@ pub fn is_boot_id(text: &str) -> bool {
         }
     }
     return true;
+}
+
+/// What:
+///  Why the identity of the process that writes the request could not be read.
+/// Why:
+///  A property that named a process the kernel does not answer for proves nothing,
+///  and a writer that guessed would hand the handler a number that may name another process
+///  by the time it is read,
+///  so each of the four reads below answers this rather than a made-up value.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type OwnIdentityRefusal = { kind: 'gone' | 'blind' | 'parent-gone' | 'boot'; pid; errno? };
+/// ```
+#[allow(
+    dead_code,
+    reason = "the child that reads its own identity is the detach's, and no release call reaches the detach yet"
+)]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub(crate) enum OwnIdentityRefusal {
+    /// The process the request would name has gone.
+    Gone {
+        /// The number that was read.
+        pid: i32,
+    },
+    /// The record of the process the request would name could not be read.
+    Blind {
+        /// The number that was read.
+        pid: i32,
+        /// The errno the read answered.
+        errno: i32,
+    },
+    /// The record of the process that recorded this one as its parent could not be read,
+    /// so the parent's start time is unknown.
+    ParentGone {
+        /// The number the parent field names.
+        pid: i32,
+    },
+    /// The boot the writing ran in could not be read.
+    Boot {
+        /// The path that was read.
+        path: &'static str,
+        /// What the read answered.
+        said: String,
+    },
+}
+
+impl std::fmt::Display for OwnIdentityRefusal {
+    /// One sentence naming the number or the path and what the read found.
+    fn fmt(
+        &self,
+        formatter: &mut std::fmt::Formatter<'_>,
+    ) -> std::fmt::Result {
+        return match self {
+            OwnIdentityRefusal::Gone {
+                pid,
+            } => write!(
+                formatter,
+                "the process {pid} the request would name has gone, so no request names a live writer"
+            ),
+            OwnIdentityRefusal::Blind {
+                pid,
+                errno,
+            } => write!(
+                formatter,
+                "the record of the process {pid} the request would name could not be read (errno {errno})"
+            ),
+            OwnIdentityRefusal::ParentGone {
+                pid,
+            } => write!(
+                formatter,
+                "the record of the parent {pid} could not be read, so the parent's start time is unknown"
+            ),
+            OwnIdentityRefusal::Boot {
+                path,
+                said,
+            } => write!(
+                formatter,
+                "the boot identifier at {path} could not be read: {said}"
+            ),
+        };
+    }
+}
+
+/// What:
+///  The boot this machine is in,
+///  as the kernel's own file spells it.
+/// Why:
+///  The caller property carries the boot so a handler on another boot declines the numbers it
+///  reads,
+///  and the child that writes the property is the one process that must read it after the
+///  parent is gone.
+///
+/// # Errors
+/// The kernel's file could not be read.
+#[allow(
+    dead_code,
+    reason = "the child that reads the boot it writes the property in is the detach's, and no release call reaches the detach yet"
+)]
+pub(crate) fn the_boots_own_identifier() -> Result<String, OwnIdentityRefusal> {
+    return crate::plain_file::read_plain_text(std::path::Path::new(BOOT_ID_PATH))
+        .map(|text| return text.trim().to_string())
+        .map_err(|error| {
+            return OwnIdentityRefusal::Boot {
+                path: BOOT_ID_PATH,
+                said: error.to_string(),
+            };
+        });
+}
+
+/// What:
+///  The identity of one process,
+///  read from the kernel now: its number, its start time, its recorded parent and that parent's
+///  start time.
+/// Why:
+///  The project's fifth answer makes the process that writes the request the requester of record,
+///  and after the detach that process is the child, not the command,
+///  so the identity is read rather than taken from the command that started the process.
+///  The parent's start time is read while the parent still answers,
+///  which is why a caller reads this before it forks:
+///  a request whose parent has gone proves nothing about who asked.
+///
+/// # Errors
+/// The process has gone,
+/// its record or its parent's could not be read,
+/// or the boot identifier could not be read.
+#[allow(
+    dead_code,
+    reason = "the child that records itself as the requester is the detach's, and no release call reaches the detach yet"
+)]
+pub(crate) fn the_requester_of_this_process(
+    nonce: RequestNonce,
+    proc_root: &std::path::Path,
+    number: i32,
+) -> Result<CallerIdentity, OwnIdentityRefusal> {
+    let record: ProcessRecord = match read_process_record(proc_root, number) {
+        ReadOutcome::Found(record) => record,
+        ReadOutcome::Gone => {
+            return Err(OwnIdentityRefusal::Gone {
+                pid: number,
+            });
+        }
+        ReadOutcome::Blind {
+            errno,
+            ..
+        } => {
+            return Err(OwnIdentityRefusal::Blind {
+                pid: number,
+                errno,
+            });
+        }
+    };
+    let parent: ProcessRecord = match read_process_record(proc_root, record.parent) {
+        ReadOutcome::Found(parent) => parent,
+        ReadOutcome::Gone => {
+            return Err(OwnIdentityRefusal::ParentGone {
+                pid: record.parent,
+            });
+        }
+        ReadOutcome::Blind {
+            ..
+        } => {
+            return Err(OwnIdentityRefusal::ParentGone {
+                pid: record.parent,
+            });
+        }
+    };
+    return Ok(CallerIdentity {
+        nonce,
+        pid: record.pid,
+        started: record.started,
+        parent: record.parent,
+        parent_started: parent.started,
+        boot: the_boots_own_identifier()?,
+    });
 }
 
 /// Controls stay out of the release executable.

@@ -171,6 +171,14 @@
 //!   the kind this build names each holder by,
 //!   the table's answer for that kind,
 //!   and the sentence this build answers while it makes no ending.
+//! - `the_detached_child.rs`:
+//!   the child that takes the act out of the session of the command that asked:
+//!   the session it starts,
+//!   the directory outside the clone it changes to,
+//!   the hang-up signal it ignores,
+//!   the session leader and ancestors the request records,
+//!   the plan it rereads,
+//!   and the receipt and progress file a person reads afterwards.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -281,6 +289,21 @@ pub mod the_refusal_sentences;
 
 /// The holders a two-force removal reaches this folder by.
 pub mod the_holders_a_force_ends;
+
+/// The child that takes the act out of the session of the command that asked.
+/// Why:
+///  Only this folder's own files and the removal's command path name it,
+///  so it is published to the crate and not to another crate.
+///  No release call takes the detach yet:
+///  the plan the child rereads is written by the removal's order,
+///  and no round of the design's list calls it from there,
+///  so the round that wires the forced act to the order deletes the attribute below with its
+///  first caller.
+#[allow(
+    dead_code,
+    reason = "the removal's order writes the plan the child rereads, and no release call reaches the detach from there yet; the round that wires the forced act to the order deletes this"
+)]
+pub(crate) mod the_detached_child;
 
 /// The fixture the forced act's guest arm runs in.
 #[cfg(test)]
