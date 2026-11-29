@@ -377,9 +377,9 @@ impl StageClaim {
     /// await claim.release();
     /// ```
     pub fn release(self) -> Result<(), WorktreeCopyError> {
-        // The record of the object the stage's creation made goes first, so a kill in between leaves a claim whose stage
-        // a later command reports rather than removes; then the record of the process that made the stage, the
-        // destination record before the marker, and the marker before the claim.
+        // The record of the object the stage's creation made goes first, so a kill in between leaves the record of the
+        // process that made the stage to decide the folder, which keeps it unless that process is proved gone; then that
+        // record, the destination record before the marker, and the marker before the claim.
         remove_made(self.path.as_path())?;
         remove_maker(self.path.as_path())?;
         if let Some(record) = self.destination_record.as_deref() {
