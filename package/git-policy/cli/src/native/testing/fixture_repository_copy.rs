@@ -11,7 +11,7 @@
 //! (`builtin/commit.c:1965` of Git 2.56.1),
 //!  that run holds `<object database>/maintenance.lock` for its whole life
 //! (`builtin/gc.c:1398` and `:1401` name the path and take the lock,
-//!  and `:1429` rolls it back),
+//!  and `:1434` rolls it back),
 //!  so the lock comes and goes under a copy.
 //!  Issue 6685 is that window met once:
 //!  on a GitHub-hosted runner a control's copy failed with
