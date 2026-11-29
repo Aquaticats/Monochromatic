@@ -22,6 +22,11 @@ when the repository's rule that a script is a TypeScript file reached them;
 and their output stays in the folders beside this file.
 The inventory is `../evidence-scripts-become-typescript-2026-11-28/README.md`.
 
+Note added on 2026-11-28T20:19:00-05:00:
+`m16-in-container.sh`'s comment at its lines 5 and 6 was edited at `5c4e04684d`,
+so `git show 5c4e04684d:<path>` reads the text the Low 5 answer below describes,
+and the commit named above holds the comment before that edit.
+
 The reads,
 all of them second passes by Claude instances and none an independent review:
 

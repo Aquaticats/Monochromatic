@@ -59,14 +59,18 @@ fn a_stub_started_through_a_link_in_a_subdirectory_records_beside_itself() {
     )
     .expect("the answer file beside the link");
     // What: run the link with the arguments that select a subcommand of the stand-in.
-    // Why: only a call produces a record line, and `dylint --version` needs no environment.
+    // Why: only a call produces a record line,
+    // and the stand-in answers a call the linter would start only when
+    // `RUSTUP_AUTO_INSTALL` is `0`,
+    // because a proxy that is not told installs the toolchain a directory's file names.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const output = spawnSync(linked, ['dylint', '--version']);
+    // const output = spawnSync(linked, ['dylint', '--version'], { env: { RUSTUP_AUTO_INSTALL: '0' } });
     // ```
     let output: Output = Command::new(&linked)
         .args(["dylint", "--version"])
+        .env("RUSTUP_AUTO_INSTALL", "0")
         .output()
         .expect("the linked stand-in runs");
     assert_eq!(output.status.code(), Some(0), "the stand-in answers");
@@ -82,6 +86,8 @@ fn a_stub_started_through_a_link_in_a_subdirectory_records_beside_itself() {
     );
     assert_eq!(
         calls_beside(&linked),
-        vec![String::from("dylint-version|dylint --version|")]
+        vec![String::from(
+            "dylint-version|dylint --version| RUSTUP_AUTO_INSTALL=0"
+        )]
     );
 }

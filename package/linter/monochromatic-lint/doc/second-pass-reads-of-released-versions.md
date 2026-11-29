@@ -1307,3 +1307,196 @@ in its own capped scope:
 - Whether a group of dead key lines whose edits give one line should name the edit at all.
   The record and the tests say no line is told it reads;
   each line now also names the lines that share its edit and says one of them may be kept.
+
+## 0.5.2-alpha.26, read on 2026-11-28
+
+The read covered the release commit `af531c6e82`,
+whose previous release is `0.5.2-alpha.25` at `6f52a414fc`,
+with the released binary and stand-in `rustup`,
+`cargo` and `rustc` programs only:
+nothing was built,
+no test suite ran,
+and no file of this repository was written.
+It was written at 2026-11-28T18:03:35-05:00 in a scratch folder that expires a day after its last change,
+so what this file uses from it is restated here,
+reproduced from the release's own source and from runs of it.
+Its counts were no High finding,
+two Medium findings,
+five Low findings,
+and four observations that were not counted.
+
+### The two Medium findings, and what was fixed
+
+Medium 1 was that every non-zero answer of `rustup show active-toolchain` was read as a toolchain that is not installed:
+a toolchain file rustup could not parse,
+a directory that selected no toolchain at all,
+and a download error after a progress note were each skipped with exit status `0`,
+and each was given an install command that fills none of those causes.
+The round that answered it is recorded in `what-a-failed-rustup-answer-means-2026-11-28/README.md`:
+the classifier reads rustup's own words,
+a skip is the one answer that names an uninstalled toolchain,
+and every other failed answer is a check that could not be made,
+which keeps its packages in the run and fails one that the run leaves unchecked at status `2`.
+That record names the controls,
+and the output each gave with the fix removed.
+
+Medium 2 was that the driver probe could install the library's toolchain on a rustup whose auto-install is on,
+although the README said the linter never installs one.
+The same round put `RUSTUP_AUTO_INSTALL=0` on the probe and on the other processes,
+and `the_dylint_run_has_the_documented_arguments_and_environment` and
+`a_toolchain_rustup_reports_as_not_installed_is_a_missing_prerequisite` held it.
+The read of `0.5.2-alpha.27` then found that five of those seven processes had no control that would fail without the line,
+and that the semantic engine's `rustc --print sysroot` carried no variable at all;
+the round recorded below fixed both.
+
+### The five Low findings, and what was fixed
+
+- Low 1,
+  a literal `{outside}` in the refusal sentence of `layout_allow_entries.rs`:
+  the character and the name are told apart by the edit each needs,
+  and `a_refusal_names_the_edit_for_each_character_by_where_it_stands` holds that two-outside case.
+- Low 2,
+  a `--debug` note that said a package was checked when the failure said nothing was:
+  the note is written only after both checks,
+  and `a_silent_run_prints_no_checked_note` holds it in the step and in the binary tests.
+- Low 3,
+  the README no longer naming an unreadable `cargo dylint --version` among the checks that cannot be made:
+  the list is back in the README.
+- Low 4,
+  no control on the cause sentence of an unreadable version:
+  `an_unreadable_version_and_a_silent_run_names_the_cause` and
+  `an_unreadable_cargo_dylint_version_is_a_note_and_a_recorded_cause` read it.
+- Low 5,
+  a duplicated paragraph in the doc of `driver_gaps`:
+  the paragraph is one paragraph again.
+
+### The observation that was answered
+
+The read noted,
+without counting it,
+that 24 shell and Python scripts stood under `package/linter`.
+The round recorded in `evidence-scripts-become-typescript-2026-11-28/README.md` answered it:
+it found 30 tracked scripts,
+rewrote six as TypeScript that print the same bytes,
+and removed the other 24 as kept evidence that no task reads.
+Its three other observations,
+about the proposal's stale sentence,
+the reach of `--fix` and `--stdin`,
+and the README's tail figures,
+were no findings,
+and this file records none against them.
+
+## 0.5.2-alpha.27, read on 2026-11-28
+
+The read covered the release `0.5.2-alpha.27`,
+tag `monochromatic-lint-v0.5.2-alpha.27`,
+commit `d0845949d7`,
+whose previous release is `0.5.2-alpha.26` at `af531c6e82`;
+the merge it carries is `019122316f`.
+It read the release diff,
+every file that starts a process,
+rustup's source at eight tags,
+and the Dylint driver's own `rustup` calls,
+and it ran the released binary and the `0.5.2-alpha.26` one against stand-in `rustup`,
+`cargo`,
+`rustc` and driver programs.
+It was written at 2026-11-28T19:45:19-05:00 in a scratch folder that expires a day after its last change.
+Its counts were no High finding,
+three Medium findings and eight Low findings.
+
+The binaries it ran,
+by sha256 of the program and of the x86_64 Linux archive:
+
+- `0.5.2-alpha.27`:
+  program `257ac38de1c7d55670da3a97dd1540be1a4cd97bbe08ac8d19785bb036d54c7f`,
+  archive `112d98923b90cdb00a0a2db95ba6758933ce3e2f4e0df6e710dadea10b96d30f`.
+- `0.5.2-alpha.26`:
+  program `26c491d33c382e2be23c73ba5e225da2c8fffa2b07f14bfc74fa305d92208705`,
+  archive `dc39374e2482d08e68706a110b0b488dfbb0be5000a92e437370193b176357c5`.
+
+### What it confirmed
+
+The release note's two claims held in the released binary.
+A failed `rustup show active-toolchain` answer that is not an uninstalled toolchain was a check that could not be made,
+and the closure check's processes carried `RUSTUP_AUTO_INSTALL=0`,
+where the `0.5.2-alpha.26` binary carried it nowhere.
+It made two corrections to the note:
+the `(status 2)` is shorthand for a package that is then left unchecked,
+and rustup 1.27.1 and older install from `show` and do not read the variable,
+so the note's second claim holds for 1.28.0 and from 1.28.1.
+Its other working parts,
+the Markdown line-break passages of the README and the six TypeScript evidence rewrites,
+held on the fixtures it ran.
+
+### What the round answering it fixed
+
+- Medium 1,
+  five of the seven processes that carried the variable had no control that fails without it:
+  each now has one,
+  and the semantic engine's `rustc --print sysroot` carries the variable too,
+  with its own control.
+  Each of the six controls failed with its source line removed,
+  `1 test run: 0 passed, 1 failed`,
+  and the stand-in's refusal was the reason.
+  The record is `what-a-failed-rustup-answer-means-2026-11-28/README.md`.
+- Medium 2,
+  a failing `cargo metadata` was read as a cold cache whatever it said:
+  cargo's first error line now decides,
+  three phrases are a cold cache and anything else is a check that could not be made,
+  and the captures with cargo's source lines are in `cargo-offline-failure-answers-2026-11-28/`.
+  The README's two sentences that said opposite things about a failing resolve probe now say one thing.
+- Medium 3,
+  the README said the linter installs no toolchain while the semantic engine's `rustc` query could install the one a directory's file names:
+  that query carries `RUSTUP_AUTO_INSTALL=0`,
+  and both README sentences say what holds.
+- Low 1,
+  a comment said rustup 1.28.0 and older ignore the variable because they never install from `show`:
+  it now says 1.28.0 does and 1.27.1 and older install from `show` and read no such variable.
+- Low 2,
+  the skip of an uninstalled toolchain advised an install for a custom toolchain and named a toolchain file the default case does not have:
+  each of the three kinds now has the command that fills it,
+  and a control holds each phrase.
+- Low 3,
+  a `rustup` that exists and cannot start,
+  and one that exits `0` naming no toolchain,
+  were skips:
+  both are checks that could not be made now,
+  and only a `rustup` that is not installed keeps the skip.
+- Low 4,
+  a failing `rustc --print sysroot` dropped rustc's words and became a missing-component skip:
+  it is a check that could not be made now,
+  quoting the compiler's own line.
+- Low 5 and Low 6,
+  the README and the records said every other variable is inherited and that a real `cargo dylint` run was unchanged:
+  they now name the variable,
+  what it stops besides a missing toolchain,
+  and the fact that Dylint's own `rustup` calls inherit it.
+- Low 7,
+  the records of the removed scripts had an edited script's pointer at the commit before the edit,
+five folders said to hold files they lack,
+and a folder named the opposite of its transcript:
+  the pointer now names `5c4e04684d` beside the adding commit,
+  each folder's contents are stated,
+  and `m11-rustup-installs-an-absent-toolchain/` holds its new name with a note in every record that kept the old one.
+- Low 8,
+  this index ended at the `0.5.2-alpha.25` read,
+the crate README cited a handover passage that the release made stale,
+and the rustup record cited `src/toolchain.rs` line 103 where line 108 holds the text:
+  this entry and the one above are the index's alpha.26 and alpha.27 records,
+  the citation now says line 108,
+  and the handover passage is left to the coordinator (`doc/handover/` is not a round's to edit).
+
+### What this round left
+
+The handover passage the read named,
+`doc/handover/unified-linter-cutover.md`,
+still says a finding in a fenced listing keeps its report and loses its edit and that those findings stay open.
+The release reports none,
+and the file is the coordinator's to change.
+Two prose breaks at no semantic boundary stand in files this round changed on lines it did not write:
+one in `closure_cargo.rs`,
+before `in each target's library directory`,
+and one in `closure_driver_probe.rs`,
+after `at 1.29.3)`.
+Each is a one-line join,
+and neither is the round's line to rewrite.

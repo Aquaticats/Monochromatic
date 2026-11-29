@@ -48,7 +48,7 @@ package/linter/monochromatic-lint/doc/dylint-driver-proposal-evidence-2026-11-28
 package/linter/monochromatic-lint/doc/dylint-driver-proposal-evidence-2026-11-28/m7-k-with-minimal-floating-channel/log/c-warm.err	generated 6 warnings
 package/linter/monochromatic-lint/doc/dylint-driver-proposal-evidence-2026-11-28/m1-f1-nonproxy-cargo/log/dated-driver.err.last-12.txt	destination path '/tmp/.tmpEjtkLF' already exists and is not an empty directory
 package/linter/monochromatic-lint/doc/dylint-driver-proposal-evidence-2026-11-28/m3-f3-skips-with-a-driver-1/log/closure-failures.txt	The end of cargo's messages was:
-package/linter/monochromatic-lint/doc/dylint-driver-proposal-evidence-2026-11-28/m11-rustup-does-not-install-an-absent-toolchain/run.txt	auto-installation is deprecated for most `rustup` commands
+package/linter/monochromatic-lint/doc/dylint-driver-proposal-evidence-2026-11-28/m11-rustup-installs-an-absent-toolchain/run.txt	auto-installation is deprecated for most `rustup` commands
 package/linter/monochromatic-lint-closure/README.md	The exact nightly is whatever `mise.lock` resolves for the `rust` entry
 package/linter/monochromatic-lint-closure/README.md	The library is coupled to one nightly
 doc/decision/rust-closure-lint-dylint.md	Changing the component list changes the locked options of the `rust` entry, so refreshing the lock also moved the floating nightly from `nightly-2026-10-17` to `nightly-2026-10-18`.

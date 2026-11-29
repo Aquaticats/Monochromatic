@@ -106,7 +106,8 @@ so no rewrite can be shown to print the same output,
 and their output is kept in the folder beside each.
 Nothing a build,
 a task or a test runs reads them.
-The text each review cites by line stays readable at the commit that added the script:
+The text each review cites by line stays readable with `git show <commit>:<path>`,
+at the commit that added the script:
 
 ```sh
 git show <commit>:<path>
@@ -114,6 +115,13 @@ git show <commit>:<path>
 
 The adding commit was read with
 `git log --diff-filter=A --format='%h' -1 -- <path>`.
+One script was edited after it was added:
+the comment at `m16-in-container.sh`'s lines 5 and 6 changed at `5c4e04684d`,
+so the text the reviews cite there is readable at that commit,
+and the commit that added the script (`2c7ae1ca9e`) holds the comment before the edit.
+Corrected on 2026-11-28 by the round that answered the second-pass read of `0.5.2-alpha.27`:
+this paragraph said each cited text stays readable at the commit that added the script,
+which is false for that one comment.
 
 ### The closure-check round, `7a4081e29b`
 
@@ -151,8 +159,21 @@ The adding commit was read with
   `m7-k-with-minimal-floating-channel/`,
   `m8-option-i-on-the-host-like-floating-build/`,
   `m10-skip-statuses/`,
-  `m11-rustup-does-not-install-an-absent-toolchain/`),
-  each with its `run.txt` and `log/`.
+  `m11-rustup-installs-an-absent-toolchain/`).
+  The folders do not all hold the same files:
+  each holds a `run.txt` and its `log/`,
+  except that `m2-f2-proxy-cargo/`,
+  `m3-f3-skips-with-a-driver-1/`,
+  `m3-f3-skips-with-a-driver-2/`,
+  and `m5-option-k-end-to-end/` hold only their `log/`,
+  because their console transcripts were never committed,
+  and `m11-rustup-installs-an-absent-toolchain/` holds only a `run.txt`.
+  `m2a-proxy-alone-fails-at-rustc-dev/` also holds the finding record its run printed,
+  `m5-option-k-end-to-end/` also holds the toolchain file its run used,
+  and `m7-k-with-minimal-floating-channel/` also holds the `inputs/` its script read.
+  The folder `m11-rustup-installs-an-absent-toolchain/` held the name
+  `m11-rustup-does-not-install-an-absent-toolchain/` until 2026-11-28T20:19:00-05:00,
+  which stated the opposite of what its `run.txt` shows.
 
 ### The third round, `2c7ae1ca9e`
 
@@ -170,7 +191,6 @@ The adding commit was read with
   under `dylint-driver-proposal-evidence-2026-11-28/third-round-2026-11-28/scripts/`.
   Their output is the `m12/` to `m17/` folders beside them,
   each with its `run.txt` and `log/`.
-
 ## The lint surface these scripts sit on
 
 The six `.ts` files are evidence scripts,
@@ -194,7 +214,10 @@ compared with `diff`.
 
 - The output the script produced is kept in the folder the section above names:
   the folders were listed,
-  and each holds the `run.txt` and `log/` the round recorded.
+  and the files each holds are named above.
+  Five of them hold no console transcript,
+  and one holds no `log/`;
+  that is stated there rather than claimed as one shape for all.
 - No `mise.toml` task,
   test,
   build or script names the file:

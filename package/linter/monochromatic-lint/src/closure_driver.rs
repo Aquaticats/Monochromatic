@@ -22,7 +22,7 @@
 //!  and a driver counts as current unless its `-V` fails or reports a version below `cargo-dylint`'s.
 //!  A driver that is not current is acceptable when `cargo metadata --offline` resolves the same throwaway crate.
 //!  A toolchain the library's own directory selects but this machine has not installed is a missing prerequisite,
-//!  so its packages are skipped with the command that installs it,
+//!  so its packages are skipped with the command that fills that gap,
 //!  and any other failed answer of `rustup` is a check that could not be made,
 //!  which keeps the packages in the run and fails a package the run then leaves unchecked.
 //!  The facts that are read here and the reads themselves live in `closure_driver_probe`,
@@ -51,6 +51,7 @@ pub use crate::closure_driver_probe::{
 use crate::{
     closure_driver_probe::{
         ToolchainGap,
+        Uninstalled,
         active_toolchain,
         driver_unresolved,
         driver_version,
@@ -226,7 +227,8 @@ fn dotted(version: (u64, u64, u64)) -> String {
 ///  both are quoted in the reason.
 ///  A `rustup` that reports the directory's toolchain as not installed is a missing prerequisite,
 ///  because no driver can exist for a toolchain this machine has not installed,
-///  and the record gives a missing prerequisite a skip and not a failure.
+///  and the record gives a missing prerequisite a skip and not a failure;
+///  each kind of absent toolchain gets the command that fills it.
 ///  A `rustup` that cannot name the toolchain for any other reason is a check that could not be made,
 ///  because nothing on this machine is known to be absent,
 ///  and the record keeps such failures at status `2`.
@@ -255,9 +257,42 @@ pub fn driver_state(
                 "the toolchain active in the library {library_name} cannot be read, so no package of that library can be checked: {reason}. Install the Rust toolchain with `mise run toolchain:install`, which also installs `cargo-dylint`, `dylint-link` and the compiler component this check needs"
             ));
         }
-        Err(ToolchainGap::NotInstalled(reason)) => {
+        // What: an official toolchain the library's own toolchain file names.
+        // Why: that one command installs it, and the file names it again after each change.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return missing('run `rustup toolchain install` in ' + library);
+        // ```
+        Err(ToolchainGap::NotInstalled(Uninstalled::Selected(reason))) => {
             return DriverState::Missing(format!(
                 "the toolchain selected in the library {library_name} is not installed, so no package of that library can be checked: {reason}. Run `rustup toolchain install` in {library_name}, which installs the toolchain its own toolchain file names and is needed again after each change to that file, or point that file at an installed toolchain"
+            ));
+        }
+        // What: a custom toolchain, which rustup links by name and never downloads.
+        // Why: advising an install would name a command that cannot create it;
+        // the link is the one command that fills this gap.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return missing('run `rustup toolchain link <name> <directory>`');
+        // ```
+        Err(ToolchainGap::NotInstalled(Uninstalled::Custom(reason))) => {
+            return DriverState::Missing(format!(
+                "the custom toolchain the library {library_name} names is not linked on this machine, so no package of that library can be checked: {reason}. A custom toolchain is linked rather than installed: run `rustup toolchain link <name> <toolchain directory>` with the name that file gives and a directory that holds a toolchain, which makes it rustup's own without downloading anything, or point that file at an installed toolchain"
+            ));
+        }
+        // What: this machine's default toolchain, which fills a directory that names no installed toolchain.
+        // Why: the advice must not claim a toolchain file names it,
+        // so it names the default and offers a toolchain file as the other way.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return missing('run `rustup toolchain install` for the default toolchain');
+        // ```
+        Err(ToolchainGap::NotInstalled(Uninstalled::Default(reason))) => {
+            return DriverState::Missing(format!(
+                "the toolchain the directory of the library {library_name} selects is this machine's default toolchain, which is not installed, so no package of that library can be checked: {reason}. Run `rustup toolchain install` in {library_name}, which installs this machine's default toolchain, or add a toolchain file there that names an installed one"
             ));
         }
         Err(ToolchainGap::Unreadable(reason)) => {

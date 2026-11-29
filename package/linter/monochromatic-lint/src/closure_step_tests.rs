@@ -148,12 +148,19 @@ fn an_unfulfilled_expectation_is_reported() {
 }
 
 /// A cold cache skips with a warning finding at the package's manifest and runs nothing else.
+/// The answer is cargo 1.102.0-nightly's own (`ede6cefea`),
+/// captured from a real offline failure in a throwaway cargo home
+/// (`doc/cargo-offline-failure-answers-2026-11-28/no-matching-package.stderr`,
+/// line 1).
 #[test]
 fn a_cold_cache_skips_with_a_warning_finding() {
     let fixture: Fixture = fixture();
     let stub = scenario(&[
         ("metadata.status", "101"),
-        ("metadata.stderr", "error: no matching package\n"),
+        (
+            "metadata.stderr",
+            "error: no matching package named `libc` found\nlocation searched: crates.io index\n",
+        ),
     ]);
     let outcome = run(&fixture, &stub);
     assert!(outcome.findings.is_empty());
@@ -468,6 +475,10 @@ fn packages_are_independent() {
     write(&fixture.path, "cold/src/lib.rs", SOURCE);
     let stub = scenario(&[
         ("metadata.cold.status", "101"),
+        (
+            "metadata.cold.stderr",
+            "error: no matching package named `libc` found\nlocation searched: crates.io index\n",
+        ),
         (
             "dylint.stdout",
             format!("{}\n", record("avoidable_closure", 23)).as_str(),
