@@ -565,6 +565,61 @@ which is evidence about the habit and not about a bound,
 and a slow add can still come within a tenth of its bound with almost no crowd of adds,
 which is why the bound on silence is offered as an option.
 
+### What each change does to each option
+
+Each option,
+and the changes since 2026-11-27 that bear on it:
+
+- Option A,
+  the clone route:
+the ZFS steps merged since build the route's pieces and install none of them,
+so the first door still waits on the migration,
+  a release and the skip;
+the clone rung's size boundary is the second door,
+  built and declining here;
+and the lone-add figures put A's floor at about ten seconds and not a minute.
+- Option B,
+  the copy off the add:
+`30d7ee55b8` keeps a stage that a live command is filling,
+  by reading the `.taking` marker the claim already carries,
+and no release carries it;
+the thirteen unfilled worktrees remain the evidence of its cost.
+- Option C1,
+  the accounting line:
+unchanged and unbuilt,
+and the driver still reads `/proc/pressure` nowhere;
+the 421 adds since the incident are the population in which a kill would be described.
+- Option C2,
+  a growing bound:
+unchanged;
+the eight survivors that ended three to 123 s inside the bound are what it aims at,
+and no measurement has sized a function.
+- Option D,
+  a claim per add:
+the wrapper now carries a proof of death for a stage's maker,
+which D could reuse and which no release installs;
+the by-hand `ps` condition is still the only count in force.
+- Option E,
+  one queue:
+unchanged,
+  and still barred by `NLK` as the rules stand.
+- Option F,
+  a closed loop inside a list:
+the twenty-second stagger is unchanged,
+so the second list of 2026-11-29,
+  five adds with up to four in flight,
+  is still what it would prevent.
+- Option G,
+  a bound on silence:
+unchanged;
+`CLI_GIT_CHILD_WAIT_SECONDS` still ends a child only after its silence,
+and the 808.1 s add of 2026-11-27 23:02 came within 92 s of the bound,
+  which G takes out of an add's fate.
+- Every option that leaves a killed add as it is:
+the fourteen stages still stand,
+so a kill still costs a stage until a release reaps it,
+and no killed add yet says what crowd it met.
+
 ## What the record already says about this
 
 Four of the owner's own positions bear on the incident,
@@ -2035,6 +2090,8 @@ The answers:
   What it gives up:
   the record stays unanswered,
   and this question comes back.
+  Example:
+  the hold has stood unanswered since 2026-11-18 while 30 to 60 rounds at once ran with a worktree each.
 
 A wrong answer changes how much work runs and not data.
 It is a preference only you can state,
@@ -2098,6 +2155,9 @@ The answers:
   Mechanism:
   the same as the answer above,
   said as a decision rather than as a waiting.
+  Example:
+  plan step 19's files were installed by no release on 2026-11-27 and by none on 2026-11-29
+  (`package/git-policy/cli/SPEC.md:281`).
 
 A wrong "now" is the one answer here that could lose data,
 which is why the preparing is the agent's and the moment is yours.
@@ -2311,6 +2371,9 @@ The answers:
   Mechanism:
   the same as the answer above,
   said as a decision.
+  Example:
+  every add this machine records today keeps the copy on its own path,
+  at 5.5 s to 859.1 s of copy on 2026-11-27.
 
 A wrong answer changes what a person's run sees and not data:
 the wrapper refuses to overwrite a differing destination entry.
@@ -2382,6 +2445,10 @@ The answers:
   nothing changes.
   What it gives up:
   a loaded host keeps refusing starts at random.
+  Example:
+  the two refusals at 03:48 on 2026-11-27,
+  tried again at 03:53,
+  which the issue's comment describes.
 - Lengthen it to a named figure.
   Mechanism:
   one constant,
