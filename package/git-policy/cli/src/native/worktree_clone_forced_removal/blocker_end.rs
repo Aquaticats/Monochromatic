@@ -24,6 +24,17 @@
 //!  The wait's length is the window the constants give,
 //!  and a control hands a short window of its own,
 //!  because a control must not spend the shipped wait.
+//!  One request drives the stage for every kind the table ends this way,
+//!  and the two kinds only another account's privilege reaches,
+//!  a task of another account and a task of a unit,
+//!  are what it carries:
+//!  the request names each holder by its number,
+//!  its start time and its kind,
+//!  the pin is taken before any signal,
+//!  and the authority is the pinned requester's,
+//!  read before every signal and after the wait.
+//!  No command reaches this stage in this build,
+//!  so the request is a value a control drives and the act does not.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -41,6 +52,11 @@ use crate::process::process_tree::{
     member_of,
 };
 use crate::worktree_clone_forced_removal::forced_arm_numbers::TimeoutWindow;
+use crate::worktree_clone_forced_removal::holder_endings::{
+    ending_of,
+    ends_blockers,
+};
+use crate::worktree_clone_forced_removal::holder_preflight::AHolderProvedEndable;
 use crate::worktree_clone_forced_removal::process_session_record::{
     ReadOutcome,
     read_process_record,
@@ -319,6 +335,193 @@ where
         }
     }
     return stage;
+}
+
+/// What:
+///  One request a two-force removal makes of the signal stage:
+///  the process that asked,
+///  and the holders it asks to be ended,
+///  each named by its number,
+///  its start time and its kind.
+/// Why:
+///  One mechanism serves every kind the table ends by ending its blockers,
+///  and the two kinds only another account's privilege reaches,
+///  a task of another account and a task of a unit,
+///  are what this request carries to the root handler's stage.
+///  The requester is a number and a start time rather than a flag,
+///  because the decision of 2026-11-22 keeps the authority only while the
+///  command that asked lives
+///  (`doc/decision/cli-git-zfs-forced-removal-authority-and-reach.md`,
+///  "How long a forced request's authority lasts"),
+///  and a pin is the one read that proves a number still names that process.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type TheRequestThatEndsHolders = { requester: Blocker; holders: AHolderProvedEndable[] };
+/// ```
+pub struct TheRequestThatEndsHolders<'a> {
+    /// The process that asked,
+    /// with the start time that proves its number later.
+    pub requester: Blocker,
+    /// The holders the request names,
+    /// each with the kind it was named by and the start time its record proved.
+    pub holders: &'a [AHolderProvedEndable],
+}
+
+/// What:
+///  Why the stage served no part of a request:
+///  the sentence the act files and a person reads.
+/// Why:
+///  A request the stage may not serve is one where sending any signal would be
+///  an ending the table, the scan's bound or the request's own authority does
+///  not cover,
+///  so nothing is sent and the whole request is refused rather than served in
+///  part.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class TheRequestThisCannotServe { constructor(readonly said: string) {} }
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct TheRequestThisCannotServe {
+    /// What the stage found and what it did instead.
+    pub said: String,
+}
+
+/// What:
+///  End every holder one request names,
+///  by the one mechanism both kinds take:
+///  the request,
+///  the pin,
+///  `SIGTERM`,
+///  the wait,
+///  and `SIGKILL` to a survivor.
+/// Why:
+///  The pin is the whole of it.
+///  `pidfd_open(2)` makes "a file descriptor that refers to the task referenced
+///  by pid",
+///  and `pidfd_send_signal(2)` sends the signal to that descriptor,
+///  which is "a stable reference to a specific process" where `kill(2)` names a
+///  number that "may have been recycled for another process"
+///  (`pidfd_send_signal(2)`,
+///  NOTES,
+///  and its `ESRCH`, "the target process does not exist (i.e.,
+///  it has terminated and been waited on)").
+///  The number and its start time are proved either side of the open
+///  (`PinnedMember::open`),
+///  and the start time is the kernel's own field
+///  (`proc_pid_stat(5)`,
+///  field 22,
+///  "the time the process started after system boot",
+///  "expressed in clock ticks"),
+///  so a number the kernel gave to another process is never signalled.
+///  The stage's own evidence is the pin's:
+///  a descriptor answers that a task ended without a signal
+///  (`pidfd_open(2)`,
+///  NOTES: readable when the task becomes a zombie, a hangup when it is
+///  reaped),
+///  and it reaches the process it was made for and no other.
+///  A kind the table does not end by ending its blockers refuses the whole
+///  request here,
+///  because a signal sent to a locked holder's task is the ending another round
+///  owns.
+///  The authority is the requester's,
+///  read before every signal and after the wait,
+///  so a request whose process has gone ends nothing.
+///
+/// # Throws
+/// A holder past the scan's bound,
+/// a kind the table does not end by ending its blockers,
+/// or a requester the kernel refuses a descriptor for,
+/// each carried as the sentence a person reads.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// endTheHoldersTheRequestNames({ requester, holders }, window, sleep); // { endings, callerGone }
+/// ```
+pub fn end_the_holders_the_request_names<Wait>(
+    request: &TheRequestThatEndsHolders<'_>,
+    window: TimeoutWindow,
+    wait: Wait,
+) -> Result<SignalStage, TheRequestThisCannotServe>
+where
+    Wait: FnMut(std::time::Duration),
+{
+    if request.holders.len() > MOST_BLOCKERS_ONE_ACT_HOLDS {
+        // A request past the bound is one scan never answered, so the stage refuses it whole rather than cutting it to a
+        // prefix the report would leave the rest of unmentioned.
+        return Err(TheRequestThisCannotServe {
+            said: format!(
+                "the removal asked the signal stage to end {} holders, and one act holds at most {MOST_BLOCKERS_ONE_ACT_HOLDS}: nothing was sent to any of them and nothing is concluded",
+                request.holders.len()
+            ),
+        });
+    }
+    let mut blockers: Vec<Blocker> = Vec::with_capacity(request.holders.len());
+    for holder in request.holders {
+        let row = match ending_of(holder.kind) {
+            Ok(row) => row,
+            Err(missing) => {
+                return Err(TheRequestThisCannotServe {
+                    said: missing.to_string(),
+                });
+            }
+        };
+        if !ends_blockers(row.ending) {
+            // What: a kind the table ends some other way refuses the whole request.
+            // Why:  a locked holder's task is what another round ends, and a taskless namespace has no task to signal.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (!endsBlockers(row.ending)) throw new TheRequestThisCannotServe(...);
+            // ```
+            return Err(TheRequestThisCannotServe {
+                said: format!(
+                    "the removal asked the signal stage to end a holder of kind {}, and the table gives that kind the ending {}, which is not the blockers' end: nothing was sent to any holder of the request",
+                    holder.kind.word(),
+                    row.ending.word()
+                ),
+            });
+        }
+        blockers.push(Blocker {
+            pid: holder.pid,
+            started: holder.started,
+        });
+    }
+    let who: TreeMember = TreeMember {
+        pid: request.requester.pid,
+        started: request.requester.started,
+    };
+    let requester: PinnedMember = match PinnedMember::open(&who) {
+        Pinned::Held(pin) => pin,
+        // What: a number no task has is a proof the command that asked has gone, so every holder is left unmentioned by
+        //       the report's endings and the act files the request as one whose caller went.
+        // Why:  the authority lasts only while that command lives, and a proof of absence is not an unproven read.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (pinned === 'gone') return { endings: holders.map(() => ['unproven']), callerGone: true };
+        // ```
+        Pinned::Gone => {
+            let mut stage: SignalStage = SignalStage::default();
+            for blocker in blockers {
+                stage.endings.push((blocker, EndResult::Unproven));
+            }
+            stage.caller_gone = true;
+            return Ok(stage);
+        }
+        Pinned::Unproven => {
+            return Err(TheRequestThisCannotServe {
+                said: format!(
+                    "the removal's own process {} could not be pinned, so nothing was sent: a request ends a holder only while the process that asked can be proved to live",
+                    request.requester.pid
+                ),
+            });
+        }
+    };
+    return Ok(end_the_blockers(blockers.as_slice(), window, wait, || {
+        return !requester.has_ended();
+    }));
 }
 
 /// What:

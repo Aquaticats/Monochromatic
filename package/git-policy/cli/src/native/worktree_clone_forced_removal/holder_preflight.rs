@@ -19,6 +19,13 @@
 //!  not the reads:
 //!  a control hands it what the reads answered,
 //!  which is how each refusal is shown to be red without its guard.
+//!  One read is the endability of a task rather than of a namespace:
+//!  the holders the endability read proved endable travel through this decision
+//!  with the kind each was named by and with the start time the kernel wrote in
+//!  the same record,
+//!  because that pair is what the act's request names a task by,
+//!  and a signal by number after a proof is a signal to a number
+//!  (`blocker_end.rs`, `end_the_holders_the_request_names`).
 //!  The route is a value rather than an act:
 //!  way 8 where the parent shares with a group of its own and no kept receiver
 //!  lies outside the act's namespaces,
@@ -34,6 +41,7 @@
 use crate::process::a_locked_holders_own_unit::ALockedHoldersUnit;
 use crate::worktree_clone_forced_removal::caller_chain_walk::SparedBy;
 use crate::worktree_clone_forced_removal::forced_removal_words::RefusalWord;
+use crate::worktree_clone_forced_removal::holder_endings::HolderKind;
 use crate::worktree_clone_forced_removal::receiver_closure::{
     MountRow,
     NamespaceTable,
@@ -186,6 +194,38 @@ impl Route {
 }
 
 /// What:
+///  One holder the endability read proved endable:
+///  the kind it was named by,
+///  its task's number,
+///  and the start time the kernel wrote for that task in the same record.
+/// Why:
+///  The kind is what the table answers for,
+///  and the pair is what the act's request names a task by,
+///  so one value carries both from the read that proved it to the signal that
+///  may end it.
+///  A number alone is a number another process can take between the proof and
+///  the signal,
+///  which is why no shape here holds one without the other.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type AHolderProvedEndable = { kind: HolderKind; pid: number; started: number };
+/// ```
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct AHolderProvedEndable {
+    /// The kind the endability read named it by.
+    pub kind: HolderKind,
+    /// The task's number,
+    /// which the start time below proves later.
+    pub pid: i32,
+    /// The start time the kernel recorded for that task,
+    /// in clock ticks since boot
+    /// (`proc_pid_stat(5)`,
+    /// field 22).
+    pub started: u64,
+}
+
+/// What:
 ///  What the reads answered,
 ///  one value per read the preflight makes.
 /// Why:
@@ -236,6 +276,14 @@ pub struct PreflightReads<'a> {
     pub structural: &'a [(String, &'static str)],
     /// The holders the endability read proved cannot be ended.
     pub unendable: &'a [(i32, String)],
+    /// The holders this read proved endable,
+    /// each with the kind it was named by and the start time the kernel wrote
+    /// in the same record,
+    /// which is what the act's request names a task by.
+    /// Why the kind travels with the pair:
+    ///  the act may end a holder of another account and a task of a unit,
+    ///  and neither read knows which of the two it looked at.
+    pub proved_endable: &'a [AHolderProvedEndable],
     /// The namespaces with no room for way 7's directory,
     /// or a read-only parent,
     /// each named by the namespace whose way 7 it stops.
@@ -267,6 +315,11 @@ pub struct ForcedPlan {
     /// The locked holders' own units the act stops first,
     /// in the order they were recorded.
     pub units_to_stop: Vec<ALockedHoldersUnit>,
+    /// The holders the act may end,
+    /// each with the kind it was named by and the start time that proves its
+    /// number later,
+    /// which is what the act's own request names them by.
+    pub holders_the_act_ends: Vec<AHolderProvedEndable>,
 }
 
 /// What:
@@ -376,6 +429,15 @@ pub fn plan_the_forced_removal(reads: &PreflightReads<'_>) -> Result<ForcedPlan,
         // unitsToStop: reads.lockedUnits,
         // ```
         units_to_stop: reads.locked_units.to_vec(),
+        // What: the holders the act may end, with the kind each was named by and the start time the record proved.
+        // Why:  the signal stage's request names a task by more than its number, and the read that proved it is this
+        //       one, so the pair travels from the proof to the signal instead of being read again.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // holdersTheActEnds: reads.provedEndable,
+        // ```
+        holders_the_act_ends: reads.proved_endable.to_vec(),
     });
 }
 

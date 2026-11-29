@@ -1,10 +1,10 @@
 //! Controls for the table of kinds:
 //!  every kind has a row,
-//!  a kind whose ending no round shows keeps the ending the accepted answer gives it and names the arm
-//!  still owed,
 //!  a locked holder that is this account's own unit is stopped through its
 //!  manager,
 //!  the taskless namespace's ending is built and names the round that showed it,
+//!  the two kinds a request ends name the control that showed their ending and the
+//!  arm still owed,
 //!  every row names its evidence and its owed arm,
 //!  and a refusal and a unit's stop end no blocker.
 
@@ -77,12 +77,8 @@ fn the_taskless_row_keeps_the_ending_its_guest_arm_measured_and_a_unit_of_ours_i
 }
 
 /// The kinds whose ending a round shows say where,
-///  and the two that only a schedule of one account's own child reaches say that instead,
-///  with the ending the accepted answer gives them and the arm still owed:
-///  a kind the evidence does not show is no reason to refuse it here,
-///  and `SPEC.md` and this module's own doc said it was
-///  (the gate read of the two-forces design,
-///  its H3).
+///  in the words of the arm that showed it,
+///  and every row names its own arm still owed.
 #[test]
 fn every_rows_evidence_says_what_is_shown_and_what_is_owed() {
     for kind in [HolderKind::SessionTask, HolderKind::PathHolder] {
@@ -94,17 +90,28 @@ fn every_rows_evidence_says_what_is_shown_and_what_is_owed() {
             row.shown_by
         );
     }
+}
+
+/// What:
+///  The two kinds only another account's privilege reaches say which control showed
+///  their ending,
+///  that the task it ended was this account's child in place of one of theirs,
+///  and which arm is still owed;
+///  and the locked row's owed arm no longer says this removal may never stop a unit
+///  of the system manager.
+/// Why:
+///  A person reads a row to learn whether the ending was ever made,
+///  and an ending shown over a child of this account has not been made where the
+///  privilege is what the pin needs,
+///  so the row says both rather than calling the stand-in the thing itself.
+///  The locked row's clause was true while no mechanism ended a task of a unit of
+///  any manager;
+///  the one mechanism both kinds take makes it false,
+///  and a row that still said it would be a sentence about code that is no longer there.
+#[test]
+fn the_two_kinds_a_request_ends_say_which_control_shows_it_and_what_is_owed() {
     for kind in [HolderKind::OtherAccountTask, HolderKind::UnitTask] {
-        let row: KindEvidence = ending_of(kind).expect("a row still owed");
-        // What: the decision of 2026-11-22 ends a task of another account and a unit's task through the root
-        //       handler, by `SIGTERM`, a wait and `SIGKILL` to the blockers.
-        // Why:  a refusal here would refuse an ending the accepted answer names, and nothing measured would be the
-        //       reason for it; the arm that is owed is what the row names.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // expect(row.ending).toBe('end-blockers-then-unmount'); expect(row.ending).not.toBe('refuse');
-        // ```
+        let row: KindEvidence = ending_of(kind).expect("a row the request serves");
         assert_eq!(
             row.ending,
             Ending::EndBlockersThenUnmount,
@@ -113,12 +120,53 @@ fn every_rows_evidence_says_what_is_shown_and_what_is_owed() {
         );
         assert!(
             !matches!(row.ending, Ending::Refuse(_)),
-            "no round shows this ending, which is no reason to refuse it: {}",
+            "the table refuses no kind, and a refusal is no ending a round shows: {}",
             kind.word()
         );
-        assert!(row.shown_by.contains("no round shows"), "{}", row.shown_by);
-        assert!(row.owed_arm.contains("another account"), "{}", row.owed_arm);
+        assert!(
+            row.shown_by.contains("this round's host control"),
+            "{}",
+            row.shown_by
+        );
+        assert!(
+            !row.shown_by.contains("no round shows"),
+            "a round shows it now: {}",
+            row.shown_by
+        );
+        assert!(
+            row.shown_by.contains("in place of"),
+            "the row says the task the control ended was a stand-in: {}",
+            row.shown_by
+        );
+        assert!(
+            row.owed_arm.contains("a real task of another account"),
+            "{}",
+            row.owed_arm
+        );
+        assert!(
+            row.owed_arm.contains("round 10"),
+            "the row names the round that runs the arm: {}",
+            row.owed_arm
+        );
     }
+    // Each kind names the control that showed its own end, so one row's evidence cannot stand for the other's.
+    let other: KindEvidence =
+        ending_of(HolderKind::OtherAccountTask).expect("the other account's row");
+    let unit: KindEvidence = ending_of(HolderKind::UnitTask).expect("the unit's row");
+    assert_ne!(other.shown_by, unit.shown_by);
+    // The locked row's owed arm loses the clause that said this removal may never stop such a unit, because the
+    //  mechanism both kinds take ends a task of any manager's unit.
+    let locked: KindEvidence = ending_of(HolderKind::LockedHolder).expect("the locked row");
+    assert!(
+        !locked.owed_arm.contains("may never stop"),
+        "{}",
+        locked.owed_arm
+    );
+    assert!(
+        locked.owed_arm.contains("no arm yet watches"),
+        "{}",
+        locked.owed_arm
+    );
 }
 
 /// A refusal ends no blocker,

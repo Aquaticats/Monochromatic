@@ -4,11 +4,14 @@
 //!  a blind read refuses,
 //!  a locked holder refuses before any signal,
 //!  a structural refusal names its namespace and reason,
-//!  and the route falls to way 7 where way 8 does not fit.
+//!  the route falls to way 7 where way 8 does not fit,
+//!  and the plan carries the holders the endability read proved, with the kind
+//!  each was named by and the start time its record proved.
 
 use crate::process::a_locked_holders_own_unit::ALockedHoldersUnit;
 use crate::worktree_clone_forced_removal::caller_chain_walk::SparedBy;
 use crate::worktree_clone_forced_removal::forced_removal_words::RefusalWord;
+use crate::worktree_clone_forced_removal::holder_endings::HolderKind;
 use crate::worktree_clone_forced_removal::holder_preflight::*;
 use crate::worktree_clone_forced_removal::receiver_closure::{
     MountRow,
@@ -101,6 +104,7 @@ impl Fixture {
             parents_not_the_checkout: &[],
             structural: &[],
             unendable: &[],
+            proved_endable: &[],
             no_destination: &[],
             handle_proved: true,
         };
@@ -290,4 +294,52 @@ fn an_unendable_holder_or_unenterable_namespace_refuses() {
             namespace: String::from("mnt:gone")
         }
     );
+}
+
+/// What:
+///  The plan carries the holders the endability read proved endable,
+///  each with the kind it was named by and the start time the record proved,
+///  and it carries none of a holder that read refused.
+/// Why:
+///  The act's request names a task by its number and its start time,
+///  and a signal by number after a proof is a signal to a number,
+///  so the pair this read proved is what travels to the signal
+///  (`blocker_end.rs`, `end_the_holders_the_request_names`).
+///  A holder the read refused refuses the removal before any plan is made,
+///  which is what keeps a number no record proved out of the request.
+#[test]
+fn the_plan_carries_the_holders_the_endability_read_proved() {
+    let fixture: Fixture = Fixture::new();
+    let mut reads: PreflightReads<'_> = fixture.reads();
+    let proved: [AHolderProvedEndable; 2] = [
+        AHolderProvedEndable {
+            kind: HolderKind::OtherAccountTask,
+            pid: 4242,
+            started: 90_001,
+        },
+        AHolderProvedEndable {
+            kind: HolderKind::UnitTask,
+            pid: 4243,
+            started: 90_002,
+        },
+    ];
+    reads.proved_endable = &proved;
+    let plan: ForcedPlan = plan_the_forced_removal(&reads).expect("the read set is clean");
+    assert_eq!(plan.holders_the_act_ends, proved.to_vec());
+    // The same set with a holder the read refused makes no plan, and the refusal names the task and the read's reason.
+    let unendable: [(i32, String); 1] = [(
+        4242,
+        String::from("task 4242 is in state `D`, which this act does not end"),
+    )];
+    reads.unendable = &unendable;
+    let refused: ForcedRefusal =
+        plan_the_forced_removal(&reads).expect_err("a holder that cannot be ended refuses");
+    assert_eq!(
+        refused,
+        ForcedRefusal::Unendable {
+            holder: 4242,
+            because: String::from("task 4242 is in state `D`, which this act does not end"),
+        }
+    );
+    assert_eq!(refused.word(), RefusalWord::HolderUnendable);
 }
