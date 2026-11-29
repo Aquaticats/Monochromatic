@@ -1,0 +1,359 @@
+// The shapes shared by the watcher, its readers and the command that answers "anything so far?".
+
+/**
+ A command the unit may name but that the watcher must not assume: a root-only source it can be handed.
+ */
+export type OptionalCommands = {
+  /**
+   Command that prints the kernel's ring buffer, for a machine whose `dmesg_restrict` is 0 or whose unit
+   runs with `CAP_SYSLOG`. Unset by default: this account cannot read that buffer.
+   */
+  readonly kernelBuffer?: readonly string[];
+  /**
+   Command that prints a drive's own error log. Unset by default: it needs root.
+   */
+  readonly driveErrorLog?: readonly string[];
+  /**
+   Command that prints the pool's error counters. Unset by default: libzfs opens `/dev/zfs`.
+   */
+  readonly poolErrorCounters?: readonly string[];
+};
+
+/**
+ Every path and command the watcher uses, resolved from the environment at each start.
+ */
+export type Paths = {
+  /**
+   The kernel's interrupt table.
+   */
+  readonly interrupts: string;
+  /**
+   The machine-check sysfs root.
+   */
+  readonly machineCheckRoot: string;
+  /**
+   The PCI devices root, for the AER counters.
+   */
+  readonly pciRoot: string;
+  /**
+   The EDAC memory-controller root, empty on this machine.
+   */
+  readonly edacRoot: string;
+  /**
+   The pstore root, which holds a crashed kernel's last words when firmware kept them.
+   */
+  readonly pstoreRoot: string;
+  /**
+   The ACPI tables root, where BERT and ERST would be.
+   */
+  readonly acpiTablesRoot: string;
+  /**
+   The boot id file.
+   */
+  readonly bootId: string;
+  /**
+   `/proc/stat`, for the boot time.
+   */
+  readonly stat: string;
+  /**
+   `/proc/uptime`, for the seconds since boot.
+   */
+  readonly uptime: string;
+  /**
+   The file that says whether an account may read the kernel's ring buffer.
+   */
+  readonly dmesgRestrict: string;
+  /**
+   The folder holding the matches log, the counters log, the state and the heartbeat.
+   */
+  readonly stateDir: string;
+  /**
+   The append-only log of classified findings.
+   */
+  readonly matchesLog: string;
+  /**
+   The append-only log of counter polls that found something.
+   */
+  readonly countersLog: string;
+  /**
+   The file carrying the boot id and the baselines a restart reuses.
+   */
+  readonly stateFile: string;
+  /**
+   The file the next start reads to date the last time this watcher ran.
+   */
+  readonly heartbeat: string;
+  /**
+   The journalctl to run.
+   */
+  readonly journalProgram: string;
+  /**
+   Commands the unit may name, each unset until it does.
+   */
+  readonly optional: OptionalCommands;
+};
+
+/**
+ One journal entry, reduced to the fields the watcher reads.
+ */
+export type JournalRecord = {
+  /**
+   Text the producer wrote, without journald's own prefix.
+   */
+  readonly message: string;
+  /**
+   Journald's record of where the entry came from: `kernel`, `stdout`, `journal`, `syslog`, `audit`.
+   The kernel's own machine-check lines are the only ones a machine check can be read from.
+   */
+  readonly transport: string;
+  /**
+   ISO 8601 time journald stamped the entry with.
+   */
+  readonly at: string;
+  /**
+   Unit that wrote the entry, when journald knows one.
+   */
+  readonly unit?: string;
+  /**
+   Process name, when journald knows one.
+   */
+  readonly comm?: string;
+  /**
+   Process id, when journald knows one.
+   */
+  readonly pid?: string;
+  /**
+   Container name or id, when the entry came out of one.
+   */
+  readonly container?: string;
+};
+
+/**
+ How much a line says.
+ `attested` is the kernel or firmware recording the error itself, `observed` is an effect a faulty CPU
+ or memory could cause but another cause explains as well, and `lookalike` is a line that only looks
+ like a sign.
+ */
+export type Verdict = 'attested' | 'observed' | 'lookalike';
+
+/**
+ What the classifier made of one entry: the verdict, the kind of sign, and why.
+ */
+export type Classification = {
+  /**
+   How much the line says.
+   */
+  readonly verdict: Verdict;
+  /**
+   Stable name of the kind of sign, used for counts and for the notification title.
+   */
+  readonly kind: string;
+  /**
+   Plain sentence a reader can act on: what the line is and why it was read that way.
+   */
+  readonly reason: string;
+};
+
+/**
+ One line the watcher counted as a sign, with everything a reader needs to find it again.
+ */
+export type Finding = {
+  /**
+   ISO 8601 time the line was stamped with.
+   */
+  readonly at: string;
+  /**
+   The line itself, cut to the length the state file allows.
+   */
+  readonly message: string;
+  /**
+   Which reader found it: `journal`, `interrupts`, `machine-check-sysfs`, `reset`, or an optional command.
+   */
+  readonly source: string;
+  /**
+   Unit that wrote the line, when known.
+   */
+  readonly unit?: string;
+  /**
+   Process name, when known.
+   */
+  readonly comm?: string;
+  /**
+   Process id, when known.
+   */
+  readonly pid?: string;
+  /**
+   Container the line came out of, when known.
+   */
+  readonly container?: string;
+} & Classification;
+
+/**
+ The four interrupt rows that carry machine-check traffic, summed over every CPU.
+ */
+export type InterruptCounts = {
+  /**
+   Machine check exceptions.
+   */
+  readonly MCE: number;
+  /**
+   Machine check polls, which the kernel raises on its polling timer whether or not an error was found.
+   */
+  readonly MCP: number;
+  /**
+   Threshold APIC interrupts, raised when a bank's correctable-error count reaches its limit.
+   */
+  readonly THR: number;
+  /**
+   Deferred error APIC interrupts.
+   */
+  readonly DFR: number;
+};
+
+/**
+ What one machine-check sysfs folder says about corrected errors.
+ */
+export type MachineCheckState = {
+  /**
+   CPUs whose sysfs folder was read.
+   */
+  readonly cpus: number;
+  /**
+   Value of `check_interval` in seconds; zero means the kernel does not poll.
+   */
+  readonly checkIntervalSeconds: number;
+  /**
+   Banks whose enable mask is zero, which are not reported at all.
+   */
+  readonly banksFullyDisabled: readonly string[];
+  /**
+   Whether `ignore_ce` is set, which stops the polling and CMCI that would report corrected errors.
+   */
+  readonly ignoreCorrected: boolean;
+  /**
+   Whether `dont_log_ce` is set, which keeps corrected errors out of the log and out of the counter's reach.
+   */
+  readonly dontLogCorrected: boolean;
+  /**
+   Whether `print_all` is set, which prints every machine check to the console as well as the log.
+   */
+  readonly printAll: boolean;
+};
+
+/**
+ One counter file's value, and where it was read.
+ */
+export type CounterReading = {
+  /**
+   Name of the counter as the file spells it, e.g. `0000:01:00.0/aer_dev_correctable`.
+   */
+  readonly name: string;
+  /**
+   The counter's value.
+   */
+  readonly value: number;
+};
+
+/**
+ One source of signs: what reads it, who may, and what this machine offered when the watcher started.
+ */
+export type SourceReport = {
+  /**
+   Stable name of the source.
+   */
+  readonly id: string;
+  /**
+   What the source reports, in plain words.
+   */
+  readonly what: string;
+  /**
+   What reads it.
+   */
+  readonly reader: string;
+  /**
+   Who may read it: `account` for the login account, `root` for root alone.
+   */
+  readonly privilege: 'account' | 'root';
+  /**
+   What the start found: `read`, `absent`, `not-permitted`, `not-configured`, or `not-given`.
+   */
+  readonly state: 'read' | 'absent' | 'not-permitted' | 'not-configured' | 'not-given';
+  /**
+   One sentence naming how to make it readable, or why it cannot be.
+   */
+  readonly detail: string;
+};
+
+/**
+ Every counter's value at one moment: the baseline a poll is compared with, and the reading a pass stores.
+ */
+export type CounterSnapshot = {
+  /**
+   The four machine-check interrupt rows, summed over every CPU.
+   */
+  readonly interrupts: InterruptCounts;
+  /**
+   The rows this kernel does not print, if any.
+   */
+  readonly interruptRowsAbsent: readonly string[];
+  /**
+   Every bank block's error counter, named `<cpu>/<unit>/<block>`.
+   */
+  readonly blockCounters: Readonly<Record<string, number>>;
+  /**
+   Every PCIe device's corrected-error total and any non-zero field, named
+   `<device>/corrected/<field>`.
+   */
+  readonly aerCounters: Readonly<Record<string, number>>;
+  /**
+   Every PCIe device's fatal and nonfatal error totals and any non-zero field, named
+   `<device>/<fatal|nonfatal>/<field>`.
+   */
+  readonly aerUncorrectableCounters: Readonly<Record<string, number>>;
+  /**
+   The switches that decide whether corrected errors are reported.
+   */
+  readonly machineCheck: MachineCheckState;
+};
+
+/**
+ The file the watcher keeps between passes, so a restart neither loses its place nor repeats a finding.
+ */
+export type WatchState = {
+  /**
+   Boot the state belongs to.
+   */
+  readonly bootId: string;
+  /**
+   Unix seconds the kernel booted, so a start can tell how much of the boot it did not see.
+   */
+  readonly bootTimeSeconds: number;
+  /**
+   ISO 8601 time the first pass wrote the state.
+   */
+  readonly startedAt: string;
+  /**
+   Every counter at boot, the baseline every later poll is compared with.
+   */
+  readonly bootCounters: CounterSnapshot;
+  /**
+   Every counter at the last pass, so a restart compares with what it last saw rather than with boot.
+   */
+  readonly lastCounters?: CounterSnapshot;
+  /**
+   Lines that only looked like signs, counted per reason.
+   */
+  readonly lookalikes: Readonly<Record<string, number>>;
+  /**
+   What each source of signs was when the watcher started.
+   */
+  readonly sources: readonly SourceReport[];
+  /**
+   What this start could say about the boot before it.
+   */
+  readonly resetVerdict: string;
+  /**
+   The sentence the reset conclusion logged.
+   */
+  readonly resetDetail: string;
+};

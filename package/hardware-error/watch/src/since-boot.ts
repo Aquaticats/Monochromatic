@@ -1,0 +1,455 @@
+// The command that answers "anything so far?".
+//
+// One run prints, for this boot: when the boot began, when the watcher started, every counter now beside
+// its value at boot, every counter that rose, every finding since the boot began with its tier, every line
+// that only looked like a sign, and the sources this machine does not let the watcher read. "Nothing was
+// seen" is then a sentence a reader can check, because what was looked at is on the same page.
+//
+// Exit status: 0 when nothing was recorded since the boot began, 1 when at least one finding was. A reader
+// who pipes it into a script gets the answer without reading the text.
+
+import {
+  bootStartIso,
+  readBootClock,
+} from './clock.ts';
+import { readCounters, } from './counters.ts';
+import { commandPath, } from './commands.ts';
+import {
+  MAX_SHOWN_LINE_CHARS,
+  MILLISECONDS_PER_SECOND,
+} from './constants.ts';
+import {
+  pairsOf,
+  type Found,
+} from './found.ts';
+import { resolvePaths, } from './paths.ts';
+import {
+  liveTree,
+  type TreeReader,
+} from './read-tree.ts';
+import {
+  machineCheckFolders,
+  surveySources,
+  withheldRootSources,
+} from './sources/index.ts';
+import {
+  readJson,
+  readJsonLines,
+} from './state-files.ts';
+import type {
+  CounterSnapshot,
+  Finding,
+  Paths,
+  SourceReport,
+  WatchState,
+} from './types.ts';
+
+/**
+ The interrupt rows the answer prints, in the order a reader reads them.
+ */
+const SHOWN_ROWS = [
+  'MCE',
+  'MCP',
+  'THR',
+  'DFR',
+] as const;
+
+/**
+ What the since-boot command prints, and what it found.
+ */
+export type SinceBootReport = {
+  /**
+   Every line, in the order a reader should read them.
+   */
+  readonly lines: readonly string[];
+  /**
+   The findings recorded since this boot began.
+   */
+  readonly findings: readonly Finding[];
+};
+
+/**
+ Says, on standard error, that a state file was there and could not be read, so a reader does not mistake an
+ empty answer for a clean one.
+ 
+ @param error - the caught value
+ 
+ @example
+ ```ts
+ reportUnreadable(new Error('Unexpected end of JSON input',),);
+ ```
+ */
+function reportUnreadable(error: unknown,): void {
+  process.stderr
+    .write(`hardware-error-watch: a state file could not be read, so this answer rests on what is readable: ${String(error,)}\n`,);
+}
+
+/**
+ Names every counter, with its value at the boot baseline beside its value now.
+ 
+ Every counter is printed, not only the ones that moved: an unchanged line is what makes a zero a fact the
+ reader can see rather than a silence, and on this machine that is over two hundred machine-check block
+ counters.
+ 
+ @param boot - the baseline
+ 
+ @param now - the reading now
+ 
+ @returns one line per interrupt row, one heading per group of counters, and one line per counter
+
+ @example
+ ```ts
+ counterLines({ boot, now, },); // ['MCE 0 -> 0 (unchanged)', 'THR 0 -> 3', ...]
+ ```
+ */
+export function counterLines({
+  boot,
+  now,
+}: Readonly<{
+  boot: CounterSnapshot;
+  now: CounterSnapshot;
+}>): readonly string[] {
+  /**
+   The lines gathered so far.
+   */
+  const lines: string[] = [];
+  for (const row of SHOWN_ROWS) {
+    /**
+     The row's value at the baseline.
+     */
+    const from = boot.interrupts[row];
+    /**
+     The row's value now.
+     */
+    const to = now.interrupts[row];
+    lines.push(`${row} ${String(from,)} -> ${String(to,)}${to === from ? ' (unchanged)' : ''}${row === 'MCP' ? ' (the polling timer, not errors)' : ''}`,);
+  }
+  /**
+   One heading and its counters, appended in turn.
+   */
+  const groups: readonly Readonly<{
+    heading: string;
+    counters: Readonly<Record<string, number>>;
+    baseline: Readonly<Record<string, number>>;
+  }>[] = [
+    {
+      heading: `machine-check block counters (${String(Object.keys(now.blockCounters,)
+        .length,)}):`,
+      counters: now.blockCounters,
+      baseline: boot.blockCounters,
+    },
+    {
+      heading: `pcie corrected-error counters (${String(Object.keys(now.aerCounters,)
+        .length,)}):`,
+      counters: now.aerCounters,
+      baseline: boot.aerCounters,
+    },
+    {
+      heading: `pcie uncorrectable-error counters (${String(Object.keys(now.aerUncorrectableCounters,)
+        .length,)}):`,
+      counters: now.aerUncorrectableCounters,
+      baseline: boot.aerUncorrectableCounters,
+    },
+  ];
+  for (const group of groups) {
+    if (Object.keys(group.counters,)
+      .length
+      === 0) continue;
+    lines.push(group.heading,);
+    for (const [name, to,] of pairsOf(group.counters,)) {
+      /**
+       The counter's value at the baseline, which a tree that changed size may not hold.
+       */
+      const from = group.baseline[name] ?? 0;
+      lines.push(`  ${name} ${String(from,)} -> ${String(to,)}${to === from ? ' (unchanged)' : ''}`,);
+    }
+  }
+  return lines;
+}
+
+/**
+ Groups findings by tier and kind, so a reader sees the shape before the detail.
+ 
+ @param findings - the findings since the boot began
+ 
+ @returns one `count verdict kind` line per kind, largest first
+
+ @example
+ ```ts
+ findingCounts([finding,],); // ['1 attested machine-check']
+ ```
+ */
+export function findingCounts(findings: readonly Finding[],): readonly string[] {
+  /**
+   One running count per tier and kind.
+   */
+  const counts = new Map<string, number>();
+  for (const finding of findings) {
+    /**
+     The tier and kind this finding counts under.
+     */
+    const key = `${finding.verdict} ${finding.kind}`;
+    counts.set(
+      key,
+      (counts.get(key,) ?? 0) + 1,
+    );
+  }
+  /**
+   The counts, largest first, with the kind breaking a tie.
+   */
+  const ordered = [...counts.entries(),]
+    .toSorted(function byCount(
+      left: readonly [
+        string,
+        number
+      ],
+      right: readonly [
+        string,
+        number
+      ],
+    ) {
+      return (right[1] - left[1]) || (left[0] < right[0] ? -1 : 1);
+    },);
+  /**
+   One line per kind.
+   */
+  const lines: string[] = [];
+  for (const [key, count,] of ordered) lines.push(`${String(count,)} ${key}`,);
+  return lines;
+}
+
+/**
+ Names the sources whose state is `read`.
+ 
+ @param reports - the inventory
+ 
+ @returns their ids
+
+ @example
+ ```ts
+ sourcesRead(reports,); // ['journal-kernel', 'interrupts']
+ ```
+ */
+function sourcesRead(reports: readonly SourceReport[],): readonly string[] {
+  /**
+   The ids of the sources that were read.
+   */
+  const ids: string[] = [];
+  for (const report of reports) {
+    if (report.state === 'read') ids.push(report.id,);
+  }
+  return ids;
+}
+
+/**
+ Looks a command up by name, as the survey takes it.
+ 
+ @param name - the command's file name
+ 
+ @returns where the command is, or the absence when the account has none
+
+ @example
+ ```ts
+ await lookUpCommand('journalctl',);
+ ```
+ */
+async function lookUpCommand(name: string,): Promise<Found<string>> {
+  return await commandPath({ name, },);
+}
+
+/**
+ Builds the whole answer.
+ 
+ @param tree - the host being read
+ 
+ @param paths - every location
+ 
+ @param lookUp - looks a command up on the account's path
+ 
+ @returns every line and the findings since boot
+
+ @example
+ ```ts
+ await sinceBoot({ tree: liveTree(), paths, },);
+ ```
+ */
+export async function sinceBoot({
+  tree,
+  paths,
+  lookUp = lookUpCommand,
+}: Readonly<{
+  tree: TreeReader;
+  paths: Paths;
+  lookUp?: (name: string) => Promise<Found<string>>;
+}>): Promise<SinceBootReport> {
+  /**
+   This boot's clock.
+   */
+  const clock = await readBootClock({
+    tree,
+    files: {
+      bootId: paths.bootId,
+      stat: paths.stat,
+      uptime: paths.uptime,
+    },
+  },);
+  /**
+   The state the watcher left, when it has run.
+   */
+  const saved = await readJson<WatchState>({
+    path: paths.stateFile,
+    onUnreadable: reportUnreadable,
+  },);
+  /**
+   The state that belongs to this boot, when the file describes this boot.
+   */
+  const state = saved.found && (saved.value
+    .bootId
+    === clock.bootId) ? saved.value : undefined;
+  /**
+   Every counter, read now.
+   */
+  const now = await readCounters({
+    tree,
+    paths,
+  },);
+  /**
+   The baseline the counters are compared with: this boot's start, or now when there is none.
+   */
+  const bootCounters = state === undefined ? now : state.bootCounters;
+  /**
+   Every recorded finding, before the ones from earlier boots are dropped.
+   */
+  const recordings = await readJsonLines<Finding>({
+    path: paths.matchesLog,
+    onUnreadable: reportUnreadable,
+    onTornLine: reportUnreadable,
+  },);
+  /**
+   The findings recorded since this boot began.
+   */
+  const findings: Finding[] = [];
+  for (const recording of recordings) {
+    if ((clock.bootTimeSeconds !== 0)
+      && (Date.parse(recording.at,) < (clock.bootTimeSeconds
+        * MILLISECONDS_PER_SECOND))) continue;
+    findings.push(recording,);
+  }
+  /**
+   The machine-check CPU count, when this kernel publishes the tree.
+   */
+  const cpus = (await tree.exists(paths.machineCheckRoot,))
+    ? machineCheckFolders(await tree.list(paths.machineCheckRoot,),)
+    : undefined;
+  /**
+   The inventory this start takes, when the saved state does not carry one.
+   */
+  const reports = state === undefined
+    ? await surveySources({
+      tree,
+      paths,
+      commandPath: lookUp,
+      machineCheckCpus: cpus === undefined
+        ? { found: false, }
+        : {
+          found: true,
+          value: cpus.length,
+        },
+      bootTailLines: 0,
+    },)
+    : state.sources;
+  /**
+   How many findings are hard evidence.
+   */
+  const attested = findings.filter(function isAttested(finding,) {
+    return finding.verdict === 'attested';
+  },)
+    .length;
+  /**
+   How many findings are symptoms.
+   */
+  const observed = findings.filter(function isObserved(finding,) {
+    return finding.verdict === 'observed';
+  },)
+    .length;
+  /**
+   Every line this answer prints, in order.
+   */
+  const lines: string[] = [
+    `boot ${clock.bootId} began ${bootStartIso(clock.bootTimeSeconds,) || 'at an unknown time'}; uptime ${String(Math.round(clock.uptimeSeconds,),)} s`,
+    state === undefined
+      ? 'the watcher has not written a state file for this boot, so it has not run in it; the counters below are read now and there is no baseline to compare them with'
+      : `the watcher started ${state.startedAt}; reset verdict at that start: ${state.resetVerdict}: ${state.resetDetail}`,
+    '',
+    'counters, at boot -> now',
+    ...counterLines({
+      boot: bootCounters,
+      now,
+    },),
+    `machine-check switches: check_interval=${String(now.machineCheck
+      .checkIntervalSeconds,)} s ignore_ce=${now.machineCheck
+        .ignoreCorrected ? '1' : '0'} dont_log_ce=${now.machineCheck
+          .dontLogCorrected ? '1' : '0'} print_all=${now.machineCheck
+            .printAll ? '1' : '0'} cpus=${String(now.machineCheck
+              .cpus,)} banks-fully-disabled=${String(now.machineCheck
+                .banksFullyDisabled
+                .length,)}`,
+    '',
+    `findings since the boot began: ${String(findings.length,)}`,
+    ...findingCounts(findings,),
+  ];
+  for (const finding of findings) lines.push(findingLine(finding,),);
+  lines.push(
+    '',
+    'lines that only looked like signs, counted at the last pass',
+  );
+  for (const [key, count,] of Object.entries(state === undefined ? {} : state.lookalikes,)) {
+    lines.push(`  ${String(count,)} ${key}`,);
+  }
+  lines.push(
+    '',
+    `sources read: ${sourcesRead(reports,)
+      .join(',')}`,
+    `sources not given to the watcher: ${withheldRootSources(reports,)
+      .join(',')
+      || '(none)'}`,
+  );
+  for (const report of reports) {
+    if (report.state === 'read') continue;
+    lines.push(`  ${report.id} (${report.state}): ${report.detail}`,);
+  }
+  lines.push(
+    '',
+    findings.length === 0
+      ? 'nothing was seen since the boot began: no machine check, no hardware-error record, no checksum failure, and no counter rose'
+      : `something was seen: ${String(attested,)} lines of hard evidence and ${String(observed,)} symptoms`,
+  );
+  return {
+    findings,
+    lines,
+  };
+}
+
+/**
+ Turns a finding into the one line the answer shows for it.
+ 
+ @param finding - the finding
+ 
+ @returns its time, tier, kind and cut line
+
+ @example
+ ```ts
+ findingLine(finding,);
+ ```
+ */
+export function findingLine(finding: Finding,): string {
+  /**
+   The finding's own words, cut to what a reader scans.
+   */
+  const message = finding.message
+    .slice(
+    0,
+    MAX_SHOWN_LINE_CHARS,
+    );
+  return `${finding.at} ${finding.verdict} ${finding.kind}: ${message}${finding.unit === undefined ? '' : ` [${finding.unit}]`}`;
+}

@@ -1,0 +1,210 @@
+// Finding a command, and running one, without a shell in between.
+//
+// The watcher runs two kinds of command: journalctl, which it needs, and an optional command the unit may
+// name for a source this account cannot reach. Neither is run through a shell: the words are already a
+// list, so a name with a space or a quote in it is one argument, not two commands.
+
+import { spawn, } from 'node:child_process';
+import {
+  access,
+  constants,
+} from 'node:fs/promises';
+import {
+  delimiter,
+  join,
+} from 'node:path';
+import { MAX_COMMAND_OUTPUT_BYTES, } from './constants.ts';
+import {
+  found,
+  NOT_FOUND,
+  type Found,
+} from './found.ts';
+
+/**
+ What a command printed and whether it succeeded.
+ */
+export type CommandResult = {
+  /**
+   Whether the command ran to a successful end.
+   */
+  readonly ok: boolean;
+  /**
+   Its standard output and standard error, together, cut to the cap.
+   */
+  readonly text: string;
+};
+
+/**
+ Finds a command on a search path, the way `command -v` does.
+ 
+ @param name - the command's file name
+ 
+ @param searchPath - the directories to search, in order; defaults to the account's `PATH`
+ 
+ @returns the absolute path, or the absence when no directory holds it
+
+ @example
+ ```ts
+ const foundJournalctl = await commandPath({ name: 'journalctl', },);
+ foundJournalctl.found; // true
+ ```
+ */
+export async function commandPath({
+  name,
+  searchPath = process.env
+    .PATH
+    ?? '',
+}: Readonly<{
+  name: string;
+  searchPath?: string;
+}>): Promise<Found<string>> {
+  /**
+   The directories to search, in order.
+   */
+  const directories = searchPath.split(delimiter,)
+    .filter(function notEmpty(directory,) {
+      return directory !== '';
+    },);
+  /**
+   Each directory's answer to whether it holds an executable of this name.
+   */
+  const answers = await Promise.all(directories.map(async function holds(directory,) {
+    /**
+     This directory's candidate for the command.
+     */
+    const candidate = join(
+      directory,
+      name,
+    );
+    try {
+      await access(
+        candidate,
+        constants.X_OK,
+      );
+      return found(candidate,);
+    } catch (error) {
+      // Not in this directory, or not executable: the caller only needs to know whether some directory
+      // held it, and the start's inventory names the source as absent when none did.
+      if (Error.isError(error,)) return NOT_FOUND;
+      throw error;
+    }
+  },));
+  return answers.find(function foundIt(answer,) {
+    return answer.found;
+  },) ?? NOT_FOUND;
+}
+
+/**
+ Runs a command and keeps at most the first megabyte of what it printed.
+ 
+ @param words - the command and its arguments
+ 
+ @param signal - aborts the command; it is killed when the signal fires
+ 
+ @returns whether it succeeded, and what it printed
+
+ @example
+ ```ts
+ await runCommand({ words: ['dmesg', '--human'], signal, },);
+ ```
+ */
+export async function runCommand({
+  words,
+  signal,
+}: Readonly<{
+  words: readonly string[];
+  signal: AbortSignal;
+}>): Promise<CommandResult> {
+  /**
+   The program and its arguments, as the list is spelled.
+   */
+  const [program, ...args] = words;
+  if (program === undefined) return {
+    ok: false,
+    text: '',
+  };
+  /**
+   The command's process.
+   */
+  const child = spawn(
+    program,
+    args,
+    { stdio: [
+      'ignore',
+      'pipe',
+      'pipe',
+    ], },
+  );
+  /**
+   Kills the child when the watch ends.
+   */
+  function abortChild(): void {
+    child.kill();
+  }
+  signal.addEventListener(
+    'abort',
+    abortChild,
+    { once: true, },
+  );
+  /**
+   What the child printed, in a property so the two stream handlers share one binding.
+   */
+  const output = { text: '', };
+  /**
+   Appends a chunk to the kept output, up to the cap.
+   
+   @param chunk - the bytes the child wrote
+   
+   @example
+   ```ts
+   collect(Buffer.from('mce: [Hardware Error]\n',),);
+   ```
+   */
+  function collect(chunk: Buffer,): void {
+    if (output.text
+      .length
+      >= MAX_COMMAND_OUTPUT_BYTES) return;
+    output.text += chunk.toString('utf8',);
+  }
+  child.stdout
+    .on(
+    'data',
+    collect,
+    );
+  child.stderr
+    .on(
+    'data',
+    collect,
+    );
+  // oxlint-disable-next-line promise/avoid-new -- a child process reports its end through an event; this bridge resolves once, which AGENTS.md PP1 allows at a callback-API boundary.
+  return await new Promise<CommandResult>(
+    function settle(resolve,) {
+      child.once(
+        'error',
+        function unrun() {
+          resolve({
+            ok: false,
+            text: output.text,
+          },);
+        },
+      );
+      child.once(
+        'close',
+        function closed(code,) {
+          signal.removeEventListener(
+            'abort',
+            abortChild,
+          );
+          resolve({
+            ok: code === 0,
+            text: output.text
+              .slice(
+              0,
+              MAX_COMMAND_OUTPUT_BYTES,
+              ),
+          },);
+        },
+      );
+    },
+  );
+}
