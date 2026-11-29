@@ -22,6 +22,10 @@ use crate::testing::mounted_dataset_table::{
     ScriptedMountTable,
     row,
 };
+use crate::worktree_clean::{
+    CleanRefusal,
+    CleanRefusalKind,
+};
 use crate::worktree_clone_binding_record::binding_inventory::EntryKind;
 use crate::worktree_clone_binding_record::binding_words::Phase;
 use crate::worktree_clone_mount_protocol::clone_mount_intent::IntentReading;
@@ -188,11 +192,41 @@ fn the_slot_and_its_common(facts: &CopyFacts) -> Option<(PathBuf, PathBuf)> {
 
 /// The refusal's printed lines,
 /// or the panic that says the command was left to Git.
+/// Why:
+///  The reading is printed over a slot whose clone stands mounted at it,
+///  which is where the pool proof and the loss it names are the ones Git's own
+///  removal would meet;
+///  a clone unmounted from its slot has no worktree to read and refuses without
+///  force before any pool is asked.
 fn refusal_of(
     facts: &CopyFacts,
     reads: RemovalReads<'_>,
 ) -> String {
-    let mounts: ScriptedMountTable = nothing_is_mounted();
+    let (target, common): (PathBuf, PathBuf) =
+        the_slot_and_its_common(facts).expect("the facts name one removal");
+    let slot: String = target
+        .file_name()
+        .expect("a slot's path names it")
+        .to_string_lossy()
+        .into_owned();
+    let clone: String =
+        crate::worktree_clone_removal_proof_and_plan::removal_identities::read_the_recorded_binding(
+            common.as_path(),
+            slot.as_str(),
+        )
+        .map(|recorded| return recorded.clone_dataset)
+        .unwrap_or_else(|_| return String::from(CLONE));
+    let mounts: ScriptedMountTable = ScriptedMountTable::holding(&[
+        row(1, 0, "/", "/", "zfs", "tank/ROOT"),
+        row(
+            40,
+            1,
+            "/",
+            target.to_str().expect("a text path"),
+            "zfs",
+            clone.as_str(),
+        ),
+    ]);
     let intents: ScriptedIntent = no_intent_asked();
     let sources: SlotReadingSources<'_> = SlotReadingSources {
         mounts: &mounts,
@@ -239,7 +273,7 @@ impl TheSlotsCleanliness for AWorktreeNothingChanged {
     fn the_slot_is_clean(
         &self,
         _places: &crate::worktree_copying::the_slots_cleanliness::TheSlotToCheck<'_>,
-    ) -> Result<(), String> {
+    ) -> Result<(), CleanRefusal> {
         return Ok(());
     }
 }
@@ -394,7 +428,7 @@ fn a_whole_worktree_refuses_its_removal() {
         stderr.contains(crate::worktree_clone_binding_record::THE_REMOVALS_WORDS),
         "{stderr}"
     );
-    assert!(stderr.contains("state: known unmounted clone"), "{stderr}");
+    assert!(stderr.contains("state: mounted managed clone"), "{stderr}");
     assert!(stderr.contains("next safe action:"), "{stderr}");
     assert!(
         stderr.contains("the removal's lineage proof could not run"),
@@ -538,7 +572,7 @@ fn every_spelling_of_a_bound_slots_removal_is_refused() {
         stderr.contains(crate::worktree_clone_binding_record::THE_REMOVALS_WORDS),
         "{stderr}"
     );
-    assert!(stderr.contains("state: known unmounted clone"), "{stderr}");
+    assert!(stderr.contains("state: mounted managed clone"), "{stderr}");
     assert!(
         stderr.contains(&format!("the clone `{CLONE}` (GUID `{CLONE_GUID}`")),
         "{stderr}"
@@ -898,14 +932,27 @@ fn a_command_without_a_removal_target_answers_nothing() {
 ///  not through this machine's ZFS device.
 /// Why:
 ///  The slot report prints what that reader answered,
-///  so a control that names its own answer proves the command path asks the
-///  seam and a host control opens no device.
+///  so a control that names its own answer proves the command path asks the seam,
+///  and a host control opens no device.
+///  The clone stands mounted at its slot,
+///  because a clone no mount holds refuses an unforced removal before any intent
+///  is read.
 #[test]
 fn the_refusal_asks_the_intent_reader_it_was_given() {
     let fixture: RemovalFixture = RemovalFixture::healthy("command-path-intent-seam");
     let pool: ScriptedPool = fixture.healthy_pool();
     let before: Vec<(String, Option<Vec<u8>>)> = the_tree(fixture.common());
-    let mounts: ScriptedMountTable = nothing_is_mounted();
+    let mounts: ScriptedMountTable = ScriptedMountTable::holding(&[
+        row(1, 0, "/", "/", "zfs", "tank/ROOT"),
+        row(
+            40,
+            1,
+            "/",
+            fixture.slot_path.to_str().expect("a text path"),
+            "zfs",
+            CLONE,
+        ),
+    ]);
     let intents: ScriptedIntent = ScriptedIntent {
         answer: Err(String::from("this control reads no intent")),
     };
@@ -956,7 +1003,7 @@ fn a_bound_clone_prints_the_proof_and_the_loss_and_writes_nothing() {
         stderr.contains(crate::worktree_clone_binding_record::THE_REMOVALS_WORDS),
         "{stderr}"
     );
-    assert!(stderr.contains("state: known unmounted clone"), "{stderr}");
+    assert!(stderr.contains("state: mounted managed clone"), "{stderr}");
     assert!(
         stderr.contains(&format!("the clone `{CLONE}` (GUID `{CLONE_GUID}`")),
         "{stderr}"
@@ -1569,6 +1616,145 @@ fn a_worktree_holding_changes_refuses_without_force_and_one_force_passes() {
     remove(fixture.common_dir.parent().expect("the fixture root"));
 }
 
+/// What:
+///  An unforced removal of a clone unmounted from its slot refuses,
+///  naming what it could not read and the one force that passes it,
+///  and one force runs the removal.
+/// Why:
+///  Git removes the registration of a worktree whose folder is missing without
+///  asking for `--force`,
+///  because for Git the files went with that folder;
+///  here the files stand on the clone's dataset,
+///  which this removal destroys,
+///  so only a refusal naming the unread files keeps uncommitted work from going
+///  with no force given
+///  (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
+///  "An unforced removal of an unmounted clone refuses,
+/// where no run of the removal read it while it was mounted").
+///  Nothing on `main` asked any question here:
+///  the cleanliness read was made for a mounted clone alone,
+///  so this control failed there by passing straight to the pool.
+#[test]
+fn an_unmounted_clone_refuses_without_force_and_one_force_passes() {
+    let fixture: RemovalFixture = RemovalFixture::healthy("removal-of-an-unmounted-clone");
+    let mounts: ScriptedMountTable = nothing_is_mounted();
+    let intents: ScriptedIntent = no_intent_asked();
+    let sources: SlotReadingSources<'_> = SlotReadingSources {
+        mounts: &mounts,
+        intents: &intents,
+    };
+    let refusal: BoundSlotRemovalAnswer = the_removal_with(
+        &TheSlotRemoval {
+            target: fixture.slot_path.as_path(),
+            common_dir: fixture.common_dir.as_path(),
+            force: RemovalForce::none(),
+            cleanliness: &AWorktreeNoControlMayRead,
+        },
+        &TheRemovalsReadings {
+            reads: RemovalReads::Unreadable(NO_POOL_WAS_ASKED),
+            sources: &sources,
+        },
+    )
+    .expect("an unmounted clone refuses the removal without force");
+    assert_eq!(refusal.code, REFUSED_EXIT_CODE);
+    assert!(
+        refusal.stderr.contains("is unmounted from its slot"),
+        "the sentence names what it could not read: {}",
+        refusal.stderr
+    );
+    assert!(
+        refusal.stderr.contains("git worktree remove --force"),
+        "the sentence names the one force that passes it: {}",
+        refusal.stderr
+    );
+    let forced: Option<BoundSlotRemovalAnswer> = the_removal_with(
+        &TheSlotRemoval {
+            target: fixture.slot_path.as_path(),
+            common_dir: fixture.common_dir.as_path(),
+            force: RemovalForce::of_count(1),
+            cleanliness: &AWorktreeNoControlMayRead,
+        },
+        &TheRemovalsReadings {
+            reads: RemovalReads::Unreadable(NO_POOL_WAS_ASKED),
+            sources: &sources,
+        },
+    );
+    let answer: BoundSlotRemovalAnswer =
+        forced.expect("one force runs the removal of an unmounted clone");
+    assert!(
+        answer
+            .stderr
+            .contains("a whole managed clone is bound to this slot"),
+        "one force runs the removal rather than refusing it: {}",
+        answer.stderr
+    );
+    remove(fixture.common_dir.parent().expect("the fixture root"));
+}
+
+/// What:
+///  A removal that resumes a plan its own earlier run wrote goes on without
+///  force and reads no cleanliness,
+///  because that run read the clone while it was mounted.
+/// Why:
+///  The refusal the pick asks for holds where no run of this same removal read
+///  the clone while it was mounted,
+///  and a plan standing for this clone is that earlier run's own record
+///  (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
+///  "An unforced removal of an unmounted clone refuses,
+/// where no run of the removal read it while it was mounted"),
+///  so a resume must not refuse and must not read a worktree that is unmounted.
+#[test]
+fn a_removal_that_resumes_its_own_plan_reads_no_cleanliness_and_goes_on() {
+    let fixture: RemovalFixture = RemovalFixture::healthy("removal-resuming-an-unmounted-clone");
+    let plan: PathBuf = fixture.plant_a_plan(HeadWord::Present, Vec::new());
+    assert!(plan.exists(), "the plan a control plants is published");
+    let mounts: ScriptedMountTable = nothing_is_mounted();
+    let intents: ScriptedIntent = no_intent_asked();
+    let sources: SlotReadingSources<'_> = SlotReadingSources {
+        mounts: &mounts,
+        intents: &intents,
+    };
+    let resumed: Option<BoundSlotRemovalAnswer> = the_removal_with(
+        &TheSlotRemoval {
+            target: fixture.slot_path.as_path(),
+            common_dir: fixture.common_dir.as_path(),
+            force: RemovalForce::none(),
+            cleanliness: &AWorktreeNoControlMayRead,
+        },
+        &TheRemovalsReadings {
+            reads: RemovalReads::Unreadable(NO_POOL_WAS_ASKED),
+            sources: &sources,
+        },
+    );
+    let answer: BoundSlotRemovalAnswer =
+        resumed.expect("a removal resuming its own plan goes on without force");
+    assert!(
+        answer
+            .stderr
+            .contains("a whole managed clone is bound to this slot"),
+        "the resume runs the removal rather than refusing it: {}",
+        answer.stderr
+    );
+    remove(fixture.common_dir.parent().expect("the fixture root"));
+}
+
+/// A cleanliness reading no control may reach.
+/// Why:
+///  An unmounted clone holds no worktree to read,
+///  and a resume read it in its first run,
+///  so a reading that fails the test proves neither decision asked Git about
+///  files this machine does not have mounted.
+struct AWorktreeNoControlMayRead;
+
+impl TheSlotsCleanliness for AWorktreeNoControlMayRead {
+    fn the_slot_is_clean(
+        &self,
+        _places: &crate::worktree_copying::the_slots_cleanliness::TheSlotToCheck<'_>,
+    ) -> Result<(), CleanRefusal> {
+        panic!("a removal read the cleanliness of a clone that is unmounted");
+    }
+}
+
 /// A cleanliness reading of a worktree holding one change.
 struct AWorktreeWithChanges;
 
@@ -1576,7 +1762,10 @@ impl TheSlotsCleanliness for AWorktreeWithChanges {
     fn the_slot_is_clean(
         &self,
         _places: &crate::worktree_copying::the_slots_cleanliness::TheSlotToCheck<'_>,
-    ) -> Result<(), String> {
-        return Err(String::from("`a.txt`: modified"));
+    ) -> Result<(), CleanRefusal> {
+        return Err(CleanRefusal::new(
+            CleanRefusalKind::FileChanged,
+            "`a.txt`: modified",
+        ));
     }
 }

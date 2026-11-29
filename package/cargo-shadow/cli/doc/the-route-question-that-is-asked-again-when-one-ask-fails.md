@@ -226,8 +226,10 @@ and what that ask answers decides the asking (`the_manager_answered_a_start`,
   whatever the start's words said,
   because a start whose reply was lost leaves a slice that really was started
   (what a job beside that path means is a separate question,
-  and after a start that spent its bound the path is refused:
-  "A start that spent the bound leaves no route" below);
+  and after a start that did not succeed at all the path is refused,
+  whether it spent its bound or lost its client inside it:
+  "A start that spent the bound leaves no route" below,
+  amended 2026-11-28);
 - an empty answer ends the asking where the start's own words are the manager's answer about the slice:
   they name the slice after `Failed to start <slice>: ` and carry none of the words a transport that went away prints.
   A masked slice's refusal does not change with a wait:
@@ -299,10 +301,15 @@ with what each showed on the code before it),
 a start that spent the bound the ask gave it is not put again,
 and a path beside a job that a successful start's last ask reports is the route.
 Those four tell the two states a start can leave:
-where the start spent its bound,
-the path beside the job it left queued is no route and the asking does not go on;
-where the start ended inside its bound,
+where the start did not succeed,
+whether it spent its bound or lost its client inside it,
+the path beside the job it left queued is no route and the asking does not go on,
+which the merge of 2026-11-28 changed from "where the start spent its bound" to every such start;
+where the start ended inside its bound and succeeded,
 the same path beside a job is still the route.
+Amended 2026-11-28:
+the older words of this paragraph said a start that ended inside its bound left the path a route,
+and a start that failed inside its bound leaves no route either.
 The reading of a failed start's words and the shape of the question are held by their own controls since 2026-11-28
 (`control_group_route_one_ask::one_ask_tests::the_manager_answered_a_start_tells_its_refusal_from_a_moment_and_from_other_words`,
 `...::the_question_asks_for_the_slice_s_control_group_and_the_job_queued_on_it`).
@@ -1426,11 +1433,16 @@ so a refusal stops `install`,
 one more line naming the package being resolved),
 every shadowed cargo command (none of the person's command run),
 the git reads (which read the refusal as an absent lockfile and say nothing),
-`lean`'s own commands (which print it as debug text),
+`lean`'s own commands
+(which print the refusal's own sentence and not its debug form,
+and go on with the mechanisms that make no bounded call;
+amended 2026-11-28),
 and `tighten`'s (`file-enforcer`).
 The alpha.19 read measured `update`,
 shadow mode and `install` in a real repository;
 the git reads and `lean` are read from those source lines and were not staged.
+The merge of 2026-11-28 changed what `lean` prints for a refusal and left its exit status at 0,
+and the README's "What a refused route does to a pass" says why and what the unit shows.
 
 Its cost is the person's own stop.
 A stop of 12 s is refused a second or so before it would have ended

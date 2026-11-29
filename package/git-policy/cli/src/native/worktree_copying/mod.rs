@@ -156,6 +156,13 @@
 //! - `worktree_removal_said_before_it_runs.rs`:
 //!   the line a bound slot's removal says to the person before it runs,
 //!   and the removal that runs after it.
+//! - `a_bound_slots_removal_sentences.rs`:
+//!   every sentence a bound slot's removal prints when it refuses,
+//!   from the record no reader may act on to the clone unmounted from its slot.
+//! - `a_worktrees_cleanliness_sentence.rs`:
+//!   the sentence a bound slot's removal prints,
+//!   where the worktree at the slot is not proven clean,
+//!   chosen by the kind the cleanliness proof answered.
 //! - `worktree_removal_of_a_bound_clone.rs`:
 //!   what a `git worktree remove` of a slot a whole managed clone is bound to does:
 //!   the removal,
@@ -741,6 +748,19 @@ pub mod the_slots_cleanliness;
 /// and the removal that runs after it.
 #[cfg(unix)]
 pub mod worktree_removal_said_before_it_runs;
+
+/// Every sentence one `git worktree remove` of a slot a whole managed clone is
+/// bound to prints when it refuses,
+/// in their own file so the decision that chooses them stays under the linter's
+/// line bound.
+#[cfg(unix)]
+pub mod a_bound_slots_removal_sentences;
+
+/// The sentence one `git worktree remove` of a bound slot prints,
+/// where the worktree at that slot is not proven clean,
+/// chosen by the kind the proof answered.
+#[cfg(unix)]
+pub mod a_worktrees_cleanliness_sentence;
 
 /// What a `git worktree remove` of a slot a whole managed clone is bound to does,
 /// with the slot's state printed beside it.

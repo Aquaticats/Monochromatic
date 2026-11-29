@@ -19,6 +19,10 @@
 //!  and a plan never records one.
 //!  A plan line explains a bookmark whatever its outcome,
 //!  because an `unknown` line still says this clone had that snapshot.
+//!  The rule itself reads no force count:
+//!  the removal's entry asks `RemovalForce::passes_a_bookmark_nothing_explains`,
+//!  so one force refuses at a bookmark nothing explains and two forces pass it,
+//!  and this function only answers which bookmarks nothing explains.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

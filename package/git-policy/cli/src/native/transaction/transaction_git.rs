@@ -251,13 +251,17 @@ pub(crate) trait WatchTermsSource {
 /// The watch terms of the class a request belongs to,
 /// asked again at each start.
 pub(crate) struct TermsOfRequest<'a> {
-    /// The request whose subcommand names the class.
+    /// The request whose subcommand names the class,
+    ///  and the run it belongs to,
+    ///  which says whether the step is one of a landing's.
     pub(crate) request: &'a GitRequest,
+    /// The run the step belongs to.
+    pub(crate) context: &'a GitContext,
 }
 
 impl WatchTermsSource for TermsOfRequest<'_> {
     fn terms(&self) -> WatchTerms {
-        return terms_for_request(self.request);
+        return terms_for_request(self.context, self.request);
     }
 }
 
@@ -281,6 +285,7 @@ fn run_git_once(
         request,
         &TermsOfRequest {
             request,
+            context,
         },
     );
 }
@@ -296,8 +301,14 @@ fn run_git_once(
 /// ```ts
 /// termsForClass(classOf(request.args))
 /// ```
-pub(crate) fn terms_for_request(request: &GitRequest) -> WatchTerms {
-    return WatchTerms::for_class(class_of(request.arguments.as_slice()));
+pub(crate) fn terms_for_request(
+    context: &GitContext,
+    request: &GitRequest,
+) -> WatchTerms {
+    return WatchTerms::for_class(
+        class_of(request.arguments.as_slice()),
+        context.step_record.on_a_landing(),
+    );
 }
 
 /// What:
@@ -383,6 +394,14 @@ fn run_git_watched(
     // ```ts
     // const watched = outputWatchedWithinForAStop(step.command, step.subject, step.ledgerStep, step.terms, step.stoppable, step.bound, step.aStopLetsItFinish, request.startedChild);
     // ```
+    // What:     `SweepTheLocks::before_start` takes the ledger of this step before its child exists, and the watch runs its
+    //           sweep inside its own task once a stop has ended the child.
+    // Why:      This face is on no runtime worker, and the value is built here so the caller names no lock folder.
+    let after: Option<
+        std::sync::Arc<dyn crate::child_watch_clock_marks_and_stopping::AfterTheStop>,
+    > = Some(std::sync::Arc::new(
+        crate::sweeping_the_locks_a_stopped_step_left::SweepTheLocks::before_start(&step.command),
+    ));
     let watched: std::io::Result<std::process::Output> = output_watched_within_for_a_stop(
         &mut step.command,
         step.subject.as_str(),
@@ -391,6 +410,7 @@ fn run_git_watched(
         step.stoppable,
         step.bound,
         step.a_stop_lets_it_finish,
+        after,
         request.started_child.as_ref(),
     );
     // What:     `step_finished(&step, request, watched?)` writes the step into the ledger and turns the child's output into

@@ -132,11 +132,15 @@ impl RemovalClock for ScriptedClock {
     }
 }
 
-/// The unmount answer a control gives:
-/// the intent's own nonce and the clone's GUID.
+/// What:
+///  The unmount answer a control gives:
+///  the intent's own nonce and the GUID the control states.
+/// Why:
+///  The control's own subject is another step,
+///  so it answers a GUID it names and the removal verifies the answer against the GUID it named itself;
+///  the control that asserts which GUID a removal names is `removal_staging_folder_over_a_reused_name_tests`.
 pub struct ADoneUnmount {
-    /// The clone's GUID,
-    /// whose answer this receipt carries.
+    /// The GUID the answer carries.
     pub clone_guid: DatasetGuid,
 }
 
@@ -144,6 +148,7 @@ impl RemovalUnmount for ADoneUnmount {
     fn request_the_unmount(
         &self,
         intent: &MountIntent,
+        _the_pools_answer: DatasetGuid,
     ) -> Result<UnmountAnswer, RemovalStop> {
         return Ok(UnmountAnswer {
             dataset: self.clone_guid,
@@ -559,26 +564,33 @@ pub fn complete_with_the_moment(
         clone_guid: recorded.clone_guid,
     };
     let staging: AStagingFolderAControlAnswers = AStagingFolderAControlAnswers::making_nothing();
-    return complete_with(the, moment, &staging, &unmount);
+    return complete_with(
+        the,
+        moment,
+        &staging,
+        &unmount,
+        crate::worktree_clone_removal_proof_and_plan::removal_force::RemovalForce::none(),
+    );
 }
 
 /// What:
-///  The same call over the folder seam and the unmount seam a control states,
-///  which is how a control about either one observes what the order did.
+///  The same call over the folder seam,
+///  the unmount seam and the force count a control states.
 /// Why:
 ///  The order makes the folder before it asks for an unmount,
-///  so a control that is about that order hands in both answers and reads them
-///  after the removal.
+///  and a forced removal passes refusals a plain one meets,
+///  so a control that is about either hands in both answers and reads them after the removal.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const done = completeTheRemoval(theCompletion({...}, staging, unmount));
+/// const done = completeTheRemoval(theCompletion({...}, staging, unmount, force));
 /// ```
 pub fn complete_with(
     the: &TheCompletion<'_>,
     moment: &str,
     staging: &dyn RemovalStagingFolder,
     unmount: &dyn crate::worktree_clone_removal_proof_and_plan::unmount_request::RemovalUnmount,
+    force: crate::worktree_clone_removal_proof_and_plan::removal_force::RemovalForce,
 ) -> Result<crate::worktree_clone_removal_proof_and_plan::removal_report::TheRemovalDone, RemovalStop>
 {
     let recorded = the.fixture.recorded();
@@ -601,7 +613,7 @@ pub fn complete_with(
         cancelling: the.cancelling,
         budget: the.budget,
         now: moment,
-        force: crate::worktree_clone_removal_proof_and_plan::removal_force::RemovalForce::none(),
+        force,
     };
     return crate::worktree_clone_removal_proof_and_plan::removal_completion::complete_the_removal(
         &input,

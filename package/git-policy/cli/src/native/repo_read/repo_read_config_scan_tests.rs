@@ -85,32 +85,44 @@ fn the_scope_environment_reads_booleans_and_refuses_relative_paths() {
             .collect();
     };
     assert!(
-        ScopeEnvironment::from_variables(variables(&[("GIT_CONFIG_NOSYSTEM", "true")]).as_slice())
-            .no_system
-    );
-    assert!(
-        !ScopeEnvironment::from_variables(
-            variables(&[("GIT_CONFIG_NOSYSTEM", "false")]).as_slice()
+        ScopeEnvironment::from_variables(
+            variables(&[("GIT_CONFIG_NOSYSTEM", "true")]).as_slice(),
+            None
         )
         .no_system
     );
     assert!(
-        !ScopeEnvironment::from_variables(variables(&[("GIT_CONFIG_NOSYSTEM", "0")]).as_slice())
-            .no_system
+        !ScopeEnvironment::from_variables(
+            variables(&[("GIT_CONFIG_NOSYSTEM", "false")]).as_slice(),
+            None,
+        )
+        .no_system
     );
     assert!(
-        !ScopeEnvironment::from_variables(variables(&[("GIT_CONFIG_NOSYSTEM", "")]).as_slice())
-            .no_system
+        !ScopeEnvironment::from_variables(
+            variables(&[("GIT_CONFIG_NOSYSTEM", "0")]).as_slice(),
+            None
+        )
+        .no_system
+    );
+    assert!(
+        !ScopeEnvironment::from_variables(
+            variables(&[("GIT_CONFIG_NOSYSTEM", "")]).as_slice(),
+            None
+        )
+        .no_system
     );
     assert!(
         ScopeEnvironment::from_variables(
-            variables(&[("GIT_CONFIG_NOSYSTEM", "perhaps")]).as_slice()
+            variables(&[("GIT_CONFIG_NOSYSTEM", "perhaps")]).as_slice(),
+            None,
         )
         .unresolvable
     );
     assert!(
         ScopeEnvironment::from_variables(
-            variables(&[("GIT_CONFIG_GLOBAL", "relative.config")]).as_slice()
+            variables(&[("GIT_CONFIG_GLOBAL", "relative.config")]).as_slice(),
+            None,
         )
         .unresolvable
     );
@@ -120,7 +132,8 @@ fn the_scope_environment_reads_booleans_and_refuses_relative_paths() {
                 ("GIT_CONFIG_GLOBAL", "/absolute.config"),
                 ("GIT_CONFIG_NOSYSTEM", "1")
             ])
-            .as_slice()
+            .as_slice(),
+            None,
         )
         .unresolvable
     );

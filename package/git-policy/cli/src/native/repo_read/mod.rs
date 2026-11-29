@@ -20,9 +20,6 @@
 //! - `git_system_config_asking.rs`:
 //!   the question one real Git executable is asked about a file it compiles in,
 //!   and the reason when it printed none.
-//! - `git_system_config.rs`:
-//!   the system configuration file a real Git executable reads,
-//!   learned once per executable identity.
 //! - `the_output_a_captured_query_gives.rs`:
 //!   what one captured Git query produced:
 //!   its exit status and the exact bytes of each stream.
@@ -39,6 +36,9 @@
 //! - `repo_read_config_scan.rs`:
 //!   in-process repository reads:
 //!   proof that no configuration scope sets `core.bare` or `core.worktree`.
+//! - `git_system_config.rs`:
+//!   the system configuration file a real Git executable reads,
+//!   learned once per executable identity.
 //! - `repo_read_config_list.rs`:
 //!   in-process repository reads:
 //!   the merged configuration listing with includes and environment entries.
@@ -310,10 +310,6 @@ pub mod git_directory_roots;
 /// and the reason when it printed none.
 pub mod git_system_config_asking;
 
-/// The system configuration file a real Git executable reads,
-/// learned once per executable identity.
-pub mod git_system_config;
-
 /// In-process repository reads:
 /// the plain-text configuration reader that gives up on any spelling it cannot prove.
 pub mod repo_read_config_text;
@@ -321,6 +317,10 @@ pub mod repo_read_config_text;
 /// In-process repository reads:
 /// proof that no configuration scope sets `core.bare` or `core.worktree`.
 pub mod repo_read_config_scan;
+
+/// The system configuration file a real Git executable reads,
+/// learned once per executable identity.
+pub mod git_system_config;
 
 /// The spelling of each typed value Git reads silently:
 /// a boolean,

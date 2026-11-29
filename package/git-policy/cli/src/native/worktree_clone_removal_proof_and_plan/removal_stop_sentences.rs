@@ -34,6 +34,16 @@ impl RemovalStop {
     /// stop.message();
     /// ```
     pub fn message(&self) -> String {
+        // What: a stop that came after an act of force names that act first.
+        // Why: the report a finished removal writes is the only other place it is said, and a stop is what the person gets instead.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const first = theWordsOfWhatForceDid(self); if (first !== undefined) return first;
+        // ```
+        if let Some(said) = super::a_stops_first_act::the_words_of_what_force_did(self) {
+            return said;
+        }
         // The refusals a force count decides print from their own file, so this one holds the stops that no force changes.
         if let Some(sentence) = forced_refusal_sentence(self) {
             return sentence;
@@ -125,26 +135,6 @@ impl RemovalStop {
             } => format!(
                 "the snapshots and bookmarks of `{clone}` could not be listed completely ({reason}), and a list this route could not read is a refusal rather than a short history. Nothing was destroyed, and the registration stands. Ways forward: run the removal again once the pool answers."
             ),
-            RemovalStop::BookmarksRefused {
-                clone,
-                refused,
-            } => {
-                let mut lines: Vec<String> = Vec::with_capacity(refused.len());
-                for bookmark in refused {
-                    lines.push(format!(
-                        "- `{}` (GUID `{}`, creation transaction group {}): {}",
-                        bookmark.name,
-                        bookmark.guid.file_name(),
-                        bookmark.createtxg,
-                        bookmark.reason.clause()
-                    ));
-                }
-                format!(
-                    "the bookmark rule refused {} bookmark(s) of `{clone}`, and the removal stops before its first delete with every snapshot and bookmark still there. Nothing was destroyed, and the registration stands. The refused bookmarks are:\n{}\nWays forward: a person destroys a refused bookmark with `zfs destroy <clone>#<bookmark>` and runs the removal again; the removal never destroys a bookmark and never tries a subset.",
-                    refused.len(),
-                    lines.join("\n")
-                )
-            }
             RemovalStop::OriginCheckRefused {
                 refusal,
                 history,
@@ -214,6 +204,13 @@ impl RemovalStop {
                 said,
             } => format!(
                 "the origin cleanup record at {} could not be written ({said}), so this removal refused before its first destroy. Nothing was destroyed and the clone stands unmounted with the plan and the intent kept. Ways forward: fix what refused the write and run the removal again; a removal that destroyed without this record would leave the checkout's origin snapshot with nothing that carries its cleanup.",
+                path.display()
+            ),
+            RemovalStop::TheOriginCleanupsRecordCouldNotGoAfterTheDestroy {
+                path,
+                said,
+            } => format!(
+                "the origin cleanup record at {} could not be written by this removal's own attempt ({said}), and the clone was already destroyed when that attempt ran: this run destroyed the clone's own snapshots and its head, so nothing of the clone stands and the record it owed is the checkout's origin snapshot's cleanup. The plan keeps every line this run wrote, and the record stands as it stood. Ways forward: fix what refused the write and run the removal again, which adopts the plan and finishes the cleanup without destroying anything twice; the plan's own lines are the record of what this run destroyed.",
                 path.display()
             ),
             RemovalStop::TheCloneIsTheSettlingCommands {

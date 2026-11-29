@@ -84,21 +84,21 @@ pub struct ContentTarget<'a> {
 /// A file that
 ///  really differs,
 /// or one a content conversion could change,
-/// is refused with the reason.
+/// is refused with the reason and the kind that made it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function treeDiffersFromIndexByContent(target: ContentTarget, entries: StatEntry[], indexed: IndexEntry[], indexSeconds: number): string | undefined;
+/// function treeDiffersFromIndexByContent(target: ContentTarget, entries: StatEntry[], indexed: IndexEntry[], indexSeconds: number): CleanRefusal | undefined;
 /// ```
 pub fn tree_differs_from_index_by_content(
     target: &ContentTarget<'_>,
     entries: &[StatEntry],
     indexed: &[IndexEntry],
     index_seconds: u32,
-) -> Option<String> {
+) -> Option<CleanRefusal> {
     return match tree_fields_by_content(target, entries, indexed, index_seconds) {
         Ok(_fields) => None,
-        Err(refusal) => Some(refusal.reason),
+        Err(refusal) => Some(refusal),
     };
 }
 
@@ -186,7 +186,7 @@ pub fn tree_fields_by_content(
         };
         match metadata_verdict(entry, &metadata, index_seconds) {
             StatVerdict::Agrees => {}
-            StatVerdict::Differs(reason) => return Err(file_changed(reason)),
+            StatVerdict::Differs(refusal) => return Err(refusal),
             StatVerdict::Unproven(_reason) => {
                 let place: Place<'_> = Place {
                     directory,

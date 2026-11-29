@@ -21,6 +21,7 @@
 ///  the mapping and the failure finding of the check.
 use crate::{
     closure_cargo::{
+        Dependencies,
         DylintRun,
         dependencies_missing,
         run_dylint,
@@ -193,21 +194,26 @@ fn failure_message(
 ///  `cargo dylint` exits `0` without checking anything when it finds no library package to load,
 ///  which is what a library whose toolchain is absent ends in,
 ///  so a package that the compiler never saw would otherwise be reported as a package without closures.
-///  The message names the cause the driver check already knew,
-///  as the sentence the caller built,
+///  The message names the causes the caller already knew,
+///  as the sentences it built,
 ///  and quotes the end of cargo's own messages,
 ///  which is where a cause it did not know is said.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function uncheckedMessage(run: DylintRun, subject: string, driverSentence?: string): string;
+/// function uncheckedMessage(run: DylintRun, subject: string, compilerSentence?: string, driverSentence?: string): string;
 /// ```
 fn unchecked_message(
     run: &DylintRun,
     subject: &str,
+    compiler_sentence: Option<&str>,
     driver_sentence: Option<&str>,
 ) -> String {
-    let known: &str = driver_sentence.unwrap_or("");
+    let known: String = format!(
+        "{}{}",
+        compiler_sentence.unwrap_or(""),
+        driver_sentence.unwrap_or("")
+    );
     let said: String = tail(&run.stderr, 12);
     let messages: &str = if said.is_empty() {
         "none"
@@ -230,13 +236,14 @@ fn unchecked_message(
 ///  each can end the package early with a skip or a failure.
 ///  A run that exits successfully without printing one record is a failure too:
 ///  the compiler never saw the package,
-///  and the sentence the caller built from the driver check names the cause when one was recorded.
+///  and the sentences the caller built from the compiler check and the driver check name the causes when they
+///  recorded one.
 ///  The `--debug` note is written only after both tests,
 ///  because a package that a failed run or a silent run left unchecked must not be reported as checked.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function checkPackage(package: ClosurePackage, context, driverNote?: string): ClosureOutcome;
+/// function checkPackage(package: ClosurePackage, context, compilerSentence?: string, driverSentence?: string): ClosureOutcome;
 /// ```
 pub(crate) fn check_package(
     package: &ClosurePackage,
@@ -244,6 +251,7 @@ pub(crate) fn check_package(
     search: &OsString,
     targets: &Targets,
     cwd: &Path,
+    compiler_sentence: Option<&str>,
     driver_sentence: Option<&str>,
 ) -> ClosureOutcome {
     let mut outcome: ClosureOutcome = ClosureOutcome::default();
@@ -263,11 +271,32 @@ pub(crate) fn check_package(
             return outcome;
         }
     };
-    if let Some(reason) = dependencies_missing(cargo, &package.manifest) {
-        outcome
-            .skips
-            .push(skip_finding(manifest_name.as_str(), &subject, &reason));
-        return outcome;
+    // What: the offline dependency probe, whose three answers are a warm cache, a cold one and a failure.
+    // Why: only a cold cache is a prerequisite the package's own directory fills;
+    // every other failure names nothing this machine can fetch and fails the run instead of skipping it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const dependencies = dependenciesMissing(cargo, package.manifest);
+    // ```
+    match dependencies_missing(cargo, &package.manifest) {
+        Dependencies::Warm => {}
+        Dependencies::Cold(reason) => {
+            outcome
+                .skips
+                .push(skip_finding(manifest_name.as_str(), &subject, &reason));
+            return outcome;
+        }
+        Dependencies::Unreadable(reason) => {
+            outcome.findings.push(processing_failure(
+                manifest_name.as_str(),
+                file_start(),
+                format!(
+                    "{RULE} could not check this package: {reason}. The result is incomplete, so the run cannot be trusted."
+                ),
+            ));
+            return outcome;
+        }
     }
     let setup: PackageSetup = match prepare(
         prerequisites.as_slice(),
@@ -310,7 +339,7 @@ pub(crate) fn check_package(
         outcome.findings.push(processing_failure(
             manifest_name.as_str(),
             file_start(),
-            unchecked_message(&run, subject.as_str(), driver_sentence),
+            unchecked_message(&run, subject.as_str(), compiler_sentence, driver_sentence),
         ));
         return outcome;
     }

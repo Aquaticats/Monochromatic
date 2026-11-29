@@ -11,6 +11,8 @@
 
 /// Native string,
 ///  path and process types used by the fixtures.
+/// Where the landing a run serves writes the step it is inside.
+use crate::current_step_record::CurrentStepRecord;
 use std::ffi::OsStr;
 use std::path::{
     Path,
@@ -345,13 +347,17 @@ mod fixture_executable;
 pub(crate) use fixture_executable::executable;
 
 /// The writer of a fixture file under a new inode,
+/// and the reading of whether two names reach one object,
 /// shared with the binary-level controls.
 #[cfg(unix)]
 #[path = "fixture_inode.rs"]
 mod fixture_inode;
 
 #[cfg(unix)]
-pub(crate) use fixture_inode::renew_inode;
+pub(crate) use fixture_inode::{
+    renew_inode,
+    the_same_object,
+};
 
 /// The sinks a control reads a notice from,
 /// in a file of their own.
@@ -412,6 +418,7 @@ pub(crate) fn git_context() -> crate::transaction_git::GitContext {
         // The fixture contexts name no repository, so the input files of their commands are made in the scratch
         // directory beside the fixtures, under the target directory and never in the system temporary directory.
         common_dir: Some(fixture_root()),
+        step_record: CurrentStepRecord::nothing(),
     };
 }
 

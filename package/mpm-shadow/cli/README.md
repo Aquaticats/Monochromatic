@@ -167,6 +167,13 @@ every command takes `--global` to act on them.
 The repository scope is found from the working directory by the nearest `toolchain.plan.jsonc`,
 or from `MONOCHROMATIC_WORKTREE_ROOT`.
 
+A row taken out of the plan leaves on the next full `install`:
+the exposure link it declared,
+the postinstall link it asked for,
+and the install it made through a package manager
+(see "What a manager installed and the lock no longer declares").
+Nothing this tool did not install itself is touched.
+
 ### The plan
 
 Every entry has a stable id (an alias,
@@ -794,6 +801,13 @@ llama-cpu-cli \
   and the superseded versions of this repository's release archives (see "Cleanup").
   Plain `mpm-shadow prune` is unchanged:
   it cleans cargo's registry.
+- `mpm-shadow prune --managers [--global] [--dry-run]`:
+  removes what this tool installed for a row through `pnpm`,
+  `uv`,
+  `rustup` or the `bin` CLI once no row of the lock asks for it,
+  and names the programs a manager placed that no record of this tool names
+  (see "What a manager installed and the lock no longer declares").
+  `--dry-run` prints the same lines and removes nothing.
 - `mpm-shadow verify-archive <tool> <file> [--platform <id>]`:
   hashes a downloaded file and compares it with the lock's SHA-256 for that tool and platform.
 - `mpm-shadow bin [--json]`:
@@ -809,6 +823,48 @@ and names `mpm-shadow install --lockfile-only --offline` or `mpm-shadow update <
 `install` does the same when frozen,
 and otherwise updates the lock itself:
 it resolves the new entries and writes the plan's other declaration changes.
+
+### Bins the exposure folder links nowhere
+
+After the installers,
+the postinstall links and the exposure rebuild,
+`install` reads every bin the selected rows of the lock declare
+and names each one the exposure folder holds no link for:
+
+```text
+toolchain install: unresolved bins: npm, npx
+```
+
+That line is two cases,
+and the counts and the exit status tell them apart.
+
+- A bin whose tool this run did not install,
+  which is a tool the counts already call failed,
+  is not named in that line.
+  One sentence follows the failures instead,
+  naming the programs the plan asked for:
+
+  ```text
+  toolchain install: cargo:below counts as not installed: the plan declares the bin below for it, the exposure folder links none of them, and this run's install of it did not finish
+  ```
+
+  The run counts the tool as failed,
+  so the command exits 1 and a later run installs it again.
+  That was issue 6682's second run:
+  `0 installed, 63 unchanged, 0 failed` and exit status 0 for two tools no install had made.
+- A bin whose tool this run installed,
+  or found already at its locked version,
+  keeps the line above and changes no status:
+  the install happened,
+  and the program is one no install of that tool can add however often it runs.
+  Those are a `rustup-toolchain` row's program that no component the row declares installs
+  (the row's own rule,
+  under "The plan"),
+  a program a third-party archive does not hold,
+  and a program a crate does not place under its own name.
+  The remedy is the row's declaration:
+  a component the row has to name,
+  or a bin the plan has to correct or drop.
 
 ### Tool environment
 
@@ -1165,6 +1221,16 @@ and the report prints `toolchain install: locked <id> <version> ...` for each.
   No deadline ends any of those waits.
 - `cargo binstall --no-confirm --root <toolchain root>/cargo/<crate>/<locked> --version <locked> <crate>`
   (see "Cargo tool installs").
+- `cargo install --git <url> --rev <locked revision> --root <hidden directory> <package>`,
+  built in a hidden directory beside the version's name
+  and given that name only when the build has finished
+  (see "A build from a Git source").
+  A build that fails removes the hidden directory and touches nothing at the version's name,
+  and a run killed at any step of it leaves a hidden name that no version scan lists.
+  `list` reads a version of this route as installed when that directory carries the completion marker
+  and holds every executable the plan declares:
+  the directory alone proves nothing,
+  because `cargo install --root` creates it before it fetches anything.
 - `pnpm add --global <package>@<locked>`,
   after which `install` reads the package back with the `pnpm list --global --depth=0 --json` that `list` uses:
   pnpm exits 0 for a package whose links it wrote unreadably,
@@ -1205,6 +1271,11 @@ and the report prints `toolchain install: locked <id> <version> ...` for each.
   only a release archive of this repository is also checked for its first program,
   and only for it does the marker decide whether a version counts as installed.
 - `bin-sourced` tools go through the `bin` CLI.
+- `android-sdk` tools are unpacked from the locked archive into `<install dir>/cmdline-tools/<version>`,
+  and then `android sdk install` runs the packages the plan names.
+  `list` reads the tool as installed when that directory is there and every program the plan declares is found,
+  because the unpacking finishes before the package step runs,
+  so the directory alone says nothing about the packages.
 - A name taken from the plan,
   the lock or a release tag is joined onto the toolchain root,
   so each must be one plain directory name:
@@ -1324,7 +1395,10 @@ cargo binstall --no-confirm --root <toolchain root>/cargo/monochromatic-mpm-shad
   and cargo-binstall's own lock then covers two trees installing one version at once.
 - A directory without a record for the crate is an unfinished install and counts as absent.
   The legacy `$CARGO_HOME/.crates.toml` and `cargo binstall --list` are never read for this route.
-- The `cargo-git` route already installed with `cargo install --git ... --root <tool install dir>` and is unchanged.
+- The `cargo-git` route installs with
+  `cargo install --git <url> --rev <revision> --root <hidden directory> <package>`
+  and gives the version's name the finished build in one rename
+  (see "A build from a Git source").
 - Third-party crates coexist per version:
   each tree's `.cache/toolchain-bin` links the version its own lock names.
 - A tool whose crate name starts with `monochromatic-` (the prefix the registry prune already uses for this
@@ -1347,6 +1421,57 @@ cargo binstall --no-confirm --root <toolchain root>/cargo/monochromatic-mpm-shad
   whatever its tag prefix.
   The plan and lock carry no second list of them.
   See the next section.
+
+### A build from a Git source
+
+`cargo:below` and the tool built from the slint repository came this way,
+both `cargo install --git` builds whose `git fetch` was refused (issue 6682).
+The build is made in a hidden directory beside the version's name:
+
+```text
+<toolchain root>/<install dir name>/.<version>.staging.<process id>.<process start time>.<process namespace>.<boot id>
+```
+
+`cargo install --root <directory>` creates that directory and the `bin` inside it
+before it fetches anything,
+so the version's name is given to a build only when the build has finished:
+
+- The completion marker is written into the hidden directory last,
+  after `cargo install --git` exited 0 and after every executable the plan declares was found there.
+  It records the tool and the version and no digest,
+  because nothing hashed those bytes;
+  no lock vouches for such a copy,
+  so no later install publishes it.
+- The finished build is then given the version's name by the publish the `archive` route uses:
+  one rename where that name is free,
+  and the exchange or the two renames that route describes where an unfinished copy stands there.
+  A finished copy another install published in the instant between is kept,
+  and this run's copy is dropped.
+- A build that fails removes the hidden directory it made,
+  so nothing stands at the version's name and no later run can take the failure for an installed tool.
+- A build that exits 0 but holds none of the executables the plan declares is no install:
+  it fails naming the hidden directory,
+  the programs the plan asks for,
+  and that the plan's `bins` for that tool must name programs the crate holds.
+  Nothing is given the version's name.
+- A publish that fails keeps the finished build under the hidden name,
+  and its failure says what the later install does with it:
+  that install builds the version again rather than publishing those bytes,
+  and `prune --toolchain` removes the directory once the process that made it has ended,
+  while an install in another process namespace leaves it.
+
+`list` reads a version of this route as installed when its directory carries the completion marker
+and holds every executable the plan declares,
+which is the same question the install asks before it gives the version its name.
+An older version directory whose build finished is what `list` names as the installed one
+when the locked version's own directory holds no finished build.
+A version directory an earlier release left for this route carries no marker,
+so the first `install` after upgrading reads it as absent and builds it once more;
+nothing in such a directory tells a finished build from a killed one.
+
+What a kill leaves at each step,
+and what removes it,
+is under "What a kill leaves and what the next install does about it".
 
 ### Repository-published tools keep only the newest version
 
@@ -1508,6 +1633,18 @@ so a copy a kill leaves under it is never published and never removed.
   the version is finished,
   and `.replaced` holds the unfinished copy it replaced,
   which the next install of that tool removes.
+
+A build from a Git source leaves one hidden name too,
+and nothing ever publishes it:
+
+- During the build:
+  `.<version>.staging.<process id>.<start time>.<namespace>.<boot>` beside the version's name holds the build,
+  and the run that made it removes that directory when the build fails.
+  A run killed in it leaves it where it is,
+  and the next install of that version builds again under a name of its own,
+  because no lock vouches for bytes nothing hashed.
+  `prune --toolchain` removes the dead one once it can show that installer ended,
+  and names the one it cannot judge and leaves it.
 
 A hidden copy that holds a finished install is published by the next install of that version,
 downloading nothing,
@@ -1976,6 +2113,9 @@ and it holds one link per declared bin
   a symbolic link whose name no row of the lock declares is removed,
   and the install's report names each one as it removes it and says where it pointed
   (`removed the exposure link rustup (it pointed at ...), which no row of the lock declares`).
+  When that target sits in a package manager's own folder and no record of this tool names it,
+  the report also says what the program is and which command removes it
+  (see "What was installed before this record existed").
   A run that fails at a later removal still names the removals it made before that failure,
   and a link another run removed or renamed away in the instant before this run reached it is no failure here:
   the removal reads the entry's own metadata,
@@ -2280,6 +2420,9 @@ and its postinstall links (`.cache/monochromatic-git-policy-cli-bin/git`) point 
 `mpm-shadow prune --toolchain [--global] [--dry-run] [--lock <file>]...` deletes what no known lock names.
 It runs only when asked;
 `install` never deletes another tree's version.
+`mpm-shadow prune --managers [--global] [--dry-run]` is a different question:
+it removes what a package manager installed for a row the lock no longer asks for,
+which `--toolchain` never looks at (see "What a manager installed and the lock no longer declares").
 
 - Known locks are this scope's lock,
   the `toolchain.lock.json` of every worktree `git worktree list --porcelain` reports,
@@ -2393,6 +2536,104 @@ and removes a recorded link the lock no longer declares.
 - Where the link is a hard link instead of a symlink (a platform without symlinks),
   it counts as a person's file
   and is left with a warning.
+
+### What a manager installed and the lock no longer declares
+
+A row can install through a package manager rather than into a directory of this tool's own:
+`pnpm add --global` for `mpm-pnpm`,
+`uv tool install` for `mpm-uvx`,
+`rustup toolchain install` for `rustup-toolchain`,
+and `bin install` for `bin-sourced`.
+Such an install lives outside the toolchain root,
+where `prune --toolchain` never looks,
+and its folder sits early on `PATH`;
+a row taken out of the plan used to leave it installed and first on `PATH`
+while `list` read every tool in sync (issue 6687).
+
+`install` now keeps a record of what it installed for a row through a manager,
+`.manager-installs.json` in the scope's launcher directory,
+beside `.postinstall-links.json`.
+
+- One entry per install this tool made:
+  the row,
+  the scope whose lock asked for it,
+  the route,
+  the manager,
+  the package (or the rustup channel),
+  the version the lock pinned,
+  and the programs the row declared.
+- Only the run that itself started the manager writes an entry.
+  A package already at its locked version,
+  installed by a person or by an earlier release,
+  is never recorded as this tool's,
+  which is what keeps a hand-installed package with the same name as a row that once existed.
+- A full `install` removes a recorded install the lock no longer asks for,
+  through the manager that route uses:
+  `pnpm remove --global <package>`,
+  `uv tool uninstall <package>`,
+  `rustup toolchain uninstall <channel>`,
+  and `bin remove <program>`,
+  once per program a bin-sourced row declared.
+  Each removal is read back with the same listing the install was verified with,
+  and each is one line of the report:
+  `removed the pnpm package wrangler 1.2.3 (it was installed for the row npm:wrangler, which no row of the lock declares any more)`.
+- A manager that lists the package at another version than the record names
+  is holding an install something other than this tool made since,
+  so that install stays and is named with the command that removes it.
+  A manager that lists nothing is only forgotten.
+  A manager that cannot be asked keeps its entry,
+  is named,
+  and is asked again by the next run.
+- A removal the manager refuses,
+  or one its own listing still shows afterwards,
+  fails that row and ends `install` non-zero with the manager's own words;
+  the entry stays,
+  so the next run tries again.
+- A row whose install failed in the same run keeps its install,
+  and the report says why.
+- A repository scope acts only on entries its own lock recorded.
+  A new worktree starts as a snapshot of the checkout it was made from,
+  `.cache` included,
+  so the record it starts with names that checkout's installs;
+  those entries leave its record unjudged,
+  as they do for the postinstall links.
+- `mpm-shadow prune --managers [--global] [--dry-run]` is the same question on its own,
+  and its dry run is what a person is shown before an install removes anything.
+- `list` prints one line per install the next `install` would remove,
+  counts it as drift,
+  and its summary no longer reads `tools in sync` alone.
+- An install of one of those routes that a run made before this record existed cannot be told from one a person made,
+  so it is named and left;
+  see "What was installed before this record existed".
+
+#### What was installed before this record existed
+
+No run can tell a package this tool installed before it kept this record
+from one a person installed by hand through the same manager,
+so nothing removes it.
+The exposure link that leaves when its row leaves is the one place that still shows it,
+and the line that removes the link names the program it pointed at,
+the manager's folder it sits in,
+and the command that takes it away.
+Where the manager's own listing maps a program to what installed it,
+the command is exact:
+
+- `uv tool list` names each tool's programs,
+  so the line says `uv tool uninstall <tool>`.
+- A rustup toolchain is the directory below `$RUSTUP_HOME/toolchains` that holds the program,
+  and `rustup toolchain uninstall` takes that directory's own name,
+  so the line says so.
+- The `bin` CLI's folder is the scope's toolchain `bin` directory,
+  so the line says `bin remove <program>`.
+- `pnpm list --global` names packages and their versions and never the programs a package places,
+  so that line gives the removal,
+  `pnpm remove --global <package>`,
+  and the listing that names the package to put in it,
+  rather than a package name this tool cannot establish.
+
+In every case the program stays:
+which of them was this tool's and which was a person's is exactly what the missing record would have said.
+
 
 ### Old copies of this repository's tools
 
@@ -2974,6 +3215,10 @@ the plan and lock disagree,
   or the only product a verb had,
   the report on standard output,
   did not reach that stream whole.
+  A tool whose install did not finish is one of those failures:
+  the run counts it as failed,
+  and it names the programs the plan declares for it
+  (see "Bins the exposure folder links nowhere").
   A recovery whose own publish failed is a warning rather than a failure when the lock is satisfied afterwards (see "What a kill leaves and what the next install does about it"),
   so that case ends 0.
 - `2`:

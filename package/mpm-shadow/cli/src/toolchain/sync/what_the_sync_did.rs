@@ -61,6 +61,12 @@ pub struct SyncReport {
     pub failed: Vec<(String, String)>,
     /// Declared bin names without a resolving link.
     pub missing_bins: Vec<String>,
+    /// One sentence per tool this run did not install although the plan declares a bin for it that the exposure
+    /// folder links nowhere:
+    /// the tool counts as not installed,
+    /// which the counts say,
+    /// and the sentence names the programs the plan asked for.
+    pub not_installed: Vec<String>,
     /// Warnings printed before the install that caused them.
     pub warnings: Vec<String>,
     /// The tools `install` resolved and locked itself before installing,
@@ -77,6 +83,15 @@ pub struct SyncReport {
     /// One sentence per postinstall link an earlier run made and this run removed
     /// because the lock no longer declares it.
     pub retired_links: Vec<String>,
+    /// One sentence per manager install this run removed
+    /// because no row of the lock asks for it any more.
+    pub removed_manager_installs: Vec<String>,
+    /// One sentence per manager install this run left,
+    /// saying what it is and why it is still there.
+    pub manager_installs_left: Vec<String>,
+    /// One sentence per record this run forgot,
+    /// because the manager no longer lists what the record named.
+    pub manager_installs_forgotten: Vec<String>,
     /// One sentence per symbolic link this run removed from the exposure directory
     /// because no row of the lock declares its name.
     pub removed_exposure_links: Vec<String>,

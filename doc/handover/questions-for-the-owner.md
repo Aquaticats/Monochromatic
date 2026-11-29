@@ -18,6 +18,108 @@ or where the likely pick is unclear.
 The non-destructive choices the session made itself are listed at the end,
 so any of them can be undone.
 
+## Open: six questions the reads and rounds of the late evening of 2026-11-28 raised (recorded 2026-11-28T20:37:00-05:00)
+
+Unapproved and non-final.
+Five are off the path of the stated priority and one is on it,
+and each waits here until asked through the question tool.
+The rounds named are merged unless a line says otherwise,
+and their own reports expire with their scratch folders.
+
+### Does the line-break class count against a package's zero-warnings gate
+
+The class `markdown/semantic-line-breaks-at-no-boundary` is on at `warn`.
+Three packages run the repository linter with `--max-warnings 0`
+(`package/git-policy/cli`,
+`package/ide/app` and `package/wg/cli-quicker-exempt`),
+where a warning fails the run.
+Measured on 2026-11-28 with `monochromatic-lint` `0.5.2-alpha.28`:
+they hold 21,780,
+1,234 and 27 findings of the class.
+Each of those runs already exited 1 without the class,
+for one `rust/avoidable-closure` warning each
+(the rule that is skipped because its driver is absent)
+and,
+in the first package,
+25 errors of two Rust rules.
+So nothing turned from passing to failing,
+and the class would keep each failing once those are gone.
+The class has no fixer yet.
+Ways:
+the class is off for those three packages' paths until a fixer exists;
+the linter learns a threshold that leaves one rule out;
+or the findings are joined by hand,
+package by package.
+Nothing was changed.
+
+### Is 58 MiB of output for one whole-tree run usable
+
+The pick recorded for the class said a cap,
+or one finding for each file,
+comes back as a question if the size is not usable.
+The round measured 132,228 findings and about 58 MiB,
+and gave no verdict.
+The root `lint` and `format` tasks pass no `--quiet`,
+so each prints all of it to whoever runs them.
+Ways:
+leave it;
+`--quiet` in the two root tasks;
+one finding for each file;
+a cap with a count of what was left out.
+
+### Nine shapes Git removes without a force and the wrapper's cleanliness proof refuses
+
+Measured with Git 2.56.1 by the round on issue 6689:
+a clean worktree in the middle of a bisect,
+an assume-unchanged entry,
+a skip-worktree entry,
+an unpopulated gitlink,
+an unborn `HEAD`,
+a `HEAD` kept in a reftable store,
+an untracked file under `status.showUntrackedFiles=no`,
+a held `index.lock`,
+and a rebase stopped at an `edit` or `exec` step with a clean tree.
+Each is refused in its own words now and passed by one force.
+Whether any of them should be removed without a force,
+as Git does,
+is not decided.
+
+### Does a forced removal over a clone it could not prove destroy the snapshot that clone was made from
+
+From the round on issues 6671 and 6672,
+merged as `c5e631b502`.
+Two forces remove a clone whose name was reused,
+where the pool answers another GUID than the slot's record.
+The round's build attempts no origin cleanup then:
+the snapshot on the checkout that the destroyed clone was made from stays,
+and the removal's report says that no origin cleanup was attempted.
+Its reason:
+the origin cleanup destroys a checkout snapshot on the add's word,
+and this clone is not the one that word is about.
+The way not taken destroys that snapshot too,
+which leaves nothing behind and destroys something this route cannot attribute to the add.
+This one is on the path of the forced removal,
+and it stands as built until asked.
+
+### What a refused route does to the exit status of a cleanup pass
+
+`cargo-shadow lean run` exits 0 when a route it needs is refused,
+and since `0.1.5-alpha.21` it prints the refusal as a refusal.
+The round argued for keeping 0,
+because a failing status would make a dry run fail on a host whose manager is busy.
+The other way is a non-zero status.
+
+### A stale lockfile fails the closure check where it was skipped
+
+Since the merge that answered the read of `monochromatic-lint` `0.5.2-alpha.27`,
+a package whose `Cargo.lock` is stale is a check that could not be made,
+status 2,
+quoting cargo's line,
+where it was a skip with the advice to fetch.
+The round's reason:
+`cargo fetch --locked` cannot repair a stale lockfile.
+The way not taken keeps the skip.
+
 ## A pick on the check before a command, veto open (recorded 2026-11-28T05:17:09-05:00)
 
 The check before a command is wired with the nudge's switch off
@@ -5065,7 +5167,8 @@ whose scratch expires a day after its last change:
   by the round's reading of the source and its control on the value layer,
   the clone was destroyed with no force at all;
   no run against the released binary or a real pool shows it yet;
-- the bookmark rule is waived whenever a force was given,
+- the bookmark rule was waived whenever a force was given when this was written;
+  since the merge that closed issue 6690 one force refuses there and two pass,
   and the report names each bookmark that went;
 - a spelling Git itself refuses counts as no force;
 - a clone mounted somewhere that is no staging folder stays Git's,
@@ -5719,6 +5822,12 @@ which are the lines whose paths name the scratch folder:
 - `stub-cargo/probe-fails-after-fix/run.stderr`:5
 - `stub-cargo/probe-fails-after-fix/run.stdout`:1
 - `stub-cargo/probe-fails-released/run.stderr`:5
+
+Note of 2026-11-28T19:09:46-05:00:
+`scripts/run-arms.sh` and `scripts/stub-arms.sh` were removed from that folder on 2026-11-28 by commit `832f453bf7`,
+with the package's other scripts whose inputs are not kept.
+Their text stays readable with `git show 832f453bf7^:<path>`,
+and the folder's own record says so where it first names them.
 
 ### The mpm-shadow alpha.21 read, answered on its writer
 
@@ -6567,6 +6676,2663 @@ What it leaves for a later round or the coordinating session:
   and this round did not find it;
   the arms now refuse with the add's own words instead of measuring Git's own checkout,
   and every round of the last run did reach the route.
+
+Kept files a file in this repository cites by path:
+none.
+
+## Veto open: what the rounds of the evening of 2026-11-28 chose and asked, rounds whose names begin with the letters c to m (recorded 2026-11-28T20:03:09-05:00)
+
+Unapproved and non-final.
+The owner declares completion.
+
+Eighteen rounds of 2026-11-28 wrote a report each into a scratch folder under the home directory,
+which is deleted a day after its last change.
+Those reports are the only copy of the picks those rounds made with the owner's veto open,
+and of what each asks.
+This section moves them into the repository:
+for each round,
+what it chose that its brief did not decide,
+the way each choice did not take and what each costs,
+the questions it puts to the owner,
+what a later round or the coordinating session still owes,
+and which of the report's kept files a file in this repository cites by path.
+
+The choices,
+the questions and the owed runs are the reports' own sentences,
+taken out of each report in blocks and checked against it by a script before this section was committed;
+a sentence left out is left out whole,
+and nothing here is reworded.
+Where a report's own file stops in the middle of a sentence,
+the sentence stops where the file does and a line here says so.
+What each round fixed,
+what it checked,
+its commits and its findings that are already issues are not repeated here.
+A report's own list of open items is carried only where an item asks the owner something,
+names a later round or names the coordinating session;
+an open item that names none of those is not repeated here.
+
+An address,
+a machine or project identifier and a run-made machine name are words in angle brackets
+or are left out,
+as each report wrote them.
+Each round's "Kept files" line is what `git grep --fixed-strings` of that round's scratch folder name
+over `origin/main` returned,
+at the time this section was written.
+
+Order:
+the rounds in the order their names fall,
+which puts the two proposals and the reads and fixes of the evening together.
+
+### The cargo-shadow alpha.19 read: a start that lost its client, and six Low findings
+
+Round:
+`cargo-shadow-alpha-19-read-a-start-that-lost-its-client-says-so-and-the-refusal-says-what-it-left`.
+Branch:
+`fix/cargo-shadow-cargo-shadow-alpha-19-read-a-start-that-lost-its-client-says-so-and-the-refusal-says-what-it-left`.
+Merge into `main`:
+`035f83bbfd`.
+
+What it chose that its brief did not decide:
+
+1. **The refusal is asked of any failed start beside a job** (E1's edit,
+   the narrowest change that closes Medium 1) rather than "a start that may have
+   queued a job" (which would keep `!answered_about_the_slice` and so take the
+   route where the manager's own answer refused the start).
+   Way not taken:
+   `!answered_about_the_slice && a_job_is_queued`,
+   which keeps the route for a start the manager itself refused beside somebody else's queued job,
+   letting the manager refuse the scope as destructive as `0.1.5-alpha.18` did.
+   Cost of the way taken:
+   in that state the call stops with this tool's words
+   instead of the manager's destructive refusal (same exit status 1,
+   earlier,
+   different words),
+   and a rare state where another unit's queued *start* job would have let the call through is now refused.
+2. **The call's own queued start job is left alone** at the refusal (Low 1's other half).
+   Way not taken:
+   cancel it.
+   Cost of the way taken:
+   `list-jobs` shows a job the person did not queue;
+   cost of the way not taken:
+   the stop is still replaced,
+   and the slice is left in a third state.
+3. **Release names instead of branch names** in both documents,
+   with one sentence defining what such a name means.
+   Way not taken:
+   rewriting each old section's provenance per round.
+   Cost:
+   one long sentence in the record.
+4. **The redundant `RunError::RouteRefused` arm deleted** rather than kept with a corrected comment.
+   Way not taken:
+   keep it as a guard against a future wrap in the arm after it.
+   Cost of the way taken:
+   the guard is a comment,
+   not a line of code.
+5. **The account gap stays open** (Low 3),
+   as the alpha.18 round decided and the read did not ask to change.
+   Cost:
+   a group called `app.slice` that is another manager's is accepted as the route.
+
+What it asks the owner:
+nothing.
+
+What it leaves for a later round or the coordinating session:
+nothing the report says is owed to one.
+
+Kept files a file in this repository cites by path:
+none.
+
+### The lead cargo-shadow reads from a dependency file's sources, never from a rule's head
+
+Round:
+`cargo-shadow-lean-takes-a-lead-from-a-dependency-files-sources-and-never-from-a-rule-head`.
+Branch:
+`fix/cargo-shadow-cargo-shadow-lean-takes-a-lead-from-a-dependency-files-sources-and-never-from-a-rule-head`.
+Merge into `main`:
+`43456971c7`.
+
+What it chose that its brief did not decide:
+
+- The lead carries the file it was read from,
+  so the reason can name it.
+  Not taken:
+  quote the path only.
+  Cost of what was done:
+  a two-field variant and a longer sentence.
+  Cost of the other:
+  a reader cannot check a removal's claim without searching up to 300 files per tree.
+- Both paths are printed with `{:?}`,
+  Rust's quoted and escaped form for a path.
+  Not taken:
+  backticks (a name holding a backtick breaks the quoting) and shell escaping
+  (unreadable in a log line).
+  Cost:
+  a quoted path looks like a string literal in the log rather than like a bare path.
+- Every rule's prerequisites are read,
+  from both producers' shapes,
+  rather than stopping at the first rule with prerequisites as cargo's own reader does.
+  Not taken:
+  stop at the first rule.
+  Cost of what was done:
+  the rest of the 4,096 bytes is walked.
+  Cost of the other:
+  a first rule that lists only relative paths (a `dep-info-basedir` build) would hide the sources the later rules list.
+- A token whose trailing backslash has nothing after it is dropped rather than answered.
+  Not taken:
+  answer it.
+  Cost:
+  a path whose name really ends in a backslash is read as cut,
+  which cargo's own reader also does.
+- The dry-run sentence says the next run starts where this one did.
+  Not taken:
+  say only that nothing is recorded.
+  Cost:
+  the sentence has to assume the record was not moved by another run in between,
+  which is what a dry run's own silence makes true.
+
+What it asks the owner:
+nothing.
+
+What it leaves for a later round or the coordinating session:
+nothing the report says is owed to one.
+
+Kept files a file in this repository cites by path:
+none.
+
+### The crate split's round 4 proposal, revised a third time with one mechanism per option
+
+Round:
+`crate-split-round-4-proposal-third-revision-one-mechanism-per-option-what-compiled-and-the-merge-red-question`.
+Branch:
+`docs/planning-crate-split-round-4-proposal-third-revision-one-mechanism-per-option-what-compiled-and-the-merge-red-question`.
+Merge into `main`:
+`2a3834a849`.
+The proposal it revised:
+`doc/planning/cli-git-crate-split-round-4-the-five-changed-signatures.md`,
+whose seven numbered questions stay in the proposal,
+with what a yes leaves undecided beside each there.
+
+What it chose that its brief did not decide:
+
+- **Which drawing to compile.**
+  The brief allowed one drawing.
+  Taking:
+  option C of question 4.
+  Way not taken:
+  strike the claim and offer the placement undrawn.
+  Cost of the way not taken:
+  the option now ranked first would rest on a read alone,
+  and the two uses the other options add would be the only measured difference.
+- **Whether the newly drawn option may be ranked first.**
+  Taking:
+  C is recommended for question 4.
+  Way not taken:
+  keep A first and add C as a third option.
+  Cost:
+  recommending an option that must merge red or untangle
+  when a placement that adds no finding exists.
+- **Question 6's recommendation.**
+  The read suggested adopting A (leave it).
+  Taking:
+  B,
+  by delivery.
+  Way not taken:
+  A,
+  on the ground that the plan records no signature for it.
+  Cost:
+  the round is larger than the plan's five changes,
+  and this file becomes the change's only record,
+  which the option text and the ranking state.
+- **The proposal's numbering.**
+  Taking:
+  seven questions,
+  sections 1 to 7,
+  and section 8 with no question,
+  so one numbering holds throughout.
+  Way not taken:
+  five questions with the exit code as a sub-item of question 1.
+  Cost:
+  every cross-reference in the file had to be rewritten,
+  and the third read's own wording ("question 2" for after-stop) no longer matches the numbers.
+  This report keeps the read's numbering when naming its findings.
+- **Option A's answer at the base context.**
+  Taking:
+  the base answers `nothing()`,
+  and each of the 19 inheriting sites on the landing path answers by hand.
+  Way not taken:
+  let the base answer "a landing" and bound the upkeep some other way.
+  Cost:
+  an unbounded `git maintenance run --auto` in work nobody waits for,
+  which is the owner's rule against waiting for good.
+- **Where the step record's type lives.**
+  Taking:
+  `current_step_record` in `how_long_the_program_waits_for_git_steps`,
+  for both options.
+  Way not taken:
+  beside `GitContext` in `starting_git_and_describing_a_run`.
+  Cost:
+  a two-folder loop the linter refuses
+  (`starting_git_and_describing_a_run` would use `landing_commits`).
+- **The committed copy of the new file.**
+  Taking:
+  it carries doc comments the package's linter requires on every `use`,
+  `impl` and function.
+  Way not taken:
+  commit it exactly as it compiled.
+  Cost:
+  the copy is not byte-identical to the tree that compiled,
+  and the folder's README says so.
+- **The proposal's own prose.**
+  Taking:
+  the repository linter's `--fix` applied the semantic line breaks it demands,
+  and I then rewrote three numbered summary lines by hand
+  because `+1,` and `−1.` at a line's start would parse as list markers.
+  Way not taken:
+  hand-splitting fifty paragraphs.
+  Cost:
+  a few quoted phrases are split across lines ("What is told,"
+  / "not asked"),
+  which renders as one phrase.
+- **Reverting the drawing.**
+  Taking:
+  `git restore --no-enforce-worktree` after saving the patch,
+  which is the wrapper's own documented hatch,
+  because `git checkout --` was refused while the tree held changes.
+  Way not taken:
+  leave the tree dirty and revert by hand.
+  Cost:
+  none beyond the patch copy,
+  which is committed.
+
+What it asks the owner:
+nothing.
+
+What it leaves for a later round or the coordinating session:
+nothing the report says is owed to one.
+
+Kept files a file in this repository cites by path:
+none.
+
+### The daily update on a machine with no global lock, and a group that throws
+
+Round:
+`daily-update-a-machine-with-no-global-lock-and-a-group-that-throws-do-not-end-the-run`.
+Branch:
+`fix/monorepo-task-core-exec-daily-update-a-machine-with-no-global-lock-and-a-group-that-throws-do-not-end-the-run`.
+Merge into `main`:
+`965a19567f`.
+
+What it chose that its brief did not decide:
+
+- **The skip is keyed on the plan,
+  not the lock.**
+  Way not taken:
+  skip when the lock is absent,
+  the file the run failed to read.
+  Cost of the choice:
+  a plan with no lock still runs the group,
+  which is right,
+  because that machine's first update writes the lock.
+  Cost of the other:
+  a lock without a plan would look like "nothing to do" while both tasks would refuse,
+  hiding a broken pair.
+- **The skip is `unchanged` plus one journal line,
+  no notification.**
+  Way not taken:
+  put it in the notification as a problem.
+  Cost:
+  a person who reads only the desktop is not told this machine has no machine-global toolchain.
+  The brief says the absence is not a failure and asks for one line,
+  so the desktop stays for things that need a look.
+- **Absence is `FILE_NOT_THERE`,
+  and a new `removeFile` effect exists.**
+  Ways not taken:
+  `undefined` (refused by `no-restricted-syntax/no-nullish-union`),
+  or writing an empty file back (leaves a file where there was none,
+  which `mpm-shadow` would then refuse as an unreadable plan or lock).
+- **A throw lands nothing from the whole group,
+  soft steps included.**
+  Way not taken:
+  treat a throw inside a soft step as a soft failure (restore only that step's files and let the group go on).
+  Cost of the choice:
+  a throw loses the group's earlier soft work as well.
+  Cost of the other:
+  a throw is not a command failure,
+  its extent is unknown,
+  and a narrower restore can leave files the step declared it does not own.
+- **Two catches,
+  not one.**
+  `runGroup` restores because only it holds the snapshot;
+  `runGroupOrFailure` covers a throw
+  before the snapshot,
+  where nothing was changed.
+  A single catch cannot restore.
+- **Two sibling modules.**
+  `src/daily-update-run-steps.ts` (the step runner,
+  re-exported by `daily-update-run.ts`) and
+  `src/daily-update-checks-fixture-replies.ts` (the stand-in `gh`) were split out because `eslint(max-lines)` counts 300
+  and the two files crossed it.
+  No behaviour moved.
+- **One line this round did not write was reformatted.**
+  `package/monorepo-task/core-exec/README.md`,
+  "The whole-path suite is opt-in,
+  so a plain `test:unit` skips it;"
+  carried a `markdown/semantic-line-breaks` finding at `main`;
+  it is split after its comma now,
+  so the changed file lints clean.
+- **The throw controls sit at the runner and check-phase level,
+  not the whole-path level**,
+  for the reason in section 4.
+
+What it asks the owner:
+nothing.
+
+What it leaves for a later round or the coordinating session:
+
+- The whole-package unit run in one process did not finish;
+  a later round may want to find what makes that run slow under this host's load.
+
+Kept files a file in this repository cites by path:
+none.
+
+### The daily update says its own state wherever a person meets it
+
+Round:
+`daily-update-a-timer-that-is-off-or-a-lock-that-is-stale-is-said-where-a-person-meets-it`.
+Branch:
+`fix/monorepo-task-core-exec-daily-update-a-timer-that-is-off-or-a-lock-that-is-stale-is-said-where-a-person-meets-it`.
+Merge into `main`:
+`5604683bac`.
+
+What it chose that its brief did not decide:
+
+- **The session-start hook over a Pi-side surface.**
+  Way not taken:
+  an extension of `package/pi-plugin/current-time-context` or a new Pi plugin.
+  Cost:
+  it would reach the majority of sessions,
+  but installing it needs a write to the owner's Pi configuration,
+  which this round may not make,
+  and a per-turn check would cost a spawn per turn rather than one per session.
+  Also not taken:
+  the statusline,
+  which a person meets constantly but which cannot carry a sentence with a command.
+- **The hook reads the entry from the workspace's own path.**
+  Way not taken:
+  walking to the main checkout inside the plugin.
+  Cost of the taken way:
+  a session in a checkout older than the entry is silent.
+  That is the safe direction,
+  and it keeps the worktree-to-main rule in one package.
+- **The install's report is one function with the failure rethrown.**
+  Way not taken:
+  exiting 0 after the report.
+  Cost:
+  a failing install still fails loudly,
+  which is what a caller scripting the install needs.
+- **No marker records a deliberate `--no-enable`.**
+  Way not taken:
+  a state file beside the units.
+  Cost of the taken way:
+  a deliberate `--no-enable` install and a forgotten enable look the same to the service manager,
+  so the sentence says the timer is off and names the enable command in both cases.
+  The planning record says the units' own settings are not this round's to change,
+  and a marker is state I did not
+  judge worth adding for a case the brief asks not to call a fault (the not-installed and no-manager cases are).
+- **The calendar reading is a whitelist.**
+  Way not taken:
+  `systemd-analyze calendar` plus date parsing.
+  Cost:
+  a schedule outside the whitelist says the period could not be read instead of computing it.
+  The whitelist is what the unit uses,
+  and the refusal is tested.
+- **No podman test of a real user manager.**
+  See "What was not run".
+
+What it asks the owner:
+nothing.
+
+What it leaves for a later round or the coordinating session:
+
+- The installed Claude Code hook on this machine still runs the old bundle until someone builds
+  `package/claude-code-plugin/session-start-housekeeping` in the main checkout:
+  the bundle is committed,
+  and the main checkout's build folder is not mine to write.
+
+Kept files a file in this repository cites by path:
+none.
+
+### The daily update's status says when the service's last run failed
+
+Round:
+`daily-update-status-says-when-the-last-run-of-the-service-failed`.
+Branch:
+`fix/monorepo-task-core-exec-daily-update-status-says-when-the-last-run-of-the-service-failed`.
+Merge into `main`:
+`ebe5ed0e20`.
+
+What it chose that its brief did not decide:
+
+- A service that has never run speaks even when the timer is active and the lock is fresh.
+  Not taken:
+  say it only in lines that already speak.
+  Cost of the choice:
+  a machine whose timer has not fired yet says so at every session start until the first run,
+  and silence now also means a run is known to have happened.
+  Cost of the other:
+  a person who ran the update by hand leaves a fresh lock and no service run,
+  and the sentence would read that as healthy,
+  which the brief's "said as that" rules out.
+- Failures are keyed on `ActiveState=failed`,
+  not on `Result != success`.
+  Not taken:
+  `Result`.
+  Cost of the choice:
+  a unit that ends non-success and is then moved to
+  inactive by something other than a new run is not reported (no such state exists in the captures,
+  and `systemctl reset-failed` resets `Result`).
+  Cost of the other:
+  a new run would be reported as a failure while it is still going if the manager keeps the previous run's `Result`,
+  which I did not measure without starting a unit.
+- The manager's `pretty` timestamp is printed verbatim.
+  Not taken:
+  `--timestamp=us+utc` (UTC microseconds) or `unix`.
+  Cost of the choice:
+  the time is local with a zone word rather than the ISO 8601 form the last-move clause uses.
+  Cost of the other:
+  the reader could not match the sentence's time to `systemctl status`.
+- The journal is bounded with `--invocation=`.
+  Not taken:
+  `--since`/`--until` from `ExecMainStartTimestamp` and `ExecMainExitTimestamp`.
+  Cost of the choice:
+  a `journalctl` older than 257 does not know the option (recorded in the record).
+  Cost of the other:
+  two more properties,
+  and the boundary second depends on how that `journalctl` reads a second-precision bound.
+- `ExecMainCode` is not read,
+  so a signal's number prints as "main process status 9".
+  Not taken:
+  read it and say "exited,
+  status N" only when it says exited.
+  Cost of the choice:
+  the number can be misread as an exit code,
+  and only the `Result` word beside it (`signal`) disambiguates.
+  Cost of the other:
+  a branch with no capture behind it on this machine,
+  and a constant for the kernel's code that the systemd manual does not document.
+- A failed unit missing `Result` or `InvocationID` becomes an unread reason;
+  a missing `ExecMainExitTimestamp` or `ExecMainStatus` is an optional clause.
+  Cost of the choice:
+  a failure that never started a main process (the manual's `resources`) still names the failure,
+  with "no main process exit time was recorded for it",
+  and the reader has no time to compare.
+  Cost of the other:
+  a known failure would hide behind "could not be read".
+- The service lines are not added when the timer read is unread or the timer unit is not installed.
+  Cost of the choice:
+  a failed last run is not named on a machine whose timer unit is gone.
+  The sentence already says nothing updates anything there.
+- The failed-run line says "Read why with:",
+  not "Restore it with:".
+  A failed run is not restored by a command;
+  the timer's next run retries it.
+
+What it asks the owner:
+nothing.
+
+What it leaves for a later round or the coordinating session:
+
+- Whether `Result` resets when a new run starts is unmeasured here (no unit may be started);
+  the design does not depend on it,
+  but the limit is worth an experiment in a throwaway guest when one is next available.
+- The daemon-reload the manager asks for is the coordinating session's to decide.
+
+Kept files a file in this repository cites by path:
+none.
+
+### A finished worktree's removal finishes when its record already exists
+
+Round:
+`git-policy-cli-a-finished-worktrees-removal-finishes-when-its-record-already-exists`.
+Branch:
+`fix/git-policy-cli-git-policy-cli-a-finished-worktrees-removal-finishes-when-its-record-already-exists`.
+Merge into `main`:
+`e3f475541a`.
+
+What it chose that its brief did not decide:
+
+- A differing record is refused,
+  not replaced.
+  The cost:
+  a later,
+  different reason for one worktree never replaces the record the person will read,
+  so the newer words live only in the service's journal and in the removal's verdict.
+  The way not taken is replacing it,
+  which is what the branch found,
+  and its cost is a statement nobody has read disappearing.
+  The brief's rule is the reason,
+  and `record_name`'s own doc no longer says a second removal replaces its record.
+- The comparison is on the three facts,
+  not on the record's bytes.
+  The cost:
+  a record reflowed by hand for the same three facts counts as the same statement,
+  and a reason whose trailing newline the record's layout drops is not a difference.
+  The way not taken is a byte comparison,
+  whose cost is that the writer's text layout becomes a second thing to keep in step with the reader's.
+- The record beside a removal that went around a volume keeps its own blind replace
+  (`worktree_removal_goes_around_a_foreign_volume_records.rs:201`,
+  with the comment that the newer removal's list is the statement about that path).
+  The cost:
+  the same `EEXIST` window exists there.
+  The way not taken is giving it this branch's rule,
+  whose cost is refusing to move a list that is meant to be the path's current one;
+  the brief named the kept-worktree notice,
+  so it is a finding,
+  not this round's work.
+- `record_name` became `pub(crate)` so the real-removal controls name the record through the one place its name is made.
+  The way not taken is listing the notices folder in each control,
+  whose cost is a control that breaks the day a second record stands there.
+- The two real-removal controls run the service's removal twice on one record instead of waiting for a later merge,
+  because a later merge never re-enqueues an id in `done` or `failed`.
+  The cost:
+  the exact pair of in-flight removals a `Retry` ceiling can make is named by the reading in section 1 and not
+  reproduced end to end.
+  The way not taken is a control that plants the second run through the queue,
+  whose cost is a control of the queue rather than of the removal.
+- A name taken by a record that vanishes between the failed publish and the look at it is refused,
+  not published again.
+  The cost:
+  in that window,
+  which is one command's own showing of the record,
+  the removal's words reach the journal and not the person.
+  The way not taken is one more publish,
+  whose cost is a branch no control can reach without a second seam in `private_storage`.
+- A record is keyed by the worktree's path,
+  so a worktree removed and added again at the same path is refused against
+  the older worktree's record rather than replacing it.
+  The cost:
+  the person reads a statement about the older worktree at that path,
+  and this removal's words stay in the journal.
+  The way not taken is keying the notice by the registration's identity
+  (`monochromatic-git-policy-cli-removal-identity`),
+  whose cost is a name that no longer follows the path a person reads.
+
+What it asks the owner:
+
+- Whether the newer words of a refused record should reach the person's next command (a second record,
+  or a line of its
+
+That question stops mid-sentence in the report's file,
+after the word `its`,
+so the list it was about and the rest of what it asks are written nowhere.
+
+What it leaves for a later round or the coordinating session:
+
+- The coordinating session removes the eight worktrees of section 5;
+  this round removed none.
+
+Kept files a file in this repository cites by path:
+none.
+
+### A fixture repository copy leaves out a file that goes
+
+Round:
+`git-policy-cli-a-fixture-is-quiet-before-a-test-copies-it-so-gits-maintenance-lock-cannot-vanish-mid-copy`.
+Branch:
+`fix/git-policy-cli-git-policy-cli-a-fixture-is-quiet-before-a-test-copies-it-so-gits-maintenance-lock-cannot-vanish-mid-copy`.
+Merge into `main`:
+`e4e50ebf86`.
+
+What it chose that its brief did not decide:
+
+- **The seam's shape.**
+  Taken:
+  a third parameter,
+  `Option<&mut dyn FnMut(&Path)>`,
+  called after each listing,
+  `None` at every fixture copy.
+  Not taken:
+  a thread-local watcher (the crate's own idiom in
+  `subvolume_sync_directory_visit.rs`) and a `test-only-switches` environment variable.
+  Costs of the alternatives:
+  a watcher has no ordinary caller in whichever test target has no control for it,
+  so it needs a `#[allow(dead_code)]`;
+  an environment switch is read only by a build with that feature and is visible to every test of a run at once.
+- **`copy_beside`'s bound.**
+  Taken:
+  the copy is timed and a copy slower than `NATIVE_GIT_BOUND_SECONDS` fails naming itself.
+  Not taken:
+  `timeout` in front of a child.
+  Cost:
+  a copy that is *stuck* is no longer ended at 60 s by this call,
+  because the copy now runs in this process;
+  a merely slow copy still fails.
+- **`subvolume_index_files_tests` moved off `sync_tree`.**
+  Cost:
+  that file no longer copies with the production pass
+  (which was never its subject) and its copies are byte copies,
+  not reflinks.
+- **The control's own fixture sets `maintenance.auto=false`.**
+  Cost:
+  that fixture is not the repository the issue's test copies;
+  the helper's copy under a fixture with maintenance on is exercised by the merge and pull controls.
+- **No `source_guard` ban on `cp`.**
+  Cost:
+  a later round can add a `cp --archive` of a fixture repository and nothing fails;
+  the guide's rule states it is a defect,
+  and no linter reads the rule.
+  A ban would need an excuse line per legitimate `cp` (the wrapper's bytes,
+  a `node_modules` tree,
+  a guest arm's `target`),
+  and the lists may only shrink.
+- **No control pins "a commit starts maintenance".**
+  Cost:
+  if Git stops starting it,
+  nothing notices,
+  and nothing needs to;
+  the record rests on Git's source,
+  its manual pages and the trace2 capture instead.
+
+What it asks the owner:
+
+- Whether the owner wants the three `cp` sites that are not a repository's left alone or covered by a ban (section 6).
+- Whether the perf harness's shape-repository copy should get the same treatment (section 4).
+- Whether the pre-existing 12 `rust/folder-uses-links` findings belong to another round;
+  this one only measured that
+
+That last question stops mid-sentence in the report's file,
+after the word `that`,
+so what it goes on to ask is written nowhere.
+
+What it leaves for a later round or the coordinating session:
+nothing the report says is owed to one.
+
+Kept files a file in this repository cites by path:
+none.
+
+### The objects question measured on four CPUs, and the cause of its size fixed
+
+Round:
+`git-policy-cli-the-request-too-large-for-one-command-line-test-is-measured-on-four-cpus-and-its-cause-fixed`.
+Branch:
+`fix/git-policy-cli-git-policy-cli-the-request-too-large-for-one-command-line-test-is-measured-on-four-cpus-and-its-cause-fixed`.
+Merge into `main`:
+`d41573306b`.
+
+What it chose that its brief did not decide:
+
+- **Two asks rather than one ask sliced into chunks.**
+  Slicing the same walk and stopping at the first slice that names a gone object
+  would have made the control cheaper still (a 1,024-name slice costs about 35 ms).
+  It was not taken because each ask would then be smaller than one command line,
+  so the control that proves a request too large for one command line still reaches Git
+  would have nothing left to prove,
+  and the slices lose the walk's deduplication across them.
+  What the two asks cost:
+  one more Git process per question,
+  and two asks that are not atomic against a store that changes between them.
+  Both are written beside the code and in the troubleshooting doc.
+- **`GIT_NO_LAZY_FETCH=1` on the presence ask.**
+  Without it a partial clone fetches the object the question is about and answers present,
+  which is a network write and a different answer from the walk's.
+  A Git older than the May 2024 maintenance releases ignores the variable;
+  that window is the one the wrapper's early size read already records.
+- **The bound is unchanged.**
+  Nothing measured says 120 seconds is too short for a plumbing read;
+  the step was asking for 10 seconds of work to answer a question that needs one gone object.
+- **The measurement image bakes a host-built test binary into the gate's own test image**
+  rather than rebuilding the gate image inside it.
+  The binary is the same test build the gate makes (`--lib --features test-only-switches`),
+  and nothing is mounted into the measurement container,
+  but the image's own compile step was not what ran.
+  The way not taken rebuilds the gate image per arm,
+  which costs about eight minutes and a 4.3 GB image layer per build for the same code.
+- **The records live in the package and in `doc/troubleshooting/`,
+  not in the planning record.**
+  `doc/planning/github-hosted-runners-for-package-checks-and-a-guest.md` is about hosted runners,
+  and the fact here is a package's step and an external tool's cost,
+  so it is in `package/git-policy/cli/doc/object-database-and-a-reftable-ref-store.md`
+  and `doc/troubleshooting/git-rev-list-missing-print-costs-per-missing-object.md`,
+  and the planning record is untouched.
+
+What it asks the owner:
+nothing.
+
+What it leaves for a later round or the coordinating session:
+nothing the report says is owed to one.
+
+Kept files a file in this repository cites by path:
+none.
+
+### The wrapper's container gate tried on a hosted runner
+
+Round:
+`hosted-runner-trial-of-the-wrappers-container-gate-on-a-branch-of-its-own`.
+Branch:
+`docs/planning-hosted-runner-trial-of-the-wrappers-container-gate-on-a-branch-of-its-own`.
+Merge into `main`:
+`6ab3fe6976`.
+
+What it chose that its brief did not decide:
+
+- **`ubuntu-24.04` first,
+  then `ubuntu-latest`.**
+  The brief did not name a runner label.
+  I took `ubuntu-24.04` because it is the label `ide-release.yml`'s container job names,
+  and changed it after two runs showed its podman 4.9.3 cannot run the gate's own pull or its base Containerfile.
+  Way not taken:
+  stay on 4.9.3 and work around both by pre-pulling and by rewriting the Containerfile (a change to the wrapper,
+  which is not mine).
+  What that would have cost:
+  an unbuildable gate is a gate the trial cannot read a verdict from,
+  and the wrapper's own `--policy` and heredoc would have been hidden instead of recorded.
+  What changing it cost:
+  two runs and the loss of the older image's figures,
+  which are still recorded.
+- **mise from its pinned release artifact,
+  checked against a digest I computed here,
+  rather than `curl https://mise.run | sh`.**
+  Way not taken:
+  the official installer,
+  one line and no pin,
+  but unpinned and network-piped into `sh`.
+  Also not taken:
+  a `jdx/mise-action`,
+  which would have added an external action to the repository's allow-list,
+  a repository setting that is not a trial's to change.
+  Cost of my choice:
+  192 MB downloaded per run (4 seconds on the runner).
+- **Keeping the base-image pull step after switching to `ubuntu-latest`**,
+  where the gate's own pull now works and prints nothing.
+  Way not taken:
+  remove it and spend a seventh run to show the gate pulling for itself.
+  Cost of keeping it:
+  the first pull lands in a job step rather than inside the gate,
+  so the gate's 27 minutes 25 seconds exclude it;
+  and the run's image is already local when the gate asks for it.
+- **`set +e` in the gate step.**
+  The only way to end on the verdict line under GitHub's `bash -e`,
+  and the file's own requirement was that line.
+  Cost:
+  a step that keeps going after any failure,
+  which the explicit `exit "$gate_status"` bounds.
+- **A 500 ms sample interval for the peaks reader**,
+  against its 100 ms default,
+  because four vCPUs are all the runner has
+  and the gate is what the run measures.
+  Cost:
+  fewer samples of the moment a peak was reached;
+  `memory.peak` itself is the kernel's high-water mark and is exact at either interval.
+- **Reading six runs rather than stopping at the first red.**
+  The brief allows a corrected push where a run stops for a reason of the workflow file;
+  five did,
+  and each correction is in the run list with the line it answered.
+  Cost:
+  five runs and about 30 minutes of hosted time.
+- **Deleting the trial branch before writing this report rather than after.**
+  The brief says the branch is deleted "when the trial is read";
+  the run was read into the proposal first,
+  and the branch's file is quoted whole there.
+  Cost:
+  nothing,
+  because the branch held one file whose content is now in the record.
+
+What it asks the owner:
+nothing.
+
+What it leaves for a later round or the coordinating session:
+nothing the report says is owed to one.
+
+Kept files a file in this repository cites by path:
+none.
+
+### A line break at no semantic boundary, reported as a class of its own at warn
+
+Round:
+`monochromatic-lint-a-line-break-at-no-boundary-is-reported-as-a-class-of-its-own-at-warn`.
+Branch:
+`feat/monochromatic-lint-monochromatic-lint-a-line-break-at-no-boundary-is-reported-as-a-class-of-its-own-at-warn`.
+Merge into `main`:
+`09262944ec`.
+
+What it chose that its brief did not decide:
+
+- The class walks every paragraph,
+  including one `markdown/semantic-line-breaks` already reports a break in.
+  The brief's definition has no exclusion,
+  and the proposal's own `B` illustration prints a finding in such a paragraph.
+  The way not taken excludes those paragraphs,
+  which would match the survey's quiet population and drop at most 11,552 breaks from the count,
+  at the cost of never reporting a break the later removal fix must reach.
+- A break is reported pair by pair,
+  without the shipped join's one-join-per-line-ending dedupe,
+  because the survey's removable count is pair by pair.
+  The way not taken reports only the breaks a single fix pass would join;
+  cost:
+  a finding that disappears once two breaks share a line ending.
+- The span sits at the end of the line before the break.
+  The record's pick later fixed the zero length;
+  the position is the round's.
+  The other choice was the start of the next line.
+- The message keeps "This rule has no fix yet" beside what the pick asks for.
+- The class's severity lives only in configuration,
+  and the round selected `warn` there.
+- `GuardedJoin` split the shipped join's guards from its two-word fragment limit,
+  because the class is the same guards with that one limit lifted.
+  The way not taken copies the guards,
+  which costs a second place for every guard.
+- `bin/test-container.ts` and the processor snapshot now copy `README.md`,
+  because the list control reads the record at compile time.
+- The evidence folder holds the commands,
+  the two configurations,
+  the counts,
+  the cost and a `measure.py`.
+  The whole output is not kept:
+  it is 58 MiB,
+  and the command prints it again.
+- No `SPEC.md` was written:
+  `package/linter/monochromatic-lint` holds none,
+  and its 3,300-line `README.md` is its record (three `SPEC.md` files exist elsewhere:
+  `package/done/app`,
+  `package/done/variant-postcss` and `package/git-policy/cli`).
+  This is the one item of the brief this round could not satisfy as written.
+
+What it asks the owner:
+
+- Is 58 MiB for a whole run of the class usable?
+  The record's last pick says a cap or one finding for each file comes back as a question if it is not;
+  this round measures it and does not judge it.
+- Should `package/linter/monochromatic-lint` gain a `SPEC.md`?
+  The brief asked for one and the crate has never had one.
+- Is the older rule's own queue (34,363 findings before `origin/main`'s sweeps,
+  4,211 after) to be worked under the lifted hold,
+  and by which round?
+
+What it leaves for a later round or the coordinating session:
+nothing the report says is owed to one.
+
+Kept files a file in this repository cites by path:
+none.
+
+### The linter's alpha.26 read: a rustup that failed is not a missing toolchain
+
+Round:
+`monochromatic-lint-alpha-26-read-a-rustup-that-failed-is-not-a-toolchain-that-is-missing-and-the-probe-installs-nothing`.
+Branch:
+`fix/monochromatic-lint-monochromatic-lint-alpha-26-read-a-rustup-that-failed-is-not-a-toolchain-that-is-missing-and-the-probe-installs-nothing`.
+Merge into `main`:
+`019122316f`.
+
+What it chose that its brief did not decide:
+
+- The three non-skip causes of a failed `rustup` answer share one state (`Unreadable`) with their own sentences,
+  rather than one state each.
+  The record's distinction is skip against failure,
+  which the state carries;
+  a variant per cause would add no behaviour.
+  The way not taken:
+  a `NotSelected` and a `Parsed` variant beside `Unreadable`.
+  Cost:
+  more code and more tests,
+  no different outcome.
+- `RUSTUP_AUTO_INSTALL=0` is set on every process of the closure check,
+  not only on the probe.
+  Without that,
+  `cargo dylint` could still install a missing toolchain through the `cargo` proxy,
+  and `README.md`'s "never fetches" would stay false.
+  The way not taken:
+  the probe alone,
+  with the README corrected to say that a later `cargo dylint` run may install a toolchain.
+  Cost:
+  a linter that downloads minutes of toolchain on a `cargo dylint` the user did not ask for.
+- The 24 container scripts were removed,
+  not rewritten.
+  The brief's rewrite branch requires the same output on the kept input,
+  and the input is not kept.
+  The way not taken:
+  a mechanical translation no comparison can support,
+  which would also have to pass
+  the package's Oxlint profile (it forbids regular expressions) and would put over 2,000 lines of
+  untested translation in place of 1,592 lines of untested bash.
+  Cost:
+  a reader who wants to re-run a past measurement has the script's text at its commit and the output beside it,
+  not a runnable script.
+
+What it asks the owner:
+
+- The three citations in `doc/handover/questions-for-the-owner.md` that name the removed closure-check scripts,
+  which this round may not edit.
+- Whether a past round's measurement scripts should be kept at all,
+  now that none is runnable:
+  this round removed them and points at their commits.
+- Whether the six evidence scripts should join the package's TypeScript project and meet its Oxlint profile,
+  which would mean giving up the regular expressions they are made of.
+
+What it leaves for a later round or the coordinating session:
+nothing the report says is owed to one.
+
+Kept files a file in this repository cites by path:
+none.
+
+### The line-break proposal takes the owner's answers and says what is built next
+
+Round:
+`monochromatic-lint-line-break-proposal-takes-the-owners-answers-and-says-what-is-built-next`.
+Branch:
+`docs/planning-monochromatic-lint-line-break-proposal-takes-the-owners-answers-and-says-what-is-built-next`.
+Merge into `main`:
+`72f6fb08b5`.
+The proposal it revised:
+`doc/planning/monochromatic-lint-a-line-break-at-no-semantic-boundary-is-or-is-not-a-finding.md`,
+whose seven decisions the round's answers settled,
+each with its ways and the pick.
+
+What it chose that its brief did not decide:
+
+- The record's option texts are quoted in fenced `text` blocks rather than blockquotes.
+  The way not taken is a blockquote,
+  which reads better,
+  but the linter's own rule reports a break point followed by prose on the same line,
+  and the 31-word list and the dash bullet have several such lines,
+  so a blockquote would ship findings.
+  The cost is that the record's own `>` markers show in the code block;
+  the page says they are the record's.
+- Every line I wrote breaks at a clause boundary,
+  as the page's existing text does,
+  because that is the only shape the existing rule leaves unreported.
+  The way not taken is ordinary wrapping,
+  which would add findings to a page about findings.
+- Decision 5's taken text names "a fix that joins them" and no option by name.
+  I read it as the page's first option,
+  the removal fix,
+  and say so,
+  because the route joins only a break a new wrap cut.
+  The way not taken is leaving it as "a fix",
+  which a builder could not tell from "both".
+- The page's revision time is the clock's when I wrote the status block,
+  2026-11-28T18:17:12-05:00,
+  while the round's commits run from 18:15:02 to 18:22:00.
+  The way not taken is rewriting the timestamp at each later edit,
+  which would need one more commit
+  after every change and would still trail the last one.
+- I reused the kept quotation checker instead of writing or extending code.
+  The way not taken is teaching it blockquotes,
+  a code change the brief forbids.
+  The cost is that a quotation must live in a fenced block to be checked.
+- The seven picks above are proposals in the page,
+  not decisions;
+  the coordinating session adopts or asks.
+
+What it asks the owner:
+nothing.
+
+What it leaves for a later round or the coordinating session:
+nothing the report says is owed to one.
+
+Kept files a file in this repository cites by path:
+none.
+
+### The line-break fixer's three recorded defects, each with a control
+
+Round:
+`monochromatic-lint-semantic-line-breaks-fix-the-fixers-three-recorded-defects-with-a-control-each`.
+Branch:
+`fix/monochromatic-lint-monochromatic-lint-semantic-line-breaks-fix-the-fixers-three-recorded-defects-with-a-control-each`.
+Merge into `main`:
+`c7f2eda61b`.
+
+What it chose that its brief did not decide:
+
+#### Not reporting this rule inside a fenced listing
+
+Way not taken:
+keep the finding and tell the author to rewrap the quotation,
+or have the owner add a configuration exemption for quoted fences.
+Cost of not taking it:
+a rule that reports work nobody may do,
+so a file with a listing can never come clean and the queue cannot be cleared with `--fix`;
+the exemption route needs an owner decision and a per-path
+configuration that every new directory of records would have to join.
+Chosen:
+report nothing there,
+which matches what the incumbent linter did and
+what `doc/handover/unified-linter-cutover.md` calls the new linter's error.
+The owner can veto this in one line of the configuration,
+and the finding returns.
+
+#### No `SPEC.md` was written
+
+The brief names the crate's `README.md` and `SPEC.md`.
+This crate has no `SPEC.md`;
+`package/git-policy/cli` is the only package with one,
+and its 27,058 lines specify a whole implementation.
+Way not taken:
+write a `SPEC.md` for the linter.
+Cost of writing one:
+a second 3,000-line contract beside a 3,206-line README,
+which would drift from it,
+and a file no convention in this repository assigns to this package.
+So the README carries every statement,
+and the report says so.
+
+#### The reported URL and table controls now run `--fix-content` too
+
+Way not taken:
+leave the three controls of `e8fc88dd65` on plain `--fix`.
+Cost of leaving them:
+they cannot fail,
+so they would hold nothing:
+plain `--fix` no longer applies a content fix.
+
+#### The pipe table's red is a stand-in rewrite
+
+Way not taken:
+restore the deleted 109-line HTML encoder from `32cf800a91^`
+and rebuild it.
+Cost of restoring it:
+a large revert of code the round that removed it also rewrote tests for,
+to prove what the recorded commit already proves.
+The stand-in proves the control sees a rewrite of the table under `--fix-content`,
+and the recorded red at `e8fc88dd65` is the evidence for the real encoder.
+
+#### The leading-space shape is kept, not changed
+
+Way not taken:
+make an inserted line begin at its first word,
+and teach the check to accept both shapes.
+Cost of taking it:
+the rustdoc run projection the fixer keeps would refuse the edit or move every line of the affected comment run
+(`src/markdown_prose_context.rs`,
+`continuation_indent`),
+and the tree already holds 59,263 such prose lines under `doc/` and 1,248 in `AGENTS.md`,
+so the two shapes would coexist in any case.
+The README and a unit control already made the shape intended;
+the record now states its count.
+
+What it asks the owner:
+nothing.
+
+What it leaves for a later round or the coordinating session:
+
+- A container run is the strongest evidence and is left for the next round or the coordinator.
+
+Kept files a file in this repository cites by path:
+none.
+
+### What the line-break rule reports today, and how the queue clears
+
+Round:
+`monochromatic-lint-semantic-line-breaks-what-the-rule-reports-today-and-how-the-queue-is-cleared`.
+Branch:
+`docs/planning-monochromatic-lint-semantic-line-breaks-what-the-rule-reports-today-and-how-the-queue-is-cleared`.
+Merge into `main`:
+`358e1eaac5`.
+
+What it chose that its brief did not decide:
+
+- The evidence is plain text,
+  not the run's `.jsonl`:
+  this repository tracks no archive by the owner's decision of 2026-11-13,
+  and `*.gz` is ignored,
+  so the folder holds `semantic-line-breaks.findings.tsv` (one row per finding)
+  and `whole-repository-run.by-rule.txt` instead.
+  Cost:
+  the per-finding message and the raw JSON are not in the repository,
+  and a reader who wants them reruns the command in `commands.txt`.
+  The way not taken is `git add --force` on a gzipped JSONL,
+  600 KB,
+  which would contradict that decision.
+- The new section sits after "What happened" and before "Why nothing caught it",
+  beside the 2026-11-07 count.
+  Cost:
+  none;
+  the way not taken,
+  a separate record file,
+  would split one queue's history over two files.
+- Rounds 1 to 7 are folder-shaped,
+  and the three smallest doc families share round 5.
+  Cost:
+  one commit whose review spans three folders.
+  The way not taken,
+  one round per family,
+  costs two more commits and two more branch landings.
+- The held package READMEs are counted in the "what waits" total rather than given a round of their own.
+  Cost:
+  eight packages get their reflow in eight different weeks.
+  The way not taken,
+  one round for all eight once their branches land,
+  is one commit and eight conflicts at once.
+- I used `monochromatic-lint --fix` on a copy of my own new prose to format it to the rule the file must satisfy,
+  then copied the result in.
+  Cost:
+  none,
+  and it is why both changed Markdown files report zero findings.
+  The way not taken,
+  hand-wrapping,
+  cost three rounds of findings before it passed.
+- Branch age is reported,
+  not acted on:
+  the 31 branches date from 2026-10-05 to 2026-11-28,
+  and I deleted none and asked no one to.
+  Cost:
+  some held files may wait on branches nobody will land.
+  That is the owner's call,
+  named in the record as open.
+
+What it asks the owner:
+nothing.
+
+What it leaves for a later round or the coordinating session:
+nothing the report says is owed to one.
+
+Kept files a file in this repository cites by path:
+none.
+
+### mpm-shadow: a build that failed leaves nothing a later run takes for an installed tool
+
+Round:
+`mpm-shadow-a-build-that-failed-leaves-nothing-a-later-run-takes-for-an-installed-tool`.
+Branch:
+`fix/mpm-shadow-cli-mpm-shadow-a-build-that-failed-leaves-nothing-a-later-run-takes-for-an-installed-tool`.
+Merge into `main`:
+`bb71439fa6`.
+
+What it chose that its brief did not decide:
+
+- **A completion marker as well as the plan's executables for the Git route's observation.**
+  The narrow reading of "what the plan exposes for it exists" is the executables alone.
+  Not taken:
+  an earlier release's version directory,
+  which holds the crate's binaries and cargo's record and no marker,
+  would then read installed,
+  and a build that a kill cut in the middle of copying one binary would too.
+  Cost of the choice:
+  the first `install` after upgrading rebuilds every `cargo-git` tool once,
+  because nothing in an earlier release's directory tells a finished build from a killed one
+  (`a_version_directory_with_the_programs_and_no_marker_is_absent`).
+- **The android-sdk observer**,
+  outside the brief's list of routes:
+  fixed,
+  for the reason above.
+  The way not taken is to leave it and report it,
+  which keeps the route's old words exactly and leaves a machine whose package step failed reading
+  as installed;
+  what the change costs is that such a machine re-downloads the command-line tools' archive on the next install,
+  because this route re-unpacks before it runs `sdk install`.
+- **A publish that fails keeps its finished build** rather than removing it,
+  and that copy is never published by a later install (no lock can vouch for bytes nothing hashed).
+  Not taken:
+  discarding it,
+  which makes "a failed build leaves nothing" true of this step as well,
+  at the cost of the bytes an offline machine might have had.
+- **The report's new sentence and field (`SyncReport::not_installed`)** rather than appending a clause
+  to the installer's failure message (which would have to guess where the message's sentence ends),
+  and rather than making every unresolved bin fatal (issue 5622's wish),
+  which would end 1 on every machine whose rust row declares a program its components do not install.
+- **An empty tool directory stays after a failed build** (`<root>/cargo-below/` with nothing in it),
+  as the archive route already leaves its downloads directory.
+  Nothing reads it as a tool,
+  and the next run creates its hidden directory inside it.
+  Not taken:
+  removing the tool's directory when the build failed and nothing else is in it,
+  which is a second rule about a directory that carries no record at all.
+- **`cargo fmt` was not run over the crate.**
+  `git merge-base --is-ancestor` aside,
+  the crate at `HEAD` is not `cargo fmt --check` clean:
+  `cargo fmt` in this worktree rewrote ten files this round did not touch (`shim.rs`,
+  `notices_tests.rs`,
+  `runner_tests.rs` and seven more),
+  so the change was saved as a patch and undone (`keep/the-cargo-fmt-change-undone/`),
+  and only this round's files were formatted (`rustfmt --check` passes on each of them;
+  `cargo fmt --check` still names some of the restored files,
+  which is the state `HEAD` was in).
+- **The stand-in `cargo` in the tests** is written by hand and says so where it is defined:
+  its failure text is the shape issue 6682 quotes for its own run (a refused `git fetch`),
+  and nothing here claims more than that shape.
+  The record `fake_git_build` writes has cargo's `(git+<url>?rev=<revision>#<revision>)` source text,
+  and no code under test reads it.
+
+What it asks the owner:
+nothing.
+
+What it leaves for a later round or the coordinating session:
+
+- Whoever formats that crate next should expect a wide diff and commit it as its own change.
+
+Kept files a file in this repository cites by path:
+none.
+
+### The mpm-shadow alpha.22 read: a stuck stream, and a report nobody received
+
+Round:
+`mpm-shadow-alpha-22-read-a-stuck-stream-costs-one-wait-and-a-report-nobody-received-is-said-and-ends-non-zero`.
+Branch:
+`fix/mpm-shadow-cli-mpm-shadow-alpha-22-read-a-stuck-stream-costs-one-wait-and-a-report-nobody-received-is-said-and-ends-non-zero`.
+Merge into `main`:
+`7109e17dca`.
+
+What it chose that its brief did not decide:
+
+- **The status for a lost report is 1**,
+  this program's existing failure code,
+  and not a code of its own.
+   Taken:
+  `THE_REPORT_WAS_LOST_EXIT_CODE = 1`,
+  listed under 1 in the README.
+  Not taken:
+  a distinct code (74 is the `sysexits.h` I/O error),
+  which a script could read without parsing standard error.
+  Cost of what was taken:
+  `list` and `outdated` answer 1 for drift and movement anyway,
+  so a caller tells a lost report from those only by the line on standard error.
+- **`outdated` is in the text-only class** and **`verify-archive` is not**.
+  `outdated` writes nothing,
+  so its list is all a caller came for;
+  `verify-archive` did the hash and its verdict is its exit status,
+  so the line is a courtesy.
+  Not taken:
+  putting `verify-archive` in the class,
+  which would make a lost courtesy line fail a verification that succeeded.
+   Cost:
+  a caller of `verify-archive` whose stdout is refused still reads a 0 for a file that verified,
+  which is what the 0 means.
+- **`prune --toolchain --dry-run` is in the class** and a real `prune --toolchain` is not:
+  the dry run deletes nothing,
+  so its list is its whole product.
+  Not taken:
+  applying the rule to `prune` and `prune --toolchain` in every state,
+  which would make a finished cleanup fail because its record could not be printed.
+- **The plain `prune` stays a work verb** even when it had nothing to delete,
+  for the same reason.
+- **The source scan gained a second rule** (no `stdout()` or `stderr()` outside `notices.rs`).
+  Not taken:
+  teaching the scan to skip string literals so the `//` truncation stops hiding calls.
+  Cost of what was taken:
+  a call hidden behind `//` inside a string literal is still not found,
+  which the control's doc and the record's open list now say.
+- **L1 is a documentation fix with the cut left open.**
+  Not taken:
+  refusing to print a sentence longer than the pipe's atomic size,
+  which loses the sentence whole instead of leaving it short.
+- **Prose lines longer than 120 characters** where one clause is that long:
+  the linter's rule wants a break after every break-point character,
+  and `MD1`'s 120 characters cannot both hold.
+   The enforced rule won,
+  per the repository's rule that an apparent conflict is resolved by restructuring;
+  here a clause has no internal break point to use.
+- **The merge** `c766b6ecc1` came after the three commits that changed files,
+  so everything that ran
+  after it ran on the merged tree:
+  `lint:types`,
+  the 1000-test suite,
+  the linter over every changed file,
+  and the arms of 18:52:08.
+   `b54aa1d8a8` (the prose rewrap) came after the merge,
+  and its own run of lint,
+  `lint:types`,
+  the suite and the linter is the last one above.
+
+What it asks the owner:
+
+- The two picks carry the veto open:
+  the owner may reject either,
+  and then the README section and the crate's record need the sentence that says so.
+
+What it leaves for a later round or the coordinating session:
+nothing the report says is owed to one.
+
+Kept files a file in this repository cites by path:
+none.
+
+### Every machine mvm makes on OVHcloud is a flexible instance, and the create's line says what the size holds
+
+Round:
+`mvm-cli-every-ovhcloud-machine-is-a-flexible-instance-and-a-creates-line-says-what-the-size-holds`.
+Branch:
+`feat/mvm-cli-every-ovhcloud-machine-is-a-flexible-instance-and-a-creates-line-says-what-the-size-holds`.
+Merge into `main`:
+`51fb938ef0`.
+
+What it chose that its brief did not decide:
+
+- **A twin out of stock leaves its pair out of the walk and the walk goes on.**
+  The brief said the create refuses and says so.
+  Read as the size refusing,
+  the walk takes the next cheapest size that fits,
+  which control 6 of `controls-after-the-change.txt` and the unit test
+  `leaves a size whose twin is out of stock out of the walk` show;
+  read as the whole create refusing,
+  one gone twin would block a machine another size could serve.
+  Cost of the reading taken:
+  a create that would have refused now makes a larger machine,
+  and the refusal only speaks when no machine is left.
+- **The memory figure is stated as the catalogue's number beside what the size holds**,
+  `16000 MiB (15.63 GiB) … which OVHcloud lists as 16 GiB`,
+  rather than replacing the label.
+  The owner's option said the line "is changed to say what the size really holds";
+  keeping the label too costs a longer line and is what
+  makes "at least 16 GiB of memory fits …" readable against the 15.63 GiB.
+- **The clone now prints the size it made** and whether it is a twin.
+  Without it the clone's machine was invisible in its own log,
+  and the pick "a clone is the twin" could not be read from a run.
+- **`mvm list` still prints the catalogue's number** (`8 GiB`),
+  not the `MiB (GiB)` figure.
+  It reads a machine's size from the provider's own list,
+  so it prints the provider's label;
+  changing it was outside the brief's three places.
+  Cost:
+  one machine reads `8 GiB` in `list` and `8000 MiB (7.81 GiB)` in its create's line,
+  and the README says why.
+- **The wait for memory room.**
+  The project's quota is 44000 MiB and other rounds held four machines of 8000 MiB each;
+  the 16000 MiB ask was refused with OVHcloud's own words,
+  `Quota exceeded for ram: Requested 16000, but already used 40000 of 44000 ram`.
+  The round waited inside a bounded command
+  for 25 minutes,
+  ran the 8000 MiB run while that room was there,
+  then waited 9 minutes 15 seconds more until the third attempt made its machine.
+
+What it asks the owner:
+nothing.
+
+What it leaves for a later round or the coordinating session:
+nothing the report says is owed to one.
+
+Kept files a file in this repository cites by path:
+none.
+
+## Veto open: what the rounds of the evening of 2026-11-28 chose and asked, rounds whose names begin with the letters n to z (recorded 2026-11-28T20:05:25-05:00)
+
+What each round below chose that its brief did not decide,
+what it asks the owner,
+and what it leaves for a later round or the coordinating session is carried here
+from the round's own report in the report's words.
+The reports live in scratch that expires a day after its last change,
+so this section is the only copy of these picks that outlives the evening.
+A search of the repository for each round's scratch folder name
+(`git grep --fixed-strings '<round>-scratch' origin/main`) found no file that cites one,
+so no kept file is listed under any round.
+Under each round stand its own name,
+its branch and the merge commit that brought it to `main`.
+
+### The `doc/audit` records' line breaks, cleared form only
+
+Round:
+`semantic-line-breaks-cleared-in-doc-audit-form-only-every-file-renders-as-it-did`.
+Branch:
+`style/doc-audit-semantic-line-breaks-cleared-in-doc-audit-form-only-every-file-renders-as-it-did`.
+Merge into `main`:
+`eef051cf0b`.
+
+What it chose that its brief did not decide:
+
+- Three commits rather than one.
+  The brief asks for pieces small enough to read,
+  one family or one package a commit.
+  The family is `doc/audit`,
+  so one commit would have been allowed;
+  I split it by record,
+  because one commit of 11,890 added lines is not readable.
+  Way not taken:
+  one commit per family.
+  Cost:
+  two more pushes and three messages to keep in step.
+- The round's own branch excluded from the branch survey.
+  Way not taken:
+  run the script unmodified and accept its answer.
+  Cost:
+  the exclusion is my judgement,
+  written into this report,
+  not into the script.
+- Control runs took `--config <absolute path>` to the worktree's configuration.
+  Way not taken:
+  a configuration copy per control root.
+  Cost:
+  the controls rest on the linter resolving the same file the tree uses.
+- The word fold covers line breaks and quotation markers only.
+  Way not taken:
+  fold `///` and `//!` as well.
+  Cost:
+  none here,
+  and the check would need widening for round 7 of the plan.
+- No repository document was edited.
+  Way not taken:
+  mark the round done in `doc/planning/repository-linter-stays-at-zero.md`.
+  Cost:
+  the durable record of these figures is the three commit messages and this report,
+  and the report's folder expires a day after its last change.
+
+What it asks the owner:
+
+- Whether reading the instruction about findings on written lines as item 4's second check is the intended reading.
+- Whether the three-commit split is the shape wanted for the remaining rounds of the plan.
+- Note:
+  the report's file ends at this question's semicolon with nothing after it,
+  so the question is carried no further.
+
+What it leaves for a later round or the coordinating session:
+nothing the report names.
+
+Kept files a file in this repository cites by path:
+none.
+
+### The `doc/decision` records' line breaks, cleared form only
+
+Round:
+`semantic-line-breaks-cleared-in-doc-decision-form-only-every-file-renders-as-it-did`.
+Branch:
+`style/doc-decision-semantic-line-breaks-cleared-in-doc-decision-form-only-every-file-renders-as-it-did`.
+Merge into `main`:
+`bb6c66e5a9`.
+
+What it chose that its brief did not decide:
+
+- Three commits,
+  not one.
+  Way not taken:
+  one commit of all `23` files,
+  which is one diff of `704` insertions that a reader cannot hold.
+  Cost of what was taken:
+  three commit messages to read instead of one,
+  and no single commit a reader can revert to undo the whole folder.
+- A check script of its own,
+  kept in `keep/`.
+  Way not taken:
+  running those two and reading their difference by eye
+  for this population,
+  where the marker case does not arise.
+  Cost of what was taken:
+  a script of `116` lines that a later round must read before trusting the figures.
+- The push is the commit service's,
+  not a `git push` by hand.
+  Way not taken:
+  a `git push origin HEAD:refs/heads/...` by hand.
+  Cost of what was taken:
+  nothing,
+  and no hand-written push to explain.
+
+What it asks the owner:
+nothing the report names.
+
+What it leaves for a later round or the coordinating session:
+nothing the report names.
+
+Kept files a file in this repository cites by path:
+none.
+
+### The `doc/planning` records' line breaks, cleared form only
+
+Round:
+`semantic-line-breaks-cleared-in-doc-planning-form-only-every-file-renders-as-it-did`.
+Branch:
+`style/doc-planning-semantic-line-breaks-cleared-in-doc-planning-form-only-every-file-renders-as-it-did`.
+Merge into `main`:
+`eb63177459`.
+
+What it chose that its brief did not decide:
+
+- The commit split.
+  Four commits by record family
+  (eighteen `cli-git-zfs` records,
+  six other `cli-git` records,
+  one `git-policy-cli` record,
+  eight records of no family) rather than one commit for the folder or one per file.
+  Way not taken,
+  one commit:
+  a single diff of `28,677` insertions is not readable,
+  which is what the brief's "small enough to read" asks against;
+  its cost is one review surface instead of four.
+- The round's own branch in the branch survey.
+  Way not taken,
+  derive only before the first push:
+  the brief asks for a derivation before the last commit,
+  which is after the push,
+  so the exclusion is stated here and in `commands.txt` rather than avoided.
+- One `--fix` invocation for the `33` paths.
+  Way not taken,
+  per-file invocations:
+  `33` processes and `33` chances for a run to die halfway,
+  each leaving a tree nobody has checked.
+  Cost of the way taken:
+  one process decided all `33` at once,
+  and each file's result was checked separately afterwards instead.
+- No new record in the repository.
+  Way not taken,
+  add a section to `repository-linter-stays-at-zero.md`:
+  it edits a file another round is writing.
+  Cost of the way taken:
+  nothing of this round survives a day in `~/temp`
+  unless the coordinating session moves these figures into the repository.
+- How much render was read.
+  Way not taken,
+  read all `77,283` lines of rendered HTML:
+  it adds no signal over byte equality,
+  and costs the time the report's other checks needed.
+- `git fetch` without `--prune`.
+  Way not taken,
+  `--prune`:
+  it deletes other sessions' remote-tracking refs while they may be reading them.
+  Cost:
+  a file could be left out for a branch that no longer exists,
+  which errs towards leaving a file out,
+  never towards rewriting a held one.
+
+What it asks the owner:
+nothing the report names.
+
+What it leaves for a later round or the coordinating session:
+
+- Cost of the way taken:
+  nothing of this round survives a day in `~/temp`
+  unless the coordinating session moves these figures into the repository.
+
+Kept files a file in this repository cites by path:
+none.
+
+### The `doc/research`, `doc/handover` and `doc/runbook` records' line breaks, cleared form only
+
+Round:
+`semantic-line-breaks-cleared-in-doc-research-handover-and-runbook-form-only-every-file-renders-as-it-did`.
+Branch:
+`style/doc-semantic-line-breaks-cleared-in-doc-research-handover-and-runbook-form-only-every-file-renders-as-it-did`.
+Merge into `main`:
+`4bc5a13a58`.
+
+What it chose that its brief did not decide:
+
+- The second and third derivations ignore this run's own branch.
+  The way not taken is to derive without an exclusion and discard the run's own branch by hand;
+  it costs a wrong answer that looks right,
+  and a reader cannot tell which rows came from it.
+- The scripts live in this folder and not in the repository.
+  The cost is that these scripts expire with this folder a day after its last change,
+  so a later round rewriting them pays for them again.
+- The runbook's one file is its own commit rather than folded into the `doc` family's.
+  The brief allows one family or one package a commit;
+  three commits cost one more commit and read one folder further.
+- Four positive controls,
+  where the brief asks for one per comparison.
+  The extra three cost four small copies in the scratch folder and cover the shapes a single changed word would not:
+  a mid-line `>` and a second rule's finding.
+
+What it asks the owner:
+
+- Whether the fixer's added `>` marker is the right form is still unanswered,
+  and this population did not exercise it:
+  no marker was written here.
+
+What it leaves for a later round or the coordinating session:
+
+- `doc/planning/repository-linter-stays-at-zero.md` still lists round 5 as work to come,
+  `312` findings in `11` files;
+  those eleven are cleared on this branch and the two held files are not.
+- The rule's `4` findings in the two held files join this scope's round when
+  `docs/prose-rules-issues-1749-1748-1717-1715-1693-1686` lands or is deleted.
+
+Kept files a file in this repository cites by path:
+none.
+
+### The `doc/troubleshooting` records' line breaks, cleared form only
+
+Round:
+`semantic-line-breaks-cleared-in-doc-troubleshooting-form-only-every-file-renders-as-it-did`.
+Branch:
+`style/doc-troubleshooting-semantic-line-breaks-cleared-in-doc-troubleshooting-form-only-every-file-renders-as-it-did`.
+Merge into `main`:
+`b844837a72`.
+
+What it chose that its brief did not decide:
+
+- Four commits,
+  not one.
+  I split it into the four topics above.
+  Way not taken:
+  one commit of all 61 files.
+  It costs one diff of 3,967 inserted and 1,774 removed lines that nobody would read,
+  and it would have been one round of checks instead of four;
+  the four commits cost four check rounds and four pushes.
+- My own check scripts,
+  not the count record's.
+  The brief's fourth check asks for quotation markers folded away,
+  which is why `checks/check-lint-and-prose.ts` folds a leading `>` from every line as well.
+  Way not taken:
+  run the record's two scripts as they are.
+  It costs a report of ten files whose words "differ" on the markers alone,
+  or a hand reading of each such difference,
+  which the brief forbids for repairs.
+- How the arms were built.
+  Way not taken:
+  an empty linter run fed to the check,
+  which passes without proving anything.
+- A record that arrived from `origin/main` during the round.
+  Way not taken:
+  leave any new arrival unattended without looking at it.
+  That costs a finding nobody knows about,
+  in a folder whose other findings this round cleared;
+  if it had reported findings,
+  the fifth commit is what it would have cost,
+  with the same four checks.
+- The scope run's cap.
+  Those sizes are the round's pick,
+  not a measurement of a needed limit,
+  and no shipped limit cites them.
+
+What it asks the owner:
+
+- Whether one clause per line,
+  which is where the fixer breaks,
+  is the house style.
+  The count record already put this to the owner and it is not answered;
+  these 61 files now read that way.
+- The eleven held files and their 134 findings join this folder's round when their branches land or are deleted.
+  Nothing in this round decides who runs that.
+
+What it leaves for a later round or the coordinating session:
+nothing the report names.
+
+Kept files a file in this repository cites by path:
+none.
+
+### The packages' Markdown line breaks, cleared form only
+
+Round:
+`semantic-line-breaks-cleared-in-the-markdown-files-of-packages-form-only-every-file-renders-as-it-did`.
+Branch:
+`style/package-markdown-semantic-line-breaks-cleared-in-the-markdown-files-of-packages-form-only-every-file-renders-as-it-did`.
+Merge into `main`:
+`60c5f6e564`.
+
+What it chose that its brief did not decide:
+
+- One `--fix` invocation for all 26 paths rather than one per package.
+  Not taken:
+  one run per package,
+  which would have made each run's own log name its package.
+  Cost of the choice:
+  the single run's log does not say per package what it changed,
+  so the diff and the per-file counts carry that.
+- Fifteen commits,
+  families for the three grouping folders and one commit per package elsewhere,
+  rather than one commit for the whole round.
+  Not taken:
+  a single commit,
+  which would be one push instead of fifteen and one diff of `1,221` lines.
+  Cost of the choice:
+  fifteen pushes.
+- The second branch derivation excludes this round's own branch.
+  Not taken:
+  counting it,
+  under which all 26 files would read as held by the branch that exists to change them,
+  and every one would have to be restored,
+  which would delete the work.
+  Cost of the choice:
+  the script is a variant
+  (`scripts/files-changed-by-each-remote-branch-except-one.ts`) and a reader must know which branch it ignores.
+- The rendered files were read as follows:
+  the `9` whose HTML is at most `150` lines in full,
+  the other `17` as their first `80` and last `20` lines.
+  Not taken:
+  reading all `736 KB` of HTML whole,
+  most of it `package/ide/app/README.md` at `330 KB`.
+- No document was written into the repository:
+  the durable facts live in the fifteen commit messages and this report.
+  Not taken:
+  a section added to `doc/planning/repository-linter-stays-at-zero.md` recording that round 6 landed.
+  It is outside this round's scope,
+  and it is the natural next edit
+  for the coordinating session.
+- `doc/decision/` and `doc/handover/` were read and not edited,
+  as the brief says.
+
+What it asks the owner:
+
+- Whether the fixer's one-clause-per-line form is the house style
+  (`AGENTS.md` rule `MD1` asks for a break at a semantic boundary,
+  and the fixer takes the shortest line after every break-point character).
+  This round did not choose an answer;
+  it applied the tool.
+- Which round takes the `10` branch-held files,
+  the `26` Rust files' `167` findings,
+  and `package/monorepo-task/core-exec/README.md`'s one finding,
+  which is on `main` now that its branch landed.
+- Whether `doc/planning/repository-linter-stays-at-zero.md` should record this round,
+  and with which figures:
+  its round 6 said `28` files,
+  `773` findings,
+
+- Note:
+  the report's file ends after this bullet's comma,
+  and no further sentence stands there.
+
+What it leaves for a later round or the coordinating session:
+
+- It is outside this round's scope,
+  and it is the natural next edit for the coordinating session.
+
+Kept files a file in this repository cites by path:
+none.
+
+### The packages' Rust doc comments' line breaks, cleared form only
+
+Round:
+`semantic-line-breaks-cleared-in-the-rust-doc-comments-of-packages-form-only-every-file-renders-as-it-did`.
+Branch:
+`style/package-rust-doc-comments-semantic-line-breaks-cleared-in-the-rust-doc-comments-of-packages-form-only-every-file-renders-as-it-did`.
+Merge into `main`:
+`106838562e`.
+
+What it chose that its brief did not decide:
+
+- The two excluded directories,
+  read as directories and not as path prefixes.
+  `package/git-policy/cli.fuzz` and `package/linter/monochromatic-lint-closure` are separate
+  packages from `package/git-policy/cli` and `package/linter/monochromatic-lint`,
+  so both were in scope.
+  Not taken:
+  a prefix reading,
+  which costs 15 findings and 5 files now and leaves
+  `package/linter/monochromatic-lint-closure` for another round even though no branch holds it.
+- `package/git-policy/cli.fuzz` left out rather than fixed with the same pre-existing failure.
+  Not taken:
+  fix its 4 files anyway and report the identical failure before and after.
+  That clears 14 findings but lands files in a crate that cannot be compiled,
+  and reports a check that does not pass,
+  against the brief's own requirement.
+  What would unblock it is a round that brings the fuzz package's helper types up to the
+  subject's `FindingEvent` and `RepositoryLocation`,
+  which is a source change this round is not allowed to make.
+- `package/linter/monochromatic-lint-closure` fixed,
+  and its crate checked under `nightly-2026-11-16`.
+  Not taken:
+  treat the default toolchain as the only arm and leave the file out.
+  That costs 1 finding and leaves the crate's own compiler untested,
+  although the crate is the Dylint library the `rust/avoidable-closure` rule runs through.
+- A `git fetch --prune origin` before each derivation.
+  Not taken:
+  derive from the remote-tracking refs as found.
+  That costs a branch created after this worktree was made going unseen,
+  and the brief asks for a file "a branch has come to hold",
+  which means a current ref.
+- A preview of the fixer on copies in the scratch folder before touching the tree.
+  Not taken:
+  fix the tree first.
+  That costs a failed check being found only after the tree changed,
+  and hides whether the copies stand for the tree at all;
+  the preview showed both.
+
+What it asks the owner:
+
+- Does this round's reading of the two excluded directories match the intent:
+  the directories only,
+  so `cli.fuzz` and `monochromatic-lint-closure` are in scope?
+- `package/git-policy/cli.fuzz` needs its helper types brought up to the subject's
+  `FindingEvent` and `RepositoryLocation` before its 14 findings can be cleared under a check
+  that passes.
+  Is that a round of its own?
+- Under the default nightly,
+  `package/linter/monochromatic-lint-closure` does not build at all
+  (its `dylint_linting` 6.4.0 predates the `rustc_session` change),
+  and the repository's own build task for it fails for that reason.
+  The decision record's open question about the lint
+
+- Note:
+  the report's file ends at this question's last word,
+  and no further sentence stands there.
+
+What it leaves for a later round or the coordinating session:
+
+- The round order and the queue counts in `doc/planning/repository-linter-stays-at-zero.md` are the
+  coordinating owner's record of a plan,
+  this work is unapproved,
+  and a second writer in that file would collide with the other rounds working through the same list.
+
+Kept files a file in this repository cites by path:
+none.
+
+### Every place that hands `systemd-run` a command, and its switch
+
+Round:
+`systemd-run-call-sites-turn-the-expansion-off-so-a-dollar-in-an-argument-reaches-the-program`.
+Branch:
+`fix/systemd-run-systemd-run-call-sites-turn-the-expansion-off-so-a-dollar-in-an-argument-reaches-the-program`.
+Merge into `main`:
+`7330e36f03`.
+
+What it chose that its brief did not decide:
+
+#### `cargo-shadow` keeps doubling instead of taking the switch
+
+Taken:
+doubling,
+as the record recommended.
+Way not taken:
+add `--expand-environment=no` and delete `escaped`.
+What the way taken costs:
+one encoding rule only that file knows,
+and the manager's own record of the unit shows `$$` where the program saw `$`.
+What the way not taken costs:
+a rewrite of a function whose comment,
+doc and real-scope control are all written around the encoding,
+and a second argument saying what the doubling already says,
+with the containment to be proved again.
+
+#### Thirteen controls read the argument vector instead of starting a real scope
+
+Way not taken:
+every package starting a real scope in its tests.
+What the way taken costs:
+the control proves the vector,
+and the manager's own behaviour is measured once,
+in this record and in cargo-shadow's control.
+
+#### The three guest shell lines got the switch, the two guest literal vectors did not
+
+Way not taken:
+leave the shell lines alone,
+since the record's claim is about code that builds a vector;
+or add the switch to the two literals as well.
+What the way taken costs:
+a guest whose systemd predates 254 would refuse the switch,
+and this project tests on current releases only,
+which is why no fallback was wanted;
+and the arms cannot be run here,
+so the switch there rests on reading the diff.
+
+#### `AGENTS.md` and `CLAUDE.md` were not edited
+
+Way not taken:
+add the sentence to rule `RXS` in both.
+What the way taken costs:
+an agent that reads only the rules still copies a pattern that loses a dollar,
+which the record now states as an open gap with the exact sentence the rules need.
+
+#### A production refactor in `nested-wayland-session`, for testability
+
+`build_child_command` now calls a new `systemd_run_command` for the wrapper,
+so the control reads the vector without `available()` asking this machine for a user manager.
+Way not taken:
+test `build_child_command` directly and let the test depend on a reachable manager.
+Cost of the way taken:
+one more public-in-crate function and one more doc block.
+
+#### The music-player and wg controls sit among their `systemdRunArguments` tests, not at the file's end
+
+Measured while showing them red:
+a failing suite stops a file's later top-level `describe` blocks,
+so a control appended at the end never ran.
+Way not taken:
+leave them at the end.
+Cost of the way taken:
+two new tests placed inside existing suites.
+Cost of the way not taken:
+two controls that can never be shown red.
+
+What it asks the owner:
+nothing the report names.
+
+What it leaves for a later round or the coordinating session:
+
+- Way not taken:
+  add the sentence to rule `RXS` in both.
+- What the way taken costs:
+  an agent that reads only the rules still copies a pattern that loses a dollar,
+  which the record now states as an open gap with the exact sentence the rules need.
+
+Kept files a file in this repository cites by path:
+none.
+
+### The `systemd-run` dollar expansion, recorded
+
+Round:
+`systemd-run-expands-dollar-brace-in-the-command-it-is-given-before-the-shell-sees-it`.
+Branch:
+`docs/troubleshooting-systemd-run-expands-dollar-brace-in-the-command-it-is-given-before-the-shell-sees-it`.
+Merge into `main`:
+`af6127f1bc`.
+
+What it chose that its brief did not decide:
+
+- Removed `doc/troubleshooting/systemd-run-expands-dollar-signs-in-its-command-line.md`,
+  whose one paragraph is now in the new record with the measurement that separates the two forms of `$?`.
+  Way not taken:
+  keep it as a pointer.
+  That costs two files for one bug,
+  which the skill forbids,
+  and leaves a record whose `$$?` advice reads as a rule for every `$?`.
+- Made the record checkable by machine:
+  every source citation is a permalink reference and each excerpt's line range is verified by a script.
+  Way not taken:
+  cite `path:line` in prose only,
+  as several records do.
+  That costs a reader the ability to check the quote without cloning,
+  and cost this round the ability to prove the quotes.
+- Proposed a new `AGENTS.md` code instead of editing `RXS`.
+  Stated above,
+  with the cost of the alternative.
+- Rounded the case labels to letters (`A1` to `H1`) and defined them where they are used,
+  rather than repeating the commands for every reference.
+  Way not taken:
+  name each case in words at every mention.
+  That costs length,
+  and the letters keep the doc readable at the price of a reader having to look up one group heading.
+
+What it asks the owner:
+nothing the report names;
+the rule sentence it proposes waits on a yes,
+which this round could not give.
+
+What it leaves for a later round or the coordinating session:
+
+- The rule added to the brief rules file closes that;
+  the `AGENTS.md` wording is proposed below and not applied,
+  because the brief says those rules are not mine to edit.
+- The way not taken:
+  extend `RXS` with the same clause.
+  It costs a rule that mixes cgroup sizing with command text and hides the obligation inside a rule about limits,
+  and it would bring `RXS` close to the 200-character cap;
+- `.github/CONTRIBUTING.md` of `systemd/systemd` was not read,
+  which is why constraint 4 is recorded as unchecked rather than passed.
+  Nothing is filed,
+  so the gap changes no outcome;
+  a future session that files must read it.
+
+Kept files a file in this repository cites by path:
+none.
+
+### The build-location section, revised against its gate read
+
+Round:
+`test-binaries-built-outside-the-guest-section-last-revision-its-arm-start-its-rented-cost-and-its-stale-passages`.
+Branch:
+`docs/planning-test-binaries-built-outside-the-guest-section-last-revision-its-arm-start-its-rented-cost-and-its-stale-passages`.
+Merge into `main`:
+none,
+as this section is written:
+neither the branch nor its commits are on `main`,
+and the remote holds one branch of the same work under another name
+(`git ls-remote --heads origin` names `docs/planning-test-binaries-built-outside-the-guest-section-the-trade-stated-with-its-true-sign-the-arms-start-as-a-question-and-the-base-image-measured` at `982133f5082c`).
+
+The round revised `doc/planning/mvm-guest-memory-held-for-a-rounds-life.md`,
+and that proposal's own numbered questions,
+with what a yes leaves undecided,
+stay in it.
+
+What it chose that its brief did not decide:
+
+- The way not taken:
+  running the drivers' `all` steps,
+  which would measure a whole driver run and cannot push a container's binaries.
+- The container installs the packages this crate's build needs (`build-essential`,
+  `pkg-config`,
+  `curl`,
+  `ca-certificates`,
+  `git`,
+  `zlib1g-dev`,
+  `libzstd-dev`),
+  not the ZFS recipe's list,
+  which exists for OpenZFS.
+  The way not taken:
+  the recipe's list,
+  which installs a kernel module's dependencies into a container that builds no kernel module.
+- The container's caps are `--cpus 2 --memory 10g --pids-limit 1024 --blkio-weight 10` inside a scope with
+  `MemoryMax=12G`,
+  `CPUQuota=400%`,
+  `TasksMax=1024`,
+  `IOWeight=1`,
+  `RuntimeMaxSec=2400`.
+  The way not taken:
+  more CPUs,
+  which compiles faster and measures a build no driver runs.
+- The arm's check for a test that did not run stayed `grep '^SKIP'`,
+  as the driver has it,
+  with libtest's own output in the log beside it.
+  The way not taken:
+  changing the driver's checks,
+  which is not this round's to make.
+- The wait for the quota was one bounded poll of `mvm list` summing the sizes' GiB,
+  started after a refusal,
+  with the measurement in the same command so the room could not be lost between them.
+  The way not taken:
+  asking for a smaller size,
+  which the brief fixes at `b3-8-flex`.
+
+What it asks the owner:
+nothing beyond the proposal's own three questions,
+which stay in it.
+
+What it leaves for a later round or the coordinating session:
+
+- A driver run of the route through the drivers' own `all` step:
+  both arms ran from the rounds' own scripts,
+  which call the drivers' helpers and the drivers' own words.
+- The nextest archive route,
+  and the whole `target` folder pushed:
+  neither was built or run.
+
+Kept files a file in this repository cites by path:
+none.
+
+### The wrapper's alpha.54 and alpha.55 reads, each finding's verdict
+
+Round:
+`wrapper-alpha-54-and-55-reads-each-finding-is-fixed-shown-fixed-or-handed-to-the-round-that-owns-it`.
+Branch:
+`fix/git-policy-cli-wrapper-alpha-54-and-55-reads-each-finding-is-fixed-shown-fixed-or-handed-to-the-round-that-owns-it`.
+Merge into `main`:
+`75f2a0e009`.
+
+Its findings that are issues are issues 6671,
+6672 and 6674,
+and two more the report lists as drafts without a number.
+
+What it chose that its brief did not decide:
+
+- The lock's fix is the brief's first way,
+  every stop naming the lock it left gone,
+  and the reason is above:
+  no step is the last that can stop.
+  The way not taken costs a buried lie in whichever stop follows the new place.
+- The lock is read twice on a two-force run,
+  once before the entry for the stop's sentence and once by the entry for the unlink.
+  The way not taken is to move the unlink into the order and read once,
+  which costs the entry's own control and the two entry files a live round is working in.
+- The bootstrap record's after-the-destroy stop is a new stop rather than a word in the old sentence,
+  because one sentence cannot promise both "nothing was destroyed" and "the clone went".
+  The way not taken is a second sentence on the same stop,
+  which would leave the variant saying two things at once.
+- The two-force cleanliness refusal cites neither force count beyond the one that passes it,
+  because "two pass every refusal" is what the records entry removes.
+- The design doc's rounds 2 and 9 gained a "Must also show" paragraph each,
+  and no other file of those rounds changed.
+- The bound-clone decision crossed the linter's 300-line bound with the new sentence,
+  so its five sentence builders moved into `worktree_copying/a_bound_slots_removal_sentences.rs`,
+  listed before it in the folder's top doc and its `mod` list.
+  The way not taken is thinning the file's docs,
+  which the layout rules forbid.
+- The guest's OpenZFS prefix stays in the guest arm's own list (it is the
+  fixture's arrangement) and left the release's unit places alone.
+  The way not taken is a version-free scan of `/opt`,
+  which costs a folder read in a module no command reaches.
+- `SPEC.md` and `README.md` are edited although the round on issue 6673 edits `SPEC.md` too;
+  the hunks sit in different passages,
+  and the alternative,
+  leaving the records promising what the code does not do,
+  is the defect itself.
+
+What it asks the owner:
+nothing the report names.
+
+What it leaves for a later round or the coordinating session:
+
+- `doc/planning/cli-git-zfs-two-forces-holders-own-ancestors-service-manager-and-waits-design.md`:
+  round 2 (the removal's command path hands two forces to the forced arm) must also show that the four proof checks the
+  answers keep run under two forces,
+  or that the record drops the two the live proof does not read,
+  with a control that has an inherited snapshot;
+  and round 9 (the act's words,
+  its receipts,
+  `SPEC.md` and the records) must also show the bookmark rule's count written in one place,
+  with the guest arm asking for that count.
+
+Kept files a file in this repository cites by path:
+none.
+
+### The wrapper's development profile takes form D
+
+Round:
+`wrapper-development-profile-takes-form-d-incremental-data-for-its-own-units-only`.
+Branch:
+`build/git-policy-cli-wrapper-development-profile-takes-form-d-incremental-data-for-its-own-units-only`.
+Merge into `main`:
+`61a964fc70`.
+
+The manifest now carries form D of `doc/planning/cli-git-development-profile-after-the-move-to-the-new-drive.md`,
+and that proposal's own first question,
+whether form D is approved,
+stays in it.
+
+What it chose that its brief did not decide:
+
+- The enforcer.
+  So I edited the manifest directly,
+  ran `file-enforcer write` (it wrote **0** files,
+  `written":0`) and `file-enforcer check` (clean,
+  `drifted":0`) before and after.
+  The way not taken:
+  add a `toml-keys` rule for `profile.dev.package.monochromatic-git-policy-cli.incremental`,
+  let `write` insert it,
+  and commit both files.
+  It costs a repository-wide rule for one crate's key,
+  and it would revert any change to the form until the rule is edited again,
+  including the owner's veto if he takes it.
+- Two header lines of the proposal.
+  Both are reworded:
+  the first now says the file decides nothing by itself and names the commit that changed the setting,
+  the second names the revision that answered the third gate read and says this revision only records the answers.
+  The way not taken:
+  leave both,
+  so a header that already contradicts its own first screen;
+  it costs precision in the one place a reader checks what the file claims about itself.
+- `--locked --offline` on the four `-vv` builds.
+  It changes no rustc line:
+  the flags affect resolution,
+  not the profile.
+  The way not taken:
+  run them exactly as the brief spells them,
+  which on this host risks a network access the firewall would refuse and says nothing more about the profile.
+- Where the appended function went.
+  The way not taken:
+  `src/native/lib.rs`,
+  which would have made the published-surface guard read a name that only exists during the measurement.
+- Timings as context.
+  This round ran no form A arm,
+  so no ratio is claimed from its own numbers;
+  the ratios this project does have are the measured ones in the measurement page,
+  and the report points there instead.
+
+What it asks the owner:
+
+- Whether `file-enforcer` should own the new key (choice 1 above).
+- Whether the two reworded header lines of the proposal are the right reading of "no other line changes"
+  (choice 2 above).
+
+What it leaves for a later round or the coordinating session:
+nothing the report names beyond the owner's decision on form D itself.
+
+Kept files a file in this repository cites by path:
+none.
+
+### The machine's ZFS route facts, gathered from the live system
+
+Round:
+`zfs-doctor-gathers-the-machines-route-facts-from-the-live-system`.
+Branch:
+`feat/git-policy-cli-zfs-doctor-gathers-the-machines-route-facts-from-the-live-system`.
+Merge into `main`:
+`418a5f0dc2`.
+
+What it chose that its brief did not decide:
+
+- The folder is `src/native/machine_route_facts/`,
+  not a child folder of `health/doctor_zfs_route/`.
+  The cost paid instead:
+  the folder sits beside `health/` and both release documents name it.
+- `MachineRouteFacts::unread` is a second list beside the facts.
+  The cost paid:
+  a printer prints each `unread` line in place of the `route_checks` line for the same check,
+  and until that round exists the two are read side by side.
+- The account is this process's effective user,
+  read by the release (`geteuid`,
+  `getgroups` through the add route's own two reads,
+  now `pub(crate)`),
+  and the guest arm states the same one.
+  The other way was a stated account handed in as a seam parameter;
+  its cost is a second source of the account beside the kernel's,
+  so `doctor` could be told a wrong account and report another account's grants as the route's.
+- `source_guard/no_start_at_login_tests.rs` gains two entries for the two lines that name where a wants link for
+  `zfs-zed.service` may stand,
+  and its own control that asks "one entry excuses one line" now builds its `taken` from the list's length.
+  The other way was answering `zed-wiring` unknown on every machine;
+  its cost is a built check that can never pass,
+  and its `zed_enabled: bool` has no third state,
+  so the honest variant of that way is a finding telling every person to enable ZED,
+  which is a lie on a machine where the link stands.
+- A failed read answers a fact's own unknown state where it has one,
+  and `unread` where none exists.
+- The gather answers a refusal only when the route's own layout cannot be named,
+  because no dataset,
+  pool,
+  mount or delegation fact can be named without it.
+  The other way was gathering anyway with empty names;
+  its cost is checks printing names nobody read.
+- `add_grants.rs`'s `this_account` and `groups_of_this_account` became `pub(crate)`.
+  The other way was a second copy of the two reads;
+  its cost is two definitions of "the account" that can drift.
+
+What it asks the owner:
+
+- The guard entry (`source_guard/no_start_at_login_tests.rs`):
+  this round added two entries so `doctor`'s report may read
+  where a wants link for `zfs-zed.service` stands.
+  If the owner prefers the guard's rule widened with a cited reason,
+  those two entries and their doc paragraph are the lines to change.
+- Where the gatherer lives:
+  `src/native/machine_route_facts/` beside `health/`,
+  because a child folder of
+  `health/doctor_zfs_route/` makes that folder a group the layout rules report on sixty files.
+  If the owner wants the gatherer inside that folder,
+  that untangling (the folder's uses links and a shrinking allow list) is a round of its own.
+
+What it leaves for a later round or the coordinating session:
+
+- The `unread` list's printing:
+  the wiring round that prints `doctor`'s ZFS section prints each `unread` line in place of
+  the `route_checks` line for the same check;
+  nothing prints it yet.
+
+Kept files a file in this repository cites by path:
+none.
+
+### The forced act's three waits take their values
+
+Round:
+`zfs-forced-act-the-three-waits-take-their-values-each-beside-the-measurement-it-rests-on`.
+Branch:
+`feat/git-policy-cli-zfs-forced-act-the-three-waits-take-their-values-each-beside-the-measurement-it-rests-on`.
+Merge into `main`:
+`e151e12464`.
+
+What it chose that its brief did not decide:
+
+- The `Option`/`RefusedClock` shape stays.
+  The constants could have become plain `Duration`s with the refusal deleted.
+  Not taken:
+  every reader's signature would move,
+  the guest arm's `stop-wait` line and its assertion with them,
+  and a build that unset a constant would then have to default or fail to
+  compile rather than refuse with the constant's name.
+  Cost of the choice taken:
+  three `Some(...)` wrappers and a refusal no build reaches,
+  which is the shape the design's round 1 names.
+- The window's statement lives beside `GIVE_UP_HEARTBEATS`,
+  not only in `SPEC.md`.
+  The brief asked for it in the code's own doc;
+  `SPEC.md` gets the short form and points at the module.
+  Cost:
+  one claim in two places.
+- The record's figures are named constants in the test file.
+  The alternative was to write 853,
+  19.5,
+  128 and 256 inside the assertions.
+  Cost:
+  four more names,
+  each carrying the section it came from.
+- `removal_progress_file_tests.rs`'s window control was rewritten and renamed.
+  The alternative was to leave a control that repeats the multiple
+  as `4`.
+  Cost:
+  one test name changed,
+  with nothing else referring to it.
+- Seven more files were corrected than the two the design's round 1 names.
+  The alternative was to leave sentences the values make false.
+  Cost:
+  a wider diff,
+  every added line a sentence about the values rather than a value.
+- The guest arm's assertion changed from `stop-wait=refused:T_stop` to `stop-wait=a-value`
+  and was not run.
+  The alternative was to leave an assertion the new value falsifies.
+  Cost:
+  an unverified assertion until round 10 runs that arm.
+
+What it asks the owner:
+nothing the report names.
+
+What it leaves for a later round or the coordinating session:
+nothing the report names beyond round 10 running that arm.
+
+Kept files a file in this repository cites by path:
+none.
+
+### The mount handler finishes an unmount of a clone standing on its staging folder
+
+Round:
+`zfs-handler-finishes-an-unmount-of-a-clone-standing-on-its-staging-folder`.
+Branch:
+`fix/git-policy-cli-zfs-handler-finishes-an-unmount-of-a-clone-standing-on-its-staging-folder`.
+Merge into `main`:
+`c1b0dcce71`.
+
+Its finding is issue 6673,
+which is closed as completed.
+
+What it chose that its brief did not decide:
+
+- The arm's fixture writes the removal's `unmount` intent.
+  Way not taken:
+  leave the add's `mount` request standing and accept that the sweeper re-attaches the clone at its slot mid-removal.
+  Cost of the choice:
+  the arm no longer exercises a clone that still asks to be mounted,
+  which no removal leaves behind,
+  so that shape is untested by this arm.
+- The wrapper's folder step accepts a directory the name holds.
+  Way not taken:
+  refuse there and leave the state for a person,
+  or take the mount down from the wrapper.
+  Cost:
+  the wrapper no longer checks owner and mode of a folder that stands
+  (it checks them for one it makes),
+  and the handler's own shape check is what refuses a folder it cannot prove.
+- The reader is named in the receipt's `failed-step`.
+  Way not taken:
+  a free-text field on the receipt,
+  which is a format change for every reader of `clone_mount_receipt.rs`.
+  Cost:
+  the "why" is only as precise as the step word,
+  and `SPEC.md` has to list each word.
+- `RecoveryOutcome` and `StagedSweep` moved to `staged_unmount_recovery_outcome`.
+  Way not taken:
+  keep them in the recovery file and split something else,
+  which leaves a loop between two files of one folder (`AGENTS.md`,
+  rule `LYF`).
+  Cost:
+  the published-surface list moved seven lines and three `pub mod` lines joined `worktree_clone_unmount`.
+
+What it asks the owner:
+nothing the report names.
+
+What it leaves for a later round or the coordinating session:
+nothing the report names.
+
+Kept files a file in this repository cites by path:
+none.
+
+### The removal the switch runs in a guest, and each of its controls shown red
+
+Round:
+`zfs-removal-switch-runs-green-in-a-guest-and-its-controls-can-fail`.
+Branch:
+`test/git-policy-cli-zfs-removal-switch-runs-green-in-a-guest-and-its-controls-can-fail`.
+Merge into `main`:
+`64e61470c2`.
+
+What it chose that its brief did not decide:
+
+- The staging folder is wired in the release,
+  not the fixture.
+  Not taken:
+  the arm creates the folder itself,
+  as plan step 9's arm does.
+  Costs:
+  the arm would be green on a fixture the release never makes,
+  and a person's removal would still stop at `staging-folder` while `SPEC.md` says the wrapper creates it.
+- The record's moment comes from `TheLiveClock::started()`.
+  Not taken:
+  let `startedAt` accept `now_iso()`'s `Z` spelling.
+  Costs:
+  the record's grammar and every reader of it,
+  `doctor` included,
+  for a stamp the plan already writes in the other shape.
+- A refusal's field is said,
+  not printed as a path.
+  Not taken:
+  leave `RemovalStop::TheOriginCleanupCouldNotBeRecorded` carrying a `PathBuf` built from the field name.
+  Costs:
+  a person reads `the record at startedAt could not be written`,
+  which names no file and hides the rule,
+  the key and the value the refusal carries.
+- The whole-removal arm removes with Git's own one force.
+  Not taken:
+  an unforced removal of a slot made with `--no-checkout`.
+  Costs:
+  the two-forces round makes an unforced removal refuse a registration
+  whose index cannot be read ("the index is unreadable (No such file or directory (os error 2))"),
+  and this arm's slot has none.
+- The arm reads the slot name the report prints.
+  Not taken:
+  change the report to print the slot's path.
+  Costs:
+  a printed sentence,
+  which the round `zfs-removal-switch-sentences-say-what-the-running-removal-does` owns,
+  for an assertion that was the wrong side of the same fact.
+- The removal-lineage driver exports the hostname its guest answers.
+  Not taken:
+  let the arm compare `gethostname()` with the name the run gave.
+  Costs:
+  every arm of that driver refuses on a backend whose instance is named `mvm-<name>`.
+- The wrapper's cleanup of the staging folder is not wired.
+  Not taken:
+  wire `clean_up_staging_folder` after a finished removal too.
+  Costs:
+  the folder and the handler's record beside it stay in the account's `.cache` after a removal,
+  and `SPEC.md` says "The wrapper creates and removes the folder".
+- The slot-state arms are the merged round's,
+  not this round's.
+  Not taken:
+  keep this round's version beside it.
+  Costs:
+  two implementations of one arm;
+  the merged one runs the whole removal
+  and is green on this branch,
+  so this round's is recorded in `7976bc2c45` and replaced in `8caab6d9b0`.
+
+What it asks the owner:
+nothing the report names.
+
+What it leaves for a later round or the coordinating session:
+
+- The one open item of section 7 stands unchanged after the merge:
+  main's seam makes the folder and nothing removes it after a finished removal
+  (`clean_up_staging_folder` is still reached only from `worktree_clone_removal_cancel/the_staged_state.rs:181`),
+  while `SPEC.md` says "The wrapper creates and removes the folder".
+
+Doc gaps and other rounds' red lines this round saw and did not take:
+
+- plan step 15's guest arm is red on `main` at `removal_destruction_guest_arm_tests.rs:585`,
+  on the two-forces round's `TheCloneCannotBeProved`;
+  its file is not this round's;
+- `e2e/README.md`'s "What does not run on `ovh` yet" still says no arm runs there,
+  which `a2c34bc3f0` and `9d23b5f6bc` made false;
+
+Kept files a file in this repository cites by path:
+none.
+
+### The settling command answers about the plan a refusal sent the person about
+
+Round:
+`zfs-settling-command-answers-about-the-plan-a-refusal-sent-the-person-about`.
+Branch:
+`fix/git-policy-cli-zfs-settling-command-answers-about-the-plan-a-refusal-sent-the-person-about`.
+Merge into `main`:
+`2d854eda0c`.
+
+Its finding is issue 6675,
+which is closed as completed.
+
+What it chose that its brief did not decide:
+
+- Two arms for the plan stop rather than one sentence.
+  The sentence says "no route" only where the pool's answer proves the clone gone.
+  Not taken:
+  one sentence claiming no route in both absences;
+  its cost is a false claim wherever the pool's listing refused,
+  where a removal's route is unproved.
+  What mine costs:
+  one more published type and one more field on the stop.
+- Read the plan folder at the pool's stop,
+  for words only.
+  Not taken:
+  move the plan read before the pool read;
+  its cost is that the answer would name the plan and never the clone,
+  reversing the design's read order and hiding the clone's own state from the person.
+- Ran arms `4b`/`4c` for what they print.
+  Not taken:
+  leaving them unrun;
+  its cost is that the divergence between the forced removal's promise and its behaviour would have gone unreported.
+- Kept the forced removal in `4a`'s sentence
+  although `4b` is red.
+  Not taken:
+  dropping the route,
+  which would leave the person no next command and would hide the project's own recorded decision;
+  and editing `4b`'s arm or the removal's words,
+  which is another round's file.
+
+What it asks the owner:
+
+- Arms `4b` and `4c` are red on the merged tree:
+  a forced removal refuses a plan it cannot read at one force and at two,
+  while its own words and the owner's answer of 2026-11-28 say one force goes past.
+  That arm's round owns it,
+  and my `4a` sentence repeats the promise until it holds.
+- The `Unprovable` arm of the plan stop has no guest arm.
+  Its words claim no route and were written from the code alone.
+
+What it leaves for a later round or the coordinating session:
+
+- The `Unprovable` arm of the plan stop has no guest arm.
+  Its words claim no route and were written from the code alone.
+
+Kept files a file in this repository cites by path:
+none.
+
+### The slot's cleanliness read, the index Git writes there, and arm 6c
+
+Round:
+`zfs-slot-cleanliness-reads-the-index-git-writes-at-the-slot`.
+Branch:
+`fix/git-policy-cli-zfs-slot-cleanliness-reads-the-index-git-writes-at-the-slot`.
+Merge into `main`:
+`949bc9d7c9`.
+
+Its finding is issue 6674,
+which is closed as completed.
+
+What it chose that its brief did not decide:
+
+- What "the wrapper's own add" can be shown as.
+  Cost of taking it:
+  another defence of a fixture
+  that would then depend on the add's preflight,
+  the store and the handler,
+  with a second defect inside the arm as the likely outcome;
+  cost of what I did:
+  the arm shows the add's own step and not an add command's exit status,
+  which the report says plainly.
+- Fixing arm 6c instead of the release.
+  The issue's "Wanted" line assumed the release was wrong;
+  the measurement says it is not.
+  The way not taken:
+  let an index ahead of `HEAD` pass the removal's proof.
+  Cost:
+  the wrapper would delete a worktree Git refuses to delete,
+  and the shared proof every copy path uses would lose a refusal.
+- Naming the path in a staged deletion's refusal (a shared function,
+  two other callers).
+  Way not taken:
+  leave the count sentence and weaken the new control.
+  Cost of that:
+  a person reads a count where a file name belongs.
+- The exchange in the shared attach rather than in each of eleven arms.
+  Way not taken:
+  eleven copies of four lines.
+  Cost of what I did:
+  a file the other three rounds also run;
+  measured as neutral by building the pre-fix fixture and comparing.
+- Running the other eight arms once.
+  Way not taken:
+  run only 6a and 6b as asked.
+  Cost of what I did:
+  about two minutes of machine time,
+  and one more build to have a measured "before".
+
+What it asks the owner:
+
+- The issue's premise is wrong and its "Wanted" line still says the release is.
+  The issue text is not mine to edit:
+  someone should correct it,
+  or close it with `344a5dd399` as the answer.
+- The cleanliness gradation is still the building round's reading with the owner's veto open.
+  It is now also measured against Git's own removal,
+  and the two agree on the four changes the arms use;
+  a submodule,
+  an unmerged index and a skip-worktree entry are refused by the crate where
+  Git's `status` refuses a populated submodule and a conflict outright,
+  which nobody has measured.
+
+What it leaves for a later round or the coordinating session:
+
+- The issue text is not mine to edit:
+  someone should correct it,
+  or close it with `344a5dd399` as the answer.
+
+- Note:
+  issue 6674 is closed as completed in the tracker,
+  and its text still says the release is wrong.
+
+Kept files a file in this repository cites by path:
+none.
+
+### The two-forces design takes the owner's answers and names what they left open
+
+Round:
+`zfs-two-forces-design-takes-the-owners-answers-and-names-what-they-left-open`.
+Branch:
+`docs/planning-zfs-two-forces-design-takes-the-owners-answers-and-names-what-they-left-open`.
+Merge into `main`:
+`6261c506ed`.
+
+The design is `doc/planning/cli-git-zfs-two-forces-holders-own-ancestors-service-manager-and-waits-design.md`,
+and its own two-forces decisions,
+its questions with what a yes leaves undecided,
+and the five picks under "What the answers did not decide" stay in it.
+
+What it chose that its brief did not decide:
+
+- The section heading stayed "The questions for the owner",
+  and each decision kept its "Question N" name.
+  Way not taken:
+  rename the section and its decisions to "decisions".
+  Cost of the way taken:
+  a heading that reads stale while the answers are in,
+  which the section's first paragraph answers.
+- Every option and ranking stays,
+  marked rather than cut;
+  the taken one says so in its label.
+  Way not taken:
+  delete the options not taken.
+  Cost of the way taken:
+  more text under an answered question.
+- The question texts say "what a yes leaves undecided" where the yes is now in;
+  the section says so and points at the open-states section.
+  Way not taken:
+  rewrite the twenty occurrences.
+  Cost:
+  the stale phrase,
+  once,
+  against twenty edits that would change text quoted in the record's history.
+- Ten build rounds,
+  not four,
+  and decision 6's control-group read is a round of its own.
+  Way not taken:
+  one round per group of decisions.
+  Cost of the way taken:
+  more rounds to schedule.
+- The build order sits before "Revisions",
+  not at the very end of the file.
+  Way not taken:
+  after "Revisions".
+  Cost:
+  the doc's changelog is no longer its last section.
+- `T_release` got its own round rather than joining round 1.
+  Way not taken:
+  four constants in one round.
+  Cost:
+  one more round.
+- The five picks in "What the answers did not decide" are proposals,
+  each with the way not taken and its cost.
+  They decide nothing,
+  and the section says so.
+- The Status block records one same-vendor second pass over this revision,
+  as a second pass and not an independent review.
+  Way not taken:
+  no review at all.
+  Cost:
+  one line in the status.
+
+What it asks the owner:
+
+- The answer to question 7 names three guards.
+  The record's own next sentence says the same question listed eight further states that stay refusals,
+  so the design lists eleven and says which came from where.
+  If the coordinating session reads the answer as covering only the three,
+  the other eight are the design's proposal and need an owner's yes.
+- Questions for the owner,
+  none of them blocking:
+  the five picks above,
+  and whether the eight further refusals listed under question 7 were meant to be covered by "Keep all three".
+
+What it leaves for a later round or the coordinating session:
+nothing the report names beyond the ten build rounds the design now lists,
+in its own order.
 
 Kept files a file in this repository cites by path:
 none.

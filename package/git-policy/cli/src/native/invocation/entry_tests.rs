@@ -20,10 +20,8 @@ use super::{
     MANAGEMENT_COMMAND,
     plan_invocation,
 };
-use crate::action::{
-    Action,
-    ENGINE_FAILURE_EXIT_CODE,
-};
+use crate::action::Action;
+use crate::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE;
 use crate::child_environment::{
     FORWARD_TARGET_VARIABLE,
     NO_ANSWER_PROGRAM,

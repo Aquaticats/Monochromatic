@@ -1925,6 +1925,11 @@ and `git worktree remove` once it has destroyed the worktree's subvolume in one 
 - `git-lfs` on `PATH`,
   only in a repository whose own Git configuration has `filter.lfs.*` or `lfs.*` keys.
 - The scanner and the Markdown linter are linked into the executable and need no separate installation.
+  Which linter release a wrapper release links is the crate's own `Cargo.toml` row named
+  `monochromatic-lint` in its `[dependencies]` table,
+  the one whose comment says it is the Markdown policy's linter linked in-process,
+  pinned with `=` and resolved by the `Cargo.lock` entry of that name,
+  so a wrapper's release note does not repeat it.
 
 ## Install
 
@@ -2473,26 +2478,112 @@ The owner answered on 2026-11-28 that two forces pass every refusal this removal
 and that one force passes the states the removal can answer for itself
 ("Two force does everything.
 One force - you pick.",
-`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`):
+`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`),
+and the answers of the same day keep three refusals under two forces
+and decide that force ends the holders a clone has.
+What this tree does today,
+count by count,
+and where it differs from that record:
 
 - two forces delete a person's lock file and then run the removal,
-  go past a destruction plan that cannot be read
-  (proving the clone by the record's GUID against the pool,
-  destroying the clone and its snapshots from the pool's own list,
-  and removing that plan file with the run's records),
-  take a clone off the staging folder and destroy it,
-  and destroy the dataset the slot's record names even when the pool's answer does not match the record,
-  printing the dataset destroyed and both GUIDs;
-- one force goes past a plan that cannot be read,
-  past a clone an earlier unmount left on the staging folder where the record's GUID proves it,
-  and past Git's own cleanliness refusal (a worktree holding modified or untracked files,
+  and every stop after that deletion names the lock it left gone,
+  because the report that names it is written only by a removal that finishes;
+  they replace a lineage proof that failed with the pool's own answer,
+  and destroy the dataset the slot's record names even when the pool's answer does not match the record.
+  They also go past a destruction plan that cannot be read and a clone an earlier unmount left on the staging folder,
+  which is the same pass one force makes.
+  A clone the pool answered with another GUID under the record's name finishes here:
+  the removal names the clone the handler names,
+  keeps the checkout's other snapshots,
+  and prints the dataset it destroyed with both GUIDs,
+  in the report and in the sentence that stops a run after that destroy.
+  Issue 6673 records that the handler does not finish an unmount of a clone standing on its staging folder.
+  The live proof two forces use runs the record's four proof checks,
+  and the two it reads by judging the pool's own list refuse at every count:
+  a snapshot created at or before the clone's own transaction group refuses as history the clone inherited,
+  naming that snapshot and both groups,
+  and an object the origin-side inventory the add recorded also holds refuses as a hit on the origin side,
+  naming that object and its GUID.
+  A clone whose identity differs therefore goes only with the snapshots it made itself;
+- one force goes past Git's own cleanliness refusal (the worktree at the slot is not proven clean,
+  whichever kind stopped the proof,
   which Git itself refuses only while the count is zero,
   `builtin/worktree.c`'s `if (!force) check_clean_worktree(wt, av[0])`),
-  and it refuses a person's lock and a clone the wrapper cannot prove,
+  and past a destruction plan that cannot be read,
+  and past a clone an earlier unmount left on the staging folder where the record's GUID proves it;
+  issue 6673 records that this release stops at the second of those passes.
+  A plan whose own bytes cannot be read is gone past by one force,
+  and a plans folder this route cannot make or a plan it cannot publish refuses,
+  which no force count passes,
+  and its sentence says so.
+  It refuses a person's lock and a clone the wrapper cannot prove,
   each naming two forces,
   the lock's sentence naming `git worktree unlock <slot>` as well;
-- no force refuses each of the four and the cleanliness refusal,
-  and the two states the owner's answers of 2026-11-28 added print the command each way forward uses.
+  it also refuses at a bookmark no live snapshot and no plan line explains,
+  naming every such bookmark and `git worktree remove --force --force <slot>`,
+  and two forces pass that refusal,
+  the report of such a removal naming each bookmark that went with the clone's head;
+- no force refuses the cleanliness refusal and the two states the answers added,
+  and it refuses the removal of a clone unmounted from its slot,
+  because nothing reads whether that clone's worktree holds changes;
+  that refusal names the one force that passes it,
+  and a removal that resumes its own plan goes on,
+  because its first run read the clone while it was mounted;
+- every other refusal of this removal refuses at every count:
+  the three of 2026-11-26,
+  which are a mount no record names,
+  a record of another path,
+  and a mount table nobody could read,
+  a record that cannot be read,
+  the slot's claim,
+  every read of the pool,
+  an unreadable plan whose clone the pool no longer has,
+  the deferred-origin checks and the holder scans,
+  the settle and the removal's own records.
+
+No force reads the files at the slot before anything is written,
+through this crate's own cleanliness proof,
+because Git runs its own proof only while the count is zero and this route answers before Git does.
+The sentence a person reads is chosen by the kind the proof answered,
+so a worktree with nothing modified in it is never told it holds modified or untracked files,
+and each kind names what a person ends it with:
+
+- a merge,
+  a cherry-pick,
+  a revert,
+  a bisect,
+  a rebase or a sequence of picks is in progress:
+  the sentence names that operation and the command that ends it,
+  such as `git -C <slot> bisect reset` for a bisect and `git -C <slot> merge --abort` for a merge;
+- another Git command holds the slot's index lock:
+  the sentence says so and asks for the removal again once that command has finished;
+- an entry is marked skip-worktree or assume-unchanged:
+  the sentence names the flag and `git -C <slot> update-index --no-skip-worktree` or
+  `git -C <slot> update-index --no-assume-unchanged`;
+- an entry is an intent-to-add entry or the index holds a staged change:
+  the sentence names that state and the command that commits it or takes it out of the index;
+- an entry is an unmerged conflict:
+  the sentence names the conflict and the abort of the operation that made it;
+- a submodule stands in the index or in the commit:
+  the sentence says nothing here reads what the submodule's own worktree holds;
+- the proof cannot be made at all,
+  because `HEAD` is unborn,
+  is kept in a reftable store,
+  or names something the reader does not know:
+  the sentence says the removal could not prove the worktree clean and gives that reason,
+  with `git -C <slot> status` as what a person reads next;
+- a tracked file changed,
+  an untracked file no ignore rule covers is there,
+  or a recorded time no longer proves anything:
+  the sentence names that state.
+
+Each of those sentences ends with `git worktree remove --force <slot>` as the one force that passes it,
+and says that nothing was removed and Git did not run.
+Which shapes refuse is unchanged:
+where this proof refuses a worktree that Git's own removal would delete,
+it still refuses,
+in the kind's own words,
+and issue 6689 records the nine shapes where it is the stricter of the two.
 
 A holder is ended by no force count:
 the stop points below cancel the removal and put the clone back,
@@ -2510,6 +2601,8 @@ The removal then takes the slot's per-slot claim,
 proves the lineage,
 makes the folder the handler's unmount binds,
 files the `unmount` request and waits for its verified answer,
+both under the clone's GUID as the pool answers it for the name the add's record holds,
+which is the GUID the handler opens that folder for and files its receipt under,
 writes the destruction plan,
 and sends the clone's own snapshots in requests split by one 64 KiB budget,
 with a fresh all-namespace holder scan and the marked-origin check before each,
@@ -2525,12 +2618,29 @@ That folder is one `monochromatic-git-policy-cli-staging-<guid>` directory under
 mode `0700`,
 made only after the `user-cache` pin check,
 and this release's removal leaves it there once its unmount succeeded,
-because removing it needs the staging claim beside it and no release code writes one yet;
-`doctor` prints what stands.
+because removing it needs the staging claim beside it and no release code writes one yet.
+No command of this release prints what stands there:
+`doctor` reaches none of the route's checks yet,
+so the folder is one per removed clone that nothing lists
+(issue 6678).
 A second removal of the same clone goes on with the folder it finds rather than making
 another.
 A removal that cancels itself and puts its clone back keeps the folder too,
 and its report says no staging claim stands to prove the wrapper made it.
+The pin that check reads is root's record at
+`/var/lib/monochromatic-git-policy-cli/user-cache-pin`:
+one JSON object naming the dataset that must stand at your `~/.cache` and the mount root's inode,
+at mode `0644`,
+and no release ships the setup that writes it
+(plan step 19,
+which `zfs-root --help` says the same of).
+Until a release does,
+a removal on a pool stops at that folder step with a sentence saying so,
+and a person who needs one writes that file by hand as root before the removal:
+`version` `v1`,
+`kind` `user-cache-pin`,
+`source` the dataset's own name,
+`root-inode` and `device` the mount's two numbers.
 A promoted clone,
 or a clone whose recorded identities the pool no longer answers,
 is refused with the check that stopped it and the object it named,

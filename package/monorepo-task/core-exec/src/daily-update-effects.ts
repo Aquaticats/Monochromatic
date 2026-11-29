@@ -7,10 +7,15 @@
 import spawn from 'nano-spawn';
 import {
   readFile,
+  rm,
   writeFile,
 } from 'node:fs/promises';
 
 import { runCommandBounded, } from './daily-update-command.ts';
+import {
+  FILE_NOT_THERE,
+  type FileText,
+} from './daily-update-file-absence.ts';
 import type { DailyUpdateEffects, } from './daily-update-run.ts';
 
 /**
@@ -187,22 +192,55 @@ export const NOTIFY_TIMEOUT_MS = 30_000;
 export const NOTIFICATION_BODY_CHARACTERS = 1_000;
 
 /**
- Reads a file's text.
+ Whether an error is the operating system saying a path is not there.
 
- @param absolutePath - absolute path
+ @param error - the caught value
 
- @returns the text
+ @returns true when the operating system answered that nothing is at the path
 
  @example
  ```ts
- await readUtf8('/etc/hostname',);
+ isMissingPathError(Object.assign(new Error('nope',), { code: 'ENOENT', },)); // true
  ```
  */
-export function readUtf8(absolutePath: string,): Promise<string> {
-  return readFile(
-    absolutePath,
-    'utf8',
-  );
+export function isMissingPathError(error: unknown,): boolean {
+  if ((typeof error) !== 'object')
+    return false;
+  if (error === null)
+    return false;
+  if (!('code' in error))
+    return false;
+  return error.code === 'ENOENT';
+}
+
+/**
+ Reads a file's text, answering that nothing is at the path when there is nothing there.
+ A path the operating system refuses for any other reason still rejects, because a file that exists and cannot be read
+ is a stop, never "nothing there".
+
+ @param absolutePath - absolute path
+
+ @returns the text, or `FILE_NOT_THERE` when nothing is at the path
+
+ @throws Error when the file exists and cannot be read
+
+ @example
+ ```ts
+ await readUtf8OrMissing('/etc/hostname',);
+ ```
+ */
+export async function readUtf8OrMissing(absolutePath: string,): Promise<FileText> {
+  try {
+    return await readFile(
+      absolutePath,
+      'utf8',
+    );
+  }
+  catch (error) {
+    if (isMissingPathError(error,))
+      return FILE_NOT_THERE;
+    throw error;
+  }
 }
 
 /**
@@ -227,6 +265,23 @@ export function writeUtf8({
   return writeFile(
     absolutePath,
     text,
+  );
+}
+
+/**
+ Removes a file, leaving a file that is already absent alone.
+
+ @param absolutePath - absolute path of the file
+
+ @example
+ ```ts
+ await removeFileAt('/r/a',);
+ ```
+ */
+export async function removeFileAt(absolutePath: string,): Promise<void> {
+  await rm(
+    absolutePath,
+    { force: true, },
   );
 }
 
@@ -290,8 +345,9 @@ export function realEffects(repository: string,): DailyUpdateEffects {
         ],
       },),);
     },
-    readText: readUtf8,
+    readText: readUtf8OrMissing,
     writeText: writeUtf8,
+    removeFile: removeFileAt,
     commit: async function commit({
       message,
       paths,

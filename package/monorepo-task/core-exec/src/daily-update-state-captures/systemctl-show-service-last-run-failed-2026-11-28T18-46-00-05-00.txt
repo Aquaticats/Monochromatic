@@ -1,0 +1,6 @@
+LoadState=loaded
+ActiveState=failed
+InvocationID=50ebf7304ee743409a4f43d9a56cd821
+Result=exit-code
+ExecMainExitTimestamp=Sat 2026-11-28 18:02:22 EST
+ExecMainStatus=1

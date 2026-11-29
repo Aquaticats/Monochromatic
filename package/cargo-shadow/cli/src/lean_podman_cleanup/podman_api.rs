@@ -12,7 +12,7 @@
 //! ```ts
 //! type Image = { id: string; repository: string; tag: string; created: number; size: number };
 //! type Volume = { name: string; created: number };
-//! interface PodmanApi { images(): Image[]; containerImageIds(): string[]; danglingVolumes(): Volume[]; removeImage(named: string[]): void; removeVolume(name: string): void }
+//! interface PodmanApi { images(): Image[]; containerImageIds(): string[]; danglingVolumes(): Volume[]; imageIdOf(reference: string): string | undefined; removeImage(named: string[]): void; removeVolume(name: string): void }
 //! type PodmanOutcome = { images: string[]; goneWithAnother: string[]; keptImages: [string, string][]; volumes: string[]; keptVolumes: [string, string][]; failures: string[] };
 //! ```
 /// One image row of `podman images --all` (one per tag).
@@ -46,6 +46,15 @@ pub trait PodmanApi {
     fn container_image_ids(&self) -> Result<Vec<String>, String>;
     /// The volumes no container uses.
     fn dangling_volumes(&self) -> Result<Vec<Volume>, String>;
+    /// The image id a reference names now,
+    /// or none when it names no image.
+    /// What it answers:
+    /// the id the tag names at the moment of the removal,
+    /// which the listing the judgement was made from may be half an hour old about.
+    fn image_id_of(
+        &self,
+        reference: &str,
+    ) -> Result<Option<String>, String>;
     /// Removes one image through every reference that names it,
     /// never forcing.
     fn remove_image(
@@ -76,6 +85,10 @@ pub struct PodmanOutcome {
     /// Volumes kept,
     /// with the reason of each.
     pub kept_volumes: Vec<(String, String)>,
+    /// Whether the image list was answered at all.
+    pub images_listed: bool,
+    /// Whether the volume list was answered at all.
+    pub volumes_listed: bool,
     /// Failures.
     pub failures: Vec<String>,
 }

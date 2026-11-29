@@ -45,6 +45,58 @@ pub const LIST_LIMIT: Duration = Duration::from_secs(1_500);
 /// How long one removal call may take.
 pub const REMOVE_LIMIT: Duration = Duration::from_secs(900);
 
+/// How long asking which image a reference names may take.
+/// Why:
+/// It is one `podman image inspect` of a name this run already listed,
+/// so it answers in the time one lookup takes;
+/// a bound far above that keeps the pass from waiting on a Podman that stopped answering.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const INSPECT_LIMIT = 120_000;
+/// ```
+pub const INSPECT_LIMIT: Duration = Duration::from_secs(120);
+
+/// What:
+/// `fn short_id(text: &str) -> String` is an image id as the judgement holds it:
+/// the first twelve characters with any `sha256:` prefix taken off.
+/// Why:
+/// The listing truncates every id to twelve characters,
+/// and the inspect answer carries the whole id with its algorithm,
+/// so a comparison of the two as they come would say every tag had moved.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const shortId = (text: string): string => text.trim().replace(/^sha256:/, '').slice(0, 12);
+/// ```
+fn short_id(text: &str) -> String {
+    let trimmed: &str = text.trim();
+    // What: `strip_prefix("sha256:")` removes the algorithm name Podman puts before a whole id.
+    // Why: the listing has no such prefix, so a comparison of the two needs it gone.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const bare = trimmed.startsWith('sha256:') ? trimmed.slice(7) : trimmed;
+    // ```
+    let bare: &str = trimmed.strip_prefix("sha256:").unwrap_or(trimmed);
+    return bare.chars().take(12).collect();
+}
+
+/// What Podman answers when a reference names no image.
+/// Why:
+/// A tag a build moved is not a failure of the pass,
+/// and Podman's own words are how the two are told apart.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const NOT_AN_IMAGE = ['no such image', 'no such object', 'unable to find image'];
+/// ```
+pub const NOT_AN_IMAGE: [&str; 3] = [
+    "no such image",
+    "no such object",
+    "unable to find image",
+];
+
 /// What Podman is asked for the containers of any state:
 /// `--all` covers the stopped ones,
 /// and `--external` the Buildah working containers,
@@ -94,7 +146,7 @@ fn run(
             "{what} did not finish within {} s",
             passed.as_secs()
         )),
-        Err(other) => Err(format!("{other:?}")),
+        Err(other) => Err(other.to_string()),
     };
 }
 
@@ -234,6 +286,63 @@ impl PodmanApi for RealPodman {
             ],
             LIST_LIMIT,
         )?);
+    }
+
+    /// What:
+    /// `fn image_id_of(&self, reference: &str) -> Result<Option<String>, String>` asks Podman which image a reference names now.
+    /// Why:
+    /// The judgement is made from a listing that may be up to `LIST_LIMIT` old,
+    /// and a tag a build moved in between names another image than the one judged
+    /// (Low 9 of the alpha.20 read).
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// imageIdOf(reference: string): string | undefined
+    /// ```
+    fn image_id_of(
+        &self,
+        reference: &str,
+    ) -> Result<Option<String>, String> {
+        let bound: Bound = Bound {
+            limit: INSPECT_LIMIT,
+            what: format!("podman image inspect --format {{{{.Id}}}} {reference}"),
+            rerun: String::from("cargo-shadow lean"),
+        };
+        return match output_within(
+            Command::new("podman").args(["image", "inspect", "--format", "{{.Id}}", reference]),
+            None,
+            &bound,
+        ) {
+            Ok(output) if output.status.success() => {
+                let text: String = short_id(&String::from_utf8_lossy(&output.stdout));
+                return Ok(if text.is_empty() { None } else { Some(text) });
+            }
+            Ok(output) => {
+                let said: String = String::from_utf8_lossy(&output.stderr).trim().to_string();
+                // What: `NOT_AN_IMAGE` is the word Podman answers with when the name is not there.
+                // Why: a reference that names no image now is no failure of the pass, it is an answer.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // if (NOT_AN_IMAGE.test(said)) return undefined;
+                // ```
+                if NOT_AN_IMAGE.iter().any(|word| {
+                    return said.contains(word);
+                }) {
+                    return Ok(None);
+                }
+                return Err(said);
+            }
+            Err(RunError::TimedOut {
+                what,
+                limit: passed,
+                ..
+            }) => Err(format!(
+                "{what} did not finish within {} s",
+                passed.as_secs()
+            )),
+            Err(other) => Err(other.to_string()),
+        };
     }
 
     /// Removes one image through every reference that names it with a plain `podman rmi`,

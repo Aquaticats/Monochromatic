@@ -1641,6 +1641,422 @@ Found and not yet filed or routed:
   its record holds one,
   of a transient unit.
 
+#### Started and done between 18:55 and 19:15
+
+Written 2026-11-28T19:14:52-05:00.
+
+- The owner answered three questions at about 19:00,
+  recorded in the decision record's "Three answers on what the restore left":
+  the account's `git` link stays,
+  `below` stays removed,
+  and `copilot` and `yt-dlp` left the machine-wide plan.
+  All three are carried out;
+  the machine-wide toolchain reads 60 tools in sync.
+- Merged,
+  each after its report was read whole:
+  `c1b0dcce71` (issue 6673,
+  closed:
+  the mount handler finishes an unmount of a clone standing on its staging folder;
+  its added lines were scanned first,
+  as a round that rented a machine),
+  `7109e17dca` (the mpm-shadow alpha.22 read's findings),
+  `019122316f` (the linter alpha.26 read's findings).
+- The linter's release `0.5.2-alpha.27` was dispatched;
+  a background command follows it.
+  While it runs,
+  nothing that touches the linter's folder merges.
+- `cargo-shadow` `0.1.5-alpha.20`,
+  dry run over the build trees with a twenty-minute bound:
+  reading the recorded workspace of 16,646 trees took 644 s,
+  1,382 trees were judged,
+  37 would be removed (21.15 GiB),
+  every one on a prerequisite that is absent,
+  none on a lead that ends in a colon.
+  That is the kind of removal the fix promised.
+  Two things hold the service off still,
+  both started:
+  a dry run in the unit's own mode,
+  which removes more kinds than trees,
+  and a Claude Sonnet second-pass read of the release.
+  The recorded failure this precaution is for:
+  the release before it would have removed 324 trees on a misread lead,
+  and a read found it.
+- The gate read of the section on building test binaries outside the guest was read whole:
+  three High,
+  twelve Medium,
+  twelve Low.
+  Its first High is that the section counts this machine's memory as a gain where it is the cost,
+  now that guests are rented.
+  A revision round started at 19:05:42 with two measurements;
+  no whole read follows it,
+  and the questions go to the owner after it merges.
+- Issues filed and rounds started:
+  6683 (the wrapper's fuzz sidecar does not compile),
+  6684 and 6685 (the hosted runner's two test failures),
+  6686 (a finished worktree left in place),
+  each with a round since 18:52:35;
+  6687 (a tool whose row left the plan stays installed),
+  with a round since 19:13:41;
+  6688 (a plan row cannot state a build's environment),
+  with no round,
+  because the owner keeps `below` removed.
+- Sixteen branches merged that evening were deleted from origin,
+  each after it was shown to be an ancestor of `main`,
+  and the branch that had been landed as one commit with three lines masked was deleted too.
+- AppArmor,
+  recorded in the AppArmor record's batch of 19:08:13:
+  `lsb_release` may start the search shadow,
+  and the crash handler may read a crashed program under the home;
+  both proved.
+
+##### The build-folder cleanup now deletes by age, by the owner's answer
+
+Corrected 2026-11-28T19:16:37-05:00.
+An earlier text of this passage told a reader to take a rule back;
+the owner has since decided the other way,
+so nothing here is to be reverted.
+
+The same batch let `systemd-tmpfiles` lock the folders of `~/.cargo/build`.
+That lock was all that kept the 24-hour rule in `~/.config/user-tmpfiles.d/cargo-build.conf` from working,
+and on that dataset (`atime=off`) the rule deletes every build file not rewritten in a day,
+in use or not.
+Asked,
+with removing the rule recommended,
+the owner chose "Allow the lock" at about 2026-11-28T19:15-05:00.
+The rule stands in `/etc/apparmor.d/local/systemd-tmpfiles`,
+and the unit that would have restored the file was stopped before it did.
+The account's cleanup runs next at 2026-11-29T18:31:45-05:00,
+and from then a worktree whose build is older than a day compiles from cold.
+Two cleanups will then delete in that tree by different rules,
+this one by age and `cargo-shadow lean` by what a tree was built from.
+Owed:
+the count of what the first run removes
+(a dry run was still walking the tree at 19:17),
+and a line in every guest or build brief that a cold build after a day is expected and is no defect.
+
+#### Started and done between 19:15 and 19:25
+
+Written 2026-11-28T19:22:56-05:00.
+
+- Merged,
+  each after its report was read whole:
+  `ebe5ed0e20` (the daily update's status sentence names a failed last run),
+  `965a19567f` (a machine with no machine-global lock and a group that throws do not end the daily update),
+  `51fb938ef0` (every size mvm picks on OVHcloud is made as its flexible instance;
+  its added lines were scanned first),
+  `75f2a0e009` (the wrapper's alpha.54 and alpha.55 reads,
+  33 defects,
+  each fixed,
+  shown fixed or handed to the round that owns it).
+- The linter's `0.5.2-alpha.27` is published;
+  the repository lock was moved to it by name and it is installed (`b0f6956dcd`).
+  A Claude Sonnet second-pass read of it runs.
+- The session-start hook's bundle was rebuilt in the main checkout,
+  and `mise run toolchain:update:daily:status` there prints the failed run of 18:02:22 with its journal command.
+  The daily update runs next at 2026-11-29T00:26:04-05:00,
+  on the plan-present path again,
+  since the machine-wide plan was restored.
+- What the reads round handed on was posted:
+  comments on issues 6671 and 6672
+  (and the round on those two was told),
+  and three issues with a round each since 19:21:21:
+  6689 (the cleanliness refusal calls every unclean shape modified or untracked),
+  6690 (one force waives the bookmark rule;
+  the session's pick,
+  veto open,
+  is that one force refuses and two pass),
+  6691 (two forces skip two of the four proof checks the owner kept).
+- A proposal a round wrote and nobody has built:
+  `doc/planning/toolchain-always-latest.md`,
+  "An unfinished run's baseline (proposal,
+  not built)".
+  The run of 2026-11-28 moved the toolchain and ended before its second pass,
+  so tonight's baseline already holds the moved toolchain,
+  and what the move broke is red in every later baseline with no issue opened.
+- The seven branches merged since 19:03 were deleted from origin,
+  each after it was shown to be an ancestor of `main`.
+- AppArmor:
+  the `git` profile's `ssh` subprofile may send and receive `SIGHUP` among its own kind (19:22:10).
+
+#### Started and done between 19:25 and 19:30, and what is owed at the next wake
+
+Written 2026-11-28T19:28:41-05:00.
+
+- Merged after its report was read whole:
+  `7330e36f03` (every place that hands `systemd-run` a command turns its expansion off).
+  The Pi driver's launchers carry the switch,
+  and the first batch started through them came up.
+- A round measures what cargo does with a build folder the 24-hour rule has partly emptied,
+  and with one emptied while a build runs
+  (`measure-what-cargo-does-with-a-build-folder-a-cleanup-by-age-has-partly-emptied-and-one-emptied-mid-build`,
+  since 19:27:54).
+  The owner was told the cost is cold builds and not broken trees;
+  that was read from how cargo works and not measured.
+  If an arm ends in a build that fails,
+  the owner is asked again before 2026-11-29T18:31:45-05:00.
+- The round on issue 6691 was told the bound from the other side:
+  two forces still remove a clone the wrapper cannot prove,
+  so its fix refuses an inherited snapshot and an origin-side hit and nothing else;
+  if the two readings cannot be made once the proof has failed,
+  it builds nothing and returns the question.
+- The reader of `cargo-shadow` `0.1.5-alpha.20` was asked how `lean` judges a tree the 24-hour rule has partly
+  emptied.
+
+Owed at the next wake,
+in this order:
+
+- Read `df` for the home.
+  It read 1493 GiB free at this writing and 1,518 GiB at 19:10,
+  with rounds building and nothing cleaning yet.
+- List every round's `summary.json` by time against the rounds already read,
+  and read each ended round's report whole before its merge.
+- The section on building test binaries outside the guest has drawn High findings on each of its three reads.
+  When its revision round ends:
+  merge it,
+  then one Claude Sonnet read of that round's diff and of the three High findings only.
+  If a High still stands,
+  the trade goes to the owner as it is,
+  with the measured figures,
+  and the section is not revised again.
+- The cleanup service:
+  the dry run in the unit's own mode must show a verdict for each kind the unit removes;
+  a kind with none is run alone.
+  Then the release's read,
+  then the enable.
+
+A rule the session settled for its scans of a branch's added lines:
+a systemd invocation identifier is the random name of one run of one unit on this machine and is not masked;
+a machine identifier,
+a provider's identifier,
+an address and a key are.
+One such identifier is in a test fixture on `main` since `ebe5ed0e20`,
+and two evidence files of the guest-memory proposal are being masked by a round that was briefed before this rule;
+both are harmless.
+
+#### Started and done between 19:30 and 20:00
+
+Written 2026-11-28T20:01:07-05:00.
+
+- Merged,
+  each after its report was read whole:
+  `bb71439fa6` (issue 6682,
+  closed:
+  a build from a Git source that failed leaves nothing a later run takes for an installed tool),
+  `e3f475541a` (issue 6686,
+  closed:
+  a kept worktree's notice is not overwritten blindly),
+  `09262944ec` (the class of a line break at no semantic boundary),
+  `d41573306b` (issue 6684,
+  closed:
+  the objects question asks for presence first),
+  `e4e50ebf86` (issue 6685,
+  closed:
+  a fixture repository is copied one way).
+- Released and installed:
+  `mpm-shadow` `0.2.7-alpha.23` and `monochromatic-lint` `0.5.2-alpha.28` (lock commit `cf1c9a062f`).
+  The class of a line break at no boundary is on at `warn` (`1ac93e0b0f`);
+  `doc/planning/repository-linter-stays-at-zero.md` says what held its configuration back for twenty minutes.
+- The cleanup service ran from 20:00:09 to 20:04:50 and is off again,
+  stopped before it read any build tree.
+  The decision record's last section says what it removed and why switching it on was wrong.
+  Owed:
+  the owner's answer on when it goes on.
+- Second-pass reads read whole:
+  `cargo-shadow` `0.1.5-alpha.20` (no High,
+  seven Medium,
+  thirteen Low) and `monochromatic-lint` `0.5.2-alpha.27` (no High,
+  three Medium,
+  eight Low).
+  A fix round runs on each.
+  Reads of `mpm-shadow` `0.2.7-alpha.23` and `monochromatic-lint` `0.5.2-alpha.28` run.
+- Issue 6693 was filed and a round started:
+  a closure-check control of the linter passes filtered and fails in the whole suite on `main`.
+- The eight worktrees the wrapper had left half removed are gone.
+  Each was compared file by file with its own commit and with the main checkout first,
+  and held nothing the repository lacks.
+- Two rounds are moving the open picks of the evening's 37 ended rounds from their expiring reports into
+  `doc/handover/questions-for-the-owner.md`.
+  Both write at the end of that file,
+  so the second to merge meets a conflict that is resolved by keeping both sections whole.
+
+Found and not yet filed or done:
+
+- Fourteen stage folders `.claude/worktrees/.cli-git-worktree-copy-<id>` left by interrupted `git worktree add`s of
+  2026-11-26 and 27,
+  about 26 GiB,
+  which the wrapper names at each worktree command;
+  and three worktrees whose ignored-state copy an interrupted add still owes.
+- `agent-browser` cannot start inside a Pi run:
+  its socket path under the run's own temporary folder is too long.
+- Twelve `rust/folder-uses-links` findings stand on `main` in the wrapper's `invocation` folder and its cancel and
+  settle commands' folder.
+- `cargo fmt --check` is not clean for `package/mpm-shadow/cli` on `main`.
+- The hosted runner's twelvefold slowdown of one Git step is unexplained;
+  the step itself is cheap now.
+
+#### Three answers of the owner between 20:05 and 20:11, and what stands now
+
+Written 2026-11-28T20:12:15-05:00.
+Each is recorded with its text in
+`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`.
+
+- The cleanup service stays off until `cargo-shadow`'s next alpha,
+  which holds the fix for copied trees.
+  Then:
+  install,
+  dry run,
+  switch on,
+  and set the first real pass's tree removals beside the dry run's.
+- The two machine names stay in the history of `66ec1ac03a`;
+  the file holds a count.
+  Every listing of rented machines masks the name column from now on.
+- The 24-hour rule for `~/.cargo/build` is suspended since 20:11:29,
+  before it ever ran.
+  Any earlier passage of this file that says the build-folder cleanup deletes by age describes a state that is over.
+  Owed:
+  a proposal for removal of a build unit by age inside `cargo-shadow`'s cleanup,
+  a gate read of it,
+  and the owner's answer.
+
+Also merged in this stretch,
+each after its report was read whole:
+`b4bd24d3d3` (the measurement behind the third answer)
+and `1225c5fd97` (issue 6693,
+closed:
+the linter's closure control read a record its stand-in never wrote;
+the released linter is not affected).
+The second-pass read of `mpm-shadow` `0.2.7-alpha.23` found one High:
+a build from a Git source is thrown away when the version's folder holds its marker and lacks a declared program,
+and the install reports success.
+
+#### Started and done between 20:11 and 20:24
+
+Written 2026-11-28T20:24:22-05:00.
+
+- Merged,
+  each after its report was read whole:
+  `59b1e3cc57` (issue 6687,
+  closed:
+  what `mpm-shadow` installed through a manager for a row leaves with the row),
+  the merge that closed issue 6690 (one force refuses at a bookmark nothing explains,
+  two pass),
+  `70a17ea05e` (issue 6691,
+  closed:
+  two forces still refuse a snapshot the clone inherited and an object the origin side recorded),
+  `266d9157af` and `3089e38a90` (the open picks of the evening's 37 ended rounds,
+  in two sections at the end of `doc/handover/questions-for-the-owner.md`).
+- Released:
+  `mpm-shadow` `0.2.7-alpha.24`.
+  It is not installed and the repository lock was not moved to it by hand,
+  because reading its code after the release showed a defect (issue 6698):
+  once it has recorded a nightly it installed,
+  the next move of the `rust` row's channel makes it uninstall the earlier nightly for the whole account,
+  and it removes an install a manager shares although another scope's lock still names it.
+  Nothing was removed:
+  no run of that release has written a record entry.
+  The daily update installs the newest release,
+  so it will take `0.2.7-alpha.24` at its next run;
+  the first uninstall would come on the second daily run after that.
+  A fix round and a second-pass read of the release run.
+  Owed:
+  release the fix before that second run,
+  and read tomorrow's daily update journal for what it recorded.
+- Filed:
+  6695 (version directories of three routes stay when their row leaves),
+  6696 (a run's temporary folder path is longer than a unix socket path,
+  so no round can start `agent-browser`),
+  6697 (six host controls of the wrapper fail since an unforced removal of an unmounted clone refuses first),
+  6698.
+  A round runs on each of 6696,
+  6697 and 6698.
+- A proposal round runs for removal of a build unit by age inside `cargo-shadow`'s cleanup,
+  by the owner's third answer;
+  a gate read and the owner's questions follow it.
+- The crash handler's AppArmor profile may read a crashed `agent-browser` Chrome
+  (`doc/troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md`,
+  "Still open").
+- Three sentences that the merge closing issue 6690 made stale were corrected in place:
+  in the decision record's bookmark section,
+  in the two-forces design's list of what the tree does,
+  and in the questions file.
+
+#### Started and done between 20:24 and 20:37
+
+Written 2026-11-28T20:37:00-05:00.
+
+- Merged,
+  each after its report was read whole:
+  `e5e097e4c9` (round 4 of the crate split;
+  the wrapper compiles on the merged `main`),
+  `874699d5a3` (the fixes for the read of `cargo-shadow` `0.1.5-alpha.20`),
+  `d79b498537` (issue 6689,
+  closed:
+  the cleanliness refusal names the kind that stopped the proof),
+  `c29ec2c2a0` (the fixes for the read of `monochromatic-lint` `0.5.2-alpha.27`).
+- Released:
+  `cargo-shadow` `0.1.5-alpha.21`,
+  locked (`56ac7e45e9`) and installed;
+  `monochromatic-lint` `0.5.2-alpha.29`,
+  whose release was still running at this writing.
+- The cleanup service stays off.
+  A dry run of `0.1.5-alpha.21` in the service's own mode and a second-pass read of it run;
+  the decision record's cleanup section says what follows them.
+- The read of `monochromatic-lint` `0.5.2-alpha.28` was read whole.
+  Its one High is that the new class counts against a package's `--max-warnings 0` gate;
+  measured,
+  no run turned from passing to failing,
+  and a correction stands as a comment on `1ac93e0b0f`.
+  A fix round runs for its findings in the code.
+- Five questions for the owner were written at the head of `doc/handover/questions-for-the-owner.md`.
+- Filed:
+  6699 (stage folders of worktree adds killed two days ago are never reaped;
+  a round runs,
+  and it deletes nothing real).
+- Started:
+  the crate split's "run this next" round,
+  by the owner's answer of 2026-11-04 in `doc/planning/cli-git-source-layout.md`.
+
+#### Started and done between 20:37 and the writing of this section
+
+Written 2026-11-28T20:45:37-05:00.
+The two sections before this one were headed with an end time typed ahead of the clock;
+their headings now carry the time each was written.
+
+- Merged after its report was read whole and its added lines and commit messages were scanned:
+  `c5e631b502` (issues 6671 and 6672,
+  both closed:
+  a forced removal goes past the plan it was sent past,
+  and reaches its destroy over a reused clone name).
+  The merged tree was compile-checked before the merge was committed.
+  Its question for the owner is in `doc/handover/questions-for-the-owner.md`.
+- The whole gate on `main` started at 20:42:52 on `c5e631b502`
+  (unit `gpc-gate-wrapper-next-alpha-on-c5e631b502-20261128T204252-0500`,
+  log `~/temp/agent/gate/gpc-gate-wrapper-next-alpha-on-c5e631b502-20261128T204252-0500.log`).
+  Known red before it runs:
+  the six controls of issue 6697.
+  Its batch since the gate of 17:10 on `3860e76bff`:
+  issues 6684,
+  6685,
+  6690,
+  6691,
+  6689,
+  6671 and 6672,
+  and round 4 of the crate split.
+- Round 2 of the forced act started at 20:44:29,
+  now that issues 6671 to 6675 are all closed.
+  It wires the caller through which two forces reach the forced arm,
+  with host controls over the scripted pool only.
+- Two decisions of the `mvm` sizes proposal were taken as the session's picks with the veto open
+  (`doc/decision/mvm-gains-an-ovhcloud-backend-billed-by-the-second.md`,
+  `76c1e1d60d`),
+  and a round is building them:
+  a list command,
+  `mvm sizes`,
+  and a refusal that names the nearest sizes with their prices.
+  What a create without numbers gets stays the owner's,
+  and is asked with that round's real outputs.
+- `monochromatic-lint` `0.5.2-alpha.29` was dispatched at about 20:36 and its release was still running.
+
 #### What this afternoon taught about running the work
 
 - While a crate's release runs,
@@ -1764,27 +2180,41 @@ at most four a call.
 
 ### Rounds running
 
-At 2026-11-28T18:50:08-05:00 these Pi rounds run:
+At 2026-11-28T20:45:37-05:00 these Pi rounds have a run folder and no end:
 
-- `crate-split-round-4-the-changed-signatures-are-built-as-the-proposals-recommended-options-state`
-- `daily-update-a-machine-with-no-global-lock-and-a-group-that-throws-do-not-end-the-run`
-- `daily-update-status-says-when-the-last-run-of-the-service-failed`
-- `monochromatic-lint-a-line-break-at-no-boundary-is-reported-as-a-class-of-its-own-at-warn`
-- `monochromatic-lint-alpha-26-read-a-rustup-that-failed-is-not-a-toolchain-that-is-missing-and-the-probe-installs-nothing`
-- `mpm-shadow-a-build-that-failed-leaves-nothing-a-later-run-takes-for-an-installed-tool`
-- `mpm-shadow-alpha-22-read-a-stuck-stream-costs-one-wait-and-a-report-nobody-received-is-said-and-ends-non-zero`
-- `mvm-cli-every-ovhcloud-machine-is-a-flexible-instance-and-a-creates-line-says-what-the-size-holds`
-- `systemd-run-call-sites-turn-the-expansion-off-so-a-dollar-in-an-argument-reaches-the-program`
-- `wrapper-alpha-54-and-55-reads-each-finding-is-fixed-shown-fixed-or-handed-to-the-round-that-owns-it`
-- `zfs-forced-removal-goes-past-the-plan-it-was-sent-past-and-reaches-its-destroy-over-a-reused-name`
+- `cargo-shadow-cleanup-proposal-a-build-unit-is-removed-whole-by-age-under-cargos-own-lock`
+- `crate-split-run-this-next-the-two-recursions-hand-the-next-command-to-the-top-level`
+- `git-policy-cli-a-stage-whose-worktree-add-is-provably-dead-is-reaped-and-one-that-cannot-be-judged-is-named`
+- `git-policy-cli-fuzz-the-sidecar-compiles-again-and-a-check-the-wrapper-already-runs-fails-when-it-stops`
+- `git-policy-cli-six-host-controls-that-fail-since-an-unforced-removal-of-an-unmounted-clone-refuses-first`
+- `monochromatic-lint-alpha-28-read-a-sentence-end-before-a-footnote-is-a-boundary-and-a-finding-costs-no-reparse-of-its-file`
+- `mpm-shadow-a-channel-that-moved-is-no-row-that-left-and-a-shared-install-stays-while-any-known-lock-names-it`
+- `mpm-shadow-alpha-23-read-a-finished-build-is-never-thrown-away-for-a-marker-alone-and-every-finding-is-fixed-or-answered`
+- `mvm-cli-sizes-lists-what-fits-an-ask-with-whole-hour-prices-and-a-refusal-names-the-nearest-sizes`
+- `subagent-driver-a-program-a-round-starts-can-bind-a-unix-socket-under-the-runs-temporary-folder`
+- `test-binaries-built-outside-the-guest-section-the-trade-stated-with-its-true-sign-the-arms-start-as-a-question-and-the-base-image-measured`
+- `zfs-forced-act-round-2-the-removals-command-path-hands-two-forces-to-the-forced-arm`
+
+A round started in the last minutes may still be making its worktree and is then not in this list.
 
 Beside them:
-a Claude Sonnet gate read of the section on building test binaries outside the guest.
+two Claude Sonnet second-pass reads,
+of `mpm-shadow` `0.2.7-alpha.24`
+(review to `~/temp/agent/mpm-shadow-alpha-24-release-read-2026-11-28/keep/review.md`)
+and of `cargo-shadow` `0.1.5-alpha.21`
+(review to `~/temp/agent/cargo-shadow-alpha-21-release-read-2026-11-28/keep/review.md`);
+a read of `monochromatic-lint` `0.5.2-alpha.29` is owed once its release is published.
+The whole gate on `main` at `c5e631b502` runs.
+A dry run of the cleanup in the service's own mode runs until about 21:15,
+its log in the keep folder of
+`~/temp/agent/machine-wide-toolchain-plan-restored-from-the-old-drive-copy-2026-11-28/`.
+The cleanup service `cargo-shadow-lean.service` is stopped and disabled.
+One rented machine was alive at 20:40,
+while one round that rents machines was running.
 The daily update's timer fires next at 2026-11-29T00:26:04-05:00.
-The root unit that copies the old NVMe's live files still runs:
-its copy of `var` ended with status 0 at 2026-11-28T16:15:51-05:00 and its copy of `home` began then.
-An earlier line of this file said it had ended;
-that came from asking the account's service manager about a unit the system's manager runs.
+The root unit that copies the old NVMe's live files still runs,
+on its copy of `home`.
+The home had 1411 GiB free at this writing.
 
 Each Pi round's brief is at `~/temp/agent/pi-runs/<round>-prompt.md`,
 its run under `~/temp/agent/pi-runs/<round>-<number>`,

@@ -50,7 +50,6 @@ use super::super::error::ToolchainError;
 use super::super::exposure::{
     rebuild_exposure,
     run_postinstall_commands,
-    unresolvable_bins,
 };
 /// Imports `install_tool` from `super::super::install`.
 use super::super::install::install_tool;
@@ -77,6 +76,8 @@ use super::super::observe::{
 };
 /// Imports `sync_postinstall_links` from `super::super::postinstall_links`.
 use super::super::postinstall_links::sync_postinstall_links;
+/// Imports the record one successful install writes.
+use super::super::manager_installs::record_an_install;
 /// Imports the program that shows an install of a tool finished,
 /// the removal of the older versions of a tool this repository publishes,
 /// and the question that says whether this run is the one that publishes it.
@@ -101,6 +102,8 @@ use std::path::PathBuf;
 /// Imports the one instant this rule's two steps are apart,
 /// which a control stands in with a start of the tool and may end a run at.
 use super::a_control_holds_the_instant_between_the_two_steps::reached_the_instant_between_the_two_steps;
+/// Imports what the run says about a declared bin the exposure folder links nowhere.
+use super::the_bins_that_did_not_resolve::the_bins_that_did_not_resolve;
 /// Imports the order the tools are installed in.
 use super::the_install_order::sync_order;
 /// Imports the report a run answers with,
@@ -416,6 +419,22 @@ pub fn sync_tools(
         match install_tool(ctx, tool) {
             Ok(()) => {
                 report.installed.push(tool.declaration.id.clone());
+                // What: the record of what this run installed through a manager, written while the install is known
+                //  to have happened, before any later step can fail.
+                // Why: the removal of a row's install rests on this record,
+                //  and a record that cannot be written must be said rather than lost, because the install it
+                //  describes is then never removed automatically.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // try { recordAnInstall(ctx, tool); } catch (error) { report.warnings.push(`...`); }
+                // ```
+                if let Err(error) = record_an_install(ctx, tool) {
+                    report.warnings.push(format!(
+                        "the install of {} could not be recorded, so no later run removes it on its own: {}",
+                        tool.declaration.id, error.message
+                    ));
+                }
                 if let Some(problem) = recovery_problem {
                     // What: the recovery's own words, followed by what this run then did,
                     //  and, when that failure named a finished copy, by what a later install does with it.
@@ -462,6 +481,17 @@ pub fn sync_tools(
             .failed
             .push(("postinstall links".to_string(), error.message)),
     }
+    // What: the manager installs the lock no longer asks for,
+    //  which retire before the farm is rebuilt because the rebuild removes the links they are read from.
+    // Why: a full sync only: `update`'s partial sync installs a few prerequisites and decides nothing about the rest.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (only === undefined) retireTheManagerInstalls(ctx, report);
+    // ```
+    if only.is_none() {
+        super::the_manager_installs_it_retires::retire_the_manager_installs(ctx, &mut report);
+    }
     // What: the rebuild's own report, whose removals are named, and the error that stopped it, if any.
     // Why: a removal made before a later failure left the folder, and the run that failed still has to name it.
     //
@@ -493,7 +523,15 @@ pub fn sync_tools(
     }
     let commands = run_postinstall_commands(ctx, &entries);
     report.failed.extend(commands.failed);
-    report.missing_bins = unresolvable_bins(ctx.scope, &entries);
+    // What: what the run says about a declared bin the exposure folder holds no link for,
+    //  which counts a tool that is not installed as failed and keeps a bin the install cannot provide in its own line.
+    // Why: the counts and the status are what a daily run is read by, and a tool whose install did not happen must show up there.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // theBinsThatDidNotResolve(ctx, entries, report);
+    // ```
+    the_bins_that_did_not_resolve(ctx, &entries, &mut report);
     report
         .warnings
         .extend(older_lock_warnings(ctx.scope, ctx.tools, ctx.host.family));

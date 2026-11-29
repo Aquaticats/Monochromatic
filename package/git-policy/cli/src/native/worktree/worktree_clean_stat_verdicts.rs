@@ -15,6 +15,10 @@
 //! const verdict = metadataVerdict(entry, metadata, indexSeconds); // 'agrees' | { unproven } | { differs }
 //! ```
 
+use crate::index_full::{
+    INTENT_TO_ADD,
+    SKIP_WORKTREE,
+};
 use crate::subvolume_index::{
     StatFields,
     StoredStat,
@@ -37,12 +41,15 @@ pub const ASSUME_VALID: u16 = 0x8000;
 /// the snapshot rung restores a worktree whose only trouble is an
 ///  ordinary change,
 /// and refuses every state a restore cannot be proven to undo;
-/// the sentence for the person is chosen by kind.
+/// the sentence for the person is chosen by kind,
+///  so each state a person ends in a different way is a kind of its own.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type CleanRefusalKind = { kind: 'operation-in-progress'; name: string } | { kind: 'unreadable' } | { kind: 'not-plain' }
-///   | { kind: 'staged-change' } | { kind: 'file-changed' } | { kind: 'stat-stale' } | { kind: 'racy' } | { kind: 'untracked' };
+/// type CleanRefusalKind = { kind: 'operation-in-progress'; name: string } | { kind: 'unreadable' } | { kind: 'unmerged' }
+///   | { kind: 'intent-to-add' } | { kind: 'skip-worktree' } | { kind: 'assume-unchanged' } | { kind: 'submodule' }
+///   | { kind: 'not-plain' } | { kind: 'staged-change' } | { kind: 'file-changed' } | { kind: 'stat-stale' }
+///   | { kind: 'racy' } | { kind: 'untracked' };
 /// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum CleanRefusalKind {
@@ -58,12 +65,24 @@ pub enum CleanRefusalKind {
     /// the object database,
     /// the configuration or Git itself cannot be read in the way the checks need.
     Unreadable,
-    /// An index or tree entry of a kind a restore cannot be proven to undo:
-    /// unmerged,
-    /// intent-to-add,
-    /// skip-worktree,
-    ///  assume-unchanged,
-    /// or a submodule.
+    /// An index entry whose merge stage is not zero:
+    /// a conflict that no command has settled.
+    Unmerged,
+    /// An index entry marked intent-to-add:
+    /// its content is in no commit,
+    /// and a reset to a commit would leave the file where it stands.
+    IntentToAdd,
+    /// An index entry marked skip-worktree:
+    /// Git lists no change to that path whatever the file holds.
+    SkipWorktree,
+    /// An index entry marked assume-unchanged:
+    /// Git lists no change to that path whatever the file holds.
+    AssumeUnchanged,
+    /// An index or tree entry of mode `160000`:
+    /// a submodule,
+    /// whose own worktree this proof does not read.
+    Submodule,
+    /// An entry of no other named kind that a restore cannot be proven to undo.
     NotPlain,
     /// The index differs from the tree of `HEAD`:
     /// a staged addition,
@@ -96,6 +115,39 @@ impl CleanRefusalKind {
             Self::StagedChange | Self::FileChanged | Self::StatStale | Self::Racy | Self::Untracked
         );
     }
+}
+
+/// What:
+///  The kind and the plain words an index entry's merge stage and its extended flags make,
+///  or nothing for an entry whose flags a proof may read.
+/// Why:
+///   A conflict,
+/// an intent-to-add entry and a skip-worktree entry are three states,
+///  and a person ends each of them in its own way,
+///  so the refusal reaching the sentence says which of them it found rather than all three;
+///  and every reader that judges index flags on its own asks here,
+///  so no second copy of the bit test drifts from this one.
+///  The merge stage is read first:
+/// a conflict an operation in progress left is what that operation settles.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const carried = theFlagsAnEntryCarries(entry.stage, entry.extended); // undefined | { kind, words }
+/// ```
+pub(crate) fn the_flags_an_entry_carries(
+    stage: u8,
+    extended: u16,
+) -> Option<(CleanRefusalKind, &'static str)> {
+    if stage != 0 {
+        return Some((CleanRefusalKind::Unmerged, "is an unmerged conflict"));
+    }
+    if extended & SKIP_WORKTREE != 0 {
+        return Some((CleanRefusalKind::SkipWorktree, "is marked skip-worktree"));
+    }
+    if extended & INTENT_TO_ADD != 0 {
+        return Some((CleanRefusalKind::IntentToAdd, "is marked intent-to-add"));
+    }
+    return None;
 }
 
 /// What:
@@ -201,7 +253,10 @@ pub enum StatVerdict {
     /// The file certainly differs:
     /// missing type,
     /// mode or assume-unchanged mark.
-    Differs(String),
+    /// The refusal carries its kind,
+    /// so the sentence a person reads says which of those it found,
+    /// rather than calling every one a modified file.
+    Differs(CleanRefusal),
 }
 
 /// What:
@@ -238,7 +293,7 @@ pub fn metadata_verdict(
             kind: CleanRefusalKind::Racy | CleanRefusalKind::StatStale,
             reason,
         }) => StatVerdict::Unproven(reason),
-        Some(refusal) => StatVerdict::Differs(refusal.reason),
+        Some(refusal) => StatVerdict::Differs(refusal),
         None if matches_stored_exactly(&fields_of(metadata), &entry.stored) => StatVerdict::Agrees,
         None => StatVerdict::Unproven(format!(
             "{} is recorded without the nanoseconds the file has, so only its content can prove which bytes it holds",
@@ -282,7 +337,7 @@ pub fn stat_finding(
     let shown: String = String::from_utf8_lossy(path).into_owned();
     if flags & ASSUME_VALID != 0 {
         return Some(CleanRefusal::new(
-            CleanRefusalKind::NotPlain,
+            CleanRefusalKind::AssumeUnchanged,
             format!("{shown} is marked assume-unchanged"),
         ));
     }
@@ -335,7 +390,8 @@ pub fn metadata_differs_from_entry(
 ) -> Option<String> {
     return match metadata_verdict(entry, metadata, index_seconds) {
         StatVerdict::Agrees => None,
-        StatVerdict::Unproven(reason) | StatVerdict::Differs(reason) => Some(reason),
+        StatVerdict::Unproven(reason) => Some(reason),
+        StatVerdict::Differs(refusal) => Some(refusal.reason),
     };
 }
 

@@ -21,6 +21,7 @@ mod closure_stub_support;
 
 use closure_stub_support::{
     Scenario,
+    calls_beside,
     scenario,
 };
 use monochromatic_lint::CLOSURE_RULE;
@@ -314,10 +315,20 @@ fn a_package_without_cargo_toml_runs_nothing() {
 /// A cold cache is a warning finding that names the package and the command that fills the cache,
 /// counts against `--max-warnings` like any warning,
 /// and nothing is fetched.
+/// The answer is cargo 1.102.0-nightly's own (`ede6cefea`),
+/// captured from a real offline failure in a throwaway cargo home
+/// (`doc/cargo-offline-failure-answers-2026-11-28/no-matching-package.stderr`,
+/// line 1).
 #[test]
 fn a_cold_cache_is_a_warning_finding_and_exit_zero() {
     let fixture: Fixture = Fixture::new();
-    let stub = scenario(&[("metadata.status", "101")]);
+    let stub = scenario(&[
+        ("metadata.status", "101"),
+        (
+            "metadata.stderr",
+            "error: no matching package named `libc` found\nlocation searched: crates.io index\n",
+        ),
+    ]);
     let output: Run = run(&fixture, &stub, &["my pkg"]);
     assert_eq!(output.status, 0, "a warning alone is not an error");
     let found: Vec<Value> = records(&output.stdout);
@@ -349,6 +360,42 @@ fn a_cold_cache_is_a_warning_finding_and_exit_zero() {
     );
     let silent: Run = run(&fixture, &stub, &["--silent", "my pkg"]);
     assert_eq!((silent.status, silent.stdout.as_str()), (0, ""));
+}
+
+/// A dependency probe that fails without naming a crate the cache lacks is a check that could not be made:
+/// the run fails with status `2` at the package's `Cargo.toml`,
+/// quotes cargo's own line and offers no fetch.
+/// The answer is cargo 1.102.0-nightly's own (`ede6cefea`),
+/// captured from a real offline failure in a throwaway cargo home
+/// (`doc/cargo-offline-failure-answers-2026-11-28/manifest-parse-error.stderr`,
+/// line 1).
+#[test]
+fn a_dependency_probe_that_names_no_missing_crate_exits_two() {
+    let fixture: Fixture = Fixture::new();
+    let stub = scenario(&[
+        ("metadata.status", "101"),
+        (
+            "metadata.stderr",
+            "error: invalid float, expected `nan`\n --> /w/my pkg/Cargo.toml:3:11\n",
+        ),
+    ]);
+    let output: Run = run(&fixture, &stub, &["my pkg"]);
+    assert_eq!(output.status, 2, "{}", output.stderr);
+    assert!(
+        !output.stdout.contains(" skipped "),
+        "a cause that is not a missing prerequisite must not skip: {}",
+        output.stdout
+    );
+    let found: Vec<Value> = records(&output.stdout);
+    assert_eq!(found.len(), 1, "{}", output.stdout);
+    assert_eq!(found[0]["code"], PROCESSING_FAILURE);
+    assert_eq!(found[0]["filename"], "my pkg/Cargo.toml");
+    let message: &str = found[0]["message"].as_str().expect("text");
+    assert!(
+        message.contains("invalid float, expected `nan`"),
+        "{message}"
+    );
+    assert!(!message.contains("cargo fetch --locked"), "{message}");
 }
 
 /// A missing prerequisite is a warning finding that names the program and exit status 0.
@@ -522,6 +569,20 @@ const CHECKED: (&str, &str) = (
 /// line 1.
 const TOOLCHAIN_NOT_INSTALLED: &str = "error: override toolchain 'nightly-2026-11-21-x86_64-unknown-linux-gnu' is not installed: the toolchain file at '/work/repo/lint-closure/rust-toolchain.toml' specifies an uninstalled toolchain\n";
 
+/// What:
+///  The `rustup` stand-in that `run_on_machine` puts first on `PATH`.
+/// Why:
+///  The stand-in keeps the record of its calls beside the program it was started through,
+///  so the `show` probe's line is in `programs/calls.log` and never in the scenario's own record.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function rustupStub(stub: Scenario): string; // <scenario>/programs/rustup
+/// ```
+fn rustup_stub(stub: &Scenario) -> PathBuf {
+    return stub.directory.join("programs").join("rustup");
+}
+
 /// Run the executable on a machine whose driver cache,
 /// scratch location and `rustup` are the stub's directories.
 /// `driver_version_line` installs a driver for the toolchain `nightly-fixture` that reports that line,
@@ -551,10 +612,10 @@ fn run_on_machine(
     }
     let programs: PathBuf = stub.directory.join("programs");
     std::fs::create_dir_all(&programs).expect("program directory");
+    let rustup: PathBuf = rustup_stub(stub);
     // A second run on the same machine finds the stub installed already.
-    if !programs.join("rustup").exists() {
-        std::fs::hard_link(closure_stub_support::stub_cargo(), programs.join("rustup"))
-            .expect("rustup link");
+    if !rustup.exists() {
+        std::fs::hard_link(closure_stub_support::stub_cargo(), &rustup).expect("rustup link");
     }
     std::fs::write(programs.join("show.stdout"), "nightly-fixture (default)\n")
         .expect("toolchain name");
@@ -739,12 +800,15 @@ fn a_toolchain_that_is_not_installed_skips_the_package() {
         "{:?}",
         stub.calls()
     );
+    // What: the record of the `rustup` stand-in, which sits beside that program in `programs/`.
+    // Why: the scenario's own `calls.log` holds only the calls made through its `cargo` link,
+    //  so the probe's line has to be read where the program wrote it.
+    let rustup_calls: Vec<String> = calls_beside(&rustup_stub(&stub));
     assert!(
-        stub.calls()
+        rustup_calls
             .iter()
             .any(|call| return call.starts_with("show|") && call.contains("RUSTUP_AUTO_INSTALL=0")),
-        "the probe tells rustup not to install the toolchain it names: {:?}",
-        stub.calls()
+        "the probe tells rustup not to install the toolchain it names: {rustup_calls:?}"
     );
 }
 

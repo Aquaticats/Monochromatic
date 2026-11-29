@@ -9,6 +9,9 @@ import {
  The arguments go to the program as an array, never through a shell; the only text a shell reads is `body`,
  which the caller has already quoted.
 
+ `--expand-environment=no` keeps the manager from reading a `${NAME}`, a whole `$NAME` or a `$$` in `body` or in
+ any other argument, so the unit runs exactly the text it was given (`doc/troubleshooting/systemd-run-expands-dollar-brace-in-the-command-it-is-given.md`).
+
  @param unit - unit name without the `.service` suffix
  
  @param memoryMax - systemd `MemoryMax` value for the whole unit
@@ -51,6 +54,7 @@ export function buildSystemdRunArguments({
     '--user',
     `--unit=${unit}`,
     '--collect',
+    '--expand-environment=no',
     `--property=MemoryMax=${memoryMax}`,
     `--property=CPUQuota=${cpuQuota}`,
     `--property=TasksMax=${String(tasksMax)}`,

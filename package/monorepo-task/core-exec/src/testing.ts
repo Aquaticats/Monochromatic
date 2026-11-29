@@ -152,6 +152,10 @@ export {
 } from './daily-update-lock.ts';
 export { runCommandBounded, } from './daily-update-command.ts';
 export {
+  FILE_NOT_THERE,
+  type FileText,
+} from './daily-update-file-absence.ts';
+export {
   keepFirstError,
   MAXIMUM_LINE_CHARACTERS,
   runCheckBounded,
@@ -211,6 +215,7 @@ export {
   microsecondsOfTimespan,
   periodMicrosecondsFrom,
   periodOfCalendarSpec,
+  serviceRunFrom,
   timerAnswerFrom,
 } from './daily-update-state-answers.ts';
 export { mainCheckoutOf, } from './daily-update-state-checkout.ts';
@@ -230,7 +235,9 @@ export {
   type ProgramAnswer,
   type ProgramRunner,
   READ_TIMEOUT_MS,
+  SERVICE_PROPERTIES,
   SERVICE_UNIT,
+  type ServiceLastRun,
   type TimerAnswer,
   type TimerRead,
   type TimerSchedule,

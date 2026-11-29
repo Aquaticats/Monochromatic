@@ -29,6 +29,26 @@
 //! ```
 
 /// What:
+///  The count that passes a state another person put there:
+///  the second force Git's own gradation gives (`-f -f`).
+/// Why:
+///  The record of 2026-11-28 grades force by whose state a refusal is about:
+///  one force passes what the command itself can answer for,
+///  and two pass what another person put there,
+///  where a person's lock and a bookmark nothing explains are both that person's
+///  (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
+///  "One force" and "One force refuses at a bookmark nothing explains").
+///  The count is written here once,
+///  so the decisions and the sentences that name it read one value
+///  and no second spelling of it can drift.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_FORCES_THAT_PASS_WHAT_A_PERSON_PUT_THERE = 2;
+/// ```
+pub(crate) const THE_FORCES_THAT_PASS_WHAT_A_PERSON_PUT_THERE: usize = 2;
+
+/// What:
 ///  The number of `-f` and `--force` readings one command carried,
 ///  as Git's own option parser counted them.
 /// Why:
@@ -83,16 +103,40 @@ impl RemovalForce {
     }
 
     /// What:
-    ///  Whether two forces were given,
-    ///  which is what passes every refusal.
+    ///  Whether this count passes what another person put there:
+    ///  a person's lock,
+    ///  a clone the wrapper cannot prove,
+    ///  and a bookmark nothing explains.
     /// Why:
-    ///  A person's lock,
-    ///  a clone the wrapper cannot prove and a slot whose worktree holds changes
-    ///  all refuse one force or none,
-    ///  and Git's own words for the same gradation are `-f -f`
+    ///  Those three refuse one force or none,
+    ///  and a threshold written once keeps them from grading force three ways.
+    ///  Git's own words for the same gradation are `-f -f`
     ///  (`builtin/worktree.c:1450` at Git `v2.56.1`).
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const passes = (count) => count >= THE_FORCES_THAT_PASS_WHAT_A_PERSON_PUT_THERE;
+    /// ```
     pub(crate) const fn is_twice(self) -> bool {
-        return self.count >= 2;
+        return self.count >= THE_FORCES_THAT_PASS_WHAT_A_PERSON_PUT_THERE;
+    }
+
+    /// What:
+    ///  Whether this count passes a bookmark that no live snapshot of the clone and no line of a
+    ///  standing plan explains.
+    /// Why:
+    ///  The bookmark rule refuses the whole removal at such a bookmark,
+    ///  and the record of 2026-11-28 keeps it among the states another person put there,
+    ///  so the rule asks this one question rather than reading a threshold of its own
+    ///  (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
+    ///  "One force refuses at a bookmark nothing explains").
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const passes = (force) => force.isTwice();
+    /// ```
+    pub(crate) const fn passes_a_bookmark_nothing_explains(self) -> bool {
+        return self.is_twice();
     }
 }
 

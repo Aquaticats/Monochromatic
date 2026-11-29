@@ -102,6 +102,7 @@ fn a_process_that_never_answers_is_announced_then_stopped_at_the_bound() {
                 interval: Duration::from_millis(200),
             },
             notices: Box::new(sink.clone()),
+            on_a_landing: false,
         },
     )
     .expect("stand-in starts");

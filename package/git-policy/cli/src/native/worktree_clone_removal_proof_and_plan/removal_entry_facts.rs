@@ -20,6 +20,7 @@
 //! ```
 
 use crate::subvolume::fs_beneath::ObjectId;
+use crate::worktree_clone_binding_record::binding_inventory::InventoryRecord;
 use crate::worktree_clone_removal_proof_and_plan::lineage_proof::{
     ProvenRemoval,
     prove_the_live_lineage,
@@ -144,12 +145,12 @@ pub(crate) fn facts_of(
         run: clock.run()?,
         owner: clock.owner()?,
         started: clock.started(),
-        clone_dataset: recorded.clone_dataset.clone(),
+        clone_dataset: proven.names.clone_dataset.clone(),
         clone_guid: proven.identities.clone.guid,
         clone_createtxg: proven.identities.clone.createtxg,
-        origin_dataset: recorded.origin_dataset.clone(),
+        origin_dataset: proven.names.origin_dataset.clone(),
         origin_dataset_guid: proven.identities.origin_dataset.guid,
-        origin_snapshot: recorded.origin_snapshot.clone(),
+        origin_snapshot: proven.names.origin_snapshot.clone(),
         origin_snapshot_guid: proven.identities.origin_snapshot.guid,
         origin_snapshot_createtxg: proven.identities.origin_snapshot.createtxg,
         registration_id: recorded.registration_id.clone(),
@@ -165,16 +166,18 @@ pub(crate) fn facts_of(
 ///  the slot's name,
 ///  the pool,
 ///  the count,
+///  the origin-side inventory the add recorded,
 ///  the identity refusal and the add's record.
 /// Why:
 ///  The refusal names the slot and the record's GUID,
 ///  and two forces replace the proof with the pool's own answer,
+///  which is still judged against the origin-side inventory,
 ///  so those are the values the question needs and nothing of the entry's own
 ///  order.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const request = { slot, reads, force, recorded, stop };
+/// const request = { slot, reads, force, originInventory, recorded, stop };
 /// ```
 pub(crate) struct TheProofsForce<'a> {
     /// The slot whose clone the proof is about.
@@ -183,6 +186,9 @@ pub(crate) struct TheProofsForce<'a> {
     pub(super) reads: &'a dyn RemovalPoolReads,
     /// How many forces the command carried.
     pub(super) force: RemovalForce,
+    /// The origin-side inventory the add recorded,
+    /// which the live proof judges every live object against.
+    pub(super) origin_inventory: &'a InventoryRecord,
     /// The add's record,
     /// which pairs with the pool it answers.
     pub(super) recorded: &'a RecordedBinding,
@@ -203,8 +209,8 @@ pub(crate) struct TheProofsForce<'a> {
 ///  A refusal that is not an identity a force passes is unchanged:
 ///  a pool that does not answer,
 ///  a listing that could not be read,
-///  and the transferred history or the origin-side object a proof of a clone
-///  that stands does refuse.
+///  and the transferred history or the origin-side object the live proof refuses,
+///  which are the two readings a proved clone's own list passes.
 ///
 /// # Throws
 /// The stop the proof made,
@@ -231,7 +237,8 @@ pub(crate) fn the_proof_with_force(
             answered_guid: the_pools_answer_in(&stop),
         });
     }
-    let proven: ProvenRemoval = prove_the_live_lineage(request.reads, recorded)?;
+    let proven: ProvenRemoval =
+        prove_the_live_lineage(request.reads, recorded, request.origin_inventory)?;
     // Both GUIDs are kept, because the report is the only trace of a destroy nothing proved.
     let acts: ForcedActs = forced_past_a_proof(
         recorded.clone_dataset.as_str(),

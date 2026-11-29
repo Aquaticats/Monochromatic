@@ -57,6 +57,8 @@
 //!   every way the removal stops.
 //! - `removal_force_refusal_sentences.rs`:
 //!   the sentences of the five refusals a force count decides.
+//! - `a_stops_first_act.rs`:
+//!   the words for what force did before a stop happened.
 //! - `removal_stop_sentences.rs`:
 //!   the sentence each way of stopping prints.
 //! - `removal_forced_acts.rs`:
@@ -107,6 +109,10 @@
 //! - `removal_reads.rs`:
 //!   the pool reads the proof makes,
 //!   as a seam with one live implementation over the binding.
+//! - `the_clones_own_objects.rs`:
+//!   the two facts that tell a clone's own objects from the history it inherited:
+//!   the group each snapshot was made in,
+//!   and the GUIDs the origin side's inventory recorded.
 //! - `lineage_proof.rs`:
 //!   the three checks,
 //!   the origin-side comparison and the refusal each makes.
@@ -126,6 +132,10 @@
 //! - `removal_staging_folder.rs`:
 //!   the folder a removal's unmount binds,
 //!   made by the wrapper before it asks the handler for anything.
+//! - `removal_entry_types.rs`:
+//!   the entry's own vocabulary:
+//!   its prepared inputs and proof,
+//!   and what it does with a plan that stands.
 //! - `removal_entry.rs`:
 //!   the one order a removal's proof,
 //!   intent,
@@ -182,6 +192,7 @@
 //! return enterTheRemoval(folder, plan);
 //! ```
 
+mod a_stops_first_act;
 pub mod bookmark_rule;
 pub mod canonical_decimal;
 pub mod fresh_holder_scan;
@@ -210,6 +221,7 @@ pub mod removal_completion_inputs;
 pub mod removal_destruction;
 pub mod removal_entry;
 pub mod removal_entry_facts;
+mod removal_entry_types;
 pub mod removal_force;
 pub mod removal_force_refusal_sentences;
 pub mod removal_forced_acts;
@@ -233,6 +245,7 @@ pub mod removal_start_inputs;
 pub mod removal_stop;
 pub mod removal_stop_sentences;
 pub mod started_moment;
+pub mod the_clones_own_objects;
 pub mod the_lock_a_removal_refuses;
 pub mod the_self_cancelling_seam;
 pub mod unmount_request;

@@ -150,10 +150,39 @@ pub(crate) fn fragment_joins(
 }
 
 /// What:
-///  One fragment's join, or nothing where its line has to stay as it is.
+///  A join the shipped guards allow,
+///  with the number of words the fragment holds.
 /// Why:
-///  Every declining reason is a token the rule owns,
-///  not a preference:
+///  Every declining reason but the word count is about the text itself,
+///  and those are the guards a later fix and the class of a break at no boundary share;
+///  the word count is the one guard that says "a fragment an old hard wrap cut",
+///  so it travels beside the range for the caller that applies it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type GuardedJoin = { join: FragmentJoin; words: number };
+/// ```
+pub(crate) struct GuardedJoin {
+    /// The byte range a join of these two lines replaces with one space.
+    pub join: FragmentJoin,
+    /// How many words the fragment holds,
+    ///  which the shipped join bounds and the class does not.
+    pub words: usize,
+}
+
+/// What:
+///  One fragment's join under every guard the two lines themselves answer for,
+///  with the fragment's word count left to the caller.
+/// Why:
+///  The rule that joins a fragment an old wrap cut,
+///  and the class of a break at no boundary,
+///  differ in one guard and in nothing else.
+///  That guard is the whole of what the two share:
+///  the shipped join accepts a fragment of one or two words,
+///  and the class asks the same guards with that limit lifted
+///  (`doc/planning/monochromatic-lint-a-line-break-at-no-semantic-boundary-is-or-is-not-a-finding.md`,
+///  "What the removal count is").
+///  Every other declining reason is a token the rule owns:
 ///  a fragment the rule would break again,
 ///  a line ending the author marked,
 ///  a following line that opens a block,
@@ -161,15 +190,15 @@ pub(crate) fn fragment_joins(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function fragmentJoin(context: MarkdownSource, paragraph: number, paragraphEnd: number, fragment: number, indentWidth: number): FragmentJoin | undefined;
+/// function joinOfferedByGuards(context, paragraph, paragraphEnd, fragment, indentWidth): GuardedJoin | undefined;
 /// ```
-fn fragment_join(
+pub(crate) fn join_offered_by_guards(
     context: &MarkdownSource,
     paragraph: u32,
     paragraph_end: usize,
     fragment: usize,
     indent_width: usize,
-) -> Option<FragmentJoin> {
+) -> Option<GuardedJoin> {
     let source: &str = context.source.as_str();
     if fragment >= paragraph_end {
         return None;
@@ -186,12 +215,12 @@ fn fragment_join(
     // The text's own byte range, which the rule's answer is measured against.
     let text_from: usize = fragment + (written.len() - text.len());
     let text_to: usize = fragment + written.len();
-    if text.split_whitespace().count() > FRAGMENT_WORDS {
-        return None;
-    }
     // A fragment the rule's own break lands at is where that break wants the line to end,
     //  so joining it would have the rule break the line again on the next pass;
     //  the parsed tree, not a run of delimiters that look like closers, answers whether it does.
+    //  A lexical answer here was measured wrong on this tree: 290 of the lines whose last character is
+    //  a break point sit inside a code span, where no text node holds that character and the rule
+    //  breaks nothing, so the tree is asked even where the character looks decisive.
     if ends_at_break_point(context, paragraph, text_from, text_to) {
         return None;
     }
@@ -224,10 +253,40 @@ fn fragment_join(
     if width >= JOINED_LINE_LIMIT {
         return None;
     }
-    return Some(FragmentJoin {
-        start,
-        end: text_start,
+    return Some(GuardedJoin {
+        join: FragmentJoin {
+            start,
+            end: text_start,
+        },
+        words: text.split_whitespace().count(),
     });
+}
+
+/// What:
+///  One fragment's join,
+///  or nothing where its line has to stay as it is.
+/// Why:
+///  The shipped rule joins only a fragment an old hard wrap cut,
+///  so this applies the word limit to the guards and hands on the range;
+///  every other declining reason is the guards' own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function fragmentJoin(context, paragraph, paragraphEnd, fragment, indentWidth): FragmentJoin | undefined;
+/// ```
+fn fragment_join(
+    context: &MarkdownSource,
+    paragraph: u32,
+    paragraph_end: usize,
+    fragment: usize,
+    indent_width: usize,
+) -> Option<FragmentJoin> {
+    let guarded: GuardedJoin =
+        join_offered_by_guards(context, paragraph, paragraph_end, fragment, indent_width)?;
+    if guarded.words > FRAGMENT_WORDS {
+        return None;
+    }
+    return Some(guarded.join);
 }
 
 /// Fragment-join controls are test-only.

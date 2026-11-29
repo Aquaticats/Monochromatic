@@ -13,7 +13,6 @@
 //! // stackIfPush(action, env): Action; needsLfsUpload(command, realGit, overlay): [boolean, string, settings?]
 //! ```
 
-/// Import the sibling modules the decision combines.
 use crate::action::{
     Action,
     PushForward,
@@ -25,6 +24,9 @@ use crate::config_snapshot::{
     ConfigSnapshot,
     read_config_snapshot,
 };
+/// Import the sibling modules the decision combines.
+/// Where the landing a run serves writes the step it is inside.
+use crate::current_step_record::CurrentStepRecord;
 use crate::external_hooks::external_hooks_warning;
 use crate::forwarded_command::{
     ResolvedCommand,
@@ -98,6 +100,7 @@ fn needs_lfs_upload(
         overlay: overlay.to_vec(),
         global_prefix: command.arguments[..command.subcommand_index].to_vec(),
         common_dir: None,
+        step_record: CurrentStepRecord::nothing(),
     };
     let snapshot: Option<ConfigSnapshot> = match start.path() {
         Some(directory) => read_config_snapshot(&context, directory),
@@ -169,6 +172,7 @@ pub(crate) fn stack_if_push(
         global_prefix: Vec::new(),
         // These queries send no input, so no scratch directory is needed.
         common_dir: None,
+        step_record: CurrentStepRecord::nothing(),
     };
     let command: ResolvedCommand =
         resolve_forwarded_command(&context, environment, arguments.as_slice(), start.path());

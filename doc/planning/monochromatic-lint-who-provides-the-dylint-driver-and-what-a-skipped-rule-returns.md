@@ -1203,11 +1203,17 @@ the supported step is the answer that does not depend on it.
   M8 (option I on this host's compiler),
   M10 (the three statuses a skip returns for both skip causes) and M11
   (what rustup does with a file naming an absent toolchain) are in their folders,
-  each with `run.txt` and its logs.
+  each with `run.txt` and its logs,
+  except M11,
+  which holds only `run.txt`.
   M11's folder is named `m11-rustup-does-not-install-an-absent-toolchain`,
   which is the opposite of what its log shows;
   M15b and M14 now carry that measurement with better names,
   and M11's log is still cited for the rustup version and the warning text.
+  Note added on 2026-11-28T20:19:00-05:00:
+  the folder now holds the name `m11-rustup-installs-an-absent-toolchain`,
+  because the second-pass read of `0.5.2-alpha.27` found the old name stated the opposite of its `run.txt`;
+  the text above keeps the name it was written with.
 - M10's `run.txt` prints no linter digest,
   and M11 keeps no `log/` folder;
   the digest is printed in this round's M12,
@@ -2963,6 +2969,11 @@ and changed text and records.
   removed on 2026-11-28 and readable with
   `git show 2c7ae1ca9e:package/linter/monochromatic-lint/doc/dylint-driver-proposal-evidence-2026-11-28/third-round-2026-11-28/scripts/m16-in-container.sh`),
   which changes no line of any run.
+  Note added on 2026-11-28T20:19:00-05:00:
+  that comment was edited at `5c4e04684d`,
+  so `git show 5c4e04684d:package/linter/monochromatic-lint/doc/dylint-driver-proposal-evidence-2026-11-28/third-round-2026-11-28/scripts/m16-in-container.sh`
+  reads the text as it stands,
+  and the commit named above holds the comment before the edit.
 - It ran no container,
   no `cargo`,
   no `cargo dylint`,
@@ -3013,7 +3024,7 @@ Every log this file cites is in
 - `m7-k-with-minimal-floating-channel/`,
   `m8-option-i-on-the-host-like-floating-build/`,
   `m10-skip-statuses/`,
-  `m11-rustup-does-not-install-an-absent-toolchain/`:
+  `m11-rustup-installs-an-absent-toolchain/`:
   the second round's measurements,
   with the limits of their logs stated in the text.
 - `third-round-2026-11-28/`:

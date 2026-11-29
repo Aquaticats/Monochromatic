@@ -19,6 +19,14 @@
 //! // const facts = createGitFacts({ gitPath, globalPrefix }); await facts.location();
 //! ```
 
+use crate::candidate_error::CandidateError;
+/// Candidate preparation on a private index.
+use crate::candidate_prediction::{
+    CandidateRequest,
+    PreparedCandidates,
+    prepare_candidates,
+};
+use crate::command_clean::clean_deleted_paths_from_answer;
 /// What:
 ///  `use` brings names from sibling files into this file;
 ///  `super::` means "the parent
@@ -33,14 +41,8 @@
 /// ```ts
 /// import { indexQueryArguments, indexStateFromExit } from './rule_commit_index.ts';
 /// ```
-use crate::candidate_error::CandidateError;
-/// Candidate preparation on a private index.
-use crate::candidate_prediction::{
-    CandidateRequest,
-    PreparedCandidates,
-    prepare_candidates,
-};
-use crate::command_clean::clean_deleted_paths_from_answer;
+/// Where the landing a run serves writes the step it is inside.
+use crate::current_step_record::CurrentStepRecord;
 /// The captured-query runner and its byte helpers.
 use crate::git_metadata::MetadataOutput;
 use crate::kept_names_in_the_git_directories::settle_kept_names;
@@ -334,6 +336,7 @@ impl RepositoryFacts for GitFacts {
                 Some(Ok(found)) => common_directory(&found.identity).map(Path::to_path_buf),
                 Some(Err(_)) | None => None,
             },
+            step_record: CurrentStepRecord::nothing(),
         };
     }
 }

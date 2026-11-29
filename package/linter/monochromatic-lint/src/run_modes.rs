@@ -164,6 +164,7 @@ pub const STARTER_CONFIGURATION: &str = r#"// monochromatic-lint.config.jsonc
       "markdown/link-image-style": { "severity": "error" },
       "markdown/no-pipe-tables": { "severity": "error" },
       "markdown/semantic-line-breaks": { "severity": "error" },
+      "markdown/semantic-line-breaks-at-no-boundary": { "severity": "warn" },
       "markdown/lfs-image-url": { "severity": "error" }
     }
   }
