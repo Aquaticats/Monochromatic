@@ -15,7 +15,13 @@ use super::fakes::write_executable;
 /// Imports `RunRequest` from `super::runner`.
 use super::runner::RunRequest;
 
-/// Writes cargo's record for a finished install under `root` and an executable stand-in for each of `bins`.
+/// What:
+/// The record cargo writes for a finished install under `root`,
+/// and an executable stand-in for each of `bins`.
+/// Why:
+/// Cargo records every binary it moved into place (`mark_installed` gets the set of them),
+/// so a control that wrote one name there would pose a record cargo never writes,
+/// and the routes that read the record's program list would be controlled against a state no install leaves.
 pub(crate) fn finish_install(
     root: &Path,
     crate_name: &str,
@@ -26,9 +32,16 @@ pub(crate) fn finish_install(
         write_executable(&root.join("bin").join(bin));
     }
     std::fs::create_dir_all(root).expect("make the root");
+    let mut recorded: Vec<String> = Vec::new();
+    for bin in bins {
+        recorded.push(format!("\"{bin}\""));
+    }
     std::fs::write(
         root.join(".crates.toml"),
-        format!("[v1]\n\"{crate_name} {version} (registry+https://example.invalid/index)\" = [\"{}\"]\n", bins[0]),
+        format!(
+            "[v1]\n\"{crate_name} {version} (registry+https://example.invalid/index)\" = [{}]\n",
+            recorded.join(", ")
+        ),
     )
     .expect("write cargo's record");
 }
@@ -64,7 +77,9 @@ pub(crate) fn fake_binstall(bins: &'static [&'static str]) -> Box<dyn Fn(&RunReq
 /// A build from a Git source is read back by the marker the install writes and by the executables the plan declares,
 /// so a control has to make the same files a real `cargo install --root` makes;
 /// nothing reads the record's source text,
-/// which stands for cargo's own `git+<url>?rev=<revision>#<commit>` in cargo's `.crates.toml`.
+/// which stands for cargo's own `git+<url>?rev=<revision>#<commit>` in cargo's `.crates.toml`,
+/// and the version field here holds the revision where cargo writes the package's version,
+/// because no question this route asks reads that field.
 pub(crate) fn fake_git_build(bins: &'static [&'static str]) -> Box<dyn Fn(&RunRequest)> {
     return Box::new(move |request: &RunRequest| {
         let argument_after = |flag: &str| -> String {
@@ -82,11 +97,15 @@ pub(crate) fn fake_git_build(bins: &'static [&'static str]) -> Box<dyn Fn(&RunRe
             write_executable(&root.join("bin").join(bin));
         }
         std::fs::create_dir_all(&root).expect("make the root");
+        let mut recorded: Vec<String> = Vec::new();
+        for bin in bins {
+            recorded.push(format!("\"{bin}\""));
+        }
         std::fs::write(
             root.join(".crates.toml"),
             format!(
-                "[v1]\n\"{crate_name} {revision} (git+https://example.invalid/{crate_name}?rev={revision}#{revision})\" = [\"{}\"]\n",
-                bins[0]
+                "[v1]\n\"{crate_name} {revision} (git+https://example.invalid/{crate_name}?rev={revision}#{revision})\" = [{}]\n",
+                recorded.join(", ")
             ),
         )
         .expect("write cargo's record");

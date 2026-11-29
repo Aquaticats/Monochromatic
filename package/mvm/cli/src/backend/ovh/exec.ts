@@ -11,6 +11,7 @@
 
 import { ephemeralRun, } from '../ephemeral-run.ts';
 import type { ExecResult, } from '../../exec.ts';
+import type { RunOutcome, } from '../types.ts';
 import { validateOvhName, } from './config.ts';
 import {
   assertNotDeleting,
@@ -212,7 +213,7 @@ export function ovhRun({
   readonly from?: string;
   readonly memoryGiB?: number;
   readonly vcpus?: number;
-},): Promise<ExecResult> {
+},): Promise<RunOutcome> {
   return ephemeralRun({
     command,
     ...(from !== undefined ? { from, } : {}),

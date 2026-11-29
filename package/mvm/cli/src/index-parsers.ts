@@ -15,13 +15,16 @@ import {
   execCmd,
   listCmd,
   lsCmd,
-  pullCmd,
-  pushCmd,
   rmCmd,
   runCmd,
   shellCmd,
+  sizesCmd,
   updateCmd,
 } from './index-parsers-cmds.ts';
+import {
+  pullCmd,
+  pushCmd,
+} from './index-parsers-transfer.ts';
 
 //region Result types: discriminated union for subcommand dispatch
 
@@ -63,6 +66,14 @@ export type MvmArgs =
       vcpus?: number;
     }
     | {
+      cmd: 'sizes';
+      image?: string;
+      memoryGiB?: number;
+      serverType?: string;
+      location?: string;
+      vcpus?: number;
+    }
+    | {
       cmd: 'push';
       name: string;
       hostPath: string;
@@ -97,6 +108,7 @@ export const parser: Parser<'sync', MvmArgs, any> = or(
   rmCmd,
   execCmd,
   runCmd,
+  sizesCmd,
   pushCmd,
   pullCmd,
 );

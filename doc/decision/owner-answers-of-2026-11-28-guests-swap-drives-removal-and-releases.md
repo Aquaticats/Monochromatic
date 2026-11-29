@@ -2098,3 +2098,71 @@ The owner chose the other option:
   are touched.
   The answer names one snapshot,
   the one the clone's origin property named.
+
+## The cleanup service stays off until the tool reads every dependency file: "Fix the cap first (Recommended)"
+
+Recorded 2026-11-28T21:26:58-05:00.
+
+### What stood before the question
+
+By the answer "After the next alpha (Recommended)" of this record,
+`cargo-shadow-lean.service` stayed stopped and disabled until the next release was installed and dry-run.
+`cargo-shadow` `0.1.5-alpha.21` is that release.
+Its dry run in the service's own mode ended at 2026-11-28T21:12:07-05:00:
+it judged every one of 16,800 build trees and would remove 209 of them (56.46 GiB by disk blocks),
+no image,
+no volume and no toolchain.
+Every one of the 209 was idle for seven days or longer.
+104 name a workspace in a worktree whose folder is gone.
+105 name a source file that is gone,
+89 of them in a worktree of this repository whose folder is gone and 16 in scratch under `~/temp`.
+
+The coordinating session had recorded that the service goes on unless the release's second-pass read names a removal
+that should not happen.
+The read names one kind.
+`package/cargo-shadow/cli/src/lean_build_trees/dependency_information.rs` reads at most 300 dependency files of a tree
+(`LEAD_FILES`),
+so a tree whose first 300 files name a source that is gone is removed although later files name sources that exist.
+The reader replayed two real trees of this account through the released program and both were removed:
+`~/.cargo/build/0a/3bfbb92db6d7c3` and `~/.cargo/build/0b/90145823060507`,
+idle 8.78 and 9.98 days by the reader's own reading of the idle figure.
+Both are in the dry run's list,
+1.1 GiB together.
+The reader counted this shape in 4 of 379 older-layout trees it sampled.
+A tree removed that way costs one cold rebuild.
+
+The read also restates what the owner decided on 2026-11-07 and this release did not change:
+a Podman volume no container mounts is removed by its creation age.
+
+### The answer
+
+The owner was asked what happens now,
+ranked fix the cap first,
+then on now,
+then off until the proposal on removal by age is decided,
+and answered:
+
+> How:
+> the service stays off.
+> A round makes the tool read every dependency file of a tree (or keep a tree it could not read whole),
+> corrects the README's passage that still says the 24-hour rule is in force,
+> each with a control;
+> I release the next alpha,
+> install it,
+> dry-run it,
+> and check that the two named trees are no longer listed.
+> Then I switch the service on without asking again,
+> unless that dry run or its read names another removal that should not happen.
+> Changes for good:
+> nothing is removed meanwhile.
+> Gives up:
+> nothing cleans for some more hours while rounds keep building.
+
+### What ends the wait
+
+The service goes on when all of these hold,
+and the owner is asked again when the third does not:
+
+- the next release of `cargo-shadow` is installed;
+- its dry run in the service's own mode lists neither of the two named trees;
+- neither that dry run nor that release's second-pass read names another removal that should not happen.

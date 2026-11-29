@@ -49,11 +49,19 @@ use crate::worktree_copy_stage_claim::{
 };
 use crate::worktree_copy_stage_claim_owed_copy_elsewhere::copy_owed_to_another_worktree;
 use crate::worktree_copy_stage_made_object::remove_made;
+use crate::worktree_copy_stage_maker_record::remove_maker;
+use crate::worktree_copy_stage_maker_standing::{
+    MakerStanding,
+    maker_standing,
+};
 use crate::worktree_copy_stage_reaping_proof_and_words::{
     Provenance,
+    kept_stage_of_a_live_maker_words,
+    kept_stage_of_an_unjudged_maker_words,
     kept_stage_words,
     provenance_of,
     removed_copy_stage_words,
+    removed_stage_of_a_gone_maker_words,
     removed_stage_words,
     still_there,
 };
@@ -306,6 +314,42 @@ pub fn reap_judged_stages(
                             notices.push(kept_stage_words(container.as_path(), reason.as_str()));
                             stage_stays = true;
                         }
+                        // A stage a plain copy fills has no record of the object its creation made at all, so what decides
+                        // that folder is the other record the claim carries: the process that made it. Only a stage whose
+                        // maker is proved gone is removed; a maker that runs, and one nothing can compare, keeps it.
+                        Provenance::Unrecorded => match maker_standing(claim.as_path())? {
+                            MakerStanding::Gone {
+                                pid,
+                                why,
+                            } => {
+                                remove_stage(container.as_path())?;
+                                notices.push(removed_stage_of_a_gone_maker_words(
+                                    container.as_path(),
+                                    pid,
+                                    why.as_str(),
+                                ));
+                            }
+                            MakerStanding::Running {
+                                pid,
+                            } => {
+                                notices.push(kept_stage_of_a_live_maker_words(
+                                    container.as_path(),
+                                    pid,
+                                ));
+                                stage_stays = true;
+                            }
+                            MakerStanding::Unjudged {
+                                pid,
+                                reason,
+                            } => {
+                                notices.push(kept_stage_of_an_unjudged_maker_words(
+                                    container.as_path(),
+                                    pid,
+                                    reason.as_str(),
+                                ));
+                                stage_stays = true;
+                            }
+                        },
                     }
                 } else {
                     // A copy's stage is a private directory this wrapper made; one another command removed in between is
@@ -342,6 +386,7 @@ pub fn reap_judged_stages(
                 continue;
             }
             remove_made(claim.as_path())?;
+            remove_maker(claim.as_path())?;
             remove_file_if_present(record.as_path())?;
             remove_file_if_present(claim.with_extension(&COMPLETE_SUFFIX[1..]).as_path())?;
             remove_file_if_present(claim.as_path())?;

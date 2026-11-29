@@ -16,6 +16,7 @@ import {
 import { MVM_LABEL_SELECTOR, } from './config.ts';
 import type {
   HetznerAction,
+  HetznerPricing,
   HetznerImage,
   HetznerServer,
   HetznerServerType,
@@ -189,6 +190,35 @@ export function listServerTypes(): Promise<readonly HetznerServerType[]> {
 }
 
 //endregion Servers
+
+//region Pricing
+
+/**
+ Reads the account's pricing header, from `GET /pricing`.
+ 
+ Hetzner states every price the API returns in this currency and includes this
+ VAT rate in the gross figures. mvm reads it only to name the currency beside a
+ figure it prints; no price is computed from it.
+ 
+ @returns the currency and the VAT rate the account's prices are quoted in
+ 
+ @example
+ ```ts
+ const pricing = await getPricing();
+ ```
+ */
+export async function getPricing(): Promise<HetznerPricing> {
+  /**
+   The answer's own pricing block, which is the whole body of a `pricing` key.
+   */
+  const answer = await hcloud<{ readonly pricing: HetznerPricing; }>({
+    method: 'GET',
+    path: '/pricing',
+  },);
+  return answer.pricing;
+}
+
+//endregion Pricing
 
 //region SSH keys
 

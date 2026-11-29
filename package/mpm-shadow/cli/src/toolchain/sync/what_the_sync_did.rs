@@ -59,6 +59,15 @@ pub struct SyncReport {
     pub recovered: Vec<String>,
     /// Tool id and failure text.
     pub failed: Vec<(String, String)>,
+    /// The tools whose own install did not finish,
+    /// which is narrower than `failed`:
+    /// a postinstall step,
+    /// a reconcile,
+    /// the postinstall links,
+    /// the exposure folder or the tool environment can fail for a tool that installed,
+    /// and the sentence about a declared bin reads this list so it never tells a person that a tool which
+    /// installed did not.
+    pub install_failed: Vec<String>,
     /// Declared bin names without a resolving link.
     pub missing_bins: Vec<String>,
     /// One sentence per tool this run did not install although the plan declares a bin for it that the exposure

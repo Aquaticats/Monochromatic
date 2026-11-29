@@ -468,6 +468,10 @@ pub fn sync_tools(
                     }
                     None => error.message,
                 };
+                // What: the tool whose own install this failure is, named apart from the other failures.
+                // Why: the sentence about a declared bin says the install did not finish,
+                //  and only this failure makes that true; a postinstall step that failed afterwards did not.
+                report.install_failed.push(tool.declaration.id.clone());
                 report.failed.push((tool.declaration.id.clone(), message));
             }
         }
@@ -524,8 +528,11 @@ pub fn sync_tools(
     let commands = run_postinstall_commands(ctx, &entries);
     report.failed.extend(commands.failed);
     // What: what the run says about a declared bin the exposure folder holds no link for,
-    //  which counts a tool that is not installed as failed and keeps a bin the install cannot provide in its own line.
-    // Why: the counts and the status are what a daily run is read by, and a tool whose install did not happen must show up there.
+    //  which moves a bin whose tool's install did not finish into that tool's own sentence and keeps every other
+    //  bin in the line it always had.
+    // Why: the counts and the status are what a daily run is read by,
+    //  and a tool whose install did not happen must show up there;
+    //  the counts were already the install's own, and this step adds a sentence and moves a name between two lines.
     //
     // In TS you'd write (pseudocode):
     // ```ts
