@@ -33,10 +33,20 @@
 //!  the clone's intent property still holds what it held,
 //!  the binding record's bytes are the ones the add wrote,
 //!  and every snapshot and bookmark still stands.
+//!  An arm that means to reach a proof's own refusal carries the one force that
+//!  passes the refusal a clone unmounted from its slot gets,
+//!  because the clone stands unmounted until the last arm attaches it and a
+//!  removal with no force refuses before any proof runs
+//!  (`SPEC.md`,
+//!  "and it refuses the removal of a clone unmounted from its slot";
+//!  `doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
+//!  "An unforced removal of an unmounted clone refuses,
+//! where no run of the removal read it while it was mounted").
+//!  The proofs these arms assert refuse at every count.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! const said = wrapperGit(checkout, ['worktree', 'remove', slot]);
+//! const said = wrapperGit(checkout, ['worktree', 'remove', '--force', slot]);
 //! expect(said).toContain('is destroyed');
 //! ```
 
@@ -187,11 +197,16 @@ fn said_of(output: &Output) -> String {
 /// Why:
 ///  Every refusing arm asks the same command and reads a different stop,
 ///  and a command that ran Git instead would have changed the slot.
+///  The command carries the one force that passes the refusal a clone
+///  unmounted from its slot gets,
+///  because these arms run before the last one attaches the clone and each
+///  asserts a proof's own refusal,
+///  which refuses at every count.
 fn the_stopped_removal(
     checkout: &Path,
     slot: &Path,
 ) -> String {
-    let removed: Output = wrapper_git(checkout, &["worktree", "remove", shown(slot)]);
+    let removed: Output = wrapper_git(checkout, &["worktree", "remove", "--force", shown(slot)]);
     let said: String = said_of(&removed);
     assert_eq!(
         removed.status.code(),
