@@ -79,6 +79,8 @@ use crate::testing::mounted_dataset_table::{
     row,
 };
 use crate::worktree_clone_binding_record::binding_words::Phase;
+/// The record's own name for a slot, which every sentence that names one reads.
+use crate::worktree_clone_binding_record::registration_home::slot_of;
 use crate::worktree_clone_mount_protocol::clone_mount_intent::IntentReading;
 /// The move's refusal,
 /// which a control builds for the slot it means.
@@ -500,7 +502,10 @@ fn a_bound_slots_removal_is_refused_behind_every_global_option() {
 ///  A registered slot whose folder a person moved aside reaches the step that
 ///  answers for a bound slot,
 ///  in every spelling the command may carry,
-///  and Git does not run.
+///  and Git does not run:
+///  a spelling carrying no force meets the refusal a clone unmounted from its
+///  slot gets,
+///  and a spelling carrying a force reaches the step's own proof of the pool.
 /// Why:
 ///  Git's own removal deletes the registration,
 ///  and the clone and the binding record that name it would then stand behind
@@ -515,9 +520,17 @@ fn a_bound_slots_removal_is_refused_behind_every_global_option() {
 ///  The record proves a whole worktree,
 ///  so the slot's state is the known unmounted clone and the wrapper's own
 ///  removal is what answers;
-///  the pool is a control's own,
-///  so the answer says what the removal would have proved rather than removing
-///  anything.
+///  nothing reads whether such a clone's worktree holds changes,
+///  so a removal carrying no force refuses and names the one force that passes
+///  it
+///  (`SPEC.md`,
+///  "and it refuses the removal of a clone unmounted from its slot";
+///  `doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
+///  "An unforced removal of an unmounted clone refuses,
+/// where no run of the removal read it while it was mounted").
+///  The pool is a control's own,
+///  so the forced answer says what the removal would have proved rather than
+///  removing anything.
 #[test]
 fn a_bound_slots_removal_whose_folder_is_gone_reaches_the_step_that_answers_for_it() {
     let bound: RegisteredSlot = a_registered_slot("entry-slot-removal-folder-gone");
@@ -538,15 +551,65 @@ fn a_bound_slots_removal_whose_folder_is_gone_reaches_the_step_that_answers_for_
         bound.common.as_path(),
         "one",
     );
-    let spellings: Vec<Vec<OsString>> = vec![
+    // The slot's own name, read the way the step reads it, so the sentence this control requires is the one that step
+    //  writes for the slot the command named.
+    let slot_name: String =
+        slot_of(bound.slot.as_path()).expect("the slot has a name its record answers to");
+    // Nothing any spelling reaches may remove the slot, its registration or its record here: the answer is made before
+    //  the order that would, and every spelling is its own case of that.
+    let nothing_went = |words: &[OsString]| {
+        assert!(
+            !bound.slot.exists(),
+            "Git removed nothing, because Git never ran, for {words:?}"
+        );
+        assert!(
+            bound.registration.is_dir(),
+            "the registration stands, for {words:?}"
+        );
+        assert!(bindings.is_file(), "the record stands, for {words:?}");
+    };
+    let unforced: Vec<Vec<OsString>> = vec![
         started_in(bound.repository.as_path(), &["worktree", "remove", "one"]),
         started_in(
             bound.repository.as_path(),
-            &["worktree", "remove", "--force", "one"],
+            &["worktree", "remove", "../one"],
         ),
+    ];
+    for words in &unforced {
+        let facts: CopyFacts = settled_facts(plan_invocation(
+            words.as_slice(),
+            &[],
+            &inputs(bound.root.as_path()),
+        ));
+        assert_eq!(
+            facts.removal_target.as_deref(),
+            Some(bound.slot.as_path()),
+            "the command names the slot Git's list holds, for {words:?}"
+        );
+        let stderr: String = the_refusals_report(run_the_removal(&facts, words.as_slice()));
+        assert!(
+            stderr.contains(
+                format!("the clone bound to the slot `{slot_name}` is unmounted from its slot")
+                    .as_str()
+            ),
+            "no force refuses the clone unmounted from its slot, for {words:?}: {stderr}"
+        );
+        assert!(
+            stderr.contains("nothing reads whether its worktree holds modified or untracked files"),
+            "the refusal names what it could not read, for {words:?}: {stderr}"
+        );
+        assert!(
+            stderr.contains("one force passes this refusal"),
+            "the refusal names the one force that passes it, for {words:?}: {stderr}"
+        );
+        nothing_went(words.as_slice());
+    }
+    // One force is what the refusal above names, and two are what `-f -f` counts: both reach the step's proof, which this
+    //  control's pool cannot run.
+    let forced: Vec<Vec<OsString>> = vec![
         started_in(
             bound.repository.as_path(),
-            &["worktree", "remove", "../one"],
+            &["worktree", "remove", "--force", "one"],
         ),
         {
             let mut words: Vec<OsString> = started_in(
@@ -557,7 +620,7 @@ fn a_bound_slots_removal_whose_folder_is_gone_reaches_the_step_that_answers_for_
             words
         },
     ];
-    for words in &spellings {
+    for words in &forced {
         let facts: CopyFacts = settled_facts(plan_invocation(
             words.as_slice(),
             &[],
@@ -581,15 +644,7 @@ fn a_bound_slots_removal_whose_folder_is_gone_reaches_the_step_that_answers_for_
             stderr.contains("the removal's lineage proof could not run"),
             "the wrapper's own removal is the step that answered, for {words:?}: {stderr}"
         );
-        assert!(
-            !bound.slot.exists(),
-            "Git removed nothing, because Git never ran, for {words:?}"
-        );
-        assert!(
-            bound.registration.is_dir(),
-            "the registration stands, for {words:?}"
-        );
-        assert!(bindings.is_file(), "the record stands, for {words:?}");
+        nothing_went(words.as_slice());
     }
     remove(bound.root.as_path());
 }
@@ -2194,7 +2249,13 @@ fn a_shell_alias_runs_at_the_top_of_the_working_tree() {
 fn a_bound_slots_removal_reads_its_operand_where_git_runs_the_alias() {
     let bound: RegisteredSlot =
         a_bound_slot_for_a_shell_alias("entry-slot-removal-alias-directory");
-    let spellings: Vec<Vec<OsString>> = vec![
+    // The slot's own name, read the way the step reads it, so the sentence this control requires is the one that step
+    //  writes for the slot the operand named.
+    let slot_name: String =
+        slot_of(bound.slot.as_path()).expect("the slot has a name its record answers to");
+    // The two alias spellings carry no force, so each meets the refusal a clone unmounted from its slot gets, which
+    //  names the slot the operand reached.
+    let unforced: Vec<Vec<OsString>> = vec![
         // The caller named the top with `-C`, and the alias's own command carries none of that `-C`.
         started_in(
             bound.repository.as_path(),
@@ -2205,33 +2266,38 @@ fn a_bound_slots_removal_reads_its_operand_where_git_runs_the_alias() {
             bound.repository.as_path(),
             &["-c", ALIAS_REMOVES, "rmwt", "./../one"],
         ),
-        // The direct spelling of the same operand from the directory Git runs a direct command in.
-        started_in(
-            bound.repository.as_path(),
-            &["worktree", "remove", "-f", "-f", "../one"],
-        ),
     ];
-    for words in &spellings {
-        let facts: CopyFacts = settled_facts(plan_invocation(
-            words.as_slice(),
-            &[],
-            &inputs(bound.root.as_path()),
-        ));
-        // `mut` allows the slot's canonical path to be read once beside the plan's own.
-        let slot_as_read: PathBuf =
-            std::fs::canonicalize(bound.slot.as_path()).expect("the slot's path reads");
-        assert_eq!(
-            facts.removal_target.as_deref(),
-            Some(slot_as_read.as_path()),
-            "{words:?} names the slot"
-        );
-        let stderr: String = the_refusals_report(run_the_removal(&facts, words.as_slice()));
+    for words in &unforced {
+        let stderr: String = the_refusal_of_the_removal(words.as_slice(), &bound);
         assert!(
-            stderr.contains("a whole managed clone is bound to this slot"),
-            "{words:?}: {stderr}"
+            stderr.contains(
+                format!("the clone bound to the slot `{slot_name}` is unmounted from its slot")
+                    .as_str()
+            ),
+            "{words:?} reaches the refusal of the clone unmounted from the slot it names: {stderr}"
+        );
+        assert!(
+            stderr.contains("one force passes this refusal"),
+            "the refusal names the one force that passes it, for {words:?}: {stderr}"
         );
         assert!(bound.slot.is_dir(), "{words:?}: nothing was removed");
     }
+    // The direct spelling of the same operand from the directory Git runs a direct command in, carrying the two forces
+    //  that reach the step's own proof of the pool this control answers.
+    let forced: Vec<OsString> = started_in(
+        bound.repository.as_path(),
+        &["worktree", "remove", "-f", "-f", "../one"],
+    );
+    let stderr: String = the_refusal_of_the_removal(forced.as_slice(), &bound);
+    assert!(
+        stderr.contains("a whole managed clone is bound to this slot"),
+        "{forced:?}: {stderr}"
+    );
+    assert!(
+        stderr.contains("the removal's lineage proof could not run"),
+        "the wrapper's own removal is the step that answered, for {forced:?}: {stderr}"
+    );
+    assert!(bound.slot.is_dir(), "{forced:?}: nothing was removed");
     remove(bound.root.as_path());
 }
 
@@ -2438,7 +2504,7 @@ fn the_root_rules_words(
 /// What:
 ///  A bound slot's removal typed below the top behind a shell alias is refused
 ///  when `rule` lets the command past the wrapper's root rule,
-///  and the refusal names the slot it read.
+///  and the refusal names the slot the operand reached.
 /// Why:
 ///  The root rule refuses this command before any slot refusal runs
 ///  (`a_command_below_the_top_is_refused_before_the_slot_reading`),
@@ -2451,6 +2517,11 @@ fn the_root_rules_words(
 ///  `<repository>/one`,
 ///  which is no worktree and holds no record,
 ///  so a planning handed the typed directory settles no removal at all.
+///  The words carry no force,
+///  so the answer is the refusal a clone unmounted from its slot gets,
+///  and the slot it names is the one the reading proved
+///  (`SPEC.md`,
+///  "and it refuses the removal of a clone unmounted from its slot").
 fn a_removals_refusal_is_reached_below_the_top(
     name: &str,
     rule: PastTheRootRule,
@@ -2485,16 +2556,25 @@ fn a_removals_refusal_is_reached_below_the_top(
         the_root_rules_words(rule, &bound, sub.as_path()),
         "what the root rule says before the refusal for {rule:?}"
     );
+    // The slot's own name, read the way the step reads it, so the sentence below is the one that step writes for the slot
+    //  the reading proved.
+    let slot_name: String =
+        slot_of(bound.slot.as_path()).expect("the slot has a name its record answers to");
     let stderr: String = the_refusals_report(run_the_removal(&facts, words.as_slice()));
     assert!(
-        stderr.starts_with(
-            format!("the removal of `{}` is refused", slot_as_read.display()).as_str()
+        stderr.contains(
+            format!("the clone bound to the slot `{slot_name}` is unmounted from its slot")
+                .as_str()
         ),
-        "the refusal names the target it read for {rule:?}: {stderr}"
+        "the refusal names the slot the reading proved for {rule:?}: {stderr}"
     );
     assert!(
-        stderr.contains("a whole managed clone is bound to this slot"),
-        "{rule:?}: {stderr}"
+        stderr.contains("nothing reads whether its worktree holds modified or untracked files"),
+        "the refusal names what it could not read for {rule:?}: {stderr}"
+    );
+    assert!(
+        stderr.contains("one force passes this refusal"),
+        "the refusal names the one force that passes it for {rule:?}: {stderr}"
     );
     assert!(bound.slot.is_dir(), "{rule:?}: nothing was removed");
     remove(bound.root.as_path());
