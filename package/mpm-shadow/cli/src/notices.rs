@@ -356,6 +356,30 @@ impl TheReportReachedTheStream {
             TheReportReachedTheStream::NotWhole => crate::constants::THE_REPORT_WAS_LOST_EXIT_CODE,
         };
     }
+
+    /// What:
+    /// The answer for a report of which this answer is one part and `next` is the part written after it.
+    /// Why:
+    /// A report of several lines is whole only when every line arrived,
+    /// so a verb that prints one line per path must not let its last line decide for the ones before it:
+    /// a print whose first of two lines was lost ended 0 while it said so on standard error
+    /// (the second-pass read of `0.2.7-alpha.23`, M1).
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// andTheLineAfter(next: TheReportReachedTheStream): TheReportReachedTheStream {
+    ///   return next === 'not-whole' ? 'not-whole' : this;
+    /// }
+    /// ```
+    pub fn and_the_line_after(
+        self,
+        next: TheReportReachedTheStream,
+    ) -> TheReportReachedTheStream {
+        if next == TheReportReachedTheStream::NotWhole {
+            return TheReportReachedTheStream::NotWhole;
+        }
+        return self;
+    }
 }
 
 /// What:
