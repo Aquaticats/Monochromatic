@@ -98,9 +98,9 @@ const SERVER_ERROR_END = 600;
 
  The three the provider's own client repeats, and it repeats nothing else
  (`github.com/ovh/sdk-python`, `src/ovhcloud/_core/_retry.py`, `_RETRYABLE_STATUS`:
- "the server says it is overloaded or not available for now, not that the request
- was wrong"), plus the status at which the server gave up on a request it did
- receive.
+ "the server says it is overloaded or not available for now",
+ and not that the request was wrong), plus the status at which the server gave up
+ on a request it did receive.
  */
 const REPEATABLE_STATUSES: ReadonlySet<number> = new Set([
   STATUS_REQUEST_TIMEOUT,
