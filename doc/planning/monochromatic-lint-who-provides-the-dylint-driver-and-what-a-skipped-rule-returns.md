@@ -928,8 +928,8 @@ What each answer to question 1 returns on that compiler:
 - Answer I,
   the components on the channel:
   the library builds with `c82ce1563` and fails,
-  with `error[E0603]: enum ErrorOutputType is private` at `dylint_linting-6.4.0/src/lib.rs:794`
-  (M12 arm B);
+  because the compiler refuses `dylint_linting` over a private `ErrorOutputType` at
+  `dylint_linting-6.4.0/src/lib.rs:794` (M12 arm B);
   the linter then returns one `core/processing-failure` per package and status 2,
   and the arm held one package (M12 arm A).
 - Answer K1,
@@ -1065,8 +1065,8 @@ instead of skipping for a cache it cannot fill offline.
   the warm command itself,
   to keep the first compiler error:
   status 1 after 0 s,
-  `error[E0603]: enum ErrorOutputType is private` at
-  `dylint_linting-6.4.0/src/lib.rs:794`,
+  the compiler's refusal of `dylint_linting` over a private `ErrorOutputType`,
+  at `dylint_linting-6.4.0/src/lib.rs:794`,
   and no `~/.dylint_drivers` directory afterwards
   (`m12/log/b-warm.err`,
   `b-error-lines.txt`,
@@ -1559,7 +1559,7 @@ one record at `pkg/Cargo.toml`,
 whose message begins
 "rust/avoidable-closure could not check this package:
 `cargo dylint` exited with exit status:
-1" and carries `error[E0603]: enum ErrorOutputType is private` against `dylint_linting`;
+1" and carries the compiler's refusal of `dylint_linting` over a private `ErrorOutputType`;
 the run exits `2` and prints no findings (measured,
 M12 arm A).
 On a channel frozen at an older compiler the same state returns the six findings
@@ -3048,3 +3048,228 @@ Every log this file cites is in
   the upstream lines this file cites,
   with the tag and the
   tarball's digest.
+
+## What was taken, and what was built, on 2026-11-29
+
+Status:
+a dated record added by a round that built the first three answers and measured them.
+Unapproved and non-final;
+the owner declares completion.
+The answers below are picks of the coordinating session with the owner's veto open,
+taken from words the owner had already given,
+and every one of them says whose words it rests on.
+
+### Which decisions were taken from which words
+
+- Decision 8 is the lock's dated name.
+  It comes from the owner's words recorded in `doc/planning/toolchain-always-latest.md`,
+  section "Owner's words".
+  The first is "Rust nightly should always be latest."
+  The second is "Make the plan file always track latest and set up a systemd cronjob to update EVERYTHING (not just rust) daily."
+  The daily update those words ask for runs again.
+  Its last move of the lock's `rust` row is commit `da86c68ade` (`2026-11-29T00:44:54-05:00`),
+  which moved `nightly-2026-11-28` to `nightly-2026-11-29`.
+  So the lock's dated name is the newest nightly,
+  and each move is a commit a reader can find.
+- Decision 1 is K1,
+  a toolchain file generated from the lock.
+  Decision 8's answer names the mechanism,
+  and this file's own comparison had already measured K1 against I and K2.
+  Nothing new was measured to take it.
+- Decision 2 is T,
+  the lint task's own environment.
+  It was taken over N,
+  CL and SH for the reason this file states.
+  It is the only mechanism measured to meet both of the rule's needs.
+- Decision 3 is B,
+  the lint task warming the driver.
+  It was taken over Z and A for the reason this file states.
+  It is the only one that removes the memory step with parts that exist today.
+- Decisions 4,
+  6 and 7 were not this round's.
+  Of Decision 5 only the defect its fifth part names was,
+  and another round holds it (issue 6667).
+
+### What was built
+
+- `package/linter/monochromatic-lint-closure/rust-toolchain.toml`,
+  generated from `toolchain.lock.json`'s `tools.rust.version`.
+  It names the components `llvm-tools-preview` and `rustc-dev`,
+  which are the pair `cargo dylint` writes into the crate it builds its driver from.
+  The file uses the `[toolchain]` table form,
+  which is what rustup parses for a `rust-toolchain.toml`.
+  A bare `channel = ...` line in that file name is refused with a parse error,
+  and `package/linter/monochromatic-lint/doc/dylint-on-this-machine-2026-11-29/measurements/library-file-parse-refusal.err` holds that refusal.
+- `package/monorepo-task/core-exec/src/rust-toolchain-file.ts`,
+  `rust-toolchain-file-cli.ts` and the control `rust-toolchain-file.unit.test.ts`.
+  The new root task `mise run toolchain:rust-toolchain-file` runs them.
+- The daily update's repository-toolchain group runs that task after `toolchain:update` and `toolchain:install`,
+  and owns the generated file.
+  So a nightly move and the file that follows it are one commit.
+- `package/monorepo-task/core-exec/src/lint-monochromatic-lint.ts`,
+  run by the root task `lint:monochromatic-lint`.
+  It runs the warm command first,
+  then the linter with the rustup proxies first in `PATH`,
+  and with `RUSTUP_TOOLCHAIN` naming the lock's toolchain.
+- `package/linter/monochromatic-lint/README.md` and `package/linter/monochromatic-lint-closure/README.md` say what a person now has to do,
+  which is nothing,
+  and where the file comes from.
+- The measurements are in `package/linter/monochromatic-lint/doc/dylint-on-this-machine-2026-11-29/`.
+  That folder holds the `Containerfile`,
+  the arm script and every log they cite.
+
+### What each pick left open, and how this round closed it
+
+1. Which lock field the file is written from.
+It is `tools.rust.version`,
+the field `mpm-shadow` expands `{version}` from,
+and the value the lock's `packageId` and `env.RUSTUP_TOOLCHAIN` restate.
+The way not taken is `tools.rust.env.RUSTUP_TOOLCHAIN`,
+which holds the same text.
+Its cost is that it is a copy the plan expands.
+Reading the copy would make a plan that expands `env` differently from `version` a silent divergence.
+The control compares the version and nothing else.
+2. Who writes the file.
+A root task whose program and control live in `package/monorepo-task/core-exec`,
+beside `root-build-file-toolchain.unit.test.ts`.
+That test is this repository's existing answer to a file that restates the lock,
+with a check that fails when the two disagree.
+The way not taken is a new rule kind in `file-enforcer`,
+the tool that owns generated files,
+whose `browserslist` rule is the one kind that reads a lock today.
+Its cost is a Rust rule kind with its decoder,
+plan,
+drift and schema regeneration,
+plus the same daily-update edit,
+for a file that is neither a root file nor a manifest.
+3. When it is rewritten.
+In the daily update's repository-toolchain step,
+in the lock's own commit.
+The way not taken is a person running the generator,
+which is the memory step this round removes.
+The cost of the pick is that a hand-run `mise run toolchain:update` moves the lock without moving the file,
+and the control then fails naming the task to run.
+The daily task,
+which is the documented mover,
+never leaves that state behind.
+4. What a lint run does without the network.
+Measured,
+both arms in a private network namespace that holds only loopback.
+With the driver built,
+the run reports the six findings and exits `0`,
+with a warm of 179 ms and a lint of 384 ms.
+Without it,
+the warm fails with `unable to update registry crates-io` and `Could not connect to server`,
+and the run then reports one `core/processing-failure` at the package's `Cargo.toml` with status `2`.
+That is never a skip and never a silent pass.
+The way not taken is option F,
+pre-filling the driver crate in `fetch:rust-dependencies`.
+Its cost is that a dated toolchain's driver build clones `rust-clippy`,
+so a cache cannot make that first build offline.
+5. Which package warms the driver.
+`package/wg/cli-quicker-exempt`,
+the package the linter's ignored host test and this file's own arms use.
+The warm therefore costs that package's compile and nothing else.
+The way not taken is linting the library itself,
+which compiles `dylint_linting` as a target and is heavier.
+Its cost is a warm that is slower and that fails for the library's own reasons.
+6. Whether the shadow gets a rule for the lint's build.
+T left that open.
+It does not.
+The task's `PATH` puts the proxies first for the whole lint run,
+which is the shadow bypass T already states as its cost.
+The way not taken is Design SH,
+which would change every `cargo` in the checkout.
+7. Who owns the staleness record.
+B left that open.
+Dylint itself.
+The warm runs the linter's own warm command every time,
+and Dylint rebuilds a driver whose `-V` is below `cargo-dylint`'s,
+so the task keeps no second copy of that rule.
+The way not taken is the task checking the driver's version itself.
+Its cost is a second owner of a rule that moves with Dylint's source.
+The price of the pick is the warm on every run.
+It is 0.17 to 0.37 seconds when the driver is current,
+and 36 to 44 seconds once when it is not.
+Those are three rounds each,
+interleaved,
+on this host.
+The warm costs about 211 times what it costs when the driver is built,
+and the three ratios span 120 to 238.
+
+### What this round found about Decision 1's own premise
+
+This file said K1 delivers only while the lock lags the channel,
+and that the next lock move past the `ErrorOutputType` break would make K1 return status `2` with I.
+That has happened.
+
+- The lock's `rust` row is `nightly-2026-11-29`,
+  whose compiler is `rustc 1.102.0-nightly (6181cc4f0 2026-11-28)`.
+- `dylint_linting` 6.4.0 fails to compile on it,
+  because the compiler refuses the crate over a private `ErrorOutputType` at `dylint_linting-6.4.0/src/lib.rs:794`.
+- `dylint_driver` 6.4.0 fails on it for the same reason,
+  and `cargo-dylint` builds that crate at exactly its own version.
+  So neither a library patch nor a locally built `cargo-dylint` 6.4.0 can deliver on it.
+- The newest published `cargo-dylint` is still 6.4.0,
+  of 2026-11-10.
+
+So on this machine today the rule reports no finding.
+A run says why.
+The warm step fails,
+and the linter reports one `core/processing-failure` per package with status `2`,
+naming the compiler's error.
+That is not what the issue asked for,
+and this file's ranking predates it.
+
+With the file naming a compiler Dylint 6.4.0 builds on,
+the same wiring reports the six findings this file's arms found,
+in a container and on this host.
+That compiler is `nightly-2026-11-16`,
+compiler `5f4effd57`.
+The arms,
+their logs and their shapes are in `package/linter/monochromatic-lint/doc/dylint-on-this-machine-2026-11-29/README.md`.
+
+What would make the rule run with the lock's own toolchain,
+in the order this file would weigh them:
+
+- A `cargo-dylint` release carrying upstream's merged fix.
+  Then K1 delivers on the lock's nightly with no further change here,
+  and `@latest` picks it up on the next `toolchain:update`,
+  which is Decision 6's recommendation and still the state today.
+- A toolchain file naming a date the lock does not name,
+  which is K2.
+  It delivers today on an installed date and stops being the lock's compiler.
+  The 2026-10-18 record lists a pin as not approved.
+- A plan row that puts the components on the rustup channel named `nightly`,
+  which is Answer I.
+  This file's M12 measured it as status `2` on that day's channel compiler.
+- A locally built `cargo-dylint` from upstream `master`.
+  Its driver spec pins `dylint_driver` at its own version,
+  which crates.io need not hold,
+  and it moves a repository tool outside the lock.
+
+### What Decisions 4 to 7 still wait for
+
+- Decision 4 is whether a pull request gets the rule.
+  It is unchanged and unmeasured.
+  The job still cannot start the linter,
+  and any image it ran would have to bake a compiler Dylint 6.4.0 builds on,
+  which today is not the lock's.
+  It waits on the owner's answer and on the same unblock the section above names.
+- Decision 5 is what a skip returns.
+  Its four choices still wait for the owner.
+  This round settled nothing about them,
+  and its fifth part,
+  the run that checked nothing and printed nothing,
+  is another round's.
+  What this round did measure is that the warm step failing is not one of those silent passes.
+  The run says `core/processing-failure` and exits `2`.
+- Decision 6 is `@latest` against a pin.
+  The rows are still `@latest`,
+  and they now decide whether the fix arrives on its own.
+  A pin would hold the compiler-breaking 6.4.0 until a person moved it.
+- Decision 7 is where the counts live,
+  and whether the host run repeats.
+  It is untouched.
+  No repository-wide count was taken this round.
+  The 2026-11-07 count and M3's stand where they were.
