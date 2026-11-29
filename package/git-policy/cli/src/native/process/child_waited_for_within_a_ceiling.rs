@@ -24,7 +24,7 @@
 //! const status = await withDeadline(child.exited, ceiling) ?? (child.kill(), await child.exited, throw ceilingReached());
 //! ```
 
-use crate::bounded_push::STOP_GRACE;
+use crate::child_watch_clock_marks_and_stopping::STOP_GRACE;
 use std::process::{
     Child,
     ExitStatus,

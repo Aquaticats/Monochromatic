@@ -18,7 +18,6 @@
 //! const isNotKnown = (error: Error): boolean => error instanceof NotKnown;
 //! ```
 
-use crate::child_class::CHILD_WAIT_VARIABLE;
 use crate::output_capture::Capture;
 use std::process::Output;
 use std::time::Duration;
@@ -41,11 +40,12 @@ use std::time::Duration;
 pub fn watched_timeout_text(
     waiting_for: &str,
     limit: Duration,
+    window_variable: &str,
 ) -> String {
     return format!(
-        "{waiting_for} showed no sign of work for {} seconds and was stopped ({CHILD_WAIT_VARIABLE} changes this). \
+        "{waiting_for} showed no sign of work for {} seconds and was stopped ({window_variable} changes this). \
          If the step belonged to a commit, the next Git command of this wrapper finishes or undoes that commit, so \
-         run the command again. If the step is quiet while it works, raise the window with {CHILD_WAIT_VARIABLE}=<seconds>; \
+         run the command again. If the step is quiet while it works, raise the window with {window_variable}=<seconds>; \
          if it stalls again, check with `ps` what that process waits for.",
         limit.as_secs()
     );
@@ -343,6 +343,9 @@ pub(crate) struct Outlived {
     pub(crate) expired: bool,
     /// The quiet window the wait ran under.
     pub(crate) limit: Duration,
+    /// The name of the variable that changes that window,
+    /// which the sentence of a quiet ending names.
+    pub(crate) window_variable: &'static str,
 }
 
 /// What:
@@ -417,6 +420,7 @@ pub(crate) fn ending_of_a_watched_step(
         the_watch_could_end_it,
         expired,
         limit,
+        window_variable,
     } = outlived;
     if ended {
         return Some(ended_by_the_stop(waiting_for));
@@ -437,7 +441,7 @@ pub(crate) fn ending_of_a_watched_step(
     if expired {
         return Some(std::io::Error::new(
             std::io::ErrorKind::TimedOut,
-            watched_timeout_text(waiting_for, limit),
+            watched_timeout_text(waiting_for, limit, window_variable),
         ));
     }
     return None;

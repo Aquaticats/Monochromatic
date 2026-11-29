@@ -14372,13 +14372,25 @@ in-process reader can) gives every value of the multi-valued keys.
   `current`,
   and `simple` with a push remote other than the tracked remote,
   use `refs/heads/<name>`.
-  `upstream` (with its deprecated synonym `tracking`),
-  and `simple` on the tracked remote,
-  use the one `branch.<name>.merge` value;
-  a differently named one is pushed to as well,
-  because that is where the person tracked the branch
-  (a linked worktree branch created from `origin/main`),
-  although Git itself refuses it under `simple`.
+  `upstream` (with its deprecated synonym `tracking`) uses the one `branch.<name>.merge` value,
+  a differently named one included,
+  because that is where the person tracked the branch.
+  `simple` on the tracked remote,
+  and the setting left unset,
+  use that value only when it names the branch's own ref;
+  a differently named one is a skip,
+  as it is for Git (`die_push_simple` in `builtin/push.c`),
+  and the note names the branch,
+  the branch it tracks and the remote it tracks it on,
+  the setting that refused it,
+  and the two commands Git names,
+  `git push <remote> HEAD:<tracked>` and `git push <remote> HEAD`,
+  with the setting that makes either choice permanent,
+  `upstream` for the first and `current` for the second.
+  A skip sends nothing and takes no branch's tip anywhere,
+  so the service records a push that was not made,
+  settles the item as done and plans no retry,
+  and a skip whose record cannot be written leaves the claims to their lease (see "Reconcile and bounds").
   Several `branch.<name>.merge` values,
   a triangular `upstream` and a tracked ref outside `refs/heads` are skips,
   as Git refuses them ("multiple upstream branches,

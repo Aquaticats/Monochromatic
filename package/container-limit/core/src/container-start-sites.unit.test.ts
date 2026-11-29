@@ -214,9 +214,11 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
     'package/linter/monochromatic-lint.fuzz/bin/fuzz-run.ts',
     'package/vm-builder/cli/src/build-and-import.ts',
   ].map((path,) => ({ path, role: 'passes-limits' as const, }),),
-  // Files that name the tool without starting a container: allow-lists, version, inspect, tag, login, copy, exec and push
-  // calls, image names, stand-ins for tests, the generic runner whose callers build the arguments, and the gate's own
-  // identity, ID file, fixture-root and evidence helpers, which name `podman` in prose only. The gate's syscall profile
+  // Files that name the tool without starting a container: allow-lists, version, inspect, tag, login, pull, copy, exec
+  // and push calls, image names, stand-ins for tests, the generic runner whose callers build the arguments, and the gate's
+  // own identity, ID file, fixture-root and evidence helpers, which name `podman` in prose only. The fuzz sidecars' base
+  // image resolver pulls the tag it resolved and inspects the copy the host holds, and returns the `--build-arg` that
+  // `package/git-policy/cli.fuzz/bin/fuzz-build.ts` hands its bounded `podman build`. The gate's syscall profile
   // and its image retention read what `podman info` and `podman images` printed, and its replaced-image removal runs
   // `podman image rm`; none of them starts a container. Its cgroup-memory reader says which files a `podman run --rm`
   // leaves behind and reads the kernel's own accounting of a container its launcher started.
@@ -233,6 +235,7 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
     'package/forbidden-strings/cli/bin/scanner-run.ts',
     'package/forbidden-strings/cli/data/betterleaks-default-config.toml',
     'package/git-policy/cli/bin/command-deadline.ts',
+    'package/git-policy/cli/bin/native-fuzz-base-image.ts',
     'package/git-policy/cli/bin/native-gate-checks.ts',
     'package/git-policy/cli/bin/native-gate-container-cgroup-memory.ts',
     'package/git-policy/cli/bin/native-gate-container-id-file.ts',
@@ -270,12 +273,15 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
   ].map((path,) => ({ path, role: 'reads' as const, }),),
   // The Rust sources that name the tool. `cargo-shadow`'s real Podman is the one place a Rust program runs it: it runs
   // `images`, `ps`, `rmi`, `volume ls` and `volume rm` through `Command::new("podman").args(...)`, whose arguments its
-  // callers build, and starts nothing. The step that reaches it names the tool in prose, the cleanup's tests drive a
-  // fake Podman and hold a sample source line whose `podman build` is text, and the gate's process-look control names a
-  // `podman run` line only in a doc comment, as the length an ordinary command line reaches.
+  // callers build, and starts nothing. The reader's own tests write a stand-in program named `podman` in a scratch folder
+  // under the build directory and run `podman image inspect` through it, so they start nothing either. The step that
+  // reaches `lean_podman_real.rs` names the tool in prose, the cleanup's tests drive a fake Podman and hold a sample
+  // source line whose `podman build` is text, and the gate's process-look control names a `podman run` line only in a doc
+  // comment, as the length an ordinary command line reaches.
   ...[
     'package/cargo-shadow/cli/src/lean_podman_cleanup_tests.rs',
     'package/cargo-shadow/cli/src/lean_podman_real.rs',
+    'package/cargo-shadow/cli/src/lean_podman_real_tests.rs',
     'package/cargo-shadow/cli/src/lean_run_steps.rs',
     'package/git-policy/cli/src/native/landing/earlier_service_process_look_tests.rs',
   ].map((path,) => ({ path, role: 'reads' as const, }),),
