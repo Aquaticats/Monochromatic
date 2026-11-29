@@ -356,10 +356,9 @@ await describe({
             },);
             expect(made.exitCode,).toBe(1,);
             expect(made.stderr,).toContain('The executable `qemu-img` was not found',);
-            expect(await entriesUnder({ path: join(
-              sandbox.vms,
-              'dev',
-            ), },),).toStrictEqual([],);
+            // The vms directory itself is read: a folder this case's machine made and
+            // left empty would read as nothing at all if the folder were the subject.
+            expect(await entriesUnder({ path: sandbox.vms, },),).toStrictEqual([],);
           },
         },),
 
@@ -379,10 +378,63 @@ await describe({
             },);
             expect(made.exitCode,).toBe(1,);
             expect(made.stderr,).toContain('not found',);
+            expect(await entriesUnder({ path: sandbox.vms, },),).toStrictEqual([],);
+          },
+        },),
+
+        it({
+          name: 'destroy --all removes the folder of every machine it destroys and leaves one no domain accounts for',
+          fn: async () => {
+            await using sandbox = await createSandbox({
+              domains: [
+                {
+                  name: 'mvm-one',
+                  state: 'running',
+                },
+                {
+                  name: 'mvm-two',
+                  state: 'shut off',
+                },
+              ],
+            },);
+            for (const name of [
+              'one',
+              'two',
+              'left-over',
+            ]) {
+              // oxlint-disable-next-line no-await-in-loop -- three short folders, each named
+              await mkdir(
+                join(
+                  sandbox.vms,
+                  name,
+                  'shared',
+                ),
+                { recursive: true, },
+              );
+            }
+
+            const destroyed = await runCli({
+              args: [
+                'destroy',
+                '--all',
+              ],
+              env: fakeVirshEnv(sandbox,),
+              sandbox,
+            },);
+            expect(destroyed.exitCode,).toBe(0,);
             expect(await entriesUnder({ path: join(
               sandbox.vms,
-              'copy',
+              'one',
             ), },),).toStrictEqual([],);
+            expect(await entriesUnder({ path: join(
+              sandbox.vms,
+              'two',
+            ), },),).toStrictEqual([],);
+            // No domain accounts for this one, so --all neither names it nor removes it.
+            expect(await entriesUnder({ path: join(
+              sandbox.vms,
+              'left-over',
+            ), },),).toStrictEqual(['shared',]);
           },
         },),
 
@@ -582,6 +634,83 @@ await describe({
         },),
 
         it({
+          name: 'destroy --all removes the folder of every instance it deletes and of every name no instance carries',
+          fn: async () => {
+            await using sandbox = await createSandbox({},);
+            const state = await prepareCloud({
+              machines: { instances: [
+                {
+                  id: 'i-1',
+                  name: 'mvm-one',
+                },
+                {
+                  id: 'i-2',
+                  name: 'mvm-two',
+                },
+              ], },
+              sandbox,
+            },);
+            for (const name of [
+              'one',
+              'two',
+              'fm-s1',
+              'a-local-machine',
+            ]) {
+              // oxlint-disable-next-line no-await-in-loop -- four short folders, each named
+              await mkdir(
+                join(
+                  sandbox.vms,
+                  name,
+                  'shared',
+                ),
+                { recursive: true, },
+              );
+            }
+            await writeFile(
+              join(
+                sandbox.vms,
+                'a-local-machine',
+                'meta.json',
+              ),
+              '{"fileTransfer":"virtiofs"}\n',
+            );
+
+            const destroyed = await runCli({
+              args: [
+                'destroy',
+                '--all',
+              ],
+              backendWords: ['--backend', 'ovh',],
+              env: {
+                ...fakeVirshEnv(sandbox,),
+                ...ovhEnv({ state, },),
+              },
+              sandbox,
+            },);
+            expect(destroyed.exitCode,).toBe(0,);
+            for (const name of [
+              'one',
+              'two',
+              'fm-s1',
+            ]) {
+              // oxlint-disable-next-line no-await-in-loop -- three answers, each named
+              expect(await entriesUnder({ path: join(
+                sandbox.vms,
+                name,
+              ), },),).toStrictEqual([],);
+            }
+            // A folder holding a local machine's records belongs to another backend.
+            expect(await entriesUnder({ path: join(
+              sandbox.vms,
+              'a-local-machine',
+            ), },),).toStrictEqual([
+              'meta.json',
+              'shared',
+            ],);
+          },
+        },),
+
+        it({
           name: 'leftovers names the folder a destroyed machine left and removes nothing',
           fn: async () => {
             await using sandbox = await createSandbox({},);
@@ -704,6 +833,58 @@ await describe({
         },),
 
         it({
+          name: 'destroy --all removes the folder of every server it deletes and of every name no server carries',
+          fn: async () => {
+            await using sandbox = await createSandbox({},);
+            const state = await prepareCloud({
+              machines: { servers: [
+                {
+                  id: 7,
+                  name: 'mvm-one',
+                },
+              ], },
+              sandbox,
+            },);
+            for (const name of [
+              'one',
+              'hz-left-over',
+            ]) {
+              // oxlint-disable-next-line no-await-in-loop -- two short folders, each named
+              await mkdir(
+                join(
+                  sandbox.vms,
+                  name,
+                  'shared',
+                ),
+                { recursive: true, },
+              );
+            }
+
+            const destroyed = await runCli({
+              args: [
+                'destroy',
+                '--all',
+              ],
+              backendWords: ['--backend', 'hetzner',],
+              env: {
+                ...fakeVirshEnv(sandbox,),
+                ...hetznerEnv({ state, },),
+              },
+              sandbox,
+            },);
+            expect(destroyed.exitCode,).toBe(0,);
+            expect(await entriesUnder({ path: join(
+              sandbox.vms,
+              'one',
+            ), },),).toStrictEqual([],);
+            expect(await entriesUnder({ path: join(
+              sandbox.vms,
+              'hz-left-over',
+            ), },),).toStrictEqual([],);
+          },
+        },),
+
+        it({
           name: 'leftovers names what no server is behind and removes nothing',
           fn: async () => {
             await using sandbox = await createSandbox({},);
@@ -768,10 +949,7 @@ await describe({
         },);
         expect(pushed.exitCode,).toBe(1,);
         expect(pushed.stderr,).toContain('holds no machine record',);
-        expect(await entriesUnder({ path: join(
-          sandbox.vms,
-          'fm-s1',
-        ), },),).toStrictEqual([],);
+        expect(await entriesUnder({ path: sandbox.vms, },),).toStrictEqual([],);
       },
     },),
 
