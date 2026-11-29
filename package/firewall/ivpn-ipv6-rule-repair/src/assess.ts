@@ -94,6 +94,10 @@ export function ipv4Blocked({
   const drop = ruleGroupDrop({ classid, },);
   /**
    Whether one IPv4 chain holds both of those rules exactly once.
+
+   @param chain - the chain
+
+   @returns whether it holds each of them once
    */
   function holdsBoth(chain: Chain,): boolean {
     return (countOf({

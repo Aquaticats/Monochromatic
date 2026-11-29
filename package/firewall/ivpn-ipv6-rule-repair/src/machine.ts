@@ -1,9 +1,8 @@
 // Everything this program learns about the machine, and the one seam a test stands in for: four table
 // listings, the interface names `/sys/class/net` holds, and the interface of the IPv6 default route.
 
-import { execFile, } from 'node:child_process';
+import { spawn, } from 'node:child_process';
 import { readdir, } from 'node:fs/promises';
-import { promisify, } from 'node:util';
 import {
   ABSENT,
   chainsOf,
@@ -60,44 +59,6 @@ export type Machine = Readonly<{
   write: (line: string) => void;
 }>;
 
-/**
- `execFile` as a promise, so a command that exits non-zero rejects with its own output on the error.
- */
-const execFileAsync = promisify(execFile,);
-
-/**
- The output a failed command left on its error.
-
- @param error - the rejection's value
-
- @returns its standard output and standard error, together
- */
-function outputTextOf({ error, }: Readonly<{ error: unknown }>): string {
-  if (!Error.isError(error,)) return '';
-  /**
-   Its standard output.
-   */
-  const output = ('stdout' in error) && ((typeof error.stdout) === 'string') ? error.stdout : '';
-  /**
-   Its standard error, which holds what the command said about the failure.
-   */
-  const problem = ('stderr' in error) && ((typeof error.stderr) === 'string') ? error.stderr : '';
-  return `${output}${problem}`;
-}
-
-/**
- Why a command did not answer, in words a reader of the journal can act on.
-
- @param error - the rejection's value
-
- @returns the status it exited with, the signal that ended it, or the failure to start it
- */
-function whyOf({ error, }: Readonly<{ error: unknown }>): string {
-  if (!Error.isError(error,)) return String(error,);
-  if ('code' in error) return `it exited with ${String(error.code,)}`;
-  if ('signal' in error) return `it was ended by ${String(error.signal,)}`;
-  return error.message;
-}
 
 /**
  Runs one command with no shell between the words, and answers what it printed.
@@ -123,37 +84,102 @@ export async function runProgram({
   signal: AbortSignal;
 }>): Promise<RunResult> {
   /**
-   The program, and the words after it.
+   The program and the words after it, as the command was spelled.
    */
   const [program, ...rest] = words;
   if (program === undefined) {
     throw new Error(`${PROGRAM_NAME}: a command was asked for with no program`,);
   }
-  try {
-    /**
-     What the command printed.
-     */
-    const { stdout, } = await execFileAsync(
-      program,
-      rest,
-      {
-        encoding: 'utf8',
-        maxBuffer: MAX_OUTPUT_BYTES,
-        signal,
+  /**
+   The command's process, with its output piped and its input unused.
+   */
+  const child = spawn(
+    program,
+    rest,
+    {
+      stdio: [
+        'ignore',
+        'pipe',
+        'pipe',
+      ],
+    },
+  );
+  /**
+   What the command printed, in one property so both streams and the close handler share it.
+   */
+  const printed = {
+    text: '',
+  };
+  /**
+   Appends one chunk of the command's output, up to the cap.
+   
+   @param chunk - the bytes the command wrote
+   */
+  function collect(chunk: Buffer,): void {
+    if (printed.text
+      .length
+      >= MAX_OUTPUT_BYTES) return;
+    printed.text += chunk.toString('utf8',);
+  }
+  /**
+   Ends the child when the pass's deadline fires.
+   */
+  function abortChild(): void {
+    child.kill();
+  }
+  signal.addEventListener(
+    'abort',
+    abortChild,
+    { once: true, },
+  );
+  child.stdout
+    .on(
+    'data',
+    collect,
+    );
+  child.stderr
+    .on(
+    'data',
+    collect,
+    );
+  // a child process reports its end through events, and this bridge settles once, which AGENTS.md PP1 allows
+  // at a callback-API boundary
+  // oxlint-disable-next-line promise/avoid-new
+  return await new Promise<RunResult>(function settle(resolve,) {
+    child.once(
+      'error',
+      function unrun(error: Error,) {
+        resolve({
+          ok: false,
+          text: printed.text,
+          why: `it could not be started: ${String(error,)}`,
+        },);
       },
     );
-    return {
-      ok: true,
-      text: stdout,
-    };
-  }
-  catch (error) {
-    return {
-      ok: false,
-      text: outputTextOf({ error, },),
-      why: whyOf({ error, },),
-    };
-  }
+    child.once(
+      'close',
+      function closed(status,) {
+        signal.removeEventListener(
+          'abort',
+          abortChild,
+        );
+        if (status === 0) {
+          resolve({
+            ok: true,
+            text: printed.text,
+          },);
+          return;
+        }
+        resolve({
+          ok: false,
+          text: printed.text,
+          why: status === null
+            ? 'it was ended by a signal before it exited'
+            : `it exited with ${String(status,)}`,
+        },);
+      },
+    );
+  },);
 }
 
 /**
@@ -326,18 +352,32 @@ export async function readSnapshot({ machine, }: Readonly<{ machine: Machine }>)
  */
 export function thisMachine({ signal, }: Readonly<{ signal: AbortSignal }>): Machine {
   return {
-    run: async function run(words,): Promise<RunResult> {
+    run: function run(words,): Promise<RunResult> {
       return runProgram({
         words,
         signal,
       },);
     },
-    interfaces: async function interfaces(): Promise<readonly string[]> {
-      return readdir(INTERFACE_FOLDER,);
-    },
-    write: function write(line,): void {
-      process.stderr
-        .write(line,);
-    },
+    interfaces: interfacesOfThisMachine,
+    write: writeToStandardError,
   };
+}
+
+/**
+ This machine's interface names, from the folder Linux keeps one per interface in.
+
+ @returns the names `/sys/class/net` holds
+ */
+function interfacesOfThisMachine(): Promise<readonly string[]> {
+  return readdir(INTERFACE_FOLDER,);
+}
+
+/**
+ Writes one line to standard error, which the unit's journal keeps.
+
+ @param line - the line, with its tag and level
+ */
+function writeToStandardError(line: string,): void {
+  process.stderr
+    .write(line,);
 }

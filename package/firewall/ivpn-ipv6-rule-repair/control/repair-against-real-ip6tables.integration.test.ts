@@ -14,9 +14,8 @@
 // only run inside a container of its own: `mise run //package/firewall/ivpn-ipv6-rule-repair:control:real-ip6tables`
 // builds that container, and no `mise run test` finds this file.
 
-import { execFile, } from 'node:child_process';
+import { spawn, } from 'node:child_process';
 import { readdir, } from 'node:fs/promises';
-import { promisify, } from 'node:util';
 
 import {
   chainsOf,
@@ -125,37 +124,83 @@ export const CHAINS: readonly ChainUnderTest[] = [
 ];
 
 /**
- `execFile` as a promise.
+ Runs one action per item, in order and one at a time.
+ A control must see the effect of one command before it starts the next, so this is deliberately sequential
+ rather than concurrent.
+ @param items - what to act on, in order
+ @param act - what to do with each item
+ @param index - the position to act on next
+ @returns nothing, once every item has had its turn
  */
-const execFileAsync = promisify(execFile,);
+async function inOrder<T,>({
+  items,
+  act,
+  index = 0,
+}: Readonly<{
+  items: readonly T[];
+  act: (item: T,) => Promise<void>;
+  index?: number;
+}>): Promise<void> {
+  const item = items[index];
+  if (item === undefined) return;
+  await act(item,);
+  return inOrder({ items, act, index: index + 1, },);
+}
 
 /**
  Runs one program to its end, and answers its output whether or not it succeeded.
+ This is a control harness, so the bridge is written once here rather than through `promisify`, which this
+ repository's lints read as a void-returning callback.
  @param words - the program and its words
  @returns its standard output and standard error, together
  */
 export async function runToEnd(words: readonly string[],): Promise<string> {
   const [program, ...rest] = words;
   if (program === undefined) throw new Error('a command was asked for with no program',);
-  try {
-    const { stdout, stderr, } = await execFileAsync(program, rest, {
-      encoding: 'utf8',
-      timeout: CONTROL_DEADLINE_MILLISECONDS,
+  /**
+   What the command printed, and whether it answered, in one object the handlers share.
+   */
+  const printed = {
+    text: '',
+  };
+  /**
+   Appends one chunk of the command's output.
+   @param chunk - the bytes it wrote
+   */
+  function collect(chunk: Buffer,): void {
+    printed.text += chunk.toString('utf8',);
+  }
+  /**
+   The command's process.
+   */
+  const child = spawn(program, rest, {
+    stdio: [
+      'ignore',
+      'pipe',
+      'pipe',
+    ],
+  },);
+  child.stdout
+    .on('data', collect,);
+  child.stderr
+    .on('data', collect,);
+  return await new Promise<string>(function settle(resolve,) {
+    child.once('error', function unrun(error: Error,) {
+      resolve(`${printed.text}${String(error,)}`,);
     },);
-    return `${stdout}${stderr}`;
-  }
-  catch (error) {
-    if (!Error.isError(error,)) return String(error,);
-    const output = ('stdout' in error) && ((typeof error.stdout) === 'string') ? error.stdout : '';
-    const problem = ('stderr' in error) && ((typeof error.stderr) === 'string') ? error.stderr : '';
-    return `${output}${problem}${error.message}`;
-  }
+    child.once('close', function closed(status,) {
+      resolve(status === 0 ? printed.text : `${printed.text}it exited with ${String(status,)}`,);
+    },);
+  },);
 }
 
 /**
  Runs one rule command and answers what the kernel said about it.
+
  @param binary - the family's program
+
  @param words - the words after the program
+
  @returns the command's output, which a command the kernel took leaves empty
  */
 async function firewall({
@@ -177,27 +222,35 @@ async function firewall({
  Deletes every chain this control builds, so each control starts from a machine that has none of them.
  */
 export async function resetChains(): Promise<void> {
-  for (const one of CHAINS) {
-    for (const word of [
-      '-F',
-      '-X',
-    ]) {
-      await firewall({
-        binary: one.binary,
-        words: [
-          '-t',
-          one.table,
-          word,
-          one.chain,
+  await inOrder({
+    items: CHAINS,
+    act: async function resetOne(one,) {
+      await inOrder({
+        items: [
+          '-F',
+          '-X',
         ],
+        act: async function resetWord(word,) {
+          await firewall({
+            binary: one.binary,
+            words: [
+              '-t',
+              one.table,
+              word,
+              one.chain,
+            ],
+          },);
+        },
       },);
-    }
-  }
+    },
+  },);
 }
 
 /**
  The rules one build of IVPN's script writes, table by table and chain by chain, top rule first.
+
  @param build - what that build was given
+
  @returns each chain's rules, with the table and family that hold them
  */
 export function rulesOfBuild({ build, }: Readonly<{ build: Build }>): readonly Readonly<{
@@ -345,44 +398,53 @@ export function rulesOfBuild({ build, }: Readonly<{ build: Build }>): readonly R
 
 /**
  Writes the chains one build of IVPN's script leaves, with the kernel's own programs and no stand-in.
+
  @param build - what that build was given
+
  @throws when the kernel refuses a chain's creation or one of its rules, naming that rule
  */
 export async function writeBuild({ build, }: Readonly<{ build: Build }>): Promise<void> {
   await resetChains();
-  for (const one of rulesOfBuild({ build, },)) {
-    const created = await firewall({
-      binary: one.binary,
-      words: [
-        '-t',
-        one.table,
-        '-N',
-        one.chain,
-      ],
-    },);
-    if (created.trim() !== '') {
-      throw new Error(`creating ${one.chain} in ${one.table}: ${created.trim()}`,);
-    }
-    for (const rule of one.rules) {
-      const answer = await firewall({
+  await inOrder({
+    items: rulesOfBuild({ build, },),
+    act: async function writeOne(one,) {
+      const created = await firewall({
         binary: one.binary,
         words: [
           '-t',
           one.table,
-          '-A',
+          '-N',
           one.chain,
-          ...rule,
         ],
       },);
-      if (answer.trim() !== '') {
-        throw new Error(`${one.chain} refused "${rule.join(' ',)}": ${answer.trim()}`,);
+      if (created.trim() !== '') {
+        throw new Error(`creating ${one.chain} in ${one.table}: ${created.trim()}`,);
       }
-    }
-  }
+      await inOrder({
+        items: one.rules,
+        act: async function writeRule(rule,) {
+          const answer = await firewall({
+            binary: one.binary,
+            words: [
+              '-t',
+              one.table,
+              '-A',
+              one.chain,
+              ...rule,
+            ],
+          },);
+          if (answer.trim() !== '') {
+            throw new Error(`${one.chain} refused "${rule.join(' ',)}": ${answer.trim()}`,);
+          }
+        },
+      },);
+    },
+  },);
 }
 
 /**
  The IPv6 nat chain's rules, which hold the one masquerade rule the repair rewrites.
+
  @returns the chain's rules, in order
  */
 export function natRules(): Promise<readonly string[]> {
@@ -394,6 +456,7 @@ export function natRules(): Promise<readonly string[]> {
 
 /**
  The IPv6 output chain's rules.
+
  @returns the chain's rules, in order
  */
 export function outputRules(): Promise<readonly string[]> {
@@ -405,6 +468,7 @@ export function outputRules(): Promise<readonly string[]> {
 
 /**
  The IPv6 input chain's rules.
+
  @returns the chain's rules, in order
  */
 export function inputRules(): Promise<readonly string[]> {
@@ -416,8 +480,11 @@ export function inputRules(): Promise<readonly string[]> {
 
 /**
  Reads one chain of this namespace as a whole-table listing prints it.
+
  @param table - the table the chain is in
+
  @param chain - the chain's name
+
  @returns its rules, in order, as one text each
  */
 export async function chainRules({
@@ -454,8 +521,11 @@ export type Injection = Readonly<{
 /**
  Builds the machine the repair runs against: the real programs of this namespace, the namespace's interfaces,
  and a hook that rebuilds the client's chains just before one command.
+
  @param injections - the rebuilds to stage
+
  @param lines - where the repair's journal lines go
+
  @returns the machine
  */
 function machineWith({
@@ -469,11 +539,14 @@ function machineWith({
   return {
     run: async function run(words,) {
       const line = words.join(' ',);
-      for (const one of injections) {
-        if (fired.has(one.needle,) || (!line.includes(one.needle,))) continue;
-        fired.add(one.needle,);
-        await writeBuild({ build: one.build, },);
-      }
+      await inOrder({
+        items: injections,
+        act: async function inject(one,) {
+          if (fired.has(one.needle,) || (!line.includes(one.needle,))) return;
+          fired.add(one.needle,);
+          await writeBuild({ build: one.build, },);
+        },
+      },);
       return runProgram({
         words,
         signal: AbortSignal.timeout(CONTROL_DEADLINE_MILLISECONDS,),
@@ -490,7 +563,9 @@ function machineWith({
 
 /**
  Runs one pass of the repair against this namespace.
+
  @param options - the rebuilds to stage, and whether the pass may only report
+
  @returns the lines the pass wrote
  */
 export async function repair({
@@ -513,8 +588,11 @@ export async function repair({
 
 /**
  The lines one pass wrote at one level, without the tag.
+
  @param lines - the lines the pass wrote
+
  @param level - the level to keep
+
  @returns the sentences at that level
  */
 export function atLevel({
@@ -531,8 +609,11 @@ export function atLevel({
 
 /**
  Whether one chain is a single masquerade rule naming one interface.
+
  @param rules - the chain's rules, as the kernel printed them
+
  @param device - the interface the rule should name
+
  @returns whether the chain holds exactly that one rule
  */
 export function masqueradeNames({
@@ -547,8 +628,11 @@ export function masqueradeNames({
 
 /**
  Says whether one control held, and fails the process when it did not.
+
  @param name - the control's name
+
  @param held - whether what it asserted is true
+
  @param detail - what it saw, for a reader of a failure
  */
 export function report({
@@ -587,42 +671,45 @@ const DROP = `-m cgroup --cgroup ${CLASSID} -j DROP`;
  Sets the namespace up: the wireless interface the default route uses, and the IPv6 route itself.
  */
 async function setUpNetwork(): Promise<void> {
-  for (const words of [
-    [
-      'link',
-      'add',
-      WIRELESS,
-      'type',
-      'dummy',
+  await inOrder({
+    items: [
+      [
+        'link',
+        'add',
+        WIRELESS,
+        'type',
+        'dummy',
+      ],
+      [
+        'link',
+        'set',
+        WIRELESS,
+        'up',
+      ],
+      [
+        '-6',
+        'addr',
+        'add',
+        'fd00::1/64',
+        'dev',
+        WIRELESS,
+      ],
+      [
+        '-6',
+        'route',
+        'add',
+        'default',
+        'dev',
+        WIRELESS,
+      ],
     ],
-    [
-      'link',
-      'set',
-      WIRELESS,
-      'up',
-    ],
-    [
-      '-6',
-      'addr',
-      'add',
-      'fd00::1/64',
-      'dev',
-      WIRELESS,
-    ],
-    [
-      '-6',
-      'route',
-      'add',
-      'default',
-      'dev',
-      WIRELESS,
-    ],
-  ]) {
-    await runToEnd([
-      '/usr/sbin/ip',
-      ...words,
-    ],);
-  }
+    act: async function set(words,) {
+      await runToEnd([
+        '/usr/sbin/ip',
+        ...words,
+      ],);
+    },
+  },);
 }
 
 /**
@@ -887,6 +974,7 @@ async function twiceAndTheEntryPoint(): Promise<void> {
 
 /**
  Runs every control, in order.
+
  @returns the process's status: 0 when every control held, 1 otherwise
  */
 async function main(): Promise<number> {

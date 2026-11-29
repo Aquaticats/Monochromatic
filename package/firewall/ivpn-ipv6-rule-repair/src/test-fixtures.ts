@@ -66,6 +66,40 @@ function answer({
 }
 
 /**
+ Stages the client's rebuild a test asked for, when this command is the one it waits for.
+ 
+ @param line - the command about to run, as one text
+ 
+ @param hooks - the rebuilds a test asked for, keyed by the command that sets each off
+ 
+ @param load - writes one build's chains in place of the ones there
+ */
+function rebuildFor({
+  line,
+  hooks,
+  load,
+}: Readonly<{
+  line: string;
+  hooks: Map<string, ClientBuild>;
+  load: (build: ClientBuild,) => void;
+}>): Promise<void> {
+  /**
+   The command a test hung a rebuild on, when this is it.
+   */
+  const hook = [...hooks.keys(),].find(function matches(needle,) {
+    return line.includes(needle,);
+  },);
+  if (hook === undefined) return Promise.resolve();
+  /**
+   The build that rebuild writes.
+   */
+  const rebuild = hooks.get(hook,);
+  hooks.delete(hook,);
+  if (rebuild !== undefined) load(rebuild,);
+  return Promise.resolve();
+}
+
+/**
  Builds a firewall holding one build's chains, and the hooks a test breaks it with.
 
  @param build - the chains the client last wrote
@@ -111,6 +145,8 @@ export function fakeFirewall({
 
   /**
    Replaces every chain with the ones one build of the script leaves.
+
+   @param written - what that build was given
    */
   function load(written: ClientBuild,): void {
     chains.clear();
@@ -124,6 +160,10 @@ export function fakeFirewall({
 
   /**
    One table as `-S` lists it: the chains it declares, then each chain's rules.
+
+   @param table - the table's name
+
+   @returns the listing, one line per declaration and one per rule
    */
   function listing({ table, }: Readonly<{ table: string }>): string {
     /**
@@ -166,6 +206,10 @@ export function fakeFirewall({
 
   /**
    Answers one command the way the kernel's own programs answer it.
+
+   @param words - the program and its words
+
+   @returns what it printed, or why it failed
    */
   async function run(words: Rule,): Promise<RunResult> {
     /**
@@ -173,20 +217,11 @@ export function fakeFirewall({
      */
     const line = words.join(' ',);
     commands.push(line,);
-    /**
-     The rebuild this command sets off, when a test asked for one.
-     */
-    const hook = [...hooks.keys(),].find(function matches(needle,) {
-      return line.includes(needle,);
+    await rebuildFor({
+      line,
+      hooks,
+      load,
     },);
-    if (hook !== undefined) {
-      /**
-       The chains that rebuild writes.
-       */
-      const rebuild = hooks.get(hook,);
-      hooks.delete(hook,);
-      if (rebuild !== undefined) load(rebuild,);
-    }
     if (words[0] === '/usr/sbin/ip') {
       return answer({
         ok: true,
@@ -310,8 +345,8 @@ export function fakeFirewall({
   return {
     machine: {
       run,
-      interfaces: async function interfaces(): Promise<readonly string[]> {
-        return devices;
+      interfaces: function interfaces(): Promise<readonly string[]> {
+        return Promise.resolve(devices,);
       },
       write: function write(line,): void {
         lines.push(line,);

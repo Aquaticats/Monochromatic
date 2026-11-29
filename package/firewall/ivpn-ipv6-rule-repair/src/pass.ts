@@ -172,24 +172,62 @@ export async function holdsNow({
  await applyEdit({ machine, edit, },);
  ```
  */
-export async function applyEdit({
+export function applyEdit({
   machine,
   edit,
 }: Readonly<{
   machine: Machine;
   edit: Edit;
 }>): Promise<boolean> {
-  for (const command of edit.commands) {
-    /**
-     Whether the command answered, or its guard skipped it.
-     */
-    const answered = await runPlanned({
-      machine,
-      command,
-    },);
-    if (!answered) return false;
-  }
-  return true;
+  return applyOne({
+    machine,
+    commands: edit.commands,
+    index: 0,
+  },);
+}
+
+/**
+ Runs the commands from one position on, one at a time and in order.
+ A command is only started once the one before it answered, so a refused command stops the round at once rather
+ than letting the commands after it run against chains that changed under the round.
+
+ @param machine - where the commands and their guard reads go
+
+ @param commands - the round's commands
+
+ @param index - the position of the next command
+
+ @returns whether every command answered or was skipped
+
+ @throws when a guard's table cannot be read
+ */
+async function applyOne({
+  machine,
+  commands,
+  index,
+}: Readonly<{
+  machine: Machine;
+  commands: readonly Planned[];
+  index: number;
+}>): Promise<boolean> {
+  /**
+   The command this position holds, or nothing when the round is done.
+   */
+  const command = commands[index];
+  if (command === undefined) return true;
+  /**
+   Whether that command answered, or its guard skipped it.
+   */
+  const answered = await runPlanned({
+    machine,
+    command,
+  },);
+  if (!answered) return false;
+  return applyOne({
+    machine,
+    commands,
+    index: index + 1,
+  },);
 }
 
 /**
@@ -398,7 +436,7 @@ export async function runRound({
  await runPass({ machine: thisMachine({ signal, },), checkOnly: false, },);
  ```
  */
-export async function runPass({
+export function runPass({
   machine,
   checkOnly,
 }: Readonly<{
@@ -428,7 +466,7 @@ export async function runPass({
  await main({ machine: thisMachine({ signal: AbortSignal.timeout(30_000,), },), checkOnly: false, },);
  ```
  */
-export async function main({
+export function main({
   machine,
   checkOnly,
 }: Readonly<{
