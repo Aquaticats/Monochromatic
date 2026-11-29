@@ -3217,18 +3217,30 @@ and answers with the sentence naming every holder,
 its kind,
 the ending the table gives it and the arm that kind still owes,
 while making no ending.
-Seven wiring controls in
+Eight wiring controls in
 `src/native/worktree_clone_removal_proof_and_plan/removal_completion_forced_arm_tests.rs`
 drive a whole removal over the scripted pool:
 two forces hand a holder to the arm,
 this build's arm stops the removal with its sentence while nothing is ended and nothing destroyed,
 an arm's refusal is the removal's own stop,
-one force and no force stop at the holders and ask no arm,
-and an inherited snapshot and an object the origin side recorded each refuse before the arm is asked anything,
-with a scan that saw a holder in hand so a run that reached the arm would be seen to.
-Five of them were shown red with the whole call planted out,
-and the two refusals stayed green,
-which is what those two are about.
+one force stops at the holders and asks no arm,
+no force does the same,
+an inherited snapshot and an object the origin side recorded each refuse before the arm is asked anything,
+with a scan that saw a holder in hand so a run that reached the arm would be seen to,
+and a scan that saw no holder asks the arm nothing and lets the removal finish.
+Two reds were taken.
+With the whole call planted out of the scan,
+five failed:
+the hand-over,
+this build's arm,
+the arm's refusal,
+one force and no force;
+the three that stayed green are the two refusals and the clear scan,
+which is what those three are about.
+With the count's own guard planted out and the call left in,
+two failed,
+one force and no force,
+which is the guard alone.
 
 The two host gaps the round before this one named,
 and their controls.
