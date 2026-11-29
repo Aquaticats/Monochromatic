@@ -48,19 +48,25 @@ use super::super::runner::{
 };
 /// Imports `package_name` from this module's parent.
 use super::package_name;
+/// Imports uv's own name rule,
+/// which the listing and this lookup both use.
+use super::super::manager_installs::the_uv_name;
 
 /// What:
 /// The package key under `uv tool list`:
-/// the package id (or tool id) with `-` turned into `_`.
+/// the name uv knows the tool by,
+/// which folds every run of `-`,
+/// `_` and `.` into one hyphen and lower-cases the rest.
 /// Why:
-/// `parse_uv_tool_list` keys its map the same way.
+/// `parse_uv_tool_list` keys its map with the same rule (`manager_installs::the_uv_name`),
+/// so a lock that spells the tool another way than uv does still finds the tool it asks for.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const key = (tool.packageId ?? tool.id).replaceAll('-', '_');
+/// const key = theUvName(packageName(tool));
 /// ```
 fn uv_key(tool: &LockedTool) -> String {
-    return package_name(tool).replace('-', "_");
+    return the_uv_name(&package_name(tool));
 }
 
 /// `bin list`,

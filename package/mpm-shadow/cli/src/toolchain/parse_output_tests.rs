@@ -77,16 +77,20 @@ fn bin_list_ignores_indented_short_and_empty_rows() {
 }
 
 #[test]
-fn uv_tool_rows_are_keyed_by_the_underscored_name_and_binary_rows_are_skipped() {
+fn uv_tool_rows_are_keyed_by_uvs_own_name_and_binary_rows_are_skipped() {
+    // uv folds every run of `-`, `_` and `.` into one hyphen (`crates/uv-normalize`, `normalize`), so a row uv
+    // prints as `meta-package-manager` is the tool a lock may spell `meta_package_manager` or `Meta.Package.Manager`.
     let versions = parse_uv_tool_list(
         "meta-package-manager v8.2.0\n- mpm\n- meta-package-manager\nslopo v0.9.0\n",
     );
     assert_eq!(
-        versions.get("meta_package_manager").map(String::as_str),
+        versions.get("meta-package-manager").map(String::as_str),
         Some("8.2.0")
     );
     assert_eq!(versions.get("slopo").map(String::as_str), Some("0.9.0"));
     assert_eq!(versions.len(), 2);
+    let dotted = parse_uv_tool_list("foo.bar v1.0.0\n");
+    assert_eq!(dotted.get("foo-bar").map(String::as_str), Some("1.0.0"));
 }
 
 #[test]

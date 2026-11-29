@@ -281,3 +281,44 @@ offline driver-pin failure and does not cover this one.
   an offline registry without the pinned `dylint_driver` version.
 - `doc/troubleshooting/dylint-library-tests-and-shared-build-dir.md`
   records the library and fixture-side setup of the same package's tests.
+
+## The proxy-cargo arm, run on 2026-11-29, moves the failure to `dylint_linting`
+
+Recorded 2026-11-29T07:14:00-05:00.
+The round that wrote
+`package/mpm-shadow/cli/doc/second-pass-reads-of-the-alpha-releases-what-each-confirmed.md`'s alpha.26 section
+ran the repository's linter over the files it changed,
+and the closure check failed the way this file describes.
+Two arms were tried,
+each a `systemd-run --user --scope` with `MemoryMax=14G`,
+`CPUQuota=500%` and `TasksMax=2048`,
+toolchain `nightly-2026-11-29`.
+
+The arm this file's "What does not work" section predicts:
+the linter with the repository's own `PATH`,
+which puts `cargo-shadow`'s `cargo` first,
+fails inside `cargo dylint` with `Error: environment variable not found: RUSTUP_TOOLCHAIN`,
+and the linter reports it as `rust/avoidable-closure could not check this package: `cargo dylint` exited with 1`.
+`RUSTUP_TOOLCHAIN=nightly-2026-11-29` in the linter's own environment changes nothing,
+which is this file's first "What does not work" entry.
+
+The arm the "Verified workarounds" section says "can be exercised and was not":
+a scratch directory holding one symlink,
+`cargo` to `/usr/bin/cargo`,
+placed before `/home/user/Monochromatic/.cache/toolchain-bin` in `PATH`.
+`/usr/bin/cargo` is the rustup proxy this file's correction of 2026-11-27 names,
+and the driver build then completes.
+What fails next is this repository's own library against the toolchain:
+
+```text
+error[E0603]: enum `ErrorOutputType` is private
+   --> dylint_linting-6.4.0/src/lib.rs:794:59
+help: consider importing this enum instead
+```
+
+so the rule still cannot run,
+and the failure is the compatibility gap `doc/planning/monochromatic-lint-who-provides-the-dylint-driver-and-what-a-skipped-rule-returns.md`
+measures rather than a second way through the driver build.
+A round on a toolchain at or past the compiler that moved `ErrorOutputType`
+reaches this same message with the proxy arm,
+and no setting of the two arms above avoids it.

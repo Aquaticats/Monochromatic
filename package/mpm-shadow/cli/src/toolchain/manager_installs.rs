@@ -47,6 +47,18 @@ mod what_the_known_locks_name;
 /// Whether a rustup channel is a dated nightly,
 /// whose retirement belongs to `cargo-shadow lean`.
 mod a_dated_nightly_belongs_to_lean;
+/// The channel a name `rustup toolchain list` printed stands for,
+/// which is how a rustup row is asked whether its toolchain is still there.
+mod what_a_rustup_name_names;
+/// The one name uv knows a tool by,
+/// which every uv comparison here goes through.
+mod the_uv_name;
+/// The unit tests of the channel a listed rustup toolchain's name stands for.
+#[cfg(test)]
+mod what_a_rustup_name_names_tests;
+/// The unit tests of uv's name rule.
+#[cfg(test)]
+mod the_uv_name_tests;
 /// The sentences a retirement says about one install.
 mod the_sentences;
 /// The removal through the manager that installed it.
@@ -84,6 +96,12 @@ pub use self::the_sentences::{
 };
 /// Re-exports the predicate that leaves a dated nightly's retirement to `cargo-shadow lean`.
 pub use self::a_dated_nightly_belongs_to_lean::is_a_dated_nightly;
+/// Re-exports the channel a listed rustup toolchain's name stands for.
+pub use self::what_a_rustup_name_names::the_channel_a_listed_toolchain_names;
+/// Re-exports uv's own name rule,
+/// which the listing,
+/// the record and the raw lock reader share.
+pub use self::the_uv_name::the_uv_name;
 /// Re-exports what the known locks still name,
 /// which is the question the plan asks before any removal.
 pub use self::what_the_known_locks_name::{

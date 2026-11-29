@@ -129,6 +129,7 @@ use super::the_sentences::{
     the_row_moved_sentence,
     the_unasked_sentence,
     the_unreadable_lock_sentence,
+    the_unreadable_locks_sentences,
 };
 /// Imports what the known locks still name.
 use super::what_the_known_locks_name::{
@@ -464,6 +465,19 @@ pub fn plan_the_retirement(
             plan.left
                 .push(the_unreadable_lock_sentence(&one.entry, &named.unreadable));
             plan.kept_unread += 1;
+        }
+        // What: the locks themselves, one to a line, when there is more than one.
+        // Why: each entry's line carries the count of locks that could not be read, and a person still has to know
+        //  which files they are and what repairs each; one lock already names itself in its entry's line, so this
+        //  adds a line only when there are several (the second-pass read of `0.2.7-alpha.26`, L2).
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (named.unreadable.length > 1) plan.left.push(...theUnreadableLocksSentences(named.unreadable));
+        // ```
+        if named.unreadable.len() > 1 {
+            plan.left
+                .extend(the_unreadable_locks_sentences(&named.unreadable));
         }
         return Ok(plan);
     }
