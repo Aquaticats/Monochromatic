@@ -3308,8 +3308,8 @@ the code destroyed it.
 The round for issue 6690 built that count:
 a removal refuses at such a bookmark with no force and with one,
 naming each bookmark and the two forces that pass it,
-two forces pass it and the report names each bookmark that went with the
-clone's head,
+two forces pass it,
+and the report names each bookmark that went with the clone's head,
 `README.md` and `SPEC.md` state the count in one place,
 and the guest arm that holds the rule asks for it.
 What this round still owes is its own list:

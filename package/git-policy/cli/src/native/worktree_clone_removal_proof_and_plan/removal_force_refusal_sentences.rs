@@ -11,8 +11,8 @@
 //!  removal's refusals,
 //!  and the record of the same day's bookmark rule adds the sixth:
 //!  one force refuses at a bookmark nothing explains and two forces pass it.
-//!  Each sentence has to say which count passes it and which command a
-//!  person runs,
+//!  Each sentence has to say which count passes it,
+//!  and which command a person runs,
 //!  so they are written together rather than scattered among the stops no force
 //!  changes
 //!  (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,

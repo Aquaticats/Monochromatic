@@ -37,8 +37,7 @@
 //!  "How doctor and removal tell the states apart").
 //!  Force changes three of those steps and nothing else:
 //!  two forces delete a person's lock file and then run the removal,
-//!  a proof that cannot prove the clone is replaced by the live identities when
-//!  two forces were given,
+//!  two forces replace a proof that cannot prove the clone with the live identities,
 //!  and the bookmark rule refuses at a bookmark nothing explains until two forces pass it,
 //!  so the destroy is what the owner answered on 2026-11-28 it is
 //!  (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`).

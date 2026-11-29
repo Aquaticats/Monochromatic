@@ -343,8 +343,8 @@ const A_DESTROYED_SNAPSHOTS_GROUP: u64 = 19;
 
 /// What:
 ///  The pool the count controls answer:
-///  the fixture's healthy one with one bookmark added that no live snapshot and no plan line
-///  explains.
+///  the fixture's healthy one with one bookmark added,
+///  which no live snapshot and no plan line explains.
 /// Why:
 ///  The same pool has to answer the refusal and the pass,
 ///  so the only thing that differs between those controls is the force count.
