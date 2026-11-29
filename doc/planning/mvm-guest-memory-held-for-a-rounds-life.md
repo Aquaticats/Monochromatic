@@ -132,8 +132,7 @@ and a compact form for a question dialog.
   yes,
   for every arm whose subject is not the build;
   on `b3-8-flex`,
-  the size rounds name now,
-  the outside round is billed 13.0 minutes and CA$0.0213
+  which the round names now, and the outside round is billed 13.0 minutes and CA$0.0213
   against the inside route's 29.3 minutes and CA$0.0479,
   16.6 minutes less like for like,
   and it costs this host 754 to 834 s of compiling at 2.96 to 3.08 GiB for the lock driver
@@ -161,8 +160,7 @@ Free page reporting is decided and shipped
 commit `269b812807`),
 and the section "Free page reporting:
 decided,
-and shipped" records what it buys and
-costs.
+and shipped" records what it buys and costs.
 
 ## The question
 
@@ -1824,17 +1822,13 @@ The container builds:
 
 - three in an Ubuntu 24.04 image,
   on this host:
-  the lock driver's target twice on unchanged input (801 s and 736 s whole,
-  peaks of 2.86 and 3.63 GiB)
-  and the forced act's library test once (1,128 s whole,
-  peak of 7.48 GiB);
+  and the lock driver's target twice on unchanged input, in 801 s and 736 s whole with 2.86 and 3.63 GiB at its peaks,
+  and the forced act's library test once, in 1,128 s whole with 7.48 GiB at its peak;
 - one in the same Ubuntu image on `b3-8-flex`'s pair (754 s whole,
 peak of 3.08 GiB);
 - two in the newest CachyOS image this repository's resolver picks for this machine,
-  the first alone on this host (834.4 s whole,
-  peak of 2.96 GiB)
-  and the second issued with `gb-r1`'s create,
-  this revision's.
+  the first alone on this host in 834.4 s with a 2.96 GiB peak,
+  and the second issued with `gb-r1`'s create, this revision's.
 
 A time from one machine is not a time from another,
 and the section says which machine each figure is when it uses one.
@@ -2117,8 +2111,8 @@ and it reached SSH like the first.
 
 #### The container side of the route, measured six times on three artifact sets
 
-Each Ubuntu container ran in its own `systemd-run --user --scope --slice=agent-work.slice`
-with `MemoryMax=12G`,
+Each Ubuntu container ran in its own `systemd-run --user --scope --slice=agent-work.slice`,
+and `MemoryMax=12G`,
 `CPUQuota=400%`,
 `TasksMax=1024`,
 `IOWeight=1` and `RuntimeMaxSec=2400`,
@@ -2154,9 +2148,8 @@ at the path the driver holds its crate at.
   at 21:46:32Z to 21:58:25Z:
   754 s from the container's start to its end,
   713 s of compiling,
-  `cargo`'s own line reading `Finished ... in 11m 48s`,
-  and a `memory.peak` of 3,310,645,248 bytes (3.08 GiB)
-  (`container-build-lock-b3-8-flex-2026-11-28T21-45Z.txt`).
+  `cargo`'s own line reading `Finished ... in 11m 48s` (`container-build-lock-b3-8-flex-2026-11-28T21-45Z.txt`),
+  and a `memory.peak` of 3,310,645,248 bytes (3.08 GiB).
 - The lock target in the CachyOS image this revision built,
 twice (see "The CachyOS build this revision made").
 
@@ -2364,8 +2357,8 @@ asked of `package/test-harness/core-matrix`'s `cachyos-image` program,
 which answered `docker.io/cachyos/cachyos-v4:latest`
 because this host's loader reports `x86-64-v4 (supported, searched)`.
 
-The build ran in one `podman run` inside `systemd-run --user --scope --slice=agent-work.slice`
-with `MemoryMax=16G`,
+The build ran in one `podman run` inside `systemd-run --user --scope --slice=agent-work.slice`,
+and `MemoryMax=16G`,
 `CPUQuota=400%`,
 `TasksMax=2048`,
 `IOWeight=1` and `RuntimeMaxSec=3600`,
@@ -2380,9 +2373,8 @@ which are zig 0.17.1 and cargo-zigbuild 0.24.1,
 installed the recipe's pinned Rust 1.100.0 from the same `rustup-init` archive and the same sha256
 (`run-fixture.ts`,
 `RUSTUP_INIT_SHA256`),
-and built the driver's own target with
-`cargo zigbuild --release --test native_binary --locked --features test-only-switches --jobs 1
---target x86_64-unknown-linux-gnu.2.39`
+and built the driver's own target with `cargo zigbuild` at `--release`, on the `native_binary` test target,
+with `--locked --features test-only-switches --jobs 1 --target x86_64-unknown-linux-gnu.2.39`,
 at `/opt/git-policy-cli-lock`.
 
 It ran twice:
@@ -2401,10 +2393,8 @@ and `container-build-lock-cachyos-zigbuild-in-the-round-2026-11-29T00-44Z.log.tx
   exited 01:39:34.034Z),
   so `podman`'s own teardown is part of both and a build's run-to-run spread on unchanged input is 2 s;
 - its compiler:
-  777 s in the first (00:13:15Z to 00:26:17Z,
-  `cargo`'s own line reading `Finished ... in 12m 57s`)
-  and 719 s in the second (01:26:18Z to 01:38:19Z,
-  `cargo`'s own line reading `Finished ... in 11m 59s`),
+  and 777 s in the first, from 00:13:15Z to 00:26:17Z with `cargo`'s own line reading `Finished ... in 12m 57s`,
+  and 719 s in the second, from 01:26:18Z to 01:38:19Z with `cargo`'s own line reading `Finished ... in 11m 59s`,
   a spread of 58 s on unchanged input,
   which is 7.5 percent;
 - its `memory.peak`:
@@ -2738,17 +2728,15 @@ That is not quite right at this tree:
 fourteen of the eighteen share the feature flag,
 the lock and slot-state drivers differ only in `-j`,
 and what really differs is each driver's crate path,
-which its binaries bake (27 and 97 occurrences for the lock driver's pair,
-111 for the forced act's binary)
+which its binaries bake (27 and 97 occurrences for the lock driver's pair, and 111 for the forced act's binary),
 and which is a constant in each driver.
 The shape closest to the owner's words is therefore available and is not offered by the design:
 one build at one shared crate path,
 with a superset of the features and both profiles,
 whose binaries every driver's arm starts.
 What it costs:
-the parth each driver would have to move to,
-a build of `--release --tests --bins` plus a debug `--tests` build
-instead of each driver's narrowed target,
+the path each driver would have to move to,
+a build of `--release --tests --bins` plus a debug `--tests` build instead of each driver's narrowed target,
 and a push of every binary rather than of one or two.
 Nobody has measured that build.
 The closest measurement is the 2026-11-26 in-guest `--release --tests --locked` build
@@ -2781,14 +2769,11 @@ and each is a departure from a recorded rule or is measured:
   It departs from `AGENTS.md` rule `BXD`,
   which sends every container to the newest CachyOS image the host runs,
   and no recorded exception covers a binary a guest runs;
-  and "by digest" departs from a second recorded rule,
-  "Base images carry no version tag and no digest"
-  (`doc/decision/container-base-distro.md`,
-  "Owner directives"),
-  whose own near precedent is the `24.04` tag the release images keep because
-  "the tag is what fixes the glibc floor"
-  (the same record,
-  "Shipped release binaries keep their glibc floor").
+  and "by digest" departs from a second recorded rule, "Base images carry no version tag and no digest"
+  (`doc/decision/container-base-distro.md`, "Owner directives"),
+  whose own near precedent is the `24.04` tag the release images keep,
+  because "the tag is what fixes the glibc floor"
+  (the same record, "Shipped release binaries keep their glibc floor").
 - `docker.io/library/ubuntu:24.04` on its `24.04` tag,
   with the same toolchain and the same measurement:
   the same binaries and the same floors,
@@ -2848,7 +2833,7 @@ and the owner has not chosen among them:
   with the driver's own four variables and the driver's own test name as libtest's filter:
   measured three times,
   on `d2-4` (`gb-o1`),
-  on `b3-8-flex` (`gb-o7`)
+  on `b3-8-flex` (`gb-o7`),
   and on `b3-8-flex` again by this revision's round (`gb-r1`);
 - `cargo nextest run --archive-file` with no remap,
   because the paths are the same in the container and the guest:
@@ -3064,7 +3049,7 @@ OVHcloud bills a machine from the line that reads `running`,
 at about the hour OVHcloud publishes for that plan code until the delete,
 so the price of a round is that window,
 and each figure in this part is one run of the lock driver's route unless it says otherwise.
-The criterion is what each option delivers for a guest round on OVHcloud
+The criterion is what each option delivers for a guest round on OVHcloud,
 against what it costs on this machine,
 not how much code it takes to build.
 
