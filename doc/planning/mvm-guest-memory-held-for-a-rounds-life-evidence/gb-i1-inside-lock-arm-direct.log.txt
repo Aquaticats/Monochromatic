@@ -1,0 +1,9 @@
+# The control guest's step that started the arm from the test binary without being given one, which failed
+#
+# The round's own script ran this step before the driver's own `cargo nextest` arm, and gave it no test binary,
+# so it tried to execute the crate's directory. It is a defect of the round's script, not of the route: the
+# driver's own arm passed afterwards (`gb-i1-inside-lock-arm.log.txt`). The step's own words are below.
+
+arm-started 2026-11-28T12:34:20+00:00
+arm-ended 2026-11-28T12:34:20+00:00
+sh: 8: /opt/git-policy-cli-lock/package/git-policy/cli/: Permission denied

@@ -36,7 +36,8 @@ Chromium maps the experimental setting to the DrDc feature in
 ```
 
 The setting gives the display compositor its own GPU thread while WebGL stays on the main GPU thread.
-Chromium ships Linux with this feature off, as shown in [`gpu/config/gpu_finch_features.cc:270`][drdc-default].
+Chromium ships Linux with this feature off,
+as shown in [`gpu/config/gpu_finch_features.cc:270`][drdc-default].
 
 ```cpp
 BASE_FEATURE(kEnableDrDc,
@@ -77,10 +78,13 @@ return nullptr;
 Codex ran Helium `0.21.3.1` (Chromium `157.0.8103.78`) on native Wayland on CachyOS,
 with a Radeon RX 7600 and Mesa `26.2.6`.
 The Chromium source references use commit `4b3d0dabb8250b6f152d2d85d79e7706e309d087`.
-Each launch used a fresh `--user-data-dir`. The copied profile data comprised flags and the acceleration preference.
+Each launch used a fresh `--user-data-dir`.
+The copied profile data comprised flags and the acceleration preference.
 
-To reproduce from a shell, launch with the four features enabled.
-For the passing comparison, create a fresh profile and remove `,EnableDrDc` from the same command.
+To reproduce from a shell,
+launch with the four features enabled.
+For the passing comparison,
+create a fresh profile and remove `,EnableDrDc` from the same command.
 
 ```console
 # Run from the repository root.
@@ -114,45 +118,59 @@ for (const api of ['webgl', 'webgl2']) {
 
 ### Passing configurations
 
-- The user's flags with only `enable-drdc@1` removed. Both contexts read back `[255, 0, 0, 255]`
-  on ANGLE Vulkan via the RX 7600. DevTools reported `vulkan: enabled_on`. The probe recorded zero GPU exits.
+- The user's flags with only `enable-drdc@1` removed.
+  Both contexts read back `[255, 0, 0, 255]`
+  on ANGLE Vulkan via the RX 7600.
+  DevTools reported `vulkan: enabled_on`.
+  The probe recorded zero GPU exits.
 - The clean command-line comparison without `EnableDrDc` gave the same results.
-- In fresh profiles, browser-wide Vulkan alone and DrDc alone each returned the expected pixels.
+- In fresh profiles,
+  browser-wide Vulkan alone and DrDc alone each returned the expected pixels.
 
 ### Failing configurations
 
 - The user's complete flag set and the clean four-feature command above both produced GPU-process exits
   and failed both context requests.
-- Browser-wide Vulkan and DrDc alone reproduced both failures. In this combination the first request emitted a
+- Browser-wide Vulkan and DrDc alone reproduced both failures.
+  In this combination the first request emitted a
   diagnostic ending in `ErrorMessage = BindToCurrentSequence failed: .`.
 
 ## Verified workarounds
 
 Open `chrome://flags/#enable-drdc` in Helium.
-Set **Enables Display Compositor to use a new gpu thread.** to **Default (Disabled)**, then relaunch Helium.
+Set **Enables Display Compositor to use a new gpu thread.**
+to **Default (Disabled)**,
+then relaunch Helium.
 The name and behavior are described in [`chrome/browser/flag_descriptions.h:829`][drdc-label].
 This returns the compositor to the default Linux threading model and preserves the requested Vulkan configuration.
-The probe covered WebGL and WebGL 2 rendering, with separate application and video coverage still open.
+The probe covered WebGL and WebGL 2 rendering,
+with separate application and video coverage still open.
 
-Returning **Vulkan** to **Default** also restored WebGL in the disposable profile, through ANGLE OpenGL ES.
+Returning **Vulkan** to **Default** also restored WebGL in the disposable profile,
+through ANGLE OpenGL ES.
 That configuration gives up browser-wide Vulkan and is unsuitable when Vulkan needs to stay enabled.
 
 ## What does not work
 
 - Returning only **Default ANGLE Vulkan** to **Default** still produced GPU-process exits and failed context creation.
-- Reading only the GPU feature status misses the failure. The same WebGL status appeared in passing and failing runs.
+- Reading only the GPU feature status misses the failure.
+  The same WebGL status appeared in passing and failing runs.
 - The Wayland Vulkan warning appeared in both a passing and a failing run.
   The [older video incident](helium-white-video-vulkan-wayland.md) used that warning alongside different symptoms.
 
 ## Upstream filing decision
 
 - The reproduction requires forcing an upstream experiment that Chromium explicitly marks unsupported on Linux.
-- The failing subsystem is within upstream's control. The exact native failure still requires symbolized evidence.
-- Chromium's source explicitly disables the experiment on Linux. The flag UI exposes an override.
+- The failing subsystem is within upstream's control.
+  The exact native failure still requires symbolized evidence.
+- Chromium's source explicitly disables the experiment on Linux.
+  The flag UI exposes an override.
 - [Helium's contribution policy][helium-policy] prohibits AI-generated issue descriptions.
-- Searches for `DrDc Vulkan` in the Helium, Helium Linux and Chromium GitHub issue indexes returned no results.
+- Searches for `DrDc Vulkan` in the Helium,
+  Helium Linux and Chromium GitHub issue indexes returned no results.
   The near match in [Helium issue 1638][helium-webgl-question] discusses WebGL availability generally.
-- The verified result is a profile change. There is no upstream patch or issue draft.
+- The verified result is a profile change.
+  There is no upstream patch or issue draft.
 
 [drdc-flag]: https://github.com/chromium/chromium/blob/4b3d0dabb8250b6f152d2d85d79e7706e309d087/chrome/browser/about_flags.cc#L9136-L9138
 [drdc-default]: https://github.com/chromium/chromium/blob/4b3d0dabb8250b6f152d2d85d79e7706e309d087/gpu/config/gpu_finch_features.cc#L270-L280

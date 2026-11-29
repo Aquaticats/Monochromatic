@@ -1,6 +1,8 @@
 # Step 10's reach, plan text and grant check, and when the checkout migrates
 
-Status: accepted by the owner on 2026-11-24T14:10:00-05:00, through the question tool.
+Status:
+accepted by the owner on 2026-11-24T14:10:00-05:00,
+through the question tool.
 The proposal these answers settle is `doc/planning/cli-git-zfs-step-10-open-choices.md`,
 revised and merged as `dc0635971e`.
 The questions were built from a same-vendor read of that revision
@@ -26,7 +28,8 @@ stated under the heading above.
 ### Choice 1, which checkouts the route serves
 
 Answer:
-"E: a root command records it (Recommended)".
+"E:
+a root command records it (Recommended)".
 A root command records the checkout's path,
 dataset and GUID,
 container and pool,
@@ -36,7 +39,8 @@ refusing a dataset swapped in under the same name.
 ### Choice 2, what the add prints beside a standing removal plan
 
 Answer:
-"2C: read the plan and the pool (Recommended)".
+"2C:
+read the plan and the pool (Recommended)".
 Once removal plans exist,
 the add reads the plan's head word and whether a child of the container still carries the clone,
 and prints the one command that ends the plan,
@@ -46,7 +50,9 @@ and the cancel command when nothing has started.
 ### Choice 3, which grants the add checks before it claims
 
 Answer:
-"3C: refuse on six, warn on three (Recommended)".
+"3C:
+refuse on six,
+warn on three (Recommended)".
 The add refuses when one of the six permissions it uses is missing,
 and warns,
 naming the `zfs allow` command,
@@ -60,7 +66,8 @@ The owner was told that the agent has passwordless sudo and can run every comman
 that the accepted records make applying ZFS changes to this machine the owner's act,
 and that every session works inside the checkout the migration moves.
 The owner's first reply was a question:
-"Need my hands? But you have passwordless sudo."
+"Need my hands?
+But you have passwordless sudo."
 Asked again,
 the owner answered:
 "You run it whenever you feel convenient."
@@ -84,7 +91,8 @@ so every worktree the route makes on this machine can be removed with the wrappe
 
 A dirty main checkout on the route takes rung 3 until step 11 lands,
 as the owner decided on 2026-11-19
-(`doc/planning/cli-git-zfs-worktree-implementation-plan.md`, lines 1858 to 1862);
+(`doc/planning/cli-git-zfs-worktree-implementation-plan.md`,
+lines 1858 to 1862);
 the code refused it instead,
 which is issue 6452.
 

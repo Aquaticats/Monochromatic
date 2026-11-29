@@ -24,6 +24,11 @@
 //! Every word this crate says therefore leaves through this module,
 //! and `every_word_this_crate_says_leaves_through_this_module` is the control of that.
 //!
+//! A report that did not reach standard output whole is the one loss this module can still name:
+//! when standard error works,
+//! one line there says which report did not arrive and what the stream answered,
+//! so a caller is not left with an empty file and no word at all.
+//!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! // A stderr write and a stdout write that ignore a broken stream.
@@ -51,6 +56,21 @@
 use std::io::{
     ErrorKind,
     Write,
+};
+/// Imports `AtomicBool` and `Ordering` from `std::sync::atomic`,
+/// the flag that lets one stream remember that it ran out the wait for room.
+/// Why:
+/// The two real streams are the process's own,
+/// written from every module that says a line,
+/// so the memory of one write's expiry has to live beside the stream rather than inside one call.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // No import: one module-level `let` per stream does the same job.
+/// ```
+use std::sync::atomic::{
+    AtomicBool,
+    Ordering,
 };
 /// Imports `Duration` and `Instant` from `std::time`,
 /// the two types that bound how long a refused write is retried.
@@ -92,11 +112,17 @@ use std::time::{
 /// the same write with the room already there,
 /// took 0.024 ms at the median and
 /// 0.037 ms at its slowest,
-/// so this bound is about twelve thousand times the slowest wait measured and about forty times the
-/// control arm's own spread (its slowest sample was 1.6 times its median);
-/// a reader that stops altogether costs the command this 1 s and no more.
-/// `a_write_a_full_non_blocking_stream_refuses_is_made_when_the_reader_drains` holds the wait and
-/// `a_write_no_reader_takes_gives_up_within_the_bound` holds its end.
+/// so this bound is about twelve thousand times the slowest wait measured (1 s over 0.082 ms),
+/// about forty-two thousand times the control arm's median (1 s over 0.024 ms),
+/// and about seventy-seven thousand times the 0.013 ms between that arm's median and its slowest sample
+/// (1 s over 0.013 ms),
+/// every figure recomputed from the two arms above.
+/// A reader that stops altogether costs the command this 1 s once for that stream and no more:
+/// the first write that runs out the bound remembers it on that stream,
+/// and every later write to the same stream makes one attempt and drops
+/// (`a_stream_that_ran_out_the_bound_once_costs_the_bound_and_no_more` holds the second,
+/// `a_write_a_full_non_blocking_stream_refuses_is_made_when_the_reader_drains` holds the wait,
+/// and `a_write_no_reader_takes_gives_up_within_the_bound` holds its end).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -115,6 +141,222 @@ pub(crate) const A_WAIT_FOR_A_STREAM_TO_TAKE_THE_BYTES: Duration = Duration::fro
 /// const THE_LONGEST_PAUSE_BETWEEN_TWO_ATTEMPTS = 20;
 /// ```
 const THE_LONGEST_PAUSE_BETWEEN_TWO_ATTEMPTS: Duration = Duration::from_millis(20);
+
+/// What:
+/// Whether a stream has already run out the wait for room during this command.
+/// Why:
+/// The bound exists so a reader that stopped reading cannot hold a command that has finished its work,
+/// and a bound counted afresh by every write costs a command one wait for every line it says:
+/// twelve report lines against a stream nobody reads cost twelve waits,
+/// not the one the constant promises.
+/// One stream keeps one answer:
+/// the write that runs out the bound remembers it,
+/// and every later write to that stream makes one attempt and drops.
+/// A flag rather than a field on each call because the two real streams belong to the process,
+/// and every module that says a line reaches them through the free functions below.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class TheBoundAStreamRanOut { ran_out = false; }
+/// ```
+pub(crate) struct TheBoundAStreamRanOut {
+    /// What:
+    /// whether a write to this stream has already run out the bound.
+    /// Why:
+    /// It is the whole memory:
+    /// one flag for one stream for the whole command.
+    ran_out: AtomicBool,
+}
+
+/// What:
+/// The two things a writer may do with this stream's memory:
+/// ask it,
+/// and set it.
+/// Why:
+/// Both actions are trivial halves of one fact,
+/// and keeping them together is what lets the memory be shared by callers that hold no reference to each other.
+impl TheBoundAStreamRanOut {
+    /// What:
+    /// A stream no write has yet run out the bound on.
+    /// Why:
+    /// The two real streams start here,
+    /// and a control's own stream starts here too.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const ranOut = new TheBoundAStreamRanOut();
+    /// ```
+    pub(crate) const fn not_yet() -> TheBoundAStreamRanOut {
+        return TheBoundAStreamRanOut {
+            ran_out: AtomicBool::new(false),
+        };
+    }
+
+    /// What:
+    /// Whether a write to this stream has already run out the bound.
+    /// Why:
+    /// A writer that asks this before it waits is what turns a second wait into one attempt.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// hasRunOut(): boolean { return this.ranOut; }
+    /// ```
+    fn has_run_out(&self) -> bool {
+        return self.ran_out.load(Ordering::Relaxed);
+    }
+
+    /// What:
+    /// Remembers that a write to this stream ran out the bound.
+    /// Why:
+    /// The memory is the whole difference between one wait per command and one per line.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// remember(): void { this.ranOut = true; }
+    /// ```
+    fn remember(&self) {
+        self.ran_out.store(true, Ordering::Relaxed);
+    }
+}
+
+/// What:
+/// The wait standard error's writes share,
+/// for the whole command.
+/// Why:
+/// A notice is dropped when this stream stops taking bytes,
+/// and the lines it carries are the ones a caller most needs on a terminal that stopped reading,
+/// so the second notice must not wait out the bound a second time.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const standardErrorRanOut = new TheBoundAStreamRanOut();
+/// ```
+static STANDARD_ERROR_RAN_OUT: TheBoundAStreamRanOut = TheBoundAStreamRanOut::not_yet();
+
+/// What:
+/// The wait standard output's writes share,
+/// for the whole command.
+/// Why:
+/// A report is the product of a command and a command may print many lines,
+/// so a stream nobody reads has to cost one wait rather than one per line.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const standardOutputRanOut = new TheBoundAStreamRanOut();
+/// ```
+static STANDARD_OUTPUT_RAN_OUT: TheBoundAStreamRanOut = TheBoundAStreamRanOut::not_yet();
+
+/// What:
+/// Why a stream took no more of the words one write carried.
+/// Why:
+/// The line standard error says about a report that did not arrive names this,
+/// and a caller reading either stream needs the difference between a stream that refused the bytes
+/// and one that kept saying "not now".
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type TheReasonAStreamTookNoMoreWords = { kind: 'refused', error: Error } | { kind: 'ran-out-the-bound' } | { kind: 'took-nothing' };
+/// ```
+pub(crate) enum TheReasonAStreamTookNoMoreWords {
+    /// The stream answered an error no wait cures,
+    /// such as a full disk,
+    /// a departed reader,
+    /// or a closed descriptor.
+    Refused {
+        /// What:
+        /// the error the stream answered.
+        /// Why:
+        /// the line standard error says for a lost report names it.
+        error: std::io::Error,
+    },
+    /// The stream took what it took and then answered "not now" for the whole bound.
+    RanOutTheBound,
+    /// The stream took none of the words and answered nothing at all.
+    TookNothing,
+}
+
+/// What:
+/// The words of one write that a stream did not take,
+/// and why it stopped taking them.
+/// Why:
+/// A line about the loss says how much arrived and what the stream answered,
+/// which is the whole of what a caller can be told about a report it did not receive.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// interface TheWordsAStreamLeftBehind { taken: number; of: number; why: TheReasonAStreamTookNoMoreWords }
+/// ```
+pub(crate) struct TheWordsAStreamLeftBehind {
+    /// What:
+    /// how many of the words the stream took.
+    /// Why:
+    /// A reader of the loss line has to know whether nothing arrived or only the end is missing.
+    pub(crate) taken: usize,
+    /// What:
+    /// how many words the write carried.
+    /// Why:
+    /// The count above means something only against the whole.
+    pub(crate) of: usize,
+    /// What:
+    /// why the stream took no more of them.
+    /// Why:
+    /// The loss line names this,
+    /// and a caller has one more place to look when it says "refused".
+    pub(crate) why: TheReasonAStreamTookNoMoreWords,
+}
+
+/// What:
+/// Whether the words of a report reached standard output whole.
+/// Why:
+/// A verb whose only product is the text it prints has to end non-zero when that text did not arrive,
+/// the way a file tool ends on a write error;
+/// the verbs that did work beyond printing keep the status their work gave them instead,
+/// so this answer is what tells the two apart.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type TheReportReachedTheStream = 'whole' | 'not-whole';
+/// ```
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TheReportReachedTheStream {
+    /// Every word went.
+    Whole,
+    /// The stream refused the words,
+    /// or took some and then took no more.
+    NotWhole,
+}
+
+/// What:
+/// What a verb does with the answer the report gave.
+/// Why:
+/// One rule covers every verb,
+/// so no verb decides the question twice:
+/// a verb whose whole result is the text it prints ends on the report's fate,
+/// and a verb that changed something keeps the status its work gave it.
+impl TheReportReachedTheStream {
+    /// What:
+    /// `fn the_status_when_the_report_is_the_only_product(&self, status_of_the_work: i32) -> i32`
+    /// answers `status_of_the_work` when the report arrived whole and the lost-report status otherwise.
+    /// Why:
+    /// `bin`,
+    /// `bin --json`,
+    /// `list`,
+    /// `outdated` and a `prune --toolchain` dry run print the whole of their result,
+    /// so a caller that received none of it has nothing and must not read a 0;
+    /// a verb that changed a plan,
+    /// a lock or a folder has a result of its own and keeps that status.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// theStatusWhenTheReportIsTheOnlyProduct(statusOfTheWork: number): number
+    /// ```
+    pub fn the_status_when_the_report_is_the_only_product(&self, status_of_the_work: i32) -> i32 {
+        return match self {
+            TheReportReachedTheStream::Whole => status_of_the_work,
+            TheReportReachedTheStream::NotWhole => crate::constants::THE_REPORT_WAS_LOST_EXIT_CODE,
+        };
+    }
+}
 
 /// What:
 /// `pub fn say(line: &str)` writes `line` and one newline to standard error
@@ -147,26 +389,31 @@ pub fn say(line: &str) {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // sayOn(standardError, line);
+    // sayOn(standardError, line, standardErrorRanOut);
     // ```
-    say_on(&mut standard_error, line);
+    say_on(&mut standard_error, line, &STANDARD_ERROR_RAN_OUT);
 }
 
 /// What:
-/// `pub(crate) fn say_on(stream: &mut dyn Write, line: &str)` writes `line` and one newline into `stream`
+/// `pub(crate) fn say_on(stream: &mut dyn Write, line: &str, ran_out: &TheBoundAStreamRanOut)` writes
+/// `line` and one newline into `stream`
 /// and drops whatever that write answered.
 /// Why:
 /// This is where a notice's text and its one write live,
 /// so a control can hand it a pipe another process filled or a stand-in that answers a chosen error,
-/// which the process's own standard error cannot be made to do.
+/// which the process's own standard error cannot be made to do;
+/// the memory is the caller's so a control can watch one stream run out its bound once.
+/// A notice's loss is dropped and not reported:
+/// the only channel it would go to is the one that just refused the words.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function sayOn(stream: { write(b: Uint8Array): number }, line: string): void
+/// function sayOn(stream: { write(b: Uint8Array): number }, line: string, ranOut: TheBoundAStreamRanOut): void
 /// ```
 pub(crate) fn say_on(
     stream: &mut dyn Write,
     line: &str,
+    ran_out: &TheBoundAStreamRanOut,
 ) {
     // What: the line and its line end as one text, so one write carries both.
     // Why: two writes let a stream take the line and refuse the newline, which joins the next output
@@ -177,20 +424,23 @@ pub(crate) fn say_on(
     // const words = `${line}\n`;
     // ```
     let words: String = format!("{line}\n");
-    // What: hands both to the one writer, which drops a refusal.
+    // What: hands both to the one writer, which drops a refusal; the notice path ignores what the write
+    //  answers, because there is nowhere left to say it.
     // Why: the wait for a non-blocking stream and the handling of every error kind live in that one place.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // writeTheWords(stream, words);
+    // writeTheWords(stream, words, ranOut);
     // ```
-    write_the_words(stream, words.as_bytes());
+    write_the_words(stream, words.as_bytes(), ran_out);
 }
 
 /// What:
-/// `pub fn report(text: &str)` writes `text` to standard output exactly as given
-/// (its own line ends included)
-/// and drops whatever that write answered.
+/// `pub fn report(text: &str) -> TheReportReachedTheStream` writes `text` to standard output exactly
+/// as given
+/// (its own line ends included),
+/// answers whether every byte went,
+/// and says one line on standard error when the stream did not take them all.
 /// Why:
 /// A command's report is the toolchain lock's text,
 /// the lock check's own words or the IDE launcher's
@@ -200,12 +450,15 @@ pub(crate) fn say_on(
 /// (`say` is for a single line),
 /// and a stream that refuses it must not end the command,
 /// which for `install <tool>` would stop it between the plan write and the sync.
+/// A verb whose only product is this text ends non-zero on the answer,
+/// and the line on standard error is what a verb that did other work has instead:
+/// without it a caller gets an empty file and no word at all.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function report(text: string): void
+/// export function report(text: string): TheReportReachedTheStream
 /// ```
-pub fn report(text: &str) {
+pub fn report(text: &str) -> TheReportReachedTheStream {
     // What: `std::io::stdout()` borrows the process's standard output stream.
     // Why: a report is the command's result and belongs where a caller reads pipes and files from.
     //
@@ -219,24 +472,31 @@ pub fn report(text: &str) {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // writeTheWords(standardOutput, text);
+    // return writeAReport(standardOutput, text, 'the report', standardOutputRanOut);
     // ```
-    write_the_words(&mut standard_output, text.as_bytes());
+    return write_a_report(
+        &mut standard_output,
+        text,
+        "the report",
+        &STANDARD_OUTPUT_RAN_OUT,
+    );
 }
 
 /// What:
-/// `pub fn report_line(line: &str)` writes `line` and one newline to standard output
-/// and drops whatever that write answered.
+/// `pub fn report_line(line: &str) -> TheReportReachedTheStream` writes `line` and one newline to
+/// standard output,
+/// answers whether every byte went,
+/// and says one line on standard error when the stream did not take them all.
 /// Why:
 /// A command that prints one sentence of its result has one line to say,
 /// and the line end belongs with the line in one write for the reason `say` gives;
-/// the refusal is dropped for the reason `report` gives.
+/// the refusal is reported for the reason `report` gives.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function reportLine(line: string): void
+/// export function reportLine(line: string): TheReportReachedTheStream
 /// ```
-pub fn report_line(line: &str) {
+pub fn report_line(line: &str) -> TheReportReachedTheStream {
     // What: `std::io::stdout()` borrows the process's standard output stream.
     // Why: one sentence of a command's result goes where its other lines go.
     //
@@ -250,28 +510,31 @@ pub fn report_line(line: &str) {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // reportLineOn(standardOutput, line);
+    // return reportLineOn(standardOutput, line, standardOutputRanOut);
     // ```
-    report_line_on(&mut standard_output, line);
+    return report_line_on(&mut standard_output, line, &STANDARD_OUTPUT_RAN_OUT);
 }
 
 /// What:
-/// `pub(crate) fn report_line_on(stream: &mut dyn Write, line: &str)` writes `line` and one newline into
-/// `stream`
-/// and drops whatever that write answered.
+/// `pub(crate) fn report_line_on(stream: &mut dyn Write, line: &str, ran_out: &TheBoundAStreamRanOut)`
+/// writes `line` and one newline into `stream`,
+/// answers whether every byte went,
+/// and says one line on standard error when the stream did not take them all.
 /// Why:
 /// This is where the line end is added to the line in one text,
 /// which is what keeps a stream from taking
-/// the line and refusing its end under a control.
+/// the line and refusing its end under a control,
+/// and where a control watches one stream run out its bound once.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function reportLineOn(stream: { write(b: Uint8Array): number }, line: string): void
+/// function reportLineOn(stream: { write(b: Uint8Array): number }, line: string, ranOut: TheBoundAStreamRanOut): TheReportReachedTheStream
 /// ```
 pub(crate) fn report_line_on(
     stream: &mut dyn Write,
     line: &str,
-) {
+    ran_out: &TheBoundAStreamRanOut,
+) -> TheReportReachedTheStream {
     // What: the line and its line end as one text.
     // Why: `report` writes text as given, so the newline is added here.
     //
@@ -280,21 +543,112 @@ pub(crate) fn report_line_on(
     // const words = `${line}\n`;
     // ```
     let words: String = format!("{line}\n");
-    // What: the one writer, with the same dropping rule.
-    // Why: the same reason `say` gives: the stream cannot change what the command did.
+    // What: the one writer, with the same reporting rule.
+    // Why: the stream cannot change what the command did, and the one line about the loss is what a
+    //  caller reads instead of the report.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // writeTheWords(stream, words);
+    // return writeAReport(stream, words, 'the report line', ranOut);
     // ```
-    write_the_words(stream, words.as_bytes());
+    return write_a_report(stream, &words, "the report line", ran_out);
 }
 
 /// What:
-/// `pub(crate) fn write_the_words(stream: &mut dyn Write, words: &[u8])` writes every byte of `words`
-/// into `stream`,
-/// waits out a stream that answers "not now" for at most `A_WAIT_FOR_A_STREAM_TO_TAKE_THE_BYTES`,
-/// and drops the rest whatever else the stream answers.
+/// `fn write_a_report(stream, text, what, ran_out) -> TheReportReachedTheStream` writes `text` into
+/// `stream`,
+/// says one line on standard error when the stream did not take it all,
+/// and answers whether it did.
+/// Why:
+/// The report paths differ only in which text they carry and which stream they reach,
+/// so the rule "a lost report is named on the other stream" lives once,
+/// where both `report` and `report_line_on` reach it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function writeAReport(stream, text, what, ranOut): TheReportReachedTheStream {
+///   const left = writeTheWords(stream, text, ranOut);
+///   if (!left) return 'whole';
+///   say(theLineAboutAReportTheStreamDidNotTake(what, left));
+///   return 'not-whole';
+/// }
+/// ```
+fn write_a_report(
+    stream: &mut dyn Write,
+    text: &str,
+    what: &str,
+    ran_out: &TheBoundAStreamRanOut,
+) -> TheReportReachedTheStream {
+    // What: the one writer, and what it left behind when it left anything.
+    // Why: a stream that took every byte leaves nothing, and that is the whole success case.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const left = writeTheWords(stream, text, ranOut);
+    // ```
+    let left_behind = write_the_words(stream, text.as_bytes(), ran_out);
+    let Some(left) = left_behind else {
+        return TheReportReachedTheStream::Whole;
+    };
+    // What: one line on standard error naming the report and what the stream answered.
+    // Why: a caller with an empty file and no word cannot tell a refused write from an empty result,
+    //  and standard error is the channel the rest of this program's own words use.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // say(theLineAboutAReportTheStreamDidNotTake(what, left));
+    // ```
+    say(&the_line_about_a_report_the_stream_did_not_take(what, &left));
+    return TheReportReachedTheStream::NotWhole;
+}
+
+/// What:
+/// `fn the_line_about_a_report_the_stream_did_not_take(what: &str, left_behind: &TheWordsAStreamLeftBehind)
+/// -> String` builds the one line standard error carries for a report that did not arrive whole.
+/// Why:
+/// The line has to say which report was lost,
+/// how much of it arrived and what the stream answered,
+/// because those are the three things a caller cannot otherwise learn about the write.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theLineAboutAReportTheStreamDidNotTake(what, left): string
+/// ```
+fn the_line_about_a_report_the_stream_did_not_take(
+    what: &str,
+    left_behind: &TheWordsAStreamLeftBehind,
+) -> String {
+    // What: what the stream said, in the words of the answer it gave.
+    // Why: a refusal names the error a person can look up, and the end of the bound has no error to
+    //  name, so it names the wait instead.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const why = left.why.kind === 'refused' ? `the stream answered ${left.why.error}` : ...;
+    // ```
+    let why: String = match &left_behind.why {
+        TheReasonAStreamTookNoMoreWords::Refused {
+            error,
+        } => format!("the stream answered {error}"),
+        TheReasonAStreamTookNoMoreWords::RanOutTheBound => format!(
+            "the stream took nothing more for {} s",
+            A_WAIT_FOR_A_STREAM_TO_TAKE_THE_BYTES.as_secs()
+        ),
+        TheReasonAStreamTookNoMoreWords::TookNothing => {
+            "the stream took nothing and answered nothing".to_string()
+        }
+    };
+    return format!(
+        "mpm-shadow: {what} on standard output did not reach it whole ({} of {} bytes): {why}; what it had to say is lost",
+        left_behind.taken, left_behind.of
+    );
+}
+
+/// What:
+/// `pub(crate) fn write_the_words(stream: &mut dyn Write, words: &[u8], ran_out: &TheBoundAStreamRanOut)
+/// -> Option<TheWordsAStreamLeftBehind>` writes every byte of `words` into `stream`
+/// and answers what it left behind when the stream took no more,
+/// waiting out a stream that answers "not now" only while that stream has not already run out the bound.
 /// Why:
 /// One loop covers the three answers a stream gives:
 /// a short write (take the rest next time),
@@ -303,18 +657,22 @@ pub(crate) fn report_line_on(
 /// and `EAGAIN` on a stream another process left non-blocking (wait for room),
 /// while every other error is a stream that refuses for good,
 /// which is dropped.
+/// The memory turns the bound into one wait per stream rather than one per write:
+/// a stream that ran out the bound once takes one attempt per later write and no more,
+/// which is what keeps a command with many lines from paying a second for each of them.
 /// `&mut dyn Write` rather than a concrete stream because the controls pass a stand-in that answers
 /// a chosen error,
 /// and the two real streams are `Stderr` and `Stdout`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function writeTheWords(stream: { write(b: Uint8Array): number }, words: Uint8Array): void
+/// function writeTheWords(stream: { write(b: Uint8Array): number }, words: Uint8Array, ranOut: TheBoundAStreamRanOut): TheWordsAStreamLeftBehind | undefined
 /// ```
 pub(crate) fn write_the_words(
     stream: &mut dyn Write,
     words: &[u8],
-) {
+    ran_out: &TheBoundAStreamRanOut,
+) -> Option<TheWordsAStreamLeftBehind> {
     // What: how many of the bytes the stream has taken so far.
     // Why: a short write takes a prefix, and the next attempt carries the rest.
     //
@@ -361,14 +719,20 @@ pub(crate) fn write_the_words(
                 written += count;
             }
             // What: a stream that took nothing and answered nothing more to try.
-            // Why: no error came with it, so there is nothing to classify; the bytes are dropped rather
-            //  than retried for ever.
+            // Why: no error came with it, so there is nothing to classify; the bytes are left to the
+            //  caller rather than retried for ever.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // if (answer === 0) return;
+            // if (answer === 0) return { taken: written, of: words.length, why: 'took-nothing' };
             // ```
-            Ok(_) => return,
+            Ok(_) => {
+                return Some(TheWordsAStreamLeftBehind {
+                    taken: written,
+                    of: words.len(),
+                    why: TheReasonAStreamTookNoMoreWords::TookNothing,
+                });
+            }
             // What: the write was not made because a signal arrived first.
             // Why: the stream said nothing about the bytes, so the attempt is made again as it is.
             //
@@ -378,30 +742,52 @@ pub(crate) fn write_the_words(
             // ```
             Err(error) if error.kind() == ErrorKind::Interrupted => continue,
             // What: a non-blocking stream with no room, which the next attempt may find room in.
-            // Why: this is the one refusal a wait cures, so it is waited out until the bound passes.
+            // Why: this is the one refusal a wait cures, so it is waited out until the bound passes,
+            //  and a stream that ran out the bound once does not wait again.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // if (isWouldBlock) { sleep(pause); pause = Math.min(pause * 2, 20); if (Date.now() - refusedAt >= BOUND) return; continue; }
+            // if (isWouldBlock) { if (ranOut.hasRunOut()) return left(...); if (ranOutUsed) {...} sleep(pause); ... continue; }
             // ```
             Err(error) if error.kind() == ErrorKind::WouldBlock => {
-                // What: the instant of this stream's first refusal, kept from the first time this arm runs.
-                // Why: the bound is one wait per call, however many refusals it takes.
+                // What: whether this stream has already spent its one wait for room earlier in the command.
+                // Why: the bound is one wait per stream, so the line after a stream stopped taking bytes is
+                //  dropped from one attempt rather than paying the bound again.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // if (ranOut.hasRunOut()) return { taken: written, of: words.length, why: 'ran-out-the-bound' };
+                // ```
+                if ran_out.has_run_out() {
+                    return Some(TheWordsAStreamLeftBehind {
+                        taken: written,
+                        of: words.len(),
+                        why: TheReasonAStreamTookNoMoreWords::RanOutTheBound,
+                    });
+                }
+                // What: the instant of this stream's first refusal within this write, kept from the first
+                //  time this arm runs.
+                // Why: the bound is one wait per write, however many refusals it takes.
                 //
                 // In TS you'd write (pseudocode):
                 // ```ts
                 // refusedAt ??= Date.now();
                 // ```
                 let started: Instant = *refused_at.get_or_insert_with(Instant::now);
-                // What: whether the wait has used its bound.
+                // What: whether this write has used its bound.
                 // Why: a reader that never reads must not hold a command that has finished its work.
                 //
                 // In TS you'd write (pseudocode):
                 // ```ts
-                // if (Date.now() - started >= BOUND) return;
+                // if (Date.now() - started >= BOUND) { ranOut.remember(); return left(...); }
                 // ```
                 if started.elapsed() >= A_WAIT_FOR_A_STREAM_TO_TAKE_THE_BYTES {
-                    return;
+                    ran_out.remember();
+                    return Some(TheWordsAStreamLeftBehind {
+                        taken: written,
+                        of: words.len(),
+                        why: TheReasonAStreamTookNoMoreWords::RanOutTheBound,
+                    });
                 }
                 // What: one sleep before the next attempt.
                 // Why: an immediate retry of a full pipe only burns system calls.
@@ -423,15 +809,31 @@ pub(crate) fn write_the_words(
             }
             // What: any other refusal, such as a full disk or a reader that is gone.
             // Why: the stream refuses for good, and there is nowhere else to send the bytes, so the
-            //  command goes on without them.
+            //  command goes on without them and the caller is told what was left behind.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // return;
+            // return { taken: written, of: words.length, why: { kind: 'refused', error } };
             // ```
-            Err(_) => return,
+            Err(error) => {
+                return Some(TheWordsAStreamLeftBehind {
+                    taken: written,
+                    of: words.len(),
+                    why: TheReasonAStreamTookNoMoreWords::Refused {
+                        error,
+                    },
+                });
+            }
         }
     }
+    // What: every word went, so there is nothing to say about a loss.
+    // Why: this is the one answer a report needs nothing else for.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return undefined;
+    // ```
+    return None;
 }
 
 /// The unit tests of the writer and of the rule that every word leaves through it.

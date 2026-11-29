@@ -22,8 +22,8 @@
 //!  and a wrapper that died during the wait sends no `SIGKILL` at all,
 //!  which the act files as `caller-gone`.
 //!  The wait's length is the window the constants give,
-//!  which ships with no value,
-//!  so a control hands its own short window and the release has none.
+//!  and a control hands a short window of its own,
+//!  because a control must not spend the shipped wait.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

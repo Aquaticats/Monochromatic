@@ -7,3 +7,11 @@
 [info] [2026-11-28T12:15:50.880Z] [mvm] [create] VM gb-i1 is ready. Connect with: mvm shell gb-i1
 [info] [2026-11-28T12:34:22.275Z] [mvm] [destroy] destroying VM gb-i1
 [info] [2026-11-28T12:34:23.843Z] [mvm] [destroy] VM gb-i1 destroyed
+
+# the libvirt listing after the destroy, which names no guest of this round
+
+zfs-r13-step21-arms      running
+zfs-r6-propagation       running
+zfs-f1-removal-and-slot-state running
+ss-g-slot-state-1        running
+zfs-f3-grammar-commands  running

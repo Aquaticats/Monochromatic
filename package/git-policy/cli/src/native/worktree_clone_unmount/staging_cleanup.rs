@@ -372,6 +372,13 @@ pub fn the_account_cache(home: &Path) -> Result<std::fs::File, String> {
 /// Why:
 ///  The wrapper creates it,
 ///  and it refuses an entry it did not make rather than removing it.
+///  A folder that stands already is the state the step owes,
+///  which is what an interrupted removal of the same clone leaves,
+///  and a clone that removal left mounted on the folder covers its name,
+///  so the strict open the creation makes behind an `EEXIST` crosses nothing and
+///  refuses `EXDEV`.
+///  That the name holds a directory is therefore asked on its own,
+///  and the handler finishes the interrupted unmount from its own record.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -382,8 +389,17 @@ pub fn make_staging_folder(
     guid: DatasetGuid,
 ) -> Result<bool, String> {
     let name: OsString = OsString::from(staging_folder_name(guid));
-    return crate::fs_beneath::make_directory_at(cache, name.as_os_str(), 0o700)
-        .map_err(|error| return format!("the staging folder {name:?} could not be made: {error}"));
+    let made: std::io::Result<bool> =
+        crate::fs_beneath::make_directory_at(cache, name.as_os_str(), 0o700);
+    return match made {
+        Ok(made_now) => Ok(made_now),
+        Err(error) => match crate::fs_beneath::a_directory_stands_at(cache, name.as_os_str()) {
+            Ok(true) => Ok(false),
+            Ok(false) | Err(_) => Err(format!(
+                "the staging folder {name:?} could not be made: {error}"
+            )),
+        },
+    };
 }
 
 /// Controls stay out of the release executable.

@@ -95,9 +95,14 @@ and the record decides it:
 the wrapper puts the action back and goes on.
 
 `SPEC.md`'s "Stream and exit contract" says what a command means where real Git does not run:
-"`2` means usage, config, patch, transaction, or engine failure.",
+"`2` means usage,
+config,
+patch,
+transaction,
+or engine failure.",
 and `README.md`'s "Output and exit status" says the same for "When real Git does not run".
-A start that failed ran no Git, so the wrapper's own words and status are what the caller must read.
+A start that failed ran no Git,
+so the wrapper's own words and status are what the caller must read.
 Ending by `SIGPIPE` has a place of its own in that record,
 for a Git that ran and was ended by a signal:
 "So `git log -p | head -1` ends by `SIGPIPE` on this route as it does on native Git".
@@ -113,19 +118,25 @@ and what it writes:
   and tries the replacement again.
 - `invocation/entry.rs`'s `Action::Forward` arm:
   `cannot_start` writes `monochromatic-git-policy-cli: cannot start <git>: <error>. Hint: ...` to standard error,
-  and the arm returns `ENGINE_FAILURE_EXIT_CODE`, which is `2`.
+  and the arm returns `ENGINE_FAILURE_EXIT_CODE`,
+  which is `2`.
 - `invocation/entry_run_forwarded_actions.rs`'s `run_coordinated_action`,
   in its `CoordinatedRun::NotCoordinated` arm:
   one `monochromatic-git-policy-cli: cannot start <git>: <error>` line to standard error and status `2`,
-  and, for a command that adds commits, one push-trigger line in the repository's trigger log file,
+  and,
+  for a command that adds commits,
+  one push-trigger line in the repository's trigger log file,
   (`push/push_trigger_log.rs`'s `record_decision`),
   with a `[debug]` line when verbose.
-- `main.rs`'s `end_after_the_log`, which every invocation ends through:
+- `main.rs`'s `end_after_the_log`,
+  which every invocation ends through:
   the lines the diagnostic writer thread still holds go to standard error before the process exits with the status.
 
 `exec_keeping_the_signal_action` (`push/start_retry.rs`) is the one function that replaces this process,
-and it puts the action back after every failed `exec`, before anything is written.
-So the writes above answer `EPIPE` where nobody reads them, and the status stands.
+and it puts the action back after every failed `exec`,
+before anything is written.
+So the writes above answer `EPIPE` where nobody reads them,
+and the status stands.
 A start that succeeds never returns,
 so the program that replaces the wrapper still begins with the kernel's default for `SIGPIPE`,
 exactly as native Git does.
@@ -134,8 +145,10 @@ The need is stated beside the call.
 `source_guard/every_exec_puts_the_signal_action_back_tests.rs` fails a release file that does not put the action back.
 The behavioural controls are named in `SPEC.md`'s "Stream and exit contract".
 
-Measured 2026-11-27 on the test host, for issue 6607:
-before the change, the parent of a child that took this path,
+Measured 2026-11-27 on the test host,
+for issue 6607:
+before the change,
+the parent of a child that took this path,
 with a program that cannot be started and standard error a pipe whose reader was gone,
 read `signal: 13 (SIGPIPE)`;
 after it,

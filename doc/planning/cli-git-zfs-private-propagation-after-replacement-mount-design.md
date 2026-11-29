@@ -1,6 +1,7 @@
 # Private propagation after a replacement mount of the checkout
 
-**Note, 2026-11-25:**
+**Note,
+2026-11-25:**
 where a command in this document begins with `mount-git-worktree-clone-datasets`,
 the name at its head is one root-owned regular file root installs,
 `/usr/libexec/monochromatic-git-policy-cli/history_event-mount_git_worktree_clone_datasets`,

@@ -1,0 +1,49 @@
+# The lock driver's container build on this host, 2026-11-28T16:45:57-05:00, beside a b3-8-flex guest's preparation
+#
+# The same shape as container-build-lock-2026-11-28T11-49Z.txt: `podman run --rm --cpus 2 --memory 10g --pids-limit
+# 1024 --blkio-weight 10` in an Ubuntu 24.04 container, inside `systemd-run --user --scope --slice=agent-work.slice`
+# with MemoryMax=12G, CPUQuota=400%, TasksMax=1024, IOWeight=1 and RuntimeMaxSec=2400; the crate built at
+# /opt/git-policy-cli-lock from this revision's snapshot of the worktree, with the driver's own flags. The packages
+# this build installs are the ones the crate needs, not the ZFS recipe's list: the recipe installs OpenZFS's
+# dependencies, which this build does not.
+#
+# The first three lines are the scope's own command; the round folder it names is replaced by <round folder>.
+
+# the container build started 2026-11-28T16:45:57-05:00
+# the run ended 2026-11-28T16:58:31-05:00
+# systemd-run --user --scope --slice=agent-work.slice --quiet --property=MemoryMax=12G --property=CPUQuota=400% --property=TasksMax=1024 --property=IOWeight=1 --property=RuntimeMaxSec=2400 podman run --rm --interactive --cpus 2 --memory 10g --pids-limit 1024 --blkio-weight 10 --volume <round folder>/build-b3-8-flex/context:/srv/snapshot:ro --volume <round folder>/build-b3-8-flex:/srv/out:rw docker.io/library/ubuntu:24.04 sh
+== the image and its glibc
+PRETTY_NAME=Ubuntu 24.04.5 LTS
+ldd (Ubuntu GLIBC 2.39-0ubuntu8.9) 2.39
+== the packages the crate's build needs
+update-alternatives: warning: skip creation of /usr/share/man/man1/c++.1.gz because associated file /usr/share/man/man1/g++.1.gz (of link group c++) doesn't exist
+Setting up build-essential (12.10ubuntu1) ...
+Processing triggers for libc-bin (2.39-0ubuntu8.12) ...
+== the toolchain the guest recipe pins
+/root/rustup-init: OK
+rustc 1.100.0 (0ef1bc386 2026-11-09)
+cargo 1.100.0 (3acc79c0c 2026-11-05)
+== the build, at /opt/git-policy-cli-lock
+build-started 2026-11-28T21:46:32+00:00
+build-ended 2026-11-28T21:58:25+00:00
+   Compiling http-body-util v0.1.5
+   Compiling sha1 v0.11.0
+   Compiling sysinfo v0.40.3
+   Compiling similar v3.2.1
+   Compiling monochromatic-git-policy-cli v0.6.1-alpha.54 (/opt/git-policy-cli-lock/package/git-policy/cli)
+    Finished `release` profile [optimized] target(s) in 11m 48s
+== the executables cargo made
+/opt/git-policy-cli-lock/package/git-policy/cli/target/release/build/monochromatic-git-policy-cli/6eb9964ede4bf551/out/native_binary-6eb9964ede4bf551
+/opt/git-policy-cli-lock/package/git-policy/cli/target/release/monochromatic-git-policy-cli
+== what the artifacts are
+artifacts-tarball 20442085 bytes
+== the container's own memory peak
+1:net_cls:/
+0::/
+3310645248
+container-build-finished 2026-11-28T21:58:28+00:00
+
+
+podman-exit=0
+host-wall-started 2026-11-28T16:45:57-05:00
+host-wall-ended 2026-11-28T16:58:31-05:00

@@ -43,8 +43,11 @@
 
 /// The set of toolchain names the checkouts pin.
 use std::collections::HashSet;
-/// The owned path type the recorded positions are keys of.
-use std::path::PathBuf;
+/// The borrowed and owned path types the note and the recorded positions are made of.
+use std::path::{
+    Path,
+    PathBuf,
+};
 
 /// Imports the names this file uses from `crate::lean_checkouts`.
 use crate::lean_checkouts::list_checkouts;
@@ -99,6 +102,42 @@ pub(crate) use self::report_and_context::RunContext;
 use self::report_and_context::say;
 /// Re-exports the dated nightlies no checkout pins.
 pub(crate) use self::retired_toolchains::retired_toolchain_names;
+
+/// What:
+/// `pub(crate) fn deadline_note(dry_run: bool, state: Option<&Path>) -> String` is the last line of a run whose deadline passed.
+/// Why:
+/// It is one sentence with one place to get wrong,
+/// so a control can hold what it says against what the run did:
+/// a run that removes records where the two long passes stopped,
+/// and a dry run records no position at all (`run_lean` saves none when `dry_run` holds),
+/// so its line must not offer a place the next run would start from.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function deadlineNote(dryRun: boolean, state: string | undefined): string
+/// ```
+pub(crate) fn deadline_note(
+    dry_run: bool,
+    state: Option<&Path>,
+) -> String {
+    if dry_run {
+        return String::from(
+            "the run's deadline passed: what was not reached waits for the next run; a dry run records no position, so the next run starts where this one did",
+        );
+    }
+    let where_it_continues: String = match state {
+        Some(directory) => format!(
+            ", and the idle-trees and units passes record where they stopped in {}",
+            directory
+                .join(crate::lean_progress::PROGRESS_FILE_NAME)
+                .display()
+        ),
+        None => String::new(),
+    };
+    return format!(
+        "the run's deadline passed: what was not reached waits for the next run{where_it_continues}"
+    );
+}
 
 /// What:
 /// `pub fn run_lean(options: &RunOptions) -> i32` runs the selected mechanisms in `RUN_ORDER` and prints the summary.
@@ -202,20 +241,9 @@ pub fn run_lean(options: &RunOptions) -> i32 {
     }
     say(&mut summary, space_lines(&measured));
     if deadline.passed() {
-        let where_it_continues: String = match &state {
-            Some(directory) => format!(
-                ", and the idle-trees and units passes record where they stopped in {}",
-                directory
-                    .join(crate::lean_progress::PROGRESS_FILE_NAME)
-                    .display()
-            ),
-            None => String::new(),
-        };
         say(
             &mut summary,
-            vec![format!(
-                "the run's deadline passed: what was not reached waits for the next run{where_it_continues}"
-            )],
+            vec![deadline_note(options.dry_run, state.as_deref())],
         );
     }
     return 0;

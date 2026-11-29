@@ -44,7 +44,7 @@ use super::super::scope::Scope;
 
 /// Prints a success line to standard output.
 pub(super) fn print_line(line: &str) {
-    crate::notices::report_line(line);
+    let _: crate::notices::TheReportReachedTheStream = crate::notices::report_line(line);
 }
 
 /// Prints the result of a `run_lock` call the way every lock-only mode does and returns the exit code.

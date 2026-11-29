@@ -838,6 +838,11 @@ AAW:
  never by moving the work;
  log it in `doc/troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md`.
 
+AAQ:
+ AppArmor denials on this machine are written to `/var/log/audit/audit.log`,
+ never the kernel log:
+ read that file before saying a profile denied nothing.
+
 EDR:
  Parallel tool calls may run in any order,
  so a command reading a fresh edit can see the pre-edit file;
@@ -962,6 +967,11 @@ RXS:
  `MemoryMax`,
  `TasksMax`,
  `IOWeight=1`.
+
+RNX:
+ `systemd-run` expands `${NAME}`,
+ a whole `$NAME` and `$$` in its command before the shell reads it:
+ pass `--expand-environment=no`.
 
 HXR:
  Commands that risk exhausting the host:

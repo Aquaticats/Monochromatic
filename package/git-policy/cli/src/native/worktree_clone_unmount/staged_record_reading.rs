@@ -63,6 +63,8 @@ pub enum RecordReading {
     },
     /// The record describes no folder this boot can act on.
     Void {
+        /// Which reader of the record answered that.
+        reader: StagedRecordReader,
         /// Why it is void.
         why: String,
     },
@@ -101,6 +103,73 @@ impl RecordReading {
             RecordReading::Refused {
                 ..
             } => "refused",
+        };
+    }
+
+    /// What:
+    ///  The step word a receipt names when this reading stops an unmount.
+    /// Why:
+    ///  A receipt carries one step word and no free text,
+    ///  so the word itself has to say which reader of the record refused,
+    ///  and a person reads the same word in the receipt,
+    ///  in the handler's log and in `SPEC.md`.
+    ///  A reading that already names the call that refused keeps its own word.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const step = reading.stepWord(); // 'staged-record-another-boot'
+    /// ```
+    pub fn step_word(&self) -> &str {
+        return match self {
+            RecordReading::Absent => "staged-record-absent",
+            RecordReading::Unrecorded {
+                ..
+            } => "staged-record-unreadable",
+            RecordReading::Void {
+                reader,
+                ..
+            } => reader.step_word(),
+            RecordReading::Current {
+                ..
+            } => "staged-record-current",
+            RecordReading::Refused {
+                step,
+                ..
+            } => step.as_str(),
+        };
+    }
+}
+
+/// What:
+///  Which reader of a staged-folder record answered that the record describes no
+///  folder this boot can act on.
+/// Why:
+///  The two void tests are different questions,
+///  and a person who reads a receipt's step word must be able to tell them apart:
+///  a record of another boot proves that no invocation of this boot bound the
+///  folder,
+///  and a handle answering `ESTALE` beside a mount table that names no row at
+///  the folder is the design's folder-gone test.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type StagedRecordReader = 'another-boot' | 'folder-gone';
+/// ```
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum StagedRecordReader {
+    /// The boot-id test,
+    /// which is read first and on its own.
+    AnotherBoot,
+    /// The handle's `ESTALE` with no row of the mount table at the folder path.
+    FolderGone,
+}
+
+impl StagedRecordReader {
+    /// The step word a receipt names for this reader.
+    pub fn step_word(self) -> &'static str {
+        return match self {
+            StagedRecordReader::AnotherBoot => "staged-record-another-boot",
+            StagedRecordReader::FolderGone => "staged-record-folder-gone",
         };
     }
 }
@@ -170,6 +239,7 @@ pub fn read_staged_record(
     };
     if record.boot != boot {
         return RecordReading::Void {
+            reader: StagedRecordReader::AnotherBoot,
             why: format!(
                 "the record names boot `{}`, and this boot is `{boot}`; its handle and namespace pair are not consulted",
                 record.boot
@@ -185,6 +255,7 @@ pub fn read_staged_record(
         Err(refusal) if refusal.errno == libc::ESTALE => {
             return match a_row_names_the_path(calls, folder_path) {
                 Ok(false) => RecordReading::Void {
+                    reader: StagedRecordReader::FolderGone,
                     why: String::from(
                         "the handle answered ESTALE and no row of this process's mount table names the folder path, so the folder is gone",
                     ),
@@ -222,7 +293,7 @@ pub fn read_staged_record(
     let fields: Vec<StagedFolderField> = now.differences(&record.identity);
     if !fields.is_empty() {
         return RecordReading::Refused {
-            step: String::from("identity"),
+            step: String::from("staged-record-describes-another-folder"),
             said: format!(
                 "the folder the record's handle reopens differs from the record in the {}; the record describes identity {} and the folder reads identity {}",
                 StagedFolderIdentity::field_names(fields.as_slice()),

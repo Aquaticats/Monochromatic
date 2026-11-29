@@ -234,8 +234,6 @@ fn a_lock_that_already_equals_the_snapshot_needs_nothing_and_no_temporary_file_i
     assert_eq!(leftovers, vec!["Cargo.lock".to_string()]);
 }
 
-/// A process id that cannot exist on Linux (above the kernel's maximum).
-
 #[test]
 fn a_killed_run_whose_lock_holds_refused_versions_is_saved_aside_and_the_snapshot_goes_back() {
     let root = repository("unchecked output of the killed run");
