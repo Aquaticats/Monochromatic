@@ -604,6 +604,15 @@ and one minute of instance time,
 which is the minimum OVHcloud bills.
 So the storage a machine is billed for is the disk its own flavor states,
 and for a flexible twin that is its 50 GB.
+The round's twin was counted the same way.
+`b3-16-flex`,
+made at 23:04 the same day and deleted two minutes later,
+was tallied in the next hour's read on `b3-16.local-disk-gb`
+(the reference names the plan a twin carries,
+not the twin)
+with 50 GiBh and CA$0.011665,
+where the `b3-16` machines beside it on that line carry 100,
+and its instance time was the one-minute minimum.
 
 [hetzner-deprecated-plans]: https://docs.hetzner.com/cloud/servers/deprecated-plans/
 [hetzner-server-types]: https://docs.hetzner.com/cloud/servers/overview#:~:text=Every%20dedicated%20resources%20instance%20has%20its%20own%20dedicated%20CPU%20resources
