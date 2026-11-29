@@ -201,12 +201,12 @@ the person who pushed by hand did what the routine now tells a session to do,
 which makes A's cost a recorded cost in people's routine and not a hypothetical one.
 
 The second is a standing manual step.
-`doc/handover/cli-git-rust-implementation.md:4876` to `:4879` tells the coordinating
+`doc/handover/cli-git-rust-implementation.md:4951` to `:4954` tells the coordinating
 sessions that after a run of merges,
 "when the commit service's push of `main` is refused with `GH009`,
 it does not try again,
 and one `git push origin main` clears it",
-and `:3446` says a wait for the service's push is not repeated by a `GH009` refusal.
+and `:3521` says a wait for the service's push is not repeated by a `GH009` refusal.
 To option A:
 its cost is now paid,
 in the open,
@@ -1470,7 +1470,7 @@ the bare `(failed)`" would also show whether the readable shape is a fact about 
   `../../package/git-policy/cli/src/native/landing/service_push_retry_tests.rs:1724`,
   which pins that a hook decline is not tried again and which a readable `GH009` refusal now contradicts.
   With B or E,
-  the record that `doc/handover/cli-git-rust-implementation.md:4876` to `:4879` tells sessions to make by hand
+  the record that `doc/handover/cli-git-rust-implementation.md:4951` to `:4954` tells sessions to make by hand
   is no longer always needed and the handover entry says what it is for.
 - C:
   several lines of `final_failure` to stop reading GitHub's words as a decline,
