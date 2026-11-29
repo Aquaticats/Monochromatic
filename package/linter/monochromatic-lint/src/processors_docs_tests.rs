@@ -205,3 +205,50 @@ fn processors_strip_star_decoration_and_keep_relative_indentation_in_block_docs(
         "\nAlpha.\n  indented.\n\nBeta.\n"
     );
 }
+
+/// A file's own byte-order mark is no code,
+///  so a doc comment that starts the file still starts the file,
+///  and the mark stands before no comment once the file has code on that line.
+/// The second-pass read's M4 is the first two cases:
+///  both were a `core/processing-failure` at exit status 2 before this round.
+#[test]
+fn processors_read_a_doc_comment_that_follows_the_file_s_byte_order_mark() {
+    // The mark's own bytes, spelled as the file writes them.
+    let mark: &str = "\u{feff}";
+    assert_eq!(
+        doc_text(format!("{mark}/// Item docs line one.\npub fn item() {{}}\n").as_str()),
+        "Item docs line one.\n"
+    );
+    assert_eq!(
+        doc_text(format!("{mark}//! Crate docs line one.\npub fn item() {{}}\n").as_str()),
+        "Crate docs line one.\n"
+    );
+    // The control: code before a doc comment on the same physical line is still refused,
+    //  so the mark's own case above is the mark's and not a guard that stopped refusing.
+    let refused: crate::processors::ProcessorError = super::extract(
+        String::from("host"),
+        String::from("pub fn item() {} /// Item docs.\n"),
+        ProcessorLanguage::Rust,
+    )
+    .expect_err("a doc comment after code on its line is refused");
+    assert!(refused.message.contains("following code"));
+    // A fix that removes the run's whole first line leaves the mark standing, because the mark is no part of the line.
+    let marked: &str = "\u{feff}/// Item docs.\npub fn item() {}\n";
+    let virtuals: Vec<VirtualSource> = inputs(marked, ProcessorLanguage::Rust);
+    let whole: usize = virtuals[0].source().len();
+    assert_eq!(
+        fixed(
+            marked,
+            &virtuals[0],
+            Fix {
+                class: FixClass::Content,
+                edits: vec![Edit {
+                    start: 0,
+                    end: whole,
+                    replacement: String::new(),
+                }],
+            }
+        ),
+        "\u{feff}pub fn item() {}\n"
+    );
+}

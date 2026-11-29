@@ -368,3 +368,34 @@ fn a_host_file_s_position_index_is_built_once_for_every_finding() {
         host.len()
     );
 }
+
+/// A host file's position index answers exactly what the Rust source's own span answers,
+///  for every state a line ending, a tab, a multi-byte character, a byte-order mark
+///  and a missing final newline can put a byte in.
+/// The second-pass read's Low 1 says no control compared the two,
+///  and that the agreement rested on reading the one shared function.
+#[test]
+fn a_host_position_index_answers_what_the_rust_source_span_answers() {
+    for host in [
+        "fn before() {}\n/// Alpha beta.\nfn item() {}\n",
+        "fn before() {}\n\t///\tAlpha beta.\nfn item() {}\n",
+        "fn before() {}\n/// Alpha 😀 beta.\nfn item() {}\n",
+        "fn before() {}\r\n/// Alpha beta.\r\nfn item() {}\r\n",
+        "\u{feff}/// Alpha beta.\nfn item() {}\n",
+        "fn before() {}\n/// Alpha beta.\nfn item() {}",
+        "fn before() {}\n/// Alpha beta.",
+    ] {
+        let index: crate::rust_source::RustLineIndex = crate::rust_source::RustLineIndex::new(host);
+        let parsed: crate::rust_source::RustSource =
+            crate::rust_source::RustSource::new(String::from("host.rs"), String::from(host));
+        // Every byte of the host is asked about, with the whole host as the length,
+        //  so no state above is answered for only part of its line.
+        for offset in 0..=host.len() {
+            assert_eq!(
+                index.span(host, offset, host.len()),
+                parsed.span(offset, host.len()),
+                "offset {offset} of {host:?}"
+            );
+        }
+    }
+}
