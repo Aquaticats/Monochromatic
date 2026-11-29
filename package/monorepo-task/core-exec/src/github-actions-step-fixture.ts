@@ -227,6 +227,8 @@ export async function createStepFixture(): Promise<StepFixture> {
         served,
         name,
       );
+      // A top folder is packed by name; no top folder means the members are packed by their own names, so the archive
+      // lists them as `tool` and not as `./tool`, which is how the Rust tools of this repository publish their archives.
       await collect({
         command: [
           'tar',
@@ -236,7 +238,7 @@ export async function createStepFixture(): Promise<StepFixture> {
           path,
           '--directory',
           staging,
-          top === '' ? '.' : top,
+          ...(top === '' ? Object.keys(members,) : [top,]),
         ],
         env: { PATH: '/usr/bin:/bin', },
         cwd: root,
