@@ -42,6 +42,8 @@ const copiedNames: readonly string[] = [
   'Cargo.lock',
   'src',
   'fixtures',
+  // Read at compile time by the control that the permitted-word list in `README.md` is the crate's.
+  'README.md',
 ];
 
 /**

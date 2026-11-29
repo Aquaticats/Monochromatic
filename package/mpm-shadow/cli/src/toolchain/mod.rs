@@ -77,6 +77,10 @@ pub mod install_bin;
 /// The cargo routes.
 pub mod install_cargo;
 
+/// What a build from a Git source leaves at the version's name,
+/// and when that build counts as finished.
+pub mod cargo_git;
+
 /// What an `install` argument names:
 /// an id the plan holds,
 /// or a request to add to the plan,
@@ -101,6 +105,10 @@ pub mod cargo_installs;
 /// The routes through pnpm,
 /// uv and go.
 pub mod install_managers;
+
+/// What this tool installed for a row through a manager,
+/// and the retirement of it when the row leaves.
+pub mod manager_installs;
 
 /// The Rust toolchain and Android SDK routes.
 pub mod install_rust_android;
@@ -357,6 +365,22 @@ mod observe_tests;
 /// The unit tests of every installer.
 #[cfg(test)]
 mod install_tests;
+
+/// The unit tests of a build from a Git source:
+/// what a failed build leaves and what `list` reads of it.
+#[cfg(test)]
+mod cargo_git_tests;
+
+/// One control per install route for the rule that a tool is installed only when what the plan exposes for it
+/// exists,
+/// and that a failed install of the route does not read as one.
+#[cfg(test)]
+mod the_routes_a_failed_install_cannot_read_as_installed_tests;
+
+/// The unit tests of the record of manager installs,
+/// its retirement and the programs no record names.
+#[cfg(test)]
+mod manager_installs_tests;
 
 /// The unit tests of the Rust component and target reconciler.
 #[cfg(test)]

@@ -16,6 +16,7 @@
 //! the install itself (`the_sync_itself`),
 //! the frozen policy and its refusal (`the_frozen_policy`),
 //! the lock preparation (`preparing_the_lock`),
+//! the bins the exposure folder links nowhere (`the_bins_that_did_not_resolve`),
 //! and the entry points a caller runs (`the_install_entry_points`).
 //! A caller imports from this file and never from a part.
 //!
@@ -38,12 +39,17 @@
 mod a_control_holds_the_instant_between_the_two_steps;
 /// Bringing the lock up to date with the plan without installing anything.
 mod preparing_the_lock;
+/// What the run says about a declared bin the exposure folder holds no link for.
+mod the_bins_that_did_not_resolve;
 /// Whether a plan ahead of the lock is resolved or refused.
 mod the_frozen_policy;
 /// The functions a command calls to run `install`.
 mod the_install_entry_points;
 /// The order the tools are installed in.
 mod the_install_order;
+/// The manager installs a full sync retires,
+/// and the programs a manager placed that no record names.
+mod the_manager_installs_it_retires;
 /// The install of every selected tool,
 /// and the steps that follow it.
 mod the_sync_itself;

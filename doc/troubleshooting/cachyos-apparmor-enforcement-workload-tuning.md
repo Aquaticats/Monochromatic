@@ -3318,7 +3318,13 @@ it still runs.
 
 - The `git` profile's `ssh` subprofile refused sending and receiving `SIGHUP` between `ssh` processes,
   twice each at 17:32.
-  Its local file is `/etc/apparmor.d/local/git_ssh`.
+  Widened at 2026-11-28T19:22:10-05:00 by one line appended to `/etc/apparmor.d/local/git_ssh`,
+  after the parser had read the profile with the line in it and before the reload:
+  `signal (send receive) set=(hup) peer=git//&git//ssh,`.
+  The peer's label is a stack of the profile and its subprofile,
+  which is how the log printed it.
+  Not yet proved by a run that sends that signal;
+  the fetches and pushes made since left no denial of the three Git profiles.
 - Two refusals at 18:57 are right as they stand:
   `git` was asked to make `/tmp/r` and `~/r`,
   neither of which is a place a run may write.

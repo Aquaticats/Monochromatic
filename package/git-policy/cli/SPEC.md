@@ -3877,6 +3877,12 @@ A worktree whose branch a merge landed is removed by those same routes,
  so a reader that had gone costs the command no wait and loses the person nothing.
  A command whose output a program reads shows none of them and takes none.
  A record identifies one worktree and not a path.
+ A removal of one worktree runs more than once,
+ so the write that names it reads the record already at that name instead of replacing it:
+ the same three facts twice are one statement and the write finishes,
+ and a record that says something else is left as it is,
+ with the failure naming both statements,
+ because the words a person has not read yet are what their decision about that worktree rests on.
  The hand-over writes,
 beside the registration,
  in the file `monochromatic-git-policy-cli-removal-identity`,

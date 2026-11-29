@@ -143,6 +143,7 @@ function daemonStartArgs({ daemon, }: { readonly daemon: readonly string[]; },):
     '--user',
     `--unit=${SESSION_DAEMON_UNIT}`,
     '--collect',
+    '--expand-environment=no',
     `--property=MemoryMax=${MEMORY_MAX}`,
     '--property=OOMPolicy=continue',
     '--property=ExitType=cgroup',
@@ -334,6 +335,37 @@ await describe({
             '--verbose',
           ],
         },),);
+      },
+    },),
+    it({
+      name: 'hands a braced name, a whole bare name and a double dollar in the daemon command to systemd-run unchanged, with the expansion switched off in front of them',
+      fn: async () => {
+        await using sandbox = await createSandbox({
+          domains: DOMAINS,
+          sessionDaemon: 'absent',
+        },);
+        await installFakeSystemdRun({ sandbox, },);
+        /**
+         The three forms `systemd-run` reads as a grammar of its own, each a whole word of the daemon command.
+         */
+        const forms = ['${NAME}', '$NAME', '$$',];
+        const result = await runCli({
+          args: ['list',],
+          env: {
+            ...fakeVirshEnv(sandbox,),
+            MVM_VIRTQEMUD_COMMAND: JSON.stringify(['/opt/virtqemud', ...forms,],),
+          },
+          sandbox,
+        },);
+        expect(result.exitCode,).toBe(0,);
+        const starts = await systemdRunCalls(sandbox,);
+        /**
+         Every argument the stand-in was given after its own program name, empty when it was never started.
+         */
+        const args = starts[0]?.args ?? [];
+        expect(args,).toContain('--expand-environment=no',);
+        expect(args.indexOf('--expand-environment=no',),).toBeLessThan(args.indexOf('/opt/virtqemud',),);
+        expect(args.slice(args.indexOf('/opt/virtqemud',) + 1, args.indexOf('/opt/virtqemud',) + 1 + forms.length,),).toEqual([...forms,],);
       },
     },),
 

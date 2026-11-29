@@ -64,6 +64,15 @@ pub fn format_sync_report(report: &SyncReport) -> String {
     for line in &report.retired_links {
         text.push_str(&format!("toolchain install: {line}\n"));
     }
+    for line in &report.manager_installs_forgotten {
+        text.push_str(&format!("toolchain install: {line}\n"));
+    }
+    for line in &report.removed_manager_installs {
+        text.push_str(&format!("toolchain install: {line}\n"));
+    }
+    for line in &report.manager_installs_left {
+        text.push_str(&format!("toolchain install: {line}\n"));
+    }
     for line in &report.removed_exposure_links {
         text.push_str(&format!("toolchain install: {line}\n"));
     }
@@ -78,6 +87,17 @@ pub fn format_sync_report(report: &SyncReport) -> String {
     }
     for (id, message) in &report.failed {
         text.push_str(&format!("toolchain install: {id} failed: {message}\n"));
+    }
+    // What: the sentence for each tool this run did not install while the plan declared a bin for it,
+    //  which comes before the line that names the links the folder does not hold.
+    // Why: that line changes no status, and a reader has to know which of its names belong to a tool that is missing.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const line of report.notInstalled) text += `toolchain install: ${line}\n`;
+    // ```
+    for line in &report.not_installed {
+        text.push_str(&format!("toolchain install: {line}\n"));
     }
     if !report.missing_bins.is_empty() {
         text.push_str(&format!(
