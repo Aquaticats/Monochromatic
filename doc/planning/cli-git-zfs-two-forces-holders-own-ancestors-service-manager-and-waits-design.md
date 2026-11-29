@@ -3409,6 +3409,17 @@ round's.
 The read has no production caller yet,
 and neither has the preflight:
 the act's own caller comes with the round that wires the removal's order.
+The chain the parent-command check sat beside is still there,
+and it is the other half of the set:
+`caller_chain_walk.rs` walks from the command to the first process and spares
+every ancestor,
+which decision 6 replaces with the tasks of the requester's own unit,
+and no round in this list touches that file,
+so the set the order will spare is two halves until a round is named for the
+second one.
+Keeping the ancestor half beside the unit's tasks is a pick nobody has made:
+it costs a set that spares the shell that launched a scoped removal,
+which is the correction "Under the service manager" makes.
 
 What rounds 4 and 7 can stand on.
 A read that answers the requester's unit and the tasks of it in one value,
