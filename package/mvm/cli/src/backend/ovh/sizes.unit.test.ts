@@ -248,13 +248,13 @@ await describe({
         // from rather than leaving them to the reader.
         expect(answer.lines[0],).toContain('region bhs5 on OVHcloud',);
         expect(answer.lines[0],).toContain(
-          '2 sizes fit the default\'s floors of at least 4 vCPUs and at least 8 GiB of memory, since the caller wrote neither number',
+          '2 sizes fit the default\'s floors of at least 4 vCPUs and at least 8 GiB of memory (the caller wrote no number)',
         );
         expect(answer.lines[0],).toContain('cheapest first by the whole hour OVHcloud bills',);
         expect(answer.lines,).toHaveLength(1 + 2,);
         // d2-8 is the cheapest size with at least four vCPUs and 8 GiB, so the
         // mark is on it; the one-vCPU size is no longer what a create takes.
-        expect(answer.lines[1],).toMatch(/^\* d2-8 /,);
+        expect(answer.lines[1]?.startsWith('* d2-8 '),).toBe(true,);
         expect(answer.lines[1],).toContain(TAKEN_MARK,);
         expect(answer.lines[1],).toContain('OVHcloud lists no flexible twin for it',);
         expect(answer.lines[1],).toContain('CAD per hour',);

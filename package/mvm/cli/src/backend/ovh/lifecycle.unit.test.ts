@@ -68,7 +68,15 @@ function createRoutes(): Routes {
     [`POST ${cloudPath('/sshkey',)}`]: [jsonAnswer(sshKeyAnswer(),),],
     [`GET ${cloudPath('/region',)}`]: [jsonAnswer(['bhs5',],),],
     [`GET ${cloudPath('/region/bhs5',)}`]: [jsonAnswer(regionAnswer(),),],
-    [`GET ${cloudPath('/flavor',)}?region=bhs5`]: [jsonAnswer([flavorAnswer(),],),],
+    [`GET ${cloudPath('/flavor',)}?region=bhs5`]: [jsonAnswer([
+      flavorAnswer(),
+      flavorAnswer({
+        disk: 50,
+        id: 'd2-8',
+        ram: 8,
+        vcpus: 4,
+      },),
+    ],),],
     [`GET ${cloudPath('/image',)}?region=bhs5`]: [jsonAnswer([imageAnswer(),],),],
     [`POST ${cloudPath('/instance',)}`]: [jsonAnswer(instanceAnswer({ status: 'BUILD', },),),],
     [`GET ${cloudPath('/instance/instance-1',)}`]: [
@@ -104,7 +112,15 @@ function cloneRoutes(): Routes {
       name: 'mvm-clone-dev-dev-2',
       visibility: 'private',
     },),),],
-    [`GET ${cloudPath('/flavor',)}?region=bhs5`]: [jsonAnswer([flavorAnswer(),],),],
+    [`GET ${cloudPath('/flavor',)}?region=bhs5`]: [jsonAnswer([
+      flavorAnswer(),
+      flavorAnswer({
+        disk: 50,
+        id: 'd2-8',
+        ram: 8,
+        vcpus: 4,
+      },),
+    ],),],
     [`GET ${cloudPath('/sshkey',)}`]: [jsonAnswer([],),],
     [`POST ${cloudPath('/sshkey',)}`]: [jsonAnswer(sshKeyAnswer(),),],
     [`POST ${cloudPath('/instance',)}`]: [jsonAnswer(instanceAnswer({
@@ -228,7 +244,7 @@ await describe({
         expect(created.length,).toBe(1,);
         const body = created[0]?.body;
         expect(body,).toEqual({
-          flavorId: 'd2-2',
+          flavorId: 'd2-8',
           imageId: 'image-ubuntu',
           monthlyBilling: false,
           name: 'mvm-dev',
@@ -347,7 +363,13 @@ await describe({
           [`GET ${cloudPath('/region',)}`]: [jsonAnswer(['bhs5', 'gra9',],),],
           [`GET ${cloudPath('/region/gra9',)}`]: [jsonAnswer(regionAnswer({ name: 'gra9', },),),],
           [`GET ${cloudPath('/flavor',)}?region=bhs5`]: [jsonAnswer([flavorAnswer({ available: false, },),],),],
-          [`GET ${cloudPath('/flavor',)}?region=gra9`]: [jsonAnswer([flavorAnswer({ region: 'gra9', },),],),],
+          [`GET ${cloudPath('/flavor',)}?region=gra9`]: [jsonAnswer([flavorAnswer({
+            disk: 50,
+            id: 'd2-8',
+            ram: 8,
+            region: 'gra9',
+            vcpus: 4,
+          },),],),],
           [`GET ${cloudPath('/image',)}?region=gra9`]: [jsonAnswer([imageAnswer({},),],),],
           [`POST ${cloudPath('/instance',)}`]: [jsonAnswer(instanceAnswer({
             region: 'gra9',
@@ -387,7 +409,13 @@ await describe({
             },),
           ],),],
           [`GET ${cloudPath('/flavor',)}?region=gra9`]: [jsonAnswer([
-            flavorAnswer({ region: 'gra9', },),
+            flavorAnswer({
+              disk: 50,
+              id: 'd2-8',
+              ram: 8,
+              region: 'gra9',
+              vcpus: 4,
+            },),
           ],),],
           [`GET ${cloudPath('/image',)}?region=gra9`]: [jsonAnswer([imageAnswer({},),],),],
           [`POST ${cloudPath('/instance',)}`]: [jsonAnswer(instanceAnswer({
@@ -412,7 +440,7 @@ await describe({
           readonly region: string;
         };
         expect(body.region,).toBe('gra9',);
-        expect(body.flavorId,).toBe('d2-2',);
+        expect(body.flavorId,).toBe('d2-8',);
       },
     },),
 
@@ -520,7 +548,7 @@ await describe({
           },)
           .join('\n',);
         expect(printed,).toContain(
-          'the default\'s floors of at least 4 vCPUs and at least 8 GiB of memory, since the caller wrote neither number, fit d2-8 (',
+          'the default\'s floors of at least 4 vCPUs and at least 8 GiB of memory (the caller wrote no number) fit d2-8 (',
         );
       },
     },),
@@ -1452,7 +1480,7 @@ await describe({
           .join('\n',);
         expect(printed,).toContain('capture-probe',);
         expect(printed,).toContain(
-          'the smallest size mvm picks without being told one is d2-2 (1 vCPUs, 2000 MiB (1.95 GiB) of memory, which OVHcloud lists as 2 GiB, 20 GB of disk)',
+          'the default\'s floors of at least 4 vCPUs and at least 8 GiB of memory (the caller wrote no number) fit d2-8 (4 vCPUs, 8000 MiB (7.81 GiB) of memory, which OVHcloud lists as 8 GiB, 50 GB of disk)',
         );
         expect(printed,).toContain(
           ', and OVHcloud lists no flexible twin for it, so it is taken as it is',
@@ -1603,9 +1631,12 @@ await describe({
           },)
           .join('\n',);
         expect(printed,).toContain('capture-probe',);
-        expect(printed,).toContain('cloning into dev-2 on d2-2 (');
+        expect(printed,).toContain('cloning into dev-2 on d2-8 (');
         expect(printed,).toContain(
           ', and OVHcloud lists no flexible twin for it, so it is taken as it is',
+        );
+        expect(printed,).toContain(
+          ', chosen by the default\'s floors of at least 4 vCPUs and at least 8 GiB of memory (the caller wrote no number)',
         );
       },
     },),

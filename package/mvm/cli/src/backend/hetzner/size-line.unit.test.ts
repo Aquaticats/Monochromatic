@@ -15,13 +15,11 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
-import type {
-  HetznerServerType,
-  SizeFloors,
-} from '../../../dist/final/node/index.mjs';
 import {
   describeChosenSize,
   NOT_SIZED,
+  type HetznerServerType,
+  type SizeFloors,
 } from '../../../dist/final/node/index.mjs';
 
 //region The stand-in type and floors
@@ -42,7 +40,6 @@ const TYPE: HetznerServerType = {
   prices: [{
     location: 'fsn1',
     price_hourly: { gross: '0.0151', },
-    price_monthly: { gross: '9.0000', },
   },],
 };
 
@@ -111,7 +108,7 @@ await describe({
           record: TYPE,
           serverTypeName: TYPE.name,
         },),).toBe(
-          'the default\'s floors of at least 4 vCPUs and at least 8 GiB of memory, since the caller wrote neither number, fit cx33 (4 cores, 8 GB of memory, 80 GB of disk), 0.0151 EUR per hour gross, which includes VAT as Hetzner states it and excludes the public IPv4 address every server also gets',
+          'the default\'s floors of at least 4 vCPUs and at least 8 GiB of memory (the caller wrote no number) fit cx33 (4 cores, 8 GB of memory, 80 GB of disk), 0.0151 EUR per hour gross, which includes VAT as Hetzner states it and excludes the public IPv4 address every server also gets',
         );
       },
     },),
