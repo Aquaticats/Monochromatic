@@ -851,32 +851,35 @@ A run that names neither stops at once,
 saying so and naming both ways and both backends:
 `no backend named: a guest driver drives libvirt, ovh, and MVM_BACKEND or --backend must name one of those`.
 
-Every task in this package that starts a guest driver names `libvirt` for it,
-because the guest each one describes is the local one:
+No task of this package names a backend:
+every guest task's command is its driver alone,
+so the run's own word decides and nothing decides for it.
+`mise` hands the run's own environment to that command,
+so the variable a run exports reaches the driver,
+and the driver's own command line wins over it.
+Both runs below therefore drive one rented machine,
+which is where this project's guests run since the owner's answer of 2026-11-28:
 
 ```sh
-# package/git-policy/cli: the task names libvirt, and creates the local guest its description names
-mise run //package/git-policy/cli:e2e:forced-act -- create --name forced-act
-```
-
-That word is in the task's own command,
-so a variable exported beside the task does not reach the driver,
-and the driver's own command line is what names another machine:
-
-```sh
-# package/git-policy/cli: the driver, and every mvm it starts, on OVHcloud
+# package/git-policy/cli: the word in the environment, reaching the driver through the task's own command
+MVM_BACKEND=ovh mise run //package/git-policy/cli:e2e:forced-act -- create --name forced-act-ovh
+# package/git-policy/cli: the same word on the driver's own command line
 mise run //package/git-policy/cli:e2e:forced-act -- create --backend ovh --name forced-act-ovh
 ```
 
-A driver started by hand names it the same way,
-with either word:
+A driver started by hand names it the same way:
 
 ```sh
-# package/git-policy/cli: the local guest, named in the environment
-MVM_BACKEND=libvirt node e2e/forced-act-guest.ts create --name forced-act
-# package/git-policy/cli: a rented machine, named on the driver's own command line
-MVM_BACKEND=libvirt node e2e/forced-act-guest.ts create --backend ovh --name forced-act-ovh
+# package/git-policy/cli: a rented machine, named in the environment
+MVM_BACKEND=ovh node e2e/forced-act-guest.ts create --name forced-act-ovh
+# package/git-policy/cli: the same machine, named on the driver's own command line
+node e2e/forced-act-guest.ts create --backend ovh --name forced-act-ovh
 ```
+
+A run that names both drives the backend its command line names,
+because that word is `mvm`'s own precedence and the driver reads it the same way:
+`MVM_BACKEND=libvirt node e2e/forced-act-guest.ts create --backend ovh --name forced-act-ovh` drives `ovh`,
+and `MVM_BACKEND=ovh node e2e/forced-act-guest.ts create --backend libvirt --name forced-act` drives the local guest.
 
 The one definition of the variable is `package/mvm/cli/src/backend/registry.ts`
 (`BACKEND_ENV_VAR`),
@@ -1006,7 +1009,8 @@ On 2026-11-28 the guest recipe made one machine on OVHcloud and ran one arm in i
 to show the backend coming from one place rather than from a literal at each call site:
 that branch named it 47 times in 14 files,
 by ``rg -c "'libvirt'" package/git-policy/cli package/zfs/request-to-openzfs-kernel-device``,
-and names it now in `bin/mvm-guest-backend.ts` and `e2e/guest-backend.ts` alone.
+and the release code of both packages names it now in `bin/mvm-guest-backend.ts` and `e2e/guest-backend.ts` alone
+(the controls that refuse a backend word at a call site spell it, which is how they say what they forbid).
 The run named `--backend ovh`,
 `--guest-image 'Ubuntu 24.04'`,
 `MVM_OVH_FLAVOR=b3-16`,
@@ -1048,8 +1052,10 @@ whose `mvm-create.log` and log files' own times are all it records):
 A wrapper driver ran there too,
 `e2e/doctor-zfs-route-guest.ts` with `MVM_BACKEND=ovh MVM_OVH_FLAVOR=b3-16` and no
 other change to how it is called
-(the tasks name `libvirt` since 2026-11-29,
-so a run of it today names `--backend ovh` on the driver's own command line instead):
+(the tasks named `libvirt` for one round of this branch and name none now,
+so the run names its own backend:
+`MVM_BACKEND=ovh` in the environment the task's command inherits,
+or `--backend ovh` after the driver's step word):
 `create` (75 s),
 `prepare` (7 m 05 s,
 kernel `6.8.0-136-generic` read from the
@@ -1167,7 +1173,7 @@ and pulls its log as `store-fsync.log`.
 
 ```sh
 # package/git-policy/cli
-mise run //package/git-policy/cli:e2e:mount-git-worktree-clone-datasets -- all --backend libvirt
+mise run //package/git-policy/cli:e2e:mount-git-worktree-clone-datasets -- all --backend ovh
 ```
 
 The run passes only when the pulled `adoption-arm.log` carries every `ADOPTION` and `STORE` line the driver
@@ -1435,7 +1441,7 @@ so the driver holds no plain long command at all and is not in the list below.
 
 ```sh
 # package/git-policy/cli: one throwaway guest for the whole arm and its measurement
-MVM_BACKEND=libvirt node e2e/propagation-step-guest.ts all --name zfs-r6-propagation --log-dir /home/user/temp/agent/zfs-private-propagation-step-built-ahead-unwired-scratch/keep/propagation-guest
+MVM_BACKEND=ovh node e2e/propagation-step-guest.ts all --name zfs-r6-propagation --log-dir /home/user/temp/agent/zfs-private-propagation-step-built-ahead-unwired-scratch/keep/propagation-guest
 ## The ZFS shutdown pass's arm
 
 `shutdown-unmount-guest.ts` runs plan step 19's shutdown pass end to end,
@@ -1495,7 +1501,7 @@ so an arm that returned without running fails the run.
 
 ```sh
 # package/git-policy/cli: one guest for the whole arm
-MVM_BACKEND=libvirt node e2e/shutdown-unmount-guest.ts all --name <guest> --log-dir <dir>
+MVM_BACKEND=ovh node e2e/shutdown-unmount-guest.ts all --name <guest> --log-dir <dir>
 ```
 
 ## The ZFS start-probe arms
@@ -1557,11 +1563,11 @@ this section covers only what the no-configuration answer added.
 
 ```sh
 # package/git-policy/cli: one guest of the sweep driver, then the probe's arms
-MVM_BACKEND=libvirt node e2e/mount-git-worktree-clone-datasets-guest.ts create --name <guest> --log-dir <dir>
-MVM_BACKEND=libvirt node e2e/mount-git-worktree-clone-datasets-guest.ts prepare --name <guest> --log-dir <dir>
-MVM_BACKEND=libvirt node e2e/start-probe-guest.ts probe-dataset --name <guest> --log-dir <dir>
-MVM_BACKEND=libvirt node e2e/start-probe-guest.ts no-configuration --name <guest> --log-dir <dir>
-MVM_BACKEND=libvirt node e2e/mount-git-worktree-clone-datasets-guest.ts destroy --name <guest> --log-dir <dir>
+MVM_BACKEND=ovh node e2e/mount-git-worktree-clone-datasets-guest.ts create --name <guest> --log-dir <dir>
+MVM_BACKEND=ovh node e2e/mount-git-worktree-clone-datasets-guest.ts prepare --name <guest> --log-dir <dir>
+MVM_BACKEND=ovh node e2e/start-probe-guest.ts probe-dataset --name <guest> --log-dir <dir>
+MVM_BACKEND=ovh node e2e/start-probe-guest.ts no-configuration --name <guest> --log-dir <dir>
+MVM_BACKEND=ovh node e2e/mount-git-worktree-clone-datasets-guest.ts destroy --name <guest> --log-dir <dir>
 ```
 
 The driver's build is the two release builds of the handler,
@@ -1673,9 +1679,9 @@ which is what a second look at one phase costs instead of a whole build.
 
 ```sh
 # package/git-policy/cli: one guest, the measurement, then the arm
-MVM_BACKEND=libvirt node e2e/forced-act-guest.ts all --name <guest> --log-dir <dir>
+MVM_BACKEND=ovh node e2e/forced-act-guest.ts all --name <guest> --log-dir <dir>
 # the arm alone, after a `run` that built it
-MVM_BACKEND=libvirt node e2e/forced-act-guest.ts arm --name <guest> --log-dir <dir>
+MVM_BACKEND=ovh node e2e/forced-act-guest.ts arm --name <guest> --log-dir <dir>
 ```
 
 ## The forced removal's guest arms
@@ -1772,8 +1778,8 @@ which a checkout outside this repository meets first:
 
 ```sh
 # package/git-policy/cli: one guest for every arm, or one arm against a guest whose build stands
-MVM_BACKEND=libvirt node e2e/removal-force-guest.ts all --name <guest> --log-dir <dir>
-MVM_BACKEND=libvirt node e2e/removal-force-guest.ts arm --name <guest> --log-dir <dir> --arms 4a
+MVM_BACKEND=ovh node e2e/removal-force-guest.ts all --name <guest> --log-dir <dir>
+MVM_BACKEND=ovh node e2e/removal-force-guest.ts arm --name <guest> --log-dir <dir> --arms 4a
 ```
 
 `--fresh` throws the guest's built tree away before building,
@@ -1909,7 +1915,7 @@ where a step's duration is its whole step:
 
   ```sh
   # package/git-policy/cli: one throwaway guest for both arms
-  MVM_BACKEND=libvirt node e2e/doctor-zfs-route-guest.ts all --name zfs-r4-clone-facts --log-dir <dir>
+  MVM_BACKEND=ovh node e2e/doctor-zfs-route-guest.ts all --name zfs-r4-clone-facts --log-dir <dir>
   ```
 - `e2e/sanoid-coverage-guest.ts:278` is the Sanoid install,
   with a bound of 600 s.
@@ -2144,12 +2150,12 @@ starts;
 
 ```sh
 # package/git-policy/cli: one throwaway guest, step by step
-MVM_BACKEND=libvirt node e2e/zfs-step-21-guest.ts create --name <guest> --log-dir <dir>
-MVM_BACKEND=libvirt node e2e/zfs-step-21-guest.ts prepare --name <guest> --log-dir <dir>
-MVM_BACKEND=libvirt node e2e/zfs-step-21-guest.ts tools --name <guest> --log-dir <dir>
-MVM_BACKEND=libvirt node e2e/zfs-step-21-guest.ts build --name <guest> --log-dir <dir>
-MVM_BACKEND=libvirt node e2e/zfs-step-21-guest.ts run --name <guest> --log-dir <dir>
-MVM_BACKEND=libvirt node e2e/zfs-step-21-guest.ts destroy --name <guest> --log-dir <dir>
+MVM_BACKEND=ovh node e2e/zfs-step-21-guest.ts create --name <guest> --log-dir <dir>
+MVM_BACKEND=ovh node e2e/zfs-step-21-guest.ts prepare --name <guest> --log-dir <dir>
+MVM_BACKEND=ovh node e2e/zfs-step-21-guest.ts tools --name <guest> --log-dir <dir>
+MVM_BACKEND=ovh node e2e/zfs-step-21-guest.ts build --name <guest> --log-dir <dir>
+MVM_BACKEND=ovh node e2e/zfs-step-21-guest.ts run --name <guest> --log-dir <dir>
+MVM_BACKEND=ovh node e2e/zfs-step-21-guest.ts destroy --name <guest> --log-dir <dir>
 ```
 ## The lost-event triggers' guest cases
 
@@ -2193,7 +2199,7 @@ its `zfs-zed.service` and its
 
 ```sh
 # package/git-policy/cli: one throwaway guest for the whole arm
-MVM_BACKEND=libvirt node e2e/lost-event-triggers-guest.ts all --name zfs-r9-lost-event-triggers --log-dir <dir>
+MVM_BACKEND=ovh node e2e/lost-event-triggers-guest.ts all --name zfs-r9-lost-event-triggers --log-dir <dir>
 ```
 
 The evidence is `lost-event-arm.log`,
