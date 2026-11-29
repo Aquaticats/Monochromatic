@@ -2,7 +2,7 @@
 // listing the repository's record of this machine on 2026-11-29 holds.
 //
 // This is a stand-in for the client, not for the kernel: `doc/what-ivpn-writes-and-what-this-repairs.md`
-// quotes the same lines from the script and from that record, and `control/repair-against-real-ip6tables.ts`
+// quotes the same lines from the script and from that record, and `control/repair-against-real-ip6tables.integration.test.ts`
 // runs the repair against the real `ip6tables` with the same shapes.
 
 import type { Rule, } from '../dist/final/node/index.mjs';

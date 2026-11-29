@@ -5,7 +5,7 @@
 // the container control proves against the real `ip6tables` (a delete removes the first rule whose words are
 // the ones given, replace and insert count positions from one, a command naming a rule that is not there
 // fails, and a client rebuild replaces whole chains). No claim about the kernel rests on this file; the
-// claim rests on `control/repair-against-real-ip6tables.ts`.
+// claim rests on `control/repair-against-real-ip6tables.integration.test.ts`.
 
 import type {
   Machine,
@@ -137,7 +137,10 @@ export function fakeFirewall({
       .filter(function inTable(key,) {
         return key.startsWith(prefix,);
       },)
-      .toSorted(function byName(left, right,) {
+      .toSorted(function byName(
+        left,
+        right,
+      ) {
         return left < right ? -1 : 1;
       },);
     /**

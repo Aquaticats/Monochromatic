@@ -40,6 +40,8 @@ description = "Run the repair against the kernel's own ip6tables, in a network n
 #     --property=TasksMax=256 --property=IOWeight=1 --property=RuntimeMaxSec=600 --expand-environment=no \
 #     -- mise run //package/firewall/ivpn-ipv6-rule-repair:control:real-ip6tables
 # The container carries no part of this machine's network, and only the capability its own namespace needs.
+# It runs the toolchain's Node, mounted read-only: that binary needs only glibc, libstdc++ and the GCC runtime,
+# which the image has, while the machine's packaged Node also needs libuv, abseil and ICU, which it does not.
 shell = "node --input-type=module-typescript -e"
 run = '''
 const { spawn, } = await import('node:child_process');
@@ -58,10 +60,10 @@ const container = [
   '--volume',
   `${packageFolder}:/package:ro`,
   '--volume',
-  '/usr/bin/node:/usr/bin/node:ro',
+  `${process.execPath}:/usr/local/bin/node:ro`,
   'docker.io/cachyos/cachyos-v4:latest',
-  '/usr/bin/node',
-  '/package/control/repair-against-real-ip6tables.ts',
+  '/usr/local/bin/node',
+  '/package/control/repair-against-real-ip6tables.integration.test.ts',
 ];
 const child = spawn('podman', container, { stdio: 'inherit', },);
 const [status,] = await once(child, 'exit',);
@@ -112,7 +114,7 @@ for (const one of installs) {
     );
   }
 }
-console.log('every installed file is a regular copy of the repository\\'s');
+console.log("every installed file is a regular copy of the repository's");
 console.log('the running timer carries the installed file when this names its path:');
 console.log('  systemctl show ivpn-ipv6-rule-repair.timer --property=FragmentPath,Unit,NextElapseUSecRealtime');
 console.log('the unit the timer starts carries it when this names its path and its command:');
