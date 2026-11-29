@@ -1445,7 +1445,8 @@ The same defect reaches the type-aware lint,
 which resolves the same imports:
 with no built copy at all,
 `package/mvm/cli`'s `lint:oxlint` reported 14,586 warnings and 1,048 errors for
-sources that a built copy reports 25 warnings and 21 errors for.
+the sources a built copy reports 25 warnings and 21 errors for,
+both counted on 2026-11-29 before that day's later merges.
 
 The packages still relying on the caller are the ones issue 6707's comment lists
 as failing the daily update's `lint:types` pass over the main checkout,
