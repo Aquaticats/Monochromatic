@@ -1,0 +1,73 @@
+# command: node doc/planning/cargo-shadow-cleanup-removes-a-build-unit-whole-by-age-figures/check-cited-lines.ts doc/planning/cargo-shadow-cleanup-removes-a-build-unit-whole-by-age.md . <cargo-at-ae8f06eb4> <cargo-sweep-at-94a7cf012>
+# run at 2026-11-29T07:30:43-05:00
+# citations: 256; bounds checked: 225; inside a quotation, not checked: 31
+# files reached: 67
+  cargo-sweep:src/fingerprint.rs
+  cargo-sweep:src/main.rs
+  cargo:build_runner/mod.rs
+  cargo:compilation_files.rs
+  cargo:compiler/mod.rs
+  cargo:doc/book/src/reference/unstable.md
+  cargo:fingerprint/mod.rs
+  cargo:layout.rs
+  cargo:src/compiler/build_runner/compilation_files.rs
+  cargo:src/compiler/build_runner/mod.rs
+  cargo:src/compiler/fingerprint/mod.rs
+  cargo:src/compiler/layout.rs
+  cargo:src/compiler/mod.rs
+  cargo:src/ops/cargo_clean.rs
+  cargo:src/util/flock.rs
+  cargo:src/workspace/gc.rs
+  cargo:src/workspace/source_id.rs
+  cargo:unstable.md
+  this repository:doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md
+  this repository:doc/planning/lean-build-dirs.md
+  this repository:doc/troubleshooting/cargo-and-a-build-folder-a-cleanup-by-age-has-partly-emptied.md
+  this repository:lean-build-dirs.md
+  this repository:lean_build_trees.rs
+  this repository:lean_build_trees/profile_directories.rs
+  this repository:lean_checkouts.rs
+  this repository:lean_command.rs
+  this repository:lean_guard.rs
+  this repository:lean_idle_trees.rs
+  this repository:lean_idle_trees/tree_qualification.rs
+  this repository:lean_keyed_folder.rs
+  this repository:lean_lock_probe.rs
+  this repository:lean_policy.rs
+  this repository:lean_removal/claim_into_trash.rs
+  this repository:lean_run.rs
+  this repository:lean_run/mechanism_dispatch.rs
+  this repository:lean_run/mechanisms_and_options.rs
+  this repository:lean_run/retired_toolchains.rs
+  this repository:lean_run/unit_profile_listing.rs
+  this repository:lean_run_steps.rs
+  this repository:lean_rustup_toolchains.rs
+  this repository:lean_size_caps.rs
+  this repository:lean_sweep_plan.rs
+  this repository:lean_unit_reader.rs
+  this repository:lean_unit_removal.rs
+  this repository:mechanisms_and_options.rs
+  this repository:package/cargo-shadow/cli/README.md
+  this repository:package/cargo-shadow/cli/src/lean_build_trees.rs
+  this repository:package/cargo-shadow/cli/src/lean_build_trees/profile_directories.rs
+  this repository:package/cargo-shadow/cli/src/lean_checkouts.rs
+  this repository:package/cargo-shadow/cli/src/lean_idle_trees/qualified_tree_removal.rs
+  this repository:package/cargo-shadow/cli/src/lean_idle_trees/tree_qualification.rs
+  this repository:package/cargo-shadow/cli/src/lean_keyed_folder.rs
+  this repository:package/cargo-shadow/cli/src/lean_policy.rs
+  this repository:package/cargo-shadow/cli/src/lean_run/mechanisms_and_options.rs
+  this repository:package/cargo-shadow/cli/src/lean_run/retired_toolchains.rs
+  this repository:package/cargo-shadow/cli/src/lean_run/toolchain_step.rs
+  this repository:package/cargo-shadow/cli/src/lean_run/unit_profile_listing.rs
+  this repository:package/cargo-shadow/cli/src/lean_run_steps.rs
+  this repository:package/cargo-shadow/cli/src/lean_rustup_toolchains.rs
+  this repository:package/cargo-shadow/cli/src/lean_rustup_toolchains/pins.rs
+  this repository:package/cargo-shadow/cli/src/lean_unit_reader.rs
+  this repository:package/git-policy/cli/src/native/repair/package_repair_tree_clone.rs
+  this repository:package_repair_tree_clone_placing.rs
+  this repository:package_repair_tree_clone_walk.rs
+  this repository:pins.rs
+  this repository:retired_toolchains.rs
+  this repository:tree_qualification.rs
+# ranges checked for content: 61
+# failures: 0

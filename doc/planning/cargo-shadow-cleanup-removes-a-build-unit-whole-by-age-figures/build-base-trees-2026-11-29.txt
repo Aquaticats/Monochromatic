@@ -1,0 +1,11 @@
+Running as unit: run-p526479-i555033.scope; invocation ID: 4e0a39eee88a440994eef3fe70a04433
+# base: /home/user/.cargo/build
+# read at 2026-11-29T10:54:19.912Z (clock), idle period 7 days
+# trees in all: 17174
+
+# per folder: trees | with a profile directory (today's test) | with a profile directory holding a lock file (the base commit's test) | tree own writes older than the idle period | tree dir not readable
+toolchain/nightly-2026-11-16	12514	479	479	144	0
+toolchain/nightly-2026-11-28	133	90	90	0	0
+toolchain/nightly-2026-11-29	80	40	40	0	0
+toolchain/nightly-x86_64-unknown-linux-gnu	2	1	1	0	0
+template-shape shards (256 shards)	4445	4445	4445	897	0

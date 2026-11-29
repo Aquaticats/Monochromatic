@@ -1,0 +1,25 @@
+{
+  "base": "/home/user/.cargo/build",
+  "began": "2026-11-29T01:33:02.245Z",
+  "now": 1795915982,
+  "treesListed": 79,
+  "treesChosen": 79,
+  "treesReached": 79,
+  "profiles": 43,
+  "units": 13086,
+  "unitsUnreadable": 10,
+  "incrementalDirectories": 445,
+  "incrementalBytes": 28903181312,
+  "unitBytesTotal": 13913281024,
+  "bars": [
+    "bar 1d: would remove 0 units (0.00 GiB), keep 13086 units (12.96 GiB); of the removed, 0 units (0.00 GiB) sit in 0 of the 79 trees written to within a day; trees with any unit older than the bar: 0",
+    "bar 3d: would remove 0 units (0.00 GiB), keep 13086 units (12.96 GiB); of the removed, 0 units (0.00 GiB) sit in 0 of the 79 trees written to within a day; trees with any unit older than the bar: 0",
+    "bar 7d: would remove 0 units (0.00 GiB), keep 13086 units (12.96 GiB); of the removed, 0 units (0.00 GiB) sit in 0 of the 79 trees written to within a day; trees with any unit older than the bar: 0",
+    "bar 30d: would remove 0 units (0.00 GiB), keep 13086 units (12.96 GiB); of the removed, 0 units (0.00 GiB) sit in 0 of the 79 trees written to within a day; trees with any unit older than the bar: 0"
+  ],
+  "olderCompilerSweep": {
+    "units": 0,
+    "bytes": 0,
+    "perProfile": 0
+  }
+}
