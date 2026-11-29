@@ -1,5 +1,6 @@
 import {
   readFileSync,
+  readdirSync,
 } from 'node:fs';
 import { join, } from 'node:path';
 
@@ -225,30 +226,116 @@ function aBackendCase(
 }
 
 /**
- The tasks of this package's `mise.toml` whose program is a guest driver, one command line each.
-
- A task's program ends in `-guest.ts`, which is how every driver this package starts a guest with is named. A driver
- under another name is outside this reading; the resolver's own refusal is what stops that one, and the controls above
- hold what that refusal says.
+ This package's `mise.toml`, read once, so a task's command line is what the claims below are about.
  */
-const GUEST_DRIVER_TASK_LINES: readonly string[] = readFileSync(
+const MISE_TOML: string = readFileSync(
   join(import.meta.dirname, '..', 'mise.toml',),
   'utf8',
-)
+);
+
+/**
+ The lines of this package's `mise.toml` that start a task's command, one command line each.
+ */
+const TASK_RUN_LINES: readonly string[] = MISE_TOML
   .split('\n',)
-  .filter((line: string,): boolean => /^run = ".*node e2e\/\S*-guest\.ts"$/.test(line,),);
+  .filter((line: string,): boolean => line.startsWith('run = ',),);
+
+/**
+ The tasks of this package's `mise.toml` whose program is a guest driver, one command line each, found whatever else the
+ line says.
+
+ A task's program ends in `-guest.ts`, which is how every driver this package starts a guest with is named, and the words
+ before and after the driver are kept in what this reading finds, so a task that named a backend beside the driver is
+ still found and fails the claim below instead of dropping out of the reading. A driver under another name is outside
+ this reading, and so is a `run` written over several lines (`run = [`, `run = """`); the resolver's own refusal is what
+ stops a run of the first, and the controls above hold what that refusal says.
+ */
+const GUEST_DRIVER_TASK_LINES: readonly string[] = TASK_RUN_LINES
+  .filter((line: string,): boolean => /^run = ".*node e2e\/\S*-guest\.ts.*"$/.test(line,),);
+
+/**
+ The flag every backend names itself on, read from one backend's own argument words rather than written a second time.
+ */
+const BACKEND_FLAG: string = String(GUEST_BACKENDS.libvirt.mvmArgumentWords.at(0,),);
 
 await describe({
   name: 'the tasks that start a guest driver',
   children: [
     it({
-      name: 'every one of them names the backend its command runs with, so no task relies on a default',
+      name: 'every one of them is the driver alone, so the run names the backend and no task decides for it',
       fn: async () => {
         // A reading that found no task would pass every claim below.
         expect(GUEST_DRIVER_TASK_LINES.length,).toBeGreaterThan(0,);
         for (const line of GUEST_DRIVER_TASK_LINES) {
-          expect(line,).toMatch(/(?:MVM_BACKEND=[a-z]+|--backend [a-z]+)/,);
+          /**
+           The driver this task starts, which the line finds whatever else the task names beside it.
+           */
+          const driver = /node e2e\/\S*-guest\.ts/.exec(line,);
+          expect(line,).toBe(`run = "${String(driver?.[0],)}"`,);
         }
+      },
+    },),
+    it({
+      name: 'no task of this package names a backend or sets the backend variable in its command',
+      fn: async () => {
+        // A reading that found no command would pass every claim below, and the flag would then be unnamed.
+        expect(TASK_RUN_LINES.length,).toBeGreaterThan(0,);
+        expect(BACKEND_FLAG,).toBe(GUEST_BACKENDS.ovh.mvmArgumentWords.at(0,),);
+        for (const line of TASK_RUN_LINES) {
+          expect(line,).not.toContain(GUEST_BACKEND_ENV_VAR,);
+          expect(line,).not.toContain(BACKEND_FLAG,);
+        }
+      },
+    },),
+  ],
+},);
+
+/**
+ Every TypeScript file of this package's `e2e/` folder, one path and its text each, read once.
+
+ A guest driver's own text is where the fault this reading was written against sits: a step that spells its backend at a
+ call site of its own drives that one backend whatever the run named, while the module every step reads answers the
+ backend the run chose. The reading covers the folder's whole tree, so a driver a split moves into a subfolder stays
+ read, and it says in {@link GUEST_BACKEND_ENV_VAR} and the two quoted forms below what a driver must not spell.
+ */
+const E2E_FILES: readonly (readonly [string, string])[] = readdirSync(
+  join(import.meta.dirname, '..', 'e2e',),
+  {
+    encoding: 'utf8',
+    recursive: true,
+  },
+)
+  .filter((entry: string,): boolean => entry.endsWith('.ts',),)
+  .map(function readOne(entry: string,) {
+    return [entry, readFileSync(join(import.meta.dirname, '..', 'e2e', entry,), 'utf8',),] as const;
+  },);
+
+await describe({
+  name: 'the code under e2e/',
+  children: [
+    it({
+      name: 'takes its backend from the one module and never spells one at a call site of its own',
+      fn: async () => {
+        // A reading that found no driver would pass every claim below, and so would one that never reached the file the
+        // literal was found in.
+        expect(E2E_FILES.length,).toBeGreaterThan(0,);
+        expect(E2E_FILES.map(function pathOf(file: readonly [string, string],) {
+          return file[0];
+        },),).toContain('propagation-step-guest.ts',);
+        /**
+         The files that spell a backend where the one module should answer it, which this claim is about.
+         */
+        const filesSpellingABackend: readonly string[] = E2E_FILES
+          .filter(function spellsOne(file: readonly [string, string],): boolean {
+            const [, text,] = file;
+            return text.includes('\'libvirt\'',)
+              || text.includes('"libvirt"',)
+              || text.includes(GUEST_BACKEND_ENV_VAR,);
+          },)
+          .map(function pathOf(file: readonly [string, string],): string {
+            return file[0];
+          },);
+        expect(filesSpellingABackend,).toEqual([],);
       },
     },),
   ],

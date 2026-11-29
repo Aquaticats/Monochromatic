@@ -2,8 +2,8 @@
 //
 // What:  resolves the backend from a run's own word and its environment, and refuses a run that
 //        names neither; reads what each backend answers for the four facts a guest step needs;
-//        and refuses the steps whose subject is a reboot or a power cut on a backend that cannot
-//        power-cycle.
+//        refuses the steps whose subject is a reboot or a power cut on a backend that cannot
+//        power-cycle; and holds that no task of this package names a backend for a run.
 // Why the mvm source too: the variable, the default `mvm` still answers, and the refusal this
 //        recipe makes instead of it are told apart by reading `package/mvm/cli/src/backend/registry.ts`
 //        rather than trusting a copy. A recipe that drifted from mvm's variable would still pass
@@ -42,7 +42,7 @@ let held: number = 0;
 
  @example
  ```ts
- hold('the default is libvirt', backend.kind === 'libvirt');
+ hold('a run with MVM_BACKEND=ovh gets ovh', resolveGuestBackend({ env: { MVM_BACKEND: 'ovh' } }).kind === 'ovh');
  ```
  */
 function hold(
@@ -108,9 +108,37 @@ const PACKAGE_MISE_TOML = readFileSync(
   'utf8',
 );
 
+/** The task lines of this package's `mise.toml`, one command line each. */
+const TASK_RUN_LINES: readonly string[] = PACKAGE_MISE_TOML
+  .split('\n',)
+  .filter((line: string,): boolean => line.startsWith('run = ',));
+
+/**
+ The task lines whose program is this recipe, found whatever else the line says.
+
+ The words before and after the recipe stay in what this reading finds, so a task that named a backend beside the recipe
+ is still found and fails the claim below instead of dropping out of the reading. A `run` written over several lines
+ (`run = [`, `run = """`) is read by nothing here, and neither is a task that starts a guest without naming this recipe.
+ */
+const RECIPE_TASK_LINES: readonly string[] = TASK_RUN_LINES
+  .filter((line: string,): boolean => /^run = ".*node e2e\/run-fixture\.ts.*"$/.test(line,));
+
+/** The flag every backend names itself on, read from one backend's own argument words rather than written a second time. */
+const BACKEND_FLAG: string = String(GUEST_BACKENDS.libvirt.mvmArgumentWords.at(0,),);
+
 hold(
-  'the task that starts this recipe names the backend its command runs with, so no run of it relies on a default',
-  /^run = "env MVM_BACKEND=[a-z]+ node e2e\/run-fixture\.ts"$/m.test(PACKAGE_MISE_TOML,),
+  'the task that starts this recipe was found, so the claims below are about a line that exists',
+  RECIPE_TASK_LINES.length > 0,
+);
+hold(
+  'the task that starts this recipe is the recipe alone, so the run names the backend and no task decides for it',
+  RECIPE_TASK_LINES.every((line: string,): boolean => line === 'run = "node e2e/run-fixture.ts"'),
+);
+hold(
+  'no task of this package names a backend or sets the backend variable in its command',
+  TASK_RUN_LINES.length > 0
+    && TASK_RUN_LINES.every((line: string,): boolean => !line.includes(GUEST_BACKEND_ENV_VAR,)
+      && !line.includes(BACKEND_FLAG,)),
 );
 
 hold(
