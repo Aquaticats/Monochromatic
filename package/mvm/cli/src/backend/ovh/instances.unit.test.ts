@@ -28,6 +28,7 @@ import {
   mvmInstances,
   publicIpv4,
   runningTimeoutMessage,
+  waitForSnapshotReady,
   waitUntilDeleted,
   waitUntilRunning,
   type OvhInstance,
@@ -38,6 +39,7 @@ import {
   failureAnswer,
   installEnv,
   installStandIn,
+  imageAnswer,
   instanceAnswer,
   jsonAnswer,
   scriptedStandIn,
@@ -151,6 +153,46 @@ function listingReads({ calls }: {
 },): number {
   return calls.filter(function listingRead(call,) {
     return call.path === cloudPath('/instance',);
+  },).length;
+}
+
+/**
+ How many reads of one instance a stand-in was asked for.
+ 
+ @param calls - every request the stand-in recorded
+ 
+ @returns the count of reads of that instance, which the clock read is not one of
+ 
+ @example
+ ```ts
+ instanceReads({ calls: standIn.calls });
+ ```
+ */
+function instanceReads({ calls }: {
+  readonly calls: readonly { readonly path: string }[];
+},): number {
+  return calls.filter(function instanceRead(call,) {
+    return call.path === cloudPath('/instance/instance-1',);
+  },).length;
+}
+
+/**
+ How many reads of one image a stand-in was asked for.
+ 
+ @param calls - every request the stand-in recorded
+ 
+ @returns the count of reads of that image, which the clock read is not one of
+ 
+ @example
+ ```ts
+ imageReads({ calls: standIn.calls });
+ ```
+ */
+function imageReads({ calls }: {
+  readonly calls: readonly { readonly path: string }[];
+},): number {
+  return calls.filter(function imageRead(call,) {
+    return call.path === cloudPath('/image/snapshot-1',);
   },).length;
 }
 
@@ -408,6 +450,181 @@ await describe({
     },),
 
     //endregion Waiting
+
+    //region A wait over one instance repeats a failed read
+
+    ...REPEATED_BY_THE_WAIT.map(function readsAgain(status,) {
+      return it({
+        name: `waitUntilRunning reads the instance again after ${String(status,)} and stops when it reports ACTIVE`,
+        fn: async () => {
+          await using _env = await installEnv();
+          using standIn = scriptedStandIn([
+            failureAnswer({
+              message: `the stand-in answered ${String(status,)}`,
+              status,
+            },),
+            jsonAnswer(instanceAnswer({ status: 'ACTIVE', },),),
+          ],);
+          const instance = await waitUntilRunning({
+            instanceId: 'instance-1',
+            name: 'dev',
+          },);
+          expect(instance.status,).toBe('ACTIVE',);
+          expect(instanceReads({ calls: standIn.calls, },),).toBe(2,);
+        },
+      },);
+    },),
+    ...STOPPED_BY_THE_WAIT.map(function stopsAtOnce(status,) {
+      return it({
+        name: `waitUntilRunning stops at once on ${String(status,)} and makes no second read`,
+        fn: async () => {
+          await using _env = await installEnv();
+          using standIn = installStandIn(() => failureAnswer({
+            message: `the stand-in answered ${String(status,)}`,
+            status,
+          },),);
+          const error = await errorFrom({
+            run: () => waitUntilRunning({
+              instanceId: 'instance-1',
+              name: 'dev',
+            },),
+          },);
+          /**
+           What the refusal says: the provider's own words, and the status it answered.
+           */
+          const message = caughtValueText(error,);
+          expect(message,).toContain(`answered ${String(status,)}`,);
+          expect(message,).toContain(`the stand-in answered ${String(status,)}`,);
+          expect(instanceReads({ calls: standIn.calls, },),).toBe(1,);
+        },
+      },);
+    },),
+    it({
+      name: 'waitUntilRunning reads the instance again when the request got no response at all',
+      fn: async () => {
+        await using _env = await installEnv();
+        /**
+         How many times the stand-in was asked for the instance: the first request
+         fails the way a dropped connection fails, and the second reports it running.
+         */
+        let reads = 0;
+        using standIn = installStandIn(function answer(call,) {
+          if (call.path !== cloudPath('/instance/instance-1',)) {
+            return failureAnswer({
+              message: `the stand-in planned no answer for ${call.method} ${call.path}`,
+              status: 500,
+            },);
+          }
+          reads += 1;
+          if (reads === 1) {
+            throw new TypeError('fetch failed',);
+          }
+          return jsonAnswer(instanceAnswer({ status: 'ACTIVE', },),);
+        },);
+        /**
+         What the wait said, in order.
+         */
+        const said: string[] = [];
+        const instance = await waitUntilRunning({
+          instanceId: 'instance-1',
+          name: 'dev',
+          pollIntervalMs: 1,
+          rl: recordingLogger(said,),
+        },);
+        expect(instance.status,).toBe('ACTIVE',);
+        expect(instanceReads({ calls: standIn.calls, },),).toBe(2,);
+        expect(said,).toHaveLength(1,);
+        expect(said[0],).toContain('gave no readable answer',);
+        expect(said[0],).toContain('fetch failed',);
+      },
+    },),
+
+    //endregion A wait over one instance repeats a failed read
+
+    //region A wait over one image repeats a failed read
+
+    ...REPEATED_BY_THE_WAIT.map(function readsAgain(status,) {
+      return it({
+        name: `waitForSnapshotReady reads the image again after ${String(status,)} and stops when it reports the usable status`,
+        fn: async () => {
+          await using _env = await installEnv();
+          using standIn = scriptedStandIn([
+            failureAnswer({
+              message: `the stand-in answered ${String(status,)}`,
+              status,
+            },),
+            jsonAnswer(imageAnswer({
+              id: 'snapshot-1',
+              status: 'active',
+            },),),
+          ],);
+          await waitForSnapshotReady({ imageId: 'snapshot-1', },);
+          expect(imageReads({ calls: standIn.calls, },),).toBe(2,);
+        },
+      },);
+    },),
+    ...STOPPED_BY_THE_WAIT.map(function stopsAtOnce(status,) {
+      return it({
+        name: `waitForSnapshotReady stops at once on ${String(status,)} and makes no second read`,
+        fn: async () => {
+          await using _env = await installEnv();
+          using standIn = installStandIn(() => failureAnswer({
+            message: `the stand-in answered ${String(status,)}`,
+            status,
+          },),);
+          const error = await errorFrom({ run: () => waitForSnapshotReady({ imageId: 'snapshot-1', },) },);
+          /**
+           What the refusal says: the provider's own words, and the status it answered.
+           */
+          const message = caughtValueText(error,);
+          expect(message,).toContain(`answered ${String(status,)}`,);
+          expect(message,).toContain(`the stand-in answered ${String(status,)}`,);
+          expect(imageReads({ calls: standIn.calls, },),).toBe(1,);
+        },
+      },);
+    },),
+    it({
+      name: 'waitForSnapshotReady reads the image again when the request got no response at all',
+      fn: async () => {
+        await using _env = await installEnv();
+        /**
+         How many times the stand-in was asked for the image: the first request
+         fails the way a dropped connection fails, and the second reports it usable.
+         */
+        let reads = 0;
+        using standIn = installStandIn(function answer(call,) {
+          if (call.path !== cloudPath('/image/snapshot-1',)) {
+            return failureAnswer({
+              message: `the stand-in planned no answer for ${call.method} ${call.path}`,
+              status: 500,
+            },);
+          }
+          reads += 1;
+          if (reads === 1) {
+            throw new TypeError('fetch failed',);
+          }
+          return jsonAnswer(imageAnswer({
+            id: 'snapshot-1',
+            status: 'active',
+          },),);
+        },);
+        /**
+         What the wait said, in order.
+         */
+        const said: string[] = [];
+        await waitForSnapshotReady({
+          imageId: 'snapshot-1',
+          pollIntervalMs: 1,
+          rl: recordingLogger(said,),
+        },);
+        expect(imageReads({ calls: standIn.calls, },),).toBe(2,);
+        expect(said,).toHaveLength(1,);
+        expect(said[0],).toContain('gave no readable answer',);
+        expect(said[0],).toContain('fetch failed',);
+      },
+    },),
+
+    //endregion A wait over one image repeats a failed read
 
     //region Repeating a failed read
 
