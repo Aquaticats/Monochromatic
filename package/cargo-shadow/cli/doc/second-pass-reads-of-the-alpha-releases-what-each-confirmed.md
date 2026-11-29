@@ -1076,7 +1076,10 @@ cannot resolve them: N tree(s); the seven-day bar removes these and the twenty-o
 and a rule's first reading is what decides that,
 because the further readings of the same bytes are not prerequisites of their own.
 Control:
-`the_summary_counts_trees_removed_on_a_gone_lead_whose_files_also_list_relative_prerequisites`,
+`the_summary_counts_trees_judged_on_a_gone_lead_whose_files_also_list_relative_prerequisites`,
+which the round of the alpha.24 read renamed from
+`the_summary_counts_trees_removed_on_a_gone_lead_whose_files_also_list_relative_prerequisites`
+because the count is of the trees the evidence judged and not of the removals (Low 5 of that read),
 with a base holding no relative prerequisite as its control.
 
 ### Low 1: a lock-less profile directory was listed by a dry run and skipped by every real pass
@@ -1189,6 +1192,16 @@ and this round fixed or answered every one.
 Every fix was red first,
 with the released shape put back and the new control run against it,
 and no fix lets a pass remove anything this release keeps.
+That last sentence was overstated over states alpha.24's read built,
+and it is corrected here:
+alpha.24 removes five states this release keeps,
+namely a nightly named only in a comment of `settings.toml`,
+three records between 64 KiB and 1 MiB,
+and a tree whose only evidence is a relative fragment that exists under the pass's working directory,
+and each of them is right by the rules stated above,
+so the sentence holds only as "removes nothing this release keeps except what rustup's own forms and the fragment rule now say
+pins or names nothing" (Low 1 of the second-pass read of `0.1.5-alpha.24`,
+whose section below names the states).
 
 The reader's own summary of what it did,
 quoted:
@@ -1577,6 +1590,10 @@ and the release removes those same three and eight more:
 So every tree this round's build removes,
 the release removes too,
 and each of the eight trees only the release removes is one of this read's findings.
+That sentence was overstated,
+and it is corrected here for the states the alpha.24 read built:
+that read's build removes five states this one keeps,
+and the alpha.24 read's section below names them and says which way each is right (Low 1 of that read).
 
 Two probes tell the two apart outside the tree list.
 The first is the same fixture's dry run:
@@ -1590,3 +1607,922 @@ A lock of 65,537 bytes naming its nightly tells them apart in the other directio
 the release keeps every dated nightly with `larger than the 65536 bytes any file of its kind is`,
 and this round's build reads the lock and retires the one nightly nothing names
 (`keep/evidence/medium2-probe-*.txt`).
+
+## The alpha.24 read: a head fragment is no lead, an unregistered clone's lock is a pin, and a dangling ledger keeps its tree
+
+Recorded 2026-11-29T18:15:23-05:00.
+
+The read is the second-pass read of `0.1.5-alpha.24` of 2026-11-29,
+a same-vendor second pass and not an independent review,
+made at the release commit `d78988023e` against `12b6df3cdb` (`0.1.5-alpha.23`).
+Its folder expires a day after its last change,
+so it is not cited here as this record's evidence:
+its findings are carried below in its own words,
+and every quotation was checked against its text by a script when this section was written.
+It named two High,
+four Medium and six Low findings,
+and this round fixed or answered every one.
+Every fix was red first:
+the released `0.1.5-alpha.24` binary,
+whose `x86_64-unknown-linux-gnu` archive matches its release's checksums file,
+and this round's build of the released source were each run over the same fixtures,
+under a throwaway `HOME`,
+`CARGO_HOME`,
+`RUSTUP_HOME` and build folder,
+with stand-ins for `rustup`,
+`podman`,
+`systemctl` and `systemd-run`;
+the toolchains mechanism ran in a capped container with a process namespace of its own,
+because the brief of this round forbids reading another process's environment.
+
+The sentence this record's alpha.23 section quotes of a reader,
+which holds for this list too,
+quoted:
+"A reader told to find issues returns issues whether or not any is worth acting on."
+This read's question,
+quoted:
+"Does 0.1.5-alpha.24 remove anything a person still builds from,
+or retire a toolchain a workspace still builds with?"
+Its answer,
+quoted:
+"Yes,
+in states I built on the real binary,
+and none of the states is on this account today as far as I could see without reading the real base."
+
+What the released binary does on this account today is the coordinating session's measurement,
+not this round's.
+Its dry run of `0.1.5-alpha.24` over the real build base ended at 2026-11-29T14:20:06-05:00 with status 0 and 277 lines,
+210 of them `would remove tree`,
+and nothing in it has the shape of any finding here:
+no prerequisite path ends in a backslash (High 1),
+no line says `its toolchain is retired and its workspace ... exists` (High 2 and Medium 1),
+there is no `would retire toolchain` line,
+no line says a ledger or a folder could not be read (Medium 2 to Medium 4),
+and the count line reads `judged on a gone absolute lead while the same files also list relative prerequisites ...: 362 tree(s)` (Low 5).
+So the findings stand as findings of states this round built,
+and none of them is a state this account's base is in today.
+
+### High 1: the leading fragment of an escaped-space path was still a lead
+
+The read's heading,
+quoted:
+"with a space in `HOME`,
+`CARGO_HOME`,
+`RUSTUP_HOME` or the build base,
+the leading fragment of an escaped-space path is still a lead,
+and a tree nothing identifies goes at ten days instead of twenty-one".
+Its claim,
+quoted:
+"a tree whose files list only registry,
+toolchain or build-base paths is removed at ten days where the rule says twenty-one".
+The sentence it held the code against,
+quoted:
+"is a fragment of the path and names no lead ...
+so a tree nothing identifies is not removed at seven days on a name no build listed".
+
+What this round found.
+Every token a rule breaks a path into at an escaped space was answered as a lead when it was absolute.
+The first token of a space-escaped path is the path up to the space with the backslash still on it,
+and with a space in `HOME`,
+`CARGO_HOME`,
+`RUSTUP_HOME` or the build base the exclusions that make a registry or build output no lead sit after the space,
+so that fragment passed them.
+The fixtures are the read's own:
+the registry path,
+the toolchain library path,
+both of them,
+and the two build-base shapes,
+each in a legacy tree with one `.d` file and no ledger,
+ten days idle,
+with the same shape without a space as the control.
+The released binary and this round's build of the released source removed every one at the ten-day mark:
+`would remove: the prerequisite "<FX>/my\\" that the dependency information in <file> lists is gone (a lead, not proof)`.
+The controls held in both:
+a live workspace file beside the registry path kept the tree,
+and a registry path with no space anywhere was one nothing identifies.
+
+What changed.
+`paths_of` keeps the three readings of one prerequisite apart:
+the path the producer wrote,
+the whole paths a C compiler's escaping gives the same bytes,
+and the tokens the bytes break into at an escaped space.
+`leads_in` takes a lead from the first two as before,
+and from a token only where a file is there at it,
+so a token that names nothing names no lead whichever end of the path it is.
+A token a file is there at is the other reading of the same bytes,
+the path whose own last character is a backslash,
+and it keeps the tree as it did.
+
+Control:
+`the_leading_fragment_of_an_escaped_space_path_names_no_lead`,
+over a registry source under a directory whose name holds a space and a live file whose name ends in a backslash,
+and `the_leading_fragment_of_a_path_inside_a_build_base_with_a_space_names_no_lead` over a file of another tree of a base whose own name holds a space.
+Red,
+before the fix:
+`Workspace::Lead { source: "<FX>/my\" }` and `would remove` at the ten-day mark for each shape.
+
+What it keeps.
+The five shapes are now trees nothing identifies:
+kept at ten days,
+removed at the twenty-one-day bar at 22 days,
+which is what the rule says for a tree whose files name no workspace.
+One shape changed in the keeping direction for a second reason:
+a rule whose first token is a registry path ending in a backslash and whose second token is a gone absolute path is now read as the one path the producer wrote,
+which is under the registry and names no lead,
+where the second token was a lead before.
+
+### High 2: an unregistered clone was read for the two `rust-toolchain` names only
+
+The read's heading,
+quoted:
+"a clone of this repository that `git worktree add` did not register is read through its ledger for `rust-toolchain*` files only,
+so a pin that is its `toolchain.lock.json` or `.cache/toolchain.env.json` is not read,
+and its tree and nightly go".
+
+What this round found.
+A workspace a ledger names was read with `pins_in_directory` and `pins_in_ancestors_of`,
+which read the two `rust-toolchain` names and nothing else,
+while a registered checkout is read with `pins_in`,
+which reads its lock,
+its environment record and the two names.
+The fixtures are the read's own:
+an unregistered clone (a folder with its own `.git`) whose only pin is `toolchain.lock.json`,
+the same with `.cache/toolchain.env.json`,
+a keyed tree of each ten days idle,
+and an installed toolchain folder of its nightly thirty days old.
+The release removed both trees on `its toolchain is retired and its workspace`,
+naming the workspace that exists,
+retired both nightlies and asked the stand-in rustup to uninstall them,
+and the control with a `rust-toolchain.toml` was kept.
+
+What changed.
+A workspace a ledger names is read with the same four pin files a registered checkout has,
+through `pins_in`,
+and each workspace root is read once for the whole base rather than once per keyed tree,
+which also removes the repeat the read counted in its section on what no record accounted for.
+
+Control:
+`a_workspace_a_ledger_names_pins_through_its_lock_and_its_environment_record`,
+over the lock and the environment record with a `rust-toolchain.toml` control,
+and the file that named each pin asserted.
+Red,
+before the fix:
+the release's tree line was `its toolchain is retired and its workspace`,
+naming the clone's live workspace,
+and its toolchains line was `would retire toolchain nightly-2026-10-34-x86_64-unknown-linux-gnu (1536 bytes): no pin file this pass reads names it`.
+
+What it keeps.
+Both clones' trees and both nightlies,
+for as long as their locks name them.
+
+### Medium 1: a pin in a member directory below the workspace root was not read
+
+The read's heading,
+quoted:
+"a pin in a member directory below the workspace root the ledger records is not read,
+though rustup's walk starts in the member directory".
+Its claim,
+quoted:
+"the ledger names the directory the build that wrote that folder ran in".
+
+What this round found.
+The ledger names the workspace root `find_cargo_root` answers,
+not the directory the build started in,
+and the pass read that root and the folders above it,
+while a build of a member runs in the member's directory,
+where rustup reads the pin for that build.
+The fixtures:
+a registered worktree whose `Cargo.toml` names the member `crates/m` with the pin in the member's directory,
+and the same with `members = ["crates/*"]`;
+the release removed both trees on `its toolchain is retired and its workspace`,
+naming the workspace that exists,
+retired both nightlies and asked the stand-in rustup to uninstall them,
+and the pin in the root the ledger names was kept.
+
+What changed.
+`pin_sources/workspace_members.rs` reads the workspace root's `Cargo.toml`,
+takes `[workspace] members` and `default-members`,
+expands `*`,
+`?` and `**` as cargo expands them,
+and the pass reads the two pin file names in each directory they name.
+A directory the manifest does not name is not read,
+which is a control;
+a manifest that cannot be read,
+is not TOML,
+or names more directories than the cap keeps every dated nightly and names the file,
+the same answer a pin file past its bound gets.
+The pin document said the ledger names the directory the build ran in,
+and it now says what the ledger names and what the pass reads from the manifest.
+
+Control:
+`a_pin_in_a_member_directory_below_the_workspace_root_the_ledger_records_is_read`,
+over the glob,
+a directory outside the members,
+and a manifest that is not TOML.
+Red,
+before the fix:
+`would remove tree ... its toolchain is retired and its workspace <FX>/wt-c18 exists` and `would retire toolchain nightly-2026-10-18-x86_64-unknown-linux-gnu`.
+
+What it keeps.
+The member's nightly,
+for as long as its own file names it;
+and a workspace whose manifest cannot be read keeps every dated nightly until the manifest is readable.
+What it still cannot see is said in the pin document:
+a member the manifest does not name (a path dependency the manifest leaves implicit),
+a nested workspace below a member,
+and a build whose start directory is below a member's own directory.
+None of those is a state this round's fixtures built,
+and none is a state this account's base is in today.
+
+### Medium 2: an unreadable ledger under a nightly nothing pins, and the pin it hides
+
+The read's heading,
+quoted:
+"an unreadable ledger is not kept under a nightly nothing pins,
+and it hides the workspace's own pin,
+against what the record says".
+The record's sentence it held the code against,
+quoted:
+"It is asked before the retired-toolchain arm too,
+because a toolchain nothing pins does not decide a tree the pass could not judge."
+
+What this round found,
+in its two halves.
+The two halves are two different wrongs and this round fixed each on its own.
+The first half:
+`qualifies` asked the retired-toolchain arm first,
+so a keyed tree whose ledger nothing could read,
+under a nightly nothing pins,
+was removed on "its toolchain is retired" although the record said the ledger arm was asked first.
+The second half:
+`pins_in_workspaces_of` read the pin files of a workspace through its ledger,
+so a ledger nothing could read left the workspace's own `rust-toolchain.toml` unread,
+and the nightly it named was retired and uninstalled.
+The fixture for the first half is a keyed tree at mode 000 under a nightly nothing pins,
+ten days idle,
+beside a readable ledger of a live workspace under the same nightly;
+for the second half,
+the same tree with the workspace's own pin naming its nightly,
+beside the same shape with a readable ledger,
+whose pin was read.
+The release removed the mode-000 tree on "its toolchain is retired" in both fixtures,
+and retired the nightly the hidden pin named.
+
+What changed.
+`qualifies` asks the unreadable-ledger arm before the retired-toolchain arm,
+so a tree the pass could not judge is not removed on a retirement.
+A ledger that is there and could not be read is named to the pin set as a file whose content the pass did not see,
+so every dated nightly is kept,
+the line says which file it is,
+and the trees pass prints `no tree is judged on a retired toolchain` for it.
+
+Control:
+`a_keyed_folder_whose_ledger_cannot_be_read_is_kept_before_the_retired_toolchain_arm`,
+with the same folder with a readable ledger and a gone workspace as the control that still goes,
+and `a_ledger_that_cannot_be_read_keeps_every_dated_nightly_and_the_line_names_it` over the pin set and `retired_toolchain_names`.
+Red,
+before the fix:
+`would remove: its toolchain is retired` for the mode-000 tree and `would retire toolchain nightly-2026-10-12-x86_64-unknown-linux-gnu`.
+
+What it keeps,
+and for how long.
+Every dated nightly and every tree the retired arm would remove,
+for as long as the ledger cannot be read,
+which is what the brief of this round asks where the keeping and the retiring directions pull apart.
+`leave_ledger` cannot repair a ledger at mode 000 or one that is a directory,
+so that keep has no end unless a person fixes the file or removes the tree;
+this is stated in the README and in the pin document rather than left to be discovered.
+
+### Medium 3: a dangling symbolic link at the ledger's name was an absent ledger
+
+The read's heading,
+quoted:
+"a dangling symbolic link at the ledger's name is read as an absent ledger,
+so one gone lead removes a live workspace's tree".
+
+What this round found.
+`read_small_text` follows a link,
+so a link at the ledger's name that names nothing answered `NotFound`,
+which `read_ledger_answer` read as a folder with no record at all.
+The fixture:
+a keyed tree of a live workspace whose ledger is a link to a path that is gone,
+one `.d` file with a gone absolute lead,
+ten days idle,
+the nightly pinned by a registered lock;
+the release removed it on "the prerequisite ... is gone (a lead,
+not proof)",
+while the link loop beside it was kept.
+
+What changed.
+A `NotFound` from the read is asked again with `symlink_metadata`:
+a name with an entry at it is a ledger that is there and could not be read,
+and the line says the entry is a symbolic link that names nothing;
+only a name with no entry at all is an absent record.
+
+Control:
+`a_dangling_link_at_the_ledgers_name_is_a_ledger_that_could_not_be_read`,
+with a folder with no ledger as the control that is still `Ledger::Absent`.
+Red,
+before the fix:
+`would remove: the prerequisite "<FX>/gone/ws13/src/lib.rs" ... is gone (a lead, not proof)`.
+
+What it keeps.
+The tree,
+and every dated nightly,
+while the link names nothing.
+
+### Medium 4: one unsearchable folder above a ledger-named workspace turned off every retirement
+
+The read's heading,
+quoted:
+"one unreadable or untraversable folder above any ledger-named workspace turns off every retirement for the whole base".
+
+What this round found,
+and what this round did not change.
+The fixture is a ledger naming a workspace under a folder at mode 000,
+beside a tree of a gone workspace under a nightly nothing pins,
+with five such files behind the folder.
+The release retired nothing in that base and printed one line naming the first file and "(and 3 more such file(s))".
+This round keeps that behaviour on purpose:
+a folder the pass may not search may hide a pin file,
+the build there cannot read one either,
+but the file can be made readable tomorrow and name any nightly,
+so the keeping direction wins,
+as the brief of this round says it must.
+What this round changed is what the line costs a reader:
+it now says the file is a pin file or a ledger,
+so a lock or an environment record inside such a folder is named as one,
+and the README and the pin document say what the freeze keeps and for how long.
+It also reads a ledger-named workspace's lock and environment record now (High 2),
+so a folder at mode 000 with such a record in it shows as that kind of file rather than as a `rust-toolchain` file.
+
+Control:
+the same base with no mode-000 folder retires the nightly and removes the tree,
+which is the state the freeze hides.
+
+What it keeps,
+and for how long.
+Every dated nightly and every tree the retired arm would remove,
+for as long as the folder denies the way,
+with no age limit and no way for the pass to end it.
+Closing that would need a rule the owner sets,
+because every drawing-in of it removes a toolchain the freeze keeps:
+the narrowings this round could build are a bar after which the freeze ends (a tree is then removed on evidence a person could have fixed),
+or a reading that takes an unsearchable folder as no pin (which removes the toolchain of a build that can be made to work again).
+
+### Low 1: the sentence about what a round's fixes remove was false
+
+The read's heading holds this record's own sentence against the states it built,
+quoted:
+"no fix lets a pass remove anything this release keeps";
+and it holds the sentence that closes this section's list of states,
+quoted:
+"every tree this round's build removes,
+the release removes too".
+
+This round's answer,
+and the correction made in the alpha.23 section above.
+The sentence was about the alpha.23 round,
+and the alpha.24 read built five states in which alpha.24 removes or retires what alpha.23 kept:
+a nightly named only in a comment of `settings.toml`,
+three records between 64 KiB and 1 MiB,
+and three trees whose only evidence was a relative fragment that exists under the pass's working directory.
+Each is right by the rules alpha.23's round stated,
+so the sentence was overstated and no removal was wrong.
+This round corrected it in place,
+in the alpha.23 section,
+with a note naming the states and which way each is right.
+This round's own sentence about its own build is stated below,
+over its own fixtures,
+and a script compares the two lists.
+
+### Low 2: the line that keeps a nightly named no file
+
+The read's heading,
+quoted:
+"the line that keeps a nightly names the nightly,
+never the file,
+so a pin file left behind is found by searching four kinds of place".
+
+What this round found.
+`Pins` held the names and not the files,
+so the keep line read `a pin file of a checkout, a workspace, a folder above either, or rustup's settings names it: nightly-2026-10-17` and stopped there.
+The fixture:
+a workspace that is gone with a `rust-toolchain.toml` left behind in the folder above the workspace the ledger named,
+the tree removed on "its workspace ... is gone",
+the nightly kept for good.
+The release printed the line above and named no file.
+
+What changed.
+`Pins` keeps the file that wrote each name,
+`add_from` is the only way a name enters the set,
+and the line ends `written in <path>`.
+The trees pass and the toolchains pass both read that line.
+
+Control:
+`the_line_that_keeps_a_nightly_names_the_file_that_wrote_it`.
+
+### Low 3: a keep with no age limit, in either layout, and a plain file named `fingerprint`
+
+The read's heading,
+quoted:
+"a keep for an unreadable ledger or an unlistable folder has no age limit,
+and it reaches legacy trees and a plain file named `fingerprint`".
+
+What this round found,
+and what it did.
+Both states are kept by the release and by this round's build,
+at 400 days and at ten:
+a keyed tree and a legacy tree whose ledger is at mode 000,
+and a keyed tree whose unit `out` folder holds a plain file named `fingerprint`,
+which the activity read cannot list and therefore keeps.
+The README spoke of a keyed folder,
+and this round's text says a tree of either layout;
+it also says the keep has no age limit and why,
+and names the plain file as a folder that could not be listed.
+This round did not give the keep a bar:
+a bar would remove a tree the release keeps,
+and the brief of this round allows a removal this round adds only where it names it as right,
+which this one is not:
+a tree whose record nothing could read is no evidence that its workspace is gone.
+
+Control:
+the fixture above,
+and the same base with one gone lead and no unreadable record as the state that still goes.
+
+What it keeps,
+and for how long.
+A tree of either layout whose record nothing could read,
+and a tree whose folder the pass cannot list,
+for good,
+until the file or the folder can be read.
+That is disk kept on purpose,
+and it is now said in the README.
+
+### Low 4: the retired arm's line said nothing when the workspace was gone
+
+The read's heading,
+quoted:
+"the retired-arm line speaks only when the workspace exists".
+
+What this round found.
+The reason appended ` and its workspace <path> exists` only for a workspace that is there,
+and a tree whose workspace was gone and one nothing named read the same bare `its toolchain is retired`,
+so silence read as "gone" for both.
+The fixture:
+three keyed trees of the same nightlies,
+one with a live workspace,
+one with a gone one,
+one nothing names;
+the release printed the bare sentence twice.
+
+What changed.
+The line names one of three states:
+`and its workspace <path> exists`,
+`and its workspace <path> is gone`,
+or `and its workspace is unknown`.
+
+Control:
+`a_removal_on_a_retired_toolchain_says_whether_the_workspace_is_gone_or_unknown`,
+with the alpha.23 round's control over the live state beside it.
+
+### Low 5: the count of trees judged on a gone lead counted a tree a real pass skips
+
+The read's heading,
+quoted:
+"the count of trees judged on a gone lead includes a tree the real pass skips,
+and a tree a guard keeps".
+
+What this round found.
+The count is raised where the evidence decides,
+before the guards and before the lock,
+and the line said `whether they went or were kept inside their period`,
+which left out a tree the real pass then skips.
+The fixture:
+two legacy trees of the same shape,
+one with its `.cargo-lock` held;
+the release printed `2 tree(s)` in the dry run and in the real pass,
+and the real pass removed one and skipped the other.
+
+What changed.
+The line says the count is of the trees judged on that evidence,
+`whether they went, were kept inside their period, or were skipped`,
+and the README says the same.
+The count itself is unchanged:
+counting after the guards would drop a tree the evidence judged from the number the bar is weighed from,
+and the read offers both readings.
+
+Control:
+`the_summary_counts_trees_judged_on_a_gone_lead_whose_files_also_list_relative_prerequisites`,
+renamed from `the_summary_counts_trees_removed_on_a_gone_lead_whose_files_also_list_relative_prerequisites` (the alpha.22 section above still names it as it was,
+and this note is the name it has now),
+with a base holding no relative prerequisite as its control that counts none.
+
+### Low 6: a live file whose name ends in a backslash was read as a continuation
+
+The read's heading,
+quoted:
+"a live file whose name ends in a backslash,
+last on its rule,
+is read as a continuation and its path as gone".
+
+What this round found.
+A rule whose last token ended in a backslash was joined with the next line,
+the backslash was dropped,
+and the path before it was the lead,
+which is gone.
+The fixture:
+the only prerequisite of a rule is a live file named `odd\`;
+the release removed the tree at the ten-day mark on `.../odd`,
+and kept it when another prerequisite followed.
+
+What changed.
+A rule that ends inside an escape answers its tokens as fragments,
+so the live path is a lead and keeps the tree.
+A token with nothing at it is no fragment lead,
+and such a tree goes only on the reading the continuation gives it,
+which is the path without the backslash.
+
+Control:
+`a_live_file_whose_name_ends_in_a_backslash_is_the_last_tokens_reading`,
+with the same bytes and nothing at the name as the control that goes on `.../odd`.
+Red,
+before the fix:
+`would remove: the prerequisite "<FX>/live/ws13/odd" ... is gone (a lead, not proof)`.
+
+### What the diff from `0.1.5-alpha.23` to `0.1.5-alpha.24` left, answered
+
+The read listed what the `0.1.5-alpha.23` to `0.1.5-alpha.24` diff changed with no sentence in that release's record to account for it.
+This round answers each,
+and four of them were findings it fixed.
+
+The unreadable-ledger arm applies to every tree,
+legacy trees included,
+while the record said "keyed folder".
+Answered:
+the arm is the state a tree is in when the file at its record's name cannot be read,
+in either layout,
+and the README now says a tree of either layout rather than a keyed folder (Low 3 of the alpha.24 read).
+
+`pinned_by` read the ledger of every keyed tree and opened two files in every folder above every ledger root and every registered checkout,
+once per tree and undeduplicated,
+before the first mechanism and outside the deadline.
+Answered in two parts.
+The repeat is gone:
+a workspace root is read once for the whole base,
+whatever number of keyed folders it has.
+The read stays outside the deadline,
+and that is now said rather than implied:
+the pin set is read once before any mechanism runs,
+so a pin written after that read is not in it,
+and the cost of the read is a lock,
+two records,
+two pin files and the folders above each root,
+once per checkout and once per workspace a ledger names.
+What this round added to that cost is the member directories a manifest names,
+which is bounded by the manifest and by the cap of 4,096 directories that answers as a file this pass could not read.
+No timing is claimed for either:
+a measurement of it needs an interleaved control,
+and the read measured none either.
+
+`settings.toml` no longer pins a nightly named in any key other than `default_toolchain` and the values of `overrides`,
+where `0.1.5-alpha.23` read every line with an `=`.
+Answered:
+that is what rustup reads (`src/settings.rs:85-96` of the commit the pin document cites),
+the pin document says so,
+and the consequence for a nightly named in a comment is Low 1 of the alpha.24 read,
+corrected in place in the alpha.23 section above.
+
+`read_small_text_opened` checks the file's size from the descriptor before reading,
+and reaches every caller,
+the ledger and the progress file included.
+Answered:
+the check is why a file past its bound is a line that gives the size and the bound rather than a silence,
+which is Medium 2 of the alpha.23 read,
+and the ledger it reaches is now also asked about a link at its name (Medium 3 of this read).
+
+A tree whose activity read meets any folder that is not listable,
+a plain file where `fingerprint` is expected included,
+is kept.
+Answered:
+that is Low 3 of this read,
+and the README now says what it keeps and for how long.
+
+The count at `qualifies` and the reading counter placed before the deadline check.
+Answered:
+the count's own words changed (Low 5 of this read);
+the reading counter before the deadline check is Low 3 of the alpha.23 read,
+whose control is `a_tree_gone_before_it_was_judged_counts_as_judged_and_leaves_no_deadline_line`.
+
+`Cargo.toml` and `Cargo.lock` changed the crate's own version only,
+and everything else the read found changes wording only.
+Answered:
+nothing to record,
+and this round changed both files not at all.
+
+### The four sentences the read checked, and this round's answer to each
+
+The four sentences the read checked,
+and this round's answer to each.
+
+1. `README.md`'s "so a tree nothing identifies is not removed at seven days on a name no build listed",
+false in the release for a path with a space above the excluded part.
+Answered and fixed:
+High 1 of this read.
+A token a rule breaks a path into is a lead only where a file is there at it,
+and the README sentence now says that and names the finding.
+
+2. The alpha.23 record's "It is asked before the retired-toolchain arm too,
+because a toolchain nothing pins does not decide a tree the pass could not judge",
+false:
+the retired arm was the first arm of `qualifies`.
+Answered and fixed:
+the ledger arm is asked first now,
+which is Medium 2 of this read,
+and the sentence is true of this build.
+
+3. The pin document's "the ledger names the directory the build that wrote that folder ran in",
+false for a workspace with members:
+the ledger records the workspace root `find_cargo_root` answers.
+Answered and fixed in the document:
+it now says the ledger names the workspace root the build's start directory resolved to,
+and that the pass reads the member directories the root's manifest names (Medium 1 of this read).
+What it still does not read is named there too.
+
+4. `README.md`'s "`toolchain.lock.json` is 65,049 bytes for 67 tools at `2026-11-29`,
+so the three records other tools write are read up to 1 MiB and a `rust-toolchain` file up to 64 KiB",
+true.
+Answered:
+checked again,
+and nothing changed it.
+`git cat-file -s d78988023e:toolchain.lock.json` prints 65049 and the file holds 67 tools;
+the bounds are `TOOLCHAIN_RECORD_BYTES` (1 MiB) and `TOOLCHAIN_FILE_BYTES` (64 KiB) in `src/lean_rustup_toolchains/pins.rs`.
+
+### Commands and fixtures this round did not run
+
+- `cargo-shadow lean`,
+  in any form,
+  against this account's cargo home,
+  its build folder,
+  or this repository's checkout and worktrees.
+  Every fixture was under the round's own scratch folder,
+  with its own `HOME`,
+  `CARGO_HOME`,
+  `RUSTUP_HOME` and build folder,
+  and fixture repositories of its own.
+- A real rustup,
+  `systemctl`,
+  `systemd-run` or Podman:
+  every run used a stand-in,
+  and the calls it was asked for are in the transcripts.
+- The real base and the live dry run:
+  the figure above is the coordinating session's,
+  not this round's.
+- A build folder on another file system,
+  a clock stepped rather than file times,
+  and a listing that fails part of the way:
+  none was stageable outside a test build,
+  and the read did not review them either.
+- A member directory the manifest does not name,
+  a nested workspace below a member,
+  and a build whose start directory is below a member's own directory:
+  this round reads the manifest's members and nothing below them,
+  so those pins are still not read,
+  and the pin document says so.
+- The crate's `test` task,
+  `lint:clippy` and `lint` are run,
+  each once,
+  in a capped scope,
+  and their result lines are in the round's report.
+- The release and the service:
+  `0.1.5-alpha.24` is the release this read was made of,
+  no release was published by this round,
+  and `cargo-shadow-lean.service` stays off.
+
+### What each binary removes and retires over this round's fixtures
+
+Each binary ran its own copy of each fixture,
+in its own capping scope.
+The tree fixtures are the three groups of the round's own matrix harness;
+the pin fixtures are the cases of its pin harness,
+run for the toolchains mechanism in a container with a stand-in rustup;
+and the lead fixtures are the three families of its lead harness.
+The harnesses and every transcript are named in the round's report,
+which expires with the round's scratch folder.
+
+The tree states first,
+one per line,
+with what each binary did to it in the real pass of its own copy:
+
+- healthy:
+  keyed tree of a live workspace,
+  pinned nightly,
+  40 days:
+  both keep it.
+- gone workspace,
+  keyed tree,
+  10 days:
+  both remove it.
+- absent ledger,
+  a live absolute source in its .d file,
+  400 days:
+  both keep it.
+- absent ledger,
+  one gone absolute lead,
+  10 days:
+  both remove it.
+- lead:
+  live workspace file,
+  plain (control):
+  both keep it.
+- lead:
+  gone workspace file,
+  plain (control):
+  both remove it.
+- lead:
+  escaped space,
+  live:
+  both keep it.
+- lead:
+  escaped space,
+  gone:
+  both remove it.
+- lead:
+  registry path with a space in the crate dir (alpha.23 High 1):
+  both keep it.
+- lead:
+  own-tree file with a space (alpha.23 High 1):
+  both keep it.
+- lead:
+  relative fragment that exists under the pass cwd (alpha.23 High 1):
+  both keep it.
+- lead:
+  registry path only (nothing identifies):
+  both keep it.
+- lead:
+  registry path only,
+  22 days (the twenty-one-day bar):
+  both remove it.
+- lead:
+  a LIVE file whose name ends in a backslash,
+  alone on its rule (Low 6):
+  the release removes it;
+  this round's build keeps it.
+- lead:
+  a live file named odd\ beside a gone absolute path:
+  both keep it.
+- lead:
+  relative prerequisite + a gone absolute lead (the owner asymmetry):
+  both remove it.
+- HIGH2 unregistered clone,
+  pin only in toolchain.lock.json:
+  the release removes it;
+  this round's build keeps it.
+- HIGH2 unregistered clone,
+  pin only in .cache/toolchain.env.json:
+  the release removes it;
+  this round's build keeps it.
+- MEDIUM1 pin in a member directory below the ledger root (registered worktree):
+  the release removes it;
+  this round's build keeps it.
+- MEDIUM3 ledger is a dangling symbolic link,
+  one gone absolute lead:
+  the release removes it;
+  this round's build keeps it.
+- LOW3 a plain file named fingerprint in a unit out folder:
+  both keep it.
+- LOW3 legacy tree whose ledger is at mode 000,
+  400 days:
+  both keep it.
+- MEDIUM2 keyed tree,
+  ledger at mode 000,
+  gone absolute lead,
+  pinned nightly:
+  both keep it.
+- MEDIUM2 an unreadable ledger,
+  whose workspace pins the nightly itself:
+  the release removes it;
+  this round's build keeps it.
+- control:
+  nothing pins nightly-2026-11-81,
+  a gone workspace:
+  both remove it.
+- MEDIUM4 a ledger names a workspace under a folder at mode 000:
+  both keep it.
+- MEDIUM4 the tree the retired arm would remove,
+  behind the same freeze:
+  both remove it.
+
+Two of those rows are removed by both binaries for different reasons,
+which the verdict alone does not show:
+`MEDIUM4 the tree the retired arm would remove, behind the same freeze` is removed by the release on its retired toolchain and by this round's build on its gone workspace,
+because the freeze this round keeps turns the retired arm off;
+and the registry path with a space in `HOME` at 22 days,
+in family B,
+is removed by the release at the seven-day bar on a fragment and by this round's build at the twenty-one-day bar as a tree nothing identifies.
+
+The lead families,
+with every state the read built and its controls:
+
+- six states are removed by both binaries:
+  a gone workspace file,
+  a gone escaped-space path,
+  a Windows-shaped path at 22 days,
+  a registry path at 22 days,
+  a gone file whose name ends in a backslash beside a gone absolute path,
+  and the registry path with a space in `HOME` at 22 days;
+- fourteen are kept by both:
+  a live workspace file,
+  a live escaped-space path,
+  two escaped spaces,
+  a backslash inside a name,
+  a file whose name ends in a backslash with another prerequisite beside it,
+  a registry path with nothing else beside it,
+  the registry path with a space in the crate directory,
+  an own-tree file with a space,
+  a relative fragment that exists under the pass's working directory,
+  a live workspace with a space beside a registry path with a space,
+  a live file named `odd\` beside a gone absolute path,
+  a registry path with a space in `HOME` beside a live workspace file,
+  a registry path with no space in a base whose own name holds one,
+  and a relative prerequisite beside a gone absolute lead inside its period;
+- eight are removed by the release and kept by this round's build:
+  the live file whose name ends in a backslash alone on its rule (Low 6),
+  a registry path whose first token ends in a backslash beside a gone absolute path,
+  the registry path and the toolchain library path and both of them and a `RUSTUP_HOME` toolchain library path with a space in `HOME` (High 1),
+  and a file inside another tree of the base and the tree's own file with a space in the base (High 1).
+
+So over these fixtures every tree this round's build removes,
+the release removes too,
+and each of the eight trees only the release removes is one of this read's findings.
+No state in them is removed by this round's build and kept by the release.
+
+The pin states,
+one per line,
+with what each binary did to the nightly in the toolchains pass of its own copy:
+
+- P-high2,
+  nightly-2026-10-23:
+  both keep it.
+- P-high2,
+  nightly-2026-10-27:
+  both retire it.
+- P-high2,
+  nightly-2026-10-34:
+  the release retires it;
+  this round's build keeps it.
+- P-high2,
+  nightly-2026-10-35:
+  the release retires it;
+  this round's build keeps it.
+- P-low2,
+  nightly-2026-10-17:
+  both keep it.
+- P-low4,
+  nightly-2026-10-41:
+  both retire it.
+- P-low4,
+  nightly-2026-10-42:
+  both retire it.
+- P-low4,
+  nightly-2026-10-43:
+  both retire it.
+- P-medium1,
+  nightly-2026-10-18:
+  the release retires it;
+  this round's build keeps it.
+- P-medium1,
+  nightly-2026-10-19:
+  both keep it.
+- P-medium1,
+  nightly-2026-10-20:
+  the release retires it;
+  this round's build keeps it.
+- P-medium1,
+  nightly-2026-10-21:
+  both keep it.
+- P-medium2,
+  nightly-2026-10-11:
+  both keep it.
+- P-medium2,
+  nightly-2026-10-12:
+  the release retires it;
+  this round's build keeps it.
+- P-medium4,
+  nightly-2026-10-16:
+  both keep it.
+- P-medium4,
+  nightly-2026-10-32:
+  both keep it.
+- P-medium4-control,
+  nightly-2026-10-32:
+  both retire it.
+
+So over the pin fixtures the release retires five nightlies this round's build keeps,
+and each is one of this read's findings:
+the two unregistered clones' locks and environment records (High 2),
+the two member directories' pins (Medium 1),
+and the nightly a workspace's own pin named behind a ledger nothing could read (Medium 2).
+No nightly this round's build retires is one the release keeps,
+and the states that keep every dated nightly in both do so for the same reason,
+the freeze the line names.

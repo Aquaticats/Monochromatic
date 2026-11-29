@@ -408,14 +408,17 @@ pub(crate) fn tree_report(
     // Why: a relative prerequisite names no lead here because the reader cannot resolve it, so such a tree reaches the seven-day bar
     // on evidence that may name a source that exists, and the owner decides from this number whether the bar should weigh them
     // (Medium 3 of the alpha.22 read).
+    // The count is raised where the evidence decides, before the guards and before the lock, so a tree a real pass then skips is
+    // counted too, and the line said only what happened to the trees that went or were kept, which read as a count of those
+    // (Low 5 of the second-pass read of `0.1.5-alpha.24`).
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (tally.judged > 0) lines.push(`  judged on a gone absolute lead while the same files also list relative prerequisites: ${tally.goneLeadWithRelative} tree(s)`);
+    // if (tally.judged > 0) lines.push(`  judged on a gone absolute lead while the same files also list relative prerequisites: ${tally.goneLeadWithRelative} tree(s) judged on that evidence, whether they went, were kept inside their period, or were skipped`);
     // ```
     if tally.judged > 0 {
         lines.push(format!(
-            "  judged on a gone absolute lead while the same files also list relative prerequisites, which name no lead because the reader cannot resolve them: {} tree(s), whether they went or were kept inside their period; the seven-day bar reaches these and the twenty-one-day bar does not",
+            "  judged on a gone absolute lead while the same files also list relative prerequisites, which name no lead because the reader cannot resolve them: {} tree(s) judged on that evidence, whether they went, were kept inside their period, or were skipped; the seven-day bar reaches these and the twenty-one-day bar does not",
             tally.gone_lead_with_relative
         ));
     }

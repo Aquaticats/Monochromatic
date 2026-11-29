@@ -59,19 +59,35 @@ use crate::lean_rustup_toolchains::TOOLCHAIN_VARIABLE;
 /// ```
 use crate::lean_build_trees::directories_of;
 /// What:
-/// `use crate::lean_keyed_folder::{KEYED_DIRECTORY, read_ledger};` imports the name of the folder the keyed build folders are under
-/// and the read of the record that names their workspace.
+/// `use crate::lean_keyed_folder::{KEYED_DIRECTORY, Ledger, read_ledger_answer};` imports the name of the folder the keyed build folders
+/// are under and the answer the record that names their workspace gives.
 /// Why:
-/// rustup's walk starts at the workspace a keyed folder was made for.
+/// rustup's walk starts at the workspace a keyed folder was made for,
+/// and a record that is there and could not be read may hide the pin files of a workspace.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { KEYED_DIRECTORY, readLedger } from '../lean_keyed_folder.ts'
+/// import { KEYED_DIRECTORY, readLedgerAnswer } from '../lean_keyed_folder.ts'
 /// ```
 use crate::lean_keyed_folder::{
     KEYED_DIRECTORY,
-    read_ledger,
+    Ledger,
+    read_ledger_answer,
 };
+/// What:
+/// `use std::collections::HashSet;` imports the set of workspace roots already read.
+/// Why:
+/// Every keyed folder of one workspace names the same root;
+/// reading a lock,
+/// two records and two pin files once per tree,
+/// and every folder above that root,
+/// were a cost the pass paid for nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const seen = new Set<string>()
+/// ```
+use std::collections::HashSet;
 /// What:
 /// `use std::path::{Path, PathBuf};` imports the borrowed and owned path types.
 /// Why:
@@ -98,6 +114,20 @@ use std::path::{
 use toml_edit::DocumentMut;
 
 /// What:
+/// `mod workspace_members;` declares the reading of the directories a workspace's manifest names as members.
+/// Why:
+/// A build of a member runs in the member's directory,
+/// so the pin files there are ones rustup reads and this pass must read too.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as workspaceMembers from './workspace_members.ts'
+/// ```
+mod workspace_members;
+/// Imports the pin reading of a workspace's member directories.
+use self::workspace_members::pins_in_member_directories;
+
+/// What:
 /// `fn pins_in(checkout: &Path, pins: &mut Pins)` adds the toolchain names a checkout pins,
 /// and names every pin file it could not read.
 /// Why:
@@ -122,7 +152,7 @@ pub(super) fn pins_in(
                     .pointer("/tools/rust/version")
                     .and_then(serde_json::Value::as_str)
                 {
-                    pins.add(version);
+                    pins.add_from(version, &lock);
                 }
             }
             Err(error) => pins.not_read(&lock, &error.to_string()),
@@ -138,7 +168,7 @@ pub(super) fn pins_in(
                     .get(TOOLCHAIN_VARIABLE)
                     .and_then(serde_json::Value::as_str)
                 {
-                    pins.add(name);
+                    pins.add_from(name, &environment_file);
                 }
             }
             Err(error) => pins.not_read(&environment_file, &error.to_string()),
@@ -202,13 +232,20 @@ pub(super) fn pins_in_ancestors_of(
 /// What:
 /// `fn pins_in_workspaces_of(base: &Path, pins: &mut Pins)` reads the pin files of the workspace every keyed folder of the base
 /// records,
+/// of every member directory its manifest names,
 /// and of every folder above it.
 /// Why:
 /// The build that wrote a keyed folder ran in the workspace its ledger names,
-/// and rustup read that folder and its ancestors when it did,
-/// so a pin in the workspace's own folder is one this pass could not otherwise know of.
-/// An unreadable ledger leaves a workspace nothing names,
-/// which is the state the trees pass keeps for.
+/// so rustup read that folder and its ancestors when it did,
+/// and a workspace that no `git worktree add` registered is known only this way:
+/// its own `toolchain.lock.json` and `.cache/toolchain.env.json` are the pins of an unregistered clone,
+/// and a past release read only the two `rust-toolchain` names here,
+/// retired the clone's nightly and removed its tree
+/// (High 2 of the second-pass read of `0.1.5-alpha.24`).
+/// A ledger that is there and could not be read hides the workspace's own pin files,
+/// so every dated nightly is kept for it and the line names the ledger
+/// (Medium 2 of the same read).
+/// Each workspace root is read once for the whole base.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -218,29 +255,73 @@ pub(super) fn pins_in_workspaces_of(
     base: &Path,
     pins: &mut Pins,
 ) {
+    // What: `seen` holds the workspace roots already read, so one workspace's files are read once whatever number of trees it has.
+    // Why: a checkout with forty keyed folders would otherwise have its lock read forty times in one pass.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const seen: Set<string> = new Set();
+    // ```
+    let mut seen: HashSet<PathBuf> = HashSet::new();
     // What: `directories_of(base.join(KEYED_DIRECTORY))` lists one folder per toolchain, and the loop below stops at the shard and
     // the key, which is where a keyed folder is.
     // Why: walking the base any deeper would read every tree's files, and a keyed folder's ledger is at its root.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // for (const toolchain of directoriesOf(join(base, KEYED_DIRECTORY))) for (const shard of directoriesOf(toolchain)) for (const tree of directoriesOf(shard)) pinsInDirectory(tree, pins);
+    // for (const toolchain of directoriesOf(join(base, KEYED_DIRECTORY))) for (const shard of directoriesOf(toolchain)) for (const tree of directoriesOf(shard)) ...
     // ```
     for toolchain in directories_of(&base.join(KEYED_DIRECTORY)) {
         for shard in directories_of(&toolchain) {
             for tree in directories_of(&shard) {
-                // What: `read_ledger(tree)` is the workspace root the folder was made for, and a folder with no readable record names
-                // none.
-                // Why: the pin files are read where the build ran, which the record is the only evidence of.
+                // What: `read_ledger_answer(tree)` is the workspace root the folder was made for, that no record is there, or that
+                // one is there and could not be read.
+                // Why: the pin files are read where the build ran, which the record is the only evidence of, and a record nothing
+                // could read leaves the workspace's pins unknown rather than absent.
                 //
                 // In TS you'd write (pseudocode):
                 // ```ts
-                // const root = readLedger(tree); if (root === undefined) continue; pinsInDirectory(root, pins); for (const above of ancestorsOf(root).slice(1)) pinsInDirectory(above, pins);
+                // const answer = readLedgerAnswer(tree);
                 // ```
-                let Some(root) = read_ledger(&tree) else {
-                    continue;
+                let answer: Ledger = read_ledger_answer(&tree);
+                let root: PathBuf = match answer {
+                    Ledger::Absent => continue,
+                    Ledger::Unread {
+                        file,
+                        why,
+                    } => {
+                        // What: a ledger that is there and could not be read is named as a file whose content the pass could not see.
+                        // Why: such a file may hide a workspace whose own pin names any dated nightly, and retiring one is what
+                        // costs the download and every rebuild of its trees.
+                        //
+                        // In TS you'd write (pseudocode):
+                        // ```ts
+                        // pins.notRead(file, `the ledger of a keyed folder, so the pin files of its workspace were not read: ${why}`); continue;
+                        // ```
+                        pins.not_read(
+                            &file,
+                            &format!(
+                                "the ledger of a keyed folder, so the pin files of its workspace were not read: {why}"
+                            ),
+                        );
+                        continue;
+                    }
+                    Ledger::Named(named) => named,
                 };
-                pins_in_directory(&root, pins);
+                if !seen.insert(root.clone()) {
+                    continue;
+                }
+                // What: `pins_in` reads the lock, the environment record and the two `rust-toolchain` names, which are the four pins a
+                // registered checkout has.
+                // Why: an unregistered clone's only pin is its lock or its environment record, and reading only the two file names
+                // retired its nightly and removed its tree (High 2 of the second-pass read of `0.1.5-alpha.24`).
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // pinsIn(root, pins); pinsInMemberDirectories(root, pins); for (const above of ancestorsOf(root).slice(1)) pinsInDirectory(above, pins);
+                // ```
+                pins_in(&root, pins);
+                pins_in_member_directories(&root, pins);
                 pins_in_ancestors_of(&root, pins);
             }
         }
@@ -258,8 +339,7 @@ pub(super) fn pins_in_workspaces_of(
 /// ```ts
 /// function pinsInDirectory(directory: string, pins: Pins): void
 /// ```
-fn pins_in_directory(
-    directory: &Path,
+fn pins_in_directory(    directory: &Path,
     pins: &mut Pins,
 ) {
     for (name, form) in [
@@ -276,7 +356,7 @@ fn pins_in_directory(
             PinText::Text(found) => found,
         };
         match reading_of_rust_toolchain(&text, form) {
-            PinFileReading::Pinned(channel) => pins.add(&channel),
+            PinFileReading::Pinned(channel) => pins.add_from(&channel, &path),
             PinFileReading::Nothing => {}
             PinFileReading::NotRead {
                 why,
@@ -313,14 +393,14 @@ pub(super) fn pins_of_settings(
         .get("default_toolchain")
         .and_then(toml_edit::Item::as_str)
     {
-        pins.add(default);
+        pins.add_from(default, file);
     }
     let Some(overrides) = document.get("overrides").and_then(toml_edit::Item::as_table_like) else {
         return;
     };
     for (_, value) in overrides.iter() {
         if let Some(name) = value.as_str() {
-            pins.add(name);
+            pins.add_from(name, file);
         }
     }
 }

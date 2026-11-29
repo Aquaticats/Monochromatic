@@ -1003,7 +1003,7 @@ fn a_pass_the_deadline_stops_between_two_trees_records_the_tree_it_judged() {
 /// which is the number the owner decides the bar from.
 /// A dry run and a real pass both print it.
 #[test]
-fn the_summary_counts_trees_removed_on_a_gone_lead_whose_files_also_list_relative_prerequisites() {
+fn the_summary_counts_trees_judged_on_a_gone_lead_whose_files_also_list_relative_prerequisites() {
     let root = scratch();
     let base: PathBuf = root.path().join("base");
     let gone: PathBuf = root.path().join("no-longer-here/src/lib.rs");
@@ -1065,8 +1065,21 @@ fn the_summary_counts_trees_removed_on_a_gone_lead_whose_files_also_list_relativ
         dry.lines
     );
     assert!(
-        counted[0].contains(": 1 tree(s),"),
+        counted[0].contains(": 1 tree(s) judged on that evidence,"),
         "one of the two trees lists a relative prerequisite: {}",
+        counted[0]
+    );
+    // What: the line says the count is of the trees the evidence judged, including a tree a real pass then skips.
+    // Why: it counted at the decision and before the guards and the lock, so it counted trees the sentence left out, and a person
+    // weighing the seven-day bar from it read the number as removals (Low 5 of the second-pass read of `0.1.5-alpha.24`).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // assert(counted[0].includes('or were skipped'));
+    // ```
+    assert!(
+        counted[0].contains("or were skipped"),
+        "the line says a skipped tree is counted too: {}",
         counted[0]
     );
     // The control: the same base with no relative prerequisite anywhere counts none.
@@ -1089,7 +1102,7 @@ fn the_summary_counts_trees_removed_on_a_gone_lead_whose_files_also_list_relativ
     );
     assert!(
         without.lines.iter().any(|line| {
-            return line.contains("relative prerequisites") && line.contains(": 0 tree(s),");
+            return line.contains("relative prerequisites") && line.contains(": 0 tree(s) judged on that evidence,");
         }),
         "{:?}",
         without.lines
