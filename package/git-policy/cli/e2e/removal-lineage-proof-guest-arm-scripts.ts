@@ -281,12 +281,7 @@ export function armScript({ name, }: { readonly name: string; },): string {
     `cd ${CRATE_DIR}/package/git-policy/cli`,
     // A run that failed is the one whose log matters, so the log is copied to the shared folder before any assertion,
     // and the failure's own output is printed rather than the last forty lines of a passing run.
-    // `--no-fail-fast` is issue 6710's word: nextest cancels the arms after the first failure, so one red arm hides
-    // whether the others ran at all.
-    'if cargo nextest run --release --locked --features test-only-switches --lib --run-ignored all --no-capture --status-level fail '
-      +
-      '--no-fail-fast '
-      +
+    'if cargo nextest run --release --locked --features test-only-switches --lib --run-ignored all --no-capture --status-level fail --no-fail-fast ' +
       '--filterset "test(the_removal_lineage_guest_arms) | test(the_removal_destruction_guest_arms) | test(the_removal_completion_guest_arms) | test(the_cancel_command_guest_arms) | test(the_removal_finish_pass_guest_arms)" '
       +
       `> /root/${ARM_LOG} 2>&1; then status=0; else status=$?; fi`,
