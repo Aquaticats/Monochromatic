@@ -417,7 +417,7 @@ It prints one line per control:
 Unapproved and non-final;
   the owner declares completion.
   This round installed nothing,
-  started no unit,
+  started none of the units this package installs,
   ran no command as root,
   and ran no `ip6tables`,
   `iptables`,

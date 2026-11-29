@@ -183,7 +183,11 @@ arg2=[0] arg3=[]
 So the same slip writes `-o 1` when the daemon passed `-inverse_block` (the VPN was not connected) and `-o 0` when it passed no block argument (the VPN was connected).
   Both are on record on this machine:
   the chain the session read at 2026-11-29T17:33 held `-o 1`,
- and the daemon's own log for 17:55 and 18:00 shows `splittun.sh start -inverse` with no block argument while the VPN was connected.
+ and the coordinating session reports the client's daemon log for 17:55 and 18:00 showing
+ `splittun.sh start -inverse` with no block argument while the VPN was connected.
+ This round did not read that daemon log itself,
+ so the `0` of that second case is that session's reading and this script's own argument handling,
+ not a line this round saw.
 
 Two further consequences follow from the same shift,
  not from any second defect:
