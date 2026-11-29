@@ -89,10 +89,13 @@ jobs:
           sudo apt-get install -y --no-install-recommends pkg-config
       - name: Set up node, pnpm and the task CLI
         uses: ./.github/actions/task-cli-setup
+      # Every tool the profile below needs comes from its own row in toolchain.lock.json: file-enforcer, mpm-shadow and
+      # cargo-shadow for the drift checks, monochromatic-lint for the changed-file lint step, and cargo nextest for the two
+      # Rust unit profiles. No version is typed here, and nothing is compiled (AGENTS.md rule CM7).
       - name: Install the repository tools
         uses: ./.github/actions/repo-tools-setup
         with:
-          tools: file-enforcer mpm-shadow cargo-shadow
+          tools: file-enforcer mpm-shadow cargo-shadow monochromatic-lint nextest
       # Committed outputs (CLAUDE.md, LICENSE, LICENSES, crate manifests, rust-catalog.toml and every other file no
       # .gitignore matches) are checked before anything regenerates them, so a drift is reported instead of repaired
       # (doc/decision/file-enforcer-rust-rewrite.md, "Cutover"; doc/runbook/rust-dependencies.md).
