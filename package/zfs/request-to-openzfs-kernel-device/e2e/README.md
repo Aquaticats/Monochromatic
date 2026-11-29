@@ -365,6 +365,118 @@ so a missing stand-in fails instead of reaching a real `mvm`.
 and `mise run //package/zfs/request-to-openzfs-kernel-device:oxlint:paths -- <files>` lints the TypeScript beside this
 crate by path.
 
+## The home a check's subject is given
+
+Issue 6716 records six folders named `stand-in-…` under the account's real mvm store,
+`~/.local/share/mvm/vms`,
+each holding one empty `shared` folder,
+listed on 2026-11-29,
+and dated between 14:10 and 20:14 on 2026-11-27.
+
+The folder is `mvm`'s own,
+not this recipe's:
+`DATA_DIR` is `homedir()/.local/share/mvm`,
+and `VMS_DIR` is its `vms` folder (`package/mvm/cli/src/config.ts`).
+`mvm create` makes a machine's folder,
+then the folder its share is mounted from (`package/mvm/cli/src/create.ts`,
+`mkdir(vmDir)` and `mkdir(sharedDir)`).
+`mvm push` makes that share folder too (`package/mvm/cli/src/file-transfer.ts`,
+`mkdir(sharedDir)`).
+A cloud backend makes its managed keypair under the same data directory (`package/mvm/cli/src/backend/ovh/ssh-key.ts`,
+`mkdir(ovhDataDir())`).
+This recipe's own code reaches none of those folders by itself:
+`createTheMachine` runs `mvm`,
+so a subject started with the account's home makes the account's store,
+and a subject handed a home of its own makes the same folders there.
+
+So every check of this folder hands its subject a home of the check's own,
+through one module rather than a copy of the setting in each file:
+[`fixture.the-home-a-check-writes-under.ts`](fixture.the-home-a-check-writes-under.ts).
+`useTheHomeACheckWritesUnder` makes a folder under `target/check-homes/`,
+or adopts the folder a run names in `CHECK_HOME`,
+and points the process's `HOME`,
+its four `XDG_` folders and its `TMPDIR` at folders inside it.
+It also takes `DBUS_SESSION_BUS_ADDRESS` out of the environment:
+a fixture's own home and runtime folder do not keep a program off the session bus of this machine,
+so a subject that kept the address would ask this machine's user manager for a unit,
+in the account's own session.
+The recipe's steps reach `mvm` through `spawnSync` with no `env` of their own (`host-commands.ts`),
+so the environment is handed over twice:
+once to the process itself (`pointTheSubjectAtIt`),
+which every subject inherits,
+and once as a record the two module-step checks spread into the `sh` they start.
+
+[`the-home-a-check-writes-under.check.ts`](the-home-a-check-writes-under.check.ts)
+holds the behaviour rather than the text.
+Its first arm runs the recipe's own create step on `libvirt`,
+against the stand-in `mvm` that records what a local create makes,
+with a home standing in for the account's own.
+It holds that the machine's folder and its `shared` folder appear under it,
+which is the reading every later arm rests on:
+a reading that never saw a write could not make it.
+Its second arm points the same subject at the home the helper hands it.
+It holds that the machine appears there,
+and that nothing appeared under the home the check was started with.
+Its third part runs every check of the package's `test:tooling` task,
+each as a child with a home of its own and a `CHECK_HOME` folder of its own.
+It holds that each ends 0,
+makes no machine under the home it was started with,
+and adopts the folder it was handed.
+That part reads the task's own list,
+so a check added to the task is covered without this file naming it.
+
+What the reading is worth is measured,
+not asserted.
+This is that check,
+run with a home of its own and with the helper call taken out of it:
+
+```sh
+# package/zfs/request-to-openzfs-kernel-device
+HOME=<a folder of its own> node e2e/what-a-failed-create-leaves.check.ts
+```
+
+It leaves `vms/guest-a/shared` under that folder.
+The same command with the call in place leaves nothing there,
+and makes that folder under `target/check-homes/what-a-failed-create-leaves-<pid>/home/` instead.
+Run that way the control fails,
+with a claim that names the check and the folder it was handed.
+It names the folder rather than the machine store for one reason:
+every scenario of that check ends in a create its bound kills,
+and in a removal that takes the machine it recorded,
+so the machine's folder is gone by the time the check's run ends.
+A check that kept the account's home is caught by the folder it never made.
+
+The six folders in the account's home are left for the owner,
+as issue 6716 asks.
+Five of the six names are the word `stand-in-`,
+a dash,
+plus the file name of a guest driver:
+
+- `start-probe-guest.ts`
+- `settling-command-guest.ts`
+- `removal-lineage-proof-guest.ts`
+- `mount-git-worktree-clone-datasets-guest.ts`
+- `zfs-step-22-measurements-guest.ts`
+
+Each of those drivers is in `package/git-policy/cli/e2e/`.
+The sixth is `stand-in-failing-build`,
+which names no file of that folder.
+No check of this package names a machine after any of them,
+and the word `stand-in` appears in no `mise.toml` of this repository but this one,
+in a comment.
+So the round that made them drove those drivers,
+whose host side of a guest's shared folder is a join on `homedir()`
+(`package/git-policy/cli/e2e/step-22-arms/host-shared-log.ts`,
+`sharedFile`).
+That is a fact about those drivers and their rounds,
+not about this folder,
+and it is recorded here because this is where the issue was filed against.
+
+This section is unapproved and non-final.
+What was done and checked is above.
+What is open is the six folders in the owner's home,
+and the drivers of `package/git-policy/cli/e2e` that made them.
+
 ## `prepare` in a guest that is already prepared
 
 `prepare` ends 0 in a guest it has already prepared,

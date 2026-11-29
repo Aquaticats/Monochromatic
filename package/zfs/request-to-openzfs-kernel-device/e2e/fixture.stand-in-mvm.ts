@@ -7,6 +7,11 @@
 //        machine, and renting one to show it is exactly what the standing bounds forbid a check from doing. No claim
 //        about real `mvm` behaviour rests on this file: the check that reads it says so, and the one message it prints
 //        that a real `mvm` has never answered (a provider refusing a delete) says so where it is defined.
+// What it makes where a real `mvm` makes it: a real `mvm create` makes a machine's folder and the folder its share is
+//        mounted from (`package/mvm/cli/src/create.ts`, `mkdir(vmDir)` and `mkdir(sharedDir)`), and this stand-in makes
+//        the same two folders for the machine its scenario says a create made, under the `HOME` it was started with.
+//        That is what lets a check read a store the create wrote into, which is the only way a check can show that its
+//        subject wrote into the home the check gave it and not into the account's own.
 // The shapes it copies, and where each was copied from:
 //        `list` rows are `package/mvm/cli/src/cli.ts:218` (no machines) and `:235` (one row: the name padded to the
 //        column the real one uses, then the state, then the size in parentheses); the message for a destroy of a name
@@ -20,10 +25,14 @@ import {
   appendFile,
   mkdir,
   readFile,
+  rm,
   writeFile,
 } from 'node:fs/promises';
+import { homedir, } from 'node:os';
 import { join, } from 'node:path';
 import { setTimeout as wait, } from 'node:timers/promises';
+
+import { machineStoreUnder, } from './fixture.the-home-a-check-writes-under.ts';
 
 //region The words of one call
 
@@ -31,6 +40,12 @@ import { setTimeout as wait, } from 'node:timers/promises';
  The name column the real `mvm list` pads to (`package/mvm/cli/src/cli.ts`).
  */
 const NAME_COLUMN_WIDTH = 24;
+
+/**
+ The name of the folder inside a machine's folder that a libvirt guest's virtiofs share is mounted from
+ (`SHARED_DIR_NAME` in `package/mvm/cli/src/config.ts`).
+ */
+const SHARE_FOLDER = 'shared';
 
 /**
  What `Array#indexOf` answers for a word the call does not name, so the comparison needs no bare `-1`.
@@ -444,6 +459,32 @@ if (verb === 'create') {
     : machines;
   if (records)
     await writeStore({ machines: building, },);
+  // The two folders a real `mvm create` makes for a local machine (`package/mvm/cli/src/create.ts`, `mkdir(vmDir)` and
+  // then `mkdir(sharedDir)`), made before this create answers because the real one makes them before a provider is
+  // asked anything. A cloud backend keeps its instances at the provider and its own data directory holds only the
+  // managed keypair (`package/mvm/cli/src/backend/ovh/ssh-key.ts`), so nothing is made for it here.
+  if (backendWord === 'libvirt') {
+    /**
+     Every folder a local create makes for the machine, the machine's own and the one its share is mounted from.
+     */
+    const madeByALocalCreate: readonly string[] = [
+      join(
+        machineStoreUnder({ home: homedir(), },),
+        name,
+      ),
+      join(
+        machineStoreUnder({ home: homedir(), },),
+        name,
+        SHARE_FOLDER,
+      ),
+    ];
+    await Promise.all(madeByALocalCreate.map(async function oneFolder(each: string,): Promise<void> {
+      await mkdir(
+        each,
+        { recursive: true, },
+      );
+    },));
+  }
   /**
    Milliseconds this create takes, which a scenario sets past the bound it is testing.
    */
@@ -512,6 +553,20 @@ if (verb === 'destroy') {
       return machine.name !== name;
     },),
   },);
+  // A real `mvm destroy` of a local machine takes the machine's whole folder with it (`package/mvm/cli/src/destroy.ts`,
+  // `rm(vmDir, { recursive: true })`), so a check that reads a store sees the machine gone rather than its folders left.
+  if (backendWord === 'libvirt') {
+    await rm(
+      join(
+        machineStoreUnder({ home: homedir(), },),
+        name,
+      ),
+      {
+        force: true,
+        recursive: true,
+      },
+    );
+  }
   console.log(`[info] destroying ${name}`,);
   console.log(`[info] VM ${name} destroyed and gone from the project's listing`,);
   process.exit(0,);
