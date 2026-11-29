@@ -91,8 +91,14 @@ const CRATE_BUILD_TIMEOUT_MS = 5_400_000;
 
 /**
  Milliseconds the guest arm may take.
+
+ Sized from this driver's own recorded run at the size this package's guests name: its whole `run`, the build included,
+ took 30 min 32 s at b3-8-flex (`e2e/README.md`, "The ZFS removal's guest arms on the merged tree, 2026-11-28"), and the
+ arms are that run less its build. Every arm now runs whatever the others did (issue 6710), so the arm phase is longer
+ than the record's own, whose nextest run stopped at the destruction arm's failure; 35 minutes is the whole recorded run
+ with room, and the bound is a stop for an arm that hangs rather than a figure the guest is expected to meet.
  */
-const ARM_TIMEOUT_MS = 1_200_000;
+const ARM_TIMEOUT_MS = 2_100_000;
 
 /**
  Milliseconds the host waits past the build's own bound, so the guest can write the status line the host reads.
