@@ -31,10 +31,12 @@ use std::path::{
 ///  so the line reads `source = "git+<url>?<reference>#<revision>"`.
 /// Why:
 ///  Matching cargo's own line prefix keeps a lockfile's other fields
-///  (`name`, `version`, `checksum`) from ever answering the question.
+///  (`name`,
+///  `version`,
+///  `checksum`) from ever answering the question.
 ///  The form was read from a lockfile cargo wrote
-///  (`Cargo.lock` of `package/terminal/app`, whose
-///  `portable-pty` line is `source = "git+https://github.com/wezterm/wezterm?rev=f78f72...#f78f72..."`).
+///  (`Cargo.lock` of `package/terminal/app`,
+///  whose `portable-pty` line is `source = "git+https://github.com/wezterm/wezterm?rev=f78f72...#f78f72..."`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -56,9 +58,11 @@ const LOCK_GIT_SOURCE_PREFIX: &str = "source = \"git+";
 const REVISION_SEPARATOR: char = '#';
 
 /// What:
-///  The name of a lockfile, which cargo writes beside the manifest that resolves it.
+///  The name of a lockfile,
+///  which cargo writes beside the manifest that resolves it.
 /// Why:
-///  The file is found by this name alone, so a directory walk needs no cargo source.
+///  The file is found by this name alone,
+///  so a directory walk needs no cargo source.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -74,12 +78,14 @@ const LOCK_FILE_NAME: &str = "Cargo.lock";
 ///  so a member package keeps none beside itself and the file sits above it.
 ///  The walk stops at the first directory that holds one,
 ///  which is the workspace root in every layout this repository uses
-///  (each package's `Cargo.toml` carries its own `[workspace]` table, and so its own lockfile).
+///  (each package's `Cargo.toml` carries its own `[workspace]` table,
+///  and so its own lockfile).
 ///  Gotcha:
 ///  a package that belongs to no workspace and sits below one that holds a lockfile
 ///  would be measured against that neighbour's file;
 ///  the walk cannot tell the two apart without reading every manifest above it,
-///  and the answer's own url is what the file must pin, so a neighbour's lockfile matches nothing
+///  and the answer's own url is what the file must pin,
+///  so a neighbour's lockfile matches nothing
 ///  and only leaves the verdict where a lockfile the package does not use cannot help it.
 ///
 /// In TS you'd write (pseudocode):
@@ -144,8 +150,7 @@ pub(crate) fn lockfile_at_or_above(directory: &Path) -> Option<PathBuf> {
 /// What:
 ///  Whether a lockfile pins a revision for a git source named by its url.
 /// Why:
-///  That is the whole difference between the git gap a fetch fills and the lockfile
-///  `--locked` refuses to write.
+///  That is the whole difference between the git gap a fetch fills and the lockfile `--locked` refuses to write.
 ///  The url comes from cargo's own answer,
 ///  so the file is asked about exactly the source cargo could not obtain.
 ///

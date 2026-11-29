@@ -194,8 +194,7 @@ const LOCK_FILE_UPDATE_REFUSED: &str = "cannot update the lock file";
 /// The words cargo puts before the git source it could not obtain,
 ///  whose rest is the url the lockfile is measured against.
 ///  Copied from the capture `doc/cargo-offline-failure-answers-2026-11-28/git-checkout-offline.stderr`,
-///  whose eighth line reads
-///  `  unable to update file:///...gitdep?rev=2a7cf9e04dfea971316a2ec9512b015eaad074b9`.
+///  whose eighth line reads `  unable to update file:///...gitdep?rev=2a7cf9e04dfea971316a2ec9512b015eaad074b9`.
 const UNUPDATED_GIT_SOURCE: &str = "unable to update ";
 /// The words cargo puts in front of the version a lockfile pins
 ///  when the offline copy holds no such version.
@@ -206,8 +205,7 @@ const UNUPDATED_GIT_SOURCE: &str = "unable to update ";
 const LOCKED_TO: &str = "(locked to ";
 /// The number of spaces cargo indents a `Caused by:` chain by,
 ///  which is what tells a line cargo printed from a path or a quoted manifest line.
-///  Measured on 2026-11-29 against every capture in
-///  `doc/cargo-offline-failure-answers-2026-11-28/`.
+///  Measured on 2026-11-29 against every capture in `doc/cargo-offline-failure-answers-2026-11-28/`.
 const CHAIN_INDENT: &str = "  ";
 
 /// What:
@@ -284,8 +282,7 @@ pub(crate) struct OfflineStop {
 ///  a manifest line cargo quotes,
 ///  and a path inside a `required by package` line are none of those,
 ///  so a phrase planted in one of them is no cause at all.
-///  Measured 2026-11-29 against every capture in
-///  `doc/cargo-offline-failure-answers-2026-11-28/`:
+///  Measured 2026-11-29 against every capture in `doc/cargo-offline-failure-answers-2026-11-28/`:
 ///  the checkout line and the lookup line both begin with two spaces.
 ///
 /// In TS you'd write (pseudocode):
@@ -374,10 +371,10 @@ fn unupdated_git_source(stderr: &str) -> Option<String> {
 ///  A coloured answer is read without its escapes,
 ///  so a `CARGO_TERM_COLOR=always` machine classifies the same as a plain one.
 ///  The lockfile phrases are read before the git phrases,
-///  so a lockfile this command may not write is named as that
-///  even when a phrase sits on the same or a later line,
+///  so a lockfile this command may not write is named as that even when a phrase sits on the same or a later line,
 ///  and the git phrases are read only from a line cargo printed,
-///  so a phrase in a path, a warning or a quoted manifest line is no cause.
+///  so a phrase in a path,
+///  a warning or a quoted manifest line is no cause.
 ///  A git cause carries the url its answer names,
 ///  which the caller measures the package's lockfile against.
 ///
@@ -484,7 +481,8 @@ pub(crate) fn offline_stop(stderr: &str) -> OfflineStop {
 ///  and a requirement no version matches names both of its arms
 ///  unless cargo printed the `(locked to <version>)` words,
 ///  which name the cache arm alone
-///  (`doc/cargo-offline-failure-answers-2026-11-28/locked-to-a-missing-version.stderr`, read 2026-11-29).
+///  (`doc/cargo-offline-failure-answers-2026-11-28/locked-to-a-missing-version.stderr`,
+///  read 2026-11-29).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -570,7 +568,8 @@ pub(crate) fn cold_message(
 ///  which `cargo update --offline` and `cargo generate-lockfile --offline` do not do
 ///  (`doc/cargo-offline-failure-answers-2026-11-28/README.md`,
 ///  "The commands the two lockfile messages name",
-///  measured 2026-11-29: both moved an unrelated `libc` pin where the first two kept it).
+///  measured 2026-11-29:
+///  both moved an unrelated `libc` pin where the first two kept it).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

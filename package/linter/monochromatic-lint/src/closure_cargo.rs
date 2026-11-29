@@ -605,7 +605,8 @@ pub fn dependencies_missing(
 }
 
 /// What:
-///  The offline answer, with a git cause decided by the package's lockfile.
+///  The offline answer,
+///  with a git cause decided by the package's lockfile.
 /// Why:
 ///  A git checkout the offline copy lacks is a gap `cargo fetch --locked` fills
 ///  only when the lockfile already pins the revision the manifest names;

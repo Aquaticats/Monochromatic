@@ -26,12 +26,14 @@ use std::{
 ///  shortened to the file path it names at its own folder.
 const ANSWERED_URL: &str = "file:///home/user/temp/agent/alpha31-shapes/gitdep?rev=6ad075a549eb53d46de9f85265877a93c7a121fb";
 
-/// The revision that url asks for, which is what a lockfile writes after the `#`.
+/// The revision that url asks for,
+/// which is what a lockfile writes after the `#`.
 const ANSWERED_REVISION: &str = "6ad075a549eb53d46de9f85265877a93c7a121fb";
 
 /// The lockfile line cargo writes for that source,
 ///  copied from this repository's own lockfile
-///  (`package/terminal/app/Cargo.lock`, the `portable-pty` entry,
+///  (`package/terminal/app/Cargo.lock`,
+///  the `portable-pty` entry,
 ///  `source = "git+https://github.com/wezterm/wezterm?rev=f78f72...#f78f72..."`),
 ///  with the url and revision this round's answer names.
 fn pinned_lock() -> String {

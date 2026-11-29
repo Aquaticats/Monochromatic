@@ -359,7 +359,9 @@ fn a_workspace_error_keeps_the_remedy_cargo_printed() {
 /// A git checkout the offline mode refused is the same gap a cold registry is
 /// when the lockfile pins the revision the manifest names,
 /// because `cargo fetch --locked` fills the git database then
-/// (measured 2026-11-29: status 0, and the probe then exited 0 in the same home),
+/// (measured 2026-11-29:
+/// status 0,
+/// and the probe then exited 0 in the same home),
 /// and the line that says so is the checkout line and not the answer's first line.
 #[test]
 fn a_git_checkout_a_lock_pins_stays_a_cold_cache() {
@@ -394,9 +396,11 @@ fn a_git_checkout_a_lock_pins_stays_a_cold_cache() {
 /// A git dependency whose lockfile pins another revision,
 ///  which is this repository's own shape when a `rev` moves in `Cargo.toml` alone,
 ///  is a check that could not be made:
-///  cargo resolves before it fetches, so `--locked` refuses to write the lock
+///  cargo resolves before it fetches,
+///  so `--locked` refuses to write the lock
 ///  and the command the skip named cannot end it
-///  (measured 2026-11-29: `cargo fetch --locked` exited 101 with
+///  (measured 2026-11-29:
+///  `cargo fetch --locked` exited 101 with
 ///  `cannot update the lock file ... because --locked was passed to prevent this`,
 ///  and `cargo fetch` without it exited 0).
 #[test]
@@ -517,7 +521,8 @@ fn lock_with_source(source: &str) -> String {
     );
 }
 
-/// The url of `GIT_CHECKOUT_OFFLINE`'s git source, as cargo printed it in the answer.
+/// The url of `GIT_CHECKOUT_OFFLINE`'s git source,
+/// as cargo printed it in the answer.
 const GIT_SOURCE_URL: &str = "file:///home/user/temp/agent/alpha29-scratch/cargo-fixtures/gitdep?rev=2a7cf9e04dfea971316a2ec9512b015eaad074b9";
 
 /// The revision that url pins in the capture the answer was made against.
@@ -629,7 +634,8 @@ fn a_locked_version_the_cache_lacks_names_the_cache_arm_alone() {
 }
 
 /// The phrases a line may hold and still be no sentence of cargo's.
-/// What holds them is the shape of cargo's own answer, measured in this round's captures:
+/// What holds them is the shape of cargo's own answer,
+/// measured in this round's captures:
 ///  a wrapper's `warning:` line,
 ///  a manifest line cargo quotes in a parse report,
 ///  a path inside a lockfile refusal,

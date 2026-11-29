@@ -189,8 +189,7 @@ fn a_cold_cache_skips_with_a_warning_finding() {
 ///  so cargo's own tail is not joined by a full stop it already has,
 ///  nor by one after a caret line.
 /// The two answers are the round's own captures
-/// (`doc/cargo-offline-failure-answers-2026-11-28/stale-lock-file.stderr` and
-/// `manifest-parse-error.stderr`).
+/// (`doc/cargo-offline-failure-answers-2026-11-28/stale-lock-file.stderr` and `manifest-parse-error.stderr`).
 #[test]
 fn an_unreadable_answer_ends_before_the_incompleteness_sentence() {
     let cases: [(&str, &str, &str); 2] = [

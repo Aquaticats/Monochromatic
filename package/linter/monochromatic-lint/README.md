@@ -548,10 +548,11 @@ whose `help:` line is cargo's own remedy:
   because `cargo fetch --locked` can only fetch a lock that exists.
 - a lockfile that no longer matches the manifest,
   which the same `--locked` forbids updating.
-  The message names `cargo metadata --offline`, this check's own command without `--locked`,
+  The message names `cargo metadata --offline`,
+  this check's own command without `--locked`,
   which writes the lockfile and keeps every version it already pins;
-  `cargo update --offline` and `cargo generate-lockfile --offline` move versions the manifest did not ask
-  to change, which is why neither is named.
+  `cargo update --offline` and `cargo generate-lockfile --offline` move versions the manifest did not ask to change,
+  which is why neither is named.
 - a git dependency whose lockfile pins no revision for the source the answer names,
   or a package with no lockfile beside it or at a directory above it
   and a git dependency the offline copy does not hold.
@@ -560,7 +561,8 @@ whose `help:` line is cargo's own remedy:
   and the message names `cargo fetch` without `--locked`,
   which writes the lockfile and then fetches the source.
   The lockfile read is the one at the package directory,
-  or the nearest one above it, which is the workspace root's.
+  or the nearest one above it,
+  which is the workspace root's.
 - a manifest cargo cannot parse,
   a package outside the workspace its parent declares,
   and any other answer.
@@ -572,7 +574,8 @@ The check reads the whole answer,
 and a coloured `CARGO_TERM_COLOR=always` answer is read without its escapes.
 A phrase counts only where cargo printed it as a cause,
 which is its `error` line or a line indented inside its `Caused by:` chain,
-so a phrase in a path, in a `warning:` line or in a manifest line cargo quotes is no cause at all.
+so a phrase in a path,
+in a `warning:` line or in a manifest line cargo quotes is no cause at all.
 The lockfile phrases are read before the git ones,
 and the cold phrases carry the backtick cargo prints before the name,
 so a directory named after the words alone is no cold cache.
