@@ -46,6 +46,13 @@
 #       because both are public fields of published types that the act's own caller reads, and the caller is the
 #       round that wires the act rather than a caller outside this crate that exists today.
 #
+# What changed on 2026-11-29, in the round that followed the crate split's sixth round: that split moved names
+#       between files and published new ones, and took no line for any of them, so the control beside this list was
+#       red on `main` from its merge until this round. Nine names took a line they never had, each under its own
+#       reason in the section at the end of this file, and nine lines went whose names left the file they were
+#       written for. No name here is a new publishing decision: each of the nine kept the reach it already had, and
+#       the three names that split made published and nothing outside their own library reads took `pub(crate)`.
+#
 # What changed on 2026-11-28, in the round for the alpha.52 read's L2: one name left this list and none joined
 #       it. The dirty refusal of the linked-worktree policy takes the two places it judged, so it takes one
 #       destructured reading and is built by the checks that read them; nothing outside this crate called it, and
@@ -3495,9 +3502,7 @@ invocation::management_arguments fn parse_management_arguments
 invocation::management_selection fn selected_policies
 invocation::management_selection fn selection_error
 invocation::panic_notice fn panic_notice
-invocation::panic_notice fn panics_are_expected_here
 invocation::panic_notice fn payload_free_panic_hook
-invocation::panic_notice fn while_panics_are_expected
 invocation::real_git const DEFAULT_WINDOWS_PATH_EXTENSIONS
 invocation::real_git enum Platform
 invocation::real_git field RealGitNotFound::candidate_count
@@ -6156,16 +6161,13 @@ push::child_watch_clock_marks_and_stopping field WatchTerms::cadence
 push::child_watch_clock_marks_and_stopping field WatchTerms::limit
 push::child_watch_clock_marks_and_stopping field WatchTerms::notices
 push::child_watch_clock_marks_and_stopping field WatchTerms::on_a_landing
-push::child_watch_clock_marks_and_stopping fn WatchTerms::for_class
 push::child_watch_clock_marks_and_stopping trait AfterTheStop
-push::child_watch_clock_marks_and_stopping fn WatchTerms::from_environment
 push::child_watch_clock_marks_and_stopping fn grace_for
 push::child_watch_clock_marks_and_stopping struct WatchTerms
 push::child_watch_one_shot_run fn output_watched
 push::child_watch_one_shot_run fn output_watched_stopping
 push::child_watch_one_shot_run fn output_watched_within
 push::child_watch_one_shot_run fn output_watched_within_for_a_stop
-push::child_watch_one_shot_run fn reader_subject
 push::child_watch_output_watched_on_the_runtime fn output_watched_within_for_a_stop_awaiting
 push::child_watch_step_bounds_and_errors enum StepBound
 push::child_watch_step_bounds_and_errors fn ended_by_the_stop
@@ -6257,14 +6259,11 @@ push::push_deadline_and_patience_settings const DEFAULT_MERGE_CEILING
 push::push_deadline_and_patience_settings const DEFAULT_PUSH_DEADLINE
 push::push_deadline_and_patience_settings const MERGE_CEILING_VARIABLE
 push::push_deadline_and_patience_settings const PUSH_DEADLINE_VARIABLE
-push::push_deadline_and_patience_settings const STOP_GRACE
-push::push_deadline_and_patience_settings enum Patience
 push::push_deadline_and_patience_settings fn connected_window
 push::push_deadline_and_patience_settings fn merge_ceiling
 push::push_deadline_and_patience_settings fn positive_count
 push::push_deadline_and_patience_settings fn positive_seconds
 push::push_deadline_and_patience_settings fn push_deadline
-push::push_deadline_and_patience_settings fn push_patience
 push::push_deadline_and_patience_settings fn strip_one_line_break
 push::push_failure_notice fn orphaned_push_failures
 push::push_failure_notice fn push_failures
@@ -7581,7 +7580,6 @@ service::wait_ceilings const PROCESS_LOOK_CEILING
 service::wait_ceilings const RECONCILE_LOCK_CEILING
 service::wait_ceilings const REFERENCE_LOCK_WAIT
 service::wait_ceilings const REPAIR_NOTICE_WRITE_CEILING
-service::wait_ceilings const REPAIR_TOOL_CEILING
 service::wait_ceilings const REPAIR_TOOL_NOTICE_AFTER
 service::wait_ceilings const REPAIR_TOOL_START_CEILING
 service::wait_ceilings const REPORT_SCAN_CEILING
@@ -13249,3 +13247,44 @@ worktree_clone_forced_removal::blocker_end struct TheRequestThisCannotServe
 #   c81d5a8cb7 feat(git-policy-cli): the forced act's request ends a task of another account and a task of a unit by one pinned signal
 #   publishes the one mechanism that ends a task of another account and a task of a unit
 worktree_clone_forced_removal::blocker_end fn end_the_holders_the_request_names
+
+# The crate split's sixth round (`doc/planning/cli-git-crate-split-round-6-the-libraries-stand-alone.md`) moved names
+#       between files of one library and published new ones under paths of its own, and took no line for any of them,
+#       so the control beside this list was red on `main` until this round wrote the lines. One reason per name: the
+#       commit that put the name where it is, and, where the name was published before, the commit that published it
+#       first. The three names that round made published and nothing outside their own library reads took `pub(crate)`
+#       and no line.
+#   42255886fd refactor(git-policy-cli): the count of expected panics lives in the library that catches them
+#   publishes whether the calling thread is inside a call whose panic its caller reports, which the program's panic
+#       hook reads to print nothing for it (`8b751c1263` published it at `invocation::panic_notice`)
+foundation::call_catching_panics fn panics_are_expected_here
+#   42255886fd refactor(git-policy-cli): the count of expected panics lives in the library that catches them
+#   publishes the guarded call itself, which the repair's Cargo repair, a library of its own, makes
+#       (`8b751c1263` published it at `invocation::panic_notice`)
+foundation::call_catching_panics fn while_panics_are_expected
+#   bc792ef3b5 refactor(git-policy-cli): the watcher takes plain terms and the items it needs move down
+#   publishes the name of the variable a person changes a watch's quiet window with, which the program's candidate
+#       reader prints in its notices
+push::child_watch fn ChildWatch::window_variable
+#   bc792ef3b5 refactor(git-policy-cli): the watcher takes plain terms and the items it needs move down
+#   publishes the quiet window of a connected transfer, which the program's terms builder writes into a step's terms
+push::child_watch_clock_marks_and_stopping field WatchTerms::connected_window
+#   bc792ef3b5 refactor(git-policy-cli): the watcher takes plain terms and the items it needs move down
+#   publishes the name of the window variable those terms carry, which the program's terms builder writes there
+push::child_watch_clock_marks_and_stopping field WatchTerms::window_variable
+#   bc792ef3b5 refactor(git-policy-cli): the watcher takes plain terms and the items it needs move down
+#   publishes the grace a stop waits, which the program's push, its lock sweep and the LFS upload end a child with
+#       (`5ebe50de71` published it at `push::push_deadline_and_patience_settings`)
+push::child_watch_clock_marks_and_stopping const STOP_GRACE
+#   bc792ef3b5 refactor(git-policy-cli): the watcher takes plain terms and the items it needs move down
+#   publishes what ends a push's wait, which the program's push wait and its bounded query read
+#       (`3bb1d77071` published it at `push::push_deadline_and_patience_settings`)
+push::push_progress enum Patience
+#   bc792ef3b5 refactor(git-policy-cli): the watcher takes plain terms and the items it needs move down
+#   publishes the patience the environment asks for, which the program's push wait and the LFS upload read
+#       (`3bb1d77071` published it at `push::push_deadline_and_patience_settings`)
+push::push_progress fn push_patience
+#   bc792ef3b5 refactor(git-policy-cli): the watcher takes plain terms and the items it needs move down
+#   publishes the ceiling a repair tool is ended at, which the program's wait-ceiling control compares a repair
+#       notice bound against (`95c46239e7` published it at `service::wait_ceilings`)
+repair::package_repair_request const REPAIR_TOOL_CEILING
