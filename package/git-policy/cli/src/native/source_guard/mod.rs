@@ -461,6 +461,14 @@ pub(super) fn release_sources_in(
     return Ok(found);
 }
 
+/// The pin that the removal's command path reads its one moment through the
+/// reader a control can call,
+/// and never through the millisecond spelling that reader replaced;
+/// never in the release build.
+#[cfg(test)]
+#[path = "the_removals_moment_comes_through_its_own_reader_tests.rs"]
+mod the_removals_moment_comes_through_its_own_reader_tests;
+
 /// The scan a ban over part of the release tree reads:
 /// which sources it covers,
 /// which of their code lines hold the text it forbids,

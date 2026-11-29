@@ -22,6 +22,7 @@ import { join, } from 'node:path';
 import {
   dailyUpdateGroups,
   type DailyUpdateEffects,
+  FILE_NOT_THERE,
   isAlive,
   renderUnit,
   runCommandBounded,
@@ -60,6 +61,11 @@ const REPOSITORY = '/repo';
 const GLOBAL_LOCK = '/config/toolchain.lock.json';
 
 /**
+ Absolute path of the pretend machine-global plan, beside its lock.
+ */
+const GLOBAL_PLAN = '/config/toolchain.plan.jsonc';
+
+/**
  What a fake run recorded and what the fake files hold.
  */
 type World = {
@@ -68,7 +74,7 @@ type World = {
    */
   readonly ran: string[];
   /**
-   File texts by absolute path.
+   File texts by absolute path; a path that is absent is a file that is not there.
    */
   readonly files: Map<string, string>;
   /**
@@ -79,12 +85,17 @@ type World = {
    Notifications sent.
    */
   readonly notifications: { readonly title: string; readonly body: string; }[];
+  /**
+   Lines written to the pretend journal.
+   */
+  readonly logLines: string[];
 };
 
 /**
  Builds a world and the effects over it.
 
- @param options - tracked file texts, the labels of commands that fail, per-command file edits, dirty paths and whether commits fail
+ @param options - tracked file texts, the labels of commands that fail, per-command file edits, dirty paths, whether
+   commits fail, the labels of commands that run past their time bound, and the labels of commands that throw
 
  @returns the effects and the world they act on
  */
@@ -95,6 +106,7 @@ function fakeWorld({
   dirty = [],
   commitFails = false,
   timedOut = [],
+  throwing = [],
 }: {
   readonly tracked: Readonly<Record<string, string>>;
   readonly failing?: readonly string[];
@@ -102,14 +114,17 @@ function fakeWorld({
   readonly dirty?: readonly string[];
   readonly commitFails?: boolean;
   readonly timedOut?: readonly string[];
+  readonly throwing?: readonly string[];
 },): { readonly effects: DailyUpdateEffects; readonly world: World; } {
   const world: World = {
     ran: [],
     files: new Map(Object.entries(tracked,).map(([path, text,],) => [`${REPOSITORY}/${path}`, text,]),),
     commits: [],
     notifications: [],
+    logLines: [],
   };
   world.files.set(GLOBAL_LOCK, 'global-before',);
+  world.files.set(GLOBAL_PLAN, 'global-plan',);
   /**
    Paths that became dirty because a command edited them.
    */
@@ -118,6 +133,8 @@ function fakeWorld({
     repository: REPOSITORY,
     runCommand: (command: UpdateCommand,) => {
       world.ran.push(command.label,);
+      if (throwing.includes(command.label,))
+        throw new Error(`the stand-in for ${command.label} threw instead of answering`,);
       for (const [path, text,] of Object.entries(edits[command.label] ?? {},)) {
         world.files.set(path.startsWith('/',) ? path : `${REPOSITORY}/${path}`, text,);
         edited.add(path,);
@@ -134,9 +151,15 @@ function fakeWorld({
     },
     dirtyPaths: () => Promise.resolve([...dirty, ...edited,],),
     trackedPaths: () => Promise.resolve(Object.keys(tracked,),),
-    readText: (absolutePath,) => Promise.resolve(world.files.get(absolutePath,) ?? '',),
+    readText: (absolutePath,) => Promise.resolve(world.files
+      .get(absolutePath,)
+      ?? FILE_NOT_THERE,),
     writeText: ({ absolutePath, text, },) => {
       world.files.set(absolutePath, text,);
+      return Promise.resolve();
+    },
+    removeFile: (absolutePath,) => {
+      world.files.delete(absolutePath,);
       return Promise.resolve();
     },
     commit: ({ message, paths, },) => {
@@ -151,7 +174,9 @@ function fakeWorld({
       world.notifications.push(request,);
       return Promise.resolve();
     },
-    log: () => undefined,
+    log: (line,) => {
+      world.logLines.push(line,);
+    },
   };
   return { effects, world, };
 }
@@ -285,6 +310,104 @@ await describe({
             expect(world.files.get(GLOBAL_LOCK,),).toBe('global-before',);
             expect(world.commits,).toEqual([],);
           },
+        },),
+        it({
+          name: 'records a machine-global lock that is not there as missing, and leaves it absent again when its group fails',
+          fn: async () => {
+            const { effects, world, } = fakeWorld({
+              tracked: TRACKED,
+              edits: { 'mise run toolchain:update:global': { [GLOBAL_LOCK]: 'global-after', }, },
+              failing: ['mise run toolchain:install:global',],
+            },);
+            world.files.delete(GLOBAL_LOCK,);
+            const reports = await runDailyUpdate({ effects, groups: GROUPS, },);
+            // A file that was not there is put back by not being there: nothing is written and nothing is left behind.
+            expect(world.files.has(GLOBAL_LOCK,),).toBe(false,);
+            expect(reports[1]?.outcome,).toBe('failed',);
+            expect(world.notifications[0]?.body,).toContain('machine-global toolchain',);
+          },
+        },),
+        it({
+          name: 'does nothing and says so in one line when the machine has no global plan, and the groups after it run',
+          fn: async () => {
+            const { effects, world, } = fakeWorld({ tracked: TRACKED, },);
+            world.files.delete(GLOBAL_PLAN,);
+            const reports = await runDailyUpdate({ effects, groups: GROUPS, },);
+            expect(world.ran,).not.toContain('mise run toolchain:update:global',);
+            expect(world.ran,).not.toContain('mise run toolchain:install:global',);
+            expect(world.ran,).toContain('mise run deps:update',);
+            expect(reports.map(function outcome(report,) {
+              return report.outcome;
+            },),).toEqual([
+              'unchanged',
+              'unchanged',
+              'unchanged',
+            ],);
+            // A machine that never had a global toolchain is not a failed update and needs no notification.
+            expect(world.notifications,).toEqual([],);
+            const said = world.logLines.filter(function namesThePlan(line,) {
+              return line.includes(GLOBAL_PLAN,);
+            },);
+            expect(said.length,).toBe(1,);
+            expect(said[0],).toContain('no plan',);
+            expect(said[0],).toContain('mpm-shadow',);
+          },
+        },),
+        describe({
+          name: 'a group that throws',
+          children: [
+            it({
+              name: 'in the first group lands nothing, puts the repository toolchain back and lets the later groups run',
+              fn: async () => {
+                const { effects, world, } = fakeWorld({
+                  tracked: TRACKED,
+                  edits: { 'mise run toolchain:update': { 'toolchain.lock.json': 'lock-after', }, },
+                  throwing: ['mise run toolchain:install',],
+                },);
+                const reports = await runDailyUpdate({ effects, groups: GROUPS, },);
+                expect(reports[0]?.outcome,).toBe('failed',);
+                expect(world.files.get(`${REPOSITORY}/toolchain.lock.json`,),).toBe('lock-before',);
+                expect(world.commits,).toEqual([],);
+                expect(world.ran,).toContain('mise run deps:update',);
+                expect(world.notifications[0]?.body,).toContain('repository toolchain',);
+                expect(world.notifications[0]?.body,).toContain('threw',);
+              },
+            },),
+            it({
+              name: 'in a middle group lands nothing, puts the machine-global lock back and lets the later groups run',
+              fn: async () => {
+                const { effects, world, } = fakeWorld({
+                  tracked: TRACKED,
+                  edits: { 'mise run toolchain:update:global': { [GLOBAL_LOCK]: 'global-after', }, },
+                  throwing: ['mise run toolchain:install:global',],
+                },);
+                const reports = await runDailyUpdate({ effects, groups: GROUPS, },);
+                expect(reports[1]?.outcome,).toBe('failed',);
+                expect(world.files.get(GLOBAL_LOCK,),).toBe('global-before',);
+                expect(world.commits,).toEqual([],);
+                expect(world.ran,).toContain('mise run deps:update',);
+                expect(world.notifications[0]?.body,).toContain('machine-global toolchain',);
+                expect(world.notifications[0]?.body,).toContain('threw',);
+              },
+            },),
+            it({
+              name: 'in the last group lands none of the dependency files, names the group and runs on to the end',
+              fn: async () => {
+                const { effects, world, } = fakeWorld({
+                  tracked: TRACKED,
+                  edits: { 'mise run deps:update': { 'pnpm-lock.yaml': 'pnpm-lock-after', }, },
+                  throwing: ['mise exec -- cargo-shadow update',],
+                },);
+                const reports = await runDailyUpdate({ effects, groups: GROUPS, },);
+                expect(reports[2]?.outcome,).toBe('failed',);
+                // A throw is not a failed command of a soft step: the whole group goes, its first step's file too.
+                expect(world.files.get(`${REPOSITORY}/pnpm-lock.yaml`,),).toBe('pnpm-lock-before',);
+                expect(world.commits,).toEqual([],);
+                expect(world.notifications[0]?.body,).toContain('dependency locks',);
+                expect(world.notifications[0]?.body,).toContain('threw',);
+              },
+            },),
+          ],
         },),
         it({
           name: 'restores only the pnpm files when the pnpm update fails and lands the Cargo update',

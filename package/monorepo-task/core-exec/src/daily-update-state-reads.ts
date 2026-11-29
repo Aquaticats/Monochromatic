@@ -1,10 +1,10 @@
 /**
- The three programs the daily update's state comes from, asked through the runner a control scripts.
+ The programs the daily update's state comes from, asked through the runner a control scripts.
 
- One command per program, each answer read by `daily-update-state-answers.ts`: the service manager for the timer's state
- and its scheduling, systemd itself for the unit's random delay, and the repository's history for the lock's last daily
- move. Nothing here throws: a program that refuses, or prints what the reader cannot parse, becomes an unread reason in
- the state.
+ The service manager is asked twice, once about the timer and once about the service's last run; each answer is read by
+ `daily-update-state-answers.ts`. Systemd itself converts the unit's random delay, and the repository's history holds the
+ lock's last daily move. Nothing here throws: a program that refuses, or prints what the reader cannot parse, becomes an
+ unread reason in the state.
 
  @module
  */
@@ -14,32 +14,55 @@ import {
   lastUpdateFrom,
   microsecondsOfTimespan,
   periodMicrosecondsFrom,
+  serviceRunFrom,
   timerAnswerFrom,
 } from './daily-update-state-answers.ts';
 import {
   type DailyUpdateState,
   type DelayRead,
   type ProgramRunner,
+  SERVICE_PROPERTIES,
+  SERVICE_UNIT,
   TIMER_PROPERTIES,
   TIMER_UNIT,
   TOOLCHAIN_LOCK_FILE,
   TOOLCHAIN_UPDATE_SUBJECT,
 } from './daily-update-state.ts';
 
-//region Constants
+//region Arguments, and the delay, one program further
 
 /**
- Arguments that ask the account's service manager about the timer, with no verb that changes anything.
+ Arguments that ask the account's service manager about one unit's properties, with no verb that changes anything.
+
+ @param unit - the unit to ask about
+
+ @param properties - the properties to ask for, in the order they are asked
+
+ @returns the program's arguments, one per array entry
  */
-const TIMER_SHOW_ARGS = [
-  '--user',
-  'show',
-  TIMER_UNIT,
-  ...TIMER_PROPERTIES.map(function propertyArgument(name,) {
-    return `--property=${name}`;
-  },),
-  '--no-ask-password',
-] as const;
+function showArguments({
+  unit,
+  properties,
+}: {
+  /**
+   The unit to ask about.
+   */
+  readonly unit: string;
+  /**
+   The properties to ask for.
+   */
+  readonly properties: readonly string[];
+},): readonly string[] {
+  return [
+    '--user',
+    'show',
+    unit,
+    ...properties.map(function propertyArgument(name,) {
+      return `--property=${name}`;
+    },),
+    '--no-ask-password',
+  ];
+}
 
 /**
  Arguments that ask systemd to convert one time span to microseconds.
@@ -141,7 +164,20 @@ export async function readDailyUpdateState({
    */
   const show = timerAnswerFrom(await run({
     program: 'systemctl',
-    args: TIMER_SHOW_ARGS,
+    args: showArguments({
+      unit: TIMER_UNIT,
+      properties: TIMER_PROPERTIES,
+    },),
+  },),);
+  /**
+   What the same manager said about the service's last run.
+   */
+  const service = serviceRunFrom(await run({
+    program: 'systemctl',
+    args: showArguments({
+      unit: SERVICE_UNIT,
+      properties: SERVICE_PROPERTIES,
+    },),
   },),);
   /**
    The unit's random delay, converted by systemd from the manager's own property text.
@@ -174,6 +210,7 @@ export async function readDailyUpdateState({
       delay,
     },),
     lastUpdate,
+    service,
     now,
   };
 }

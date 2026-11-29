@@ -34,6 +34,19 @@ impl RemovalStop {
     /// stop.message();
     /// ```
     pub fn message(&self) -> String {
+        // A stop that came after two forces deleted a person's lock names that act first, because the report a finished
+        //  removal writes is the only other place it is said, and a stop is what the person gets instead.
+        if let RemovalStop::TheLockWentFirst {
+            lock,
+            then,
+        } = self
+        {
+            return format!(
+                "two forces were given, so this removal deleted the lock at {} that this add did not write, and it then stopped:\n{}",
+                lock.display(),
+                then.message()
+            );
+        }
         // The refusals a force count decides print from their own file, so this one holds the stops that no force changes.
         if let Some(sentence) = forced_refusal_sentence(self) {
             return sentence;
@@ -214,6 +227,13 @@ impl RemovalStop {
                 said,
             } => format!(
                 "the origin cleanup record at {} could not be written ({said}), so this removal refused before its first destroy. Nothing was destroyed and the clone stands unmounted with the plan and the intent kept. Ways forward: fix what refused the write and run the removal again; a removal that destroyed without this record would leave the checkout's origin snapshot with nothing that carries its cleanup.",
+                path.display()
+            ),
+            RemovalStop::TheOriginCleanupsRecordCouldNotGoAfterTheDestroy {
+                path,
+                said,
+            } => format!(
+                "the origin cleanup record at {} could not be written by this removal's own attempt ({said}), and the clone was already destroyed when that attempt ran: this run destroyed the clone's own snapshots and its head, so nothing of the clone stands and the record it owed is the checkout's origin snapshot's cleanup. The plan keeps every line this run wrote, and the record stands as it stood. Ways forward: fix what refused the write and run the removal again, which adopts the plan and finishes the cleanup without destroying anything twice; the plan's own lines are the record of what this run destroyed.",
                 path.display()
             ),
             RemovalStop::TheCloneIsTheSettlingCommands {

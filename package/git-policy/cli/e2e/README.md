@@ -2003,8 +2003,22 @@ instance.
 
 ```sh
 # package/git-policy/cli: one throwaway guest for all three arms
-MVM_BACKEND=ovh MVM_OVH_FLAVOR=b3-16 mise run //package/git-policy/cli:e2e:cancel-and-settle-commands -- all --name <guest> --log-dir <dir>
+MVM_BACKEND=ovh MVM_OVH_FLAVOR=b3-8-flex mise run //package/git-policy/cli:e2e:cancel-and-settle-commands -- all --name <guest> --log-dir <dir>
 ```
+
+The size a guest round names is `b3-8-flex`:
+2 vCPUs,
+8000 MiB and 50 GB of disk,
+about CA$0.098 an hour,
+and five of them fit inside the project's 44000 MiB quota at once.
+That is the owner's answer of 2026-11-28
+(`doc/decision/mvm-gains-an-ovhcloud-backend-billed-by-the-second.md`,
+"The size guest rounds name"),
+whose option said what it gives up:
+half the cores,
+so each build takes longer than on four,
+and the forced-removal arms have only ever run on 100 GB of disk.
+A round whose arm does not fit says so and takes the next flexible size up.
 
 ## The step 22 measurement driver
 
@@ -2067,8 +2081,9 @@ and the arms themselves,
 which are the one test
 `binary_zfs_step_21_guest_tests.rs` holds,
 reached through the crate's own guest-arm files beside it.
-No task runs this driver,
-so a round that needs these arms runs it by hand.
+`mise run //package/git-policy/cli:e2e:zfs-step-21-arms` runs this driver in a
+throwaway guest,
+and a round that needs these arms runs that task rather than the file by hand.
 
 The arms add worktrees on the step 19 design's layout,
 which the guest makes rather than finds because the owner's migration has not

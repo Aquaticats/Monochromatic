@@ -2,11 +2,11 @@
 
 /**
  Command-line entry of `mise run toolchain:update:daily:status`: says whether the daily update's timer is enabled and
- running and whether a daily update moved the toolchain lock inside the period the timer allows, and says nothing when
- both hold. `--repository <path>` names the checkout whose history is read; the default is the current directory, and a
- linked worktree is read through its main checkout.
+ running, whether a daily update moved the toolchain lock inside the period the timer allows, and whether the service's
+ last run failed, and says nothing when all of that holds. `--repository <path>` names the checkout whose history is
+ read; the default is the current directory, and a linked worktree is read through its main checkout.
 
- The reads and the sentence live in `daily-update-state.ts`; this entry only runs the three programs through the real
+ The reads and the sentence live in `daily-update-state.ts`; this entry only runs the four programs through the real
  runner and prints what the sentence says.
 
  @example
@@ -107,7 +107,7 @@ async function runBounded({
 //endregion
 
 /**
- Prints the daily update's state, and nothing when both of its states hold.
+ Prints the daily update's state, and nothing when every state holds.
 
  @param argv - command-line arguments after the program name
 

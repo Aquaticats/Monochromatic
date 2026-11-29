@@ -109,7 +109,7 @@ pub(crate) fn the_opening_line(line: &TheRemovalsOpeningLine<'_>) -> String {
     };
     return match line.arm {
         TheOpeningLinesArm::Live => format!(
-            "the removal of `{}` runs here: a whole managed clone is bound to this slot, and {}.{} Git does not run. This removal ends no holder and forces nothing beyond what the command's own force count passes: `{}` force(s) were counted in the words, where two pass every refusal the removal has.\n",
+            "the removal of `{}` runs here: a whole managed clone is bound to this slot, and {}.{} Git does not run. This removal ends no holder. `{}` force(s) were counted in the words, and `README.md`'s force passage, in this crate's records, says which refusals this release's count passes and which issues still stand open against the rest.\n",
             line.target.display(),
             THE_REMOVALS_WORDS,
             resuming,
