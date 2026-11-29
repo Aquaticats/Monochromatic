@@ -28,26 +28,36 @@
 //!  before it moves the clone.
 //!  It runs where `CLI_GIT_ZFS_REMOVAL_REFUSAL_GUEST` names a disposable guest,
 //!  printing `SKIP` everywhere else.
-//!  A refusing arm asserts what a refusal leaves:
+//!  A refusing scene asserts what a refusal leaves:
 //!  the plan folder holds no entry,
 //!  the clone's intent property still holds what it held,
 //!  the binding record's bytes are the ones the add wrote,
 //!  and every snapshot and bookmark still stands.
-//!  An arm that means to reach a proof's own refusal carries one force,
-//!  which is the force the refusal of a clone unmounted from its slot names,
-//!  because the clone stands unmounted until the last arm attaches it,
-//!  and a removal with no force refuses before any proof runs
+//!  Each scene is about one refusal and carries the force count that reaches it:
+//!  the clone stands unmounted from its slot until the last scene attaches it,
+//!  so a removal with no force refuses before any proof runs
 //!  (`SPEC.md`,
 //!  "and it refuses the removal of a clone unmounted from its slot";
 //!  `doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
 //!  "An unforced removal of an unmounted clone refuses,
-//! where no run of the removal read it while it was mounted").
+//! where no run of the removal read it while it was mounted"),
+//!  and a scene that means to reach a proof's own refusal carries one force,
+//!  which is the force that refusal names because it passes only the states the
+//!  removal answers for itself.
+//!  The way not taken is mounting the clone at its slot before those scenes:
+//!  it costs a mount handler's sweep for a clone the arm would then have to put
+//!  back between scenes,
+//!  and it reaches no proof either while the slot's registration holds no index
+//!  for Git's cleanliness proof to read,
+//!  because the slot is added with `--no-checkout`.
 //!  The proofs these arms assert refuse at every count.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! const said = wrapperGit(checkout, ['worktree', 'remove', '--force', slot]);
-//! expect(said).toContain('is destroyed');
+//! const unmounted = wrapperGit(checkout, ['worktree', 'remove', slot]);
+//! expect(unmounted).toContain('is unmounted from its slot');
+//! const promoted = wrapperGit(checkout, ['worktree', 'remove', '--force', slot]);
+//! expect(promoted).toContain('cannot be proved');
 //! ```
 
 use super::zfs_slot_state_guest_fixture::{
@@ -111,6 +121,19 @@ const ACCOUNT_HOME: &str = "/root";
 
 /// The root-owned pin the handler checks the account's `.cache` against.
 const PIN: &str = "/var/lib/monochromatic-git-policy-cli/user-cache-pin";
+
+/// What:
+///  The forces a scene's command carries, in Git's own spelling.
+/// Why:
+///  A scene is about one refusal,
+///  and the force count is what decides which refusals a command reaches,
+///  so the count stands at the scene's own call rather than inside the helper
+///  every refusing scene shares.
+const NO_FORCE: &[&str] = &[];
+
+/// One force,
+///  which is what passes the states this removal answers for itself.
+const ONE_FORCE: &[&str] = &["--force"];
 
 /// The wrapper program the driver built,
 /// which the arm reaches through a `git` link so it runs as the person's `git`.
@@ -191,21 +214,32 @@ fn said_of(output: &Output) -> String {
 }
 
 /// What:
-///  The wrapper's removal of the bound slot,
+///  The wrapper's removal of the bound slot with the forces the scene names,
 ///  which the removal's own checks must stop,
 ///  with the lines it printed.
 /// Why:
-///  Every refusing arm asks the same command and reads a different stop,
+///  Every refusing scene asks the same command and reads a different stop,
 ///  and a command that ran Git instead would have changed the slot.
-///  The command carries the one force that passes the refusal of a clone unmounted from its slot,
-///  because these arms run before the last one attaches the clone,
-///  and each asserts a proof's own refusal,
-///  which refuses at every count.
+///  A scene about the removal's proof carries one force,
+///  because the clone stands unmounted from its slot until the last scene
+///  attaches it and an unforced removal refuses there before any proof runs,
+///  while one force passes exactly the states the removal answers for itself
+///  (`SPEC.md`,
+///  "No force refuses Git's cleanliness refusal and the two states the answers added,
+///  and it refuses the removal of a clone unmounted from its slot";
+///  `doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
+///  "Two force does everything. One force - you pick.").
+///  A proof's own refusal refuses at every count,
+///  and the scene that meets the unmounted refusal carries none.
 fn the_stopped_removal(
     checkout: &Path,
     slot: &Path,
+    forces: &[&str],
 ) -> String {
-    let removed: Output = wrapper_git(checkout, &["worktree", "remove", "--force", shown(slot)]);
+    let mut arguments: Vec<&str> = vec!["worktree", "remove"];
+    arguments.extend_from_slice(forces);
+    arguments.push(shown(slot));
+    let removed: Output = wrapper_git(checkout, arguments.as_slice());
     let said: String = said_of(&removed);
     assert_eq!(
         removed.status.code(),
@@ -619,9 +653,8 @@ fn zfs_removal_refusal_guest() {
     let intent: String = the_intent_of(sbin.as_str(), clone.as_str());
     let binding: Vec<u8> = the_binding_bytes(common.as_path());
 
-    // Arm 2: an administrator promotes the clone, and the next removal refuses before any delete with every protected
-    // snapshot and bookmark still there.
-    // The recorded tuple is read before the promotion, because a promotion moves the origin snapshot under the clone.
+    // The identities the whole arm holds from here: the origin snapshot's own tuple, which a promotion moves without
+    // changing, and every protected snapshot and bookmark.
     let recorded_tuple: (u64, u64) = identity_of(sbin.as_str(), origin_snapshot.as_str());
     let protected: Vec<String> =
         protected_guids(sbin.as_str(), &[checkout_dataset.as_str(), clone.as_str()]);
@@ -629,36 +662,88 @@ fn zfs_removal_refusal_guest() {
         protected.len() >= 3,
         "the arm read the checkout's snapshot and the clone's own: {protected:?}"
     );
-    zfs_ok(sbin.as_str(), &["promote", clone.as_str()]);
-    let promoted: String = the_stopped_removal(checkout.as_path(), slot.as_path());
+
+    // Scene 1: the clone stands on its dataset and nothing is mounted at its slot, so a removal with no force refuses
+    // before any proof runs and before it writes anything. This is the refusal the merge of `b5fda7dced` added, and no
+    // other scene of this arm reads it: every scene below that means to reach the removal's proof carries the one force
+    // this sentence names (`SPEC.md`,
+    // "and it refuses the removal of a clone unmounted from its slot").
     assert!(
-        promoted.contains("Nothing was destroyed, and no plan was written."),
-        "{promoted}"
+        super::zfs_sweep_guest::mount_row(slot.as_path()).is_none(),
+        "the clone stands unmounted from its slot before this scene asks for the removal"
+    );
+    let unmounted: String = the_stopped_removal(checkout.as_path(), slot.as_path(), NO_FORCE);
+    assert!(
+        unmounted.contains(&format!(
+            "the clone bound to the slot `{SLOT}` is unmounted from its slot"
+        )),
+        "an unforced removal of an unmounted clone names the refusal it met: {unmounted}"
+    );
+    assert!(
+        unmounted.contains(&format!(
+            "run `git worktree remove --force {SLOT}`, which destroys the clone"
+        )),
+        "the refusal names the one force that passes it: {unmounted}"
+    );
+    assert!(
+        !unmounted.contains("Nothing was destroyed, and no plan was written."),
+        "this scene meets the unmounted-clone refusal and no proof's sentence: {unmounted}"
+    );
+    assert_eq!(
+        protected_guids(sbin.as_str(), &[checkout_dataset.as_str(), clone.as_str()]),
+        protected,
+        "the unmounted-clone refusal destroyed no snapshot and no bookmark"
+    );
+    assert_eq!(the_plan_folder_holds(common.as_path()), 0);
+    assert_eq!(
+        the_intent_of(sbin.as_str(), clone.as_str()),
+        intent,
+        "the unmounted-clone refusal filed no intent of its own"
+    );
+    assert_eq!(
+        the_binding_bytes(common.as_path()),
+        binding,
+        "the unmounted-clone refusal rewrote no binding record"
+    );
+    println!("REMOVAL-ARMS unmounted-clone=refused force=none clone=stands plan=nothing");
+
+    // Scene 2: an administrator promotes the clone, and the removal with one force passes the unmounted-clone refusal,
+    // reads the removal's proof, and refuses there before any delete: the pool answers the checkout's dataset as the
+    // clone's origin where the add recorded the checkout's snapshot
+    // (`worktree_clone_removal_proof_and_plan/lineage_proof.rs`, the origin check).
+    // The promotion moves the origin snapshot's own tuple under the clone without changing it, and a bookmark made from
+    // that snapshot carries the tuple, which is item 13's measurement.
+    // The inherited-history check stands after the origin check and refuses the same clone for the same history
+    // (`lineage_proof.rs`, `prove_every_object_belongs`), so a second removal of this clone can meet only this refusal
+    // again: the scene below reads both facts through one command.
+    zfs_ok(sbin.as_str(), &["promote", clone.as_str()]);
+    let promoted: String = the_stopped_removal(checkout.as_path(), slot.as_path(), ONE_FORCE);
+    assert!(
+        promoted.contains(&format!("the clone of the slot `{SLOT}` cannot be proved:")),
+        "the proof's refusal names the clone it could not prove: {promoted}"
     );
     assert!(
         promoted.contains(&format!("the clone `{clone}` has origin")),
-        "{promoted}"
+        "the refusal names which field disagreed: {promoted}"
     );
     assert!(
         promoted.contains(&format!("the add recorded `{origin_snapshot}`")),
-        "{promoted}"
+        "the refusal names the origin the add recorded: {promoted}"
+    );
+    assert!(
+        promoted.contains("Nothing was destroyed, and no plan was written."),
+        "the proof's refusal says what it left: {promoted}"
+    );
+    assert!(
+        promoted.contains(&format!(
+            "Two forces pass this refusal: `git worktree remove --force --force {SLOT}`"
+        )),
+        "the proof's refusal names the count that passes it: {promoted}"
     );
     assert!(
         !promoted.contains("the lineage proof a removal makes passed"),
         "a promoted clone's proof does not pass: {promoted}"
     );
-    assert_eq!(
-        protected_guids(sbin.as_str(), &[checkout_dataset.as_str(), clone.as_str()]),
-        protected,
-        "promotion moved tuples without losing one, and the refusal destroyed nothing"
-    );
-    assert_eq!(the_plan_folder_holds(common.as_path()), 0);
-    println!(
-        "REMOVAL-ARMS promoted=refused cause=origin-is-not-the-recorded-one protected=survived"
-    );
-
-    // Arm 3: the promotion left the origin snapshot's own tuple under the clone, and a bookmark made from it carries that
-    // tuple unchanged, which is item 13's measurement and what the host controls refuse as inherited history.
     let transferred: String = format!("{clone}@{ORIGIN_PREFIX}{NONCE}");
     let (transferred_guid, transferred_group): (u64, u64) =
         identity_of(sbin.as_str(), transferred.as_str());
@@ -684,13 +769,8 @@ fn zfs_removal_refusal_guest() {
         recorded_tuple,
         "a bookmark made from a transferred snapshot carries that snapshot's tuple"
     );
-    let inherited: String = the_stopped_removal(checkout.as_path(), slot.as_path());
-    assert!(
-        inherited.contains("Nothing was destroyed, and no plan was written."),
-        "{inherited}"
-    );
-    // The bookmark carries the transferred snapshot's GUID, so a set of identities cannot grow by it: what the arm can
-    // show is that every identity it read before the promotion is still there, which is what "every protected object
+    // The bookmark carries the transferred snapshot's GUID, so a set of identities cannot be equal by it: what the arm
+    // can show is that every identity it read before the promotion is still there, which is what "every protected object
     // survives" means.
     let after: Vec<String> =
         protected_guids(sbin.as_str(), &[checkout_dataset.as_str(), clone.as_str()]);
@@ -704,18 +784,18 @@ fn zfs_removal_refusal_guest() {
     assert_eq!(
         the_intent_of(sbin.as_str(), clone.as_str()),
         intent,
-        "a stopped removal filed no intent of its own"
+        "the proof's refusal filed no intent of its own"
     );
     assert_eq!(
         the_binding_bytes(common.as_path()),
         binding,
-        "a stopped removal rewrote no binding record"
+        "the proof's refusal rewrote no binding record"
     );
     println!(
-        "REMOVAL-ARMS inherited-tuple=measured guid={transferred_guid} group={transferred_group} refused=before-any-write"
+        "REMOVAL-ARMS promoted=refused force=one refusal=the-clone-cannot-be-proved inherited-tuple=measured guid={transferred_guid} group={transferred_group}"
     );
 
-    // Arm 4: the reverse promotion restores the recorded lineage.
+    // Scene 3: the reverse promotion restores the recorded lineage, which is the pool's own change and no removal.
     // The bookmarks follow the snapshot they were made from, so the reverse promotion puts the transferred one back
     // under the checkout.
     zfs_ok(sbin.as_str(), &["promote", checkout_dataset.as_str()]);
@@ -733,7 +813,7 @@ fn zfs_removal_refusal_guest() {
     );
     println!("REMOVAL-ARMS reverse-promotion=restored-lineage");
 
-    // Arm 5: a bookmark one of the clone's own live snapshots explains is a loss the healthy removal prints; one whose
+    // Scene 4: a bookmark one of the clone's own live snapshots explains is a loss the healthy removal prints; one whose
     // snapshot the kernel destroyed is refused by name.
     zfs_ok(
         sbin.as_str(),
@@ -759,7 +839,7 @@ fn zfs_removal_refusal_guest() {
         sbin.as_str(),
         &["destroy", format!("{clone}@gone").as_str()],
     );
-    let refused: String = the_stopped_removal(checkout.as_path(), slot.as_path());
+    let refused: String = the_stopped_removal(checkout.as_path(), slot.as_path(), ONE_FORCE);
     assert!(
         refused.contains(&format!("`{clone}#from-gone`")),
         "the refused bookmark is named: {refused}"
@@ -770,15 +850,31 @@ fn zfs_removal_refusal_guest() {
         ),
         "{refused}"
     );
-    println!("REMOVAL-ARMS bookmark-stale=refused name={clone}#from-gone");
+    // The bookmark rule is the one refusal one force does not pass: its sentence names the two forces that do, built from
+    // the count the rule keeps rather than written by hand (`removal_force_refusal_sentences.rs`).
+    assert!(
+        refused.contains(
+            "`git worktree remove --force --force <slot>` is the spelling that passes this refusal"
+        ),
+        "the bookmark rule names the count that passes it: {refused}"
+    );
+    assert!(
+        !refused.contains("Nothing was destroyed, and no plan was written."),
+        "the bookmark rule's own sentence says what it left rather than a proof's: {refused}"
+    );
+    println!(
+        "REMOVAL-ARMS bookmark-stale=refused force=one refusal=bookmarks-refused name={clone}#from-gone"
+    );
     // The refused bookmark is this arm's own debris: it goes, so the arm below starts from a clone the rule passes.
     zfs_ok(
         sbin.as_str(),
         &["destroy", format!("{clone}#from-gone").as_str()],
     );
 
-    // Arm 6: the whole removal through the built wrapper, with the mount handler answering the unmount it asks for.
-    // The clone is attached first, so the unmount is a real unmount at a real slot rather than a state the arm assumed.
+    // Scene 5: the whole removal through the built wrapper, with the mount handler answering the unmount it asks for.
+    // The clone is attached first, so the unmount is a real unmount at a real slot rather than a state the arm assumed,
+    // and the removal carries one force because the slot was added with `--no-checkout`: its registration holds no index
+    // for Git's cleanliness proof to read, which one force passes.
     let attached: super::zfs_sweep_guest::Run = super::zfs_sweep_guest::sweep();
     assert_eq!(
         attached.status,
