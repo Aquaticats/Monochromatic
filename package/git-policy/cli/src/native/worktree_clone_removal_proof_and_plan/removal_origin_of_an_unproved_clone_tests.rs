@@ -127,9 +127,47 @@ impl TheLiveOrigin {
     }
 }
 
+/// What:
+///  The dataset the live origin snapshot is on.
+/// Why:
+///  The owner's answer is about a snapshot of the checkout's own dataset,
+///  and a clone a person made by hand can be made from a snapshot of any dataset
+///  of the pool,
+///  so an arm has to be able to state which dataset its scene's origin is on.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type TheOriginsDataset = { name: string; guid: DatasetGuid };
+/// ```
+struct TheOriginsDataset {
+    /// The dataset's full name.
+    name: String,
+    /// The dataset's GUID,
+    /// which the live read of an origin on another dataset answers.
+    guid: DatasetGuid,
+}
+
+impl TheOriginsDataset {
+    /// The checkout's own dataset,
+    /// which is the one this repository's slots are cloned from.
+    fn the_checkout() -> TheOriginsDataset {
+        return TheOriginsDataset {
+            name: String::from(ORIGIN_DATASET),
+            guid: guid(ORIGIN_DATASET_GUID),
+        };
+    }
+}
+
+/// Another checkout's dataset in the same pool,
+/// which no slot of this repository is cloned from.
+const ANOTHER_CHECKOUT_DATASET: &str = "tank/another-checkout";
+
+/// That dataset's GUID.
+const ANOTHER_CHECKOUT_DATASET_GUID: u64 = 4_815_162_342_109_876_545;
+
 /// The full name the live clone's `origin` property answers.
-fn the_live_full_name() -> String {
-    return format!("{ORIGIN_DATASET}@{THE_LIVE_OWN_NAME}");
+fn the_live_full_name(origins: &TheOriginsDataset) -> String {
+    return format!("{}@{THE_LIVE_OWN_NAME}", origins.name);
 }
 
 /// What:
@@ -215,9 +253,10 @@ struct AScene {
 fn a_scene_over_a_reused_name(
     name: &str,
     live: TheLiveOrigin,
+    origins: TheOriginsDataset,
 ) -> AScene {
     let fixture: RemovalFixture = a_fixture(name);
-    let live_full: String = the_live_full_name();
+    let live_full: String = the_live_full_name(&origins);
     let pool: LivePool = LivePool {
         identities: vec![
             (
@@ -241,9 +280,9 @@ fn a_scene_over_a_reused_name(
                 },
             ),
             (
-                String::from(ORIGIN_DATASET),
+                origins.name.clone(),
                 DatasetIdentity {
-                    stats: the_stats(ORIGIN_DATASET_GUID, false, 2, 1, ""),
+                    stats: the_stats(origins.guid.value(), false, 2, 1, ""),
                     properties: NvList::new(),
                 },
             ),
@@ -291,15 +330,15 @@ fn a_scene_over_a_reused_name(
                 ],
             ),
             (
-                String::from(ORIGIN_DATASET),
+                origins.name.clone(),
                 vec![
                     LiveObject {
                         kind: EntryKind::Snapshot,
                         name: String::from(THE_LIVE_OWN_NAME),
                         guid: guid(THE_LIVE_SNAPSHOT_GUID),
                         createtxg: ORIGIN_CREATETXG,
-                        owning_dataset: String::from(ORIGIN_DATASET),
-                        owning_dataset_guid: guid(ORIGIN_DATASET_GUID),
+                        owning_dataset: origins.name.clone(),
+                        owning_dataset_guid: origins.guid,
                     },
                     LiveObject {
                         kind: EntryKind::Snapshot,
@@ -329,9 +368,9 @@ fn a_scene_over_a_reused_name(
             ),
         ),
         (
-            ORIGIN_DATASET,
+            origins.name.as_str(),
             Answer::of(
-                the_stats(ORIGIN_DATASET_GUID, false, 2, 1, ""),
+                the_stats(origins.guid.value(), false, 2, 1, ""),
                 NvList::new(),
             ),
         ),
@@ -475,9 +514,12 @@ fn asked_for(
 ///  so an act that read the record would destroy a snapshot nothing here owns.
 #[test]
 fn two_forces_destroy_the_snapshot_the_live_clones_origin_named() {
-    let the: AScene =
-        a_scene_over_a_reused_name("the-live-origins-snapshot", TheLiveOrigin::free());
-    let live: String = the_live_full_name();
+    let the: AScene = a_scene_over_a_reused_name(
+        "the-live-origins-snapshot",
+        TheLiveOrigin::free(),
+        TheOriginsDataset::the_checkout(),
+    );
+    let live: String = the_live_full_name(&TheOriginsDataset::the_checkout());
     let done: TheRemovalDone = run_the_scene(&the, RemovalForce::of_count(2))
         .expect("two forces over a reused name reach the destroy");
     let said: String = done.text();
@@ -540,8 +582,9 @@ fn another_clones_dependence_keeps_the_snapshot_and_the_report_names_it() {
             clones: 1,
             ..TheLiveOrigin::free()
         },
+        TheOriginsDataset::the_checkout(),
     );
-    let live: String = the_live_full_name();
+    let live: String = the_live_full_name(&TheOriginsDataset::the_checkout());
     let done: TheRemovalDone = run_the_scene(&the, RemovalForce::of_count(2))
         .expect("two forces reach the destroy even when the origin snapshot stays");
     let said: String = done.text();
@@ -579,8 +622,12 @@ fn another_clones_dependence_keeps_the_snapshot_and_the_report_names_it() {
 ///  the clone, its own snapshots and the registration still go.
 #[test]
 fn a_refused_request_leaves_the_snapshot_and_the_slot_is_still_removed() {
-    let mut the: AScene = a_scene_over_a_reused_name("a-refused-request", TheLiveOrigin::free());
-    let live: String = the_live_full_name();
+    let mut the: AScene = a_scene_over_a_reused_name(
+        "a-refused-request",
+        TheLiveOrigin::free(),
+        TheOriginsDataset::the_checkout(),
+    );
+    let live: String = the_live_full_name(&TheOriginsDataset::the_checkout());
     the.device.inner.refuses = vec![live.clone()];
     let done: TheRemovalDone = run_the_scene(&the, RemovalForce::of_count(2))
         .expect("a refused origin destroy still ends as a removal of the slot");
@@ -603,6 +650,55 @@ fn a_refused_request_leaves_the_snapshot_and_the_slot_is_still_removed() {
 }
 
 /// What:
+///  A clone whose `origin` is a snapshot of another dataset than the checkout's own
+///  keeps that snapshot,
+///  and the report names it and says why.
+/// Why:
+///  The owner's answer of 2026-11-28 was given to a snapshot of the checkout's own
+///  dataset,
+///  the one an add of this wrapper takes,
+///  and a clone a person made by hand can be made from a snapshot of any dataset of
+///  the pool.
+///  The answer does not cover that,
+///  so this removal asks the pool for nothing there:
+///  the snapshot stays,
+///  and the wider reading, that an origin is destroyed wherever it stands,
+///  waits for the owner.
+#[test]
+fn an_origin_on_another_dataset_is_not_asked_for_and_the_report_names_it() {
+    let origins: TheOriginsDataset = TheOriginsDataset {
+        name: String::from(ANOTHER_CHECKOUT_DATASET),
+        guid: guid(ANOTHER_CHECKOUT_DATASET_GUID),
+    };
+    let live: String = the_live_full_name(&origins);
+    let the: AScene =
+        a_scene_over_a_reused_name("an-origin-off-the-checkout", TheLiveOrigin::free(), origins);
+    let done: TheRemovalDone = run_the_scene(&the, RemovalForce::of_count(2))
+        .expect("two forces destroy the clone even when its origin is on another dataset");
+    let said: String = done.text();
+    assert!(
+        !asked_for(&the, live.as_str()),
+        "the snapshot of another dataset was never asked for: {:?}",
+        the.device.when.borrow()
+    );
+    assert!(
+        said.contains(format!("the snapshot `{live}`").as_str())
+            && said.contains(ANOTHER_CHECKOUT_DATASET)
+            && said.contains("the checkout's own dataset"),
+        "the report names the snapshot, the dataset it is on, and why it stayed: {said}"
+    );
+    assert_eq!(
+        done.head,
+        HeadWord::Gone,
+        "the clone itself still went: {said}"
+    );
+    assert!(
+        done.records.plan_removed,
+        "the removal ended as a removal of the slot: {said}"
+    );
+}
+
+/// What:
 ///  One force over a reused name asks for no snapshot of the checkout,
 ///  which is what it did before the act was built.
 /// Why:
@@ -611,7 +707,11 @@ fn a_refused_request_leaves_the_snapshot_and_the_slot_is_still_removed() {
 ///  person needs.
 #[test]
 fn one_force_over_a_reused_name_asks_for_no_snapshot() {
-    let the: AScene = a_scene_over_a_reused_name("one-force-asks-nothing", TheLiveOrigin::free());
+    let the: AScene = a_scene_over_a_reused_name(
+        "one-force-asks-nothing",
+        TheLiveOrigin::free(),
+        TheOriginsDataset::the_checkout(),
+    );
     let stop: RemovalStop = run_the_scene(&the, RemovalForce::of_count(1))
         .expect_err("one force cannot prove the clone");
     let said: String = stop.message();
