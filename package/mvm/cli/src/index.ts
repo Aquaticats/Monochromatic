@@ -318,6 +318,7 @@ export {
   mvmInstances,
   publicIpv4,
   runningTimeoutMessage,
+  snapshotTimeoutMessage,
   waitForSnapshotReady,
   waitUntilRunning,
 } from './backend/ovh/instances.ts';
@@ -388,7 +389,17 @@ export {
   type RoomVerdict,
 } from './backend/ovh/room.ts';
 export { quotaRefusal, } from './backend/ovh/quota-refusal.ts';
-export { safeDeleteUploadedKey, } from './backend/ovh/discarding.ts';
+/**
+ Removing what a failed create or clone made, exposed for built-artifact
+ verification.
+
+ @internal
+ */
+export {
+  failedProvisionError,
+  safeDeleteSnapshot,
+  safeDeleteUploadedKey,
+} from './backend/ovh/discarding.ts';
 /**
  OVHcloud exec and file transfer, exposed for built-artifact verification.
 

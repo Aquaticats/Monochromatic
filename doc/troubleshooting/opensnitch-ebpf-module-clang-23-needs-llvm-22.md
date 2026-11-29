@@ -483,6 +483,11 @@ Tradeoffs:
   for example after a kernel upgrade without a reboot.
   See [the kernel-upgrade doc][doc-kernel-modules] for that state and its workaround.
   The module also needs a rebuild after each kernel update.
+  One probe it builds,
+  `kprobe__iptunnel_xmit`,
+  reads a `struct sk_buff` field at an offset that a later kernel moved,
+  and that is what dropped a WireGuard tunnel's handshake:
+  [the handshake record](opensnitch-drops-a-packet-it-can-name-no-process-for-while-its-ui-is-connected.md).
 - The `local kdir` variable is cosmetic.
   The original `KERNEL_DIR=x KERNEL_HEADERS="${KERNEL_DIR}" make` is fine,
   because bash expands prefix assignments from left to right
