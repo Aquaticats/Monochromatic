@@ -200,8 +200,7 @@ pub(crate) fn provenance_of(
 ///   The person reads which folder stands,
 /// why nothing in it was changed,
 /// and how to remove it,
-/// so a kept folder
-///  never waits for something the wrapper will not do.
+/// so a kept folder never waits for something the wrapper will not do.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -2681,7 +2681,8 @@ fn a_stage_whose_maker_record_cannot_be_read_is_kept() {
     remove(root.as_path());
 }
 
-/// Two adds at once: only the stage whose maker is gone is removed,
+/// Two adds at once:
+/// only the stage whose maker is gone is removed,
 /// and the live add's stage and records are untouched.
 #[test]
 fn two_adds_at_once_leave_the_live_adds_stage_whole() {
