@@ -80,7 +80,8 @@ export const sizesTool: ToolEntry = defineTool({
       const image = ((typeof args.image) === 'string') ? args.image : undefined;
       try {
         /**
-         Backend resolved from the optional `backend` arg, env, or default.
+         Backend this call names in its required `backend` argument; there is no default
+         to fall back on.
          */
         const backend = await backendFromArgs(args,);
         /**

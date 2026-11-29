@@ -37,15 +37,17 @@ type BackendEntry = {
 };
 
 /**
- Default backend when neither flag nor env selects one.
- Libvirt matches today's behaviour and is the only host-local backend.
- */
-export const DEFAULT_BACKEND_KIND: BackendKind = 'libvirt';
-
-/**
- Environment variable that sets the default backend when `--backend` is absent.
+ Environment variable that names the backend when `--backend` is absent.
  */
 export const BACKEND_ENV_VAR = 'MVM_BACKEND';
+
+/**
+ The flag a command names its backend on.
+
+The word lives here beside the variable so the refusal below cannot spell it another way than
+ the command line strips it.
+ */
+export const BACKEND_FLAG = '--backend';
 
 /**
  Registry of every supported backend, keyed by {@link BackendKind}.
@@ -87,6 +89,15 @@ export const BACKENDS: Record<BackendKind, BackendEntry> = {
   },
 };
 
+/**
+ Every registered kind, as a refusal lists them.
+
+Alphabetical, so the list reads the same in every process and ranks none of the kinds.
+ */
+const BACKEND_KIND_LIST: string = Object.keys(BACKENDS,)
+  .sort()
+  .join(', ',);
+
 //endregion Registry
 
 //region Kind resolution
@@ -112,39 +123,48 @@ export function isKnownBackendKind(value: string,): value is BackendKind {
 }
 
 /**
- Resolves the backend kind from an explicit value, the environment, or the
- default. An explicit but unknown value is an error so typos do not silently
- fall back to libvirt.
+ Resolves the backend kind from an explicit value or the environment, and refuses
+a command that names neither.
+
+There is no default: every command and every MCP tool names the backend it makes a machine
+on, so neither a local guest nor a rented machine starts by omission. The same rule the guest
+recipe follows since the owner's answer of 2026-11-28, applied to the command itself. An
+explicit but unknown value is an error too, so a typo cannot reach a backend either.
+
+The refusal is here rather than in each command because this is the one place a kind is
+resolved: a command added later inherits it, and no call site can decide a default of its own.
  
  @param raw - value parsed from `--backend`, or `undefined` when not passed
  
  @returns resolved backend kind
+ 
+ @throws Error when neither `raw` nor the {@link BACKEND_ENV_VAR} env names a backend, naming
+ both ways of naming one and the kinds there are
  
  @throws Error when `raw` (or the {@link BACKEND_ENV_VAR} env) names an unknown backend
  
  @example
  ```ts
  resolveBackendKind('hetzner'); // 'hetzner'
- resolveBackendKind(undefined); // 'libvirt' (or MVM_BACKEND when set)
+ resolveBackendKind(undefined); // throws: no backend named
  ```
  */
 export function resolveBackendKind(raw?: string,): BackendKind {
   /**
-   Explicit flag wins over env; env wins over the built-in default. An empty
-   `raw` (no flag passed) falls through to the env rather than forcing default.
+   The word that decides: the flag's own when the command gave one, and otherwise
+   the environment's. An empty `raw` (no flag passed) falls through to the env.
    */
   const candidate = ((raw === undefined) || (raw === ''))
     ? process.env[BACKEND_ENV_VAR]
     : raw;
   if ((candidate === undefined) || (candidate === '')) {
-    return DEFAULT_BACKEND_KIND;
+    throw new Error(
+      `no backend named: mvm drives ${BACKEND_KIND_LIST}, and ${BACKEND_ENV_VAR} or ${BACKEND_FLAG} must name one of those`,
+    );
   }
   if (!isKnownBackendKind(candidate,)) {
     throw new Error(
-      `unknown backend "${candidate}". Available backends: ${
-        Object.keys(BACKENDS,)
-          .join(', ',)
-      }`,
+      `unknown backend "${candidate}". Available backends: ${BACKEND_KIND_LIST}`,
     );
   }
   return candidate;

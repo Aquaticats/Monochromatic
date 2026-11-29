@@ -179,11 +179,17 @@ those steps refuse on `ovh` (the paragraph below names them),
 and the local guest they would need is one no round makes since 2026-11-28
 (`doc/decision/mvm-gains-an-ovhcloud-backend-billed-by-the-second.md`).
 
-`mvm` itself still answers `libvirt` for a run that names nothing
-(`DEFAULT_BACKEND_KIND`),
-and this recipe does not follow that default:
-its own check reads `mvm`'s declaration out of
-`package/mvm/cli/src/backend/registry.ts` and holds the refusal against it.
+`mvm` itself now refuses a command that names no backend,
+by the same rule and nearly the same words as this recipe:
+`no backend named: mvm drives hetzner, libvirt, ovh, and MVM_BACKEND or --backend must name one of those`.
+This recipe's own check reads `mvm`'s resolver out of
+`package/mvm/cli/src/backend/registry.ts`
+and holds that it declares no default kind of its own
+and refuses the run this recipe refuses.
+The owner's answer named this recipe;
+extending it to the command itself was the coordinating session's pick,
+taken with the owner's veto open
+(`src/backend/registry.ts`, `resolveBackendKind`).
 
 The module holds what each backend answers for the facts a guest step meets:
 
