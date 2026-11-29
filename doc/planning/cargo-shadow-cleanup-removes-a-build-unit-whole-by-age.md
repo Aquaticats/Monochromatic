@@ -179,7 +179,7 @@ the commit the installed `cargo 1.102.0-nightly (ae8f06eb4 2026-11-21)` reports:
   which is taken shared,
   and `.cargo-artifact-lock`,
   which is taken exclusively and only when the caller asks for it
-  (`src/compiler/layout.rs:286-305`).
+  (`src/compiler/layout.rs:286-306`).
   A full `cargo clean` takes no lock at all and removes both the artifact and build directories
   (`src/ops/cargo_clean.rs:128-139`);
   `cargo clean -p` takes the build directory's lock and therefore waits for a running build
@@ -189,7 +189,7 @@ the commit the installed `cargo 1.102.0-nightly (ae8f06eb4 2026-11-21)` reports:
   A build of `debug` does not lock `release`,
   and two builds of the same profile serialize.
   A file for a per-unit lock path exists in this version's source
-  (`src/compiler/build_runner/compilation_files.rs:323-329`),
+  (`src/compiler/build_runner/compilation_files.rs:324-329`),
   and this round found no build path that takes it in the sources it read;
   nothing here rests on it either way.
 
@@ -228,7 +228,7 @@ From the same source:
   the truncation).
   The `.timestamp` file's mtime is the start of the build,
   and the dep-info file's mtime is rewound to it
-  (`src/compiler/fingerprint/mod.rs:140-144` and `:250-258`).
+  (`src/compiler/fingerprint/mod.rs:140-144` and `:251-258`).
 - When a unit is fresh,
   the fingerprint check returns a no-op job and **nothing is written**
   (`src/compiler/fingerprint/mod.rs:503`,
@@ -1685,6 +1685,58 @@ and decision 3 is the lock itself.
   the plan's 0.52 s per profile directory and its five-hour bound are the only figures.
 - Whether the wrapper's copy of a host build tree reuses its units was not observed in a copy this round read;
   it rests on cargo's source and on the wrapper's own stated reason for keeping times.
+
+## The outside sources, with their links
+
+Cargo at `ae8f06eb41b8c4a534d0f280f1b9d287f45ead73`,
+the commit the installed `cargo 1.102.0-nightly (ae8f06eb4 2026-11-21)` reports.
+Each link is to the passage this page cites.
+
+- The build directory's lock,
+  and the words about blocking:
+  [src/compiler/layout.rs](https://github.com/rust-lang/cargo/blob/ae8f06eb41b8c4a534d0f280f1b9d287f45ead73/src/compiler/layout.rs#L261-L290)
+  and [its doc comment](https://github.com/rust-lang/cargo/blob/ae8f06eb41b8c4a534d0f280f1b9d287f45ead73/src/compiler/layout.rs#L225).
+- `flock`,
+  the message a contended attempt prints,
+  and the shim over `File::lock`:
+  [src/util/flock.rs](https://github.com/rust-lang/cargo/blob/ae8f06eb41b8c4a534d0f280f1b9d287f45ead73/src/util/flock.rs#L418-L445)
+  and [the shim](https://github.com/rust-lang/cargo/blob/ae8f06eb41b8c4a534d0f280f1b9d287f45ead73/src/util/flock.rs#L499-L506).
+- The order a build takes the lock and then computes fingerprints:
+  [src/compiler/build_runner/mod.rs](https://github.com/rust-lang/cargo/blob/ae8f06eb41b8c4a534d0f280f1b9d287f45ead73/src/compiler/build_runner/mod.rs#L169-L195)
+  and [the layout it prepares](https://github.com/rust-lang/cargo/blob/ae8f06eb41b8c4a534d0f280f1b9d287f45ead73/src/compiler/build_runner/mod.rs#L436).
+- What a build writes,
+  the timestamp file,
+  the rewind,
+  the truncation,
+  and the fresh no-op:
+  [the fingerprint files](https://github.com/rust-lang/cargo/blob/ae8f06eb41b8c4a534d0f280f1b9d287f45ead73/src/compiler/fingerprint/mod.rs#L140-L144),
+  [the rewind](https://github.com/rust-lang/cargo/blob/ae8f06eb41b8c4a534d0f280f1b9d287f45ead73/src/compiler/fingerprint/mod.rs#L251-L258),
+  [the truncation](https://github.com/rust-lang/cargo/blob/ae8f06eb41b8c4a534d0f280f1b9d287f45ead73/src/compiler/fingerprint/mod.rs#L549-L556),
+  [the write](https://github.com/rust-lang/cargo/blob/ae8f06eb41b8c4a534d0f280f1b9d287f45ead73/src/compiler/fingerprint/mod.rs#L1970-L1988)
+  and [the fresh arm](https://github.com/rust-lang/cargo/blob/ae8f06eb41b8c4a534d0f280f1b9d287f45ead73/src/compiler/fingerprint/mod.rs#L503).
+- `mtime-on-use` in the code and in the book:
+  [the mtime write](https://github.com/rust-lang/cargo/blob/ae8f06eb41b8c4a534d0f280f1b9d287f45ead73/src/compiler/fingerprint/mod.rs#L2020-L2028)
+  and [the unstable reference](https://github.com/rust-lang/cargo/blob/ae8f06eb41b8c4a534d0f280f1b9d287f45ead73/doc/book/src/reference/unstable.md#L174-L183).
+- The unit directory's file names and the per-unit lock path:
+  [src/compiler/build_runner/compilation_files.rs](https://github.com/rust-lang/cargo/blob/ae8f06eb41b8c4a534d0f280f1b9d287f45ead73/src/compiler/build_runner/compilation_files.rs#L318-L329),
+  and the package-id hash a copied tree relies on at
+  [the same file](https://github.com/rust-lang/cargo/blob/ae8f06eb41b8c4a534d0f280f1b9d287f45ead73/src/compiler/build_runner/compilation_files.rs#L975-L980)
+  and [src/workspace/source_id.rs](https://github.com/rust-lang/cargo/blob/ae8f06eb41b8c4a534d0f280f1b9d287f45ead73/src/workspace/source_id.rs#L567-L579).
+- Garbage collection reaching only the global cache:
+  [src/workspace/gc.rs](https://github.com/rust-lang/cargo/blob/ae8f06eb41b8c4a534d0f280f1b9d287f45ead73/src/workspace/gc.rs#L282-L286).
+- `cargo clean` without a spec taking no lock,
+  and `cargo clean -p` taking one:
+  [src/ops/cargo_clean.rs](https://github.com/rust-lang/cargo/blob/ae8f06eb41b8c4a534d0f280f1b9d287f45ead73/src/ops/cargo_clean.rs#L128-L139)
+  and [the package clean](https://github.com/rust-lang/cargo/blob/ae8f06eb41b8c4a534d0f280f1b9d287f45ead73/src/ops/cargo_clean.rs#L201).
+
+`cargo-sweep` at `94a7cf012d40d314896c0fa6986132b0a1e931ba`,
+the head of its `master` branch on 2026-11-28:
+
+- The age judgement by access time:
+  [src/fingerprint.rs](https://github.com/holmgr/cargo-sweep/blob/94a7cf012d40d314896c0fa6986132b0a1e931ba/src/fingerprint.rs#L109-L122).
+- The directory it reads,
+  which is `cargo metadata`'s target directory:
+  [src/main.rs](https://github.com/holmgr/cargo-sweep/blob/94a7cf012d40d314896c0fa6986132b0a1e931ba/src/main.rs#L63).
 
 ## What this page's figures rest on
 
