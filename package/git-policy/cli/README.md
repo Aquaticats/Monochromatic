@@ -8942,6 +8942,30 @@ The lock's text arrives as the `BROWSERSLIST_DATA_LOCK` build argument,
 because the Containerfile copies nothing from its build context,
 and it is part of the image tag as well;
 the file stays the one source of the versions and digests.
+The step's program is `native-test-base/browserslist-data-download.py`,
+which arrives the same way as the `BROWSERSLIST_DATA_DOWNLOAD` argument and runs from standard input,
+so the image holds no copy of it and its text is part of the tag too.
+A name whose first addresses answer nothing does not fail the step.
+The step takes each connection's socket from a scheduler of its own instead of `socket.create_connection`,
+which tries a name's addresses one after another with the caller's whole timeout
+([`Lib/socket.py`](https://github.com/python/cpython/blob/v3.14.10/Lib/socket.py#L848-L862),
+and the gate base's Python 3.14.10 file is byte for byte that one):
+it interleaves the addresses by family,
+starts a further attempt every 250 milliseconds while none has answered,
+and answers with the first address that connects,
+which is RFC 8305's scheduler
+([section 4](https://www.rfc-editor.org/rfc/rfc8305.html#:~:text=followed%20by%20an%20address%20of%20the%20other%20address%20family),
+[section 5](https://www.rfc-editor.org/rfc/rfc8305.html#:~:text=default%20delay%20is%20250%20milliseconds.)).
+On 2026-11-29 the step instead spent its whole 60-second bound on the registry name's first address,
+whose packets went nowhere, and ended the build with `caniuse-lite 1.0.30001820: no complete answer within 60 seconds`
+while the same name answered the machine over IPv4 in a tenth of a second
+(`doc/troubleshooting/python-urllib-walks-a-names-addresses-one-bound-at-a-time.md`).
+A name no address of which answers still ends the build at that same bound with that same sentence,
+and `mise run //package/git-policy/cli:test:download-control` holds the step to both:
+its cases run the step's own program against a name resolution and a registry of the control's own in a container with no
+network,
+one case giving a name addresses that never answer before the one that serves the file
+and another giving it no address that answers at all.
 One verified copy under `/home/tester/.cache/browserslist` serves both users this repository's runners give an image
 built on this base:
 the wrapper's gate image as user 1000 with `HOME=/home/tester`,
