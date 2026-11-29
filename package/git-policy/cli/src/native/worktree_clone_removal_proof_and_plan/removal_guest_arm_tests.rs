@@ -314,9 +314,10 @@ fn the_removal_lineage_guest_arms() {
     .expect_err("one force refuses at a bookmark nothing explains");
     match &one_force {
         RemovalStop::BookmarksRefused {
-            refused, ..
+            refused: named,
+            ..
         } => assert_eq!(
-            refused[0].name,
+            named[0].name,
             format!("{}#from-gone", fixture.clone()),
             "the refusal names the bookmark nothing explains"
         ),
