@@ -5,71 +5,130 @@ unapproved and non-final.
 Only the owner declares work complete.
 
 What this folder holds:
-the five failures a `cargo metadata --offline` gave in a throwaway cargo home on 2026-11-28,
-the line of cargo's own source that builds each of them,
-which of them the linter treats as a cold cache,
-and which it treats as a check that could not be made.
+the answers a `cargo metadata --offline --locked` gave in throwaway cargo homes on 2026-11-28,
+the line of cargo's own source that builds each,
+which of them the linter treats as a gap a fetch fills,
+which are a check that could not be made,
+and what in the answers tells a cold cache from a lockfile a raise left behind.
+Every capture here but one was made by the round that wrote this folder,
+between 2026-11-28T21:41:38-05:00 and 2026-11-28T21:42:04-05:00 as each file's own modification time reads,
+and `commands.txt` gives the command behind each.
+The exception is `failed-to-select-a-version.stderr`,
+the earlier round's capture of the same phrase from its other arm,
+kept beside the new one because the two are what this folder is about.
 
 ## How each answer was produced
 
-The clock read `2026-11-28T20:12:33-05:00` when the folder was written (`date --iso-8601=seconds`).
-The cargo was 1.102.0-nightly (`ede6cefea 2026-11-11`),
+The clock read `2026-11-28T21:59:12-05:00` when this account was written (`date --iso-8601=seconds`).
+The cargo was 1.102.0-nightly (`ae8f06eb4 2026-11-21`),
 the program of the nightly toolchain this machine runs,
 and each run was a `systemd-run --user --scope --slice=agent-work.slice` scope,
-with `MemoryMax=2G`,
-`CPUQuota=100%`,
-`TasksMax=64`,
+with `MemoryMax=4G`,
+`CPUQuota=200%`,
+`TasksMax=512`,
 `IOWeight=1`,
-and `RuntimeMaxSec=120`.
+and `RuntimeMaxSec=900`.
 
 Each run had its own `CARGO_HOME` in the round's scratch folder,
-and each command was
+`env --ignore-environment` gave it the whole of its environment,
+and the network was unreachable:
+every `cargo` ran inside `unshare --user --net`.
+The command of every capture is
 
 ```sh
-cargo metadata --offline --locked --format-version 1 --manifest-path <manifest>
+cargo metadata --offline --locked --format-version 1 --manifest-path Cargo.toml
 ```
 
-except the one whose lockfile had to exist first,
-which ran `cargo generate-lockfile --offline --manifest-path <manifest>` before it.
+except the three whose lockfile had to exist first,
+which ran `cargo generate-lockfile --offline` before it.
+
+The paths inside the answers and in `commands.txt` are the round's scratch folder.
+They are part of the capture,
+and no other record cites them.
+
+## The states, and what each is
 
 - `no-matching-package.stderr`:
-  a package depending on `libc = "0.2"`,
-  with an empty `CARGO_HOME`,
+  a package depending on `libc = "0.2"` with an empty `CARGO_HOME`,
   so the offline index holds no entry for the crate.
-- `failed-to-select-a-version.stderr`:
-  the same crate at `=0.0.0`,
-  with the index entry for `libc` copied from this machine's cache and no version matching.
+  A gap a fetch fills.
 - `failed-to-download.stderr`:
-  the same crate at `=1.0.0-alpha.5`,
-  with the index entry copied and no `.crate` in the cache.
+  the crates.io index entry copied from this machine's cache with no archive in the cache,
+  and a lockfile that pins `libc v0.2.191`.
+  The resolution succeeds from the lock and the download fails,
+  so this is the third phrase the classifier reads,
+  and the one this machine prints from its own cold Dylint driver cache.
+  A gap a fetch fills.
+- `git-checkout-offline.stderr`:
+  a git dependency whose database the cargo home does not hold.
+  Its first line names the dependency and its last says
+  `can't checkout from '...': you are in the offline mode (--offline)`.
+  A gap a fetch fills,
+  which the same folder's warm arm proves:
+  `cargo fetch` with the offline flag off copied the `file://` database in,
+  and the same `cargo metadata --offline --locked` then exited `0` with nothing on standard error.
+- `raised-requirement.stderr`:
+  a directory source replacing crates.io with `foo 1.0.0` vendored,
+  a lockfile generated for `foo = "1"`,
+  and a requirement raised to `foo = ">=1.5"`.
+  `failed to select a version for the requirement`.
+- `failed-to-select-a-version.stderr`:
+  the phrase above from the earlier round's capture,
+  for a requirement no published version matches at all (`=0.0.0`).
+  Both files are kept because the phrase has two arms.
+- `no-lockfile.stderr`:
+  a package with no `Cargo.lock` under `--locked`.
+  `cannot create the lock file ... because --locked was passed to prevent this`,
+  and a `help:` line that says how to write it without the network.
 - `stale-lock-file.stderr`:
-  a package whose lockfile was generated with no dependency,
-  after a path dependency was added to its manifest.
+  a lockfile generated before a path dependency was added to the manifest.
+  `cannot update the lock file ... because --locked was passed to prevent this`,
+  and the same `help:` line.
+- `lock-would-change.stderr`:
+  the requirement raised past the locked version where the offline index does hold a version that
+  satisfies it (`libc = "=0.2.0"`,
+  the index entry from this machine's cache).
+  Cargo resolves and refuses the lockfile,
+  which is the state this file exists to tell apart from `raised-requirement.stderr`.
+- `coloured-cold-registry.stderr`:
+  the cold registry answer with `CARGO_TERM_COLOR=always`,
+  whose `error` label stands behind `ESC[1m` and `ESC[91m`,
+  so the line does not start with `error`.
+- `workspace-outsider.stderr`:
+  a package below a workspace that does not list it.
+  Cargo's remedy stands two lines below its error,
+  with no `help:` label.
 - `manifest-parse-error.stderr`:
-  a manifest whose `version` is `not-a-version`.
+  a manifest whose `version` is `not-a-version`,
+  with the position cargo prints below the error.
 
-The paths inside the answers were the round's scratch folder.
-They are part of the capture,
-and no record cites them.
-
-## Which of them a cold cache is
+## Which of them a fetch fills
 
 Cargo builds each line in its own source,
 at the commit the installed version names,
-downloaded as the source archive of `ede6cefea`:
+downloaded as the source archive of `ae8f06eb4`:
 
 - `no matching package named`,
   then the crate's name:
   `src/resolver/errors.rs:384`,
   `:432` and `:460`.
-- `failed to select a version for the requirement`,
-  then the name and the requirement:
-  `src/resolver/errors.rs:256` and `:340`.
 - `failed to download`,
   then the package id:
   `src/workspace/package.rs:420` and `:493`,
   whose cause is `attempting to make an HTTP request` followed by the offline flag that was specified
   (`src/util/network/http.rs:70` to `:74`).
+- `can't checkout from '...': you are in the offline mode (--offline)`:
+  `src/sources/git/source.rs:220`,
+  built in the arm that runs when the cached database does not hold the revision,
+  and reached only when the network is not allowed.
+  `can't check for updates in offline mode (...)` is its sibling at `:211`.
+  The answer's first line,
+  `failed to get `x` as a dependency of package ...`,
+  is built at `src/resolver/dep_cache.rs:328`,
+  and `failed to load source for dependency` at `src/workspace/registry.rs:720`.
+- `failed to select a version for the requirement`,
+  then the name and the requirement:
+  `src/resolver/errors.rs:256` and `:340`.
 - the word `cannot`,
   then `update the lock file` or `create the lock file`,
   the path,
@@ -79,44 +138,76 @@ downloaded as the source archive of `ede6cefea`:
   the TOML parser's message,
   which cargo prints after none of the phrases above.
 
-The first three name a crate or an index entry the offline cache lacks,
-which is what `cargo fetch` fills.
-The last two name something fetching changes nothing about:
+The first three name something the offline copy lacks,
+which is what `cargo fetch --locked` fills.
+The last two name something a fetch changes nothing about:
 a lockfile the command was told not to write,
 and a manifest cargo cannot read.
 
+## What in the answer tells a cold cache from a lockfile a raise left behind
+
+Nothing in the resolution failure does,
+and the captures say why.
+A raised requirement that no offline version satisfies prints
+`failed to select a version for the requirement` (`raised-requirement.stderr`),
+and a cache that lacks the version a lockfile pins prints
+``failed to download `libc v0.2.191` `` (`failed-to-download.stderr`):
+the second is the cache gap,
+and it is a different phrase,
+because a lockfile that satisfies the manifest lets the resolution finish.
+The one state that prints `failed to select a version` with a lockfile present has no version the offline copy can see,
+so a fetch and a new lock are both candidates and the answer prefers neither.
+That is why the message names both causes and both commands.
+
+The state the README calls "a lockfile cargo refuses to update" is a third answer,
+`cannot update the lock file ... because --locked was passed to prevent this`,
+and it is the one cargo prints when the version the manifest needs **is** available offline
+(`lock-would-change.stderr`,
+where the index holds `0.2.0` and the lock pins `0.2.191`).
+So the raise reaches a skip only when the offline copy cannot satisfy it,
+and reaches status `2` when it can:
+`0.5.2-alpha.29`'s pass,
+and the read of it,
+both took the first for a cold cache and the second for a state the README already covered.
+
 ## What the linter does with each
 
-`closure_cargo::answer_reports_a_cold_cache` reads the first `error` line of cargo's standard error,
-as `cargo_error_line` selects it,
-and tests the three phrases above.
-A cold-cache answer is a missing prerequisite:
-the package is skipped with `cargo fetch --locked` in its own directory,
-the command that fills the cache.
-Any other answer is a check that could not be made:
+`closure_offline_answer::offline_stop` reads the whole answer,
+without colour escapes,
+and names one of five causes.
+`closure_offline_answer::cold_message` and `unreadable_message` build the two messages from them.
 
-- in the dependency probe,
-  `Dependencies::Unreadable` fails the package with status `2` at its `Cargo.toml`,
-  quoting cargo's line and offering no fetch;
-- in the driver check's resolve probe,
-  `driver_unresolved` returns the failure,
-  `DriverState::Unknown` records it,
-  and a package the run then leaves unchecked fails with it at status `2`.
+- `no-matching-package`,
+  `failed-to-download` and `git-checkout-offline` are `Dependencies::Cold`:
+  the package is skipped with `cargo fetch --locked` in its own directory.
+- `raised-requirement` is `Dependencies::Cold` too,
+  and its message names both causes and both commands.
+- `no-lockfile`,
+  `stale-lock-file`,
+  `lock-would-change`,
+  `workspace-outsider`,
+  and `manifest-parse-error` are `Dependencies::Unreadable`:
+  the package fails at its `Cargo.toml` with status `2`,
+  the message names the state where cargo's own line is not enough,
+  and it quotes the whole of cargo's message.
+- the Dylint driver's resolve probe reads the same causes,
+  and treats a requirement no cached version matches as cold,
+  because its throwaway crate pins `dylint_driver` at exactly one version and has no lockfile.
 
 The constants the controls hold are the first lines of these captures,
-each cited beside the control that holds it.
+each cited beside the control that holds it,
+and every control was shown to fail with its phrase or its message taken out.
 
 ## What this folder does not hold
 
 - A run with the network:
   every command was offline,
   and two copied one index entry from this machine's cache rather than fetching one.
-- A `.crate` present but unreadable,
-  a git source,
-  a replaced source,
-  and a vendored directory:
-  none was produced,
-  so no phrase for those is claimed.
+- A registry flavour of the raised requirement.
+  The directory source was used because it can be built offline without a second index,
+  and the registry path reaches the same resolver error
+  (`src/resolver/errors.rs:256`,
+  and the offline note at `:503`).
 - A real `cargo dylint` and a real rustup:
   the rules of the round forbid both,
   and every statement about them here is from their source or from the record beside this package.
