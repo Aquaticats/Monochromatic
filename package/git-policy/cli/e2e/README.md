@@ -1674,7 +1674,18 @@ a clone the wrapper cannot prove,
 because the name the add's record holds answers another GUID:
 no force and one force refuse it,
 two forces destroy it,
-and the report names the record's GUID and the pool's;
+and the report names the record's GUID and the pool's,
+destroys the snapshot the live clone's own `origin` property named,
+and leaves the checkout's own snapshot the add recorded standing;
+- `3b`,
+the same clone whose origin snapshot a second clone of the arm is still made from:
+two forces destroy the clone and leave that snapshot standing,
+and the report names it and the count that pins it;
+both arms read the pool's own lists after the command,
+which is where the snapshot's fate is,
+and the arm's lines are
+`REMOVAL-FORCE arm=3 origin-of-the-live-clone=destroyed record-origin=standing` and
+`REMOVAL-FORCE arm=12 origin-of-the-live-clone=standing another-clone-holds-it=yes report-names-it=yes`;
 - `4a`,
   `4b`,
   `4c`,

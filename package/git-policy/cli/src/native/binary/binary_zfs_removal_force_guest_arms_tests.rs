@@ -507,10 +507,124 @@ fn zfs_removal_force_guest_a_clone_the_wrapper_cannot_prove_arm() {
         !arm.exists(arm.clone.as_str()),
         "the dataset the record named is gone"
     );
+    // What: the snapshot the live clone's `origin` property named went, and the checkout's own snapshot the add
+    //  recorded still stands.
+    // Why: the act names the snapshot from the pool's answer for the clone it destroyed, never from the slot's record,
+    //  which is about another object when a name was reused.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(arm.exists(again)).toBe(false);
+    // expect(arm.exists(theRecordsOrigin)).toBe(true);
+    // ```
+    let the_records_origin: String =
+        format!("{}@{ORIGIN_PREFIX}{NONCE}", arm.place.checkout_dataset);
+    assert!(
+        said.contains(format!("the origin cleanup destroyed the snapshot `{again}`").as_str()),
+        "the report names the snapshot the live clone was made from: {said}"
+    );
+    assert!(
+        !arm.exists(again.as_str()),
+        "the snapshot the live clone was made from is gone"
+    );
+    assert!(
+        arm.exists(the_records_origin.as_str()),
+        "the snapshot the add's record holds was never asked for and still stands"
+    );
     println!(
         "REMOVAL-FORCE arm=3 refused=none-and-one destroyed=two recorded-guid={} pool-guid={} destroyed-snapshots={snapshots:?}",
         recorded.file_name(),
         live.file_name()
+    );
+    println!("REMOVAL-FORCE arm=3 origin-of-the-live-clone=destroyed record-origin=standing");
+    arm.tear_down();
+}
+
+/// What:
+///  Arm 12:
+///  a clone the wrapper cannot prove whose origin snapshot a second clone is still
+///  made from.
+/// Why:
+///  The owner answered on 2026-11-28 that the removal destroys that snapshot only
+///  "when no other clone depends on it",
+///  so this arm asks for the destroy with a second clone of that snapshot standing,
+///  and reads that the snapshot stays,
+///  that the report names it and the count that pins it,
+///  and that the removal still ends as a removal of the slot.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(arm.exists(shared)).toBe(true);
+/// expect(said).toContain('1 other clone(s) are made from it');
+/// ```
+#[test]
+fn zfs_removal_force_guest_a_reused_names_origin_another_clone_depends_on_arm() {
+    if !in_the_guest() {
+        return;
+    }
+    let arm: Arm = Arm::make(12);
+    let shared: String = format!(
+        "{}@{ORIGIN_PREFIX}{NONCE}-shared",
+        arm.place.checkout_dataset
+    );
+    zfs_ok(arm.sbin.as_str(), &["snapshot", shared.as_str()]);
+    zfs_ok(
+        arm.sbin.as_str(),
+        &["destroy", "-r", "-f", arm.clone.as_str()],
+    );
+    zfs_ok(
+        arm.sbin.as_str(),
+        &["clone", shared.as_str(), arm.clone.as_str()],
+    );
+    let bystander: String = format!("{}/another-clone", the_container_of(&arm));
+    zfs_ok(
+        arm.sbin.as_str(),
+        &["clone", shared.as_str(), bystander.as_str()],
+    );
+    zfs_ok(
+        arm.sbin.as_str(),
+        &[
+            "set",
+            format!("{DESIRED_STATE}={}", mount_request(NONCE)).as_str(),
+            arm.clone.as_str(),
+        ],
+    );
+    arm.attach_at_the_slot();
+    arm.snapshot(format!("{OWN_SNAPSHOT_PREFIX}a").as_str());
+    let sweeper: Child = arm.start_the_sweeper();
+    let two: std::process::Output = arm.wrapper_git(&[
+        "worktree",
+        "remove",
+        "--force",
+        "--force",
+        shown(arm.place.slot.as_path()),
+    ]);
+    arm.stop_the_sweeper(sweeper);
+    let said: String = Arm::said(&two);
+    println!("REMOVAL-FORCE arm=12 said={said}");
+    assert_eq!(
+        two.status.code(),
+        Some(0),
+        "two forces destroy the clone and leave the snapshot another clone is made from: {said}"
+    );
+    assert!(
+        !arm.exists(arm.clone.as_str()),
+        "the dataset the record named is gone"
+    );
+    assert!(
+        arm.exists(shared.as_str()),
+        "the snapshot another clone is still made from stands"
+    );
+    assert!(
+        said.contains(format!("the snapshot `{shared}`").as_str())
+            && said.contains("is still there")
+            && said.contains("it is still pinned")
+            && said.contains("1 other clone(s) are made from it"),
+        "the report names the snapshot and the count that pins it: {said}"
+    );
+    assert_eq!(arm.plan_entries(), 0, "no plan stands after the removal");
+    println!(
+        "REMOVAL-FORCE arm=12 origin-of-the-live-clone=standing another-clone-holds-it=yes report-names-it=yes"
     );
     arm.tear_down();
 }
@@ -628,6 +742,16 @@ fn rows_at(
 /// which is how an arm proves a bind left.
 fn mount_of_folder(folder: &Path) -> Option<String> {
     return super::zfs_sweep_guest::mount_row(folder);
+}
+
+/// The clone container this arm's clone stands in,
+/// which a bystander clone of the same snapshot is made in.
+fn the_container_of(arm: &Arm) -> String {
+    return arm
+        .clone
+        .rsplit_once('/')
+        .map(|pair| return String::from(pair.0))
+        .expect("the clone's name holds the container it stands in");
 }
 
 /// Every snapshot name a removal's report records as destroyed,
