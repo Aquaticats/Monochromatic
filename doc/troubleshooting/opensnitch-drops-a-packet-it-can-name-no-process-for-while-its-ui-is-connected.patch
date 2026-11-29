@@ -1,0 +1,176 @@
+diff --git a/daemon/main.go b/daemon/main.go
+index eff9220b..96f1e1e5 100644
+--- a/daemon/main.go
++++ b/daemon/main.go
+@@ -429,12 +429,19 @@ func onPacket(packet netfilter.Packet) {
+ }
+ 
+ func applyDefaultAction(packet *netfilter.Packet, con *conman.Connection) {
+-	log.Trace("Applying DefaultAction (%s) on %s", uiClient.DefaultAction(), con)
+-	if uiClient.DefaultAction() == rule.Allow {
++	action := uiClient.DefaultAction()
++	if con == nil {
++		// A connection with no process is never sent to the UI: no alert is queued
++		// for it, so the deny-while-connected default can only drop it silently, and
++		// no rule (the shipped "allow localhost connections" rule included) is read.
++		action = uiClient.ConfiguredDefaultAction()
++	}
++	log.Trace("Applying DefaultAction (%s) on %s", action, con)
++	if action == rule.Allow {
+ 		packet.SetVerdictAndMark(netfilter.NF_ACCEPT, packet.Mark)
+ 		return
+ 	}
+-	if uiClient.DefaultAction() == rule.Reject && con != nil {
++	if action == rule.Reject && con != nil {
+ 		netlink.KillSocket(con.Protocol, con.SrcIP, con.SrcPort, con.DstIP, con.DstPort)
+ 	}
+ 	packet.SetVerdict(netfilter.NF_DROP)
+diff --git a/daemon/ui/client.go b/daemon/ui/client.go
+index b4d6845b..bbf8032a 100644
+--- a/daemon/ui/client.go
++++ b/daemon/ui/client.go
+@@ -157,6 +157,15 @@ func (c *Client) DefaultAction() rule.Action {
+ 	return clientDisconnectedRule.Action
+ }
+ 
++// ConfiguredDefaultAction returns the default action the configuration sets,
++// whether or not a UI client is connected. It is the action to apply to a
++// connection the UI can never be shown, such as one no process was found for.
++func (c *Client) ConfiguredDefaultAction() rule.Action {
++	c.RLock()
++	defer c.RUnlock()
++	return clientDisconnectedRule.Action
++}
++
+ // DefaultDuration returns the default duration configured for a rule.
+ // For example it can be: once, always, "until restart".
+ func (c *Client) DefaultDuration() rule.Duration {
+diff --git a/daemon/unknownconn_decision_test.go b/daemon/unknownconn_decision_test.go
+new file mode 100644
+index 00000000..e186e126
+--- /dev/null
++++ b/daemon/unknownconn_decision_test.go
+@@ -0,0 +1,123 @@
++// Harness for the prototype fix: what the daemon decides for a packet it could not
++// attribute to a process, while its UI client is connected.
++//
++// No root, no netfilter queue, no real UI: the UI side is a gRPC server on a unix
++// socket in the test's own temporary directory, and the packet's verdict channel
++// (unexported, normally made by the queue) is injected with reflect+unsafe so that
++// the unmodified applyDefaultAction can be called and its verdict read back.
++package main
++
++import (
++	"context"
++	"net"
++	"os"
++	"path/filepath"
++	"reflect"
++	"testing"
++	"time"
++	"unsafe"
++
++	"google.golang.org/grpc"
++
++	"github.com/evilsocket/opensnitch/daemon/log/loggers"
++	"github.com/evilsocket/opensnitch/daemon/netfilter"
++	"github.com/evilsocket/opensnitch/daemon/procmon"
++	"github.com/evilsocket/opensnitch/daemon/rule"
++	"github.com/evilsocket/opensnitch/daemon/statistics"
++	"github.com/evilsocket/opensnitch/daemon/ui"
++	"github.com/evilsocket/opensnitch/daemon/ui/protocol"
++)
++
++// fakeUI is the smallest UI service that answers the daemon's liveness ping.
++type fakeUI struct {
++	protocol.UnimplementedUIServer
++}
++
++func (f *fakeUI) Ping(ctx context.Context, req *protocol.PingRequest) (*protocol.PingReply, error) {
++	return &protocol.PingReply{Id: req.GetId()}, nil
++}
++
++// connectedClient starts a UI gRPC server on a socket in a temporary directory and
++// returns a daemon-side client connected to it, configured with DefaultAction allow.
++func connectedClient(t *testing.T) *ui.Client {
++	t.Helper()
++
++	dir, err := os.MkdirTemp("", "unknownconn")
++	if err != nil {
++		t.Fatalf("temp dir: %v", err)
++	}
++	t.Cleanup(func() { os.RemoveAll(dir) })
++
++	sockPath := filepath.Join(dir, "ui.sock")
++	listener, err := net.Listen("unix", sockPath)
++	if err != nil {
++		t.Fatalf("listen: %v", err)
++	}
++	server := grpc.NewServer()
++	protocol.RegisterUIServer(server, &fakeUI{})
++	go server.Serve(listener)
++	t.Cleanup(server.Stop)
++
++	raw, err := os.ReadFile("data/default-config.json")
++	if err != nil {
++		t.Fatalf("read default config: %v", err)
++	}
++	cfgPath := filepath.Join(dir, "default-config.json")
++	if err := os.WriteFile(cfgPath, raw, 0o600); err != nil {
++		t.Fatalf("write config: %v", err)
++	}
++
++	rules, err := rule.NewLoader(false)
++	if err != nil {
++		t.Fatalf("rule loader: %v", err)
++	}
++	procmon.EventsCache = procmon.NewEventsStore()
++	client := ui.NewClient("unix:"+sockPath, cfgPath, statistics.New(rules), rules, loggers.NewLoggerManager())
++	client.Connect()
++	t.Cleanup(client.Close)
++
++	deadline := time.Now().Add(15 * time.Second)
++	for time.Now().Before(deadline) {
++		if client.Connected() {
++			return client
++		}
++		time.Sleep(50 * time.Millisecond)
++	}
++	t.Fatalf("the UI client never reached the connected state the case needs")
++	return nil
++}
++
++// verdictChannelTo installs ch as the packet's verdict sink, the way the netfilter
++// queue does for packets it hands to the daemon.
++func verdictChannelTo(p *netfilter.Packet, ch chan netfilter.VerdictContainer) {
++	field := reflect.ValueOf(p).Elem().FieldByName("verdictChannel")
++	reflect.NewAt(field.Type(), unsafe.Pointer(field.UnsafeAddr())).Elem().Set(reflect.ValueOf(ch))
++}
++
++// TestUnknownConnectionIsNotDroppedWhileUIisConnected is the case that failed on this
++// machine: a packet OpenSnitch can give no process to, with the UI connected and
++// DefaultAction allow. The daemon applied its connected deny-by-default and dropped
++// the packet without reading any rule.
++func TestUnknownConnectionIsNotDroppedWhileUIisConnected(t *testing.T) {
++	uiClient = connectedClient(t)
++
++	if got := uiClient.DefaultAction(); got != rule.Deny {
++		t.Fatalf("case not set up: the connected default action is %v, want %v", got, rule.Deny)
++	}
++
++	ch := make(chan netfilter.VerdictContainer, 1)
++	packet := netfilter.Packet{}
++	verdictChannelTo(&packet, ch)
++
++	applyDefaultAction(&packet, nil)
++
++	select {
++	case got := <-ch:
++		if got.Verdict != netfilter.NF_ACCEPT {
++			t.Fatalf("a packet with no process, with DefaultAction allow, got verdict %v, want %v (NF_ACCEPT)",
++				got.Verdict, netfilter.NF_ACCEPT)
++		}
++	case <-time.After(2 * time.Second):
++		t.Fatalf("applyDefaultAction set no verdict")
++	}
++}

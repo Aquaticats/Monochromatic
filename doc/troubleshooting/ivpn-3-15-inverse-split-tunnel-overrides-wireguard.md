@@ -420,6 +420,10 @@ OpenSnitch's default action was `allow`,
 and Node.js under the repository's toolchain root is covered by `000-allow-monochromatic-toolchain-install-roots`.
 The kernel log held no `apparmor="DENIED"` line in those minutes.
 
+The same client's tunnel failed for a different reason six days later,
+when the eBPF module behind OpenSnitch could give the tunnel's handshake to no process and OpenSnitch dropped it:
+[the handshake record](opensnitch-drops-a-packet-it-can-name-no-process-for-while-its-ui-is-connected.md).
+
 ### What restored lookups
 
 The owner set IVPN's DNS to DNS over HTTPS and connected to another server.
