@@ -70,6 +70,27 @@ fn words_after_the_period(source: &str) -> bool {
     return prose.carries_prose(&context, period + 1, end);
 }
 
+/// What:
+///  Whether the bytes after a one-line fixture's sentence period carry a word,
+///  measured to the paragraph's own end.
+/// Why:
+///  A number between two tags is one text node, and a fixture whose remainder runs to the
+///  paragraph's end keeps that node from merging with a later line's words,
+///  which is what lets the tag question decide alone.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function wordsToTheParagraphEnd(source: string): boolean;
+/// ```
+fn words_to_the_paragraph_end(source: &str) -> bool {
+    let (context, paragraph) = parsed(source);
+    let prose: ParagraphProse = ParagraphProse::new(&context, paragraph).expect("no cycle");
+    let period: usize = source
+        .find('.')
+        .expect("the fixture holds the sentence's period");
+    return prose.carries_prose(&context, period + 1, source.trim_end_matches('\n').len());
+}
+
 /// A break point inside a text node finds that node,
 ///  and a byte inside a code span finds none,
 ///  because the rule reads break points from text nodes alone.
@@ -132,6 +153,18 @@ fn a_void_element_leaves_the_words_after_it_outside() {
             "a void tag silenced the words after it: {source}"
         );
     }
+    // A number after a void tag is one text node that holds no letter,
+    //  so the tag question decides alone whether that node stands inside an element:
+    //  with a void tag counted as an element, the number is markup.
+    for source in [
+        "First sentence.<br>42",
+        "See the figure.<img src=\"apng\"> 7",
+    ] {
+        assert!(
+            words_to_the_paragraph_end(source),
+            "a void tag silenced the mark after it: {source}"
+        );
+    }
 }
 
 /// A start tag no end tag of the paragraph closes opens no element,
@@ -147,6 +180,11 @@ fn a_start_tag_that_never_closes_leaves_the_words_after_it_outside() {
             "an unclosed tag silenced the words after it: {source}"
         );
     }
+    // Text that only looks like a tag, then a number that stands to the paragraph's end.
+    assert!(
+        words_to_the_paragraph_end("Returns an Option<T>. 42"),
+        "a tag that never closes silenced the mark after it"
+    );
     // A tag split across two physical lines puts a line ending inside itself,
     //  so this fixture is measured to the end of its second physical line.
     let split: &str = "First sentence.<e\nf> more words, here\nnext line continues the clause.\n";
@@ -237,6 +275,7 @@ fn the_last_break_point_of_a_line_is_read_from_the_prose() {
             "A first sentence ends here.<!-- a. b -->\nnext line\n",
             "here.",
         ),
+        ("A first sentence ends here. `code.x`\nnext line\n", "here."),
     ] {
         let (context, paragraph) = parsed(source);
         let prose: ParagraphProse = ParagraphProse::new(&context, paragraph).expect("no cycle");

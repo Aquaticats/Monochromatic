@@ -493,6 +493,10 @@ fn a_tag_that_never_closes_hides_no_words_of_the_line() {
         "Open the file notes.<code>txt</code>",
         "Returns an Option<T>. If the value is empty",
         "First sentence.<e\nf> more words, here",
+        // A number bounded by markup is one text node holding no letter,
+        //  so the tag question decides alone whether it stands inside an element.
+        "First sentence.<br>42 <br>",
+        "Returns an Option<T>. 42 <br>",
     ] {
         let source: String = format!("{line}\nnext line continues the clause.\n");
         let reported: Vec<Diagnostic> = findings(source.as_str());
