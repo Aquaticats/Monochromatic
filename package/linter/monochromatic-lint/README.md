@@ -478,8 +478,13 @@ the lint itself.
 ### Machine requirements and skips
 
 The check needs the shared nightly toolchain with `rustc-dev`,
-`cargo-dylint` and `dylint-link`.
-Without them,
+`cargo-dylint` and `dylint-link`,
+and a `cargo` on the `PATH` the linter inherits that is a rustup proxy.
+The driver's build removes `RUSTUP_TOOLCHAIN` and expects the proxy to put it back,
+so a `PATH` whose first `cargo` is a wrapper that is not a proxy fails every Rust package
+with `Error: environment variable not found: RUSTUP_TOOLCHAIN` in the linker's own words
+(`doc/troubleshooting/dylint-driver-build-needs-a-rustup-proxy-cargo.md`).
+Without the tools,
 or without `cargo` itself,
 every package is skipped with one warning finding each.
 The only evidence of a missing `cargo-dylint` is cargo's own `no such command` for `dylint`.
@@ -511,7 +516,7 @@ The variable stops more than a missing toolchain:
 and Dylint's own `rustup` calls inherit it through `cargo dylint`,
 so an installed toolchain that lacks a listed component is reported by the build instead of completed.
 `0.5.2-alpha.27` covered the closure check and started the semantic engine's `rustc` without the variable;
-this round added it there.
+the semantic engine's own `rustc --print sysroot` now carries it too.
 
 Dylint resolves the dependencies of every platform in a lockfile,
 so `cargo metadata --offline --locked` decides whether a package is a skip or a check that could not be made.
@@ -521,17 +526,22 @@ and `doc/cargo-offline-failure-answers-2026-11-28/` holds the capture of each:
 - a crate the offline index holds no entry for,
   and an archive the cache does not hold:
   `cargo fetch --locked` in the package directory.
-- a git dependency whose database the cargo home does not hold,
+- a git dependency whose database the cargo home does not hold
+  while its lockfile pins the revision the manifest names,
   whose answer names the dependency on its first line,
-  and `you are in the offline mode (--offline)` on its last:
+  and `you are in the offline mode (--offline)` or `can't check for updates in offline mode (--offline)`
+  on a line of cargo's `Caused by:` chain:
   the same command,
-  which fills the git database too.
+  which fills the git database too and writes no lockfile.
 - a requirement no version the offline copy can see satisfies.
-  Cargo prints the same answer whether the cache lacks the version the lockfile pins
-  or the requirement is newer than the lockfile or than the vendored source,
+  When cargo's line carries `(locked to <version>`,
+  the lockfile pins a version the cache does not hold,
+  and the message names `cargo fetch --locked` alone.
+  Otherwise cargo prints the same answer whether the requirement is newer than the lockfile
+  or than the vendored source,
   so the message names both causes and both commands:
   `cargo fetch --locked` for the cache,
-  and `cargo update` or a re-vendored source for the requirement.
+  and `cargo update --offline` or a re-vendored source for the requirement.
 
 Anything else fails that package at its `Cargo.toml` with status `2`,
 quoting the whole of cargo's message,
@@ -542,8 +552,22 @@ whose `help:` line is cargo's own remedy:
   and the message names `cargo generate-lockfile --offline` and the directory to run it in,
   because `cargo fetch --locked` can only fetch a lock that exists.
 - a lockfile that no longer matches the manifest,
-  which the same `--locked` forbids updating,
-  and which `cargo update --offline` writes.
+  which the same `--locked` forbids updating.
+  The message names `cargo metadata --offline`,
+  this check's own command without `--locked`,
+  which writes the lockfile and keeps every version it already pins;
+  `cargo update --offline` and `cargo generate-lockfile --offline` move versions the manifest did not ask to change,
+  which is why neither is named.
+- a git dependency whose lockfile pins no revision for the source the answer names,
+  or a package with no lockfile beside it or at a directory above it
+  and a git dependency the offline copy does not hold.
+  Cargo resolves before it fetches,
+  so `cargo fetch --locked` ends in cargo's own lockfile refusal instead of filling the database,
+  and the message names `cargo fetch` without `--locked`,
+  which writes the lockfile and then fetches the source.
+  The lockfile read is the one at the package directory,
+  or the nearest one above it,
+  which is the workspace root's.
 - a manifest cargo cannot parse,
   a package outside the workspace its parent declares,
   and any other answer.
@@ -551,8 +575,15 @@ whose `help:` line is cargo's own remedy:
 `0.5.2-alpha.29` read cargo's first error line only and took one phrase as a cold cache,
 so the git gap and the lockfile states were reported as a dependency this machine could not fetch,
 and a `--locked` package with no lockfile offered no command at all.
-This round reads the whole answer,
+The check reads the whole answer,
 and a coloured `CARGO_TERM_COLOR=always` answer is read without its escapes.
+A phrase counts only where cargo printed it as a cause,
+which is its `error` line or a line indented inside its `Caused by:` chain,
+so a phrase in a path,
+in a `warning:` line or in a manifest line cargo quotes is no cause at all.
+The lockfile phrases are read before the git ones,
+and the cold phrases carry the backtick cargo prints before the name,
+so a directory named after the words alone is no cold cache.
 The same holds for the Dylint driver,
 which `cargo dylint` keeps once per toolchain
 (in `DYLINT_DRIVER_PATH`,

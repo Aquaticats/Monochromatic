@@ -377,34 +377,26 @@ fn the_record_of_its_maker_names_the_process_its_start_its_boot_its_namespace_an
     .expect("claim");
     let identity: String = identity_of(claim.path.as_path());
     let parts: Vec<&str> = identity.split(BOOT_SEPARATOR).collect();
-    assert_eq!(
-        parts.len(),
-        4,
-        "the identity holds its four parts: {identity}"
-    );
     assert!(
         crate::process_identity::is_birth_identity(parts[0]),
         "the first part is the start: {identity}"
     );
-    assert_eq!(
-        Some(parts[1]),
-        Some(current_boot_id()),
-        "the second is the boot: {identity}"
-    );
-    assert_eq!(
-        Some(parts[2]),
-        Some(this_scope().as_str()),
-        "the third is the number inside the PID namespace the claim names: {identity}"
-    );
-    // A host that cannot name its machine writes the three parts before it and no more, so the machine is asked only of a
-    // host this build can read one from.
+    // A host that cannot name its machine writes the start, the boot and the namespace and no more, so the machine is asked
+    // only of a host this build can read one from. The gate's container is such a host: this control failed there on
+    // 2026-11-29 while it asked for four parts whatever the host named.
     let machine: Option<&str> = crate::holder_identity_parts_and_the_readers_own_facts::non_empty(
         crate::holder_identity_parts_and_the_readers_own_facts::current_machine_id(),
     );
+    let scope: String = this_scope();
+    let after_the_start: Vec<&str> = [Some(current_boot_id()), Some(scope.as_str()), machine]
+        .into_iter()
+        .flatten()
+        .collect();
     assert_eq!(
-        parts.get(3).copied(),
-        machine,
-        "the fourth is the machine, when this host names one: {identity}"
+        parts.get(1..),
+        Some(after_the_start.as_slice()),
+        "after its start the identity holds the boot, the number inside the PID namespace the claim names, and the machine \
+         when this host names one: {identity}"
     );
     assert!(
         !std::fs::read_to_string(claim.path.as_path())

@@ -53,6 +53,30 @@ const CLAIM_DELAY_MS = 1_000;
 export const CLAIM_DELAY_ENV = 'MVM_FAKE_SYSTEMD_RUN_DELAY_MS';
 
 /**
+ Name of the file in the fake virsh's state directory that counts the starts
+ which arrived while the stand-in held them for each other.
+ */
+export const STARTS_ARRIVED_FILE = 'systemd-run-arrivals';
+
+/**
+ Variable that makes the stand-in hold every start until this many starts have
+ arrived, so that two processes' starts overlap however long the host takes to
+ bring a process up; unset or `1` holds nothing.
+ */
+export const STARTS_TO_MEET_ENV = 'MVM_FAKE_SYSTEMD_RUN_STARTS_TO_MEET';
+
+/**
+ Milliseconds a start the stand-in holds waits for the others to arrive.
+
+ Basis: measured here on 2026-11-29, a whole-suite run of this package brought an
+ `mvm` process from its spawn to its first question in 6.2 to 7.5 s, against 1.2 s
+ alone, so a second process may be that long behind the first one; fifteen seconds
+ covers that and the start it then waits on, and a start held longer than this is a
+ case whose second process never came.
+ */
+const STARTS_TO_MEET_WAIT_MS = 15_000;
+
+/**
  JavaScript body of the stand-in, for `writeExecutable` in the CLI harness.
 
  @returns Program text, without the leading interpreter line
@@ -83,6 +107,24 @@ export function systemdRunBody(): string {
     });`,
     'const unitArgument = args.find((argument) => argument.startsWith(\'--unit=\'));',
     'const unit = unitArgument === undefined ? \'\' : unitArgument.slice(\'--unit=\'.length);',
+    // Every start waits here until the starts the caller named have arrived, so a case can hold two
+    // processes' starts against the one unit name without assuming the host brings both up together.
+    `const startsToMeet = Number(process.env[${JSON.stringify(STARTS_TO_MEET_ENV,)}] ?? 0);`,
+    `const arrivalsFile = join(directory, ${
+      JSON.stringify(STARTS_ARRIVED_FILE,)
+    });`,
+    'const startsArrived = () => {',
+    '  try { return readFileSync(arrivalsFile, \'utf8\').length; }',
+    '  catch (error) { if (error.code !== \'ENOENT\') { throw error; } return 0; }',
+    '};',
+    'if (startsToMeet > 1) {',
+    '  appendFileSync(arrivalsFile, \'.\');',
+    `  const meetDeadline = Date.now() + ${String(STARTS_TO_MEET_WAIT_MS,)};`,
+    '  while ((startsArrived() < startsToMeet) && (Date.now() < meetDeadline)) {',
+    '    // A blocking wait, not a busy loop: the stand-in adds no host load while it waits.',
+    '    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 25);',
+    '  }',
+    '}',
     'let outcome = \'exclusive\';',
     'try {',
     '  const remaining = JSON.parse(readFileSync(outcomesFile, \'utf8\'));',

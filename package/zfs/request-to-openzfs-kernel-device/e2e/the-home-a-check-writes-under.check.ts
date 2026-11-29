@@ -1,0 +1,497 @@
+// Holds that every check of this folder hands the subject it starts a home of the check's own, and holds it with a
+// subject this check can watch write.
+//
+// What:  runs the recipe's own create step against the stand-in `mvm` once with a home standing in for the account's own
+//        and once with the home `the-home-a-check-writes-under.ts` hands it, then runs every check the package's
+//        `test:tooling` task runs as a child, each with a home of its own, and reads the machine store `mvm` keeps under
+//        each home.
+// Why:   issue 6716 is six `stand-in-…` folders under the account's real `~/.local/share/mvm/vms`, each holding one empty
+//        `shared` folder, which is the folder `mvm create` and `mvm push` make under `homedir()` (`mkdir(vmDir)` and
+//        `mkdir(sharedDir)` in `package/mvm/cli/src/create.ts`, `mkdir(sharedDir)` in `file-transfer.ts`). A check that
+//        is meant to drive stand-ins only must therefore hand its subject a home of its own; `AGENTS.md` says so
+//        (rule `THR`), and only a subject the check can watch write proves that it does.
+// Why the second run is the control: the first run makes the same machine store under the home the check was started
+//        with, so the reading this check makes cannot be one that never sees a write. Take the home out of any check
+//        below and this file fails, naming the folder the machine was made in.
+//
+// Usage: node e2e/the-home-a-check-writes-under.check.ts
+//        CHECK_HOME=<dir> node e2e/the-home-a-check-writes-under.check.ts   # adopt <dir> instead of one under target/
+
+import { spawn, } from 'node:child_process';
+import { once, } from 'node:events';
+import { readFile, } from 'node:fs/promises';
+import { join, } from 'node:path';
+
+import type { ListedMachine, } from './host-commands.ts';
+import {
+  runTheCreateStep,
+  SHORT_BOUNDS,
+  type Scenario,
+} from './running-the-create-step.ts';
+import {
+  claimsHeld,
+  hold,
+} from './the-claims-a-check-holds.ts';
+import {
+  machineNamesUnder,
+  machineStoreUnder,
+  pathsGained,
+  pathsUnder,
+  theHomeTheCheckWasStartedWith,
+  useTheHomeACheckWritesUnder,
+} from './fixture.the-home-a-check-writes-under.ts';
+
+//region The machine this check watches a subject make
+
+/**
+ The run whose create makes one local machine and leaves it, which is a store write this check can read.
+
+ `libvirt` is the backend that keeps its machines under `homedir()/.local/share/mvm/vms` (`VMS_DIR` in
+ `package/mvm/cli/src/config.ts`), so it is the one whose create writes a home at all.
+ */
+const LOCAL_CREATE: Scenario = {
+  name: 'a local machine a create made, which the store under the home it was started with holds',
+  backend: 'libvirt',
+  bounds: SHORT_BOUNDS,
+  controls: { 'create-records-machine': 'yes', },
+};
+
+/**
+ The name the recipe's create step asks a provider for when a scenario names none, which is the machine this check
+ reads out of a store (`running-the-create-step.ts`).
+ */
+const THE_MACHINE_NAME = 'guest-a';
+
+/**
+ Milliseconds one check the task runs may take here, which is the bound the longest of them was measured well inside.
+
+ The create step's check makes five runs of the recipe's step on this host and the module-step checks run their shells
+ once per state; none of them reaches a guest.
+ */
+const CHECK_BOUND_MILLISECONDS = 120_000;
+
+//endregion The machine this check watches a subject make
+
+//region Starting another check
+
+/**
+ Run one check the task runs, with the two folders this file gives it, and answer whether it ended 0.
+
+ The check's own two streams are this check's, so a failing run shows the words the check itself printed beside the
+ claim that no longer holds. `once` turns the child's own `close` event into the promise this waits on (`AGENTS.md`,
+ rule `PP1`: no `new Promise`), and a child that could not be started at all says so here rather than reading as a
+ check that passed.
+
+ @param check - the check's path, as the task names it
+
+ @param handed - the folder this file hands it through `CHECK_HOME`
+
+ @param startedWith - the home this file starts it with
+
+ @returns whether the check ended 0
+
+ @example
+ ```ts
+ await endedWithoutThrowing({ check: 'e2e/guest-backend.check.ts', handed, startedWith });
+ ```
+ */
+async function endedWithoutThrowing({
+  check,
+  handed,
+  startedWith,
+}: {
+  readonly check: string;
+  readonly handed: string;
+  readonly startedWith: string;
+},): Promise<boolean> {
+  /**
+   The check as this file starts it, in this package with its two homes named and no output of its own kept.
+   */
+  const child = spawn(
+    process.execPath,
+    [check,],
+    {
+      cwd: join(
+        import.meta.dirname,
+        '..',
+      ),
+      env: {
+        ...process.env,
+        CHECK_HOME: handed,
+        HOME: startedWith,
+      },
+      stdio: 'inherit',
+      timeout: CHECK_BOUND_MILLISECONDS,
+    },
+  );
+  try {
+    /**
+     What that child's own `close` event carried: its status first, which is nothing when a signal ended it.
+     */
+    const closed: readonly unknown[] = await once(
+      child,
+      'close',
+    );
+    return closed[0] === 0;
+  }
+  catch (caught) {
+    console.error(`the check ${check} failed: ${String(caught,)}`,);
+    return false;
+  }
+}
+
+//endregion Starting another check
+
+//region Reading the store under a home
+
+/**
+ Read the machine store under one home, as the paths it holds.
+
+ @param home - the home whose store is read
+
+ @returns every path under that home's store, in order, and none when the store is not there
+
+ @example
+ ```ts
+ storeUnder({ home: '/a/home' }); // ['guest-a', 'guest-a/shared']
+ ```
+ */
+async function storeUnder({ home, }: { readonly home: string },): Promise<readonly string[]> {
+  return await pathsUnder({ folder: machineStoreUnder({ home, },), },);
+}
+
+/**
+ The names of the checks the package's `test:tooling` task runs, read from the task itself.
+
+ A check added to the task is therefore one this file holds, without this file naming it, and a check this file does not
+ find in the task is one nothing here covers.
+
+ @param taskFile - the package's `mise.toml`, whose `test:tooling` task lists the checks
+
+ @returns each check the task runs, as a path from this folder
+
+ @example
+ ```ts
+ checksTheTaskRuns({ taskFile: '/a/package/mise.toml' }); // ['e2e/create-the-machine-step.check.ts']
+ ```
+ */
+async function checksTheTaskRuns({ taskFile, }: {
+  readonly taskFile: string;
+},): Promise<readonly string[]> {
+  /**
+   The task file's text, read once.
+   */
+  const text = await readFile(
+    taskFile,
+    'utf8',
+  );
+  /**
+   Every check line of the task's own `run` array, in the order the task runs them.
+   */
+  const checks: string[] = [];
+  /**
+   Whether the lines read so far are inside the `test:tooling` task's own table.
+   */
+  let insideTheTask = false;
+  for (const line of text.split('\n',)) {
+    /**
+     The line without its indentation, which is how a table header and an array entry begin.
+     */
+    const trimmed = line.trim();
+    if (trimmed.startsWith('[',)) {
+      insideTheTask = trimmed.startsWith('[tasks."test:tooling"]',);
+      continue;
+    }
+    if (!insideTheTask)
+      continue;
+    if (trimmed === ']')
+      break;
+    if (!trimmed.startsWith('"node ',))
+      continue;
+    /**
+     The task's own word for that check, without the quoting the task file writes it with.
+     */
+    const word = trimmed
+      .slice(
+      1,
+      -2,
+      );
+    checks.push(
+      word.slice('node '.length,),
+    );
+  }
+  return checks;
+}
+
+//endregion Reading the store under a home
+
+//region The store under the home the check was started with
+
+/**
+ The home this check was started with, read before this check points the environment anywhere else.
+ */
+const THE_HOME_THIS_CHECK_WAS_STARTED_WITH = theHomeTheCheckWasStartedWith();
+
+/**
+ Every path the store under that home held when this check started, so a write of its own subjects is what a later
+ reading differs by.
+ */
+const THE_STORE_IT_STARTED_WITH = await storeUnder({ home: THE_HOME_THIS_CHECK_WAS_STARTED_WITH, },);
+
+//endregion The store under the home the check was started with
+
+//region A subject that writes the store of the home it was started with
+
+/**
+ The folder one run of this check works in, which holds the process's number so two runs never read each other's store.
+ */
+const WORK = join(
+  import.meta.dirname,
+  '..',
+  'target',
+  'the-home-a-check-writes-under',
+  String(process.pid,),
+);
+
+/**
+ The home this check gives a subject that is started with no home of its own, which stands in for the account's home so
+ nothing here writes one.
+ */
+const THE_HOME_A_SUBJECT_WAS_STARTED_WITH = join(
+  WORK,
+  'home-a-subject-was-started-with',
+);
+
+// The arm that models a check with no home of its own: the subject is started with the home this process has, which is
+// set here to a folder of this check's own rather than the account's, so this arm writes nothing of the account's.
+Object.assign(
+  process.env,
+  { HOME: THE_HOME_A_SUBJECT_WAS_STARTED_WITH, },
+);
+
+/**
+ What the subject said and what its stand-in still held, with the home standing in for the account's own.
+ */
+const inheritedRun = await runTheCreateStep({ scenario: LOCAL_CREATE, },);
+
+hold({
+  claim: 'a subject a check starts with no home of its own makes the machine mvm keeps under that home',
+  holds: (await machineNamesUnder({ home: THE_HOME_A_SUBJECT_WAS_STARTED_WITH, },)).includes(THE_MACHINE_NAME,),
+},);
+hold({
+  claim: 'that machine is the one the recipe\'s create step asked for, and the create said nothing',
+  holds: (inheritedRun.said === '')
+    && inheritedRun.machines
+      .some(function isThatMachine(machine: ListedMachine,): boolean {
+        return machine.name === THE_MACHINE_NAME;
+      },),
+},);
+
+//endregion A subject that writes the store of the home it was started with
+
+//region A subject handed a home of the check's own
+
+/**
+ The folders this check's own subjects are given, which is the same call every check of this folder makes.
+ */
+const THE_HOME = await useTheHomeACheckWritesUnder({ name: 'the-home-a-check-writes-under', },);
+
+/**
+ Every path the store under the home the first arm wrote held before the second arm ran, so the second arm's write is
+ what a later reading differs by.
+ */
+const THE_STORE_BEFORE_THE_HANDED_RUN = await storeUnder({ home: THE_HOME_A_SUBJECT_WAS_STARTED_WITH, },);
+
+/**
+ What the subject said and what its stand-in still held, with the home this check's helper handed it.
+ */
+const handedRun = await runTheCreateStep({ scenario: LOCAL_CREATE, },);
+
+hold({
+  claim: 'a check of this folder hands its subject a home of the check\'s own, and the machine mvm keeps is made there',
+  holds: (await machineNamesUnder({ home: THE_HOME.home, },)).includes(THE_MACHINE_NAME,),
+},);
+hold({
+  claim: 'a subject handed that home makes no machine under the home the check was started with',
+  holds: pathsGained({
+    before: THE_STORE_BEFORE_THE_HANDED_RUN,
+    after: await storeUnder({ home: THE_HOME_A_SUBJECT_WAS_STARTED_WITH, },),
+  },)
+    .length
+    === 0,
+},);
+hold({
+  claim: 'the home a check hands its subject is not the home the check was started with',
+  holds: (handedRun.said === '') && (THE_HOME.home !== THE_HOME_THIS_CHECK_WAS_STARTED_WITH),
+},);
+
+//endregion A subject handed a home of the check's own
+
+//region Every check the task runs
+
+/**
+ The path this file has inside the task's own list, which is the one check of the task it never starts again.
+ */
+const THIS_CHECK = join(
+  'e2e',
+  'the-home-a-check-writes-under.check.ts',
+);
+
+/**
+ Every check the package's `test:tooling` task runs, which is every check this folder has.
+ */
+const THE_CHECKS_THE_TASK_RUNS = await checksTheTaskRuns({
+  taskFile: join(
+    import.meta.dirname,
+    '..',
+    'mise.toml',
+  ),
+},);
+
+hold({
+  claim: 'the package\'s task runs the checks this file reads from it, and this file is one of them',
+  holds: (THE_CHECKS_THE_TASK_RUNS.length > 1)
+    && THE_CHECKS_THE_TASK_RUNS.includes(THIS_CHECK,),
+},);
+
+/**
+ What one check the task runs answered when this file started it with a home of its own.
+ */
+type CheckRun = {
+  /**
+   The check's path, as the task names it.
+   */
+  readonly check: string;
+  /**
+   Whether the check ended 0, which is what says a check ran at all.
+   */
+  readonly ended: boolean;
+  /**
+   Whether the folder this file handed it holds what the check made before its subject, or nothing when it made none.
+   */
+  readonly adopted: boolean;
+  /**
+   Every machine the home this file started it with holds, which must be none.
+   */
+  readonly machines: readonly string[];
+};
+
+/**
+ The folder this file hands the check whose path is given, through the variable every check of this folder adopts.
+
+ @param check - the check's path, as the task names it
+
+ @param beside - the word that says which of the two folders this is
+
+ @returns the folder's own path
+
+ @example
+ ```ts
+ folderFor({ check: 'e2e/create-the-machine-step.check.ts', beside: 'handed-to' });
+ ```
+ */
+function folderFor({
+  check,
+  beside,
+}: {
+  readonly check: string;
+  readonly beside: string;
+},): string {
+  return join(
+    WORK,
+    `${beside}-${check
+      .split('/',)
+      .join('-',)
+      .split('.',)
+      .join('-',)}`,
+  );
+}
+
+/**
+ Run one check the task runs with a home of its own, and read what it wrote.
+
+ @param check - the check's path, as the task names it
+
+ @returns what the check answered and what it wrote under the two homes this file gave it
+
+ @example
+ ```ts
+ await runOneCheck({ check: 'e2e/create-the-machine-step.check.ts' });
+ ```
+ */
+async function runOneCheck({ check, }: { readonly check: string },): Promise<CheckRun> {
+  /**
+   The folder this file hands that check, which the check makes before it starts its subject.
+   */
+  const handed = folderFor({
+    check,
+    beside: 'handed-to',
+  },);
+  /**
+   The home that check is started with, which stands in for the account's own and must stay empty of machines.
+   */
+  const startedWith = folderFor({
+    check,
+    beside: 'started-with',
+  },);
+  return {
+    check,
+    ended: await endedWithoutThrowing({
+      check,
+      handed,
+      startedWith,
+    },),
+    adopted: (await pathsUnder({ folder: handed, },)).length > 0,
+    machines: await machineNamesUnder({ home: startedWith, },),
+  };
+}
+
+/**
+ What every check the task runs answered, each started with a home this file chose and one folder it handed over.
+
+ This check's own path is left out, because it is the file these runs are made from.
+ */
+const THE_CHECKS_THE_TASK_RUNS_ANSWERED: readonly CheckRun[] = await Promise.all(
+  THE_CHECKS_THE_TASK_RUNS
+    .filter(function isAnotherCheck(check: string,): boolean {
+      return check !== THIS_CHECK;
+    },)
+    .map(async function oneRun(check: string,): Promise<CheckRun> {
+      return await runOneCheck({ check, },);
+    },),
+);
+
+for (const run of THE_CHECKS_THE_TASK_RUNS_ANSWERED) {
+  hold({
+    claim: `${run.check} ends 0 with a home of its own`,
+    holds: run.ended,
+  },);
+  hold({
+    claim: `${run.check} adopts the folder CHECK_HOME names before it starts its subject`,
+    holds: run.adopted,
+  },);
+  hold({
+    claim: `${run.check} makes no machine under the home it was started with`,
+    holds: run.machines
+      .length
+      === 0,
+  },);
+}
+
+//endregion Every check the task runs
+
+//region What the account's own home holds
+
+hold({
+  claim: 'nothing this check ran made a machine under the store of the home this check was started with',
+  holds: pathsGained({
+    before: THE_STORE_IT_STARTED_WITH,
+    after: await storeUnder({ home: THE_HOME_THIS_CHECK_WAS_STARTED_WITH, },),
+  },)
+    .length
+    === 0,
+},);
+
+//endregion What the account's own home holds
+
+console.log(`the home a check writes under holds every claim: ${String(claimsHeld.length,)} held`,);

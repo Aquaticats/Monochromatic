@@ -1054,9 +1054,11 @@ shell = "node --input-type=module-typescript -e"
 run = """
 {{vars.parse_usage_args}}
 const { execFileSync, spawnSync } = await import('node:child_process')
-const { dirname } = await import('node:path')
+const { basename, dirname } = await import('node:path')
 const requested = parseUsageArgs(process.env.usage_directories ?? forwardedArgumentWords())
-const lockFiles = execFileSync('git', ['ls-files', '*Cargo.lock'], { encoding: 'utf8' }).split('\\n').filter((line) => line !== '')
+// The pathspec also matches captured fixtures such as `no-lockfile-generated.Cargo.lock`, which sit in folders with no
+// `Cargo.toml`, so only files named exactly `Cargo.lock` count as a package's lock.
+const lockFiles = execFileSync('git', ['ls-files', '*Cargo.lock'], { encoding: 'utf8' }).split('\\n').filter((line) => line !== '' && basename(line) === 'Cargo.lock')
 const directories = requested.length > 0 ? requested : lockFiles.map((lockFile) => dirname(lockFile))
 const failed: string[] = []
 for (const directory of directories) {

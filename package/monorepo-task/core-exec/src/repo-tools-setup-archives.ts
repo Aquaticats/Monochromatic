@@ -1,11 +1,12 @@
 /**
  Fetching one tool's archive for the repository tools action, checking it and unpacking its program.
 
- The archive of `mpm-shadow` is the row of the `mpm-shadow` tool in `toolchain.lock.json`, checked against the SHA-256
- recorded there; the archives of `file-enforcer` and `cargo-shadow` are release assets of the version the lock names,
- checked against the checksums file of that release. `curl`, `sha256sum` and `tar` run as they did in the shell step, so
- their output and statuses are unchanged. Imports only `node:` modules and sibling files that do, because the action runs on
- a runner that has no dependencies installed.
+ The archive of `mpm-shadow`, `git-policy-cli` and `monochromatic-lint` is the row of that tool in
+ `toolchain.lock.json`, checked against the SHA-256 recorded there; the archives of `file-enforcer` and `cargo-shadow` are
+ release assets of the version the lock names, checked against the checksums file of that release. The installer route of
+ `cargo nextest`, whose lock row names no archive, lives in `repo-tools-setup-cargo-installs.ts`. `curl`, `sha256sum` and
+ `tar` run as they did in the shell step, so their output and statuses are unchanged. Imports only `node:` modules and
+ sibling files that do, because the action runs on a runner that has no dependencies installed.
 
  @module
  */
@@ -47,6 +48,8 @@ export const KNOWN_TOOLS: ReadonlySet<string> = new Set([
   'file-enforcer',
   'cargo-shadow',
   'git-policy-cli',
+  'monochromatic-lint',
+  'nextest',
 ]);
 
 /**
@@ -62,7 +65,11 @@ export const KNOWN_TOOLS: ReadonlySet<string> = new Set([
  ```
  */
 export function programOf(tool: string,): string {
-  return tool === 'git-policy-cli' ? 'monochromatic-git-policy-cli' : tool;
+  if (tool === 'git-policy-cli')
+    return 'monochromatic-git-policy-cli';
+  if (tool === 'nextest')
+    return 'cargo-nextest';
+  return tool;
 }
 
 //endregion The names a runner platform has
@@ -392,7 +399,7 @@ export async function unpack(
  const archive = await fetchLockedArchive({ lock, rowId: 'mpm-shadow', tool: 'mpm-shadow', platform, work, },);
  ```
  */
-async function fetchLockedArchive(
+export async function fetchLockedArchive(
   {
     lock,
     rowId,
@@ -503,6 +510,14 @@ export async function fetchTool(
     return await fetchLockedArchive({
       lock,
       rowId: 'cargo:monochromatic-git-policy-cli',
+      tool,
+      platform,
+      work,
+    },);
+  if (tool === 'monochromatic-lint')
+    return await fetchLockedArchive({
+      lock,
+      rowId: 'cargo:monochromatic-lint',
       tool,
       platform,
       work,
