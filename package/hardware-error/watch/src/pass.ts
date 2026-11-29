@@ -39,11 +39,14 @@ export type PassContext = {
   readonly paths: Paths;
   /**
    Appends the finding to the matches log and shows it, or drops it as a repeat.
+   
+   @returns whether this finding is news: false when an earlier pass or another source already recorded the
+   same line
    */
   readonly record: (
     finding: Finding,
     options?: Readonly<{ notify?: boolean }>
-  ) => Promise<void>;
+  ) => Promise<boolean>;
   /**
    The lookalikes counted so far, per kind.
    */
@@ -140,13 +143,16 @@ export async function handleJournalRecord({
     ...(record.pid === undefined ? {} : { pid: record.pid, }),
     ...(record.container === undefined ? {} : { container: record.container, }),
   };
-  context.say(finding,);
-  await context.record(
+  /**
+   Whether this finding is news to this run, which a second source's copy of it is not.
+   */
+  const news = await context.record(
     finding,
     {
       notify: !(lookback && (finding.verdict === 'observed')),
     },
   );
+  if (news) context.say(finding,);
   return found(finding,);
 }
 
@@ -197,9 +203,13 @@ export async function counterPass({
     after: now,
     at,
   },)) {
-    context.say(finding,);
-    /* oxlint-disable-next-line eslint/no-await-in-loop -- one append per finding keeps the log in the order the counters were read. */
-    await context.record(finding,);
+    /* oxlint-disable eslint/no-await-in-loop -- one append per finding keeps the log in the order the counters were read. */
+    /**
+     Whether this finding is news, which a counter that rose twice is not.
+     */
+    const news = await context.record(finding,);
+    /* oxlint-enable eslint/no-await-in-loop */
+    if (news) context.say(finding,);
   }
   for (const [name, from, to,] of countersThatFell({
     before: previous,

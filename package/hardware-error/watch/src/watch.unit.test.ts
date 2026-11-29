@@ -1,6 +1,9 @@
 import {
+  chmod,
+  mkdir,
   mkdtempDisposable,
   readFile,
+  stat,
   writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
@@ -16,6 +19,7 @@ import {
   CLOCKSOURCE_TIMEOUT_BUFFER_LINE,
   CLOCKSOURCE_TIMEOUT_LINE,
   CLOCKSOURCE_TIMEOUT_REPEATED_BUFFER_LINE,
+  SEGFAULT_LINE,
 } from './fixtures/journal-lines.ts';
 import {
   found,
@@ -26,6 +30,7 @@ import {
 import type { JournalReader, } from './journal-reader.ts';
 import type { Notification, } from './notify.ts';
 import { recordedHost, } from './test-host.ts';
+import type { TreeReader, } from './read-tree.ts';
 import { watch, } from './watch.ts';
 import type {
   Finding,
@@ -81,6 +86,38 @@ function oneShotJournal(records: readonly JournalRecord[],): JournalReader {
   return async function replay({ onRecord, },) {
     for (const record of records) onRecord(record,);
     return found(0,);
+  };
+}
+
+/**
+ A host whose MCE row rises between the start's baseline and its first counter pass, so the counter reader has
+ a finding of its own to record.
+ 
+ @param base - the recorded host to wrap
+ 
+ @returns the reader, which answers every path from the recording and the interrupt table from a rising row
+
+ @example
+ ```ts
+ const tree = risingMachineChecks(recordedHost(HOST,).tree,);
+ ```
+ */
+function risingMachineChecks(base: TreeReader,): TreeReader {
+  /**
+   How many times the interrupt table has been read, in a property so the handler carries it without a
+   function-root `let`.
+   */
+  const counted = { reads: 0, };
+  return {
+    exists: base.exists,
+    list: base.list,
+    read: async function read(path: string,): Promise<Found<string>> {
+      if (path !== '/proc/interrupts') return await base.read(path,);
+      counted.reads += 1;
+      return await Promise.resolve(found(
+        counted.reads === 1 ? 'MCE: 0 0 x\nMCP: 6 6 y\nTHR: 0 0 z\nDFR: 0 0 w\n' : 'MCE: 1 0 x\nMCP: 6 6 y\nTHR: 0 0 z\nDFR: 0 0 w\n',
+      ),);
+    },
   };
 }
 
@@ -700,6 +737,130 @@ await describe({
             const buffer = state.sources.find((source,) => source.id === 'kernel-buffer',);
             expect(buffer?.state,).toBe('failed',);
             expect(buffer?.detail,).toContain('No such file or directory',);
+          },
+        },),
+        it({
+          name: 'logs every finding whose append the state folder refused, whichever reader found it, and goes on watching',
+          fn: async function refusedAppend() {
+            /**
+             This test's own disposable folder.
+             */
+            await using folder = await mkdtempDisposable(join(scratchRoot(), 'watch-refused-append-',),);
+            /**
+             The state folder, whose log refuses the append: the file is the account's to read and not to write,
+             which is what a full disk or a log on a read-only mount looks like to this code.
+             */
+            const stateDir = join(folder.path, 'state',);
+            await mkdir(stateDir, { recursive: true, },);
+            await writeFile(join(stateDir, 'matches.jsonl',), '', 'utf8',);
+            await chmod(join(stateDir, 'matches.jsonl',), 0o400,);
+            /**
+             The recorded buffer output the optional command prints.
+             */
+            const bufferText = join(folder.path, 'kernel-buffer.txt',);
+            await writeFile(bufferText, `${CLOCKSOURCE_TIMEOUT_BUFFER_LINE}\n`, 'utf8',);
+            /**
+             What the run logged.
+             */
+            const said: string[] = [];
+            /**
+             The notifications the run sent, which this test does not read.
+             */
+            const notifications: Notification[] = [];
+            /**
+             Ends the run, so a watcher that went on watching does not hold the test.
+             */
+            const controller = new AbortController();
+            /**
+             The deadline, so a run that never reaches its readers still ends and the test fails on its own
+             assertion.
+             */
+            using deadline = setTimeout(function stop() {
+              controller.abort();
+            }, 2_000,);
+            /**
+             A journal that hands one record to the start's lookback and another to the live follower, so both
+             readers are exercised by findings the run has not seen.
+             
+             @param read - the flags asked for, and where each record goes
+             
+             @returns how many records it handed back
+
+             @example
+             ```ts
+             await twoReadJournal({ flags: ['--follow'], onRecord, },);
+             ```
+             */
+            async function twoReadJournal({
+              flags,
+              onRecord,
+            }: Readonly<{
+              flags: readonly string[];
+              onRecord: (record: JournalRecord) => void;
+            }>): Promise<Found<number>> {
+              if (flags.includes('--follow',)) {
+                onRecord(SEGFAULT_LINE,);
+                return found(1,);
+              }
+              if (flags.some((flag,) => flag.startsWith('--since=',))) onRecord(MACHINE_CHECK,);
+              return found(0,);
+            }
+            await watch({
+              env: {
+                HOME: folder.path,
+                HARDWARE_ERROR_WATCH_STATE_DIR: stateDir,
+                HARDWARE_ERROR_WATCH_INTERRUPTS_FILE: '/proc/interrupts',
+                HARDWARE_ERROR_WATCH_MACHINE_CHECK_ROOT: '/sys/mc',
+                HARDWARE_ERROR_WATCH_PCI_ROOT: '/sys/pci',
+                HARDWARE_ERROR_WATCH_EDAC_ROOT: '/sys/edac',
+                HARDWARE_ERROR_WATCH_PSTORE_ROOT: '/sys/pstore',
+                HARDWARE_ERROR_WATCH_ACPI_TABLES_ROOT: '/sys/acpi',
+                HARDWARE_ERROR_WATCH_BOOT_ID_FILE: '/proc/sys/kernel/random/boot_id',
+                HARDWARE_ERROR_WATCH_PROC_STAT_FILE: '/proc/stat',
+                HARDWARE_ERROR_WATCH_UPTIME_FILE: '/proc/uptime',
+                HARDWARE_ERROR_WATCH_DMESG_RESTRICT_FILE: '/proc/restrict',
+                HARDWARE_ERROR_WATCH_JOURNALCTL: '/bin/true',
+                HARDWARE_ERROR_WATCH_KERNEL_BUFFER_COMMAND: `/usr/bin/cat ${bufferText}`,
+              },
+              tree: risingMachineChecks(recordedHost(HOST,).tree,),
+              signal: controller.signal,
+              journal: twoReadJournal,
+              notify: async function keep(notification: Notification,) {
+                notifications.push(notification,);
+              },
+              l: loggerInto(said,),
+              counterIntervalMs: 60_000,
+              heartbeatIntervalMs: 20,
+            },);
+            clearTimeout(deadline,);
+            /**
+             The lines the watcher said about findings it could not append.
+             */
+            const failures = said.filter((line,) => line.startsWith('RECORD-FAILED',),);
+            // One for the lookback's machine check, one for the follower's segfault, one for the buffer's line,
+            // and one for the counter pass's rise.
+            expect(failures,).toHaveLength(4,);
+            /**
+             Everything the watcher said about the refused appends, which names each line it could not record.
+             */
+            const refused = failures.join('\n',);
+            expect(refused,).toContain('mce: [Hardware Error]',);
+            expect(refused,).toContain('traps:',);
+            expect(refused,).toContain('clocksource: Watchdog remote CPU 2 read timed out',);
+            expect(refused,).toContain('MCE: 0 -> 1',);
+            /**
+             The log the state folder refused, which the run must have left as it found it.
+             */
+            const log = await stat(join(stateDir, 'matches.jsonl',),);
+            expect(log.size,).toBe(0,);
+            /**
+             The state and heartbeat the run went on writing after each refusal.
+             */
+            const state = await stateIn(stateDir,);
+            const heartbeat = JSON.parse(
+              await readFile(join(stateDir, 'heartbeat.json',), 'utf8',),
+            ) as { at: string };
+            expect(Date.parse(heartbeat.at,),).toBeGreaterThan(Date.parse(state.startedAt,),);
           },
         },),
       ],

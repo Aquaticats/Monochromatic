@@ -271,8 +271,11 @@ export async function startRun({
       reason: reset.detail,
       source: 'reset',
     };
-    context.say(finding,);
-    await context.record(finding,);
+    /**
+     Whether the reset is news to this run, which it is until a restart has recorded it.
+     */
+    const news = await context.record(finding,);
+    if (news) context.say(finding,);
   }
   /**
    The counters the first poll compares with: the last pass's reading in this boot, or the start's.
@@ -324,7 +327,9 @@ async function handleLookbackRecord({
       lookback: true,
     },);
   } catch (error) {
-    l.error(`RECORD-FAILED ${String(error,)}: this line was not recorded: ${keptLine(record.message,)}`,);
+    // The recorder answers a refused append itself; a failure here is the classifier's, and it must not end
+    // the start's lookback either.
+    l.error(`LINE-UNREADABLE ${String(error,)}: this line was not read: ${keptLine(record.message,)}`,);
   }
 }
 

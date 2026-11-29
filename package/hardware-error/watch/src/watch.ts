@@ -173,11 +173,14 @@ function reportUnreadable(error: unknown,): void {
 export type Recorder = {
   /**
    Appends the finding to the matches log and shows it, or drops it as a repeat.
+   
+   @returns whether this finding is news to this run: false when an earlier pass already recorded the same
+   line, which is how the journal's copy and the buffer's copy of one kernel record stay one entry
    */
   readonly record: (
     finding: Finding,
     options?: Readonly<{ notify?: boolean }>
-  ) => Promise<void>;
+  ) => Promise<boolean>;
   /**
    Says, at the level a person reads, what happened.
    */
@@ -242,22 +245,29 @@ export function recorderFor({
     async record(
       finding: Finding,
       options = {},
-    ): Promise<void> {
+    ): Promise<boolean> {
       /**
        The key that makes one finding the same finding across a restart.
        */
       const key = findingKey(finding,);
-      if (seen.has(key,)) return;
+      if (seen.has(key,)) return false;
       seen.add(key,);
-      await appendJsonLine({
-        path: paths.matchesLog,
-        value: finding,
-      },);
+      // A log that refuses the append must not end the watch: the finding is still news, so the caller says
+      // it on the watcher's own journal, and that line is where it survives when the log cannot hold it.
+      try {
+        await appendJsonLine({
+          path: paths.matchesLog,
+          value: finding,
+        },);
+      } catch (error) {
+        l.error(`RECORD-FAILED ${String(error,)}: this line was not recorded: ${finding.message}`,);
+      }
       /**
        Whether this finding goes to the screen: the caller may say a lookback's symptom does not.
        */
       const shown = options.notify !== false;
       if (shown && (notify !== undefined)) await notify(notificationFor(finding,),);
+      return true;
     },
   };
 }
@@ -401,7 +411,9 @@ export async function watch(options: WatchOptions,): Promise<void> {
         context,
       },);
     } catch (error) {
-      l.error(`RECORD-FAILED ${String(error,)}: this line was not recorded: ${keptLine(record.message,)}`,);
+      // The recorder answers a refused append itself; a failure here is the classifier's, and it must not
+      // end the follower either.
+      l.error(`LINE-UNREADABLE ${String(error,)}: this line was not read: ${keptLine(record.message,)}`,);
     }
   }
   /**

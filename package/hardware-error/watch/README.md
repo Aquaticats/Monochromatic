@@ -89,6 +89,12 @@ cut at 400 characters.
 Every finding is also appended to `matches.jsonl` in the state folder and logged on the watcher's own journal,
 so a dismissed notification leaves a record.
 
+A state folder that refuses the append does not end the watch:
+the finding is still shown,
+the watcher's own journal carries a `RECORD-FAILED` line naming it and the error the write gave,
+and the follower,
+the counter poll and the heartbeat go on.
+
 ### One kernel line is one record
 
 The journal's kernel records and the kernel's ring buffer hold the same lines,

@@ -538,9 +538,13 @@ export async function recordOptionalReads({
     const read = source.value;
     if (!read.answered) continue;
     for (const finding of read.findings) {
-      context.say(finding,);
-      /* oxlint-disable-next-line eslint/no-await-in-loop -- one append per finding keeps the log in the order the sources printed them. */
-      await context.record(finding,);
+      /* oxlint-disable eslint/no-await-in-loop -- one append per finding keeps the log in the order the sources printed them. */
+      /**
+       Whether this finding is news, which the journal's copy of one the buffer already held is not.
+       */
+      const news = await context.record(finding,);
+      /* oxlint-enable eslint/no-await-in-loop */
+      if (news) context.say(finding,);
     }
   }
 }
