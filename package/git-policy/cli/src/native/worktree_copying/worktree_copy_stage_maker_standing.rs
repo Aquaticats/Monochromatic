@@ -28,6 +28,11 @@
 //! const standing = await makerStanding(claim); // gone | running(pid) | unjudged(reason)
 //! ```
 
+use crate::holder_identity_parts_and_the_readers_own_facts::{
+    ReaderView,
+    current_reader_view,
+    non_empty,
+};
 use crate::pid_namespace::{
     current_pid_namespace,
     is_other_namespace,
@@ -39,10 +44,7 @@ use crate::process_identity::{
 use crate::worktree_copy_error::WorktreeCopyError;
 use crate::worktree_copy_owner::CopyOwner;
 use crate::worktree_copy_stage_claim_record::read_claim;
-use crate::worktree_copy_stage_maker_record::{
-    BOOT_SEPARATOR,
-    this_boot,
-};
+use crate::worktree_copy_stage_maker_record::BOOT_SEPARATOR;
 use crate::worktree_copy_stage_maker_record::{
     MakerRecord,
     StageMaker,
@@ -178,6 +180,25 @@ fn unjudged_words(
 /// const standing = await makerStanding(claim);
 /// ```
 pub(crate) fn maker_standing(claim: &Path) -> Result<MakerStanding, WorktreeCopyError> {
+    return maker_standing_in(claim, &current_reader_view());
+}
+
+/// What:
+///  What the records of one stage say about the process that made it,
+/// judged against the reader's own facts the caller hands in.
+/// Why:
+///   A control that asks what another machine's,
+/// another boot's or a `/proc` that does not agree with this process would make of a record hands those facts in,
+/// and the command asks this process's own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const standing = await makerStandingIn(claim, view);
+/// ```
+pub(crate) fn maker_standing_in(
+    claim: &Path,
+    view: &ReaderView,
+) -> Result<MakerStanding, WorktreeCopyError> {
     let Some((container, owner)) = read_claim(claim)? else {
         return Ok(MakerStanding::Unjudged {
             pid: None,
@@ -232,7 +253,7 @@ pub(crate) fn maker_standing(claim: &Path) -> Result<MakerStanding, WorktreeCopy
             }
         },
     };
-    let boot_now: Option<String> = this_boot();
+    let boot_now: Option<&str> = non_empty(view.boot);
     let (_, boot, scope) = parts_of(maker.identity.as_str());
     // A stage is a folder of this machine's filesystem, so a record naming another machine can only be a record
     // of another stage; the namespace is the part that decides whether this process table means anything, and the
@@ -252,12 +273,12 @@ pub(crate) fn maker_standing(claim: &Path) -> Result<MakerStanding, WorktreeCopy
             ),
         });
     }
-    if let (Some(recorded), Some(here)) = (boot, boot_now.as_deref())
+    if let (Some(recorded), Some(here)) = (boot, boot_now)
         && recorded != here
     {
         return Ok(MakerStanding::Gone {
             pid: maker.pid,
-            why: gone_words(maker.identity.as_str(), boot_now.as_deref()),
+            why: gone_words(maker.identity.as_str(), boot_now),
         });
     }
     // A record that names no boot cannot be told from a record of another boot whose number and start a process of
@@ -265,14 +286,14 @@ pub(crate) fn maker_standing(claim: &Path) -> Result<MakerStanding, WorktreeCopy
     return Ok(match process_birth_identity(maker.pid) {
         Ok(None) => MakerStanding::Gone {
             pid: maker.pid,
-            why: gone_words(maker.identity.as_str(), boot_now.as_deref()),
+            why: gone_words(maker.identity.as_str(), boot_now),
         },
         Ok(Some(now)) if now == first_part(maker.identity.as_str()) => MakerStanding::Running {
             pid: maker.pid,
         },
         Ok(Some(_)) => MakerStanding::Gone {
             pid: maker.pid,
-            why: gone_words(maker.identity.as_str(), boot_now.as_deref()),
+            why: gone_words(maker.identity.as_str(), boot_now),
         },
         Err(_unreported) => MakerStanding::Unjudged {
             pid: Some(maker.pid),

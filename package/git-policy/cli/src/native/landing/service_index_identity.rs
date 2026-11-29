@@ -34,17 +34,24 @@
 
 /// A boot ID without its dashes and in its one spelling,
 /// a PID namespace number and a machine ID,
-/// the kinds of text the parts after the birth stand for.
-use crate::claim_time::{
+/// the kinds of text the parts after the birth stand for,
+/// and the reading of this host's own facts those parts are compared with.
+/// The rule itself lives where a stage's maker record may reach it too
+/// (`what_a_reader_makes_of_a_holders_identity.rs`),
+/// and this module keeps the paths its callers already use.
+use crate::holder_identity_parts_and_the_readers_own_facts::{
+    ReaderView as TheReadersOwnFacts,
     current_boot_id,
     current_machine_id,
-    is_boot_id,
+    current_reader_view,
     is_machine_id,
+    non_empty,
+    pid_of_stat,
+    split_identity,
 };
 use crate::process_identity::{
     ProcessIdentityError,
     current_birth_identity,
-    is_birth_identity,
     process_birth_identity,
 };
 use crate::service_index_marker::{
@@ -52,9 +59,13 @@ use crate::service_index_marker::{
     Marked,
     parse_marker,
 };
+use crate::what_a_reader_makes_of_a_holders_identity::{
+    HolderState as Verdict,
+    holder_is_elsewhere_in as a_holder_is_elsewhere_in,
+    holder_state_in as a_holders_state_in,
+};
 use std::io::Read;
 use std::path::Path;
-use std::sync::OnceLock;
 
 /// The marker of the file at `path`,
 /// when it holds one.
@@ -83,8 +94,12 @@ pub fn is_reclaimable(lock: &Path) -> bool {
 /// What separates the parts of the identity in a marker:
 /// the birth identity,
 /// the boot ID,
-/// and the PID namespace.
-pub const BOOT_SEPARATOR: char = '#';
+/// the PID namespace and the machine ID.
+/// It is written once,
+/// where a stage's maker record reads it too,
+/// in `holder_identity_parts_and_the_readers_own_facts.rs`.
+pub const BOOT_SEPARATOR: char =
+    crate::holder_identity_parts_and_the_readers_own_facts::BOOT_SEPARATOR;
 
 /// What a reader makes of the holder a marker names.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -123,142 +138,43 @@ pub struct ReaderView<'a> {
     pub procfs_agrees: bool,
 }
 
-/// What:
-///  Whether `text` is a PID namespace number:
-///  digits and nothing else,
-///  which is what `/proc/self/ns/pid` writes inside `pid:[...]`
-///  and what an identity carries after its boot.
-/// Why:
-///   A part of an identity is compared only when it is the kind of text it stands for,
-///  and the namespace is the one part a writer can name without a boot.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// /^\d+$/.test(text)
-/// ```
-pub(crate) fn is_pid_scope(text: &str) -> bool {
-    return !text.is_empty() && text.as_bytes().iter().all(u8::is_ascii_digit);
-}
-
-/// The number inside the `pid:[...]` a `/proc/self/ns/pid` link reads,
-/// when the text is exactly that with digits only.
-/// Why:
-///   The scope is written into every marker and compared by readers,
-/// so a text that is not a namespace number is no scope.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// /^pid:\[(\d+)\]$/.exec(text)?.[1]
-/// ```
-pub fn scope_of_link(text: &str) -> Option<String> {
-    let number: &str = text.strip_prefix("pid:[")?.strip_suffix(']')?;
-    return is_pid_scope(number).then_some(number.to_string());
-}
-
-/// The PID namespace of this process as `/proc/self/ns/pid` names it (the number inside `pid:[...]`),
-/// once.
-pub fn current_pid_scope() -> Option<&'static str> {
-    static SCOPE: OnceLock<Option<String>> = OnceLock::new();
-    return SCOPE.get_or_init(read_pid_scope).as_deref();
-}
-
-/// Whether the record `read` returned from `/proc/self/stat` numbers the process `own` as the operating system does:
-/// a record that could not be read,
-/// one that names no PID and one that names another PID do not.
-pub fn procfs_agrees_with(
-    read: std::io::Result<Vec<u8>>,
-    own: u32,
-) -> bool {
-    let Ok(stat) = read else { return false };
-    return check_procfs_view(stat.as_slice(), own).is_ok();
-}
-
-/// Whether this process's `/proc` numbers it as the operating system does,
-/// once.
-fn current_procfs_agrees() -> bool {
-    static AGREES: OnceLock<bool> = OnceLock::new();
-    return *AGREES.get_or_init(read_procfs_agreement);
-}
-
-/// What the first call of `current_procfs_agrees` remembers:
-/// this process's own record,
-/// read now.
-fn read_procfs_agreement() -> bool {
-    return procfs_agrees_with(std::fs::read("/proc/self/stat"), std::process::id());
-}
-
 impl ReaderView<'static> {
-    /// What this process can say now.
+    /// What this process can say now,
+    /// read once for the whole process and named here in the shape this module publishes.
     pub fn current() -> ReaderView<'static> {
+        let facts: TheReadersOwnFacts<'static> = current_reader_view();
         return ReaderView {
-            boot: current_boot_id(),
-            scope: current_pid_scope(),
-            machine: non_empty(current_machine_id()),
-            procfs_agrees: current_procfs_agrees(),
+            boot: facts.boot,
+            scope: facts.scope,
+            machine: facts.machine,
+            procfs_agrees: facts.procfs_agrees,
         };
     }
 }
 
-/// What:
-///  The PID namespace this process is in,
-/// as the scope text a marker carries;
-/// nothing when the link cannot be read.
+/// The PID namespace of this process as `/proc/self/ns/pid` names it (the number inside `pid:[...]`),
+/// once.
 /// Why:
-///  `current_pid_scope` reads it once and keeps it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const readPidScope = () => { try { return scopeOfLink(readlinkSync('/proc/self/ns/pid')); } catch { return undefined; } };
-/// ```
-fn read_pid_scope() -> Option<String> {
-    let target = std::fs::read_link("/proc/self/ns/pid").ok()?;
-    return scope_of_link(target.to_string_lossy().as_ref());
+///  The reading stands where a stage's maker record may reach it too,
+/// and this path stays the one its callers use.
+pub fn current_pid_scope() -> Option<&'static str> {
+    return crate::holder_identity_parts_and_the_readers_own_facts::current_pid_scope();
 }
 
 /// What:
-///  The text when it is not empty,
-/// nothing when it is.
-/// Why:
-///  An empty boot ID or machine ID is no evidence,
-/// so a marker and a view leave it out.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const nonEmpty = (text: string) => text === '' ? undefined : text;
-/// ```
-fn non_empty(text: &str) -> Option<&str> {
-    return if text.is_empty() { None } else { Some(text) };
-}
-
-/// What:
-///  Whether a byte is the space that separates the fields of `/proc/self/stat`.
-/// Why:
-///  `pid_of_self_stat` splits the record at spaces and takes the first field.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const isSpace = (byte: number) => byte === 0x20;
-/// ```
-fn is_space(byte: &u8) -> bool {
-    return *byte == b' ';
-}
-
-/// What:
-///  The PID that a `/proc/self/stat` record names,
+///  The PID that a `/proc/<pid>/stat` record names,
 /// when it is one.
 /// Why:
 ///   The record is the first thing a process reads of itself in `/proc`;
-/// its first field is the PID as the mounted `/proc` numbers it.
-/// The name of the process in the record may hold any byte,
-/// so the record is read as bytes and only the leading digits are looked at.
+/// its first field is the PID as the mounted `/proc` numbers it,
+/// and the one reader of that field stands where a stage's maker record may reach it too.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// Number(stat.split(' ')[0])
 /// ```
 pub fn pid_of_self_stat(stat: &[u8]) -> Option<i64> {
-    let digits: &[u8] = stat.split(is_space).next()?;
-    return std::str::from_utf8(digits).ok()?.parse::<i64>().ok();
+    return pid_of_stat(stat);
 }
 
 /// What:
@@ -375,43 +291,44 @@ pub fn check_procfs_view(
     stat: &[u8],
     own: u32,
 ) -> Result<(), ProcessIdentityError> {
-    let procfs: i64 = pid_of_self_stat(stat).ok_or(ProcessIdentityError::MalformedStat {
-        pid: i64::from(own),
-    })?;
-    if procfs != i64::from(own) {
-        return Err(ProcessIdentityError::ProcMismatch {
-            procfs,
-            own,
-        });
-    }
-    return Ok(());
+    return crate::holder_identity_parts_and_the_readers_own_facts::check_procfs_view(stat, own);
 }
 
-/// The birth identity,
-/// the boot ID and the PID namespace a marker names;
-/// a marker an earlier release wrote names no boot,
-/// and one of the release before the namespace was recorded names no namespace.
-fn split_birth(birth: &str) -> (&str, Option<&str>, Option<&str>, Option<&str>) {
-    let mut parts = birth.splitn(4, BOOT_SEPARATOR);
-    let identity: &str = parts.next().unwrap_or(birth);
-    return (identity, parts.next(), parts.next(), parts.next());
+/// Whether the record `read` returned from `/proc/self/stat` numbers the process `own` as the operating system does:
+/// a record that could not be read,
+/// one that names no PID and one that names another PID do not.
+pub fn procfs_agrees_with(
+    read: std::io::Result<Vec<u8>>,
+    own: u32,
+) -> bool {
+    return crate::holder_identity_parts_and_the_readers_own_facts::procfs_agrees_with(read, own);
+}
+
+/// The number inside the `pid:[...]` a `/proc/self/ns/pid` link reads,
+/// when the text is exactly that with digits only.
+/// Why:
+///   The scope is written into every marker and compared by readers,
+/// so a text that is not a namespace number is no scope.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// /^pid:\[(\d+)\]$/.exec(text)?.[1]
+/// ```
+pub fn scope_of_link(text: &str) -> Option<String> {
+    return crate::holder_identity_parts_and_the_readers_own_facts::scope_of_link(text);
 }
 
 /// What:
 ///  What a reader with the view `view` makes of `holder`,
 /// asking `ask` about the process.
 /// Why:
-///   A boot that has ended ends every process in it,
-/// whatever the reader's numbering.
-/// Beyond that the reader compares like with like or says unknown:
-/// a part of the text that is not the kind of text it stands for,
-///  or that is that text in another spelling,
-/// is no part it can compare,
-/// its `/proc` must agree with its own PID,
-/// it must know its boot when the marker names one,
-/// and its PID namespace must be the marker's when the marker names one.
-/// A holder the marker does not name (an earlier release's marker) is gone,
-/// as such markers always were.
+///   A lock's marker and a stage's maker record name their holder the same way,
+/// so one rule answers for both,
+/// and this module keeps the answer and the view its callers already use
+/// (`what_a_reader_makes_of_a_holders_identity.rs`).
+/// A boot that has ended ends every process in it;
+/// beyond that the reader compares like with like or says unknown,
+/// and the person reads the same three answers as before.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -427,62 +344,23 @@ pub fn holder_state_in(
     let Some((pid, birth)) = holder else {
         return HolderState::Unknown;
     };
-    let (identity, boot, scope, machine) = split_birth(birth.as_str());
-    // A part of an identity stands for one value in one spelling, so a part written another way is no part this reader
-    //  can compare: two spellings of one boot read as two boots, and a text read as another boot or another process is
-    //  proof that the holder is gone and loses the lock of a Git that runs. A part that is not the kind of text it stands
-    //  for was written by another shape of writer: one that cannot read the boot ID of its host leaves that part out and
-    //  its PID namespace stands where the boot belongs, a boot keeps the dashes the kernel prints where a writer copied
-    //  it as it is, and a machine part with nothing in it names no machine.
-    if !is_birth_identity(identity) {
-        return HolderState::Unknown;
-    }
-    if let Some(recorded) = boot
-        && !is_boot_id(recorded)
-    {
-        return HolderState::Unknown;
-    }
-    if let Some(recorded) = scope
-        && !is_pid_scope(recorded)
-    {
-        return HolderState::Unknown;
-    }
-    // A service on another machine, or one whose machine ID is not valid, is never gone: a different boot ID there says
-    //  nothing about it.
-    if let Some(recorded) = machine
-        && (!is_machine_id(recorded) || view.machine != Some(recorded))
-    {
-        return HolderState::Unknown;
-    }
-    // A marker with no machine ID (an earlier release's, or a host with none) cannot tell a reboot of this machine from a service
-    //  on another one. A reader that has a machine ID of its own therefore reads another boot there as unknown; a reader with none
-    //  has nothing better and keeps the earlier reading.
-    if machine.is_none()
-        && view.machine.is_some()
-        && matches!(boot, Some(recorded) if !view.boot.is_empty() && recorded != view.boot)
-    {
-        return HolderState::Unknown;
-    }
-    if let Some(recorded) = boot
-        && !view.boot.is_empty()
-        && recorded != view.boot
-    {
-        return HolderState::Gone;
-    }
-    if !view.procfs_agrees || (boot.is_some() && view.boot.is_empty()) {
-        return HolderState::Unknown;
-    }
-    if let Some(recorded) = scope
-        && view.scope != Some(recorded)
-    {
-        return HolderState::Unknown;
-    }
-    return match ask(*pid) {
-        Ok(None) => HolderState::Gone,
-        Ok(Some(now)) if now == identity => HolderState::Running,
-        Ok(Some(_)) => HolderState::Gone,
-        Err(_) => HolderState::Unknown,
+    let named: Option<(
+        i64,
+        crate::holder_identity_parts_and_the_readers_own_facts::HolderParts<'_>,
+    )> = Some((*pid, split_identity(birth.as_str())));
+    let facts: TheReadersOwnFacts<'_> = TheReadersOwnFacts {
+        boot: view.boot,
+        scope: view.scope,
+        machine: view.machine,
+        procfs_agrees: view.procfs_agrees,
     };
+    // `match` on the verdict: this module publishes the three answers and no reason, because a lock is kept or taken on
+    // them alone.
+    match a_holders_state_in(named, &facts, ask) {
+        Verdict::Gone => return HolderState::Gone,
+        Verdict::Running => return HolderState::Running,
+        Verdict::Unknown(_why) => return HolderState::Unknown,
+    }
 }
 
 /// Whether the marker's holder cannot be proven to be on this machine,
@@ -495,17 +373,16 @@ pub fn holder_is_elsewhere_in(
     holder: Option<&(i64, String)>,
     view: &ReaderView,
 ) -> bool {
-    let Some((_, birth)) = holder else {
+    let Some((pid, birth)) = holder else {
         return true;
     };
-    let (_, boot, _, machine) = split_birth(birth.as_str());
-    return match machine {
-        Some(recorded) => !is_machine_id(recorded) || view.machine != Some(recorded),
-        None => {
-            view.machine.is_some()
-                && matches!(boot, Some(recorded) if !view.boot.is_empty() && recorded != view.boot)
-        }
+    let facts: TheReadersOwnFacts<'_> = TheReadersOwnFacts {
+        boot: view.boot,
+        scope: view.scope,
+        machine: view.machine,
+        procfs_agrees: view.procfs_agrees,
     };
+    return a_holder_is_elsewhere_in(Some((*pid, split_identity(birth.as_str()))), &facts);
 }
 
 /// `holder_is_elsewhere_in` for this process's view.
