@@ -72,7 +72,9 @@ type ProcessEntry = {
  - `launchFailure`: standard-error text making every launch fail.
  - `loseLaunchedEntry`: when true a launch reports a process ID but the agent keeps no entry for it.
  - `domstate`: state reported by `domstate`; an object with a `failure` text makes it fail.
- - `domains`: list of `{ name, state }` printed by `list --all`.
+ - `domains`: list of `{ name, state }` printed by `list --all`, and the domains
+   `destroy` and `undefine` accept; a domain `define` was given is accepted too.
+   Any other name fails the way libvirt answers for a domain it does not hold.
  - `sessionDaemon`: what answers a connection. `'running'`, the default, answers
    every command. `'absent'` fails while `LIBVIRT_AUTOSTART` is `0` and no
    stand-in `systemd-run` has claimed the unit, and answers once one has.
@@ -974,6 +976,59 @@ async function forgetDaemonAfterDomainCall({
 }
 
 /**
+ Whether libvirt holds a definition of this domain, which `destroy` and `undefine`
+ answer for the way libvirt does.
+
+ A scenario's `domains` stand for the definitions a round was handed, and the
+ XMLs `define` wrote stand for the ones it made, so a name in neither is a domain
+ this libvirt does not hold. The text is a stand-in for libvirt's own answer, not
+ a capture of it: this host runs no `virsh` outside `mvm`, so no real answer for
+ a missing domain could be recorded here.
+
+ @param domain - Domain name as the call named it
+
+ @param scenario - Scenario for this invocation
+
+ @returns whether a definition stands
+
+ @example
+ ```ts
+ await domainIsDefined({ domain: 'mvm-dev', scenario: { domains: [{ name: 'mvm-dev' }] } });
+ ```
+ */
+async function domainIsDefined({
+  domain,
+  scenario,
+}: {
+  readonly domain: string;
+  readonly scenario: Scenario;
+},): Promise<boolean> {
+  /**
+   Names the scenario says libvirt holds.
+   */
+  const claimed = Array.isArray(scenario.domains,)
+    ? scenario.domains
+      .filter(isRecord,)
+      .map(function named(entry,) {
+        return String(entry.name,);
+      },)
+    : [];
+  if (claimed.includes(domain,))
+    return true;
+  try {
+    return (await readdir(definedDirectory,)).includes(`${domain}.xml`,);
+  }
+  catch (error) {
+    if (!(Error.isError(error,)))
+      throw error;
+
+    // A fake whose `define` never ran has written no definition directory at all,
+    // which holds no definition for the same reason an empty one does not.
+    return false;
+  }
+}
+
+/**
  Handles `list --all` and `list --all --name` in virsh's output layout.
 
  @param namesOnly - Whether only names are printed, one per line
@@ -1093,8 +1148,20 @@ else if (subcommand === 'domxml-to-native') {
   },);
 }
 else if ((subcommand === 'destroy') || (subcommand === 'undefine')) {
-  process.stdout
-    .write(`Domain '${String(tokens[0],)}' ${subcommand}d\n\n`,);
+  /**
+   Domain the call names.
+   */
+  const domain = String(tokens[0],);
+  if (!(await domainIsDefined({
+    domain,
+    scenario,
+  },))) {
+    fail(`error: failed to get domain '${domain}'`,);
+  }
+  else {
+    process.stdout
+      .write(`Domain '${domain}' ${subcommand}d\n\n`,);
+  }
 }
 else if (subcommand === 'qemu-agent-command') {
   await agentCommand({

@@ -14,10 +14,10 @@ import type { ExecResult, } from '../../exec.ts';
 import type { RunOutcome, } from '../types.ts';
 import { getMvmServerByName, } from './api-resources.ts';
 import { validateHetznerName, } from './config.ts';
+import { hetznerDestroy, } from './destroy-and-list.ts';
 import {
   hetznerClone,
   hetznerCreate,
-  hetznerDestroy,
 } from './lifecycle.ts';
 import {
   scpPull,
