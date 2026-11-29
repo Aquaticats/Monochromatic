@@ -67,7 +67,10 @@ const fromOption = optional(
     '--from',
     string({ metavar: 'SOURCE', },),
     {
-      description: message`Clone from an existing VM instead of creating fresh; a clone keeps the source's size, so --vcpus, --memory and --server-type are refused beside it`,
+      // `run` shares this option and parses no --server-type, so the shared line names
+      // only the two floors; the --server-type help says a clone refuses it, and only
+      // the commands that parse that option ever show that help.
+      description: message`Clone from an existing VM instead of creating fresh; a clone keeps the source's size, so --vcpus and --memory are refused beside it`,
     },
   ),
 );
