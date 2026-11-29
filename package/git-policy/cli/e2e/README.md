@@ -1048,8 +1048,8 @@ whose `mvm-create.log` and log files' own times are all it records):
 A wrapper driver ran there too,
 `e2e/doctor-zfs-route-guest.ts` with `MVM_BACKEND=ovh MVM_OVH_FLAVOR=b3-16` and no
 other change to how it is called
-(the tasks name `libvirt` since 2026-11-29, so a run of it today names `--backend ovh`
-on the driver's own command line instead):
+(the tasks name `libvirt` since 2026-11-29,
+so a run of it today names `--backend ovh` on the driver's own command line instead):
 `create` (75 s),
 `prepare` (7 m 05 s,
 kernel `6.8.0-136-generic` read from the
