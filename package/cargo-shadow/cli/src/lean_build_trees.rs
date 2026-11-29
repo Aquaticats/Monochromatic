@@ -202,29 +202,46 @@ pub fn list_trees(base: &Path) -> Vec<Tree> {
 }
 
 /// What:
-/// `fn newest_in(directory: &Path, newest: &mut i64)` raises `newest` to the modification time of the directory and of every
-/// entry one level down.
+/// `fn newest_in(directory: &Path, newest: &mut i64) -> Result<(), NotRead>` raises `newest` to the modification time of the
+/// directory and of every entry one level down,
+/// and answers a folder it could not list.
 /// Why:
-/// A unit's `invoked.timestamp` and a new unit's directory carry the time of the last build.
+/// A unit's `invoked.timestamp` and a new unit's directory carry the time of the last build,
+/// and a folder this pass cannot list may hold the newest write of all:
+/// reading it as a folder that holds nothing timed the tree on the folder's own old time and removed it
+/// (Medium 3 of the alpha.23 read).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function newestIn(directory: string, newest: { value: number }): void
+/// function newestIn(directory: string, newest: { value: number }): void  // throws when the folder cannot be listed
 /// ```
 fn newest_in(
     directory: &Path,
     newest: &mut i64,
-) {
+) -> Result<(), NotRead> {
     if let Ok(metadata) = fs::symlink_metadata(directory) {
         *newest = (*newest).max(metadata.mtime());
     }
-    if let Ok(entries) = fs::read_dir(directory) {
-        for entry in entries.flatten() {
-            if let Ok(metadata) = entry.metadata() {
-                *newest = (*newest).max(metadata.mtime());
-            }
+    // What: `entries_of(directory)?` answers a folder this pass could not list, and that answer keeps the tree.
+    // Why: the writes behind a listing that failed are writes nobody saw, so nothing shows the tree idle.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const entry of entriesOf(directory)) { newest.value = Math.max(newest.value, entryMtime(entry)); }
+    // ```
+    for entry in entries_of(directory)? {
+        if let Ok(metadata) = entry.metadata() {
+            *newest = (*newest).max(metadata.mtime());
         }
     }
+    // What: `Ok(())` because every entry was read.
+    // Why: the caller adds the answer to the newest time it holds and has nothing else to do with it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return;
+    // ```
+    return Ok(());
 }
 
 /// Why a tree's idleness was not read.
@@ -263,19 +280,28 @@ pub fn last_activity(
     deadline: &Deadline,
 ) -> Result<i64, ActivityUnknown> {
     let mut newest: i64 = 0;
-    newest_in(tree, &mut newest);
+    newest_in(tree, &mut newest).map_err(ActivityUnknown::FolderNotRead)?;
     let profiles: Vec<PathBuf> = profile_dirs_read(tree).map_err(ActivityUnknown::FolderNotRead)?;
     for profile in profiles {
-        newest_in(&profile, &mut newest);
+        // What: every listing in this loop answers a folder it could not list, and so does the tree's own folder above.
+        // Why: `deps`, `incremental` and `examples` were listed by a call that dropped the error, so a fresh write in one of them
+        // was invisible and the tree was timed on older evidence
+        // (Medium 3 of the alpha.23 read).
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // newestIn(profile, newest); for (const name of INSIDE_PROFILE) newestIn(join(profile, name), newest);
+        // ```
+        newest_in(&profile, &mut newest).map_err(ActivityUnknown::FolderNotRead)?;
         for name in INSIDE_PROFILE {
-            newest_in(&profile.join(name), &mut newest);
+            newest_in(&profile.join(name), &mut newest).map_err(ActivityUnknown::FolderNotRead)?;
         }
         for fingerprints in [profile.join(".fingerprint")] {
             for unit in directories_read(&fingerprints).map_err(ActivityUnknown::FolderNotRead)? {
                 if deadline.passed() {
                     return Err(ActivityUnknown::DeadlinePassed);
                 }
-                newest_in(&unit, &mut newest);
+                newest_in(&unit, &mut newest).map_err(ActivityUnknown::FolderNotRead)?;
             }
         }
         for package in directories_read(&profile.join("build")).map_err(ActivityUnknown::FolderNotRead)?
@@ -284,7 +310,8 @@ pub fn last_activity(
                 return Err(ActivityUnknown::DeadlinePassed);
             }
             for unit in directories_read(&package).map_err(ActivityUnknown::FolderNotRead)? {
-                newest_in(&unit.join("fingerprint"), &mut newest);
+                newest_in(&unit.join("fingerprint"), &mut newest)
+                    .map_err(ActivityUnknown::FolderNotRead)?;
             }
         }
     }

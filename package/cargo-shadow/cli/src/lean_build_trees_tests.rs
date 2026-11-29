@@ -56,6 +56,7 @@ use crate::lean_test_support::{
     make_profile,
     make_tree,
     real_environment,
+    set_time,
 };
 use crate::test_scratch::scratch;
 
@@ -1947,4 +1948,65 @@ fn a_dangling_link_and_an_unreadable_file_at_a_d_name_keep_the_tree() {
             other => panic!("{which}: a file the pass did not read keeps the tree: {other:?}"),
         }
     }
+}
+
+/// Medium 3 of the alpha.23 read:
+/// the activity read listed the folders Cargo writes inside a profile directory with a call that dropped the error,
+/// so a write in a `deps`, `incremental` or `examples` folder this user cannot list was invisible,
+/// and the tree was judged on the folder's own old time and removed.
+/// The record says such a tree is skipped rather than timed.
+/// The write is a file rewritten in place after the tree was aged,
+/// so the folder's own time is old and the write is new,
+/// and the control is the same tree with the folder listable,
+/// which sees the write and keeps the tree inside its period.
+#[test]
+fn a_tree_whose_folder_of_fresh_writes_cannot_be_listed_keeps_the_tree_and_the_line_names_it() {
+    let root = scratch();
+    let gone: PathBuf = root.path().join("gone-workspace").join("Cargo.toml");
+    for (index, inside) in ["deps", "incremental", "examples"].iter().enumerate() {
+        let base: PathBuf = root.path().join(format!("base-{index}"));
+        let tree: PathBuf = make_tree(&base, "ab/00000000000012", Some(&gone));
+        let closed: PathBuf = tree.join("debug").join(inside);
+        fs::create_dir_all(&closed).expect("the folder Cargo writes inside a profile directory");
+        let fresh: PathBuf = closed.join("kept.bin");
+        fs::write(&fresh, b"before").expect("a file of the folder");
+        age_everything(&tree, NOW - 60 * DAY);
+        fs::write(&fresh, b"after the aging").expect("the write nobody could see");
+        set_time(&fresh, NOW - 60);
+        close(&closed, 0o000);
+        let (outcomes, _log) = collected(&base);
+        close(&closed, 0o700);
+        match verdict_for(&outcomes, &tree) {
+            TreeVerdict::Keep(kept) => {
+                assert_eq!(kept.cause, KeepCause::UnreadInformation, "{inside}");
+                assert!(
+                    kept.why.contains(&format!("{closed:?}")),
+                    "{inside}: the reason names the folder nobody could list: {}",
+                    kept.why
+                );
+            }
+            other => panic!("{inside}: a folder nobody could list hides its writes: {other:?}"),
+        }
+        // The control: the same write in a folder the pass can list is seen, and the tree is kept inside its period.
+        let (seen, _) = collected(&base);
+        match verdict_for(&seen, &tree) {
+            TreeVerdict::Keep(kept) => assert_eq!(
+                kept.cause,
+                KeepCause::WithinItsPeriod,
+                "{inside}: a write the pass can see keeps the tree inside its period: {}",
+                kept.why
+            ),
+            other => panic!("{inside}: {other:?}"),
+        }
+    }
+    // The second control: a tree of the same shape with no write behind the closed folder is removed, so this control can see a
+    // removal.
+    let base: PathBuf = root.path().join("base-idle");
+    let idle: PathBuf = make_tree(&base, "ab/00000000000013", Some(&gone));
+    age_everything(&idle, NOW - 60 * DAY);
+    let (outcomes, _) = collected(&base);
+    assert!(
+        matches!(verdict_for(&outcomes, &idle), TreeVerdict::Removed { .. }),
+        "{outcomes:?}"
+    );
 }
