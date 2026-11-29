@@ -4374,8 +4374,9 @@ when the recipe's preparation changes,
 is one create and one preparation,
 844.8 s measured on `fm-s1`,
 plus whatever the change itself costs.
-A machine kept alive holds one of the five `b3-8-flex` places the project's 44000 MiB quota allows,
+A machine kept alive holds one of the five `b3-8-flex` places Canada's 44000 MiB quota allows,
 or two of them if it is a `b3-16-flex` machine,
+and across the regions it holds one of a region's places,
 which is the bound priced under "What each size delivers for one round and for a full quota".
 
 #### A larger size, building inside at more jobs
@@ -4681,11 +4682,15 @@ the listings before `fm-o5`,
 `fm-i2`,
 `fm-s1` and `fm-o7` read `no VMs found`.
 What a full quota delivers is a different figure,
-and it is stated beside the size question.
+it is stated beside the size question,
+and it orders the two sizes the same way in both states a round runs in:
+five small places finish more rounds a minute than two large ones while a create lands in Canada,
+and twenty-nine against ten once the any-region walk has merged.
 
 #### What each size delivers for one round and for a full quota
 
-The quota is the project's 44000 MiB of memory,
+The quota is the memory of the region a create meets,
+44000 MiB in Canada today and 25 GB in each of the other eight regions,
 and where it is recorded is two places:
 the decision record's account of what the size question carried,
 `doc/decision/mvm-gains-an-ovhcloud-backend-billed-by-the-second.md`,
@@ -4713,8 +4718,73 @@ filled it".
 The record's reading of the owner's rule says the rule "does not move the provider's quota",
 so the quota stands as it is and the arithmetic is the owner's to weigh.
 
+**That quota is one region's,
+and since 2026-11-29 it is not the only one.**
+The owner typed,
+while rounds ran:
+
+> For mvm:
+> quotas might be becoming a problem on ovh.
+> Make mvm use any region.
+
+and the session's reading of it,
+with the veto open,
+is that a machine `mvm` makes may stand in any region of the one project,
+every other bound of the standing yes standing as it was written
+(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+"`mvm` on OVHcloud may make its machines in any region").
+The picture that came with the words reads:
+Beauharnois (`BHS5`),
+4 of 8 servers,
+8 of 34 vCPUs and 32 GB of 44 GB of memory in use,
+so 12 GB free and one more `b3-8-flex` machine place that day;
+and eight more regions,
+each with nothing in use of 3 servers,
+6 vCPUs and 25 GB of memory.
+
+How many machines may be alive at once was asked of the owner that morning,
+and answered:
+"The quotas are the bound (Recommended)",
+whose text says:
+"I and the rounds keep no count of our own;
+a create goes to whichever region has room,
+and when every region is full the round waits",
+and that "up to 29 machines of the usual size could be alive at once"
+(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+"The provider's quotas bound the rented machines alive at once").
+So the standing yes's "at most six alive at once" is replaced by the provider's quota in each region,
+and the other bounds stand as they were written.
+
+Which bound binds first is then one answer in both states:
+the memory quota of the region a create meets.
+No count of the project's machines stands above it any more,
+so what a round queues behind is one region's free memory when a create meets that region,
+and the project's places are the sum of the regions':
+
+- In Canada alone,
+  the 44 GB of memory binds first for both sizes:
+  five `b3-8-flex` places or two `b3-16-flex` ones.
+- Across the regions together,
+  each region's own memory binds first for a create that meets it,
+  and the project's places are 29 `b3-8-flex` machines
+  (five in Canada and three in each of the other eight)
+  and 10 `b3-16-flex` ones (two in Canada and one in each other region),
+  because 16 GB does not pack twice into a region of 25 GB where 8 GB packs three times.
+
+Where a round's machine lands is two states as well.
+Today a create still lands in Canada by default,
+because the any-region walk is being built
+(`mvm-cli-the-ovhcloud-backend-makes-a-machine-in-any-region-that-has-room-and-finds-it-again-wherever-it-stands`),
+so today's state is the Canadian one.
+Once that round has merged,
+a create takes a region with room,
+and the state is the one across the regions.
+
 Side by side,
 from this part's own windows and the sizes' own memory:
+
+**In Canada alone,
+which is where a create lands today:**
 
 - `b3-8-flex`,
   8000 MiB,
@@ -4746,20 +4816,51 @@ from this part's own windows and the sizes' own memory:
   the same as five `b3-8-flex` machines,
   and eighteen rounds take 59.0 minutes.
 
-Two further facts bound the arithmetic.
-A `b3-16-flex` create is refused while more than 28000 MiB of the quota is in use,
-so four `b3-8-flex` machines alive block it;
-and the 4000 MiB a full quota leaves takes no machine of either size.
+Two further facts bound the Canadian arithmetic.
+A `b3-16-flex` create is refused in Canada while more than 28000 MiB of that region's quota is in use,
+so four `b3-8-flex` machines alive there block it;
+and the 4000 MiB a full Canadian quota leaves takes no machine of either size.
 
-So each size delivers what the question asks for:
-for one round alone,
-`b3-16-flex` saves 8.2 minutes and halves the machine's memory-time per round
-(130,965 MiB-minutes against 131,147),
-and once the quota is full,
+**Across the regions together,
+which is where a create lands once the any-region walk has merged:**
+
+- `b3-8-flex`,
+  8000 MiB,
+  29 places over the nine regions:
+  at a full house,
+  1.769 rounds a minute at `fm-o6`'s window,
+  1.913 at `fm-o5`'s and 2.228 at `gb-o7`'s,
+  which is 106.1,
+  114.8 and 133.7 rounds an hour,
+  and eighteen equal rounds take 10.2 minutes at `fm-o6`'s window,
+  9.4 or 8.1;
+  a round costs CA$0.0268 or CA$0.0248.
+- `b3-16-flex`,
+  16000 MiB,
+  10 places over the nine regions:
+  at a full house,
+  1.222 rounds a minute at `fm-o7`'s window,
+  73.3 rounds an hour,
+  and eighteen equal rounds take 14.7 minutes;
+  a round costs CA$0.0245.
+
+So each size delivers what the question asks for,
+and both states order the two sizes the same way,
+by a wider margin across the regions.
+For one round alone,
+`b3-16-flex` saves 8.2 minutes and leaves the machine's memory-time per round where it was
+(130,965 MiB-minutes against 131,147).
+In Canada alone,
 `b3-8-flex` finishes more rounds a minute,
 by a factor of 1.25 to 1.57 depending on which of its committed windows stands for its round.
+Across the regions together,
+`b3-8-flex` finishes more still,
+by a factor of 1.45 to 1.82 (1.769 to 2.228 against 1.222),
+because 8 GB packs three times into a region of 25 GB where 16 GB packs once,
+so the project's 244 GB of memory holds 29 small machines and 10 large ones.
 Which of those the owner's rule asks for is a question of whether rounds queue at the quota,
-and the count of rounds that waited for room in a recent day is owed as evidence,
+and of which state the answer is meant for;
+the count of rounds that waited for room in a recent day is owed as evidence,
 under "What is still unmeasured and the run that would settle each".
 
 #### The bounds that keep a faster route out of reach
@@ -4775,7 +4876,6 @@ the second is kept out by work of this repository's and by a bound of the standi
   which is 3.9 minutes fewer than the fastest route an arm ran.
   What keeps it out of reach is the standing yes itself:
   "only machines named `mvm-*` in the one project",
-  "at most six alive at once",
   "each deleted by the run that made it",
   and its own duty,
   "I list the project's machines and delete leftovers when a round ends and before I end a turn"
@@ -4783,9 +4883,13 @@ the second is kept out by work of this repository's and by a bound of the standi
   "A standing yes for billed runs,
   2026-11-28").
   A kept machine is not deleted by the run that made it,
-  and the project's 44000 MiB quota allows five machines of 8000 MiB or two of 16000 MiB,
-  so a kept preparation serves five rounds at once at most where the quota's arithmetic holds it.
-  The owner would have to change both the deletion bound and the quota's reach to take it.
+  and it holds one of a region's places:
+  one of five in Canada at 8000 MiB,
+  or one of three in each other region
+  (see "What each size delivers for one round and for a full quota").
+  The count of machines is no longer the owner's to keep,
+  since the quotas are the bound;
+  what the deletion bound keeps out is a machine that outlives the round that made it.
 - The preparation kept as a snapshot at the provider:
   no reading of the create from a kept snapshot exists,
   so the only figures are floors.
@@ -4821,6 +4925,10 @@ which no committed listing shows it being made on.
   The figures under "What each size delivers for one round and for a full quota" are computed
   from windows measured in an empty project,
   and the count of rounds that waited for room in a recent day is in no record this round read.
+  A state and not a run also stands between the two readings of that subsection:
+  a create still lands in Canada until the any-region walk has merged
+  (`mvm-cli-the-ovhcloud-backend-makes-a-machine-in-any-region-that-has-room-and-finds-it-again-wherever-it-stands`),
+  and no round has yet met a region's quota other than Canada's.
   What would settle it:
   one day of the rounds' own create logs,
   read for the time each round waited for room,
@@ -4977,10 +5085,18 @@ Every guest round's brief names `b3-8-flex`,
 which is the owner's answer "Cheapest that fits" applied to a round,
 and one measuring round's arms were allowed to name sizes above it on the session's own reading of the owner's rule.
 Whether rounds in general may name a larger size is the owner's to say.
-The two sizes' figures stand beside this question,
-under "What each size delivers for one round and for a full quota":
-8.2 minutes against 13.0 to 16.4 for one round alone,
-and 0.244 rounds a minute against 0.305 to 0.384 once the quota is full.
+The figures stand beside this question,
+under "What each size delivers for one round and for a full quota",
+and they order the two sizes the same way in both states a round runs in:
+
+- today,
+  when a create lands in Canada by default:
+  8.2 minutes against 13.0 to 16.4 for one round alone,
+  and five `b3-8-flex` places at 0.305 to 0.384 rounds a minute against two `b3-16-flex` at 0.244;
+- once the any-region walk has merged,
+  with the provider's quota in each region as the only bound:
+  twenty-nine small places at 1.769 to 2.228 rounds a minute against ten large ones at 1.222,
+  because 8 GB packs three times into a region of 25 GB where 16 GB packs once.
 
 - Option A,
   rounds name `b3-8-flex`,
@@ -4992,10 +5108,10 @@ and 0.244 rounds a minute against 0.305 to 0.384 once the quota is full.
   nothing new.
   Gives up:
   8.2 minutes for one round alone,
-  and it keeps 4000 MiB of the quota that no machine of either size can use.
+  and it keeps 4000 MiB of Canada's quota that no machine of either size can use.
   Example:
-`fm-o6`'s 16.4 minutes,
-  and five such machines at a full quota anyway delivering 0.305 rounds a minute.
+  `fm-o6`'s 16.4 minutes,
+  and five such machines at a full Canadian quota delivering 0.305 rounds a minute.
 
 - Option B,
   a round may name `b3-16-flex` where its build needs four cores.
@@ -5008,13 +5124,16 @@ and 0.244 rounds a minute against 0.305 to 0.384 once the quota is full.
   one value in each brief or task command,
   and a rule for which rounds qualify.
   Gives up:
-  two of the five places for every round that needs them,
-  so more than two such rounds at once wait where five small ones would run
-  (if every round needed them,
+  two of the five Canadian places for every round that needs them,
+  so more than two such rounds at once wait there where five small ones would run
+  (if every round needed them in Canada,
   eighteen equal rounds would take 73.7 minutes against 59.0),
-  and 12000 MiB of the quota that takes no third machine.
+  12000 MiB of Canada's quota that takes no third machine there,
+  and,
+  across the regions,
+  one of ten places where a small round would take one of twenty-nine.
   Example:
-`fm-o7`'s 8.2 minutes,
+  `fm-o7`'s 8.2 minutes,
   one run of one driver's arm.
 
 - Option C,
@@ -5025,23 +5144,34 @@ and 0.244 rounds a minute against 0.305 to 0.384 once the quota is full.
   the same,
   for every round.
   Gives up:
-  two of the five places on every round,
-  so eighteen equal rounds of that size take 73.7 minutes against 59.0,
-  the guarantee that a round fits the smallest size,
+  two of the five Canadian places on every round,
+  so eighteen equal rounds there take 73.7 minutes against 59.0,
+  and across the regions eighteen equal rounds take 14.7 minutes against 10.2,
+  9.4 or 8.1;
+  the guarantee that a round fits the smallest size;
   and about 1.8 times the money an hour,
   which the owner's rule does not weigh.
   Example:
-  two machines hold 32000 of 44000 MiB.
+  two machines hold 32000 of 44000 MiB in Canada,
+  and ten hold 160 GB of the project's 244 GB across the regions.
 
 **Ranking:
-A > B > C.**
+A > B > C,
+in both states.**
 A ranks first because it is the only option whose figure is a rate as well as a window:
-five places at 0.305 to 0.384 rounds a minute beat two at 0.244,
+five Canadian places at 0.305 to 0.384 rounds a minute beat two at 0.244,
 which is eighteen equal rounds in 59.0 or 46.9 minutes against 73.7,
+and across the regions twenty-nine small places at 1.769 to 2.228 beat ten large ones at 1.222,
+which is 10.2 to 8.1 minutes against 14.7 for eighteen equal rounds;
 and its windows are confirmed by four committed runs where B's and C's 8.2 minutes is one run.
-B ranks above C because B keeps the five places for the rounds that fit and spends two only where a build needs them,
-while C spends them on every round and still takes 8.2 minutes,
-so C delivers nothing B does not and costs the queue 73.7 minutes against 59.0.
+B ranks above C because B keeps the five Canadian places for the rounds that fit,
+and spends two only where a build needs them,
+while C spends them on every round and still takes 8.2 minutes there,
+so in Canada C delivers nothing B does not and costs the queue 73.7 minutes against 59.0;
+across the regions the same holds,
+one place of ten against one of twenty-nine.
+The margin grows across the regions and the order does not change,
+so the answer does not depend on whether it is given before or after the any-region walk merges.
 
 #### Question three: may a machine be kept alive between rounds
 
@@ -5107,11 +5237,13 @@ between rounds too.
   and the standing yes's duty to "delete leftovers when a round ends and before I end a turn"
   then reaches a machine every round shares.
 - Its share of the quota:
-  one `b3-8-flex` machine is 8000 of the 44000 MiB,
-  one of five places;
-  a `b3-16-flex` machine is 16000 MiB,
+  in Canada one `b3-8-flex` machine is 8000 of the 44000 MiB,
+  one of five places,
+  and a `b3-16-flex` machine is 16000 MiB,
   two of five,
-  and leaves three.
+  leaving three;
+  across the regions it is one of a region's places,
+  so it takes one of three in each other region and the project keeps no count of its own.
 - What it costs to make again:
   844.8 s,
   when the recipe's preparation changes.
@@ -5178,7 +5310,8 @@ which the standing yes's "hourly billing and never monthly" does not allow as wr
   which is a rate no record this round read holds;
   a keeper;
   and one more image in the project's image list,
-  which held 52 before the measuring round.
+  which held 52 before the measuring round,
+  listed in the region it stands in.
   Gives up:
   "hourly billing and never monthly" as the owner wrote it,
   and 3.4 to 3.7 minutes of billed window computed with the create issued alongside the build,
@@ -5204,6 +5337,7 @@ It is work:
 something this repository owns stops at a 404 while reading an image it has just asked for,
 and its diagnosis is the first of the four pieces.
 What is known of it and what is hypothesised stand under "The preparation kept".
+
 
 ### Should mvm's guests be smaller than 8,192 MiB?
 
