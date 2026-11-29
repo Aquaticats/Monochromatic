@@ -152,8 +152,8 @@ fn the_ordered_removal(input: &RemovalCompletion<'_>) -> Result<TheRemovalDone, 
             // const done = theHeadPresentPath(...).catch(stop => theStopNamingWhatForceDid(stop, acts));
             // ```
             let acts_a_force_made: ForcedActs = entered.forced.clone();
-            the_head_present_path(input, folder, entered, lost)
-                .map_err(|stop| the_stop_naming_what_force_did(stop, &acts_a_force_made))
+            return the_head_present_path(input, folder, entered, lost)
+                .map_err(|stop| return the_stop_naming_what_force_did(stop, &acts_a_force_made));
         }
     };
 }
