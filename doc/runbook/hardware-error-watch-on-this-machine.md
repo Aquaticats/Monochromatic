@@ -143,15 +143,75 @@ After a reboot,
 read `sudo dmesg` once for the follower's pattern before trusting the journal,
 because the journal misses early boot.
 
-## What replaces it
+## The repository's watcher, installed 2026-11-29T13:04:06-05:00
 
-A round started at 2026-11-29T05:46:15-05:00 builds the watcher as code of this repository,
-with tests:
-every source this machine has enumerated from the kernel's documentation,
-hard evidence told apart from a symptom,
-a reset nobody saw detected at the next start,
-one command that prints every counter and every match since the boot began,
-and a unit file that survives a reboot.
-It installs nothing.
-The coordinating session installs it after reading the round's report,
-and this runbook is rewritten then.
+Unapproved and non-final.
+Written 2026-11-29T13:05:10-05:00 by the session that installed it.
+
+`package/hardware-error/watch` is the watcher as code of this repository,
+with tests;
+its README says what it reads,
+what it cannot see,
+and how hard evidence is told from a symptom.
+Its round installed nothing.
+The coordinating session read the round's report whole,
+merged it,
+and installed it:
+
+```sh
+# doc/runbook/hardware-error-watch-on-this-machine.md: the install as it ran, with no reload of the service manager
+install -D --mode=644 package/hardware-error/watch/systemd/hardware-error-watch.service \
+  "$HOME/.config/systemd/user/hardware-error-watch.service"
+systemctl --user stop hardware-error-watch.service
+systemctl --user enable --no-reload hardware-error-watch.service
+systemctl --user start hardware-error-watch.service
+```
+
+The `stop` ends the first watcher's journal follower,
+a transient unit of the same name,
+which the new unit replaces.
+`enable --no-reload` only makes the link under `default.target.wants`,
+so the unit starts by itself at the next boot,
+and `start` loaded the new file without `systemctl --user daemon-reload`.
+`systemctl` printed that the unit's files had changed on disk and named `daemon-reload`;
+the unit that started is the installed file with its drop-in all the same
+(`systemctl --user show hardware-error-watch.service --property=FragmentPath,DropInPaths`).
+
+One drop-in,
+`~/.config/systemd/user/hardware-error-watch.service.d/kernel-buffer-through-sudo.conf`,
+gives it the kernel ring buffer,
+which is root-only here:
+`HARDWARE_ERROR_WATCH_KERNEL_BUFFER_COMMAND=sudo --non-interactive dmesg --color=never`.
+The watcher runs that once at every start,
+which covers the first seconds of a boot the journal misses.
+The drive and pool commands are not given:
+the watcher records their whole output as a finding at every start,
+which no rule reads.
+
+What still runs from the first watcher:
+`hardware-error-watch-counters`,
+the counter poll,
+because it reads the pools' health at every pass and the new watcher reads a pool only at a start.
+After a reboot it is started again from its text in "Start it again after a reboot";
+the journal follower's text there is history.
+
+What the first start recorded,
+read from `~/.local/state/hardware-error-watch/matches.jsonl` and from
+`mise run //package/hardware-error/watch:since-boot` (exit 1,
+because something was recorded):
+no line of hard evidence,
+and 126 symptoms.
+124 are `fatal-signal`,
+processes of the containers' account ended by an abort signal,
+which is what the Git wrapper's tests that abort on purpose leave.
+Two are `stall`,
+both the one kernel line `clocksource: Watchdog remote CPU 2 read timed out` of 2026-11-29T06:01:25-05:00,
+once from the journal and once from the kernel buffer.
+`MCE`,
+`THR` and `DFR` were 0 at the start.
+`mise run //package/hardware-error/watch:check:installed-unit` answers that the installed unit is a copy of the repository's.
+
+Two defects of the watcher seen at that start,
+both for a round:
+its `SOURCES-NOT-GIVEN` line names `kernel-buffer` although a command for it was given and ran,
+and one kernel line read from both the journal and the buffer is recorded twice.
