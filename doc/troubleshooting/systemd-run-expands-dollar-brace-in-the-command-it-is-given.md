@@ -9,7 +9,9 @@ no case in it needs a reboot,
 a device or a service manager of the run's own.
 
 The section "Where this repository is exposed" was measured again on 2026-11-28
-and every place it names now passes the switch or, for `cargo-shadow`, keeps its doubling,
+and every place it names now passes the switch or,
+for `cargo-shadow`,
+keeps its doubling,
 with a control each.
 Those edits are unapproved and non-final as well:
 what was done and checked is stated with each place,
@@ -881,13 +883,16 @@ and the failure of 2026-11-28 came from a script a round wrote to this repositor
 
 Fifteen places build one.
 Fourteen pass `--expand-environment=no`,
-and the fifteenth, `cargo-shadow`, encodes the same grammar by doubling every dollar,
+and the fifteenth,
+`cargo-shadow`,
+encodes the same grammar by doubling every dollar,
 which this record measured as complete.
 Thirteen of the controls read the vector the place builds,
 because a real scope cannot be started in those packages' tests;
 `cargo-shadow`'s control runs a real scope,
-and one place has no control at all, for the reason its entry gives.
-Every control there is was shown red with the encoding taken out.
+and one place has no control at all,
+for the reason its entry gives.
+Every control that exists was shown red with the encoding taken out.
 
 `package/cargo-shadow/cli/src/control_group.rs`,
 `escaped`,
@@ -905,7 +910,8 @@ Taking the doubling out of `escaped` makes it fail with `an argument was changed
 `package/crate-release/cli/src/release-steps.ts`,
 `buildPublishDryRunArguments`,
 passes the switch after `--collect`.
-Its control, `switches the expansion off in front of the cargo call` in
+Its control,
+`switches the expansion off in front of the cargo call` in
 `package/crate-release/cli/src/release-steps.unit.test.ts`,
 reads the vector and gives the crate directory all three forms.
 
@@ -913,15 +919,18 @@ reads the vector and gives the crate directory all three forms.
 `scopeArguments`,
 passes the switch after `--quiet`,
 so a check's own program and arguments are handed over as written.
-Its control, `hands a braced name, a whole bare name and a double dollar to the program unchanged`
+Its control,
+`hands a braced name, a whole bare name and a double dollar to the program unchanged`
 in `package/git-policy/cli/bin/native-capped-scope-command.unit.test.ts`,
 puts all three forms among the program's arguments and reads the vector.
 
 `package/git-policy/cli/bin/native-gate-unit.ts`,
 `gateUnitArguments`,
 passes the switch after `--collect`.
-The earlier list did not hold it, although `bin/native-gate-start.ts` hands it a gate's whole vector.
-Its control, `switches the expansion off in front of the command it runs`,
+The earlier list did not hold it,
+although `bin/native-gate-start.ts` hands it a gate's whole vector.
+Its control,
+`switches the expansion off in front of the command it runs`,
 holds the worktree and the log path with all three forms,
 and the test that compares the vector against the captured scratch launcher's
 names the one argument this command adds to that capture.
@@ -938,7 +947,8 @@ so what the switch does to the path it names is not observable from the probe.
 `systemdRunArguments`,
 passes the switch after `--collect`,
 and `package/music-player/desktop-e2e/src/session.ts` runs exactly that vector.
-Its control, `hands a braced name, a whole bare name and a double dollar to the app unchanged`,
+Its control,
+`hands a braced name, a whole bare name and a double dollar to the app unchanged`,
 holds the socket path and every app argument.
 
 `package/mutation-test/cli-cargo-mutants/src/systemd-run-arguments.ts`,
@@ -946,18 +956,21 @@ holds the socket path and every app argument.
 passes the switch after `--collect`.
 `package/mutation-test/cli-cargo-mutants/src/shell-body.ts` needed no change:
 it writes its own variables as a bare name inside a word,
-which the source spells as `` `"$${logVariable}.$${attemptVariable}"` ``,
+which the source spells as `"$${logVariable}.$${attemptVariable}"`,
 so the shell reads `"$log.$attempt"`,
 and this grammar leaves that alone with the switch on or off;
-only the caller's values, which `quoteWord` single-quotes for the shell,
+only the caller's values,
+which `quoteWord` single-quotes for the shell,
 were exposed to it.
-Its control, `hands the whole argument ... to the unit unchanged`,
+Its control,
+`hands the whole argument ... to the unit unchanged`,
 gives the body each of the three forms in turn.
 
 `package/mvm/cli/src/session-daemon.ts`,
 `startArguments`,
 passes the switch after `--collect`.
-Its control, in `package/mvm/cli/src/cli-session-daemon.unit.test.ts`,
+Its control,
+in `package/mvm/cli/src/cli-session-daemon.unit.test.ts`,
 runs the CLI with `MVM_VIRTQEMUD_COMMAND` naming a daemon whose own words are the three forms,
 and reads the vector the stand-in `systemd-run` recorded.
 
@@ -966,7 +979,8 @@ and reads the vector the stand-in `systemd-run` recorded.
 passes the switch in the option list of the scope it builds,
 and the wrapper moved into `systemd_run_command` so a test reads the vector
 without asking this machine for a user manager.
-Its control, `the_scope_hands_every_argument_to_the_app_unchanged` in
+Its control,
+`the_scope_hands_every_argument_to_the_app_unchanged` in
 `package/nested-wayland-session/cli/src/systemd_tests.rs`,
 gives the app all three forms.
 
@@ -974,36 +988,45 @@ gives the app all three forms.
 `batchUnitCommandOf`,
 passes the switch after `--collect`.
 The earlier list did not hold it.
-Its control, `hands a braced name, a whole bare name and a double dollar to the batch command unchanged`
+Its control,
+`hands a braced name, a whole bare name and a double dollar to the batch command unchanged`
 in `package/pi-shared/subagent-driver/src/batch-run-as-a-unit.unit.test.ts`,
-puts one form in each of the batch file, the output file and the checkout folder.
+puts one form in each of the batch file,
+the output file and the checkout folder.
 
 `package/pi-shared/subagent-driver/src/unit-command-of-a-run.ts`,
 `unitCommandOf`,
 passes the switch after `--collect`.
-Its control, `hands a braced name, a whole bare name and a double dollar to the driver unchanged`
+Its control,
+`hands a braced name, a whole bare name and a double dollar to the driver unchanged`
 in `package/pi-shared/subagent-driver/src/run-settings-of-one-run.unit.test.ts`,
-puts one form in the run folder, the working folder, the prompt file and the session path.
+puts one form in the run folder,
+the working folder,
+the prompt file and the session path.
 
 `package/repository-move/cli/src/constants.ts`,
 `TRANSFER_SCOPE_BOUNDS`,
 which `package/repository-move/cli/src/command-runner.ts` puts in front of a transfer,
 gains the switch.
-Its control, in `package/repository-move/cli/src/systemd-scope-arguments.unit.test.ts`,
+Its control,
+in `package/repository-move/cli/src/systemd-scope-arguments.unit.test.ts`,
 runs the runner with a stand-in `systemd-run` first on the search path
 that records the vector it was given.
 
 `package/repository-move/cli/src/guided-config.ts`,
 `ROOT_SCOPE` and `USER_SCOPE`,
-gains the switch in both,
+gain the switch in both,
 so every printed stage command that carries them is written the same way.
 The earlier list did not hold this place.
-Its control, in the same test file, reads both scope words from `createGuidedConfig`.
+Its control,
+in the same test file,
+reads both scope words from `createGuidedConfig`.
 
 `package/wg/cli-quicker/src/bypass-watch-sentinel-launch.ts`,
 `systemdRunArguments`,
 passes the switch after `--collect`.
-Its control, `hands a braced name, a whole bare name and a double dollar to the sentinel unchanged`
+Its control,
+`hands a braced name, a whole bare name and a double dollar to the sentinel unchanged`
 in `package/wg/cli-quicker/src/bypass-watch-sentinel-launch.unit.test.ts`,
 gives the sentinel's script all three forms.
 
@@ -1011,7 +1034,8 @@ gives the sentinel's script all three forms.
 `systemd_run_arguments`,
 passes the switch after `--collect`.
 The earlier list named only this place's TypeScript sibling.
-Its control, `the_service_hands_a_path_with_every_form_through_unchanged`
+Its control,
+`the_service_hands_a_path_with_every_form_through_unchanged`
 in `package/wg/cli-quicker-exempt/src/sentinel_launch_tests.rs`,
 gives the program path all three forms.
 
@@ -1024,12 +1048,16 @@ and none has a control here:
 each arm runs only inside a guest of its own,
 and starting one is not this round's work.
 
-- `package/git-policy/cli/e2e/start-probe-arms/green-arm.ts`, the arm that holds a refused remount.
-- `package/git-policy/cli/e2e/start-probe-arms/refusal-arms.ts`, the arm whose `/dev/zfs` is inaccessible.
-- `package/git-policy/cli/e2e/forced-act-guest-measurement.ts`, the `measure` helper of the mount-namespace measurement.
+- `package/git-policy/cli/e2e/start-probe-arms/green-arm.ts`,
+the arm that holds a refused remount.
+- `package/git-policy/cli/e2e/start-probe-arms/refusal-arms.ts`,
+the arm whose `/dev/zfs` is inaccessible.
+- `package/git-policy/cli/e2e/forced-act-guest-measurement.ts`,
+the `measure` helper of the mount-namespace measurement.
 
 The earlier list named the first of these as a place that builds an argument list.
-It does not: its `systemd-run` line is one line of a script.
+It does not:
+its `systemd-run` line is one line of a script.
 
 ### Argument vectors left as they are
 
@@ -1080,7 +1108,8 @@ and its shape is what this repository's rules ask for:
 The rule file every brief carries now says it
 (`package/pi-shared/subagent-driver/doc/rules-every-pi-brief-carries.md`,
 "Rules that bind the run",
-which asks for `--expand-environment=no` on a `--scope` run, or the script given as a file),
+which asks for `--expand-environment=no` on a `--scope` run,
+or the script given as a file),
 so a round meets the rule instead of the loss.
 `AGENTS.md` rule `RXI` (every non-trivial command as a background process in its own cgroup)
 and rule `RXS` (the exact invocation) still say nothing about the expansion,
@@ -1088,8 +1117,11 @@ and neither does the `CLAUDE.md` copy of them,
 so the pattern an agent copies from the rules alone still loses a dollar.
 That is the gap this record leaves open,
 and the sentence those two rules need is:
-"On every `systemd-run` call, pass `--expand-environment=no`, or give the script as a file,
-because the manager reads a `${NAME}`, a whole `$NAME` and a `$$` in the command it is given."
+"On every `systemd-run` call,
+pass `--expand-environment=no`,
+or give the script as a file,
+because the manager reads a `${NAME}`,
+a whole `$NAME` and a `$$` in the command it is given."
 
 ### Where this record came from
 
