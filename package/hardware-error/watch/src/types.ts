@@ -107,6 +107,13 @@ export type JournalRecord = {
    */
   readonly at: string;
   /**
+   The instant the kernel's own record of this line was stamped, in microseconds on the clock printk counts
+   from boot. Only a kernel record carries one: journald copies it from the record's `/dev/kmsg` header.
+   A ring-buffer line carries the same number under its `[ seconds.microseconds ]` stamp, which is what makes
+   the two sources' copies one line.
+   */
+  readonly kernelStampUsec?: number;
+  /**
    Unit that wrote the entry, when journald knows one.
    */
   readonly unit?: string;
@@ -162,6 +169,13 @@ export type Finding = {
    The line itself, cut to the length the state file allows.
    */
   readonly message: string;
+  /**
+   The kernel's own stamp of the record, in microseconds since boot, when the source gave one.
+   Two sources reading one kernel record carry one value: the journal's `_SOURCE_MONOTONIC_TIMESTAMP` and the
+   `[ seconds.microseconds ]` stamp of the ring buffer's line. `findingKey` keys on it, so one record one
+   source already recorded is not recorded again by the other.
+   */
+  readonly kernelStampUsec?: number;
   /**
    Which reader found it: `journal`, `interrupts`, `machine-check-sysfs`, `reset`, or an optional command.
    */

@@ -1,6 +1,7 @@
 import {
   mkdtempDisposable,
   readFile,
+  writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
 import { setTimeout as delay, } from 'node:timers/promises';
@@ -11,6 +12,11 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 import {
+  CLOCKSOURCE_TIMEOUT_BUFFER_LINE,
+  CLOCKSOURCE_TIMEOUT_LINE,
+  CLOCKSOURCE_TIMEOUT_REPEATED_BUFFER_LINE,
+} from './fixtures/journal-lines.ts';
+import {
   found,
   isMissingFile,
   NOT_FOUND,
@@ -20,7 +26,10 @@ import type { JournalReader, } from './journal-reader.ts';
 import type { Notification, } from './notify.ts';
 import { recordedHost, } from './test-host.ts';
 import { watch, } from './watch.ts';
-import type { JournalRecord, } from './types.ts';
+import type {
+  Finding,
+  JournalRecord,
+} from './types.ts';
 
 /**
  The machine as the watcher reads it: this boot's clocks, a quiet interrupt table and one CPU's
@@ -74,11 +83,37 @@ function oneShotJournal(records: readonly JournalRecord[],): JournalReader {
 }
 
 /**
+ The findings one run recorded, read out of the matches log it wrote.
+
+ @param stateDir - the state folder the run wrote to
+
+ @returns every recorded finding, in the order the log holds them
+
+ @example
+ ```ts
+ expect(await recordingsIn(stateDir,),).toHaveLength(1,);
+ ```
+ */
+async function recordingsIn(stateDir: string,): Promise<readonly Finding[]> {
+  /**
+   The log the run wrote, one JSON object per line.
+   */
+  const text = await readFile(join(stateDir, 'matches.jsonl',), 'utf8',);
+  return text.trim()
+    .split('\n',)
+    .map(function parse(line,): Finding {
+      return JSON.parse(line,) as Finding;
+    },);
+}
+
+/**
  Runs the watcher over a recorded host for a moment, with a disposable state folder of its own.
  
  @param records - the journal entries the stand-in hands back
  
  @param notifications - the notifications the run sent, appended to
+ 
+ @param kernelBufferCommand - the optional command the unit would name for the kernel's ring buffer
  
  @returns the state folder's path, for the assertions
 
@@ -92,11 +127,13 @@ async function runWatch({
   notifications,
   stateDir,
   journal,
+  kernelBufferCommand,
 }: Readonly<{
   records: readonly JournalRecord[];
   notifications: Notification[];
   stateDir: string;
   journal?: JournalReader;
+  kernelBufferCommand?: string;
 }>): Promise<void> {
   /**
    Ends the run after a moment, so the follower and the counter pass both stop.
@@ -110,6 +147,7 @@ async function runWatch({
   }, 150,);
   await watch({
     env: {
+      HOME: stateDir,
       HARDWARE_ERROR_WATCH_STATE_DIR: stateDir,
       HARDWARE_ERROR_WATCH_INTERRUPTS_FILE: '/proc/interrupts',
       HARDWARE_ERROR_WATCH_MACHINE_CHECK_ROOT: '/sys/mc',
@@ -122,6 +160,7 @@ async function runWatch({
       HARDWARE_ERROR_WATCH_UPTIME_FILE: '/proc/uptime',
       HARDWARE_ERROR_WATCH_DMESG_RESTRICT_FILE: '/proc/restrict',
       HARDWARE_ERROR_WATCH_JOURNALCTL: '/bin/true',
+      ...(kernelBufferCommand === undefined ? {} : { HARDWARE_ERROR_WATCH_KERNEL_BUFFER_COMMAND: kernelBufferCommand, }),
     },
     tree: recordedHost(HOST,).tree,
     signal: controller.signal,
@@ -399,6 +438,109 @@ await describe({
               }
             })();
             expect(logged.found,).toBe(false,);
+          },
+        },),
+        it({
+          name: 'records a line the journal and the kernel buffer both hold as one finding, because both carry the kernel\'s own stamp of that record',
+          fn: async function oneKernelLine() {
+            /**
+             This test's own disposable folder, which holds the recorded buffer text and the state folder.
+             */
+            await using folder = await mkdtempDisposable(join(scratchRoot(), 'watch-one-kernel-line-',),);
+            /**
+             The recorded buffer output the optional command prints, as `dmesg` would.
+             */
+            const bufferText = join(folder.path, 'kernel-buffer.txt',);
+            await writeFile(bufferText, `${CLOCKSOURCE_TIMEOUT_BUFFER_LINE}\n`, 'utf8',);
+            /**
+             The notifications the run sent.
+             */
+            const notifications: Notification[] = [];
+            await runWatch({
+              records: [CLOCKSOURCE_TIMEOUT_LINE,],
+              notifications,
+              stateDir: join(folder.path, 'state',),
+              kernelBufferCommand: `/usr/bin/cat ${bufferText}`,
+            },);
+            /**
+             The findings the run recorded: the journal hands its record back twice (the start's lookback and
+             the follower) and the buffer prints the same line, so three deliveries of one record.
+             */
+            const recordings = await recordingsIn(join(folder.path, 'state',),);
+            expect(recordings,).toHaveLength(1,);
+            expect(recordings[0]?.message,).toBe('clocksource: Watchdog remote CPU 2 read timed out',);
+            // A lookback's symptom is recorded and never shown, and the buffer's copy of that record is not news
+            // either, so nothing reached the screen.
+            expect(notifications,).toEqual([],);
+          },
+        },),
+        it({
+          name: 'stamps a buffer line with the time its own stamp names and keeps the text after that stamp',
+          fn: async function bufferLineTime() {
+            /**
+             This test's own disposable folder.
+             */
+            await using folder = await mkdtempDisposable(join(scratchRoot(), 'watch-buffer-line-',),);
+            /**
+             The recorded buffer output the optional command prints.
+             */
+            const bufferText = join(folder.path, 'kernel-buffer.txt',);
+            await writeFile(bufferText, `${CLOCKSOURCE_TIMEOUT_BUFFER_LINE}\n`, 'utf8',);
+            /**
+             The notifications the run sent, which this test does not read.
+             */
+            const notifications: Notification[] = [];
+            await runWatch({
+              records: [],
+              notifications,
+              stateDir: join(folder.path, 'state',),
+              kernelBufferCommand: `/usr/bin/cat ${bufferText}`,
+            },);
+            /**
+             The one finding the buffer held.
+             */
+            const recordings = await recordingsIn(join(folder.path, 'state',),);
+            expect(recordings,).toHaveLength(1,);
+            expect(recordings[0]?.source,).toBe('kernel-buffer',);
+            expect(recordings[0]?.message,).toBe('clocksource: Watchdog remote CPU 2 read timed out',);
+            // The recorded host's btime 1795947535 is 2026-11-29T10:18:55.000Z, and the buffer's stamp is
+            // 2550.381148 s later.
+            expect(recordings[0]?.at,).toBe('2026-11-29T11:01:25.381Z',);
+            expect(recordings[0]?.kernelStampUsec,).toBe(2_550_381_148,);
+          },
+        },),
+        it({
+          name: 'keeps two lines of the same text at two different kernel stamps apart, so the identity of a line is its stamp and its text together',
+          fn: async function twoMoments() {
+            /**
+             This test's own disposable folder.
+             */
+            await using folder = await mkdtempDisposable(join(scratchRoot(), 'watch-two-moments-',),);
+            /**
+             The recorded buffer output, which holds the same text a thousand seconds later than the journal's record.
+             */
+            const bufferText = join(folder.path, 'kernel-buffer.txt',);
+            await writeFile(bufferText, `${CLOCKSOURCE_TIMEOUT_REPEATED_BUFFER_LINE}\n`, 'utf8',);
+            /**
+             The notifications the run sent, which this test does not read.
+             */
+            const notifications: Notification[] = [];
+            await runWatch({
+              records: [CLOCKSOURCE_TIMEOUT_LINE,],
+              notifications,
+              stateDir: join(folder.path, 'state',),
+              kernelBufferCommand: `/usr/bin/cat ${bufferText}`,
+            },);
+            /**
+             The two findings: the journal's record of the line at 2550 s, and the buffer's of a line at 3000 s.
+             */
+            const recordings = await recordingsIn(join(folder.path, 'state',),);
+            expect(recordings,).toHaveLength(2,);
+            expect(recordings.map((recording,) => recording.at,)
+              .toSorted(),).toEqual([
+                '2026-11-29T11:01:25.715Z',
+                '2026-11-29T11:08:55.000Z',
+              ],);
           },
         },),
       ],

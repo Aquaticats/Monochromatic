@@ -59,12 +59,17 @@ export type PassContext = {
 };
 
 /**
- Keys one journal record by the fields that make it the same record, so a restart's lookback does not count
- yesterday's line twice.
+ Keys one record by the fields that make it the same record, so neither a restart's lookback nor a second
+ source of the kernel's own lines counts one line twice.
+ 
+ The kernel's own stamp, when the source gave one, is the time this keys on: the journal's
+ `_SOURCE_MONOTONIC_TIMESTAMP` and a ring-buffer line's `[ seconds.microseconds ]` stamp are the same number
+ for the same record, and the two sources' wall-clock stamps are not (one is journald's receive time, the
+ other the kernel's own). A line whose source gave no such stamp keys on the time it was given.
  
  @param record - the journal entry, or the finding built from one
  
- @returns a key made of its time and its text
+ @returns a key made of the kernel's stamp when there is one, and of the time otherwise, plus the text
 
  @example
  ```ts
@@ -74,8 +79,11 @@ export type PassContext = {
 export function findingKey(record: Readonly<{
   at: string;
   message: string;
+  kernelStampUsec?: number;
 }>): string {
-  return `${record.at}|${record.message}`;
+  return record.kernelStampUsec === undefined
+    ? `${record.at}|${record.message}`
+    : `kernel@${String(record.kernelStampUsec,)}|${record.message}`;
 }
 
 /**
@@ -126,6 +134,7 @@ export async function handleJournalRecord({
     at: record.at,
     message: keptLine(record.message,),
     source: 'journal',
+    ...(record.kernelStampUsec === undefined ? {} : { kernelStampUsec: record.kernelStampUsec, }),
     ...(record.unit === undefined ? {} : { unit: record.unit, }),
     ...(record.comm === undefined ? {} : { comm: record.comm, }),
     ...(record.pid === undefined ? {} : { pid: record.pid, }),

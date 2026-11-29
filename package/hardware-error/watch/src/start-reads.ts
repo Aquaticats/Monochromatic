@@ -12,6 +12,8 @@ import {
   classifyRecord,
   keptLine,
 } from './classify.ts';
+import { readBufferLine, } from './buffer-lines.ts';
+import { bootInstantIso, } from './clock.ts';
 import {
   found,
   NOT_FOUND,
@@ -109,30 +111,100 @@ export async function machineCheckCpuCount({
 }
 
 /**
- Reads the command the unit named for the kernel's ring buffer, and hands its lines to the same classifier
- the journal reader uses, because a ring-buffer line is the kernel's own text.
+ Places one line the buffer command printed: the text the classifier reads, the time the line is dated with,
+ and the kernel's own stamp when the line carries one.
+ 
+ @param line - one line as the command printed it
+ 
+ @param fallbackAt - the time to date a line that carries no stamp with
+ 
+ @param bootTimeSeconds - the boot's start, which turns a stamp into a wall-clock time
+ 
+ @returns the text, the time, and the stamp when there is one
+
+ @example
+ ```ts
+ placeBufferLine({ line: '[ 2550.381148] clocksource: x', fallbackAt: at, bootTimeSeconds, },);
+ ```
+ */
+function placeBufferLine({
+  line,
+  fallbackAt,
+  bootTimeSeconds,
+}: Readonly<{
+  line: string;
+  fallbackAt: string;
+  bootTimeSeconds: number;
+}>): Readonly<{
+  text: string;
+  at: string;
+  kernelStampUsec?: number;
+}> {
+  /**
+   The line's stamp and the text after it, or the absence when the command printed it without one.
+   */
+  const read = readBufferLine(line,);
+  if (!read.found) {
+    return {
+      text: line,
+      at: fallbackAt,
+    };
+  }
+  /**
+   The stamp's microseconds, which the line is dated by.
+   */
+  const { sinceBootUsec, } = read.value;
+  /**
+   The text the kernel stamped, which the classifier reads.
+   */
+  const { text, } = read.value;
+  /**
+   The wall-clock time that stamp names, or an empty string when the boot time is unknown.
+   */
+  const stamped = bootInstantIso({
+    bootTimeSeconds,
+    sinceBootUsec,
+  },);
+  return {
+    text,
+    at: stamped === '' ? fallbackAt : stamped,
+    kernelStampUsec: sinceBootUsec,
+  };
+}
+
+/**
+ Reads the command the unit named for the kernel's ring buffer, and hands the text after each line's own stamp
+ to the same classifier the journal reader uses, because a ring-buffer line is the kernel's own text.
+ 
+ Each line keeps the kernel's stamp it was printed with, so the line is dated by the kernel's own clock rather
+ than by the moment this start ran the command, and so the journal's record of the same line is recognised as
+ the same line.
  
  @param context - where findings are recorded
  
  @param words - the command and its arguments
  
- @param at - ISO 8601 time of the read
+ @param at - ISO 8601 time of the read, which a line with no stamp of its own is dated with
+ 
+ @param bootTimeSeconds - the boot's start, which turns a line's stamp into a wall-clock time
  
  @returns the findings the buffer held
 
  @example
  ```ts
- await readKernelBuffer({ context, words: ['dmesg'], at, },);
+ await readKernelBuffer({ context, words: ['dmesg'], at, bootTimeSeconds, },);
  ```
  */
 export async function readKernelBuffer({
   context,
   words,
   at,
+  bootTimeSeconds,
 }: Readonly<{
   context: PassContext;
   words: readonly string[];
   at: string;
+  bootTimeSeconds: number;
 }>): Promise<readonly Finding[]> {
   /**
    What the command printed.
@@ -148,21 +220,30 @@ export async function readKernelBuffer({
   for (const line of output.text
     .split('\n',)) {
     /**
+     The line's text, the time it is dated with, and the kernel's stamp when it carries one.
+     */
+    const placed = placeBufferLine({
+      line,
+      fallbackAt: at,
+      bootTimeSeconds,
+    },);
+    /**
      What the classifier made of one buffer line, which the kernel wrote.
      */
     const classification = classifyRecord({
-      message: line,
+      message: placed.text,
       transport: 'kernel',
-      at,
+      at: placed.at,
     },);
     if ((!classification.found) || (classification.value
       .verdict
       === 'lookalike')) continue;
     findings.push({
       ...classification.value,
-      at,
-      message: keptLine(line,),
+      at: placed.at,
+      message: keptLine(placed.text,),
       source: 'kernel-buffer',
+      ...(placed.kernelStampUsec === undefined ? {} : { kernelStampUsec: placed.kernelStampUsec, }),
     },);
   }
   for (const finding of findings) {

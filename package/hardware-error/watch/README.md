@@ -89,6 +89,38 @@ cut at 400 characters.
 Every finding is also appended to `matches.jsonl` in the state folder and logged on the watcher's own journal,
 so a dismissed notification leaves a record.
 
+### One kernel line is one record
+
+The journal's kernel records and the kernel's ring buffer hold the same lines,
+and the watcher reads both,
+so a line both hold is one finding and not two.
+
+Two copies are the same line when two things match:
+
+- the text,
+  which the buffer's copy carries after its own stamp:
+  the kernel starts each line of the buffer with `[ seconds.microseconds ]`,
+  printed by `print_time` in `kernel/printk/printk.c` from the record's own timestamp;
+- the time,
+  which the two sources give in different clocks:
+  journald copies the record's `/dev/kmsg` header stamp,
+  in microseconds,
+  into `_SOURCE_MONOTONIC_TIMESTAMP`,
+  and the buffer's `[ seconds.microseconds ]` prefix is that same number;
+  see `Documentation/ABI/testing/dev-kmsg` and `dev_kmsg_record` in `src/journal/journald-kmsg.c`.
+
+The watcher keys a kernel line on that stamp and its text,
+so the journal's copy and the buffer's copy of one record are one entry in `matches.jsonl` and one notification.
+Two lines of one text stamped at two different times stay two findings.
+
+A buffer line is dated by its own stamp,
+not by the moment the watcher ran the command:
+`btime` in `/proc/stat` is the wall-clock second the kernel's clock started at,
+so a line printed hours before this start reads as the hours-earlier time it was printed at.
+`btime` is whole seconds,
+so that time can be up to a second earlier than the moment,
+and a buffer line the command prints without a stamp is dated by the read instead.
+
 ### The measurement behind that split (2026-11-29, this machine)
 
 The measurement runs this machine's real journal through the watcher's own reader beside the pattern a person would grep for,
@@ -304,6 +336,8 @@ Environment=HARDWARE_ERROR_WATCH_POOL_ERROR_COUNTERS_COMMAND=zpool status --x zp
 - The kernel-buffer command's output is classified by the same rules as the journal's kernel records,
   with the transport forced to `kernel`,
   because the caller has vouched that it reads the kernel's buffer.
+  Each line keeps the kernel's own stamp,
+  so a line the journal also holds is one finding and not two.
 - The drive and pool commands' output is recorded verbatim in `matches.jsonl` as one finding each,
   for a person to read;
   no rule reads them,

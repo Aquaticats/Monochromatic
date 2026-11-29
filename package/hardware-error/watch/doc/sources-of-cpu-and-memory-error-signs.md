@@ -213,6 +213,46 @@ Reader:
 Account,
 and present.
 
+## Lining the journal's kernel lines up with the ring buffer's
+
+The journal keeps a record of a kernel line and the ring buffer still holds it,
+so a start reads the same line twice.
+The two copies carry one stamp,
+which is what makes them one line;
+how each is stamped comes from the producer's source,
+read on 2026-11-29.
+
+- The kernel stamps a record once:
+  `vprintk_store` takes `ts_nsec = local_clock()` before it writes the record (`kernel/printk/printk.c`).
+- The buffer's reader gets that number as text:
+  `print_time` writes `"[%5lu.%06lu]"` from `ts_nsec`,
+  and util-linux's `dmesg` prints the prefix back in its default time format
+  (`parse_syslog_timestamp` and `DMESG_TIMEFTM_TIME` in `sys-utils/dmesg.c`).
+- journald gets the same number in the record's `/dev/kmsg` header,
+  whose third field is the monotonic timestamp in microseconds,
+  as `Documentation/ABI/testing/dev-kmsg` says,
+  and `dev_kmsg_record` in `src/journal/journald-kmsg.c` stores it as `_SOURCE_MONOTONIC_TIMESTAMP`.
+- `btime` in `/proc/stat` is "the time the system booted,
+  in seconds since the Unix Epoch" (`proc(5)`).
+  So that whole second plus the kernel's stamp names the wall-clock moment the line was printed at.
+
+Measured on this machine on 2026-11-29 for the one stall line,
+read out of `journalctl --output=json`:
+`_SOURCE_MONOTONIC_TIMESTAMP` is 2550381148,
+`__MONOTONIC_TIMESTAMP` 2550371014,
+and `__REALTIME_TIMESTAMP` 1795950085715344.
+The kernel's own stamp is 2550.381148 seconds after boot;
+journald's own monotonic stamp is when journald processed the record,
+10 ms later,
+so only the source stamp lines a buffer line up with the journal's record.
+`btime` is 1795947535,
+and that second plus 2550.381148 s is 2026-11-29T11:01:25.381Z,
+334 ms before the record's realtime stamp,
+because `btime` is whole seconds and journald's realtime stamp is its own receive time.
+
+What this cannot tell apart:
+two records of one text stamped in the same microsecond.
+
 ## What a memory error without ECC looks like
 
 This machine has no ECC count to read.

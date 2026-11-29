@@ -246,6 +246,7 @@ export async function startRun({
       words: paths.optional
         .kernelBuffer,
       at: startedAt,
+      bootTimeSeconds: clock.bootTimeSeconds,
     },);
   }
   if (paths.optional
