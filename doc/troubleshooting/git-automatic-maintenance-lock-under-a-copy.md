@@ -165,8 +165,15 @@ Patterns that fail:
 
 - `cp --archive` of a repository whose `objects/maintenance.lock` goes between the listing and the read:
   `cp: cannot stat '<...>/.git/objects/maintenance.lock': No such file or directory`,
-  and the copy partial;
-- this repository's copier with its tolerance removed:
+  and the copy partial.
+  What that rests on is the runner's own log line,
+  quoted in "Symptom" and in the issue;
+  this round did not make `cp` meet the window itself,
+  and did not need to,
+  because the same window in this repository's copier is what it did make,
+  below.
+- this repository's copier with its tolerance removed,
+  run by this round on 2026-11-28:
   `the copy of ".../maintenance.lock" could not read ".../maintenance.lock"'s own entry: No such file or directory (os error 2)`,
   which is the same failure in its own words
   (the control `a_file_that_goes_between_the_listing_and_the_read_is_left_out` with `went()` answering `false`).
