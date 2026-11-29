@@ -1664,7 +1664,9 @@ The units pass sizes a profile directory the sweep has not emptied in that same 
 so its two counts can name the same unit,
 and `profile directories with a running or queued build` is always zero there because a dry run takes no locks.
 It records no position for the next run to continue from,
-which is why its last line never offers one.### What the twenty-four-hour cleanup of the build folder changes
+which is why its last line never offers one.
+
+### What the twenty-four-hour cleanup of the build folder changes
 
 The account's daily cleanup deletes every file under `~/.cargo/build` that was not rewritten in twenty-four hours,
 from 2026-11-29T18:31:45-05:00
@@ -1679,50 +1681,50 @@ so `lean` still removes them,
 and this section says what it does with what the rule leaves.
 
 - A tree whose ledger and dependency-information files are gone is one nothing identifies,
-and it goes twenty-one days after its last write
-(states `s1`,
-`s2`,
-`s6`,
-`s8` and `s10` of the alpha.20 read).
-The folder is mostly a skeleton by then,
-so what a pass removes is far less than it would have been.
+  and it goes twenty-one days after its last write
+  (states `s1`,
+  `s2`,
+  `s6`,
+  `s8` and `s10` of the alpha.20 read).
+  The folder is mostly a skeleton by then,
+  so what a pass removes is far less than it would have been.
 
 - A ledger the rule deleted is written again by the next cargo run through the shadow,
-because `leave_ledger` skips the write only when the record already names this workspace
-(`src/lean_keyed_folder.rs`;
-state `s1` and Medium A of that read).
-A ledger file the rule emptied is written again for the same reason,
-and one left by another workspace is replaced
-(state `s4`).
+  because `leave_ledger` skips the write only when the record already names this workspace
+  (`src/lean_keyed_folder.rs`;
+  state `s1` and Medium A of that read).
+  A ledger file the rule emptied is written again for the same reason,
+  and one left by another workspace is replaced
+  (state `s4`).
 
 - A tree whose ledger names a folder that exists and is empty is kept while that folder is there
-(state `s3`,
-Low B of that read).
-The rule deletes that ledger a day after it was written,
-so the state ends then and the tree becomes one nothing identifies.
-The same holds for the guard a ledger gives another tree:
-the tree that records a workspace inside another tree is kept while the record is there,
-and with the record gone both are judged on idleness
-(the two `guard-` bases of that read).
-What guards a live workspace inside a tree once every record is gone is the process scan of a running build and nothing else,
-which is why the next run through the shadow rewriting the record matters.
+  (state `s3`,
+  Low B of that read).
+  The rule deletes that ledger a day after it was written,
+  so the state ends then and the tree becomes one nothing identifies.
+  The same holds for the guard a ledger gives another tree:
+  the tree that records a workspace inside another tree is kept while the record is there,
+  and with the record gone both are judged on idleness
+  (the two `guard-` bases of that read).
+  What guards a live workspace inside a tree once every record is gone is the process scan of a running build and nothing else,
+  which is why the next run through the shadow rewriting the record matters.
 
 - A tree whose dependency-information file survives lists only sources that were rewritten within a day,
-so it is either a live tree or a tree far inside its idle period,
-and its lead keeps it while that source exists
-(states `s6` and `s9`).
+  so it is either a live tree or a tree far inside its idle period,
+  and its lead keeps it while that source exists
+  (states `s6` and `s9`).
 
 - The tree directory's own time can be refreshed by the rule's deletions in it,
-and idleness is read from that time,
-so a tree can wait for one pass after the last deletion in it
-(state `s7`,
-Low C of that read).
+  and idleness is read from that time,
+  so a tree can wait for one pass after the last deletion in it
+  (state `s7`,
+  Low C of that read).
 
 - A dry run made before 2026-11-29T18:31:45-05:00 and one made after it are not comparable:
-the trees,
-their records and their ages are different,
-so a change of the count between two such runs is the rule's and not a change of this tool's
-(Medium B of that read).
+  the trees,
+  their records and their ages are different,
+  so a change of the count between two such runs is the rule's and not a change of this tool's
+  (Medium B of that read).
 
 ### The order a run takes its mechanisms in
 
@@ -1935,8 +1937,8 @@ and `doc/the-route-question-that-is-asked-again-when-one-ask-fails.md` holds the
 The call then prints the refusal's own sentence and not its debug form:
 
 > no delegated control group can be had now:
-<what the manager answered>;
-this call ran none of your command and left the lockfiles as it found them
+> the manager's own answer;
+> this call ran none of your command and left the lockfiles as it found them
 
 What that means for a pass:
 
