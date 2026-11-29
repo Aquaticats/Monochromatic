@@ -7034,8 +7034,7 @@ except the ones the wrapper itself writes there after that instant:
 the trash parent `.claude/cli-git-trash` with everything below it,
 `.claude` itself,
 and `.git` with everything below it.
-A record that is absent,
-that does not read as this release writes it,
+A record that stands there and does not read as this release writes it,
 that names another container,
 that names no object and no source and transaction,
 that names one of the pair without the other,
