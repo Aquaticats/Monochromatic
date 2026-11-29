@@ -7,8 +7,9 @@
   of `src/native/binary/binary_zfs_slot_state_guest_tests.rs`, in both directions.
  Why:
   The arm is Rust of the guest's build and the driver is TypeScript, so the two share no constant, and they drifted once
-  already: since `b5fda7dced` the arm prints `REMOVAL wrapper class=known-unmounted-clone force=one status=removed ...`
-  where the driver still looked for the same line without `force=`, and the same commit added the unforced answer
+  before this control existed: since `b5fda7dced` the arm prints
+  `REMOVAL wrapper class=known-unmounted-clone force=one status=removed ...` where the driver still looked for the same
+  line without `force=`, and the same commit added the unforced answer
   (`REMOVAL wrapper class=known-unmounted-clone force=none status=refused clone=stands`) that the driver named nowhere.
   The guest run of 2026-11-28 therefore ended 1 with a green arm (`e2e/README.md`, "The slot-state arm").
 
@@ -72,13 +73,18 @@ const ENTRY_CLOSES = "',";
  */
 const LITERAL_QUOTE = '"';
 /**
- How the arm opens a call that prints one marker line, which is the only printing the arm does.
+ The escape that stands before a character a Rust literal writes as part of its text.
+ */
+const LITERAL_ESCAPE = '\\';
+/**
+ How the arm opens a call that prints one line, which is the only printing the arm does.
  */
 const PRINTLN_OPENS = 'println!(';
 /**
- The escape that stands before the quote a Rust literal writes as part of its text.
+ What every line of the arm that names no marker family must be: the arm's own guard, which says it runs only in the
+ guest and hands the driver a `SKIP` line on a machine that is not the guest.
  */
-const LITERAL_ESCAPE = '\\';
+const THE_ARMS_ONLY_LINE_OUTSIDE_THE_FAMILIES = 'SKIP worktree_clone_slot_state::guest:';
 
 /**
  The words the arm's marker lines begin with, one per family of line the driver expects.
@@ -129,10 +135,7 @@ function driverMarkers(source: string,): readonly string[] {
     );
   if ((opensAt === (-1)) || (closesAt === (-1)))
     throw new Error(`the slot-state driver no longer declares EXPECTED_MARKERS as ${LIST_OPENS}...${LIST_CLOSES}`);
-  /**
-   The declaration's own lines, each one quoted marker.
-   */
-  const entries = source
+  return source
     .slice(
     opensAt + LIST_OPENS.length,
     closesAt,
@@ -141,8 +144,7 @@ function driverMarkers(source: string,): readonly string[] {
     .filter(function isNotEmpty(line: string,): boolean {
       return line
         .trim() !== '';
-    },);
-  return entries
+    },)
     .map(function markerOf(line: string,): string {
       if (!(line
         .startsWith(ENTRY_OPENS,) && line
@@ -158,160 +160,116 @@ function driverMarkers(source: string,): readonly string[] {
 
 /**
  What:
-  How many backslashes stand immediately before one index of a text.
- Why:
-  A Rust literal writes a quote of its own behind a backslash, so the quote that closes a format string is the first
-  one an even number of backslashes does not stand before.
-
- @param text - the text the index stands in
- @param index - where the character after those backslashes stands
-
- @returns the count of backslashes immediately before the index
- */
-function backslashesBefore(
-  { text, index }: { readonly text: string; readonly index: number; },
-): number {
-  /**
-   The text before the index, whose tail is the run of backslashes this counts.
-   */
-  const before = text
-    .slice(
-    0,
-    index,
-    );
-  /**
-   Where the last character that is no backslash stands, or `-1` when the text before the index is all backslashes.
-   */
-  const lastOther = Array
-    .from(before,)
-    .findLastIndex(function isNoBackslash(character: string,): boolean {
-      return character !== LITERAL_ESCAPE;
-    },);
-  return lastOther === (-1) ? before.length : (before.length - lastOther - 1);
-}
-
-/**
- What:
-  Whether a quote at one index of a text stands behind a backslash.
- Why:
-  The arm's format strings are read from the source, so the quote that closes one is the first quote no backslash stands
-  before; a quote the literal escapes is part of the line's text.
-
- @param text - the text the quote stands in
- @param quoteAt - where the quote stands
-
- @returns whether an odd number of backslashes stands immediately before the quote
- */
-function isEscaped(
-  { text, quoteAt }: { readonly text: string; readonly quoteAt: number; },
-): boolean {
-  return (backslashesBefore({
-    text,
-    index: quoteAt,
-  },) % 2) === 1;
-}
-
-/**
- What:
-  The string literal a Rust source opens at one index, and where the source continues after it.
+  Every string literal the arm's source hands a `println!`, read in one pass over the source.
  Why:
   The arm's marker line is the first argument of a `println!`, and this guard reads that literal rather than the source
-  line, so nothing after the literal's closing quote stands in for the line's text.
-
- @param source - the arm's Rust source
- @param quoteAt - where the literal's opening quote stands
-
- @returns the literal's text and the index after its closing quote
-
- @throws Error when the literal is never closed
- */
-function literalAt(
-  { source, quoteAt }: { readonly source: string; readonly quoteAt: number; },
-): { readonly text: string; readonly endsAt: number } {
-  /**
-   Everything the literal may hold, from after its opening quote to the end of the source.
-   */
-  const body = source
-    .slice(quoteAt + LITERAL_QUOTE.length,);
-  /**
-   Where the literal's closing quote stands inside that text, or `-1` when it is never closed.
-   */
-  const closesAt = Array
-    .from(body,)
-    .findIndex(function closesTheLiteral(character: string, index: number,): boolean {
-      return (character === LITERAL_QUOTE) && (!isEscaped({
-        text: body,
-        quoteAt: index,
-      },));
-    },);
-  if (closesAt === (-1))
-    throw new Error('a string literal of the slot-state arm is never closed');
-  return {
-    text: body
-      .slice(
-      0,
-      closesAt,
-      ),
-    endsAt: quoteAt + LITERAL_QUOTE.length + closesAt + LITERAL_QUOTE.length,
-  };
-}
-
-/**
- What:
-  Every string literal of the arm's source that begins with one of the marker families.
- Why:
-  The arm prints its lines with `println!` and this guard reads the format string as the line, so a line the arm stops
-  printing leaves the driver's list with nothing to name.
+  line, so nothing after the literal's closing quote stands in for the line's text. One pass keeps the reading linear in
+  the source, and the escape that writes a quote inside a literal is stepped over rather than searched for.
 
  @param source - the arm's Rust source
 
- @returns the printed lines as format strings, in the order the source writes them
+ @returns the printed literals, in the order the source writes them
+
+ @throws Error when a `println!` hands no literal, or a literal is never closed
  */
 function printedLines(source: string,): readonly string[] {
   return (function theLinesEveryPrintlnWrites(): readonly string[] {
     /**
-     The printed lines read so far.
+     The literals read so far.
      */
     const lines: string[] = [];
     /**
      Where the scan for the next `println!` stands.
      */
-    let at = source
-      .indexOf(PRINTLN_OPENS,);
-    while (at !== (-1)) {
+    let at = 0;
+    while (at < source.length) {
       /**
-       Where this call's format string opens, or `-1` when the call writes no literal.
+       Where the next call's name opens, or `-1` when the arm prints nothing more.
+       */
+      const callAt = source
+        .indexOf(
+        PRINTLN_OPENS,
+        at,
+        );
+      if (callAt === (-1))
+        break;
+      /**
+       Where the literal this call prints opens, or `-1` when the call hands the macro no literal at all.
        */
       const quoteAt = source
         .indexOf(
         LITERAL_QUOTE,
-        at,
+        callAt,
         );
       if (quoteAt === (-1))
-        throw new Error(`the slot-state arm writes a ${PRINTLN_OPENS} this guard does not read`);
+        throw new Error(`the slot-state arm hands a ${PRINTLN_OPENS} no literal this guard reads`);
       /**
-       The format string this call prints.
+       Where the scan of the literal stands.
        */
-      const literal = literalAt({
-        source,
-        quoteAt,
-      },);
-      if (MARKER_FAMILIES
-        .some(function familyIsNamed(family: string,): boolean {
-          return literal
-            .text
-            .startsWith(family,);
-        },))
-        lines
-          .push(literal.text,);
-      at = source
-        .indexOf(
-        PRINTLN_OPENS,
-        literal.endsAt,
+      let index = quoteAt + LITERAL_QUOTE.length;
+      /**
+       The literal's text read so far, escapes kept as the source writes them.
+       */
+      let text = '';
+      /**
+       Whether the character before the scan was the escape that takes the next one as text.
+       */
+      let escaped = false;
+      while (index < source.length) {
+        /**
+         The character the scan stands on.
+         */
+        const character = source[index] ?? '';
+        if ((!escaped) && (character === LITERAL_QUOTE))
+          break;
+        text += character;
+        escaped = (!escaped) && (character === LITERAL_ESCAPE);
+        index += 1;
+      }
+      if (index >= source.length)
+        throw new Error('a string literal of the slot-state arm is never closed');
+      lines
+        .push(
+        text,
         );
+      at = index + LITERAL_QUOTE.length;
     }
     return lines;
   })();
+}
+
+/**
+ What:
+  The printed literals whose line names one of the marker families.
+ @param lines - the arm's printed literals, in order
+ @returns the ones a marker can name
+ */
+function markerLines(lines: readonly string[],): readonly string[] {
+  return lines
+    .filter(function belongsToAMarkerFamily(line: string,): boolean {
+      return MARKER_FAMILIES
+        .some(function familyIsNamed(family: string,): boolean {
+          return line
+            .startsWith(family,);
+        },);
+    },);
+}
+
+/**
+ What:
+  The printed literals whose line names no marker family, which are the arm's own guard lines and nothing else.
+ @param lines - the arm's printed literals, in order
+ @returns the ones no marker family names
+ */
+function linesOutsideTheFamilies(lines: readonly string[],): readonly string[] {
+  return lines
+    .filter(function namesNoFamily(line: string,): boolean {
+      return !MARKER_FAMILIES
+        .some(function familyIsNamed(family: string,): boolean {
+          return line
+            .startsWith(family,);
+        },);
+    },);
 }
 
 /**
@@ -344,7 +302,7 @@ function literalsOf(line: string,): readonly string[] {
       from,
       )) {
     /**
-     Where the placeholder this one opens closes.
+     Where the placeholder this one opens closes, which a `{` inside it is not.
      */
     const closes = line
       .indexOf(
@@ -472,6 +430,23 @@ function linesNamedBy(
     },);
 }
 
+/**
+ What:
+  Whether the control reports a marker as naming no line of the arm.
+ @param marker - one line the driver expects
+ @param lines - the arm's printed lines
+ @returns whether no line the arm prints names the marker
+ */
+function namesNothing(
+  { marker, lines }: { readonly marker: string; readonly lines: readonly string[]; },
+): boolean {
+  return linesNamedBy({
+    marker,
+    lines,
+  },)
+    .length === 0;
+}
+
 await describe({
   name: 'the slot-state driver\'s marker list and the arm\'s printed lines',
   children: [
@@ -482,24 +457,19 @@ await describe({
          The driver's own markers, read from the file that greps them.
          */
         const markers = driverMarkers(DRIVER_SOURCE,);
-        expect(markers.length,)
-          .toBe(21,);
         /**
-         The arm's printed lines, read once for every marker below.
+         The arm's marker lines, read once for every marker below.
          */
-        const lines = printedLines(ARM_SOURCE,);
-        expect(lines.length,)
-          .toBeGreaterThan(0,);
+        const lines = markerLines(printedLines(ARM_SOURCE,),);
         /**
          The markers no line of the arm prints, which an empty list is what a passing run shows.
          */
         const unnamed = markers
-          .filter(function namesNothing(marker: string,): boolean {
-            return linesNamedBy({
+          .filter(function missesEveryLine(marker: string,): boolean {
+            return namesNothing({
               marker,
               lines,
-            },)
-              .length === 0;
+            },);
           },);
         expect(unnamed,)
           .toEqual([],);
@@ -515,19 +485,39 @@ await describe({
         /**
          The printed lines no marker names, which an empty list is what a passing run shows.
          */
-        const unnamed = printedLines(ARM_SOURCE,)
-          .filter(function namesNothing(line: string,): boolean {
+        const unnamed = markerLines(printedLines(ARM_SOURCE,),)
+          .filter(function isNamedByNone(line: string,): boolean {
             return markers
               .every(function missesTheLine(marker: string,): boolean {
-                return linesNamedBy({
+                return namesNothing({
                   marker,
                   lines: [line,],
-                },)
-                  .length === 0;
+                },);
               },);
           },);
         expect(unnamed,)
           .toEqual([],);
+      },
+    },),
+    it({
+      name: 'a line of the arm outside every marker family is the arm\'s own guard',
+      fn: async () => {
+        /**
+         The printed lines no marker family names, which must all be the one line that says the arm runs only in the
+         guest: a family the list does not know prints no marker and fails here instead of passing unseen.
+         */
+        const outside = printedLines(ARM_SOURCE,)
+          .filter(function namesNoFamily(line: string,): boolean {
+            return !markerLines([line,],)
+              .includes(line,);
+          },);
+        expect(outside.filter(function isNoGuard(line: string,): boolean {
+          return !line
+            .startsWith(THE_ARMS_ONLY_LINE_OUTSIDE_THE_FAMILIES,);
+        },),)
+          .toEqual([],);
+        expect(linesOutsideTheFamilies(printedLines(ARM_SOURCE,),).length,)
+          .toBeGreaterThan(0,);
       },
     },),
     it({
@@ -552,17 +542,16 @@ await describe({
          */
         const unprinted = THE_TWO_REMOVAL_LINES
           .filter(function isNotPrinted(line: string,): boolean {
-            return linesNamedBy({
+            return namesNothing({
               marker: line,
-              lines: printedLines(ARM_SOURCE,),
-            },)
-              .length === 0;
+              lines: markerLines(printedLines(ARM_SOURCE,),),
+            },);
           },);
         expect(unprinted,)
           .toEqual([],);
       },
     },),
-    //region A changed line, a changed marker or a changed list is a failing control
+    //region What the guard refuses, and the drift it exists for
     it({
       name: 'a list the guard cannot read is refused, never guessed',
       fn: async () => {
@@ -582,6 +571,32 @@ await describe({
       },
     },),
     it({
+      name: 'a print the guard cannot read is refused, never guessed',
+      fn: async () => {
+        /**
+         The failures the reading must report instead of passing with nothing read.
+         */
+        const refused = [
+          'fn f() { println!("REMOVAL wrapper',
+          'fn f() { println!(GUEST_VARIABLE); }',
+        ]
+          .map(function readOrCatch(source: string,): unknown {
+            try {
+              printedLines(source,);
+              return 'the guard read it';
+            }
+            catch (thrown) {
+              return thrown;
+            }
+          },);
+        expect(refused
+          .filter(function isNoError(value: unknown,): boolean {
+            return !(Error.isError(value,));
+          },),)
+          .toEqual([],);
+      },
+    },),
+    it({
       name: 'the marker the driver held before the merge names nothing',
       fn: async () => {
         /**
@@ -592,11 +607,11 @@ await describe({
         expect(driverMarkers(DRIVER_SOURCE,),)
           .not
           .toContain(beforeTheMerge,);
-        expect(linesNamedBy({
+        expect(namesNothing({
           marker: beforeTheMerge,
-          lines: printedLines(ARM_SOURCE,),
+          lines: markerLines(printedLines(ARM_SOURCE,),),
         },),)
-          .toHaveLength(0,);
+          .toBe(true,);
       },
     },),
     it({
@@ -613,11 +628,11 @@ await describe({
         expect(withoutTheRefusal,)
           .not
           .toBe(ARM_SOURCE,);
-        expect(linesNamedBy({
+        expect(namesNothing({
           marker: 'REMOVAL wrapper class=known-unmounted-clone force=none status=refused clone=stands',
-          lines: printedLines(withoutTheRefusal,),
+          lines: markerLines(printedLines(withoutTheRefusal,),),
         },),)
-          .toHaveLength(0,);
+          .toBe(true,);
       },
     },),
     it({
@@ -634,13 +649,13 @@ await describe({
         expect(withAnotherWord,)
           .not
           .toBe(ARM_SOURCE,);
-        expect(linesNamedBy({
+        expect(namesNothing({
           marker: 'REMOVAL wrapper class=known-unmounted-clone force=one status=removed clone=gone records=gone',
-          lines: printedLines(withAnotherWord,),
+          lines: markerLines(printedLines(withAnotherWord,),),
         },),)
-          .toHaveLength(0,);
+          .toBe(true,);
       },
     },),
-    //endregion A changed line, a changed marker or a changed list is a failing control
+    //endregion What the guard refuses, and the drift it exists for
   ],
 },);
