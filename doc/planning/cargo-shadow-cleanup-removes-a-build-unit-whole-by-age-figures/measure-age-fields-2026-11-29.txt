@@ -1,0 +1,12 @@
+# command: node doc/planning/cargo-shadow-cleanup-removes-a-build-unit-whole-by-age-figures/measure-age-fields.ts <a disposable folder in this round's scratch>
+# read at 2026-11-29T07:22:04-05:00, on this machine's ZFS home
+a file written a moment ago	mtime 0.00 days	ctime 0.00 days	equal
+a file whose mtime was put nine days back with utimes	mtime 9.00 days	ctime 0.00 days	different
+copied with cpSync preserveTimestamps	mtime 9.00 days	ctime 0.00 days	different
+copied without preserving times, then utimes	mtime 9.00 days	ctime 0.00 days	different
+the same file before a chmod	mtime 9.00 days	ctime 0.00 days	different
+after a chmod	mtime 9.00 days	ctime 0.00 days	different
+the chmod moved the status-change time forward by 49999 microseconds and the modification time by 0 microseconds
+two names, one inode	same inode	ctime the same
+the first name after a chmod through the second	mtime 9.00 days	ctime 0.00 days	different
+the second name after that chmod	mtime 9.00 days	ctime 0.00 days	different
