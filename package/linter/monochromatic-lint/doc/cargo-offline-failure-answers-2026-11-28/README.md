@@ -102,6 +102,22 @@ and no other record cites them.
   a manifest whose `version` is `not-a-version`,
   with the position cargo prints below the error.
 
+Four files show what the commands the messages name do:
+
+- `raised-requirement-fetch-cannot-help.stderr`:
+  `cargo fetch --locked` on the raised requirement,
+  which fails with the same line the probe read.
+  The fetch fills a cache arm and cannot fill a requirement arm.
+- `no-lockfile-generated.Cargo.lock`:
+  what `cargo generate-lockfile --offline` wrote for the package with no lockfile.
+- `no-lockfile-metadata-after-generate.stderr`:
+  the same package after that,
+  whose `cargo metadata --offline --locked` exits `0` with nothing on standard error.
+- `stale-lock-metadata-after-update.stderr`:
+  the stale-lock package after `cargo update --offline`,
+  which exits `0` with a warning about the fixture's own missing library target,
+  so the command that message names writes a lock the probe accepts.
+
 ## Which of them a fetch fills
 
 Cargo builds each line in its own source,

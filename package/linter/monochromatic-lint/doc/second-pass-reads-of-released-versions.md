@@ -1876,7 +1876,9 @@ and the read found three states read as the wrong one.
   So cargo never refuses the lock in the state the classifier reads,
   and the verdict the release gives that state is not the defect.
   The message was:
-  it offered a fetch that cannot help and dropped cargo's own `note:` about re-vendoring.
+  it offered a fetch that cannot help,
+  which `raised-requirement-fetch-cannot-help.stderr` in the same folder shows failing with the line the probe read,
+  and it dropped cargo's own `note:` about re-vendoring.
   Fixed:
   both arms of that phrase now name both causes and both commands,
   `cargo fetch --locked` for a cache that lacks the version the lockfile pins,
@@ -1892,7 +1894,9 @@ and the read found three states read as the wrong one.
   the verdict stays status `2`,
   the message names the state and `cargo generate-lockfile --offline` with the directory to run it in,
   and the crate README and `doc/cargo-offline-failure-answers-2026-11-28/README.md` name it.
-  Cargo's own `help:` line is quoted beside it.
+  Cargo's own `help:` line is quoted beside it,
+  and `no-lockfile-generated.Cargo.lock` and `no-lockfile-metadata-after-generate.stderr` show that the
+  command it names writes a lock the same probe then accepts.
   The control is `a_lockfile_state_names_the_command_that_writes_it`,
   which holds both lockfile states and rests on `no-lockfile.stderr` and `lock-would-change.stderr`.
 - Medium 4,
