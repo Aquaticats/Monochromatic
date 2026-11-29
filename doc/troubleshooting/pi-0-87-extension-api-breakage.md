@@ -460,7 +460,7 @@ and 1.7.0 leaves nothing to suppress in any mode.
 ### What the fixtures measured, before and after
 
 Driving `getChangelogForDisplay` directly,
-with the recorder named under "The probe" recording every outbound attempt:
+with the recorder in `host-fixture-telemetry.unit.test.ts` logging every outbound attempt:
 
 - 1.6.0,
   setting absent,
@@ -539,6 +539,25 @@ before deciding what a fixture needs.
 A setting that suppressed a network request needs the request itself checked,
 not the type,
 so the guard case here fails when a fixture's pi reaches out at all.
+
+### A second 1.7.0 drift the same check found
+
+`test:unit` also fails two cases this round did not cause.
+They are named here so the next reader does not read them as fallout:
+
+- `shows fast providers only for configured sources: none, models`,
+  at `package/pi-plugin/openai-fast/src/startup.unit.test.ts:101`,
+  expects `result.stderr` to be empty,
+  and receives pi's four-line `No models available` warning instead.
+  The settings key is not the cause:
+  two arms that differ only in whether that key is present produce byte-identical four-line stderr.
+- the two cases whose name is:
+  `builds priority native payload before callback stops transport`,
+  at `package/pi-plugin/openai-fast/src/priority-stream-native.unit.test.ts:89`,
+  expects `result.errorMessage` to carry the error the payload callback threw,
+  and gets a deep-match diagnostic instead.
+
+Both wait for their own fix.
 
 ### Left as found
 
