@@ -720,7 +720,7 @@ whose section left for this file on 2026-11-19):
   grace periods and size caps are measured and recorded as coordinator picks with the owner's veto open.
 - "Rust toolchains (Recommended)" and "Podman images,
   volumes (Recommended)":
-  remove nightlies that no checkout's lock pins,
+  remove nightlies that no checkout's lock, environment file or `rust-toolchain` file pins,
   and images and volumes no container uses and no current image tag of this repository names,
   each after the grace period.
 
@@ -1307,6 +1307,24 @@ A prerequisite of a copy outside the base is still a lead,
 and a gone one removes the tree seven days after its last write,
 which is what a path outside the base has always meant.
 
+#### What pins a toolchain, as built (amended 2026-11-29)
+
+A dated nightly is retired only when nothing pins it,
+and what pins it is what rustup reads from a `rust-toolchain` or `rust-toolchain.toml` file in a registered checkout,
+beside `toolchain.lock.json`, `.cache/toolchain.env.json` and rustup's default and overrides.
+rustup reads a one-line `rust-toolchain` as that line and any other file as TOML whose `[toolchain] channel` is the name
+(`rust-lang/rustup` commit `03b443ad7504`, `src/config.rs:713-745` and `:811-833`,
+quoted in `package/cargo-shadow/cli/doc/how-rustup-reads-a-pin-file.md`).
+`0.1.5-alpha.22` read only the legacy one-line form of the extension-less file,
+so a nightly pinned in its TOML form was retired and every tree keyed to it went seven days after its last write;
+that is High 1 of the second-pass read of that release,
+and both forms are read again.
+A pin file that is there and cannot be read as rustup reads it keeps every dated nightly,
+and the line that keeps them names the file:
+a pin removed while a checkout uses it costs the download and every rebuild of its trees,
+which the tool cannot undo,
+while a kept nightly costs disk until someone reads the line.
+
 #### What a deletion inside the build folder changes for `lean`, and the suspended twenty-four-hour rule (amended 2026-11-28)
 
 **The account's twenty-four-hour cleanup of the build folder is suspended and never ran.**
@@ -1560,7 +1578,7 @@ and the section "Measured picks" holds the numbers.
   the tools' first run,
   under their own locks.
 - Scope:
-  dated nightlies no checkout's lock pins,
+  dated nightlies no checkout's lock, environment file or `rust-toolchain` file pins,
   and images and volumes no container uses and no current source names,
   each after the grace period.
 - Container builds:

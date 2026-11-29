@@ -48,8 +48,10 @@ use crate::lean_policy::{
     TREE_IDLE_SECONDS,
     UNIDENTIFIED_TREE_IDLE_SECONDS,
 };
-/// The retirement of the dated nightlies a tree's folder names.
+/// The retirement of the dated nightlies a tree's folder names,
+/// and the names the checkouts pin.
 use crate::lean_run::retired_toolchain_names;
+use crate::lean_rustup_toolchains::Pins;
 /// The run's options and the report of one mechanism.
 use crate::lean_run::{
     MechanismReport,
@@ -341,7 +343,7 @@ pub(crate) fn counted_by_cause(outcomes: &[TreeOutcome]) -> Vec<(KeepCause, usiz
 }
 
 /// What:
-/// `pub(crate) fn tree_report(trees: &[Tree], start: usize, options: &RunOptions, deadline: &Deadline, environment: &GuardEnvironment, scopes: &SourceScopes, pinned: &HashSet<String>) -> MechanismReport`
+/// `pub(crate) fn tree_report(trees: &[Tree], start: usize, options: &RunOptions, deadline: &Deadline, environment: &GuardEnvironment, scopes: &SourceScopes, pinned: &Pins) -> MechanismReport`
 /// runs mechanism C from the recorded position and returns its summary lines and where it stopped.
 /// Why:
 /// It reports removed trees by count and size,
@@ -355,7 +357,7 @@ pub(crate) fn counted_by_cause(outcomes: &[TreeOutcome]) -> Vec<(KeepCause, usiz
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function treeReport(trees: Tree[], start: number, options: RunOptions, deadline: Deadline, env: GuardEnvironment, scopes: SourceScopes, pinned: Set<string>): MechanismReport
+/// function treeReport(trees: Tree[], start: number, options: RunOptions, deadline: Deadline, env: GuardEnvironment, scopes: SourceScopes, pinned: Pins): MechanismReport
 /// ```
 pub(crate) fn tree_report(
     trees: &[Tree],
@@ -364,7 +366,7 @@ pub(crate) fn tree_report(
     deadline: &Deadline,
     environment: &GuardEnvironment,
     scopes: &SourceScopes,
-    pinned: &HashSet<String>,
+    pinned: &Pins,
 ) -> MechanismReport {
     let retired: HashSet<String> = retired_toolchain_names(trees, pinned);
     let policy: IdlePolicy = IdlePolicy {
@@ -430,6 +432,19 @@ pub(crate) fn tree_report(
         "removed"
     };
     let mut lines: Vec<String> = vec![tally.line(verb)];
+    // What: one line says that no tree is retired under a toolchain while a pin file the pass could not read may name one.
+    // Why: the trees of that toolchain are then judged by their own evidence alone, and a reader of the counts must see why
+    // (High 1 of the alpha.22 read).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (pinned.unreadReason() !== undefined) lines.push(`  no tree is judged on a retired toolchain: ${pinned.unreadReason()}`);
+    // ```
+    if let Some(why) = pinned.unread_reason() {
+        lines.push(format!(
+            "  no tree is judged on a retired toolchain: {why}"
+        ));
+    }
     // What: `kept_by_cause` is printed as one line, one phrase and count per kind, so a person can see why the rest stayed.
     // Why: a dry run that printed only `kept 14` left every kept tree unexplained (Low 4 of the alpha.20 read).
     //

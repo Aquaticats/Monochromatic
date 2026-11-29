@@ -1629,11 +1629,27 @@ Beyond the build folders,
 `lean run` also retires dated nightly toolchains that no checkout pins
 (`toolchain.lock.json`,
 `.cache/toolchain.env.json`,
-`rust-toolchain` files,
+`rust-toolchain` and `rust-toolchain.toml` files,
 rustup's default and overrides),
 and removes Podman images and volumes that no container uses and no current source names,
 as the user and never as root,
 each after `GRACE_SECONDS`.
+A `rust-toolchain` file pins what rustup reads from it,
+in both file names and in both of its forms:
+a one-line file is that line as the channel,
+and a file of more lines is TOML whose `[toolchain] channel` is the pin
+(`rust-lang/rustup` commit `03b443ad7504`, `src/config.rs:713-745` and `:811-833`;
+`doc/how-rustup-reads-a-pin-file.md`).
+The TOML form of an extension-less `rust-toolchain` stopped being read in `0.1.5-alpha.22`,
+so a nightly pinned only that way was retired and its keyed trees went at seven days although their workspaces exist
+(High 1 of the second-pass read of that release);
+both forms are read again.
+A pin file that is there and that the reader cannot read as rustup reads it
+keeps every dated nightly,
+and the line that keeps them names the file and why:
+what the pass could not prove unwanted is kept.
+A channel that is commented out pins nothing,
+and this is checked rather than assumed.
 A container in any state uses its image,
 so an image a container holds is kept,
 and that includes a Buildah working container,

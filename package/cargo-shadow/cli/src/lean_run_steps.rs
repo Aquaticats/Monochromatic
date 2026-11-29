@@ -15,10 +15,8 @@
 //! export function sweepAndCap(profiles: [string, number][], dryRun: boolean, deadline: Deadline, env: GuardEnvironment): string[]
 //! ```
 
-/// Sets,
-/// paths and child processes.
+/// Paths and child processes.
 use std::{
-    collections::HashSet,
     path::{
         Path,
         PathBuf,
@@ -61,6 +59,7 @@ use crate::lean_run_records_glue::sweep_records_directory;
 use crate::lean_run_report::gib;
 /// Imports the names this file uses from `crate::lean_rustup_toolchains`.
 use crate::lean_rustup_toolchains::{
+    Pins,
     ToolchainVerdict,
     Uninstaller,
     installed_toolchains,
@@ -268,18 +267,20 @@ pub fn run_records(
 }
 
 /// What:
-/// `pub fn run_toolchains(toolchains: &Path, pinned: &HashSet<String>, dry_run: bool, deadline: &Deadline, environment: &GuardEnvironment) -> Vec<String>`
+/// `pub fn run_toolchains(toolchains: &Path, pinned: &Pins, dry_run: bool, deadline: &Deadline, environment: &GuardEnvironment) -> Vec<String>`
 /// retires the dated nightlies nothing holds.
 /// Why:
 /// The owner's answer "Rust toolchains (Recommended)".
+/// A pin file the pass could not read keeps every dated nightly,
+/// and one line of the answer names it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function runToolchains(toolchains: string, pinned: Set<string>, dryRun: boolean, deadline: Deadline, env: GuardEnvironment): string[]
+/// export function runToolchains(toolchains: string, pinned: Pins, dryRun: boolean, deadline: Deadline, env: GuardEnvironment): string[]
 /// ```
 pub fn run_toolchains(
     toolchains: &Path,
-    pinned: &HashSet<String>,
+    pinned: &Pins,
     dry_run: bool,
     deadline: &Deadline,
     environment: &GuardEnvironment,
@@ -322,6 +323,19 @@ pub fn run_toolchains(
             gib(bytes)
         ),
     );
+    // What: one line says that a pin file could not be read, and what that did to the pass.
+    // Why: every dated nightly is kept for that reason, and a reader of the counts must see why none was judged unpinned
+    // (High 1 of the alpha.22 read).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (pinned.unreadReason() !== undefined) lines.push(`  no dated nightly is retired: ${pinned.unreadReason()}`);
+    // ```
+    if let Some(why) = pinned.unread_reason() {
+        lines.push(format!(
+            "  no dated nightly is retired until that file is read: {why}"
+        ));
+    }
     return lines;
 }
 

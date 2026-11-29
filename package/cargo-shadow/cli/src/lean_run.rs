@@ -41,8 +41,8 @@
 //! the profile directories the units pass walks (`unit_profile_listing.rs`),
 //! and the dated nightlies no checkout pins (`retired_toolchains.rs`).
 
-/// The set of toolchain names the checkouts pin.
-use std::collections::HashSet;
+/// The toolchain names the checkouts pin, and the pin files that could not be read.
+use crate::lean_rustup_toolchains::Pins;
 /// The borrowed and owned path types the note and the recorded positions are made of.
 use std::path::{
     Path,
@@ -212,7 +212,7 @@ pub fn run_lean(options: &RunOptions) -> i32 {
             )],
         ),
     }
-    let pinned: HashSet<String> =
+    let pinned: Pins =
         crate::lean_rustup_toolchains::pinned_by(&checkouts, &rustup_home.join("settings.toml"));
     for mechanism in run_order(&options.only) {
         let context: RunContext = RunContext {

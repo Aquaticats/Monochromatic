@@ -21,8 +21,8 @@ use crate::lean_guard::GuardEnvironment;
 use crate::lean_identity::Deadline;
 /// Imports where the last run stopped in each long pass.
 use crate::lean_progress::Progress;
-/// Imports the set of toolchain names the checkouts pin.
-use std::collections::HashSet;
+/// Imports the toolchain names the checkouts pin, and the pin files that could not be read.
+use crate::lean_rustup_toolchains::Pins;
 /// Imports the borrowed and owned path types the report and the context carry.
 use std::path::{
     Path,
@@ -75,8 +75,8 @@ pub(crate) struct RunContext<'a> {
     pub(crate) environment: &'a GuardEnvironment,
     /// The checkouts the run found.
     pub(crate) checkouts: &'a [PathBuf],
-    /// The toolchains a checkout's lock pins.
-    pub(crate) pinned: &'a HashSet<String>,
+    /// The toolchain names a checkout's lock or file pins, and the pin files that could not be read.
+    pub(crate) pinned: &'a Pins,
     /// The host build base,
     /// when the Cargo configuration has one.
     pub(crate) base: Option<&'a Path>,

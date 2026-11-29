@@ -50,6 +50,7 @@ use crate::lean_progress::{
     Progress,
 };
 use crate::lean_run::retired_toolchain_names;
+use crate::lean_rustup_toolchains::Pins;
 use crate::lean_run::{
     Mechanism,
     MechanismReport,
@@ -106,23 +107,23 @@ fn a_keyed_folder_spelled_with_the_target_triple_is_not_retired_while_its_short_
     let pinned: HashSet<String> = HashSet::from([String::from("nightly-2026-11-16")]);
     let folder: Tree = keyed("nightly-2026-11-16-x86_64-unknown-linux-gnu");
     assert!(
-        retired_toolchain_names(std::slice::from_ref(&folder), &pinned).is_empty(),
+        retired_toolchain_names(std::slice::from_ref(&folder), &Pins::from_names(&pinned)).is_empty(),
         "the pinned nightly's folder is not retired"
     );
     // The short spelling is not retired either, which is the case that already held.
     assert!(
-        retired_toolchain_names(&[keyed("nightly-2026-11-16")], &pinned).is_empty(),
+        retired_toolchain_names(&[keyed("nightly-2026-11-16")], &Pins::from_names(&pinned)).is_empty(),
         "the short spelling of a pinned nightly is not retired"
     );
     // The positive control: a dated nightly nobody pins is retired in either spelling.
     assert_eq!(
-        retired_toolchain_names(&[keyed("nightly-2026-11-01")], &pinned),
+        retired_toolchain_names(&[keyed("nightly-2026-11-01")], &Pins::from_names(&pinned)),
         HashSet::from([String::from("nightly-2026-11-01")])
     );
     assert_eq!(
         retired_toolchain_names(
             &[keyed("nightly-2026-11-01-x86_64-unknown-linux-gnu")],
-            &pinned
+            &Pins::from_names(&pinned)
         ),
         HashSet::from([String::from("nightly-2026-11-01-x86_64-unknown-linux-gnu")])
     );
@@ -161,7 +162,7 @@ fn report(
         &Deadline::after(Duration::from_secs(120)),
         &GuardEnvironment::real(),
         &scopes,
-        &HashSet::new(),
+        &Pins::from_names(&HashSet::new()),
     )
     .lines;
 }
@@ -350,7 +351,7 @@ fn a_named_tree_is_answered_however_its_path_is_spelled_and_a_pass_that_stopped_
         &Deadline::after(Duration::from_secs(0)),
         &GuardEnvironment::real(),
         &SourceScopes::new(&base, &root.path().join(".cargo")),
-        &HashSet::new(),
+        &Pins::from_names(&HashSet::new()),
     );
     assert!(
         unjudged.lines.iter().any(|line| {
@@ -543,7 +544,7 @@ fn a_keyed_folder_spelled_short_is_not_retired_while_a_long_pin_names_it() {
     let pinned: HashSet<String> =
         HashSet::from([String::from("nightly-2026-11-16-x86_64-unknown-linux-gnu")]);
     assert!(
-        retired_toolchain_names(&[keyed("nightly-2026-11-16")], &pinned).is_empty(),
+        retired_toolchain_names(&[keyed("nightly-2026-11-16")], &Pins::from_names(&pinned)).is_empty(),
         "a long pin names the short folder"
     );
     // A folder spelled with one triple is another directory, so a pin of a second triple does not name it: the folder goes, which
@@ -553,14 +554,14 @@ fn a_keyed_folder_spelled_short_is_not_retired_while_a_long_pin_names_it() {
     assert!(
         retired_toolchain_names(
             &[keyed("nightly-2026-11-16-x86_64-unknown-linux-gnu")],
-            &other_triple
+            &Pins::from_names(&other_triple)
         )
         .contains("nightly-2026-11-16-x86_64-unknown-linux-gnu"),
         "a pin of another triple leaves this folder unpinned"
     );
     // And with no pin at all the folder is retired, which is the retirement the first assertion holds back.
     assert!(
-        retired_toolchain_names(&[keyed("nightly-2026-11-16")], &HashSet::new())
+        retired_toolchain_names(&[keyed("nightly-2026-11-16")], &Pins::from_names(&HashSet::new()))
             .contains("nightly-2026-11-16")
     );
 }
@@ -629,7 +630,7 @@ fn a_trees_pass_continues_after_the_recorded_tree_and_starts_at_the_front_withou
         why_trees: Vec::new(),
     };
     let environment: GuardEnvironment = GuardEnvironment::real();
-    let pinned: HashSet<String> = HashSet::new();
+    let pinned: Pins = Pins::from_names(&HashSet::new());
     let checkouts: Vec<PathBuf> = vec![root.path().to_path_buf()];
     let mut progress: Progress = Progress::default();
     progress.set(LongPass::Trees, Some(first.clone()));
@@ -716,7 +717,7 @@ fn the_units_pass_continues_after_the_recorded_profile_directory() {
         why_trees: Vec::new(),
     };
     let environment: GuardEnvironment = GuardEnvironment::real();
-    let pinned: HashSet<String> = HashSet::new();
+    let pinned: Pins = Pins::from_names(&HashSet::new());
     let checkouts: Vec<PathBuf> = Vec::new();
     let run_with = |after: Option<PathBuf>, deadline: Duration| -> MechanismReport {
         let mut progress: Progress = Progress::default();
@@ -810,7 +811,7 @@ fn a_resumed_trees_pass_keeps_a_tree_that_holds_a_workspace_recorded_before_its_
         why_trees: Vec::new(),
     };
     let environment: GuardEnvironment = GuardEnvironment::real();
-    let pinned: HashSet<String> = HashSet::new();
+    let pinned: Pins = Pins::from_names(&HashSet::new());
     let checkouts: Vec<PathBuf> = vec![root.path().to_path_buf()];
     let run_with = |after: Option<PathBuf>| -> MechanismReport {
         let mut progress: Progress = Progress::default();
