@@ -39,6 +39,8 @@ use crate::lean_build_trees::{
 use crate::lean_identity::Deadline;
 use crate::lean_idle_trees::{
     IdlePolicy,
+    KEEP_CAUSES,
+    KeepCause,
     TreeCollection,
     TreeOutcome,
     TreeVerdict,
@@ -49,12 +51,15 @@ use crate::lean_keyed_folder::{
     workspace_key,
 };
 use crate::lean_test_support::{
+    BUILD_LOCK,
     DAY,
+    HOUR,
     NOW,
     age_everything,
     make_pipe,
     make_tree,
     real_environment,
+    set_time,
     within,
 };
 use crate::test_scratch::scratch;
@@ -194,6 +199,28 @@ fn aged_tree(
     let tree: PathBuf = make_tree(base, &placed, Some(workspace));
     age_everything(&tree, NOW - idle);
     return tree;
+}
+
+#[test]
+fn the_causes_a_pass_counts_are_one_chain_and_the_list_holds_every_one() {
+    // What: the chain is walked from the cause a pass counts first, and the list has to be that chain.
+    // Why: a cause the list is missing is a cause a pass counts nowhere, and a reader of `kept by reason` never sees it; the chain's
+    // match has one arm per variant, so a new cause does not compile until it is given a place, and this control fails until the
+    // list is the same chain (Low 6 of the alpha.21 read).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const walked: KeepCause[] = [];
+    // for (let cause: KeepCause | undefined = firstCounted(); cause !== undefined; cause = countedAfter(cause)) walked.push(cause);
+    // assert.deepEqual(walked, [...KEEP_CAUSES]);
+    // ```
+    let mut walked: Vec<KeepCause> = Vec::new();
+    let mut next: Option<KeepCause> = Some(KeepCause::first_counted());
+    while let Some(cause) = next {
+        walked.push(cause);
+        next = cause.counted_after();
+    }
+    assert_eq!(walked, Vec::from(KEEP_CAUSES));
 }
 
 #[test]
@@ -457,7 +484,8 @@ fn a_lead_from_dependency_information_is_judged_by_whether_its_source_exists() {
                 path: kept.clone(),
                 kind: TreeKind::Legacy
             },
-            &fixture_scopes(&base)
+            &fixture_scopes(&base),
+            &Deadline::after(Duration::from_secs(120))
         ),
         Workspace::Lead { .. }
     ));
@@ -493,7 +521,7 @@ fn trees_are_listed_in_both_layouts_and_the_trash_is_not_a_tree() {
 }
 
 #[test]
-fn a_dependency_token_the_read_cut_in_two_is_no_lead_and_names_no_gone_source() {
+fn a_prerequisite_longer_than_the_read_is_read_whole_and_names_the_gone_source_it_holds() {
     let root = scratch();
     let base: PathBuf = root.path().join("base");
     let tree: PathBuf = make_tree(&base, "ab/0000000000000e", None);
@@ -504,23 +532,36 @@ fn a_dependency_token_the_read_cut_in_two_is_no_lead_and_names_no_gone_source() 
         .join("00000000000000aa")
         .join("out");
     fs::create_dir_all(&out).expect("out directory");
-    // One path longer than the read: whatever the read keeps of it is a prefix of a path, not a path.
+    // One path longer than the 4096 bytes the reader used to stop at, so a reader that stops there names a prefix of it.
+    let named: PathBuf = PathBuf::from(format!("/gone/{}", "z".repeat(6_000)));
     fs::write(
         out.join("alpha.d"),
-        format!("{}/alpha.d: /gone/{}\n", tree.display(), "z".repeat(6_000)),
+        format!("{}/alpha.d: {}\n", tree.display(), named.display()),
     )
     .expect("dependency information");
-    age_everything(&tree, NOW - 2 * DAY);
+    // What: the whole path comes back, so it is one gone lead and the tree waits the period a gone lead waits.
+    // Why: a reader that stopped at a byte count answered a fragment of this path, which is a name no file system holds, and
+    // the two trees the alpha.21 read replayed were removed by exactly that shape (Medium 1 of that read).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // assert.deepEqual(workspaceOf(tree), { lead: { source: named, file: out + '/alpha.d' } });
+    // ```
     assert_eq!(
         workspace_of(
             &Tree {
                 path: tree.clone(),
                 kind: TreeKind::Legacy
             },
-            &fixture_scopes(&base)
+            &fixture_scopes(&base),
+            &Deadline::after(Duration::from_secs(120))
         ),
-        Workspace::Unidentified
+        Workspace::Lead {
+            source: named,
+            file: out.join("alpha.d")
+        }
     );
+    age_everything(&tree, NOW - 2 * DAY);
     let outcomes = collect(&base, &[], false);
     assert!(
         matches!(verdict_of(&outcomes, &tree), TreeVerdict::Keep(_)),
@@ -545,6 +586,67 @@ fn close(
     mode: u32,
 ) {
     fs::set_permissions(path, fs::Permissions::from_mode(mode)).expect("mode");
+}
+
+#[test]
+fn a_profile_directory_without_a_lock_file_keeps_the_tree_and_its_writes_are_read() {
+    let root = scratch();
+    let base: PathBuf = root.path().join("base");
+    let tree: PathBuf = aged_tree(
+        &base,
+        "ab/00000000000015",
+        &root.path().join("gone"),
+        30 * DAY,
+    );
+    // What: the `debug` directory keeps the four directories Cargo writes there and no lock file at all, which is what a profile
+    // directory looks like after a rule or a person deleted its locks.
+    // Why: a profile directory was found by its lock file alone, so this one was invisible to the lock, to the idle figure and to the
+    // process scan, and a build writing into its `deps` folder was removed under it
+    // (Low 4 of the alpha.21 read).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // rmSync(join(tree, 'debug', '.cargo-build-lock')); assert.deepEqual(profileDirsOf(tree), [join(tree, 'debug')]);
+    // ```
+    fs::remove_file(tree.join("debug").join(BUILD_LOCK)).expect("no lock file");
+    assert_eq!(profile_dirs_of(&tree), vec![tree.join("debug")]);
+    // What: a file written into that profile directory's `deps` folder now is the tree's last activity.
+    // Why: the idle figure read the profile directories it found, and this one was not found.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // writeFileSync(join(tree, 'debug', 'deps', 'fresh.rmeta'), ''); assert.ok(lastActivity(tree) > NOW - HOUR);
+    // ```
+    let fresh: PathBuf = tree.join("debug").join("deps").join("fresh.rmeta");
+    fs::write(&fresh, b"").expect("a file a build just wrote");
+    // What: the file's time is set to a moment inside the hour before `NOW`, because this fixture's clock is a fixed moment and a file
+    // written now carries the machine's own time, which is earlier than it.
+    // Why: the control is that this file is the newest write in the tree, and it has to be able to be one.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // utimesSync(fresh, NOW - 60, NOW - 60);
+    // ```
+    set_time(&fresh, NOW - 60);
+    let activity: i64 =
+        crate::lean_build_trees::last_activity(&tree, &Deadline::after(Duration::from_secs(60)))
+            .expect("the activity is read");
+    assert!(
+        activity > NOW - HOUR,
+        "the write in the deps folder is the tree's last activity: {activity}"
+    );
+    // The guard: with no lock file, nothing shows the directory quiescent, so a real pass keeps the tree and says why.
+    age_everything(&tree, NOW - 30 * DAY);
+    let (collection, log) = collect_reporting(&base, &[], false);
+    let why: String = match verdict_of(&collection.outcomes, &tree) {
+        TreeVerdict::Skip(why) => why.clone(),
+        other => panic!("{other:?} {log:?}"),
+    };
+    assert!(why.contains("no Cargo lock file"), "{why}");
+    assert!(
+        tree.exists(),
+        "a profile directory nothing proves quiescent keeps its tree"
+    );
 }
 
 #[test]

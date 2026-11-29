@@ -677,3 +677,319 @@ which the README and `DISCOVERY_BOUND`'s own documentation now say.
 - A real trigger for a start that reaches the manager and loses its client before the bound:
   the state is a stand-in's,
   in the read's container and in this round's control.
+
+## The alpha.21 read: every dependency file of a tree, and eleven findings the controls would have left green
+
+The read was a same-vendor second pass over `0.1.5-alpha.21`
+(sha256 `a9a8b3bb5169b956cf888a04f2662faff88a600952a1b35f4e158006bb53cf25`),
+so a second pass and not an independent review.
+It raised one High finding the release did not change and the owner had already decided,
+two Medium ones and twelve Low ones.
+Its measurements were made with the released binary against fixtures under its own scratch folder,
+with a throwaway `HOME`,
+`CARGO_HOME`,
+`RUSTUP_HOME` and `XDG_*`,
+a `PATH` holding only stand-ins for `podman`,
+`rustup`,
+`systemctl` and `systemd-run`,
+and the base named by a configuration of its own.
+It read one walk of this account's build base by directory name and a bounded sample of dependency-information files.
+This section is written by the round that answered it,
+so it says what the read found and what the answer changed.
+
+That round's branch is
+`fix/cargo-shadow-cli-cargo-shadow-alpha-21-read-every-dependency-file-of-a-tree-is-read-and-every-finding-is-fixed-or-answered`,
+and its report,
+its logs and its measurements were in its scratch folder's `keep/`,
+which expires a day after its last change;
+what must outlast it is in this section,
+in `doc/planning/lean-build-dirs.md`,
+in `README.md` and in the controls it added.
+
+### Medium 1, the owner's decision: a tree was removed on the first three hundred of its dependency files
+
+The reader of a tree's dependency information took at most 300 files
+(`LEAD_FILES`),
+and it took the first 300 entries of each `deps` listing in the file system's order before it sorted,
+so which files it read was the file system's answer.
+The read replayed two trees of this account through the released binary,
+`~/.cargo/build/0a/3bfbb92db6d7c3` and `~/.cargo/build/0b/90145823060507`,
+and the binary removed both:
+each removes on a gone source named by one of its first 300 files,
+while 229 files each reader never reached name a source that exists.
+Four identical trees with 700 files got two verdicts in one pass.
+
+The owner answered that the tool reads every dependency file of a tree
+or keeps a tree it could not read whole,
+that the README's passage on the twenty-four-hour rule is corrected,
+each with a control,
+and that the two named trees must not be listed by the next release's dry run
+(`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
+"The cleanup service stays off until the tool reads every dependency file").
+
+What changed:
+every dependency-information file of every profile directory is read,
+nothing counts them,
+and a tree is removed on its leads only when every one of them was read and none names a source that exists.
+The two bounds the read keeps are on memory and on time:
+one file longer than `DEPENDENCY_FILE_BYTES` (4 MiB,
+thirteen times the 320,950-byte file the read measured in this account's base)
+and a read the pass's own deadline stopped.
+Either leaves the tree kept under `KeepCause::UnreadInformation`,
+with a line naming the file and the reason.
+Measured on a fixture of the shape the read counted as its largest
+(100 copies of a tree of 647 files and 4.5 MB,
+64,700 files and 453 MB in all),
+the read took 3 s
+(`read the recorded workspace of 100 trees in 3 s`),
+which is 33 ms a tree and about 0.5 ms a file with the pages in memory;
+the released binary's pass of 2026-11-28T21:12 judged 16,800 trees,
+and this read at the same rate would take about nine minutes of the service's 19,800-second deadline.
+That figure is a linear extrapolation from a fixture whose files were in the page cache,
+not a measurement on this account's base,
+which the brief for the round forbade.
+
+The controls,
+each red under the released reader's caps
+(the edit that put them back is in that round's `keep/`):
+
+- `an_existing_lead_in_the_301st_file_of_a_deps_folder_keeps_the_tree`,
+- `an_existing_lead_in_the_last_of_seven_hundred_files_keeps_the_tree`,
+- `four_identical_trees_with_seven_hundred_files_get_one_verdict`,
+- `a_second_profile_directory_whose_files_alone_name_an_existing_source_keeps_the_tree`,
+  which the released reader passed as well,
+  because it walked every profile directory and only its count was capped;
+- `a_dependency_file_longer_than_the_read_keeps_the_tree_and_the_line_says_which_file_and_why`,
+- `a_dependency_file_that_is_not_a_regular_file_keeps_the_tree`,
+- `a_prerequisite_longer_than_any_real_path_is_read_whole_and_named`,
+- `a_prerequisite_longer_than_the_read_is_read_whole_and_names_the_gone_source_it_holds`.
+
+The two named trees,
+replayed by this round on a fixture holding their dependency-information files with the base's spelling rewritten,
+ten days idle:
+
+- the released binary,
+  `lean run --only trees --dry-run`:
+  `would remove 2`,
+  and the real pass `removed 2`,
+  naming a source of a gone worktree under `.claude/worktrees/integrate-git-policy-cli-zfs-descriptor-attach-pre-merge`
+  for `0a/3bfbb92db6d7c3` and one under
+  `.claude/worktrees/pi-review-git-policy-cli-push-of-a-branch-not-checked-out-...` for `0b/90145823060507`;
+  both trees were then gone;
+- this round's build,
+  the same fixture and the same two runs:
+  `would remove 0 ... kept 2` and `removed 0 ... kept 2`,
+  with `kept by reason: 2 a prerequisite its dependency information lists is there`,
+  and both trees still there after the real pass.
+
+### Medium 2: the README and the planning record said the twenty-four-hour rule was in force
+
+Both said the account's cleanup of `~/.cargo/build` deletes every file not rewritten in twenty-four hours,
+from 2026-11-29T18:31:45-05:00,
+and the README's bullets said a dry run made before that date and one made after it were not comparable.
+The owner suspended the rule at 2026-11-28T20:11:29-05:00,
+before it ever ran,
+and `~/.config/user-tmpfiles.d/cargo-build.conf` now holds that answer's comment and nothing else.
+
+What changed:
+the README's section says the rule is suspended and never ran,
+names the answer that suspended it,
+and keeps its bullets as what a deletion inside the build folder changes for `lean`,
+with the count paragraph corrected.
+`doc/planning/lean-build-dirs.md` says the same in its own section,
+and records that the dry run it had said had to be made before that date was made after it.
+`leave_ledger`'s documentation and two test comments said the rule deletes the ledger;
+they say any deletion can.
+The controls for this are the wording itself:
+a quotation is checked against its source file before the commit that adds it,
+and this round's report quotes each changed passage.
+
+### Low 1: the base was excluded only as one string
+
+`SourceScopes` compared a prerequisite with the base's configured spelling,
+so a prerequisite under the base named the other way,
+which is what a build records when its working directory was reached another way,
+was read as a workspace source,
+and a copy that named it was removed once its origin went.
+`SourceScopes` now keeps the base as configured and as `fs::canonicalize` resolves it,
+and the exclusion holds for either.
+Control:
+`a_prerequisite_under_the_base_is_no_lead_however_either_of_them_is_spelled`,
+red when the resolved spelling is dropped.
+
+### Low 2: a folder spelled short was retired although a long pin named it
+
+`retired_toolchain_names` and the toolchain retirement each compared a pin with a folder's name word for word,
+so `nightly-2026-11-16` was retired although a checkout pinned `nightly-2026-11-16-x86_64-unknown-linux-gnu`,
+and its trees went with it.
+`pinned_name_naming` answers a pin equal to either spelling and a long pin over a short folder,
+and a pin of another triple names neither.
+Controls:
+`a_keyed_folder_spelled_short_is_not_retired_while_a_long_pin_names_it` and
+`a_toolchain_directory_spelled_short_is_kept_while_a_long_pin_names_it`,
+each with the same directory going when nothing pins it.
+
+### Low 3: a `channel` line with a comment or single quotes pinned nothing
+
+The reader trimmed spaces and double quotes only,
+so `channel = "nightly-2026-11-02" # pinned for the gate` and `channel = 'nightly-2026-11-03'`
+pinned no nightly and both were retired.
+`rust-toolchain` and `rust-toolchain.toml` are now read apart,
+a trailing comment is cut from a line unless it is inside quotes,
+and a single-quoted channel is a pin.
+Control:
+`a_channel_line_with_a_comment_or_single_quotes_pins_its_nightly`,
+with a commented-out channel that must pin nothing.
+
+### Low 4: a profile directory with no lock file was invisible
+
+A profile directory was found by a Cargo lock file alone,
+so one whose lock file was not there was not locked,
+not scanned and not timed,
+and a build writing into its `deps` folder was removed under it.
+A directory with one of the four directories Cargo writes inside a profile directory is now a profile directory too,
+and with no lock file the guard answers that nothing shows it quiescent,
+so the tree is skipped and the line says why.
+Control:
+`a_profile_directory_without_a_lock_file_keeps_the_tree_and_its_writes_are_read`.
+
+### Low 5: `--why-tree` called a tree of the base no tree of the base
+
+A relative path,
+a path through a symbolic link and a path with a trailing slash each fell to `it is not one of the trees of this base`,
+and so did a tree of the base the deadline left unjudged;
+and a removed tree printed its reason with no verb,
+so a dry run and a real pass printed the same line.
+`--why-tree` now resolves a path and compares what it names,
+prints `would remove` or `removed` as the run did,
+and says that the deadline stopped the pass before a tree it never judged.
+Controls:
+`a_named_tree_is_answered_however_its_path_is_spelled_and_a_pass_that_stopped_says_so` and
+`a_named_tree_a_dry_run_would_remove_is_answered_with_the_verb_of_a_dry_run`,
+each with a path that really is no tree of the base as its control.
+
+### Low 6: the count phrase took unidentified trees for abandoned ones
+
+`KeepCause::WithinItsPeriod` said "what identifies it is gone" of a tree nothing identifies as well as of one whose workspace is gone,
+and four of the causes had no count control.
+A tree nothing identifies is now counted under `KeepCause::UnidentifiedWithinItsPeriod`,
+and the causes are one chain (`counted_after`) whose match has one arm per variant and no wildcard,
+so a new cause does not compile until it is given a place in the count.
+Controls:
+`the_causes_a_pass_counts_are_one_chain_and_the_list_holds_every_one`,
+red with a cause left out of the list,
+and `a_pass_counts_every_cause_it_can_keep_a_tree_for`,
+which builds a tree for each of the eight causes and fails if one is counted nowhere or if the counts are not the kept trees.
+
+### Low 7: an image line was printed before the tag was asked again, and a dry run never asked
+
+A real pass printed `removing image <id>` and then `keeping image <id>: the reference ... now names the image ...`,
+and a dry run printed `would remove` for an image whose tag a build had moved.
+The question (`podman image inspect`,
+which reads and changes nothing) is now asked before the line is printed,
+and a dry run asks it too.
+Control:
+`a_dry_run_asks_the_tag_again_and_says_would_keep_where_it_would_not_remove`,
+red on both halves under the old order.
+
+### Low 8: the real Podman reader had no control, and one of its words nothing prints
+
+`RealPodman` and its `NOT_AN_IMAGE` list were referenced by no test.
+It now takes the program it runs,
+so a control drives it with a stand-in,
+and `unable to find image` is gone:
+no `podman image inspect` prints it and it is not in the installed `podman` 6.2.1 binary,
+while `no such object` is what that command prints for a name it cannot look up
+(`cmd/podman/inspect/inspect.go:240` of podman v5.5.0) and `no such image` is the storage error's own words.
+Controls:
+`the_id_a_reference_names_is_read_without_its_algorithm_and_short_enough_to_compare`,
+`a_reference_that_names_no_image_is_an_answer_and_any_other_refusal_is_not`,
+`the_words_that_say_a_reference_names_no_image_are_the_producers_own`.
+The 120-second inspect bound is unchanged and was not staged again:
+the read measured it.
+
+### Low 9: the trash was emptied silently where the words said an entry stays
+
+`claim_into_trash` said a path swapped between the check and the rename stays in the trash for a person,
+and the next real pass's sweep deleted every entry of it and printed a line only when it widened a directory's mode.
+The sweep now names every entry it deletes and leaves an entry whose name this tool's claims never write,
+which is what the trash is for;
+`claim_into_trash` says the entry stays until that sweep names it.
+Control:
+`a_sweep_deletes_a_claimed_name_and_leaves_a_name_this_tool_never_writes`,
+with one entry of each kind.
+
+### Low 10: a C compiler's escaping was read wrongly
+
+The reader understood rustc's escaping alone,
+so `$$`,
+`\#` and a backslash before a tab named no file,
+and a rule a compiler broke after a backslash was never read past the break.
+Each token is now answered both as written and as a C compiler's escaping reads it,
+and a rule is read both as the lines are and with its continuations joined.
+Controls:
+`a_prerequisite_a_c_compiler_escaped_names_the_file_that_holds_it` and
+`a_rule_a_c_compiler_broke_across_lines_names_the_prerequisite_after_the_break`.
+No shape of these occurs in the 14,382 real files the read sampled,
+so this closes a case no tree of this account has.
+
+### Low 11: three comments said more than the code does
+
+A relative prerequisite was said to be "a name inside the tree's own output",
+which is not true:
+it is named against the directory the compiler ran in,
+and the reader cannot resolve it,
+so such a tree is one nothing identifies.
+The workspace fragments are matched anywhere in a path,
+which errs toward keeping and is now said so beside the code.
+The README said the bytes kept make a name that is not UTF-8 the name the file system holds:
+on this account's ZFS pool such a name cannot exist,
+and rustc writes the replacement character for one before the bytes reach the file.
+All three now say what the code does and what it costs.
+
+### Low 12: a ledger root ending in a space did not round-trip
+
+`read_ledger` trimmed the line and `leave_ledger` wrote the root as it is,
+so a workspace whose name ends in a space was recorded as one that is not there,
+and its tree was removed at thirty days while the workspace exists.
+A line with whitespace at either end is now read both ways and the reading that names a directory wins,
+while a line without such whitespace is read exactly.
+Control:
+`a_ledger_names_a_workspace_whose_name_ends_in_a_space`,
+with the same ledger naming a gone workspace as its control.
+The second half of Low 12,
+the pass's clock,
+is left open:
+a clock stepped weeks forward puts every tree past its period at once,
+and detecting a step needs a monotonic reference persisted beside this tool's own record,
+which is a change to the record's shape and a decision about what a pass does when its two clocks disagree.
+No owner decision records either,
+and no trigger was observed.
+
+### The High finding the round changed nothing about
+
+A Podman volume no container mounts is removed by its creation age alone.
+The owner decided that on 2026-11-07
+(`doc/planning/lean-build-dirs.md`,
+"Owner decision and what was built"),
+the read's own figures do not change it,
+and the sentence the release added,
+that creation and never last use is what was read,
+is unchanged.
+
+### What the round did not run
+
+- The account's real build folder:
+  no `lean` run touched it,
+  and only the two named trees' dependency-information files and locks were read,
+  bounded.
+- A real Podman,
+  rustup,
+  systemctl or systemd-run:
+  every fixture used a stand-in,
+  and no claim about their behaviour rests on one.
+- A mount inside a claimed tree,
+  and the inspect bound again.
+- The release,
+  the service's unit on this machine,
+  and anything under `~/.cargo` beyond the two trees.
