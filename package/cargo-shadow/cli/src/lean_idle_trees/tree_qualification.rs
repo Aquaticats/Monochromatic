@@ -113,10 +113,27 @@ pub(super) fn qualifies(
         TreeKind::Legacy => false,
     };
     let (needed, why): (i64, String) = match workspace {
-        _ if toolchain_retired => (
-            policy.idle_seconds,
-            String::from("its toolchain is retired"),
-        ),
+        // What: the reason says whether the workspace the tree records still exists, when it is known.
+        // Why: a dry run showed a live workspace's tree and a gone one's in the same words, so a person could not tell which of the
+        // removals the retired arm makes are of workspaces that are still there
+        // (Low 4 of the alpha.23 read).
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (toolchainRetired) return [policy.idleSeconds, `its toolchain is retired${'known' in workspace && !missing(workspace.known) ? ` and its workspace ${workspace.known} exists` : ''}`];
+        // ```
+        _ if toolchain_retired => {
+            let exists: String = match workspace {
+                Workspace::Known(root) if !missing(root) => {
+                    format!(" and its workspace {} exists", root.display())
+                }
+                _ => String::new(),
+            };
+            (
+                policy.idle_seconds,
+                format!("its toolchain is retired{exists}"),
+            )
+        }
         // What: a tree whose dependency information could not be read whole is kept, and the reason names the file and why.
         // Why: its leads are what would decide a removal, and a file the reader did not read may name a source that exists
         // (Medium 1 of the alpha.21 read).
@@ -128,6 +145,26 @@ pub(super) fn qualifies(
         // ```ts
         // case 'unread': return { no: { cause: 'unread-information', why: `the dependency information in ${file} could not be read whole: ${why}` } };
         // ```
+        // What: a tree whose ledger is there and could not be read is kept, and the reason names the ledger and why.
+        // Why: the folder's own name proves it was made for some workspace, and a ledger nothing could read is no evidence that the
+        // workspace is gone, so one gone prerequisite must not decide the removal of a live workspace's cache
+        // (Medium 4 of the alpha.23 read).
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if ('unreadLedger' in workspace) return { no: { cause: 'unread-information', why: `the ledger ${file} that names the workspace of this folder could not be read: ${why}` } };
+        // ```
+        Workspace::UnreadLedger {
+            file,
+            why,
+        } => {
+            return Err(KeepReason {
+                cause: KeepCause::UnreadInformation,
+                why: format!(
+                    "the ledger {file:?} that names the workspace it was made for could not be read, so this tree was not judged: {why}"
+                ),
+            });
+        }
         Workspace::Unread { .. } | Workspace::UnreadFolder { .. } => {
             let Some(reason) = stopped_by_the_deadline(workspace) else {
                 panic!("a workspace that was not read whole is kept for that reason");
@@ -188,6 +225,7 @@ pub(super) fn qualifies(
             Workspace::Unidentified => KeepCause::UnidentifiedWithinItsPeriod,
             _ => KeepCause::WithinItsPeriod,
         };
+
         return Err(KeepReason {
             cause,
             why: format!("idle for {idle} s, within the {needed} s period ({why})"),

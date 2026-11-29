@@ -149,6 +149,16 @@ pub fn collect_idle_trees(
     // let readingNanos = 0;
     // ```
     let mut reading_nanos: u128 = 0;
+    // What: `read` is how many trees' recorded workspaces this pass read, which is the number the reading line shows.
+    // Why: the line printed the trees the pass was given, and a pass the deadline stopped reads fewer than it was given,
+    // so a reader dividing the list by the seconds was wrong about the cold cost
+    // (Low 2 of the alpha.23 read).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let read = 0;
+    // ```
+    let mut read: usize = 0;
     // What: `scopes.base().join(TRASH_DIRECTORY_NAME)` is the trash folder the claimed tree is moved into, which must be on the
     // same file system as the base.
     // Why: The claim is an atomic rename, and a rename across file systems is a copy that can be interrupted.
@@ -182,6 +192,16 @@ pub fn collect_idle_trees(
         // if (missing(tree.path)) { outcomes.push({ tree: tree.path, verdict: { keep: { cause: 'gone-before-judged' } } }); continue; }
         // ```
         if missing(&tree.path) {
+            // What: `collection.judged += 1` counts the tree as judged, because it is gone and will not be judged again.
+            // Why: left uncounted, the pass read as unfinished, printed that its deadline had passed when it had not, and recorded a
+            // position the deadline never stopped it at
+            // (Low 3 of the alpha.23 read).
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // judged += 1;
+            // ```
+            collection.judged += 1;
             collection.outcomes.push(TreeOutcome {
                 tree: tree.path.clone(),
                 verdict: TreeVerdict::Keep(KeepReason {
@@ -204,6 +224,15 @@ pub fn collect_idle_trees(
         let began: std::time::Instant = std::time::Instant::now();
         let found: Workspace = workspace_of(tree, scopes, deadline);
         reading_nanos += began.elapsed().as_nanos();
+        // What: `read += 1` counts one tree whose recorded workspace was read, whether or not it was then judged.
+        // Why: it is the count of the trees the reading line reports, and the line is the figure a live pass's cold cost is measured
+        // against (Low 2 of the alpha.23 read).
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // read += 1;
+        // ```
+        read += 1;
         // What: `crate::failpoints::idle_tree_reads::a_tree_was_read()` counts this tree for a control's clock, when one armed it.
         // Why: a deadline that lands between two trees is the state this pass has to survive, and no test can make an `Instant` pass
         // between two reads.
@@ -278,17 +307,56 @@ pub fn collect_idle_trees(
             crate::lean_build_trees::TreeKind::Keyed(name) => retired.contains(name),
             crate::lean_build_trees::TreeKind::Legacy => false,
         };
-        let (reason, needed): (String, i64) =
-            match qualifies(tree, &found, retired, policy, now, activity) {
-                Ok(qualified) => qualified,
-                Err(why) => {
-                    collection.outcomes.push(TreeOutcome {
-                        tree: tree.path.clone(),
-                        verdict: TreeVerdict::Keep(why),
-                    });
-                    continue;
-                }
-            };
+        // What: `gone_lead_with_relative` says the removal rests on a gone absolute lead while the same files also list relative
+        // prerequisites.
+        // Why: it is the asymmetry Medium 3 of the alpha.22 read names, and the pass counts it so an owner can decide from a number.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const goneLeadWithRelative = 'lead' in found && found.lead.relativePrerequisites > 0 && missing(found.lead.source) && !toolchainRetired;
+        // ```
+        let gone_lead_with_relative: bool = matches!(
+            &found,
+            Workspace::Lead {
+                source,
+                lists_relative_prerequisites: true,
+                ..
+            } if missing(source)
+        ) && !toolchain_retired;
+        let qualified: Result<(String, i64), KeepReason> =
+            qualifies(tree, &found, retired, policy, now, activity);
+        // What: `judged_on_a_gone_lead` says this tree's own judgement came from the gone-lead arm, whether it goes or is kept inside
+        // its period.
+        // Why: the line says the trees were judged on that evidence, and counting only the removals left the kept ones out of the
+        // number the owner weighs the bar from
+        // (Low 1 of the alpha.23 read).
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const judgedOnAGoneLead = goneLeadWithRelative && (qualified.ok !== undefined || qualified.keep.cause === 'within-its-period');
+        // ```
+        let judged_on_a_gone_lead: bool = gone_lead_with_relative
+            && (qualified.is_ok()
+                || matches!(
+                    &qualified,
+                    Err(KeepReason {
+                        cause: KeepCause::WithinItsPeriod,
+                        ..
+                    })
+                ));
+        if judged_on_a_gone_lead {
+            collection.gone_lead_with_relative += 1;
+        }
+        let (reason, needed): (String, i64) = match qualified {
+            Ok(answered) => answered,
+            Err(why) => {
+                collection.outcomes.push(TreeOutcome {
+                    tree: tree.path.clone(),
+                    verdict: TreeVerdict::Keep(why),
+                });
+                continue;
+            }
+        };
         if let Some(inside) = holds_other_workspace(&tree.path, &roots) {
             collection.outcomes.push(TreeOutcome {
                 tree: tree.path.clone(),
@@ -313,22 +381,6 @@ pub fn collect_idle_trees(
             });
             continue;
         }
-        // What: `gone_lead_with_relative` says the removal rests on a gone absolute lead while the same files also list relative
-        // prerequisites.
-        // Why: it is the asymmetry Medium 3 of the alpha.22 read names, and the pass counts it so an owner can decide from a number.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const goneLeadWithRelative = 'lead' in found && found.lead.relativePrerequisites > 0 && missing(found.lead.source) && !toolchainRetired;
-        // ```
-        let gone_lead_with_relative: bool = matches!(
-            &found,
-            Workspace::Lead {
-                source,
-                lists_relative_prerequisites: true,
-                ..
-            } if missing(source)
-        ) && !toolchain_retired;
         if dry_run {
             // What: a dry run answers a tree whose profile directory holds no Cargo lock file exactly as a real pass does.
             // Why: a dry run took no lock, so it listed the tree as one it would remove, and every real pass skipped it
@@ -358,9 +410,6 @@ pub fn collect_idle_trees(
                     tree.path.display()
                 ),
             );
-            if gone_lead_with_relative {
-                collection.gone_lead_with_relative += 1;
-            }
             collection.outcomes.push(TreeOutcome {
                 tree: tree.path.clone(),
                 verdict: TreeVerdict::Removed {
@@ -380,9 +429,6 @@ pub fn collect_idle_trees(
             deadline,
             log,
         );
-        if gone_lead_with_relative && !matches!(verdict, TreeVerdict::Skip(_)) {
-            collection.gone_lead_with_relative += 1;
-        }
         collection.outcomes.push(TreeOutcome {
             tree: tree.path.clone(),
             verdict,
@@ -400,8 +446,7 @@ pub fn collect_idle_trees(
         emit(
             log,
             format!(
-                "read the recorded workspace of {} trees in {} s",
-                trees.len() + earlier.len(),
+                "read the recorded workspace of {read} trees in {} s",
                 reading_nanos / 1_000_000_000
             ),
         );

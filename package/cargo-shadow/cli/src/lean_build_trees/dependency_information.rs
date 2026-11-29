@@ -617,15 +617,32 @@ pub(super) fn leads_in(
             lists_relative_prerequisites = true;
             continue;
         }
-        // What: every reading of this prerequisite is answered, and the file system says which of them names a file.
+        // What: every reading of this prerequisite is answered, and the file system says which of them names a file, and a reading
+        // that does not start at the file system's root names no lead.
         // Why: a path that ends in a backslash has two readings, and a C compiler's escaping gives the same bytes another path
-        // (Medium 2 of the alpha.20 read and Low 10 of the alpha.21 read).
+        // (Medium 2 of the alpha.20 read and Low 10 of the alpha.21 read),
+        // while the remaining readings of an escaped space are its fragments: `bar/src/lib.rs` is what the bytes after the
+        // backslash spell, no rule lists it as a prerequisite, and asking the file system whether it exists asks about the pass's
+        // own working directory
+        // (High 1 of the alpha.23 read).
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // for (const path of [primary, ...others]) { if (path.startsWith(tree)) continue; if (!scopes.namesAWorkspaceSource(path)) continue; leads.push(path); }
+        // for (const path of [primary, ...others]) { if (!path.startsWith('/')) continue; if (path.startsWith(tree)) continue; if (!scopes.namesAWorkspaceSource(path)) continue; leads.push(path); }
         // ```
         for path in std::iter::once(primary).chain(others.iter()) {
+            // What: `path.has_root()` asks whether this reading starts at the file system's root, as the primary reading above was
+            // asked.
+            // Why: a fragment of an absolute path is a relative name, and this reader cannot resolve a relative name: it answers
+            // `lists_relative_prerequisites` for the primary reading and takes no lead from any reading that is relative.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (!path.startsWith('/')) continue;
+            // ```
+            if !path.has_root() {
+                continue;
+            }
             if path.starts_with(tree) {
                 continue;
             }

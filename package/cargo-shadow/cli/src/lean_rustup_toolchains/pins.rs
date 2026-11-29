@@ -23,17 +23,6 @@
 //! ```
 
 /// What:
-/// `use crate::lean_rustup_toolchains::TOOLCHAIN_VARIABLE;` imports the variable a checkout's environment file names its toolchain
-/// in.
-/// Why:
-/// The environment file is a pin of the same kind as a pin file.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const TOOLCHAIN_VARIABLE = 'RUSTUP_TOOLCHAIN'
-/// ```
-use crate::lean_rustup_toolchains::TOOLCHAIN_VARIABLE;
-/// What:
 /// `use crate::lean_text::read_small_text;` imports the bounded read of a file that waits on nothing.
 /// Why:
 /// A pin file is a name in a checkout,
@@ -89,13 +78,84 @@ use std::path::{
 /// ```
 use toml_edit::DocumentMut;
 
-/// The most bytes of a toolchain pin file that are read.
+/// The most bytes of a `rust-toolchain` or `rust-toolchain.toml` file that are read.
 /// Why:
 /// A `rust-toolchain` file is one line or a handful of them,
 /// rustup reads it whole with no bound of its own,
 /// and 64 KiB is far longer than any such file and short enough that a file of another kind at the name is refused rather than
 /// read.
-const PIN_FILE_BYTES: usize = 64 * 1024;
+/// It is a bound of its own rather than the one the records get,
+/// because there is no measurement of such a file anywhere near this size:
+/// the longest one this repository tracks is under 1 KiB.
+const TOOLCHAIN_FILE_BYTES: usize = 64 * 1024;
+
+/// The most bytes of `toolchain.lock.json`,
+/// `.cache/toolchain.env.json` and rustup's `settings.toml` that are read,
+/// which are the three pin files other tools write rather than a person.
+/// Why:
+/// One bound of 64 KiB served every pin file,
+/// and this repository's own `toolchain.lock.json` is 65,049 bytes at `2026-11-29`,
+/// so the first tool entry added to it would have kept every dated nightly for good
+/// (Medium 2 of the alpha.23 read).
+/// The value is sized from what the file has to hold,
+/// measured:
+/// the lock was 65,049 bytes for 67 tools at that commit
+/// (`git cat-file -s`),
+/// which is about 971 bytes a tool,
+/// and it grew by 36 bytes when one tool's artifacts changed on 2026-11-28,
+/// so 1 MiB holds about a thousand tools,
+/// and rustup's `settings.toml` was 103 bytes with no override on 2026-11-29,
+/// with about a hundred bytes an override,
+/// so 1 MiB holds about ten thousand directories.
+/// One lock over the bound in one registered checkout turns the retirement off for every checkout,
+/// because the reason is asked of the whole pin set,
+/// so the bound is set where the file reaches it rather than where today's copy sits.
+const TOOLCHAIN_RECORD_BYTES: usize = 1024 * 1024;
+
+/// What:
+/// `fn pin_file_bytes(path: &Path) -> usize` is the most bytes of this pin file that are read.
+/// Why:
+/// The two `rust-toolchain` names hold a channel or a TOML section and the three records hold one entry per tool or per directory,
+/// so one bound cannot be sized for both without either refusing a real record or reading a file of another kind.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const pinFileBytes = (path: string): number => ['rust-toolchain', 'rust-toolchain.toml'].includes(basename(path)) ? TOOLCHAIN_FILE_BYTES : TOOLCHAIN_RECORD_BYTES;
+/// ```
+fn pin_file_bytes(path: &Path) -> usize {
+    let name: String = path
+        .file_name()
+        .map(|found| return found.to_string_lossy().to_string())
+        .unwrap_or_default();
+    return match name.as_str() {
+        "rust-toolchain" | "rust-toolchain.toml" => TOOLCHAIN_FILE_BYTES,
+        _ => TOOLCHAIN_RECORD_BYTES,
+    };
+}
+
+/// What:
+/// `mod pin_sources;` declares the directories a pin is read from.
+/// Why:
+/// rustup reads a pin in four places,
+/// and the walk that finds them is a subject of its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as pinSources from './pins/pin_sources.ts'
+/// ```
+mod pin_sources;
+/// Imports the three walks the pin set is built with,
+/// and the reading of rustup's own settings files.
+use self::pin_sources::{
+    pins_in,
+    pins_in_ancestors_of,
+    pins_in_workspaces_of,
+    pins_of_settings,
+};
+
+/// Re-exports the path of rustup's fallback settings file,
+/// so the pass names it once and a test can hand the read its own.
+pub(crate) use self::pin_sources::fallback_settings_path;
 
 /// A name counts as a pin only when it starts with this:
 /// a candidate is a dated nightly,
@@ -104,7 +164,7 @@ const NIGHTLY_PREFIX: &str = "nightly-";
 
 /// What a pin file says.
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub enum PinFileReading {
+pub(super) enum PinFileReading {
     /// The toolchain name the file pins.
     Pinned(
         /// The name,
@@ -124,7 +184,7 @@ pub enum PinFileReading {
 
 /// Which of the two file names a pin file is.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-enum PinForm {
+pub(super) enum PinForm {
     /// `rust-toolchain`,
     /// which rustup reads as a single line naming the channel or as the TOML form.
     Both,
@@ -150,7 +210,7 @@ pub struct Pins {
 }
 
 /// What one read of a pin file found.
-enum PinText {
+pub(super) enum PinText {
     /// The file is not there.
     Absent,
     /// The file was read whole.
@@ -173,14 +233,19 @@ enum PinText {
 /// only the operating system's own `NotFound` is absence,
 /// and every other answer keeps the toolchains the file might have pinned.
 /// The read waits on nothing and follows a link,
-/// so a pipe or a device at a pin file's name cannot hold the pass.
+/// so a pipe or a device at a pin file's name cannot hold the pass,
+/// and it stops at the length no file of that kind exceeds.
+/// A file past that length is read as a file this pass could not read,
+/// and the line that keeps every dated nightly for it names the file,
+/// its size and the bound,
+/// because a bound a real file has outgrown must be a line a person reads rather than a silence.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const pinFileText = (path: string): PinText => { try { return { text: readSmallText(path, PIN_FILE_BYTES) }; } catch (error) { return error.code === 'ENOENT' ? { absent: true } : { notRead: String(error) }; } };
+/// const pinFileText = (path: string): PinText => { try { return { text: readSmallText(path, pinFileBytes(path)) }; } catch (error) { return error.code === 'ENOENT' ? { absent: true } : { notRead: String(error) }; } };
 /// ```
-fn pin_file_text(path: &Path) -> PinText {
-    return match read_small_text(path, PIN_FILE_BYTES) {
+pub(super) fn pin_file_text(path: &Path) -> PinText {
+    return match read_small_text(path, pin_file_bytes(path)) {
         Ok(text) => PinText::Text(text),
         Err(error) if error.kind() == io::ErrorKind::NotFound => PinText::Absent,
         Err(error) => PinText::NotRead(error.to_string()),
@@ -209,7 +274,7 @@ fn pin_file_text(path: &Path) -> PinText {
 /// ```ts
 /// const readingOfRustToolchain = (text: string, form: PinForm): PinFileReading => form === PinForm.Both && text.split('\n').length === 1 ? { pinned: withoutComment(text.trim()).trim() } : readingOfToml(text);
 /// ```
-fn reading_of_rust_toolchain(
+pub(super) fn reading_of_rust_toolchain(
     text: &str,
     form: PinForm,
 ) -> PinFileReading {
@@ -293,76 +358,6 @@ fn reading_of_toml(text: &str) -> PinFileReading {
         };
     };
     return named_or_path(name);
-}
-
-/// What:
-/// `fn pins_in(checkout: &Path, pins: &mut Pins)` adds the toolchain names a checkout pins,
-/// and names every pin file it could not read.
-/// Why:
-/// A checkout that has not re-run the install still uses the older nightly its environment file names,
-/// and a pin file that is there and cannot be read may name any nightly.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function pinsIn(checkout: string, pins: Pins): void
-/// ```
-fn pins_in(
-    checkout: &Path,
-    pins: &mut Pins,
-) {
-    let lock: PathBuf = checkout.join("toolchain.lock.json");
-    match pin_file_text(&lock) {
-        PinText::Absent => {}
-        PinText::NotRead(why) => pins.not_read(&lock, &why),
-        PinText::Text(text) => match serde_json::from_str::<serde_json::Value>(&text) {
-            Ok(value) => {
-                if let Some(version) = value
-                    .pointer("/tools/rust/version")
-                    .and_then(serde_json::Value::as_str)
-                {
-                    pins.add(version);
-                }
-            }
-            Err(error) => pins.not_read(&lock, &error.to_string()),
-        },
-    }
-    let environment_file: PathBuf = checkout.join(".cache").join("toolchain.env.json");
-    match pin_file_text(&environment_file) {
-        PinText::Absent => {}
-        PinText::NotRead(why) => pins.not_read(&environment_file, &why),
-        PinText::Text(text) => match serde_json::from_str::<serde_json::Value>(&text) {
-            Ok(value) => {
-                if let Some(name) = value
-                    .get(TOOLCHAIN_VARIABLE)
-                    .and_then(serde_json::Value::as_str)
-                {
-                    pins.add(name);
-                }
-            }
-            Err(error) => pins.not_read(&environment_file, &error.to_string()),
-        },
-    }
-    for (name, form) in [
-        ("rust-toolchain", PinForm::Both),
-        ("rust-toolchain.toml", PinForm::Toml),
-    ] {
-        let path: PathBuf = checkout.join(name);
-        let text: String = match pin_file_text(&path) {
-            PinText::Absent => continue,
-            PinText::NotRead(why) => {
-                pins.not_read(&path, &why);
-                continue;
-            }
-            PinText::Text(found) => found,
-        };
-        match reading_of_rust_toolchain(&text, form) {
-            PinFileReading::Pinned(channel) => pins.add(&channel),
-            PinFileReading::Nothing => {}
-            PinFileReading::NotRead {
-                why,
-            } => pins.not_read(&path, &why),
-        }
-    }
 }
 
 /// What:
@@ -470,7 +465,7 @@ impl Pins {
 
     /// Adds a name,
     /// when it can name a dated nightly.
-    fn add(
+    pub(super) fn add(
         &mut self,
         name: &str,
     ) {
@@ -480,7 +475,7 @@ impl Pins {
     }
 
     /// Names a pin file that is there and could not be read.
-    fn not_read(
+    pub(super) fn not_read(
         &mut self,
         path: &Path,
         why: &str,
@@ -498,7 +493,7 @@ impl Pins {
             count => format!(" (and {} more such file(s))", count - 1),
         };
         return Some(format!(
-            "a pin file this pass could not read may name any dated nightly, so this one is kept: {first}{more}"
+            "a pin file this pass could not read may name any dated nightly, so every dated nightly is kept until that file is read: {first}{more}"
         ));
     }
 }
@@ -513,26 +508,58 @@ impl Pins {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function pinnedBy(checkouts: string[], settings: string): Pins
+/// export function pinnedBy(checkouts: string[], settings: string, base: string | undefined, fallbackSettings: string): Pins
 /// ```
 pub fn pinned_by(
     checkouts: &[PathBuf],
     settings: &Path,
+    base: Option<&Path>,
+    fallback_settings: &Path,
 ) -> Pins {
     let mut pins: Pins = Pins::from_names(&HashSet::new());
     for checkout in checkouts {
         pins_in(checkout, &mut pins);
     }
+    // What: `base` is where the keyed folders are, and it is read for the workspaces their ledgers name.
+    // Why: rustup's walk starts at the directory the build runs in, which for a tree of the base is the workspace its ledger
+    // names, and a pin there is one the pass could not otherwise know of (Medium 1 of the alpha.23 read).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (base !== undefined) pinsInWorkspacesOf(base, pins);
+    // ```
+    if let Some(found) = base {
+        pins_in_workspaces_of(found, &mut pins);
+    }
+    // What: every registered checkout's ancestors are read for the pin files rustup's walk reaches above it.
+    // Why: a pin in a folder above a checkout selects the toolchain for every build inside that folder,
+    // and this pass read the checkout's root alone (Medium 1 of the alpha.23 read).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const checkout of checkouts) pinsInAncestorsOf(checkout, pins);
+    // ```
+    for checkout in checkouts {
+        pins_in_ancestors_of(checkout, &mut pins);
+    }
     match pin_file_text(settings) {
         PinText::Absent => {}
         PinText::NotRead(why) => pins.not_read(settings, &why),
-        PinText::Text(text) => {
-            for line in text.lines() {
-                if let Some((_, value)) = line.split_once('=') {
-                    pins.add(value.trim().trim_matches('"'));
-                }
-            }
-        }
+        PinText::Text(text) => pins_of_settings(&text, &mut pins, settings),
+    }
+    // What: `fallback_settings` is the settings file rustup reads when the user's has no default toolchain.
+    // Why: a default named there selects the toolchain of every build with no pin of its own,
+    // so a nightly it names is one nothing may retire
+    // (Medium 1 of the alpha.23 read).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const read = pinFileText(fallbackSettings); if ('text' in read) pinsOfSettings(read.text, pins, fallbackSettings); else if ('notRead' in read) pins.notRead(fallbackSettings, read.notRead);
+    // ```
+    match pin_file_text(fallback_settings) {
+        PinText::Absent => {}
+        PinText::NotRead(why) => pins.not_read(fallback_settings, &why),
+        PinText::Text(text) => pins_of_settings(&text, &mut pins, fallback_settings),
     }
     return pins;
 }

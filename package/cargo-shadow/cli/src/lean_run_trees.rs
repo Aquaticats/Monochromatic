@@ -415,7 +415,7 @@ pub(crate) fn tree_report(
     // ```
     if tally.judged > 0 {
         lines.push(format!(
-            "  judged on a gone absolute lead while the same files also list relative prerequisites, which name no lead because the reader cannot resolve them: {} tree(s); the seven-day bar removes these and the twenty-one-day bar does not",
+            "  judged on a gone absolute lead while the same files also list relative prerequisites, which name no lead because the reader cannot resolve them: {} tree(s), whether they went or were kept inside their period; the seven-day bar reaches these and the twenty-one-day bar does not",
             tally.gone_lead_with_relative
         ));
     }

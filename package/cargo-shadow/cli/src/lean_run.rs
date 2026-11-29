@@ -237,8 +237,19 @@ pub fn run_lean(options: &RunOptions) -> i32 {
             )],
         ),
     }
-    let pinned: Pins =
-        crate::lean_rustup_toolchains::pinned_by(&checkouts, &rustup_home.join("settings.toml"));
+    // What: `pinned` is every name a checkout, a workspace of the base or rustup's settings pins, read before any mechanism runs.
+    // Why: the trees pass and the toolchains pass ask the same set, and a pin read twice could answer two ways.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const pinned = pinnedBy(checkouts, join(rustupHome, 'settings.toml'), base, fallbackSettingsPath());
+    // ```
+    let pinned: Pins = crate::lean_rustup_toolchains::pinned_by(
+        &checkouts,
+        &rustup_home.join("settings.toml"),
+        base.as_deref(),
+        &crate::lean_rustup_toolchains::fallback_settings_path(),
+    );
     for mechanism in run_order(&options.only) {
         let context: RunContext = RunContext {
             options,
