@@ -171,7 +171,32 @@ while its own sources are listed relative to the compiler's directory,
 which the reader cannot resolve.
 The rule as written removes such a tree seven days after its last write.
 The second-pass read of the release says the evidence that such a tree lives is in its files and unread.
-The dry run's count of such trees is added under this heading when it ends.
+The dry run of the release ended at 2026-11-28T23:46:48-05:00,
+after 1 h 32 min,
+and removed nothing:
+every tree it names still stands.
+Added 2026-11-28T23:47:47-05:00,
+from its own lines:
+
+- It judged 16,945 of 16,945 trees and would remove 155 of them,
+  17.64 GiB by disk blocks.
+  Every one of the 155 was idle for more than seven days and less than twenty-one,
+  the least idle for 611,156 s,
+  so the twenty-one-day bar would remove none of them.
+- 104 of the 155 are named because their workspace is gone.
+  51 are named because a prerequisite in their dependency information is gone,
+  "a lead,
+  not proof" in the tool's own words:
+  a source file under a removed worktree or an expired scratch folder.
+  The lines do not say which of the 51 list their own sources relative to the compiler's directory,
+  so how many are of the shape the read named is not counted.
+- Neither of the two trees the owner named is among the 155.
+- It would retire no toolchain,
+  and no line says a tree could not be read whole.
+- Beside the trees:
+  the older-compiler sweep would remove 8,617 units and 2 incremental directories,
+  7.09 GiB,
+  and one container image.
 
 The same read leaves the pass's clock open for the second time:
 a clock stepped weeks forward puts every tree past its bar at once,
