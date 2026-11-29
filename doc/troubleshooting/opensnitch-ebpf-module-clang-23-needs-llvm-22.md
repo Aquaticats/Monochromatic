@@ -488,6 +488,11 @@ Tradeoffs:
   reads a `struct sk_buff` field at an offset that a later kernel moved,
   and that is what dropped a WireGuard tunnel's handshake:
   [the handshake record](opensnitch-drops-a-packet-it-can-name-no-process-for-while-its-ui-is-connected.md).
+  The rebuild of 2026-11-29 needed two things this record had not named:
+  `makepkg --cleanbuild`,
+  because the folder still held the first build's objects,
+  and `bc` installed again,
+  because the first build's `--syncdeps` had installed it as a dependency and an orphan cleanup removed it three days later.
 - The `local kdir` variable is cosmetic.
   The original `KERNEL_DIR=x KERNEL_HEADERS="${KERNEL_DIR}" make` is fine,
   because bash expands prefix assignments from left to right

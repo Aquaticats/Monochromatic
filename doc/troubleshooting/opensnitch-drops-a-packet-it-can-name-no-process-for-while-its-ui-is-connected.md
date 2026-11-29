@@ -652,22 +652,91 @@ Trade-offs:
   so anything the daemon learns about such a connection stays wrong.
   It only stops the packets this rule matches from reaching the queue.
 
-### Rebuild the eBPF module against the running kernel's headers, read and computed, not run
+### Rebuild the eBPF module against the running kernel's headers, run on 2026-11-29T18:39:48-05:00
 
 The stale offsets come from a module built against 7.3.5 headers and loaded on 7.3.6.
 Rebuilding `opensnitch-ebpf-module-git` through its AUR recipe after each kernel upgrade recompiles the probe against the running kernel's headers,
 which moves its `transport_header` read to the offset that kernel uses.
 The earlier record of that recipe already says the module needs a rebuild after every kernel update ([the module record](opensnitch-ebpf-module-clang-23-needs-llvm-22.md)).
 
+The owner chose it on 2026-11-29
+(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+"OpenSnitch's kernel module is rebuilt for the running kernel"),
+and the coordinating session ran it on the host after the round that wrote this record had ended.
+
+What ran,
+in the local recipe's folder and then with `sudo`:
+
+```sh
+# the make dependency the first build installed had been removed as an orphan on 2026-11-21
+sudo pacman --sync --needed --asdeps --noconfirm bc
+# --cleanbuild: the folder still held the objects of 2026-11-18
+makepkg --cleanbuild --force --nocolor --noconfirm
+sudo pacman --upgrade --noconfirm opensnitch-ebpf-module-git-1.8.0.r224.a1353848-1-x86_64.pkg.tar.zst
+sudo systemctl restart opensnitchd.service
+```
+
+What it showed:
+
+- The new package's `.BUILDINFO` names `linux-cachyos-headers-7.3.6-3`,
+  where the old one's named `linux-cachyos-headers-7.3.5-1`.
+  The version string is the same,
+  `1.8.0.r224.a1353848-1`.
+- Disassembled with LLVM 22's `llvm-objdump`,
+  every `kprobe`,
+  `kretprobe` and `tracepoint` section of the three objects is instruction for instruction the same in the old and the new build,
+  but one:
+  in `kprobe/iptunnel_xmit` of `opensnitch.o`,
+  `r3 += 0xb6` became `r3 += 0xb2`,
+  which is 182 becoming 178.
+- After the restart the probe's map was dumped every 3 s for 105 s.
+  34 of 35 dumps held an entry under the tunnel's real source and destination ports between loopback addresses,
+  the first after 6 s,
+  while the tunnel link sent 8 packets.
+  Before the rebuild no dump held one ("What the host answered").
+- The VPN stayed `CONNECTED`.
+  A digest of every chain the VPN client owns,
+  IPv4 and IPv6,
+  was the same before the restart,
+  after it,
+  and two minutes later.
+  The head of `inet opensnitch mangle_output` is still the shipped loopback rule.
+- `bpftool perf list` named 28 attached probes before the restart and 29 after.
+  The one more is `kprobe func udp_tunnel6_xmit_skb`.
+  Why it was not attached since boot is not established:
+  the daemon's log file holds no line naming it,
+  and `wireguard`,
+  `udp_tunnel` and `ip6_udp_tunnel` are loaded now.
+  A guess,
+  labelled so:
+  the function's module was not loaded yet when the daemon started at boot.
+
 Trade-offs:
 
 - It needs the running kernel's headers present,
   so it cannot be done between a kernel upgrade and its reboot.
-- It needs the LLVM 22 build path that record documents.
-- It was not run by this record,
-  and no load of a rebuilt object was attempted:
-  both need root on the host,
-  and the module is loaded before the firewall accepts traffic.
+- It needs the LLVM 22 build path that record documents,
+  and the recipe's make dependencies installed:
+  `makepkg` without `--syncdeps` ended 8 on a missing `bc`.
+- Without `--cleanbuild` the recipe's folder still holds the last build's objects.
+  Whether `make` would have reused them was not tested;
+  the clean build removes the question.
+- The rebuilt package carries the version of the stale one,
+  so nothing that compares versions tells the two apart,
+  and nothing on this machine rebuilds it when the kernel changes.
+  `rebuild-detector`'s `checkrebuild` named no package while the object was stale.
+- For the seconds of the restart the daemon intercepts nothing,
+  and its UI reconnects.
+- The old package file is kept as
+  `~/aur/packages-kept-for-rollback/opensnitch-ebpf-module-git-1.8.0.r224.a1353848-1-x86_64.built-2026-11-18-against-linux-cachyos-headers-7.3.5-1.pkg.tar.zst`.
+  Undo:
+  `sudo pacman --upgrade` that file and restart the daemon,
+  which puts the stale probe back.
+
+Not shown:
+a VPN connection made with the shipped loopback rule switched off,
+which the owner's choice keeps on,
+and a connection made at boot.
 
 ### `InterceptUnknown`, read and not run
 

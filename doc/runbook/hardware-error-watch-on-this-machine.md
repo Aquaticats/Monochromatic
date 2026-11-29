@@ -252,3 +252,31 @@ and the sources it lacks are the two it was given no command for.
 `matches.jsonl` held 127 lines after the restart,
 none with `"verdict":"attested"`:
 the restart's look back added no line for a kernel record it already held.
+
+## The watcher restarted on the rule for what takes the screen, 2026-11-29T18:41:11-05:00
+
+The round that wrote the rule merged as `1d933464f2`,
+and `systemctl --user restart hardware-error-watch.service` ran at 18:41:11;
+the unit was `active` six seconds later,
+and its log held 177 records before and after.
+Its own lines after the start named the same sources as the start of 17:22:59,
+and `RESET same-boot`.
+
+From this start on,
+a process's fatal signal is shown only when the signal is one a hardware exception delivers
+and the account is below this machine's subordinate range;
+every other one is counted,
+written with `"screen":"counted"`,
+and said on the unit's journal as `SYMPTOM-COUNTED`
+(`package/hardware-error/watch/README.md`,
+"What is shown and what is only counted").
+The count is read with `mise run //package/hardware-error/watch:since-boot`.
+The rule is a pick with the owner's veto open
+(`doc/handover/questions-for-the-owner.md`,
+"Veto open:
+what the hardware-error watcher shows of a process's fatal signal").
+
+Not shown yet:
+a test's abort arriving after this start and being counted without a notification.
+The wrapper's gate that started at 18:42:59 aborts such processes by the dozen,
+so the unit's journal after that gate is where it is read.

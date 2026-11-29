@@ -18,53 +18,84 @@ or where the likely pick is unclear.
 The non-destructive choices the session made itself are listed at the end,
 so any of them can be undone.
 
-## Waiting off the priority path: OpenSnitch's kernel module is built for an older kernel (recorded 2026-11-29T18:28:50-05:00)
+## Veto open: what the hardware-error watcher shows of a process's fatal signal (recorded 2026-11-29T18:30:05-05:00)
 
 Unapproved and non-final.
-It waits here because the owner's priority is guests on OVHcloud,
-and the VPN connects meanwhile through OpenSnitch's shipped loopback rule,
-which the owner chose on 2026-11-29.
+Each of these is undone by saying so.
 
-What was found
-(`doc/troubleshooting/opensnitch-drops-a-packet-it-can-name-no-process-for-while-its-ui-is-connected.md`,
-"Why the probe holds no record of the tunnel's handshake" and "What the host answered"):
-the installed `opensnitch-ebpf-module-git` object was compiled on 2026-11-18 against the headers of kernel `7.3.5-1`.
-Kernel `7.3.6` moved one field of the packet structure,
-so the probe that records a tunnel's own packets reads the wrong field on the running `7.3.6-3`
-and records them under ports that are not theirs.
-OpenSnitch then cannot name a program for a WireGuard tunnel's packets.
+The owner asked for a watcher that says when it sees a CPU or a memory error
+("I've changed my BIOS config.
+If you see (or see signs,
+or can monitor) CPU and memory errors,
+tell me."),
+and the installed one put a notification on the screen for every process whose fatal signal it read:
+50 of them in the 43 minutes from 2026-11-29T17:22:59-05:00,
+every one an abort a container's test or the owner's own browser left behind
+(`doc/runbook/hardware-error-watch-on-this-machine.md`,
+"The watcher restarted on its merged fixes").
+The round on branch `fix/hardware-error-watch-a-process-a-test-aborts-on-purpose-puts-nothing-on-the-screen-and-is-still-counted`,
+merged as `1d933464f2` with the watcher restarted on it at 2026-11-29T18:41:11-05:00,
+put the decision in one module,
+`package/hardware-error/watch/src/screen.ts`,
+and these are its picks.
 
-The question,
-when it is asked:
-may the module be rebuilt against the running kernel's headers,
-installed,
-and `opensnitchd` restarted?
-
-- Rebuild and restart.
-  How:
-  the AUR recipe is built again with the LLVM 22 route of
-  `doc/troubleshooting/opensnitch-ebpf-module-clang-23-needs-llvm-22.md`,
-  the package is installed with `pacman`,
-  and the daemon is restarted so that it loads the new object.
-  What it changes for good:
-  one system package of the firewall.
-  What it gives up:
-  for the seconds of the restart nothing is intercepted,
-  because the queue rule lets packets pass while no daemon listens;
-  and the same rebuild is owed after every kernel upgrade that moves the field,
-  which nothing does automatically today.
-- Leave it.
-  How:
-  nothing changes;
-  the shipped loopback rule keeps the VPN's own handshake out of the queue.
-  What it gives up:
-  a WireGuard tunnel whose endpoint is not on loopback is still dropped while the OpenSnitch UI is connected,
-  and OpenSnitch's events name no program for any tunnel's packets.
-
-Ranking:
-rebuild > leave,
-because the rebuild restores what the probe is for on every tunnel,
-where leaving it covers only a tunnel that reaches its server through a local proxy.
+- A fatal signal takes the screen only when both facts hold (taken):
+  the signal it names is one the kernel delivers for a hardware exception
+  (`SIGILL`,
+  `SIGTRAP`,
+  `SIGBUS`,
+  `SIGFPE`,
+  `SIGSEGV`;
+  `signal(7)`,
+  BUGS),
+  and the user it names is below the start of this machine's subordinate range (`/etc/subuid`,
+  `user:100000:65536`).
+  Either fact alone counts the record and shows nobody.
+  The cost is that a real fault in a rootless container's build is counted and never shown,
+  and that a program which finds its own heap corrupted and calls `abort(3)` is counted too.
+  The way not taken:
+  show every fatal signal except a container account's,
+  which leaves the owner's own browser and node aborts (22 in one day's journal) on the screen;
+  or show every fatal signal whose number a hardware exception can deliver,
+  which keeps the browser's abort off the screen
+  but puts every container's `SIGSEGV` on it,
+  where a test that faults on purpose runs many times a day
+  (22 aborts of the owner's own account in the same bounded read of that day's journal).
+- The subordinate range's start is a named constant,
+  `FIRST_SUBORDINATE_UID = 100_000` (taken),
+  with this machine's `/etc/subuid` line named in its comment.
+  The way not taken:
+  read `/etc/subuid` at every record and honour each range it declares,
+  which follows a machine that changes its mapping,
+  and costs a file read and a parser in a watcher that otherwise reads none,
+  and makes the answer depend on a file nothing else here reads.
+  The cost of the constant:
+  a machine whose ranges start elsewhere would count the wrong accounts,
+  and this watcher is written for this machine.
+- A record that names no signal is shown (taken).
+  The way not taken:
+  count it,
+  on the argument that a line which says nothing about its signal
+  deserves no screen.
+  That hides a `SIGSEGV` whose record took systemd's other form.
+  The cost:
+  if this machine ever writes systemd's final coredump record (`dumped core.`),
+  a container abort whose final line reached the journal would take the screen again,
+  because that form names no signal unless the reader also reads `COREDUMP_SIGNAL`.
+- No daily line was added (taken):
+  the count lives in the since-boot answer,
+  which the owner already has and which ends with the three
+  numbers and the log's path.
+  The way not taken:
+  one summary notification or journal line a day.
+  Its cost is a message that is not a sign,
+  which is what this round existed to stop.
+- A counted record is said on the watcher's own journal as `SYMPTOM-COUNTED` (taken),
+  rather than keeping `SYMPTOM` and leaving the count to the log alone.
+  The way not taken:
+  keep the word unchanged.
+  Its cost:
+  a reader of `journalctl` could not tell a symptom the screen showed from one it did not.
 
 ## Veto open: what the coordinating session took on 2026-11-29 without asking (recorded 2026-11-29T06:26:56-05:00)
 
