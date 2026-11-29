@@ -2752,6 +2752,10 @@ beside `.postinstall-links.json`.
   used by the machine-wide scope,
   the main checkout and every worktree,
   so it stays while any of those locks names it,
+  and a uv tool is compared by the name uv itself uses,
+  with every run of `-`,
+  `_` and `.` folded into one hyphen,
+  so a lock that spells `foo_bar` or `foo.bar` names the tool uv installed as `foo-bar`,
   including a machine-wide plan this checkout cannot see any other way,
   and the line names the lock that still asks for it:
   `left the pnpm package wrangler 1.2.3 alone: the lock /x/toolchain.lock.json still names it (it was installed for the row npm:wrangler)`.
@@ -2763,11 +2767,25 @@ beside `.postinstall-links.json`.
   each entry it would have judged is one line naming the file,
   what is wrong with it and what a person does about it.
   A worktree in the middle of a merge is the ordinary case:
-  ``left the pnpm package foo 1.0.0 alone: the lock /x/toolchain.lock.json is not JSON: expected value at line 1 column 4, so nothing it might still ask for is removed; finish or abort the merge or edit that left it so, or restore it from a commit; `mpm-shadow lock` in that checkout writes it again from its plan``.
+  ``left the pnpm package foo 1.0.0 alone: the lock /x/toolchain.lock.json is not JSON: expected value at line 1 column 4, so nothing it might still ask for is removed; finish or abort the merge or edit that left it so, or put the committed copy back with `git restore -- toolchain.lock.json` in that checkout``.
+  That last remedy is the one that works there:
+  no verb of this tool rewrites a lock it cannot read,
+  and `mpm-shadow update` refuses on the same text,
+  so restoring the committed copy is what a person does.
   A registered worktree whose directory is gone is the same kind of state until a person settles it:
   a locked entry names `git worktree unlock <path>` and then `git worktree remove <path>`,
   which a checkout on an unmounted disk does not need;
   an entry git marks prunable names `git worktree prune` and mounting the disk.
+  A registered worktree whose directory is there but is an empty mount point (its disk is not mounted) is that
+  same kind of state:
+  git lists the entry and marks it prunable while the directory stands,
+  which is what an unmounted disk and a worktree a person emptied both leave,
+  so the run keeps what that lock may name and its line says both readings and the two remedies:
+  ``left the pnpm package foo 1.0.0 alone: the lock /x/toolchain.lock.json is behind the worktree /x/wt, which git lists and marks prunable while its directory is still there (an empty directory is what an unmounted disk and a worktree a person emptied both leave), so it cannot be read, so nothing it might still ask for is removed; mount that disk if the worktree is on one, or run `git worktree prune` if it is gone``.
+  A single unreadable lock is named in the line of each install it keeps;
+  with several, those lines carry the count and each lock has a line of its own,
+  so no file and no remedy goes unnamed:
+  ``left the uv tool bar 2.0.0 alone: 3 known locks could not be read, so nothing they might still ask for is removed; each is named below``.
   A checkout whose worktrees `git` cannot list names the command to run in it.
   Nothing is removed in any of those cases,
   and the command's status is that of its installs and its removals,
@@ -2776,9 +2794,11 @@ beside `.postinstall-links.json`.
   The one refusal is a `--lock` file a person named that is not there,
   which ends the command non-zero,
   because only the person who typed that path can say which file they meant.
-  A worktree whose directory is there and whose lock file is not is a lock that declares nothing,
+  A worktree whose directory is there, whose `.git` entry is there and whose lock file is not is a lock that
+  declares nothing,
   which is what its own lock says,
-  and that worktree's next `install` puts back what it made look unwanted.
+  and that worktree's next `install` puts back what it made look unwanted;
+  a directory that is there with no `.git` entry in it is the mount-point state above and keeps what the lock may name.
   The locks are read only when a recorded install is one no row of this scope's lock asks for.
   The records are not:
   a full `install` and a `list` read the record of every worktree `git worktree list` reports,
@@ -2824,6 +2844,16 @@ beside `.postinstall-links.json`.
   A rustup row is asked through `rustup toolchain list`,
   because `rustup which --toolchain <channel> rustc` exits 1 both for a channel that is not installed
   and for a settings file rustup cannot read.
+  A row's channel is matched by the toolchain that channel resolves to:
+  rustup installs a channel as `<channel>[-<date>]-<target triple>` and prints that name,
+  so the row is listed only by a name whose text after the channel and its date is one of rustup's target tuples
+  (an arch,
+  an os or an env name rustup knows),
+  and never by a name that merely begins with the channel.
+  A dated nightly beside the bare `nightly`, or `1.80.0-beta.1` beside `1.80.0`, is another toolchain,
+  so the bare or numbered one leaves with its row and the run ends 0.
+  A custom toolchain whose name begins with a channel (`nightly-mytoolchain`) matches no channel either,
+  and a channel that is gone is one this tool forgets rather than one it reports as still listed.
 - A removal the manager refuses,
   or one its own listing still shows afterwards,
   fails that row and ends `install` non-zero with the manager's own words;
@@ -3544,6 +3574,35 @@ so a full disk or a pipeline that stopped reading changes what a caller reads an
   (shadow mode) no real `mpm` on `PATH`.
 - Anything else in shadow mode:
   mpm's own exit code.
+
+## What a release note must hold
+
+A release's note is one line of at most 200 characters
+(`package/crate-release/cli/README.md`,
+"Release options"),
+and it becomes the subject of the release commit,
+so it cannot carry a list of what changed.
+`0.2.7-alpha.26` shipped the work of three rounds
+(the answers to the alpha.23,
+alpha.24 and alpha.25 reads)
+and its note named only the last one,
+while its GitHub release page names no change at all
+(the second-pass read of `0.2.7-alpha.26`,
+L3).
+
+What a release that carries more than one round must therefore hold:
+
+- its note names the newest round and the file that holds the others,
+  so a person reading the commit or the release page has one place to go;
+- `doc/second-pass-reads-of-the-alpha-releases-what-each-confirmed.md` holds a section for every round the release
+  carries,
+  and each section says which release first shipped it;
+- the release ships no round whose section is missing,
+  so the file is the record the note points at.
+
+The check before a release is a reading of that file, not a test:
+every round between the previous release's commit and the one being released has its section,
+and each section's "first shipped" line names a release at or before the one being released.
 
 ## Checks
 

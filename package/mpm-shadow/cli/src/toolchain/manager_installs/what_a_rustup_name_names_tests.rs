@@ -5,10 +5,11 @@ use super::what_a_rustup_name_names::the_channel_a_listed_toolchain_names;
 
 #[test]
 fn the_names_a_real_rustup_listed_stand_for_the_channel_each_was_installed_as() {
-    // What: the rows of a listing a real rustup 1.29.3 printed in a throwaway `RUSTUP_HOME`
-    //  (`keep/evidence/rustup-real-invocations.txt`), each with the channel it was installed as.
-    // Why: rustup names a toolchain by the channel it resolved and the host triple it built for, so the channel is
-    //  the name without that triple, and a date between the two belongs to the channel.
+    // What: the rows of a listing a real rustup 1.29.3 printed in a throwaway `RUSTUP_HOME` in this round's probe,
+    //  each with the channel it was installed as.
+    // Why: rustup names a toolchain by the channel it resolved and the host triple it built for (`src/dist/mod.rs`,
+    //  `PartialToolchainDesc::resolve` and `ToolchainDesc`'s `Display`), so the channel is the name without that
+    //  triple, and a date between the two belongs to the channel.
     let cases: [(&str, Option<&str>); 6] = [
         ("nightly-x86_64-unknown-linux-gnu", Some("nightly")),
         ("nightly-2026-11-16-x86_64-unknown-linux-gnu", Some("nightly-2026-11-16")),

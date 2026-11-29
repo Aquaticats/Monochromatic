@@ -2764,8 +2764,8 @@ fn a_rustup_listing_names_a_channel_only_by_the_toolchain_that_channel_resolves_
     // present by any listing row that began with `<channel>-`, so a dated nightly beside the bare `nightly`, or
     // `1.80.0-beta.1` beside `1.80.0`, left the toolchain removed and every later `install` failing.
     // rustup installs a channel as `<channel>[-<date>]-<host triple>` and prints that name (`src/dist/mod.rs`,
-    // `ToolchainDesc`'s `Display`, and its `ParsedToolchainDesc` regex; a real listing in
-    // `keep/evidence/rustup-real-invocations.txt`), so only the text after the channel and its date may be a host
+    // `ToolchainDesc`'s `Display`, and its `ParsedToolchainDesc` regex; a real `rustup toolchain list` printed these
+    // rows in this round's probe), so only the text after the channel and its date may be a host
     // triple, and `1.80.0-beta.1` is a channel of its own rather than a target of `1.80.0`.
     let cases: [(&str, &[&str], bool); 7] = [
         ("nightly", &["nightly-x86_64-unknown-linux-gnu"], true),
@@ -2816,7 +2816,8 @@ fn a_rustup_listing_names_a_channel_only_by_the_toolchain_that_channel_resolves_
 #[test]
 fn a_uv_tool_another_worktree_spells_with_an_underscore_or_a_dot_is_the_tool_the_record_names() {
     // M2: uv folds every run of `-`, `_` and `.` into one hyphen and lower-cases the rest (`crates/uv-normalize`,
-    // `normalize`, kept in `keep/evidence/uv-real-invocations.txt`), so `foo_bar`, `foo.bar` and `Foo_Bar` all name
+    // `normalize`, which a real `uv tool install python_dotenv` confirmed in this round's probe), so `foo_bar`,
+    // `foo.bar` and `Foo_Bar` all name
     // the tool `foo-bar` a checkout recorded. Only the lower-case half was applied before, so the checkout's row
     // leaving removed the tool another worktree's lock still names.
     for spelling in ["foo_bar", "foo.bar", "Foo_Bar"] {

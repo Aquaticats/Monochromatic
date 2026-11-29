@@ -5,8 +5,8 @@ use super::the_uv_name::the_uv_name;
 
 #[test]
 fn every_run_of_the_three_separators_becomes_one_hyphen_and_the_rest_is_lower_case() {
-    // What: the spellings uv itself folded together in a throwaway tool folder
-    //  (`keep/evidence/uv-real-invocations.txt`: `uv tool install python_dotenv` made the tool `python-dotenv`).
+    // What: the spellings uv folds together, which a real `uv tool install python_dotenv` folded to the tool
+    //  `python-dotenv` in this round's probe (uv 0.13.10; `crates/uv-normalize/src/lib.rs`, `normalize`).
     // Why: uv files a tool under this text and prints it in `uv tool list`, so a record and a lock that spell one
     //  tool two ways are one tool exactly when this rule folds them together.
     let cases: [(&str, &str); 8] = [
