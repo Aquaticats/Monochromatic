@@ -10,13 +10,17 @@
 use std::fs;
 use std::path::PathBuf;
 
-use super::archive_staging::staging_dir_of;
+use super::archive_staging::{
+    COMPLETE_MARKER,
+    staging_dir_of,
+};
 use super::context::Context;
 use super::fakes::{
     FakeRunner,
     Rig,
+    write_executable,
 };
-use super::fakes_cargo::finish_install;
+use super::fakes_cargo::fake_git_build;
 use super::install::install_tool;
 use super::layout::tool_install_dir;
 use super::model::{
@@ -59,15 +63,7 @@ fn the_versions_directory(rig: &Rig) -> PathBuf {
 /// The effect a finished `cargo install --root <directory>` has on disk:
 /// the crate's binaries below `bin` and cargo's own record beside them.
 fn a_build_that_finishes() -> Box<dyn Fn(&RunRequest)> {
-    return Box::new(|request: &RunRequest| {
-        let position: usize = request
-            .args
-            .iter()
-            .position(|argument| return argument == "--root")
-            .expect("the root is passed");
-        let root: PathBuf = PathBuf::from(&request.args[position + 1]);
-        finish_install(&root, "fd-find", "1.2.3", &["fd"]);
-    });
+    return fake_git_build(&["fd"]);
 }
 
 /// Every request the runner recorded for the build, as its program and arguments.
@@ -129,7 +125,9 @@ fn a_version_directory_a_failed_build_left_is_not_a_tool_list_counts_as_installe
 fn a_hidden_build_left_by_a_kill_is_not_a_tool_list_counts_as_installed() {
     let rig: Rig = one_tool_built_from_a_git_source();
     let staging: PathBuf = staging_dir_of(&the_versions_directory(&rig));
-    finish_install(&staging, "fd-find", "1.2.3", &["fd"]);
+    write_executable(&staging.join("bin").join("fd"));
+    fs::write(staging.join(COMPLETE_MARKER), "cargo:fd-find 1.2.3\n")
+        .expect("write the marker a finished build carries");
     assert_eq!(
         observe_tool(&rig.context(), &rig.lock.tools[0]),
         None,
@@ -140,7 +138,8 @@ fn a_hidden_build_left_by_a_kill_is_not_a_tool_list_counts_as_installed() {
 #[test]
 fn a_finished_build_is_given_the_versions_name_with_the_bins_the_plan_declares() {
     let rig: Rig = one_tool_built_from_a_git_source();
-    rig.runner.on("cargo install --git", a_build_that_finishes());
+    rig.runner
+        .on("cargo install --git", a_build_that_finishes());
     install_tool(&rig.context(), &rig.lock.tools[0]).expect("installed");
     let version_dir: PathBuf = the_versions_directory(&rig);
     assert!(
@@ -182,8 +181,17 @@ fn a_second_install_builds_again_after_the_first_ones_build_failed() {
     let first: SyncReport = sync_tools(&rig.context(), None);
     assert_eq!(first.failed.len(), 1, "{first:?}");
     assert!(
-        !first.missing_bins.is_empty(),
-        "nothing is exposed after the failed build: {first:?}"
+        !rig.scope.exposure_dir.join("fd").exists(),
+        "nothing is exposed after the failed build"
+    );
+    assert_eq!(
+        first.not_installed.len(),
+        1,
+        "the tool counts as not installed: {first:?}"
+    );
+    assert!(
+        first.missing_bins.is_empty(),
+        "the bin is named with the tool that is not installed, not as an unresolved link: {first:?}"
     );
     let building: FakeRunner = FakeRunner::new();
     building.on("cargo install --git", a_build_that_finishes());
@@ -195,8 +203,12 @@ fn a_second_install_builds_again_after_the_first_ones_build_failed() {
     );
     assert_eq!(second.installed, vec!["cargo:fd-find".to_string()]);
     assert!(second.missing_bins.is_empty(), "{second:?}");
+    assert!(second.not_installed.is_empty(), "{second:?}");
     assert!(
-        the_versions_directory(&rig).join("bin").join("fd").is_file(),
+        the_versions_directory(&rig)
+            .join("bin")
+            .join("fd")
+            .is_file(),
         "the second build's copy is at the version's name"
     );
 }
@@ -213,12 +225,18 @@ fn a_tool_that_is_not_installed_and_whose_bin_resolves_nowhere_counts_as_failed(
         "a tool whose install did not happen counts as not installed: {report:?}"
     );
     assert_eq!(report.unchanged, Vec::<String>::new(), "{report:?}");
+    assert_eq!(
+        report.not_installed.len(),
+        1,
+        "the report says the tool counts as not installed: {report:?}"
+    );
     assert!(
-        report.failed[0].1.contains("fd"),
-        "the failure names the bin the plan declares: {report:?}"
+        report.not_installed[0].contains("the bin fd")
+            && report.not_installed[0].contains("counts as not installed"),
+        "the sentence names the program the plan declares: {report:?}"
     );
     assert!(
         report.missing_bins.is_empty(),
-        "the failure already names that bin, so it is not named twice: {report:?}"
+        "the bin is named with the tool that is not installed, not as an unresolved link: {report:?}"
     );
 }

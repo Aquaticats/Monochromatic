@@ -20,8 +20,21 @@ use std::fs;
 /// Imports `PathBuf` from `std::path`.
 use std::path::PathBuf;
 
+/// Imports the hidden name a build is made under,
+/// the removal of what a failed attempt left,
+/// and the question what the plan declares that the build holds.
+use super::archive_staging::{
+    discard_path,
+    staging_dir_of,
+};
 /// Imports `no_archive_failure` from `super::binstall_no_archive`.
 use super::binstall_no_archive::no_archive_failure;
+/// Imports what a build that finished is measured by and how it is published.
+use super::cargo_git::{
+    no_install_from_this_build,
+    publish_the_finished_build,
+    the_bins_the_plan_declares_that_are_missing,
+};
 /// Imports what this module uses from `super::cargo_installs`.
 use super::cargo_installs::{
     is_repository_published,
@@ -158,6 +171,10 @@ pub fn install_cargo_binstall(
 /// A request that pins no revision carries the range `latest`,
 /// which is passed to `--rev` unchanged and that cargo refuses,
 /// so a git entry must pin the revision it wants.
+/// The build is made in a hidden directory beside the version's name and given that name only when it has finished,
+/// because `cargo install --root` creates the directory it is given before it fetches anything,
+/// so a refused fetch would otherwise leave an empty directory every later run reads as an installed tool
+/// (`cargo_git`, issue 6682).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -185,13 +202,25 @@ pub fn install_cargo_git(
         &tool.declaration.id,
         &tool.version,
     )?;
-    if let Err(error) = fs::create_dir_all(&install_dir) {
+    // What: the hidden directory this run builds in,
+    //  named after the version and this process.
+    // Why: a `cargo install --root` that fails must leave nothing at the version's name,
+    //  and the name records the process that made it, so a later run can tell it from a live one.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const staging = stagingDirOf(installDir);
+    // ```
+    let staging: PathBuf = staging_dir_of(&install_dir);
+    // A leftover of a killed run that had this process id would be built into.
+    discard_path(&staging);
+    if let Err(error) = fs::create_dir_all(&staging) {
         return Err(ToolchainError::failure(format!(
             "cannot create {}: {error}",
-            install_dir.display()
+            staging.display()
         )));
     }
-    let install_text: String = install_dir.to_string_lossy().to_string();
+    let staging_text: String = staging.to_string_lossy().to_string();
     let package: String = package_name(tool);
     let request: RunRequest = ctx.request(
         "cargo",
@@ -202,10 +231,25 @@ pub fn install_cargo_git(
             "--rev",
             &revision,
             "--root",
-            &install_text,
+            &staging_text,
             &package,
         ],
     );
-    run_checked(ctx, &request, "cargo install --git", &tool.declaration.id)?;
-    return Ok(());
+    if let Err(error) = run_checked(ctx, &request, "cargo install --git", &tool.declaration.id) {
+        discard_path(&staging);
+        return Err(error);
+    }
+    // What: the executables the exposure folder is about to link, looked for in the build that just finished.
+    // Why: a build that holds none of them installs nothing a person can run, and the version's name must not be given it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const missing = theBinsThePlanDeclaresThatAreMissing(tool, staging);
+    // ```
+    let missing: Vec<String> = the_bins_the_plan_declares_that_are_missing(tool, &staging);
+    if !missing.is_empty() {
+        discard_path(&staging);
+        return Err(no_install_from_this_build(tool, &staging, &missing));
+    }
+    return publish_the_finished_build(tool, &staging, &install_dir);
 }

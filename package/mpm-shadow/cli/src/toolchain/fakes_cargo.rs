@@ -57,6 +57,42 @@ pub(crate) fn fake_binstall(bins: &'static [&'static str]) -> Box<dyn Fn(&RunReq
 }
 
 /// What:
+/// The effect of a `cargo install --git <url> --rev <revision> --root <root> <crate>` that succeeded,
+/// for `FakeRunner::on`:
+/// the crate's executables below `<root>/bin` and cargo's own record beside them.
+/// Why:
+/// A build from a Git source is read back by the marker the install writes and by the executables the plan declares,
+/// so a control has to make the same files a real `cargo install --root` makes; nothing reads the record's source text,
+/// which stands for cargo's own `git+<url>?rev=<revision>#<commit>` in cargo's `.crates.toml`.
+pub(crate) fn fake_git_build(bins: &'static [&'static str]) -> Box<dyn Fn(&RunRequest)> {
+    return Box::new(move |request: &RunRequest| {
+        let argument_after = |flag: &str| -> String {
+            let position: usize = request
+                .args
+                .iter()
+                .position(|argument| return argument == flag)
+                .expect("the flag is passed");
+            return request.args[position + 1].clone();
+        };
+        let root: PathBuf = PathBuf::from(argument_after("--root"));
+        let revision: String = argument_after("--rev");
+        let crate_name: String = request.args.last().expect("a crate name").clone();
+        for bin in bins {
+            write_executable(&root.join("bin").join(bin));
+        }
+        std::fs::create_dir_all(&root).expect("make the root");
+        std::fs::write(
+            root.join(".crates.toml"),
+            format!(
+                "[v1]\n\"{crate_name} {revision} (git+https://example.invalid/{crate_name}?rev={revision}#{revision})\" = [\"{}\"]\n",
+                bins[0]
+            ),
+        )
+        .expect("write cargo's record");
+    });
+}
+
+/// What:
 /// The effect of a `cargo uninstall --root <root> --bin <bin> <crate>` that succeeded,
 /// for `FakeRunner::on`:
 /// the bin is deleted from `<root>/bin` and dropped from the record,

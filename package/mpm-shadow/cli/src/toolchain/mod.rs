@@ -77,6 +77,10 @@ pub mod install_bin;
 /// The cargo routes.
 pub mod install_cargo;
 
+/// What a build from a Git source leaves at the version's name,
+/// and when that build counts as finished.
+pub mod cargo_git;
+
 /// What an `install` argument names:
 /// an id the plan holds,
 /// or a request to add to the plan,

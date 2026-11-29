@@ -50,7 +50,6 @@ use super::super::error::ToolchainError;
 use super::super::exposure::{
     rebuild_exposure,
     run_postinstall_commands,
-    unresolvable_bins,
 };
 /// Imports `install_tool` from `super::super::install`.
 use super::super::install::install_tool;
@@ -101,6 +100,8 @@ use std::path::PathBuf;
 /// Imports the one instant this rule's two steps are apart,
 /// which a control stands in with a start of the tool and may end a run at.
 use super::a_control_holds_the_instant_between_the_two_steps::reached_the_instant_between_the_two_steps;
+/// Imports what the run says about a declared bin the exposure folder links nowhere.
+use super::the_bins_that_did_not_resolve::the_bins_that_did_not_resolve;
 /// Imports the order the tools are installed in.
 use super::the_install_order::sync_order;
 /// Imports the report a run answers with,
@@ -493,7 +494,15 @@ pub fn sync_tools(
     }
     let commands = run_postinstall_commands(ctx, &entries);
     report.failed.extend(commands.failed);
-    report.missing_bins = unresolvable_bins(ctx.scope, &entries);
+    // What: what the run says about a declared bin the exposure folder holds no link for,
+    //  which counts a tool that is not installed as failed and keeps a bin the install cannot provide in its own line.
+    // Why: the counts and the status are what a daily run is read by, and a tool whose install did not happen must show up there.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // theBinsThatDidNotResolve(ctx, entries, report);
+    // ```
+    the_bins_that_did_not_resolve(ctx, &entries, &mut report);
     report
         .warnings
         .extend(older_lock_warnings(ctx.scope, ctx.tools, ctx.host.family));
