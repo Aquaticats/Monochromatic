@@ -319,6 +319,25 @@ and other `udevadm settle` callers still wait on the ten-second holds.
 The hook's timeout does not stop the transaction or the hooks after it.
 A settle that times out while a container starts can simply be run again.
 
+## What was applied on 2026-11-29
+
+The owner,
+asked which of the candidate workarounds to take,
+answered:
+"What would we lose if you remove and blocklist nfs-utils?
+If nothing now,
+do it and mask the rule as an additional precaution."
+Nothing on the machine used the package,
+so between 06:13:04 and 06:13:34 on 2026-11-29 another session removed `nfs-utils`,
+added `IgnorePkg = nfs-utils` to `/etc/pacman.conf`,
+and linked `/etc/udev/rules.d/99-nfs.rules` to `/dev/null`,
+then reloaded udev's rules.
+What was read first,
+what the ignore list does and does not do,
+and what was left installed are in
+`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`.
+The hold itself was not measured again after the change.
+
 ## What does not work
 
 - Reading the status text `Processing with 80 children at max` as udev being saturated:
