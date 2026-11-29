@@ -346,3 +346,97 @@ fn a_quotation_and_a_fence_report_only_their_own_breaks() {
         "```text\nThe runner keeps its record in the folder\n`keep/` holds it.\n```\n";
     assert_eq!(findings(fenced), Vec::<Diagnostic>::new());
 }
+
+/// The indent the deeper lines of the irregular-indent fixture carry,
+///  four columns past the first continuation's two.
+const DEEPER_INDENT: &str = "      ";
+
+/// What:
+///  The lines of the irregular-indent fixture:
+///  a list item whose second line is indented two columns and whose third and fourth are indented six.
+/// Why:
+///  The bound of a joined line has to count the column the line that stays actually has,
+///  and this is the one shape where the paragraph's first continuation indent is not that column.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function deeperParagraph(previousLength: number): string;
+/// ```
+fn deeper_paragraph(previous_length: usize) -> String {
+    return format!(
+        "- first line words\n  second line words\n{DEEPER_INDENT}{}\n{DEEPER_INDENT}tail words\n",
+        "y".repeat(previous_length)
+    );
+}
+
+/// What:
+///  Whether either finding of a fixture names the deeper line as the line the break ends.
+/// Why:
+///  The control asks about one pair,
+///  and the fixture's first pair is reported either way.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function reportsTheDeeperLine(reported: Diagnostic[]): boolean;
+/// ```
+fn reports_the_deeper_line(reported: &[Diagnostic]) -> bool {
+    return reported
+        .iter()
+        .any(|finding| return quoted_lines(finding).0.starts_with('y'));
+}
+
+/// A line indented deeper than the paragraph's first continuation is measured at its own column,
+///  so a break whose joined line reaches the bound there is not reported.
+/// The second-pass read measured this on `deeper2.md`:
+/// the paragraph's first continuation is indented two columns and the deeper line six,
+/// and the bound counted the two.
+#[test]
+fn a_break_whose_joined_line_reaches_the_bound_at_the_deeper_indent_is_not_reported() {
+    let tail: usize = "tail words".len();
+    let at_limit: Vec<Diagnostic> =
+        findings(deeper_paragraph(JOINED_LINE_LIMIT - DEEPER_INDENT.len() - 1 - tail).as_str());
+    assert!(
+        !reports_the_deeper_line(&at_limit),
+        "a joined line of {JOINED_LINE_LIMIT} characters is the bound itself"
+    );
+    // The positive control: one character less and the same break is reported.
+    let under: Vec<Diagnostic> =
+        findings(deeper_paragraph(JOINED_LINE_LIMIT - DEEPER_INDENT.len() - 1 - tail - 1).as_str());
+    assert!(reports_the_deeper_line(&under));
+}
+
+/// Joining the first pair of a three-line paragraph can leave the second break too long to join,
+///  so that break's finding goes silent without being repaired,
+///  which is what the message says beside the repair it offers.
+/// The three lines hold ten words each, so every pair is under the bound and the three together are not.
+#[test]
+fn a_join_that_leaves_a_later_break_too_long_silences_it_and_the_message_says_so() {
+    // No line of the fixture ends at a break point, which is what makes each break this class's own.
+    let first: &str = "The record of that run sits in the folder beside it";
+    // The second line opens no permitted word, which is what keeps the first break a finding.
+    let second: &str = "the next round reads it before it writes one byte";
+    let third: &str = "of the report that the same round writes at its end.";
+    let source: String = format!("{first}\n{second}\n{third}\n");
+    let reported: Vec<Diagnostic> = findings(source.as_str());
+    assert_eq!(reported.len(), 2);
+    // Each pair is under the bound and the three lines together are not, so the fixture is the shape itself.
+    assert!(first.len() + 1 + second.len() < JOINED_LINE_LIMIT);
+    assert!(second.len() + 1 + third.len() < JOINED_LINE_LIMIT);
+    assert!(first.len() + 1 + second.len() + 1 + third.len() >= JOINED_LINE_LIMIT);
+    assert!(
+        reported[0]
+            .message
+            .contains("leave a later break of the paragraph too long to join")
+    );
+    assert_eq!(
+        quoted_lines(&reported[0]),
+        (String::from(first), String::from(second))
+    );
+    // The repair the message offers, applied: one space instead of the first line ending.
+    let joined: String = format!("{first} {second}\n{third}\n");
+    assert_eq!(
+        findings(joined.as_str()),
+        Vec::<Diagnostic>::new(),
+        "the second break is silenced by the first join and not repaired"
+    );
+}

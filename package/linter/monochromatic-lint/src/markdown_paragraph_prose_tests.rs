@@ -119,6 +119,14 @@ fn a_paragraph_of_many_lines_is_folded_once_and_asked_in_one_pass() {
                 break;
             }
         }
+        // One fold is one walk of the paragraph's subtree, and no pair of lines asks for another.
+        assert_eq!(
+            counted_work::subtree_walks(),
+            1,
+            "{} pairs of lines asked for {} subtree walks",
+            lines,
+            counted_work::subtree_walks()
+        );
         counts.push((
             lines,
             counted_work::folded_nodes(),

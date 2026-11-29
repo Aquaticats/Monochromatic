@@ -26,6 +26,8 @@ thread_local! {
     static HOST_INDEXES: Cell<usize> = const { Cell::new(0) };
     /// The host bytes those indexes were built over.
     static HOST_INDEX_BYTES: Cell<usize> = const { Cell::new(0) };
+    /// The walks of one node's subtree any rule asked for.
+    static SUBTREE_WALKS: Cell<usize> = const { Cell::new(0) };
 }
 
 /// Count one node a prose fold visited.
@@ -46,6 +48,16 @@ pub(crate) fn note_asked_run() {
 /// How many prose runs the break-point questions of this thread stepped over.
 pub(crate) fn asked_runs() -> usize {
     return ASKED_RUNS.with(|count| return count.get());
+}
+
+/// Count one walk of one node's subtree.
+pub(crate) fn note_subtree_walk() {
+    SUBTREE_WALKS.with(|count| return count.set(count.get() + 1));
+}
+
+/// How many subtree walks the rules of this thread asked for.
+pub(crate) fn subtree_walks() -> usize {
+    return SUBTREE_WALKS.with(|count| return count.get());
 }
 
 /// Count one host position index a projection built, and the bytes it was built over.
@@ -70,4 +82,5 @@ pub(crate) fn reset() {
     ASKED_RUNS.with(|count| return count.set(0));
     HOST_INDEXES.with(|count| return count.set(0));
     HOST_INDEX_BYTES.with(|count| return count.set(0));
+    SUBTREE_WALKS.with(|count| return count.set(0));
 }
