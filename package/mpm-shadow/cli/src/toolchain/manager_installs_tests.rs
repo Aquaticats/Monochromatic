@@ -2059,3 +2059,39 @@ fn list_counts_only_the_installs_install_would_remove() {
     );
     assert!(!preview.drifted, "a line about someone else's install is not drift");
 }
+
+#[test]
+fn a_forgotten_rustup_entry_names_its_channel_once() {
+    // L5: a rustup entry's package is the channel the toolchain is called, so the sentence must not say it twice.
+    let rig = Rig::new();
+    let host = Host::current();
+    let entry = an_entry(&rig, "rust", Route::RustupToolchain, Manager::Rustup, "1.85.0", "1.85.0", &["rustc"]);
+    plant_a_record(&rig, std::slice::from_ref(&entry));
+    rig.runner.answer("rustup toolchain list", "", 0);
+    let retirement = retire_with(&without_a_lock(&rig, &host), false, Some(&[]), &[]).expect("a plan");
+    assert_eq!(retirement.forgotten.len(), 1, "{retirement:?}");
+    assert_eq!(
+        retirement.forgotten[0],
+        "forgot the record of the rustup toolchain 1.85.0 (it was installed for the row rust): rustup no longer lists it"
+    );
+}
+
+#[test]
+fn a_program_in_uvs_link_folder_is_not_called_one_uv_placed() {
+    // L5: that folder is also the machine-wide scope's link folder, so a name in it is not uv's by right.
+    let rig = Rig::new();
+    fs::create_dir_all(&rig.scope.exposure_dir).expect("make the farm");
+    let program: std::path::PathBuf =
+        super::layout::uv_tool_bin_dir(&rig.env, &rig.scope.home).join("orphan");
+    std::os::unix::fs::symlink(&program, rig.scope.exposure_dir.join("orphan")).expect("link it");
+    rig.install_binary("uv", "uv");
+    rig.runner.answer("uv tool list", "", 0);
+    let host: Host = Host::current();
+    let sentences: Vec<String> = leftovers_nothing_records(&without_a_lock(&rig, &host));
+    assert_eq!(sentences.len(), 1, "{sentences:?}");
+    assert!(
+        sentences[0].contains("the folder uv links a tool's programs into"),
+        "the sentence does not claim uv put it there: {}",
+        sentences[0]
+    );
+}

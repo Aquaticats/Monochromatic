@@ -51,25 +51,36 @@ pub fn the_removal_sentence(
     removed: bool,
 ) -> String {
     let verb: &str = if removed { "removed" } else { "would remove" };
-    // What: the thing and its version, with the version left out when the thing's own name is that version,
-    //  which is the case for a rustup row: its package is the channel the toolchain is called.
-    // Why: a sentence that says `toolchain demo-nightly demo-nightly` reads as a fault in the tool.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const named = name === entry.version ? name : `${name} ${entry.version}`;
-    // ```
-    let name: String = the_name_of_entry(entry);
-    let named: String = if name == entry.version {
-        name
-    } else {
-        format!("{name} {}", entry.version)
-    };
     return format!(
-        "{verb} the {} {named} (it was installed for the row {}, which no row of the lock declares any more)",
+        "{verb} the {} {} (it was installed for the row {}, which no row of the lock declares any more)",
         entry.manager.what(),
+        the_name_and_version(entry),
         entry.id
     );
+}
+
+/// What:
+/// The thing a sentence names and the version it was installed at,
+/// with the version left out when the thing's own name is that version.
+/// Why:
+/// A rustup entry's package is the channel the toolchain is called,
+/// so a sentence that printed both would say `toolchain nightly-2026-11-27 nightly-2026-11-27`,
+/// which reads as a fault in the tool;
+/// every sentence that names both goes through this spelling so they cannot disagree.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theNameAndVersion(entry: Entry): string {
+///   const name = nameOf(entry);
+///   return name === entry.version ? name : `${name} ${entry.version}`;
+/// }
+/// ```
+pub(super) fn the_name_and_version(entry: &Entry) -> String {
+    let name: String = the_name_of_entry(entry);
+    if name == entry.version {
+        return name;
+    }
+    return format!("{name} {}", entry.version);
 }
 
 /// What:
@@ -114,16 +125,11 @@ pub fn the_replaced_removal_sentence(
     removed: bool,
 ) -> String {
     let verb: &str = if removed { "removed" } else { "would remove" };
-    let name: String = the_name_of_entry(entry);
-    let named: String = if name == entry.version {
-        name
-    } else {
-        format!("{name} {}", entry.version)
-    };
     return format!(
-        "{verb} the {} {named} (it was installed for the row {}, which now asks for {now}; this run installed that \
+        "{verb} the {} {} (it was installed for the row {}, which now asks for {now}; this run installed that \
          one first)",
         entry.manager.what(),
+        the_name_and_version(entry),
         entry.id
     );
 }
@@ -145,11 +151,10 @@ pub(super) fn the_replacement_needs_install_sentence(
     tool: &LockedTool,
 ) -> String {
     return format!(
-        "left the {} {} {} alone: the lock still declares the row {}, which now asks for {}, and only an `install` \
+        "left the {} {} alone: the lock still declares the row {}, which now asks for {}, and only an `install` \
          that makes that install removes this one",
         entry.manager.what(),
-        the_name_of_entry(entry),
-        entry.version,
+        the_name_and_version(entry),
         entry.id,
         the_install_the_row_asks_for(tool)
     );
@@ -168,11 +173,10 @@ pub(super) fn the_replacement_needs_install_sentence(
 /// ```
 pub(super) fn the_lock_declares_the_row_sentence(entry: &Entry) -> String {
     return format!(
-        "left the {} {} {} alone: a known lock still declares the row {}, which now asks for another install, \
+        "left the {} {} alone: a known lock still declares the row {}, which now asks for another install, \
          so the run of that lock is the one that replaces this",
         entry.manager.what(),
-        the_name_of_entry(entry),
-        entry.version,
+        the_name_and_version(entry),
         entry.id
     );
 }
@@ -242,7 +246,7 @@ pub(super) fn the_changed_sentence(
     listed: &str,
 ) -> String {
     return format!(
-        "left the {} {} at {listed}: this tool installed {} for the row {} and {} now lists {listed}, so something other than this tool changed it since; {} removes it",
+        "left the {} {} at {listed}: this tool installed {} for the row {} and {} now lists {listed}, so another run of this tool in another checkout, or another program, made that install since; {} removes it",
         entry.manager.what(),
         the_name_of_entry(entry),
         entry.version,
@@ -266,10 +270,9 @@ pub(super) fn the_changed_sentence(
 /// ```
 pub(super) fn the_forgotten_sentence(entry: &Entry) -> String {
     return format!(
-        "forgot the record of the {} {} {} (it was installed for the row {}): {} no longer lists it",
+        "forgot the record of the {} {} (it was installed for the row {}): {} no longer lists it",
         entry.manager.what(),
-        the_name_of_entry(entry),
-        entry.version,
+        the_name_and_version(entry),
         entry.id,
         entry.manager.program()
     );
@@ -290,10 +293,9 @@ pub(super) fn the_unasked_sentence(
     why: &str,
 ) -> String {
     return format!(
-        "left the {} {} {} alone: {} could not be asked what it lists ({why}); {} removes it once it answers",
+        "left the {} {} alone: {} could not be asked what it lists ({why}); {} removes it once it answers",
         entry.manager.what(),
-        the_name_of_entry(entry),
-        entry.version,
+        the_name_and_version(entry),
         entry.manager.program(),
         the_command_of(entry)
     );
@@ -316,10 +318,9 @@ pub(super) fn the_lock_names_it_sentence(
     lock: &Path,
 ) -> String {
     return format!(
-        "left the {} {} {} alone: the lock {} still names it (it was installed for the row {})",
+        "left the {} {} alone: the lock {} still names it (it was installed for the row {})",
         entry.manager.what(),
-        the_name_of_entry(entry),
-        entry.version,
+        the_name_and_version(entry),
         lock.display(),
         entry.id
     );
@@ -394,10 +395,10 @@ pub(super) fn the_lean_retires_it_sentence(entry: &Entry) -> String {
 
 /// What:
 /// The sentence for a recorded install that stays because this run's install of its row failed,
-/// or because the entry belongs to another scope.
+/// whether the row still asks for the same install or now asks for another one.
 /// Why:
-/// A row whose install failed still needs its install,
-/// and an entry a copied record names was never this scope's to remove.
+/// A row whose install failed still needs the install it has,
+/// and a person reading the report has to see that the failure is why nothing was removed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

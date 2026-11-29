@@ -125,7 +125,9 @@ fn the_sentence_of(
         };
         let whose: String = match &owner {
             Some(tool) => format!("it belongs to the uv tool {tool}"),
-            None => "it is a program uv placed there".to_string(),
+            None => {
+                "it is in the folder uv links a tool's programs into, and no tool of its own lists it".to_string()
+            }
         };
         return Some(format!(
             "left the program {name} at {} that the exposure link pointed at ({whose}): {nothing_recorded}; {command}",
