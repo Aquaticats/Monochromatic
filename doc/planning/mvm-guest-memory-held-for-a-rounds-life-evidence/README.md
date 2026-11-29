@@ -281,7 +281,7 @@ whole CA$0.09799 an hour):
 
 Each ran once.
 
-- `container-build-lock-b3-8-flex-2026-11-28T16-45Z.txt`:
+- `container-build-lock-b3-8-flex-2026-11-28T21-45Z.txt`:
   this host's container build of the lock driver's target,
   the same shape as `container-build-lock-2026-11-28T11-49Z.txt`,
   from this revision's snapshot,
@@ -376,6 +376,71 @@ each is kept because it names a bound or a defect that a reader of the section n
   It is there because no kept file records any guest's domain XML:
   this one's own view says the balloon device was present.
 
+## The revision of 2026-11-29: the CachyOS build, and a round whose build is issued with the create
+
+This revision made the two measurements the gate read of 2026-11-28 named:
+the lock driver's target built in the newest CachyOS image the repository's own resolver picks for this machine,
+with `cargo-zigbuild` targeting glibc 2.39,
+and one round on a `b3-8-flex` machine in which that build is issued when the machine's create is.
+
+- `container-build-lock-cachyos-zigbuild-2026-11-29T00-12Z.log.txt`:
+  the CachyOS build on this host alone,
+  its image and glibc,
+  the packages and the toolchain it installs,
+  its clock lines,
+  `cargo`'s own `Finished` line,
+  each artifact's path,
+  size,
+  sha256 and glibc floor,
+  the paths each artifact bakes,
+  and the container's own `memory.peak`.
+- `container-build-lock-cachyos-zigbuild-in-the-round-2026-11-29T00-44Z.log.txt`:
+  the same build issued with `gb-r1`'s create,
+  so its wall time is the number the round's wait is measured against.
+- `gb-r1-overlapped-steps.txt`:
+  that round's steps,
+  each with this host's clock before and after it,
+  including the create,
+  the preparation,
+  the source push,
+  the wait for the build and the arm.
+- `gb-r1-create-and-destroy.txt`:
+  `mvm`'s own lines for the machine's create and destroy,
+  with the address replaced by `<address>` and the identifier by `<instance id>`.
+- `gb-r1-machine-facts.log.txt`:
+  what the machine answered about itself:
+  its release,
+  its kernel,
+  its vCPU count,
+  its processor and its `MemTotal`.
+- `gb-r1-create-killed-by-the-recipe-bound.txt`:
+  the round's own stderr from the first attempt at this size,
+  whose create the recipe's 120 s host-command bound killed,
+  and the constant it names;
+  the attempt's log folder was removed before it was kept,
+  so no other line of it survives.
+- `gb-r1-crate-build.log.txt`:
+  the container's own `cargo` output inside that round,
+  which is where its `Finished` line is.
+- `gb-r1-arm-direct.log.txt`:
+  the arm step's whole output:
+  the sha256 of the test binary the guest held,
+  the absence of `cargo` from the step's `PATH`,
+  the fifteen `LOCK` lines and the `test result` line.
+- `gb-r1-arm.txt`:
+  the arm's log as the host pulled it back,
+  which is what the drivers' own checks read.
+- `gb-r1-place.log.txt`:
+  what the unpack left at the crate path,
+  and the sha256 of each artifact the guest holds there.
+- `nextest-archive-shape-2026-11-29.txt`:
+  the installed nextest's own words for `--archive-file`,
+  `--extract-to`,
+  `--workspace-remap` and
+  `--target-dir-remap`,
+  and the list of cargo options an archive refuses,
+  which is what the section's archive route is priced from.
+
 ## The paths the crate's test binaries carry
 
 - `compile-time-paths.txt`:
@@ -400,6 +465,9 @@ the rented machines' addresses by `<address>`
 and their instance identifiers by `<instance id>`,
 for the same reason;
 no reading changed.
+The 2026-11-29 copies are masked the same way,
+and two container logs of 2026-11-28 had a systemd invocation identifier masked
+where a third already had one.
 Three hand-written title lines,
 the first line of `step-timings-2026-11-26T03-56Z.txt`,
 `container-build-binaries-2026-11-26T03-51Z.txt` and `container-build-binaries-2026-11-26T00-16Z.txt`,

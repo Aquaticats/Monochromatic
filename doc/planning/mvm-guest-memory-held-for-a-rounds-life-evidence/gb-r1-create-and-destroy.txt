@@ -1,0 +1,15 @@
+# mvm's own lines for the create and the destroy of the b3-8-flex machine this revision ran the overlapped round on,
+# and what that create took. The address is replaced by <address> and the instance identifier by <instance id>.
+
+# the create
+[info] [2026-11-29T01:25:43.128Z] [mvm] [ovhCreate] read the whole hourly price of 189 sizes in CAD from OVHcloud's public catalogue
+[info] [2026-11-29T01:25:43.869Z] [mvm] [ovhCreate] creating mvm-gb-r1 (flavor b3-8-flex with 2 vCPUs, 8000 MiB (7.81 GiB) of memory, which OVHcloud lists as 8 GiB, 50 GB of disk, image Ubuntu 24.04) in BHS5
+[info] [2026-11-29T01:25:48.353Z] [mvm] [waitUntilRunning] instance gb-r1 is BUILD
+[info] [2026-11-29T01:26:28.310Z] [mvm] [ovhCreate] instance gb-r1 is running at <address>; waiting for SSH as ubuntu
+[info] [2026-11-29T01:26:41.544Z] [mvm] [ovhCreate] VM gb-r1 is ready at <address> as ubuntu. Connect with: mvm --backend ovh shell gb-r1
+
+# the destroy, run as the recipe's own step, which is mvm's destroy by name
+[info] [2026-11-29T01:40:09.922Z] [mvm] [ovhDestroy] destroying gb-r1 (id <instance id>)
+[info] [2026-11-29T01:40:10.219Z] [mvm] [ovhDestroy] OVHcloud accepted the delete of gb-r1; waiting for the project's listing to let it go
+[info] [2026-11-29T01:40:16.911Z] [mvm] [waitUntilDeleted] instance gb-r1 is DELETING
+[info] [2026-11-29T01:40:25.085Z] [mvm] [ovhDestroy] VM gb-r1 destroyed and gone from the project's listing

@@ -1,0 +1,25 @@
+# the guest gb-r1's steps, on the ovh backend, one run, and the container build issued with the create
+#
+# `milliseconds` is this host's clock around each step. The build is a step of its own: it is issued right before
+# the create and waited for after the source push, so `wait-for-build` holds only the part of it that outlasted
+# the steps above it.
+#
+# step                       start                          end                            milliseconds
+gate-before-create         2026-11-29T01:25:31.475Z       2026-11-29T01:25:34.863Z              3387
+make-context               2026-11-29T01:25:34.863Z       2026-11-29T01:25:37.537Z              2674
+container-build-issued     2026-11-29T01:25:37.542Z       2026-11-29T01:25:37.542Z                 0
+create                     2026-11-29T01:25:37.542Z       2026-11-29T01:26:41.558Z             64016
+count-after-create         2026-11-29T01:26:41.558Z       2026-11-29T01:26:46.280Z              4722
+prepare                    2026-11-29T01:26:46.280Z       2026-11-29T01:39:14.913Z            748633
+machine-facts              2026-11-29T01:39:14.921Z       2026-11-29T01:39:22.387Z              7466
+shared-folder              2026-11-29T01:39:22.387Z       2026-11-29T01:39:26.237Z              3850
+push-source                2026-11-29T01:39:26.252Z       2026-11-29T01:39:33.254Z              7002
+container-build-finished   2026-11-29T01:25:37.542Z       2026-11-29T01:39:34.034Z            836492
+wait-for-build             2026-11-29T01:39:33.953Z       2026-11-29T01:39:34.034Z                81
+push-artifacts             2026-11-29T01:39:34.034Z       2026-11-29T01:39:39.663Z              5628
+place                      2026-11-29T01:39:39.664Z       2026-11-29T01:39:44.952Z              5288
+pool                       2026-11-29T01:39:44.953Z       2026-11-29T01:39:52.322Z              7369
+arm-direct                 2026-11-29T01:39:52.322Z       2026-11-29T01:39:58.220Z              5898
+pull-arm                   2026-11-29T01:39:58.220Z       2026-11-29T01:40:02.027Z              3807
+destroy                    2026-11-29T01:40:02.027Z       2026-11-29T01:40:29.434Z             27407
+list-after-destroy         2026-11-29T01:40:29.434Z       2026-11-29T01:40:34.073Z              4639
