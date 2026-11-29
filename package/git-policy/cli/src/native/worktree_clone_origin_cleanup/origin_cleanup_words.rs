@@ -141,6 +141,24 @@ pub enum BlockReason {
     Refused,
 }
 
+/// What:
+///  The detail a snapshot another clone is still made from carries:
+///  the count the pool answered,
+///  in the words the line states it.
+/// Why:
+///  The line that names such a snapshot is one sentence the records quote,
+/// and the SPEC's quotation states this part as a placeholder,
+/// so the words that fill it are built here rather than inside the step
+/// (`removal_origin_of_an_unproved_clone_tests.rs` compares the two).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const detail = `${clones} other clone(s) are made from it`;
+/// ```
+pub(crate) fn the_count_that_pins_it(clones: u64) -> String {
+    return format!("{clones} other clone(s) are made from it");
+}
+
 impl BlockReason {
     /// The code the record carries.
     pub fn word(self) -> &'static str {

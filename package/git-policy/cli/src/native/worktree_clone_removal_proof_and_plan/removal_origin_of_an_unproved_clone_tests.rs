@@ -23,6 +23,11 @@
 //! expect(device.when).toEqual([['clone@own', false], [live, true]]);
 //! ```
 
+use super::{
+    BlockReason,
+    line_of_a_snapshot_this_run_left,
+};
+use crate::current_step_record::one_line;
 use crate::worktree_clone_binding_record::binding_inventory::EntryKind;
 use crate::worktree_clone_mount_protocol::dataset_guid::DatasetGuid;
 use crate::worktree_clone_removal_proof_and_plan::plan_words::HeadWord;
@@ -556,6 +561,67 @@ fn two_forces_destroy_the_snapshot_the_live_clones_origin_named() {
         !asked_for(&the, the_origin_full_name().as_str()),
         "the snapshot the add's record holds was never asked for: {asked:?}"
     );
+}
+
+/// What:
+///  The sentence `SPEC.md` quotes for a snapshot another clone is still made from is the one this code prints.
+/// Why:
+///  The record quoted the design's words and not the code's,
+///  so a person read a line no warning prints (the alpha.56 read's L3).
+///  The comparison reads the SPEC's own text,
+///  so a change to either side fails here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const printed = lineOfASnapshotThisRunLeft(theName, 'dependency', theCount(7));
+/// expect(theQuoteOfSpec()).toBe(printed);
+/// ```
+#[test]
+fn the_sentence_the_spec_quotes_is_the_one_this_code_prints() {
+    // The two parts the caller states, and the SPEC writes as its own placeholders.
+    const THE_NAME: &str = "zpcachyos/nosnap/checkout@git-worktree-clone-origin-0011223344556677";
+    const THE_COUNT: u64 = 7;
+    let printed: String = line_of_a_snapshot_this_run_left(
+        THE_NAME,
+        BlockReason::Dependency,
+        crate::worktree_clone_origin_cleanup::origin_cleanup_words::the_count_that_pins_it(
+            THE_COUNT,
+        )
+        .as_str(),
+    );
+    let quoted: String = the_quote_of_the_pinned_snapshot();
+    let filled: String = quoted
+        .replace("<the snapshot>", THE_NAME)
+        .replace("<the count>", THE_COUNT.to_string().as_str());
+    assert_eq!(
+        one_line(filled.as_str()),
+        one_line(printed.as_str()),
+        "the SPEC quotes the sentence this code prints, and the quotation is the code's own"
+    );
+}
+
+/// What:
+///  The quotation of the pinned snapshot's sentence, as `SPEC.md` holds it.
+/// Why:
+///  The record's lines are broken at their semantic boundaries,
+///  so the quotation is read between its own quotation marks and joined into one line before it is compared.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const quote = spec.slice(spec.indexOf(opens) + 1, spec.indexOf('"', spec.indexOf(opens) + 1));
+/// ```
+fn the_quote_of_the_pinned_snapshot() -> String {
+    // The first line of the quotation, which is what finds it in the record: it holds the placeholder's own spelling.
+    const THE_QUOTATION_OPENS: &str = "\"the snapshot `<the snapshot>` the destroyed clone's origin property named is still there:";
+    let spec: &str = include_str!("../../../SPEC.md");
+    let opens: usize = spec
+        .find(THE_QUOTATION_OPENS)
+        .expect("SPEC.md quotes the sentence of a snapshot another clone pins");
+    let rest: &str = &spec[opens + THE_QUOTATION_OPENS.len()..];
+    let closes: usize =
+        opens + THE_QUOTATION_OPENS.len() + rest.find('"').expect("the quotation is closed");
+    // The quotation marks are the record's, and the sentence is what stands between them.
+    return String::from(&spec[opens + 1..closes]);
 }
 
 /// What:

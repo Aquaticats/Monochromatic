@@ -6143,9 +6143,11 @@ and `README.md`'s passage says the same in a person's words):
   and this line is the whole report of that destruction."
   A snapshot another clone is still made from is not asked for,
   and its line names the snapshot and the count that pins it.
-  Its sentence is:
+  Its sentence is the code's own, and a control compares the two
+  (`removal_origin_of_an_unproved_clone_tests.rs`):
+  the two parts the caller states are written `<the snapshot>` and `<the count>`:
   "the snapshot `<the snapshot>` the destroyed clone's origin property named is still there:
-  it is still pinned with the two counts beside it;
+  it is still pinned (<the count> other clone(s) are made from it);
   two forces destroy that snapshot only when no other clone depends on it,
   this removal wrote no record that would try it again,
   and the checkout keeps it until a person destroys it."
