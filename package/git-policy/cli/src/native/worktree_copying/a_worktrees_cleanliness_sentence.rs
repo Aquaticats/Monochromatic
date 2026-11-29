@@ -5,8 +5,8 @@
 //!  Git's own removal runs its cleanliness proof only while the count is zero
 //!  (`builtin/worktree.c:1464` at Git `v2.56.1`),
 //!  and this route reaches the whole clone before Git does,
-//!  so without this reading a `git worktree remove` would destroy a clone with
-//!  files a person never committed.
+//!  so without this reading a `git worktree remove` would destroy a clone,
+//!  and the files a person never committed would go with it.
 //!  The coordinator's pick of 2026-11-28,
 //!  with the owner's veto open,
 //!  is Git's own gradation:
@@ -41,9 +41,8 @@ use crate::worktree_clean::CleanRefusalKind;
 ///  a flag is cleared,
 ///  a submodule is settled,
 ///  and a merge is finished or aborted.
-///  A kind told as another kind's state is the defect issue 6689 records:
-///  a person with a clean bisecting worktree was told about files that are not
-///  there.
+///  A kind told as another kind's state is the defect issue 6689 records.
+///  A person with a clean bisecting worktree was told about files that are not there.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -173,8 +172,7 @@ fn what_the_proof_found(
 ///  and a merge,
 ///  a rebase,
 ///  a cherry-pick and a revert each have their own abort;
-///  a person reading a mark's file name would have to know Git's spelling for
-///  each.
+///  a person reading a mark's file name would have to know Git's spelling for each.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -231,15 +229,14 @@ fn the_operation_named(
 }
 
 /// What:
-///  The sentence one refusal prints where the worktree at the slot is not proven
-///  clean,
+///  The sentence one refusal prints where the worktree at the slot is not proven clean,
 ///  naming what the proof found and the ways through it.
 /// Why:
 ///  Git's own removal runs its cleanliness proof only while the count is zero
 ///  (`builtin/worktree.c:1464` at Git `v2.56.1`),
 ///  and this route reaches the whole clone before Git does,
-///  so without this reading a `git worktree remove` would destroy a clone with
-///  files a person never committed.
+///  so without this reading a `git worktree remove` would destroy a clone,
+///  and the files a person never committed would go with it.
 ///  The coordinator's pick of 2026-11-28,
 ///  with the owner's veto open,
 ///  is Git's own gradation:

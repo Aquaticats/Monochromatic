@@ -122,8 +122,8 @@ impl CleanRefusalKind {
 ///  or nothing for an entry whose flags a proof may read.
 /// Why:
 ///   A conflict,
-/// an intent-to-add entry and a skip-worktree entry are three states a person
-///  ends in three ways,
+/// an intent-to-add entry and a skip-worktree entry are three states,
+///  and a person ends each of them in its own way,
 ///  so the refusal reaching the sentence says which of them it found rather than all three;
 ///  and every reader that judges index flags on its own asks here,
 ///  so no second copy of the bit test drifts from this one.

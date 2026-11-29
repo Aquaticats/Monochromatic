@@ -36,8 +36,8 @@ use std::path::PathBuf;
 ///  and the folder the fixture made.
 /// Why:
 ///  The proof reads the registration's index and `HEAD`,
-///  so every shape is built by real Git rather than written into a registration
-///  by hand.
+///  so every shape is built by real Git,
+///  rather than written into a registration by hand.
 struct Repository {
     /// The folder this control removes however it ends.
     root: PathBuf,
@@ -94,19 +94,17 @@ fn a_repository_and_its_worktree(name: &str) -> Repository {
     };
 }
 
-/// The words one sentence must not say unless the worktree really holds such a
-/// file,
+/// The words one sentence must not say,
+/// unless the worktree really holds such a file,
 /// which issue 6689 is about.
 const MODIFIED_OR_UNTRACKED: &str = "modified or untracked";
 
 /// What:
-///  The refusal the release's own cleanliness reading answers for this
-///  repository,
+///  The refusal this repository's own cleanliness reading answers,
 ///  and the check that it is the kind this shape is about.
 /// Why:
 ///  The sentence is printed from the kind the proof answered,
-///  so a control that reads the sentence without reading the kind would pass on
-///  the wrong one.
+///  so a control that reads the sentence without reading the kind would pass on the wrong one.
 fn the_refusal_of(
     repository: &Repository,
     kind: CleanRefusalKind,
@@ -147,8 +145,7 @@ fn the_sentence_of(
 ///  the one force that passes it,
 ///  and the sentence that nothing was removed.
 /// Why:
-///  A refusal that says none of these leaves a person with a claim and no way
-///  on,
+///  A refusal that says none of these leaves a person with a claim and no way on,
 ///  which is the sentence issue 6689 was filed about.
 fn assert_the_sentence_names(
     sentence: &str,
@@ -286,8 +283,7 @@ fn a_gitlink_is_named_as_a_submodule() {
     remove(repository.root.as_path());
 }
 
-/// A head that names no commit is told as a worktree the removal could not
-/// prove clean,
+/// A head that names no commit is told as a worktree the removal could not prove clean,
 /// and never as files a person changed.
 #[test]
 fn an_unborn_head_is_told_as_a_worktree_that_could_not_be_proven() {
@@ -337,8 +333,7 @@ fn an_unborn_head_is_told_as_a_worktree_that_could_not_be_proven() {
     remove(repository.root.as_path());
 }
 
-/// A status configured to hide untracked files still leaves the proof refusing
-/// the file,
+/// A status configured to hide untracked files still leaves the proof refusing the file,
 /// and its sentence names that file.
 #[test]
 fn a_status_that_hides_untracked_files_is_told_by_the_file_it_hides() {
@@ -570,15 +565,15 @@ fn a_merge_in_progress_is_named_as_a_merge() {
 ///  Every kind the proof answers is named by its own words,
 ///  and only a worktree holding a modified tracked file is said to hold one.
 /// Why:
-///   The shapes a repository cannot be made to hold here are the ones only a
-///  hand-written refusal reaches:
+///   Some shapes a repository cannot be made to hold here.
+///  Those are the ones only a hand-written refusal reaches:
 ///  an unmerged entry whose operation mark a person removed,
 ///  an entry of no named kind,
 ///  a stale record and a racy one.
-///  Issue 6689 is that every one of them printed the sentence for a modified or
-///  untracked file,
-///  so the sentence a kind is given is checked for each kind and
-///  not only for the shapes a fixture builds.
+///  Issue 6689 is that every one of them printed one sentence,
+///  about a modified or untracked file,
+///  so the sentence a kind is given is checked for each kind,
+///  and not only for the shapes a fixture builds.
 #[test]
 fn every_kind_is_named_by_its_own_words() {
     let named: [(&str, CleanRefusalKind, &str); 21] = [

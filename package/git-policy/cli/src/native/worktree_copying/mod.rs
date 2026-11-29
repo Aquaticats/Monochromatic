@@ -160,8 +160,8 @@
 //!   every sentence a bound slot's removal prints when it refuses,
 //!   from the record no reader may act on to the clone unmounted from its slot.
 //! - `a_worktrees_cleanliness_sentence.rs`:
-//!   the sentence a bound slot's removal prints where the worktree at the slot is
-//!   not proven clean,
+//!   the sentence a bound slot's removal prints,
+//!   where the worktree at the slot is not proven clean,
 //!   chosen by the kind the cleanliness proof answered.
 //! - `worktree_removal_of_a_bound_clone.rs`:
 //!   what a `git worktree remove` of a slot a whole managed clone is bound to does:
@@ -756,8 +756,8 @@ pub mod worktree_removal_said_before_it_runs;
 #[cfg(unix)]
 pub mod a_bound_slots_removal_sentences;
 
-/// The sentence one `git worktree remove` of a bound slot prints where the
-/// worktree at that slot is not proven clean,
+/// The sentence one `git worktree remove` of a bound slot prints,
+/// where the worktree at that slot is not proven clean,
 /// chosen by the kind the proof answered.
 #[cfg(unix)]
 pub mod a_worktrees_cleanliness_sentence;
