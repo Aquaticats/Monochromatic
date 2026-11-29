@@ -116,6 +116,11 @@ while the host shell was in `mnt:[4026531832]`.
 printed `overlay <no value>`,
 so that output does not show whether containers use `fuse-overlayfs`;
 the process list does.
+A throwaway default container,
+`podman run --rm --cpus 1 --memory 256m --pids-limit 64 --entrypoint true docker.io/library/ubuntu:24.04`,
+lived 0.3 s,
+yet udev finished its backing device's add event 10.05 s after the kernel sent it,
+and a settle started right after it exited took 9.740 s.
 
 During the pacman hook,
 `podman events` shows a loop starting one container of
@@ -126,6 +131,9 @@ starts at 22:43:43,
 22:45:21,
 22:45:54 and 22:46:29 (-05:00),
 each removed about half a minute later.
+Those containers were not checked themselves:
+their image was gone by 2026-11-28T23:14-05:00,
+so the default container stands in for them.
 No container started between 22:51:00 and 22:54:36,
 the window in which the queue was busy in 1 of 296 samples.
 
@@ -236,6 +244,10 @@ to see when the kernel added each backing device and when udev finished it.
   kernel `add` at 460221.362783,
   udev finished it at 460231.393541,
   and a settle started about a second after the mount took 8.988 s.
+- A default rootless podman container (the `podman run` command in "Rootless podman containers make such mounts here"):
+  kernel `add /devices/virtual/bdi/0:95` at 460982.119665 and `remove` at 460982.420918,
+  udev finished the add at 460992.170637,
+  and the settle after it took 9.740 s.
 - `nfsrahead -F 0:9999` (no such mount):
   exit 2 after 10.012 s,
   printing `unable to find device 0:9999`.
@@ -329,7 +341,8 @@ A settle that times out while a container starts can simply be run again.
 
 Nothing filed and no draft kept;
 the audit is incomplete.
-`.out-of-scope/` was not checked.
+`.out-of-scope/` has no nfs-utils,
+udev or systemd entry (checked 2026-11-28).
 
 1.  Is it upstream's fault?
     Partly.
@@ -347,7 +360,8 @@ the audit is incomplete.
     and its contribution notes were not read.
 5.  Will they likely fix it?
     Not evaluated:
-    `https://lore.kernel.org/linux-nfs/?q=nfsrahead&x=A` answered `403 Forbidden` to `curl` on 2026-11-28,
+    on 2026-11-28 `https://lore.kernel.org/linux-nfs/?q=nfsrahead&x=A` answered `403 Forbidden` to `curl`,
+    and the `search-fetch` MCP server's `web_fetch` got only its Anubis challenge page,
     so no duplicate search ran.
 6.  Is there a prototype?
     No.

@@ -265,10 +265,11 @@ its modification time was 2026-11-25T14:27:19-05:00,
 about an hour after the first upgrade,
 `kernel-modules-hook` was not installed,
 and no `/usr/lib/modules/backup` existed.
-So someone put the running kernel's in-tree modules back by hand,
+Something put the running kernel's in-tree modules back,
 and the out-of-tree ZFS module was not part of that.
-No record of that restore was found:
-`rg --fixed-strings '7.3.5-2' doc` turns up only notes that name the running kernel.
+What did it is not known:
+the journal has no `sudo` command line between 2026-11-25T14:15 and 14:35 (-05:00),
+and `rg --fixed-strings '7.3.5-2' doc` turns up only notes that name the running kernel.
 
 Impact:
 `lsmod` showed `zfs` loaded since boot with 10 users,
