@@ -333,7 +333,8 @@ enum NoCommitNamed {
 ///  because the `HEAD` file there holds `ref: refs/heads/.invalid` and this reading
 ///  would otherwise call every reftable repository unborn.
 ///  Git writes that placeholder with the tables
-///  (`refs/reftable-backend.c` at Git `v2.56.1`;
+///  (`refs_create_refdir_stubs` in `refs.c:2208` at Git `v2.56.1`,
+///  called from `refs.c:2233` and from `builtin/worktree.c:453`;
 ///  `REFTABLE_PLACEHOLDER` in `landing/service_head.rs`),
 ///  and the store is named by the tables folder or by `extensions.refStorage`
 ///  (`ref_store_is_reftable_in_the_repository`).
