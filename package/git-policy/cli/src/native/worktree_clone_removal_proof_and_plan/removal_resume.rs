@@ -42,16 +42,18 @@ use crate::worktree_clone_removal_proof_and_plan::removal_clock::RemovalClock;
 use crate::worktree_clone_removal_proof_and_plan::removal_entry::{
     EnteredRemoval,
     EnteringTheRemoval,
-    PreparedRemoval,
     RemovalEntry,
     ThePreparedInputs,
-    WhatTheEntryDoesWithAPlan,
     enter_the_removal_with_force,
     prepare_the_removal_over_a_plan,
 };
 use crate::worktree_clone_removal_proof_and_plan::removal_entry_facts::{
     facts_of,
     refuse_a_plan_of_another_clone,
+};
+use crate::worktree_clone_removal_proof_and_plan::removal_entry_types::{
+    PreparedRemoval,
+    WhatTheEntryDoesWithAPlan,
 };
 use crate::worktree_clone_removal_proof_and_plan::removal_force::RemovalForce;
 use crate::worktree_clone_removal_proof_and_plan::removal_forced_acts::ForcedActs;

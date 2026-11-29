@@ -81,6 +81,10 @@ use crate::worktree_clone_removal_proof_and_plan::removal_entry_facts::{
     refuse_a_plan_of_another_clone,
     the_proof_with_force,
 };
+use crate::worktree_clone_removal_proof_and_plan::removal_entry_types::{
+    PreparedRemoval,
+    WhatTheEntryDoesWithAPlan,
+};
 use crate::worktree_clone_removal_proof_and_plan::removal_force::RemovalForce;
 use crate::worktree_clone_removal_proof_and_plan::removal_forced_acts::ForcedActs;
 use crate::worktree_clone_removal_proof_and_plan::removal_identities::{
@@ -286,29 +290,6 @@ pub(crate) fn enter_the_removal_past_a_plan(
     request: &EnteringTheRemoval<'_>
 ) -> Result<EnteredRemoval, RemovalStop> {
     return enter_the_removal_over(request, WhatTheEntryDoesWithAPlan::ReadsNoPlan);
-}
-
-/// What:
-///  What one entry does with the destruction plan that stands for its clone.
-/// Why:
-///  A fresh entry refuses one,
-///  a resumed removal adopts it,
-///  and a forced start past a plan it could not read does neither:
-///  it never reads the file,
-///  because the file is what refused.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type WhatTheEntryDoesWithAPlan = 'refuses-one-that-stands' | 'adopts-one-that-stands' | 'reads-no-plan';
-/// ```
-#[derive(Clone, Copy, Eq, PartialEq)]
-pub(super) enum WhatTheEntryDoesWithAPlan {
-    /// The entry refuses a plan that stands and names it.
-    RefusesOneThatStands,
-    /// The entry adopts a plan that stands and carries its loss forward.
-    AdoptsOneThatStands,
-    /// The entry reads no plan at all.
-    ReadsNoPlan,
 }
 
 /// What:
@@ -607,32 +588,6 @@ pub(super) fn prepare_the_removal_over_a_plan(
         },
         standing,
     ));
-}
-
-/// What:
-///  One removal's proof and loss,
-///  with the identities that stage proved and the acts force made.
-/// Why:
-///  The entry writes its plan from exactly these values and the reading prints them,
-///  so neither can hold a clone of one reading and an origin of another.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type Prepared = { recorded; registration; proven; lost; forced };
-/// ```
-pub(super) struct PreparedRemoval {
-    /// The add's record as the removal read it.
-    pub(super) recorded: RecordedBinding,
-    /// The registration's live identity,
-    /// which the plan's `admin` field records.
-    pub(super) registration: ObjectId,
-    /// The proof's identities,
-    /// inventory and own snapshots.
-    pub(super) proven: ProvenRemoval,
-    /// The names a removal would lose.
-    pub(super) lost: NamesToBeLost,
-    /// What this run did only because of a force.
-    pub(super) forced: ForcedActs,
 }
 
 /// Controls stay out of the release executable.

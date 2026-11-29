@@ -34,29 +34,15 @@ impl RemovalStop {
     /// stop.message();
     /// ```
     pub fn message(&self) -> String {
-        // A stop that came after two forces deleted a person's lock names that act first, because the report a finished
-        //  removal writes is the only other place it is said, and a stop is what the person gets instead.
-        if let RemovalStop::TheLockWentFirst {
-            lock,
-            then,
-        } = self
-        {
-            return format!(
-                "two forces were given, so this removal deleted the lock at {} that this add did not write, and it then stopped:\n{}",
-                lock.display(),
-                then.message()
-            );
-        }
-        if let RemovalStop::TheActsOfForceBeforeTheStop {
-            lines,
-            then,
-        } = self
-        {
-            return format!(
-                "what force did before this removal stopped, in the order it did it:\n  {}\nthen this removal stopped:\n{}",
-                lines.join("\n  "),
-                then.message()
-            );
+        // What: a stop that came after an act of force names that act first.
+        // Why: the report a finished removal writes is the only other place it is said, and a stop is what the person gets instead.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const first = theWordsOfWhatForceDid(self); if (first !== undefined) return first;
+        // ```
+        if let Some(said) = super::a_stops_first_act::the_words_of_what_force_did(self) {
+            return said;
         }
         // The refusals a force count decides print from their own file, so this one holds the stops that no force changes.
         if let Some(sentence) = forced_refusal_sentence(self) {

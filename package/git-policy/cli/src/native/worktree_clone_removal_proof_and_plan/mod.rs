@@ -57,6 +57,8 @@
 //!   every way the removal stops.
 //! - `removal_force_refusal_sentences.rs`:
 //!   the sentences of the five refusals a force count decides.
+//! - `a_stops_first_act.rs`:
+//!   the words for what force did before a stop happened.
 //! - `removal_stop_sentences.rs`:
 //!   the sentence each way of stopping prints.
 //! - `removal_forced_acts.rs`:
@@ -128,6 +130,10 @@
 //! - `removal_staging_folder.rs`:
 //!   the folder a removal's unmount binds,
 //!   made by the wrapper before it asks the handler for anything.
+//! - `removal_entry_types.rs`:
+//!   the entry's own vocabulary:
+//!   its prepared inputs and proof,
+//!   and what it does with a plan that stands.
 //! - `removal_entry.rs`:
 //!   the one order a removal's proof,
 //!   intent,
@@ -184,6 +190,7 @@
 //! return enterTheRemoval(folder, plan);
 //! ```
 
+mod a_stops_first_act;
 pub mod bookmark_rule;
 pub mod canonical_decimal;
 pub mod fresh_holder_scan;
@@ -213,6 +220,7 @@ pub mod removal_completion_inputs;
 pub mod removal_destruction;
 pub mod removal_entry;
 pub mod removal_entry_facts;
+mod removal_entry_types;
 pub mod removal_force;
 pub mod removal_force_refusal_sentences;
 pub mod removal_forced_acts;
