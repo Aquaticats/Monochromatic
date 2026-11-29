@@ -202,22 +202,41 @@ pub fn keyed_build_dir(
 }
 
 /// What:
-/// `pub fn leave_ledger(folder: &Path, root: &Path)` writes the ledger file of a keyed folder when it has none.
+/// `pub fn leave_ledger(folder: &Path, root: &Path)` writes the ledger file of a keyed folder unless it already names this
+/// workspace.
 /// Why:
-/// Mechanism C removes a folder only when the workspace it names is gone.
-/// The write is skipped when the file exists,
-/// so a cargo run costs one `stat`.
+/// Mechanism C removes a folder only when the workspace it names is gone,
+/// and the ledger is the only record of it.
+/// The account's 24-hour cleanup of the build folder deletes every file not rewritten in 24 hours,
+/// the ledger among them,
+/// so a ledger that is gone,
+/// empty,
+/// or left by a workspace other than the one this folder is keyed for is written again by the next cargo run through the
+/// shadow,
+/// and a folder whose ledger already names this workspace keeps it (Medium A of the alpha.20 read).
+/// The write is skipped when the record is right,
+/// so a cargo run costs one small read where it used to cost one `stat`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function leaveLedger(folder: string, root: string): void
+/// export function leaveLedger(folder: string, root: string): void {
+///   if (readLedger(folder) === root) return;
+///   if (mkdtempSync) writeFileSync(join(folder, LEDGER_FILE), `${root}\n`);
+/// }
 /// ```
 pub fn leave_ledger(
     folder: &Path,
     root: &Path,
 ) {
     let ledger: PathBuf = folder.join(LEDGER_FILE);
-    if ledger.exists() {
+    // What: `read_ledger(folder).as_deref() == Some(root)` asks whether the record already names this workspace.
+    // Why: only that answer may skip the write, because every other value is evidence Mechanism C cannot use.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (readLedger(folder) === root) return;
+    // ```
+    if read_ledger(folder).as_deref() == Some(root) {
         return;
     }
     if fs::create_dir_all(folder).is_ok() {

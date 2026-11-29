@@ -417,10 +417,18 @@ fn judge(
             "the directory changed identity before the removal",
         ));
     }
+    // What: the line says rustup is being asked, and the line that says the toolchain went is printed only once it has.
+    // Why: a refusal of the route, or any other failure of `rustup toolchain uninstall`, left a log that said "retiring" for a
+    // toolchain nothing had touched (Low 1 of the alpha.20 read).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // log(`asking rustup to uninstall toolchain ${name} (...)`)
+    // ```
     emit(
         log,
         format!(
-            "retiring toolchain {} (device {} inode {}, {bytes} bytes): no checkout's lock pins it, no process names or uses it, last changed {} s ago; proof: {} ; pinned names considered: {}",
+            "asking rustup to uninstall toolchain {} (device {} inode {}, {bytes} bytes): no checkout's lock pins it, no process names or uses it, last changed {} s ago; proof: {} ; pinned names considered: {}",
             toolchain.directory_name,
             judged.device,
             judged.inode,
@@ -430,9 +438,15 @@ fn judge(
         ),
     );
     return match uninstaller.uninstall(&toolchain.directory_name) {
-        Ok(()) => ToolchainVerdict::Retired {
-            bytes,
-        },
+        Ok(()) => {
+            emit(
+                log,
+                format!("retired toolchain {} ({bytes} bytes)", toolchain.directory_name),
+            );
+            ToolchainVerdict::Retired {
+                bytes,
+            }
+        }
         Err(reason) => ToolchainVerdict::Skip(reason),
     };
 }

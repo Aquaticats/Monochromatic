@@ -324,8 +324,11 @@ which costs a person a bookmark they made,
 without a word,
 at the force Git's own message taught them to give.
 
-The tree does not do this yet;
-an issue and a round carry it.
+The tree does this since the merge of 2026-11-28 that closed issue 6690
+(the count is one constant,
+the refusal names the spelling that passes it,
+and both shipped records state it once).
+Until then this paragraph read that the tree did not do it yet.
 
 ### A destruction plan that cannot be read
 
@@ -1793,6 +1796,30 @@ and each tree the dry run did not name is sorted into a tree of a worktree remov
 or a copy whose origin went in that pass,
 which is the case the read found,
 measured.
+
+### Done under that answer so far
+
+Recorded 2026-11-28T20:37:00-05:00.
+The fix round ended at 20:25 and its report was read whole.
+Its merge is `874699d5a3`:
+a prerequisite under the build base is no lead,
+every lead of a tree is read,
+and one that exists keeps the tree.
+A real pass over an origin and two copies,
+in both path orders,
+removed the origin and kept the copies,
+where the released `0.1.5-alpha.20` removed all three.
+`cargo-shadow` `0.1.5-alpha.21` was released,
+the repository lock moved to it by name (`56ac7e45e9`)
+and it is the installed program.
+A dry run in the service's own mode and a second-pass read of the release were started at about 20:33.
+The service is still stopped and disabled.
+It goes on once both are read,
+unless the read names a removal that should not happen,
+in which case the owner is asked again.
+The reason for waiting on the read as well as on the dry run:
+the release before this one made the same claim,
+and it was a read after the release that found it false.
 
 ## Two machine names in a pushed commit: "Leave the history (Recommended)"
 

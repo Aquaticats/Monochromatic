@@ -133,6 +133,10 @@ fn open_directory(
 
 /// What a walk carries from one entry to the next.
 struct Walk<'a> {
+    /// The device the claimed entry is on.
+    /// An entry on another device is a mount inside the claimed tree,
+    /// and the walk leaves it and everything under it.
+    device: u64,
     /// The user the removal runs as,
     /// which decides whose directory mode it may change.
     this_uid: u32,
@@ -172,6 +176,23 @@ fn delete_entry(
             return;
         }
     };
+    // What: `metadata.dev() != walk.device` asks whether this entry is on another file system than the claimed tree.
+    // Why: a mount inside a claimed tree is somebody else's file system, and removing what it holds would empty a mount point
+    // rather than delete a tree (Low 8 of the alpha.20 read).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (metadata.dev !== walk.device) { walk.deleted.remaining.push(`${path} is on another device`); return; }
+    // ```
+    if metadata.dev() != walk.device {
+        walk.deleted.remaining.push(format!(
+            "{} is on device {} and the claimed tree on device {}, so neither it nor anything under it was removed",
+            path.display(),
+            metadata.dev(),
+            walk.device
+        ));
+        return;
+    }
     if metadata.is_dir() {
         if let Some(reason) = open_directory(path, &metadata, walk) {
             // A directory the walk may not enter can still be removed when it holds nothing,
@@ -290,8 +311,30 @@ pub(crate) fn delete_claimed_as(
             found,
         });
     }
+    return delete_within(claimed, found.device, this_uid, count_bytes);
+}
+
+/// What:
+/// `pub(crate) fn delete_within(claimed: &Path, device: u64, this_uid: u32, count_bytes: ByteCount) -> Result<Deleted, Refusal>`
+/// deletes a claimed entry whose identity was checked and whose file system is `device`,
+/// and never enters an entry on another device.
+/// Why:
+/// The device is the boundary of what a claim covers,
+/// and a control needs to hand it a device the fixture is not on to show that the boundary is held.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function deleteWithin(claimed: string, device: bigint, thisUid: number, countBytes: ByteCount): Deleted  // throws Refusal
+/// ```
+pub(crate) fn delete_within(
+    claimed: &Path,
+    device: u64,
+    this_uid: u32,
+    count_bytes: ByteCount,
+) -> Result<Deleted, Refusal> {
     let mut seen: std::collections::HashSet<Identity> = std::collections::HashSet::new();
     let mut walk: Walk<'_> = Walk {
+        device,
         this_uid,
         count_bytes,
         deleted: Deleted::default(),

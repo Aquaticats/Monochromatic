@@ -17,6 +17,8 @@
 //! await runGitWithWorktreeCopy({ args, gitPath, identity, command, environment });
 //! ```
 
+/// Where the landing a run serves writes the step it is inside.
+use crate::current_step_record::CurrentStepRecord;
 use crate::hooks_off::StartOwner;
 use crate::transaction_git::GitContext;
 use crate::worktree_clone_removal_proof_and_plan::removal_force::RemovalForce;
@@ -337,6 +339,7 @@ fn run_served(
             overlay: overlay.to_vec(),
             global_prefix: Vec::new(),
             common_dir: Some(common.to_path_buf()),
+            step_record: CurrentStepRecord::nothing(),
         };
         let cleanliness: TheLiveCleanliness<'_> = TheLiveCleanliness {
             context: &context,
@@ -400,6 +403,7 @@ fn remove_by_subvolume(
         overlay: overlay.to_vec(),
         global_prefix: Vec::new(),
         common_dir: None,
+        step_record: CurrentStepRecord::nothing(),
     };
     let outcome: crate::worktree_remove::RemoveOutcome =
         remove_subvolume_worktree(&RemoveRequest {
@@ -442,7 +446,7 @@ fn remove_by_subvolume(
         RemoveOutcome::Incomplete(report) => {
             return Some(ForwardedRun::Failed {
                 stderr: format!("{report}\n"),
-                code: crate::action::ENGINE_FAILURE_EXIT_CODE,
+                code: crate::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE,
             });
         }
         RemoveOutcome::Refused(report) => {

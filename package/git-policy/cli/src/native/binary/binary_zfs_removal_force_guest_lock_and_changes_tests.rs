@@ -256,10 +256,14 @@ fn zfs_removal_force_guest_a_modified_file_arm() {
 /// Why:
 ///  The untracked scan is the second half of Git's own cleanliness proof,
 ///  and it is the half a modification to a tracked file cannot prove.
+///  The sentence names that file as untracked rather than calling the worktree
+///  one that holds modified or untracked files,
+///  because a worktree in this shape holds no modified file at all
+///  (issue 6689).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// expect(said).toContain('holds modified or untracked files');
+/// expect(said).toContain('holds an untracked file that no ignore rule covers');
 /// ```
 #[test]
 fn zfs_removal_force_guest_an_untracked_file_arm() {
@@ -281,9 +285,9 @@ fn zfs_removal_force_guest_an_untracked_file_arm() {
     );
     assert!(
         said.contains(&format!(
-            "the worktree at the slot `{SLOT}` holds modified or untracked files"
+            "the worktree at the slot `{SLOT}` holds an untracked file that no ignore rule covers"
         )),
-        "the refusal is Git's own reading: {said}"
+        "the refusal says what the worktree holds: {said}"
     );
     assert!(arm.exists(arm.clone.as_str()), "the clone still stands");
     let sweeper: std::process::Child = arm.start_the_sweeper();
@@ -482,9 +486,9 @@ fn zfs_removal_force_guest_a_staged_change_arm() {
     );
     assert!(
         said.contains(&format!(
-            "the worktree at the slot `{SLOT}` holds modified or untracked files"
+            "the worktree at the slot `{SLOT}` holds a staged change the worktree's commit does not"
         )),
-        "the refusal is Git's own reading: {said}"
+        "the refusal says what the worktree holds: {said}"
     );
     assert!(
         said.contains(&format!("git worktree remove --force {SLOT}")),

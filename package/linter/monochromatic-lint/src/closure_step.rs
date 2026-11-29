@@ -8,7 +8,8 @@
 //!  and the command that fixes it,
 //!  so a skip is counted like any warning and never hides behind a green run,
 //!  and a package that cannot be checked for any other reason fails the run with status 2.
-//!  A check that exited `0` without printing one record of a compile is one of those: the package was never seen by the compiler.
+//!  A check that exited `0` without printing one record of a compile is one of those:
+//!  the package was never seen by the compiler.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -29,6 +30,7 @@ use crate::closure_step_package::{
 ///  the grouping and the failure finding of the check.
 use crate::{
     closure_cargo::{
+        CompilerCheck,
         ProbeFailure,
         cargo_program,
         dylint_probe,
@@ -201,9 +203,31 @@ pub fn run_closure_step_at(
         ));
         return outcome;
     }
+    // What: the compiler check, whose answer can be a gap, a check that could not be made, or nothing at all.
+    // Why: a missing component is a machine gap that skips every package;
+    // a compiler that could not be read says nothing is absent,
+    // so its cause is kept as a note and as the sentence a package that printed no record reports.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let compilerSentence: string | undefined;
+    // let machineGap = probe.kind === 'absent' ? probe.reason : undefined;
+    // ```
+    let mut compiler_sentence: Option<String> = None;
     let machine_gap: Option<String> = match &probe {
         Err(failure) => Some(failure.reason().to_string()),
-        Ok(_) => rustc_dev_missing(cargo),
+        Ok(_) => match rustc_dev_missing(cargo) {
+            CompilerCheck::Ready => None,
+            CompilerCheck::Missing(reason) => Some(reason),
+            CompilerCheck::Unreadable(reason) => {
+                outcome
+                    .notes
+                    .push(format!("the compiler check did not run: {reason}"));
+                compiler_sentence =
+                    Some(format!("The compiler check could not be made: {reason}. "));
+                None
+            }
+        },
     };
     if let Some(reason) = machine_gap {
         let everything: Vec<&ClosurePackage> =
@@ -238,7 +262,15 @@ pub fn run_closure_step_at(
             .map(|reason| format!("The Dylint driver check could not be made: {reason}. "));
         absorb(
             &mut outcome,
-            check_package(package, cargo, &search, &targets, cwd, unchecked.as_deref()),
+            check_package(
+                package,
+                cargo,
+                &search,
+                &targets,
+                cwd,
+                compiler_sentence.as_deref(),
+                unchecked.as_deref(),
+            ),
         );
     }
     return outcome;

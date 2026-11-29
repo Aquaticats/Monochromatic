@@ -325,7 +325,7 @@ fn a_wrapper_that_could_not_start_git_ends_by_the_status_it_means() {
             std::io::ErrorKind::BrokenPipe,
             "a write to a pipe nobody reads answers EPIPE where the action is the ignore"
         );
-        std::process::exit(crate::action::ENGINE_FAILURE_EXIT_CODE);
+        std::process::exit(crate::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE);
     }
     // What: a pipe whose read end this control drops before the child starts, so no reader holds one byte the child writes.
     // Why:  the reader of a pipe that `head` stopped reading is gone in exactly this way, and a pipe with no reader left is
@@ -345,11 +345,11 @@ fn a_wrapper_that_could_not_start_git_ends_by_the_status_it_means() {
     let said: String = String::from_utf8_lossy(ended.stdout.as_slice()).into_owned();
     assert_eq!(
         ended.status.code(),
-        Some(crate::action::ENGINE_FAILURE_EXIT_CODE),
+        Some(crate::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE),
         "a wrapper that could not start its Git ends with status {} and its own words, and this child ended as {:?}: a \
          write of those words to a pipe nobody reads ended the process by the signal instead, so the caller reads a \
          death where the wrapper meant a status. The child said: {said}",
-        crate::action::ENGINE_FAILURE_EXIT_CODE,
+        crate::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE,
         ended.status
     );
 }

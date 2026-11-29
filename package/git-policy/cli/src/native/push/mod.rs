@@ -327,6 +327,10 @@
 //!   with the one command that pushes the branch instead.
 //! - `push_failure_notice.rs`:
 //!   the record of a failed backup push and the rule for when a wrapper command shows it.
+//! - `sweeping_the_locks_a_stopped_step_left.rs`:
+//!   the lock files one watched Git step can leave,
+//!   taken before the step starts and swept once a stop has ended it,
+//!   as one value a caller outside this folder hands the watch.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -759,3 +763,8 @@ pub mod push_deadline_advice;
 /// The words a service push stops with when the transport settings of the command that asked for it are gone,
 /// with the one command that pushes the branch instead.
 pub mod push_without_its_transport;
+
+/// The lock files one watched Git step can leave,
+/// taken before the step starts and swept once a stop has ended it,
+/// as one value a caller outside this folder hands the watch.
+pub mod sweeping_the_locks_a_stopped_step_left;

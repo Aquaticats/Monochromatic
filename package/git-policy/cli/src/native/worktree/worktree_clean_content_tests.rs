@@ -35,25 +35,47 @@ fn the_system_switch_is_read_as_git_reads_a_boolean() {
         return vec![(OsString::from("GIT_ATTR_NOSYSTEM"), OsString::from(value))];
     };
     assert_eq!(
-        system_attributes_from(with("1").as_slice()),
+        system_attributes_from(with("1").as_slice(), None),
         SystemAttributes::Disabled
     );
     assert_eq!(
-        system_attributes_from(with("true").as_slice()),
+        system_attributes_from(with("true").as_slice(), None),
         SystemAttributes::Disabled
     );
     assert_eq!(
-        system_attributes_from(with("maybe").as_slice()),
+        system_attributes_from(with("maybe").as_slice(), None),
         SystemAttributes::Unknown
     );
     // Without a forward target the executable cannot be asked, so a switch that is off leaves the location unknown.
     assert_eq!(
-        system_attributes_from(with("no").as_slice()),
+        system_attributes_from(with("no").as_slice(), None),
         SystemAttributes::Unknown
     );
     assert_eq!(
-        system_attributes_from(with("").as_slice()),
+        system_attributes_from(with("").as_slice(), None),
         SystemAttributes::Unknown
     );
-    assert_eq!(system_attributes_from(&[]), SystemAttributes::Unknown);
+    assert_eq!(system_attributes_from(&[], None), SystemAttributes::Unknown);
+    // What: the same switch, answered by a caller that learned the file from the Git those variables name.
+    // Why:  a switch that is off and a path that was learned is the file the decision reads.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(systemAttributesFrom(with('no'), '/etc/gitattributes')).toEqual({ file: '/etc/gitattributes' });
+    // ```
+    assert_eq!(
+        system_attributes_from(
+            with("no").as_slice(),
+            Some(std::path::PathBuf::from("/etc/gitattributes"))
+        ),
+        SystemAttributes::File(std::path::PathBuf::from("/etc/gitattributes"))
+    );
+    // A switch that is on ignores whatever the caller learned, because Git reads no such file.
+    assert_eq!(
+        system_attributes_from(
+            with("1").as_slice(),
+            Some(std::path::PathBuf::from("/etc/gitattributes"))
+        ),
+        SystemAttributes::Disabled
+    );
 }

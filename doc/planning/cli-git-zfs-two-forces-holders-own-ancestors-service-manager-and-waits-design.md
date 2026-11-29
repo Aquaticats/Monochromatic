@@ -649,7 +649,10 @@ and it is read in four places
   and otherwise answers `TheCloneCannotBeProved`.
 - `removal_resume.rs` goes past a destruction plan it cannot read when the count is at least one,
   through `removal_forced_start.rs`.
-- `removal_entry.rs` waives the bookmark rule when the count is at least one,
+- `removal_entry.rs` passes the bookmark rule at two forces and refuses at none and at one,
+  since the merge that closed issue 6690
+  (before it,
+  it waived the rule at any force),
   and `the_slots_cleanliness.rs` passes Git's own cleanliness refusal with one.
 
 Two states refuse whatever the count:

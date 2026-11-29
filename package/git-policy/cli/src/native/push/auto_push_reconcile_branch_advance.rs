@@ -29,8 +29,6 @@ pub(crate) use super::auto_push_reconcile_branch_move::{
     between_look_and_write_in_a_control,
     move_the_named_branch,
 };
-/// Import the paths of a dirty worktree and of a fast-forward,
-/// and their overlap.
 use crate::auto_push_dirty_paths::{
     diff_paths,
     listed,
@@ -48,6 +46,10 @@ use crate::auto_push_single_flight::{
     SingleFlightError,
     run_query_awaiting,
 };
+/// Import the paths of a dirty worktree and of a fast-forward,
+/// and their overlap.
+/// Where the landing a run serves writes the step it is inside.
+use crate::current_step_record::CurrentStepRecord;
 /// Import the diagnostic log of the wrapper.
 use crate::diagnostic_log::{
     debug,
@@ -172,6 +174,7 @@ pub(crate) async fn fast_forward_recorded(
             overlay: git.environment.clone(),
             global_prefix: Vec::new(),
             common_dir: git_dir.clone(),
+            step_record: CurrentStepRecord::nothing(),
         },
         cwd: git.cwd.clone(),
         common_dir: git_dir.clone().unwrap_or_default(),

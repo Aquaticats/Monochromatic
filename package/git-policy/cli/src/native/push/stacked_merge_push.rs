@@ -21,10 +21,8 @@
 //! ```
 
 /// The planned action and the engine failure status.
-use crate::action::{
-    Action,
-    ENGINE_FAILURE_EXIT_CODE,
-};
+use crate::action::Action;
+use crate::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE;
 /// The coordinator's Git and its error type.
 use crate::auto_push_single_flight::{
     PushGit,

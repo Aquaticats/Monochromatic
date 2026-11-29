@@ -38,6 +38,8 @@
 use crate::lean_run_report::emit;
 /// The set the current sources' words are held in.
 use std::collections::HashSet;
+/// The writer of a time a person reads.
+use crate::time_text::format_iso_millis;
 
 /// The five questions the judgement asks of Podman's lists.
 mod image_checks;
@@ -121,6 +123,7 @@ pub fn clean_podman(
     let mut outcome: PodmanOutcome = PodmanOutcome::default();
     match (api.images(), api.container_image_ids()) {
         (Ok(images), Ok(containers)) => {
+            outcome.images_listed = true;
             let (remove, keep) = judge_images(&images, &containers, references, grace_seconds, now);
             outcome.kept_images = keep;
             let proof: String = format!(
@@ -148,7 +151,72 @@ pub fn clean_podman(
                     outcome.images.push(id);
                     continue;
                 }
-                match api.remove_image(&named) {
+                // What: `still_naming` is the references that name the judged image now, `moved` the first that names another,
+                // `gone` the first that names none, and `unaskable` the first that could not be asked.
+                // Why: the listing may be up to `LIST_LIMIT` old, and `rmi repo:tag` removes whatever that tag names at the
+                // moment it runs, which a build can have moved to a fresh image (Low 9 of the alpha.20 read).
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // const stillNaming = [], moved = [], gone = [], unaskable = [];
+                // for (const reference of named) { const answer = api.imageIdOf(reference); ... }
+                // ```
+                let mut still_naming: Vec<String> = Vec::new();
+                let mut moved: Option<String> = None;
+                let mut gone: Option<String> = None;
+                let mut unaskable: Option<String> = None;
+                for reference in &named {
+                    match api.image_id_of(reference) {
+                        Ok(Some(names)) if names == id => still_naming.push(reference.clone()),
+                        Ok(Some(other)) => {
+                            if moved.is_none() {
+                                moved = Some(format!(
+                                    "the reference {reference} now names the image {other}, not the judged {id}"
+                                ));
+                            }
+                        }
+                        Ok(None) => {
+                            if gone.is_none() {
+                                gone = Some(format!("the reference {reference} names no image now"));
+                            }
+                        }
+                        Err(reason) => {
+                            if unaskable.is_none() {
+                                unaskable = Some(format!(
+                                    "the reference {reference} could not be asked again: {reason}"
+                                ));
+                            }
+                        }
+                    }
+                }
+                if let Some(why) = unaskable.or(moved) {
+                    emit(log, format!("keeping image {id}: {why}"));
+                    outcome.kept_images.push((id, why));
+                    continue;
+                }
+                if still_naming.is_empty() {
+                    // What: `gone` is the refusal the removal itself would have given, so the image counts as gone with another.
+                    // Why: an image no reference names any more is not a removal this pass made, and a dry run must not promise
+                    // one.
+                    //
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // emit(`image ${id} was gone when this run asked again: ${gone}`); outcome.goneWithAnother.push(id); continue;
+                    // ```
+                    emit(
+                        log,
+                        format!(
+                            "image {id} was gone when this run asked again: {}",
+                            gone.unwrap_or_else(|| {
+                                return String::from("no reference names it");
+                            })
+                        ),
+                    );
+                    outcome.gone_with_another.push(id);
+                    continue;
+                }
+                let remaining: Vec<String> = still_naming;
+                match api.remove_image(&remaining) {
                     Ok(()) => outcome.images.push(id),
                     Err(reason) => match refusal_of(&reason) {
                         Some(Refusal::AlreadyGone) => {
@@ -166,24 +234,36 @@ pub fn clean_podman(
                         }
                         None => outcome
                             .failures
-                            .push(format!("podman rmi {}: {reason}", named.join(" "))),
+                            .push(format!("podman rmi {}: {reason}", remaining.join(" "))),
                     },
                 }
             }
         }
         (Err(reason), _) | (_, Err(reason)) => outcome.failures.push(format!(
-            "podman could not list images or containers: {reason}"
+            "podman could not list images or containers, so no image was judged: {reason}"
         )),
     }
     match api.dangling_volumes() {
         Ok(volumes) => {
+            outcome.volumes_listed = true;
             let (remove, keep) = judge_volumes(&volumes, references, grace_seconds, now);
             outcome.kept_volumes = keep;
             for name in remove {
+                let created: i64 = created_of(&volumes, &name);
+                // What: the volume's creation time as a person reads it, and the words that say creation and not last use is what
+                // was read.
+                // Why: a volume's age is its creation, so a data volume an occasional `--rm` container uses looks dangling between
+                // runs and its line must say so (Medium 4 of the alpha.20 read).
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // const when = formatIsoMillis(created * 1000);
+                // ```
+                let when: String = format_iso_millis(created * 1_000);
                 emit(
                     log,
                     format!(
-                        "{} volume {name}: podman reports it dangling (no container in any state mounts it), no current source names it, older than {grace_seconds} s",
+                        "{} volume {name}: podman reports it dangling (no container in any state mounts it), no current source names it, and it was created {when}, longer than {grace_seconds} s ago; what was read is when it was created, never when anything last used it",
                         if dry_run { "would remove" } else { "removing" }
                     ),
                 );
@@ -201,9 +281,33 @@ pub fn clean_podman(
         }
         Err(reason) => outcome
             .failures
-            .push(format!("podman could not list volumes: {reason}")),
+            .push(format!("podman could not list volumes, so no volume was judged: {reason}")),
     }
     return outcome;
+}
+
+/// What:
+/// `fn created_of(volumes: &[Volume], name: &str) -> i64` is the creation time of the volume of that name,
+/// and zero when the list holds none,
+/// which cannot happen to a name the judgement took from that same list.
+/// Why:
+/// The judgement answers names,
+/// and the line a reader sees must name the age it was judged on.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const createdOf = (volumes: Volume[], name: string): number => volumes.find((one) => one.name === name)?.created ?? 0;
+/// ```
+fn created_of(
+    volumes: &[Volume],
+    name: &str,
+) -> i64 {
+    for volume in volumes {
+        if volume.name == name {
+            return volume.created;
+        }
+    }
+    return 0;
 }
 
 /// The tests of the Podman cleanup.

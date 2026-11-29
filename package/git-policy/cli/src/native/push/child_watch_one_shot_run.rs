@@ -53,7 +53,6 @@ use crate::stop_of_the_service_noticed_by_its_children::{
     Unfinished,
     begin_unfinished_work,
 };
-use crate::stopped_git_locks::LockLedger;
 use crate::wait_ceilings::OBJECT_STEP_CEILING;
 use std::process::{
     Child,
@@ -174,6 +173,7 @@ pub fn output_watched_within(
         bound,
         false,
         None,
+        None,
     );
 }
 
@@ -201,6 +201,9 @@ pub fn output_watched_within_for_a_stop(
     stoppable: bool,
     bound: StepBound,
     a_stop_lets_it_finish: bool,
+    after_the_stop: Option<
+        std::sync::Arc<dyn crate::child_watch_clock_marks_and_stopping::AfterTheStop>,
+    >,
     started_child: Option<&std::sync::Arc<std::sync::atomic::AtomicI32>>,
 ) -> std::io::Result<Output> {
     let ceiling: Option<Duration> = match bound {
@@ -227,15 +230,10 @@ pub fn output_watched_within_for_a_stop(
     }
     // The service's shutdown waits for this step and ends it when the service is stopped. A landing that is already unwinding after a stop
     //  may start the steps that undo what the stop cut (the side ref that keeps its commit); every other step begun after the stop is refused.
-    let mut unfinished: Unfinished = match begin_unfinished_work(
-        crate::service_busy_step_record_on_this_thread::on_landing_thread(),
-        waiting_for,
-    ) {
+    let mut unfinished: Unfinished = match begin_unfinished_work(terms.on_a_landing, waiting_for) {
         Ok(counted) => counted,
         Err(refusal) => return Err(refused_while_stopping(&refusal)),
     };
-    // Taken before the child starts, so a lock born earlier is never taken for the child's.
-    let locks: LockLedger = LockLedger::before_start(command);
     let spawned: std::io::Result<Child> = command.spawn_retrying();
     // The command holds the write ends of the pipes until they are replaced, and the readers see no end of output while it does.
     if pipes.is_some() {
@@ -282,7 +280,7 @@ pub fn output_watched_within_for_a_stop(
         unfinished.take_arm()
     };
     let started: ChildWatch =
-        ChildWatch::start_under_stop(waiting_for, child.id(), terms, locks, arm)
+        ChildWatch::start_under_stop(waiting_for, child.id(), terms, after_the_stop, arm)
             .kept_as(ledger_step);
     // A step with no ceiling is waited for as long as it lives: the watch starts without one.
     let watch: ChildWatch = match ceiling {

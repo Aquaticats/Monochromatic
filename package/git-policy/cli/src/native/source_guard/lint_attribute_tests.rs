@@ -54,6 +54,10 @@ const LINT_LEVELS: &[(&str, &str)] = &[
         "#[cfg_attr(dylint_lib=\"monochromatic_lint_closure\",expect(avoidable_closure))]",
     ),
     (
+        "foundation/current_step_record.rs",
+        "#[cfg_attr(dylint_lib=\"monochromatic_lint_closure\",expect(avoidable_closure))]",
+    ),
+    (
         "foundation/scoped_start.rs",
         "#[cfg_attr(dylint_lib=\"monochromatic_lint_closure\",expect(avoidable_closure))]",
     ),
@@ -64,6 +68,10 @@ const LINT_LEVELS: &[(&str, &str)] = &[
     (
         "invocation/real_git.rs",
         "#[allow(clippy::disallowed_methods)]",
+    ),
+    (
+        "landing/landing_state_carried_by_its_task.rs",
+        "#[cfg_attr(dylint_lib=\"monochromatic_lint_closure\",expect(avoidable_closure))]",
     ),
     (
         "landing/landing_state_carried_by_its_task.rs",
