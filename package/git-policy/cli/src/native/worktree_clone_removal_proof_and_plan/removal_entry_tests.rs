@@ -327,6 +327,153 @@ fn a_refused_bookmark_stops_before_the_unmount_and_names_every_refused_one() {
     assert_eq!(fixture.the_plan_folder_holds(), 0);
 }
 
+/// The name of the one bookmark the count controls' pool holds that nothing explains.
+const AN_UNEXPLAINED_BOOKMARK: &str = "from-a-gone-snapshot";
+/// The GUID of the snapshot that bookmark was made from,
+/// which the control's pool lists in no live snapshot of the clone.
+/// The kernel keeps a bookmark whose snapshot it destroyed,
+/// which the guest arm meets on a real pool;
+/// these two numbers are made up for this script and stand for no program's output,
+/// and all the rule needs is a tuple no live snapshot and no plan line carries.
+const A_DESTROYED_SNAPSHOTS_GUID: u64 = 42;
+/// That snapshot's creation transaction group,
+/// made up as its GUID is,
+/// because the rule compares the pair and the GUID alone already matches nothing.
+const A_DESTROYED_SNAPSHOTS_GROUP: u64 = 19;
+
+/// What:
+///  The pool the count controls answer:
+///  the fixture's healthy one with one bookmark added,
+///  which no live snapshot and no plan line explains.
+/// Why:
+///  The same pool has to answer the refusal and the pass,
+///  so the only thing that differs between those controls is the force count.
+fn a_pool_holding_an_unexplained_bookmark(fixture: &RemovalFixture) -> ScriptedPool {
+    let mut pool: ScriptedPool = fixture.healthy_pool();
+    pool.bookmarks.push(an_object(
+        EntryKind::Bookmark,
+        AN_UNEXPLAINED_BOOKMARK,
+        A_DESTROYED_SNAPSHOTS_GUID,
+        A_DESTROYED_SNAPSHOTS_GROUP,
+    ));
+    return pool;
+}
+
+/// What:
+///  No force and one force refuse at a bookmark nothing explains,
+///  and the sentence names the bookmark and the two forces that pass it.
+/// Why:
+///  The record of 2026-11-28 grades force by whose state a refusal is about:
+///  one force passes what the command itself can answer for,
+///  and two pass what another person put there,
+///  where a bookmark nothing explains is what a person put there by hand
+///  (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
+///  "One force refuses at a bookmark nothing explains").
+///  Before this control one force waived the rule and destroyed the bookmark with the clone,
+///  without a word.
+#[test]
+fn a_bookmark_nothing_explains_refuses_no_force_and_one_and_names_the_two_that_pass_it() {
+    let fixture: RemovalFixture = RemovalFixture::healthy("entry-bookmark-count");
+    let pool: ScriptedPool = a_pool_holding_an_unexplained_bookmark(&fixture);
+    for count in [0, 1] {
+        let unmount: ScriptedUnmount = ScriptedUnmount::answering();
+        let stop: RemovalStop = enter_the_removal_with_force(&EnteringTheRemoval {
+            entry: &entry(&fixture),
+            reads: &pool,
+            unmount: &unmount,
+            staging: &AStagingFolderAControlAnswers::making_nothing(),
+            clock: &ScriptedClock,
+            force: RemovalForce::of_count(count),
+            forced_before: ForcedActs::nothing(),
+        })
+        .expect_err("a bookmark nothing explains refuses the removal below two forces");
+        match &stop {
+            RemovalStop::BookmarksRefused {
+                clone,
+                refused,
+            } => {
+                assert_eq!(clone, CLONE);
+                assert_eq!(
+                    refused.len(),
+                    1,
+                    "the one bookmark nothing explains is the one refused"
+                );
+                assert_eq!(
+                    refused[0].name,
+                    format!("{CLONE}#{AN_UNEXPLAINED_BOOKMARK}")
+                );
+            }
+            other => panic!("a bookmark nothing explains refuses as that, not {other:?}"),
+        }
+        let sentence: String = stop.message();
+        assert!(
+            sentence.contains(&format!("`{CLONE}#{AN_UNEXPLAINED_BOOKMARK}`")),
+            "the refusal names the bookmark that nothing explains: {sentence}"
+        );
+        assert!(
+            sentence.contains("--force --force"),
+            "the refusal names the two forces that pass it: {sentence}"
+        );
+        assert!(
+            sentence.contains("zfs destroy"),
+            "the refusal still names a person's own destroy of a bookmark: {sentence}"
+        );
+        assert_eq!(
+            unmount.times_asked(),
+            0,
+            "nothing was unmounted under {count} force(s)"
+        );
+        assert_eq!(
+            fixture.the_plan_folder_holds(),
+            0,
+            "no plan was written under {count} force(s)"
+        );
+    }
+}
+
+/// What:
+///  Two forces pass a bookmark nothing explains,
+///  the removal goes on to write its plan,
+///  and the loss it prints names the bookmark and says it goes with the clone's head.
+/// Why:
+///  The record keeps two forces as the count that passes what another person put there,
+///  and asks that such a removal say which bookmarks went with the clone
+///  (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
+///  "One force refuses at a bookmark nothing explains").
+#[test]
+fn two_forces_pass_a_bookmark_nothing_explains_and_the_loss_names_it() {
+    let fixture: RemovalFixture = RemovalFixture::healthy("entry-bookmark-two-forces");
+    let pool: ScriptedPool = a_pool_holding_an_unexplained_bookmark(&fixture);
+    let unmount: ScriptedUnmount = ScriptedUnmount::answering();
+    let entered: EnteredRemoval = enter_the_removal_with_force(&EnteringTheRemoval {
+        entry: &entry(&fixture),
+        reads: &pool,
+        unmount: &unmount,
+        staging: &AStagingFolderAControlAnswers::making_nothing(),
+        clock: &ScriptedClock,
+        force: RemovalForce::of_count(2),
+        forced_before: ForcedActs::nothing(),
+    })
+    .expect("two forces pass a bookmark nothing explains");
+    assert_eq!(
+        unmount.times_asked(),
+        1,
+        "the removal went on and asked for its unmount"
+    );
+    assert_eq!(
+        fixture.the_plan_folder_holds(),
+        1,
+        "the removal went on and wrote its plan"
+    );
+    let loss: String = entered.lost.text();
+    assert!(
+        loss.contains(&format!(
+            "bookmark {CLONE}#{AN_UNEXPLAINED_BOOKMARK}, which goes with the clone's head and cannot be restored"
+        )),
+        "the loss names the bookmark that goes with the head: {loss}"
+    );
+}
+
 #[test]
 fn an_unmount_that_is_not_proved_stops_before_the_plan_is_written() {
     let fixture: RemovalFixture = RemovalFixture::healthy("entry-unmount");
