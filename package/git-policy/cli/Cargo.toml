@@ -164,9 +164,14 @@ sha1 = { workspace = true }
 sha2 = { workspace = true }
 
 # Time stamps (`foundation/iso_time.rs`, the saved-copy names of `conflict/discarded_prune_stamps.rs`) from the published
-# calendar crate in place of the hand-written one (owner, 2026-11-07: "Time stamps: jiff"). Only UTC and formatting are used,
-# so the time-zone database stays off.
-jiff = { workspace = true, default-features = false, features = ["std"] }
+# calendar crate in place of the hand-written one (owner, 2026-11-07: "Time stamps: jiff"). The removal's `started` field is
+# an ISO 8601 second with this machine's own UTC offset (`SPEC.md`, "The origin cleanup record"), so `tz-system` is named
+# here: without it this crate's own clock answers `TimeZone::unknown()`, which behaves like UTC. Measured 2026-11-29 with
+# jiff 1.0.3 alone, features `["std"]` and `TZ=Asia/Tokyo`, the offset printed was `+00`; this crate's build reads the zone
+# already, because the scanner's `gix-date` asks jiff for its default features, and a dependency's features are not this
+# crate's promise (`started_moment_tests.rs` holds the offset's meaning). The zone database stays off: the machine's own
+# `/etc/localtime` needs none and no `TZ` name is resolved from a database.
+jiff = { workspace = true, default-features = false, features = ["std", "tz-system"] }
 
 # The memory the budget may use: the system's available memory and the control groups' limits, read by the published crate in
 # place of the wrapper's own `/proc` and cgroup parsers (owner, 2026-11-07: "Memory headroom: sysinfo"). Only its memory part is
