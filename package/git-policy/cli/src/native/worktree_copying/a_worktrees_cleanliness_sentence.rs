@@ -12,11 +12,12 @@
 //!  is Git's own gradation:
 //!  no force refuses and names `--force`,
 //!  and one force passes.
-//!  The sentence lives beside the other refusals of the same command and apart
-//!  from them, as they live apart from the decision that chooses them, because
-//!  that decision stays under the linter's line bound.
-//!  What it says is chosen by the kind the proof answered, because a bisect in
-//!  progress,
+//!  The sentence lives beside the other refusals of the same command,
+//!  and apart from them,
+//!  as they live apart from the decision that chooses them,
+//!  because that decision stays under the linter's line bound.
+//!  What it says is chosen by the kind the proof answered,
+//!  because a bisect in progress,
 //!  a flag that hides an edit,
 //!  a submodule and a person's edit are four states a person ends in four ways
 //!  (issue 6689).
@@ -30,8 +31,9 @@ use crate::worktree_clean::CleanRefusal;
 use crate::worktree_clean::CleanRefusalKind;
 
 /// What:
-///  What the proof found, in the worktree's own terms, and what a person does
-///  about that kind.
+///  What the proof found,
+///  in the worktree's own terms,
+///  and what a person does about that kind.
 /// Why:
 ///   One sentence is printed for thirteen kinds,
 ///  and each kind is ended in its own way:
@@ -164,8 +166,8 @@ fn what_the_proof_found(
 }
 
 /// What:
-///  The operation a mark of the worktree's Git directory names, and the sentence
-///  that ends it.
+///  The operation a mark of the worktree's Git directory names,
+///  and the sentence that ends it.
 /// Why:
 ///   A bisect is reset rather than aborted,
 ///  and a merge,

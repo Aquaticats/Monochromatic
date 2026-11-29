@@ -103,8 +103,9 @@ pub struct Split {
 /// in words.
 /// Why:
 ///   A submodule,
-/// a skip-worktree entry, an intent-to-add entry, an unmerged entry and an assume-unchanged entry are
-///  states the proof above never judges,
+/// a skip-worktree entry,
+/// an intent-to-add entry,
+/// an unmerged entry and an assume-unchanged entry are states the proof above never judges,
 /// and the rung ends with the kind and the reason instead of guessing.
 ///
 /// In TS you'd write (pseudocode):

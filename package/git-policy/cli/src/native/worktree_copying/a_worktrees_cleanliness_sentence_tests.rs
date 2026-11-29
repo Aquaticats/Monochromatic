@@ -11,8 +11,8 @@
 //!  and a status that hides untracked files each printed one sentence saying
 //!  the worktree holds modified or untracked files,
 //!  which is a claim about files that are not there.
-//!  The reading and the words it leads to are one change, so each shape is
-//!  followed from the repository to the sentence a person reads.
+//!  The reading and the words it leads to are one change,
+//!  so each shape is followed from the repository to the sentence a person reads.
 
 use super::*;
 use crate::test_support::{
@@ -95,7 +95,8 @@ fn a_repository_and_its_worktree(name: &str) -> Repository {
 }
 
 /// The words one sentence must not say unless the worktree really holds such a
-/// file, which issue 6689 is about.
+/// file,
+/// which issue 6689 is about.
 const MODIFIED_OR_UNTRACKED: &str = "modified or untracked";
 
 /// What:
@@ -207,8 +208,8 @@ fn a_clean_bisecting_worktree_is_not_called_modified_or_untracked() {
     remove(repository.root.as_path());
 }
 
-/// A skip-worktree entry is named as that flag, and the flag is what a person
-/// clears.
+/// A skip-worktree entry is named as that flag,
+/// and the flag is what a person clears.
 #[test]
 fn a_skip_worktree_entry_is_named_and_its_flag_is_the_way_on() {
     let repository: Repository = a_repository_and_its_worktree("cleanliness-sentence-skipped");
@@ -230,8 +231,8 @@ fn a_skip_worktree_entry_is_named_and_its_flag_is_the_way_on() {
     remove(repository.root.as_path());
 }
 
-/// An assume-unchanged entry is named as that flag, and the flag is what a
-/// person clears.
+/// An assume-unchanged entry is named as that flag,
+/// and the flag is what a person clears.
 #[test]
 fn an_assume_unchanged_entry_is_named_and_its_flag_is_the_way_on() {
     let repository: Repository = a_repository_and_its_worktree("cleanliness-sentence-assumed");
@@ -257,8 +258,8 @@ fn an_assume_unchanged_entry_is_named_and_its_flag_is_the_way_on() {
     remove(repository.root.as_path());
 }
 
-/// A gitlink is named as a submodule, whose own worktree this proof does not
-/// read.
+/// A gitlink is named as a submodule,
+/// whose own worktree this proof does not read.
 #[test]
 fn a_gitlink_is_named_as_a_submodule() {
     let repository: Repository = a_repository_and_its_worktree("cleanliness-sentence-gitlink");
@@ -286,7 +287,8 @@ fn a_gitlink_is_named_as_a_submodule() {
 }
 
 /// A head that names no commit is told as a worktree the removal could not
-/// prove clean, and never as files a person changed.
+/// prove clean,
+/// and never as files a person changed.
 #[test]
 fn an_unborn_head_is_told_as_a_worktree_that_could_not_be_proven() {
     let repository: Repository = a_repository_and_its_worktree("cleanliness-sentence-unborn");
@@ -363,8 +365,8 @@ fn a_status_that_hides_untracked_files_is_told_by_the_file_it_hides() {
     remove(repository.root.as_path());
 }
 
-/// A head kept in a reftable store is a head no plain ref file names, and the
-/// sentence says the proof could not be made rather than that files changed.
+/// A head kept in a reftable store is a head no plain ref file names,
+/// and the sentence says the proof could not be made rather than that files changed.
 #[test]
 fn a_head_of_a_reftable_repository_is_told_as_one_no_plain_ref_names() {
     let root: PathBuf = fixture("cleanliness-sentence-reftable");
@@ -418,7 +420,8 @@ fn a_head_of_a_reftable_repository_is_told_as_one_no_plain_ref_names() {
     remove(root.as_path());
 }
 
-/// A held index lock is a running Git command, not a changed file.
+/// A held index lock is a running Git command,
+/// not a changed file.
 #[test]
 fn a_held_index_lock_is_told_as_a_running_git_command() {
     let repository: Repository = a_repository_and_its_worktree("cleanliness-sentence-locked");
@@ -438,8 +441,8 @@ fn a_held_index_lock_is_told_as_a_running_git_command() {
     remove(repository.root.as_path());
 }
 
-/// A rebase stopped on a clean tree is named as a rebase, and finishing or
-/// aborting it is the way on.
+/// A rebase stopped on a clean tree is named as a rebase,
+/// and finishing or aborting it is the way on.
 #[test]
 fn a_stopped_rebase_is_named_and_finishing_it_is_the_way_on() {
     let repository: Repository = a_repository_and_its_worktree("cleanliness-sentence-rebase");
@@ -474,8 +477,8 @@ fn a_stopped_rebase_is_named_and_finishing_it_is_the_way_on() {
     remove(repository.root.as_path());
 }
 
-/// A modified tracked file keeps the words Git itself uses, because the
-/// worktree really holds one.
+/// A modified tracked file keeps the words Git itself uses,
+/// because the worktree really holds one.
 #[test]
 fn a_modified_tracked_file_keeps_gits_own_words() {
     let repository: Repository = a_repository_and_its_worktree("cleanliness-sentence-modified");
@@ -489,8 +492,8 @@ fn a_modified_tracked_file_keeps_gits_own_words() {
     remove(repository.root.as_path());
 }
 
-/// A staged change is named as staged, and a person is told to commit or
-/// unstage it.
+/// A staged change is named as staged,
+/// and a person is told to commit or unstage it.
 #[test]
 fn a_staged_change_is_named_as_a_staged_change() {
     let repository: Repository = a_repository_and_its_worktree("cleanliness-sentence-staged");
@@ -505,8 +508,8 @@ fn a_staged_change_is_named_as_a_staged_change() {
     remove(repository.root.as_path());
 }
 
-/// An intent-to-add entry is named as that entry, whose content is in no
-/// commit.
+/// An intent-to-add entry is named as that entry,
+/// whose content is in no commit.
 #[test]
 fn an_intent_to_add_entry_is_named_as_that_entry() {
     let repository: Repository = a_repository_and_its_worktree("cleanliness-sentence-intent");
@@ -524,8 +527,8 @@ fn an_intent_to_add_entry_is_named_as_that_entry() {
     remove(repository.root.as_path());
 }
 
-/// A merge that stopped on a conflict is named as a merge, and settling or
-/// aborting it is the way on.
+/// A merge that stopped on a conflict is named as a merge,
+/// and settling or aborting it is the way on.
 #[test]
 fn a_merge_in_progress_is_named_as_a_merge() {
     let repository: Repository = a_repository_and_its_worktree("cleanliness-sentence-merge");
@@ -573,7 +576,8 @@ fn a_merge_in_progress_is_named_as_a_merge() {
 ///  an entry of no named kind,
 ///  a stale record and a racy one.
 ///  Issue 6689 is that every one of them printed the sentence for a modified or
-///  untracked file, so the sentence a kind is given is checked for each kind and
+///  untracked file,
+///  so the sentence a kind is given is checked for each kind and
 ///  not only for the shapes a fixture builds.
 #[test]
 fn every_kind_is_named_by_its_own_words() {

@@ -437,8 +437,8 @@ fn a_submodule_ends_the_split() {
     world.remove();
 }
 
-/// A skip-worktree entry and an intent-to-add entry end the rung, each with the
-/// kind that says which flag stopped it.
+/// A skip-worktree entry and an intent-to-add entry end the rung,
+/// each with the kind that says which flag stopped it.
 #[test]
 fn an_entry_git_does_not_judge_ends_the_split() {
     for (label, extended, kind) in [

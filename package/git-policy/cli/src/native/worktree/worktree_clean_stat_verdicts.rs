@@ -125,8 +125,8 @@ impl CleanRefusalKind {
 /// an intent-to-add entry and a skip-worktree entry are three states a person
 ///  ends in three ways,
 ///  so the refusal reaching the sentence says which of them it found rather than all three;
-///  and every reader that judges index flags on its own asks here, so no second copy of the bit
-///  test drifts from this one.
+///  and every reader that judges index flags on its own asks here,
+///  so no second copy of the bit test drifts from this one.
 ///  The merge stage is read first:
 /// a conflict an operation in progress left is what that operation settles.
 ///
@@ -253,8 +253,9 @@ pub enum StatVerdict {
     /// The file certainly differs:
     /// missing type,
     /// mode or assume-unchanged mark.
-    /// The refusal carries its kind, so the sentence a person reads says which
-    /// of those it found rather than calling every one a modified file.
+    /// The refusal carries its kind,
+    /// so the sentence a person reads says which of those it found,
+    /// rather than calling every one a modified file.
     Differs(CleanRefusal),
 }
 
