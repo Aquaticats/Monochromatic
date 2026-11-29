@@ -18,8 +18,10 @@
  `create` refuses a name `mvm list` already reports, and `all` destroys only a guest its own `create` returned.
 
  The evidence of one run is `slot-state-arm.log`, pulled back into the log directory, and a run passes only when it
- carries every `SLOT-STATE`, `MOVE-REFUSAL`, `REMOVAL`, `PRUNE-POINTER` and `REPAIR` line below and no `SKIP`
- line, so an arm that returned without running fails the run instead of reporting a green suite.
+ carries every marker `slot-state-arm-marker-lines.ts` names and no `SKIP` line, so an arm that returned without running
+ fails the run instead of reporting a green suite. That module is also what
+ `slot-state-arm-marker-lines.unit.test.ts` holds to the arm's own source, so the list cannot drift from the arm again
+ unseen.
  */
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import {
@@ -62,6 +64,7 @@ import {
 import {
   shellQuote,
 } from '../bin/mvm-guest-command-line.ts';
+import { SLOT_STATE_ARM_MARKERS, } from './slot-state-arm-marker-lines.ts';
 
 /**
  The backend this run drives, read from the one place every guest step reads it from.
@@ -77,35 +80,6 @@ const ARM_TIMEOUT_MS = 900_000;
  The environment variable the arm reads, so it never writes a guest fixture on a machine somebody uses.
  */
 const GUEST_VARIABLE = 'CLI_GIT_ZFS_SLOT_STATE_GUEST';
-/**
- The lines a run must find in the guest's arm log, one per class and per move arm plan step 12 runs.
- The removal of the known unmounted clone is two markers, because the arm proves both answers: an unforced removal of a
- clone unmounted from its slot refuses and names the one force that passes it, and that one force removes it.
- */
-const EXPECTED_MARKERS = [
-  'SLOT-STATE mounted class=mounted managed clone dataset=',
-  'SLOT-STATE record-behind-mount class=cannot be proved',
-  'SLOT-STATE unmounted class=known unmounted clone intent=mount-requested',
-  'SLOT-STATE scene slot=removal class=known unmounted clone',
-  'SLOT-STATE scene slot=aliased-removal class=known unmounted clone',
-  'SLOT-STATE pending-add class=pending add',
-  'SLOT-STATE pending-removal class=pending removal',
-  'MOVE-REFUSAL mounted cause=bound',
-  'MOVE-REFUSAL mounted git=refused-busy',
-  'MOVE-REFUSAL wrapper-mounted cause=bound status=refused',
-  'MOVE-REFUSAL unmounted cause=bound',
-  'MOVE-REFUSAL wrapper-unmounted cause=bound status=refused',
-  'MOVE-REFUSAL unmounted git=succeeded',
-  'REMOVAL wrapper class=known-unmounted-clone force=none status=refused clone=stands',
-  'REMOVAL wrapper class=known-unmounted-clone force=one status=removed clone=gone records=gone',
-  'REMOVAL wrapper-through-a-shell-alias class=known-unmounted-clone status=removed clone=gone records=gone',
-  'PRUNE-POINTER intact registration=kept',
-  'PRUNE-POINTER restored registration=kept',
-  'REPAIR damaged registration=stands',
-  'REPAIR pruned registration=gone',
-  'SLOT-STATE done',
-] as const;
-
 /**
  How the guest work of one `all` run ended: by itself, or with the failure the run reports.
  */
@@ -240,7 +214,7 @@ async function run(chosen: GuestDriverOptions,): Promise<void> {
     'tail --lines=60 /root/slot-state-arm.log',
     'test "$status" = 0',
     `if grep --quiet '^SKIPPED' /root/slot-state-arm.log; then echo 'the slot-state arm returned without running'; exit 1; fi`,
-    ...EXPECTED_MARKERS
+    ...SLOT_STATE_ARM_MARKERS
       .map(function markerLine(marker: string,): string {
         return `grep --quiet --fixed-strings ${shellQuote(marker,)} /root/slot-state-arm.log`;
       },),
@@ -279,7 +253,7 @@ async function run(chosen: GuestDriverOptions,): Promise<void> {
     pulledPath,
     'utf8',
   );
-  for (const marker of EXPECTED_MARKERS) {
+  for (const marker of SLOT_STATE_ARM_MARKERS) {
     if (!pulled
       .includes(marker,))
       throw new Error(`the pulled slot-state log lacks ${marker}; the guest ran the arm without performing it`,);
