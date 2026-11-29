@@ -673,18 +673,15 @@ fn a_clone_the_pool_answers_with_another_guid_refuses_one_force_and_two_destroy_
 }
 
 /// What:
-///  A snapshot the clone inherited from the checkout refuses a removal at two
-///  forces,
-///  naming that snapshot and its transaction group,
-///  and is never planned for destruction.
+///  A snapshot the clone inherited from the checkout refuses a removal at two forces,
+///  and the refusal names that snapshot and its transaction group,
+///  so the removal is never planned around it.
 /// Why:
-///  The record keeps "the four proof checks the forced removal still runs"
-///  under two forces,
+///  The record keeps "the four proof checks the forced removal still runs" under two forces,
 ///  and the first of them is history transferred to another clone
 ///  (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
 ///  "Three guards stay under two forces").
-///  A forced removal replaces a lineage proof that failed with the pool's own
-///  answer,
+///  A forced removal replaces a lineage proof that failed with the pool's own answer,
 ///  and that answer is still judged:
 ///  a snapshot made at or before the clone itself is the checkout's history,
 ///  and destroying it deletes a snapshot the checkout still depends on.
@@ -760,17 +757,13 @@ fn two_forces_refuse_the_snapshot_a_clone_inherited_and_name_it() {
 }
 
 /// What:
-///  An object the origin-side inventory recorded refuses a removal at two
-///  forces,
-///  naming that object and its GUID,
-///  and is never planned for destruction.
+///  An object the origin-side inventory recorded refuses a removal at two forces,
+///  and the refusal names that object and its GUID,
+///  so the removal is never planned around it.
 /// Why:
-///  The second of the four proof checks the record keeps under two forces is a
-///  hit on the origin side,
-///  and item 13 measured a bookmark travelling into a clone with its tuple
-///  unchanged,
-///  so a bookmark is the object a comparison that read only snapshots would
-///  miss.
+///  The second of the four proof checks the record keeps under two forces is a hit on the origin side,
+///  and item 13 measured a bookmark travelling into a clone with its tuple unchanged,
+///  so a bookmark is the object a comparison that read only snapshots would miss.
 ///  The transaction group alone does not refuse a bookmark:
 ///  the group rule is about snapshots,
 ///  and the origin-side GUID is what tells this bookmark from the clone's own.
@@ -847,14 +840,12 @@ fn two_forces_refuse_an_object_the_origin_side_recorded_and_name_it() {
 ///  and the removal says what it destroyed.
 /// Why:
 ///  The same record keeps what two forces pass:
-///  "two forces pass ... an unprovable clone ... and still refuse at these
-///  three"
+///  "two forces pass ... an unprovable clone ... and still refuse at these three"
 ///  (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
 ///  "Three guards stay under two forces").
 ///  So the two readings this round adds are ones the pool's own answer can pass:
 ///  they judge the list,
-///  and a list holding only the snapshots the clone made itself is destroyed as
-///  the owner answered.
+///  and a list holding only the snapshots the clone made itself is destroyed as the owner answered.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

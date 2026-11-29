@@ -1,11 +1,9 @@
 //! What:
-//!  The reading every live object of a clone must pass before a removal may destroy
-//!  it:
+//!  The reading every live object of a clone must pass before a removal may destroy it:
 //!  each snapshot was made after the clone itself,
 //!  and no object carries a GUID the origin-side inventory recorded.
 //! Why:
-//!  A promoted clone's list holds the transferred origin names at or below the origin
-//!  snapshot's group,
+//!  A promoted clone's list holds the transferred origin names at or below the origin snapshot's group,
 //!  and item 13 saw a bookmark travel with an unchanged tuple,
 //!  so the transaction group and the origin-side GUIDs are the two facts that tell a
 //!  clone's own history from the history it inherited.
@@ -39,12 +37,10 @@ use crate::worktree_clone_removal_proof_and_plan::removal_stop::RemovalStop;
 ///  each snapshot newer than the clone,
 ///  and no object carrying a GUID the origin side recorded.
 /// Why:
-///  The two facts item 13 measured are the whole separability of a clone's own history
-///  from the history it inherited,
+///  The two facts item 13 measured separate a clone's own history from the history it inherited,
 ///  and a list that fails either is one a removal must not destroy.
 ///  The clone's own group is the caller's,
-///  because the proof of a clone the wrapper proves has compared it with the add's
-///  record
+///  because the proof of a clone the wrapper proves has compared it with the add's record
 ///  and the proof of a clone two forces go on with has only the pool's answer.
 ///
 /// # Throws

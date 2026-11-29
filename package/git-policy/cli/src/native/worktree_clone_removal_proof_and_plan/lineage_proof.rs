@@ -267,8 +267,7 @@ pub fn prove_the_lineage(
 ///  What a forced removal holds when it destroys from the pool's own list:
 ///  the live identities the pool answers,
 ///  the whole inventory of the name the add's record holds,
-///  and every snapshot that list carries once every object passed the two
-///  checks a proved clone's list passes.
+///  and every snapshot that list carries once every object passed the two checks a proved clone's list passes.
 /// Why:
 ///  Two forces pass a clone the wrapper cannot prove,
 ///  and the owner answered on 2026-11-28 that such a removal
@@ -281,10 +280,8 @@ pub fn prove_the_lineage(
 ///  afterwards which one it was.
 ///  The recorded identities are not compared with anything here:
 ///  that comparison is exactly the proof this path was given leave to skip.
-///  What no force skips is the first of the record's "the four proof checks the
-///  forced removal still runs":
-///  a snapshot made at or before the clone's own group is history the clone
-///  inherited,
+///  What no force skips is the first of the record's four proof checks the forced removal still runs:
+///  a snapshot made at or before the clone's own group is history the clone inherited,
 ///  and an object the origin-side inventory holds belongs to the origin side,
 ///  so either refuses here rather than going with the clone.
 ///  The group compared is the clone's live one,
