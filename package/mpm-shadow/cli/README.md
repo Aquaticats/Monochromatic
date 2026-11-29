@@ -2587,11 +2587,21 @@ beside `.postinstall-links.json`.
   so a version the lock now pins,
   or a nightly channel the daily update moved from `nightly-2026-10-30` to `nightly-2026-10-31`,
   keeps the install,
-  and the entry's recorded version (and a rustup entry's channel) follows the row.
+  and the entry's recorded version (and a rustup entry's channel) follows the row,
+  once this run's install of that row succeeded.
+  A failed install keeps the entry as it was,
+  because a record renewed to a version the manager does not hold would make the manager's older install read as somebody
+  else's and stay forever.
   The programs stay as they were recorded,
   because they are what the manager installed for the row that existed then.
   Such an entry is one line of the report when the version moved:
-  `left the rustup toolchain nightly-2026-10-30 alone: the lock still declares the row rust, which now names nightly-2026-10-31, so the record follows it`.
+  `left the rustup toolchain nightly-2026-10-30 alone: the lock still declares the row rust, which now names nightly-2026-10-31, so the record follows it, and the earlier toolchain is left to cargo-shadow lean`.
+  A pnpm,
+  uv or `bin` install is upgraded in place by the install that follows,
+  so the move leaves nothing behind;
+  a rustup channel is a toolchain of its own,
+  so the channel the row moved away from stays on the machine,
+  and the line says whether `cargo-shadow lean` retires it or a person runs `rustup toolchain uninstall <channel>`.
 - The known locks are the ones `prune --toolchain` reads,
   from one place:
   this scope's lock,
@@ -2605,11 +2615,14 @@ beside `.postinstall-links.json`.
   `left the pnpm package wrangler 1.2.3 alone: the lock /x/toolchain.lock.json still names it (it was installed for the row npm:wrangler)`.
   A clone git does not list is not a known lock unless it is named with `--lock`,
   which `prune --managers` takes as `prune --toolchain` does.
-- A known lock that cannot be read keeps every install and ends the command non-zero with the file and the error,
+- A known lock that cannot be read keeps every install a stale entry would have removed and ends the command non-zero
+  with the file and the error,
   because a lock read as naming nothing is a lock that protects nothing.
   The same holds for a registered worktree whose directory is gone and is not marked prunable,
   and for a `--lock` file that is missing.
   Nothing is removed in any of those cases.
+  The locks are read only when a recorded install is one this scope's lock does not name,
+  so a scope with nothing to judge reads none of them and starts no `git`.
 - A dated nightly toolchain is never uninstalled by this tool.
   Its retirement belongs to `cargo-shadow lean`,
   which also asks rustup's settings,

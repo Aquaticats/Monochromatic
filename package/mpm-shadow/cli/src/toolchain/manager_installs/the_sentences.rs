@@ -23,6 +23,8 @@ use super::the_record::{
     Entry,
     Manager,
 };
+/// Imports the predicate that leaves a dated nightly to `cargo-shadow lean`.
+use super::a_dated_nightly_belongs_to_lean::is_a_dated_nightly;
 
 /// Imports the path type the naming lock is printed from.
 use std::path::Path;
@@ -222,13 +224,34 @@ pub(super) fn the_row_moved_sentence(
     before: &Entry,
     after: &Entry,
 ) -> String {
+    // What: what becomes of the install the entry named before the move,
+    //  which for the managers that upgrade one package in place is nothing at all.
+    // Why: a rustup channel is a toolchain of its own, so the channel a row moved away from stays on the machine,
+    //  and the sentence has to say so rather than let a person believe the move removed it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const dated = isADatedNightly(before.package);
+    // const earlier = before.manager === 'rustup' ? (dated ? LEFT_TO_LEAN : BY_HAND(before.package)) : '';
+    // ```
+    let earlier: String = match before.manager {
+        Manager::Rustup if is_a_dated_nightly(&before.package) => {
+            ", and the earlier toolchain is left to `cargo-shadow lean`".to_string()
+        }
+        Manager::Rustup => format!(
+            ", and the earlier toolchain stays until `rustup toolchain uninstall {}` runs by hand",
+            before.package
+        ),
+        Manager::Pnpm | Manager::Uv | Manager::Bin => String::new(),
+    };
     return format!(
-        "left the {} {} {} alone: the lock still declares the row {}, which now names {}, so the record follows it",
+        "left the {} {} {} alone: the lock still declares the row {}, which now names {}, so the record follows it{}",
         before.manager.what(),
         the_name_of_entry(before),
         before.version,
         before.id,
-        after.version
+        after.version,
+        earlier
     );
 }
 

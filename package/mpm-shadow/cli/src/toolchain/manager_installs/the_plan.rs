@@ -424,16 +424,22 @@ pub fn plan_the_retirement(
             stale.push(entry);
             continue;
         };
-        // What: the row still asks for this install, so it stays and the record follows the row's version.
+        // What: the row still asks for this install, so it stays; only an install this run succeeded at brings the
+        //  record to the row's new version.
         // Why: a row whose version moved has not left, and a record left naming the old version would be the
-        //  question a later run asks a manager about an install nothing asks for.
-        let brought: Entry = the_entry_brought_to(entry, tool);
+        //  question a later run asks a manager about an install nothing asks for; but a record renewed while the
+        //  install failed would claim a version the manager does not hold, and a later run would read the manager's
+        //  older install as somebody else's and keep it forever.
         if failed_ids.iter().any(|failed| return failed == id) {
             plan.left.push(the_held_sentence(
-                &brought,
+                entry,
                 "this run's install of its row failed, so what is there is not removed this time",
             ));
-        } else if brought != *entry {
+            plan.kept.insert(id.clone(), entry.clone());
+            continue;
+        }
+        let brought: Entry = the_entry_brought_to(entry, tool);
+        if brought != *entry {
             plan.left.push(the_row_moved_sentence(entry, &brought));
         }
         plan.kept.insert(id.clone(), brought);

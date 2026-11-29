@@ -527,6 +527,46 @@ fn a_row_whose_install_failed_keeps_its_install() {
 }
 
 #[test]
+fn a_row_that_moved_and_whose_install_failed_keeps_the_version_the_record_names() {
+    let rig = Rig::new();
+    rig.install_binary("pnpm", "pnpm");
+    let entry = an_entry(
+        &rig,
+        "npm:wrangler",
+        Route::MpmPnpm,
+        Manager::Pnpm,
+        "wrangler",
+        "1.2.3",
+        &["wrangler"],
+    );
+    plant_a_record(&rig, std::slice::from_ref(&entry));
+    let mut tool = rig.tool("npm:wrangler");
+    tool.version = "2.0.0".to_string();
+    let context: Context = Context {
+        scope: &rig.scope,
+        env: &rig.env,
+        runner: &rig.runner,
+        http: &rig.http,
+        host: &Host::current(),
+        tools: std::slice::from_ref(&tool),
+    };
+    let failed: [String; 1] = ["npm:wrangler".to_string()];
+    let retirement = retire_with(&context, false, &failed, &[]).expect("a plan");
+    assert!(retirement.removed.is_empty(), "{retirement:?}");
+    assert_eq!(
+        the_record_on_disk(&rig)["npm:wrangler"].version,
+        "1.2.3",
+        "a failed install leaves the record naming what the manager holds, so a later run does not read it as \
+         somebody else's"
+    );
+    assert!(
+        retirement.left[0].contains("this run's install of its row failed"),
+        "{}",
+        retirement.left[0]
+    );
+}
+
+#[test]
 fn an_entry_another_scope_recorded_is_left_out_without_a_word() {
     let rig = Rig::new();
     let mut entry = an_entry(

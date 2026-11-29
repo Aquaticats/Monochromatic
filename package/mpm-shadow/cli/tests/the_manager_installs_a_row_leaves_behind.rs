@@ -930,3 +930,42 @@ fn a_rustup_toolchain_that_is_not_a_dated_nightly_leaves_with_its_row() {
     );
     assert_eq!(left.status.code(), Some(0), "{left_text}");
 }
+
+#[test]
+fn a_clones_lock_protects_a_shared_install_only_when_it_is_named() {
+    let fixture = Fixture::new();
+    fixture.write_scope(&fixture.root, FIRST_CHANNEL, &[PNPM_ROW]);
+    let first: Output = fixture.run(&fixture.root, &["install"]);
+    let first_text: String = text(&first.stdout) + &text(&first.stderr);
+    assert_eq!(first.status.code(), Some(0), "{first_text}");
+    // A clone git does not list keeps a lock that still asks for the package, which is not a known lock.
+    let clone: PathBuf = fixture.directory.path().join("a-clone");
+    fs::create_dir_all(&clone).expect("make the clone");
+    let (_plan, clone_lock) = plan_and_lock(FIRST_CHANNEL, &[PNPM_ROW]);
+    let named_lock: PathBuf = clone.join(LOCK_FILE_NAME);
+    fs::write(&named_lock, clone_lock).expect("write the clone's lock");
+    fixture.write_scope(&fixture.root, FIRST_CHANNEL, &[]);
+    let named: String = named_lock.display().to_string();
+
+    // The dry run that names the clone's lock says the install stays, and names the file that asked for it.
+    fixture.forget_calls();
+    let kept: Output = fixture.run(
+        &fixture.root,
+        &["prune", "--managers", "--dry-run", "--lock", named.as_str()],
+    );
+    let kept_text: String = text(&kept.stdout) + &text(&kept.stderr);
+    assert_eq!(kept.status.code(), Some(0), "{kept_text}");
+    assert!(
+        kept_text.contains(&named) && !kept_text.contains("would remove"),
+        "a named lock keeps the install and the sentence names it: {kept_text}"
+    );
+
+    // Without the name, the same lock protects nothing and the same dry run names the removal.
+    let unnamed: Output = fixture.run(&fixture.root, &["prune", "--managers", "--dry-run"]);
+    let unnamed_text: String = text(&unnamed.stdout) + &text(&unnamed.stderr);
+    assert_eq!(unnamed.status.code(), Some(0), "{unnamed_text}");
+    assert!(
+        unnamed_text.contains("would remove the pnpm package wrangler"),
+        "a clone git does not list is not a known lock: {unnamed_text}"
+    );
+}
