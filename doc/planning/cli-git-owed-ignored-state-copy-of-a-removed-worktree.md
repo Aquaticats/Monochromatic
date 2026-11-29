@@ -9,7 +9,8 @@ Written by the Pi round on branch
 `docs/planning-issue-6557-proposal-for-an-owed-copy-whose-worktree-is-gone` on 2026-11-27T04:00:00-05:00,
 and revised on 2026-11-29T07:40:33-05:00 by the round on branch
 `docs/planning-cli-git-owed-ignored-state-copy-of-a-removed-worktree-revised-against-its-gate-read-with-what-changed-since-and-questions-that-stand-alone`.
-Read against `main` at `09fec67cb8`,
+Read at `09fec67cb8`,
+whose lines this worktree still holds after merging `62ae383950`,
 for issue 6557.
 Its readings are in `doc/planning/cli-git-owed-ignored-state-copy-of-a-removed-worktree-evidence.md`.
 
@@ -78,7 +79,7 @@ and the process number,
 start and namespace in its own owner line decide it
 (`worktree_copy_stage_maker_standing.rs:262`).
 
-The pick is recorded with the veto open in `doc/handover/questions-for-the-owner.md:10962` to `:11012`.
+The pick is recorded with the veto open in `doc/handover/questions-for-the-owner.md:11368` to `:11427`.
 That record says the round asked the owner nothing.
 So the rule was put to nobody when it merged.
 
@@ -100,7 +101,7 @@ A stage folder a live command is filling is never removed,
 whoever the claim's owner line names.
 The `.taking` marker names that command,
 and a marker whose command died holds nothing
-(`worktree_copy_stage_claim_reaping_of_a_claim.rs:122`).
+(`worktree_copy_stage_claim_reaping_of_a_claim.rs:125`).
 Every removal first checks that the name holds a private directory of this account at its own canonical path
 (`worktree_copy_stage_claim_reaping_of_a_claim.rs:188`).
 Pending journals are read at each claim,
@@ -192,6 +193,37 @@ No file of the removal path names a claim or a destination record,
 so what `git worktree remove` does with an owed record is unchanged.
 These merges moved most of the `path:line` references the first writing gives.
 Every citation below was checked against this worktree's files.
+
+### What became of the first writing's five options
+
+- Its Option 1,
+  that the worktree's absence settles the claim and the source settles the stage,
+  is split in two.
+  The claim half is the base change below,
+  which is work and not a question.
+  The stage half is Question 1's second answer.
+- Its Option 2,
+  that the claim settles and the stage stays with one line and one command,
+  is split too.
+  The line is Question 2's first answer,
+  and the command is Question 1's third answer.
+- Its Option 3,
+  that the obligation lives where Git deletes it,
+  is withdrawn.
+  It loses the only record that names the stage,
+  and the reason it was ranked last is now measured:
+  a claim whose destination record goes while a folder stands leaves the folder to be removed as a copy's own.
+- Its Option 4,
+  that what nothing has claimed expires after a bound,
+  is withdrawn.
+  It is the first or the second answer with a wait in front of it,
+  and the wait would hold a folder that the built rule already proves removable on the first command.
+- Its Option 5,
+  that both lines say less,
+  is split as Option 1 was.
+  Its claim half is the base change.
+  Its stage half is Question 2 as it now stands,
+  whose first answer keeps the stage line and ends the owed one.
 
 ### What the first writing says that is still true at `09fec67cb8`
 
@@ -292,7 +324,7 @@ A stage a plain copy fills has no `.made` record.
 (`worktree_copy_stage_reaping_proof_and_words.rs:146` to `:158`).
 The reaping then asks the maker,
 and removes the folder whole when the maker is proved gone
-(`worktree_copy_stage_claim_reaping_of_a_claim.rs:183` to `:222`).
+(`worktree_copy_stage_claim_reaping_of_a_claim.rs:183` to `:223`).
 The line it prints names the process and what proved it gone:
 
 ```text
@@ -312,7 +344,7 @@ pub(crate) fn removed_stage_of_a_gone_maker_words(
 `SPEC.md` states the rule and what it costs a person:
 
 ```markdown
-// package/git-policy/cli/SPEC.md:7071
+// package/git-policy/cli/SPEC.md:7077
 A process proved gone removes the folder whole,
 in the words that name the process and say the boot or the start that proved it;
 anything a person put there since goes with it,
@@ -369,7 +401,7 @@ on a build of `main`.
 
 ### What a person sees, from a run of 2026-11-29
 
-On the build of `main` at `09fec67cb8`,
+On a build of `main` at `7935651326`,
 in a disposable repository,
 after a `git worktree add` was killed while it staged:
 
@@ -407,7 +439,7 @@ the Status lines 16 to 17,
 Question 1 and Question 4,
 and the ranking reason "1 also ends the folders".
 It cited merge `0f31ac0d9f` and `worktree_copy_stage_claim_reaping_of_a_claim.rs:183` to `:240`,
-a pick "with the veto open" in `doc/handover/questions-for-the-owner.md:10962` to `:11012`,
+a pick "with the veto open" in `doc/handover/questions-for-the-owner.md:11368` to `:11427`,
 and its own reading that the first command in a linked worktree after a release carrying that tree removes all
 fourteen folders.
 It said that reading of its own was of the source and not of a run.
@@ -622,7 +654,8 @@ Each of the four questions below says what it asks in plain words,
 and each names the record it rests on.
 Question 2 of the first writing is gone,
 because the line's frequency now turns on a stage the wrapper keeps.
-Question 3 of the first writing quoted `SPEC.md:7288`,
+Question 3 of the first writing quoted `SPEC.md`,
+at what is now `:7294`,
 which is about the `unreadable` folder;
 this page quotes the same sentence and says what it is about.
 Question 5 is work,
@@ -728,7 +761,7 @@ No sample names a folder of this checkout beside content from the fixture.
 ## The decisions that already bind the answer
 
 Each quotation below was copied from its file and is checked against that file by a script.
-The commit is `09fec67cb8`.
+The commit the citations were read at is `09fec67cb8`.
 
 ### The owner's rule about a person's data
 
@@ -767,7 +800,7 @@ Question 1's second answer therefore has to say where the walk runs.
 
 ### The promise `SPEC.md` makes about the records
 
-From `package/git-policy/cli/SPEC.md:3400`:
+From `package/git-policy/cli/SPEC.md:3399`:
 
 ```markdown
 and keeps the record,
@@ -808,7 +841,7 @@ and because a stage whose `registration` was cut short would keep its folder.
 
 ### The rule `main` holds for a stage whose maker is gone
 
-From `package/git-policy/cli/SPEC.md:7071`:
+From `package/git-policy/cli/SPEC.md:7077`:
 
 ```markdown
 A process proved gone removes the folder whole,
@@ -828,14 +861,14 @@ The third answer amends it by asking a person first.
 - Question 1's first answer amends
   `doc/decision/cli-git-never-discarding-a-persons-data-means-refusing-with-an-opt-out-owner-answers-2026-11-12.md:27`
   or is read as outside it.
-- Question 1's second answer amends `package/git-policy/cli/SPEC.md:7071` and puts a walk on a path
+- Question 1's second answer amends `package/git-policy/cli/SPEC.md:7077` and puts a walk on a path
   `doc/decision/cli-git-concurrent-commits.md:117` governs.
-- Question 1's third answer amends `package/git-policy/cli/SPEC.md:7071`.
+- Question 1's third answer amends `package/git-policy/cli/SPEC.md:7077`.
 - Question 2's first answer keeps `package/git-policy/cli/SPEC.md:3409`.
 - Question 2's third answer breaks it.
 - Question 3 changes words the README states,
   and no decision.
-- Question 4 adds a sweep `package/git-policy/cli/SPEC.md:7288` says a command does not make.
+- Question 4 adds a sweep `package/git-policy/cli/SPEC.md:7294` says a command does not make.
 
 ## What was measured here
 
@@ -864,8 +897,7 @@ On the build of `main`:
   1 command of 20 printed the owed line and settled all three records,
   and one after that printed nothing.
 - A kill during installation left a journal and an unfilled record,
-  and the stage stood.
-  A removal and one command after it settled everything.
+  and the stage stood while the worktree stood.
 - The same add line again settled the older claim before Git ran,
   copied 20 201 entries in 1.869 s,
   and every later command was silent.
@@ -993,12 +1025,13 @@ and the person's word is the only deletion.
 
 **What it gives up.**
 Automatic reclamation.
-On this machine that was 26 654.8 MiB for two days,
+On this machine that is 26 654.8 MiB that stood from 2026-11-27 until 2026-11-29,
 and a machine nobody reads keeps every folder for ever.
 
 **An example from this repository's own history.**
-This checkout kept its fourteen folders from 2026-11-27 until the owner's answer of 2026-11-29,
-and the release it runs printed the pair on every command in a linked worktree for both days.
+This checkout kept its fourteen folders from 2026-11-27 until the owner's answer of 2026-11-29.
+The release it runs prints the pair on every command in a linked worktree,
+as this round measured on that same checkout's folders in a disposable repository.
 That is the state this answer makes permanent until somebody runs the command.
 
 #### Ranking: 1a > 1b > 1c, by what each delivers for a folder nobody watched
@@ -1152,8 +1185,9 @@ A machine left alone shows the line once,
 in whatever command happened to run.
 
 **An example from this repository's own history.**
-One command in a linked worktree printed 25 stage lines over this checkout's folders,
-and each of them came again in the next command.
+This checkout holds fourteen folders.
+Were all fourteen kept,
+this answer would spare a reader thirteen of the fourteen lines a command in a linked worktree now prints.
 
 #### Answer 3b: say it every time, as now
 
@@ -1166,12 +1200,12 @@ Nothing.
 **What it gives up.**
 One extra line per kept folder per command.
 With this checkout's fourteen,
-that was 14 lines in every command run in a linked worktree.
+that would be fourteen lines in every command run in a linked worktree.
 
 **An example from this repository's own history.**
-Both days of the fourteen folders,
-the line came from every command.
-`SPEC.md:3400` states that repetition as the promise the recovery keeps.
+`SPEC.md:3399` states that repetition as the promise the recovery keeps.
+This round's control arm printed the pair in 20 commands of 20 for one folder,
+and the last command printed what the first did.
 
 #### Ranking: 3b > 3a, by what each delivers for a reader
 
@@ -1205,7 +1239,7 @@ No such folder stood at this round's readings:
 14 claims,
 14 destination records and 14 folders.
 The sentence the first writing quoted for this,
-`package/git-policy/cli/SPEC.md:7288`,
+`package/git-policy/cli/SPEC.md:7294`,
 is about the `unreadable` folder,
 where a command does not sweep by design.
 
@@ -1262,10 +1296,10 @@ and no answer deletes a record while a folder stands.
 
 ### The README's summary of the stage rule contradicts its own fuller passage
 
-`package/git-policy/cli/README.md:762` says a stage nothing proves is named,
+The passage at `package/git-policy/cli/README.md:762` says a stage nothing proves is named,
 left whole and kept.
-`package/git-policy/cli/README.md:7427` says a stage a plain copy fills is decided by its maker,
-and `:7441` says that is what removes a stage whose add was killed long ago.
+`package/git-policy/cli/README.md:7431` says a stage a plain copy fills is decided by its maker,
+and `:7445` says that is what removes a stage whose add was killed long ago.
 A reader who stops at the first passage reads the opposite of what the code does.
 This is a defect of the package's own documentation,
 and it is work,
@@ -1273,11 +1307,10 @@ not a question.
 
 ### The owner's handover entry for this proposal says the folders stay
 
-`doc/handover/questions-for-the-owner.md:485` names this proposal and its ranking.
+`doc/handover/questions-for-the-owner.md:816` names this proposal and its ranking.
 The entry now carries the coordinator's note of the owner's answer of 2026-11-29.
-The text this report gives replaces it with the four questions below,
-and with what each answer amends.
-It is the coordinating session's to carry over,
+The replacement text for that entry is in the round's report,
+which the coordinating session carries over,
 because a round does not write in that file.
 
 ### The launcher's add is killed before it records its binding

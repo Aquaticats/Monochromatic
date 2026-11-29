@@ -4,7 +4,8 @@ Status:
 a record of readings,
 unapproved and non-final,
 written by the Pi round on 2026-11-29T07:34:12-05:00,
-checked against `main` at `09fec67cb8`.
+checked at `09fec67cb8`,
+whose lines this worktree still holds after merging `62ae383950`.
 It is read beside one companion record,
 `doc/planning/cli-git-owed-ignored-state-copy-of-a-removed-worktree.md`.
 Only the owner declares work complete.
@@ -48,7 +49,7 @@ Every other character of such a line is the tool's.
   which is what a caller's timeout does to a wrapper that outlives it.
 - The arms:
   `0.6.1-alpha.56`,
-  built in this worktree at `1a5a5db0a8`'s tree,
+  built in this worktree at `7935651326`,
   whose `--version` printed:
   `monochromatic-git-policy-cli 0.6.1-alpha.56, shadowing git at /usr/bin/git`;
   and `0.6.1-alpha.55`,
@@ -184,8 +185,9 @@ because a pending journal names it and a command resumes that copy from it.
 This round did not repeat what a removal does with that state:
 the run that would have shown it ended on a record that went out of its own listing while it read,
 and this file keeps no line it did not read whole.
-The first writing measured that removal and what followed it,
-and this page does not rest on that measurement.
+The first writing measured that removal and what followed it.
+This page does not rest on that measurement,
+and it says no more than what is in this file.
 
 ### The same add line again, after a kill and a removal
 
