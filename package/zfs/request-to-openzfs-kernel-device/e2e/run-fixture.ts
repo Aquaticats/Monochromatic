@@ -24,10 +24,11 @@
 //          zfs-add-boot-after|zfs-add-power-before|zfs-add-power-after|
 //          zfs-add-teardown|zfs-add-record|zfs-add>
 //          [--name <guest>] [--log-dir <dir>] [--crate <dir>] [--keep-guest]
-//          [--backend <libvirt|ovh>] [--guest-image <name>] [--image <template>]
+//          --backend <libvirt|ovh> [--guest-image <name>] [--image <template>]
 //          [--kernel-release <release>]
 // The backend comes from one place (e2e/guest-backend.ts): `--backend`, then the
-// `MVM_BACKEND` environment variable `mvm` itself reads, then `libvirt`. A step whose
+// `MVM_BACKEND` environment variable `mvm` itself reads; a run that names neither is refused
+// there, before any step reaches a guest. A step whose
 // subject is a reboot or a power cut refuses by name on a backend that cannot
 // power-cycle its guest, before anything is created.
 // `--guest-image` names an image in a cloud backend's own catalogue, which `prepare`
@@ -273,7 +274,8 @@ function options(): Options {
     image: value('--image'),
     guestImage: value('--guest-image'),
     kernelRelease: value('--kernel-release'),
-    // The one place this run takes its machine from: the run's own word, then `MVM_BACKEND`, then `libvirt`.
+    // The one place this run takes its machine from: the run's own word, then `MVM_BACKEND`; a run that names
+    // neither refuses here, before any step reaches a guest.
     backend: resolveGuestBackend({ raw: value('--backend'), env: process.env, }),
   };
 }

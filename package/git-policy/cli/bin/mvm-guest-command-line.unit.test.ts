@@ -39,6 +39,13 @@ import {
 /** The guest every case below runs in. */
 const GUEST = 'issue-6612-guest';
 
+/**
+ The backend every case below drives unless it names another, which is the local one the text these files build is
+ written for. A case names it rather than letting the run's own environment decide, because a driver refuses a run that
+ names no backend.
+ */
+const LIBVIRT = GUEST_BACKENDS.libvirt;
+
 /** Milliseconds in one second, stated here so the cases read their own arithmetic rather than the module's. */
 const MILLISECONDS_PER_SECOND = 1_000;
 
@@ -151,6 +158,7 @@ function runTheStepFile({
     stepPath,
     detachedScriptFiles({
       name: GUEST,
+      backend: LIBVIRT,
       script: 'echo the script itself ran',
       log: shellLogName,
       timeoutMilliseconds: 70_000,
@@ -302,6 +310,7 @@ await describe({
           fn: async () => {
             expect(guestCommandLine({
               name: GUEST,
+              backend: LIBVIRT,
               timeoutMilliseconds: 1_800_000,
               script: 'zpool list',
             },),).toBe(`test "$(hostname)" = ${GUEST} && timeout 1740 sh -ec 'zpool list'`,);
@@ -312,6 +321,7 @@ await describe({
           fn: async () => {
             expect(guestCommandLine({
               name: GUEST,
+              backend: LIBVIRT,
               timeoutMilliseconds: 120_000,
               script: `echo 'a b'`,
             },),).toBe(`test "$(hostname)" = ${GUEST} && timeout 60 sh -ec 'echo '\\''a b'\\'''`,);
@@ -326,6 +336,7 @@ await describe({
             const guestSeconds = (bound / MILLISECONDS_PER_SECOND) - GUEST_TIMEOUT_MARGIN_SECONDS;
             expect(guestCommandLine({
               name: GUEST,
+              backend: LIBVIRT,
               timeoutMilliseconds: bound,
               script: 'true',
             },),).toContain(` timeout ${String(guestSeconds,)} sh -ec `,);
@@ -340,6 +351,7 @@ await describe({
             const guestSeconds = Math.floor(bound / MILLISECONDS_PER_SECOND,) - GUEST_TIMEOUT_MARGIN_SECONDS;
             expect(guestCommandLine({
               name: GUEST,
+              backend: LIBVIRT,
               timeoutMilliseconds: bound,
               script: 'true',
             },),).toContain(` timeout ${String(guestSeconds,)} sh -ec `,);
@@ -369,6 +381,7 @@ await describe({
             const guestSeconds = (bound / MILLISECONDS_PER_SECOND) - GUEST_TIMEOUT_MARGIN_SECONDS;
             expect(guestCommandLine({
               name: GUEST,
+              backend: LIBVIRT,
               timeoutMilliseconds: bound,
               script: 'true',
             },),).toContain(` timeout ${String(guestSeconds,)} sh -ec `,);
@@ -384,6 +397,7 @@ await describe({
           fn: async () => {
             const files = detachedScriptFiles({
               name: GUEST,
+              backend: LIBVIRT,
               script: 'echo one',
               log: 'arm.log',
               timeoutMilliseconds: 900_000,
@@ -414,6 +428,7 @@ await describe({
           fn: async () => {
             const files = detachedScriptFiles({
               name: GUEST,
+              backend: LIBVIRT,
               script: 'echo one',
               log: 'arm.log',
               timeoutMilliseconds: 900_000,
@@ -428,6 +443,7 @@ await describe({
           fn: async () => {
             expect(detachedScriptFiles({
               name: GUEST,
+              backend: LIBVIRT,
               script: 'true',
               log: 'build.log',
               timeoutMilliseconds: 70_000,
@@ -445,6 +461,7 @@ await describe({
           fn: async () => {
             expect(detachedScriptFiles({
               name: GUEST,
+              backend: LIBVIRT,
               script: 'true',
               log: 'build.log',
               timeoutMilliseconds: 70_000,
@@ -460,6 +477,7 @@ await describe({
           fn: async () => {
             const files = detachedScriptFiles({
               name: GUEST,
+              backend: LIBVIRT,
               script: 'echo one',
               log: 'arm.log',
               timeoutMilliseconds: 900_000,
@@ -474,6 +492,7 @@ await describe({
           fn: async () => {
             const files = detachedScriptFiles({
               name: GUEST,
+              backend: LIBVIRT,
               script: 'echo one',
               log: 'arm.log',
               timeoutMilliseconds: 900_000,
@@ -489,6 +508,7 @@ await describe({
           fn: async () => {
             const files = detachedScriptFiles({
               name: GUEST,
+              backend: LIBVIRT,
               script: `grep --quiet --fixed-strings 'ARM done' /root/arm.log`,
               log: 'arm.log',
               timeoutMilliseconds: 900_000,
