@@ -58,6 +58,16 @@ use super::published_archive_tests::{
 };
 use super::runner::RunRequest;
 use super::sync::sync_tools;
+use super::the_programs_a_finished_install_recorded::{
+    a_recorded_program_is_missing,
+    the_programs_it_recorded,
+    write_the_programs_the_install_placed,
+};
+use super::{
+    layout::find_bin_under,
+    model::Request,
+    observe::observe_tool,
+};
 
 /// Makes the fake network serve the release archives of `versions`.
 fn serve_bodies(
@@ -485,7 +495,7 @@ fn publishing_keeps_a_marked_copy_only_while_its_program_is_still_there() {
 
         // Marker and program: finished, so the copy is kept and the staged one is discarded.
         let discarded = stage("the staged copy");
-        publish_staged(&discarded, &final_dir, BIN).expect("kept");
+        publish_staged(&discarded, &final_dir, &[BIN.to_string()]).expect("kept");
         assert_eq!(
             fs::read_to_string(&program).expect("read"),
             "the copy that was there",
@@ -496,7 +506,7 @@ fn publishing_keeps_a_marked_copy_only_while_its_program_is_still_there() {
         // Marker but no usable program: not finished, so the staged copy replaces it.
         break_program(&program, how);
         let staging = stage("the staged copy");
-        publish_staged(&staging, &final_dir, BIN).expect("replaced");
+        publish_staged(&staging, &final_dir, &[BIN.to_string()]).expect("replaced");
         assert_eq!(
             fs::read_to_string(&program).expect("read"),
             "the staged copy",
@@ -767,5 +777,199 @@ fn prune_removes_hidden_installs_a_dead_installer_left_and_keeps_the_ones_it_can
     assert!(
         unjudged.is_dir(),
         "a name the prune cannot judge is named and left"
+    );
+}
+
+/// What:
+/// A plan for the fixture's release tool that declares a second program the archive holds.
+/// Why:
+/// The record's question is about the programs a plan declares and the archive placed,
+/// and one program cannot show a copy that lost one of two.
+const A_SECOND_PROGRAM: &str = "mpm-shadow-second";
+
+/// What:
+/// The fixture's tool at a version,
+/// with the request of a third-party archive and both programs declared.
+/// Why:
+/// `observe_version_directory` is the observer of a third-party archive,
+/// which reads the version directory and its record and nothing else.
+fn a_third_party_archive_declaring_two_programs(
+    rig: &Rig,
+    version: &str,
+) -> Lock {
+    let mut lock: Lock = lock_at(rig, version);
+    lock.tools[0].declaration.request =
+        Request::parse("github:example/other@latest").expect("parses");
+    lock.tools[0].declaration.bins = vec![BIN.to_string(), A_SECOND_PROGRAM.to_string()];
+    return lock;
+}
+
+/// What:
+/// A `tar --extract` stand-in that unpacks both declared programs into the folder a release holds.
+/// Why:
+/// The record names what the unpacking placed,
+/// so a control that wants two recorded programs has to place two.
+fn unpacking_both_programs() -> Box<dyn Fn(&RunRequest)> {
+    return Box::new(|request: &RunRequest| {
+        let directory: PathBuf = tar_directory(request);
+        write_executable(&directory.join("release-folder").join(BIN));
+        write_executable(&directory.join("release-folder").join(A_SECOND_PROGRAM));
+    });
+}
+
+/// What:
+/// The version directory the fixture's tool installs into.
+fn the_version_directory(rig: &Rig, version: &str) -> PathBuf {
+    return tool_directory(&rig.scope.toolchain_root, ID)
+        .expect("a plain name")
+        .join(version);
+}
+
+#[test]
+fn a_declared_program_the_archive_placed_and_a_later_change_removed_reads_drift_and_one_install_puts_it_back() {
+    let rig = Rig::new();
+    let lock: Lock = a_third_party_archive_declaring_two_programs(&rig, "0.2.1");
+    serve_releases(&rig, &["0.2.1"]);
+    rig.runner.on("tar --extract", unpacking_both_programs());
+    let ctx = context_of(&rig, &rig.scope, &lock);
+    let first = sync_tools(&ctx, None);
+    assert_eq!(first.installed, vec![ID.to_string()], "{first:?}");
+    let version_dir: PathBuf = the_version_directory(&rig, "0.2.1");
+    assert_eq!(
+        the_programs_it_recorded(&version_dir),
+        Some(vec![BIN.to_string(), A_SECOND_PROGRAM.to_string()]),
+        "the install records every declared program the archive placed"
+    );
+    for path in [
+        version_dir.join("release-folder").join(A_SECOND_PROGRAM),
+        version_dir.join(A_SECOND_PROGRAM),
+    ] {
+        let _ = fs::remove_file(path);
+    }
+    assert_eq!(
+        observe_tool(&ctx, &lock.tools[0]),
+        None,
+        "a program the record names and the copy lost is drift, not a tool that is in sync"
+    );
+    let repairing = sync_tools(&ctx, None);
+    assert_eq!(repairing.installed, vec![ID.to_string()], "{repairing:?}");
+    assert!(
+        find_bin_under(&version_dir, A_SECOND_PROGRAM).is_some(),
+        "the fresh archive replaced the copy and the program is back"
+    );
+    assert_eq!(
+        observe_tool(&ctx, &lock.tools[0]),
+        Some("0.2.1".to_string()),
+        "one install repairs the state, and the copy's record names the program again"
+    );
+}
+
+#[test]
+fn a_declared_program_the_archive_never_held_is_not_drift() {
+    let rig = Rig::new();
+    let lock: Lock = a_third_party_archive_declaring_two_programs(&rig, "0.2.1");
+    serve_releases(&rig, &["0.2.1"]);
+    let ctx = context_of(&rig, &rig.scope, &lock);
+    let first = sync_tools(&ctx, None);
+    assert_eq!(first.installed, vec![ID.to_string()], "{first:?}");
+    let version_dir: PathBuf = the_version_directory(&rig, "0.2.1");
+    assert_eq!(
+        the_programs_it_recorded(&version_dir),
+        Some(vec![BIN.to_string()]),
+        "the record names only what the archive placed"
+    );
+    assert_eq!(
+        observe_tool(&ctx, &lock.tools[0]),
+        Some("0.2.1".to_string()),
+        "a program no install of that tool adds keeps the tool in sync, which is the README's rule"
+    );
+}
+
+#[test]
+fn a_copy_with_no_record_is_read_as_the_directory_alone_was() {
+    let rig = Rig::new();
+    let root = rig.scope.toolchain_root.clone();
+    let lock: Lock = a_third_party_archive_declaring_two_programs(&rig, "0.2.1");
+    finish_archive(&root, "0.2.1");
+    let ctx = context_of(&rig, &rig.scope, &lock);
+    assert_eq!(
+        the_programs_it_recorded(&the_version_directory(&rig, "0.2.1")),
+        None,
+        "a copy an earlier release left carries no record"
+    );
+    assert_eq!(
+        observe_tool(&ctx, &lock.tools[0]),
+        Some("0.2.1".to_string()),
+        "a copy no record was written for is read the way it was before the record existed"
+    );
+}
+
+#[test]
+fn the_newest_finished_archive_is_one_that_holds_every_program_its_record_names() {
+    let rig = Rig::new();
+    let root = rig.scope.toolchain_root.clone();
+    finish_archive(&root, "0.2.0");
+    finish_archive(&root, "0.2.1");
+    let newer: PathBuf = the_version_directory(&rig, "0.2.1");
+    write_executable(&newer.join("release-folder").join(A_SECOND_PROGRAM));
+    write_the_programs_the_install_placed(
+        &newer,
+        &[BIN.to_string(), A_SECOND_PROGRAM.to_string()],
+    )
+    .expect("record the two programs the copy held");
+    assert_eq!(
+        newest_installed_archive(&root, ID, BIN).as_deref(),
+        Some("0.2.1"),
+        "a copy that holds every program its record names is the finished one"
+    );
+    fs::remove_file(newer.join("release-folder").join(A_SECOND_PROGRAM))
+        .expect("delete the second program the record names");
+    assert_eq!(
+        newest_installed_archive(&root, ID, BIN).as_deref(),
+        Some("0.2.0"),
+        "a copy that lost a program its record names is not the finished one, so `list` reads drift"
+    );
+}
+
+#[test]
+fn the_record_holds_no_name_it_cannot_write_on_a_line_of_its_own() {
+    let rig = Rig::new();
+    let directory: PathBuf = the_version_directory(&rig, "0.2.1");
+    fs::create_dir_all(&directory).expect("make the version directory");
+    write_the_programs_the_install_placed(
+        &directory,
+        &[
+            BIN.to_string(),
+            "two\nlines".to_string(),
+            String::new(),
+            A_SECOND_PROGRAM.to_string(),
+        ],
+    )
+    .expect("write the record");
+    assert_eq!(
+        the_programs_it_recorded(&directory),
+        Some(vec![BIN.to_string(), A_SECOND_PROGRAM.to_string()]),
+        "a name with a line end and an empty name are left out rather than read back as other names"
+    );
+}
+
+#[test]
+fn a_recorded_program_that_is_there_reads_none_missing() {
+    let rig = Rig::new();
+    let directory: PathBuf = the_version_directory(&rig, "0.2.1");
+    fs::create_dir_all(directory.join("release-folder")).expect("make the copy");
+    write_executable(&directory.join("release-folder").join(BIN));
+    write_the_programs_the_install_placed(&directory, &[BIN.to_string()])
+        .expect("write the record");
+    assert_eq!(
+        a_recorded_program_is_missing(&directory),
+        None,
+        "a copy that holds what its record names asks for nothing"
+    );
+    fs::remove_file(directory.join("release-folder").join(BIN)).expect("delete the program");
+    assert_eq!(
+        a_recorded_program_is_missing(&directory),
+        Some(BIN.to_string()),
+        "the answer names the program the copy lost"
     );
 }

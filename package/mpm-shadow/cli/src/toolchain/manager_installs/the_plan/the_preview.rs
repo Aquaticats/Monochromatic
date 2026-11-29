@@ -1,0 +1,113 @@
+//! What:
+//! What `list` prints about the records:
+//! one line per install the next `install` would remove,
+//! the lines for what it would leave,
+//! and nothing written.
+//! Why:
+//! `install` prints its sentences under its own verb,
+//! and `list` has to say the same things about the same records without touching anything,
+//! so the preview is built from the plan the removal works from and adds no rule of its own.
+//! A caller imports from `manager_installs` and never from this file.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! export function leftovers(ctx: Context): Preview;  // throws
+//! export function theRemovalOf(removal: PlannedRemoval, removed: boolean): string;
+//! ```
+
+/// Imports the path type a record file is named by.
+use std::path::Path;
+
+/// Imports `Context` from `super::super::super::context`.
+use super::super::super::context::Context;
+/// Imports `ToolchainError` from `super::super::super::error`.
+use super::super::super::error::ToolchainError;
+/// Imports the records a run reads,
+/// and the record a control reads back.
+use super::super::the_record::{
+    HeldRecord,
+    Record,
+    held_records,
+    read_record,
+};
+/// Imports the plan the preview is built from.
+use super::super::the_plan::{
+    Plan,
+    PlannedRemoval,
+    Preview,
+    RemovalBecause,
+    plan_the_retirement,
+};
+/// Imports the sentences the lines are made of.
+use super::super::the_sentences::{
+    the_removal_sentence,
+    the_replaced_removal_sentence,
+};
+
+/// What:
+/// The sentence one planned removal prints,
+/// chosen by why it is judged.
+/// Why:
+/// A row that left and a row that now asks for another install read differently,
+/// and a person reading `prune --managers` before `install` runs needs the second to say so.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function theRemovalOf(removal: PlannedRemoval, removed: boolean): string
+/// ```
+pub fn the_removal_of(
+    removal: &PlannedRemoval,
+    removed: bool,
+) -> String {
+    return match &removal.because {
+        RemovalBecause::RowLeft => the_removal_sentence(&removal.entry, removed),
+        RemovalBecause::Replaced {
+            now,
+        } => the_replaced_removal_sentence(&removal.entry, now, removed),
+    };
+}
+
+/// What:
+/// What `list` prints about the records:
+/// one line per install the next `install` would remove,
+/// the lines for what it would leave,
+/// and nothing written.
+/// Why:
+/// `list` read every tool in sync while a removed row's package was still first on `PATH` (issue 6687),
+/// so it now names what the lock no longer asks for and says what would take it away,
+/// and it says what `install` would say about what stays,
+/// because the two read one plan.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function leftovers(ctx: Context): Preview  // throws
+/// ```
+pub fn leftovers(ctx: &Context) -> Result<Preview, ToolchainError> {
+    let held: Vec<HeldRecord> = held_records(ctx)?;
+    let plan: Plan = plan_the_retirement(ctx, &held, Some(&[]), &[])?;
+    let mut preview: Preview = Preview::default();
+    for one in &plan.removals {
+        preview.removals.push(the_removal_of(one, false));
+    }
+    for sentence in plan.forgotten.iter().chain(plan.left.iter()) {
+        preview.stays.push(sentence.clone());
+    }
+    preview.drifted = !plan.removals.is_empty();
+    return Ok(preview);
+}
+
+/// What:
+/// The record under `file`,
+/// as `read_record` takes it.
+/// Why:
+/// A control plants a record for a folder and reads it back,
+/// and the plan takes the same shape.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function theRecordIn(file: string): Record
+/// ```
+pub fn the_record_in(file: &Path) -> Record {
+    let (record, _unreadable): (Record, Option<String>) = read_record(file);
+    return record;
+}

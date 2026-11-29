@@ -1993,25 +1993,26 @@ and the test's arms are unchanged.
 ### What this round did not run
 
 - `update` and `outdated` behind a refusing stream:
-both need the network,
+  both need the network,
   and the rule they share with `list` is held there.
-  and the rule they share with `list` is held there.
-  - `prune --toolchain`,
+- `prune --toolchain`,
   with and without `--dry-run`,
   in the state where it deletes and then prints:
   it needs a fixture holding a cargo tool version no lock names,
   and a `.git`.
+  The round after this one built that fixture and both arms,
+  under its own M1 and L2.
 - `verify-archive` behind a refusing stream:
-it needs a fixture archive whose SHA-256 the lock records.
-  - A real `rustup`,
+  it needs a fixture archive whose SHA-256 the lock records.
+- A real `rustup`,
   `cargo binstall`,
   `pnpm`,
   `uv`,
   `go` or `mpm`:
   every program the arms started was this crate's own binary.
 - A file system whose name limit is not 255 bytes:
-the control plants the answer and says so.
-  - A real eCryptfs mount,
+  the control plants the answer and says so.
+- A real eCryptfs mount,
   and anything on another platform.
 
 ### What stays open after the alpha.22 read
@@ -2025,3 +2026,769 @@ Neither release changed that,
   which `README.md` now says instead of denying.
 - clap's own text is neither retried nor written in one piece,
   and no control of this crate covers its writer.
+
+## The alpha.23 read: a finished build kept for a marker alone, and eight Lows (read written 2026-11-28T20:46:59-05:00)
+
+Status:
+**unapproved and non-final**.
+Written by the round that answered the read,
+not by the read itself.
+The read was a second pass by a session of the same vendor as this package's coordinating session,
+so it is not an independent review.
+Its report and the throwaway worlds,
+stand-ins and pipe harnesses it used lived in a scratch folder that expires a day after its last change,
+so every figure taken from it is restated here as a fact,
+and what this round measured itself is below.
+The owner declares completion.
+
+The read found one High,
+three Medium and eight Low.
+This round reproduced the state of each finding where a control can reach it,
+against this branch's build,
+and took the fix out again for the red each control had to show;
+it did not run the released `0.2.7-alpha.23` archive,
+so a red below is this branch's code with that one change removed,
+never the release's binary.
+Every run used throwaway `HOME`,
+`XDG_CONFIG_HOME`,
+`XDG_DATA_HOME`,
+`CARGO_HOME`,
+`RUSTUP_HOME`,
+`PNPM_HOME`,
+`UV_TOOL_DIR` and `UV_TOOL_BIN_DIR` where a program was started by hand,
+and the crate's own test rigs stand in for `cargo`,
+`pnpm`,
+`uv` and `rustup`;
+no real package manager and no network was used.
+The raw lines are the run's `keep/logs/`,
+which expire with the run's folder.
+
+### H1: a finished build was replaced only for its marker, and the install reported success
+
+Confirmed by reading and by the state the read planted:
+`publish_the_finished_build` passed an empty program name to `publish_staged`,
+which asks `is_finished` for the marker alone when that name is empty,
+while `list` asked for the marker and every declared program.
+A version directory that carried the marker and lost a program therefore read drift for ever while every install
+built the tool,
+threw the build away as already there,
+and ended 0.
+
+Fixed:
+`publish_staged` and its three helpers take the programs the copy at the version's name must still hold,
+and answer with `is_finished_holding` (marker plus each of them,
+an empty slice for the marker alone).
+The archive route passes the one program that finishes its install and the Git route every program its plan declares,
+which is the same question `list` asks.
+A copy that fails it is replaced through the exchange the archive route already had.
+
+Control:
+`a_marked_copy_that_lost_a_declared_program_is_replaced_by_the_fresh_build` plants a finished install,
+deletes the declared program,
+and holds that one sync builds the version again,
+puts the program back,
+links it in the exposure folder,
+and leaves `list` reading the tool as installed.
+Red with only the `publish_staged` argument reverted:
+`the fresh build replaced the copy that lost its program instead of being dropped as already there`.
+`two_installs_in_a_row_leave_list_reading_ok` is the positive control:
+the second sync starts no build and counts the tool unchanged.
+
+### M1: `prune --toolchain --dry-run` followed its last line's fate
+
+Confirmed by reading `the_prune_command.rs`,
+which overwrote one answer per line,
+and the same shape was in `prune --managers`,
+whose loops did the same.
+
+Fixed:
+`TheReportReachedTheStream::and_the_line_after` states the rule once,
+and both verbs accumulate through it.
+
+Control:
+`a_toolchain_prune_dry_run_whose_first_line_was_lost_ends_non_zero` runs the built binary over a fixture with two
+version directories no lock names and a repository `git init`,
+with standard output a non-blocking pipe whose room is taken from the command's own two lines:
+the first line is refused and the last delivered.
+The red was exit 0,
+with `the report line on standard output did not reach it whole (0 of 151 bytes)` on standard error.
+`a_toolchain_prune_dry_run_ends_on_the_fate_of_every_line` holds both ends:
+room for every line ends 0 with every line delivered,
+and room for none ends non-zero.
+
+The pipe is filled to `capacity - room` and not by draining a full pipe:
+measured 2026-11-28T20:52:20-05:00 on this machine's 64 KiB pipe,
+a hole of 275 bytes made by draining a full pipe refused a 257-byte write,
+while the same 275 bytes left by filling to `capacity - room` took it.
+
+### M2: an earlier release's finished Git build was rebuilt once, and only once an install could succeed
+
+Confirmed by reading and by the state the read planted:
+`cargo install --root` writes cargo's own record and every program it placed,
+and this release's marker was absent,
+so `list` read the tool as absent and the first install after upgrading rebuilt it from source.
+
+Cargo's source at the installed cargo's commit `ae8f06eb41b8c4a534d0f280f1b9d287f45ead73`
+(`cargo 1.102.0-nightly`,
+fetched for this round) says the record cannot arrive before the programs:
+
+- `src/ops/cargo_install.rs` copies the binaries into a staging directory under the root (`:490` to `:502`),
+  renames them into `bin` (`:512` to `:538`),
+  and calls `tracker.save()` after all of them (`:570`).
+- `src/ops/common_for_install_and_uninstall.rs` writes `.crates.toml` and then `.crates2.json` in `save`
+  (`:289` to `:306`),
+  and creates both files empty when it loads the tracker at the start of an install (`:103` to `:107`).
+
+So a populated record naming the crate beside every declared program is a finished build,
+and a killed build leaves an empty record:
+`a_cargo_record_says_the_build_finished` asks exactly that,
+and `install_cargo_git` adopts such a directory by writing the marker and building nothing.
+
+Controls,
+red with the adoption switched off (`the finished build was adopted instead of being built again`,
+left 1,
+right 0):
+
+- `an_earlier_releases_finished_build_is_adopted_without_a_build`:
+  no build line,
+  the marker written,
+  `list` reads the tool installed,
+  and a second sync counts it unchanged.
+- `a_killed_builds_empty_record_beside_its_programs_is_built_again` holds what a kill leaves.
+- `a_record_beside_a_lost_program_is_not_adopted` holds that the rebuild still happens for a lost program.
+
+The stand-ins now record every program they place,
+which is what cargo's `mark_installed` does.
+
+### M3: a declared program an installed archive tool lost read `ok`
+
+Confirmed by reading and by the read's own run on a `cargo-binstall` tool.
+Every archive install now writes `.mpm-shadow-programs` beside the completion marker,
+naming the declared programs the copy held when the install finished,
+and three questions read it:
+the third-party archive observer,
+the newest finished copy of a release archive of this repository,
+and the publish itself,
+which asks the copy at the version's name for exactly what the fresh copy holds.
+
+Fixed for the archive routes:
+`a_declared_program_the_archive_placed_and_a_later_change_removed_reads_drift_and_one_install_puts_it_back`
+installs a two-program archive over the fake network,
+deletes one program,
+and holds that `list` reads drift and one install puts it back.
+Red with only the record check removed:
+`a program the record names and the copy lost is drift, not a tool that is in sync`,
+left `Some("0.2.1")`,
+right `None`;
+`the_newest_finished_archive_is_one_that_holds_every_program_its_record_names` was red in the same run
+(left `Some("0.2.1")`,
+right `Some("0.2.0")`).
+`a_declared_program_the_archive_never_held_is_not_drift` and
+`a_copy_with_no_record_is_read_as_the_directory_alone_was` are the two controls the rule needs.
+
+Not changed,
+with why:
+`cargo-binstall` and the registry route,
+because cargo calls a copy fresh while the binaries it records exist
+(`check_upgrade` and `find_duplicates` in `common_for_install_and_uninstall.rs` of that commit),
+so an install would not put a partly lost crate back and making it drift would be a failure no install repairs;
+`pnpm`,
+`uv` and `bin-sourced`,
+whose observers read a listing of packages and keep no record of the programs an install placed;
+`rustup-toolchain`,
+whose row is judged by `rustup`'s account of its components and targets.
+`go-install` and `android-sdk` already ask every declared program.
+
+### L1: the sentence said "none" where the code asks for every program
+
+Fixed:
+the failure now says the build `does not hold every executable the plan declares`,
+the README bullet says the same,
+and the control is named `a_build_that_does_not_hold_every_declared_bin_is_no_install`.
+The build the read planted (a plan naming two programs,
+a build placing one) now fails with words that match it.
+
+### L2: controls the release's claims lean on
+
+Added,
+each shown red:
+
+- `a_list_report_a_refused_standard_output_did_not_take_ends_non_zero_when_every_tool_is_in_sync`:
+  the old `list` arm ran over a drifting fixture,
+  so it ended 1 either way.
+  Here both tools are planted where their observers look,
+  the whole run ends 0,
+  and only the refused stream makes it end non-zero.
+  Red with the lost-report status made the work's own:
+  `Some(0)`,
+  expected `Some(1)`.
+- `a_record_two_files_a_kill_emptied_are_not_an_installed_tool`:
+  the zero-byte `.crates.toml` and `.crates2.json` raise six hundred eighty-two's comment describes are now planted,
+  and the next run retries the install.
+  Its positive arm is the existing `a_cargo_binstall_tool_is_read_from_its_version_directory_without_starting_a_program`,
+  which reads a populated record as installed,
+  so the control tells the two apart.
+- the two builds that must clean up:
+  `a_failed_build_from_a_git_source_leaves_nothing_at_the_versions_name` and
+  `a_build_that_does_not_hold_every_declared_bin_is_no_install` now also hold that the hidden directory is gone.
+  Red with `discard_path(&staging)` removed from both arms.
+- `a_version_directory_with_the_programs_and_no_marker_is_absent` had no recorded red;
+  red with the marker check taken out of `the_build_is_finished`:
+  `a version directory an earlier release left carries no marker, so the next install builds it once more`,
+  left `Some("1.2.3")`,
+  right `None`.
+
+Not added,
+with why:
+no arm runs `outdated` with a refused report,
+because the verb needs a registry answer and the binary's own HTTP client is what runs in `tests/`;
+that this machine's firewall refuses a freshly built program's connections is recorded in the rules file and is the
+reason.
+The shared rule that verb uses is held by the `bin` and `list` arms.
+
+### L3: a closed standard output
+
+Not a defect in this crate,
+and the promise is corrected.
+The Rust runtime opens `/dev/null` on a closed standard descriptor before the program's first line
+(`library/std/src/sys/pal/unix/mod.rs` of the toolchain this crate is built with:
+`sanitize_standard_fds`,
+which opens `/dev/null` with `O_RDWR` at `:66` and is called at `:26`),
+so `mpm-shadow bin >&-` writes into `/dev/null` and the writer sees a stream that took every byte.
+Telling that apart from `> /dev/null` would need the descriptor's open flags,
+and a real redirect made with `<>` would then be refused;
+a false failure on a stream a caller meant to discard is worse than a lost report nobody asked to read.
+The README's section on a refused stream now says so,
+and `notices.rs`'s comment about a closed descriptor is corrected with it.
+
+### L4: the memory of the bound never cleared
+
+Fixed:
+the memory clears on every write that takes bytes,
+so a reader that drains and stalls again is waited for again,
+while a reader that never takes another byte still costs one wait.
+A write that finds the bound already spent says so with its own reason instead of naming a wait it did not make.
+
+Controls:
+`a_reader_that_drains_and_then_stops_again_is_waited_for_again` drives one stand-in stream through stop,
+drain,
+stop and drain,
+and needs no clock:
+red before the fix,
+`the line after a drain is waited for again,
+and it made 1 attempts`.
+`a_write_after_the_bound_was_spent_says_it_made_one_attempt` holds the new reason and its words.
+`a_stream_that_ran_out_the_bound_once_costs_the_bound_and_no_more` still holds the one-wait bound for a reader that
+never comes back.
+The read's end-to-end pipe harness was not rebuilt;
+the flag lives in the writer,
+which is where the control is.
+
+### L5: a dead installer's hidden Git directory
+
+Nothing in this crate removes it but `prune --toolchain`.
+The recursive sweep before a sync runs for the archive route only
+(`the_sync_itself.rs`,
+the `Route::Archive` test),
+the daily update runs `toolchain:update` and `toolchain:install` and no `prune`
+(`daily-update-plan.ts`),
+and the README says `prune --toolchain` is what removes it.
+What should remove it:
+the same pass that sweeps the archive route's leftovers,
+or the daily update running `prune --toolchain` itself.
+Both change when a directory is deleted,
+and neither is decided by a record this package has,
+so nothing was built.
+
+Fixed,
+the sentence:
+`WHAT_A_LATER_INSTALL_DOES_WITH_A_FINISHED_BUILD` now says what this route does,
+`no install publishes or removes that directory, prune --toolchain removes it once the process that made it has
+ended, and that prune names the one it cannot judge and leaves it`,
+where it had carried over the archive route's words about an install in another process namespace.
+
+### L6: two documents
+
+Rendered and corrected:
+the "Exit codes" entry `1` got back the indentation of its first line and the long line about a recovery was
+broken at a semantic boundary;
+the section below was added with the same care.
+Both files were rendered with `pandoc --from=gfm --to=html5` and read.
+
+### L7: `android-sdk` reads programs, not packages, and a re-run is not atomic
+
+Not changed,
+and named in the README:
+the observer asks every declared program,
+which is right for the shipped plan (all seventeen exist in an SDK whose package step finished),
+and it cannot see `platforms/android-*` or the NDK,
+which no declared program names.
+The re-run it does on drift is `remove_dir_all` and a rename,
+so the programs a person uses are gone for that window.
+Closing the first needs a record of the packages an install placed,
+which the plan does not name and no record here holds;
+closing the second needs the exchange a rename cannot do for two directories one inside the other.
+
+### L8: the split of unresolved bins, and two labels
+
+Fixed:
+`SyncReport` now carries `install_failed`,
+the tools whose own install did not finish,
+so a tool that installed and then failed its postinstall step is no longer told `this run's install of it did
+not finish`;
+the two membership tests in `the_bins_that_did_not_resolve.rs` read that list;
+the comments at the sync and in that module say what the step does (it adds one sentence and moves a name between
+two lines) rather than that it counts a tool as failed;
+and the program names in the sentence are quoted,
+so `the bin below` no longer reads as the word "below".
+The README examples carry the quotes.
+
+### What this round did not run
+
+- The released `0.2.7-alpha.23` archive:
+  every red is this branch's code with one change taken out,
+  and every green is this branch's build.
+- A real `cargo`,
+  `cargo binstall`,
+  `pnpm`,
+  `uv`,
+  `rustup`,
+  `go`,
+  `bin`,
+  `android` or `mpm`.
+- `outdated` with a refused report,
+  for the reason under L2.
+- The aarch64 archive and anything on macOS or Windows.
+- A file system that cannot exchange two names,
+  a mount with `hidepid`,
+  another process namespace,
+  and a reboot between a kill and a prune.
+
+## The alpha.24 read: a moved row lost its working install, and eight other findings this round closed or answered (read written 2026-11-28T22:11:48-05:00)
+
+Status:
+**unapproved and non-final**.
+The pass read `0.2.7-alpha.24` (release commit `6ca8b50368`),
+ran the released binary on stand-ins for `pnpm`,
+`uv`,
+`rustup`,
+the `bin` CLI and `cargo`,
+and named two Highs,
+nine Mediums and eight Lows.
+It was another agent of the same vendor as the coordinating session,
+so a second pass and not an independent review.
+Its report and transcripts are scratch and expire a day after their last change,
+so what this round leaned on from them is restated here,
+and every red and green below is this round's own:
+a fixture of throwaway home,
+`XDG_*`,
+`CARGO_HOME`,
+`RUSTUP_HOME`,
+`PNPM_HOME`,
+`UV_TOOL_DIR` and `UV_TOOL_BIN_DIR`,
+stand-ins only,
+one process per run in its own capped scope,
+and no real package manager,
+network or toolchain folder.
+
+Between the read and this round,
+`3a3e868740` (issue 6698,
+released as `0.2.7-alpha.25`) closed part of what the read found,
+and this round's binary is `0.2.7-alpha.25` plus the changes below.
+
+### What `3a3e868740` had already closed
+
+- A rustup row whose channel the daily update moved no longer counts as a row that left.
+  Its install stays and the entry follows the row,
+  so a refused channel leaves the working toolchain in place.
+  Run:
+  the lock moved from `nightly-2026-11-27` to `nightly-2026-11-28` with the stand-in refusing that
+  toolchain's install,
+  and the same with the toolchain installing and `rustup component add rustc-dev` refused.
+  Both runs end 1 with
+  `left the rustup toolchain nightly-2026-11-27 alone: this run's install of its row failed`.
+- Two checkouts no longer judge one another's installs alone:
+  a worktree that drops a row keeps the install while the checkout's lock still names it.
+  Run with a `bin` row in a real `git worktree`.
+- `prune --managers` takes `--lock` and reads it,
+  so L2 of the read is closed:
+  a clone's lock named with `--lock` keeps the install.
+- A row that still asks for the same install is not removed by a failed install,
+  and a known lock that cannot be read keeps every install.
+
+What it left open,
+and what this round did with it,
+is in the findings below.
+
+### H1: a moved row with a failed new install lost its working install
+
+What stood:
+a row that moved to **another route** (a uv row that became a pnpm row) lost the install it had
+when the new install was refused,
+with the false sentence
+`removed the uv tool bar 2.0.0 (it was installed for the row bar, which no row of the lock declares any more)`.
+The read's own rule is the fix:
+an entry whose row still exists under the same id is not removed unless that row's new install succeeded,
+and `prune --managers` gets the same protection or refuses such an entry.
+
+Closed,
+in this round:
+an install a row replaces is kept under the record's `superseded` list,
+so a later run still knows the tool made it;
+the plan removes such an entry only when this run's install of the row succeeded,
+which is the failure list an install run passes;
+and `prune --managers`,
+which installs nothing,
+passes no list and refuses such an entry,
+naming the install the row asks for now and that only an `install` replaces it.
+Run:
+the same uv-to-pnpm move with `pnpm add` refused keeps `bar 2.0.0` under uv,
+ends 1,
+and prints
+`left the uv tool bar 2.0.0 alone: this run's install of its row failed, so what is there is not removed this time`.
+Controls:
+`a_row_that_moved_and_whose_new_install_failed_keeps_the_install_it_had`,
+`prune_leaves_a_row_that_now_asks_for_another_install_to_install`,
+`a_row_that_moved_to_another_route_loses_the_old_install_once_the_new_one_is_made`,
+and `a_row_moved_to_another_route_whose_install_fails_keeps_the_install_it_had` through the built binary.
+
+### H2: shared account installs were judged by one scope's lock
+
+What the merge closed:
+two checkouts.
+What still stood:
+the machine-wide scope.
+A checkout that dropped a row removed the pnpm package and the uv tool that the machine-wide plan still
+declared,
+and the machine-wide `list` then read both as absent.
+
+The crate's records decided nothing about how one scope learns of the other's lock.
+The ways,
+and what this round chose:
+
+- a fixed path both sides already agree on:
+  the machine-wide lock is `${XDG_CONFIG_HOME:-$HOME/.config}/monochromatic-dev/toolchain/toolchain.lock.json`,
+  which a repository scope can name without storing anything.
+  **Built**:
+  a scope carries the other scope's lock path,
+  a repository scope reads it as a known lock,
+  and the machine-wide scope reads its own and the ones `--lock` names.
+  Run:
+  the machine-wide plan keeps both rows,
+  the checkout drops them,
+  and the checkout's run prints
+  `left the pnpm package foo 1.0.0 alone: the lock /…/xdgc/monochromatic-dev/toolchain/toolchain.lock.json still names it`,
+  leaving both installs and the machine-wide `list` in sync.
+  Control:
+  `a_machine_wide_lock_names_an_install_a_checkout_dropped`.
+- a registry of checkouts written by every repository scope,
+  which is how the machine-wide scope could learn the other direction.
+  Not built:
+  it stores new state that can go stale,
+  and a person can do the same today with `prune --managers --lock <that checkout's lock>`.
+- refusing every machine-wide retirement whose install a repository scope might share.
+  Not built:
+  it stops the machine-wide scope from ever converging,
+  and it cannot tell a shared install from one only it wants.
+- reading the account's manager listings for an install's requester.
+  Not built:
+  a listing names a package and a version and never the lock that asked for it.
+
+What a person can do today:
+`mpm-shadow prune --managers --lock <path>` reads any lock,
+and `list --global` names what the machine-wide plan still declares.
+
+### M1: `bin remove` resolved its name through the exposure folder
+
+`bin`'s own source says how:
+`getBinPath` (`cmd/root.go:134-157` of `marcosnils/bin` `v0.30.0`,
+the version `toolchain.lock.json` pins) calls `exec.LookPath(name)`,
+then requires the answer to be the path its configuration holds
+(`os.ExpandEnv(bin.Path) == f`),
+and refuses with `binary path <found> not found` otherwise;
+a bare name is searched for in `PATH`,
+and a name with a slash is looked up as that path.
+The child's `PATH` starts with the scope's exposure folder,
+where the link still stands while the retirement runs,
+so the first attempt of every `bin` retirement was refused.
+Closed:
+each program is named by the full path of the file `bin` installed,
+which is the configuration's own spelling,
+and one call takes every program the row declared.
+Run:
+one `prune --managers` removes `rg` and empties the record;
+before the fix it needed two runs.
+Controls:
+`each_route_is_removed_with_its_own_managers_command`,
+`a_bin_removal_names_each_program_the_row_declared`.
+The stand-in's `remove` was made to resolve a name the way `getBinPath` does before the fix was written,
+and this round's stand-in says it is a stand-in where it is defined.
+
+### M2: a moved row whose new install succeeded left the old install behind
+
+Closed by the same `superseded` list:
+the install the row replaced is recorded,
+judged,
+and removed once the new install succeeded.
+Run:
+the uv-to-pnpm move with pnpm installing prints
+`removed the uv tool bar 2.0.0 (it was installed for the row bar, which now asks for the mpm-pnpm package 2.0.0; this run installed that one first)`.
+A rustup channel move is the merge's own rule:
+the row still installs a toolchain through rustup,
+the entry follows the channel,
+and the earlier toolchain stays with a line saying whether `cargo-shadow lean` retires it or a person runs
+`rustup toolchain uninstall`.
+
+### M3: an install a worktree made was never retired by the checkout
+
+Closed for a worktree that still exists:
+a full `install` and a `list` read the record of every worktree `git worktree list` reports,
+judge its entries by the same known locks,
+and write a removal back to the file the entry lives in.
+Run:
+a worktree installs `foo`,
+the checkout drops the row and keeps nothing,
+the worktree drops it too,
+and the checkout's next install removes `foo` and empties the worktree's record.
+Control:
+`an_install_a_worktree_recorded_is_removed_once_no_lock_names_it`.
+What this does not reach:
+a worktree that is gone takes its record with it,
+so an install only that record named cannot be named again;
+the program is then on `PATH` with no record,
+and the line about a program no record names says so.
+The same change keeps a copied record's entries instead of erasing them.
+
+### M4: a listing the tool could not read read as "absent"
+
+Closed:
+pnpm exiting 0 with output that is not JSON is a question that could not be asked;
+a `uv tool list` or `bin list` that prints no row for the tool after a warning on standard error is one too;
+and a rustup row is asked through `rustup toolchain list`,
+because `rustup which --toolchain <channel> rustc` exits 1 both for a channel that is not installed and for
+settings rustup cannot read.
+Runs:
+pnpm's banner on standard output,
+a rustup that cannot read its settings,
+and a uv that warns that a tool's receipt is broken.
+Each keeps the entry and names the question:
+`left the pnpm package foo 1.0.0 alone: pnpm could not be asked what it lists (…)`.
+Controls:
+`a_pnpm_listing_that_is_not_json_is_a_question_that_could_not_be_asked`,
+`a_uv_listing_that_warns_about_a_broken_tool_is_a_question_that_could_not_be_asked`,
+`a_rustup_channel_answers_through_the_toolchain_listing`.
+What that keeps open:
+the uv warning's shape is the read's citation of `crates/uv-tool-commands/src/list.rs`,
+not a run of real uv;
+only a line that is a warning counts,
+so an ordinary message on standard error is no sign of a missing row.
+
+### M5: a half-removed multi-program `bin` row was forgotten
+
+Closed:
+one `bin remove <path> <path>` call takes every program the row declared,
+the read-back asks about all of them,
+and the entry is gone only when none is listed.
+The failure sentence also names the request that failed rather than the row's first.
+Run:
+one program's removal refused leaves `two` installed,
+the run ends 1,
+the entry stays,
+and the next run removes the row whole.
+Controls:
+`a_half_removed_bin_row_whose_second_program_is_still_listed_keeps_its_entry`,
+`a_bin_removal_names_each_program_the_row_declared`.
+
+### M6: an unparsable record failed every `install` and `list` stayed green
+
+Fixed as the read asks:
+the message names the file and both ways out
+(`restore it from a copy`,
+or `delete it and run install again`),
+and `list` and `prune --managers` refuse it too instead of reading it as empty.
+Run:
+a truncated record and a zero-byte one,
+each failing `install`,
+`list` and `prune --managers --dry-run` non-zero with the same sentence.
+Control:
+`a_record_this_release_cannot_read_is_refused_with_both_ways_out`.
+Still true:
+the run stops until a person acts,
+because reading a damaged record as empty would make every recorded install invisible.
+
+### M7: the version check accepted a prefix
+
+Closed:
+for a pnpm package,
+a uv tool and a `bin` program the version is the install's identity,
+so only an equal version is this tool's;
+the host-suffix rule stays for a rustup channel.
+Run:
+a person's `foo@1.0.0-beta.1` over the recorded `1.0.0` stays and is named.
+Control:
+`a_pre_release_of_the_recorded_version_stays`.
+
+### M8: a hand install at the recorded version after the record leaves with the row
+
+Answered,
+not changed:
+no record of a name and a version can tell a person's install at that version from this tool's,
+and an install identity would need a receipt the managers do not all give.
+The README's sentence
+`Nothing this tool did not install itself is touched`
+was stronger than the design and now says what holds:
+a person's install at another version,
+or one made before the record named it,
+is left and named,
+and this one is not.
+Run:
+the read's own scenario,
+unchanged.
+
+### M9: the controls the read listed as missing
+
+Each is now a control,
+and each was shown red by planting the old behaviour back:
+
+- a row that moves its route,
+  its package or its rustup channel;
+- `prune --managers` between a lock move and an install;
+- a uv,
+  rustup and `bin` refusal or changed version;
+- an exit-0 listing this release cannot read,
+  for pnpm,
+  uv and `bin`;
+- a `bin` row that fails half way;
+- a real name resolution for `bin`;
+- two scopes and two worktrees:
+  a machine-wide lock,
+  a worktree's record,
+  and the same checkout through a
+  symbolic link;
+- `version_matches`'s leniency;
+- a record write that fails after a removal;
+- a recorded name that starts with `-`;
+- what `list` counts.
+
+Red:
+the fixes were planted back by hand,
+one small edit each,
+and 11 of the controls failed:
+`a_bin_removal_names_each_program_the_row_declared`,
+`a_forgotten_rustup_entry_names_its_channel_once`,
+`a_half_removed_bin_row_whose_second_program_is_still_listed_keeps_its_entry`,
+`a_machine_wide_lock_names_an_install_a_checkout_dropped`,
+`a_pnpm_listing_that_is_not_json_is_a_question_that_could_not_be_asked`,
+`a_pre_release_of_the_recorded_version_stays`,
+`a_row_that_moved_and_whose_new_install_failed_keeps_the_install_it_had`,
+`a_rustup_channel_answers_through_the_toolchain_listing`,
+`a_rustup_toolchain_that_is_not_a_dated_nightly_is_removed_by_this_tool`,
+`each_route_is_removed_with_its_own_managers_command`,
+`the_same_checkout_through_a_symbolic_link_is_one_scope`.
+Green with the fixes in place:
+67 of 67 in the same filter.
+The read's remark that the failed-row control could not go red for its claim is answered by the two controls
+above it:
+one plants a row whose lock still asks for the same install,
+the other a record whose row moved its route.
+
+### L1 to L8
+
+- L1,
+  closed:
+  a recorded package or program that starts with `-` names no install,
+  so it never reaches a manager's command line.
+  The `--` the read suggested was not added:
+  each manager's own argument grammar would have to be run to prove it,
+  and this round may not run one.
+  Control:
+  `an_entry_whose_package_or_program_starts_with_a_dash_names_no_install`.
+- L2,
+  closed by `3a3e868740`:
+  `prune --managers --lock` reads the file it is given.
+- L3,
+  closed:
+  a record that cannot be written after a removal is reported beside the removals.
+  Control:
+  `a_removal_whose_record_cannot_be_written_names_both_the_removal_and_the_failure`,
+  and the run at the user boundary.
+- L4,
+  closed:
+  a scope's identity is its root with every symbolic link resolved,
+  so the same checkout through a link is one scope and its entries are not erased.
+  A scope whose folder is gone is judged by the known locks.
+  Control:
+  `the_same_checkout_through_a_symbolic_link_is_one_scope`.
+- L5,
+  closed:
+  one spelling of a thing and its version,
+  so a rustup sentence names its channel once;
+  a line about an install another run made names that possibility;
+  a program in uv's link folder is not called one uv placed there;
+  and the removed sentence for a replaced install has its own words.
+  Controls:
+  `a_forgotten_rustup_entry_names_its_channel_once`,
+  `a_program_in_uvs_link_folder_is_not_called_one_uv_placed`.
+- L6,
+  answered:
+  `pnpm remove --global <package>` removes the whole group a person bundled it into,
+  and the README now says so.
+  Not changed:
+  telling a person's bundle from this tool's install would need the group's identity,
+  which pnpm's listing holds only as the packages.
+- L7,
+  answered,
+  not closed:
+  one record file's read and write take no lock,
+  so two runs of one scope at the same moment can lose or bring back an entry.
+  Both are the safe direction:
+  a forgotten or a stale entry,
+  never a removal a lock names.
+  Closing it needs one file per install,
+  so a writer touches only its own,
+  or an exclusive lock held across the read and the write.
+  The README says so.
+- L8,
+  closed:
+  `list` counts only the installs `install` would remove,
+  prints the lines for what it leaves without a `leftover` prefix and without counting them,
+  and a program no record names is drift.
+  Run:
+  the changed-version case prints its line and says `4 tools in sync`,
+  and the unrecorded program ends `list` 1.
+  Control:
+  `list_counts_only_the_installs_install_would_remove`.
+
+### What this round's own runs found that the controls had not
+
+- `prune --managers` renewed the record to the version a row now names,
+  though it installs nothing:
+  the record would have named an install nothing made.
+  A prune now keeps the version the manager holds and says which version the row asks for.
+  Control:
+  `prune_names_the_version_a_row_asks_for_without_renewing_the_record`.
+- a listing whose standard error held anything at all was read as unaskable,
+  including uv's ordinary answer for an empty list:
+  only a warning counts now.
+- `list`'s summary said `but  are still installed` when the only line it added was one about an install it
+  leaves:
+  with no count to name,
+  the report's own summary stands.
+
+### What this round did not run
+
+- The released `0.2.7-alpha.24` archive:
+  every red is this branch's build with one change planted back,
+  and every green is this branch's build.
+- A real `pnpm`,
+  `uv`,
+  `rustup`,
+  `bin` or `cargo`,
+  and no network but the fetch of `bin`'s source at `v0.30.0`.
+- The daily update itself:
+  what it does with a failing hard step is the read's inference from
+  `daily-update-plan.ts` and this round did not re-read it.
+- pnpm's install-group behaviour (L6) and the record write's race (L7):
+  read,
+  not run.
+- Windows and macOS.

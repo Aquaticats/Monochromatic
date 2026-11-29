@@ -2,10 +2,8 @@ import { ephemeralRun, } from './backend/ephemeral-run.ts';
 import { clone, } from './clone.ts';
 import { create, } from './create.ts';
 import { destroy, } from './destroy.ts';
-import {
-  exec,
-  type ExecResult,
-} from './exec.ts';
+import { exec, } from './exec.ts';
+import type { RunOutcome, } from './backend/types.ts';
 
 /**
  Creates an ephemeral libvirt VM, executes a command inside it, and destroys
@@ -24,7 +22,7 @@ import {
  
  @param vcpus - fewest virtual CPUs a fresh VM must have
  
- @returns captured stdout, stderr, and exit code from the command
+ @returns captured stdout, stderr, and exit code from the command, with the line naming the size of the machine it ran in
  
  @throws Error when VM creation, command execution, or cleanup fails
  
@@ -49,7 +47,7 @@ export function run(
     readonly memoryGiB?: number;
     readonly vcpus?: number;
   },
-): Promise<ExecResult> {
+): Promise<RunOutcome> {
   return ephemeralRun({
     command,
     ...(from !== undefined ? { from, } : {}),

@@ -43,6 +43,13 @@ use super::archive_staging::{
 };
 /// Imports `Context` from `super::context`.
 use super::context::Context;
+/// Imports the record of the programs an unpacking placed,
+/// the question what a fresh copy holds,
+/// and the write of both.
+use super::the_programs_a_finished_install_recorded::{
+    the_programs_the_fresh_copy_holds,
+    write_the_programs_the_install_placed,
+};
 /// Imports `ToolchainError` from `super::error`.
 use super::error::ToolchainError;
 /// Imports what this module uses from `super::install_support`.
@@ -364,6 +371,22 @@ fn unpack_and_mark(
 ) -> Result<(), ToolchainError> {
     unpack_into(ctx, tool, url, download_path, staging)?;
     link_stable_programs(tool, staging)?;
+    // What: the declared programs this unpacking actually holds, recorded before the marker.
+    // Why: a program the archive never held is not drift, while one it held and a later change removed is,
+    //  and only the install knows which is which (`the_programs_a_finished_install_recorded`).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const placed = tool.bins.filter((name) => findBinUnder(staging, name) !== undefined);
+    // writeTheProgramsTheInstallPlaced(staging, placed);
+    // ```
+    let mut placed: Vec<String> = Vec::new();
+    for name in &tool.declaration.bins {
+        if find_bin_under(staging, name).is_some() {
+            placed.push(name.clone());
+        }
+    }
+    write_the_programs_the_install_placed(staging, &placed)?;
     return write_complete_marker(staging, &tool.declaration.id, &tool.version, archive_sha256);
 }
 
@@ -439,9 +462,14 @@ fn install_archive_files(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // publishStaged(staging, installDir, requiredProgram(tool) ?? '');
+    // const required: string[] = requiredProgram(tool) === undefined ? [] : [requiredProgram(tool)];
+    // publishStaged(staging, installDir, required);
     // ```
-    if let Err(error) = publish_staged(&staging, &install_dir, required_program(tool).unwrap_or(""))
+    let required: Vec<String> = the_programs_the_fresh_copy_holds(
+        &staging,
+        required_program(tool).unwrap_or(""),
+    );
+    if let Err(error) = publish_staged(&staging, &install_dir, &required)
     {
         // What: the failure's own words, followed by what a later install does with the finished copy they name.
         // Why: no install of this tool follows such a failure in this run, so a person reading it has only that later

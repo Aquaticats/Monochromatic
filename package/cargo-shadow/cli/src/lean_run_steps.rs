@@ -349,7 +349,7 @@ pub fn run_podman(
     };
     let mut log: Vec<String> = Vec::new();
     let outcome = clean_podman(
-        &RealPodman,
+        &RealPodman::default(),
         &references,
         GRACE_SECONDS,
         now_seconds(),

@@ -16,8 +16,7 @@ import { tagged, } from '@monochromatic-dev/logger-core/ts';
 import { VM_PREFIX, } from '../../config.ts';
 import type { VmInfo, } from '../../list.ts';
 import {
-  describeSizeRequest,
-  isEmptySizeRequest,
+  floorsInEffect,
   memoryGiBArgument,
   refuseSizeAndOverride,
   sizeRequest,
@@ -49,12 +48,15 @@ import {
 import { resolveHetznerImage, } from './images.ts';
 import {
   chooseServerTypeName,
-  describeServerType,
-  NOT_SIZED,
   resolveCheapestServerType,
 } from './server-types.ts';
+import { describeChosenMachine, } from './size-line.ts';
+import { priceCurrency, } from './server-type-price.ts';
 import { ensureSshKeyId, } from './ssh-key.ts';
 import { waitForSsh, } from './ssh.ts';
+import type {
+  CreatedMachine,
+} from '../types.ts';
 import type {
   HetznerAction,
   HetznerServer,
@@ -245,7 +247,7 @@ export async function hetznerCreate(
     readonly location?: string;
     readonly vcpus?: number;
   },
-): Promise<void> {
+): Promise<CreatedMachine> {
   validateHetznerName(name,);
   /**
    Logger scoped to this create so steps are namespaced.
@@ -271,8 +273,8 @@ export async function hetznerCreate(
    */
   const explicitType = serverTypeOverride(serverType,);
   /**
-   The floors this create set; empty when it set none, which keeps the cheapest
-   type the walk it has always been.
+   The floors this create wrote; empty when it wrote neither number, which the
+   walk fills with the default floors.
    */
   const request: SizeRequest = sizeRequest({
     memoryGiB: memoryGiBArgument(memoryGiB,),
@@ -284,8 +286,8 @@ export async function hetznerCreate(
     request,
   },);
   /**
-   Server type to provision: the override, the smallest type that meets the
-   floors, or the cheapest non-deprecated type offered in the target locations
+   Server type to provision: the override, or the smallest type that meets the
+   floors in effect, which the default fills when the caller wrote neither number
    (the image is by name, so any architecture matches).
    */
   const chosen = await chooseServerTypeName({
@@ -293,11 +295,24 @@ export async function hetznerCreate(
     locations,
     request,
   },);
-  if (chosen.sized !== NOT_SIZED) {
-    rl.info(
-      `size ${describeSizeRequest({ request, },)} fits ${describeServerType(chosen.sized,)}`,
-    );
-  }
+  /**
+   Whether the default set the floors this machine meets, which decides whether the
+   line names the hour as well as the size.
+   */
+  const { fromDefault, } = chosen.floors;
+  /**
+   The line naming the size this create makes, which the answer an MCP caller gets
+   also carries. A type a person named is made exactly as typed and has no record
+   this walk read, so its line says only which type it is; a walk the default floors
+   set says so and names the hour, so a caller who wrote no number sees what was
+   chosen for them and what it costs.
+   */
+  const sizeLine = describeChosenMachine({
+    chosen,
+    currency: (fromDefault) ? await priceCurrency({ rl, },) : '',
+    locations,
+  },);
+  rl.info(sizeLine,);
   /**
    Created server plus boot action, after location fallback.
    */
@@ -319,6 +334,7 @@ export async function hetznerCreate(
   rl.info(
     `VM ${name} is ready at ${ip}. Connect with: mvm --backend hetzner shell ${name}`,
   );
+  return { sizeLine, };
 }
 
 //endregion Create
@@ -417,18 +433,28 @@ async function provisionFromSnapshot(
    */
   const locations = resolveLocations();
   /**
-   Explicit server-type override, or `''` to pick the cheapest type.
+   Explicit server-type override, or `''` to pick a type.
    */
   const explicitType = serverTypeOverride();
   /**
-   Server type for the clone: the override, or the cheapest non-deprecated
-   type of the snapshot's architecture (the snapshot image is arch-specific).
+   The floors a clone picks its type by: a clone takes no numbers of its own, so a
+   clone that picks a type is given the default floors.
+   */
+  const cloneFloors = floorsInEffect({
+    named: explicitType !== '',
+    request: {},
+  },);
+  /**
+   Server type for the clone: the override, or the cheapest non-deprecated type of
+   the snapshot's architecture (the snapshot image is arch-specific) that meets the
+   floors in effect.
    */
   const serverTypeName = (explicitType !== '')
     ? explicitType
     : await resolveCheapestServerType({
       architecture,
       locations,
+      request: cloneFloors.request,
     },);
   /**
    Destination server provisioned from the snapshot image.

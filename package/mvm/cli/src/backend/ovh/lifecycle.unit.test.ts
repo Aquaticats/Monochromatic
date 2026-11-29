@@ -68,7 +68,15 @@ function createRoutes(): Routes {
     [`POST ${cloudPath('/sshkey',)}`]: [jsonAnswer(sshKeyAnswer(),),],
     [`GET ${cloudPath('/region',)}`]: [jsonAnswer(['bhs5',],),],
     [`GET ${cloudPath('/region/bhs5',)}`]: [jsonAnswer(regionAnswer(),),],
-    [`GET ${cloudPath('/flavor',)}?region=bhs5`]: [jsonAnswer([flavorAnswer(),],),],
+    [`GET ${cloudPath('/flavor',)}?region=bhs5`]: [jsonAnswer([
+      flavorAnswer(),
+      flavorAnswer({
+        disk: 50,
+        id: 'd2-8',
+        ram: 8,
+        vcpus: 4,
+      },),
+    ],),],
     [`GET ${cloudPath('/image',)}?region=bhs5`]: [jsonAnswer([imageAnswer(),],),],
     [`POST ${cloudPath('/instance',)}`]: [jsonAnswer(instanceAnswer({ status: 'BUILD', },),),],
     [`GET ${cloudPath('/instance/instance-1',)}`]: [
@@ -104,7 +112,15 @@ function cloneRoutes(): Routes {
       name: 'mvm-clone-dev-dev-2',
       visibility: 'private',
     },),),],
-    [`GET ${cloudPath('/flavor',)}?region=bhs5`]: [jsonAnswer([flavorAnswer(),],),],
+    [`GET ${cloudPath('/flavor',)}?region=bhs5`]: [jsonAnswer([
+      flavorAnswer(),
+      flavorAnswer({
+        disk: 50,
+        id: 'd2-8',
+        ram: 8,
+        vcpus: 4,
+      },),
+    ],),],
     [`GET ${cloudPath('/sshkey',)}`]: [jsonAnswer([],),],
     [`POST ${cloudPath('/sshkey',)}`]: [jsonAnswer(sshKeyAnswer(),),],
     [`POST ${cloudPath('/instance',)}`]: [jsonAnswer(instanceAnswer({
@@ -228,7 +244,7 @@ await describe({
         expect(created.length,).toBe(1,);
         const body = created[0]?.body;
         expect(body,).toEqual({
-          flavorId: 'd2-2',
+          flavorId: 'd2-8',
           imageId: 'image-ubuntu',
           monthlyBilling: false,
           name: 'mvm-dev',
@@ -347,7 +363,13 @@ await describe({
           [`GET ${cloudPath('/region',)}`]: [jsonAnswer(['bhs5', 'gra9',],),],
           [`GET ${cloudPath('/region/gra9',)}`]: [jsonAnswer(regionAnswer({ name: 'gra9', },),),],
           [`GET ${cloudPath('/flavor',)}?region=bhs5`]: [jsonAnswer([flavorAnswer({ available: false, },),],),],
-          [`GET ${cloudPath('/flavor',)}?region=gra9`]: [jsonAnswer([flavorAnswer({ region: 'gra9', },),],),],
+          [`GET ${cloudPath('/flavor',)}?region=gra9`]: [jsonAnswer([flavorAnswer({
+            disk: 50,
+            id: 'd2-8',
+            ram: 8,
+            region: 'gra9',
+            vcpus: 4,
+          },),],),],
           [`GET ${cloudPath('/image',)}?region=gra9`]: [jsonAnswer([imageAnswer({},),],),],
           [`POST ${cloudPath('/instance',)}`]: [jsonAnswer(instanceAnswer({
             region: 'gra9',
@@ -387,7 +409,13 @@ await describe({
             },),
           ],),],
           [`GET ${cloudPath('/flavor',)}?region=gra9`]: [jsonAnswer([
-            flavorAnswer({ region: 'gra9', },),
+            flavorAnswer({
+              disk: 50,
+              id: 'd2-8',
+              ram: 8,
+              region: 'gra9',
+              vcpus: 4,
+            },),
           ],),],
           [`GET ${cloudPath('/image',)}?region=gra9`]: [jsonAnswer([imageAnswer({},),],),],
           [`POST ${cloudPath('/instance',)}`]: [jsonAnswer(instanceAnswer({
@@ -412,7 +440,7 @@ await describe({
           readonly region: string;
         };
         expect(body.region,).toBe('gra9',);
-        expect(body.flavorId,).toBe('d2-2',);
+        expect(body.flavorId,).toBe('d2-8',);
       },
     },),
 
@@ -463,6 +491,126 @@ await describe({
          */
         const body = created.body as { readonly flavorId: string; };
         expect(body.flavorId,).toBe('c3-4',);
+      },
+    },),
+    it({
+      name: 'a create that writes neither number takes the size the default floors select and says whose floors they are',
+      fn: async ctx => {
+        await using _env = await installEnv();
+        using standIn = installStandIn(routed({
+          ...createRoutes(),
+          [`GET ${cloudPath('/flavor',)}?region=bhs5`]: [jsonAnswer([
+            flavorAnswer({
+              disk: 25,
+              id: 'd2-2',
+              ram: 2,
+              vcpus: 1,
+            },),
+            flavorAnswer({
+              disk: 50,
+              id: 'c3-4',
+              ram: 4,
+              vcpus: 2,
+            },),
+            flavorAnswer({
+              disk: 50,
+              id: 'd2-8',
+              ram: 8,
+              vcpus: 4,
+            },),
+          ],),],
+        },),);
+        /**
+         Everything the create printed while it chose and made the machine.
+         */
+        const info = ctx.sinon.stub(console, 'info',);
+        info.returns(undefined,);
+        await ovhCreate({ name: 'dev', },);
+        const [created,] = matching({
+          calls: standIn.calls,
+          method: 'POST',
+          path: cloudPath('/instance',),
+        },);
+        if (created === undefined) {
+          throw new Error('expected one create call',);
+        }
+        // The default floors reached the walk: four vCPUs and 8 GiB are what a
+        // caller who wrote neither number is now given, so d2-2 and c3-4 are
+        // too small.
+        expect((created.body as { readonly flavorId: string; }).flavorId,).toBe('d2-8',);
+        /**
+         Every line the create printed, as one text.
+         */
+        const printed = info.args
+          .map(function asText(args,) {
+            return args.map(String,)
+              .join(' ',);
+          },)
+          .join('\n',);
+        expect(printed,).toContain(
+          'the default\'s floors of at least 4 vCPUs and at least 8 GiB of memory (the caller wrote no number) fit d2-8 (',
+        );
+      },
+    },),
+    it({
+      name: 'a create that writes one number alone is left to that floor, not the other',
+      fn: async ctx => {
+        await using _env = await installEnv();
+        using standIn = installStandIn(routed({
+          ...createRoutes(),
+          [`GET ${cloudPath('/flavor',)}?region=bhs5`]: [jsonAnswer([
+            flavorAnswer({
+              disk: 25,
+              id: 'd2-2',
+              ram: 2,
+              vcpus: 1,
+            },),
+            flavorAnswer({
+              disk: 25,
+              id: 'd2-4',
+              ram: 4,
+              vcpus: 2,
+            },),
+            flavorAnswer({
+              disk: 50,
+              id: 'd2-8',
+              ram: 8,
+              vcpus: 4,
+            },),
+          ],),],
+        },),);
+        /**
+         Everything the create printed while it chose and made the machine.
+         */
+        const info = ctx.sinon.stub(console, 'info',);
+        info.returns(undefined,);
+        await ovhCreate({
+          name: 'dev',
+          vcpus: 1,
+        },);
+        const [created,] = matching({
+          calls: standIn.calls,
+          method: 'POST',
+          path: cloudPath('/instance',),
+        },);
+        if (created === undefined) {
+          throw new Error('expected one create call',);
+        }
+        // One number is the caller's own ask: the memory floor the default sets
+        // for a caller who wrote neither does not apply, so the smallest size
+        // with one vCPU is taken.
+        expect((created.body as { readonly flavorId: string; }).flavorId,).toBe('d2-2',);
+        /**
+         Every line the create printed, as one text.
+         */
+        const printed = info.args
+          .map(function asText(args,) {
+            return args.map(String,)
+              .join(' ',);
+          },)
+          .join('\n',);
+        expect(printed,).toContain('size at least 1 vCPUs fits d2-2',);
+        expect(printed,).not.toContain('the default\'s floors',);
       },
     },),
     it({
@@ -1311,7 +1459,9 @@ await describe({
       name: 'a create that names no number says on its line that the size OVHcloud lists no twin for is taken as it is',
       fn: async ctx => {
         await using _env = await installEnv();
-        using _standIn = installStandIn(routed(createRoutes(),),);
+        using _standIn = installStandIn(
+          routed(createRoutes(),),
+        );
         /**
          Everything the create printed while it chose and made the machine.
          */
@@ -1330,7 +1480,7 @@ await describe({
           .join('\n',);
         expect(printed,).toContain('capture-probe',);
         expect(printed,).toContain(
-          'flavor d2-2 with 1 vCPUs, 2000 MiB (1.95 GiB) of memory, which OVHcloud lists as 2 GiB, 20 GB of disk',
+          'the default\'s floors of at least 4 vCPUs and at least 8 GiB of memory (the caller wrote no number) fit d2-8 (4 vCPUs, 8000 MiB (7.81 GiB) of memory, which OVHcloud lists as 8 GiB, 50 GB of disk)',
         );
         expect(printed,).toContain(
           ', and OVHcloud lists no flexible twin for it, so it is taken as it is',
@@ -1392,7 +1542,7 @@ await describe({
               .join(' ',);
           },)
           .join('\n',);
-        expect(printed,).toContain('flavor b3-16 with 4 vCPUs, 16000 MiB (15.63 GiB) of memory',);
+        expect(printed,).toContain('the size named outright, made as typed, is b3-16 (4 vCPUs, 16000 MiB (15.63 GiB) of memory',);
         expect(printed,).not.toContain('the flexible twin of');
         expect(printed,).not.toContain('lists no flexible twin');
       },
@@ -1451,14 +1601,16 @@ await describe({
               .join(' ',);
           },)
           .join('\n',);
-        expect(printed,).toContain('flavor b3-16-flex with 4 vCPUs, 16000 MiB (15.63 GiB) of memory',);
+        expect(printed,).toContain('the size named outright, made as typed, is b3-16-flex (4 vCPUs, 16000 MiB (15.63 GiB) of memory',);
       },
     },),
     it({
       name: 'a clone names the size it made and says whether that size is a twin',
       fn: async ctx => {
         await using _env = await installEnv();
-        using _standIn = installStandIn(routed(cloneRoutes(),),);
+        using _standIn = installStandIn(
+          routed(cloneRoutes(),),
+        );
         /**
          Everything the clone printed while it made the machine.
          */
@@ -1479,9 +1631,12 @@ await describe({
           },)
           .join('\n',);
         expect(printed,).toContain('capture-probe',);
-        expect(printed,).toContain('cloning into dev-2 on d2-2 (');
+        expect(printed,).toContain('cloning into dev-2 on d2-8 (');
         expect(printed,).toContain(
           ', and OVHcloud lists no flexible twin for it, so it is taken as it is',
+        );
+        expect(printed,).toContain(
+          ', chosen by the default\'s floors of at least 4 vCPUs and at least 8 GiB of memory (the caller wrote no number)',
         );
       },
     },),

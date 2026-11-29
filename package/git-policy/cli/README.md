@@ -2801,14 +2801,20 @@ With `--force`,
 a removal may end the holders other than the caller and its session,
 once the owed measurement shows it works,
 and that is not this release:
-its waits ship with no value.
+its waits have values and nothing arms them,
+and the one caller of its own table is a door no removal reaches yet
+(`src/native/worktree_clone_forced_removal/the_holders_a_force_ends.rs`:
+the removal's folder may not use this one,
+because this one already uses the removal's folder for its plan's shapes,
+and the crate's folder-uses rule allows a round to remove a use,
+and never to add one).
 What it never ends is the caller's session and every ancestor of the command up to the first process:
 a holder there refuses the removal in both arms,
 and with `--force` the word it answers is `caller-protected-holds`.
 `--force` is refused outright when the command's parent is the service manager,
 or when its session was started by it.
-Every ending is gated by the evidence the probe rounds recorded and by waits that ship with no value,
-so a kind of holder the evidence does not show is identified and refused,
+Every ending is gated by the evidence the probe rounds recorded,
+so a kind of holder the evidence does not show is identified and named as owed,
 never ended.
 No sentence of this release offers `--force`.
 A locked holder,
@@ -7384,6 +7390,7 @@ The ignored-state copy into a new linked worktree stages its files in a `.cli-gi
 beside the new worktree,
 which can hold gigabytes.
 The wrapper records that directory's name in the common Git directory before it creates it,
+and records the process that took that name beside it in a `.maker` record,
 so a copy that was killed while staging cannot leak it:
 the next invocation in the repository removes the directory and says so on stderr.
 A directory a `git worktree add` was snapshotting into is removed the same way once the record written beside its name
@@ -7395,11 +7402,31 @@ the identity the add's record holds for it proves it,
 Git's own pointer goes,
 a file that arrived there meanwhile moves into the worktree it belongs to,
 and the folder goes once it is empty,
-so a swap interrupted before that cleanup leaves no folder you are told to remove yourself;
-a directory the wrapper cannot prove that way stays,
-is named on every command with the reason,
-and is yours to look at and remove by hand,
-and only when no `git` command is running in that repository.
+so a swap interrupted before that cleanup leaves no folder you are told to remove yourself.
+A stage a plain copy fills has no record of an object its creation made,
+and the process that took its name decides it instead:
+the `.maker` record names that process by its number,
+its start,
+its boot and its PID namespace,
+a process of a boot that has ended is gone,
+one of another PID namespace is never taken for dead,
+and only a process proved gone lets the folder go.
+That is what removes a stage whose add was killed long ago:
+not the passing of time but the proof that nothing of that add runs.
+The line that says so names the process,
+and anything put into the folder while that process ran goes with it,
+so copy out of a stage whatever you want to keep.
+A directory whose maker still runs,
+whose identity this command cannot compare,
+or whose `.maker` record a kill cut short,
+stays and is named with the reason and with the command that removes it.
+Deleting one of those by hand never waits for the repository to fall quiet:
+only the command that claimed the stage writes there or reads it,
+so the condition is that the process the line names is gone,
+never that no `git` command runs.
+A stage a pending journal names is not one of those,
+because the next command resumes that copy from it,
+and its journal settles it without a person.
 A copy also writes the registration it was made for inside that directory before its first file,
 so the next command can tell a stage its own copy left,
 which it removes and fills again,
@@ -7409,8 +7436,8 @@ A directory holding nothing but that record,
 or the part of it a kill inside its write left,
 is a stage of that copy too,
 because no ignored file of the source is there yet.
-Delete a `.cli-git-worktree-copy-*` directory by hand only when no `git` command is running in that repository.
-
+Delete a `.cli-git-worktree-copy-*` directory by hand whenever the process the line for it names is not running,
+and never wait for the repository to be quiet first.
 Each file the copy installs reaches its destination name only when it holds the source's bytes and permission bits.
 It is filled in a file the filesystem has given no name,
 or in a `.monochromatic-git-policy-cli-partial-*` file of its own where the filesystem has none,

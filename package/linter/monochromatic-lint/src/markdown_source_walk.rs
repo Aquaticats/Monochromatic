@@ -152,6 +152,8 @@ impl MarkdownSource {
         &self,
         id: u32,
     ) -> Result<Vec<u32>, MarkdownError> {
+        #[cfg(test)]
+        crate::counted_work::note_subtree_walk();
         // Owned list the caller receives; it grows by one id per visited node.
         let mut visited: Vec<u32> = Vec::new();
         // A work stack of nodes still to visit, used in place of recursion.

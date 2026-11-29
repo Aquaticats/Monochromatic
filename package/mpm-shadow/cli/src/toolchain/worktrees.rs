@@ -178,6 +178,18 @@ pub fn known_locks(
     if scope.kind == ScopeKind::Repo {
         discovered.extend(worktree_lock_files(runner, &scope.root)?);
     }
+    // What: the machine-wide scope's lock, which no `git worktree list` reports.
+    // Why: it asks for the same account-wide installs this scope's rows do,
+    //  so reading it is the one way a checkout learns that a row it dropped is still wanted;
+    //  a lock that is not there names nothing, which is the state before anyone ran `--global`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (scope.otherScopeLock) discovered.push(scope.otherScopeLock);
+    // ```
+    if let Some(other) = &scope.other_scope_lock {
+        discovered.push(other.clone());
+    }
     return Ok(KnownLocks {
         discovered,
         explicit: extra_locks.to_vec(),

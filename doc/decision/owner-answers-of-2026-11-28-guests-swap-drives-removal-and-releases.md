@@ -2098,3 +2098,221 @@ The owner chose the other option:
   are touched.
   The answer names one snapshot,
   the one the clone's origin property named.
+- Whether an origin snapshot on a dataset other than the checkout's own is covered.
+  The question described the snapshot as one on the checkout.
+  The owner was asked and answered at 2026-11-28T21:46:55-05:00:
+  section "Two forces destroy the origin snapshot wherever it stands" of this record.
+
+## The cleanup service stays off until the tool reads every dependency file: "Fix the cap first (Recommended)"
+
+Recorded 2026-11-28T21:26:58-05:00.
+
+### What stood before the question
+
+By the answer "After the next alpha (Recommended)" of this record,
+`cargo-shadow-lean.service` stayed stopped and disabled until the next release was installed and dry-run.
+`cargo-shadow` `0.1.5-alpha.21` is that release.
+Its dry run in the service's own mode ended at 2026-11-28T21:12:07-05:00:
+it judged every one of 16,800 build trees and would remove 209 of them (56.46 GiB by disk blocks),
+no image,
+no volume and no toolchain.
+Every one of the 209 was idle for seven days or longer.
+104 name a workspace in a worktree whose folder is gone.
+105 name a source file that is gone,
+89 of them in a worktree of this repository whose folder is gone and 16 in scratch under `~/temp`.
+
+The coordinating session had recorded that the service goes on unless the release's second-pass read names a removal
+that should not happen.
+The read names one kind.
+`package/cargo-shadow/cli/src/lean_build_trees/dependency_information.rs` reads at most 300 dependency files of a tree
+(`LEAD_FILES`),
+so a tree whose first 300 files name a source that is gone is removed although later files name sources that exist.
+The reader replayed two real trees of this account through the released program and both were removed:
+`~/.cargo/build/0a/3bfbb92db6d7c3` and `~/.cargo/build/0b/90145823060507`,
+idle 8.78 and 9.98 days by the reader's own reading of the idle figure.
+Both are in the dry run's list,
+1.1 GiB together.
+The reader counted this shape in 4 of 379 older-layout trees it sampled.
+A tree removed that way costs one cold rebuild.
+
+The read also restates what the owner decided on 2026-11-07 and this release did not change:
+a Podman volume no container mounts is removed by its creation age.
+
+### The answer
+
+The owner was asked what happens now,
+ranked fix the cap first,
+then on now,
+then off until the proposal on removal by age is decided,
+and answered:
+
+> How:
+> the service stays off.
+> A round makes the tool read every dependency file of a tree (or keep a tree it could not read whole),
+> corrects the README's passage that still says the 24-hour rule is in force,
+> each with a control;
+> I release the next alpha,
+> install it,
+> dry-run it,
+> and check that the two named trees are no longer listed.
+> Then I switch the service on without asking again,
+> unless that dry run or its read names another removal that should not happen.
+> Changes for good:
+> nothing is removed meanwhile.
+> Gives up:
+> nothing cleans for some more hours while rounds keep building.
+
+### What ends the wait
+
+The service goes on when all of these hold,
+and the owner is asked again when the third does not:
+
+- the next release of `cargo-shadow` is installed;
+- its dry run in the service's own mode lists neither of the two named trees;
+- neither that dry run nor that release's second-pass read names another removal that should not happen.
+
+## Two forces destroy the origin snapshot wherever it stands: "Any origin, wherever it is"
+
+Recorded 2026-11-28T21:46:55-05:00.
+
+The question behind "Destroy it too" described the snapshot a clone was made from as one on the checkout,
+which is where an add of this wrapper makes it.
+A clone that stands at a reused name can have been made by hand from a snapshot of any dataset in the pool,
+and that answer did not say whether such a snapshot is covered.
+Until the owner said,
+the coordinating session bounded the round that builds it to a snapshot of the checkout's own dataset.
+The owner was asked which bound is wanted,
+ranked the checkout's own snapshots only,
+then any origin,
+and chose the second:
+
+> How:
+> after the clone's destroy,
+> the removal destroys the snapshot the clone's origin property named on whatever dataset of the pool it stands,
+> when no other clone depends on it.
+> Changes for good:
+> a snapshot of a dataset this repository does not own can be destroyed by a removal in this repository.
+> Gives up:
+> if a person made that clone by hand from a snapshot of another dataset
+> (another repository,
+> their own data),
+> that snapshot is lost for good.
+> Ranks second:
+> nothing is left behind anywhere,
+> at that price.
+
+The round was told at once that the bound is lifted.
+What stays as the first answer left it:
+a snapshot another clone depends on is not destroyed.
+
+## Where the wrapper's test binaries are built: the owner's rule, in the owner's own words
+
+Recorded 2026-11-28T21:46:55-05:00.
+
+### The question, and the answer
+
+The owner was asked the first of five questions of the proposal section
+"Should the crate's test binaries be built outside the guest?"
+(`doc/planning/mvm-guest-memory-held-for-a-rounds-life.md`),
+after that section's gate read found no High finding:
+does the build of the wrapper's test binaries leave the rented guest.
+Three options were offered and ranked:
+outside for every arm,
+then outside for some drivers,
+then keep building inside.
+The figures the question gave,
+all of the lock driver's route on `b3-8-flex`:
+a round that builds inside holds its machine 29.3 minutes;
+with the binaries built in a container on this machine while the guest is created and prepared,
+13.0 and 13.9 minutes;
+each container build took 2.86 to 3.63 GiB of this machine's memory and two CPUs for 12 to 14 minutes.
+
+The owner chose none of the three and typed:
+
+> Wherever results in fewest total minutes overall to build and release features.
+> Budget on OVH Cloud is no constraint.
+
+### How the coordinating session reads it
+
+This is the session's reading,
+open to the owner's correction.
+
+- It is a rule for choosing,
+  and the choice follows from measurement:
+  the route that takes the fewest minutes on the clock from a change to its release,
+  over all the work,
+  is the route.
+- Rented money does not weigh against time.
+  Where a choice trades the two,
+  time decides.
+- The rule lifts none of the bounds of the standing yes for billed runs
+  (hourly billing,
+  the machines alive at once,
+  the region,
+  the names,
+  deletion by the run that made the machine),
+  and it does not move the provider's quota.
+  Where one of those is what keeps the minutes up,
+  the owner is asked.
+- One earlier answer of the owner is set aside for the arms of one measuring round,
+  on this reading alone and not on the owner's word:
+  "Cheapest that fits (Recommended)"
+  (`doc/decision/mvm-gains-an-ovhcloud-backend-billed-by-the-second.md`).
+  That round's arms may name sizes above `b3-8-flex`,
+  a flexible twin where one is listed and never a GPU size,
+  because a size is what its measurement varies.
+  Every other round still names `b3-8-flex`.
+  Whether rounds may name a larger size from now on is the owner's to say and is asked at the next dialog.
+  Added 2026-11-28T22:01:47-05:00.
+
+### What the measurements at hand decide
+
+Of the three options,
+building outside for every arm takes the fewest minutes of a round's own clock,
+by the section's step files:
+1,759.2 s inside against 780.9 s and 836.8 s outside.
+By the owner's rule it is the route among the options measured.
+That is a criterion applied and not a design accepted.
+The option the owner chose when this proposal was reopened says of it
+"It returns as a measured design for you to accept;"
+and "no driver changes before that.",
+so no helper and no driver change is built until the owner accepts the measured design through a question.
+Corrected 2026-11-28T22:01:47-05:00:
+this paragraph first said the route was adopted.
+
+### What is not measured, and could take fewer minutes still
+
+- The preparation,
+  which was 671 to 749 s of every round on `b3-8-flex` and builds OpenZFS and installs `cargo-nextest` in the guest each time,
+  kept in an image or a snapshot a round starts from.
+- A larger rented size,
+  which the rule no longer prices out,
+  building inside with more than one job.
+- The container build with more than one job.
+- One build a commit where the design makes one for each driver.
+
+A round measures these,
+and the route follows what it shows.
+
+### The section's other four questions
+
+They were to be asked only if the first answer was not "keep building inside".
+They are not decided.
+They go to the owner with the measured design,
+each with what the session proposes
+(corrected 2026-11-28T22:01:47-05:00:
+this paragraph first called them picks taken):
+
+- how an arm starts:
+  the pushed test binary is started directly,
+  the one shape that has run;
+- how many builds a commit pays for:
+  one for each driver now,
+  and the shared build is among what the measuring round times;
+- where the build code lives:
+  one shared helper;
+- which image builds:
+  the newest CachyOS image the repository's resolver picks,
+  with `cargo-zigbuild` targeting the guest's glibc,
+  because `doc/decision/container-base-distro.md` decides the base and that route needs no exception to it,
+  and the gate read found the time between the two images inside the spread of the runs.

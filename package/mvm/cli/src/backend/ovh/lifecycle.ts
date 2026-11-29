@@ -20,12 +20,28 @@ import { tagged, } from '@monochromatic-dev/logger-core/ts';
 import { VM_PREFIX, } from '../../config.ts';
 import type { VmInfo, } from '../../list.ts';
 import {
+  describeFloors,
+  floorsInEffect,
   memoryGiBArgument,
   refuseSizeAndOverride,
   sizeRequest,
   vcpusArgument,
   type SizeRequest,
 } from '../size-request.ts';
+import {
+  LISTED_SIZES,
+  NOT_TAKEN_MARK,
+  TAKEN_MARK,
+} from '../sizes-listing.ts';
+import type {
+  CreatedMachine,
+  SizesAnswer,
+  SizesRequest,
+} from '../types.ts';
+import {
+  describeCandidate,
+  planOvhCreate,
+} from './create-plan.ts';
 import {
   createInstance,
   createSnapshot,
@@ -41,10 +57,13 @@ import {
 import { safeDeleteSnapshot, } from './discarding.ts';
 import {
   OVH_CLONE_OVERRIDE_OPTIONS,
-  describeFlavor,
-  describeTwinClause,
   resolveFlavor,
 } from './flavors.ts';
+import { flavorMeetingFloors, } from './clone-size.ts';
+import {
+  describeFlavor,
+  describeTwinClause,
+} from './size-words.ts';
 import {
   assertNameIsNotDeleting,
   findMvmInstance,
@@ -86,6 +105,8 @@ const l = tagged({ tag: 'mvm', },);
  
  @param vcpus - fewest virtual CPUs the machine may have, or omitted
  
+ @returns the line naming the size the machine was made with, in the words the create printed
+ 
  @throws Error on an invalid name, on no region with stock or with a size that fits, on a size named beside a floor, or when the instance never answers
  
  @example
@@ -109,7 +130,7 @@ export async function ovhCreate({
   readonly serverType?: string;
   readonly location?: string;
   readonly vcpus?: number;
-},): Promise<void> {
+},): Promise<CreatedMachine> {
   validateOvhName(name,);
   /**
    Logger scoped to this create so steps are namespaced.
@@ -119,22 +140,28 @@ export async function ovhCreate({
     l,
   },);
   /**
-   The floors this create set; empty when it set none, which asks for the smallest
-   in-stock size of a family mvm picks without being told one.
+   The floors this create wrote; empty when it wrote neither number, which the
+   resolution fills with the default floors.
    */
   const request: SizeRequest = sizeRequest({
     memoryGiB: memoryGiBArgument(memoryGiB,),
     vcpus: vcpusArgument(vcpus,),
   },);
+  // Refused here as well as in the resolution, so a create that names a size two
+  // ways reads nothing and creates nothing at all.
   refuseSizeAndOverride({
     override: flavorOverride(serverType,),
     overrideOptions: '--server-type or MVM_OVH_FLAVOR',
     request,
   },);
   /**
-   Instance OVHcloud created; from here on a failure has to delete it.
+   Instance OVHcloud created, with the line naming the size it was made with;
+   from here on a failure has to delete it.
    */
-  const created = await provisionInstance({
+  const {
+    instance,
+    sizeLine,
+  } = await provisionInstance({
     name,
     request,
     rl,
@@ -146,13 +173,125 @@ export async function ovhCreate({
    Where the finished instance answers, reported to the operator.
    */
   const target = await reachOrDiscard({
-    instance: created,
+    instance,
     name,
     rl,
   },);
   rl.info(
     `VM ${name} is ready at ${target.ip} as ${target.user}. Connect with: mvm --backend ovh shell ${name}`,
   );
+  return { sizeLine, };
+}
+
+/**
+ Prints what a create with the same arguments would take, on OVHcloud, without
+ making anything: the region a create would use, every size that fits ordered
+ cheapest first by the whole hour OVHcloud bills, and the one a create would take
+ marked.
+ 
+ The resolution is {@link planOvhCreate}, the same one a create runs before it
+ makes anything, so the marked size is the size a create takes for these
+ arguments. No instance, key or snapshot is created, changed or deleted.
+ 
+ @param image - image the create would boot, which decides the sizes that can boot it
+ 
+ @param location - region or comma-separated fallback series, or omitted for the project's own
+ 
+ @param memoryGiB - least memory asked for, in gibibytes, or omitted
+ 
+ @param serverType - size named outright, or omitted to let the floors decide
+ 
+ @param vcpus - fewest virtual CPUs asked for, or omitted
+ 
+ @returns the lines the command prints
+ 
+ @throws Error when a size is named beside a floor, when no region can give what was asked, or when no candidate boots the image
+ 
+ @example
+ ```ts
+ const answer = await ovhSizes({ memoryGiB: 8, vcpus: 2 });
+ ```
+ */
+export async function ovhSizes({
+  image,
+  location,
+  memoryGiB,
+  serverType,
+  vcpus,
+}: SizesRequest,): Promise<SizesAnswer> {
+  /**
+   Logger scoped to this listing so the lines it shares with a create are
+   namespaced the same way.
+   */
+  const rl = tagged({
+    tag: ovhSizes.name,
+    l,
+  },);
+  /**
+   The floors this listing asks about, read exactly as a create reads them.
+   */
+  const request: SizeRequest = sizeRequest({
+    memoryGiB: memoryGiBArgument(memoryGiB,),
+    vcpus: vcpusArgument(vcpus,),
+  },);
+  /**
+   Everything a create would make, read without making any of it.
+   */
+  const plan = await planOvhCreate({
+    request,
+    rl,
+    ...((image === undefined) ? {} : { image, }),
+    ...((location === undefined) ? {} : { location, }),
+    ...((serverType === undefined) ? {} : { serverType, }),
+  },);
+  /**
+   How many sizes a create could take, of which the listing prints the first
+   {@link LISTED_SIZES}.
+   */
+  const fitting = plan.candidates
+    .length;
+  /**
+   The rows this listing prints: the marked one first, then the cheapest of the
+   rest.
+   */
+  const rows = plan.candidates
+    .slice(
+    0,
+    LISTED_SIZES,
+    );
+  if (plan.kind === 'named') {
+    return {
+      lines: [
+        `region ${plan.region} on OVHcloud: a create that names a size outright makes it exactly as typed:`,
+        `* ${describeCandidate({
+          candidate: plan.candidates[0],
+          plan,
+        },)}${TAKEN_MARK}`,
+      ],
+    };
+  }
+  return {
+    lines: [
+      `region ${plan.region} on OVHcloud: ${String(fitting,)} ${
+        (fitting === 1) ? 'size fits' : 'sizes fit'
+      } ${
+        describeFloors(plan.floors,)
+      }, ordered ${
+        (plan.order === 'price')
+          ? 'cheapest first by the whole hour OVHcloud bills'
+          : 'by their numbers, because no hourly price could be read'
+      }; the first ${String(rows.length,)}:`,
+      ...rows.map(function oneRow(
+        candidate,
+        index,
+      ) {
+        return `${(index === 0) ? '* ' : NOT_TAKEN_MARK}${describeCandidate({
+          candidate,
+          plan,
+        },)}${(index === 0) ? TAKEN_MARK : ''}`;
+      },),
+    ],
+  };
 }
 
 //endregion Create
@@ -220,18 +359,34 @@ export async function ovhClone({
    */
   const override = flavorOverride();
   /**
-   Flavor for the clone, in the source's region, where the snapshot lives.
+   The floors in effect for a clone: a clone takes no numbers of its own, so a
+   clone that picks a size is given the default floors, and one that names a size
+   is made as typed.
    */
-  const flavor = await resolveFlavor({
-    override,
-    overrideOptions: OVH_CLONE_OVERRIDE_OPTIONS,
-    region: src.region,
+  const floors = floorsInEffect({
+    named: override !== '',
+    request: {},
   },);
+  /**
+   Flavor for the clone, in the source's region, where the snapshot lives: the size
+   a person named, or the smallest size of a kept family that meets the default
+   floors, ordered by the numbers because a clone reads no hourly price.
+   */
+  const flavor = (override === '')
+    ? await flavorMeetingFloors({
+      floors,
+      region: src.region,
+    },)
+    : await resolveFlavor({
+      override,
+      overrideOptions: OVH_CLONE_OVERRIDE_OPTIONS,
+      region: src.region,
+    },);
   rl.info(
     `cloning into ${destination} on ${describeFlavor(flavor,)}${describeTwinClause({
       flavor,
       named: override !== '',
-    },)}`,
+    },)}${(override === '') ? `, chosen by ${describeFloors(floors,)}` : ''}`,
   );
   /**
    The new instance, booted from the snapshot in the source's own region.

@@ -704,10 +704,19 @@ pub mod clone_holder_scan;
 ///  the reads it makes before its first act and change,
 ///  and every word it answers with.
 /// Plan step 17 builds it ahead of the removal's cut,
-///  so no person's command
-///  reaches it and no sentence offers the flag,
-///  and its waits ship with no value until the owner decides one or step 22's
-///  measurement sizes them.
+///  and its table has one caller of its own
+///  (`the_holders_a_force_ends.rs`),
+///  which asks it what each holder's kind owes and makes no ending.
+/// No command reaches that caller:
+///  the removal's folder may not use this one,
+///  because this one already uses the removal's folder for its plan's shapes,
+///  and the crate's folder-uses rule tolerates that loop,
+///  and lets a round remove a use and never add one.
+/// So a person's two-force command ends no holder,
+///  no sentence offers the flag as a way to end what holds a clone,
+///  and the endings themselves are the rounds still owed.
+/// Its waits have values,
+///  and nothing arms a stop or a signal from one.
 /// It is Linux only,
 /// like the `/proc` reads,
 ///  the pidfds and the mount calls it would make.

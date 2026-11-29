@@ -308,6 +308,10 @@
 //!   the finish of a stopped operation,
 //!   like a clean run,
 //!   after the second pass resolved every conflicted file.
+//! - `merge_second_pass_finish_step.rs`:
+//!   that finish as a step:
+//!   the commit it makes first,
+//!   and the rest of the sequence afterwards.
 //! - `pull_untracked_paths_in_the_way_kept_copies.rs`:
 //!   one such file or link copied beside the Git directory,
 //!   and the numbered folder a pull's copies go into.
@@ -402,6 +406,9 @@
 //! - `merge_second_pass_worktree_remerge.rs`:
 //!   the awaited re-merge of the conflicts a stopped operation created,
 //!   and the install of every file no other command moved.
+//! - `merge_second_pass_worktree_resolution.rs`:
+//!   what a second pass leaves for the caller that ends the operation,
+//!   and what the words of a finish that failed read.
 //! - `merge_second_pass_worktree.rs`:
 //!   the word-level second pass after a forwarded merge,
 //!   rebase,
@@ -476,6 +483,11 @@ pub mod merge_second_pass_tree;
 /// The word-level second pass after a forwarded merge,
 /// rebase,
 /// cherry-pick or revert that Git stopped with a conflict.
+pub mod merge_second_pass_worktree_resolution;
+
+/// The word-level second pass after a forwarded merge,
+/// rebase,
+/// cherry-pick or revert that Git stopped with a conflict.
 pub mod merge_second_pass_worktree;
 
 /// The paths a stopped operation had already left unmerged before it ran,
@@ -511,6 +523,11 @@ pub mod merge_second_pass_finish_nesting;
 /// like a clean run,
 /// after the second pass resolved every conflicted file.
 pub mod merge_second_pass_finish;
+
+/// The finish of a stopped operation as a step:
+/// the commit it makes first,
+/// and the rest of the sequence afterwards.
+pub mod merge_second_pass_finish_step;
 
 /// Which options make the finish of a stopped operation stop where Git would stop.
 pub mod merge_second_pass_finish_stops;

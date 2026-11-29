@@ -60,8 +60,14 @@ and the time and the peak memory are `measure.py`'s.
 
 The class makes the run 2.8 to 3.1 times slower
 than the same binary with the class turned off.
-It multiplies the peak memory by 5.2 to 10.4,
-which is the cost of holding 132,228 more findings in memory before printing them.
+Each figure is the arm divided by another arm of the same round,
+so the class multiplies the peak memory by 5.40 to 9.49,
+the arm with the class against the same binary without it in rounds two to six.
+Holding 132,228 more findings before printing them does not account for all of that:
+the second-pass read's synthetic tree of 131,461 findings peaked about 190 MiB over its baseline,
+which is some 1.4 KiB for each finding,
+against the 390 to 770 MiB the class adds in these rounds,
+so it is between a quarter and a half of it and the rest has no measured cause.
 The built linter with the class off is within the installed linter's own run-to-run spread,
 so nothing else in this round is measurable.
 
@@ -86,9 +92,9 @@ so nothing else in this round is measurable.
   adds the breaks an earlier reading would have silenced.
   No measurement here separates those four,
   so the 6.4 percent difference is stated and not explained.
-- The memory peak of the arm with the class varies between 495,812 and 877,112 KiB,
-  across the three rounds,
-  while its time varies by six percent,
+- The memory peak of the arm with the class varies between 495,812 and 877,112 KiB across rounds two to six,
+  while its time runs from 9.988 to 11.091 seconds over the same five rounds,
+  about eleven percent,
   so the memory ratio is a range and not a figure.
 - The run measured the Markdown rules only.
   The repository configuration's Rust,

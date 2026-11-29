@@ -1,10 +1,15 @@
 //! What:
 //! The finish of an earlier run's claims:
 //! what one pass over the trash directory freed,
-//! and the sweep that deletes every entry another run claimed there and did not finish deleting.
+//! every entry it deleted,
+//! and the sweep that deletes the entries another run claimed there and did not finish deleting.
 //! Why:
 //! A run stopped between the move and the delete leaves judged entries in the trash,
 //! and the next pass finishes them under the same identity check as any claimed entry.
+//! The sweep names every entry it deletes, because a deletion nothing reported read as an entry still lying there
+//! (Low 9 of the alpha.21 read),
+//! and it leaves an entry whose name this tool never writes:
+//! what the trash holds is what was claimed, and a name the claim does not make is not one this tool put there.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -39,6 +44,10 @@ use std::path::{
 pub struct TrashSweep {
     /// The disk bytes the finished claims freed.
     pub bytes: u64,
+    /// One line for each entry the sweep deleted, so a person sees what went.
+    pub deleted: Vec<String>,
+    /// One line for each entry the sweep left because this tool never writes a name like that.
+    pub left: Vec<String>,
     /// The directories whose owner access this sweep widened.
     pub modes_added: Vec<PathBuf>,
     /// One reason for each entry it could not finish removing.
@@ -58,13 +67,48 @@ impl TrashSweep {
 }
 
 /// What:
+/// `fn is_a_claim_name(name: &str) -> bool` says whether a name is one this tool's own claim writes.
+/// Why:
+/// A claim is named `<pid>-<nanoseconds>-<serial>-<the item's own name>` (`trash_name`),
+/// so a name without that shape was not put there by this tool and is left for a person.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const isAClaimName = (name: string): boolean => /^\d+-\d+-\d+-.+$/.test(name);
+/// ```
+fn is_a_claim_name(name: &str) -> bool {
+    let mut parts = name.splitn(4, '-');
+    let (Some(pid), Some(nanos), Some(serial), Some(rest)) =
+        (parts.next(), parts.next(), parts.next(), parts.next())
+    else {
+        return false;
+    };
+    if rest.is_empty() {
+        return false;
+    }
+    for part in [pid, nanos, serial] {
+        if part.is_empty()
+            || !part.chars().all(|character| {
+                return character.is_ascii_digit();
+            })
+        {
+            return false;
+        }
+    }
+    return true;
+}
+
+/// What:
 /// `pub fn empty_trash(trash: &Path) -> TrashSweep` deletes what an earlier run claimed into this trash directory and did not
 /// finish deleting (it was stopped between the move and the delete),
+/// names each entry it deleted,
+/// leaves an entry whose name is not a claim's,
 /// and reports what it freed and what it could not finish.
 /// Why:
-/// Everything in a trash directory was judged removable and claimed by a rename;
-/// the trash is the tools' own,
-/// so finishing the deletion discards nothing that was not already judged.
+/// Everything in a trash directory that this tool claimed was judged removable,
+/// so finishing the deletion discards nothing that was not already judged;
+/// an entry whose name the claim does not write was not put there by this tool, and a deletion a person did not ask for is not this
+/// sweep's to make.
 /// Each entry is deleted under the same identity check as any claimed entry,
 /// and by the same walk,
 /// so what a stopped run could not get through is finished here.
@@ -79,6 +123,11 @@ pub fn empty_trash(trash: &Path) -> TrashSweep {
         return sweep;
     };
     for entry in entries.flatten() {
+        let name: String = entry.file_name().to_string_lossy().to_string();
+        if !is_a_claim_name(&name) {
+            sweep.left.push(entry.path().display().to_string());
+            continue;
+        }
         let judged: Identity = match identity_of(&entry.path()) {
             Ok(found) => found,
             Err(error) => {
@@ -89,7 +138,10 @@ pub fn empty_trash(trash: &Path) -> TrashSweep {
             }
         };
         match delete_claimed(&entry.path(), judged, allocated_bytes_of) {
-            Ok(deleted) => sweep.add(deleted),
+            Ok(deleted) => {
+                sweep.deleted.push(entry.path().display().to_string());
+                sweep.add(deleted);
+            }
             Err(Refusal::Gone(_)) => {}
             Err(Refusal::PartlyRemoved {
                 deleted,

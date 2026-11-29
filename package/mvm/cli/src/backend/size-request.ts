@@ -93,8 +93,8 @@ export function sizeRequest({
 }
 
 /**
- Whether neither number was given, which is the case in which a backend does
- exactly what it did before the numbers existed.
+ Whether neither number was given, which is the case in which a create is given
+ the default floors, {@link floorsInEffect}.
  
  @param request - the request under test
  
@@ -148,6 +148,142 @@ export function describeSizeRequest({
 }
 
 //endregion The request
+
+//region The floors a create that writes neither number is given
+
+/**
+ Fewest virtual CPUs a create is given when the caller wrote no number at all.
+ 
+ The owner decided on 2026-11-28 that "a create with neither number is given the
+ floors 4 vCPUs and 8 GiB on every backend, for create, run and the MCP tools,
+ and the backend's own order picks among the sizes that fit"
+ (`doc/decision/mvm-gains-an-ovhcloud-backend-billed-by-the-second.md`,
+ "A create without the numbers gets 4 vCPUs and 8 GiB"). Every backend and every
+ command that makes a machine without numbers reads the two numbers here, so they
+ are written once and cannot drift apart.
+ 
+ A caller who writes one number of the two is left to that number alone: the
+ member of the pair the caller did not write stays unconstrained, and the
+ backend's own order picks the size.
+ 
+ @example
+ ```ts
+ DEFAULT_FLOOR_VCPUS; // 4
+ ```
+ */
+export const DEFAULT_FLOOR_VCPUS: number = 4;
+
+/**
+ Least memory, in gibibytes, a create is given when the caller wrote no number.
+ 
+ Stated in gibibytes, which is the unit a create states memory in and the unit a
+ provider's own size list uses: a size OVHcloud lists with 8 meets it, and that
+ machine holds 8000 MiB (7.81 GiB).
+ 
+ @example
+ ```ts
+ DEFAULT_FLOOR_MEMORY_GIB; // 8
+ ```
+ */
+export const DEFAULT_FLOOR_MEMORY_GIB: number = 8;
+
+/**
+ The floors a create has in effect, and whose they are.
+ 
+ A backend reads this instead of the bare request wherever it either chooses a
+ size or says which size it chose, so the line a create prints and the listing
+ that repeats it can say that the numbers were the default's.
+ 
+ @example
+ ```ts
+ floorsInEffect({ named: false, request: {} });
+ // { fromDefault: true, request: { memoryGiB: 8, vcpus: 4 } }
+ ```
+ */
+export type SizeFloors = {
+  /**
+   The floors in effect: the caller's own, or the default's for the number the
+   caller left out.
+   */
+  readonly request: SizeRequest;
+  /**
+   Whether the caller wrote neither number, so the floors above are the default's.
+   */
+  readonly fromDefault: boolean;
+};
+
+/**
+ Reads the floors in effect for one ask, filling both numbers from the default
+ only when the caller wrote neither.
+ 
+ A size named outright is made exactly as typed, so no floor applies to it and the
+ request is answered as it arrived; a caller who wrote one number is answered with
+ that number alone, because the other is a floor that caller never set.
+ 
+ @param named - whether the caller named a size outright, which no floor accompanies
+ 
+ @param request - the floors the caller wrote, possibly neither
+ 
+ @returns the floors in effect and whether the default set them
+ 
+ @example
+ ```ts
+ floorsInEffect({ named: false, request: { vcpus: 2 } });
+ // { fromDefault: false, request: { vcpus: 2 } }
+ ```
+ */
+export function floorsInEffect({
+  named,
+  request,
+}: {
+  readonly named: boolean;
+  readonly request: SizeRequest;
+},): SizeFloors {
+  if (named || (!isEmptySizeRequest({ request, },))) {
+    return {
+      fromDefault: false,
+      request,
+    };
+  }
+  return {
+    fromDefault: true,
+    request: {
+      memoryGiB: DEFAULT_FLOOR_MEMORY_GIB,
+      vcpus: DEFAULT_FLOOR_VCPUS,
+    },
+  };
+}
+
+/**
+ Describes the floors in effect in the words a create's line and a listing's
+ header use, saying where the numbers came from when the default set them.
+ 
+ @param fromDefault - whether the default set the floors, which the phrase then says
+ 
+ @param request - the floors in effect
+ 
+ @returns one noun phrase naming the floors and, for the default's, why they apply
+ 
+ @example
+ ```ts
+ describeFloors({ fromDefault: true, request: { memoryGiB: 8, vcpus: 4 } });
+ // "the default's floors of at least 4 vCPUs and at least 8 GiB of memory (the caller wrote no number)"
+ ```
+ */
+export function describeFloors({
+  fromDefault,
+  request,
+}: SizeFloors,): string {
+  /**
+   The numbers themselves, in the words every backend already uses for a floor.
+   */
+  const asked = describeSizeRequest({ request, },);
+  return (fromDefault)
+    ? `the default's floors of ${asked} (the caller wrote no number)`
+    : asked;
+}
+
+//endregion The floors a create that writes neither number is given
 
 //region Reading the numbers a caller gave
 
@@ -290,6 +426,36 @@ export function refuseSizeAndOverride({
 //region The refusal when nothing fits
 
 /**
+ How many sizes a refusal names as nearest the ask, so the message stays short
+ enough to read in a terminal while still naming an alternative.
+ */
+export const NEAREST_SIZES_NAMED = 3;
+
+/**
+ One size a refusal names as being close to the ask: what the machine would hold,
+ how far off the ask it is, and what an hour of it costs.
+ 
+ @example
+ ```ts
+ const near: NearestSize = { described: 'd2-8 (4 vCPUs, ...)', offBy: '2 more vCPUs than asked', price: '0.06392 CAD per hour' };
+ ```
+ */
+export type NearestSize = {
+  /**
+   The size, with the numbers it holds and what it would be billed for.
+   */
+  readonly described: string;
+  /**
+   Which way, and by how much, its numbers stand off the ask.
+   */
+  readonly offBy: string;
+  /**
+   What an hour of it costs, or the empty string when no price could be read.
+   */
+  readonly price: string;
+};
+
+/**
  Nothing the backend may use satisfies the request, so the machine is not made.
 
  A create that asked for no number reaches this too, when every size the backend
@@ -325,6 +491,12 @@ export class NoSizeFitsError extends Error {
   readonly twinsOutOfStock: readonly string[];
 
   /**
+   The sizes closest to the ask, in the order they were chosen, so a person can
+   pick one to name outright.
+   */
+  readonly nearest: readonly NearestSize[];
+
+  /**
    @param asked - the floors the caller set, described back
  
    @param largest - the largest size the backend could have used, described, or `''` when it had none
@@ -338,12 +510,15 @@ export class NoSizeFitsError extends Error {
    @param place - where the search ran, such as `region BHS5 on OVHcloud`
  
    @param twinsOutOfStock - the flexible twins the provider lists and has none of in stock
+   
+   @param nearest - the sizes closest to the ask, with what an hour of each costs
    */
   constructor({
     asked,
     largest,
     largestLeftOut = '',
     leftOut = 0,
+    nearest = [],
     overrideOptions,
     place,
     twinsOutOfStock = [],
@@ -352,6 +527,7 @@ export class NoSizeFitsError extends Error {
     readonly largest: string;
     readonly largestLeftOut?: string;
     readonly leftOut?: number;
+    readonly nearest?: readonly NearestSize[];
     readonly overrideOptions: string;
     readonly place: string;
     readonly twinsOutOfStock?: readonly string[];
@@ -369,6 +545,22 @@ export class NoSizeFitsError extends Error {
     const twinsLeftOut = (twinsOutOfStock.length === 0)
       ? ''
       : `, and ${String(twinsOutOfStock.length,)} size${(twinsOutOfStock.length === 1) ? '' : 's'} ${(twinsOutOfStock.length === 1) ? 'was' : 'were'} left out because the flexible twin the provider lists for ${(twinsOutOfStock.length === 1) ? 'it' : 'them'} is out of stock: ${twinsOutOfStock.join(', ',)}`;
+    /**
+     The sizes nearest the ask, each with its numbers, how far off it stands and
+     what an hour of it costs, as one clause, or `''` when none was named.
+     */
+    const nearestClause = (nearest.length === 0)
+      ? ''
+      : `, and the ${String(nearest.length,)} size${(nearest.length === 1) ? '' : 's'} nearest the ask ${
+        (nearest.length === 1) ? 'is' : 'are'
+      }: ${
+        nearest.map(function oneNearest(size,) {
+          return `${size.described}, ${size.offBy}${
+            (size.price === '') ? ', with no hourly price read' : `, at ${size.price}`
+          }`;
+        },)
+          .join('; ',)
+      }`;
     super(
       `${refused}: ${
         (largest === '') ? 'no size it may use is in stock there' : `the largest size it could have used was ${largest}`
@@ -378,9 +570,10 @@ export class NoSizeFitsError extends Error {
           : `, and ${String(leftOut,)} size${(leftOut === 1) ? '' : 's'} in stock ${(leftOut === 1) ? 'was' : 'were'} left out as a family mvm does not pick without being told${
             (largestLeftOut === '') ? '' : `, the largest being ${largestLeftOut}`
           }`
-      }${twinsLeftOut}; name a size outright with ${overrideOptions}`,
+      }${twinsLeftOut}${nearestClause}; name a size outright with ${overrideOptions}`,
     );
     this.name = 'NoSizeFitsError';
+    this.nearest = nearest;
     this.asked = asked;
     this.largestLeftOut = largestLeftOut;
     this.leftOut = leftOut;

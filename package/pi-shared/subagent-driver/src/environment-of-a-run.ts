@@ -42,12 +42,14 @@ export type EnvironmentOfARun = {
 
  A credential-named variable is removed for the reason `environment-without-credentials.ts` gives: Pi hands each command the whole
  of its own environment, and everything a command prints reaches a model provider. The temporary folder is named here so no caller
- passes `TMPDIR` by hand and one run's files live in one folder. The guard's folders are named here because a run works in a
- worktree, and its repository's main checkout is read-only for it.
+ passes `TMPDIR` by hand and one run's files live in one folder; the path named is the short one that stands for that folder, so a
+ program that binds a unix socket under its temporary folder binds it under a path short enough for the socket
+ (`short-path-to-the-temporary-folder-of-a-run.ts`). The guard's folders are named here because a run works in a worktree, and its
+ repository's main checkout is read-only for it.
 
  @param environment - the driver's own environment
 
- @param temporaryFolder - the folder this run's temporary files go in
+ @param temporaryFolder - the short path a program started by this run is handed for its temporary files
 
  @param workingFolder - the folder this run's Pi works in, which is its worktree
 

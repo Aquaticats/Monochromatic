@@ -21,11 +21,13 @@ import {
   mkdtemp,
   readdir,
   readFile,
+  realpath,
   rename,
   rm,
   writeFile,
 } from 'node:fs/promises';
 import {
+  basename,
   delimiter,
   dirname,
   join,
@@ -57,7 +59,9 @@ import {
   type StartThatEndedWithoutARun,
   recordsIn,
   type RunSummary,
+  SCRATCH_ROOT_VARIABLE,
   START_ATTEMPTS,
+  TEMPORARY_FOLDER_LINKS_NAME,
   TEMPORARY_FOLDER_MODE,
   TEMPORARY_FOLDER_NAME,
   TEMPORARY_FOLDER_VARIABLES,
@@ -392,9 +396,16 @@ type Finished = {
   readonly piArguments: readonly string[];
 
   /**
-   The folder the stand-in's own `os.tmpdir()` named, which is where Pi's tools keep a tool output too long for a result.
+   The path the stand-in's own `os.tmpdir()` named, which the driver hands Pi for the folder its tools keep a tool output too long
+   for a result in: the short path that stands for that folder inside the run folder.
    */
   readonly temporaryFolder: string;
+
+  /**
+   What the path the stand-in's own `os.tmpdir()` named resolved to while the run's folder was still there, which is the folder
+   inside the run folder the files land in. Empty when the path named nothing.
+   */
+  readonly temporaryFolderResolvesTo: string;
 
   /**
    Whether the folder the stand-in's own `os.tmpdir()` named was already there when it started, which tells a folder the driver
@@ -403,9 +414,16 @@ type Finished = {
   readonly temporaryFolderWasThere: boolean;
 
   /**
-   What the folder Pi's temporary files go in is once the run ended, which is what the run left behind.
+   What the folder Pi's temporary files go in is once the run ended, which is what the run left behind: the folder inside the run
+   folder, read while the run's folder was still there.
    */
   readonly temporaryFolderAfterTheRun: KindOfAPath;
+
+  /**
+   What the path the driver handed Pi is once the run ended, read without following it, which says whether the link a run's
+   temporary folder is named by outlives the run.
+   */
+  readonly temporaryFolderLinkAfterTheRun: KindOfAPath;
 
   /**
    The folder this run was given, whose path a test about what the run folder holds needs.
@@ -512,6 +530,11 @@ type KindOfAPath =
     | { readonly absent: true };
 
 /**
+ The permission bits `lstat` reports for a symbolic link, which is what a link's own mode reads as on this platform.
+ */
+const SYMBOLIC_LINK_MODE = 0o777;
+
+/**
  Reads what a path is, or that it is not there. The answer is taken here rather than handed a path, because a test's own scratch
  folder is removed when the run that used it returns.
 
@@ -533,6 +556,28 @@ async function kindOf(path: string,): Promise<KindOfAPath> {
   catch (error) {
     if (isMissingFile(error,)) {
       return { absent: true, };
+    }
+    throw error;
+  }
+}
+
+/**
+ What a path resolves to, following every link, or empty when nothing is there.
+
+ @param path - the path to resolve
+
+ @returns where it leads, or empty when it leads nowhere
+ */
+async function resolvedOrNothing(path: string,): Promise<string> {
+  if (path === '') {
+    return '';
+  }
+  try {
+    return await realpath(path,);
+  }
+  catch (error) {
+    if (isMissingFile(error,)) {
+      return '';
     }
     throw error;
   }
@@ -923,6 +968,9 @@ async function runDriver(
     env: {
       PATH: withoutPi ? withoutExecutables : pathWithStandIn,
       HOME: process.env.HOME,
+      // The test's own scratch folder, so the link a run's temporary folder is handed stands beside the test's files rather than
+      // among the links of the runs this machine keeps.
+      [SCRATCH_ROOT_VARIABLE]: folder.path,
       STAND_IN_PI_SCENARIO: scenario,
       STAND_IN_PI_INBOX_FILE: join(runFolder, 'inbox', 'before-settle.txt',),
       STAND_IN_PI_LOG: log,
@@ -969,9 +1017,14 @@ async function runDriver(
       JSON.parse(line.slice('arguments '.length,),) as string[]
     ),
     temporaryFolder,
+    temporaryFolderResolvesTo: await resolvedOrNothing(temporaryFolder,),
     temporaryFolderWasThere: (logged.find((line,) => line.startsWith('temporary-folder-was-there '))
       ?.slice('temporary-folder-was-there '.length,) === 'yes'),
-    temporaryFolderAfterTheRun: await kindOf(temporaryFolder,),
+    temporaryFolderAfterTheRun: await kindOf(join(
+      runFolder,
+      TEMPORARY_FOLDER_NAME,
+    ),),
+    temporaryFolderLinkAfterTheRun: await kindOf(temporaryFolder,),
     runFolder,
     standInStarts: logged.filter((line,) => line.startsWith('arguments ',)).length,
     inbox: await listInbox(join(runFolder, 'inbox',),),
@@ -2268,20 +2321,47 @@ await describe({
           run.runFolder,
           TEMPORARY_FOLDER_NAME,
         );
-        // Pi's own process resolved this folder, so the variables the driver hands it name the folder and not `/tmp`.
-        expect(run.temporaryFolder,).toBe(temporaryFolder,);
+        // Pi's own process resolved a path, and that path resolves to the folder inside the run folder: the files it writes land there,
+        // where the run keeps them.
+        expect(run.temporaryFolderResolvesTo,).toBe(temporaryFolder,);
+        // And the path handed over is a link in the folder of links, which is what makes it a path of its own rather than the folder's
+        // name repeated. Whether it is also shorter depends on how deep the scratch folder is, which a test's own is deeper than.
+        expect(
+          basename(dirname(run.temporaryFolder,),),
+        ).toBe(TEMPORARY_FOLDER_LINKS_NAME,);
         // Pi found the folder already there when it started, so the driver made it before the first start rather than during or after
         // the run.
         expect(run.temporaryFolderWasThere,).toBe(true,);
-        // The run is over, so this is what it left: a run keeps the folder its session transcript points into.
+        // The run is over, so this is what it left: a run keeps the folder its session transcript points into, and the link that
+        // stands for it, so the paths in that transcript still lead there.
         expect(run.summary.endReason,).toBe('idle',);
         expect(run.temporaryFolderAfterTheRun,).toEqual({
           mode: TEMPORARY_FOLDER_MODE,
           isDirectory: true,
         },);
+        expect(run.temporaryFolderLinkAfterTheRun,).toEqual({
+          mode: SYMBOLIC_LINK_MODE,
+          isDirectory: false,
+        },);
         for (const name of TEMPORARY_FOLDER_VARIABLES) {
           expect(run.environmentNames,).toContain(name,);
         }
+      },
+    },),
+    it({
+      name: 'starts a run whose short path cannot hold a socket, and notes on the feed what a program will meet there',
+      fn: async () => {
+        const run = await runDriver({ scenario: 'normal', },);
+        /**
+         What the feed says of the folder this run's temporary files go in, which is noted only when something is wrong with it.
+         */
+        const noted = run.feed.find((entry,) => entry.kind === 'temporaryFolder',);
+        // The test's own scratch folder is deeper than a socket path allows, which is the case the note is for.
+        expect(noted?.shortFolder,).toBe(run.temporaryFolder,);
+        expect(noted?.folder,).toBe(join(run.runFolder, TEMPORARY_FOLDER_NAME,),);
+        expect(String(noted?.socketProblem,),).toContain('SingletonSocket',);
+        // The run still did its work: only a program keeping a socket under its temporary folder fails there.
+        expect(run.summary.endReason,).toBe('idle',);
       },
     },),
     it({

@@ -4259,3 +4259,53 @@ Between the release commit and `3860e76bff` nothing under `package/git-policy/cl
 
 While it ran,
 seventeen Pi rounds and the daily toolchain update's first run were live on the machine.
+
+### The gates on `c5e631b502` and `1a2583c6d1`, read 2026-11-28T21:46:55-05:00
+
+Two whole gates on `main` on the evening of 2026-11-28.
+
+The first started at 20:42:52 on `c5e631b502` and ended with
+`Summary [1005.588s] 12858 tests run: 12852 passed (7 slow), 6 failed, 52 skipped`
+and `gate-exit-status=1`.
+The failures were five controls of `invocation::entry::slot_refusal_spellings`
+and `worktree_copying::worktree_removal_said_before_it_runs::tests::each_arm_says_what_it_promises`,
+which are issue 6697:
+controls that still asked for the answer `main` gave before an unforced removal of an unmounted clone began to refuse.
+No other test failed.
+
+The second started at 21:23:16 on `1a2583c6d1`,
+which holds the fix for issue 6697 (`b07ba78d49`),
+and ended with
+`Summary [ 988.202s] 12858 tests run: 12858 passed (5 slow), 52 skipped`
+and `gate-exit-status=0`.
+It is the last whole pass at this writing.
+No gate container was left after either.
+It does not cover the merge for issue 6699 (`0f31ac0d9f`),
+which landed after it started.
+
+### The gate on `0fdded5bda`, read 2026-11-28T22:24:22-05:00
+
+Started at 21:53:43 on `0fdded5bda`,
+the merge of the crate split's fifth round,
+which also holds the stage reaping (`0f31ac0d9f`).
+Its suite ended with
+`Summary [1046.353s] 12873 tests run: 12873 passed (7 slow), 52 skipped`,
+and the gate ended with `gate-exit-status=1`:
+its Clippy step printed eleven errors,
+ten in the library and one in the library's tests.
+All eleven stand in files that round wrote
+(`src/native/push/the_stacking_of_a_failed_push.rs`,
+`src/native/push/auto_push_reconcile_awaiting.rs`,
+`src/native/merge/merge_second_pass_finish_step.rs`,
+`src/native/lock/index_writer_forward_step.rs`
+and `src/native/push/push_stacking_tests.rs`):
+bindings that shadow one another,
+a box that is not needed,
+and a missing `return`.
+The round's report says it ran `cargo check` and the repository's linter and left Clippy to the gate.
+It is issue 6705,
+and a round fixes it.
+No gate container was left.
+The last whole pass,
+Clippy included,
+remains the gate on `1a2583c6d1`.
