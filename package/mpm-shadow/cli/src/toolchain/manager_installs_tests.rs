@@ -1113,15 +1113,15 @@ fn a_row_whose_version_moved_keeps_its_install_and_the_record_follows_the_row() 
             host: &Host::current(),
             tools: std::slice::from_ref(&tool),
         };
-        let mut entry: Entry = entry;
-        entry.scope = rig.scope.root.to_string_lossy().to_string();
-        plant_a_record(&rig, std::slice::from_ref(&entry));
+        let mut recorded: Entry = entry;
+        recorded.scope = rig.scope.root.to_string_lossy().to_string();
+        plant_a_record(&rig, std::slice::from_ref(&recorded));
         let plan = plan_the_retirement(&context, &the_record_on_disk(&rig), &[], &[]).expect("a plan");
         assert!(plan.removals.is_empty(), "{id}: {:?}", plan.removals);
         assert!(rig.runner.lines().is_empty(), "{id}: no program is started: {:?}", rig.runner.lines());
         let kept: &Entry = plan.kept.get(id).expect(id);
         assert_eq!(kept.version, moved_to, "{id}");
-        if entry.manager == Manager::Rustup {
+        if recorded.manager == Manager::Rustup {
             assert_eq!(kept.package, moved_to, "{id}: a rustup entry's package is its channel");
         }
         assert!(
@@ -1194,6 +1194,75 @@ fn an_install_no_known_lock_names_is_removed_as_before() {
         rig.runner.lines().iter().any(|line| return line.contains("remove --global wrangler")),
         "{:?}",
         rig.runner.lines()
+    );
+}
+
+#[test]
+fn a_named_lock_protects_an_install_the_registered_worktrees_do_not_name() {
+    // A clone git does not list is not a known lock, unless it is named with `--lock`.
+    let rig = Rig::new();
+    rig.install_binary("pnpm", "pnpm");
+    let entry = an_entry(
+        &rig,
+        "npm:wrangler",
+        Route::MpmPnpm,
+        Manager::Pnpm,
+        "wrangler",
+        "1.2.3",
+        &["wrangler"],
+    );
+    plant_a_record(&rig, std::slice::from_ref(&entry));
+    let clone: std::path::PathBuf = rig.scope.root.parent().expect("a parent").join("a-clone");
+    fs::create_dir_all(&clone).expect("make the clone's directory");
+    let named_lock: std::path::PathBuf = clone.join("toolchain.lock.json");
+    fs::write(&named_lock, a_lock_naming_a_pnpm_package("wrangler")).expect("write the clone's lock");
+    let host: Host = Host::current();
+    let retirement =
+        retire_with(&without_a_lock(&rig, &host), false, &[], std::slice::from_ref(&named_lock))
+            .expect("a plan");
+    assert!(retirement.removed.is_empty(), "{retirement:?}");
+    assert!(
+        retirement.left[0].contains(&named_lock.display().to_string()),
+        "the sentence names the --lock file that still asks for it: {}",
+        retirement.left[0]
+    );
+    assert!(
+        the_record_on_disk(&rig).contains_key("npm:wrangler"),
+        "the entry stays, because a named lock still names it"
+    );
+}
+
+#[test]
+fn a_clone_git_does_not_list_is_not_a_known_lock() {
+    // The control of the test above: the same file, unnamed, is not read, so the install leaves.
+    let rig = Rig::new();
+    rig.install_binary("pnpm", "pnpm");
+    let entry = an_entry(
+        &rig,
+        "npm:wrangler",
+        Route::MpmPnpm,
+        Manager::Pnpm,
+        "wrangler",
+        "1.2.3",
+        &["wrangler"],
+    );
+    plant_a_record(&rig, std::slice::from_ref(&entry));
+    let clone: std::path::PathBuf = rig.scope.root.parent().expect("a parent").join("a-clone");
+    fs::create_dir_all(&clone).expect("make the clone's directory");
+    fs::write(
+        clone.join("toolchain.lock.json"),
+        a_lock_naming_a_pnpm_package("wrangler"),
+    )
+    .expect("write the clone's lock");
+    rig.runner
+        .answer("pnpm list --global", a_pnpm_listing("wrangler", "1.2.3").as_str(), 0);
+    rig.runner.answer_after("pnpm remove", "pnpm list --global", "[{\"dependencies\": {}}]", 0);
+    let host: Host = Host::current();
+    let retirement = retire_with(&without_a_lock(&rig, &host), false, &[], &[]).expect("a plan");
+    assert_eq!(
+        retirement.removed.len(),
+        1,
+        "a clone git does not list protects nothing unless it is named: {retirement:?}"
     );
 }
 
@@ -1319,7 +1388,7 @@ fn a_rustup_toolchain_that_is_not_a_dated_nightly_is_removed_by_this_tool() {
     let retirement = retire_with(&without_a_lock(&rig, &host), false, &[], &[]).expect("a plan");
     assert_eq!(retirement.removed.len(), 1, "{retirement:?}");
     assert!(
-        rig.runner.lines().contains(&"rustup toolchain uninstall 1.85.0".to_string()),
+        rig.runner.lines().iter().any(|line| return line == "rustup toolchain uninstall 1.85.0"),
         "{:?}",
         rig.runner.lines()
     );
