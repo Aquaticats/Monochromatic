@@ -1665,3 +1665,105 @@ What this leaves undecided:
 whether `cargo-shadow lean` still removes build trees once this rule does,
 or only the other kinds it removes.
 Nothing was asked or changed there.
+
+## The cleanup service ran from 20:00:09 to 20:04:50 on 2026-11-28 and is off again
+
+Recorded 2026-11-28T20:06:49-05:00.
+Unapproved and non-final.
+This section replaces one,
+committed as `66ec1ac03a`,
+that said the service was switched on and stood.
+
+The owner's answer was "Wait for the fix (Recommended)".
+The session switched the service on at 2026-11-28T20:00:09-05:00,
+on its own reading that the answer's condition was met.
+That reading was wrong in three ways,
+which a second reader of the session's work named:
+
+- The second-pass read of `cargo-shadow` `0.1.5-alpha.20` found that the fix's conclusion,
+  "so trees copied from another are kept",
+  does not hold in one case,
+  and the round that fixes it was still running.
+  A fix found incomplete is not the fix the answer waits for.
+- The replaced text said the owner had accepted the cost by allowing the 24-hour rule.
+  The owner never said that.
+  It was the session's inference,
+  and the answer on the 24-hour rule itself still waits on a measurement.
+- The replaced text gave the rate at which the home fills as the reason not to wait.
+  On the session's own figures the home had about 1,444 GiB free and lost 1 to 1.5 GiB a minute,
+  which is sixteen to twenty-four hours,
+  against a fix round bounded at two hours.
+
+### How the case works
+
+A build tree made as a copy of another can name,
+as the lead the cleanup reads,
+a file inside the tree it was copied from.
+While that origin tree stands,
+the copy is kept.
+When a real pass removes the origin,
+the copy's lead is gone,
+and the copy is removed once nothing has built in it for seven days,
+whether or not its own worktree is alive.
+A dry run removes nothing,
+so it cannot show this.
+A wrong removal costs one rebuild of a tree nobody built in for a week.
+
+### What the service did while it ran
+
+It ran 4 minutes 41 seconds.
+It removed no run record and retired no toolchain.
+It removed 79 container images,
+255 more went with them,
+and 352 were kept.
+Each removed image was used by no container,
+named by no current source,
+not the newest of its repository,
+and older than seven days.
+It read and removed no build tree:
+a guard unit stopped it at 20:04:50,
+when its image summary had printed and before it began reading the build folder,
+and its journal holds no line about a tree.
+
+### State now
+
+The service is stopped and disabled,
+as it was before 20:00.
+The unit's file and what the account's service manager had loaded were compared property by property
+(the command,
+`PATH`,
+the runtime bound,
+the CPU,
+memory,
+task and disk limits,
+and the restart rule)
+and are the same,
+although the manager reports that the file changed on disk since it loaded it.
+
+### What the dry runs showed, which still stands
+
+Both were of the released program,
+and both ran before the 24-hour rule first deletes.
+Over the build trees with a twenty-minute bound,
+1,382 of 16,646 trees were judged and 37 would be removed (21.15 GiB).
+In the service's own mode with a forty-minute bound,
+3,246 of 16,684 trees were judged and 111 would be removed (61.29 GiB),
+332 container images would be removed and 357 kept,
+and no run record and no toolchain would go.
+Every tree removal named a prerequisite,
+every named prerequisite was absent when checked,
+and none was a lead ending in a colon,
+which was the misreading of the release before.
+The unit sweep alone,
+with an eight-minute bound,
+would remove nothing in what it reached.
+
+### Open
+
+The owner is asked when the service goes on:
+after the next alpha,
+which holds the fix for copied trees,
+or now.
+A round is fixing what the read found.
+Whether the service still removes build trees once the 24-hour rule does is undecided,
+as the section on that rule says.

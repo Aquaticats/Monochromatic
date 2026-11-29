@@ -107,6 +107,30 @@ pub(crate) mod fixture_content_decision;
 #[cfg(test)]
 pub(crate) mod fixture_environment_naming_a_cache_place;
 
+/// The one way a control copies a fixture's Git repository,
+/// keeping every entry's bytes,
+/// mode,
+/// times and links,
+/// and leaving out an entry that goes while the copy reads it;
+/// never part of the release executable,
+/// and included by path in the binary controls' crate,
+/// which cannot reach this one.
+#[cfg(test)]
+#[cfg(unix)]
+pub(crate) mod fixture_repository_copy;
+
+/// The controls of the copy above:
+/// a file that goes between a listing and its read costs the copy nothing,
+/// and every mode,
+/// time and link comes through it;
+/// never part of the release executable,
+/// and kept out of the binary controls' crate,
+/// whose copies call the same function.
+#[cfg(test)]
+#[cfg(unix)]
+#[path = "fixture_repository_copy_tests.rs"]
+pub(crate) mod fixture_repository_copy_tests;
+
 /// A Git stand-in that logs each start and runs the real Git;
 ///  never part of the release executable.
 #[cfg(test)]
