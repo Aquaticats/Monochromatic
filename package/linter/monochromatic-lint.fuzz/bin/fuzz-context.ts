@@ -23,11 +23,12 @@ import {
   copyNextest,
   nextestCopyLines,
 } from '../../../git-policy/cli/bin/native-nextest-snapshot.ts';
-import { runCommand } from '../../../git-policy/cli/bin/native-verification-process.ts';
 import {
-  baseImage,
-  FuzzVerificationError,
-} from './fuzz-constants.ts';
+  baseImageInstructions,
+  refusePinnedContainerfile,
+} from '../../../git-policy/cli/bin/native-fuzz-base-image.ts';
+import { runCommand } from '../../../git-policy/cli/bin/native-verification-process.ts';
+import { FuzzVerificationError } from './fuzz-constants.ts';
 
 /**
  A package whose inputs the build context carries.
@@ -339,6 +340,9 @@ async function vendorDependencies(context: string): Promise<void> {
 /**
  Containerfile of the instrumented build image.
 
+ The base is the CachyOS image the resolver names on its latest tag, so the file names it through the `CACHYOS_IMAGE`
+ argument and the image installs the toolchain the instrumented build links with.
+
  @returns the text of the Containerfile
 
  @example
@@ -346,10 +350,17 @@ async function vendorDependencies(context: string): Promise<void> {
  const text = buildContainerfile();
  ```
  */
-function buildContainerfile(): string {
+export function buildContainerfile(): string {
   return [
-    '# Same installed Rust runtime image as the subject container tests; compiler is a separate read-only input.',
-    `FROM ${baseImage}`,
+    '# The base is the CachyOS image the resolver names on its latest tag; compiler is a separate read-only input.',
+    ...baseImageInstructions(),
+    '# The instrumented build links with the image toolchain: libfuzzer-sys compiles its bundled C++ through the cc',
+    '# crate and links libstdc++ (its build.rs: build.cpp(true) and build.std("c++17")), and rustc links through cc.',
+    '# Arch keeps the C++ compiler out of base-devel, so g++ is named beside it. Nothing is pinned: these are pacman',
+    '# current packages, as the gate base installs its own (doc/decision/container-base-distro.md).',
+    'RUN --mount=type=cache,target=/var/cache/pacman/pkg,sharing=locked \\',
+    '    ["pacman", "--disable-sandbox", "--sync", "--refresh", "--sysupgrade", "--noconfirm", "--needed", \\',
+    '     "base-devel", "g++"]',
     'COPY package /work/package',
     'COPY vendor /work/vendor',
     'COPY .cargo /work/.cargo',
@@ -399,11 +410,19 @@ export async function prepareBuildContext({
     ),
   );
   await copyNextest({ context });
+  /**
+   The Containerfile text, checked against the record's base rule before podman reads it.
+   */
+  const text = buildContainerfile();
+  refusePinnedContainerfile({
+    containerfile: 'Containerfile',
+    text,
+  });
   await writeFile(
     join(
       context,
       'Containerfile',
     ),
-    buildContainerfile(),
+    text,
   );
 }

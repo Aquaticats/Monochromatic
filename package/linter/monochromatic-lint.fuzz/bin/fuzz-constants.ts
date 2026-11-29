@@ -45,12 +45,8 @@ export const buildImage: string = `localhost/monochromatic-lint-fuzz-build:${ima
 export const runImage: string = `localhost/monochromatic-lint-fuzz-run:${imageTag}`;
 
 /**
- Same installed Rust runtime image as the subject container tests; the compiler is a separate read-only input.
- */
-export const baseImage = '62ba2f7ce22ba9bc501110d3452c7ae814fba367c46f7eea3629a79286353884';
-
-/**
- Container bounds every campaign container uses.
+ Container bounds every campaign container uses: no network, 2 GiB, 2 CPUs and the lowest disk weight the repository
+ sets, so a fuzz run can never reach the host's network or crowd the disk.
  */
 export const limits: readonly string[] = [
   '--init',
@@ -74,13 +70,30 @@ export const targets: readonly string[] = [
 ];
 
 /**
- Arguments of `podman build` that bound the build container, shared by both images.
+ The memory and CPU bound of one campaign image build; `podman build` has no process or disk-weight option.
  */
-export const buildBounds: readonly string[] = [
-  '--network=none',
-  '--http-proxy=false',
-  '--pull=never',
+const buildImageLimits: readonly string[] = [
   '--memory=2g',
   '--cpu-period=100000',
   '--cpu-quota=200000',
+];
+
+/**
+ Arguments of `podman build` for the instrumented build image, which is the campaign's one step that needs the network:
+ the resolver's CachyOS image carries no compiler, and the instrumented build links with one.
+ */
+export const buildImageBuildBounds: readonly string[] = [
+  '--pull=never',
+  ...buildImageLimits,
+];
+
+/**
+ Arguments of `podman build` for the mount-free run image, which copies binaries onto the base tag the campaign already
+ pulled and needs nothing from the network.
+ */
+export const runImageBuildBounds: readonly string[] = [
+  '--network=none',
+  '--http-proxy=false',
+  '--pull=never',
+  ...buildImageLimits,
 ];

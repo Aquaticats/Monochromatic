@@ -13,9 +13,10 @@ import {
   createContainer,
   runCommand,
 } from '../../../git-policy/cli/bin/native-verification-process.ts';
+import type { FuzzBaseImage } from '../../../git-policy/cli/bin/native-fuzz-base-image.ts';
 import {
-  buildBounds,
   buildImage,
+  buildImageBuildBounds,
   FuzzVerificationError,
   limits,
   targets,
@@ -46,29 +47,37 @@ function compilerMount(compiler: string): readonly string[] {
 /**
  Build the build image and run the generator controls and Clippy in it.
 
+ The build is this campaign's only step that needs the network: the resolver's CachyOS image carries no compiler, and
+ the instrumented build links with the one the image installs.
+
  @param context - the build context with its Containerfile
 
  @param compiler - the host compiler's sysroot
+
+ @param base - the resolved base image and the arguments that hand it to the Containerfile
 
  @throws NativeVerificationError when a step exits nonzero
 
  @example
  ```ts
- await checkInBuildImage({ context, compiler });
+ await checkInBuildImage({ context, compiler, base });
  ```
  */
 async function checkInBuildImage({
   context,
   compiler,
+  base,
 }: {
   readonly context: string;
   readonly compiler: string;
+  readonly base: FuzzBaseImage;
 }): Promise<void> {
   await runCommand({
     command: 'podman',
     args: [
       'build',
-      ...buildBounds,
+      ...buildImageBuildBounds,
+      ...base.buildArguments,
       '--tag',
       buildImage,
       context,
@@ -231,11 +240,13 @@ async function buildBinaries({
 
  @param compilerVersion - the compiler version text, recorded in the manifest
 
+ @param base - the resolved base image and the arguments that hand it to the Containerfile
+
  @throws FuzzVerificationError when the instrumented build exits nonzero
 
  @example
  ```ts
- await buildInstrumented({ context, evidence, compiler, compilerVersion });
+ await buildInstrumented({ context, evidence, compiler, compilerVersion, base });
  ```
  */
 export async function buildInstrumented({
@@ -243,15 +254,18 @@ export async function buildInstrumented({
   evidence,
   compiler,
   compilerVersion,
+  base,
 }: {
   readonly context: string;
   readonly evidence: string;
   readonly compiler: string;
   readonly compilerVersion: string;
+  readonly base: FuzzBaseImage;
 }): Promise<void> {
   await checkInBuildImage({
     context,
     compiler,
+    base,
   });
   await buildBinaries({
     context,
@@ -265,6 +279,8 @@ export async function buildInstrumented({
     ),
     `${JSON.stringify(
       {
+        baseImage: base.image,
+        baseImageId: base.id,
         compilerVersion,
         targets,
         sanitizer: 'address',

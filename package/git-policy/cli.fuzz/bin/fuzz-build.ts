@@ -11,21 +11,25 @@ import {
 import { join } from 'node:path';
 
 import {
+  copyNextest,
+  nextestCopyLines
+} from '../../cli/bin/native-nextest-snapshot.ts';
+import {
   buildLimitArguments,
   defaultContainerLimits,
   parallelJobs,
 } from '../../cli/bin/container-limits.ts';
 import {
-  copyNextest,
-  nextestCopyLines
-} from '../../cli/bin/native-nextest-snapshot.ts';
+  type FuzzBaseImage,
+  baseImageInstructions,
+  refusePinnedContainerfile,
+} from '../../cli/bin/native-fuzz-base-image.ts';
 import {
   createContainer,
   NativeVerificationError,
   runCommand,
 } from '../../cli/bin/native-verification-process.ts';
 import {
-  baseImage,
   buildImage,
   buildLimits,
 } from './fuzz-images.ts';
@@ -79,37 +83,63 @@ async function vendoredConfig(context: string): Promise<string> {
 /**
  Write the Containerfile of the build image and build it.
 
+ The base is the CachyOS image the resolver names on its latest tag, so the build names it through the
+ `CACHYOS_IMAGE` argument and this step is the campaign's only one that needs the network: the image carries no
+ compiler, and the instrumented build links with one.
+
  @param context - build context directory holding the copied inputs
+
+ @param base - the resolved base image and the arguments that hand it to the Containerfile
  */
-async function buildImageFrom(context: string): Promise<void> {
+async function buildImageFrom({
+  context,
+  base,
+}: {
+  readonly context: string;
+  readonly base: FuzzBaseImage;
+}): Promise<void> {
+  /**
+   The Containerfile text, checked against the record's base rule before podman reads it.
+   */
+  const text = [
+    '# The base is the CachyOS image the resolver names on its latest tag; the compiler is a separate read-only input.',
+    ...baseImageInstructions(),
+    '# The instrumented build links with the image toolchain: libfuzzer-sys compiles its bundled C++ through the cc',
+    '# crate and links libstdc++ (its build.rs: build.cpp(true) and build.std("c++17")), and rustc links through cc.',
+    '# Arch keeps the C++ compiler out of base-devel, so g++ is named beside it. Nothing is pinned: these are pacman',
+    '# current packages, as the gate base installs its own (doc/decision/container-base-distro.md).',
+    'RUN --mount=type=cache,target=/var/cache/pacman/pkg,sharing=locked \\',
+    '    ["pacman", "--disable-sandbox", "--sync", "--refresh", "--sysupgrade", "--noconfirm", "--needed", \\',
+    '     "base-devel", "g++"]',
+    'COPY package /work/package',
+    'COPY vendor /work/vendor',
+    'COPY .cargo /work/.cargo',
+    'COPY cargo-fuzz /usr/local/cargo/bin/cargo-fuzz',
+    'RUN ["cargo-fuzz", "--version"]',
+    ...nextestCopyLines(),
+    'WORKDIR /work/package/git-policy/cli.fuzz',
+    `ENV CARGO_BUILD_JOBS=${String(parallelJobs(defaultContainerLimits))} CARGO_NET_OFFLINE=true CARGO_PROFILE_DEV_DEBUG=0 CARGO_INCREMENTAL=0`,
+    'ENV PATH="/toolchain/bin:/usr/local/cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"',
+    'ENV RUSTC="/toolchain/bin/rustc" RUSTDOC="/toolchain/bin/rustdoc"',
+    '',
+  ].join('\n');
+  refusePinnedContainerfile({
+    containerfile: 'Containerfile',
+    text,
+  });
   await writeFile(
     join(
       context,
       'Containerfile',
     ),
-    [
-      '# Installed Rust runtime image; the compiler is a separate read-only input.',
-      `FROM ${baseImage}`,
-      'COPY package /work/package',
-      'COPY vendor /work/vendor',
-      'COPY .cargo /work/.cargo',
-      'COPY cargo-fuzz /usr/local/cargo/bin/cargo-fuzz',
-      'RUN ["cargo-fuzz", "--version"]',
-      ...nextestCopyLines(),
-      'WORKDIR /work/package/git-policy/cli.fuzz',
-      `ENV CARGO_BUILD_JOBS=${String(parallelJobs(defaultContainerLimits))} CARGO_NET_OFFLINE=true CARGO_PROFILE_DEV_DEBUG=0 CARGO_INCREMENTAL=0`,
-      'ENV PATH="/toolchain/bin:/usr/local/cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"',
-      'ENV RUSTC="/toolchain/bin/rustc" RUSTDOC="/toolchain/bin/rustdoc"',
-      '',
-    ].join('\n'),
+    text,
   );
   await runCommand({
     command: 'podman',
     args: [
       'build',
-      '--network=none',
-      '--http-proxy=false',
       '--pull=never',
+      ...base.buildArguments,
       ...buildLimitArguments(defaultContainerLimits),
       '--tag',
       buildImage,
@@ -271,9 +301,11 @@ async function compileTargets({
 
  @param compiler - compiler sysroot to mount read-only
 
+ @param base - the resolved base image and the arguments that hand it to the Containerfiles
+
  @example
  ```ts
- await buildInstrumentedTargets({ source, context, evidence, compiler });
+ await buildInstrumentedTargets({ source, context, evidence, compiler, base });
  ```
  */
 export async function buildInstrumentedTargets({
@@ -281,11 +313,13 @@ export async function buildInstrumentedTargets({
   context,
   evidence,
   compiler,
+  base,
 }: {
   readonly source: string;
   readonly context: string;
   readonly evidence: string;
   readonly compiler: string;
+  readonly base: FuzzBaseImage;
 }): Promise<void> {
   await copyInputs({
     source,
@@ -313,7 +347,10 @@ export async function buildInstrumentedTargets({
     ),
   );
   await copyNextest({ context });
-  await buildImageFrom(context);
+  await buildImageFrom({
+    context,
+    base,
+  });
   // Compiler files retain their host labels. Do not relabel a shared Rust installation with :Z.
   // Only build containers disable label isolation; fuzz execution has no host mounts and keeps it enabled.
   /**
