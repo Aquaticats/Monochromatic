@@ -164,14 +164,18 @@ pub(crate) fn whole_answer(stderr: &str) -> String {
 
 /// The phrase of a crate the offline index holds no entry for,
 ///  built at cargo's `src/resolver/errors.rs:384`,
-///  `:432` and `:460`.
-const NO_MATCHING_PACKAGE: &str = "no matching package named";
+///  `:432` and `:460`,
+///  whose sentence continues with the crate's name between backticks,
+///  so the backtick is part of what cargo prints and of what this reads.
+///  A directory named after the words alone is no sentence of cargo's.
+const NO_MATCHING_PACKAGE: &str = "no matching package named `";
 /// The phrase of a crate whose archive the cache does not hold,
 ///  built at cargo's `src/workspace/package.rs:420` and `:493`.
 const FAILED_TO_DOWNLOAD: &str = "failed to download `";
 /// The phrase of a requirement no version the offline copy can see satisfies,
-///  built at cargo's `src/resolver/errors.rs:256` and `:340`.
-const NO_MATCHING_VERSION: &str = "failed to select a version for the requirement";
+///  built at cargo's `src/resolver/errors.rs:256` and `:340`,
+///  which also puts the requirement's name in backticks after it.
+const NO_MATCHING_VERSION: &str = "failed to select a version for the requirement `";
 /// The phrase of a git checkout the offline mode refused,
 ///  built at cargo's `src/sources/git/source.rs:220`.
 const GIT_CHECKOUT_OFFLINE: &str = "you are in the offline mode (";
@@ -184,6 +188,24 @@ const LOCK_FILE_CREATE_REFUSED: &str = "cannot create the lock file";
 /// The phrase of a lockfile the command may not update,
 ///  built at the same place as the one above.
 const LOCK_FILE_UPDATE_REFUSED: &str = "cannot update the lock file";
+/// The words cargo puts before the git source it could not obtain,
+///  whose rest is the url the lockfile is measured against.
+///  Copied from the capture `doc/cargo-offline-failure-answers-2026-11-28/git-checkout-offline.stderr`,
+///  whose eighth line reads
+///  `  unable to update file:///...gitdep?rev=2a7cf9e04dfea971316a2ec9512b015eaad074b9`.
+const UNUPDATED_GIT_SOURCE: &str = "unable to update ";
+/// The words cargo puts in front of the version a lockfile pins
+///  when the offline copy holds no such version.
+///  Copied from the round's capture
+///  (`doc/cargo-offline-failure-answers-2026-11-28/locked-to-a-missing-version.stderr`),
+///  whose first line reads
+///  ``error: failed to select a version for the requirement `libc = "^0.2"` (locked to 0.2.191)``.
+const LOCKED_TO: &str = "(locked to ";
+/// The number of spaces cargo indents a `Caused by:` chain by,
+///  which is what tells a line cargo printed from a path or a quoted manifest line.
+///  Measured on 2026-11-29 against every capture in
+///  `doc/cargo-offline-failure-answers-2026-11-28/`.
+const CHAIN_INDENT: &str = "  ";
 
 /// What:
 ///  The cause a failed offline resolution names.
@@ -214,6 +236,12 @@ pub(crate) enum OfflineCause {
     LockFileAbsent,
     /// The lockfile no longer matches the manifest and cargo was told not to update it.
     LockFileStale,
+    /// The lockfile pins no revision for the git source cargo named,
+    ///  so the command cannot fetch that source without writing the lockfile it refused.
+    GitSourceUnpinned,
+    /// The package has no lockfile at all,
+    ///  and the source is a git checkout the offline copy does not hold either.
+    GitLockFileAbsent,
     /// Cargo named none of those causes.
     Other,
 }
@@ -238,6 +266,95 @@ pub(crate) struct OfflineStop {
     pub(crate) cause: OfflineCause,
     /// The line of cargo's standard error that names it.
     pub(crate) line: String,
+    /// The git source cargo could not obtain,
+    ///  when the cause is a git checkout the offline copy lacks.
+    pub(crate) git_source: Option<String>,
+}
+
+/// What:
+///  Whether a line of cargo's standard error is one cargo itself printed as a cause.
+/// Why:
+///  A phrase is only cargo's when cargo wrote it:
+///  the `error` line is cargo's own sentence,
+///  and the lines of a `Caused by:` chain are indented by two spaces.
+///  A `warning:` line a wrapper printed,
+///  a manifest line cargo quotes,
+///  and a path inside a `required by package` line are none of those,
+///  so a phrase planted in one of them is no cause at all.
+///  Measured 2026-11-29 against every capture in
+///  `doc/cargo-offline-failure-answers-2026-11-28/`:
+///  the checkout line and the lookup line both begin with two spaces.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function cargoCauseLine(line: string): boolean {
+///   return line.startsWith('error') || line.startsWith('  ');
+/// }
+/// ```
+fn cargo_cause_line(line: &str) -> bool {
+    if line.starts_with("error") {
+        return true;
+    }
+    return line.starts_with(CHAIN_INDENT);
+}
+
+/// What:
+///  The git source cargo could not obtain,
+///  read from the `unable to update` line of its answer.
+/// Why:
+///  The url is what the package's lockfile is measured against,
+///  and no other line of the answer names it.
+///  The first line that starts with cargo's words after its indentation is the one,
+///  and an answer without such a line leaves nothing to measure,
+///  which the caller reads as the skip it was before.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function unupdatedGitSource(stderr: string): string | undefined {
+///   for (const line of stderr.split('\n')) {
+///     const trimmed = line.trim();
+///     if (trimmed.startsWith('unable to update ')) return trimmed.slice('unable to update '.length);
+///   }
+///   return undefined;
+/// }
+/// ```
+fn unupdated_git_source(stderr: &str) -> Option<String> {
+    for line in stderr.lines() {
+        // What: the line without cargo's two-space chain indent.
+        // Why: the words are what is read, and the indent is the same on every chain line.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const trimmed = line.trim();
+        // ```
+        let trimmed: &str = line.trim();
+        // What: the rest of the line after cargo's words, when the line holds them.
+        // Why: that rest is the url, which is the whole answer this function has.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const rest = trimmed.startsWith('unable to update ') ? trimmed.slice('unable to update '.length) : undefined;
+        // ```
+        let rest: Option<&str> = trimmed.strip_prefix(UNUPDATED_GIT_SOURCE);
+        if let Some(url) = rest {
+            // What: that url as an owned `String`.
+            // Why: it outlives this answer's text and travels in the cause.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // return url;
+            // ```
+            return Some(String::from(url));
+        }
+    }
+    // What: nothing, the `Option` variant that holds no url.
+    // Why: an answer that names no source is read as it was before.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return undefined;
+    // ```
+    return None;
 }
 
 /// What:
@@ -253,6 +370,13 @@ pub(crate) struct OfflineStop {
 ///  because `cargo_error_line` already skips progress notes and a `cargo` wrapper's warnings.
 ///  A coloured answer is read without its escapes,
 ///  so a `CARGO_TERM_COLOR=always` machine classifies the same as a plain one.
+///  The lockfile phrases are read before the git phrases,
+///  so a lockfile this command may not write is named as that
+///  even when a phrase sits on the same or a later line,
+///  and the git phrases are read only from a line cargo printed,
+///  so a phrase in a path, a warning or a quoted manifest line is no cause.
+///  A git cause carries the url its answer names,
+///  which the caller measures the package's lockfile against.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -260,21 +384,81 @@ pub(crate) struct OfflineStop {
 /// ```
 pub(crate) fn offline_stop(stderr: &str) -> OfflineStop {
     let plain: String = without_ansi_escapes(stderr);
-    for line in plain.lines() {
-        let trimmed: &str = line.trim();
-        if trimmed.contains(GIT_CHECKOUT_OFFLINE) || trimmed.contains(GIT_LOOKUP_OFFLINE) {
-            return OfflineStop {
-                cause: OfflineCause::Missing,
-                line: trimmed.to_string(),
-            };
-        }
-    }
+    // What: cargo's own first `error` line, without its label.
+    // Why: every cause but a git checkout's is named there,
+    // and the lockfile phrases are read from it first.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const said = cargoErrorLine(plain);
+    // ```
     let said: String = cargo_error_line(plain.as_str());
+    // What: whether a phrase on cargo's own error line names a lockfile this command may not write.
+    // Why: such a lockfile is no gap a fetch fills, whatever else the answer holds.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const lockState = said.includes('cannot create the lock file') ? 'absent'
+    //   : said.includes('cannot update the lock file') ? 'stale' : undefined;
+    // ```
     let cause: OfflineCause = if said.contains(LOCK_FILE_CREATE_REFUSED) {
         OfflineCause::LockFileAbsent
     } else if said.contains(LOCK_FILE_UPDATE_REFUSED) {
         OfflineCause::LockFileStale
-    } else if said.contains(NO_MATCHING_PACKAGE) || said.contains(FAILED_TO_DOWNLOAD) {
+    } else {
+        OfflineCause::Other
+    };
+    if cause != OfflineCause::Other {
+        // What: the lockfile cause, with the line that names it and no git source.
+        // Why: a lockfile state is decided before any cold or git phrase is read.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return { cause, line: said, gitSource: undefined };
+        // ```
+        return OfflineStop {
+            cause,
+            line: said,
+            git_source: None,
+        };
+    }
+    // What: the git source the answer could not obtain, when it names one.
+    // Why: a git phrase without a url leaves nothing to measure a lockfile against.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const source = unupdatedGitSource(plain);
+    // ```
+    let source: Option<String> = unupdated_git_source(plain.as_str());
+    for line in plain.lines() {
+        if !cargo_cause_line(line) {
+            continue;
+        }
+        // What: the line without its indentation and without cargo's `error: ` label.
+        // Why: the message says cargo is the speaker, so a label would say it twice,
+        // which is what every other quoted line already does.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const stripped = withoutErrorPrefix(line.trim());
+        // ```
+        let stripped: String = without_error_prefix(line.trim());
+        if stripped.contains(GIT_CHECKOUT_OFFLINE) || stripped.contains(GIT_LOOKUP_OFFLINE) {
+            // What: the cold-cache cause, carrying the source its answer named.
+            // Why: the caller turns it into a lockfile state when the lockfile pins no revision.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // return { cause: 'missing', line: stripped, gitSource: source };
+            // ```
+            return OfflineStop {
+                cause: OfflineCause::Missing,
+                line: stripped,
+                git_source: source,
+            };
+        }
+    }
+    let cause: OfflineCause = if said.contains(NO_MATCHING_PACKAGE) || said.contains(FAILED_TO_DOWNLOAD) {
         OfflineCause::Missing
     } else if said.contains(NO_MATCHING_VERSION) {
         OfflineCause::NoVersionMatches
@@ -284,6 +468,7 @@ pub(crate) fn offline_stop(stderr: &str) -> OfflineStop {
     return OfflineStop {
         cause,
         line: said,
+        git_source: None,
     };
 }
 
@@ -293,7 +478,9 @@ pub(crate) fn offline_stop(stderr: &str) -> OfflineStop {
 ///  A gap a fetch fills is a prerequisite the package's own directory can complete,
 ///  so the message names the command,
 ///  and a requirement no version matches names both of its arms
-///  because cargo's answer does not say which one it is.
+///  unless cargo printed the `(locked to <version>)` words,
+///  which name the cache arm alone
+///  (`doc/cargo-offline-failure-answers-2026-11-28/locked-to-a-missing-version.stderr`, read 2026-11-29).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -304,8 +491,23 @@ pub(crate) fn cold_message(
     directory: &str,
 ) -> String {
     if stop.cause == OfflineCause::NoVersionMatches {
+        // What: which of the phrase's two arms this answer is.
+        // Why: the marker is cargo's own sentence about the lockfile,
+        // so an answer that holds it is the cache arm alone, and its command is the fetch.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const cacheArm = stop.line.includes('(locked to ');
+        // ```
+        let cache_arm: bool = stop.line.contains(LOCKED_TO);
+        if cache_arm {
+            return format!(
+                "no version of a dependency that satisfies the requirement is in the offline copy (`cargo metadata --offline --locked` failed), and cargo says the lockfile pins one the cache does not hold: run `cargo fetch --locked` in {directory} with network access, which this linter does not do. Cargo's line: {}",
+                stop.line
+            );
+        }
         return format!(
-            "no version of a dependency that satisfies the requirement is in the offline copy (`cargo metadata --offline --locked` failed), and cargo's answer does not tell which of its two causes this is: either the cache lacks the version the lockfile pins (run `cargo fetch --locked` in {directory} with network access), or the requirement is newer than the lockfile or than the source it is vendored from (run `cargo update` in {directory}, or re-vendor that source), neither of which this linter does. Cargo's line: {}",
+            "no version of a dependency that satisfies the requirement is in the offline copy (`cargo metadata --offline --locked` failed), and cargo's answer names no locked version the cache lacks: either the requirement is newer than the lockfile or than the source it is vendored from (run `cargo update --offline` in {directory}, or re-vendor that source), or the lockfile pins a version whose archive the cache does not hold, which `cargo fetch --locked` in {directory} fills; neither of which this linter does. Cargo's line: {}",
             stop.line
         );
     }
@@ -325,6 +527,13 @@ pub(crate) fn cold_message(
 ///  `--offline` kept).
 ///  Every other cause quotes the whole message too,
 ///  so a position or a workspace remedy cargo printed below its error is not dropped.
+///  The commands named are the least change that makes the lockfile match the manifest:
+///  `cargo metadata --offline` and `cargo fetch` write the lockfile without `--locked`
+///  and keep every version it pins,
+///  which `cargo update --offline` and `cargo generate-lockfile --offline` do not do
+///  (`doc/cargo-offline-failure-answers-2026-11-28/README.md`,
+///  "The commands the two lockfile messages name",
+///  measured 2026-11-29: both moved an unrelated `libc` pin where the first two kept it).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -338,11 +547,19 @@ pub(crate) fn unreadable_message(
 ) -> String {
     let state: String = match stop.cause {
         OfflineCause::LockFileAbsent => format!(
-            "because this package has no Cargo.lock and `--locked` forbids creating one. Create it with `cargo generate-lockfile --offline` in {directory}, which this linter does not do"
+            "because this package has no Cargo.lock and `--locked` forbids creating one. Create it with `cargo generate-lockfile --offline` in {directory}, which writes the lockfile and downloads nothing, and which this linter does not do"
         ),
         OfflineCause::LockFileStale => format!(
-            "because Cargo.lock no longer matches Cargo.toml and `--locked` forbids updating it. Update it with `cargo update --offline` in {directory}, or rewrite it with `cargo generate-lockfile --offline`, which this linter does not do"
+            "because Cargo.lock no longer matches Cargo.toml and `--locked` forbids updating it. Update it with `cargo metadata --offline` in {directory}, this check's own command without `--locked`, which keeps every version the lockfile pins; `cargo update --offline` and `cargo generate-lockfile --offline` move versions the manifest did not ask to change, and this linter runs neither"
         ),
+        OfflineCause::GitSourceUnpinned => format!(
+            "because Cargo.lock pins no revision for the git source this answer names and `--locked` forbids writing one. Cargo resolves before it fetches, so `cargo fetch --locked` fails with the same refusal; run `cargo fetch` in {directory} without `--locked` with network access, which writes the lockfile and then the source, and which this linter does not do"
+        ),
+        OfflineCause::GitLockFileAbsent => {
+            format!(
+                "because this package has no Cargo.lock and `--locked` forbids creating one, so the git source this answer names cannot be written into it. Create the lockfile with `cargo metadata --offline` or `cargo fetch` in {directory}, which write it without `--locked`, and which this linter does not do"
+            )
+        }
         OfflineCause::Missing | OfflineCause::NoVersionMatches | OfflineCause::Other => {
             String::from(
                 "and its first error line names no crate, archive or git checkout that a fetch would fill, so this is not a dependency this machine can fetch",
