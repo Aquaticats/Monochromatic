@@ -80,5 +80,5 @@ run = "node build-gate-image.ts"
 # suites as root and as the delegated account, records versions and teardown
 # evidence, and destroys the guest. See e2e/README.md.
 [tasks.e2e]
-description = "Run one step of the guest recipe the live tests need: `-- <create|prepare|run|record|destroy|all> [--name <guest>] [--log-dir <dir>]`; this task names the `libvirt` backend, which a run overrides with `--backend <libvirt|ovh>` on the recipe's own command line (a run that names no backend is refused, so an exported `MVM_BACKEND` alone does not reach it)"
-run = "env MVM_BACKEND=libvirt node e2e/run-fixture.ts"
+description = "Run one step of the guest recipe the live tests need: `-- <create|prepare|run|record|destroy|all> [--name <guest>] [--log-dir <dir>]`; this task names no backend, so the run names one in `MVM_BACKEND` or with `--backend <libvirt|ovh>` after the step and is refused when it names neither"
+run = "node e2e/run-fixture.ts"
