@@ -8,6 +8,20 @@ and the reports of the revisions that answered them.
 It is unapproved and non-final;
 the owner declares completion.
 
+Note added on 2026-11-28:
+the scripts this file cites by name and line
+(`run-measurements.sh`,
+`m8-in-container.sh`,
+`m12-in-container.sh`,
+`m14-in-container.sh`,
+`m15a-in-container.sh`,
+`m16-in-container.sh`,
+`run-m16.sh`) were removed on 2026-11-28,
+when the repository's rule that a script is a TypeScript file reached them;
+`git show 3a5f697cae:<path>` and `git show 2c7ae1ca9e:<path>` read the text each line citation refers to,
+and their output stays in the folders beside this file.
+The inventory is `../evidence-scripts-become-typescript-2026-11-28/README.md`.
+
 The reads,
 all of them second passes by Claude instances and none an independent review:
 

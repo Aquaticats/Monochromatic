@@ -5866,7 +5866,12 @@ and the slot's per-slot claim is its first step and its last:
    and telling the wrapper's own leftover from an entry the account put there
    needs the staging claim beside the folder,
    which no release code writes yet,
-   so a run that meets its own folder goes on with it;
+   so a run that meets its own folder goes on with it,
+   and that answer is the entry's own kind rather than a strict open of it:
+   a clone an interrupted removal left mounted on the folder covers its name,
+   and the open that crosses nothing refuses there,
+   so a name that holds a directory is the folder that stands and the handler
+   finishes the interrupted unmount from its record;
    an entry in its name that is not a folder this route may use,
    a pin this release cannot read and a `.cache` whose mount is not the pinned
    dataset each stop the removal before it asks for anything,
@@ -5877,6 +5882,18 @@ and the slot's per-slot claim is its first step and its last:
 6. The destruction plan,
    published after the unmount is proved,
    and the printed list of names to be lost.
+   The order is the project's choice and not the pool's:
+   this guest's OpenZFS 2.4.4 destroys a dataset mounted as `mountpoint=legacy`
+   and takes its mount with it,
+   which the forced removal's first guest arm measured on a throwaway dataset
+   of its own pool and printed as `destroyed=true row-left=false`
+   (issue 6673,
+   `binary_zfs_removal_force_guest_arms_tests.rs`,
+   `zfs_removal_force_guest_the_staging_folder_arm`).
+   A removal therefore unmounts first and destroys second because the unmount's
+   receipt is what proves the clone absent and what names the holder that
+   stopped it,
+   never because a destroy over a standing mount would fail.
 7. The deferred-origin check before every snapshot request,
    each chunk of a split batch included:
    the clone at the planned name,
@@ -9379,11 +9396,45 @@ under step 8's decision
 except an unavailable key").
 A busy unmount that reattaches,
 a retained staged mount,
-and a refusal before the turn builds its request therefore answer through the
-sweep's line and the handler's journal.
-The receipt format's outcomes are `done`,
-`refused` and `failed`;
-this build adds no fourth word and the outcome bound stays seven bytes.
+and a refusal before the turn builds its request file a `cancelled` receipt whose
+`failed-step` names what refused,
+which is the outcome
+`ReceiptOutcome::Cancelled` records
+(`clone_mount_receipt.rs`,
+"The unmount stopped short and the clone was put back at its slot,
+or the turn refused before it moved anything.").
+The one `cancelled` receipt that names a mount is the busy reattach's,
+which reports the clone's own identity at the slot it was put back to;
+a turn that moved nothing carries `none` in every mount field,
+because it names no mount to confirm.
+The receipt's `failed-step` is the one channel a caller has for which reader
+refused,
+so a step word names its reader rather than a folder:
+`staged-record-absent` (no record stands),
+`staged-record-unreadable` (the record is malformed,
+oversized or another GUID's),
+`staged-record-another-boot` (the record names a boot that is not this one),
+`staged-record-folder-gone` (the handle answered `ESTALE` and no row of the
+handler's mount table names the folder path),
+`staged-record-describes-another-folder` (the handle reopens a folder whose
+identity differs from the record's),
+`open-handle`,
+`mount-id` and `mount-table` (the call that refused),
+`staging-folder` (the folder's own name could not be opened,
+with everything else that reads or binds it),
+`user-cache-pin`,
+`staged-record`,
+`bind`,
+`make-private`,
+`move-mount`,
+`post-move-check`,
+`pre-call-check`,
+`unmount`,
+`post-call-check`
+and `misplaced-rolled-back`.
+The wrapper's own sentence over a refused receipt prints that word and the
+outcome,
+so a person learns which reader refused without a guest.
 
 #### A later run finishes an interrupted unmount
 
@@ -9397,6 +9448,15 @@ stands at its slot),
 a folder with nothing mounted and a current record files the `done` receipt the waiting
 command never got,
 and a mount that is neither the clone nor the cache's own bind refuses and is reported.
+A record this boot cannot act on,
+or no record at all,
+finishes nothing by itself;
+where a row of the handler's mount table names the folder path,
+something is staged and the record cannot prove it,
+so the recovery refuses and its step word names the reader that answered,
+which is the whole answer the receipt a person reads carries;
+where no row names the folder,
+nothing is staged and the turn proceeds exactly as it did before.
 The wrapper creates and removes the folder;
 the handler never does.
 The record is written before the first bind of every turn,
