@@ -12,6 +12,10 @@
  at once, because no number of repeats mends a missing right or a signature the
  API will not accept.
 
+ Which failed read may be sent again, one read as a wait gets it, and the sentence
+ counting the reads that failed are `./repeatable-reads.ts`'s: every wait over
+ provider state of this backend reads them the same way.
+
  @module
  */
 
@@ -23,10 +27,13 @@ import {
 
 import {
   OvhApiError,
-  OvhUnreadableAnswerError,
 } from './api.ts';
 import { listInstances, } from './api-resources.ts';
 import { POLL_INTERVAL_MS, } from './polling.ts';
+import {
+  failedReadsSentence,
+  readForWait,
+} from './repeatable-reads.ts';
 import {
   type OvhInstance,
   INSTANCE_DELETED_STATUS,
@@ -57,57 +64,6 @@ const l = tagged({ tag: 'mvm', },);
  costs one read of the project's listing every {@link POLL_INTERVAL_MS}.
  */
 const DELETE_TIMEOUT_MS = 300_000;
-
-/**
- Status at which the server gave up waiting on a request it had received, which
- says nothing about the request itself.
- */
-const STATUS_REQUEST_TIMEOUT = 408;
-
-/**
- Status at which the provider says the caller sent too many requests and may send
- the same one later.
- */
-const STATUS_TOO_MANY_REQUESTS = 429;
-
-/**
- Status at which the provider says it cannot serve the request for now.
- */
-const STATUS_SERVICE_UNAVAILABLE = 503;
-
-/**
- Status at which a gateway gave up waiting for the provider to answer.
- */
-const STATUS_GATEWAY_TIMEOUT = 504;
-
-/**
- First status of the range in which the server failed to answer the question
- asked, whatever the reason.
- */
-const SERVER_ERROR_FIRST = 500;
-
-/**
- One past the last status of the server-error range, the exclusive bound of
- {@link SERVER_ERROR_FIRST}.
- */
-const SERVER_ERROR_END = 600;
-
-/**
- Statuses at which OVHcloud says it is busy with the request rather than that the
- request was wrong, so the same request may be sent again.
-
- The three the provider's own client repeats, and it repeats nothing else
- (`github.com/ovh/sdk-python`, `src/ovhcloud/_core/_retry.py`, `_RETRYABLE_STATUS`:
- "the server says it is overloaded or not available for now",
- and not that the request was wrong), plus the status at which the server gave up
- on a request it did receive.
- */
-const REPEATABLE_STATUSES: ReadonlySet<number> = new Set([
-  STATUS_REQUEST_TIMEOUT,
-  STATUS_TOO_MANY_REQUESTS,
-  STATUS_SERVICE_UNAVAILABLE,
-  STATUS_GATEWAY_TIMEOUT,
-],);
 
 //endregion Constants
 
@@ -142,174 +98,9 @@ export type StillDeleting = {
   readonly status: string;
 };
 
-/**
- A read of the project's listing that answered with the listing itself.
- */
-type ListingAnswer = {
-  /**
-   Every instance the project listed, in OVHcloud's order.
-   */
-  readonly instances: readonly OvhInstance[];
-  /**
-   Which of the two answers this read gave.
-   */
-  readonly kind: 'listing';
-};
-
-/**
- A read of the project's listing that gave no listing, with what came back
- instead of one.
- */
-type ListingFailure = {
-  /**
-   What the provider said, or what came back instead of a listing.
-   */
-  readonly detail: string;
-  /**
-   Which of the two answers this read gave.
-   */
-  readonly kind: 'failed';
-};
-
-/**
- One read of the project's listing as a wait for an accepted delete got it: the
- listing, or what the provider said instead of one.
-
- A read that gave no listing is not an empty listing: it says nothing about any
- machine, so a wait keeps the last state it read, and this answer's words say why
- it could not read one.
- */
-type ListingRead = ListingAnswer | ListingFailure;
-
 //endregion Shapes
 
-//region Repeating a failed read
-
-/**
- Whether a status the provider answered says the same read may be sent again.
-
- A listing read changes nothing and asks one question, so repeating it costs one
- request and risks nothing: the statuses here are the ones whose answer is not an
- answer about the request. Everything else is the provider saying the request
- itself is wrong (a missing right, a signature it will not accept, a project it
- does not hold), which no number of repeats mends.
- 
- @param status - HTTP status the provider answered with
- 
- @returns whether a read answered with that status may be repeated
- 
- @example
- ```ts
- isRepeatableStatus({ status: 500 }); // true
- isRepeatableStatus({ status: 403 }); // false
- ```
- */
-function isRepeatableStatus({ status }: {
-  readonly status: number;
-},): boolean {
-  return REPEATABLE_STATUSES.has(status,)
-    || ((status >= SERVER_ERROR_FIRST) && (status < SERVER_ERROR_END));
-}
-
-/**
- Reads the project's listing once for a wait, telling a read that gave no listing
- from one that gave an empty one.
-
- A delete has already been accepted by the time this runs, so a read the provider
- could not answer is not the destroy's answer: a machine is still billed until
- the listing drops it, and a read that produced no listing says nothing about
- where it stands. Only a failure repeating cannot mend is thrown, which is one
- that says the caller asked wrongly.
- 
- @returns the listing, or the words the failure carries
- 
- @throws {@link OvhApiError} when the provider answered a status that says the
- request itself is wrong
- 
- @example
- ```ts
- const read = await readListingForDelete();
- ```
- */
-async function readListingForDelete(): Promise<ListingRead> {
-  try {
-    return {
-      instances: await listInstances(),
-      kind: 'listing',
-    };
-  }
-  catch (error: unknown) {
-    if (error instanceof OvhApiError) {
-      if (isRepeatableStatus({ status: error.status, },)) {
-        return {
-          detail: error.message,
-          kind: 'failed',
-        };
-      }
-      throw error;
-    }
-    if (error instanceof OvhUnreadableAnswerError) {
-      return {
-        detail: error.message,
-        kind: 'failed',
-      };
-    }
-    throw error;
-  }
-}
-
-//endregion Repeating a failed read
-
 //region What the wait says at its bound
-
-/**
- Says how many reads of the listing failed and with what, counting the same words
- once, so a provider that answers the same error every time is said once.
- 
- @param readFailures - every read of the listing that gave no listing, in the words it gave
- 
- @returns the sentence naming the count and the words each answer gave
- 
- @example
- ```ts
- readFailuresSentence({ readFailures: ['OVHcloud GET /v1/cloud/project/<project>/instance answered 500: Internal server error'] });
- ```
- */
-function readFailuresSentence({ readFailures }: {
-  readonly readFailures: readonly string[];
-},): string {
-  /**
-   How many reads gave no listing.
-   */
-  const count = readFailures.length;
-  /**
-   How many times each answer was given, in the order first met.
-   */
-  const times = new Map<string, number>();
-  for (const detail of readFailures) {
-    times.set(
-      detail,
-      (times.get(detail,) ?? 0) + 1,
-    );
-  }
-  if (times.size === 1) {
-    /**
-     The one answer every failed read gave.
-     */
-    const [detail,] = times.keys();
-    return (count === 1)
-      ? `one read of the project's listing failed, with ${String(detail,)}`
-      : `${String(count,)} reads of the project's listing failed, each with ${String(detail,)}`;
-  }
-  /**
-   One entry per distinct answer, each with how many reads gave it.
-   */
-  const causes: string[] = [];
-  for (const [detail, met,] of times) {
-    causes.push(`${detail} (${String(met,)} ${(met === 1) ? 'time' : 'times'})`,);
-  }
-  return `${String(count,)} reads of the project's listing failed: ${causes.join('; ',)}`;
-}
 
 /**
  Says why a wait for accepted deletes gave up: the machines still listed and where
@@ -377,7 +168,7 @@ export function destructionTimeoutMessage({
     );
   }
   if (readFailures.length > 0) {
-    known.push(readFailuresSentence({ readFailures, },),);
+    known.push(failedReadsSentence({ readFailures, subject: "the project's listing", },),);
   }
   /**
    One command per machine, so a reader can repeat any of them.
@@ -460,7 +251,7 @@ export async function waitUntilDeleted({
      The project's listing as this read found it, or what the provider said instead.
      */
     // oxlint-disable-next-line no-await-in-loop -- deliberate serial reading of one project's listing
-    const read = await readListingForDelete();
+    const read = await readForWait({ read: listInstances, },);
     if (read.kind === 'failed') {
       readFailures.push(read.detail,);
       logger.warn(
@@ -474,7 +265,7 @@ export async function waitUntilDeleted({
      The listing keyed by instance identifier, which is what a delete names.
      */
     const byId = new Map<string, OvhInstance>();
-    for (const instance of read.instances) {
+    for (const instance of read.value) {
       byId.set(
         instance.id,
         instance,

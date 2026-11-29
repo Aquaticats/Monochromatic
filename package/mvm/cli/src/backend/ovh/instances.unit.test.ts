@@ -380,6 +380,8 @@ await describe({
         const message = runningTimeoutMessage({
           lastStatus: 'BUILD',
           name: 'dev-01',
+          readFailures: [],
+          timeoutMs: 300_000,
         },);
         expect(message,).toContain('dev-01',);
         expect(message,).toContain('its last status was BUILD',);
@@ -392,6 +394,8 @@ await describe({
           runningTimeoutMessage({
             lastStatus: '',
             name: 'dev-01',
+            readFailures: [],
+            timeoutMs: 300_000,
           },),
         ).toContain('no status was read',);
       },

@@ -318,6 +318,7 @@ export {
   mvmInstances,
   publicIpv4,
   runningTimeoutMessage,
+  snapshotTimeoutMessage,
   waitForSnapshotReady,
   waitUntilRunning,
 } from './backend/ovh/instances.ts';
