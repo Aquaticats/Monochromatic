@@ -79,7 +79,9 @@ pub const CONTROL_GROUP_ROOT: &str = "/sys/fs/cgroup";
 /// Why:
 ///  It is the only place the kernel lists a control group's tasks,
 ///  and the design takes the unit's tasks as the set a removal never ends
-///  (kernel cgroup v2 documentation, "Core Interface Files", `cgroup.procs`).
+///  (kernel cgroup v2 documentation,
+///  "Core Interface Files",
+///  `cgroup.procs`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -372,7 +374,8 @@ pub fn the_unit_the_line_names(text: &str) -> Result<TheUnitOfTheLine, NoUnitNam
 ///  and nothing when the text is no such list.
 /// Why:
 ///  The kernel writes one process number per line and nothing else
-///  (kernel cgroup v2 documentation, "Core Interface Files"),
+///  (kernel cgroup v2 documentation,
+///  "Core Interface Files"),
 ///  so a line that is no number says the file was replaced by another program,
 ///  and a set read from it would spare numbers nobody holds.
 ///  The kernel may list one number twice,

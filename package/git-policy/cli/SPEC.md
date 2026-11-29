@@ -6491,11 +6491,15 @@ What it never ends is the never-end set:
   and every ancestor of the command from the wrapper's parent to pid 1.
   A holder in that set refuses the removal in both arms,
   and with `--force` the word it answers is `caller-protected-holds`.
-- `--force` is refused when the command's own control-group line names no unit: the removal takes the
-  last component of that line, requires it to end `.service` or `.scope`, and takes the tasks the
-  kernel lists in that unit's control group as the set it never ends, so a line that ends at a slice,
-  at a socket, or at no unit at all refuses, and the refusal names the component it read and the
-  `systemd-run --user --scope` that gives a removal a unit of its own.
+- `--force` is refused when the command's own control-group line names no unit:
+  the removal takes the last component of that line,
+  requires it to end `.service` or `.scope`,
+  and takes the tasks the kernel lists in that unit's control group as the set it never ends,
+  so a line that ends at a slice,
+  a socket,
+  or no unit at all refuses,
+  and the refusal names the component it read,
+  and names the `systemd-run --user --scope` that gives a removal a unit of its own.
 
 Every ending is gated twice:
 by the evidence the probe rounds recorded for that kind of holder

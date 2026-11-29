@@ -194,7 +194,8 @@ pub mod caller_property;
 /// The walk to the first process and the protected set.
 pub mod caller_chain_walk;
 
-/// The unit a removal's own control-group line names, and its tasks.
+/// The unit a removal's own control-group line names,
+/// and its tasks.
 pub mod the_requesters_unit;
 
 /// How root's finding reaches the wrapper.
@@ -552,7 +553,9 @@ pub use the_refusal_sentences::{
     the_callers_namespace_holds,
     the_refusal_text,
 };
-/// The unit a removal's own control-group line names, its tasks, and the refusal of a line that names one.
+/// The unit a removal's own control-group line names,
+/// its tasks,
+/// and the refusal of a line that names one.
 pub use the_requesters_unit::{
     CONTROL_GROUP_ROOT,
     NoUnitNamesThisCommand,

@@ -32,7 +32,8 @@ const A_RUNS_OWN_UNIT_LINE: &str = "1:net_cls:/\n0::/user.slice/user-1000.slice/
 /// What:
 ///  The unit that capture's unified line names.
 /// Why:
-///  The control compares the whole name, so a read that cut the line anywhere else fails here.
+///  The control compares the whole name,
+///  so a read that cut the line anywhere else fails here.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -75,7 +76,8 @@ const A_SLICE_LINE: &str =
 const AN_ESCAPED_NAME_LINE: &str = "0::/user.slice/user-1000.slice/user@1000.service/app.slice/app-chrome\\x2dnkbljeindhmekmppbpgebpjebkjbmfaj\\x2dDefault@autostart.service\n";
 
 /// What:
-///  The unit the escaped capture names, byte for byte.
+///  The unit the escaped capture names,
+///  byte for byte.
 /// Why:
 ///  The assertion is that the read hands on this text and never a decoded form of it.
 const AN_ESCAPED_NAME: &str =
@@ -92,7 +94,8 @@ const A_NAME_WITH_A_DELIMITER_LINE: &str = "0::/user.slice/service:a-b\\x2fc.ser
 /// What:
 ///  The unit that line names.
 /// Why:
-///  It keeps `:`, `-` and the escaped `/` as one name.
+///  It keeps `:`,
+///  `-` and the escaped `/` as one name.
 const A_NAME_WITH_A_DELIMITER: &str = "service:a-b\\x2fc.service";
 
 /// What:
@@ -107,10 +110,12 @@ const A_NAME_WITH_A_DELIMITER: &str = "service:a-b\\x2fc.service";
 const A_DELETED_LINE: &str = "0::/user.slice/user-1000.slice/a-removed.service (deleted)\n";
 
 /// What:
-///  A unit's `cgroup.procs` text, as this run's own unit answered it on 2026-11-29
+///  A unit's `cgroup.procs` text,
+///  as this run's own unit answered it on 2026-11-29
 ///  (`keep/cgroup-procs-sizes-and-the-runs-own-unit.txt`).
 /// Why:
-///  It is one number per line with a newline after the last, which is the
+///  It is one number per line with a newline after the last,
+///  which is the
 ///  whole format the read has to accept.
 const A_TASKS_FILE: &str = "366613\n367517\n499024\n499025\n499026\n";
 
@@ -118,7 +123,8 @@ const A_TASKS_FILE: &str = "366613\n367517\n499024\n499025\n499026\n";
 ///  What the kernel lists for a unit whose tasks are gone,
 ///  which is no text at all.
 /// Why:
-///  An empty list is a list: the unit is named and holds nothing,
+///  An empty list is a list:
+///  the unit is named and holds nothing,
 ///  so the read answers rather than refuses.
 const NO_TASKS: &str = "";
 
@@ -134,7 +140,8 @@ fn a_service_unit_line_names_that_unit() {
     );
 }
 
-/// A scope names its own unit, which is the other ending the design admits.
+/// A scope names its own unit,
+/// which is the other ending the design admits.
 #[test]
 fn a_scope_line_names_that_scope() {
     let named: TheUnitOfTheLine =
@@ -146,7 +153,8 @@ fn a_scope_line_names_that_scope() {
     );
 }
 
-/// A line that ends at a slice names no unit, and the refusal names the component.
+/// A line that ends at a slice names no unit,
+/// and the refusal names the component.
 #[test]
 fn a_line_that_ends_at_a_slice_names_no_unit() {
     assert_eq!(
@@ -157,7 +165,8 @@ fn a_line_that_ends_at_a_slice_names_no_unit() {
     );
 }
 
-/// A bare control-group directory names no unit, which is this machine's harness.
+/// A bare control-group directory names no unit,
+/// which is this machine's harness.
 #[test]
 fn a_directory_that_is_no_unit_names_no_unit() {
     assert_eq!(
@@ -168,7 +177,8 @@ fn a_directory_that_is_no_unit_names_no_unit() {
     );
 }
 
-/// The unified line is the one read, whatever other hierarchies the file lists.
+/// The unified line is the one read,
+/// whatever other hierarchies the file lists.
 #[test]
 fn the_unified_line_is_read_among_the_other_hierarchies() {
     let named: TheUnitOfTheLine =
@@ -206,7 +216,9 @@ fn an_empty_path_names_no_component() {
     );
 }
 
-/// A unit's name is the manager's own spelling: escapes, `:` and `-` stay as written.
+/// A unit's name is the manager's own spelling:
+/// escapes,
+/// `:` and `-` stay as written.
 #[test]
 fn a_units_name_keeps_its_escapes_and_its_delimiters() {
     let escaped: TheUnitOfTheLine =
@@ -217,7 +229,8 @@ fn a_units_name_keeps_its_escapes_and_its_delimiters() {
     assert_eq!(delimited.unit, A_NAME_WITH_A_DELIMITER);
 }
 
-/// A path the kernel marked as deleted names no unit, because its component ends
+/// A path the kernel marked as deleted names no unit,
+/// because its component ends
 /// with the kernel's own mark and not with a unit type.
 #[test]
 fn a_path_the_kernel_marked_deleted_names_no_unit() {
@@ -229,7 +242,9 @@ fn a_path_the_kernel_marked_deleted_names_no_unit() {
     );
 }
 
-/// The tasks are the numbers the kernel lists, in its order, and an empty file is
+/// The tasks are the numbers the kernel lists,
+/// in its order,
+/// and an empty file is
 /// a unit that holds no task.
 #[test]
 fn the_tasks_are_the_numbers_the_kernel_lists() {
@@ -242,8 +257,8 @@ fn the_tasks_are_the_numbers_the_kernel_lists() {
     assert_eq!(the_tasks_the_kernel_lists("7\n7\n"), Some(vec![7, 7]));
 }
 
-/// A text that holds a line which is no process number is refused, because the
-/// kernel writes nothing else there.
+/// A text that holds a line which is no process number is refused,
+/// because the kernel writes nothing else there.
 #[test]
 fn a_file_that_is_no_list_of_process_numbers_is_refused() {
     assert_eq!(the_tasks_the_kernel_lists("366613\nnot-a-number\n"), None);
@@ -257,7 +272,10 @@ fn a_file_that_is_no_list_of_process_numbers_is_refused() {
 ///  the file is the real one this process runs under,
 ///  so a read that worked on injected text alone is shown on the kernel's own.
 ///  It holds in both worlds a run meets:
-///  a host, whose line ends with a unit, and a container, whose line is `0::/`
+///  a host,
+/// whose line ends with a unit,
+/// and a container,
+/// whose line is `0::/`
 ///  and names no component.
 #[test]
 fn the_read_answers_for_this_processs_own_line() {
@@ -272,7 +290,8 @@ fn the_read_answers_for_this_processs_own_line() {
     // ```
     let from_the_text: Result<TheUnitOfTheLine, NoUnitNamesThisCommand> =
         the_unit_the_line_names(text.as_str());
-    let from_the_file: Result<TheRequestersUnit, NoUnitNamesThisCommand> = read_the_requesters_unit();
+    let from_the_file: Result<TheRequestersUnit, NoUnitNamesThisCommand> =
+        read_the_requesters_unit();
     match (from_the_text, from_the_file) {
         (Ok(named), Ok(read)) => {
             assert_eq!(read.unit, named.unit, "the read names another unit: {text}");
