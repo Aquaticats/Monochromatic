@@ -38,6 +38,7 @@ use crate::worktree_clone_removal_proof_and_plan::plan_publication::PlanFolder;
 use crate::worktree_clone_removal_proof_and_plan::removal_completion_head_gone::the_head_gone_path;
 use crate::worktree_clone_removal_proof_and_plan::removal_completion_head_present::the_head_present_path;
 use crate::worktree_clone_removal_proof_and_plan::removal_completion_inputs::RemovalCompletion;
+use crate::worktree_clone_removal_proof_and_plan::removal_forced_acts::ForcedActs;
 use crate::worktree_clone_removal_proof_and_plan::removal_report::TheRemovalDone;
 use crate::worktree_clone_removal_proof_and_plan::removal_resume::start_the_removal_with_force;
 use crate::worktree_clone_removal_proof_and_plan::removal_self_cancelling_step::at_the_unmount;
@@ -50,7 +51,10 @@ use crate::worktree_clone_removal_proof_and_plan::removal_start_inputs::{
     TheStart,
     TheStartingRemoval,
 };
-use crate::worktree_clone_removal_proof_and_plan::removal_stop::RemovalStop;
+use crate::worktree_clone_removal_proof_and_plan::removal_stop::{
+    RemovalStop,
+    WhatThePlanCouldNotDo,
+};
 
 /// What:
 ///  One whole removal,
@@ -124,6 +128,7 @@ fn the_ordered_removal(input: &RemovalCompletion<'_>) -> Result<TheRemovalDone, 
                 slot: String::from(input.entry.slot),
                 path: plans_folder(input.entry.common_dir),
                 refusal,
+                what_the_plan_could_not_do: WhatThePlanCouldNotDo::HaveItsFolderMade,
             };
         })?;
     return match started {
@@ -137,8 +142,45 @@ fn the_ordered_removal(input: &RemovalCompletion<'_>) -> Result<TheRemovalDone, 
             entered,
         } => {
             let lost: NamesToBeLost = entered.lost.clone();
-            the_head_present_path(input, folder, entered, lost)
+            // What: what force did travels out of a stop too, because the report that prints it is written only by a removal that finishes.
+            // Why: a run that destroyed a clone the pool answered with another GUID has that line as its only trace of the object that went,
+            //  and a stop after the destroy would otherwise leave the person with no record of it (issue 6672).
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const acts = entered.forced;
+            // const done = theHeadPresentPath(...).catch(stop => theStopNamingWhatForceDid(stop, acts));
+            // ```
+            let acts_a_force_made: ForcedActs = entered.forced.clone();
+            return the_head_present_path(input, folder, entered, lost)
+                .map_err(|stop| return the_stop_naming_what_force_did(stop, &acts_a_force_made));
         }
+    };
+}
+
+/// What:
+///  One stop of a removal that made an act of force before it,
+///  with every line the report would have printed carried inside it.
+/// Why:
+///  The report is written only by a removal that finishes,
+///  so a run that destroyed a clone without a proof and then stopped would lose
+///  the line that names the dataset and both GUIDs,
+///  which the project's answer calls the only trace of that destroy.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const stop = theStopNamingWhatForceDid(stop, acts);
+/// ```
+fn the_stop_naming_what_force_did(
+    stop: RemovalStop,
+    acts_a_force_made: &ForcedActs,
+) -> RemovalStop {
+    if acts_a_force_made.lines.is_empty() {
+        return stop;
+    }
+    return RemovalStop::TheActsOfForceBeforeTheStop {
+        lines: acts_a_force_made.lines.clone(),
+        then: Box::new(stop),
     };
 }
 

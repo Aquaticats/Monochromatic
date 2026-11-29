@@ -217,8 +217,6 @@
 //! - `service_busy_withdrawals_beside_a_stuck_write.rs`:
 //!   a withdrawal answered on the connection thread while the landing thread is stuck,
 //!   and the ceiling that bounds what the record remembers.
-//! - `service_busy_step_record_on_this_thread.rs`:
-//!   the step record a thread keeps while it is inside a write that is never ended.
 //! - `service_files_of_a_stopped_instance_journal_entries.rs`:
 //!   the entries of a stopped instance's journal,
 //!   and what each name in it says about keeping the journal.
@@ -489,9 +487,6 @@ pub mod service_busy_withdrawals_beside_a_stuck_write;
 
 /// The answers the landing board gives and the checks on the names it keeps.
 pub mod service_busy_answers_and_name_checks;
-
-/// The step record a thread keeps while it is inside a write that is never ended.
-pub mod service_busy_step_record_on_this_thread;
 
 /// The connection of one waiting client,
 /// answered by the landing thread and kept alive by a beat from the reading thread.

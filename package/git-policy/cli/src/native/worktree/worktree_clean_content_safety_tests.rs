@@ -711,17 +711,17 @@ fn the_process_environment_names_an_attribute_source() {
         return vec![(OsString::from("GIT_ATTR_SOURCE"), OsString::from(value))];
     };
     assert!(
-        ConversionEnvironment::from_variables(with("HEAD").as_slice())
+        ConversionEnvironment::from_variables(with("HEAD").as_slice(), None, None)
             .alternate_attribute_source
             .is_some()
     );
     assert!(
-        ConversionEnvironment::from_variables(with("").as_slice())
+        ConversionEnvironment::from_variables(with("").as_slice(), None, None)
             .alternate_attribute_source
             .is_some()
     );
     assert!(
-        ConversionEnvironment::from_variables(&[])
+        ConversionEnvironment::from_variables(&[], None, None)
             .alternate_attribute_source
             .is_none()
     );

@@ -142,6 +142,8 @@ export const EXPECTED_MARKERS = [
   'REMOVAL reverse-promotion=proved',
   'REMOVAL bookmark-live=passed',
   'REMOVAL bookmark-stale=refused',
+  'REMOVAL bookmark-count=one-refused',
+  'REMOVAL bookmark-count=two-passed',
   'REMOVAL grants=lineage-changing-absent',
   'REMOVAL replacement=refused',
   'REMOVAL done',

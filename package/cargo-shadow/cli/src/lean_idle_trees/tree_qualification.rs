@@ -8,8 +8,12 @@
 //! ```ts
 //! function qualifies(tree: Tree, workspace: Workspace, retired: Set<string>, policy: IdlePolicy, now: number, activity: number): { ok: [string, number] } | { no: string }
 //! ```
-/// Imports the idle periods this decision applies.
-use super::idle_policy_and_verdicts::IdlePolicy;
+/// Imports the idle periods this decision applies and the kinds of reason a tree is kept for.
+use super::idle_policy_and_verdicts::{
+    IdlePolicy,
+    KeepCause,
+    KeepReason,
+};
 /// Imports the tree to judge,
 /// its kind and what identifies the workspace it was built for.
 use crate::lean_build_trees::{
@@ -22,10 +26,10 @@ use crate::lean_identity::missing;
 /// Imports the set of names the retired toolchains are held in.
 use std::collections::HashSet;
 /// What:
-/// `pub(super) fn qualifies(tree: &Tree, workspace: &Workspace, retired: &HashSet<String>, policy: &IdlePolicy, now: i64, activity: i64) -> Result<(String, i64), String>`
+/// `pub(super) fn qualifies(tree: &Tree, workspace: &Workspace, retired: &HashSet<String>, policy: &IdlePolicy, now: i64, activity: i64) -> Result<(String, i64), KeepReason>`
 /// decides from the facts whether a tree qualifies:
 /// `Ok((reason, idle period that applied))` when it does,
-/// `Err(why not)` when it does not.
+/// `Err(why not, under the kind of reason it is)` when it does not.
 /// Why:
 /// The decision is separate from the removal so it can be read and tested alone,
 /// and the workspace it was read once for the whole pass is handed in:
@@ -33,7 +37,7 @@ use std::collections::HashSet;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function qualifies(tree: Tree, workspace: Workspace, retired: Set<string>, policy: IdlePolicy, now: number, activity: number): { ok: string } | { no: string }
+/// function qualifies(tree: Tree, workspace: Workspace, retired: Set<string>, policy: IdlePolicy, now: number, activity: number): { ok: string } | { no: KeepReason }
 /// ```
 pub(super) fn qualifies(
     tree: &Tree,
@@ -42,7 +46,7 @@ pub(super) fn qualifies(
     policy: &IdlePolicy,
     now: i64,
     activity: i64,
-) -> Result<(String, i64), String> {
+) -> Result<(String, i64), KeepReason> {
     let idle: i64 = now - activity;
     let toolchain_retired: bool = match &tree.kind {
         TreeKind::Keyed(name) => retired.contains(name),
@@ -54,10 +58,13 @@ pub(super) fn qualifies(
             String::from("its toolchain is retired"),
         ),
         Workspace::Known(root) if !missing(root) => {
-            return Err(format!(
-                "its workspace {} exists or cannot be shown to be gone",
-                root.display()
-            ));
+            return Err(KeepReason {
+                cause: KeepCause::WorkspacePresent,
+                why: format!(
+                    "its workspace {} exists or cannot be shown to be gone",
+                    root.display()
+                ),
+            });
         }
         Workspace::Known(root) => (
             policy.idle_seconds,
@@ -67,9 +74,12 @@ pub(super) fn qualifies(
             source,
             file,
         } if !missing(source) => {
-            return Err(format!(
-                "the prerequisite {source:?} that the dependency information in {file:?} lists exists or cannot be shown to be gone"
-            ));
+            return Err(KeepReason {
+                cause: KeepCause::PrerequisitePresent,
+                why: format!(
+                    "the prerequisite {source:?} that the dependency information in {file:?} lists exists or cannot be shown to be gone"
+                ),
+            });
         }
         Workspace::Lead {
             source,
@@ -86,9 +96,10 @@ pub(super) fn qualifies(
         ),
     };
     if idle <= needed {
-        return Err(format!(
-            "idle for {idle} s, within the {needed} s period ({why})"
-        ));
+        return Err(KeepReason {
+            cause: KeepCause::WithinItsPeriod,
+            why: format!("idle for {idle} s, within the {needed} s period ({why})"),
+        });
     }
     return Ok((
         format!("{why}; idle for {idle} s, longer than {needed} s"),

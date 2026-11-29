@@ -35,7 +35,7 @@
 //! const code = await executeConvert({ platform, args, cwd, interrupt, say });
 //! ```
 
-use crate::action::Action;
+use crate::a_finished_command::Finished;
 use crate::lazy_runtime::run_on_runtime;
 use crate::parallel_budget::HostResources;
 use crate::subvolume_error::Interrupt;
@@ -126,7 +126,7 @@ fn say_on_standard_error(text: &str) {
 }
 
 /// What:
-///  The action of the command:
+///  The answer of the command:
 /// help,
 /// a refusal,
 /// or the run on the real platform with progress on standard error.
@@ -139,23 +139,20 @@ fn say_on_standard_error(text: &str) {
 /// because where that Git reads its system files from is a fact only that
 ///  Git reports,
 /// and the wrapper's own environment does not name it.
+/// The answer is what the top level turns into the action a person's exit is written from.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function convertAction(arguments: ConvertArguments, cwd: string, environment: [string, string][], realGit?: string): Action;
+/// function convertAction(arguments: ConvertArguments, cwd: string, environment: [string, string][], realGit?: string): Finished;
 /// ```
 pub fn convert_action(
     arguments: &ConvertArguments,
     cwd: &Path,
     environment: &[(OsString, OsString)],
     real_git: Option<&Path>,
-) -> Action {
+) -> Finished {
     if arguments.help {
-        return Action::Exit {
-            code: 0,
-            stdout: String::from(CONVERT_HELP),
-            stderr: String::new(),
-        };
+        return Finished::saying(0, CONVERT_HELP);
     }
     // The conversion runs as a job of the blocking pool, which is inside the process's runtime, where no child may be
     //  started through the bridge; so the facts about the Git this command forwards to are settled here, on this thread.
@@ -168,11 +165,7 @@ pub fn convert_action(
         Arc::new(Interrupt::never()),
         &mut say_on_standard_error,
     );
-    return Action::Exit {
-        code,
-        stdout: String::new(),
-        stderr: String::new(),
-    };
+    return Finished::quietly(code);
 }
 
 /// Command controls stay out of the release executable.

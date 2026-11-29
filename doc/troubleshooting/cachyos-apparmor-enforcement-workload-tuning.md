@@ -3325,6 +3325,30 @@ it still runs.
   which is how the log printed it.
   Not yet proved by a run that sends that signal;
   the fetches and pushes made since left no denial of the three Git profiles.
+- The crash handler was refused reading a crashed Chrome nine times
+  (`systemd-coredump`,
+  open for read,
+  `~/.agent-browser/browsers/chrome-<version>/chrome`).
+  The Chrome was one `agent-browser` started inside a Pi round and that exited early,
+  because the round's temporary folder path is longer than a unix socket path (issue 6696).
+  Widened at 2026-11-28T20:16:16-05:00 by one line appended to `/etc/apparmor.d/local/systemd-coredump`,
+  after the parser had read the profile with the line in it and before the reload:
+  `@{HOME}/.agent-browser/browsers/** r,`.
+  What the rule switches on:
+  the handler can read that program to write its trace,
+  and nothing else changes.
+  Not yet proved by a crash;
+  the next Chrome that exits early shows it by leaving no denial.
+- The lock allowance for `systemd-tmpfiles` under `~/.cargo/build` stands,
+  and since 2026-11-28T20:11:29-05:00 it allows nothing that runs:
+  the owner suspended the 24-hour rule it served
+  (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
+  "The 24-hour rule is suspended,
+  and age-based removal is to be proposed inside the cleanup tool").
+  The rule's dry run,
+  made before the suspension,
+  printed 36,952,424 lines,
+  one for each path it would have removed.
 - Two refusals at 18:57 are right as they stand:
   `git` was asked to make `/tmp/r` and `~/r`,
   neither of which is a place a run may write.

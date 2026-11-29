@@ -92,7 +92,7 @@ pub fn run_prune_command(matches: &ArgMatches) -> i32 {
     // if (matches.getFlag('managers')) return runTheManagers(scope, env, dryRun);
     // ```
     if matches.get_flag("managers") {
-        return run_the_managers(&scope, &env, dry_run);
+        return run_the_managers(&scope, &env, &extras, dry_run);
     }
     return match prune_toolchain(&scope, &ProcessRunner, &extras, dry_run) {
         Ok(removed) => {
@@ -148,11 +148,12 @@ pub fn run_prune_command(matches: &ArgMatches) -> i32 {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function runTheManagers(scope: Scope, env: EnvMap, dryRun: boolean): number
+/// function runTheManagers(scope: Scope, env: EnvMap, extraLocks: string[], dryRun: boolean): number
 /// ```
 fn run_the_managers(
     scope: &Scope,
     env: &EnvMap,
+    extra_locks: &[PathBuf],
     dry_run: bool,
 ) -> i32 {
     let (_plan, lock): (ToolchainPlan, Lock) = match load_agreeing(scope) {
@@ -191,7 +192,7 @@ fn run_the_managers(
         reached =
             reached.and_the_line_after(crate::notices::report_line(&format!("toolchain prune: {line}")));
     }
-    return match retire_with(&context, dry_run, &[]) {
+    return match retire_with(&context, dry_run, &[], extra_locks) {
         Ok(retirement) => {
             for line in retirement
                 .forgotten

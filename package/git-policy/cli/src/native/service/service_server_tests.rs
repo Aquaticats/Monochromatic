@@ -1,6 +1,8 @@
 //! Controls for how the service opens its listening socket.
 
 use super::*;
+/// Where the landing a run serves writes the step it is inside.
+use crate::current_step_record::CurrentStepRecord;
 use crate::service_server_queue_types_and_send::{
     GroupKey,
     place_in_groups,
@@ -293,6 +295,7 @@ fn a_restart_says_each_batch_it_settled() {
             overlay: Vec::new(),
             global_prefix: Vec::new(),
             common_dir: None,
+            step_record: CurrentStepRecord::nothing(),
         },
         journal,
         on_objects_written: None,

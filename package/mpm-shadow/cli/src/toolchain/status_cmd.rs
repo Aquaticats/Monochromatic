@@ -181,7 +181,7 @@ pub fn run_status(
     // text = withLeftovers(text, stale, unrecorded, observations.length);
     // if (stale.drifted) drifted = true;
     // ```
-    let stale: Preview = leftovers(&context);
+    let stale: Preview = leftovers(&context)?;
     let unrecorded: Vec<String> = leftovers_nothing_records(&context);
     let observations_drifted: bool = drifted;
     if !stale.lines.is_empty() || !unrecorded.is_empty() {

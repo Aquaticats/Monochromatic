@@ -21,17 +21,13 @@ use crate::test_support::{
     repository,
 };
 
-/// The parts of an exit action.
-fn exit_parts(action: Action) -> (i32, String, String) {
-    let Action::Exit {
-        code,
-        stdout,
-        stderr,
-    } = action
-    else {
-        panic!("the command ends in an exit action")
-    };
-    return (code, stdout, stderr);
+/// The parts of the answer a command that only finishes hands back.
+fn exit_parts(finished: Finished) -> (i32, String, String) {
+    return (
+        finished.code,
+        String::from_utf8(finished.standard_output).expect("a report of text paths"),
+        String::from_utf8(finished.standard_error).expect("an explanation of text paths"),
+    );
 }
 
 /// The main checkout is found from itself,

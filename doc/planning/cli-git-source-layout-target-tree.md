@@ -7122,14 +7122,27 @@ it says which branch a step still needs.
   and `CONFLICT_PHRASE` into `push/push_retry_failure.rs` (`3324130e10`).
 - Step 4,
   the five call changes:
-  none landed.
-  `subvolume_command` and `doctor` still build `Action` themselves,
-  `repo_read_config_scan` still calls `git_system_config::system_config_for`,
-  the watcher's callers still pass a `LockLedger`,
-  `transaction_git` still enters its step through `service_busy_step_record_on_this_thread`,
-  and `stacked_merge_push` still plans a whole invocation in process
+  four of the five landed on 2026-11-28,
+  which is the branch
+  `refactor/git-policy-cli-crate-split-round-4-the-changed-signatures-are-built-as-the-proposals-recommended-options-state`
+  (`doc/planning/cli-git-crate-split-round-4-the-five-changed-signatures.md`,
+  "What round 4 built").
+  `subvolume_command`,
+  `doctor` and `worktree_convert_command` hand back `Finished` and only the top level builds `Action`,
+  and `ENGINE_FAILURE_EXIT_CODE` moved to `foundation`.
+  `repo_read_config_scan` takes the system settings path from its callers,
+  and so does the conversion environment take the attributes path.
+  The watcher takes the after-stop action its caller builds,
+  and `transaction_git` enters its step through the run's own record.
+  What still stands is `stacked_merge_push` planning a whole invocation in process
   (`entry::plan_invocation` at its line 226)
-  while `merge_second_pass_finish` still counts nested finishes in a static.
+  while `merge_second_pass_finish` counts nested finishes in a static,
+  which is run this next and was not this round's.
+  Three placements this round built differ from the rows below,
+  because the linter refused the rows:
+  `Finished` and `ENGINE_FAILURE_EXIT_CODE` went to `foundation` and not to a program folder,
+  and `current_step_record` went to `foundation` and not to `how_long_the_program_waits_for_git_steps`.
+  The proposal's "What round 4 built" states each refusal.
 - Step 5,
   the stand-alone changes:
   none landed.
@@ -8189,6 +8202,13 @@ in order:
     after-stop action,
     current step record,
     run this next.
+    Note of 2026-11-28T20:00:40-05:00,
+    after the round above landed:
+    the first four are built,
+    and `run this next` is the whole of what waits.
+    Its branch is
+    `refactor/git-policy-cli-crate-split-round-4-the-changed-signatures-are-built-as-the-proposals-recommended-options-state`,
+    and the record of what it settled is the proposal's "What round 4 built".
 5.  `refactor/git-policy-cli-split-libraries-stand-alone`:
     step 5's seven changes and the new ones the rescan found,
     one commit each,

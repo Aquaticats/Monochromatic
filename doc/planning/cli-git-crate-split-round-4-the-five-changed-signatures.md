@@ -3476,3 +3476,88 @@ and said so where it is used:
   and no test ran this round.
 - Whether `Finished` keeps this file's field names or section 8's,
   which the round that lands both must settle with one name.
+
+## What round 4 built
+
+Written on 2026-11-28 after the round
+and unapproved and non-final like the rest of this file,
+so it is to be read with it.
+The round's branch is `refactor/git-policy-cli-crate-split-round-4-the-changed-signatures-are-built-as-the-proposals-recommended-options-state`,
+which was made from this file's own `main`
+and which merged `origin/main` at `ee941c530b`.
+Its report is the run's own and is not committed here.
+
+The six changes the coordinating session's picks name are built,
+each at the recommended option,
+and each as a step of its own:
+
+- question 1,
+  `Finished` in `foundation` (`8435949845`);
+- question 2,
+  the exit code moves (`52efaa695f`);
+- question 3,
+  every caller of a scope learns the settings path (`51c02db623`);
+- question 6,
+  the attributes path changes too (`d7d979ebcf`);
+- question 5,
+  the record rides `GitContext` (`0d05febee1`);
+- question 4,
+  a `push/` sweeper the caller builds and the watch runs (`09873593af`).
+
+Three placements this file proposed were refused while building,
+and the record's governing order decided each of them.
+
+`Finished` went to `foundation` as question 1's option A says.
+`ENGINE_FAILURE_EXIT_CODE` went to `foundation::an_engine_failure_exit_code`,
+because the plan's item list puts it in the basic tools
+and because the target tree's `kinds_of_git_step` is refused by the linter.
+That refusal is three uses the allow list cannot record:
+`health` and `subvolume` and `worktree_copying` naming `push`.
+
+The step record went to `foundation::current_step_record`,
+which is the plan's own "basic tools".
+The target tree's `how_long_the_program_waits_for_git_steps` is refused today,
+because `push/current_step_record.rs` would land in that folder at step 7
+and because the linter reports it as two uses inside a tolerated loop.
+Those uses are `worktree_clone_add_route` and `worktree_copying` naming `push`,
+and no line of the allow list can record either of them.
+
+With question 6's option B,
+`ConversionEnvironment::from_variables` takes both paths,
+which are the settings one and the attributes one.
+The attributes path alone would leave the builder asking for the settings file.
+
+One cost this file's counts did not hold.
+The asker of the settings path now uses the reader's folder,
+so `starting_git_and_describing_a_run` names `reading_git_settings_from_files` at step 7.
+That is one folder use which this file's question 3 did not count.
+The alternative was a second copy of the gate,
+and that alternative arrives at the same use.
+
+What this file left undecided is decided as follows.
+
+- `REFUSED_EXIT_CODE` does not move with `ENGINE_FAILURE_EXIT_CODE`,
+  and it stays in `subvolume_command`.
+- The service's base context answers `nothing()` for the step record.
+  The landing's own context answers the landing,
+  and `serve_in_a_landing` sets it where it makes the board,
+  so the after-commit upkeep keeps its ceiling.
+- The folder the sweeper's file lands in at step 7 is not decided here,
+  and the file is in `push` until that move.
+- The attributes path's parameter shape is two optional paths,
+  as question 6's section states.
+- `doctor_action` is rewritten with the others and returns `Finished`,
+  and its published line stays.
+- `Finished` keeps this file's `standard_output` and `standard_error`,
+  because section 8's `Finished` is not built in this round.
+- A control now covers the watcher's sweep,
+  which is `a_step_the_watch_ends_runs_the_action_its_caller_handed_it`.
+
+What the round did not build is one thing.
+That is run this next,
+which is section 8
+and which was no question of this file,
+so it is the whole of what remains of step 4.
+The nineteen inheriting contexts also have no control of their own yet:
+each site answers `nothing()` except the landing's own,
+and no control reads the bound of an upkeep step.

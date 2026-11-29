@@ -5,6 +5,8 @@
 //! and the failure paths.
 
 use super::*;
+/// Where the landing a run serves writes the step it is inside.
+use crate::current_step_record::CurrentStepRecord;
 use crate::test_support::{
     executable,
     fixture,
@@ -79,6 +81,7 @@ fn stand_context(
             .map(|option| return std::ffi::OsString::from(option))
             .collect(),
         common_dir: None,
+        step_record: CurrentStepRecord::nothing(),
     };
 }
 

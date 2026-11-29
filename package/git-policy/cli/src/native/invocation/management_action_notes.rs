@@ -14,10 +14,8 @@
 //! ```
 
 /// The exit shapes a note is appended to.
-use crate::action::{
-    Action,
-    ENGINE_FAILURE_EXIT_CODE,
-};
+use crate::action::Action;
+use crate::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE;
 /// Which repository a Git start runs in.
 use crate::management_service_repository_selection::{
     Selection,

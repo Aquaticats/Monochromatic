@@ -673,3 +673,60 @@ filled it.
 By which price a twin is ranked and printed:
 whether its storage is billed for its own 50 GB or for its plan's GB is not read.
 The round that builds these answers reads it.
+
+## Two decisions of the sizes proposal, taken with the veto open, 2026-11-28
+
+Recorded 2026-11-28T20:39:51-05:00.
+Unapproved and non-final.
+Neither is an answer of the owner's.
+Each is the coordinating session's pick,
+taken under the owner's instruction for the session,
+"Please make any non-destructive options (when they are the ones I would likely have picked) yourself from now on for
+this session.",
+and each stands open to the owner's veto.
+The proposal is `doc/planning/mvm-create-takes-vcpus-and-memory-and-picks-a-size.md`,
+and the numbers are its own.
+
+### Decision 2: when no size meets the ask, the create refuses and names the nearest sizes
+
+How it works:
+the flavour list is read,
+the sizes closest to the ask are named with their numbers,
+their disk and their whole hourly price and which way each is off,
+and the command exits nonzero having created nothing.
+What it changes for good:
+nothing is created and nothing is billed.
+What it gives up:
+a second command,
+and an unattended run fails where a smaller ask would have run.
+The way not taken creates the nearest size,
+which can be smaller than the ask.
+
+### Decision 3: the size and its price are seen through the create's own line and a list command
+
+How it works:
+the create's line is what the owner already chose,
+and the answer an MCP caller gets carries that line where it said only that the machine was created.
+A list command,
+`mvm sizes`,
+takes the same numbers a create takes,
+prints the sizes that fit with their whole hourly prices,
+marks the one a create would take,
+and touches nothing.
+It reads through the same resolution a create uses,
+so the two cannot disagree.
+What it gives up:
+a second command that nothing ties to the create that follows.
+Not taken:
+a preview flag on `create` and `run`,
+which stays available.
+
+### Decision 7 stays open
+
+What a create without the numbers gets is a spend choice,
+and it is the owner's.
+It is asked once the list command exists,
+so that each option is shown with the machine and the price the built program prints for it.
+The proposal's own figures for it predate two changes:
+every machine is a flexible instance where its size has a twin,
+and the guest rounds name `b3-8-flex`.

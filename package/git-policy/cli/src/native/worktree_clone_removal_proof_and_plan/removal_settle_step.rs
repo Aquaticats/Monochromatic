@@ -28,6 +28,7 @@ use crate::worktree_clone_managed_lock::recorded_lock_facts::{
 use crate::worktree_clone_removal_proof_and_plan::plan_record::DestructionPlan;
 use crate::worktree_clone_removal_proof_and_plan::removal_completion_inputs::RemovalCompletion;
 use crate::worktree_clone_removal_proof_and_plan::removal_head_destroy::CloneAbsence;
+use crate::worktree_clone_removal_proof_and_plan::removal_records_end::WhichCloneThisRunDestroyed;
 use crate::worktree_clone_removal_proof_and_plan::removal_settle::{
     SettleAnswer,
     SettleRequest,
@@ -53,6 +54,7 @@ use crate::worktree_clone_removal_proof_and_plan::removal_stop::RemovalStop;
 pub(crate) fn settle_the_registration(
     input: &RemovalCompletion<'_>,
     plan: &DestructionPlan,
+    which_clone_this_run_destroyed: WhichCloneThisRunDestroyed,
 ) -> Result<SettleAnswer, RemovalStop> {
     match crate::worktree_clone_removal_proof_and_plan::removal_head_destroy::the_clone_absence(
         input.probe,
@@ -94,9 +96,23 @@ pub(crate) fn settle_the_registration(
             lines: Vec::new(),
         });
     };
-    let clone: RecordedClone = RecordedClone {
-        dataset: plan.facts.clone_dataset.clone(),
-        guid: Some(plan.facts.clone_guid),
+    // What: the clone the lock's release is proved against is the one the binding names when this run destroyed another object under that name.
+    // Why: the absence check above proved the name answers nothing, so both GUIDs are gone; the lock belongs to the add's clone, and the
+    //  release compares its proof with the binding's own clone (`worktree_clone_managed_lock::lock_release`).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const clone = which === 'the-records-own' ? {dataset: plan.dataset, guid: plan.guid} : {dataset: record.dataset, guid: record.guid};
+    // ```
+    let clone: RecordedClone = match which_clone_this_run_destroyed {
+        WhichCloneThisRunDestroyed::TheRecordsOwn => RecordedClone {
+            dataset: plan.facts.clone_dataset.clone(),
+            guid: Some(plan.facts.clone_guid),
+        },
+        WhichCloneThisRunDestroyed::ThePoolsAnswerUnderTheRecordsName => RecordedClone {
+            dataset: record.clone.dataset.clone(),
+            guid: record.clone.guid,
+        },
     };
     let proof: CloneDestructionProof =
         prove_the_recorded_clone_is_gone(input.entry.slot, &clone, &TheLiveCloneAnswer::Absent)

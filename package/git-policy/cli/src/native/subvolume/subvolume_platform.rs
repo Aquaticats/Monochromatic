@@ -130,7 +130,7 @@ pub trait Platform {
     ///  needs,
     /// and the real platform answers for the Git it forwards to.
     fn conversion_environment(&self) -> ConversionEnvironment {
-        return ConversionEnvironment::from_variables(&[]);
+        return ConversionEnvironment::from_variables(&[], None, None);
     }
 }
 
@@ -211,6 +211,10 @@ impl LinuxPlatform {
     pub fn with_its_conversion_environment_settled(mut self) -> LinuxPlatform {
         self.settled_conversion_environment = Some(ConversionEnvironment::from_variables(
             self.git_environment.as_slice(),
+            crate::git_system_config::system_default_for(self.git_environment.as_slice()),
+            crate::git_system_config::system_attributes_default_for(
+                self.git_environment.as_slice(),
+            ),
         ));
         return self;
     }
@@ -222,7 +226,13 @@ impl Platform for LinuxPlatform {
     fn conversion_environment(&self) -> ConversionEnvironment {
         return match &self.settled_conversion_environment {
             Some(settled) => settled.clone(),
-            None => ConversionEnvironment::from_variables(self.git_environment.as_slice()),
+            None => ConversionEnvironment::from_variables(
+                self.git_environment.as_slice(),
+                crate::git_system_config::system_default_for(self.git_environment.as_slice()),
+                crate::git_system_config::system_attributes_default_for(
+                    self.git_environment.as_slice(),
+                ),
+            ),
         };
     }
 
