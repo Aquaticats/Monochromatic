@@ -55,6 +55,7 @@ import {
 } from './removal-lineage-proof-guest-arm-scripts.ts';
 import {
   GuestDriverError,
+  refusalOf,
 } from '../bin/mvm-guest-error.ts';
 import {
   guestBackend,
@@ -188,6 +189,35 @@ async function prepare({ chosen, }: { readonly chosen: GuestFacts; },): Promise<
 
 
 /**
+ The refusal the arm step ended with, as a list holding it, empty when the step passed.
+
+ The step is awaited rather than thrown from here, because the driver refuses with the arm the pulled log names and only
+ falls back to this refusal when the log says nothing about one.
+
+ @param chosen - the run's options
+
+ @returns one entry holding the step's refusal, or no entry when it passed
+
+ @example
+ ```ts
+ await theArmsStepRefusals({ chosen });
+ ```
+ */
+async function theArmsStepRefusals({ chosen, }: { readonly chosen: GuestFacts; },): Promise<readonly Error[]> {
+  try {
+    await awaitDetachedGuestScript({
+      chosen,
+      log: 'removal-lineage-arm-shell.log',
+      finishTimeoutMilliseconds: ARM_TIMEOUT_MS + ARM_FINISH_MARGIN_MS,
+    },);
+  }
+  catch (error) {
+    return [refusalOf({ caught: error, },),];
+  }
+  return [];
+}
+
+/**
  Push a repository-shaped snapshot of the wrapper, build it in the guest, and run every arm.
 
  @param chosen - the run's options
@@ -225,11 +255,11 @@ async function run({ chosen, }: { readonly chosen: GuestFacts; },): Promise<void
     timeoutMilliseconds: ARM_TIMEOUT_MS,
     nameCheck: 'none',
   },);
-  await awaitDetachedGuestScript({
-    chosen,
-    log: 'removal-lineage-arm-shell.log',
-    finishTimeoutMilliseconds: ARM_TIMEOUT_MS + ARM_FINISH_MARGIN_MS,
-  },);
+  /**
+   The arm step's own refusal, which the guest's script writes without naming an arm: the log it wrote is what says
+   which arms are red, so that reading is the refusal a person reads first.
+   */
+  const stepRefusals: readonly Error[] = await theArmsStepRefusals({ chosen, },);
   /**
    The arm's own output, as the host pulled it back.
    */
@@ -249,6 +279,12 @@ async function run({ chosen, }: { readonly chosen: GuestFacts; },): Promise<void
   // Every arm's own lines are read against what nextest reported about that arm, so a refusal names the arm rather than
   // the first line of a log holding five arms' output.
   requireTheArmsLines({ log: pulled, },);
+  /**
+   The step's own refusal, when the log's reading found nothing to say about an arm.
+   */
+  const [stepRefusal,] = stepRefusals;
+  if (stepRefusal !== undefined)
+    throw stepRefusal;
 }
 
 /**
