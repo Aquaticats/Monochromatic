@@ -879,7 +879,7 @@ The other three files the whole-suite run had left beside the case's own,
 the ones `ps` showed in the window where the starts were delayed,
 changed it not at all.
 That file is the longest of the fanout at 16.6 s,
-and it dispatches seventeen cases at once.
+and it dispatches all seventeen of its cases at once.
 Each of its guest-agent calls is a `virsh` child whose arguments carry a file as base64,
 of up to about 5.5 MiB which is four times `READ_CHUNK` in one case.
 Which of those the spawn cost follows is not measured here.
