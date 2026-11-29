@@ -1,0 +1,10 @@
+error: failed to get `gdep` as a dependency of package `app-git v0.1.0 (/home/user/temp/agent/monochromatic-lint-alpha-29-read-a-cold-git-source-is-a-cold-cache-and-a-check-that-could-not-be-made-names-its-remedy-scratch/cargo-fixtures/app-git)`
+
+Caused by:
+  failed to load source for dependency `gdep`
+
+Caused by:
+  unable to update file:///home/user/temp/agent/alpha29-scratch/cargo-fixtures/gitdep?rev=2a7cf9e04dfea971316a2ec9512b015eaad074b9
+
+Caused by:
+  can't checkout from 'file:///home/user/temp/agent/alpha29-scratch/cargo-fixtures/gitdep': you are in the offline mode (--offline)

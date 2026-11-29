@@ -26,6 +26,26 @@ run = "tsc --noEmit --project tsconfig.json"
 description = "Run clippy with warnings denied"
 run = "cargo clippy --release --all-targets -- -D warnings"
 
+# Oxlint over the TypeScript beside this crate (the tsconfig names the gate image builder and the guest recipe), so a
+# change to the guest recipe is held to the repository's TypeScript rules before a guest is made.
+# Named outside `lint:*` on purpose: the files this package already carried hold findings a whole-package task would
+# report (1,254 warnings and 421 errors measured on 2026-11-29 over `e2e/` and the gate image builder), and this task
+# holds only the paths a change names until that debt is paid. The shape is `package/git-policy/cli/mise.toml`'s
+# `lint:oxlint:paths`.
+[tasks."oxlint:paths"]
+description = "Lint explicitly selected guest-recipe paths without unrelated package diagnostics"
+usage = 'arg "[paths]" var=#true help="Package-relative files to lint"'
+shell = "node --input-type=module-typescript -e"
+run = """
+{{vars.dispatch_workspace_node}}
+{{vars.parse_usage_args}}
+const files = parseUsageArgs(process.env.usage_paths ?? forwardedArgumentWords())
+if (files.length === 0) { throw new Error('oxlint:paths requires at least one file') }
+ensureOxlintConfig()
+runWorkspaceNode('package/monorepo-task/core-exec', 'oxlint-wrapper', files)
+{{vars.forwarded_arguments_marker}}
+"""
+
 [tasks."format:clippy"]
 description = "Apply clippy's machine-applicable suggestions in place"
 run = "cargo clippy --fix --allow-dirty --allow-staged"
@@ -51,9 +71,18 @@ run = ["cargo nextest run --release", "mise run test:tooling"]
 # stand-in kmod programs, once per state a guest can be in, so a change to a step's decisions is refused on the host
 # before any guest is made. See e2e/load-the-built-module-step.check.ts and
 # e2e/load-the-template-module-step.check.ts.
+# The create step is held the same way against a stand-in `mvm`: what a killed or failed create asks for and what it
+# leaves are calls and a listing a host can show, and renting a machine to show them is what the standing bounds on
+# billed machines forbid a check from doing (e2e/create-the-machine-step.check.ts).
 [tasks."test:tooling"]
-description = "Check the guest recipe's module steps and its one place for a backend on this host, without a guest"
-run = ["node e2e/load-the-built-module-step.check.ts", "node e2e/load-the-template-module-step.check.ts", "node e2e/guest-backend.check.ts"]
+description = "Check the guest recipe's module steps, its create step and its one place for a backend on this host, without a guest"
+run = [
+  "node e2e/load-the-built-module-step.check.ts",
+  "node e2e/load-the-template-module-step.check.ts",
+  "node e2e/guest-backend.check.ts",
+  "node e2e/create-the-machine-step.check.ts",
+  "node e2e/what-a-failed-create-leaves.check.ts",
+]
 
 [tasks."test:debug"]
 description = "cargo nextest run in debug mode for fast iteration"
