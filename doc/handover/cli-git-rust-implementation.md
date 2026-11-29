@@ -2957,6 +2957,21 @@ That boot waited 90 s for the zram writeback mapping and came up without zram sw
 fixed live and recorded in `doc/troubleshooting/desktop-freezes-while-many-agent-runs-thrash-zram-swap.md`,
 "The boots of 2026-11-29 waited 90 s for the mapping and came up without zram0".
 
+The wrapper builds against `jiff` `1.0.3` again since `dec59bb259` (2026-11-29T05:22:28-05:00):
+jiff `1.0.0` renamed `Zoned` to `ZonedDateTime` and `to_zoned` to `to_zoned_datetime` (its `CHANGELOG.md`,
+#374),
+and the two call sites now use the new names.
+On that tree `native:check` and `native:clippy` both ended with status 0.
+That commit reached `main` without the merge step:
+its worktree's branch was made with `git worktree add -b <branch> <path> origin/main`,
+which set the branch's upstream to `main`,
+so auto-push sent the commit straight to `main` when it was made,
+before its checks ran.
+A worktree for work meant to merge later is made from `main` or with `--no-track`,
+so its branch has no upstream until it is pushed by name.
+
+What follows in this section was written before that fix.
+
 `main` does not build the wrapper since the daily update's dependency commit,
 which moved `jiff` from `0.2.45` to `1.0.3` (issues 6712 and 6713).
 Until that is fixed there is no Clippy,
