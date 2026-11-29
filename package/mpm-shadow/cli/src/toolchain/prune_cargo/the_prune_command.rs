@@ -30,8 +30,10 @@ use super::super::http::NoNetwork;
 /// Imports `load_agreeing` from `super::super::load`,
 /// which refuses a lock that disagrees with the plan.
 use super::super::load::load_agreeing;
-/// Imports the lock and plan `load_agreeing` answers with.
+/// Imports the lock `load_agreeing` answers with.
 use super::super::lock::Lock;
+/// Imports the plan `load_agreeing` answers with,
+/// renamed because this file already speaks of a plan of deletions.
 use super::super::plan::Plan as ToolchainPlan;
 /// Imports what this file uses from `super::super::manager_installs`.
 use super::super::manager_installs::{
@@ -127,8 +129,9 @@ pub fn run_prune_command(matches: &ArgMatches) -> i32 {
 /// and prints what it would do when given `--dry-run`.
 /// Why:
 /// A person needs to see the removal before it happens,
-/// and the same question `install` asks has to be answerable on its own:
-/// `install` converges, and this shows what a convergence would take away.
+/// and the same question `install` asks has to be answerable on its own.
+/// `install` converges,
+/// and this shows what a convergence would take away.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

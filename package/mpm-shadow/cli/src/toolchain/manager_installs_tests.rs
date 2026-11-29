@@ -230,7 +230,7 @@ fn each_route_is_removed_with_its_own_managers_command() {
         rig.install_binary("uv", "uv");
         rig.install_binary("bin", "bin");
         let entry: Entry = entry_of(&rig);
-        plant_a_record(&rig, &[entry.clone()]);
+        plant_a_record(&rig, std::slice::from_ref(&entry));
         // The removal is read back afterwards, so every listing answers as the manager would once the install went,
         // and names the install before it does.
         rig.runner.answer_after("uv tool uninstall", "uv tool list", "", 0);
@@ -368,7 +368,7 @@ fn a_removal_the_manager_refuses_is_a_failure_that_keeps_the_entry() {
         "1.2.3",
         &["wrangler"],
     );
-    plant_a_record(&rig, &[entry.clone()]);
+    plant_a_record(&rig, std::slice::from_ref(&entry));
     rig.runner
         .answer("pnpm list --global", &a_pnpm_listing("wrangler", "1.2.3"), 0);
     rig.runner
@@ -438,7 +438,7 @@ fn a_dry_run_names_the_removals_and_touches_nothing() {
         "1.2.3",
         &["wrangler"],
     );
-    plant_a_record(&rig, &[entry.clone()]);
+    plant_a_record(&rig, std::slice::from_ref(&entry));
     rig.runner
         .answer("pnpm list --global", &a_pnpm_listing("wrangler", "1.2.3"), 0);
     let retirement = retire_with(&without_a_lock(&rig, &host), true, &[]).expect("a plan");

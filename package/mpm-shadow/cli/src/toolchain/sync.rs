@@ -47,6 +47,9 @@ mod the_frozen_policy;
 mod the_install_entry_points;
 /// The order the tools are installed in.
 mod the_install_order;
+/// The manager installs a full sync retires,
+/// and the programs a manager placed that no record names.
+mod the_manager_installs_it_retires;
 /// The install of every selected tool,
 /// and the steps that follow it.
 mod the_sync_itself;

@@ -76,12 +76,8 @@ use super::super::observe::{
 };
 /// Imports `sync_postinstall_links` from `super::super::postinstall_links`.
 use super::super::postinstall_links::sync_postinstall_links;
-/// Imports what the record of manager installs is written and retired through.
-use super::super::manager_installs::{
-    leftovers_nothing_records,
-    record_an_install,
-    retire_with,
-};
+/// Imports the record one successful install writes.
+use super::super::manager_installs::record_an_install;
 /// Imports the program that shows an install of a tool finished,
 /// the removal of the older versions of a tool this repository publishes,
 /// and the question that says whether this run is the one that publishes it.
@@ -485,42 +481,16 @@ pub fn sync_tools(
             .failed
             .push(("postinstall links".to_string(), error.message)),
     }
-    // What:
-    // the manager installs the lock no longer asks for, removed and each named as it is removed,
-    // and the programs a manager placed that no record names, named and left.
-    // Why:
-    // The farm converges to the lock and nothing else did (issue 6687):
-    // a package this tool installed for a row that has left stayed installed and first on `PATH`,
-    // while `list` read every tool in sync.
-    // The scan runs first, because the rebuild below removes the links it reads,
-    // and a full sync only: `update`'s partial sync installs a few prerequisites and decides nothing about the rest.
+    // What: the manager installs the lock no longer asks for,
+    //  which retire before the farm is rebuilt because the rebuild removes the links they are read from.
+    // Why: a full sync only: `update`'s partial sync installs a few prerequisites and decides nothing about the rest.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (only === undefined) retireTheManagerInstalls(ctx, report);
+    // ```
     if only.is_none() {
-        // What: the rows this run's install of failed, whose installs stay so the failure is not made worse.
-        // Why: removing the manager install of a row whose install just failed would leave the row with nothing.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const failedIds = report.failed.map(([id]) => id);
-        // ```
-        let failed_ids: Vec<String> = report
-            .failed
-            .iter()
-            .map(|(id, _)| return id.clone())
-            .collect();
-        report
-            .manager_installs_left
-            .extend(leftovers_nothing_records(ctx));
-        match retire_with(ctx, false, &failed_ids) {
-            Ok(retirement) => {
-                report.removed_manager_installs = retirement.removed;
-                report.manager_installs_left.extend(retirement.left);
-                report.manager_installs_forgotten = retirement.forgotten;
-                report.failed.extend(retirement.failed);
-            }
-            Err(error) => report
-                .failed
-                .push(("manager installs".to_string(), error.message)),
-        }
+        super::the_manager_installs_it_retires::retire_the_manager_installs(ctx, &mut report);
     }
     // What: the rebuild's own report, whose removals are named, and the error that stopped it, if any.
     // Why: a removal made before a later failure left the folder, and the run that failed still has to name it.
