@@ -274,9 +274,9 @@ The gate read of 2026-11-29:
 This holds,
 on three points the page now carries:
 the wrapper's rule has ceilings by the owner's own decision
-(`package/git-policy/cli/SPEC.md:11340`),
+(`package/git-policy/cli/SPEC.md:11346`),
 the closest precedent is a read-only query with no wall-clock ceiling at all
-(`package/git-policy/cli/SPEC.md:11591`),
+(`package/git-policy/cli/SPEC.md:11597`),
 and `git check-ignore` is outside the bounded runner,
 a plain child with a two-millisecond poll that ends silently and kills only its direct child
 (`package/cargo-shadow/cli/src/git_base.rs:249`).
@@ -380,7 +380,7 @@ In the kept rows of 2026-11-27 every base read of the second window printed the 
 including the five that took 81 ms to 95 ms,
 so the notice does not separate a slow call from a fast one.
 And the wrapper documents a copy that may run for six minutes
-(`package/git-policy/cli/SPEC.md:6978`),
+(`package/git-policy/cli/SPEC.md:6982`),
 which is inside a three-second command and would be cut by a bound of 60 s,
 so the page now weighs the wrapper's share in Question 1 and what ends a call in Question 2.
 
@@ -417,7 +417,7 @@ The gate read of 2026-11-29:
 > The owner queue carries three of the six questions and restates D's weak headline
 
 This holds:
-`doc/handover/questions-for-the-owner.md:472` lists three questions and repeats the 39-of-40 figure.
+`doc/handover/questions-for-the-owner.md:803` lists three questions and repeats the 39-of-40 figure.
 The coordinating session holds that file,
 so the replacement entry is in the report of this revision
 and is not written here.
@@ -453,7 +453,7 @@ its test (`package/cargo-shadow/cli/src/bounded_run.rs:488`),
 the pidfd (`package/cargo-shadow/cli/src/bounded_run_containment.rs:661`),
 the timed-out text (`package/cargo-shadow/cli/src/bounded_run/bound_and_error.rs:146`),
 the README's bounds paragraph (`package/cargo-shadow/cli/README.md:1336`),
-rule `LQM` (`AGENTS.md:1616`) and the wrapper's rule (`package/git-policy/cli/SPEC.md:11329`).
+rule `LQM` (`AGENTS.md:1616`) and the wrapper's rule (`package/git-policy/cli/SPEC.md:11335`).
 The remembered-pass path is `package/cargo-shadow/cli/README.md:148`,
 not 149,
 and the file the alpha.10 stop text lived in before it moved is named without a line.
@@ -964,6 +964,113 @@ where there is at most one lockfile read,
 and one start where `cargo-shadow install` reads every crate.
 It is named so the owner knows it was weighed.
 
+## Decisions that already bind the answer
+
+Six recorded lines decide part of what follows,
+and each option either keeps one of them or amends it.
+Each is quoted from its file,
+and a script found every quotation in the file it names.
+
+The wrapper's own rule for when a step ends
+(`package/git-policy/cli/SPEC.md:11334`):
+
+> The rule:
+> no run ends because it has taken long.
+> A run ends when it has shown no sign of work for its quiet window.
+
+The same section gives that rule a ceiling
+(`package/git-policy/cli/SPEC.md:11346`):
+
+> A step that is slow and works is waited for until its ceiling (the owner's later rule,
+> "nothing should ever wait forever or indefinitely",
+> and `doc/planning/cli-git-no-unbounded-waits.md`,
+> "Branch write and tool ceilings,
+> 2026-11-04");
+
+The closest precedent to these reads is a read-only query
+(`package/git-policy/cli/SPEC.md:11597`):
+
+> - A read-only Git query before the push (`src/native/push/bounded_query.rs`) has no wall-clock ceiling of its own:
+>   it is judged by the
+>   same
+>   meter with the push's stall window (`CLI_GIT_PUSH_DEADLINE_SECONDS`),
+
+and the one ceiling the repository derives from a measurement is the copy's
+(`package/git-policy/cli/SPEC.md:6982`):
+
+> The command that makes a copy it did not start holds a ceiling on it
+> (`src/native/worktree_copying/worktree_copy_ceiling.rs`):
+> six minutes,
+> five times the longest copy measured at the scale the wait was found with
+> (15,151 ignored entries and 150 MB in 72 s),
+> rounded up to a whole minute.
+
+What one stop is allowed to do is the install step's decision
+(`doc/planning/cargo-shadow-update.md:90`):
+
+> - An operational failure of the install step (no network,
+> a registry lookup that fails,
+> a cargo error) warns and runs the
+> command anyway,
+> with `--locked` added once,
+> before any `--`.
+
+The owner refined "progress" once,
+for pushes
+(`doc/decision/cli-git-wrapper-owner-answers-2026-11-12.md:293`):
+
+> The owner:
+> "Minimum rate (Recommended)".
+
+And a shipped limit has to cite something
+(`AGENTS.md:1617`):
+
+> Shipped resource limits (unit caps,
+> timeouts,
+> size bounds) cite a workload measurement or owner decision beside the value;
+> agent-command cgroup rules never size shipped code.
+
+The 60 s itself is a delegated pick with the veto open
+(`package/cargo-shadow/cli/src/git_refs_environment.rs:87`,
+quoted under "The bound,
+and what stands beside it").
+
+What each option does with these:
+
+- **Stay on the wrapper**:
+  it amends none of them.
+- **The wrapper stops copying before a read-only query**:
+  it amends the pending check that runs before every forwarded command
+  (`package/git-policy/cli/SPEC.md:6872`) and the copy ceiling (`package/git-policy/cli/SPEC.md:6982`),
+  for read-only queries only.
+- **Start real Git for these reads**:
+  it amends the owner's "Invoke real git as rarely as possible" (`package/cargo-shadow/cli/README.md:158`),
+  reading that rule as one about the number of Git starts and not about which Git.
+- **The meter with a ceiling**:
+  it applies the wrapper's rule (`package/git-policy/cli/SPEC.md:11334`)
+  and its ceiling (`package/git-policy/cli/SPEC.md:11346`),
+  with the owner's minimum rate as the meaning of progress.
+- **The meter with no ceiling**:
+  it amends the ceiling of `package/git-policy/cli/SPEC.md:11346`
+  and follows the query precedent of `package/git-policy/cli/SPEC.md:11597`.
+- **A wall clock of 11 minutes**:
+  it amends the delegated pick at `package/cargo-shadow/cli/src/git_refs_environment.rs:87`,
+  whose veto is open,
+  and keeps a clock.
+- **The 60 seconds of today**:
+  it keeps that pick.
+- **Refuse both**,
+  or **refuse only the lockfile read**:
+  they amend the install step's warn-and-`--locked` decision (`doc/planning/cargo-shadow-update.md:90`)
+  and the sentence that reads an unread lockfile as absent
+  (`package/cargo-shadow/cli/src/git_base.rs:208`).
+- **Leave it as it is**:
+  it keeps both.
+- **A cache of base lockfiles**:
+  it amends nothing recorded;
+  who removes it is a decision the package does not have today,
+  since `lean` removes build folders and records (`package/cargo-shadow/cli/README.md:1403`).
+
 ## Questions only the owner can answer
 
 ### Question 1: does the repository's Git wrapper belong inside this bound?
@@ -971,9 +1078,9 @@ It is named so the owner knows it was weighed.
 Every one of the four reads starts `git` from `PATH`,
 and on this host that is the repository's wrapper.
 Before it forwards a command the wrapper checks for journals and owed copies and prints one line per
-worktree it finds in that state (`package/git-policy/cli/SPEC.md:6866`),
+worktree it finds in that state (`package/git-policy/cli/SPEC.md:6872`),
 and a command run in a worktree that owes a copy makes it,
-under a six-minute ceiling (`package/git-policy/cli/SPEC.md:6978`).
+under a six-minute ceiling (`package/git-policy/cli/SPEC.md:6982`).
 Inside a command that takes three seconds,
 that work is inside `cargo-shadow`'s bound,
 and on 2026-11-29 it was most of each call.
@@ -1071,12 +1178,12 @@ whatever it is doing.
 Three recorded answers exist in this repository about when to end a step,
 and they do not agree:
 a Git step of a commit is judged by whether it shows work and is waited for until its ceiling
-(`package/git-policy/cli/SPEC.md:11329`,
-`package/git-policy/cli/SPEC.md:11340`),
+(`package/git-policy/cli/SPEC.md:11335`,
+`package/git-policy/cli/SPEC.md:11346`),
 a read-only Git query before a push has no ceiling of its own
-(`package/git-policy/cli/SPEC.md:11591`),
+(`package/git-policy/cli/SPEC.md:11597`),
 and a command that copies a worktree's ignored state is ended at six minutes
-(`package/git-policy/cli/SPEC.md:6978`).
+(`package/git-policy/cli/SPEC.md:6982`).
 
 #### The meter, with a ceiling
 
