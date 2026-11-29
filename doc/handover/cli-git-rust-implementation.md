@@ -1753,7 +1753,9 @@ Written 2026-11-28T19:22:56-05:00.
   A Claude Sonnet second-pass read of it runs.
 - The session-start hook's bundle was rebuilt in the main checkout,
   and `mise run toolchain:update:daily:status` there prints the failed run of 18:02:22 with its journal command.
-  The daily update runs next at 2026-11-29T00:26:04-05:00,
+  The daily update runs next between 00:00 and 02:00 on 2026-11-29
+  (the timer adds a random delay of up to two hours and rolls it again whenever it re-arms,
+  so `systemctl --user list-timers toolchain-daily-update.timer` is read and no minute is recorded),
   on the plan-present path again,
   since the machine-wide plan was restored.
 - What the reads round handed on was posted:
@@ -2276,6 +2278,31 @@ Written 2026-11-28T21:55:53-05:00.
   and the MCP tools through it,
   still take the local backend when none is named.
 
+#### Corrections and one finding, written 2026-11-28T22:01:47-05:00
+
+- The commit that added the section before this one is titled "the evening to 22:05";
+  the clock read 21:56 when it was written.
+  The section's own "Written" line is the clock's.
+- The Claude Sonnet second pass of the stage reaping (merge `0f31ac0d9f`,
+  issue 6699) was read whole.
+  One High:
+  the first command in a worktree whose add was interrupted finishes the owed copy under the dead add's own claim,
+  and another command's reaping then judges that claim by the dead maker and removes the stage being filled.
+  The commit before the merge kept such a stage,
+  so `main` holds a regression no release carries.
+  Four Medium and five Low stand beside it.
+  The fourteen stages on this machine are all abandoned and would be removed correctly.
+  No wrapper release is made until a round has fixed the High and a whole gate covers the fix.
+- The owner's rule on where test binaries are built is a criterion,
+  not an acceptance:
+  the measured design and the section's four other questions go to the owner before any helper or driver is built.
+  The decision record's two sentences that said otherwise are corrected.
+- The pre-merge scan for a billed round's labels now carries the prefix `fm` beside `gb`,
+  `rf`,
+  `ma` and `os`:
+  each billed brief names its own prefix,
+  and the scan's list is taken from the briefs of the rounds still unmerged.
+
 #### What this afternoon taught about running the work
 
 - While a crate's release runs,
@@ -2428,8 +2455,13 @@ The cleanup service `cargo-shadow-lean.service` is stopped and disabled,
 and stays so until the next release of `cargo-shadow` is installed and dry-run.
 2 rented machines were alive at this writing,
 while three rounds that rent machines were running.
-The daily update's timer fires next at 2026-11-29T00:26:04-05:00;
-no round is started and no merge is made in the main checkout while its unit runs.
+The daily update's timer fires next between 00:00 and 02:00 on 2026-11-29:
+its unit file sets `RandomizedDelaySec=2h`,
+and the minute `systemctl --user list-timers toolchain-daily-update.timer` prints moved once already this evening.
+No round is started and no merge is made in the main checkout while its unit runs;
+the test is `systemctl --user show toolchain-daily-update.service --property=ActiveState --value`
+answering `active` or `activating`,
+read at the head of every round start and merge from midnight on.
 The root unit that copies the old NVMe's live files still runs.
 The home had 1347 GiB free at this writing.
 
