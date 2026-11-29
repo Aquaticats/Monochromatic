@@ -58,6 +58,12 @@ export { resolveHetznerImage, } from './backend/hetzner/images.ts';
  */
 export { createWithFallback, } from './backend/hetzner/lifecycle.ts';
 /**
+ Hetzner clone through a snapshot, exposed for built-artifact verification.
+
+ @internal
+ */
+export { hetznerClone, } from './backend/hetzner/lifecycle.ts';
+/**
  Hetzner server-type selection, exposed for built-artifact verification.
 
  @internal

@@ -273,3 +273,49 @@ the image repairs `git` only,
 so a slimmed package whose other files a test needs gets the same reinstall when that test
 fails;
 `--needed` can never restore a slimmed package's files on its own.
+
+## The image's `PATH` does not carry `/usr/local/cargo/bin` (2026-11-28T21:44:41-05:00)
+
+`package/git-policy/cli.fuzz`'s build image copied `cargo-fuzz` to
+`/usr/local/cargo/bin/cargo-fuzz` and checked it with `RUN ["cargo-fuzz", "--version"]`,
+as it had done while its base was a Debian Rust image,
+and the CachyOS base refused the step.
+crun's own words name what it could not find:
+
+```text
+executable file `cargo-fuzz` not found in $PATH: No such file or directory
+```
+
+The Debian Rust image puts `/usr/local/cargo/bin` on `PATH` itself.
+`docker.io/cachyos/cachyos-v4:latest` keeps Podman's default `PATH`,
+`/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin`,
+which holds `/usr/local/bin` but not `/usr/local/cargo/bin`,
+and the campaign's `ENV PATH` line came after the step that checks the tool.
+Fix:
+the build Containerfiles set the `PATH` the compile already needs
+(`/toolchain/bin:/usr/local/cargo/bin:...`) and the `RUSTC`/`RUSTDOC` pair
+before that check,
+so the check and the compile it precedes see one `PATH`
+(commit `48fd326d17`).
+
+The same image carries the C toolchain and the C++ compiler a from-source build needs,
+so an image that starts from it installs nothing.
+`podman run --rm --network=none docker.io/cachyos/cachyos-v4:latest sh -c 'command -v ...'`
+for these programs prints:
+
+```text
+gcc: /usr/sbin/gcc
+c++: /usr/sbin/c++
+g++: /usr/sbin/g++
+cc: /usr/sbin/cc
+make: /usr/sbin/make
+ld: /usr/sbin/ld
+ar: /usr/sbin/ar
+pkgconf: /usr/sbin/pkgconf
+git: /usr/sbin/git
+node: absent
+```
+
+The tools sit in `/usr/sbin`,
+which Podman's default `PATH` carries,
+so a `RUN` step finds them without any `ENV` line.

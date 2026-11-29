@@ -97,6 +97,7 @@ fn a_plain_run_reports_git_status_or_the_start_failure() {
             arguments(&["-C", main.to_str().expect("utf8"), "rev-parse", "--git-dir"]).as_slice(),
             isolated_overlay().as_slice(),
             None,
+            &crate::testing::an_arm_that_ends_nothing::TheArmThatEndsNothing,
         ),
         ForwardedRun::Ran(0)
     );
@@ -106,6 +107,7 @@ fn a_plain_run_reports_git_status_or_the_start_failure() {
             arguments(&["no-such-subcommand"]).as_slice(),
             isolated_overlay().as_slice(),
             None,
+            &crate::testing::an_arm_that_ends_nothing::TheArmThatEndsNothing,
         ),
         ForwardedRun::Ran(1)
     );
@@ -114,6 +116,7 @@ fn a_plain_run_reports_git_status_or_the_start_failure() {
         arguments(&["status"]).as_slice(),
         &[],
         None,
+        &crate::testing::an_arm_that_ends_nothing::TheArmThatEndsNothing,
     ) {
         ForwardedRun::Failed {
             stderr,
@@ -165,6 +168,7 @@ fn a_settled_creation_from_the_main_checkout_copies_its_ignored_state() {
         .as_slice(),
         isolated_overlay().as_slice(),
         Some(&facts),
+        &crate::testing::an_arm_that_ends_nothing::TheArmThatEndsNothing,
     );
     assert_eq!(created, ForwardedRun::Ran(0));
     assert_eq!(
@@ -187,6 +191,7 @@ fn a_settled_creation_from_the_main_checkout_copies_its_ignored_state() {
         .as_slice(),
         isolated_overlay().as_slice(),
         Some(&facts),
+        &crate::testing::an_arm_that_ends_nothing::TheArmThatEndsNothing,
     );
     assert_eq!(failed, ForwardedRun::Ran(255));
     assert!(!root.join("again").exists());
@@ -216,6 +221,7 @@ fn a_settled_run_that_cannot_ask_git_fails_with_the_reason() {
         arguments(&["worktree", "list"]).as_slice(),
         &[],
         Some(&facts),
+        &crate::testing::an_arm_that_ends_nothing::TheArmThatEndsNothing,
     ) {
         ForwardedRun::Failed {
             stderr,
@@ -279,6 +285,7 @@ fn a_forwarded_removal_asks_for_the_removed_worktrees_units_to_be_stopped() {
                 &crate::worktree_removal_of_a_bound_clone::the_removal_of_a_bound_clone,
             stop_units: &|about: &WorktreeAboutToGo| asked.borrow_mut().push(about.clone()),
         },
+        &crate::testing::an_arm_that_ends_nothing::TheArmThatEndsNothing,
     );
     assert_eq!(
         finished,
@@ -371,6 +378,7 @@ fn a_finished_bound_slots_removal_stops_its_units_and_takes_its_shadow_pool() {
             the_bound_slots_removal: &the_finished_removal,
             stop_units: &|about: &WorktreeAboutToGo| asked.borrow_mut().push(about.clone()),
         },
+        &crate::testing::an_arm_that_ends_nothing::TheArmThatEndsNothing,
     );
     match &finished {
         ForwardedRun::Failed {
@@ -450,6 +458,7 @@ fn a_forwarded_removal_takes_the_removed_worktrees_shadow_pool_with_it() {
                 &crate::worktree_removal_of_a_bound_clone::the_removal_of_a_bound_clone,
             stop_units: &|_about: &WorktreeAboutToGo| {},
         },
+        &crate::testing::an_arm_that_ends_nothing::TheArmThatEndsNothing,
     );
     assert_eq!(
         finished,
@@ -581,6 +590,7 @@ fn btrfs_a_ladder_step_that_waits_on_a_filter_ends_at_its_ceiling() {
         .as_slice(),
         overlay.as_slice(),
         Some(&facts),
+        &crate::testing::an_arm_that_ends_nothing::TheArmThatEndsNothing,
     );
     CEILING_FOR_THIS_THREAD.with(|slot: &std::cell::Cell<Option<Duration>>| slot.set(None));
     // Ended at its ceiling, the step cannot complete the add; waiting for the filter would have.
@@ -669,6 +679,7 @@ fn a_persons_own_read_tree_is_not_ended_at_the_ladder_ceiling() {
         .as_slice(),
         isolated_overlay().as_slice(),
         Some(&facts),
+        &crate::testing::an_arm_that_ends_nothing::TheArmThatEndsNothing,
     );
     CEILING_FOR_THIS_THREAD.with(|slot: &std::cell::Cell<Option<Duration>>| slot.set(None));
     assert_eq!(
@@ -829,6 +840,7 @@ fn btrfs_a_snapshot_leaves_nothing_left_out_in_the_new_worktree() {
         .as_slice(),
         isolated_overlay().as_slice(),
         Some(&facts),
+        &crate::testing::an_arm_that_ends_nothing::TheArmThatEndsNothing,
     );
     assert_eq!(made, ForwardedRun::Ran(0), "the add ran");
     // The positive control on the rung: the record of the add's steps names the leave-out, which only a snapshot runs.

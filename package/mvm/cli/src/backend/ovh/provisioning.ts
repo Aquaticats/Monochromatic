@@ -74,6 +74,9 @@ export type SshTarget = {
  
  @param name - VM name without the mvm- prefix
  
+ @param overrideFlag - the option the calling command parses to name a size
+ outright, or omitted when it parses none
+ 
  @param request - the floors the caller set
  
  @param rl - logger for progress, the price read and skipped regions
@@ -93,6 +96,7 @@ export async function provisionInstance({
   image,
   location,
   name,
+  overrideFlag,
   request,
   rl,
   serverType,
@@ -100,6 +104,7 @@ export async function provisionInstance({
   readonly image?: string;
   readonly location?: string;
   readonly name: string;
+  readonly overrideFlag: string | undefined;
   readonly rl: Logger;
   readonly request: SizeRequest;
   readonly serverType?: string;
@@ -117,6 +122,7 @@ export async function provisionInstance({
    size, its price and the image it boots.
    */
   const plan = await planOvhCreate({
+    overrideFlag,
     request,
     rl,
     ...((image === undefined) ? {} : { image, }),

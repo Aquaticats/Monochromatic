@@ -103,8 +103,23 @@ fn main() {
     let start_directory: git_policy_cli::start_directory::StartDirectory =
         git_policy_cli::start_directory::StartDirectory::read_from_the_process();
     // `i32` is the signed 32-bit type of process exit codes.
-    let code: i32 =
-        git_policy_cli::entry::run_process(handed, environment.as_slice(), &start_directory);
+    // What: the one arm a removal carrying two forces hands its holders to, built here.
+    // Why:  No folder on the removal's own command path may name the folder that holds the arm, and the
+    //  crate root may, so the value starts here and is threaded down every frame to the removal's completion.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const forcedArm = new TheForcedArmThisBuildHas();
+    // const code = runProcess(argv, env, startDirectory, forcedArm);
+    // ```
+    let forced_arm: git_policy_cli::worktree_clone_forced_removal::TheForcedArmThisBuildHas =
+        git_policy_cli::worktree_clone_forced_removal::TheForcedArmThisBuildHas;
+    let code: i32 = git_policy_cli::entry::run_process(
+        handed,
+        environment.as_slice(),
+        &start_directory,
+        &forced_arm,
+    );
     end_after_the_log(code);
 }
 

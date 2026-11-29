@@ -19,7 +19,8 @@ and the tests use one per wait inside a polling loop.
   Delivering two messages at once would reorder the inbox,
   and looking at the limits while a delivery is outstanding would report the end of the run before the message's own feed
   line.
-- The starts of a run (`src/supervise-pi-run.ts`):
+- The starts of a run (`src/starts-of-a-run.ts`,
+  made from `src/supervise-pi-run.ts`):
   one start of Pi,
   then the pause,
   then the next start.

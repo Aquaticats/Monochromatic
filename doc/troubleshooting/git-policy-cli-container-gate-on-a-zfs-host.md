@@ -4282,3 +4282,30 @@ It is the last whole pass at this writing.
 No gate container was left after either.
 It does not cover the merge for issue 6699 (`0f31ac0d9f`),
 which landed after it started.
+
+### The gate on `0fdded5bda`, read 2026-11-28T22:24:22-05:00
+
+Started at 21:53:43 on `0fdded5bda`,
+the merge of the crate split's fifth round,
+which also holds the stage reaping (`0f31ac0d9f`).
+Its suite ended with
+`Summary [1046.353s] 12873 tests run: 12873 passed (7 slow), 52 skipped`,
+and the gate ended with `gate-exit-status=1`:
+its Clippy step printed eleven errors,
+ten in the library and one in the library's tests.
+All eleven stand in files that round wrote
+(`src/native/push/the_stacking_of_a_failed_push.rs`,
+`src/native/push/auto_push_reconcile_awaiting.rs`,
+`src/native/merge/merge_second_pass_finish_step.rs`,
+`src/native/lock/index_writer_forward_step.rs`
+and `src/native/push/push_stacking_tests.rs`):
+bindings that shadow one another,
+a box that is not needed,
+and a missing `return`.
+The round's report says it ran `cargo check` and the repository's linter and left Clippy to the gate.
+It is issue 6705,
+and a round fixes it.
+No gate container was left.
+The last whole pass,
+Clippy included,
+remains the gate on `1a2583c6d1`.

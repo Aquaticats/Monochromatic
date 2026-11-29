@@ -19,6 +19,7 @@
 //! ```
 
 use crate::testing::test_support::fixture;
+use crate::worktree_clone_binding_record::binding_inventory::EntryKind;
 use crate::worktree_clone_binding_record::registration_home::binding_name;
 use crate::worktree_clone_mount_protocol::clone_mount_intent::MountIntent;
 use crate::worktree_clone_mount_protocol::clone_mount_receipt::ReceiptOutcome;
@@ -61,6 +62,7 @@ use crate::worktree_clone_removal_proof_and_plan::removal_fixtures::{
 };
 use crate::worktree_clone_removal_proof_and_plan::removal_force::RemovalForce;
 use crate::worktree_clone_removal_proof_and_plan::removal_forced_acts::ForcedActs;
+use crate::worktree_clone_removal_proof_and_plan::removal_inventory::LiveObject;
 use crate::worktree_clone_removal_proof_and_plan::removal_reads::RemovalPoolReads;
 use crate::worktree_clone_removal_proof_and_plan::removal_staging_folder::RemovalStagingFolder;
 use crate::worktree_clone_removal_proof_and_plan::removal_stop::RemovalStop;
@@ -452,15 +454,12 @@ fn a_reused_names_removal_with_two_forces_reaches_its_destroy() {
             .exists(),
         "the binding went, because the slot's claim proved it this removal's"
     );
-    match &done.origin {
-        crate::worktree_clone_removal_proof_and_plan::removal_report::OriginCleanupDone::NoRecord {
-            said,
-        } => assert!(
-            said.contains("destroyed a clone the pool answered with another GUID"),
-            "the report says why the origin cleanup was not attempted: {said}"
-        ),
-        other => panic!("a clone the wrapper could not prove attempts no origin cleanup, not {other:?}"),
-    }
+    assert!(
+        done.text()
+            .contains(format!("the origin cleanup destroyed the snapshot `{origin}`").as_str()),
+        "the report names the checkout snapshot this run destroyed: {}",
+        done.text()
+    );
     assert_eq!(
         done.forced.recorded_guid.as_deref(),
         Some(recorded_guid.file_name().as_str()),
@@ -563,6 +562,26 @@ fn a_reused_names_removal_whose_origin_differs_too_reaches_its_destroy() {
             };
         }
     }
+    // What: the checkout's own list of its snapshots carries the object the live clone's `origin` names.
+    // Why: the origin act reads that list, so a pool whose replies name one object and whose list holds another
+    //  answers a snapshot it does not have and the act reports it as gone (issue: this round's own control).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // pool.listOf(ORIGIN_DATASET) = [liveObject(anotherOrigin)];
+    // ```
+    for pair in pool.lists.borrow_mut().iter_mut() {
+        if pair.0 == ORIGIN_DATASET {
+            pair.1 = vec![LiveObject {
+                kind: EntryKind::Snapshot,
+                name: String::from(ANOTHER_ORIGIN_OWN_NAME),
+                guid: guid(ANOTHER_ORIGIN_SNAPSHOT_GUID),
+                createtxg: ORIGIN_CREATETXG,
+                owning_dataset: String::from(ORIGIN_DATASET),
+                owning_dataset_guid: guid(ANOTHER_ORIGIN_DATASET_GUID),
+            }];
+        }
+    }
     let hidden: Rc<Cell<bool>> = Rc::new(Cell::new(false));
     let probe: EpochProbe = EpochProbe {
         pool: check,
@@ -645,15 +664,13 @@ fn a_reused_names_removal_whose_origin_differs_too_reaches_its_destroy() {
         "the line naming both GUIDs is in the report: {:?}",
         done.forced
     );
-    match &done.origin {
-        crate::worktree_clone_removal_proof_and_plan::removal_report::OriginCleanupDone::NoRecord {
-            said,
-        } => assert!(
-            said.contains("destroyed a clone the pool answered with another GUID"),
-            "the report says why the origin cleanup was not attempted: {said}"
+    assert!(
+        done.text().contains(
+            format!("the origin cleanup destroyed the snapshot `{another_origin}`").as_str()
         ),
-        other => panic!("a clone the wrapper could not prove attempts no origin cleanup, not {other:?}"),
-    }
+        "the report names the checkout snapshot this run destroyed: {}",
+        done.text()
+    );
 }
 
 /// What:
@@ -768,5 +785,9 @@ fn a_stop_after_an_unproved_clones_destroy_still_names_both_guids() {
     assert!(
         said.contains("the record held `") && said.contains("` and the pool answered `"),
         "the line is the one the project calls the only trace of that destroy: {said}"
+    );
+    assert!(
+        said.contains(format!("the origin cleanup destroyed the snapshot `{origin}`").as_str()),
+        "the stop also carries the line that names the snapshot this run destroyed: {said}"
     );
 }

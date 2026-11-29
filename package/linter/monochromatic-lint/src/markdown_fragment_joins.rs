@@ -49,7 +49,8 @@ use std::collections::BTreeSet;
 /// ```ts
 /// const JOINED_LINE_LIMIT = 120;
 /// ```
-/// The host-width control of the built invocation reads it, so it is `pub(crate)`.
+/// The host-width control of the built invocation reads it,
+/// so it is `pub(crate)`.
 pub(crate) const JOINED_LINE_LIMIT: usize = 120;
 
 /// The most words a fragment may hold and still be one the old hard wrap cut.
@@ -130,7 +131,7 @@ fn holds_own_break(
 /// ```
 pub(crate) fn fragment_joins(
     context: &MarkdownSource,
-    prose: &mut ParagraphProse,
+    prose: &ParagraphProse,
     paragraph: u32,
     paragraph_end: usize,
     fragments: &[usize],
@@ -200,7 +201,7 @@ pub(crate) struct GuardedJoin {
 /// ```
 pub(crate) fn join_offered_by_guards(
     context: &MarkdownSource,
-    prose: &mut ParagraphProse,
+    prose: &ParagraphProse,
     paragraph: u32,
     paragraph_end: usize,
     fragment: usize,
@@ -283,7 +284,7 @@ pub(crate) fn join_offered_by_guards(
 /// ```
 fn fragment_join(
     context: &MarkdownSource,
-    prose: &mut ParagraphProse,
+    prose: &ParagraphProse,
     paragraph: u32,
     paragraph_end: usize,
     fragment: usize,

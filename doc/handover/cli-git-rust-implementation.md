@@ -2374,6 +2374,318 @@ Every time in this section was read from a command's output.
   for files that were there before and after.
   Nothing explains it yet.
 
+#### Started and done between 22:16 and the writing of this section
+
+Written 2026-11-28T22:24:22-05:00.
+Every time in this section was read from a command's output.
+
+- The whole gate on `0fdded5bda` ran every test green,
+  `12873 tests run: 12873 passed (7 slow), 52 skipped`,
+  and failed its Clippy step on eleven errors the crate split's fifth round wrote
+  (`doc/troubleshooting/git-policy-cli-container-gate-on-a-zfs-host.md`).
+  Issue 6705 is filed and a round fixes it,
+  started at 22:21:02.
+  The three other rounds that change the wrapper's Rust were told through their inboxes to leave those eleven findings alone,
+  and each message was delivered.
+- Merged,
+  each after its report was read whole:
+  `a2d9019e88` at 22:20:20
+  (`mvm`:
+  a create that writes neither number gets 4 vCPUs and 8 GiB on every backend);
+  `af4df12193` at 22:20:27
+  (`mpm-shadow`:
+  the findings of the read of `0.2.7-alpha.24`;
+  on `main` after it `1099 tests run: 1099 passed, 6 skipped`);
+  `a4cffe6940` at 22:22:29
+  (issue 6700,
+  closed by it:
+  a guest run that names no backend is refused,
+  and no guest task names one;
+  the ZFS package's tooling checks and the wrapper's guest-backend unit file exit 0 on `main`).
+- The merge of the open picks before these went in with a scan that printed what it found and merged anyway.
+  It found one address,
+  `192.0.2.10`,
+  which is a documentation address in a test.
+  The scan now refuses the merge when it finds an address outside the documentation and private ranges,
+  an identifier,
+  a provider's host name,
+  key material,
+  or a label the live listing holds.
+- `monochromatic-lint` `0.5.2-alpha.31` was dispatched at 22:16:03,
+  after the linter built from `main` gave the same exit status and the same findings as the released `0.5.2-alpha.30`
+  over seven packages and four document folders.
+  Its version commit landed at 22:17:05.
+- The second pass of `monochromatic-lint` `0.5.2-alpha.30` was read:
+  no High,
+  four Medium,
+  five Low,
+  none of which shows on this repository's files today.
+  A round on them started at 22:17:49.
+- `mpm-shadow` is not released tonight.
+  The merge on `main` widens what a full install reads and removes
+  (the record of every worktree),
+  and the read of `0.2.7-alpha.25` found that a lock a run cannot read ends an install that succeeded with status 1.
+  A round on that read started at 22:23:55,
+  and its transcript of a many-worktree fixture is read before the next release is installed.
+- Started at 22:23:55 beside it:
+  a round on issue 6702,
+  and a round that makes `mvm` itself refuse a command that names no backend.
+  That last one is the session's pick with the owner's veto open:
+  the owner's answer named the guest recipe,
+  and the same omission still makes a local guest through `mvm create`.
+
+#### Started and done between 22:25 and the writing of this section
+
+Written 2026-11-28T22:32:11-05:00.
+Every time in this section was read from a command's output.
+
+- Merged,
+  each after its report was read whole:
+  `ecdddd04ae` at 22:28:44
+  (issue 6704,
+  closed by it:
+  three release groups of `cargo-publish.yml` wrote no checksums file,
+  the linter's,
+  `forbidden-strings`' and the Git wrapper's,
+  and each writes one now;
+  a unit test fails when a group writes none);
+  `9761275e5a` at 22:30:44
+  (issue 6692,
+  closed by it:
+  the daily update takes a check's kind from what its task runs,
+  and a check stopped at its bound keeps the error it printed).
+- The daily update runs `package/monorepo-task/core-exec/src/daily-update.ts` from the main checkout,
+  so tonight's run uses the merged code.
+  Its own task listing and check discovery,
+  run from `main`'s source over this repository and changing nothing,
+  answered 3339 tasks and 266 checks,
+  47 of them Rust and 219 TypeScript,
+  with `package/git-policy/cli.fuzz`'s `lint:types` a Rust check bounded at 1,800,000 ms.
+  The module's tests exit 0 on `main` after the package was built in the main checkout;
+  before that build they could not start,
+  because they import the package's built output and the main checkout's was dated 2026-11-01.
+- `monochromatic-lint` `0.5.2-alpha.31` was published at 2026-11-29T03:27:40Z.
+  A Claude Sonnet second pass of it runs.
+  It was published a minute before issue 6704's fix merged,
+  so it is the last release of the linter without a checksums file.
+- Filed:
+  issue 6706
+  (the wrapper's release smoke step holds three pipes against the workflow ratchet's two,
+  and nothing lints a changed workflow).
+  No round is started on it:
+  the step is a release gate,
+  and its rewrite is shown against a real build's archives.
+- The round on issue 6692 met two failing tests of the package's full suite that are not its own:
+  the Playwright image version and the `BUN_VERSION` a Dockerfile restates,
+  each a generated file out of step with its lock on `main`.
+  Tonight's update regenerates both,
+  and its journal is read for whether they agree afterwards.
+
+#### Started and done between 22:35 and the writing of this section
+
+Written 2026-11-28T22:56:22-05:00.
+Every time in this section was read from a command's output.
+
+- Merged,
+  each after its report was read whole:
+  `86dc0cb62d` at 22:37:37
+  (two forces destroy the origin snapshot of a clone the wrapper could not prove,
+  on whatever dataset it stands;
+  on `main` after it `native:check` exits 0 and the removal's modules ran `588 tests run: 588 passed`);
+  `df4efcf731` at 22:38:18
+  (the cleanup proposal revised against its gate read,
+  now eleven decisions;
+  a second gate read of it runs).
+- The second pass of `cargo-shadow` `0.1.5-alpha.22` was read whole:
+  one High,
+  three Medium,
+  seven Low.
+  The High is a regression:
+  a nightly pinned only in the TOML form of an extension-less `rust-toolchain` file is not read as a pin.
+  No checkout on this machine has that file.
+  The owner's condition for the cleanup service is that neither the dry run nor the read names a removal that should not happen,
+  so the service stays stopped and disabled,
+  and a fix round started at 22:45:33.
+  The dry run of the release is still running;
+  it read the recorded workspace of 16,945 trees in 1,494 s and would retire no toolchain.
+- The copy of the old NVMe's live files ended at 22:45:19 with status 0,
+  and its checksum pass found no entry differing.
+  A fact the session had given the owner was wrong and is withdrawn in the decision record:
+  the old home's 1.3 TiB was in the live tree and is copied.
+  The wrong figure came from a `du` that AppArmor refused the capability to enter a folder,
+  and the profile is widened
+  (`doc/troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md`).
+  No partition of the old drive is formatted before the owner is asked.
+
+#### The owner asked for a shutdown: what is being let to finish, and what is left for the morning
+
+Written 2026-11-28T23:04:22-05:00.
+Every time in this section was read from a command's output.
+
+At about 2026-11-28T22:57-05:00 the owner typed:
+"Let everything already in flight finish and shutdown the system whenever it's a good time for you.
+I'm going to sleep."
+The session's reading,
+recorded with those words in
+`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`:
+nothing new is started;
+each round that ends is read,
+merged and recorded;
+no question goes through the question tool,
+and what waits for the owner stands at the head of `doc/handover/questions-for-the-owner.md`;
+the machine is powered off once nothing runs,
+no rented machine is alive and `main` is pushed.
+Another session of the owner's runs on this machine and was told of the shutdown;
+the machine is not powered off while it has work running.
+
+Merged since the section before this one,
+each after its report was read whole:
+`8a051bfaaa`
+(issue 6702,
+closed:
+a clone refuses a size named outright,
+and a refusal names only the ways its command has);
+`a489e04ddc` at 23:02:10
+(issue 6694,
+closed:
+both Rust fuzz sidecars take the CachyOS image the container base record decides,
+and both smoke campaigns build and run again);
+`2a4c6ace3d` at 23:02:43
+(issue 6705,
+closed:
+the wrapper's Clippy step passes on `main` again;
+`native:clippy` on `main` after it exits 0 with no error line).
+
+Read:
+the second pass of `monochromatic-lint` `0.5.2-alpha.31`,
+no High,
+one Medium,
+eight Low.
+No state an ordinary checkout reaches rises to status 2,
+so the release is left to the daily update to install.
+
+Known red on `main`,
+with its cause:
+`mise run //package/mvm/cli:lint:types` exits 1 in the main checkout,
+because that package's unit tests import its built output and the main checkout's is older than the merges;
+the round's own worktree ran the same task with exit 0.
+It is not rebuilt while rounds that rent machines reach `mvm` through this checkout.
+
+Left unstarted for the morning,
+in the order the session would take them:
+
+- `cargo-shadow` `0.1.5-alpha.23`,
+  once the round on the read of `0.1.5-alpha.22` is merged:
+  release,
+  move the lock by name,
+  install,
+  dry-run from the repository,
+  one second-pass read,
+  and only then the cleanup service.
+- The wrapper:
+  a whole gate on `main` once the stage reaping's fix (issue 6703) is merged,
+  then `0.6.1-alpha.56`.
+  `main` has had no whole gate since `0fdded5bda`.
+- `mpm-shadow` `0.2.7-alpha.26`,
+  once the round on the read of `0.2.7-alpha.25` is merged,
+  with its dry run on this checkout read before any daily update installs it.
+- The linter's next alpha,
+  after the round on the read of `0.5.2-alpha.30`,
+  and a round on the read of `0.5.2-alpha.31`.
+- The forced act's third round,
+  after the threading round is merged;
+  the crate split's next step after that,
+  because both rewrite the same files.
+- A rebuild of the `mvm` and MCP packages in the main checkout,
+  once no round uses `mvm`.
+- A round on issue 6706,
+  and the move of the night's picks from the reports of the rounds that ended after 22:00 into the questions file.
+
+#### Merged, read and lifted while the work in flight drains
+
+Written 2026-11-28T23:26:28-05:00.
+Every time in this section was read from a command's output.
+
+Merged,
+each after its report was read whole:
+
+- `1964c038f1` at 23:10:56:
+  the forced arm is threaded down from the crate root,
+  and a removal carrying two forces hands the holders its scan found to it.
+  On `main` after it `native:clippy` exits 0 with no error line,
+  and the removal's host modules ran `264 tests run: 264 passed`,
+  the eight forced-arm controls among them.
+- `96c14c2629` at 23:19:12,
+  issue 6409 closed:
+  the driver package's lint and type check build the copy they read.
+  On `main` after it the package's `lint` reports `Found 0 warnings and 0 errors`.
+- `2941fb7831` at 23:21:56:
+  the round on the read of `monochromatic-lint` `0.5.2-alpha.30`.
+  On `main` after it the crate's library suite ran `1192 tests run: 1192 passed, 2 skipped`.
+  The task `test:host` of that package fails on `main`,
+  before and after:
+  it runs one host-only test that needs the Dylint driver,
+  which this machine does not hold.
+
+Read and not merged:
+the round that makes `mvm` itself refuse a command naming no backend ended at 2026-11-28T23:23:35-05:00.
+Its branch waits on `origin` for the owner's yes.
+Its report discloses that its red run reached the real local backend,
+rebuilt the local image cache and started a local guest,
+which it destroyed;
+the facts and what this session read afterwards stand at the head of `doc/handover/questions-for-the-owner.md`.
+
+Lifted out of scratch into the repository,
+by a script of this session and in the sources' own words:
+the picks of the rounds that ended between 22:06 and 23:24
+(the end of `doc/handover/questions-for-the-owner.md`),
+the second gate read of the cleanup proposal,
+whose verdict is not ready
+(`doc/planning/cargo-shadow-cleanup-removes-a-build-unit-whole-by-age.md`),
+and the read of `monochromatic-lint` `0.5.2-alpha.31`
+(`package/linter/monochromatic-lint/doc/second-pass-reads-of-released-versions.md`).
+
+Still running when this was written,
+with the time its batch's own deadline ends it at the latest,
+all on 2026-11-29:
+the stage reaping's fix (issue 6703),
+02:03:31;
+the round on the read of `mpm-shadow` `0.2.7-alpha.25`,
+02:23:55;
+the round on the read of `cargo-shadow` `0.1.5-alpha.22`,
+02:45:33;
+the guest arms on the merged tree,
+which rents machines,
+04:47:11;
+the round measuring the fastest route,
+which rents machines,
+05:49:05.
+The dry run of `cargo-shadow` `0.1.5-alpha.22` is bounded at 03:44:31.
+The daily update's timer fires at 00:06:13.
+
+Read for the shutdown,
+changing nothing:
+
+- The boot loader's remembered entry starts kernel `7.3.6-3-cachyos`,
+  where the running kernel is `7.3.5-2-cachyos`.
+  Its initramfs holds the ZFS module,
+  and so does the initramfs of the other entry,
+  `6.18.65-1-cachyos-lts`;
+  both modules are version `2.4.4-1`,
+  the version loaded now.
+  The running kernel has no boot entry any more.
+  This is read again after the daily update.
+- Nothing blocks a shutdown;
+  the browser and four system services delay it.
+- The other session on this machine has nothing running and has pushed its work.
+- The worktree `.claude/worktrees/join-of-the-two-cargo-shadow-alpha-18-fix-branches` holds a merge left in
+  conflict since the morning.
+  The commit it was merging,
+  `242a63b01f`,
+  is on `main`,
+  so nothing in it is unpushed work;
+  it is a superseded attempt to remove.
+
 #### What this afternoon taught about running the work
 
 - While a crate's release runs,

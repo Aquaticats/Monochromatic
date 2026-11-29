@@ -381,8 +381,13 @@ await describe({
           fn: async () => {
             /**
              The three forms `systemd-run` reads as a grammar of its own, one per path a run is started with.
+
+             The braced name is built from the dollar sign rather than written as a plain string, because
+             `no-template-curly-in-string` reads a `${NAME}` in a string as a placeholder someone forgot to interpolate, and here the
+             characters themselves are the value: `systemd-run` hands a path holding them on unchanged, which is what the test asks.
              */
-            const forms = ['${NAME}', '$NAME', '$$',];
+            const DOLLAR = '$';
+            const forms = [`${DOLLAR}{NAME}`, `${DOLLAR}NAME`, `${DOLLAR}${DOLLAR}`,];
             const command = unitCommandOf({
               runName: 'copy-route',
               cpuPercent: 800,
