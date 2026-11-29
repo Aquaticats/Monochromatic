@@ -2948,7 +2948,7 @@ Nothing was released,
 installed by hand,
 gated or started after the request.
 
-##### What the morning meets first
+#### What the morning of 2026-11-29 meets first
 
 `main` does not build the wrapper since the daily update's dependency commit,
 which moved `jiff` from `0.2.45` to `1.0.3` (issues 6712 and 6713).
@@ -2986,7 +2986,7 @@ which replaces the order given in the section on the owner's shutdown request:
 What waits for the owner stands at the head of `doc/handover/questions-for-the-owner.md`,
 with what the next start of this machine boots as its first entry.
 
-##### What was checked before the power-off
+#### What was checked before the power-off of 2026-11-29
 
 - No Pi round and no batch has a unit;
   no agent process runs beside this session;
@@ -3013,7 +3013,7 @@ with what the next start of this machine boots as its first entry.
   whose merge left in conflict brought a commit that is on `main`.
 - The home had 1405 GiB free.
 
-##### What is let go
+#### What is let go at the shutdown of 2026-11-29
 
 Every path under `~/temp/agent` that this handover or a task names is scratch.
 It is removed five minutes after a start of this machine once it is a day old,
