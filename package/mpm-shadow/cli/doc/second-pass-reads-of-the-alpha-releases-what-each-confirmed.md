@@ -3655,12 +3655,10 @@ and the four verbs neither arm ran (`update`,
 ## The alpha.27 read: an unmounted locked clone keeps its installs, a channel is resolved with the host tuple, and every finding fixed or answered (read written 2026-11-29T14:01:49-05:00)
 
 First shipped:
-none of this round's changes is in a published release yet
-(`0.2.7-alpha.27`'s release commit `997efdbf10` is where the round began,
-and this round's commits come after it);
-they first ship in the release the owner makes next,
-whose release commit must bring this line up to date,
-which is the check `README.md`'s section "What a release note must hold" prescribes.
+`0.2.7-alpha.28`,
+released from `main` after this round's merge `a5861d0677` of 2026-11-29.
+`0.2.7-alpha.27`'s release commit `997efdbf10` is where the round began,
+and this round's commits come after it.
 
 Status:
 **unapproved and non-final**.
