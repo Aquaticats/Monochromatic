@@ -1,0 +1,189 @@
+/**
+ The sidecars beside this package, and the check that each still compiles against the types this package publishes.
+
+ A sidecar such as `package/git-policy/cli.fuzz` links this package by path and builds this package's types into its own
+ fuzz targets, so a type this package moves can leave the sidecar uncompilable while this package's own checks stay
+ green. Issue 6683 is that failure twice over: `PolicyFinding::commit_correction` (`fa29175b9e`,
+ 2026-11-27T17:30:35-05:00) and `RepositoryLocation::common_directory_outside_a_worktree` (`4b93e55708`,
+ 2026-11-26T11:37:01-05:00) left the sidecar unable to compile on `main` for two days. The lock check beside this file
+ compares the two lockfiles and cannot see a moved type, and the workflow that does compile the sidecar
+ (`.github/workflows/git-policy-cli-fuzz.yml`) failed on `main` where no check of this repository reads it.
+
+ The command is the sidecar's own: `cargo check --all-targets --locked --offline` is the first command of the
+ `lint:types` task this file's caller points a person at, so this check refuses nothing that task would accept. It runs
+ in the sidecar's directory, so cargo writes that sidecar's own `target/` and nothing of this package's.
+ */
+import { basename, } from 'node:path';
+
+import {
+  miseTaskOf,
+  sidecarDirectories,
+} from './native-sidecar-lock-check.ts';
+import { runCommand, } from './native-verification-process.ts';
+
+/**
+ Milliseconds a sidecar's compile may run.
+
+ The bound stops a hung compiler instead of leaving a `lint` run that never answers. It is thirty minutes, three times
+ the slower of the two cold compiles of this sidecar that
+ `doc/troubleshooting/daily-update-times-out-a-rust-check-named-lint-types.md` measured (584 s at a 66% CPU quota).
+ */
+export const COMPILE_TIMEOUT_MS: number = 30 * 60 * 1_000;
+
+/**
+ One sidecar crate that cargo refused to compile against this package.
+
+ @property sidecar - the sidecar's directory name, such as `cli.fuzz`
+ @property directory - the sidecar's absolute directory, which names the task that compiles it
+ @property refusal - what cargo refused with: its first error line, or its exit state when it printed no line
+ */
+export type SidecarCompileProblem = {
+  readonly sidecar: string;
+  readonly directory: string;
+  readonly refusal: string;
+};
+
+/**
+ The line of cargo's own output that says what it refused.
+
+ Cargo prints progress, lock waits and warnings before an error, and a compile prints one `error` block per failure, so
+ the line a person needs is the first one that starts with `error`.
+
+ @param output - everything the compile wrote on standard error
+
+ @returns first `error` line, or the last non-empty line when cargo named none
+
+ @example
+ ```ts
+ const refusal = compileRefusalLine({ output: '    Checking x v1\nerror[E0063]: missing field `a`\n' });
+ ```
+ */
+export function compileRefusalLine({ output, }: {
+  readonly output: string;
+},): string {
+  /**
+   Every non-empty line the compile wrote, trimmed.
+   */
+  const lines = output.split('\n',)
+    .map(function trimmed(line) {
+      return line.trim();
+    },)
+    .filter(function isNotEmpty(line) {
+      return line !== '';
+    },);
+  return lines.find(function isError(line) {
+    return line.startsWith('error',);
+  }) ?? lines.at(-1)
+    ?? '';
+}
+
+/**
+ Whether one sidecar compiles, as cargo answers it.
+
+ @param directory - sidecar's absolute directory, which holds its `Cargo.toml`
+
+ @returns what cargo refused with, and an empty string when it compiled
+
+ @example
+ ```ts
+ const refusal = await compileRefusal({ directory: '/repo/package/git-policy/cli.fuzz' });
+ ```
+ */
+export async function compileRefusal({ directory, }: {
+  readonly directory: string;
+},): Promise<string> {
+  /**
+   What cargo answered; a refusal is an outcome here, not a throw, because its own words are the report.
+   */
+  const outcome = await runCommand({
+    command: 'cargo',
+    args: [
+      'check',
+      '--all-targets',
+      '--locked',
+      '--offline',
+    ],
+    capture: true,
+    allowFailure: true,
+    cwd: directory,
+    deadlineMilliseconds: COMPILE_TIMEOUT_MS,
+  },);
+  if (outcome.status === 0)
+    return '';
+  // A compile that died without a line of its own is still a refusal, and its exit state is what says so.
+  if (outcome.stderr.trim() === '')
+    return `cargo ended with status ${String(outcome.status ?? 'none')} and signal ${outcome.signal ?? 'none'} without printing an error line`;
+  return compileRefusalLine({ output: outcome.stderr, },);
+}
+
+/**
+ Every sidecar beside one package that no longer compiles against it.
+
+ @param packageDirectory - subject package's directory, whose neighbours are the sidecars
+
+ @returns one entry per sidecar cargo refused, empty when every sidecar compiled
+
+ @example
+ ```ts
+ const problems = await sidecarCompileProblems({ packageDirectory: '/repo/package/git-policy/cli' });
+ ```
+ */
+export async function sidecarCompileProblems({ packageDirectory, }: {
+  readonly packageDirectory: string;
+},): Promise<readonly SidecarCompileProblem[]> {
+  /**
+   The crates beside this package that link it.
+   */
+  const sidecars = await sidecarDirectories({ packageDirectory, });
+  /**
+   One answer per sidecar, in sidecar order, so the report reads in a stable order.
+   */
+  const answers = await Promise.all(sidecars.map(async function answerOf(directory): Promise<SidecarCompileProblem | undefined> {
+    /**
+     The first error line, empty when this sidecar compiled.
+     */
+    const refusal = await compileRefusal({ directory, },);
+    if (refusal === '')
+      return undefined;
+    return {
+      sidecar: basename(directory,),
+      directory,
+      refusal,
+    };
+  },));
+  /**
+   The sidecars that failed, with the ones that compiled dropped.
+   */
+  const problems: SidecarCompileProblem[] = [];
+  for (const answer of answers) {
+    if (answer === undefined)
+      continue;
+    problems.push(answer,);
+  }
+  return problems;
+}
+
+/**
+ The lines that tell a person which sidecar no longer compiles against this package, and what compiles it.
+
+ @param problem - one sidecar's refusal
+
+ @returns cargo's own error line and the command that compiles the sidecar the same way
+
+ @example
+ ```ts
+ console.error(describeCompileProblem({ problem })); // 'cli.fuzz: its sources no longer compile against cli/...'
+ ```
+ */
+export function describeCompileProblem({ problem, }: {
+  readonly problem: SidecarCompileProblem;
+},): string {
+  /**
+   What the person is told: which sidecar, cargo's own words, and the task that compiles it.
+   */
+  return [
+    `${problem.sidecar}: no longer compiles against the types this package publishes`,
+    `  ${problem.refusal}`,
+    `Run \`${miseTaskOf({ directory: problem.directory, })}:lint:types\` to see the whole compile.`,
+  ].join('\n',);
+}

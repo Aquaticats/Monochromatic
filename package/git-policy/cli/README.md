@@ -8257,6 +8257,7 @@ mise run //package/git-policy/cli:native:install -- --dry-run 0.6.1-alpha.10
 mise run //package/git-policy/cli:lint
 mise run //package/git-policy/cli:lint:monochromatic-lint
 mise run //package/git-policy/cli:lint:sidecar-locks
+mise run //package/git-policy/cli:lint:sidecar-compiles
 mise run //:format:monochromatic-lint -- package/git-policy/cli
 ```
 
@@ -8303,6 +8304,28 @@ mise run //:format:monochromatic-lint -- package/git-policy/cli
   `mise run //package/git-policy/cli.fuzz:lock:members`
   records the versions again,
   and the container gate runs the same check before it builds anything.
+- `lint:sidecar-compiles` fails when a sidecar crate beside this package
+  (`package/git-policy/cli.fuzz`)
+  no longer compiles against the types this package publishes
+  (`bin/native-sidecar-compile-check.ts`).
+  It runs the sidecar's own first command,
+  `cargo check --all-targets --locked --offline`,
+  in the sidecar's directory,
+  and prints cargo's first error line with the sidecar's `lint:types` task,
+  which shows the whole compile.
+  A sidecar builds this package's types into its own targets,
+  so a published type that moves breaks it while this package's own tests stay green;
+  the lock check above compares lockfiles and cannot see that,
+  and the two fields of issue 6683 stood on `main` for two days
+  with only the `git-policy-cli-fuzz` workflow red,
+  which no check of this repository reads.
+  Measured on 2026-11-29 in three warm rounds alternating with the lock check:
+  4466 ms,
+  3375 ms and 2846 ms for this task beside 5122 ms,
+  4803 ms and 3507 ms for the lock check,
+  a spread the added compile stays inside;
+  with no build directory it is one cold compile of the sidecar's 335-package graph,
+  213 s at `CPUQuota=200%` and 584 s at 66%.
 
 ### Merging main into a branch that edited doc comments
 
