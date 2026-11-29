@@ -68,25 +68,38 @@ export type PassContext = {
  The kernel's own stamp, when the source gave one, is the time this keys on: the journal's
  `_SOURCE_MONOTONIC_TIMESTAMP` and a ring-buffer line's `[ seconds.microseconds ]` stamp are the same number
  for the same record, and the two sources' wall-clock stamps are not (one is journald's receive time, the
- other the kernel's own). A line whose source gave no such stamp keys on the time it was given.
+ other the kernel's own). The time-and-text key is returned beside it, because a record this watcher wrote
+ before it keyed lines by the kernel's stamp carries only that pair, and an upgrade must not record the
+ journal's last two days again.
  
  @param record - the journal entry, or the finding built from one
  
- @returns a key made of the kernel's stamp when there is one, and of the time otherwise, plus the text
+ @returns every key the record answers to, most specific first
 
  @example
  ```ts
- findingKey({ at: '2026-11-29T05:28:58-05:00', message: 'mce: ...', },);
+ findingKeys({ at: '2026-11-29T05:28:58-05:00', message: 'mce: ...', },); // ['2026-11-29T05:28:58-05:00|mce: ...']
  ```
  */
-export function findingKey(record: Readonly<{
+export function findingKeys(record: Readonly<{
   at: string;
   message: string;
   kernelStampUsec?: number;
-}>): string {
-  return record.kernelStampUsec === undefined
-    ? `${record.at}|${record.message}`
-    : `kernel@${String(record.kernelStampUsec,)}|${record.message}`;
+}>): readonly string[] {
+  /**
+   The key a record answers to by its time and its text, which is the only one a source without a kernel
+   stamp has, and the one every record written before the stamp was read carries.
+   */
+  const byTime = `${record.at}|${record.message}`;
+  if (record.kernelStampUsec === undefined) return [byTime,];
+  /**
+   The key a record with a kernel stamp answers to.
+   */
+  const byStamp = `kernel@${String(record.kernelStampUsec,)}|${record.message}`;
+  return [
+    byStamp,
+    byTime,
+  ];
 }
 
 /**

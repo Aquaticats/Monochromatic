@@ -94,6 +94,8 @@ the finding is still shown,
 the watcher's own journal carries a `RECORD-FAILED` line naming it and the error the write gave,
 and the follower,
 the counter poll and the heartbeat go on.
+A later delivery of that same line tries the append again,
+so a log that becomes writable is not left missing a finding the run already saw.
 
 ### One kernel line is one record
 
@@ -118,6 +120,9 @@ Two copies are the same line when two things match:
 The watcher keys a kernel line on that stamp and its text,
 so the journal's copy and the buffer's copy of one record are one entry in `matches.jsonl` and one notification.
 Two lines of one text stamped at two different times stay two findings.
+A line this watcher recorded before it read that stamp is held by its time and text instead,
+which is the key it was written with,
+so an upgrade does not record the log's last two days again.
 
 A buffer line is dated by its own stamp,
 not by the moment the watcher ran the command:

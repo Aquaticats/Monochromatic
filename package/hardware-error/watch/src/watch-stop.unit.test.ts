@@ -56,6 +56,11 @@ const STOPPED_LINE = 'WATCHER-STOPPED received SIGTERM; nothing is watching unti
  */
 const START_DEADLINE_MS = 20_000;
 
+/**
+ How long the control waits for the watcher to end after its stop before it kills the process it started.
+ */
+const STOP_DEADLINE_MS = 20_000;
+
 await describe({
   name: 'the watcher\'s answer to SIGTERM',
   children: [
@@ -203,6 +208,24 @@ await describe({
         expect(start,).not.toBe('timeout',);
         expect(child.exitCode,).toBeNull();
         child.kill('SIGTERM',);
+        /**
+         Whether the watcher ended inside the deadline, or the control has to kill it.
+         */
+        const stopped = await Promise.race([
+          ended.promise.then(function settled() {
+            return 'ended';
+          },),
+          delay(STOP_DEADLINE_MS,).then(function stillRunning() {
+            return 'running';
+          },),
+        ],);
+        if (stopped === 'running') {
+          // A watcher that does not answer its stop is killed here, so the deadline names a process the
+          // control still owns and the assertion below says what happened.
+          child.kill('SIGKILL',);
+          await ended.promise;
+        }
+        expect(stopped,).toBe('ended',);
         /**
          How the child ended.
          */

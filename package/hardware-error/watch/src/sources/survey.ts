@@ -186,6 +186,24 @@ async function probeHost({
 }
 
 /**
+ Says which state a source whose only reader is a folder is in: read when it was listed, refused when the
+ operating system denied the list, and not given when this machine has no such folder.
+ 
+ @param listed - the folder's entries, or the absence
+ 
+ @returns the state the inventory reports
+
+ @example
+ ```ts
+ stateOfProbe(DENIED,); // 'not-permitted'
+ ```
+ */
+function stateOfProbe(listed: Found<readonly TreeEntry[]>,): SourceReport['state'] {
+  if (listed.found) return 'read';
+  return listed.denied === true ? 'not-permitted' : 'not-given';
+}
+
+/**
  The order a start names the states of its sources in: what it read, what went wrong, what it was not given,
  what this machine does not have, and the two rare answers a refused read and an empty one take.
  */
@@ -344,8 +362,7 @@ export async function surveySources({
       what: 'A crashed kernel\'s last words, kept by firmware (ramoops or ERST) across the reset',
       reader: 'a read of /sys/fs/pstore/',
       privilege: 'root',
-      state: probes.pstore
-        .found ? 'read' : 'not-given',
+      state: stateOfProbe(probes.pstore,),
       detail: pstoreDetail(probes.pstore,),
     },
     {
@@ -364,8 +381,7 @@ export async function surveySources({
       what: 'The firmware error tables: BERT (the previous boot\'s errors) and ERST (a persistent error log)',
       reader: 'a read of /sys/firmware/acpi/tables/',
       privilege: 'root',
-      state: probes.tables
-        .found ? 'read' : 'not-given',
+      state: stateOfProbe(probes.tables,),
       detail: tablesDetail(probes.tables,),
     },
     {

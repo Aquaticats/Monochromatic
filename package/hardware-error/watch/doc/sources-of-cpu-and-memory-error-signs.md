@@ -251,7 +251,12 @@ and that second plus 2550.381148 s is 2026-11-29T11:01:25.381Z,
 because `btime` is whole seconds and journald's realtime stamp is its own receive time.
 
 What this cannot tell apart:
-two records of one text stamped in the same microsecond.
+two records of one text stamped in the same microsecond,
+and a later boot that stamps a line of that text at the same microsecond of its own uptime.
+The key holds the kernel's stamp and the text,
+and the stamp counts from the boot,
+so the key carries no boot id;
+the first case needs one text printed twice inside one microsecond.
 
 ## What a memory error without ECC looks like
 

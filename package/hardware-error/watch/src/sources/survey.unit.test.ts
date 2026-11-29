@@ -2,7 +2,13 @@ import { NO_OPTIONAL_READS, } from './optional-source-reports.ts';
 import { surveySources, } from './survey.ts';
 import { resolvePaths, } from '../paths.ts';
 import { recordedHost, } from '../test-host.ts';
-import { found, NOT_FOUND, type Found, } from '../found.ts';
+import type { TreeReader, } from '../read-tree.ts';
+import {
+  DENIED,
+  found,
+  NOT_FOUND,
+  type Found,
+} from '../found.ts';
 import {
   describe,
   expect,
@@ -20,6 +26,38 @@ const HOST: Readonly<Record<string, string>> = {
   '/sys/mc/machinecheck0/check_interval': '300\n',
   '/sys/restrict': '1\n',
 };
+
+/**
+ A host that refuses two folders no account here may read, which is how this machine's pstore and its
+ firmware error tables answer an account: the operating system says no, and the folder is not absent.
+ 
+ @param base - the recorded host to wrap
+ 
+ @returns the reader, which refuses those two listings and answers every other path from the recording
+
+ @example
+ ```ts
+ const tree = refusingFolders(recordedHost(HOST,).tree,);
+ ```
+ */
+function refusingFolders(base: TreeReader,): TreeReader {
+  /**
+   The folders this account may not list on this machine.
+   */
+  const refused: ReadonlySet<string> = new Set([
+    '/sys/pstore',
+    '/sys/acpi',
+  ]);
+  return {
+    exists: base.exists,
+    read: base.read,
+    list: function list(path: string,) {
+      return refused.has(path,)
+        ? Promise.resolve(DENIED,)
+        : base.list(path,);
+    },
+  };
+}
 
 /**
  The survey's answers for a host with no optional command named and no previous boot in the journal.
@@ -43,7 +81,7 @@ async function reportsFor({
   optional: Parameters<typeof surveySources>[0]['optional'];
 }>): Promise<readonly SourceReport[]> {
   return await surveySources({
-    tree: recordedHost(HOST,).tree,
+    tree: refusingFolders(recordedHost(HOST,).tree,),
     paths: resolvePaths({
       env: { HARDWARE_ERROR_WATCH_STATE_DIR: stateDir, },
       home: stateDir,
