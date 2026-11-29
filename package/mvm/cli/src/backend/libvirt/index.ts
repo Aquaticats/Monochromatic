@@ -2,8 +2,9 @@
  Local QEMU/KVM backend.
  
  Wraps the existing standalone libvirt functions into a {@link Backend} object
- without changing their behaviour. This is the default backend and the only
- host-local one today.
+ without changing their behaviour. This is the only host-local backend today, and no command takes
+ it for want of a word: `mvm` refuses a command that names no backend
+ (`../registry.ts`, `resolveBackendKind`).
  
  @module
  */

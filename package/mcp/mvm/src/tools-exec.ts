@@ -53,7 +53,8 @@ export const execTool: ToolEntry = defineTool({
       const command = requiredStringArgument(args.command,);
       try {
         /**
-         Backend resolved from the optional `backend` arg, env, or default.
+         Backend this call names in its required `backend` argument; there is no default
+         to fall back on.
          */
         const backend = await backendFromArgs(args,);
         /**
@@ -118,7 +119,8 @@ export const runTool: ToolEntry = defineTool({
       const memoryGiB = ((typeof args.memory) === 'number') ? args.memory : undefined;
       try {
         /**
-         Backend resolved from the optional `backend` arg, env, or default.
+         Backend this call names in its required `backend` argument; there is no default
+         to fall back on.
          */
         const backend = await backendFromArgs(args,);
         /**
