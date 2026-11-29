@@ -12,6 +12,10 @@ import {
 import {
   shellQuote,
 } from '../bin/mvm-guest-command-line.ts';
+import {
+  armCommandLine,
+  expectedMarkers,
+} from './removal-lineage-proof-guest-arms-fixture.ts';
 
 /**
  Where the wrapper's tree is unpacked and built inside the guest, which every account may traverse.
@@ -134,43 +138,10 @@ const OPENZFS_PREFIX = '/opt/openzfs-2.4.4';
 const OPENZFS_PATH = `${OPENZFS_PREFIX}/sbin:${OPENZFS_PREFIX}/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin`;
 
 /**
- The lines a run must find in the guest's arm log, one per arm it performed.
+ The lines a run must find in the guest's arm log, one per claim the arms make, taken from the arm each line belongs to
+ (`removal-lineage-proof-guest-arms-fixture.ts`).
  */
-export const EXPECTED_MARKERS = [
-  'REMOVAL healthy=entered',
-  'REMOVAL promoted=refused',
-  'REMOVAL reverse-promotion=proved',
-  'REMOVAL bookmark-live=passed',
-  'REMOVAL bookmark-stale=refused',
-  'REMOVAL bookmark-count=one-refused',
-  'REMOVAL bookmark-count=two-passed',
-  'REMOVAL grants=lineage-changing-absent',
-  'REMOVAL replacement=refused',
-  'REMOVAL done',
-  'REMOVAL-ARMS promoted=refused',
-  'REMOVAL-ARMS inherited-tuple=measured',
-  'REMOVAL-ARMS reverse-promotion=restored-lineage',
-  'REMOVAL-ARMS bookmark-stale=refused',
-  'REMOVAL-ARMS whole-removal=done clone=gone snapshots=gone records=gone unmount=the-handler',
-  'REMOVAL-ARMS done',
-  'COMPLETION mounted=refused',
-  'COMPLETION healthy=destroyed',
-  'COMPLETION blocked=origin',
-  'COMPLETION resume=finished',
-  'COMPLETION done',
-  'CANCEL destroyed=',
-  'CANCEL already-cancelled=reported',
-  'CANCEL done',
-  'FINISH left=head-gone',
-  'FINISH settled=registration',
-  'FINISH done',
-  'DESTRUCTION healthy=destroyed',
-  'DESTRUCTION look=refused',
-  'DESTRUCTION first-check=refused',
-  'DESTRUCTION head-check=refused',
-  'DESTRUCTION replacement=refused',
-  'DESTRUCTION done',
-] as const;
+const EXPECTED_MARKERS: readonly string[] = expectedMarkers();
 
 /**
  The variables the arm exports before it runs, one per arm, so each arm builds its own pools and reads none on this host.
@@ -281,15 +252,13 @@ export function armScript({ name, }: { readonly name: string; },): string {
     `cd ${CRATE_DIR}/package/git-policy/cli`,
     // A run that failed is the one whose log matters, so the log is copied to the shared folder before any assertion,
     // and the failure's own output is printed rather than the last forty lines of a passing run.
-    'if cargo nextest run --release --locked --features test-only-switches --lib --run-ignored all --no-capture --status-level fail ' +
-      '--filterset "test(the_removal_lineage_guest_arms) | test(the_removal_destruction_guest_arms) | test(the_removal_completion_guest_arms) | test(the_cancel_command_guest_arms) | test(the_removal_finish_pass_guest_arms)" '
-      +
-      `> /root/${ARM_LOG} 2>&1; then status=0; else status=$?; fi`,
+    // The command line is built by the fixture beside this file, whose readings a unit test holds: `--no-fail-fast`
+    // runs every arm whatever the ones before it did, and `--status-level pass` prints one status line per arm.
+    `if ${armCommandLine({ binary: 'lib' })} > /root/${ARM_LOG} 2>&1; then status=0; else status=$?; fi`,
     `cp /root/${ARM_LOG} /mnt/shared/${ARM_LOG} || true`,
     `tail --lines=120 /root/${ARM_LOG}`,
     // The refusal arms run through the built wrapper's own `git worktree remove`, in the same log.
-    'if cargo nextest run --release --locked --features test-only-switches --test native_binary --no-capture --status-level fail ' +
-      `--filterset "test(zfs_removal_refusal_guest)" >> /root/${ARM_LOG} 2>&1; then refusal=0; else refusal=$?; fi`,
+    `if ${armCommandLine({ binary: 'native_binary' })} >> /root/${ARM_LOG} 2>&1; then refusal=0; else refusal=$?; fi`,
     `cp /root/${ARM_LOG} /mnt/shared/${ARM_LOG} || true`,
     `tail --lines=60 /root/${ARM_LOG}`,
     'test "$status" = 0',

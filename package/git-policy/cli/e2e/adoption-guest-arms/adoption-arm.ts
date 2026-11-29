@@ -79,7 +79,10 @@ export async function runTheAdoption({
     `cd ${crateDirectory}/package/git-policy/cli`,
     'export PATH=/root/.cargo/bin:$PATH',
     `export ${adoptionGuestVariable}=${backend.hostnameOf(chosen.name)}`,
-    'if cargo nextest run --release --locked --features test-only-switches --test native_binary --no-capture --status-level all '
+    // `--no-fail-fast` runs every arm the filterset selects whatever the ones before it did: `test(zfs_adoption_guest)`
+    // matches the adoption, the store folder, the killed writer and the accident a kill leaves, and one failure among
+    // them is no reason for the other three to report nothing (issue 6710).
+    'if cargo nextest run --release --locked --features test-only-switches --test native_binary --no-capture --no-fail-fast --status-level all '
       + `--filterset "test(zfs_adoption_guest)" > /root/${armLog} 2>&1; then status=0; else status=$?; fi`,
     'tail --lines=40 /root/adoption-arm.log',
     'test "$status" = 0',

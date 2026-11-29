@@ -96,7 +96,9 @@ export async function unmountArms({
     `export CLI_GIT_ZFS_SWEEP_POOL=${storePool}`,
     'export CLI_GIT_ZFS_SWEEP_SBIN=/opt/openzfs-2.4.4/sbin',
     `export CLI_GIT_ZFS_SWEEP_CHECKOUT=${sweepCheckout}`,
-    'if cargo nextest run --release --locked --features test-only-switches --test native_binary --no-capture --status-level all '
+    // `--no-fail-fast` runs every arm the filterset selects: the staging arm, the handle round trip, the handle's child
+    // and the kill matrix, and one failure among them is no reason for the others to report nothing (issue 6710).
+    'if cargo nextest run --release --locked --features test-only-switches --test native_binary --no-capture --no-fail-fast --status-level all '
       + `--filterset "test(zfs_unmount_guest)" > /root/${armLog} 2>&1; then status=0; else status=$?; fi`,
     'tail --lines=60 /root/unmount-arm.log',
     'test "$status" = 0',

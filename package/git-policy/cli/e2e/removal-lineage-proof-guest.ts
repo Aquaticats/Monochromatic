@@ -31,8 +31,9 @@
  `create` refuses a name `mvm list` already reports, and `all` destroys only a guest its own `create` returned.
 
  The evidence of one run is `removal-lineage-arm.log`, pulled back into the log directory, and a run passes only when
- it carries every `REMOVAL` and `DESTRUCTION` line below and no `SKIPPED` line, so an arm that returned without running
- fails the run instead of reporting a green suite.
+ every one of the six arms printed its own lines and nextest reported no arm as failed, with no `SKIPPED` line, so an
+ arm that returned without running fails the run instead of reporting a green suite. A refusal names the arm and what
+ nextest reported about it (`removal-lineage-proof-guest-arms-fixture.ts`).
  */
 import { mkdir, } from 'node:fs/promises';
 import { resolve, } from 'node:path';
@@ -42,8 +43,16 @@ import {
 } from '../bin/mvm-guest-bounds.ts';
 import {
   holdsLineStartingWith,
-  requireMarkers,
 } from '../bin/mvm-guest-arm-log.ts';
+import {
+  requireTheArmsLines,
+} from './removal-lineage-proof-guest-arms-fixture.ts';
+import {
+  ARM_LOG,
+  SKIP_WORD,
+  armScript,
+  buildScript,
+} from './removal-lineage-proof-guest-arm-scripts.ts';
 import {
   GuestDriverError,
 } from '../bin/mvm-guest-error.ts';
@@ -64,13 +73,6 @@ import {
   pullGuestLog,
   startDetachedGuestScript,
 } from '../bin/mvm-guest-detached-script.ts';
-import {
-  ARM_LOG,
-  EXPECTED_MARKERS,
-  SKIP_WORD,
-  armScript,
-  buildScript,
-} from './removal-lineage-proof-guest-arm-scripts.ts';
 import {
   runWholeGuestRun,
 } from '../bin/mvm-guest-whole-run.ts';
@@ -230,18 +232,17 @@ async function run({ chosen, }: { readonly chosen: GuestFacts; },): Promise<void
     file: ARM_LOG,
     log: 'host-pull-arm.log',
   },);
-  requireMarkers({
-    text: pulled,
-    markers: EXPECTED_MARKERS,
-    subject: 'the pulled arm log',
-    because: 'the guest ran the arm without performing it',
-  },);
+  // A test binary that returned without running prints the skip word and exits zero, so the log says so before the
+  // arm's missing lines are read: an arm that returned is a different defect from one whose lines were lost.
   if (holdsLineStartingWith({
     text: pulled,
     word: SKIP_WORD,
   },)) {
     throw new GuestDriverError('the pulled arm log holds a SKIPPED line, so the arm did not run',);
   }
+  // Every arm's own lines are read against what nextest reported about that arm, so a refusal names the arm rather than
+  // the first line of a log holding five arms' output.
+  requireTheArmsLines({ log: pulled, },);
 }
 
 /**
@@ -299,31 +300,31 @@ async function all({ chosen, }: { readonly chosen: GuestDriverOptions; },): Prom
 const steps: ReadonlyMap<string, (chosen: GuestDriverOptions,) => Promise<void>> = new Map([
   [
     'create',
-    async function createStep(chosen: GuestDriverOptions,) {
+    async function createStep(chosen: GuestDriverOptions,): Promise<void> {
       await create({ chosen, },);
     },
   ],
   [
     'prepare',
-    async function prepareStep(chosen: GuestDriverOptions,) {
+    async function prepareStep(chosen: GuestDriverOptions,): Promise<void> {
       await prepare({ chosen, },);
     },
   ],
   [
     'run',
-    async function runStep(chosen: GuestDriverOptions,) {
+    async function runStep(chosen: GuestDriverOptions,): Promise<void> {
       await run({ chosen, },);
     },
   ],
   [
     'destroy',
-    async function destroyStep(chosen: GuestDriverOptions,) {
+    async function destroyStep(chosen: GuestDriverOptions,): Promise<void> {
       await destroy({ chosen, },);
     },
   ],
   [
     'all',
-    async function allStep(chosen: GuestDriverOptions,) {
+    async function allStep(chosen: GuestDriverOptions,): Promise<void> {
       await all({ chosen, },);
     },
   ],
