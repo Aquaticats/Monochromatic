@@ -68,6 +68,13 @@ export type HostCommand = {
    Milliseconds this command may take, or `undefined` for {@link HOST_COMMAND_TIMEOUT_MS}.
    */
   readonly timeoutMs?: number;
+  /**
+   The environment the program is started with, or `undefined` for this process's own.
+
+   A check names one, so that the home its subject may write to is the check's own and never the account's
+   (`the-home-a-check-writes-under.ts`); the recipe names none, so a real run's `mvm` reads the account's own home.
+   */
+  readonly environment?: Readonly<Record<string, string>>;
 };
 
 /**
@@ -139,6 +146,7 @@ export function host({
   args,
   log,
   timeoutMs,
+  environment,
 }: HostCommand,): void {
   /**
    The log this command's whole output goes to, closed however this call ends.
@@ -162,6 +170,7 @@ export function host({
         output.descriptor,
       ],
       timeout: timeoutMs ?? HOST_COMMAND_TIMEOUT_MS,
+      ...((environment === undefined) ? {} : { env: environment, }),
     },
   );
   if ((result.error) || (result.status !== 0)) {
@@ -194,6 +203,10 @@ export type HostCapture = {
    Milliseconds this command may take, or `undefined` for {@link HOST_COMMAND_TIMEOUT_MS}.
    */
   readonly timeoutMs?: number;
+  /**
+   The environment the program is started with, or `undefined` for this process's own ({@link HostCommand}).
+   */
+  readonly environment?: Readonly<Record<string, string>>;
 };
 
 /**
@@ -226,6 +239,7 @@ export function hostCapture({
   args,
   log,
   timeoutMs,
+  environment,
 }: HostCapture,): string {
   /**
    What the command answered, its standard output handed back to the caller.
@@ -236,6 +250,7 @@ export function hostCapture({
     {
       encoding: 'utf8',
       timeout: timeoutMs ?? HOST_COMMAND_TIMEOUT_MS,
+      ...((environment === undefined) ? {} : { env: environment, }),
     },
   );
   writeFileSync(

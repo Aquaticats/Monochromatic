@@ -252,3 +252,191 @@ answer B).
 A round started at 2026-11-29T06:14:15-05:00 builds them:
 `monochromatic-lint-the-closure-rule-runs-on-this-machine-its-library-built-with-the-locks-nightly-and-its-driver-warmed-by-the-lint-task`.
 The proposal's questions 4 to 7 stay open.
+
+## `mvm` on OVHcloud may make its machines in any region
+
+Unapproved and non-final.
+Recorded 2026-11-29T06:48:29-05:00 by the coordinating session.
+
+The owner typed,
+while rounds ran,
+in a message that reached the session between two commands timed 2026-11-29T06:44:55-05:00 and 2026-11-29T06:45:25-05:00:
+
+> For mvm:
+> quotas might be becoming a problem on ovh.
+> Make mvm use any region.
+
+With it came a picture of the project's quota page.
+What the picture shows,
+read from it and from nothing else:
+
+- Beauharnois (`BHS5`),
+  marked "1-AZ":
+  4 of 8 servers,
+  8 of 34 vCPUs,
+  and 32 GB of 44 GB of memory in use.
+- Eight more regions,
+  each with nothing in use of 3 servers,
+  6 vCPUs and 25 GB of memory:
+  Milan (`EU-SOUTH-MIL`) and Paris (`EU-WEST-PAR`),
+  both marked "3-AZ",
+  and Frankfurt (`DE1`),
+  Gravelines (`GRA11`),
+  Roubaix (`RBX-A`),
+  Strasbourg (`SBG5`),
+  London (`UK1`) and Warsaw (`WAW1`),
+  each marked "1-AZ".
+
+The four machines in use were the four guest rounds' own,
+one each,
+of the size `b3-8-flex`.
+
+### What follows, by the session's reading, with the veto open
+
+- The bound "in Canada" of the standing yes
+  (`doc/decision/mvm-gains-an-ovhcloud-backend-billed-by-the-second.md`,
+  the owner's "Standing yes,
+  rounds too (Recommended)")
+  no longer says where a machine may stand:
+  a machine `mvm` makes may stand in any region of the one project.
+- Every other bound of that yes stands as it was written:
+  "only machines named `mvm-*` in the one project",
+  "hourly billing and never monthly",
+  "each deleted by the run that made it",
+  "at most six alive at once",
+  "and I list the project's machines and delete leftovers when a round ends and before I end a turn".
+  The listing and the leftovers are now read in every region.
+- "region:
+  ca" in that record stays the reading for the API host,
+  which says where the account is served and not where a machine runs.
+- Why the quota bites:
+  the Canadian region's memory quota holds five machines of 8 GiB,
+  or two of 16 GiB,
+  which is fewer than the six alive the yes allows.
+- A round builds it:
+  `mvm-cli-the-ovhcloud-backend-makes-a-machine-in-any-region-that-has-room-and-finds-it-again-wherever-it-stands`.
+
+### What these words do not decide
+
+- Whether "at most six alive at once" rises now that the other regions hold room.
+  It was asked and is answered in the section "The provider's quotas bound the rented machines alive at once".
+- The order in which regions are tried.
+  The round measures and picks by the owner's rule of 2026-11-28,
+  "Wherever results in fewest total minutes overall to build and release features.",
+  and records its pick with the way not taken.
+
+## The provider's quotas bound the rented machines alive at once
+
+Unapproved and non-final.
+Asked through the question tool after 2026-11-29T06:53:39-05:00 and answered before 2026-11-29T06:54:52-05:00.
+
+The question said what the standing yes holds ("at most six alive at once"),
+what the owner's quota picture showed
+(the Canadian region's memory quota holds five machines of 8 GiB or two of 16 GiB,
+and each of the other eight regions holds three of 8 GiB,
+29 in all),
+that four guest rounds held one machine each that morning so nothing waited on six,
+and that every other bound stays whatever is picked.
+It asked:
+"How many rented machines may be alive at once?"
+
+The owner chose "The quotas are the bound (Recommended)",
+whose text was:
+
+> How:
+> I and the rounds keep no count of our own;
+> a create goes to whichever region has room,
+> and when every region is full the round waits.
+> Changes for good:
+> up to 29 machines of the usual size could be alive at once.
+> Gives up:
+> a ceiling of yours below the provider's on what a runaway batch could rent before my sweep catches it.
+
+The options not chosen were "Twelve" and "Keep six".
+
+What follows:
+
+- "at most six alive at once" of the standing yes
+  (`doc/decision/mvm-gains-an-ovhcloud-backend-billed-by-the-second.md`) is replaced by the provider's quota in each region.
+  No round counts the project's machines before a create any more.
+- The other bounds stand:
+  names that begin `mvm-`,
+  the one project,
+  hourly billing and never monthly,
+  each machine deleted by the run that made it,
+  and the session's listing and deletion of leftovers when a round ends and before a turn ends.
+- Until the round that makes `mvm` walk every region has merged,
+  a create still lands in Canada unless its caller names another region,
+  so Canada's quota is what a round meets first.
+
+## The fourteen leftover stage folders go with the wrapper's next install
+
+Unapproved and non-final.
+Asked in the same call and answered before 2026-11-29T06:54:52-05:00.
+
+What stood:
+fourteen folders `.claude/worktrees/.cli-git-worktree-copy-<id>`,
+26,656 MiB,
+left on 2026-11-26 and 2026-11-27 by `git worktree add` runs that were killed,
+each a private copy of ignored files being prepared for a worktree that is now gone.
+The wrapper's `0.6.1-alpha.56`,
+published 2026-11-29T06:22:36-05:00,
+holds the rule issue 6699 asked for (merges `0f31ac0d9f` and `6ca683b1f9`):
+a stage whose maker is proved gone is deleted whole,
+with no comparison against its source.
+That pick had stood with the veto open in `doc/handover/questions-for-the-owner.md` and had never been put to the owner.
+A gate read of the owed-copy proposal found it on 2026-11-29 and read from the source,
+without a run,
+that the first command in a linked worktree after the install deletes all fourteen.
+The session had written earlier that morning that no release reaps them;
+that sentence read the installed `0.6.1-alpha.55`'s notice as if it were the new release's,
+and it was wrong.
+
+What the session measured before asking,
+by a read-only comparison of every file in the fourteen with the main checkout
+(done 2026-11-29T06:46:31-05:00;
+the script and its lists stood in scratch and expire):
+
+- Outside `node_modules` and `target`,
+  the only entries the main checkout holds nothing of are build output under `dist/` folders
+  and cache marks under `.cache/cargo-shadow/verified/`.
+- Four files stand in the folders in older versions than the main checkout holds:
+  `.env.local.json`
+  (8,684 bytes changed 2026-11-26 in the one folder whose source worktree is gone,
+  against 9,515 bytes changed 2026-11-28 in the main checkout;
+  compared by bytes and never printed),
+  `.config/mise/conf.d/30-toolchain-env.local.toml`,
+  and the two generated copies of `skills/pi-as-subagent/SKILL.md` under `.claude/` and `.factory/`.
+- Every note ending `.local.md` at the top of the folder whose source is gone is byte-identical in the main checkout.
+
+The question said all of that,
+said that the deletion was a reading of source with a run pending,
+and asked:
+"What should happen to the fourteen folders?"
+
+The owner chose "Let them go (Recommended)",
+whose text was:
+
+> How:
+> I do nothing;
+> tonight's install lets the wrapper delete all fourteen at its first command in a linked worktree.
+> Changes for good:
+> 26 GiB comes back and the fourteen 'owed copy' lines stop printing.
+> Gives up:
+> the four older file versions and the old build output.
+
+The options not chosen were "Copy the four first" and "Keep all fourteen".
+
+What that yes covers,
+and what it leaves:
+
+- It covers these fourteen folders.
+  The session copies nothing out of them and deletes none by hand;
+  the release removes them or does not,
+  and what it did is read after the install and written here.
+- It does not decide the rule for a later folder.
+  Whether a stage of a dead maker is deleted with no comparison,
+  only after a comparison with its source,
+  or only at a person's command
+  is still the owner's,
+  and comes with the revised proposal `doc/planning/cli-git-owed-ignored-state-copy-of-a-removed-worktree.md`.

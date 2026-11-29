@@ -25,6 +25,10 @@ import {
   OTHER_MODULE_WORDS,
   REFUSAL_WORDS,
 } from './load-the-built-module-step.ts';
+import {
+  theEnvironmentTheSubjectIsGiven,
+  useTheHomeACheckWritesUnder,
+} from './fixture.the-home-a-check-writes-under.ts';
 
 //region The stand-ins
 
@@ -138,6 +142,12 @@ interface Scenario {
 
 /** The fixture folder one run works in, which every run starts by emptying. */
 const WORK = join(import.meta.dirname, '..', 'target', 'module-step-check');
+
+/**
+ The home every subject this check starts is given: a folder of this check's own, so a stand-in that wrote a file home
+ would write it there and never in the account's home (issue 6716; `AGENTS.md`, rule `THR`).
+ */
+const THE_HOME = await useTheHomeACheckWritesUnder({ name: 'load-the-built-module-step', },);
 
 /** Where one run's stand-in trees and control files live. */
 interface Trees {
@@ -263,7 +273,14 @@ function runStep(trees: Trees,): Run {
   ].join('\n',);
   const result = spawnSync('sh', ['-ec', script,], {
     encoding: 'utf8',
-    env: { PATH: process.env.PATH ?? '', },
+    // The step's own home, and no session bus address: a stand-in that wrote a file home would write it under the
+    // check's own folder rather than the account's (issue 6716; `AGENTS.md`, rule `THR`).
+    env: {
+      ...theEnvironmentTheSubjectIsGiven({ folders: THE_HOME, },),
+      PATH: process.env
+        .PATH
+        ?? '',
+    },
   },);
   if (result.status === null)
     throw new Error(`the step could not be run at all: ${result.error?.message ?? 'no status'}`,);

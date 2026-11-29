@@ -57,6 +57,8 @@ mod closure_driver;
 mod closure_driver_probe;
 /// Mapping of compiler reports to findings with the configured severity.
 mod closure_findings;
+/// The lockfile a git answer is measured against.
+mod closure_lockfile;
 /// The per-package prerequisite manifest of the closure check.
 mod closure_manifest;
 /// What a failed offline cargo answer says,

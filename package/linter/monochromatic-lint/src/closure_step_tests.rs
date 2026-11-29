@@ -149,7 +149,7 @@ fn an_unfulfilled_expectation_is_reported() {
 }
 
 /// A cold cache skips with a warning finding at the package's manifest and runs nothing else.
-/// The answer is cargo 1.102.0-nightly's own (`ede6cefea`),
+/// The answer is cargo 1.102.0-nightly's own (`ae8f06eb4`),
 /// captured from a real offline failure in a throwaway cargo home
 /// (`doc/cargo-offline-failure-answers-2026-11-28/no-matching-package.stderr`,
 /// line 1).
@@ -183,6 +183,46 @@ fn a_cold_cache_skips_with_a_warning_finding() {
         (RULE, Severity::Warn, "my pkg/Cargo.toml")
     );
     assert_eq!(kinds(&stub), vec!["dylint-version", "metadata"]);
+}
+
+/// The sentence a check that could not be made carries is its own line,
+///  so cargo's own tail is not joined by a full stop it already has,
+///  nor by one after a caret line.
+/// The two answers are the round's own captures
+/// (`doc/cargo-offline-failure-answers-2026-11-28/stale-lock-file.stderr` and `manifest-parse-error.stderr`).
+#[test]
+fn an_unreadable_answer_ends_before_the_incompleteness_sentence() {
+    let cases: [(&str, &str, &str); 2] = [
+        (
+            "a lockfile refusal, whose last line is cargo's remedy",
+            "error: cannot update the lock file /w/my%20pkg/Cargo.lock because --locked was passed to prevent this\nhelp: to generate the lock file without accessing the network, remove the --locked flag and use --offline instead.\n",
+            "use --offline instead.",
+        ),
+        (
+            "a manifest error, whose last line is a caret line",
+            "error: invalid float, expected `nan`\n --> Cargo.toml:3:11\n  |\n3 | version = not-a-version\n  |           ^^^^^^^^^^^^^\n",
+            "^^^^^^^^^^^^^",
+        ),
+    ];
+    for (label, answer, tail) in cases {
+        let fixture: Fixture = fixture();
+        let stub = scenario(&[("metadata.status", "101"), ("metadata.stderr", answer)]);
+        let outcome = run(&fixture, &stub);
+        assert_eq!(outcome.findings.len(), 1, "{label}");
+        let message: &String = &outcome.findings[0].message;
+        assert!(
+            !message.contains(".."),
+            "{label}: no doubled full stop: {message}"
+        );
+        assert!(
+            !message.contains("^. The result"),
+            "{label}: no full stop against a caret line: {message}"
+        );
+        assert!(
+            message.contains(format!("{tail}\nThe result is incomplete").as_str()),
+            "{label}: the sentence follows cargo's answer on its own line: {message}"
+        );
+    }
 }
 
 /// A missing prerequisite skips with the reason and never runs dylint.

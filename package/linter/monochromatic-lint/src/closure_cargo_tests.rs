@@ -165,6 +165,23 @@ const LOCK_WOULD_CHANGE: &str = "error: cannot update the lock file /home/user/t
 /// every line.
 const GIT_CHECKOUT_OFFLINE: &str = "error: failed to get `gdep` as a dependency of package `app-git v0.1.0 (/home/user/temp/agent/monochromatic-lint-alpha-29-read-a-cold-git-source-is-a-cold-cache-and-a-check-that-could-not-be-made-names-its-remedy-scratch/cargo-fixtures/app-git)`\n\nCaused by:\n  failed to load source for dependency `gdep`\n\nCaused by:\n  unable to update file:///home/user/temp/agent/alpha29-scratch/cargo-fixtures/gitdep?rev=2a7cf9e04dfea971316a2ec9512b015eaad074b9\n\nCaused by:\n  can't checkout from 'file:///home/user/temp/agent/alpha29-scratch/cargo-fixtures/gitdep': you are in the offline mode (--offline)\n";
 
+/// The answer of a git reference the warm database does not hold,
+///  which is the only state that prints the lookup phrase.
+/// Copied from the capture this round made
+/// (`doc/cargo-offline-failure-answers-2026-11-28/git-lookup-offline.stderr`),
+/// every line,
+///  made with cargo 1.102.0-nightly (`39eba940b`) on 2026-11-29.
+/// The paths inside it are the round's fixture folder and are part of the capture.
+const GIT_LOOKUP_OFFLINE_ANSWER: &str = "error: failed to get `gdep` as a dependency of package `app-branch-git v0.1.0 (/home/user/temp/agent/monochromatic-lint-alpha-31-read-a-skip-names-a-command-that-can-finish-it-and-every-finding-is-fixed-or-answered-scratch/cap/work/app-branch-git)`\n\nCaused by:\n  failed to load source for dependency `gdep`\n\nCaused by:\n  unable to update file:///home/user/temp/agent/monochromatic-lint-alpha-31-read-a-skip-names-a-command-that-can-finish-it-and-every-finding-is-fixed-or-answered-scratch/cap/gitdep?branch=side\n\nCaused by:\n  failed to lookup reference in preexisting repository, and can't check for updates in offline mode (--offline)\n\nCaused by:\n  failed to find branch `side`\n\nCaused by:\n  cannot locate remote-tracking branch 'origin/side'; class=Reference (4); code=NotFound (-3)\n";
+
+/// The answer of a lockfile that pins a version the cached index no longer lists,
+///  whose first line is the `(locked to <version>)` marker.
+/// Copied from the capture this round made
+/// (`doc/cargo-offline-failure-answers-2026-11-28/locked-to-a-missing-version.stderr`),
+/// every line,
+///  made with cargo 1.102.0-nightly (`39eba940b`) on 2026-11-29.
+const LOCKED_TO_A_MISSING_VERSION: &str = "error: failed to select a version for the requirement `libc = \"^0.2\"` (locked to 0.2.191)\ncandidate versions found which didn't match: 1.0.0-alpha.5, 1.0.0-alpha.4, 1.0.0-alpha.3, ...\nlocation searched: crates.io index\nrequired by package `app-index v0.1.0 (/home/user/temp/agent/monochromatic-lint-alpha-31-read-a-skip-names-a-command-that-can-finish-it-and-every-finding-is-fixed-or-answered-scratch/cap/work/app-index)`\nhelp: if you are looking for the prerelease package it needs to be specified explicitly\n    libc = { version = \"1.0.0-alpha.5\" }\nnote: offline mode (via `--offline`) can sometimes cause surprising resolution failures\nhelp: if this error is too confusing you may wish to retry without `--offline`\n";
+
 /// The answer of a requirement raised past the vendored versions.
 /// Copied from the capture `doc/cargo-offline-failure-answers-2026-11-28/raised-requirement.stderr`,
 /// every line.
@@ -188,7 +205,7 @@ const WORKSPACE_OUTSIDER: &str = "error: current package believes it's in a work
 
 /// A cold registry names the directory and the fetch command,
 /// and runs offline and locked.
-/// The answer is cargo 1.102.0-nightly's own (`ede6cefea`),
+/// The answer is cargo 1.102.0-nightly's own (`ae8f06eb4`),
 /// captured from a real offline failure in a throwaway cargo home
 /// (`doc/cargo-offline-failure-answers-2026-11-28/no-matching-package.stderr`,
 /// line 1).
@@ -248,7 +265,7 @@ fn a_lockfile_state_names_the_command_that_writes_it() {
         (
             "lockfile the requirements outgrew",
             LOCK_WOULD_CHANGE,
-            "cargo update --offline",
+            "cargo metadata --offline",
         ),
     ];
     for (label, answer, command) in cases {
@@ -270,6 +287,30 @@ fn a_lockfile_state_names_the_command_that_writes_it() {
             !reason.contains("cargo fetch --locked"),
             "{label}: fetching fills neither state: {reason}"
         );
+        // What: the commands the message may not name, and the one it must.
+        // Why: `cargo update --offline` and `cargo generate-lockfile --offline` move a version the manifest
+        // did not ask to change, and `cargo metadata --offline` writes the lockfile and keeps every pin
+        // (measured 2026-11-29: 0.2.189 to 0.2.191 under the first two, 0.2.189 kept by the third).
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // expect(reason).not.toContain('cargo update --offline');
+        // expect(reason).toContain('cargo metadata --offline');
+        // ```
+        if label == "lockfile the requirements outgrew" {
+            assert!(
+                !reason.contains("cargo update --offline"),
+                "{label}: a command that moves an unrelated pin is not named: {reason}"
+            );
+            assert!(
+                !reason.contains("cargo generate-lockfile --offline"),
+                "{label}: the rewrite that moves every pin is not named: {reason}"
+            );
+            assert!(
+                reason.contains("cargo metadata --offline"),
+                "{label}: the command that keeps the pins is named: {reason}"
+            );
+        }
     }
 }
 
@@ -315,18 +356,27 @@ fn a_workspace_error_keeps_the_remedy_cargo_printed() {
     assert!(!reason.contains("cargo fetch --locked"), "{reason}");
 }
 
-/// A git checkout the offline mode refused is the same gap a cold registry is,
-/// because `cargo fetch --locked` fills the git database too,
+/// A git checkout the offline mode refused is the same gap a cold registry is
+/// when the lockfile pins the revision the manifest names,
+/// because `cargo fetch --locked` fills the git database then
+/// (measured 2026-11-29:
+/// status 0,
+/// and the probe then exited 0 in the same home),
 /// and the line that says so is the checkout line and not the answer's first line.
 #[test]
-fn a_git_checkout_the_offline_mode_refused_is_a_cold_cache() {
+fn a_git_checkout_a_lock_pins_stays_a_cold_cache() {
     let stub = scenario(&[
         ("metadata.status", "101"),
         ("metadata.stderr", GIT_CHECKOUT_OFFLINE),
+        (
+            "Cargo.lock",
+            lock_with_source(git_lock_source(GIT_SOURCE_URL, GIT_SOURCE_REVISION).as_str())
+                .as_str(),
+        ),
     ]);
     let manifest: PathBuf = stub.directory.join("Cargo.toml");
     let Dependencies::Cold(reason) = dependencies_missing(&stub.cargo, &manifest) else {
-        panic!("a git database the cargo home lacks is no unreadable answer");
+        panic!("a git database a lockfile pins the revision of is the gap a fetch fills");
     };
     assert!(reason.contains("cargo fetch --locked"), "{reason}");
     assert!(
@@ -336,6 +386,180 @@ fn a_git_checkout_the_offline_mode_refused_is_a_cold_cache() {
     assert!(
         !reason.contains("failed to get `gdep` as a dependency"),
         "the answer's first line names no cause: {reason}"
+    );
+    assert!(
+        !reason.contains("error: can't checkout"),
+        "the quoted line carries no `error: ` label: {reason}"
+    );
+}
+
+/// A git dependency whose lockfile pins another revision,
+///  which is this repository's own shape when a `rev` moves in `Cargo.toml` alone,
+///  is a check that could not be made:
+///  cargo resolves before it fetches,
+///  so `--locked` refuses to write the lock
+///  and the command the skip named cannot end it
+///  (measured 2026-11-29:
+///  `cargo fetch --locked` exited 101 with
+///  `cannot update the lock file ... because --locked was passed to prevent this`,
+///  and `cargo fetch` without it exited 0).
+#[test]
+fn a_git_checkout_a_lock_pins_another_revision_is_no_cold_cache() {
+    let other: String = String::from("1").repeat(GIT_SOURCE_REVISION.len());
+    let other_url: String =
+        String::from("file:///home/user/temp/agent/alpha29-scratch/cargo-fixtures/gitdep?rev=")
+            + other.as_str();
+    let stub = scenario(&[
+        ("metadata.status", "101"),
+        ("metadata.stderr", GIT_CHECKOUT_OFFLINE),
+        (
+            "Cargo.lock",
+            lock_with_source(git_lock_source(other_url.as_str(), other.as_str()).as_str()).as_str(),
+        ),
+    ]);
+    let manifest: PathBuf = stub.directory.join("Cargo.toml");
+    let Dependencies::Unreadable(reason) = dependencies_missing(&stub.cargo, &manifest) else {
+        panic!("a lockfile that pins another revision is not a gap a fetch fills");
+    };
+    assert!(
+        reason.contains("run `cargo fetch` in"),
+        "the command that writes the lock is named: {reason}"
+    );
+    assert!(
+        reason.contains("without `--locked`"),
+        "the flag that blocks it is named: {reason}"
+    );
+    assert!(
+        reason.contains("pins no revision"),
+        "the lockfile state is named: {reason}"
+    );
+    assert!(
+        reason.contains("Cargo.lock"),
+        "the file to write is named: {reason}"
+    );
+}
+
+/// A lockfile written before the git dependency was added pins no source at all,
+///  which is the second shape the read found,
+///  and it is the same check that could not be made.
+#[test]
+fn a_git_checkout_a_lock_without_the_source_is_no_cold_cache() {
+    let stub = scenario(&[
+        ("metadata.status", "101"),
+        ("metadata.stderr", GIT_CHECKOUT_OFFLINE),
+        (
+            "Cargo.lock",
+            "# This file is automatically @generated by Cargo.\nversion = 4\n\n[[package]]\nname = \"app-git\"\nversion = \"0.1.0\"\n",
+        ),
+    ]);
+    let manifest: PathBuf = stub.directory.join("Cargo.toml");
+    let Dependencies::Unreadable(reason) = dependencies_missing(&stub.cargo, &manifest) else {
+        panic!("a lockfile that pins no source is not a gap a fetch fills");
+    };
+    assert!(reason.contains("run `cargo fetch` in"), "{reason}");
+    assert!(reason.contains("pins no revision"), "{reason}");
+}
+
+/// The same answer with no lockfile at all is a check that could not be made,
+///  and it names the file to write rather than a bigger cache.
+#[test]
+fn a_git_checkout_with_no_lockfile_is_no_cold_cache() {
+    let stub = scenario(&[
+        ("metadata.status", "101"),
+        ("metadata.stderr", GIT_CHECKOUT_OFFLINE),
+    ]);
+    let manifest: PathBuf = stub.directory.join("Cargo.toml");
+    let Dependencies::Unreadable(reason) = dependencies_missing(&stub.cargo, &manifest) else {
+        panic!("a package whose lock is missing is not a gap a fetch fills");
+    };
+    assert!(reason.contains("no Cargo.lock"), "{reason}");
+    assert!(reason.contains("cargo metadata --offline"), "{reason}");
+}
+
+/// A branch the lockfile pins no revision for,
+///  which is the one state that prints the lookup phrase,
+///  is the same check that could not be made.
+#[test]
+fn a_git_reference_a_lock_does_not_pin_is_no_cold_cache() {
+    let stub = scenario(&[
+        ("metadata.status", "101"),
+        ("metadata.stderr", GIT_LOOKUP_OFFLINE_ANSWER),
+        (
+            "Cargo.lock",
+            "# This file is automatically @generated by Cargo.\nversion = 4\n\n[[package]]\nname = \"app-branch-git\"\nversion = \"0.1.0\"\n",
+        ),
+    ]);
+    let manifest: PathBuf = stub.directory.join("Cargo.toml");
+    let Dependencies::Unreadable(reason) = dependencies_missing(&stub.cargo, &manifest) else {
+        panic!("a reference no lock pins is not a gap a fetch fills");
+    };
+    assert!(reason.contains("run `cargo fetch` in"), "{reason}");
+    assert!(
+        reason.contains("failed to lookup reference in preexisting repository"),
+        "the line that names the cause is quoted: {reason}"
+    );
+}
+
+/// The lockfile line of a git dependency the answer named,
+///  built the way cargo writes it
+///  (`source = "git+<url>?<ref>#<revision>"`,
+///  measured on 2026-11-29 in a throwaway cargo home with cargo 1.102.0-nightly (`39eba940b`)).
+/// The url is the one the answer's own `unable to update <url>` line names,
+///  and the revision is the commit the lock pins.
+fn git_lock_source(
+    url: &str,
+    revision: &str,
+) -> String {
+    return format!("source = \"git+{url}#{revision}\"\n");
+}
+
+/// A `Cargo.lock` for a package with one git dependency,
+///  so a scenario holds the file the answer is measured against.
+fn lock_with_source(source: &str) -> String {
+    return format!(
+        "# This file is automatically @generated by Cargo.\nversion = 4\n\n[[package]]\nname = \"app-git\"\nversion = \"0.1.0\"\ndependencies = [\n \"gdep\",\n]\n\n[[package]]\nname = \"gdep\"\nversion = \"0.1.0\"\n{source}"
+    );
+}
+
+/// The url of `GIT_CHECKOUT_OFFLINE`'s git source,
+/// as cargo printed it in the answer.
+const GIT_SOURCE_URL: &str = "file:///home/user/temp/agent/alpha29-scratch/cargo-fixtures/gitdep?rev=2a7cf9e04dfea971316a2ec9512b015eaad074b9";
+
+/// The revision that url pins in the capture the answer was made against.
+const GIT_SOURCE_REVISION: &str = "2a7cf9e04dfea971316a2ec9512b015eaad074b9";
+
+/// The answer of a crate name no index holds,
+///  which is the same sentence cargo prints for a name the cold index has no entry for.
+/// Copied from the answer this round measured 2026-11-29 in a throwaway home whose index held `libc`
+///  and whose manifest asked for `libcc`
+///  (`doc/cargo-offline-failure-answers-2026-11-28/a-name-no-index-holds.stderr`),
+///  every line,
+///  with cargo 1.102.0-nightly (`39eba940b`).
+const A_NAME_NO_INDEX_HOLDS: &str = "error: no matching package named `libcc` found\nlocation searched: crates.io index\nrequired by package `app-typo v0.1.0 (/home/user/temp/agent/monochromatic-lint-alpha-31-read-a-skip-names-a-command-that-can-finish-it-and-every-finding-is-fixed-or-answered-scratch/cap/typo-work)`\nnote: offline mode (via `--offline`) can sometimes cause surprising resolution failures\nhelp: if this error is too confusing you may wish to retry without `--offline`\n";
+
+/// A mistyped crate name answers with the cold-index sentence,
+///  which no classifier can tell apart from a cold index,
+///  so the skip says that its command fills only the cache
+///  and that a name no index holds is a state a fetch cannot end.
+#[test]
+fn a_name_no_index_holds_is_named_beside_the_cold_index() {
+    let stub = scenario(&[
+        ("metadata.status", "101"),
+        ("metadata.stderr", A_NAME_NO_INDEX_HOLDS),
+    ]);
+    let manifest: PathBuf = stub.directory.join("Cargo.toml");
+    let Dependencies::Cold(reason) = dependencies_missing(&stub.cargo, &manifest) else {
+        panic!("the answer for a name no index holds is the cold-index sentence");
+    };
+    assert!(reason.contains("cargo fetch --locked"), "{reason}");
+    assert!(
+        reason.contains("not one any index holds")
+            && reason.contains("a mistyped dependency reads"),
+        "the arm a fetch cannot fill is named: {reason}"
+    );
+    assert!(
+        reason.contains("`libcc`"),
+        "the crate cargo could not find is quoted: {reason}"
     );
 }
 
@@ -359,8 +583,10 @@ fn an_archive_the_cache_lacks_is_a_cold_cache() {
     );
 }
 
-/// A requirement the offline copy has no version for names both of its causes and both commands,
-/// because cargo's answer does not say which one it is.
+/// A requirement the offline copy has no version for,
+///  with no `(locked to <version>)` in cargo's line,
+///  names both of its causes and both of their commands,
+///  because that answer does not say which one it is.
 #[test]
 fn a_requirement_the_offline_copy_has_no_version_for_names_both_causes_and_both_commands() {
     let stub = scenario(&[
@@ -372,19 +598,125 @@ fn a_requirement_the_offline_copy_has_no_version_for_names_both_causes_and_both_
         panic!("a requirement no cached version matches is a skip, as it was before this round");
     };
     assert!(reason.contains("cargo fetch --locked"), "{reason}");
-    assert!(reason.contains("cargo update"), "{reason}");
-    assert!(
-        reason.contains("the cache lacks the version the lockfile pins"),
-        "{reason}"
-    );
+    assert!(reason.contains("cargo update --offline"), "{reason}");
     assert!(
         reason.contains("the requirement is newer than the lockfile"),
         "{reason}"
     );
     assert!(
-        reason.contains("does not tell which of its two causes this is"),
-        "{reason}"
+        reason.contains("names no locked version the cache lacks"),
+        "the answer is read as the arm that names neither: {reason}"
     );
+}
+
+/// The same phrase with `(locked to <version>)` in cargo's own line is the cache arm,
+///  which the read of alpha.31 found the message did not say,
+///  so only the command that fills a cache is named.
+#[test]
+fn a_locked_version_the_cache_lacks_names_the_cache_arm_alone() {
+    let stub = scenario(&[
+        ("metadata.status", "101"),
+        ("metadata.stderr", LOCKED_TO_A_MISSING_VERSION),
+    ]);
+    let manifest: PathBuf = stub.directory.join("pkg").join("Cargo.toml");
+    let Dependencies::Cold(reason) = dependencies_missing(&stub.cargo, &manifest) else {
+        panic!("a locked version the offline copy lacks is a gap a fetch fills");
+    };
+    assert!(reason.contains("cargo fetch --locked"), "{reason}");
+    assert!(
+        !reason.contains("cargo update"),
+        "the requirement arm is not offered for an answer that names the cache: {reason}"
+    );
+    assert!(
+        reason.contains("(locked to 0.2.191)"),
+        "cargo's own marker is quoted: {reason}"
+    );
+}
+
+/// The phrases a line may hold and still be no sentence of cargo's.
+/// What holds them is the shape of cargo's own answer,
+/// measured in this round's captures:
+///  a wrapper's `warning:` line,
+///  a manifest line cargo quotes in a parse report,
+///  a path inside a lockfile refusal,
+///  and a path inside a manifest cargo cannot parse.
+///  So these strings are made up:
+///  each is composed from cargo's own sentences around a boundary this check reads,
+///  and no claim about real cargo output rests on one.
+const A_WRAPPER_LINE_HOLDING_THE_LOOKUP_PHRASE: &str = "warning: can't check for updates in offline mode (--offline)\nerror: invalid float, expected `nan`\n --> Cargo.toml:3:11\n  |\n3 | version = not-a-version\n  |           ^^^^^^^^^^^^^\n";
+const A_QUOTED_MANIFEST_LINE_HOLDING_THE_CHECKOUT_PHRASE: &str = "error: invalid float, expected `nan`\n --> Cargo.toml:3:41\n  |\n3 | version = not-a-version # you are in the offline mode (--offline)\n  |                          ^^^^^^^^^^^^^\n";
+const A_LOCK_REFUSAL_IN_A_FOLDER_HOLDING_THE_CHECKOUT_PHRASE: &str = "error: cannot update the lock file /w/you are in the offline mode (x)/Cargo.lock because --locked was passed to prevent this\nhelp: to generate the lock file without accessing the network, remove the --locked flag and use --offline instead.\n";
+const A_LOCK_REFUSAL_IN_A_FOLDER_HOLDING_A_COLD_PHRASE: &str = "error: cannot update the lock file /w/failed to download `x`/Cargo.lock because --locked was passed to prevent this\nhelp: to generate the lock file without accessing the network, remove the --locked flag and use --offline instead.\n";
+const A_MANIFEST_ERROR_IN_A_FOLDER_HOLDING_A_COLD_PHRASE: &str = "error: failed to parse manifest at `/w/no matching package named x/Cargo.toml`\n\nCaused by:\n  TOML parse error at line 3, column 11\n";
+
+/// A phrase on a line cargo did not print as a cause is no cause:
+///  a wrapper's warning line and a manifest line cargo quotes leave the answer the failure it is,
+///  where alpha.31 read either as a cold git checkout.
+#[test]
+fn a_phrase_on_a_line_cargo_did_not_print_is_no_cause() {
+    let cases: [(&str, &str); 2] = [
+        (
+            "a wrapper line before a manifest error",
+            A_WRAPPER_LINE_HOLDING_THE_LOOKUP_PHRASE,
+        ),
+        (
+            "a manifest line cargo quotes",
+            A_QUOTED_MANIFEST_LINE_HOLDING_THE_CHECKOUT_PHRASE,
+        ),
+    ];
+    for (label, answer) in cases {
+        let stub = scenario(&[("metadata.status", "101"), ("metadata.stderr", answer)]);
+        let manifest: PathBuf = stub.directory.join("Cargo.toml");
+        let Dependencies::Unreadable(reason) = dependencies_missing(&stub.cargo, &manifest) else {
+            panic!("{label}: a line cargo did not print as a cause is no cold cache");
+        };
+        assert!(reason.contains("invalid float"), "{label}: {reason}");
+        assert!(
+            !reason.contains("cargo fetch --locked"),
+            "{label}: {reason}"
+        );
+    }
+}
+
+/// A lockfile refusal wins over a phrase in a folder's name,
+///  whether the phrase names a git checkout or a cache gap,
+///  because the lockfile is what cargo refused.
+#[test]
+fn a_lockfile_refusal_wins_over_a_phrase_in_a_path() {
+    let cases: [&str; 2] = [
+        A_LOCK_REFUSAL_IN_A_FOLDER_HOLDING_THE_CHECKOUT_PHRASE,
+        A_LOCK_REFUSAL_IN_A_FOLDER_HOLDING_A_COLD_PHRASE,
+    ];
+    for answer in cases {
+        let stub = scenario(&[("metadata.status", "101"), ("metadata.stderr", answer)]);
+        let manifest: PathBuf = stub.directory.join("Cargo.toml");
+        let Dependencies::Unreadable(reason) = dependencies_missing(&stub.cargo, &manifest) else {
+            panic!("a lockfile this command may not write is no cold cache: {answer}");
+        };
+        assert!(
+            reason.contains("no longer matches Cargo.toml"),
+            "the lockfile state is named: {reason}"
+        );
+        assert!(!reason.contains("cargo fetch --locked"), "{reason}");
+    }
+}
+
+/// A cold phrase inside a path in cargo's own error line is no cold cache either,
+///  because cargo prints the phrase with a name in backticks and a path has none.
+#[test]
+fn a_cold_phrase_in_a_path_is_no_cold_cache() {
+    let stub = scenario(&[
+        ("metadata.status", "101"),
+        (
+            "metadata.stderr",
+            A_MANIFEST_ERROR_IN_A_FOLDER_HOLDING_A_COLD_PHRASE,
+        ),
+    ]);
+    let manifest: PathBuf = stub.directory.join("Cargo.toml");
+    let Dependencies::Unreadable(reason) = dependencies_missing(&stub.cargo, &manifest) else {
+        panic!("a folder named after a cold phrase is no cold cache");
+    };
+    assert!(reason.contains("failed to parse manifest"), "{reason}");
 }
 
 /// A coloured answer is read like a plain one,
@@ -435,6 +767,23 @@ fn each_cause_is_read_from_its_own_answer() {
     }
     assert_eq!(
         offline_stop(GIT_CHECKOUT_OFFLINE).cause,
+        OfflineCause::Missing
+    );
+    // What: the coloured answer behind a wrapper's own line, which is the state the strip exists for.
+    // Why: alpha.30 and alpha.31 both read a line before cargo's unless the escapes come off first,
+    // and no control held that until this round.
+    let wrapped: String =
+        format!("cargo-shadow: warning: ignoring RUSTUP_TOOLCHAIN=/x\n{COLOURED_COLD_REGISTRY}");
+    let stopped: OfflineStop = offline_stop(wrapped.as_str());
+    assert_eq!(stopped.cause, OfflineCause::Missing, "{stopped:?}");
+    assert_eq!(
+        stopped.line, "no matching package named `libc` found",
+        "the coloured error line is the cause, not the wrapper's line"
+    );
+    // What: the lookup phrase alone, which only a reference no lockfile pins prints.
+    // Why: removing it from the classifier would leave every other control green.
+    assert_eq!(
+        offline_stop(GIT_LOOKUP_OFFLINE_ANSWER).cause,
         OfflineCause::Missing
     );
 }

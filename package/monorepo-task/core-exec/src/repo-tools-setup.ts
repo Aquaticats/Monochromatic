@@ -1,13 +1,15 @@
 #!/usr/bin/env node
 
 /**
- The step of `.github/actions/repo-tools-setup`: fetches the prebuilt `file-enforcer`, `mpm-shadow` and `cargo-shadow`
- binaries this repository publishes, checks each against its recorded SHA-256 and puts their folder on `PATH`.
+ The step of `.github/actions/repo-tools-setup`: fetches the prebuilt tools `toolchain.lock.json` names, checks each
+ against a SHA-256 and puts the folder each program lands in on `PATH`.
 
- `mpm-shadow` comes from the archive row of the `mpm-shadow` tool in `toolchain.lock.json`, checked against the SHA-256
- recorded there. `file-enforcer` and `cargo-shadow` come from the release of the version the lock names for
- `cargo:monochromatic-file-enforcer-cli` and `cargo:monochromatic-cargo-shadow`, checked against the checksums file of
- that release. The developer-machine counterpart is `mpm-shadow.ts`: the same lock row, the same SHA-256 check.
+ `mpm-shadow`, `git-policy-cli` and `monochromatic-lint` come from the archive row of their own tool in the lock, checked
+ against the SHA-256 recorded there. `file-enforcer` and `cargo-shadow` come from the release of the version the lock
+ names for `cargo:monochromatic-file-enforcer-cli` and `cargo:monochromatic-cargo-shadow`, checked against the checksums
+ file of that release. `nextest` has no archive in the lock: it installs through the locked `cargo-binstall`, at the
+ version the lock records (`repo-tools-setup-cargo-installs.ts`). The developer-machine counterpart is `mpm-shadow.ts`:
+ the same lock row, the same SHA-256 check.
 
  Reads `TOOLS` (space-separated tool names), `RUNNER_PLATFORM` (`<runner.os>-<runner.arch>`), `RUNNER_TEMP`,
  `GITHUB_REPOSITORY` and `GITHUB_PATH` from the environment and `toolchain.lock.json` from the current directory.
@@ -34,6 +36,10 @@ import {
   type PlatformNames,
   unpack,
 } from './repo-tools-setup-archives.ts';
+import {
+  CARGO_INSTALL_TOOLS,
+  installCargoInstallTool,
+} from './repo-tools-setup-cargo-installs.ts';
 import {
   appendToRunnerFile,
   readJsonFile,
@@ -104,15 +110,19 @@ async function lockOnce(cache: Map<string, unknown>,): Promise<unknown> {
 
  @param platform - Names this runner platform has in the lock and in archives
 
- @param binDirectory - Folder that receives the program
+ @param binDirectory - Folder that receives the program of an archive tool
+
+ @param cabinet - Cargo root the installer of a `cargo-binstall`-route tool installs that tool into
 
  @param lockCache - Holds the lock once read
+
+ @returns The folder that holds the installed program, which goes on `PATH`
 
  @throws {@link StepExitError} With the status the shell step would have ended with
 
  @example
  ```ts
- await installOneTool({ tool: 'mpm-shadow', platform, binDirectory, lockCache: new Map(), },);
+ const folder = await installOneTool({ tool: 'mpm-shadow', platform, binDirectory, cabinet, lockCache: new Map(), },);
  ```
  */
 async function installOneTool(
@@ -120,14 +130,16 @@ async function installOneTool(
     tool,
     platform,
     binDirectory,
+    cabinet,
     lockCache,
   }: {
     readonly tool: string;
     readonly platform: PlatformNames;
     readonly binDirectory: string;
+    readonly cabinet: string;
     readonly lockCache: Map<string, unknown>;
   },
-): Promise<void> {
+): Promise<string> {
   /**
    Empty folder this tool downloads into, under the runner's own temporary folder.
    */
@@ -141,9 +153,26 @@ async function installOneTool(
     );
     throw new StepExitError(1,);
   }
+  /**
+   The lock, which both routes read.
+   */
+  const lock = await lockOnce(lockCache,);
+  /**
+   The crate this tool is, when the lock names the tool a `cargo-binstall` route rather than an archive.
+   */
+  const crate = CARGO_INSTALL_TOOLS.get(tool,);
+  if (crate !== undefined) {
+    return await installCargoInstallTool({
+      lock,
+      crate,
+      platform,
+      cabinet,
+      work,
+    },);
+  }
   await unpack({
     archive: await fetchTool({
-      lock: await lockOnce(lockCache,),
+      lock,
       tool,
       platform,
       work,
@@ -152,10 +181,12 @@ async function installOneTool(
     program: programOf(tool,),
     archiveLabel: tool,
   },);
+  return binDirectory;
 }
 
 /**
- Installs every requested tool, one after another, and puts their folder on `PATH` through `GITHUB_PATH`.
+ Installs every requested tool, one after another, and puts the folders their programs landed in on `PATH` through
+ `GITHUB_PATH`.
 
  @throws {@link StepExitError} With the status the shell step would have ended with
 
@@ -180,7 +211,7 @@ async function installRepositoryTools(): Promise<void> {
     throw new StepExitError(1,);
   }
   /**
-   Folder the tools are extracted into and that goes on `PATH`.
+   Folder the archive tools are extracted into.
    */
   const binDirectory = join(
     requiredEnvironment('RUNNER_TEMP',),
@@ -191,9 +222,20 @@ async function installRepositoryTools(): Promise<void> {
     { recursive: true, },
   );
   /**
+   Cargo root the installer of a `cargo-binstall`-route tool installs into, apart from the archives' folder.
+   */
+  const cabinet = join(
+    requiredEnvironment('RUNNER_TEMP',),
+    'repo-tools-cargo',
+  );
+  /**
    The lock, held once read.
    */
   const lockCache = new Map<string, unknown>();
+  /**
+   Folders this step puts on `PATH`: the archives' folder first, then one per installer route.
+   */
+  const pathFolders = [binDirectory,];
   // The shell step split the input on blanks and line breaks, and a failed tool ended it before the next began.
   await requiredEnvironment('TOOLS',)
     .replaceAll(
@@ -214,18 +256,24 @@ async function installRepositoryTools(): Promise<void> {
       tool: string,
     ) {
       await previous;
-      await installOneTool({
+      /**
+       The folder this tool's program landed in.
+       */
+      const folder = await installOneTool({
         tool,
         platform,
         binDirectory,
+        cabinet,
         lockCache,
       },);
+      if (!pathFolders.includes(folder,))
+        pathFolders.push(folder,);
     },
     Promise.resolve(),
     );
   await appendToRunnerFile({
     variable: 'GITHUB_PATH',
-    text: `${binDirectory}\n`,
+    text: `${pathFolders.join('\n',)}\n`,
   },);
 }
 

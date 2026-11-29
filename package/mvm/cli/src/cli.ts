@@ -22,6 +22,7 @@ import {
   type SizeRequest,
 } from './backend/size-request.ts';
 import { parser, } from './index-parsers.ts';
+import { machineFolder, } from './vm-folder.ts';
 
 
 
@@ -256,6 +257,29 @@ async function dispatch(): Promise<void> {
             .padEnd(NAME_COL_WIDTH,)} ${vm.state}${(size === '') ? '' : `  (${size})`}`,
         );
       },);
+    }
+  }
+  else if (args.cmd
+    === 'leftovers') {
+    /**
+     Folders under the vms directory that no machine of this backend is behind,
+     which nothing here removes.
+     */
+    const folders = await backend.leftovers();
+    if (folders.length
+      === 0)
+      console.log('no folder stands under the vms directory without a machine behind it',);
+    else {
+      for (const folder of folders) {
+        /**
+         Absolute path of the folder, which a person needs to look inside it.
+         */
+        const path = machineFolder({ name: folder, },);
+        console.log(`${folder}  ${path}`,);
+      }
+      console.log(
+        'nothing here was removed; `mvm destroy <name>` ends one machine\'s remains, or `ls` the folder first for a file you want to keep',
+      );
     }
   }
   else if (args.cmd
