@@ -1263,6 +1263,20 @@ and it waits the period a tree nothing identifies waits
 (twenty-one days,
 not seven).
 
+The pass reads one tree and judges it before it reads the next,
+so a deadline that goes on reading has already decided every tree the pass read:
+the tree whose read the deadline stopped is the last one it reads,
+it is kept under its own reason with the file named,
+and the recorded position is after it,
+where the next pass goes on.
+A pass that read every tree before judging any judged nothing when its deadline went on reading,
+recorded no position,
+and read the same trees again next time
+(Medium 2 of the alpha.22 read).
+Every ledger of the base is read before the first tree is judged,
+because a tree this pass judges may hold the workspace another tree records,
+and a tree after the deadline's stop is a guard as much as one before the recorded position.
+
 A tree whose first file lists a source that is gone and whose last lists one that is there is a live tree:
 every dependency-information file of every profile directory of a tree is read,
 in a sorted order the file system's listing cannot change,

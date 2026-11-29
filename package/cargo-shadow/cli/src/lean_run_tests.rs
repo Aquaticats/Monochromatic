@@ -915,3 +915,77 @@ fn a_dry_run_that_passes_its_deadline_claims_no_recorded_place() {
     // Without a state directory neither sentence offers a place.
     assert!(!deadline_note(&runner(false), None).contains("lean-progress"));
 }
+
+/// Medium 2 of the alpha.22 read:
+/// a pass the deadline stops between two trees records the tree it judged, so the next pass goes on from there,
+/// and it says so in one line.
+/// The clock is this control's own (`arm_lean_clock_after_trees`),
+/// and the trees hold no unit, so the count is one tree's own read.
+/// The control is the arm with no clock moved, which judges both trees and records no position.
+#[test]
+fn a_pass_the_deadline_stops_between_two_trees_records_the_tree_it_judged() {
+    let root = scratch();
+    let base: PathBuf = root.path().join("base");
+    let alive: PathBuf = root.path().join("a-checkout-that-still-exists");
+    std::fs::create_dir_all(&alive).expect("the workspace");
+    for relative in ["ab/00000000000041", "ab/00000000000042"] {
+        let tree: PathBuf = base.join(relative);
+        crate::lean_test_support::make_profile(&tree, "debug");
+        std::fs::write(
+            tree.join(crate::lean_keyed_folder::LEDGER_FILE),
+            format!("{}\n", alive.display()),
+        )
+        .expect("ledger");
+        age_everything(&tree, NOW - 5 * DAY);
+    }
+    let trees: Vec<crate::lean_build_trees::Tree> = trees_in_order(&base);
+    assert_eq!(trees.len(), 2, "{trees:?}");
+    let first: PathBuf = trees[0].path.clone();
+    let options: RunOptions = RunOptions {
+        dry_run: true,
+        only: vec![Mechanism::Trees],
+        deadline: Duration::from_secs(600),
+        start: root.path().to_path_buf(),
+        why_trees: Vec::new(),
+    };
+    let report = |clock_after: Option<usize>| -> MechanismReport {
+        if let Some(after) = clock_after {
+            crate::failpoints::arm_lean_clock_after_trees(after);
+        }
+        return tree_report(
+            &trees_in_order(&base),
+            0,
+            &options,
+            &Deadline::after(options.deadline),
+            &real_environment(),
+            &crate::lean_build_trees::SourceScopes::new(&base, &root.path().join(".cargo")),
+            &Pins::from_names(&HashSet::new()),
+        );
+    };
+    let stopped: MechanismReport = report(Some(1));
+    assert_eq!(
+        stopped.resume_after.as_ref(),
+        Some(&first),
+        "the pass records the tree it judged, so the next one starts after it: {:?}",
+        stopped.lines
+    );
+    assert!(
+        stopped.lines.iter().any(|line| {
+            return line.contains("the deadline passed after 1 of 2 trees")
+                && line.contains(&first.display().to_string());
+        }),
+        "one line says where the deadline stopped the pass: {:?}",
+        stopped.lines
+    );
+    // The control: with no clock moved the same pass judges both trees and records no position.
+    crate::failpoints::disarm_lean_clock();
+    let whole: MechanismReport = report(None);
+    assert_eq!(whole.resume_after, None, "{:?}", whole.lines);
+    assert!(
+        whole.lines.iter().any(|line| {
+            return line.contains("2 of 2 trees judged");
+        }),
+        "{:?}",
+        whole.lines
+    );
+}

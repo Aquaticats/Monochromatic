@@ -103,6 +103,10 @@ thread_local! {
     /// or `None` on an ordinary run.
     static LISTING_FAILS_AT_OF: RefCell<Option<(std::path::PathBuf, std::ffi::OsString)>> =
         const { RefCell::new(None) };
+    /// How many trees the idle-trees pass has read and how many it must read before the clock reads as past its deadline,
+    /// when a control armed the clock (`arm_lean_clock_after_trees`),
+    /// or `None` on an ordinary run.
+    static LEAN_CLOCK_TREES: Cell<Option<(usize, usize)>> = const { Cell::new(None) };
     /// Whether the next member a listing reads has ended by the time its threads are read.
     static CONTAINMENT_MEMBER_ENDED_AT_READ: Cell<bool> = const { Cell::new(false) };
     /// Whether the next look at a run's scope on this thread answers the leftover state of issue 6578,
@@ -645,6 +649,76 @@ pub(crate) fn listing_that_fails_at(directory: &Path) -> Option<std::ffi::OsStri
             return None;
         }
         return pending.take().map(|(_armed, entry)| return entry);
+    });
+}
+
+/// What:
+/// `pub(crate) fn arm_lean_clock_after_trees(trees: usize)` makes the idle-trees pass's clock read as past its deadline once this many
+/// trees have been read,
+/// and `a_tree_was_read` counts them.
+/// Why:
+/// The deadline is an `Instant`, and no test can make one pass at a chosen point of a walk:
+/// a pass that spends its deadline reading is the state Medium 2 of the alpha.22 read found,
+/// and it must be reachable without a fixture of thousands of files.
+/// Counting trees rather than deadline checks keeps the control independent of how many times a read asks the clock.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function armLeanClockAfterTrees(trees: number): void
+/// ```
+pub(crate) fn arm_lean_clock_after_trees(trees: usize) {
+    LEAN_CLOCK_TREES.with(|slot| {
+        slot.set(Some((0, trees)));
+    });
+}
+
+/// What:
+/// `pub(crate) fn disarm_lean_clock()` puts the idle-trees pass's clock back to the wall clock.
+/// Why:
+/// An armed clock reads as past its deadline for the rest of the thread,
+/// so a control that runs a second pass has to put it back or it measures its own arm.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function disarmLeanClock(): void
+/// ```
+pub(crate) fn disarm_lean_clock() {
+    LEAN_CLOCK_TREES.with(|slot| {
+        slot.set(None);
+    });
+}
+
+/// What:
+/// `pub(crate) fn a_tree_was_read()` counts one more tree read by the pass whose clock a control armed.
+/// Why:
+/// It is the count the armed clock reads, and an unarmed clock counts nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function aTreeWasRead(): void
+/// ```
+pub(crate) fn a_tree_was_read() {
+    LEAN_CLOCK_TREES.with(|slot| {
+        if let Some((read, after)) = slot.get() {
+            slot.set(Some((read + 1, after)));
+        }
+    });
+}
+
+/// What:
+/// `pub(crate) fn lean_clock_has_moved() -> Option<bool>` says whether a control's clock reads as past its deadline,
+/// and `None` when no control armed one.
+/// Why:
+/// The idle-trees pass's deadline asks this before it asks the wall clock,
+/// so one arm moves the whole pass's clock and no other pass of the same test.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function leanClockHasMoved(): boolean | undefined
+/// ```
+pub(crate) fn lean_clock_has_moved() -> Option<bool> {
+    return LEAN_CLOCK_TREES.with(Cell::get).map(|(read, after)| {
+        return read >= after;
     });
 }
 

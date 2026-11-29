@@ -57,6 +57,7 @@ use crate::lean_test_support::{
     NOW,
     age_everything,
     make_pipe,
+    make_profile,
     make_tree,
     real_environment,
     set_time,
@@ -1043,4 +1044,153 @@ fn a_real_pass_keeps_a_tree_whose_only_live_lead_is_below_the_depth_the_walk_ent
         other => panic!("a profile directory four levels down was never read: {other:?}"),
     }
     assert!(tree.exists());
+}
+
+/// Medium 2 of the alpha.22 read:
+/// every tree was read before any tree was judged,
+/// so a pass that spent its deadline reading judged nothing, recorded no position,
+/// and the next pass started at the same tree again.
+/// The clock is this control's own (`arm_lean_clock_after_trees`),
+/// because no test can make an `Instant` pass between two reads:
+/// it reads as past its deadline once one tree has been read.
+/// The first tree is read and judged before the clock moves,
+/// and the second is not read at all.
+/// Neither tree holds a unit, so the idleness read asks the clock nothing and the count is one tree's own.
+#[test]
+fn a_pass_whose_deadline_lands_between_two_trees_judges_the_first_and_keeps_no_other() {
+    let root = scratch();
+    let base: PathBuf = root.path().join("base");
+    let alive: PathBuf = root.path().join("a-checkout-that-still-exists");
+    fs::create_dir_all(&alive).expect("the workspace");
+    let mut made: Vec<PathBuf> = Vec::new();
+    for relative in ["ab/00000000000031", "ab/00000000000032"] {
+        let tree: PathBuf = base.join(relative);
+        make_profile(&tree, "debug");
+        fs::write(
+            tree.join(LEDGER_FILE),
+            format!("{}\n", alive.display()),
+        )
+        .expect("ledger");
+        age_everything(&tree, NOW - 5 * DAY);
+        made.push(tree);
+    }
+    let first: PathBuf = made[0].clone();
+    let second: PathBuf = made[1].clone();
+    crate::failpoints::arm_lean_clock_after_trees(1);
+    let mut log: Vec<String> = Vec::new();
+    let collection: TreeCollection = collect_idle_trees(
+        &list_trees(&base),
+        &[],
+        &fixture_scopes(&base),
+        &HashSet::new(),
+        &POLICY,
+        &real_environment(),
+        NOW,
+        true,
+        &Deadline::after(Duration::from_secs(600)),
+        &mut log,
+    );
+    assert_eq!(
+        collection.judged, 1,
+        "the deadline landed after the first tree, which is judged: {:?}",
+        collection.outcomes
+    );
+    assert_eq!(
+        collection.outcomes.len(),
+        1,
+        "no tree after the one the clock stopped the pass at is judged: {:?}",
+        collection.outcomes
+    );
+    assert_eq!(collection.outcomes[0].tree, first, "{:?}", collection.outcomes);
+    assert!(
+        matches!(collection.outcomes[0].verdict, TreeVerdict::Keep(_)),
+        "{:?}",
+        collection.outcomes
+    );
+    assert!(
+        second.exists() && first.exists(),
+        "a dry run removes nothing"
+    );
+}
+
+/// Medium 2 of the alpha.22 read,
+/// the other arm:
+/// a deadline already spent when the pass starts reads no tree and judges none,
+/// so the position it started at stands.
+/// The control that this is the clock and not the fixture is the arm above, which judges one tree with the same fixtures.
+#[test]
+fn a_pass_whose_deadline_is_already_spent_judges_nothing() {
+    let root = scratch();
+    let base: PathBuf = root.path().join("base");
+    let alive: PathBuf = root.path().join("a-checkout-that-still-exists");
+    fs::create_dir_all(&alive).expect("the workspace");
+    let tree: PathBuf = aged_tree(&base, "ab/00000000000033", &alive, 5 * DAY);
+    let mut log: Vec<String> = Vec::new();
+    let collection: TreeCollection = collect_idle_trees(
+        &list_trees(&base),
+        &[],
+        &fixture_scopes(&base),
+        &HashSet::new(),
+        &POLICY,
+        &real_environment(),
+        NOW,
+        false,
+        &Deadline::after(Duration::ZERO),
+        &mut log,
+    );
+    assert_eq!(collection.judged, 0, "{collection:?}");
+    assert!(collection.outcomes.is_empty(), "{collection:?}");
+    assert!(tree.exists(), "a tree the pass never judged is not removed");
+}
+
+/// Medium 2 of the alpha.22 read,
+/// the third arm:
+/// a tree whose read the deadline stopped is kept under its own reason,
+/// which names the file it stopped at,
+/// rather than judged on the leads of the files that were read.
+/// The deadline here is one that has already passed,
+/// so `workspace_of` answers at the first file it would read.
+#[test]
+fn a_tree_whose_read_the_deadline_stopped_is_kept_and_the_file_is_named() {
+    let root = scratch();
+    let base: PathBuf = root.path().join("base");
+    let tree: PathBuf = make_tree(&base, "ab/00000000000034", None);
+    let gone: PathBuf = root.path().join("gone/src/lib.rs");
+    let file: PathBuf = tree.join("debug").join("deps").join("alpha.d");
+    fs::write(&file, format!("{}/alpha.d: {}\n\n", tree.display(), gone.display()))
+        .expect("dependency information");
+    let answer: Workspace = workspace_of(
+        &Tree {
+            path: tree.clone(),
+            kind: TreeKind::Legacy,
+        },
+        &fixture_scopes(&base),
+        &Deadline::after(Duration::ZERO),
+    );
+    match answer {
+        Workspace::Unread {
+            file: named,
+            why,
+        } => {
+            assert_eq!(named, file, "the answer names the file the read stopped at");
+            assert!(
+                why.contains("deadline"),
+                "the answer says the deadline stopped the read: {why}"
+            );
+        }
+        other => panic!("a read the deadline stopped is not a read of the whole tree: {other:?}"),
+    }
+    // The control: the same tree read with a deadline that has not passed answers the lead its file names.
+    let read: Workspace = workspace_of(
+        &Tree {
+            path: tree,
+            kind: TreeKind::Legacy,
+        },
+        &fixture_scopes(&base),
+        &Deadline::after(Duration::from_secs(600)),
+    );
+    assert!(
+        matches!(read, Workspace::Lead { .. }),
+        "the same file read whole names its gone source as a lead: {read:?}"
+    );
 }

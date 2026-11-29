@@ -85,8 +85,14 @@ pub use self::idle_policy_and_verdicts::{
 };
 /// Imports the removal of one qualified tree.
 use self::qualified_tree_removal::collect_one;
-/// Imports the decision that a tree qualifies.
-use self::tree_qualification::qualifies;
+/// Imports the decision that a tree qualifies,
+/// whether it was read at all,
+/// and the reason a read the deadline stopped keeps it for.
+use self::tree_qualification::{
+    matters,
+    qualifies,
+    stopped_by_the_deadline,
+};
 /// Re-exports the guard list the records of the trees make.
 pub use self::workspace_guards::ledger_roots;
 /// Imports the record questions a pass asks of the guard list.
@@ -125,49 +131,26 @@ pub fn collect_idle_trees(
     log: &mut Vec<String>,
 ) -> TreeCollection {
     let mut collection: TreeCollection = TreeCollection::default();
-    // The workspaces are read once for the whole list, before the deadline applies to the judging,
-    // so the run says how long that took: it is a fixed cost of every pass, however small the bound is.
-    let reading_began: std::time::Instant = std::time::Instant::now();
-    // The trees this pass does not judge are guards all the same, so their records are read first:
-    // a resumed pass starts in the middle of the list, and a tree before that position may record a workspace
-    // inside a tree this pass would otherwise remove.
+    // The trees this pass does not judge are guards all the same, and so are the trees after the one it is reading,
+    // so every ledger is read first.
+    // Only the ledger is read here, never the dependency information:
+    // a guard costs one small file read where identifying an unlabelled tree costs a walk over its dependency files.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const roots = [...ledgerRoots(earlier, deadline), ...ledgerRoots(trees, deadline)];
+    // ```
     let mut roots: Vec<(PathBuf, PathBuf)> = ledger_roots(earlier, deadline);
-    // Read once and kept: the same answer decides whether a tree holds another tree's workspace,
-    // and whether the tree itself qualifies.
-    let mut workspaces: Vec<Workspace> = Vec::with_capacity(trees.len());
-    for tree in trees {
-        // What: `workspace_of(tree, scopes, deadline)` is handed the tree itself, so the ledger of a keyed folder can be checked
-        // against the key its folder's name carries.
-        // Why: A ledger written for another workspace is no record of this one, and believing it removed a live tree.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const found = workspaceOf(tree, scopes);
-        // ```
-        // What: `workspace_of(tree, scopes, deadline)` reads every dependency-information file of the tree, and answers that it could
-        // not read one rather than deciding on the leads of the files it did read.
-        // Why: the deadline is the read's bound on time, and a read it stopped keeps the tree (Medium 1 of the alpha.21 read).
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const found = workspaceOf(tree, scopes, deadline);
-        // ```
-        let found: Workspace = workspace_of(tree, scopes, deadline);
-        if let Workspace::Known(root) = &found {
-            roots.push((tree.path.clone(), root.clone()));
-        }
-        workspaces.push(found);
-    }
-    if !trees.is_empty() || !earlier.is_empty() {
-        emit(
-            log,
-            format!(
-                "read the recorded workspace of {} trees in {} s",
-                trees.len() + earlier.len(),
-                reading_began.elapsed().as_secs()
-            ),
-        );
-    }
+    roots.extend(ledger_roots(trees, deadline));
+    // What: `reading_seconds` is the time the pass spent reading the recorded workspace of the trees it judged.
+    // Why: it is the cold cost of a pass and the figure a reader compares against the run's deadline, and it is no longer one
+    // phase of the pass but the sum of the reads it made (Medium 2 of the alpha.22 read).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let readingNanos = 0;
+    // ```
+    let mut reading_nanos: u128 = 0;
     // What: `scopes.base().join(TRASH_DIRECTORY_NAME)` is the trash folder the claimed tree is moved into, which must be on the
     // same file system as the base.
     // Why: The claim is an atomic rename, and a rename across file systems is a copy that can be interrupted.
@@ -222,7 +205,7 @@ pub fn collect_idle_trees(
             );
         }
     }
-    for (index, tree) in trees.iter().enumerate() {
+    for tree in trees {
         if deadline.passed() {
             break;
         }
@@ -243,6 +226,51 @@ pub fn collect_idle_trees(
                 }),
             });
             continue;
+        }
+        // What: `workspace_of(tree, scopes, deadline)` is read here and judged a few lines below, before the next tree is read.
+        // Why: reading every tree before judging any of them meant a pass that spent its deadline reading judged nothing,
+        // recorded no position, and made the next pass read the same trees again (Medium 2 of the alpha.22 read).
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const began = performance.now();
+        // const found = workspaceOf(tree, scopes, deadline);
+        // readingNanos += performance.now() - began;
+        // ```
+        let began: std::time::Instant = std::time::Instant::now();
+        let found: Workspace = workspace_of(tree, scopes, deadline);
+        reading_nanos += began.elapsed().as_nanos();
+        // What: `crate::failpoints::a_tree_was_read()` counts this tree for a control's clock, when one armed it.
+        // Why: a deadline that lands between two trees is the state this pass has to survive, and no test can make an `Instant` pass
+        // between two reads.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // aTreeWasRead();
+        // ```
+        #[cfg(test)]
+        crate::failpoints::a_tree_was_read();
+        // What: a read the deadline stopped keeps the tree under its own reason, which names the file, and the pass stops after it.
+        // Why: the tree's files were not all weighed, so it can be neither removed nor judged on what was read, and the trees after
+        // it are not read either; counting it as judged is what makes the next pass continue after it rather than at it
+        // (Medium 2 of the alpha.22 read).
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (deadline.passed() && 'unread' in found) { judged += 1; outcomes.push({ tree, verdict: { keep: unreadReason(found) } }); break; }
+        // ```
+        if deadline.passed()
+            && matters(&found)
+        {
+            collection.judged += 1;
+            collection.outcomes.push(TreeOutcome {
+                tree: tree.path.clone(),
+                verdict: TreeVerdict::Keep(
+                    stopped_by_the_deadline(&found)
+                        .expect("a workspace that was not read is kept for that reason"),
+                ),
+            });
+            break;
         }
         let activity: i64 = match last_activity(&tree.path, deadline) {
             Ok(read) => read,
@@ -275,7 +303,7 @@ pub fn collect_idle_trees(
         };
         collection.judged += 1;
         let (reason, needed): (String, i64) =
-            match qualifies(tree, &workspaces[index], retired, policy, now, activity) {
+            match qualifies(tree, &found, retired, policy, now, activity) {
                 Ok(found) => found,
                 Err(why) => {
                     collection.outcomes.push(TreeOutcome {
@@ -296,9 +324,7 @@ pub fn collect_idle_trees(
             continue;
         }
         // The record this tree holds may be what keeps another tree from being removed, so it stays while it does.
-        if let Some(guarded) =
-            records_a_workspace_inside(&workspaces[index], &[trees, earlier], &tree.path)
-        {
+        if let Some(guarded) = records_a_workspace_inside(&found, &[trees, earlier], &tree.path) {
             collection.outcomes.push(TreeOutcome {
                 tree: tree.path.clone(),
                 verdict: TreeVerdict::Keep(KeepReason {
@@ -343,6 +369,24 @@ pub fn collect_idle_trees(
             tree: tree.path.clone(),
             verdict,
         });
+    }
+    // What: the reading line is printed after the pass, because the reads are the pass rather than a phase of it.
+    // Why: it is the figure a reader compares against the run's deadline, and a pass whose reads took the deadline must still
+    // show what it spent (Medium 2 of the alpha.22 read).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // emit(`read the recorded workspace of ${trees.length + earlier.length} trees in ${Math.floor(readingNanos / 1e9)} s`);
+    // ```
+    if !trees.is_empty() || !earlier.is_empty() {
+        emit(
+            log,
+            format!(
+                "read the recorded workspace of {} trees in {} s",
+                trees.len() + earlier.len(),
+                reading_nanos / 1_000_000_000
+            ),
+        );
     }
     let _ = std::fs::remove_dir(&trash);
     return collection;

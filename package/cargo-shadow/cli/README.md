@@ -1831,6 +1831,15 @@ In the plan's order that pass came second and starved the Podman pass of the dea
 What a deadline cuts off waits for the next run,
 and each of the two long passes continues where it stopped:
 
+- The idle-trees pass reads one tree and judges it before it reads the next,
+  so a pass the deadline cuts has already decided every tree it read:
+  the tree whose read the deadline stopped is the last one it reads,
+  it is kept under its own reason,
+  which names the file,
+  and the position is recorded after it.
+  A pass that reads every tree before judging any of them judged nothing when its deadline went on reading,
+  recorded no position and read the same trees again next time
+  (Medium 2 of the second-pass read of `0.1.5-alpha.22`).
 - The idle-trees pass and the units pass record the last tree and the last profile directory they judged,
   in one line each,
   in `lean-progress` under `$XDG_STATE_HOME/cargo-shadow`,
@@ -1864,10 +1873,13 @@ and each of the two long passes continues where it stopped:
   Both files are created readable and writable by this user alone (`0600`).
   A staging name that cannot be created is reported once and costs the run its position,
   never the run itself.
-- A resumed idle-trees pass still holds the whole base's workspaces as guards.
+- Every pass reads the ledger of every tree of the base before it judges the first,
+  and a resumed pass holds the whole base's workspaces as guards the same way.
   The trees before the recorded position are not judged again,
   but their ledgers are read,
-  because a tree this pass judges may hold the workspace one of them records:
+  because a tree this pass judges may hold the workspace one of them records.
+  The trees after the one the deadline stops the pass at are not judged either,
+  and their ledgers are guards for the trees it does judge:
   without them a resumed pass removed a tree that a pass from the front keeps,
   and the live sources inside it with it.
   Only the ledger is read for those trees,
