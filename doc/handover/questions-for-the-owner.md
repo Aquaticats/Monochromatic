@@ -6588,7 +6588,7 @@ so this section is the only copy of these picks that outlives the evening.
 A search of the repository for each round's scratch folder name
 (`git grep --fixed-strings '<round>-scratch' origin/main`) found no file that cites one,
 so no kept file is listed under any round.
-Each round names its report,
+Under each round stand its own name,
 its branch and the merge commit that brought it to `main`.
 
 ### The `doc/audit` records' line breaks, cleared form only
