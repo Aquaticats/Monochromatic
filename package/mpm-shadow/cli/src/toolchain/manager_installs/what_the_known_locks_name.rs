@@ -20,6 +20,12 @@
 //! because a state one worktree is in must not fail a night whose installs all succeeded
 //! (the second-pass read of `0.2.7-alpha.25`,
 //! F1).
+//! A name is compared by the rule its manager compares it by:
+//! a uv tool by the name uv normalises,
+//! and a rustup channel by the directory rustup resolves it to on this host,
+//! so two locks that spell one toolchain two ways agree about which toolchain it is
+//! (the second-pass read of `0.2.7-alpha.27`,
+//! L4).
 //! A `--lock` file the caller named is the one refusal that stays:
 //! a person typed that path,
 //! and a file that is not there is a mistake only they can repair.
@@ -73,6 +79,9 @@ use super::the_record::Manager;
 /// Imports uv's own name rule,
 /// so a lock and the record agree about which tool a name is.
 use super::the_uv_name::the_uv_name;
+/// Imports the one name rule a rustup toolchain is compared by,
+/// so two locks that spell one toolchain two ways agree about which toolchain it is.
+use super::what_a_rustup_name_names::the_directory_a_channel_resolves_to;
 
 /// The route text a lock row holds for each manager that installs outside the toolchain root,
 /// in declaration order;
@@ -115,6 +124,10 @@ pub struct NamedInstalls {
     /// Every row id some known lock declares,
     /// with the lock that declares it.
     ids: BTreeMap<String, PathBuf>,
+    /// The host tuple rustup resolves a channel with,
+    /// when the run could ask it,
+    /// which is what makes `stable`, `stable-gnu` and `stable-x86_64-unknown-linux-gnu` one toolchain here.
+    rustup_host: Option<String>,
     /// Every known lock this run could not read,
     /// with the words about it.
     pub unreadable: Vec<UnreadableLock>,
@@ -170,7 +183,18 @@ impl NamedInstalls {
             // Manager.Uv => self.uv.get(theUvName(entry.package))
             // ```
             Manager::Uv => self.uv.get(&the_uv_name(&entry.package)),
-            Manager::Rustup => self.rustup.get(&entry.package),
+            // What: a rustup channel is looked up by the directory rustup resolves it to on this host.
+            // Why: rustup fills every part of the tuple a name leaves out from the host tuple, so `stable`,
+            //  `stable-gnu` and `stable-x86_64-unknown-linux-gnu` are one toolchain; compared by exact text, the
+            //  checkout's row leaving removed the toolchain another lock still names (the second-pass read of
+            //  `0.2.7-alpha.27`, L4). A run that could not ask rustup for the host tuple keeps the exact-text
+            //  comparison, which is what every release before this one did.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // Manager.Rustup => self.rustup.get(theRustupKey(entry.package, self.rustupHost))
+            // ```
+            Manager::Rustup => self.rustup.get(&the_rustup_key(&entry.package, self.rustup_host.as_deref())),
             Manager::Bin => {
                 for program in &entry.programs {
                     if let Some(file) = self.bin.get(program) {
@@ -182,6 +206,34 @@ impl NamedInstalls {
         };
     }
 
+}
+
+/// What:
+/// The text a rustup toolchain is stored and looked up under:
+/// the directory rustup resolves the name to on this host when the run could ask rustup for the host tuple,
+/// and the name itself when it could not.
+/// Why:
+/// The two sides of the comparison have to be the same text,
+/// so one rule builds the key a lock's channel is stored under and the key an entry's channel is looked up by.
+/// A free function rather than a method, because the map a lock's names are stored in borrows the struct mutably
+/// while the key is built.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theRustupKey(name: string, rustupHost: string | undefined): string {
+///   return (rustupHost && theDirectoryAChannelResolvesTo(name, rustupHost)) || name;
+/// }
+/// ```
+fn the_rustup_key(
+    name: &str,
+    rustup_host: Option<&str>,
+) -> String {
+    if let Some(host) = rustup_host
+        && let Some(resolved) = the_directory_a_channel_resolves_to(name, host)
+    {
+        return resolved;
+    }
+    return name.to_string();
 }
 
 /// What:
@@ -202,14 +254,16 @@ impl NamedInstalls {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function namedInstalls(locks: KnownLocks, family: OsFamily | undefined): NamedInstalls  // throws
+/// export function namedInstalls(locks: KnownLocks, family: OsFamily | undefined, rustupHost: string | undefined): NamedInstalls  // throws
 /// ```
 pub fn named_installs(
     locks: &KnownLocks,
     family: Option<OsFamily>,
+    rustup_host: Option<&str>,
 ) -> Result<NamedInstalls, ToolchainError> {
     let mut named: NamedInstalls = NamedInstalls {
         unreadable: locks.unreadable.clone(),
+        rustup_host: rustup_host.map(str::to_string),
         ..NamedInstalls::default()
     };
     let mut to_read: Vec<(&PathBuf, bool)> = locks
@@ -267,7 +321,7 @@ pub fn named_installs(
                 named.unreadable.push(UnreadableLock {
                     file: file.clone(),
                     state: error.message,
-                    remedy: the_remedy_for_a_lock_that_is_not_a_lock(),
+                    remedy: the_remedy_for_a_lock_that_is_not_a_lock(file),
                 });
                 continue;
             }
@@ -287,18 +341,19 @@ pub fn named_installs(
                 Manager::Rustup => &mut named.rustup,
                 Manager::Bin => &mut named.bin,
             };
-            // What: the key this name is stored under, which is uv's own name for a tool.
+            // What: the key this name is stored under, which is uv's own name for a tool and the directory rustup
+            //  resolves a channel to for a rustup one.
             // Why: the map is keyed by what `naming` asks with, and shadowing the loop's own binding would make the
             //  line below read as if it stored the name the lock spelled.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // const key = manager === Manager.Uv ? theUvName(name) : name;
+            // const key = manager === Manager.Uv ? theUvName(name) : manager === Manager.Rustup ? theRustupKey(name, rustupHost) : name;
             // ```
-            let key: String = if manager == Manager::Uv {
-                the_uv_name(&name)
-            } else {
-                name
+            let key: String = match manager {
+                Manager::Uv => the_uv_name(&name),
+                Manager::Rustup => the_rustup_key(&name, rustup_host),
+                Manager::Pnpm | Manager::Bin => name,
             };
             // The first lock that names an install is the one a sentence about it names, so a person is sent to one
             // file rather than to whichever of several was read last.
@@ -312,14 +367,26 @@ pub fn named_installs(
 }
 
 /// What:
-/// What a person does about a lock whose text this release cannot read.
+/// What a person does about a lock whose text this release cannot read:
+/// the repair for each state that leaves such a text,
+/// written as commands that work in those states.
 /// Why:
-/// The two shapes of that state are the same repair from a person's side:
-/// a lock in the middle of a merge is finished or put back,
-/// and a lock cut short or emptied is put back from the commit that holds it,
-/// which is the one repair that needs no network and no lock this run could not read:
-/// `mpm-shadow update` writes the lock from the plan,
-/// but it reads the lock first and refuses on the same text,
+/// A lock in the middle of a merge is the README's ordinary case,
+/// and git refuses `git restore -- toolchain.lock.json` while that path is unmerged
+/// (`error: path 'toolchain.lock.json' is unmerged`, exit 1),
+/// so the remedy names the two commands that do work there:
+/// `git merge --abort`,
+/// and `git checkout HEAD -- <the lock>`,
+/// which puts the committed copy back and clears the unmerged status
+/// (the second-pass read of `0.2.7-alpha.27`,
+/// L1,
+/// whose fixture ran both).
+/// The machine-wide lock is in no checkout at all,
+/// so a remedy that names a checkout sent its owner to a folder git refuses
+/// (`fatal: not a git repository`, exit 128):
+/// that one is put back from the copy its owner keeps.
+/// `mpm-shadow update` is no remedy either,
+/// because it reads the lock before writing it and refuses on the same text,
 /// and no verb of this tool rewrites a lock it cannot read
 /// (the second-pass read of `0.2.7-alpha.26`,
 /// L1,
@@ -327,12 +394,15 @@ pub fn named_installs(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function theRemedyForALockThatIsNotALock(): string
+/// function theRemedyForALockThatIsNotALock(file: Path): string
 /// ```
-fn the_remedy_for_a_lock_that_is_not_a_lock() -> String {
-    return "finish or abort the merge or edit that left it so, or put the committed copy back with `git restore -- \
-toolchain.lock.json` in that checkout"
-        .to_string();
+fn the_remedy_for_a_lock_that_is_not_a_lock(file: &Path) -> String {
+    return format!(
+        "finish the merge and commit it, or abort it with `git merge --abort`, or put the committed copy back with \
+         `git checkout HEAD -- {}` where that checkout is; the machine-wide lock, which is in no checkout, is put \
+         back from the copy you keep of it",
+        file.display()
+    );
 }
 
 /// What:

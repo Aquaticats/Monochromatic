@@ -28,6 +28,7 @@ import {
   mvmInstances,
   publicIpv4,
   runningTimeoutMessage,
+  waitForSnapshotReady,
   waitUntilDeleted,
   waitUntilRunning,
   type OvhInstance,
@@ -38,6 +39,7 @@ import {
   failureAnswer,
   installEnv,
   installStandIn,
+  imageAnswer,
   instanceAnswer,
   jsonAnswer,
   scriptedStandIn,
@@ -155,28 +157,71 @@ function listingReads({ calls }: {
 }
 
 /**
- The sentence the wait's message writes for `count` failed reads of the listing,
- in that message's own words, so a case can hold the count without assuming how
- many reads a short bound allowed.
+ How many reads of one instance a stand-in was asked for.
  
- @param count - how many reads gave no listing
+ @param calls - every request the stand-in recorded
+ 
+ @returns the count of reads of that instance, which the clock read is not one of
+ 
+ @example
+ ```ts
+ instanceReads({ calls: standIn.calls });
+ ```
+ */
+function instanceReads({ calls }: {
+  readonly calls: readonly { readonly path: string }[];
+},): number {
+  return calls.filter(function instanceRead(call,) {
+    return call.path === cloudPath('/instance/instance-1',);
+  },).length;
+}
+
+/**
+ How many reads of one image a stand-in was asked for.
+ 
+ @param calls - every request the stand-in recorded
+ 
+ @returns the count of reads of that image, which the clock read is not one of
+ 
+ @example
+ ```ts
+ imageReads({ calls: standIn.calls });
+ ```
+ */
+function imageReads({ calls }: {
+  readonly calls: readonly { readonly path: string }[];
+},): number {
+  return calls.filter(function imageRead(call,) {
+    return call.path === cloudPath('/image/snapshot-1',);
+  },).length;
+}
+
+/**
+ The sentence a wait's message writes for `count` failed reads of one resource, in
+ that message's own words, so a case can hold the count without assuming how many
+ reads a short bound allowed.
+ 
+ @param count - how many reads gave no answer
  
  @param detail - the words each failed read gave
+ 
+ @param subject - what was read, as the message names it: `the project's listing`, `the instance`, `the image`
  
  @returns the sentence the message carries for that count
  
  @example
  ```ts
- failedReadsSentence({ count: 1, detail: 'OVHcloud GET ... answered 500: Internal server error' });
+ failedReadsSentence({ count: 1, detail: 'OVHcloud GET ... answered 500: Internal server error', subject: "the project's listing" });
  ```
  */
-function failedReadsSentence({ count, detail }: {
+function failedReadsSentence({ count, detail, subject }: {
   readonly count: number;
   readonly detail: string;
+  readonly subject: string;
 },): string {
   return (count === 1)
-    ? `one read of the project's listing failed, with ${detail}`
-    : `${String(count,)} reads of the project's listing failed, each with ${detail}`;
+    ? `one read of ${subject} failed, with ${detail}`
+    : `${String(count,)} reads of ${subject} failed, each with ${detail}`;
 }
 
 //endregion Read outcomes
@@ -338,6 +383,8 @@ await describe({
         const message = runningTimeoutMessage({
           lastStatus: 'BUILD',
           name: 'dev-01',
+          readFailures: [],
+          timeoutMs: 300_000,
         },);
         expect(message,).toContain('dev-01',);
         expect(message,).toContain('its last status was BUILD',);
@@ -350,6 +397,8 @@ await describe({
           runningTimeoutMessage({
             lastStatus: '',
             name: 'dev-01',
+            readFailures: [],
+            timeoutMs: 300_000,
           },),
         ).toContain('no status was read',);
       },
@@ -408,6 +457,388 @@ await describe({
     },),
 
     //endregion Waiting
+
+    //region A wait over one instance repeats a failed read
+
+    ...REPEATED_BY_THE_WAIT.map(function readsAgain(status,) {
+      return it({
+        name: `waitUntilRunning reads the instance again after ${String(status,)} and stops when it reports ACTIVE`,
+        fn: async () => {
+          await using _env = await installEnv();
+          using standIn = scriptedStandIn([
+            failureAnswer({
+              message: `the stand-in answered ${String(status,)}`,
+              status,
+            },),
+            jsonAnswer(instanceAnswer({ status: 'ACTIVE', },),),
+          ],);
+          const instance = await waitUntilRunning({
+            instanceId: 'instance-1',
+            name: 'dev',
+            pollIntervalMs: 1,
+          },);
+          expect(instance.status,).toBe('ACTIVE',);
+          expect(instanceReads({ calls: standIn.calls, },),).toBe(2,);
+        },
+      },);
+    },),
+    ...STOPPED_BY_THE_WAIT.map(function stopsAtOnce(status,) {
+      return it({
+        name: `waitUntilRunning stops at once on ${String(status,)} and makes no second read`,
+        fn: async () => {
+          await using _env = await installEnv();
+          using standIn = installStandIn(() => failureAnswer({
+            message: `the stand-in answered ${String(status,)}`,
+            status,
+          },),);
+          const error = await errorFrom({
+            run: () => waitUntilRunning({
+              instanceId: 'instance-1',
+              name: 'dev',
+            },),
+          },);
+          /**
+           What the refusal says: the provider's own words, and the status it answered.
+           */
+          const message = caughtValueText(error,);
+          expect(message,).toContain(`answered ${String(status,)}`,);
+          expect(message,).toContain(`the stand-in answered ${String(status,)}`,);
+          expect(instanceReads({ calls: standIn.calls, },),).toBe(1,);
+        },
+      },);
+    },),
+    it({
+      name: 'waitUntilRunning reads the instance again when the request got no response at all',
+      fn: async () => {
+        await using _env = await installEnv();
+        /**
+         How many times the stand-in was asked for the instance: the first request
+         fails the way a dropped connection fails, and the second reports it running.
+         */
+        let reads = 0;
+        using standIn = installStandIn(function answer(call,) {
+          if (call.path !== cloudPath('/instance/instance-1',)) {
+            return failureAnswer({
+              message: `the stand-in planned no answer for ${call.method} ${call.path}`,
+              status: 500,
+            },);
+          }
+          reads += 1;
+          if (reads === 1) {
+            throw new TypeError('fetch failed',);
+          }
+          return jsonAnswer(instanceAnswer({ status: 'ACTIVE', },),);
+        },);
+        /**
+         What the wait said, in order.
+         */
+        const said: string[] = [];
+        const instance = await waitUntilRunning({
+          instanceId: 'instance-1',
+          name: 'dev',
+          pollIntervalMs: 1,
+          rl: recordingLogger(said,),
+        },);
+        expect(instance.status,).toBe('ACTIVE',);
+        expect(instanceReads({ calls: standIn.calls, },),).toBe(2,);
+        expect(said,).toHaveLength(1,);
+        expect(said[0],).toContain('gave no readable answer',);
+        expect(said[0],).toContain('fetch failed',);
+      },
+    },),
+
+    it({
+      name: 'waitUntilRunning reads the instance again when the answer is not the body it reads',
+      fn: async () => {
+        await using _env = await installEnv();
+        using standIn = scriptedStandIn([
+          jsonAnswer({ message: 'Internal server error', },),
+          jsonAnswer(instanceAnswer({ status: 'ACTIVE', },),),
+        ],);
+        /**
+         What the wait said, in order.
+         */
+        const said: string[] = [];
+        const instance = await waitUntilRunning({
+          instanceId: 'instance-1',
+          name: 'dev',
+          pollIntervalMs: 1,
+          rl: recordingLogger(said,),
+        },);
+        expect(instance.status,).toBe('ACTIVE',);
+        expect(instanceReads({ calls: standIn.calls, },),).toBe(2,);
+        expect(said,).toHaveLength(1,);
+        expect(said[0],).toContain("the instance's body is an object whose keys are message",);
+      },
+    },),
+
+    it({
+      name: 'waitUntilRunning ends at its bound keeping the last status an answering read gave, and saying what failed',
+      fn: async () => {
+        await using _env = await installEnv();
+        /**
+         How many times the stand-in was asked for the instance: the first answer
+         is a status and every one after it is the captured `500`.
+         */
+        let reads = 0;
+        using standIn = installStandIn(function answer() {
+          reads += 1;
+          return (reads === 1)
+            ? jsonAnswer(instanceAnswer({ status: 'BUILD', },),)
+            : serverErrorAnswer();
+        },);
+        /**
+         What the wait said before its bound passed: one line per read that failed.
+         */
+        const said: string[] = [];
+        const error = await errorFrom({
+          run: () => waitUntilRunning({
+            instanceId: 'instance-1',
+            name: 'dev',
+            pollIntervalMs: 1,
+            rl: recordingLogger(said,),
+            timeoutMs: 25,
+          },),
+        },);
+        /**
+         The message the bound's passing throws.
+         */
+        const message = caughtValueText(error,);
+        expect(message,).toContain('instance dev did not reach ACTIVE within 25ms',);
+        expect(message,).toContain('its last status was BUILD',);
+        expect(message,).toContain(
+          failedReadsSentence({
+            count: instanceReads({ calls: standIn.calls, },) - 1,
+            detail: 'OVHcloud GET /v1/cloud/project/<project>/instance/instance-1 answered 500: Internal server error',
+            subject: 'the instance',
+          },),
+        );
+        expect(message,).toContain('bills an instance until it is deleted',);
+        expect(message,).toContain('mvm --backend ovh list',);
+        expect(
+          said.filter(function gaveNoRead(line,) {
+            return line.includes('gave no read');
+          },),
+        ).toHaveLength(instanceReads({ calls: standIn.calls, },) - 1,);
+      },
+    },),
+    it({
+      name: 'waitUntilRunning ends at its bound saying no status was read when no read answered',
+      fn: async () => {
+        await using _env = await installEnv();
+        using standIn = installStandIn(() => serverErrorAnswer(),);
+        const error = await errorFrom({
+          run: () => waitUntilRunning({
+            instanceId: 'instance-1',
+            name: 'dev',
+            pollIntervalMs: 1,
+            timeoutMs: 25,
+          },),
+        },);
+        /**
+         The message the bound's passing throws.
+         */
+        const message = caughtValueText(error,);
+        expect(message,).toContain('no status was read from OVHcloud in that time',);
+        expect(message,).toContain(
+          failedReadsSentence({
+            count: instanceReads({ calls: standIn.calls, },),
+            detail: 'OVHcloud GET /v1/cloud/project/<project>/instance/instance-1 answered 500: Internal server error',
+            subject: 'the instance',
+          },),
+        );
+      },
+    },),
+
+    //endregion A wait over one instance repeats a failed read
+
+    //region A wait over one image repeats a failed read
+
+    ...REPEATED_BY_THE_WAIT.map(function readsAgain(status,) {
+      return it({
+        name: `waitForSnapshotReady reads the image again after ${String(status,)} and stops when it reports the usable status`,
+        fn: async () => {
+          await using _env = await installEnv();
+          using standIn = scriptedStandIn([
+            failureAnswer({
+              message: `the stand-in answered ${String(status,)}`,
+              status,
+            },),
+            jsonAnswer(imageAnswer({
+              id: 'snapshot-1',
+              status: 'active',
+            },),),
+          ],);
+          await waitForSnapshotReady({
+            imageId: 'snapshot-1',
+            pollIntervalMs: 1,
+          },);
+          expect(imageReads({ calls: standIn.calls, },),).toBe(2,);
+        },
+      },);
+    },),
+    ...STOPPED_BY_THE_WAIT.map(function stopsAtOnce(status,) {
+      return it({
+        name: `waitForSnapshotReady stops at once on ${String(status,)} and makes no second read`,
+        fn: async () => {
+          await using _env = await installEnv();
+          using standIn = installStandIn(() => failureAnswer({
+            message: `the stand-in answered ${String(status,)}`,
+            status,
+          },),);
+          const error = await errorFrom({ run: () => waitForSnapshotReady({ imageId: 'snapshot-1', },) },);
+          /**
+           What the refusal says: the provider's own words, and the status it answered.
+           */
+          const message = caughtValueText(error,);
+          expect(message,).toContain(`answered ${String(status,)}`,);
+          expect(message,).toContain(`the stand-in answered ${String(status,)}`,);
+          expect(imageReads({ calls: standIn.calls, },),).toBe(1,);
+        },
+      },);
+    },),
+    it({
+      name: 'waitForSnapshotReady reads the image again when the request got no response at all',
+      fn: async () => {
+        await using _env = await installEnv();
+        /**
+         How many times the stand-in was asked for the image: the first request
+         fails the way a dropped connection fails, and the second reports it usable.
+         */
+        let reads = 0;
+        using standIn = installStandIn(function answer(call,) {
+          if (call.path !== cloudPath('/image/snapshot-1',)) {
+            return failureAnswer({
+              message: `the stand-in planned no answer for ${call.method} ${call.path}`,
+              status: 500,
+            },);
+          }
+          reads += 1;
+          if (reads === 1) {
+            throw new TypeError('fetch failed',);
+          }
+          return jsonAnswer(imageAnswer({
+            id: 'snapshot-1',
+            status: 'active',
+          },),);
+        },);
+        /**
+         What the wait said, in order.
+         */
+        const said: string[] = [];
+        await waitForSnapshotReady({
+          imageId: 'snapshot-1',
+          pollIntervalMs: 1,
+          rl: recordingLogger(said,),
+        },);
+        expect(imageReads({ calls: standIn.calls, },),).toBe(2,);
+        expect(said,).toHaveLength(1,);
+        expect(said[0],).toContain('gave no readable answer',);
+        expect(said[0],).toContain('fetch failed',);
+      },
+    },),
+
+    it({
+      name: 'waitForSnapshotReady reads the image again when the answer is not the body it reads',
+      fn: async () => {
+        await using _env = await installEnv();
+        using standIn = scriptedStandIn([
+          jsonAnswer({ message: 'Internal server error', },),
+          jsonAnswer(imageAnswer({
+            id: 'snapshot-1',
+            status: 'active',
+          },),),
+        ],);
+        /**
+         What the wait said, in order.
+         */
+        const said: string[] = [];
+        await waitForSnapshotReady({
+          imageId: 'snapshot-1',
+          pollIntervalMs: 1,
+          rl: recordingLogger(said,),
+        },);
+        expect(imageReads({ calls: standIn.calls, },),).toBe(2,);
+        expect(said,).toHaveLength(1,);
+        expect(said[0],).toContain("the image's body is an object whose keys are message",);
+      },
+    },),
+
+    it({
+      name: 'waitForSnapshotReady ends at its bound keeping the last status an answering read gave, and saying what failed',
+      fn: async () => {
+        await using _env = await installEnv();
+        /**
+         How many times the stand-in was asked for the image: the first answer is
+         a status and every one after it is the captured `500`.
+         */
+        let reads = 0;
+        using standIn = installStandIn(function answer() {
+          reads += 1;
+          return (reads === 1)
+            ? jsonAnswer(imageAnswer({
+              id: 'snapshot-1',
+              status: 'queued',
+            },),)
+            : serverErrorAnswer();
+        },);
+        /**
+         What the wait said, which is the line a person reads when the clone boots
+         the snapshot anyway.
+         */
+        const said: string[] = [];
+        await waitForSnapshotReady({
+          imageId: 'snapshot-1',
+          pollIntervalMs: 1,
+          rl: recordingLogger(said,),
+          timeoutMs: 25,
+        },);
+        // The last line is the bound's own, after one line per read that failed.
+        const last = said.at(-1,) ?? '';
+        expect(last,).toContain(
+          'snapshot snapshot-1 did not report the status "active" within 25ms',
+        );
+        expect(last,).toContain('its last status was queued',);
+        expect(last,).toContain(
+          failedReadsSentence({
+            count: imageReads({ calls: standIn.calls, },) - 1,
+            detail: 'OVHcloud GET /v1/cloud/project/<project>/image/snapshot-1 answered 500: Internal server error',
+            subject: 'the image',
+          },),
+        );
+        expect(last,).toContain('tries to boot it anyway',);
+        expect(last,).toContain('bills a snapshot by its size every month until it is deleted',);
+        expect(last,).toContain('mvm --backend ovh list',);
+      },
+    },),
+    it({
+      name: 'waitForSnapshotReady ends at its bound saying no status was read when no read answered',
+      fn: async () => {
+        await using _env = await installEnv();
+        using standIn = installStandIn(() => serverErrorAnswer(),);
+        /**
+         What the wait said at its bound.
+         */
+        const said: string[] = [];
+        await waitForSnapshotReady({
+          imageId: 'snapshot-1',
+          pollIntervalMs: 1,
+          rl: recordingLogger(said,),
+          timeoutMs: 25,
+        },);
+        const last = said.at(-1,) ?? '';
+        expect(last,).toContain('no status was read from OVHcloud in that time',);
+        expect(last,).toContain(
+          failedReadsSentence({
+            count: imageReads({ calls: standIn.calls, },),
+            detail: 'OVHcloud GET /v1/cloud/project/<project>/image/snapshot-1 answered 500: Internal server error',
+            subject: 'the image',
+          },),
+        );
+      },
+    },),
+
+    //endregion A wait over one image repeats a failed read
 
     //region Repeating a failed read
 
@@ -699,6 +1130,7 @@ await describe({
           failedReadsSentence({
             count: failedReads,
             detail: 'OVHcloud GET /v1/cloud/project/<project>/instance answered 500: Internal server error',
+            subject: "the project's listing",
           },),
         );
         expect(message,).toContain('bills an instance until it is deleted',);
@@ -744,6 +1176,7 @@ await describe({
           failedReadsSentence({
             count: listingCalls - 1,
             detail: 'OVHcloud GET /v1/cloud/project/<project>/instance answered 500: Internal server error',
+            subject: "the project's listing",
           },),
         );
         expect(message,).toContain('mvm --backend ovh destroy dev',);

@@ -1,10 +1,12 @@
 //! What:
-//! The channel a name `rustup toolchain list` printed stands for,
+//! The parts a name `rustup toolchain list` printed is made of,
+//! the channel text it stands for,
+//! and the directory name rustup resolves a channel to on this host,
 //! or nothing when the name is not a toolchain rustup installed for a channel.
 //! Why:
 //! rustup installs a channel as `<channel>[-<date>]-<host triple>` and prints that name
 //! (`PartialToolchainDesc::resolve` and `ToolchainDesc`'s `Display` in rustup's `src/dist/mod.rs`,
-//! and `list_toolchains` in `src/config.rs` printing `toolchain.to_string()`),
+//! and `list_toolchains` in `src/cli/common.rs` printing `toolchain.to_string()`),
 //! so a listing row is the toolchain a channel resolves to only when the text after the channel and its date is
 //! one of rustup's target tuples.
 //! A test that asks whether a row merely begins with `<channel>-` takes a dated nightly for the bare `nightly` and
@@ -23,11 +25,28 @@
 //! `ParsedToolchainDesc`'s regex,
 //! and `src/dist/target_tuple.rs`,
 //! `PartialTargetTuple::new`).
+//! The tuple may be partial (`stable-gnu`,
+//! `nightly-x86_64-linux`),
+//! and rustup fills every part it leaves out from the host tuple
+//! (`PartialToolchainDesc::resolve`,
+//! which is what `rustup toolchain uninstall`,
+//! `rustup which` and `default` all resolve a name with):
+//! so two texts that name one toolchain (`stable`,
+//! `stable-gnu`,
+//! `stable-x86_64-unknown-linux-gnu`) are one toolchain here too,
+//! and a channel installed for another target is not the toolchain the channel names on this host
+//! (the second-pass read of `0.2.7-alpha.27`,
+//! M1,
+//! L2 and L4).
 //! A caller imports from `manager_installs` and never from this file.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
+//! export type TargetParts = { arch?: string; os?: string; env?: string };
+//! export function thePartsAListedToolchainNames(row: string): { channelText: string; target: TargetParts } | undefined;
 //! export function theChannelAListedToolchainNames(row: string): string | undefined;
+//! export function theDirectoryAChannelResolvesTo(name: string, hostTuple: string): string | undefined;
+//! export function theHostTupleRustupPrints(showOutput: string): string | undefined;
 //! ```
 
 /// The parts rustup builds a target tuple out of,
@@ -40,6 +59,51 @@ const NAMED_CHANNELS: [&str; 3] = ["nightly", "beta", "stable"];
 
 /// The number of characters a `YYYY-MM-DD` date takes.
 const DATE_LENGTH: usize = 10;
+
+/// What:
+/// A target tuple rustup read,
+/// as the three parts it is made of.
+/// Why:
+/// Each part rustup's parse leaves out is filled from the host tuple
+/// (`PartialToolchainDesc::resolve`),
+/// so a name has to be read as the three parts and not as one text:
+/// `stable-gnu` and `stable` are the same toolchain only when the missing parts are the host's.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type TargetParts = { arch?: string; os?: string; env?: string };
+/// ```
+#[derive(Clone, Debug, Default, Eq, PartialEq)]
+pub struct TargetParts {
+    /// The CPU architecture, when the tuple names one.
+    pub arch: Option<String>,
+    /// The operating system, when the tuple names one.
+    pub os: Option<String>,
+    /// The environment, when the tuple names one.
+    pub env: Option<String>,
+}
+
+/// What:
+/// One toolchain name a listing printed,
+/// as the channel text it stands for and the target tuple after it.
+/// Why:
+/// The record of an install names a channel,
+/// and the question "is this install still there" is what the channel resolves to on this host rather than what
+/// any row happens to begin with.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type ListedName = { channelText: string; target: TargetParts };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct ListedName {
+    /// The channel the name stands for,
+    /// with rustup's date when the name carries one.
+    pub channel_text: String,
+    /// The target tuple after the channel and its date,
+    /// which is empty when the name carries none.
+    pub target: TargetParts,
+}
 
 /// What:
 /// Whether `name` is one of the arch,
@@ -73,53 +137,53 @@ fn is_a_tuple_part(
 }
 
 /// What:
-/// Whether `text` is a target tuple:
-/// an arch,
-/// an os,
-/// an arch and an os,
-/// or either of those with an env,
-/// each being a name rustup lists and each appearing once in that order.
+/// The arch,
+/// os and env a target tuple in `text` names,
+/// or nothing when some word of it is not a name rustup lists.
 /// Why:
 /// rustup's own tuple parse takes an optional arch,
 /// an optional os and an optional env in that order
 /// (`PartialTargetTuple::new`),
-/// so this is what tells a host triple from a custom toolchain's own words.
+/// and an os name may itself hold a hyphen (`unknown-linux`),
+/// so every way of cutting the words into those three parts has to be tried before the text is refused.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function isATargetTuple(text: string): boolean
+/// function thePartsOfATargetTuple(text: string): TargetParts | undefined
 /// ```
-fn is_a_target_tuple(text: &str) -> bool {
+fn the_parts_of_a_target_tuple(text: &str) -> Option<TargetParts> {
     let pieces: Vec<&str> = text.split('-').collect();
     if pieces.iter().any(|piece| return piece.is_empty()) {
-        return false;
+        return None;
     }
-    // What: every way of cutting the pieces into arch, os and env in that order, each cut keeping a name whole,
-    //  because an os name may itself hold a hyphen (`pc-windows`) and the boundaries are what the parse turns on.
-    // Why: rustup accepts the parts in one order only, so the same three names in another order are not a tuple it
-    //  would take, and no single fixed cut covers both a one-word and a two-word os.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // for (let archEnd = 0; archEnd <= pieces.length; archEnd++)
-    //   for (let osEnd = archEnd; osEnd <= pieces.length; osEnd++)
-    //     if (isTupleAt(pieces, archEnd, osEnd)) return true;
-    // ```
     for arch_end in 0..=pieces.len() {
-        if arch_end > 0 && !is_a_tuple_part("arch", &pieces[..arch_end].join("-")) {
+        let arch: Option<String> = (arch_end > 0).then(|| return pieces[..arch_end].join("-"));
+        if let Some(named) = &arch
+            && !is_a_tuple_part("arch", named)
+        {
             continue;
         }
         for os_end in arch_end..=pieces.len() {
-            if os_end > arch_end && !is_a_tuple_part("os", &pieces[arch_end..os_end].join("-")) {
+            let os: Option<String> = (os_end > arch_end).then(|| return pieces[arch_end..os_end].join("-"));
+            if let Some(named) = &os
+                && !is_a_tuple_part("os", named)
+            {
                 continue;
             }
-            let env: String = pieces[os_end..].join("-");
-            if env.is_empty() || is_a_tuple_part("env", &env) {
-                return true;
+            let env: Option<String> = (os_end < pieces.len()).then(|| return pieces[os_end..].join("-"));
+            if let Some(named) = &env
+                && !is_a_tuple_part("env", named)
+            {
+                continue;
             }
+            return Some(TargetParts {
+                arch,
+                os,
+                env,
+            });
         }
     }
-    return false;
+    return None;
 }
 
 /// What:
@@ -233,6 +297,62 @@ fn the_length_of_a_number(
 }
 
 /// What:
+/// The channel text and the target tuple a listing row names,
+/// or nothing when the row is not a toolchain rustup installed for a channel.
+/// Why:
+/// rustup's own parse of a toolchain name is `^(channel)(?:-(YYYY-MM-DD))?(?:-(.+))?$`
+/// (`src/dist/mod.rs`,
+/// `ParsedToolchainDesc::from_str`),
+/// so the hyphen before the date or the target is part of the name and the target needs at least one character:
+/// `1.80.0linux` and `nightly-` are names rustup refuses outright,
+/// which makes them custom toolchains that say nothing about any channel
+/// (the second-pass read of `0.2.7-alpha.27`,
+/// L3).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function thePartsAListedToolchainNames(row: string): ListedName | undefined
+/// ```
+pub fn the_parts_a_listed_toolchain_names(row: &str) -> Option<ListedName> {
+    let length: usize = the_length_of_the_channel(row)?;
+    let channel: &str = row.get(..length)?;
+    let rest: &str = row.get(length..)?;
+    if rest.is_empty() {
+        return Some(ListedName {
+            channel_text: channel.to_string(),
+            target: TargetParts::default(),
+        });
+    }
+    let after: &str = rest.strip_prefix('-')?;
+    if after.is_empty() {
+        return None;
+    }
+    if let Some(date) = after.get(..DATE_LENGTH)
+        && is_a_date(date)
+    {
+        let after_the_date: &str = &after[DATE_LENGTH..];
+        if after_the_date.is_empty() {
+            return Some(ListedName {
+                channel_text: format!("{channel}-{date}"),
+                target: TargetParts::default(),
+            });
+        }
+        let target: &str = after_the_date.strip_prefix('-')?;
+        if target.is_empty() {
+            return None;
+        }
+        return Some(ListedName {
+            channel_text: format!("{channel}-{date}"),
+            target: the_parts_of_a_target_tuple(target)?,
+        });
+    }
+    return Some(ListedName {
+        channel_text: channel.to_string(),
+        target: the_parts_of_a_target_tuple(after)?,
+    });
+}
+
+/// What:
 /// The channel text a listing row names:
 /// the channel,
 /// then the date when the name carries one,
@@ -240,34 +360,96 @@ fn the_length_of_a_number(
 /// Why:
 /// The record of an install names a channel,
 /// and rustup prints the toolchain it resolved that channel to,
-/// so the question "does rustup still list what this row asked for" is whether a listed name stands for that
-/// same channel text.
+/// so the question "does rustup still list what this row asked for" begins with whether a listed name stands for
+/// that same channel text.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// export function theChannelAListedToolchainNames(row: string): string | undefined
 /// ```
 pub fn the_channel_a_listed_toolchain_names(row: &str) -> Option<String> {
-    let length: usize = the_length_of_the_channel(row)?;
-    let channel: &str = row.get(..length)?;
-    let rest: &str = row.get(length..)?;
-    let mut text: String = channel.to_string();
-    if let Some(after) = rest.strip_prefix('-')
-        && let Some(date) = after.get(..DATE_LENGTH)
-        && is_a_date(date)
-    {
-        text.push('-');
-        text.push_str(date);
-        let after_the_date: &str = &after[DATE_LENGTH..];
-        let target: &str = after_the_date.strip_prefix('-').unwrap_or(after_the_date);
-        if target.is_empty() || is_a_target_tuple(target) {
-            return Some(text);
-        }
-        return None;
+    return Some(the_parts_a_listed_toolchain_names(row)?.channel_text);
+}
+
+/// What:
+/// The toolchain directory rustup resolves `name` to when `host_tuple` is the tuple rustup calls the default host,
+/// or nothing when `name` is no channel rustup would resolve.
+/// Why:
+/// `rustup toolchain uninstall <name>` resolves the name with `cfg.default_host_tuple()`
+/// (`src/cli/rustup_mode.rs`,
+/// `toolchain_remove`)
+/// and removes the one directory that names,
+/// so this text is the only thing that decides whether an install the record names is still there:
+/// a channel installed for another target resolves to a different directory and is another toolchain
+/// (the second-pass read of `0.2.7-alpha.27`,
+/// M1 and L2).
+/// A custom name resolves to nothing,
+/// because rustup keeps a custom toolchain under the name it was linked with and that name has no tuple to fill.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function theDirectoryAChannelResolvesTo(name: string, hostTuple: string): string | undefined {
+///   const listed = thePartsAListedToolchainNames(name);
+///   if (!listed) return undefined;
+///   const host = thePartsOfATargetTuple(hostTuple);
+///   if (!host) return undefined;
+///   const arch = listed.target.arch ?? host.arch;
+///   const os = listed.target.os ?? host.os;
+///   const env = listed.target.env ?? host.env;
+///   if (!arch || !os) return undefined;
+///   return `${listed.channelText}-${arch}-${os}${env ? `-${env}` : ''}`;
+/// }
+/// ```
+pub fn the_directory_a_channel_resolves_to(
+    name: &str,
+    host_tuple: &str,
+) -> Option<String> {
+    let listed: ListedName = the_parts_a_listed_toolchain_names(name)?;
+    let host: TargetParts = the_parts_of_a_target_tuple(host_tuple)?;
+    let arch: String = listed.target.arch.or(host.arch)?;
+    let os: String = listed.target.os.or(host.os)?;
+    let env: Option<String> = listed.target.env.or(host.env);
+    let mut resolved: String = format!("{}-{arch}-{os}", listed.channel_text);
+    if let Some(environment) = env {
+        resolved.push('-');
+        resolved.push_str(&environment);
     }
-    let target: &str = rest.strip_prefix('-').unwrap_or(rest);
-    if target.is_empty() || is_a_target_tuple(target) {
-        return Some(text);
+    return Some(resolved);
+}
+
+/// What:
+/// The host tuple `rustup show` printed,
+/// or nothing when the text holds no such line.
+/// Why:
+/// `rustup show` writes `Default host: <tuple>` as its first line
+/// (`src/cli/rustup_mode.rs`,
+/// `show`,
+/// which prints `cfg.default_host_tuple()`),
+/// and that is the tuple `rustup toolchain uninstall` resolves a channel with,
+/// so it is the one answer this crate needs to know which directory a channel names on this machine.
+/// A program other than rustup cannot work the tuple out:
+/// `uname` does not say `gnu` or `musl`,
+/// a host of another C library is the same kernel name,
+/// and rustup's settings may name the tuple outright.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function theHostTupleRustupPrints(showOutput: string): string | undefined {
+///   for (const line of showOutput.split('\n'))
+///     if (line.startsWith('Default host: ')) return line.slice('Default host: '.length).trim();
+///   return undefined;
+/// }
+/// ```
+pub fn the_host_tuple_rustup_prints(show_output: &str) -> Option<String> {
+    for line in show_output.split('\n') {
+        let Some(tuple) = line.strip_prefix("Default host: ") else {
+            continue;
+        };
+        let trimmed: &str = tuple.trim();
+        if trimmed.is_empty() {
+            return None;
+        }
+        return Some(trimmed.to_string());
     }
     return None;
 }
