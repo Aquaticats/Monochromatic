@@ -20,14 +20,23 @@ run = "node src/bin/since-boot.ts"
 description = "Fail when the installed hardware-error-watch.service differs from systemd/hardware-error-watch.service"
 shell = "node --input-type=module-typescript -e"
 run = '''
+// The install is three commands, and none of them reloads the service manager: a session on this machine
+// never does that, so `enable` carries `--no-reload` and `start` loads the unit's files from disk as they
+// now stand. The running unit is confirmed, not assumed, with the `show` line this task prints.
 const { readFile, lstat } = await import('node:fs/promises');
 const { homedir } = await import('node:os');
 const { join } = await import('node:path');
 const installed = join(homedir(), '.config', 'systemd', 'user', 'hardware-error-watch.service');
 const original = new URL('systemd/hardware-error-watch.service', `file://${process.cwd()}/`).pathname;
+const install = `install -Dm644 ${original} ${installed}`;
+const enable = 'systemctl --user enable --no-reload hardware-error-watch.service';
+const start = 'systemctl --user start hardware-error-watch.service';
+const confirm = 'systemctl --user show hardware-error-watch.service --property=FragmentPath,DropInPaths';
+const installText = `copy it there with \`${install}\`, then run \`${enable}\` and \`${start}\` (README, "Install")`;
 const stats = await lstat(installed).catch(() => null);
-if (stats === null) throw new Error(`${installed} is not installed; copy systemd/hardware-error-watch.service there (README, "Install")`);
-if (stats.isSymbolicLink()) throw new Error(`${installed} is a link: the user manager would leave the unit unloaded when the checkout moves; replace it with a copy (README, "Install")`);
-if (await readFile(installed, 'utf8') !== await readFile(original, 'utf8')) throw new Error(`${installed} differs from ${original}; copy the file again (README, "Install")`);
+if (stats === null) throw new Error(`${installed} is not installed; ${installText}`);
+if (stats.isSymbolicLink()) throw new Error(`${installed} is a link: the user manager would leave the unit unloaded when the checkout moves; replace the link with a copy: \`${install}\`, then \`${enable}\` and \`${start}\` (README, "Install")`);
+if (await readFile(installed, 'utf8') !== await readFile(original, 'utf8')) throw new Error(`${installed} differs from ${original}; copy the file again with \`${install}\`, and run \`${enable}\` and \`systemctl --user restart hardware-error-watch.service\` when it is already running (README, "Install")`);
 console.log('the installed unit is a regular copy of systemd/hardware-error-watch.service');
+console.log(`the running unit carries it and its drop-ins when this names both: ${confirm}`);
 '''

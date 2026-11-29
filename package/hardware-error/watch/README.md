@@ -254,35 +254,72 @@ the user manager reads the file while loading units,
 and a symlink into a worktree that later moves dangles and stops loading.
 
 ```bash
-# Copy the unit beside the user's other units and start it at once.
+# Copy the unit beside the user's other units, then enable it and start it, without reloading the service manager.
 install -Dm644 \
   "${HOME}/Monochromatic/package/hardware-error/watch/systemd/hardware-error-watch.service" \
   "${HOME}/.config/systemd/user/hardware-error-watch.service"
-systemctl --user enable --now hardware-error-watch.service
+systemctl --user enable --no-reload hardware-error-watch.service
+systemctl --user start hardware-error-watch.service
 
 # Read the first lines: what was read, what failed and why, what was withheld, and what the boot before looks like.
 systemctl --user status hardware-error-watch.service
 journalctl --user --unit hardware-error-watch.service --lines 40
 ```
 
-`systemctl --user enable` is the whole of the loading step.
-`systemctl(1)` says of `enable`:
-"After the symlinks have been created,
-the system manager configuration is reloaded (in a way equivalent to `daemon-reload`),
-in order to ensure the changes are taken into account immediately."
-So neither `systemctl --user daemon-reload` nor `systemctl --user daemon-reexec` is needed to install this unit,
-and `--now` starts it in the same command.
-The same page says that hand-placed symlinks are the case where `daemon-reload` is the administrator's job,
-which is why the copy above is made by `install` and the symlinks by `enable`.
+Three commands,
+and no reload of the service manager anywhere in them:
+
+- `install` copies the file,
+  and a hand-placed unit file is the administrator's to load.
+- `systemctl --user enable --no-reload` makes the link under `default.target.wants`,
+  so the unit starts by itself at the next boot.
+  `--no-reload` is `systemctl --help`'s "Don't reload daemon after en-/dis-abling unit files":
+  plain `enable` reloads the manager instead,
+  which `systemctl(1)` describes for `enable` as "the system manager configuration is reloaded (in a way
+  equivalent to `daemon-reload`)",
+  and a session on this machine never reloads or re-executes the service manager.
+- `systemctl --user start` loads the unit from the files on disk as they now stand,
+  so it starts the file just copied with every drop-in beside it,
+  although the manager's own copy of the unit is still the one it loaded before.
+
+`systemctl` says that its copy is stale when a drop-in was added while a unit of that name was loaded.
+The line is `warn_unit_file_changed` in systemctl's own source (`src/systemctl/systemctl-util.c` in systemd),
+which `start` prints when the unit's `NeedDaemonReload` property is set;
+for this unit it reads:
+
+```text
+Warning: The unit file, source configuration file or drop-ins of hardware-error-watch.service changed on disk. Run 'systemctl --user daemon-reload' to reload units.
+```
+
+The warning is right about the manager's copy and wrong about the unit that runs:
+`start` reads the file and the drop-ins from disk,
+as `doc/runbook/hardware-error-watch-on-this-machine.md` records for the install of 2026-11-29,
+where the unit that started carried a drop-in added while a unit of that name was loaded.
+So the warning stays until the next boot or until the owner runs `systemctl --user daemon-reload`;
+the watcher does not depend on it.
+
+To confirm that the running unit carries the installed file and its drop-ins:
+
+```bash
+systemctl --user show hardware-error-watch.service --property=FragmentPath,DropInPaths
+```
+
+`FragmentPath` names `${HOME}/.config/systemd/user/hardware-error-watch.service`,
+and `DropInPaths` lists the files in `~/.config/systemd/user/hardware-error-watch.service.d/`.
 
 After editing the file in `systemd/`,
-copy it again and then `systemctl --user daemon-reload` followed by `systemctl --user restart hardware-error-watch.service`:
-a changed file is a changed file,
-and only `enable` carries the implicit reload.
+copy it again with the same `install` line,
+`enable --no-reload` it again when the link is not there,
+and run `systemctl --user restart hardware-error-watch.service`:
+`restart` loads the unit's files as they now stand,
+and it is not a reload of the manager either.
+A `start` of a unit that is already running does nothing.
 
-`mise run //package/hardware-error/watch:check:installed-unit` compares the installed file with the one in `systemd/` and fails,
+`mise run //package/hardware-error/watch:check:installed-unit` compares the installed file with the one in
+`systemd/` and fails,
 naming both paths,
-when they differ or when the installed file is a link.
+when they differ or when the installed file is a link,
+and it prints the three commands above and the `show` line to confirm the running unit.
 
 ## What it cannot see
 
