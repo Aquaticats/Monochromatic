@@ -17,19 +17,38 @@ extends = "watch:build:js"
 extends = "watch:build:js:node"
 
 [tasks.lint]
-extends = "lint"
+description = "Type check this package and lint it, each after the build both read"
+# Not the shared fanout template: that starts its two children at once, and each child builds before it reads, so two builds would write
+# one `dist` while the other reader reads it, which is the false failure the two tasks below were given a build to prevent.
+run = ["mise run lint:types", "mise run lint:oxlint"]
 
 [tasks."lint:types"]
 extends = "lint:types"
+# The type check reads `dist/final/node/exports-for-built-artifact-tests.d.mts`, which the build writes for the package's three unit
+# test files, so it passes or fails by what was last built rather than by the sources it is asked about: in this worktree, whose
+# `dist` was a copy of the main checkout's, it failed with `src/tool-handlers.unit.test.ts(44,3): error TS2305: Module
+# '"../dist/final/node/exports-for-built-artifact-tests.mjs"' has no exported member 'sizesTool'`, and exited 0 after the package's
+# own build (issue 6707).
+depends = ["build:js:node"]
 
 [tasks."lint:oxlint"]
 extends = "lint:oxlint"
+# The same stale copy reaches the type-aware rules, which resolve the same imports, so every name an older build lacks reads as an
+# unsafe value in a test file the branch never touched.
+depends = ["build:js:node"]
 
 [tasks."format:oxlint"]
 extends = "format:oxlint"
+# The fixer runs the same rules with `--fix`, so a stale copy has it rewrite test files with fixes for findings the branch's own sources
+# do not have.
+depends = ["build:js:node"]
 
 [tasks."test:unit"]
 extends = "test:unit"
+# All three test files read `dist/final/node`: two import `exports-for-built-artifact-tests.mjs`, which the build exists to write for
+# them, and `index.unit.test.ts` spawns the built bin. `depends` and not a `run` array entry, because the build must take none of the
+# post-`--` arguments that name test files.
+depends = ["build"]
 
 [tasks.buildAndTest]
 description = "Build the node MCP-server bin, then run unit tests; index.unit.test.ts spawns the built bin"

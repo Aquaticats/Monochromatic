@@ -230,6 +230,8 @@ export async function createWithFallback(
  
  @param serverType - per-invocation server type override
  
+ @returns the line naming the size the server was made with
+ 
  @throws Error on invalid name, unsupported image, or exhausted locations
  
  @example
@@ -573,120 +575,3 @@ export async function hetznerClone(
 }
 
 //endregion Clone
-
-//region Destroy and list
-
-/**
- Destroys a single mvm-managed server by name.
- 
- @param name - VM name without the mvm- prefix
- 
- @throws Error when no single mvm-managed server matches
- 
- @example
- ```ts
- await hetznerDestroy({ name: 'dev-01' });
- ```
- */
-export async function hetznerDestroy({ name, }: { readonly name: string; },): Promise<void> {
-  validateHetznerName(name,);
-  /**
-   Logger scoped to this destroy so steps are namespaced.
-   */
-  const rl = tagged({
-    tag: hetznerDestroy.name,
-    l,
-  },);
-  /**
-   Target server, resolved label-scoped and exact so unrelated servers are safe.
-   */
-  const server = await getMvmServerByName({ name, },);
-  rl.info(`destroying ${name} (id ${String(server.id,)})`,);
-  await deleteServer({ id: server.id, },);
-  rl.info(`VM ${name} destroyed`,);
-}
-
-/**
- Destroys every mvm-managed server, then sweeps mvm-managed snapshot images as
- a backstop against leaked clone snapshots. Both are scoped by the ownership
- label selector, never by name prefix.
- 
- @throws Error when a delete fails
- 
- @example
- ```ts
- await hetznerDestroyAll();
- ```
- */
-export async function hetznerDestroyAll(): Promise<void> {
-  /**
-   Logger scoped to this bulk destroy so steps are namespaced.
-   */
-  const rl = tagged({
-    tag: hetznerDestroyAll.name,
-    l,
-  },);
-  /**
-   Every mvm-labelled server, the only deletion scope.
-   */
-  const servers = await listMvmServers();
-  if (servers.length === 0) {
-    rl.info('no VMs to destroy',);
-  }
-  else {
-    rl.info(`destroying all ${String(servers.length,)} VMs`,);
-    for (const server of servers) {
-      // oxlint-disable-next-line no-await-in-loop -- sequential to avoid hammering the API
-      await deleteServer({ id: server.id, },);
-    }
-  }
-
-  /**
-   mvm-labelled snapshot images; swept so an interrupted clone cannot leak one.
-   */
-  const images = await listImages({
-    labelSelector: MVM_LABEL_SELECTOR,
-    type: 'snapshot',
-  },);
-  for (const image of images) {
-    // oxlint-disable-next-line no-await-in-loop -- sequential to avoid hammering the API
-    await deleteImage({ id: image.id, },);
-  }
-}
-
-/**
- Lists mvm-managed servers (by ownership label) with their state.
- 
- @returns VM entries with the unprefixed name and Hetzner status
- 
- @example
- ```ts
- const vms = await hetznerList();
- ```
- */
-export async function hetznerList(): Promise<readonly VmInfo[]> {
-  return (await listMvmServers()).map(function toVmInfo(server,) {
-    return {
-      name: server.name
-        .startsWith(VM_PREFIX,)
-        ? server.name
-          .slice(VM_PREFIX.length,)
-        : server.name,
-      state: server.status,
-      /**
-       Size the server was made with, when the response embeds it; a response
-       that does not is one mvm cannot tell the size from, so it says nothing.
-       */
-      ...((server.server_type
-        .memory
-        === undefined) ? {} : { memoryGiB: server.server_type
-          .memory, }),
-      ...((server.server_type
-        .cores
-        === undefined) ? {} : { vcpus: server.server_type
-          .cores, }),
-    };
-  },);
-}
-
-//endregion Destroy and list

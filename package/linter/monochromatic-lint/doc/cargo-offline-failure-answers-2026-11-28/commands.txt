@@ -4,8 +4,12 @@ made 2026-11-28 with cargo 1.102.0-nightly (ae8f06eb4 2026-11-21).
 Each ran in a `systemd-run --user --scope --slice=agent-work.slice` scope with MemoryMax=4G,
 CPUQuota=200%, TasksMax=512, IOWeight=1 and RuntimeMaxSec=900, started by a node script the round
 wrote in its scratch folder; the `env --ignore-environment` word list is the whole environment of the
-child. The paths in these commands and in the captures are the round's scratch folder; they are part
-of the capture, and no other record cites them.
+child. The paths in these commands and in the captures are the rounds' scratch folders; they are part
+of the capture, and no other record cites them. The commands below name
+`/home/user/temp/agent/alpha29-scratch`, and the answers of the 2026-11-28 round name a longer folder
+of that round on most of their lines while their git line names `alpha29-scratch`, because the git
+source was staged under the shorter path. The capture files are not edited; the correction of that
+sentence stands here.
 
 no-matching-package.stderr
   /usr/bin/unshare --user --net /usr/bin/env --ignore-environment HOME=/home/user/temp/agent/alpha29-scratch/cargo-fixtures/home CARGO_HOME=/home/user/temp/agent/alpha29-scratch/cargo-fixtures/ch-cold-reg RUSTC=/home/user/.rustup/toolchains/nightly-2026-11-28-x86_64-unknown-linux-gnu/bin/rustc PATH=/nonexistent CARGO_NET_OFFLINE=true /home/user/.rustup/toolchains/nightly-2026-11-28-x86_64-unknown-linux-gnu/bin/cargo metadata --offline --locked --format-version 1 --manifest-path Cargo.toml
@@ -52,3 +56,33 @@ no-lockfile-metadata-after-generate.stderr
 stale-lock-metadata-after-update.stderr
   /usr/bin/unshare --user --net /usr/bin/env --ignore-environment HOME=/home/user/temp/agent/alpha29-scratch/cargo-fixtures/home CARGO_HOME=/home/user/temp/agent/alpha29-scratch/cargo-fixtures/ch-stale RUSTC=/home/user/.rustup/toolchains/nightly-2026-11-28-x86_64-unknown-linux-gnu/bin/rustc PATH=/nonexistent CARGO_NET_OFFLINE=true /home/user/.rustup/toolchains/nightly-2026-11-28-x86_64-unknown-linux-gnu/bin/cargo metadata --offline --locked --format-version 1 --manifest-path Cargo.toml
   (the stale-lock package after `cargo update --offline`: status 0, and a warning about the fixture's own missing library target)
+
+The captures this round added were made 2026-11-29 with cargo 1.102.0-nightly (39eba940b 2026-11-27),
+each in a `systemd-run --user --scope --slice=agent-work.slice` scope with MemoryMax=4G,
+CPUQuota=200%, TasksMax=512, IOWeight=1 and RuntimeMaxSec=1800, staged by the node script
+`stage-captures.ts` in the round's scratch folder. Every run's whole environment is the
+`env --ignore-environment` word list `HOME`, `CARGO_HOME`, `RUSTC`, `PATH=/nonexistent`,
+`CARGO_TERM_COLOR=never` and `CARGO_NET_OFFLINE=true`, inside `unshare --user --net`; the two fetch
+arms leave the offline flag off, and the `file://` git source is the only thing they can reach.
+
+git-rev-bumped-cold.stderr, git-lock-before-dep-cold.stderr, git-no-lockfile-cold.stderr,
+git-lookup-offline.stderr
+  cargo metadata --offline --locked --format-version 1 --manifest-path Cargo.toml
+  (a cold cargo home each, except the lookup state, whose home was warmed before the branch existed)
+
+git-rev-bumped-cold-fetch-locked.stderr, git-lock-before-dep-cold-fetch-locked.stderr,
+git-no-lockfile-cold-fetch-locked.stderr, git-lookup-offline-fetch-locked.stderr
+  cargo fetch --locked
+  (the command alpha.31's skip named, with the offline flag off; status 101 on all four)
+
+git-after-fetch-without-locked.stderr
+  cargo fetch, then the probe above
+  (the probe printed nothing and exited 0, and the same held for the other three shapes)
+
+locked-to-a-missing-version.stderr
+  cargo metadata --offline --locked --format-version 1 --manifest-path Cargo.toml
+  (a home whose libc index entry stops below the 0.2.191 the lock pins)
+
+a-name-no-index-holds.stderr
+  cargo metadata --offline --locked --format-version 1 --manifest-path Cargo.toml
+  (a home whose index holds libc while the manifest asks for libcc)

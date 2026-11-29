@@ -23,7 +23,8 @@
 
  The question asked before any start lives in `session-daemon-question.ts`, the
  fallback that lets `virsh` start the daemon when no unit can be used in
- `session-daemon-fallback.ts`, and the memory cap in `session-daemon-memory.ts`.
+ `session-daemon-fallback.ts`, the memory cap in `session-daemon-memory.ts`, and
+ the retry of a start the unit name refuses in `session-daemon-retry.ts`.
 
  @module
  */
@@ -48,17 +49,17 @@ import {
   VIRTQEMUD_COMMAND_ENV,
   VIRSH_COMMAND_ENV,
 } from './libvirt-tools.ts';
-import {
-  takeFallback,
-  type SessionDaemonFallbackReason,
-} from './session-daemon-fallback.ts';
+import { takeFallback, } from './session-daemon-fallback.ts';
 import { sessionDaemonMemoryMax, } from './session-daemon-memory.ts';
 import {
-  ANSWER_POLL_INTERVAL_MS,
   answerDeadlineMs,
   daemonAnswers,
   PROBE_DEADLINE_MS,
 } from './session-daemon-question.ts';
+import {
+  retryStartsUntil,
+  type StartOutcome,
+} from './session-daemon-retry.ts';
 import {
   CommandFailedError,
   ExecutableNotFoundError,
@@ -109,7 +110,6 @@ const SYSTEMD_RUN_DEADLINE_MS = 30_000;
  Name of the tool mvm asks libvirt through, spelled as it appears in a command.
  */
 const VIRSH_NAME = 'virsh';
-
 /**
  Name of the daemon that tool becomes.
  */
@@ -119,18 +119,6 @@ const DAEMON_NAME = 'virtqemud';
  Example value shown when {@link VIRTQEMUD_COMMAND_ENV} cannot be read.
  */
 const VIRTQEMUD_EXAMPLE = `["${DAEMON_NAME}"]`;
-
-/**
- Milliseconds between two start attempts while a unit of the same name is still
- loaded, as it is while the daemon a previous caller started is exiting.
-
- Basis: measured here on 2026-11-21, a unit name was refused for as long as its
- unit ran, and a probe asking for the same name every 25 ms was accepted again
- 2.054 s after the start, 54 ms after that unit's two-second main process was due
- to exit. A quarter of a second therefore finds a freed name promptly without a
- busy loop.
- */
-const START_RETRY_INTERVAL_MS = 250;
 
 //endregion Environment
 
@@ -278,31 +266,6 @@ function reportsExistingUnit(error: unknown,): boolean {
     && error.stderr
       .includes('already',);
 }
-
-/**
- This attempt started the unit.
- */
-type StartClaimed = { readonly state: 'claimed'; };
-
-/**
- This attempt was refused because a unit of that name is loaded, as it is while a
- daemon a previous caller started is still running or exiting.
- */
-type StartAlreadyLoaded = { readonly state: 'already-loaded'; };
-
-/**
- mvm has no user manager to start a unit in, so the daemon has to be started the
- way it was before.
- */
-type StartFallback = {
-  readonly reason: SessionDaemonFallbackReason;
-  readonly state: 'fallback';
-};
-
-/**
- What one `systemd-run` attempt did.
- */
-type StartOutcome = StartAlreadyLoaded | StartClaimed | StartFallback;
 
 /**
  Checks whether `systemd-run` answered that it cannot reach the user manager, as
@@ -456,14 +419,10 @@ async function startUnit({
 }
 
 /**
- Starts the unit, and starts it again whenever systemd says a unit of that name
- is still loaded, until its daemon answers or {@link answerDeadlineMs} runs out.
-
- A unit whose daemon is exiting still holds its name for a moment, and the
- daemon's socket is already gone, so a single refused start cannot be told apart
- from a daemon that is merely slow; retrying the start until the deadline covers
- both, and is what makes a caller that arrives while the previous daemon exits
- wait instead of failing.
+ Starts the unit and waits for its daemon to answer, retrying the start while a
+ unit of that name stays loaded (see
+ `session-daemon-retry.ts`), until the daemon answers or
+ {@link answerDeadlineMs} runs out.
 
  @param daemon - Command that runs `virtqemud`, then its leading arguments
 
@@ -497,72 +456,42 @@ async function startAndWait({
    */
   const memoryMax = await sessionDaemonMemoryMax();
   /**
-   Milliseconds after which mvm reports the start as failed.
+   What ended the retry: an answer, a host that can give mvm no unit, or the deadline.
    */
-  const deadline = Date.now() + answerDeadlineMs();
-  /**
-   Progress of the loop, in one `const` container so no root-level `let` widens the scope of the statements after it.
-
-   `attempted`: this call already ran one start attempt, so the next needs a full retry interval left.
-   `claimed`: this call already started the unit, so no further start is needed.
-   `lastStartRefused`: the last attempt was refused because a unit of that name is loaded.
-   `nextStartAt`: when the next start attempt may run; zero so the first one runs at once.
-   */
-  const progress = {
-    attempted: false,
-    claimed: false,
-    lastStartRefused: false,
-    nextStartAt: 0,
-  };
-  while (Date.now() < deadline) {
-    /**
-     Milliseconds left of the caller's deadline, which no single step may outlast.
-     */
-    const remainingMs = Math.max(
-      1,
-      deadline - Date.now(),
-    );
-    // The first attempt always runs, so a caller with a very short deadline still tries once; a later one needs a
-    // whole retry interval left, so no attempt is handed a budget too small to start anything and report its timeout
-    // instead of the deadline mvm advertises.
-    if ((!progress.claimed)
-      && (Date.now() >= progress.nextStartAt)
-      && ((!progress.attempted) || (remainingMs >= START_RETRY_INTERVAL_MS))) {
-      /**
-       What this attempt did.
-       */
-      // oxlint-disable-next-line no-await-in-loop -- each attempt reports on the one before it
-      const outcome = await startUnit({
-        daemon,
-        deadlineMs: Math.min(
-          SYSTEMD_RUN_DEADLINE_MS,
-          remainingMs,
-        ),
-        memoryMax,
-        virsh,
-      },);
-      if (outcome.state === 'fallback') {
-        takeFallback(outcome.reason,);
-        return;
-      }
-      progress.attempted = true;
-      progress.claimed = outcome.state === 'claimed';
-      progress.lastStartRefused = outcome.state === 'already-loaded';
-      progress.nextStartAt = Date.now() + START_RETRY_INTERVAL_MS;
-    }
-    // oxlint-disable-next-line no-await-in-loop -- each question depends on the answer to the one before it
-    if (await daemonAnswers({
-      deadlineMs: Math.min(
-        PROBE_DEADLINE_MS,
-        remainingMs,
-      ),
-      virsh,
-    },)) {
-      rl.debug(`the session daemon in ${SESSION_DAEMON_UNIT}.service answers`,);
-      return;
-    }
-    // oxlint-disable-next-line no-await-in-loop -- deliberate serial polling delay
-    await wait(ANSWER_POLL_INTERVAL_MS,);
+  const outcome = await retryStartsUntil({
+    deadlineMs: answerDeadlineMs(),
+    players: {
+      answers({ remainingMs, },) {
+        return daemonAnswers({
+          deadlineMs: Math.min(
+            PROBE_DEADLINE_MS,
+            remainingMs,
+          ),
+          virsh,
+        },);
+      },
+      now: Date.now,
+      start({ remainingMs, },) {
+        return startUnit({
+          daemon,
+          deadlineMs: Math.min(
+            SYSTEMD_RUN_DEADLINE_MS,
+            remainingMs,
+          ),
+          memoryMax,
+          virsh,
+        },);
+      },
+      waitFor: wait,
+    },
+  },);
+  if (outcome.state === 'answered') {
+    rl.debug(`the session daemon in ${SESSION_DAEMON_UNIT}.service answers`,);
+    return;
+  }
+  if (outcome.state === 'fallback') {
+    takeFallback(outcome.reason,);
+    return;
   }
   throw new SessionDaemonStartError({
     startCommandLine: renderCommandLine({
@@ -572,7 +501,7 @@ async function startAndWait({
       },),
       command: SYSTEMD_RUN,
     },),
-    unitStillLoaded: progress.lastStartRefused,
+    unitStillLoaded: outcome.lastStartRefused,
     virsh,
   },);
 }

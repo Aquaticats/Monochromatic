@@ -32,7 +32,8 @@ MCP server that exposes [mvm](../../mvm/cli/) VM management operations to AI age
    which are the ways this tool has;
    `run_in_vm` takes no size word at all,
    so its refusal names the variable alone.
-   The answer names the size the machine was made with, in the line the CLI
+   The answer names the size the machine was made with,
+   in the line the CLI
    prints for the same create,
    because a caller that never sees that line would otherwise learn only that
    something was created.
@@ -64,19 +65,37 @@ MCP server that exposes [mvm](../../mvm/cli/) VM management operations to AI age
    file transfer,
    and image refresh
 
-Every tool accepts an optional `backend` argument (`libvirt`,
- the default,
+Every tool requires a `backend` argument (`libvirt`,
+`hetzner`,
  or
-`hetzner`).
- It mirrors the CLI's `--backend`/`MVM_BACKEND` selection.
+`ovh`).
+ There is no default,
+and a call that names none is refused before any backend is resolved:
+neither a local guest nor a rented machine starts by omission,
+which is the rule the owner's answer of 2026-11-28 set for the guest recipe
+(`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
+"The guest recipe refuses to start when no backend is named").
+The argument is the only thing that may name a backend here:
+the `MVM_BACKEND` variable a server process inherits is not a caller's decision,
+so a call that leaned on it would make a machine on a backend its transcript never named.
+ The refusal names the argument and every kind there is:
+
+```text
+no backend named: every mvm tool call names one with its `backend` argument, one of hetzner, libvirt, ovh
+```
+
+The advertised schema lists `backend` as required,
+so a client that validates locally refuses such a call too.
+It mirrors the CLI's `--backend` selection,
+which also has no default.
  Since
-there is no record of which backend a VM lives on,
+nothing records which backend a VM lives on,
  pass the same `backend` to
 follow-up tool calls that you used in `create_vm`.
 
 ## Backends
 
-- **libvirt** (default):
+- **libvirt**:
    local QEMU/KVM.
    Linux only.
 - **hetzner**:
@@ -88,6 +107,18 @@ follow-up tool calls that you used in `create_vm`.
    Tunables:
   `MVM_HCLOUD_SERVER_TYPE`,
    `MVM_HCLOUD_LOCATIONS` (ordered fallback list).
+
+## Tests
+
+The package's own suites never reach a backend.
+`src/tool-handlers.unit.test.ts` replaces the registry entry of every kind the CLI registers with
+one inert stand-in,
+and `src/index.unit.test.ts` names a kind nothing answers to.
+Every kind is replaced rather than only the one the cases name,
+because a handler call that reached a kind left real would be a call into the machine the suite
+runs on:
+on 2026-11-28 a run of these cases from a branch whose resolver still answered a default for an
+unnamed backend started a real libvirt template build on the project's own host.
 
 ## Usage
 
@@ -120,6 +151,31 @@ A registration whose path no longer resolves fails as `CONNECTION_CLOSED`,
 because the process exits before writing a JSON-RPC frame;
 `claude mcp get mvm` reports the path it actually tried.
 
+## Tasks that read the built copy build it first
+
+All three of this package's unit test files read `dist/final/node`,
+through `exports-for-built-artifact-tests.mjs` or the built bin:
+`response.unit.test.ts` and `tool-handlers.unit.test.ts` import the first,
+and `index.unit.test.ts` spawns the second.
+So every task that reads that copy declares the build in `mise.toml`:
+`test:unit` depends on `build`,
+and `lint:types`,
+`lint:oxlint` and `format:oxlint` depend on `build:js:node`.
+`lint` runs its two readers one after the other rather than through the shared fanout template,
+because each of them builds before it reads and two builds writing one `dist` is the same staleness in a new shape.
+Without those declarations a worktree whose `dist` is older than its sources fails on files the branch never touched:
+on 2026-11-29,
+a worktree made from `main` failed `lint:types` with
+`error TS2305: Module '"../dist/final/node/exports-for-built-artifact-tests.mjs"' has no exported member 'sizesTool'`
+and exited 0 once the package had been built (issue 6707).
+
+This package reads no built copy of `package/mvm/cli`:
+its three references to `@monochromatic-dev/mvm-cli` all name that package's `/ts` subpath,
+which is its TypeScript source,
+and the built bundles import no workspace package by name.
+So no build of that package is declared,
+and a change to its source alone never needs one here.
+
 ## Protocol
 
 Serves MCP revision **2026-07-28** and only that revision,
@@ -129,7 +185,7 @@ see that package's README for what the revision changed.
 
 ## Requirements
 
-- **libvirt backend** (default):
+- **libvirt backend**:
    libvirt/QEMU with a user session connection (`qemu:///session`);
    Linux only.
 - **hetzner backend**:

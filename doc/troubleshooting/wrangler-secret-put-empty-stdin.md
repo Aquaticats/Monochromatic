@@ -490,3 +490,71 @@ Add the guard after `secretValue` is read in
 Verified against `7f57b1c60002ae3f077dd9c1e8cc482371065ef4`: the new test fails
 before the guard and the whole file passes after it.
 ````
+
+## A rotation on wrangler 4.169.0 took three uploads, 2026-11-29
+
+Unapproved and non-final.
+Written 2026-11-29T07:22:47-05:00 by the session that ran it,
+from its own commands' output.
+One rotation,
+so nothing here is a rate.
+
+What was run,
+each upload reporting `Success` and ending 0,
+with the same file of 64 hexadecimal characters each time:
+
+- 07:17:46 (-05:00),
+  `mise run //package/config/lfs-r2-worker:secret:write-token < <file>` started inside `systemd-run --user --scope`.
+  Probes at 12:17:59Z,
+  12:18:04Z,
+  12:18:09Z,
+  12:18:15Z,
+  12:18:20Z,
+  12:18:26Z,
+  12:18:32Z,
+  12:18:47Z and 12:19:06Z each printed 401 for the new token,
+  401 for an empty password,
+  401 for a wrong one and 401 for the old token.
+- About 07:19:14,
+  the same task with the same redirection and no `systemd-run` around it.
+  Probes at 12:19:17Z,
+  12:19:22Z and 12:19:27Z printed the same four 401s.
+- About 07:19:44,
+  `wrangler secret bulk <file.json>`,
+  whose help says it takes "The file of key-value pairs to create,
+  update,
+  or delete,
+  as JSON",
+  from a file of mode 600 holding the one pair.
+  The probe at 12:19:46Z printed four 401s.
+  The probe at 12:19:51Z printed 200 for the new token,
+  401 for an empty password and 401 for a wrong one,
+  and so did every probe after it.
+
+What that does and does not show:
+
+- Standard input reached a generic consumer through the first shape:
+  a `node` program started through `systemd-run --user --scope` and `mise exec` with the same redirection counted 64 characters.
+  So the first shape is not shown to lose the value before `wrangler` starts.
+- It does not separate two readings.
+  One:
+  the first two uploads stored a value that was not the file's,
+  and the upload from a JSON file stored the right one.
+  The other:
+  the first upload stored the right value and the Worker took about two minutes to serve it,
+  where this record's earlier rotations saw seconds.
+  The same value went up three times,
+  so the end state is the same under both.
+- What would have separated them,
+  and was run only after the Worker had already accepted the token:
+  `wrangler tail monochromatic-lfs --format json` while one probe runs.
+  The Worker logs `LFS_WRITE_TOKEN is unset or blank; refusing the write` for a blank secret
+  and `upload token mismatch; refusing the write` for a wrong password
+  (`package/config/lfs-r2-worker/src/authorize.ts`).
+  Run during the settled state it printed `upload token mismatch` for the empty and the wrong password and nothing else.
+
+For the next rotation:
+upload once,
+start that `wrangler tail` before the first probe,
+and read which of the two sentences the Worker logs while every status is 401.
+`wrangler secret bulk` from a file is a way in that does not read standard input.

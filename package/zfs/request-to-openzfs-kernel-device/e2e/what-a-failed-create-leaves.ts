@@ -105,6 +105,13 @@ export type FailedCreate = {
    The bounds the removal runs under.
    */
   readonly bounds: RemovalBounds;
+  /**
+   The environment every command of the removal is started with, or `undefined` for this process's own.
+
+   A check names one, so the home the removal's `mvm` may write to is the check's own
+   (`the-home-a-check-writes-under.ts`); the recipe names none.
+   */
+  readonly environment?: Readonly<Record<string, string>>;
 };
 
 /**
@@ -209,6 +216,7 @@ export function removeWhatAFailedCreateLeft({
   name,
   cause,
   bounds,
+  environment,
 }: FailedCreate,): never {
   console.log(
     `zfs fixture: the create of '${name}' failed; asking mvm to destroy '${name}' on backend '${backend.kind}'`,
@@ -221,6 +229,7 @@ export function removeWhatAFailedCreateLeft({
     backend,
     name,
     bounds,
+    ...((environment === undefined) ? {} : { environment, }),
   },);
   /**
    What the listing showed after that: no machine of that name, the one still there, or nothing it could read.
@@ -230,6 +239,7 @@ export function removeWhatAFailedCreateLeft({
     backend,
     name,
     bounds,
+    ...((environment === undefined) ? {} : { environment, }),
   },);
   if (listing.answer === 'unreadable') {
     throw new Error(
@@ -298,11 +308,13 @@ function attemptDestroy({
   backend,
   name,
   bounds,
+  environment,
 }: {
   readonly logDir: string;
   readonly backend: GuestBackend;
   readonly name: string;
   readonly bounds: RemovalBounds;
+  readonly environment?: Readonly<Record<string, string>>;
 },): DestroyAttempt {
   try {
     host({
@@ -315,6 +327,7 @@ function attemptDestroy({
       ],
       log: DESTROY_LOG,
       timeoutMs: bounds.removalMs,
+      ...((environment === undefined) ? {} : { environment, }),
     },);
     return {
       answer: 'destroyed',
@@ -343,10 +356,12 @@ function readTheListing({
   logDir,
   backend,
   name,
+  environment,
 }: {
   readonly logDir: string;
   readonly backend: GuestBackend;
   readonly name: string;
+  readonly environment?: Readonly<Record<string, string>>;
 },): Reading {
   try {
     /**
@@ -361,6 +376,7 @@ function readTheListing({
           'list',
         ],
         log: LISTING_AFTER_A_FAILED_CREATE_LOG,
+        ...((environment === undefined) ? {} : { environment, }),
       },),
     )
       .find(function sameName(machine: MachineName,): boolean {
@@ -406,11 +422,13 @@ function listingAfterRemoval({
   backend,
   name,
   bounds,
+  environment,
 }: {
   readonly logDir: string;
   readonly backend: GuestBackend;
   readonly name: string;
   readonly bounds: RemovalBounds;
+  readonly environment?: Readonly<Record<string, string>>;
 },): ListingEnd {
   /**
    The clock the reads are measured against.
@@ -434,6 +452,7 @@ function listingAfterRemoval({
         logDir,
         backend,
         name,
+        ...((environment === undefined) ? {} : { environment, }),
       },);
       if (reading.answer === 'gone') {
         return {

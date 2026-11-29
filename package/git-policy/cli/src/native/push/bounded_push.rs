@@ -44,6 +44,7 @@ use crate::child_awaited_through_a_pidfd::{
     OwnedChild,
     adopt,
 };
+pub use crate::child_watch_clock_marks_and_stopping::STOP_GRACE;
 /// The diagnostic log of the wrapper.
 use crate::diagnostic_log::debug;
 use crate::lazy_runtime::run_on_runtime;
@@ -61,11 +62,8 @@ pub use crate::push_deadline_and_patience_settings::connected_window;
 pub use crate::push_deadline_and_patience_settings::{
     DEFAULT_PUSH_DEADLINE,
     PUSH_DEADLINE_VARIABLE,
-    Patience,
-    STOP_GRACE,
     positive_seconds,
     push_deadline,
-    push_patience,
     strip_one_line_break,
 };
 /// The least traffic a push's connection must carry in one window to count as progress,
@@ -75,6 +73,12 @@ pub use crate::push_minimum_rate::{
     DEFAULT_PUSH_MINIMUM_RATE_BYTES,
     PUSH_MINIMUM_RATE_VARIABLE,
     push_minimum_rate_bytes,
+};
+/// The patience a bounded child runs under,
+/// which the clock of a push keeps beside the progress it measures.
+pub use crate::push_progress::{
+    Patience,
+    push_patience,
 };
 /// The clock that stops a push on a stall,
 /// and the wait it lets pass instead.
@@ -123,7 +127,6 @@ use std::time::Duration;
 /// Tag used for diagnostics from this module.
 const TAG: &str = "monochromatic-git-policy-cli";
 
-use crate::stop_cause_and_words::stalled_reason;
 /// The causes and reports of a stop,
 /// and the line a stalled one prints,
 /// which `stop_cause_and_words.rs` owns.
@@ -134,6 +137,10 @@ pub use crate::stop_cause_and_words::{
     StopCause,
     StopReport,
     StopWindow,
+};
+use crate::stop_cause_and_words::{
+    PushStopWords,
+    stalled_reason,
 };
 
 /// The output a run keeps,
@@ -475,7 +482,16 @@ pub async fn run_bounded_push_awaiting_naming(
                     //  what the run's own output named is read first, because that is the server it really reached.
                     naming.consider_output(shown);
                     naming.ask().await;
-                    stalled_reason(label.as_str(), &report, naming.server())
+                    stalled_reason(
+                        &PushStopWords {
+                            label: label.as_str(),
+                            named: naming.server(),
+                            advice: extend_clause().as_str(),
+                            stall_variable: PUSH_DEADLINE_VARIABLE,
+                            minimum_rate_variable: PUSH_MINIMUM_RATE_VARIABLE,
+                        },
+                        &report,
+                    )
                 }
                 StopCause::ServiceStopped => format!(
                     "monochromatic-git-policy-cli: git push was ended because the service was stopped (limit=service-stop); \

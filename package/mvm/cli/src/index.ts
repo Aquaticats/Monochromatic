@@ -331,11 +331,14 @@ export {
  @internal
  */
 export {
-  ovhClone,
-  ovhCreate,
   ovhDestroy,
   ovhDestroyAll,
   ovhList,
+} from './backend/ovh/destroy-and-list.ts';
+export { ovhLeftovers, } from './backend/ovh/leftover-folders.ts';
+export {
+  ovhClone,
+  ovhCreate,
   ovhSizes,
 } from './backend/ovh/lifecycle.ts';
 /**
@@ -514,6 +517,14 @@ export * from './session-daemon.ts';
 export * from './session-daemon-fallback.ts';
 export * from './session-daemon-memory.ts';
 export * from './session-daemon-question.ts';
+/**
+ The retry of a start the unit name refuses, and the constants it schedules by,
+ exposed for built-artifact verification: its own clock is handed in, so a case
+ runs the policy on a clock it controls.
+
+ @internal
+ */
+export * from './session-daemon-retry.ts';
 export * from './spawn-errors.ts';
 /**
  Host command runner, exposed for built-artifact verification.

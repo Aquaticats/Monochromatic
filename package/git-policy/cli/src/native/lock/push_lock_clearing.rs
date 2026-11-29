@@ -30,7 +30,7 @@ use crate::auto_push_single_flight::{
 use crate::bounded_push::run_bounded_push_once_naming;
 use crate::diagnostic_log::warn;
 use crate::git_directory_roots::roots_of_command;
-use crate::push_deadline_and_patience_settings::Patience;
+use crate::push_progress::Patience;
 use crate::stale_ref_lock_judge::Judge;
 use crate::stale_ref_locks::clear_stale_ref_locks;
 use std::ffi::OsString;

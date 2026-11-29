@@ -21,12 +21,15 @@ import {
   ovhRun,
   ovhShell,
 } from './exec.ts';
+import { ovhLeftovers, } from './leftover-folders.ts';
 import {
-  ovhClone,
-  ovhCreate,
   ovhDestroy,
   ovhDestroyAll,
   ovhList,
+} from './destroy-and-list.ts';
+import {
+  ovhClone,
+  ovhCreate,
   ovhSizes,
 } from './lifecycle.ts';
 import { ovhUpdate, } from './update.ts';
@@ -46,6 +49,7 @@ export const ovhBackend: Backend = {
   destroy: ovhDestroy,
   destroyAll: ovhDestroyAll,
   exec: ovhExec,
+  leftovers: ovhLeftovers,
   list: ovhList,
   pullFile: ovhPull,
   pushFile: ovhPush,

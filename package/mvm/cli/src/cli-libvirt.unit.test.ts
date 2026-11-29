@@ -9,6 +9,7 @@
 
 import {
   mkdir,
+  readdir,
   readFile,
   writeFile,
 } from 'node:fs/promises';
@@ -50,6 +51,28 @@ const TROUBLESHOOTING_DOC =
 await describe({
   name: 'mvm with configured or detected libvirt tools',
   children: [
+    //region The backend every case here names
+
+    it({
+      name: 'refuses the same command when the harness names no backend for it',
+      fn: async () => {
+        // The control for every case in this file: the harness names the local backend on each
+        // run, and a run it names none for is refused before libvirt is asked anything.
+        await using sandbox = await createSandbox({ domains: DOMAINS, },);
+        const result = await runCli({
+          args: ['list',],
+          backendWords: [],
+          env: fakeVirshEnv(sandbox,),
+          sandbox,
+        },);
+        expect(result.exitCode,).toBe(1,);
+        expect(result.stderr,).toContain('no backend named',);
+        expect((await readdir(sandbox.state,)).includes('calls.jsonl',),).toBe(false,);
+      },
+    },),
+
+    //endregion The backend every case here names
+
     //region Configured command
 
     it({
