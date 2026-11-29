@@ -559,9 +559,11 @@ always on its `latest` tag,
 as `doc/decision/container-base-distro.md` decides.
 `bin/native-fuzz-base-image.ts` asks the resolver in `package/test-harness/core-matrix`,
 pulls that tag once per campaign
-(and says so when the registry cannot be reached, continuing on the copy the host holds),
+(and says so when the registry cannot be reached,
+continuing on the copy the host holds),
 and hands the reference to each Containerfile's `CACHYOS_IMAGE` build argument.
-No image ID, version tag or digest is written anywhere,
+No image ID,
+version tag or digest is written anywhere,
 so no later sweep of the image store removes the image a campaign starts from,
 which is what had broken this task when the base was pinned by an ID (issue 6694).
 A host that is not x86-64 is refused with the resolver's own refusal,
@@ -570,9 +572,14 @@ because these Containerfiles are pacman-based and have no Alpine variant.
 The instrumented build image installs nothing:
 the CachyOS image already carries the compiler that build needs,
 because `libfuzzer-sys` compiles its bundled C++ through the `cc` crate and links `libstdc++`
-(its `build.rs`, `build.cpp(true)` and `build.std("c++17")`),
+(its `build.rs`,
+`build.cpp(true)` and `build.std("c++17")`),
 and `rustc` links through `cc`.
-A container of that image reports `gcc`, `g++`, `cc`, `make`, `ld` and `ar` on `PATH`,
+A container of that image reports `gcc`,
+`g++`,
+`cc`,
+`make`,
+`ld` and `ar` on `PATH`,
 so both the build image and the mount-free run image build offline.
 Both Containerfiles are checked against this rule before podman reads them
 (`refusePinnedContainerfile`),

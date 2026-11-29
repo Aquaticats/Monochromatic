@@ -82,11 +82,16 @@ as `doc/decision/container-base-distro.md` decides:
 `bin/container.ts` asks the resolver in `package/test-harness/core-matrix`
 through `package/git-policy/cli/bin/native-fuzz-base-image.ts`,
 pulls that tag once per campaign
-(and continues on the copy the host holds, saying so, when the registry cannot be reached),
+(and continues on the copy the host holds,
+saying so,
+when the registry cannot be reached),
 and passes it to each Containerfile's `CACHYOS_IMAGE` argument,
-so no image ID, version tag or digest is written anywhere.
+so no image ID,
+version tag or digest is written anywhere.
 That image already carries the compiler the AddressSanitizer build links with
-(`gcc`, `g++` and `make`; `libfuzzer-sys` compiles its bundled C++ through the `cc` crate),
+(`gcc`,
+`g++` and `make`;
+`libfuzzer-sys` compiles its bundled C++ through the `cc` crate),
 so neither image installs anything,
 and the mount-free run image copies the binaries onto the same base tag.
 A Containerfile whose base is not that argument form is refused before podman reads it,

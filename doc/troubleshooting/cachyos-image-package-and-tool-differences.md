@@ -316,5 +316,6 @@ git: /usr/sbin/git
 node: absent
 ```
 
-The tools sit in `/usr/sbin`, which Podman's default `PATH` carries,
+The tools sit in `/usr/sbin`,
+which Podman's default `PATH` carries,
 so a `RUN` step finds them without any `ENV` line.

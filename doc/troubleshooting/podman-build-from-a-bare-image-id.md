@@ -5,7 +5,8 @@
 `podman build` starts from `FROM <64 hexadecimal digits>`,
 works while that image is in the local store,
 and then fails with a message about repository names after anything removes it
-(a rebuild under the same tag plus a retention sweep, for example):
+(a rebuild under the same tag plus a retention sweep,
+for example):
 
 ```text
 Error: invalid base image specification "62ba2f7ce22ba9bc501110d3452c7ae814fba367c46f7eea3629a79286353884": parsing image name "62ba2f7ce22ba9bc501110d3452c7ae814fba367c46f7eea3629a79286353884": invalid repository name (62ba2f7ce22ba9bc501110d3452c7ae814fba367c46f7eea3629a79286353884), cannot specify 64-byte hexadecimal strings
@@ -42,9 +43,11 @@ An image pinned by a bare ID is a pin to a name no tag keeps:
 it builds while that image is on the host,
 and it stops once a later build replaces the image its old tag carried and a sweep removes the untagged one.
 `doc/decision/container-base-distro.md` forbids that pin for a second reason as well,
-so a base image carries no ID, no version tag and no digest.
+so a base image carries no ID,
+no version tag and no digest.
 Both Rust fuzz sidecars were pinned this way and could not build at all
-(issue 6694, fixed in commits `b12487a0be` and `48fd326d17`).
+(issue 6694,
+fixed in commits `b12487a0be` and `48fd326d17`).
 
 ## What to do
 
