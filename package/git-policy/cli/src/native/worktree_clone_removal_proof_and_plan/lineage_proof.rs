@@ -24,6 +24,10 @@
 //!  The three checks are layered,
 //!  and the last of them refuses any object the origin side recorded,
 //!  so a snapshot list alone cannot pass a clone that inherited history.
+//!  A clone two forces go on with is proved by the pool's own answer,
+//!  and that same comparison judges it,
+//!  so a forced removal refuses the history its clone inherited and the objects of
+//!  the origin side before anything is written or deleted.
 //!  The early mark look is the deferred-destroy decision's:
 //!  a marked origin is refused here with the worktree still mounted and nothing written.
 //!
@@ -248,7 +252,14 @@ pub fn prove_the_lineage(
                 reason,
             };
         })?;
-    prove_every_object_belongs(&inventory, recorded, origin_inventory)?;
+    // What: the inventory is judged against the record's own transaction group, which every identity above was just compared with.
+    // Why: the two checks come before any plan is written, so a clone that inherited history stops with nothing destroyed.
+    prove_every_object_belongs(
+        &inventory,
+        recorded.clone_dataset.as_str(),
+        recorded.clone_createtxg,
+        origin_inventory,
+    )?;
     let own_snapshots: Vec<PlanSnapshot> = inventory.own_snapshots(recorded.clone_createtxg);
     return Ok(ProvenRemoval {
         identities: ProvenIdentities {
@@ -266,7 +277,8 @@ pub fn prove_the_lineage(
 ///  What a forced removal holds when it destroys from the pool's own list:
 ///  the live identities the pool answers,
 ///  the whole inventory of the name the add's record holds,
-///  and every snapshot that list carries.
+///  and every snapshot that list carries once every object passed the two
+///  checks a proved clone's list passes.
 /// Why:
 ///  Two forces pass a clone the wrapper cannot prove,
 ///  and the owner answered on 2026-11-28 that such a removal
@@ -279,20 +291,31 @@ pub fn prove_the_lineage(
 ///  afterwards which one it was.
 ///  The recorded identities are not compared with anything here:
 ///  that comparison is exactly the proof this path was given leave to skip.
+///  What no force skips is the first of the record's "the four proof checks the
+///  forced removal still runs":
+///  a snapshot made at or before the clone's own group is history the clone
+///  inherited,
+///  and an object the origin-side inventory holds belongs to the origin side,
+///  so either refuses here rather than going with the clone.
+///  The group compared is the clone's live one,
+///  because the record's own is an identity this path could not prove.
 ///
 /// # Throws
 /// A name the pool does not answer,
 /// a clone whose reply carries no origin,
-/// or an inventory that could not be read completely,
+/// an inventory that could not be read completely,
+/// the snapshot that is history the clone inherited,
+/// or the object the origin side recorded,
 /// because a destroy this route sends is written from what it read.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const proven = proveTheLiveLineage(reads, recorded);
+/// const proven = proveTheLiveLineage(reads, recorded, originInventory);
 /// ```
 pub fn prove_the_live_lineage(
     reads: &dyn RemovalPoolReads,
     recorded: &RecordedBinding,
+    origin_inventory: &InventoryRecord,
 ) -> Result<ProvenRemoval, RemovalStop> {
     let pool: ObjectIdentity = identity_of(reads, recorded.pool.as_str())?;
     let clone_reply: DatasetIdentity =
@@ -341,6 +364,14 @@ pub fn prove_the_live_lineage(
                 reason,
             };
         })?;
+    // What: the pool's own list is judged exactly as a proved clone's list is, with the clone's live group as the boundary.
+    // Why: two forces destroy what the clone made, so a snapshot the checkout made and an object the origin side holds must refuse before the list becomes a plan.
+    prove_every_object_belongs(
+        &inventory,
+        recorded.clone_dataset.as_str(),
+        clone.createtxg,
+        origin_inventory,
+    )?;
     let every: Vec<PlanSnapshot> = inventory.every_snapshot();
     return Ok(ProvenRemoval {
         identities: ProvenIdentities {
@@ -364,6 +395,11 @@ pub fn prove_the_live_lineage(
 ///  and item 13 saw a bookmark travel with an unchanged tuple,
 ///  so the transaction group and the origin-side GUIDs are the two facts that tell inherited history
 ///  from a clone's own.
+///  The clone's own group and the inventory are the caller's,
+///  so the proof of a clone the wrapper proves and the proof a forced removal
+///  makes judge the same two facts,
+///  and the group a forced removal compares is the clone's live one rather than a
+///  recorded identity it could not prove.
 ///
 /// # Throws
 /// The first object that is not the clone's own,
@@ -371,20 +407,23 @@ pub fn prove_the_live_lineage(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// proveEveryObjectBelongsToTheClone(inventory, recorded, originInventory);
+/// proveEveryObjectBelongsToTheClone(inventory, clone, cloneCreatetxg, originInventory);
 /// ```
 fn prove_every_object_belongs(
     inventory: &LiveInventory,
-    recorded: &RecordedBinding,
+    clone: &str,
+    clone_createtxg: u64,
     origin_inventory: &InventoryRecord,
 ) -> Result<(), RemovalStop> {
     for object in &inventory.objects {
-        if object.kind == EntryKind::Snapshot && object.createtxg <= recorded.clone_createtxg {
+        if object.kind == EntryKind::Snapshot && object.createtxg <= clone_createtxg {
+            // What: the inherited snapshot's name, the group it was made in, and the clone's own group go into the refusal.
+            // Why: a group at or below the clone's cannot be the clone's own, so a retry cannot change this answer.
             return Err(RemovalStop::TransferredHistory {
-                clone: recorded.clone_dataset.clone(),
+                clone: String::from(clone),
                 snapshot: object.full_name(),
                 createtxg: object.createtxg,
-                clone_createtxg: recorded.clone_createtxg,
+                clone_createtxg,
             });
         }
         if let Some(held) = origin_side_hit(object, origin_inventory) {
