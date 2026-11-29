@@ -3101,8 +3101,9 @@ prints one line per install naming the locked worktree and the remedy,
 says `and 3 more locks could not be read`,
 and `list`'s summary counts the two installs as kept because a lock could not be read.
 The record and both managers still hold what they held.
-The whole transcript is the round's scratch `keep/` folder,
-which expires.
+The transcript itself is scratch and expires;
+what the three verbs printed is above,
+and every count and line here is this round's own.
 
 ### What this round did not run
 
