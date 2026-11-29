@@ -34,6 +34,7 @@ import {
   VMS_DIR,
   WINDOWS_GUEST_MOUNT_POINT,
 } from './config.ts';
+import { folderHoldsMachineRecords, } from './vm-folder.ts';
 import {
   pullThroughAgent,
   pushThroughAgent,
@@ -229,6 +230,15 @@ export async function pushFile(
     VMS_DIR,
     name,
   );
+  // A push writes into the machine's own folder, so it is refused for a name this
+  // host has no machine for: making the folder first would leave one that outlives
+  // the name, which is the folder a later destroy has to find for a machine another
+  // backend holds (a cloud machine's name pushed to on the local backend, say).
+  if (!(await folderHoldsMachineRecords({ folder: vmDir, },))) {
+    throw new Error(
+      `no VM named ${name} on this host: ${vmDir} holds no machine record, so a push has nothing to reach and would leave a folder for a machine that does not exist; create the machine here first, or push with the backend that holds it`,
+    );
+  }
   /**
    VM metadata: which channel files travel through, and the guest mount point's OS family.
    */

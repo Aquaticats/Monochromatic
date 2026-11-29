@@ -292,7 +292,7 @@ pub(crate) fn check_package(
                 manifest_name.as_str(),
                 file_start(),
                 format!(
-                    "{RULE} could not check this package: {reason}. The result is incomplete, so the run cannot be trusted."
+                    "{RULE} could not check this package: {reason}\nThe result is incomplete, so the run cannot be trusted."
                 ),
             ));
             return outcome;

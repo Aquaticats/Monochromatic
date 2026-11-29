@@ -105,6 +105,52 @@ export function listMvmServers(): Promise<readonly HetznerServer[]> {
 }
 
 /**
+ The mvm-labelled servers whose unprefixed name is exactly `name`.
+
+ Filters by the ownership label and exact full name, so it can never operate on an
+ unrelated server that merely shares the `mvm-<name>` name. A destroy reads this
+ rather than one server, because a server that is already gone is not a failure of
+ the destroy: what this host kept under that name is what the destroy came to end.
+
+ @param name - VM name without the mvm- prefix
+
+ @returns the matching servers, empty when the project holds no server of that name
+
+ @throws Error when more than one mvm-labelled server has that name
+
+ @example
+ ```ts
+ const matches = await mvmServersNamed({ name: 'dev-01' });
+ ```
+ */
+export async function mvmServersNamed(
+  { name, }: { readonly name: string; },
+): Promise<readonly HetznerServer[]> {
+  /**
+   Full server name including the mvm- prefix; the exact match target.
+   */
+  const fullName = `${VM_PREFIX}${name}`;
+  /**
+   mvm-labelled servers whose name exactly matches; the API name filter plus a
+   defensive exact compare guard against substring or unrelated matches.
+   */
+  const matches = (await fetchAllPages<HetznerServer>({
+    key: 'servers',
+    path: `/servers?label_selector=${encodeURIComponent(MVM_LABEL_SELECTOR,)}&name=${
+      encodeURIComponent(fullName,)
+    }`,
+  },)).filter(function exactName(server,) {
+    return server.name === fullName;
+  },);
+  if (matches.length > 1) {
+    throw new Error(
+      `ambiguous: ${String(matches.length,)} mvm-managed Hetzner servers named ${name}`,
+    );
+  }
+  return matches;
+}
+
+/**
  Resolves a single mvm-managed server by its unprefixed name.
  Filters by the ownership label and exact full name, so it can never operate
  on an unrelated server that merely shares the `mvm-<name>` name.
@@ -124,33 +170,11 @@ export async function getMvmServerByName(
   { name, }: { readonly name: string; },
 ): Promise<HetznerServer> {
   /**
-   Full server name including the mvm- prefix; the exact match target.
+   The single labelled server of that name, which the guard below proves is there.
    */
-  const fullName = `${VM_PREFIX}${name}`;
-  /**
-   mvm-labelled servers whose name exactly matches; the API name filter plus a
-   defensive exact compare guard against substring or unrelated matches.
-   */
-  const matches = (await fetchAllPages<HetznerServer>({
-    key: 'servers',
-    path: `/servers?label_selector=${encodeURIComponent(MVM_LABEL_SELECTOR,)}&name=${
-      encodeURIComponent(fullName,)
-    }`,
-  },)).filter(function exactName(server,) {
-    return server.name === fullName;
-  },);
-  /**
-   Destructured head plus tail so the single-match guarantee is enforced
-   without a non-null assertion.
-   */
-  const [match, ...rest] = matches;
+  const [match,] = await mvmServersNamed({ name, },);
   if (match === undefined) {
     throw new Error(`no mvm-managed Hetzner server named ${name}`,);
-  }
-  if (rest.length > 0) {
-    throw new Error(
-      `ambiguous: ${String(matches.length,)} mvm-managed Hetzner servers named ${name}`,
-    );
   }
   return match;
 }

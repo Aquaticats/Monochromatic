@@ -179,6 +179,15 @@ export type MachineToCreate = {
    The bounds this step and its removal run under.
    */
   readonly bounds: CreateBounds;
+  /**
+   The environment every command of this step and of its removal is started with, or `undefined` for this process's
+   own.
+
+   A check names one, so the home the `mvm` this step reaches may write to is the check's own and never the account's
+   (`the-home-a-check-writes-under.ts`, which is why issue 6716's folders are not made there); the recipe names none, so
+   a real run's `mvm` reads the account's own home.
+   */
+  readonly environment?: Readonly<Record<string, string>>;
 };
 
 /**
@@ -210,7 +219,7 @@ type CreateAttempt = { readonly answer: 'made' } | {
  {@link removeWhatAFailedCreateLeft}: the machine is destroyed by the name this run asked for, on the backend it
  resolved, and the failure says what became of it.
 
- @param machine - the run's log directory and name, its backend, the image word and the bounds
+ @param machine - the run's log directory and name, its backend, the image word, the bounds and the environment
 
  @throws Error naming the name a listing already holds, or the create's own failure beside what became of its machine
 
@@ -228,6 +237,7 @@ export function createTheMachine(machine: MachineToCreate,): void {
     logDir,
     name,
     backend,
+    environment,
   } = machine;
   /**
    The machines `mvm` already knows, so a name one of them holds is refused rather than taken over.
@@ -241,6 +251,7 @@ export function createTheMachine(machine: MachineToCreate,): void {
         'list',
       ],
       log: LISTING_BEFORE_CREATE_LOG,
+      ...((environment === undefined) ? {} : { environment, }),
     },),
   );
   if (held.some(function sameName(listed: MachineName,): boolean {
@@ -262,6 +273,7 @@ export function createTheMachine(machine: MachineToCreate,): void {
     backend,
     cause: attempt.cause,
     bounds: machine.bounds,
+    ...((environment === undefined) ? {} : { environment, }),
   },);
 }
 
@@ -282,6 +294,7 @@ function attemptTheCreate(machine: MachineToCreate,): CreateAttempt {
     backend,
     imageWord,
     bounds,
+    environment,
   } = machine;
   try {
     host({
@@ -298,11 +311,13 @@ function attemptTheCreate(machine: MachineToCreate,): CreateAttempt {
       ],
       log: CREATE_LOG,
       timeoutMs: bounds.createMs,
+      ...((environment === undefined) ? {} : { environment, }),
     },);
     makeThePushedFolder({
       logDir,
       name,
       backend,
+      ...((environment === undefined) ? {} : { environment, }),
     },);
     return {
       answer: 'made',
@@ -335,10 +350,12 @@ function makeThePushedFolder({
   logDir,
   name,
   backend,
+  environment,
 }: {
   readonly logDir: string;
   readonly name: string;
   readonly backend: GuestBackend;
+  readonly environment?: Readonly<Record<string, string>>;
 },): void {
   /**
    The command that makes the folder, or nothing on a backend that mounts it at create time.
@@ -358,6 +375,7 @@ function makeThePushedFolder({
       ...command,
     ],
     log: PUSHED_FOLDER_LOG,
+    ...((environment === undefined) ? {} : { environment, }),
   },);
 }
 

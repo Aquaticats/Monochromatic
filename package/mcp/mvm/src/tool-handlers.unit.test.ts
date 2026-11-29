@@ -100,6 +100,12 @@ const LISTED_VMS: readonly VmInfo[] = [
 ];
 
 /**
+ Folders the inert backend says stand under the vms directory with no machine
+ behind them, which no handler below reads.
+ */
+const LISTED_FOLDERS: readonly string[] = ['left-over',];
+
+/**
  Backend whose operations resolve with fixed values and touch nothing.
  A case spies on the operations it expects and asserts the arguments the handler built.
  
@@ -120,6 +126,9 @@ function inertBackend(): Backend {
     destroyAll: async function destroyAll() {},
     list: async function list() {
       return LISTED_VMS;
+    },
+    leftovers: async function leftovers() {
+      return LISTED_FOLDERS;
     },
     exec: async function exec() {
       return EXEC_RESULT;

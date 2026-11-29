@@ -14,6 +14,7 @@ import { create, } from '../../create.ts';
 import {
   destroy,
   destroyAll,
+  leftovers,
 } from '../../destroy.ts';
 import { exec, } from '../../exec.ts';
 import {
@@ -43,6 +44,7 @@ export const libvirtBackend: Backend = {
   destroy,
   destroyAll,
   exec,
+  leftovers,
   list,
   pullFile,
   pushFile,
