@@ -241,7 +241,7 @@ use super::{
     pass_exit_code,
     run_policy_stage,
 };
-use crate::action::ENGINE_FAILURE_EXIT_CODE;
+use crate::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE;
 use crate::config_schema::PolicyConfig;
 use crate::diagnostics::EngineFailureCode;
 /// The event form of a pathname.

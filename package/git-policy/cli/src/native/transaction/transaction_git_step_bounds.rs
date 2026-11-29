@@ -21,7 +21,10 @@ use crate::child_class::{
     class_of,
 };
 use crate::child_watch::StepBound;
-use crate::transaction_git_request_and_reply_types::GitRequest;
+use crate::transaction_git_request_and_reply_types::{
+    GitContext,
+    GitRequest,
+};
 use crate::transaction_git_step_rerun_and_end_rules::{
     is_side_ref_write,
     may_be_ended,
@@ -58,7 +61,10 @@ use std::time::Duration;
 /// ```ts
 /// function stepBound(request): StepBound { return !cannotRunTwice(request) ? endAt(classCeiling) : onLandingThread() ? unbounded : leaveRunning(classCeiling, SHORT_EXTRA_WAIT) }
 /// ```
-pub(crate) fn step_bound(request: &GitRequest) -> StepBound {
+pub(crate) fn step_bound(
+    context: &GitContext,
+    request: &GitRequest,
+) -> StepBound {
     #[cfg(test)]
     let shortened: Option<Duration> = STEP_CEILING_FOR_THIS_THREAD.with(std::cell::Cell::get);
     #[cfg(not(test))]
@@ -77,7 +83,7 @@ pub(crate) fn step_bound(request: &GitRequest) -> StepBound {
     if is_side_ref_write(request) {
         return leave_running_bound(class_ceiling);
     }
-    return not_ended_bound(class_ceiling);
+    return not_ended_bound(class_ceiling, context.step_record.on_a_landing());
 }
 
 /// The bound of a step that is never ended and never waited for without a bound,
@@ -109,8 +115,11 @@ fn leave_running_bound(class_ceiling: Duration) -> StepBound {
 /// ```ts
 /// onLandingThread() ? unbounded : leaveRunning(classCeiling, SHORT_EXTRA_WAIT)
 /// ```
-fn not_ended_bound(class_ceiling: Duration) -> StepBound {
-    if crate::service_busy_step_record_on_this_thread::on_landing_thread() {
+fn not_ended_bound(
+    class_ceiling: Duration,
+    on_a_landing: bool,
+) -> StepBound {
+    if on_a_landing {
         return StepBound::Unbounded;
     }
     return leave_running_bound(class_ceiling);

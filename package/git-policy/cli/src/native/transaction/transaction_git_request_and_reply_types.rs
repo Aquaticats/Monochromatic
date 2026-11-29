@@ -19,6 +19,8 @@
 //! // transactionGitTypes.ts: export type GitContext, GitRequest, GitOutput; export class GitFailure; export function commandText();
 //! ```
 
+/// Where the landing a run serves writes the step it is inside.
+use crate::current_step_record::CurrentStepRecord;
 /// `OsStr`/`OsString` are borrowed/owned operating-system text of raw bytes.
 use std::ffi::{
     OsStr,
@@ -70,6 +72,12 @@ pub struct GitContext {
     ///  `None` where the repository is not yet known,
     ///  and a request with input then fails naming the defect.
     pub common_dir: Option<PathBuf>,
+    /// Where the landing this run serves writes the step it is inside,
+    ///  or nothing when this run is not a landing
+    ///  (`current_step_record.rs`).
+    ///  It is a fact of the run and not of a request,
+    ///  so a step's bound and its announcement are read from the context every face is handed.
+    pub step_record: CurrentStepRecord,
 }
 
 /// What:

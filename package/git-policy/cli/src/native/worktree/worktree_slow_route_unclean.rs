@@ -101,7 +101,12 @@ pub(crate) fn explain_unclean(
                 ),
             };
         }
-        CleanRefusalKind::NotPlain => {
+        CleanRefusalKind::Unmerged
+        | CleanRefusalKind::IntentToAdd
+        | CleanRefusalKind::SkipWorktree
+        | CleanRefusalKind::AssumeUnchanged
+        | CleanRefusalKind::Submodule
+        | CleanRefusalKind::NotPlain => {
             return SlowRoute {
                 lead: LEAD,
                 word: "not-restorable",

@@ -11,7 +11,7 @@
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! type Mechanism = 'Trees' | 'Units' | 'Records' | 'Toolchains' | 'Podman';
-//! type RunOptions = { dryRun: boolean; only: Mechanism[]; deadline: Duration; start: string };
+//! type RunOptions = { dryRun: boolean; only: Mechanism[]; deadline: Duration; start: string; whyTrees: string[] };
 //! const RUN_ORDER: Mechanism[]
 //! export function runOrder(requested: Mechanism[]): Mechanism[]
 //! export function longPass(mechanism: Mechanism): LongPass | undefined
@@ -53,6 +53,9 @@ pub struct RunOptions {
     /// The directory the run starts from,
     /// inside a checkout.
     pub start: PathBuf,
+    /// Trees a person asked the reason for,
+    /// which the trees pass answers one line each.
+    pub why_trees: Vec<PathBuf>,
 }
 
 /// The mechanisms in the order a run takes them:

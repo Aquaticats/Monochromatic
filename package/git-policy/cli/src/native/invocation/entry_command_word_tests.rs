@@ -106,20 +106,31 @@ fn the_earlier_word_does_the_same_as_the_new_word_plus_one_notice_for_every_comm
             &[],
             &resolution,
         );
-        match &current {
+        // What: the answer's standard error, whichever of the two exit shapes it is in.
+        // Why:  a command that only finishes hands back bytes, which the entry writes as bytes, so the doctor's
+        //       answer is `ExitBytes` where the other management commands still say text.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const said = 'stdout' in current ? current.stderr : new TextDecoder().decode(current.stderr);
+        // ```
+        let said: String = match &current {
             Action::Exit {
                 stderr,
                 ..
-            } => {
-                assert!(
-                    !stderr.contains(EARLIER_COMMAND_WORD_NOTICE),
-                    "the new word gives no notice: {command:?}: {stderr}"
-                );
-            }
+            } => stderr.clone(),
+            Action::ExitBytes {
+                stderr,
+                ..
+            } => String::from_utf8_lossy(stderr.as_slice()).into_owned(),
             other => panic!(
                 "the management namespace is answered by the wrapper: {command:?}: {other:?}"
             ),
-        }
+        };
+        assert!(
+            !said.contains(EARLIER_COMMAND_WORD_NOTICE),
+            "the new word gives no notice: {command:?}: {said}"
+        );
         assert_eq!(
             earlier,
             with_leading_notice(current, Some(EARLIER_COMMAND_WORD_NOTICE)),

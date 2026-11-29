@@ -37,6 +37,8 @@ use crate::child_watch::{
     StepBound,
     WatchTerms,
 };
+/// The guard a step that is never ended keeps for the clients that queue behind it.
+use crate::current_step_record::StepGuard;
 /// Building a Git child from an argument array and an overlay.
 use crate::forwarding::git_command;
 /// Who a real-Git start runs for:
@@ -49,12 +51,6 @@ use crate::private_storage::write_exclusive_scratch;
 use crate::random_id::random_uuid;
 /// The repository scratch directory the input file is made in.
 use crate::scratch_location::prepare_repository_scratch;
-/// The record a step that is never ended keeps for the clients that queue behind it,
-/// and the function that takes it.
-use crate::service_busy_step_record_on_this_thread::{
-    StepGuard,
-    enter_step,
-};
 /// The Git child's request and answer,
 /// and the text of a command line.
 use crate::transaction_git_request_and_reply_types::{
@@ -213,7 +209,7 @@ pub(crate) fn step_about_to_start(
     // ```ts
     // const bound = stepBound(request);
     // ```
-    let bound: StepBound = step_bound(request);
+    let bound: StepBound = step_bound(context, request);
     // What:     `enter_step(...)` records a step that is never ended for the clients that queue behind it,
     //           and answers the guard that removes the record when it goes; `None` records nothing.
     // Why:      A write that is never ended is what makes a client wait, so only such a step is announced,
@@ -226,11 +222,14 @@ pub(crate) fn step_about_to_start(
     // const record = bound.kind === 'unbounded' ? enterStep(`${commandText(request.arguments)} in ${request.cwd}`) : undefined;
     // ```
     let record: Option<StepGuard> = if matches!(bound, StepBound::Unbounded) {
-        enter_step(format!(
-            "{} in {}",
-            command_text(&request.arguments),
-            request.cwd.display()
-        ))
+        context.step_record.enter(
+            format!(
+                "{} in {}",
+                command_text(&request.arguments),
+                request.cwd.display()
+            )
+            .as_str(),
+        )
     } else {
         None
     };

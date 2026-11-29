@@ -112,14 +112,10 @@ use std::sync::Arc;
 use std::time::{
     Duration,
     SystemTime,
-    UNIX_EPOCH,
 };
 
 /// The directory of the record inside the journal.
 const DIRECTORY: &str = "busy";
-
-/// The file that names the write the landing thread is inside.
-pub(crate) const STEP_FILE: &str = "step";
 
 /// The extension of the decision file of a request.
 const DECISION_EXTENSION: &str = "decision";
@@ -138,15 +134,6 @@ const LANDING: &str = "landing";
 /// so this count is not the journal's retention;
 /// it is what a person's own two counts of requests are held to.
 pub(crate) const WITHDRAWALS_RETAINED: usize = DONE_RETAINED;
-
-/// Milliseconds since 1970,
-/// or zero when the clock is before it.
-pub(crate) fn now_millis() -> u128 {
-    return match SystemTime::now().duration_since(UNIX_EPOCH) {
-        Ok(elapsed) => elapsed.as_millis(),
-        Err(_before_the_epoch) => 0,
-    };
-}
 
 /// What:
 ///  The shared record of the landing thread's work.

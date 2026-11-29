@@ -31,27 +31,19 @@ fn names(paths: &[PathBuf]) -> Vec<String> {
 }
 
 /// Unpack the exit status,
-/// standard output and standard error as bytes of an exit action.
-fn exit_bytes_parts(action: Action) -> (i32, Vec<u8>, Vec<u8>) {
-    return match action {
-        Action::Exit {
-            code,
-            stdout,
-            stderr,
-        } => (code, stdout.into_bytes(), stderr.into_bytes()),
-        Action::ExitBytes {
-            code,
-            stdout,
-            stderr,
-        } => (code, stdout, stderr),
-        other => panic!("doctor must end in an exit action, not {other:?}"),
-    };
+/// standard output and standard error as bytes of what the doctor hands back.
+fn exit_bytes_parts(finished: Finished) -> (i32, Vec<u8>, Vec<u8>) {
+    return (
+        finished.code,
+        finished.standard_output,
+        finished.standard_error,
+    );
 }
 
 /// Unpack the exit status,
 /// standard output and standard error of an exit action that reports text.
-fn exit_parts(action: Action) -> (i32, String, String) {
-    let (code, stdout, stderr) = exit_bytes_parts(action);
+fn exit_parts(finished: Finished) -> (i32, String, String) {
+    let (code, stdout, stderr) = exit_bytes_parts(finished);
     return (
         code,
         String::from_utf8(stdout).expect("a report of text paths"),

@@ -1561,11 +1561,21 @@ fn a_branch_write_that_outlasts_the_step_ceiling_is_not_ended() {
         // The write outlasts the bound of its class and the extra wait together (3 s and 1 s against 6 s), and runs on the landing
         // thread, which waits for it without a bound; a command that left it running would have given up at 4 s.
         context.git.real_git = late_reference_git(&world, SHORT_STEP_CEILING.as_secs() * 2);
-        crate::service_busy_step_record_on_this_thread::use_on_this_thread(
+        // What: the board this landing's words would read, and the record that says this run is a landing.
+        // Why:  the bound a step gets is read from the run's own record, so the control puts the landing's folder there.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const board = LandingBoard.new(world.root.join('busy-journal'), NEVER_ENDED_STEP_SLOW_AFTER);
+        // context.git.stepRecord = CurrentStepRecord.inTheLandingAt(board.directory);
+        // ```
+        let board: std::sync::Arc<crate::service_busy::LandingBoard> =
             crate::service_busy::LandingBoard::new(
                 world.root.join("busy-journal"),
                 crate::wait_ceilings::NEVER_ENDED_STEP_SLOW_AFTER,
-            ),
+            );
+        context.git.step_record = crate::current_step_record::CurrentStepRecord::in_the_landing_at(
+            board.directory.clone(),
         );
         crate::transaction_git::EXTRA_WAIT_FOR_THIS_THREAD.with(|cell| {
             cell.set(Some(std::time::Duration::from_secs(1)));

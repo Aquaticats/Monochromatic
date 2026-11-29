@@ -212,6 +212,7 @@ async fn run_git_once_awaiting(
         request,
         &TermsOfRequest {
             request,
+            context,
         },
     )
     .await;
@@ -288,6 +289,14 @@ async fn run_git_watched_awaiting(
     // ```ts
     // const watched = await outputWatchedWithinForAStopAwaiting(step.command, step.subject, step.ledgerStep, step.terms, step.stoppable, step.bound, step.aStopLetsItFinish);
     // ```
+    // What:     `SweepTheLocks::before_start` takes the ledger of this step before its child exists, and the watch runs its
+    //           sweep inside its own task once a stop has ended the child.
+    // Why:      The sweep stays in the watch's task, so this face awaits the step and never the sweep.
+    let after: Option<
+        std::sync::Arc<dyn crate::child_watch_clock_marks_and_stopping::AfterTheStop>,
+    > = Some(std::sync::Arc::new(
+        crate::sweeping_the_locks_a_stopped_step_left::SweepTheLocks::before_start(&step.command),
+    ));
     let watched: std::io::Result<std::process::Output> = output_watched_within_for_a_stop_awaiting(
         &mut step.command,
         step.subject.as_str(),
@@ -296,6 +305,7 @@ async fn run_git_watched_awaiting(
         step.stoppable,
         step.bound,
         step.a_stop_lets_it_finish,
+        after,
     )
     .await;
     // What:     `step_finished(...)` writes the step into the ledger and turns the child's output into the answer a caller reads.

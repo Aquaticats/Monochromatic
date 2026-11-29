@@ -55,6 +55,10 @@ struct Fake {
     volumes: Vec<Volume>,
     /// The refusal Podman gives for a removal whose first reference is this key.
     refusals: HashMap<String, String>,
+    /// What each reference names when it is asked again,
+    /// over the rows the listing holds,
+    /// which is how a build moves a tag between the listing and the removal.
+    moved: HashMap<String, Option<String>>,
     /// The references each image removal was given.
     removal_calls: RefCell<Vec<Vec<String>>>,
     /// Volume names asked for.
@@ -69,6 +73,7 @@ impl Fake {
             containers: Vec::new(),
             volumes: Vec::new(),
             refusals: HashMap::new(),
+            moved: HashMap::new(),
             removal_calls: RefCell::new(Vec::new()),
             removed_volumes: RefCell::new(Vec::new()),
         };
@@ -84,6 +89,32 @@ impl PodmanApi for Fake {
     }
     fn dangling_volumes(&self) -> Result<Vec<Volume>, String> {
         return Ok(self.volumes.clone());
+    }
+    fn image_id_of(
+        &self,
+        reference: &str,
+    ) -> Result<Option<String>, String> {
+        // What: the id of the first row whose `repository:tag` is this reference, which is what Podman answers for a tag.
+        // Why: the fixture's rows are the only images it has, so a reference of another name names none.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const row = this.images.find((one) => `${one.repository}:${one.tag}` === reference);
+        // ```
+        if let Some(moved) = self.moved.get(reference) {
+            return Ok(moved.clone());
+        }
+        for row in &self.images {
+            if format!("{}:{}", row.repository, row.tag) == reference {
+                return Ok(Some(row.id.clone()));
+            }
+        }
+        for row in &self.images {
+            if row.id == reference {
+                return Ok(Some(row.id.clone()));
+            }
+        }
+        return Ok(None);
     }
     fn remove_image(
         &self,
@@ -208,6 +239,107 @@ fn an_image_within_the_grace_period_and_an_untagged_unused_old_one() {
     assert!(
         keep.iter()
             .any(|(id, why)| { return id == "aaa111" && why.contains("grace") })
+    );
+}
+
+/// What:
+/// `fn a_volume_line_names_the_creation_time_and_says_that_creation_is_what_was_read()` runs a cleanup over one old dangling volume
+/// and reads the line it printed.
+/// Why:
+/// A volume's age is its creation and never its last use,
+/// so a data volume an occasional container uses looks dangling between runs,
+/// and the line must say which of the two was read
+/// (Medium 4 of the alpha.20 read).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('a volume line names the creation time', () => { ... });
+/// ```
+#[test]
+fn a_volume_line_names_the_creation_time_and_says_that_creation_is_what_was_read() {
+    let mut fake: Fake = Fake::with_images(Vec::new());
+    let created: i64 = NOW - 90 * DAY;
+    fake.volumes = vec![Volume {
+        name: String::from("0123abcd0123abcd"),
+        created,
+    }];
+    let mut log: Vec<String> = Vec::new();
+    let outcome: PodmanOutcome = clean_podman(
+        &fake,
+        &HashSet::new(),
+        GRACE,
+        NOW,
+        false,
+        &mut log,
+    );
+    assert_eq!(outcome.volumes, vec![String::from("0123abcd0123abcd")]);
+    let line: &String = log
+        .iter()
+        .find(|one| {
+            return one.contains("volume 0123abcd0123abcd");
+        })
+        .expect("a line about the volume");
+    // The creation time as a person reads it, which is the moment the judgement was made on.
+    let when: String = crate::time_text::format_iso_millis(created * 1_000);
+    assert!(line.contains(&when), "{line}");
+    assert!(line.contains("never when anything last used it"), "{line}");
+}
+
+#[test]
+fn a_tag_a_build_moved_before_the_removal_is_kept_and_the_line_says_why() {
+    // What: the listing holds `localhost/gate:s1` naming `aaa111`, and the tag names `bbb222` when the removal asks again,
+    // which is what a build moving a tag between the two calls looks like.
+    // Why: `podman rmi localhost/gate:s1` would remove whatever that tag names at the moment it runs, and the fresh image is not
+    // the one judged (Low 9 of the alpha.20 read).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // fake.images = [image('aaa111', 'localhost/gate', 's1', 30 * DAY)];
+    // fake.moved = new Map([['localhost/gate:s1', 'bbb222']]);
+    // ```
+    let mut fake: Fake = Fake::with_images(vec![
+        image("aaa111", "localhost/gate", "s1", 30 * DAY),
+        image("ccc333", "localhost/gate", "s0", DAY),
+    ]);
+    fake.moved = HashMap::from([(
+        String::from("localhost/gate:s1"),
+        Some(String::from("bbb222")),
+    )]);
+    let mut log: Vec<String> = Vec::new();
+    let outcome: PodmanOutcome = clean_podman(&fake, &HashSet::new(), GRACE, NOW, false, &mut log);
+    assert!(outcome.images.is_empty(), "{outcome:?}");
+    assert!(
+        fake.removal_calls.borrow().is_empty(),
+        "nothing was asked to be removed: {:?}",
+        fake.removal_calls.borrow()
+    );
+    assert!(
+        outcome.kept_images.iter().any(|(id, why)| {
+            return id == "aaa111" && why.contains("bbb222");
+        }),
+        "{outcome:?}"
+    );
+    assert!(
+        log.iter().any(|line| {
+            return line.starts_with("keeping image aaa111: the reference localhost/gate:s1 now names the image bbb222");
+        }),
+        "{log:?}"
+    );
+    // The control: the same image with its tag where the listing left it is removed, so the guard above is what stopped the
+    // other one.
+    let unchanged: Fake = Fake::with_images(vec![
+        image("aaa111", "localhost/gate", "s1", 30 * DAY),
+        image("ccc333", "localhost/gate", "s0", DAY),
+    ]);
+    let mut second_log: Vec<String> = Vec::new();
+    let removed: PodmanOutcome =
+        clean_podman(&unchanged, &HashSet::new(), GRACE, NOW, false, &mut second_log);
+    assert_eq!(removed.images, vec![String::from("aaa111")], "{removed:?}");
+    assert_eq!(
+        unchanged.removal_calls.borrow().len(),
+        1,
+        "{:?}",
+        unchanged.removal_calls.borrow()
     );
 }
 
