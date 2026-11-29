@@ -1,11 +1,10 @@
 //! What:
-//!  The sentences a forced removal prints,
-//!  other than the service-manager one:
-//!  a holder of the caller's own protected set,
-//!  a namespace of that set,
-//!  a holder the act could not end or a namespace its reach refused,
-//!  a locked holder,
-//!  and the holders a two-force removal reaches the forced arm with while this build makes no ending.
+//!  The sentences a forced removal prints:
+//!  one for each half of the caller's protected set,
+//!  one for a holder the act could not end,
+//!  one for a locked holder,
+//!  one for the holders a two-force removal reaches the forced arm with while this build makes no ending,
+//!  and the one a command prints when its own control-group line names no unit.
 //! Why:
 //!  The design fixes each text whole,
 //!  and a person reads the sentence rather than a word,
@@ -24,9 +23,11 @@
 //!  (`AGENTS.md` rule `SYB`,
 //!  and `source_guard/every_sentence_that_names_a_process_shows_it_tests.rs`,
 //!  which holds both of these sentences to it).
-//!  The service-manager sentence is
-//!  `started_by_the_service_manager::the_refusal_text`'s,
-//!  which the wrapper prints before any request is written.
+//!  The sentence about a command whose control-group line names no unit is
+//!  built here too (`the_refusal_text`),
+//!  because a sentence is a line a person reads and this module holds all of them;
+//!  the read it names is `the_requesters_unit.rs`'s,
+//!  and no command asks either one yet.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -39,6 +40,7 @@ use crate::shown_so_it_cannot_rewrite_the_line::{
 };
 use crate::worktree_clone_forced_removal::holder_endings::KindEvidence;
 use crate::worktree_clone_forced_removal::the_acts_journal_lines::quoted;
+use crate::worktree_clone_forced_removal::the_requesters_unit::NoUnitNamesThisCommand;
 
 /// What:
 ///  The process or unit a locked holder's sentence names.
@@ -270,6 +272,100 @@ pub(super) fn the_holders_no_ending_was_made_for(
         quoted(slot),
         lines.join("\n"),
         quoted(dataset)
+    );
+}
+
+/// What:
+///  The sentence a `--force` removal prints when its own control-group line names
+///  no unit.
+/// Why:
+///  A person reads this instead of a removal,
+///  so it names what the read found,
+///  says nothing was changed,
+///  and names the one command that gives the removal a unit of its own.
+///  The kernel's own text reaches the line through the escape for the backticks
+///  the sentence wraps it in,
+///  so no byte of a name or a path can start a line this program never wrote
+///  (`AGENTS.md` rule `SYB`).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// console.error(theRefusalText(slot, refusal));
+/// ```
+pub fn the_refusal_text(
+    slot: &str,
+    refusal: &NoUnitNamesThisCommand,
+) -> String {
+    // What: the kernel's own text of this refusal, escaped for the backticks the sentence wraps it in.
+    // Why:  the name or path another program's kernel state holds is the one field of this sentence
+    //  this program did not write, and the escape is the last step before it reaches a person.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const shown = shownSoItCannotRewriteTheLine(refusal.theTextTheKernelWrote(), TheWrappingAroundTheName.Backticks);
+    // ```
+    let shown: String = shown_so_it_cannot_rewrite_the_line(
+        refusal.the_text_the_kernel_wrote(),
+        TheWrappingAroundTheName::Backticks,
+    );
+    // What: what the read found, in the sentence's own words for that cause.
+    // Why:  a person's next act differs: a file that could not be read is a read to make again,
+    //  a slice asks for a scope of the person's own, and a replaced file asks who wrote it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let found: string;
+    // switch (refusal.kind) { ... }
+    // ```
+    let found: String = match refusal {
+        NoUnitNamesThisCommand::TheLineCouldNotBeRead {
+            said,
+        } => {
+            format!("`/proc/self/cgroup` could not be read ({said})")
+        }
+        NoUnitNamesThisCommand::NoUnifiedLine => String::from(
+            "`/proc/self/cgroup` held no line of the form `0::<path>`, which is the one line the unified hierarchy is printed in",
+        ),
+        NoUnitNamesThisCommand::NoComponent {
+            ..
+        } => {
+            format!("its unified line `{shown}` names no component at all")
+        }
+        NoUnitNamesThisCommand::LastComponentIsNoUnit {
+            ..
+        } => {
+            format!(
+                "the last component of its unified line, `{shown}`, is no `.service` or `.scope` unit: a slice, a socket, a mount and a bare control-group directory each end otherwise"
+            )
+        }
+        NoUnitNamesThisCommand::TheTasksCouldNotBeRead {
+            said,
+            ..
+        } => {
+            format!(
+                "the tasks of the unit `{shown}` could not be read from that unit's own control group ({said})"
+            )
+        }
+        NoUnitNamesThisCommand::TheTasksAreNotTheKernels {
+            ..
+        } => {
+            format!(
+                "the file the kernel lists the tasks of `{shown}` in held something that is no list of process numbers"
+            )
+        }
+    };
+    // What: the whole sentence a person reads, with the slot quoted as a shell word.
+    // Why:  it says what the read found, that nothing changed, and the command that gives this removal a unit.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return `the removal of ${quoted(slot)} was asked to end the holders, and this command's own control-group line names no service or scope unit to take the processes it never ends from: ${found}. ...`;
+    // ```
+    return format!(
+        "the removal of {} was asked to end the holders, and this command's own control-group line names no unit to take the processes it never ends from: {found}.\n\
+         Nothing was changed and nothing was ended: the clone, its snapshots and the Git registration are as they were.\n\
+         A forced removal spares every task of the unit its own control-group line names, so run it under `systemd-run --user --scope` from the shell that wants it, which names the removal's own scope, or run it from inside the unit whose tasks the removal must spare.\n",
+        quoted(slot)
     );
 }
 
