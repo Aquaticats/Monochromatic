@@ -80,6 +80,9 @@ fn compile_stub() -> PathBuf {
 /// Why:
 ///  The stub reads its answers from the directory it runs from,
 ///  so a scenario needs no environment variable and tests of one process cannot disturb each other.
+///  A stand-in linked into a subdirectory of this directory reads that subdirectory's answer files
+///  and writes `calls.log` beside itself,
+///  because it finds its scenario by the path it was started through.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -127,15 +130,53 @@ pub(crate) fn scenario(files: &[(&str, &str)]) -> Scenario {
     };
 }
 
+/// What:
+///  The lines of the record a stand-in keeps beside the program it was started through.
+/// Why:
+///  The program answers from the directory it runs from,
+///  and a hard link keeps the path it was started through,
+///  so a program linked into a subdirectory of a scenario writes that subdirectory's `calls.log`
+///  and the scenario's own record never holds its calls.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function callsBeside(program: string): string[]; // [] when the program was never called
+/// ```
+pub(crate) fn calls_beside(program: &Path) -> Vec<String> {
+    // What: the directory that holds the program, or an early answer for a path with no parent.
+    // Why: `calls.log` is read beside the program and a bare name names no directory.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const directory = path.dirname(program);
+    // ```
+    let Some(directory): Option<&Path> = program.parent() else {
+        return Vec::<String>::new();
+    };
+    // What: read the whole record and split it into one line per call;
+    //  `text.lines()` drops the trailing newline,
+    //  `.map(String::from)` turns each borrowed line into an owned one,
+    //  and `.collect::<Vec<String>>()` gathers them into the list the controls compare.
+    // Why: a control asks which calls the run made, and a missing record is the valid answer "none".
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // try { return readFileSync(join(directory, "calls.log"), "utf8").split("\n").filter(Boolean) }
+    // catch { return [] }
+    // ```
+    return match std::fs::read_to_string(directory.join("calls.log")) {
+        Ok(text) => text.lines().map(String::from).collect::<Vec<String>>(),
+        Err(_) => Vec::<String>::new(),
+    };
+}
+
 /// Read what the stub logged,
 ///  or nothing when it was never called.
 impl Scenario {
-    /// The lines of `calls.log`.
+    /// The lines of the record beside the scenario's own `cargo` stand-in.
+    ///  A stand-in linked into a subdirectory keeps its record there instead: read it with `calls_beside`.
     pub(crate) fn calls(&self) -> Vec<String> {
-        return match std::fs::read_to_string(self.directory.join("calls.log")) {
-            Ok(text) => text.lines().map(String::from).collect::<Vec<String>>(),
-            Err(_) => Vec::<String>::new(),
-        };
+        return calls_beside(self.cargo.as_path());
     }
 }
 
@@ -147,3 +188,8 @@ impl Drop for Scenario {
         let _removed: std::io::Result<()> = std::fs::remove_dir_all(&self.directory);
     }
 }
+
+/// Controls of where the stand-in keeps its record stay outside release artifacts.
+#[cfg(test)]
+#[path = "closure_stub_support_tests.rs"]
+mod tests;
