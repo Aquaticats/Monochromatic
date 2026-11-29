@@ -12,8 +12,7 @@
 //! and retiring a toolchain is removing a directory.
 //! The environment variable is used verbatim by Cargo,
 //! so the workspace key is computed here (SHA-256 of the canonical workspace root,
-//! the same shard and hash shape as
-//! `{workspace-path-hash}`).
+//! the same shard and hash shape as `{workspace-path-hash}`).
 //! The base is the part of the user's `build.build-dir` before `{workspace-path-hash}` in `$CARGO_HOME/config.toml`;
 //! with no such setting,
 //! with an explicit `CARGO_BUILD_BUILD_DIR`,
@@ -204,7 +203,9 @@ pub fn keyed_build_dir(
 /// What:
 /// `pub fn leave_ledger(folder: &Path, root: &Path)` writes the ledger file of a keyed folder unless it already names this
 /// workspace.
-/// The root is written as it is, a space at either end of its name included, because the ledger is read back as it was written.
+/// The root is written as it is,
+/// a space at either end of its name included,
+/// because the ledger is read back as it was written.
 /// Why:
 /// Mechanism C removes a folder only when the workspace it names is gone,
 /// and the ledger is the only record of it.
@@ -249,7 +250,8 @@ pub fn leave_ledger(
 /// Why:
 /// The ledger is the only record of which workspace a keyed folder was made for,
 /// so a ledger that is there and cannot be read is no record either:
-/// read as a folder that was made before the shadow wrote one, it fell to the bars meant for a tree nothing identifies
+/// read as a folder that was made before the shadow wrote one,
+/// it fell to the bars meant for a tree nothing identifies
 /// (Medium 4 of the alpha.23 read).
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum Ledger {

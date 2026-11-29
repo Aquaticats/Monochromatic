@@ -1446,7 +1446,8 @@ Six mechanisms
   A tree goes only when its workspace is confirmed gone (ledger,
   or a lead from dependency information),
   or its toolchain is retired
-  (and that line says whether the workspace the tree records exists, so a dry run tells a live workspace's tree from a gone one's,
+  (and that line says whether the workspace the tree records exists,
+  so a dry run tells a live workspace's tree from a gone one's,
   Low 4 of the second-pass read of `0.1.5-alpha.23`),
   or nothing identifies it and it has been idle longer;
   no other tree's workspace lies inside it;
@@ -1515,12 +1516,14 @@ Six mechanisms
   which Cargo does not write.
   The activity read answers a folder it could not list the same way,
   so a tree whose writes nobody could see is skipped rather than timed:
-  the tree's own folder, the profile directory, the five folders Cargo writes inside one
+  the tree's own folder,
+  the profile directory,
+  the five folders Cargo writes inside one
   (`build`,
   `deps`,
   `incremental`,
-  `.fingerprint` and
-  `examples`)
+  `.fingerprint`,
+  `examples`),
   and each unit's folder all answer a listing that failed,
   and the line names the folder
   (Medium 3 of the second-pass read of `0.1.5-alpha.23`).
@@ -1557,12 +1560,15 @@ Six mechanisms
   clang's `PrintFilename`),
   and a rule a compiler broke after a backslash is read as one rule.
   A reading of those bytes that does not start at the file system's root is a fragment of the path and names no lead:
-  the space written as a backslash and a space is one path, and the token after the backslash,
-  `bar/src/lib.rs`, is what the same bytes spell and not what any rule listed as a prerequisite,
+  the space written as a backslash and a space is one path,
+  and the token after the backslash,
+  `bar/src/lib.rs`,
+  is what the same bytes spell and not what any rule listed as a prerequisite,
   so a tree nothing identifies is not removed at seven days on a name no build listed
   (High 1 of the second-pass read of `0.1.5-alpha.23`).
   The readings that are absolute stay:
-  a path whose own last character is a backslash, and a C compiler's escaping of the same bytes.
+  a path whose own last character is a backslash,
+  and a C compiler's escaping of the same bytes.
   The bytes are kept as they are,
   so a path reaches the file system as the file holds it.
   A name that is not UTF-8 cannot be read out of such a file on this account's ZFS pool,
@@ -1715,7 +1721,8 @@ The TOML form of an extension-less `rust-toolchain` stopped being read in `0.1.5
 so a nightly pinned only that way was retired and its keyed trees went at seven days although their workspaces exist
 (High 1 of the second-pass read of that release);
 both forms are read again.
-Which directories a pin is read from is rustup's own walk, as far as a pass can see it:
+Which directories a pin is read from is rustup's own walk,
+as far as a pass can see it:
 the root of every registered checkout,
 every folder above every registered checkout,
 the workspace every keyed folder's ledger names and every folder above it,
@@ -1732,7 +1739,9 @@ The pin files of another name are read under a bound of their own:
 so the three records other tools write are read up to 1 MiB and a `rust-toolchain` file up to 64 KiB
 (Medium 2 of the same read).
 A pin file that is there and that the reader cannot read as rustup reads it keeps every dated nightly,
-and the line that keeps them names the file, its size, the bound it passed and why:
+and the line that keeps them names the file,
+its size,
+the bound it passed and why:
 what the pass could not prove unwanted is kept.
 A channel that is commented out pins nothing,
 and this is checked rather than assumed.

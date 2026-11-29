@@ -1,7 +1,6 @@
 # Second-pass reads of the alpha releases: what each confirmed
 
-What the second pass over each alpha release of this package confirmed with the
-released binaries,
+What the second pass over each alpha release of this package confirmed with the released binaries,
 one section per release.
 
 Status:
@@ -13,8 +12,7 @@ Each pass was another agent of the same vendor,
 so a second pass and not an independent review,
 and each is named by the release it read.
 Every figure below is one that pass measured;
-the behaviour it confirmed is stated where this package's `README.md` states
-it,
+the behaviour it confirmed is stated where this package's `README.md` states it,
 and a section holds what the released binaries themselves showed,
 and what that answer changed where its own round answered the read.
 
@@ -22,8 +20,7 @@ and what that answer changed where its own round answered the read.
 
 The pass compared `0.1.5-alpha.13` with `0.1.5-alpha.11`,
 and with `0.1.5-alpha.12` beside them.
-In six interleaved rounds a trivial shadow call took 1.085 times alpha.11's time
-at the median (0.667 to 2.205),
+In six interleaved rounds a trivial shadow call took 1.085 times alpha.11's time at the median (0.667 to 2.205),
 against 1.097 (0.776 to 2.364) for a same-binary control and 1.982 for alpha.12.
 It asked the manager two questions a call where alpha.12 asked ten,
 and no stop in 24 scoped runs.
@@ -31,8 +28,7 @@ and no stop in 24 scoped runs.
 ## The alpha.14 read: cost of a call against alpha.11, and what the harness could not tell apart
 
 The read compared `0.1.5-alpha.14` with `0.1.5-alpha.11`,
-and found no decision or output that differs from `0.1.5-alpha.13` beyond what
-the merges name.
+and found no decision or output that differs from `0.1.5-alpha.13` beyond what the merges name.
 The manager is asked two questions a call in alpha.11,
 alpha.13 and alpha.14 alike,
 over 260 timed calls.
@@ -45,8 +41,7 @@ so the harness tells alpha.14 from neither alpha.13 nor alpha.11.
 ## The alpha.15 read: what the released binaries showed, and the resolution of a timing here
 
 The read compared `0.1.5-alpha.15` with `0.1.5-alpha.14`.
-Between the two released binaries nothing differs but the version and the
-sentences the merges name:
+Between the two released binaries nothing differs but the version and the sentences the merges name:
 226 of 232 compared outputs were identical,
 the rest version lines,
 and alpha.12 as the case that must differ did,
@@ -91,8 +86,7 @@ which changed no release code of the discovery.
 The two branches are joined on
 `fix/cargo-shadow-cli-the-two-alpha-18-fix-branches-joined-with-both-rounds-controls-green`,
 and the measurements,
-the controls and the open items of both are in
-`doc/the-route-question-that-is-asked-again-when-one-ask-fails.md`.
+the controls and the open items of both are in `doc/the-route-question-that-is-asked-again-when-one-ask-fails.md`.
 
 ### Medium 1: a stop that outlasts the bound was taken as a route, not refused
 
@@ -154,8 +148,7 @@ every call meeting the state):
 ### Medium 2: a path the manager reports was used without checking it was the slice's
 
 The discovery accepted any path whose directory exists and holds `cgroup.kill`.
-A stand-in answering `/system.slice` or `/init.scope` for `app.slice`
-gave a call that exited 0,
+A stand-in answering `/system.slice` or `/init.scope` for `app.slice` gave a call that exited 0,
 reported the delegated route and left its straggler alive,
 where the same call on the real route killed it.
 The read found no real mechanism that reports such a path,
@@ -214,8 +207,7 @@ Two halves of `the_manager_answered_a_start`.
 The transport's words deleted:
 
 - green:
-  `a_refusal_the_manager_answers_ends_the_asking` and
-  `a_start_that_never_reached_the_manager_is_put_again`;
+  `a_refusal_the_manager_answers_ends_the_asking` and `a_start_that_never_reached_the_manager_is_put_again`;
 - red:
   `one_ask_tests::the_manager_answered_a_start_tells_its_refusal_from_a_moment_and_from_other_words`,
   with
@@ -508,8 +500,7 @@ not only what the released binary showed.
 That round's branch is
 `fix/cargo-shadow-cargo-shadow-alpha-19-read-a-start-that-lost-its-client-says-so-and-the-refusal-says-what-it-left`,
 and its measurements,
-its controls and its open items are in
-`doc/the-route-question-that-is-asked-again-when-one-ask-fails.md`.
+its controls and its open items are in `doc/the-route-question-that-is-asked-again-when-one-ask-fails.md`.
 
 ### Medium 1: a start that queued its job and lost its client before the bound was waited out
 
@@ -672,8 +663,7 @@ which the README and `DISCOVERY_BOUND`'s own documentation now say.
   and whether a stop a second longer than the bound should be refused rather than finished.
 - The git reads and `lean` under a refused route,
   which the read could not stage
-  (no git repository in its container)
-  and this round did not stage either.
+  (no git repository in its container) and this round did not stage either.
 - A real trigger for a start that reaches the manager and loses its client before the bound:
   the state is a stand-in's,
   in the read's container and in this round's control.
@@ -1193,13 +1183,15 @@ and the records pass's sweep caller.
 Recorded 2026-11-29T07:27:03-05:00.
 The read itself is `/home/user/temp/agent/cargo-shadow-alpha-23-release-read-2026-11-29/keep/review.md`,
 which expires a day after its last change and is not cited as this record's evidence.
-One High, four Medium and four Low findings,
+One High,
+four Medium and four Low findings,
 and this round fixed or answered every one.
 Every fix was red first,
 with the released shape put back and the new control run against it,
 and no fix lets a pass remove anything this release keeps.
 
-The reader's own summary of what it did, quoted:
+The reader's own summary of what it did,
+quoted:
 "A reader told to find issues returns issues whether or not any is worth acting on."
 It ranked them by its own stated rule,
 and said what the question that matters most was:
@@ -1210,12 +1202,18 @@ in states it built,
 
 ### High 1, new in this release: a fragment of an escaped-space path was taken as a lead
 
-The read's heading, quoted:
-"a relative fragment of an escaped-space prerequisite is read as a lead, so a tree nothing identifies is removed at seven days instead of twenty-one".
-Its claim, quoted:
-"The further readings are not prerequisites; the code still makes leads of them."
-The record's own sentence it held the code against, quoted:
-"a rule's first reading is what decides that, because the further readings of the same bytes are not prerequisites of their own".
+The read's heading,
+quoted:
+"a relative fragment of an escaped-space prerequisite is read as a lead,
+so a tree nothing identifies is removed at seven days instead of twenty-one".
+Its claim,
+quoted:
+"The further readings are not prerequisites;
+the code still makes leads of them."
+The record's own sentence it held the code against,
+quoted:
+"a rule's first reading is what decides that,
+because the further readings of the same bytes are not prerequisites of their own".
 
 What this round did.
 `leads_in` now asks every reading of a prerequisite's bytes whether it starts at the file system's root,
@@ -1226,20 +1224,31 @@ a path whose own last character is a backslash,
 and a C compiler's escaping of the same bytes.
 Control:
 `a_fragment_of_an_escaped_space_prerequisite_names_no_lead`,
-over both shapes the read built (a registry source with a space, whose first reading is excluded,
+over both shapes the read built (a registry source with a space,
+whose first reading is excluded,
 and a file inside the tree that holds a space) and over the same shape without the space,
 each expecting `Unidentified` and the twenty-one-day bar.
-Red, before the fix: `Lead { source: "bar/src/lib.rs" }` and `Lead { source: "file.rs" }`,
+Red,
+before the fix:
+`Lead { source: "bar/src/lib.rs" }` and `Lead { source: "file.rs" }`,
 both `would remove`,
 against `Unidentified` for the same shape without a space
 (`keep/evidence/high1-red-before-the-fix.txt`).
 
 ### Medium 1: a pin was read in one place, and rustup reads it in five
 
-The read's heading, quoted:
-"the pin reader looks only at the root of each registered checkout, so a live workspace's tree, and its toolchain, are removed when the nightly is named anywhere else".
-Its finding, quoted:
-"a live workspace's keyed tree, and its toolchain, are removed once idle for more than seven days when no registered checkout's root file names the nightly. The reader looks only at the root of each registered checkout."
+The read's heading,
+quoted:
+"the pin reader looks only at the root of each registered checkout,
+so a live workspace's tree,
+and its toolchain,
+are removed when the nightly is named anywhere else".
+Its finding,
+quoted:
+"a live workspace's keyed tree,
+and its toolchain,
+are removed once idle for more than seven days when no registered checkout's root file names the nightly.
+The reader looks only at the root of each registered checkout."
 
 How rustup decides a directory's toolchain,
 taken now from rustup's own source and user guide at `c2a1d19eb11d8738f0891b9b5e378000dfeb4132`
@@ -1248,35 +1257,53 @@ and recorded in `doc/how-rustup-reads-a-pin-file.md`:
 - a `+toolchain` argument of the proxy invocation (`src/config.rs:665-669`);
 - `RUSTUP_TOOLCHAIN` in the environment (`:670-678`);
 - the walk from the current directory up to the root (`:694-809`),
-  and at each directory first the override database, matched by directory identity
+  and at each directory first the override database,
+  matched by directory identity
   (`src/settings.rs:133-146`),
   then `rust-toolchain` and `rust-toolchain.toml` (`:713-744`);
-- nothing, which leaves the default of the settings file, or the fallback settings file's default,
-  to decide (`:972-1000`, `:322`, `:376-386`);
+- nothing,
+  which leaves the default of the settings file,
+  or the fallback settings file's default,
+  to decide (`:972-1000`,
+  `:322`,
+  `:376-386`);
 - `doc/user-guide/src/overrides.md:1-22` states the same order and says the two directory ways are preferred by proximity.
 
 Which of those ways a pass can know of,
 and what it does with each:
 
-- **Read, because a pass can know of it:** a pin in the root of a registered checkout, and in every folder above one;
-  a pin in the workspace every keyed folder of the base records, and in every folder above it,
-  which covers a workspace below a checkout root, another repository and an unregistered clone as soon as anything has built
-  in them through this Cargo home;
-  a directory override in rustup's `settings.toml`, now read as TOML so a key holding `=` keeps its value;
+- **Read,
+  because a pass can know of it:**
+  a pin in the root of a registered checkout,
+  and in every folder above one;
+  a pin in the workspace every keyed folder of the base records,
+  and in every folder above it,
+  which covers a workspace below a checkout root,
+  another repository and an unregistered clone as soon as anything has built in them through this Cargo home;
+  a directory override in rustup's `settings.toml`,
+  now read as TOML so a key holding `=` keeps its value;
   and the fallback settings file.
-  The pin set is one for both mechanisms, read once before any mechanism runs.
-- **Not knowable, and said so:** a `+toolchain` argument or a `RUSTUP_TOOLCHAIN` a future build names by hand.
+  The pin set is one for both mechanisms,
+  read once before any mechanism runs.
+- **Not knowable,
+  and said so:**
+  a `+toolchain` argument or a `RUSTUP_TOOLCHAIN` a future build names by hand.
   The only trace of one is the process table,
   which the toolchains pass reads and the trees pass does not,
   and the owner's page for the tree rule already states the cost:
   a build that names a retired nightly explicitly starts cold.
-- **Not knowable either:** a pin in a folder no tree of this base belongs to.
+- **Not knowable either:**
+  a pin in a folder no tree of this base belongs to.
   No ledger names it and it is no registered checkout,
   so the nightly it names may be retired;
   the cost is that the first build there is cold.
-- **Read, and unreadable:** every dated nightly is kept for it, and the line names the file.
+- **Read,
+  and unreadable:**
+  every dated nightly is kept for it,
+  and the line names the file.
 
-What this costs in trees kept, measured in the unit fixtures:
+What this costs in trees kept,
+measured in the unit fixtures:
 a keyed tree under a nightly named only by a pin in the workspace's own folder,
 in a folder above a checkout,
 in another repository,
@@ -1285,7 +1312,8 @@ or by an override whose key holds `=`,
 is kept where the release removed it,
 and its toolchain is kept where the release would have uninstalled it.
 The fate of the retired-toolchain rule as a whole is untouched,
-and the read says of it, quoted:
+and the read says of it,
+quoted:
 "Whether it is wrong is the owner's":
 
 `doc/planning/cargo-shadow-cleanup-removes-a-build-unit-whole-by-age.md` still holds its three options and no line of it was
@@ -1294,14 +1322,17 @@ Controls:
 `a_pin_rustup_reads_outside_a_checkouts_root_keeps_the_nightly_it_names` over the four shapes,
 each with a workspace naming no pin and one naming another nightly retired;
 `an_override_whose_directory_name_holds_an_equals_sign_pins_its_nightly`.
-Red, with the released reading put back:
+Red,
+with the released reading put back:
 `a-subfolder: rustup reads a pin here, so the pass has to: {}`
 (`keep/evidence/medium1-red-with-the-released-reading.txt`).
 
 ### Medium 2: one bound for every pin file, and the lock within 487 bytes of it
 
-The read's heading, quoted:
-"every pin file is read under a 64 KiB bound, and the repository's own `toolchain.lock.json` is 487 bytes under it".
+The read's heading,
+quoted:
+"every pin file is read under a 64 KiB bound,
+and the repository's own `toolchain.lock.json` is 487 bytes under it".
 Its finding is that past the bound nothing is removed,
 which is the safe direction,
 and that a pass says so in one line among its others and nothing else marks it,
@@ -1311,15 +1342,17 @@ What this round did.
 The bound is now the file's kind.
 A `rust-toolchain` or `rust-toolchain.toml` file keeps 64 KiB,
 because it is a channel or a TOML section and the longest one this repository tracks is under 1 KiB.
-The three records other tools write (`toolchain.lock.json`, `.cache/toolchain.env.json` and rustup's settings file)
-are read up to 1 MiB,
+The three records other tools write (`toolchain.lock.json`,
+`.cache/toolchain.env.json` and rustup's settings file) are read up to 1 MiB,
 sized from measurement:
 the lock was 65,049 bytes for 67 tools at `2026-11-29`
-(`git cat-file -s`, 971 bytes a tool),
+(`git cat-file -s`,
+971 bytes a tool),
 and it grew by 36 bytes when one tool's artifacts changed on 2026-11-28,
 so 1 MiB holds about a thousand tools;
 rustup's `settings.toml` was 103 bytes with no override on `2026-11-29`,
-with about a hundred bytes an override, so 1 MiB holds about ten thousand directories.
+with about a hundred bytes an override,
+so 1 MiB holds about ten thousand directories.
 What the bound protects against is what it always did:
 a file of another kind at a pin file's name,
 a pipe or a device there,
@@ -1330,8 +1363,10 @@ the reader reports the file's own size beside the bound
 and the lines of both mechanisms say that every dated nightly is kept until that file is read.
 Control:
 `a_lock_between_the_old_bound_and_the_new_one_is_read_and_one_past_the_new_one_is_refused`,
-over 65,049, 65,537 and 1,048,576 bytes read and 1,048,577 refused,
-with the line naming the file, its size and the bound.
+over 65,049,
+65,537 and 1,048,576 bytes read and 1,048,577 refused,
+with the line naming the file,
+its size and the bound.
 Red:
 the released binary refuses that lock and says so with the bound alone,
 `larger than the 65536 bytes any file of its kind is`,
@@ -1340,8 +1375,11 @@ which `keep/evidence/medium2-probe-released-alpha-23.txt` holds.
 
 ### Medium 3: a write behind a folder nobody could list was invisible
 
-The read's heading, quoted:
-"a tree with a fresh write in a `deps`, `incremental` or `examples` folder that cannot be listed is removed, though the record says such a tree is skipped".
+The read's heading,
+quoted:
+"a tree with a fresh write in a `deps`,
+`incremental` or `examples` folder that cannot be listed is removed,
+though the record says such a tree is skipped".
 
 What this round did.
 `newest_in` lists a folder with the reader that answers `NotRead`,
@@ -1357,14 +1395,17 @@ Control:
 over each of the three folders the read named,
 with the same write in a listable folder kept inside its period,
 and a tree with no write behind the folder removed so the control can see a removal.
-Red, before the fix:
+Red,
+before the fix:
 `Removed { reason: "its workspace ... is gone; idle for 5184000 s, longer than 259200 s" }`
 (`keep/evidence/medium3-red-before-the-fix.txt`).
 
 ### Medium 4: an unreadable ledger fell to the bars for a tree nothing identifies
 
-The read's heading, quoted:
-"a keyed tree of a live workspace whose ledger cannot be read falls to the lead bars, and one gone absolute lead removes it at seven days".
+The read's heading,
+quoted:
+"a keyed tree of a live workspace whose ledger cannot be read falls to the lead bars,
+and one gone absolute lead removes it at seven days".
 
 What this round did.
 `read_ledger_answer` tells a folder with no ledger from one whose ledger is there and cannot be read as a root,
@@ -1376,15 +1417,19 @@ so a gone lead cannot decide it.
 It is asked before the retired-toolchain arm too,
 because a toolchain nothing pins does not decide a tree the pass could not judge.
 A ledger that is not there at all is unchanged:
-the folder is then a tree from before the record, or one whose record was removed,
-and its dependency information decides it as before, at the twenty-one-day bar for a tree nothing identifies.
+the folder is then a tree from before the record,
+or one whose record was removed,
+and its dependency information decides it as before,
+at the twenty-one-day bar for a tree nothing identifies.
 The mismatched-ledger state the read named is unchanged too,
 because a readable ledger that hashes to another key is the deliberate reading of the alpha.20 read (Low 3).
 Control:
 `a_keyed_folder_whose_ledger_cannot_be_read_is_kept_and_the_answer_names_it`,
-over a ledger at mode 000, an empty ledger and a folder at the ledger's name,
+over a ledger at mode 000,
+an empty ledger and a folder at the ledger's name,
 with a readable ledger naming a live workspace kept and one naming a gone workspace removed.
-Red, before the fix:
+Red,
+before the fix:
 `Removed { reason: "the prerequisite ... is gone (a lead, not proof); idle for 432000 s, longer than 259200 s" }`
 (`keep/evidence/medium4-red-before-the-fix.txt`).
 
@@ -1435,7 +1480,8 @@ and the retired reason was `its toolchain is retired` alone.
 - A real rustup,
   systemctl,
   systemd-run or Podman:
-  every run used a stand-in, and the calls they were asked for are counted in the run's report.
+  every run used a stand-in,
+  and the calls they were asked for are counted in the run's report.
 - The real base's trees and the live dry run:
   the counts the owner reads from a live pass are still unmeasured here.
 - The release and the service:
@@ -1448,40 +1494,79 @@ two legacy trees whose dependency information reads an escaped-space path a frag
 the same shape without the space,
 a keyed tree of a live workspace under the nightly its lock pins,
 a keyed tree whose workspace is gone,
-four keyed trees whose nightly only a pin outside a checkout's root names (a subfolder, another repository,
-an unregistered clone, and an override whose key holds `=`),
+four keyed trees whose nightly only a pin outside a checkout's root names (a subfolder,
+another repository,
+an unregistered clone,
+and an override whose key holds `=`),
 a keyed tree with a fresh write behind a `deps` folder nothing may list,
 a keyed tree whose ledger is at mode 000 with a gone absolute lead,
 two keyed trees under the same pinned nightly with a readable ledger (one live workspace and one gone),
 a tree whose `deps` folder nothing may list sits behind its leads,
 and a tree with a relative prerequisite and a gone absolute one.
 Each binary ran a dry run and then a real pass over a fixture of its own,
-under a throwaway `HOME`, `CARGO_HOME`, `RUSTUP_HOME` and build folder,
-with stand-ins for `rustup`, `podman`, `systemctl` and `systemd-run`.
+under a throwaway `HOME`,
+`CARGO_HOME`,
+`RUSTUP_HOME` and build folder,
+with stand-ins for `rustup`,
+`podman`,
+`systemctl` and `systemd-run`.
 The release is `0.1.5-alpha.23`'s `x86_64-unknown-linux-gnu` archive,
 whose sha256 equals its release's sums file
 (`02ce4e7c116e6170e13dc803431255e5ee0def31294e92364371a014a6de6008`).
 
-My build removes three trees, and the release removes those same three and eight more:
+My build removes three trees,
+and the release removes those same three and eight more:
 
-- `h1-registry-fragment`: my build keeps it, the release removes it, and it is High 1.
-- `h1-own-out-fragment`: the same, and it is High 1's second shape.
-- `h1-control-no-space`: both keep it, so the control shows the reader is not refusing every registry path.
-- `m1-subfolder-pin`: my build keeps it, the release removes it, and it is Medium 1.
-- `m1-another-repository`: the same, and it is Medium 1.
-- `m1-an-unregistered-clone`: the same, and it is Medium 1.
-- `m1-settings-override-with-an-equals-sign`: the same, and it is Medium 1's settings reading.
-- `m3-fresh-write-behind-an-unlistable-deps`: my build keeps it, the release removes it, and it is Medium 3.
-- `m4-ledger-at-mode-000`: my build keeps it, the release removes it, and it is Medium 4.
-- `m4-control-readable-ledger-live-workspace`: both keep it.
-- `m4-control-readable-ledger-gone-workspace`: both remove it, so Medium 4's fix does not keep a tree whose workspace is gone.
-- `healthy-keyed-tree-of-a-live-workspace`: both keep it.
-- `gone-workspace-keyed-tree`: both remove it, so the fixture can see a removal.
-- `a22-deps-unlistable-behind-a-lead`: both keep it, which is the alpha.22 read's Medium 1 state unchanged.
-- `a22-relative-prerequisite-with-a-gone-absolute-lead`: both remove it, which is the asymmetry the owner weighs and
-  this round did not change.
+- `h1-registry-fragment`:
+  my build keeps it,
+  the release removes it,
+  and it is High 1.
+- `h1-own-out-fragment`:
+  the same,
+  and it is High 1's second shape.
+- `h1-control-no-space`:
+  both keep it,
+  so the control shows the reader is not refusing every registry path.
+- `m1-subfolder-pin`:
+  my build keeps it,
+  the release removes it,
+  and it is Medium 1.
+- `m1-another-repository`:
+  the same,
+  and it is Medium 1.
+- `m1-an-unregistered-clone`:
+  the same,
+  and it is Medium 1.
+- `m1-settings-override-with-an-equals-sign`:
+  the same,
+  and it is Medium 1's settings reading.
+- `m3-fresh-write-behind-an-unlistable-deps`:
+  my build keeps it,
+  the release removes it,
+  and it is Medium 3.
+- `m4-ledger-at-mode-000`:
+  my build keeps it,
+  the release removes it,
+  and it is Medium 4.
+- `m4-control-readable-ledger-live-workspace`:
+  both keep it.
+- `m4-control-readable-ledger-gone-workspace`:
+  both remove it,
+  so Medium 4's fix does not keep a tree whose workspace is gone.
+- `healthy-keyed-tree-of-a-live-workspace`:
+  both keep it.
+- `gone-workspace-keyed-tree`:
+  both remove it,
+  so the fixture can see a removal.
+- `a22-deps-unlistable-behind-a-lead`:
+  both keep it,
+  which is the alpha.22 read's Medium 1 state unchanged.
+- `a22-relative-prerequisite-with-a-gone-absolute-lead`:
+  both remove it,
+  which is the asymmetry the owner weighs and this round did not change.
 
-So every tree this round's build removes, the release removes too,
+So every tree this round's build removes,
+the release removes too,
 and each of the eight trees only the release removes is one of this read's findings.
 
 Two probes tell the two apart outside the tree list.
@@ -1493,7 +1578,6 @@ The second is a retired-toolchain dry run over a workspace below a checkout root
 the release prints `would retire toolchain nightly-2026-10-03-x86_64-unknown-linux-gnu` and this round's build keeps it
 (`keep/evidence/medium1-probe-toolchains-*.txt`).
 A lock of 65,537 bytes naming its nightly tells them apart in the other direction:
-the release keeps every dated nightly with
-`larger than the 65536 bytes any file of its kind is`,
+the release keeps every dated nightly with `larger than the 65536 bytes any file of its kind is`,
 and this round's build reads the lock and retires the one nightly nothing names
 (`keep/evidence/medium2-probe-*.txt`).

@@ -1387,7 +1387,8 @@ fn the_reading_line_counts_the_trees_whose_workspace_was_read() {
 /// and recording a position the deadline never stopped it at.
 /// The tree is listed and then removed before the pass judges it,
 /// which is what a second pass or a person does between a listing and a judgement.
-/// It counts as judged, so the pass is finished,
+/// It counts as judged,
+/// so the pass is finished,
 /// and the control is the same fixture with the tree there,
 /// which is judged too.
 #[test]
@@ -1424,10 +1425,9 @@ fn a_tree_gone_before_it_was_judged_counts_as_judged_and_leaves_no_deadline_line
         report.lines
     );
     assert!(
-        !report
-            .lines
-            .iter()
-            .any(|line| line.contains("the deadline passed")),
+        !report.lines.iter().any(|line| {
+            return line.contains("the deadline passed");
+        }),
         "no deadline passed: {:?}",
         report.lines
     );
@@ -1475,7 +1475,7 @@ fn a_removal_on_a_retired_toolchain_says_whether_the_workspace_exists() {
     );
     assert!(tree.exists(), "a dry run removes nothing");
     // The control: the same tree under no retired toolchain is kept, and its reason names the workspace.
-    let mut log: Vec<String> = Vec::new();
+    let mut second_log: Vec<String> = Vec::new();
     let second: TreeCollection = collect_idle_trees(
         &list_trees(&base),
         &[],
@@ -1486,7 +1486,7 @@ fn a_removal_on_a_retired_toolchain_says_whether_the_workspace_exists() {
         NOW,
         true,
         &Deadline::after(Duration::from_secs(120)),
-        &mut log,
+        &mut second_log,
     );
     match &second.outcomes[0].verdict {
         TreeVerdict::Keep(kept) => assert!(

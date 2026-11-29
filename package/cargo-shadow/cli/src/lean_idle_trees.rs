@@ -348,7 +348,7 @@ pub fn collect_idle_trees(
             collection.gone_lead_with_relative += 1;
         }
         let (reason, needed): (String, i64) = match qualified {
-            Ok(qualified) => qualified,
+            Ok(answered) => answered,
             Err(why) => {
                 collection.outcomes.push(TreeOutcome {
                     tree: tree.path.clone(),

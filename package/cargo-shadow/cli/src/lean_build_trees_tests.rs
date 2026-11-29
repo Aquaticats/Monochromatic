@@ -1952,7 +1952,8 @@ fn a_dangling_link_and_an_unreadable_file_at_a_d_name_keep_the_tree() {
 
 /// Medium 3 of the alpha.23 read:
 /// the activity read listed the folders Cargo writes inside a profile directory with a call that dropped the error,
-/// so a write in a `deps`, `incremental` or `examples` folder this user cannot list was invisible,
+/// so a write in a `deps`,
+/// `incremental` or `examples` folder this user cannot list was invisible,
 /// and the tree was judged on the folder's own old time and removed.
 /// The record says such a tree is skipped rather than timed.
 /// The write is a file rewritten in place after the tree was aged,
@@ -2017,9 +2018,15 @@ fn a_tree_whose_folder_of_fresh_writes_cannot_be_listed_keeps_the_tree_and_the_l
 /// The ledger is the only record of which workspace the folder was made for,
 /// and the folder's own name proves it was made for some workspace,
 /// so a ledger that is there and cannot be read leaves a tree this pass could not judge.
-/// The three states are the read's: a mode nothing may read, an empty file, and a folder at the ledger's name.
-/// The controls are the same folder with a readable ledger naming a live workspace, which keeps it, and one naming a gone
-/// workspace, which goes, so the control can see both answers.
+/// The three states are the read's:
+/// a mode nothing may read,
+/// an empty file,
+/// and a folder at the ledger's name.
+/// The controls are the same folder with a readable ledger naming a live workspace,
+/// which keeps it,
+/// and one naming a gone workspace,
+/// which goes,
+/// so the control can see both answers.
 #[test]
 fn a_keyed_folder_whose_ledger_cannot_be_read_is_kept_and_the_answer_names_it() {
     let root = scratch();

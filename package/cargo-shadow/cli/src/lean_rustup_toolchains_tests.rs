@@ -888,7 +888,8 @@ fn a_pin_rustup_reads_outside_a_checkouts_root_keeps_the_nightly_it_names() {
     }
 }
 
-/// Medium 1 of the alpha.23 read, the pin rustup keeps in its own settings file:
+/// Medium 1 of the alpha.23 read,
+/// the pin rustup keeps in its own settings file:
 /// an override is keyed by the directory it applies to,
 /// and a directory name holding `=` was split at the first one,
 /// so the value was read as the rest of a key and the nightly looked unpinned.
