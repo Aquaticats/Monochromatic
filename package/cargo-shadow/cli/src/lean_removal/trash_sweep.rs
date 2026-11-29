@@ -10,6 +10,9 @@
 //! (Low 9 of the alpha.21 read),
 //! and it leaves an entry whose name this tool never writes:
 //! what the trash holds is what was claimed, and a name the claim does not make is not one this tool put there.
+//! The shape a claim's name has is asked of each of its three numbers,
+//! so a date-first name is a person's and not a claim
+//! (Low 3 of the alpha.22 read).
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -66,15 +69,31 @@ impl TrashSweep {
     }
 }
 
+/// The most digits a process id has on Linux:
+/// `/proc/sys/kernel/pid_max` is 4194304 by default, and a process id is at most that.
+const PID_DIGITS: usize = 7;
+
+/// The digits a time in nanoseconds since the Unix epoch has had since 2001-09-09,
+/// which is when the count reached 19 digits and until 2286 when it reaches 20.
+const NANOSECOND_DIGITS: usize = 19;
+
 /// What:
 /// `fn is_a_claim_name(name: &str) -> bool` says whether a name is one this tool's own claim writes.
 /// Why:
 /// A claim is named `<pid>-<nanoseconds>-<serial>-<the item's own name>` (`trash_name`),
-/// so a name without that shape was not put there by this tool and is left for a person.
+/// so a name of three runs of digits and a rest is not enough to be one:
+/// a person's note named by a date (`2026-11-28-notes`) has three runs of digits and was deleted and reported as a finished claim
+/// (Low 3 of the alpha.22 read).
+/// What a claim's three numbers are is therefore asked of each:
+/// a process id of at most seven digits,
+/// a time in nanoseconds that is either nought or exactly nineteen digits,
+/// and a serial of any length.
+/// A clock set before 2001 writes a shorter count, and its claim is left in the trash rather than deleted:
+/// the sweep fails toward keeping.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const isAClaimName = (name: string): boolean => /^\d+-\d+-\d+-.+$/.test(name);
+/// const isAClaimName = (name: string): boolean => { const parts = name.split('-', 4); if (parts.length < 4) return false; const [pid, nanos, serial, rest] = parts; return rest.length > 0 && digits(pid) && pid.length <= 7 && digits(serial) && (nanos === '0' || (digits(nanos) && nanos.length === 19)); };
 /// ```
 fn is_a_claim_name(name: &str) -> bool {
     let mut parts = name.splitn(4, '-');
@@ -86,16 +105,32 @@ fn is_a_claim_name(name: &str) -> bool {
     if rest.is_empty() {
         return false;
     }
-    for part in [pid, nanos, serial] {
-        if part.is_empty()
-            || !part.chars().all(|character| {
-                return character.is_ascii_digit();
-            })
-        {
-            return false;
-        }
+    if !is_digits(pid) || pid.len() > PID_DIGITS {
+        return false;
     }
-    return true;
+    if !is_digits(serial) {
+        return false;
+    }
+    return nanos == "0" || (is_digits(nanos) && nanos.len() == NANOSECOND_DIGITS);
+}
+
+/// What:
+/// `fn is_digits(text: &str) -> bool` says whether a text is one or more ASCII digits and nothing else.
+/// Why:
+/// The three numbers of a claim's name are read as counts,
+/// and a name whose field is empty or holds a letter is no claim of this tool's.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const isDigits = (text: string): boolean => text.length > 0 && /^[0-9]+$/.test(text);
+/// ```
+fn is_digits(text: &str) -> bool {
+    if text.is_empty() {
+        return false;
+    }
+    return text.chars().all(|character| {
+        return character.is_ascii_digit();
+    });
 }
 
 /// What:

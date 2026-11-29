@@ -2026,7 +2026,17 @@ recorded in the log line of every removal:
 - The entry's device and inode are read when it is judged,
   before it is moved into a trash directory on the same file system by an atomic rename that never replaces,
   and again just before it is deleted.
-  A mismatch leaves the entry in the trash and removes nothing.
+  A mismatch leaves the entry in the trash under the claim's name and this pass removes nothing more,
+  and the next pass's sweep deletes what stands there under a fresh identity read of its own
+  rather than under the judgement that claimed it,
+  which is what a swept entry has always been:
+  no lock, no idle test and no process scan is made again for it.
+  The interval between the two reads is the one a swapped path has to fit in,
+  and the cost of the worst case is a rebuild.
+  The sweep's names are the claim's own shape, asked of each of its three numbers,
+  and every entry it deletes and every entry it leaves is named
+  (Low 3 of the second-pass read of `0.1.5-alpha.22`;
+  the sentence before it said a mismatch removes nothing, while the sweep deletes it).
 - A directory inside the claimed entry that this user owns and may not write
   (`0500`,
   `0555`,

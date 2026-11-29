@@ -83,8 +83,13 @@ impl Drop for Sleeper {
 }
 /// Runs the sweep for real on a profile directory.
 fn sweep(profile: &Path) -> ProfileOutcome {
+    return sweep_reporting(profile).0;
+}
+
+/// Runs the sweep for real on a profile directory and keeps the lines it wrote.
+fn sweep_reporting(profile: &Path) -> (ProfileOutcome, Vec<String>) {
     let mut log: Vec<String> = Vec::new();
-    return apply_removals(
+    let outcome: ProfileOutcome = apply_removals(
         profile,
         &OlderCompilerSweep {
             grace_seconds: GRACE,
@@ -95,6 +100,7 @@ fn sweep(profile: &Path) -> ProfileOutcome {
         &Deadline::after(std::time::Duration::from_secs(60)),
         &mut log,
     );
+    return (outcome, log);
 }
 
 /// A profile with one stale old-layout unit and one current one.
@@ -416,7 +422,7 @@ fn each_removal_logs_the_lock_and_process_proof() {
 fn what_an_earlier_stopped_run_left_in_the_trash_is_deleted_by_the_next_sweep() {
     let root = scratch();
     let (profile, _stale, _current) = stale_and_current(root.path());
-    let leftover: PathBuf = profile.join(".cargo-shadow-trash").join("123-456-1-unit");
+    let leftover: PathBuf = profile.join(".cargo-shadow-trash").join("1234-1712345678901234567-1-unit");
     fs::create_dir_all(&leftover).expect("a claimed unit that was never deleted");
     fs::write(leftover.join("file"), b"claimed earlier").expect("file");
     sweep(&profile);
@@ -428,11 +434,22 @@ fn a_sweep_deletes_a_claimed_name_and_leaves_a_name_this_tool_never_writes() {
     let root = scratch();
     let (profile, _stale, _current) = stale_and_current(root.path());
     let trash: PathBuf = profile.join(".cargo-shadow-trash");
-    // One entry a claim wrote (`<pid>-<nanoseconds>-<serial>-<name>`, `trash_name`) and one this tool never writes.
+    // One entry a claim wrote (`<pid>-<nanoseconds>-<serial>-<name>`, `trash_name`) and the names this tool never writes.
     let claimed: PathBuf = trash.join("4242-1712345678901234567-1-some-unit");
     fs::create_dir_all(claimed.join("inner")).expect("a claimed unit that was never deleted");
-    let foreign: PathBuf = trash.join("a-person-put-this-here");
+    // What: the names this tool never writes are a note named by a date, and a tool's name whose second run of digits is a date.
+    // Why: a name of three runs of digits and a rest was taken for a claim's, so `2026-11-28-notes` was deleted and reported as a
+    // finished claim; `a-person-put-this-here` was rejected by any digit test, so it could not fail for a looser rule
+    // (Low 3 of the alpha.22 read).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const foreign = [join(trash, '2026-11-28-notes'), join(trash, '1700000000-20261128-7-meeting')];
+    // ```
+    let foreign: PathBuf = trash.join("2026-11-28-notes");
+    let foreign_tool: PathBuf = trash.join("1700000000-20261128-7-meeting");
     fs::create_dir_all(&foreign).expect("a directory nothing claimed");
+    fs::create_dir_all(&foreign_tool).expect("a directory another tool names");
     let sweep = crate::lean_removal::empty_trash(&trash);
     // What: the claimed entry is deleted and named, and the foreign one is left and named with the reason.
     // Why: the sweep used to delete every entry of the trash and print a line only when it widened a directory's mode, so an entry a
@@ -448,21 +465,23 @@ fn a_sweep_deletes_a_claimed_name_and_leaves_a_name_this_tool_never_writes() {
         }),
         "{sweep:?}"
     );
-    assert!(
-        sweep.left.iter().any(|line| {
-            return line.contains(&foreign.display().to_string());
-        }),
-        "{sweep:?}"
-    );
+    for left in [&foreign, &foreign_tool] {
+        assert!(
+            sweep.left.iter().any(|line| {
+                return line.contains(&left.display().to_string());
+            }),
+            "{left:?} is not among the entries left: {sweep:?}"
+        );
+        assert!(left.exists(), "the entry this tool never wrote stays");
+    }
     assert!(!claimed.exists(), "the claimed entry went");
-    assert!(foreign.exists(), "the entry this tool never wrote stays");
 }
 
 #[test]
 fn a_leftover_with_a_directory_this_user_may_not_write_is_removed_by_the_next_sweep() {
     let root = scratch();
     let (profile, _stale, _current) = stale_and_current(root.path());
-    let leftover: PathBuf = profile.join(".cargo-shadow-trash").join("123-456-1-unit");
+    let leftover: PathBuf = profile.join(".cargo-shadow-trash").join("1234-1712345678901234567-1-unit");
     let closed: PathBuf = leftover.join("build").join("closed");
     fs::create_dir_all(closed.join("inner")).expect("a claimed unit that was never deleted");
     fs::write(closed.join("inner").join("file"), b"claimed earlier").expect("file");
@@ -494,4 +513,43 @@ fn a_leftover_with_a_directory_this_user_may_not_write_is_removed_by_the_next_sw
         })
         .unwrap_or_else(|| panic!("no line names the changed modes: {log:#?}"));
     assert!(line.contains(&leftover.display().to_string()), "{line}");
+}
+
+/// Low 3 of the alpha.22 read:
+/// the units pass read the sweep's counts and printed neither what it deleted nor what it left,
+/// so an entry this tool finished went silently and an entry it refused to touch went without a reason.
+/// The control is the same profile with nothing in its trash, whose pass prints neither line.
+#[test]
+fn the_units_pass_names_what_the_sweep_deleted_and_what_it_left() {
+    let root = scratch();
+    let (profile, _stale, _current) = stale_and_current(root.path());
+    let trash: PathBuf = profile.join(".cargo-shadow-trash");
+    let claimed: PathBuf = trash.join("4242-1712345678901234567-1-unit");
+    fs::create_dir_all(&claimed).expect("a claimed unit that was never deleted");
+    let foreign: PathBuf = trash.join("2026-11-28-notes");
+    fs::create_dir_all(&foreign).expect("a note a person left");
+    let (_outcome, log) = sweep_reporting(&profile);
+    assert!(
+        log.iter().any(|line| {
+            return line.starts_with("finished an earlier run's claim in ")
+                && line.contains(&claimed.display().to_string());
+        }),
+        "the entry the sweep deleted is named: {log:?}"
+    );
+    assert!(
+        log.iter().any(|line| {
+            return line.starts_with("left ") && line.contains(&foreign.display().to_string());
+        }),
+        "the entry the sweep refused is named with the reason: {log:?}"
+    );
+    // The control: a profile whose trash holds nothing prints neither line.
+    let (second, _a, _b) = stale_and_current(&root.path().join("second"));
+    let (_other, quiet) = sweep_reporting(&second);
+    assert!(
+        quiet.iter().all(|line| {
+            return !line.starts_with("finished an earlier run's claim in ")
+                && !line.starts_with("left ");
+        }),
+        "a sweep with nothing to do says nothing about the trash: {quiet:?}"
+    );
 }

@@ -363,6 +363,27 @@ pub fn apply_removals(
     };
     let trash: PathBuf = profile.join(TRASH_DIRECTORY_NAME);
     let sweep = empty_trash(&trash);
+    // What: every entry this sweep deleted is named, and every entry it left is named with the reason.
+    // Why: the units pass read the sweep's counts and printed neither, so an entry it deleted went silently
+    // (Low 3 of the alpha.22 read).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const path of sweep.deleted) emit(`finished an earlier run's claim in ${path}`);
+    // for (const path of sweep.left) emit(`left ${path} in ${trash}: its name is not one this tool's claims have, so it was not deleted`);
+    // ```
+    for path in &sweep.deleted {
+        emit(log, format!("finished an earlier run's claim in {path}"));
+    }
+    for path in &sweep.left {
+        emit(
+            log,
+            format!(
+                "left {path} in {}: its name is not one this tool's claims have, so it was not deleted",
+                trash.display()
+            ),
+        );
+    }
     if !sweep.modes_added.is_empty() {
         emit(
             log,
