@@ -2517,6 +2517,90 @@ Every time in this section was read from a command's output.
   (`doc/troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md`).
   No partition of the old drive is formatted before the owner is asked.
 
+#### The owner asked for a shutdown: what is being let to finish, and what is left for the morning
+
+Written 2026-11-28T23:04:22-05:00.
+Every time in this section was read from a command's output.
+
+At about 2026-11-28T22:57-05:00 the owner typed:
+"Let everything already in flight finish and shutdown the system whenever it's a good time for you.
+I'm going to sleep."
+The session's reading,
+recorded with those words in
+`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`:
+nothing new is started;
+each round that ends is read,
+merged and recorded;
+no question goes through the question tool,
+and what waits for the owner stands at the head of `doc/handover/questions-for-the-owner.md`;
+the machine is powered off once nothing runs,
+no rented machine is alive and `main` is pushed.
+Another session of the owner's runs on this machine and was told of the shutdown;
+the machine is not powered off while it has work running.
+
+Merged since the section before this one,
+each after its report was read whole:
+`8a051bfaaa`
+(issue 6702,
+closed:
+a clone refuses a size named outright,
+and a refusal names only the ways its command has);
+`a489e04ddc` at 23:02:10
+(issue 6694,
+closed:
+both Rust fuzz sidecars take the CachyOS image the container base record decides,
+and both smoke campaigns build and run again);
+`2a4c6ace3d` at 23:02:43
+(issue 6705,
+closed:
+the wrapper's Clippy step passes on `main` again;
+`native:clippy` on `main` after it exits 0 with no error line).
+
+Read:
+the second pass of `monochromatic-lint` `0.5.2-alpha.31`,
+no High,
+one Medium,
+eight Low.
+No state an ordinary checkout reaches rises to status 2,
+so the release is left to the daily update to install.
+
+Known red on `main`,
+with its cause:
+`mise run //package/mvm/cli:lint:types` exits 1 in the main checkout,
+because that package's unit tests import its built output and the main checkout's is older than the merges;
+the round's own worktree ran the same task with exit 0.
+It is not rebuilt while rounds that rent machines reach `mvm` through this checkout.
+
+Left unstarted for the morning,
+in the order the session would take them:
+
+- `cargo-shadow` `0.1.5-alpha.23`,
+  once the round on the read of `0.1.5-alpha.22` is merged:
+  release,
+  move the lock by name,
+  install,
+  dry-run from the repository,
+  one second-pass read,
+  and only then the cleanup service.
+- The wrapper:
+  a whole gate on `main` once the stage reaping's fix (issue 6703) is merged,
+  then `0.6.1-alpha.56`.
+  `main` has had no whole gate since `0fdded5bda`.
+- `mpm-shadow` `0.2.7-alpha.26`,
+  once the round on the read of `0.2.7-alpha.25` is merged,
+  with its dry run on this checkout read before any daily update installs it.
+- The linter's next alpha,
+  after the round on the read of `0.5.2-alpha.30`,
+  and a round on the read of `0.5.2-alpha.31`.
+- The forced act's third round,
+  after the threading round is merged;
+  the crate split's next step after that,
+  because both rewrite the same files.
+- A rebuild of the `mvm` and MCP packages in the main checkout,
+  once no round uses `mvm`.
+- A round on issue 6706,
+  and the move of the night's picks from the reports of the rounds that ended after 22:00 into the questions file.
+
 #### What this afternoon taught about running the work
 
 - While a crate's release runs,
