@@ -5720,6 +5720,12 @@ which are the lines whose paths name the scratch folder:
 - `stub-cargo/probe-fails-after-fix/run.stdout`:1
 - `stub-cargo/probe-fails-released/run.stderr`:5
 
+Note of 2026-11-28T19:09:46-05:00:
+`scripts/run-arms.sh` and `scripts/stub-arms.sh` were removed from that folder on 2026-11-28 by commit `832f453bf7`,
+with the package's other scripts whose inputs are not kept.
+Their text stays readable with `git show 832f453bf7^:<path>`,
+and the folder's own record says so where it first names them.
+
 ### The mpm-shadow alpha.21 read, answered on its writer
 
 Round:
