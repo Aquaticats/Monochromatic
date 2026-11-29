@@ -2639,6 +2639,22 @@ importers:
         specifier: 'catalog:'
         version: 26.6.11
 
+  package/hardware-error/watch:
+    dependencies:
+      '@monochromatic-dev/logger-core':
+        specifier: workspace:*
+        version: link:../../logger/core
+    devDependencies:
+      '@monochromatic-dev/config-typescript':
+        specifier: workspace:*
+        version: link:../../config/typescript
+      '@monochromatic-dev/test-harness-core':
+        specifier: workspace:*
+        version: link:../../test-harness/core
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.11
+
   package/hyperscript/core:
     devDependencies:
       '@monochromatic-dev/config-rolldown':
