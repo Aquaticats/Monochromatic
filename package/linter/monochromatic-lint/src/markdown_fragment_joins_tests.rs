@@ -83,9 +83,9 @@ fn joined_under_host(
     let context: MarkdownSource = parse(source).with_host_prefix_chars(host_prefix_chars);
     // Every fixture here holds one paragraph, and the first fragment names it.
     let paragraph: u32 = paragraph_holding(&context, fragments[0]);
-    let mut prose: ParagraphProse = ParagraphProse::new(&context, paragraph).expect("no cycle");
+    let prose: ParagraphProse = ParagraphProse::new(&context, paragraph).expect("no cycle");
     let answers: Vec<Option<FragmentJoin>> =
-        fragment_joins(&context, &mut prose, paragraph, source.len(), fragments);
+        fragment_joins(&context, &prose, paragraph, source.len(), fragments);
     let mut edits: Vec<Edit> = Vec::<Edit>::new();
     for answer in answers.into_iter().flatten() {
         edits.push(Edit {
@@ -106,7 +106,9 @@ fn joined_under_host(
 const DEEPER_INDENT: &str = "      ";
 
 /// The following word that makes a line holding this fragment as wide as it is asked to be,
-///  counted as the join counts it: the fragment, one space and the word.
+///  counted as the join counts it:
+///  the fragment,
+///  one space and the word.
 fn following_word_of_width(width: usize) -> String {
     // The fragment every width fixture joins, and the one space the join writes beside it.
     let fragment: &str = "the";
@@ -195,7 +197,8 @@ fn a_join_that_would_pass_the_limit_is_declined() {
 }
 
 /// A line exactly as wide as the limit is over it,
-///  because the limit is the widest line the rule may write: `width >= JOINED_LINE_LIMIT` declines.
+///  because the limit is the widest line the rule may write:
+///  `width >= JOINED_LINE_LIMIT` declines.
 #[test]
 fn a_joined_line_exactly_at_the_limit_is_declined() {
     let at_limit: String = format!(
@@ -308,6 +311,63 @@ fn the_host_prefix_is_part_of_the_width() {
     );
 }
 
+/// A line holding two or more breaks that ends at a sentence end keeps its line,
+///  so the sentence after it is not joined onto it.
+/// The line is the second-pass read's own,
+///  whose fix merged two sentences.
+#[test]
+fn a_multi_break_line_ending_at_a_sentence_and_a_footnote_keeps_its_line() {
+    let source: &str = "alpha, beta, end.[^1]\nSecond sentence starts here.\n\n[^1]: a.\n";
+    let fragments: [usize; 2] = [
+        fragment_at(source, "beta, end.[^1]\n"),
+        fragment_at(source, "end.[^1]\n"),
+    ];
+    assert_eq!(joined(source, &fragments), source);
+}
+
+/// The same line with an element after its sentence end keeps its line too,
+///  and so does a line holding three breaks.
+#[test]
+fn a_multi_break_line_ending_at_a_sentence_and_a_marker_keeps_its_line() {
+    let source: &str = "alpha, beta, end.<sup>1</sup>\nSecond sentence starts here.\n";
+    let fragments: [usize; 2] = [
+        fragment_at(source, "beta, end.<sup>1</sup>\n"),
+        fragment_at(source, "end.<sup>1</sup>\n"),
+    ];
+    assert_eq!(joined(source, &fragments), source);
+    let three: &str = "alpha, beta, gamma, end.[^1]\nSecond sentence starts here.\n\n[^1]: a.\n";
+    let three_fragments: [usize; 3] = [
+        fragment_at(three, "beta, gamma, end.[^1]\n"),
+        fragment_at(three, "gamma, end.[^1]\n"),
+        fragment_at(three, "end.[^1]\n"),
+    ];
+    assert_eq!(joined(three, &three_fragments), three);
+}
+
+/// A line ending at a sentence end and then markup keeps its line,
+///  because the fix's own break-point answer reads the sentence end in the prose.
+/// A footnote label holding a break-point character,
+///  a tag's attribute and a comment,
+///  each left the release before this round joining the next sentence onto the line;
+///  the plain two-word fragment below is the positive control that this fixer still joins.
+#[test]
+fn a_sentence_end_before_markup_that_holds_a_break_point_keeps_its_line() {
+    for source in [
+        "alpha, end.[^note.1]\nSecond sentence starts here.\n\n[^note.1]: a.\n",
+        "alpha, end.[^fn:1]\nSecond sentence starts here.\n\n[^fn:1]: a.\n",
+        "alpha, end.<sup id=\"fn:1\">1</sup>\nSecond sentence starts here.\n",
+        "alpha, end.<!--- a. b --->\nSecond sentence starts here.\n",
+    ] {
+        assert_eq!(
+            joined(source, &[fragment_at(source, "end")]),
+            source,
+            "{source}"
+        );
+    }
+    let plain: &str = "alpha, end here\nSecond sentence starts here.\n";
+    assert_ne!(joined(plain, &[fragment_at(plain, "end here")]), plain);
+}
+
 /// One line ending takes one join:
 ///  two breaks on one line leave two fragments that answer the same range,
 ///  and the grouped editor refuses a whole fix that starts where an accepted one starts.
@@ -317,9 +377,9 @@ fn two_fragments_ending_at_one_line_ending_give_one_join() {
     let fragments: [usize; 2] = [fragment_at(source, "x, y\n"), fragment_at(source, "y\n")];
     let context: MarkdownSource = parse(source);
     let paragraph: u32 = paragraph_holding(&context, fragments[0]);
-    let mut prose: ParagraphProse = ParagraphProse::new(&context, paragraph).expect("no cycle");
+    let prose: ParagraphProse = ParagraphProse::new(&context, paragraph).expect("no cycle");
     let answers: Vec<Option<FragmentJoin>> =
-        fragment_joins(&context, &mut prose, paragraph, source.len(), &fragments);
+        fragment_joins(&context, &prose, paragraph, source.len(), &fragments);
     assert_eq!(answers.len(), 2);
     let first: &FragmentJoin = answers[0].as_ref().expect("the first fragment joins");
     assert!(answers[1].is_none(), "one line ending takes one join");
@@ -389,14 +449,9 @@ fn each_answer_belongs_to_its_fragment_and_crlf_is_removed_whole() {
     let second: usize = fragment_at(&source[first + 1..], "the\r") + first + 1;
     let context: MarkdownSource = parse(source);
     let paragraph: u32 = paragraph_holding(&context, first);
-    let mut prose: ParagraphProse = ParagraphProse::new(&context, paragraph).expect("no cycle");
-    let answers: Vec<Option<FragmentJoin>> = fragment_joins(
-        &context,
-        &mut prose,
-        paragraph,
-        source.len(),
-        &[first, second],
-    );
+    let prose: ParagraphProse = ParagraphProse::new(&context, paragraph).expect("no cycle");
+    let answers: Vec<Option<FragmentJoin>> =
+        fragment_joins(&context, &prose, paragraph, source.len(), &[first, second]);
     assert_eq!(answers.len(), 2);
     let joined_first: &FragmentJoin = answers[0].as_ref().expect("the first fragment joins");
     assert_eq!(&source[joined_first.start..joined_first.end], "\r\n");
@@ -406,7 +461,8 @@ fn each_answer_belongs_to_its_fragment_and_crlf_is_removed_whole() {
     );
 }
 
-/// A star, an underscore or a bracket that closes nothing is not where the rule breaks,
+/// A star,
+///  an underscore or a bracket that closes nothing is not where the rule breaks,
 ///  so the fragment joins the line that continues its clause,
 ///  which is what a run of delimiter characters alone cannot tell.
 #[test]
