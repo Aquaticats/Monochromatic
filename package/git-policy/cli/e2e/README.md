@@ -1816,6 +1816,227 @@ and the driver fails a run whose pulled `removal-force-arm.log` lacks the line a
 arm promises or holds a `SKIPPED` line,
 so an arm that returned without running fails the run instead of reporting a green suite.
 
+## The ZFS removal's guest arms on the merged tree, 2026-11-28
+
+Seven changes to the ZFS route's removal merged into `main` between 18:30 and 20:45 on 2026-11-28,
+and several of them changed a guest arm's assertions with no guest to run them in,
+saying that the arm's run belongs to the arms' run on the merged tree
+(`git log --first-parent --since='2026-11-28 18:30' origin/main -- package/git-policy/cli`).
+This is that run.
+It is one guest,
+prepared by the recipe and built from a fresh build of the tree at `3bff1c7ddeb05e5c21458409ab302925d7bd900a`.
+It changes no source file of the package,
+and only the owner declares it complete:
+what follows is unapproved and non-final.
+
+The guest was a `b3-8-flex` OVHcloud instance,
+and its create's own line printed the size it took.
+That line is abridged here:
+the machine's own name and the project's region stand in angle brackets,
+because a committed record names no machine identifier:
+
+```text
+[info] [2026-11-29T01:50:38.399Z] [mvm] [ovhCreate] creating <the machine's name> (flavor b3-8-flex with 2 vCPUs, 8000 MiB (7.81 GiB) of memory, which OVHcloud lists as 8 GiB, 50 GB of disk, image Ubuntu 24.04) in <the project's region>
+```
+
+It answered kernel `6.8.0-136-generic` before its preparation,
+and the preparation built and loaded OpenZFS `2.4.4-1` in it:
+`prepare: the guest now runs the module this recipe built (zfs 2.4.4-1, spl 2.4.4-1, ...)`,
+where `zfs version` answered `zfs-2.4.4-1` and `zfs-kmod-2.4.4-1`.
+
+The steps' own wall times,
+each from `date --iso-8601=seconds` at that step's start and end:
+
+- the recipe's `create` ran from 2026-11-28T20:50:28-05:00 to 2026-11-28T20:52:23-05:00;
+- the recipe's `prepare` ran from 2026-11-28T20:53:00-05:00 to 2026-11-28T21:05:02-05:00;
+- `e2e:removal-force`'s `build --fresh` ran from 2026-11-28T21:08:06-05:00 to 2026-11-28T21:24:26-05:00;
+- `e2e:removal-force`'s `arm` ran from 2026-11-28T21:27:21-05:00 to 2026-11-28T21:28:14-05:00;
+- `e2e:removal-lineage-proof`'s `run` ran from 2026-11-28T21:31:02-05:00 to 2026-11-28T22:01:34-05:00;
+- `e2e:zfs-slot-state`'s `run` ran from 2026-11-28T22:09:33-05:00 to 2026-11-28T22:19:48-05:00;
+- `e2e:zfs-step-21-arms`'s `tools` ran from 2026-11-28T22:22:57-05:00 to 2026-11-28T22:24:22-05:00;
+- `e2e:zfs-step-21-arms`'s `build` ran from 2026-11-28T22:25:36-05:00 to 2026-11-28T22:56:01-05:00;
+- `e2e:zfs-step-21-arms`'s `run` ran in two attempts between 2026-11-28T23:00:04-05:00 and 2026-11-28T23:02:30-05:00;
+the first attempt ended at 2026-11-28T23:00:16-05:00 without reaching the arms.
+
+### The forced removal's arms
+
+All eleven arms of `e2e:removal-force` ran once and printed every line its driver promises,
+and the step ended zero.
+The lines `removal-force-arm.log` holds,
+in the order the arms printed them:
+
+```text
+REMOVAL-FORCE arm=3 refused=none-and-one destroyed=two recorded-guid=7516834036818637097 pool-guid=4500559792514865393 destroyed-snapshots=["arm-own-a"]
+REMOVAL-FORCE arm=2 live-proof=pool-list snapshots-before=["arm-own-a", "arm-own-b"] destroyed=["arm-own-a", "arm-own-b"] head=gone
+REMOVAL-FORCE arm=1 one-force=unmounted-there-then-destroyed receipt=done staging=gone
+REMOVAL-FORCE arm=6a modified=refused-without-force removed-with-one
+REMOVAL-FORCE arm=5 two-forces=lock-deleted-and-worktree-removed
+REMOVAL-FORCE arm=6c staged=refused-without-force-as-git-does removed-with-one
+REMOVAL-FORCE arm=6b untracked=refused-without-force removed-with-one
+REMOVAL-FORCE arm=4a no-force=refused settling=refused plan=kept
+REMOVAL-FORCE arm=4b one-force=destroyed snapshots-before=["arm-own-a"]
+REMOVAL-FORCE arm=4c two-forces=destroyed
+REMOVAL-FORCE arm=4d left-with=no-route plan=kept clone=gone settling=refused
+```
+
+The merge of issue 6689 changed two of these arms' assertions,
+and each printed the sentence it now asserts:
+
+```text
+REMOVAL-FORCE arm=6b untracked said=`git worktree remove` is refused: the worktree at the slot `fix-flaky-test` holds an untracked file that no ignore rule covers (untracked.txt is untracked and not ignored), and this removal destroys the clone and every file in it. Nothing was removed and Git did not run. Ways forward: delete that file, add it to `.gitignore`, or commit it, and run the removal again, or run `git worktree remove --force fix-flaky-test`, which deletes the worktree with whatever this refusal named: one force passes this refusal.
+REMOVAL-FORCE arm=6c staged-no-force said=`git worktree remove` is refused: the worktree at the slot `fix-flaky-test` holds a staged change the worktree's commit does not (a.txt is staged with a change), and this removal destroys the clone and every file in it. Nothing was removed and Git did not run. Ways forward: commit it or take it out of the index with `git -C fix-flaky-test reset` and run the removal again, or run `git worktree remove --force fix-flaky-test`, which deletes the worktree with whatever this refusal named: one force passes this refusal.
+```
+
+### The removal lineage proof's arms and the removal's refusal arm
+
+`e2e:removal-lineage-proof`'s `run` ended 1.
+Three library arms passed and printed their markers,
+the destruction arm failed at its fifth scene,
+and the refusal arm in the `native_binary` target ran after them and failed at its second scene.
+The library nextest run stopped at that failure,
+so `the_removal_lineage_guest_arms`,
+the arm whose markers the bookmark merge added,
+did not run at all:
+its filterset carries no `--no-fail-fast`
+(`removal-lineage-proof-guest-arm-scripts.ts:284`),
+where the forced removal's own script carries one
+(`removal-force-guest-arm-scripts.ts:189`).
+
+The lines the three passing arms printed:
+
+```text
+CANCEL destroyed=zfsstep17cancel/clones/fix-flaky-test@sanoid-hourly-2026-11-22_03 plan=kept mounted=at-its-slot
+CANCEL already-cancelled=reported plan=removed requests=0
+CANCEL done
+FINISH left=head-gone registration=standing binding=standing
+FINISH settled=registration records=removed plan=removed claim=released lines=2
+FINISH done
+COMPLETION mounted=refused sent=0 snapshot=kept
+COMPLETION healthy=destroyed snapshots=2 head=gone origin=gone registration=gone
+COMPLETION blocked=origin registration=settled plan=removed record=blocked
+COMPLETION resume=finished requests=0 registration=settled
+COMPLETION done marks=0
+```
+
+The destruction arm's fifth scene stopped with a stop its assertion does not expect,
+and the arm is red for that:
+
+```text
+DESTRUCTION step=arm-5-enter
+thread 'worktree_clone_removal_proof_and_plan::removal_destruction_guest_arm_tests::the_removal_destruction_guest_arms' (161148) panicked at src/native/worktree_clone_removal_proof_and_plan/removal_destruction_guest_arm_tests.rs:588:18:
+the entry's proof refuses a replacement clone, and this run stopped with TheCloneCannotBeProved { slot: "fix-flaky-test", cause: "the pool answers `11561997717967571473` for `zfsstep15destruction/clones/fix-flaky-test`'s `cloneGuid`, where the add recorded `7891697508498603711`", recorded_guid: "7891697508498603711", answered_guid: Some("11561997717967571473") }
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 11511 filtered out; finished in 1.45s
+     Summary [   3.906s] 4/5 tests run: 3 passed, 1 failed, 11507 skipped
+```
+
+Its cause in one sentence:
+the arm asserts the proof's own `IdentityDiffers` for a replacement clone,
+and the removal answers a clone it cannot prove with `TheCloneCannotBeProved`
+since `7c4962988d` (2026-11-28T08:00:39-05:00) gave every stop the force count reads that answer,
+so the arm's expectation is what the records contradict and the code is what they state.
+The open issue for it is 6679.
+
+The refusal arm's second scene met the cleanliness refusal of a clone unmounted from its slot,
+which `b5fda7dced` says before the removal's proof,
+merged at `75f2a0e009` on 2026-11-28T19:18:49-05:00:
+
+```text
+thread 'zfs_removal_refusal_guest::zfs_removal_refusal_guest' (161516) panicked at src/native/binary/binary_zfs_removal_refusal_guest_tests.rs:620:5:
+`git worktree remove` is refused: the clone bound to the slot `fix-flaky-test` is unmounted from its slot, so nothing reads whether its worktree holds modified or untracked files, and this removal destroys the clone and every file in it. Nothing was removed and Git did not run. Ways forward: mount the clone at its slot and run the removal again, which then reads the worktree Git's own removal reads, or run `git worktree remove --force fix-flaky-test`, which destroys the clone with whatever its dataset holds: one force passes this refusal.
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1396 filtered out; finished in 0.48s
+```
+
+Its cause in one sentence:
+the arm reads the promotion and bookmark refusals through an unforced removal of a clone that is not mounted at its slot,
+and the recorded answer of 2026-11-28 refuses that removal before any proof
+(`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
+"An unforced removal of an unmounted clone refuses,
+where no run of the removal read it while it was mounted"),
+so the arm's own scene is what the records contradict.
+No open issue names it.
+
+### The slot-state arm
+
+The arm passed and printed every line its own assertions make,
+in `slot-state-arm.log`:
+
+```text
+SLOT-STATE mounted class=mounted managed clone dataset=git-policy-cli-slot-state/step8/monochromatic-git-worktree-clone-datasets/one
+SLOT-STATE record-behind-mount class=cannot be proved
+MOVE-REFUSAL mounted cause=bound
+MOVE-REFUSAL mounted git=refused-busy
+MOVE-REFUSAL wrapper-mounted cause=bound status=refused
+SLOT-STATE unmounted class=known unmounted clone intent=mount-requested
+MOVE-REFUSAL unmounted cause=bound
+MOVE-REFUSAL wrapper-unmounted cause=bound status=refused
+MOVE-REFUSAL unmounted git=succeeded
+PRUNE-POINTER intact registration=kept
+PRUNE-POINTER restored registration=kept
+REPAIR damaged registration=stands
+SLOT-STATE pending-add class=pending add
+SLOT-STATE pending-removal class=pending removal
+REPAIR pruned registration=gone
+SLOT-STATE scene slot=removal class=known unmounted clone intent=unmount-requested
+REMOVAL wrapper class=known-unmounted-clone force=none status=refused clone=stands
+REMOVAL wrapper class=known-unmounted-clone force=one status=removed clone=gone records=gone
+SLOT-STATE scene slot=aliased-removal class=known unmounted clone intent=unmount-requested
+REMOVAL wrapper-through-a-shell-alias class=known-unmounted-clone status=removed clone=gone records=gone
+SLOT-STATE done
+```
+
+The arm's removal assertion is what `b5fda7dced` changed:
+it now reads an unforced removal refusing at the unmounted clone and a forced one removing it,
+and the line above shows both halves ran.
+The step still ended 1,
+because one line its driver expects is no longer printed:
+the driver looks for `REMOVAL wrapper class=known-unmounted-clone status=removed clone=gone records=gone`
+(`slot-state-and-move-refusal-guest.ts:97`),
+and the arm prints the same line with `force=one` before `status=removed`.
+
+### The step 21 arms
+
+The first `run` ended 1 before it reached the arms,
+at the helper that makes the guest's `/mnt/shared` folder:
+`mvm --backend ovh exec <guest> -- sudo --non-interactive -- install --directory --owner ubuntu --group ubuntu --mode 0755 /mnt/shared exited 1`.
+The same step,
+unchanged,
+passed on its second attempt,
+and the arm printed every line its driver expects.
+These are those lines,
+one per marker,
+in the order the guest printed them:
+
+```text
+STEP21 fixture checkout=zfsstep21/step21/monochromatic-git-checkout container=zfsstep21/step21/monochromatic-git-worktree-clone-datasets rounds=3
+STEP21 pnpm control round=0 ms=57
+STEP21 pnpm arm round=0 ms=0 resolves=/root/step21-checkout/.claude/worktrees/pnpm-0/node_modules/.pnpm/is-odd-local@file+vendor+is-odd-local-1.0.0.tgz/node_modules/is-odd-local/index.js
+STEP21 pnpm ratio per-round=[0.0, 0.0, 0.0] median=0.000 range=0.000..0.000 control-median=55 arm-median=0
+STEP21 service listening socket-bytes=74 listen-ms=20
+STEP21 queued drained-ms=222 states=pending=0[] claimed=0[] done=3[relink-52cb1e3262c6577d5618f9ae9a31e1826e374057,trash-4eb4ad6027ae4432855b83cfedb2a7cba2325471,prewarm-03500ac308241b8abfce685487a13d2ae71a46ce] failed=0[]
+STEP21 queued round=0 add-ms=475 target-published=true staging-gone=true lock-restored=true displaced-folders=1
+STEP21 inline round=0 add-ms=457 pnpm-ms=0 staging-left=true
+STEP21 cargo lock-probe metadata-locked-bytes=1940 lock-bytes=175
+STEP21 cargo control round=0 ms=20
+STEP21 cargo arm round=0 ms=0 displaced-folders=4 worktree-device=50 git-device=49 exchange-possible=false
+STEP21 cargo ratio per-round=[0.0, 0.0, 0.0] median=0.000 range=0.000..0.000 control-median=19 arm-median=0
+STEP21 launcher control round=0 ms=1
+STEP21 launcher arm round=0 ms=0 start=install --frozen-lockfile|/root/step21-checkout/.claude/worktrees/launcher-0|/root/step21-checkout/.claude/worktrees/launcher-0 record-names-the-clone=true
+STEP21 launcher ratio per-round=[0.0, 0.0, 0.0] median=0.000 range=0.000..0.000 control-median=1 arm-median=0
+STEP21 watch before-mount=StillTheSameTree before-line=false after-mount=Blind
+STEP21 watch covered-watch-saw=false fresh-watch-saw=true
+STEP21 watch names=slot,editor,fsmonitor
+STEP21 queued-vs-inline control-ms=[457, 472, 467] arm-ms=[475, 466, 427] control-spread=457..472 arm-spread=427..475
+STEP21 queued-vs-inline ratio per-round=[1.039387308533917, 0.9872881355932204, 0.9143468950749465] median=0.998 range=0.914..1.039 control-median=467 arm-median=466
+STEP21 done
+```
+
+Each of the three arms printed `ms=0` in every round
+while its control took 55 ms,
+19 ms and 1 ms,
+so those three arms measured no repair in this guest and their ratios prove nothing;
+the arm's own log is what says so,
+and nothing of this round's brief covers it.
+
 ## Guest work that runs longer than the agent's safe length
 
 A guest command of a driver's step runs in a process group of its own,

@@ -3,7 +3,7 @@
 //! a control gives its thread a machine ID in place of the host's,
 //! so the control does not depend on the host having one.
 //! Why:
-//!  Kept in a file of its own so the shipped `claim_time.rs` holds no inline test module (`rust/tests-in-sidecars`);
+//!  Kept in a file of its own so the shipped reading holds no inline test module (`rust/tests-in-sidecars`);
 //!  it is declared there under `#[cfg(test)]`,
 //! so the release executable never contains it.
 //!

@@ -13370,3 +13370,165 @@ they were deleted (`rm -f /tmp/lint-cli.log /tmp/lint-mcp.log`) and the check wa
 - `doc/handover/questions-for-the-owner.md:11094` still quotes the deleted constant.
 - The 29 `doc/` lines that show a bare `mvm <command>` remain as records.
 - The image cache the incident rebuilt is left to the owner to delete.
+
+## Veto open: what the rounds of the night of 2026-11-28 chose and asked, rounds that ended between 2026-11-28T23:38:06-05:00 and 2026-11-28T23:39:22-05:00 (recorded 2026-11-28T23:43:33-05:00)
+
+What each round below chose that its brief did not decide,
+what it asks the owner,
+and what it leaves open is carried here from the round's own report,
+in the report's words.
+The coordinating session's script lifted the sections,
+and no writer rephrased them:
+the owner had asked for a shutdown once the work in flight had ended,
+so no round was started for this.
+The reports live in scratch that is removed five minutes after the next start-up once it is a day old,
+so this section is the only copy of these picks that outlives the night.
+The runs are unapproved and non-final;
+the owner declares completion.
+A path that begins with a round's scratch folder name,
+or with `keep/`,
+names a file of that scratch,
+which expires with it.
+Under each round stand its name,
+when it ended,
+its branch and the merge commit that brought it to `main`.
+
+### The stage reaping: a live fill is never removed, and every removal looks at the name
+
+Round:
+`git-policy-cli-the-stage-reaping-never-removes-a-stage-a-live-command-is-filling-and-looks-before-it-removes`.
+It ended at 2026-11-28T23:38:06-05:00.
+Branch:
+`fix/git-policy-cli-the-stage-reaping-never-removes-a-stage-a-live-command-is-filling-and-looks-before-it-removes`.
+Merge into `main`:
+`6ca683b1f9`.
+
+#### Picks this round made, with the way not taken and its cost
+
+- **The marker,
+  not a rewritten claim and `.maker` record** (part 1).
+  Not taken:
+  rewriting the adopted claim's owner line and `.maker` to the adopting command.
+  Cost of the pick:
+  the reaping must read one more file per dead claim,
+  and a marker left by a command that was not filling
+  (a take that was rolled back) must be judged by its owner alone,
+  which it is.
+- **A refused removal is named and the pass goes on** (part 6).
+  Not taken:
+  the merged behaviour,
+  where one refusal ends the command.
+  Cost of the pick:
+  a stage the filesystem will not give up
+  is named on every later command until a person removes it.
+- **The shared rule in `process/`** (part 4).
+  Not taken:
+  `landing/` (refused by the folder rule)
+  or an allow-list line for the loop (which no round may add).
+  Cost of the pick:
+  `landing/` publishes two thin one-line readers (`check_procfs_view`,
+  `procfs_agrees_with`,
+  `scope_of_link`,
+  `current_pid_scope`) instead of owning the rule,
+  so a future widening must be made in
+  `process/` and reaches both callers at once.
+- **A record of another boot that names no machine keeps the stage** on a host that has a machine
+  ID,
+  following the rule the module cites.
+  Not taken:
+  reading such a record as `Gone`,
+  which is what the merge did.
+  Cost of the pick:
+  a `.maker` record written by the merge's release (three
+  parts) can no longer prove its maker gone on this host,
+  so such a stage is kept and named
+  until a person removes it;
+  no release has ever written a `.maker` record,
+  so no folder on this
+  machine is in that state.
+- **The `chmod -R u+w` advice in `kept_stage_words` and in the swapped-settlement line.**
+  Not taken:
+  leaving `rm -r` alone,
+  which fails on the read-only directories the wrapper installs.
+  Cost of the pick:
+  a longer line,
+  and a person who copies it verbatim changes directory modes
+  inside a folder that is about to be removed anyway.
+
+### The ZFS route's guest arms, run once on the merged tree, 2026-11-28
+
+Round:
+`zfs-guest-arms-run-on-the-merged-tree-after-the-evenings-removal-merges`.
+It ended at 2026-11-28T23:39:22-05:00.
+Branch:
+`test/git-policy-cli-zfs-guest-arms-run-on-the-merged-tree-after-the-evenings-removal-merges`.
+Merge into `main`:
+`deb135bf18`.
+
+#### Open, and what the owner or the session decides
+
+Each of these needs a source change this round's brief forbade,
+so none was made.
+
+- Whether `e2e/removal-lineage-proof`'s arm script gains `--no-fail-fast` (one word),
+  so one red arm stops hiding
+  the others.
+  Taken:
+  nothing,
+  and the lineage arm reported nothing.
+  Cost of the change:
+  a driver's `run` step no
+  longer stops at the first red arm,
+  so its status says less about which arm failed,
+  and the marker check has to say
+  which arm is red,
+  which it does not do yet.
+  The way not taken:
+  the arm that runs alone behind a build,
+  as `forced-act-guest.ts` offers with its `arm` step,
+  which costs the driver a second step and the brief a second
+  command.
+- Whether `e2e/zfs-slot-state`'s marker list names the two removal lines the arm prints now.
+  Taken:
+  nothing,
+  and the
+  step stays red while the arm is green.
+  Cost of the change:
+  one line of the driver's list changes and one is added.
+  The way not taken:
+  the arm printing the old line again beside the new ones,
+  which would keep a line in the record
+  that says nothing about the refusal the merge added.
+- Whether the removal's refusal arm mounts its clone before its unforced removals,
+  or asserts the new refusal there.
+  Taken:
+  nothing,
+  and the arm stays red.
+  Cost of mounting:
+  five scenes now need the mount handler's sweep in the
+  fixture,
+  which the arm's sixth scene starts;
+  the cost of asserting the new refusal is that the promotion and
+  bookmark sentences this arm was written for are read by nothing but the host controls.
+- Whether plan step 21's pnpm,
+  cargo and launcher arms are meant to measure anything in a guest whose clone already
+  carries the installed tree.
+  Taken:
+  nothing.
+  Cost of a clone without one:
+  the arm measures the install it means to,
+  and pays the install's own time in every round;
+  the way not taken is the report-only observation above,
+  which leaves three arms printing a ratio of 0.000.
+
+Two things about this run that the owner may want to know,
+and neither is a change:
+
+- the guest built `3bff1c7dde`,
+  and `main` has moved since (the merge landed `c73339f2ac`),
+  so the red arms are named
+  against that tree and no arm was run again over the merge;
+- the evidence for each claim here is a real invocation in that guest,
+  and its log is in this scratch folder's
+  `keep/`;
+  nothing in the committed record rests on a stand-in.

@@ -2686,6 +2686,52 @@ changing nothing:
   so nothing in it is unpushed work;
   it is a superseded attempt to remove.
 
+#### The stage reaping's fix and the guest arms' record are merged
+
+Written 2026-11-28T23:43:33-05:00.
+Every time in this section was read from a command's output.
+
+- `6ca683b1f9` at 23:41:12,
+  issue 6703 closed:
+  the stage reaping never removes a stage a live command is filling,
+  and each removal looks at the name first.
+  On `main` after it `native:clippy` exits 0 with no error line,
+  and the modules it touched ran `1017 tests run: 1017 passed, 10567 skipped`.
+  The scan before the merge flagged identifiers in three test files.
+  Each is a fixture:
+  none equals this machine's machine ID or this boot's ID,
+  and one shares its first ten characters with this boot's ID,
+  a value that ends with the shutdown and whose beginning `main` already held.
+  The wrapper's release stays held:
+  a whole gate on `main` and the release are the morning's,
+  because the owner asked for a shutdown once the work in flight had ended.
+- `deb135bf18` at 23:42:24:
+  the record of one rented guest's run of the ZFS removal's arms on the merged tree,
+  one section of `package/git-policy/cli/e2e/README.md`.
+  The forced removal's eleven arms and the step 21 arms are green.
+  Red or not run,
+  each with an issue:
+  the destruction arm at its fifth scene (issue 6679,
+  open before this run),
+  the removal's refusal arm (issue 6709),
+  the lineage arm that a failing arm hid (issue 6710),
+  and the slot-state step whose marker list is stale while its arm is green (issue 6711).
+  The round's machine was destroyed by its own name,
+  and the scan found no trace of it in the record.
+
+Also filed:
+issue 6707,
+`package/mvm/cli`'s type check reads a built copy it does not build,
+the defect issue 6409 named for the driver;
+and issue 6708,
+a case of that package's session daemon suite that fails in the whole suite and passes alone.
+
+Still running when this was written:
+the rounds on the reads of `mpm-shadow` `0.2.7-alpha.25` and `cargo-shadow` `0.1.5-alpha.22`,
+the round measuring the fastest route,
+which holds the one rented machine alive,
+and the dry run of `cargo-shadow` `0.1.5-alpha.22`.
+
 #### What this afternoon taught about running the work
 
 - While a crate's release runs,

@@ -1,6 +1,10 @@
 //! Controls of what the records of a stage say about the process that made it.
 
 use super::*;
+use crate::holder_identity_parts_and_the_readers_own_facts::{
+    BOOT_SEPARATOR,
+    current_boot_id,
+};
 use crate::pid_namespace::current_pid_namespace;
 use crate::test_support::{
     dead_copy_owner,
@@ -13,7 +17,6 @@ use crate::worktree_copy_stage_claim::{
     claim_stage_for_add_as,
 };
 use crate::worktree_copy_stage_maker_record::maker_record_beside_claim;
-use crate::worktree_copy_stage_maker_record::this_boot;
 use std::path::{
     Path,
     PathBuf,
@@ -141,22 +144,22 @@ fn the_process_a_record_names_and_that_was_killed_is_gone() {
     remove(root.as_path());
 }
 
-/// A record of another boot names a process no boot of this machine runs any more,
+/// A record of another boot on this machine names a process no boot runs any more,
 /// and the machine part is what makes that a proof rather than a guess about another machine.
 #[test]
-fn a_record_of_another_boot_on_this_machine_is_gone() {
+fn a_record_of_another_boot_of_this_machine_is_gone() {
+    crate::holder_identity_parts_and_the_readers_own_facts::test_machine::inject(THIS_MACHINE);
     let (root, common, destination) = scene("maker-standing-other-boot");
     let owner: crate::worktree_copy_owner::CopyOwner = current_copy_owner().expect("owner");
     let claim: StageClaim =
         claim_stage_for_add_as(common.as_path(), destination.as_path(), &owner).expect("claim");
-    let scope: String = current_pid_namespace().expect("namespace");
-    // A boot identifier is 32 hexadecimal digits with no dashes, as the kernel prints it without them; this one is no
-    // boot of this machine, which is the state a record of an earlier boot is in.
-    let other_boot: &str = "0123456789abcdef0123456789abcdef";
-    record_the_identity(
-        claim.path.as_path(),
-        identity_with(other_boot, scope.as_str()).as_str(),
+    // A boot identifier is 32 lowercase hexadecimal digits with no dashes, as the kernel prints it without them; this one
+    // is no boot of this machine, which is the state a record of an earlier boot is in.
+    let identity: String = format!(
+        "{}{BOOT_SEPARATOR}{THIS_MACHINE}",
+        identity_with(ANOTHER_BOOT, this_scope().as_str())
     );
+    record_the_identity(claim.path.as_path(), identity.as_str());
     let standing: MakerStanding = maker_standing(claim.path.as_path()).expect("judged");
     match standing {
         MakerStanding::Gone {
@@ -169,6 +172,31 @@ fn a_record_of_another_boot_on_this_machine_is_gone() {
     remove(root.as_path());
 }
 
+/// A record of another boot that names no machine is kept,
+/// because nothing says whether that boot is this machine's.
+#[test]
+fn a_record_of_another_boot_that_names_no_machine_is_not_judged() {
+    crate::holder_identity_parts_and_the_readers_own_facts::test_machine::inject(THIS_MACHINE);
+    let (root, claim) = claim_whose_record_names(
+        "maker-standing-other-boot-no-machine",
+        identity_with(ANOTHER_BOOT, this_scope().as_str()).as_str(),
+    );
+    let standing: MakerStanding =
+        maker_standing_in(claim.as_path(), &this_readers_view()).expect("judged");
+    match standing {
+        MakerStanding::Unjudged {
+            reason,
+            ..
+        } => assert!(
+            reason.contains("another boot and no machine"),
+            "the reason names the boot it cannot place: {reason}"
+        ),
+        other => panic!("a boot nobody can place is not judged: {other:?}"),
+    }
+    tidy(claim.as_path());
+    remove(root.as_path());
+}
+
 /// A record of another PID namespace cannot be compared with this one,
 /// and a process number there means nothing here.
 #[test]
@@ -177,10 +205,10 @@ fn a_record_of_another_namespace_is_not_judged() {
     let owner: crate::worktree_copy_owner::CopyOwner = current_copy_owner().expect("owner");
     let claim: StageClaim =
         claim_stage_for_add_as(common.as_path(), destination.as_path(), &owner).expect("claim");
-    let boot: String = this_boot().expect("this boot");
+    let boot: String = String::from(current_boot_id());
     record_the_identity(
         claim.path.as_path(),
-        identity_with(boot.as_str(), "pid:[999999]").as_str(),
+        identity_with(boot.as_str(), "4026533999").as_str(),
     );
     let standing: MakerStanding = maker_standing(claim.path.as_path()).expect("judged");
     match standing {
@@ -188,7 +216,7 @@ fn a_record_of_another_namespace_is_not_judged() {
             reason,
             ..
         } => assert!(
-            reason.contains("PID namespace pid:[999999]") && reason.contains("means nothing here"),
+            reason.contains("PID namespace 4026533999") && reason.contains("means nothing here"),
             "{reason}"
         ),
         other => panic!("another namespace is not judged: {other:?}"),
@@ -239,6 +267,30 @@ fn a_record_another_release_wrote_is_decided_by_the_number_and_the_start() {
     );
     std::fs::remove_file(claim.as_path()).expect("claim removed");
     std::fs::remove_file(claim.with_extension("add")).expect("record removed");
+    remove(root.as_path());
+}
+
+/// A claim an earlier release wrote names a process of this boot with no boot part,
+/// so its number and its start decide,
+/// and a process that runs is a maker that keeps the stage even though the number could have been a dead add's.
+#[test]
+fn an_earlier_releases_claim_naming_a_live_process_is_running() {
+    let (root, common, destination) = scene("maker-standing-earlier-release-live");
+    let owner: crate::worktree_copy_owner::CopyOwner = current_copy_owner().expect("owner");
+    let claim: StageClaim =
+        claim_stage_for_add_as(common.as_path(), destination.as_path(), &owner).expect("claim");
+    // An earlier release wrote no record beside the claim, so the claim's own token is all a reader has.
+    std::fs::remove_file(maker_record_beside_claim(claim.path.as_path()))
+        .expect("a release that wrote no such record");
+    let standing: MakerStanding = maker_standing(claim.path.as_path()).expect("judged");
+    assert_eq!(
+        standing,
+        MakerStanding::Running {
+            pid: owner.pid
+        },
+        "a number and a start this boot still carries are a process that runs"
+    );
+    claim.release().expect("released");
     remove(root.as_path());
 }
 
@@ -315,7 +367,7 @@ fn a_record_of_another_folder_is_not_judged() {
 /// The record this release writes holds the identity,
 /// and it stands beside the claim rather than inside it.
 #[test]
-fn the_record_of_its_maker_names_the_process_its_start_its_boot_and_its_namespace() {
+fn the_record_of_its_maker_names_the_process_its_start_its_boot_its_namespace_and_its_machine() {
     let (root, common, destination) = scene("maker-standing-record-shape");
     let claim: StageClaim = claim_stage_for_add_as(
         common.as_path(),
@@ -327,8 +379,8 @@ fn the_record_of_its_maker_names_the_process_its_start_its_boot_and_its_namespac
     let parts: Vec<&str> = identity.split(BOOT_SEPARATOR).collect();
     assert_eq!(
         parts.len(),
-        3,
-        "the identity holds its three parts: {identity}"
+        4,
+        "the identity holds its four parts: {identity}"
     );
     assert!(
         crate::process_identity::is_birth_identity(parts[0]),
@@ -336,13 +388,23 @@ fn the_record_of_its_maker_names_the_process_its_start_its_boot_and_its_namespac
     );
     assert_eq!(
         Some(parts[1]),
-        this_boot().as_deref(),
+        Some(current_boot_id()),
         "the second is the boot: {identity}"
     );
     assert_eq!(
         Some(parts[2]),
-        current_pid_namespace().as_deref(),
-        "the third is the PID namespace: {identity}"
+        Some(this_scope().as_str()),
+        "the third is the number inside the PID namespace the claim names: {identity}"
+    );
+    // A host that cannot name its machine writes the three parts before it and no more, so the machine is asked only of a
+    // host this build can read one from.
+    let machine: Option<&str> = crate::holder_identity_parts_and_the_readers_own_facts::non_empty(
+        crate::holder_identity_parts_and_the_readers_own_facts::current_machine_id(),
+    );
+    assert_eq!(
+        parts.get(3).copied(),
+        machine,
+        "the fourth is the machine, when this host names one: {identity}"
     );
     assert!(
         !std::fs::read_to_string(claim.path.as_path())
@@ -372,5 +434,220 @@ fn reading_a_record_that_is_gone_costs_no_wait() {
         started.elapsed() < Duration::from_secs(1),
         "an absent record is answered at once"
     );
+    remove(root.as_path());
+}
+
+/// The one machine ID a control states as another machine's,
+/// which is 32 lowercase hexadecimal digits and not all zero.
+const ANOTHER_MACHINE: &str = "fedcba9876543210fedcba9876543210";
+
+/// The machine ID a control gives its own thread,
+/// so that no control here depends on the host having one.
+const THIS_MACHINE: &str = "0123456789abcdef0123456789abcdef";
+
+/// A boot ID of the shape the kernel writes,
+/// which is no boot of this host.
+const ANOTHER_BOOT: &str = "1a2b3c4d5e6f708192a3b4c5d6e7f801";
+
+/// The namespace of this process in the spelling an identity carries it,
+/// which is the number inside the link's `pid:[...]`.
+fn this_scope() -> String {
+    return crate::holder_identity_parts_and_the_readers_own_facts::scope_of_link(
+        current_pid_namespace().expect("a namespace").as_str(),
+    )
+    .expect("the link names a number");
+}
+
+/// What this process can say about its own numbering,
+/// which each control here starts from and one part of it changes.
+fn this_readers_view() -> ReaderView<'static> {
+    return current_reader_view();
+}
+
+/// A maker this release recorded,
+/// whose record is then written again with `identity` in place of its own:
+/// the shape of a record of another machine,
+/// another boot or another kind of text.
+fn claim_whose_record_names(
+    name: &str,
+    identity: &str,
+) -> (PathBuf, PathBuf) {
+    let (root, common, destination) = scene(name);
+    let owner: crate::worktree_copy_owner::CopyOwner = current_copy_owner().expect("owner");
+    let claim: StageClaim =
+        claim_stage_for_add_as(common.as_path(), destination.as_path(), &owner).expect("claim");
+    record_the_identity(claim.path.as_path(), identity);
+    let path: PathBuf = claim.path.clone();
+    // The stage stands under a claim a control keeps, so the record beside it is the control's to judge.
+    std::mem::forget(claim);
+    return (root, path);
+}
+
+/// A record of another machine is never judged here,
+/// because no boot of this host says anything about a process there.
+#[test]
+fn a_record_of_another_machine_is_not_judged() {
+    crate::holder_identity_parts_and_the_readers_own_facts::test_machine::inject(THIS_MACHINE);
+    let identity: String = format!(
+        "{}{BOOT_SEPARATOR}{ANOTHER_MACHINE}",
+        identity_with(this_boot_for_a_control().as_str(), this_scope().as_str())
+    );
+    let (root, claim) = claim_whose_record_names("maker-standing-other-machine", identity.as_str());
+    let standing: MakerStanding =
+        maker_standing_in(claim.as_path(), &this_readers_view()).expect("judged");
+    match standing {
+        MakerStanding::Unjudged {
+            reason,
+            ..
+        } => assert!(
+            reason.contains("it names another machine"),
+            "the reason names the machine: {reason}"
+        ),
+        other => panic!("another machine's process is not judged: {other:?}"),
+    }
+    tidy(claim.as_path());
+    remove(root.as_path());
+}
+
+/// This host's boot identifier,
+/// which is what a record of this boot carries.
+fn this_boot_for_a_control() -> String {
+    return String::from(crate::holder_identity_parts_and_the_readers_own_facts::current_boot_id());
+}
+
+/// A boot part that is not the kind of text a boot ID is cannot be compared with this boot,
+/// so the stage is kept rather than held to name an ended boot.
+#[test]
+fn a_record_whose_boot_is_not_the_kind_of_text_a_boot_is_not_judged() {
+    let identity: String = identity_with(
+        "5b86b6ae-d7c9-4d0f-8a1b-2c3d4e5f6071",
+        this_scope().as_str(),
+    );
+    let (root, claim) = claim_whose_record_names("maker-standing-boot-shape", identity.as_str());
+    let standing: MakerStanding =
+        maker_standing_in(claim.as_path(), &this_readers_view()).expect("judged");
+    match standing {
+        MakerStanding::Unjudged {
+            reason,
+            ..
+        } => assert!(
+            reason.contains("not the kind of text a boot identifier is"),
+            "the reason names the boot's shape: {reason}"
+        ),
+        other => panic!("a boot of another shape is not judged: {other:?}"),
+    }
+    tidy(claim.as_path());
+    remove(root.as_path());
+}
+
+/// A namespace part that is not the kind of text a namespace is cannot be compared with this one.
+#[test]
+fn a_record_whose_namespace_is_not_the_kind_of_text_a_namespace_is_not_judged() {
+    let identity: String = identity_with(this_boot_for_a_control().as_str(), "pid:[999999]");
+    let (root, claim) = claim_whose_record_names("maker-standing-scope-shape", identity.as_str());
+    let standing: MakerStanding =
+        maker_standing_in(claim.as_path(), &this_readers_view()).expect("judged");
+    match standing {
+        MakerStanding::Unjudged {
+            reason,
+            ..
+        } => assert!(
+            reason.contains("not the kind of text a namespace is"),
+            "the reason names the namespace's shape: {reason}"
+        ),
+        other => panic!("a namespace of another shape is not judged: {other:?}"),
+    }
+    tidy(claim.as_path());
+    remove(root.as_path());
+}
+
+/// A claim whose own token names no PID namespace is not read as this command's namespace,
+/// because a process number without a namespace names no process table at all.
+///
+/// The shape is a release that could read its own process number and not its namespace,
+/// and every release since 2026-11-03 writes the third field of a token even when it is empty.
+#[test]
+fn a_claim_that_names_no_namespace_is_not_judged() {
+    let (root, common, destination) = scene("maker-standing-no-scope");
+    let dead: crate::worktree_copy_owner::CopyOwner = dead_copy_owner();
+    let owner: crate::worktree_copy_owner::CopyOwner = crate::worktree_copy_owner::CopyOwner {
+        pid: dead.pid,
+        birth_identity: dead.birth_identity,
+        pid_namespace: None,
+    };
+    let claim: StageClaim =
+        claim_stage_for_add_as(common.as_path(), destination.as_path(), &owner).expect("claim");
+    // A writer that cannot name its namespace writes no record, so the claim's own token is all there is.
+    assert!(
+        !maker_record_beside_claim(claim.path.as_path()).exists(),
+        "no record names a process whose namespace could not be read"
+    );
+    let standing: MakerStanding = maker_standing(claim.path.as_path()).expect("judged");
+    match standing {
+        MakerStanding::Unjudged {
+            reason,
+            ..
+        } => assert!(
+            reason.contains("names a PID namespace"),
+            "the reason names the missing namespace: {reason}"
+        ),
+        other => panic!("a claim naming no namespace is not judged: {other:?}"),
+    }
+    std::fs::remove_file(claim.path.as_path()).expect("claim removed");
+    std::fs::remove_file(claim.path.with_extension("add")).expect("record removed");
+    remove(root.as_path());
+}
+
+/// A `/proc` that does not number this command as the operating system does numbers the maker just as badly,
+/// so nothing is proved about the maker here.
+#[test]
+fn a_reader_whose_proc_does_not_agree_with_it_is_not_judged() {
+    let owner: crate::worktree_copy_owner::CopyOwner = current_copy_owner().expect("owner");
+    let (root, common, destination) = scene("maker-standing-procfs-disagrees");
+    let claim: StageClaim =
+        claim_stage_for_add_as(common.as_path(), destination.as_path(), &owner).expect("claim");
+    let view: ReaderView<'static> = ReaderView {
+        procfs_agrees: false,
+        ..this_readers_view()
+    };
+    let standing: MakerStanding = maker_standing_in(claim.path.as_path(), &view).expect("judged");
+    match standing {
+        MakerStanding::Unjudged {
+            reason,
+            ..
+        } => assert!(
+            reason.contains("does not number it as the operating system does"),
+            "the reason names this command's own /proc: {reason}"
+        ),
+        other => panic!("a reader whose /proc disagrees is not judged: {other:?}"),
+    }
+    claim.release().expect("released");
+    remove(root.as_path());
+}
+
+/// A boot this command cannot read is no proof of another boot,
+/// so the stage is kept rather than removed as an ended boot's.
+#[test]
+fn a_boot_this_command_cannot_read_is_not_judged() {
+    // A boot of the shape the kernel writes, which is no boot of this host: the record is a real record of a machine whose
+    // boot this command cannot compare with its own.
+    let identity: String = identity_with("1a2b3c4d5e6f708192a3b4c5d6e7f801", this_scope().as_str());
+    let (root, claim) = claim_whose_record_names("maker-standing-boot-unread", identity.as_str());
+    let view: ReaderView<'static> = ReaderView {
+        boot: "",
+        ..this_readers_view()
+    };
+    let standing: MakerStanding = maker_standing_in(claim.as_path(), &view).expect("judged");
+    match standing {
+        MakerStanding::Unjudged {
+            reason,
+            ..
+        } => assert!(
+            reason.contains("a boot this command cannot read"),
+            "the reason names the boot it cannot read: {reason}"
+        ),
+        other => panic!("a boot this command cannot read is not judged: {other:?}"),
+    }
+    tidy(claim.as_path());
     remove(root.as_path());
 }
