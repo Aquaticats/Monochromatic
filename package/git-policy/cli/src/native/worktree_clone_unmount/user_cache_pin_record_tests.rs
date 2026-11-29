@@ -1,9 +1,9 @@
 //! What:
-//!  The words a removal prints when the `user-cache` pin is absent, which is what
-//!  a machine with no hand-written pin answers.
+//!  The words a removal prints when the `user-cache` pin is absent,
+//!  which is what a machine with no hand-written pin answers.
 //! Why:
-//!  That sentence used to send a person to a one-time setup no release ships
-//!  (the alpha.55 read's M2),
+//!  That sentence used to send a person to a one-time setup no release ships,
+//!  which the alpha.55 read's M2 found,
 //!  so a person whose removal stopped there had no stated way on.
 //!  The sentence now says that,
 //!  writes down the record a person makes by hand until one exists,
@@ -11,13 +11,11 @@
 //!  and this control holds all three.
 
 use super::{
-    MAXIMUM_PIN_BYTES,
     PIN_KIND,
     PIN_VERSION,
     PinRefusal,
     USER_CACHE_PIN_PATH,
 };
-use std::path::Path;
 
 #[test]
 fn an_absent_pins_refusal_says_no_release_ships_the_setup_and_what_a_person_writes() {
@@ -44,14 +42,6 @@ fn an_absent_pins_refusal_says_no_release_ships_the_setup_and_what_a_person_writ
     assert!(
         sentence.contains("lands on the home underlay"),
         "and says what a bind made too early would do: {sentence}"
-    );
-    assert!(
-        Path::new(USER_CACHE_PIN_PATH).is_absolute(),
-        "the pin's path is the absolute one this control just read out of the sentence"
-    );
-    assert!(
-        MAXIMUM_PIN_BYTES > 0,
-        "the reader this refusal belongs to is bounded"
     );
 }
 

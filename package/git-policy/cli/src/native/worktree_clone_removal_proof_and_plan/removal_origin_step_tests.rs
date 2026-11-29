@@ -123,12 +123,12 @@ fn the_stop_names_the_records_path_and_the_field_its_reader_refused() {
 ///  the one before the first destroy promises nothing was destroyed,
 ///  and the one the removal's own attempt uses says the clone was already gone.
 /// Why:
-///  The same stop was built by order step 11, which stands before the first
-///  destroy,
-///  and by the attempt that runs straight after the head goes:
-///  a person whose record write failed there read "this removal refused before
-///  its first destroy. Nothing was destroyed" while the clone, its snapshots and
-///  possibly the origin snapshot were gone
+///  The same stop was built by order step 11,
+///  which stands before the first destroy,
+///  and by the attempt that runs straight after the head goes,
+///  so a person whose record write failed there read that this removal refused
+///  before its first destroy and destroyed nothing while the clone,
+///  its snapshots and possibly the origin snapshot were gone
 ///  (the alpha.55 read's L1).
 ///  No host control can reach the attempt's own refusals without a seam:
 ///  the record's reader refuses a folder whose mode is wrong before the attempt

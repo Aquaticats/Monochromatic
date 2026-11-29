@@ -928,10 +928,11 @@ fn a_command_without_a_removal_target_answers_nothing() {
 ///  not through this machine's ZFS device.
 /// Why:
 ///  The slot report prints what that reader answered,
-///  so a control that names its own answer proves the command path asks the
-///  seam and a host control opens no device.
-///  The clone stands mounted at its slot, because a clone no mount holds refuses
-///  an unforced removal before any intent is read.
+///  so a control that names its own answer proves the command path asks the seam,
+///  and a host control opens no device.
+///  The clone stands mounted at its slot,
+///  because a clone no mount holds refuses an unforced removal before any intent
+///  is read.
 #[test]
 fn the_refusal_asks_the_intent_reader_it_was_given() {
     let fixture: RemovalFixture = RemovalFixture::healthy("command-path-intent-seam");

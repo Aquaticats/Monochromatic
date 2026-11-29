@@ -153,13 +153,13 @@ fn the_ordered_removal(input: &RemovalCompletion<'_>) -> Result<TheRemovalDone, 
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const stop = theStopNamingTheLockItDeleted(stop, lock);
+/// const stop = theStopNamingTheLockItDeleted(stop, theLock);
 /// ```
 fn the_stop_naming_the_lock_it_deleted(
     stop: RemovalStop,
-    lock: Option<std::path::PathBuf>,
+    a_lock_two_forces_delete: Option<std::path::PathBuf>,
 ) -> RemovalStop {
-    let Some(lock) = lock else {
+    let Some(lock) = a_lock_two_forces_delete else {
         return stop;
     };
     return RemovalStop::TheLockWentFirst {

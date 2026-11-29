@@ -2509,9 +2509,9 @@ and where it differs from that record:
   each naming two forces,
   the lock's sentence naming `git worktree unlock <slot>` as well.
   It also waives the rule that refuses a removal leaving a bookmark no snapshot explains,
-  which no answer and no other record states:
-  one force destroys such a bookmark with the clone,
-  as it did before this release only when Git's own cleanliness reading was waived;
+  which no answer and no other record states,
+  so one force destroys such a bookmark with the clone where every count refused
+  it before;
 - no force refuses the cleanliness refusal and the two states the answers added,
   and it refuses the removal of a clone unmounted from its slot,
   because nothing reads whether that clone's worktree holds changes;
