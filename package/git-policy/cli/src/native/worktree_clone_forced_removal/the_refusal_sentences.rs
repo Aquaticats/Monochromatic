@@ -276,15 +276,14 @@ pub(super) fn the_holders_no_ending_was_made_for(
 }
 
 /// What:
-///  The sentence a `--force` removal prints when its own control-group line names
-///  no unit.
+///  The sentence a `--force` removal prints,
+///  when its own control-group line names no unit.
 /// Why:
 ///  A person reads this instead of a removal,
 ///  so it names what the read found,
 ///  says nothing was changed,
 ///  and names the one command that gives the removal a unit of its own.
-///  The kernel's own text reaches the line through the escape for the backticks
-///  the sentence wraps it in,
+///  The kernel's own text reaches the line through the escape for the backticks the sentence wraps it in,
 ///  so no byte of a name or a path can start a line this program never wrote
 ///  (`AGENTS.md` rule `SYB`).
 ///

@@ -361,8 +361,7 @@ fn a_locked_unit_whose_stop_failed_gets_its_own_command_and_state() {
 
 /// Every cause names what the read found,
 /// says nothing was changed,
-/// and names the
-/// one command that gives the removal a unit of its own.
+/// and names the one command that gives the removal a unit of its own.
 #[test]
 fn every_cause_names_what_the_read_found() {
     let causes: &[(NoUnitNamesThisCommand, &str)] = &[
@@ -422,8 +421,7 @@ fn every_cause_names_what_the_read_found() {
     }
 }
 
-/// A component that holds a line break or an escape cannot start a line of the
-/// sentence,
+/// A component that holds a line break or an escape cannot start a line of the sentence,
 /// and a closing backtick inside it cannot end the wrapping.
 #[test]
 fn a_component_that_holds_a_line_break_cannot_rewrite_the_sentence() {
