@@ -68,14 +68,27 @@ pub const DYLINT_FLAGS: &str = "-W avoidable_closure -W unfulfilled_lint_expecta
 ///  `rustup` 1.28.1 and later install a missing active toolchain before answering,
 ///  for `show` and for every program a proxy starts (`CHANGELOG.md`,
 ///  1.28.1),
-///  so every process this check starts carries `0` in this variable:
+///  so every process the linter starts through `rustup`,
+///  `cargo` or `rustc` carries `0` in this variable:
 ///  a toolchain the machine lacks is then a state the linter reports,
 ///  never a download it starts.
-///  rustup 1.28.0 and older ignore the variable because they never install from `show`
+///  The variable stops more than a missing toolchain:
+///  rustup also adds the components and targets that a toolchain file lists,
+///  when the toolchain itself is installed,
+///  and the `dylint` crate's `internal/src/rustup.rs` starts its own `rustup show active-toolchain` (line 39) and
+///  `rustup which rustc` (line 63) below `cargo dylint`,
+///  so those inherit it too.
+///  A toolchain that lacks a listed component is therefore reported by the build and never completed.
+///  Two releases differ from that sentence and the tests run on current releases only:
+///  1.28.0 never installs from `show`
 ///  (`src/cli/rustup_mode.rs`,
 /// `show_active_toolchain`,
 ///  whose 1.28.0 body reads the selection alone),
-///  and rustup's default branch installs for no `show` at all.
+///  so the variable changes nothing there,
+///  and 1.27.1 and older install from `show`,
+///  through `find_or_install_override_toolchain_or_default`,
+///  and read no such variable at all,
+///  so on those releases this probe can install what it names.
 ///  The other spelling of the same choice,
 ///  `rustup set auto-install disable`,
 ///  writes the machine owner's settings file,
@@ -160,6 +173,78 @@ fn is_unstartable_status(code: i32) -> bool {
 /// What cargo prints when asked for a subcommand it does not have,
 ///  the only answer that means cargo-dylint is not installed.
 const NO_SUCH_COMMAND: &str = "no such command";
+
+/// What:
+///  The first line of cargo's standard error that names the cause.
+/// Why:
+///  Cargo prints progress notes such as `Locking 81 packages` before its error,
+///  so the first line is not the cause;
+///  the first `error` line is,
+///  and the fallback is the first line that is not empty,
+///  which is what a `cargo` that failed quietly leaves.
+///  The `error: ` prefix is dropped so a message can put the words in its own sentence.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function cargoErrorLine(stderr: string): string;
+/// ```
+pub(crate) fn cargo_error_line(stderr: &str) -> String {
+    let mut first: Option<&str> = None;
+    for line in stderr.lines() {
+        if line.is_empty() {
+            continue;
+        }
+        if line.starts_with("error") {
+            return without_error_prefix(line);
+        }
+        if first.is_none() {
+            first = Some(line);
+        }
+    }
+    return match first {
+        Some(line) => without_error_prefix(line),
+        None => String::from("none"),
+    };
+}
+
+/// What:
+///  One line of cargo's standard error without the `error: ` label it begins with.
+/// Why:
+///  The caller's sentence names cargo as the speaker,
+///  so the label would say it twice;
+///  a line that carries no label is returned as it stands.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function withoutErrorPrefix(line: string): string;
+/// ```
+fn without_error_prefix(line: &str) -> String {
+    return String::from(line.strip_prefix("error: ").unwrap_or(line));
+}
+
+/// What:
+///  Whether cargo's own line says that a crate or an index entry the offline resolution needs is not in the cache.
+/// Why:
+///  A cold cache is the one failed resolution the package's own directory fills offline,
+///  so it is a missing prerequisite and a skip with the fetch command;
+///  every other failure of the probe is a check that could not be made.
+///  The phrases are cargo 1.102.0-nightly's own (`ede6cefea`):
+///  `no matching package named` and `failed to select a version for the requirement`
+///  (`src/resolver/errors.rs`),
+///  and `failed to download` (`src/workspace/package.rs`).
+///  Each was captured from a real offline failure in a throwaway cargo home
+///  (`doc/cargo-offline-failure-answers-2026-11-28/`),
+///  and neither the lockfile message nor a manifest error matches.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function answerReportsAColdCache(line: string): boolean;
+/// ```
+pub(crate) fn answer_reports_a_cold_cache(line: &str) -> bool {
+    return line.contains("no matching package named")
+        || line.contains("failed to select a version for the requirement")
+        || line.contains("failed to download `");
+}
 
 /// What:
 ///  Why the `cargo dylint --version` probe did not pass.
@@ -302,6 +387,53 @@ pub fn rustc_dev_missing_in(sysroot: &Path) -> Option<String> {
 }
 
 /// What:
+///  What the check of the active compiler found.
+/// Why:
+///  Three answers want three outcomes:
+///  a compiler with the component is ready,
+///  a compiler that is absent or lacks the component is a missing prerequisite the machine's install task fills,
+///  and a compiler the check could not read is a check that could not be made.
+///  Only the first two are a skip;
+///  the third keeps its package in the run and fails if nothing then checked it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type CompilerCheck =
+///   | { kind: 'ready' }
+///   | { kind: 'missing'; reason: string }
+///   | { kind: 'unreadable'; reason: string };
+/// ```
+#[derive(Debug, Eq, PartialEq)]
+pub enum CompilerCheck {
+    /// The compiler has the `rustc-dev` component.
+    Ready,
+    /// The compiler is not installed,
+    ///  or lacks the component:
+    ///  skip the packages with this reason.
+    Missing(
+        /// Why the packages are skipped and what fills the gap.
+        String,
+    ),
+    /// The compiler could not be asked,
+    ///  so nothing says a component is absent:
+    ///  a check that could not be made.
+    Unreadable(
+        /// What went wrong and what to do about it.
+        String,
+    ),
+}
+
+/// What:
+///  The check of the active compiler found a component or not.
+/// Why:
+///  A named type keeps the three answers apart at the caller,
+///  which decides between a skip and a check that could not be made.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // see CompilerCheck above
+/// ```
+/// What:
 ///  Explain a missing `rustc-dev` component in the active compiler,
 ///  unless a replacement `cargo` is in use.
 /// Why:
@@ -311,26 +443,139 @@ pub fn rustc_dev_missing_in(sysroot: &Path) -> Option<String> {
 ///  the decision follows the program the step was given,
 ///  not the process environment,
 ///  so a test that passes a stub is independent of the machine's compiler.
+///  The program is `rustc` on `PATH`,
+///  and the compiler is told not to install a toolchain the directory's file names.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function rustcDevMissing(cargo: Path): string | undefined;
+/// function rustcDevMissing(cargo: Path): CompilerCheck;
 /// ```
-pub fn rustc_dev_missing(cargo: &Path) -> Option<String> {
+pub fn rustc_dev_missing(cargo: &Path) -> CompilerCheck {
+    return compiler_check(cargo, Path::new("rustc"));
+}
+
+/// What:
+///  Ask one named compiler for its sysroot and read the component it holds.
+/// Why:
+///  The program is a parameter so a control can point it at a stand-in
+///  and read what the variable reached the child with,
+///  without changing a process-wide variable.
+///  A compiler that is not installed is a gap the repository's install task fills;
+///  a compiler that exists and fails,
+///  or prints no sysroot,
+///  is a check that could not be made,
+///  and its own words are quoted.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function compilerCheck(cargo: Path, rustc: Path): CompilerCheck;
+/// ```
+pub(crate) fn compiler_check(
+    cargo: &Path,
+    rustc: &Path,
+) -> CompilerCheck {
     if cargo != Path::new("cargo") {
-        return None;
+        return CompilerCheck::Ready;
     }
-    let output = match Command::new("rustc")
+    // What: the compiler's own answer, with the variable that keeps rustup from installing a toolchain.
+    // Why: rustup 1.28.1 and later install the toolchain the directory's file names from a proxy,
+    // so a lint of a directory whose toolchain file names an absent toolchain would otherwise download it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const output = run(rustc, ['--print', 'sysroot'], { env: { RUSTUP_AUTO_INSTALL: '0' } });
+    // ```
+    let output = match Command::new(rustc)
         .args(["--print", "sysroot"])
         .env(RUSTUP_INSTALLS_NOTHING, "0")
         .stdin(Stdio::null())
         .output()
     {
         Ok(done) => done,
-        Err(error) => return Some(format!("rustc does not run ({error})")),
+        // What: a compiler that is not on this machine at all.
+        // Why: that is the one start failure the toolchain install task fills,
+        // and every other one says a program the machine has could not be started.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (error.code === 'ENOENT') return { kind: 'missing', reason: '...' };
+        // ```
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+            return CompilerCheck::Missing(format!(
+                "`{} --print sysroot` does not run ({error}); install the Rust toolchain with `mise run toolchain:install`",
+                rustc.display()
+            ));
+        }
+        Err(error) => {
+            return CompilerCheck::Unreadable(format!(
+                "`{} --print sysroot` did not start ({error})",
+                rustc.display()
+            ));
+        }
     };
+    if !output.status.success() {
+        let said: String = cargo_error_line(String::from_utf8_lossy(&output.stderr).as_ref());
+        return CompilerCheck::Unreadable(format!(
+            "`{} --print sysroot` failed ({}): {said}",
+            rustc.display(),
+            output.status
+        ));
+    }
     let sysroot: String = String::from_utf8_lossy(&output.stdout).trim().to_string();
-    return rustc_dev_missing_in(Path::new(&sysroot));
+    if sysroot.is_empty() {
+        return CompilerCheck::Unreadable(format!(
+            "`{} --print sysroot` exited 0 and printed no sysroot, so the compiler in use is unknown",
+            rustc.display()
+        ));
+    }
+    // What: the component check itself.
+    // Why: a compiler directory with no readable libraries, or without `librustc_middle`, is the component gap.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const reason = rustcDevMissingIn(sysroot);
+    // return reason === undefined ? { kind: 'ready' } : { kind: 'missing', reason };
+    // ```
+    return match rustc_dev_missing_in(Path::new(&sysroot)) {
+        Some(reason) => CompilerCheck::Missing(reason),
+        None => CompilerCheck::Ready,
+    };
+}
+
+/// What:
+///  What the offline dependency probe found.
+/// Why:
+///  Three answers want three outcomes:
+///  a warm cache lets the package run,
+///  a cold cache is the one failure the package's own directory fills offline,
+///  so it is a missing prerequisite and a skip with the fetch command,
+///  and any other failure is a check that could not be made,
+///  because filling a cache changes nothing about a manifest cargo cannot parse,
+///  or about a lockfile it refuses to update.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Dependencies =
+///   | { kind: 'warm' }
+///   | { kind: 'cold'; reason: string }
+///   | { kind: 'unreadable'; reason: string };
+/// ```
+#[derive(Debug, Eq, PartialEq)]
+pub enum Dependencies {
+    /// Every dependency of every platform in the lockfile is in the cache.
+    Warm,
+    /// A crate or an index entry is not in the cache:
+    ///  skip the package with the fetch command.
+    Cold(
+        /// Why the package is skipped and what fills the cache.
+        String,
+    ),
+    /// Cargo failed without saying the cache is cold:
+    ///  a check that could not be made.
+    Unreadable(
+        /// What cargo said and what to do about it.
+        String,
+    ),
 }
 
 /// What:
@@ -340,16 +585,20 @@ pub fn rustc_dev_missing(cargo: &Path) -> Option<String> {
 /// Why:
 ///  Dylint resolves the dependencies of every platform,
 /// and this program never fetches.
-///  A cold cache therefore skips the package with the command that fills it.
+///  A cold cache therefore skips the package with the command that fills it,
+///  and a failure that names no missing crate is quoted as the check that could not be made instead.
+///  Cargo's own first error line decides which of the two a failure is,
+///  so a manifest error,
+///  a stale lockfile or a `cargo` that cannot start is never called a cold cache.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function dependenciesMissing(cargo: Path, manifest: Path): string | undefined;
+/// function dependenciesMissing(cargo: Path, manifest: Path): Dependencies;
 /// ```
 pub fn dependencies_missing(
     cargo: &Path,
     manifest: &Path,
-) -> Option<String> {
+) -> Dependencies {
     let output = match Command::new(cargo)
         .args([
             "metadata",
@@ -366,18 +615,23 @@ pub fn dependencies_missing(
         .output()
     {
         Ok(done) => done,
-        Err(error) => return Some(format!("cargo does not run ({error})")),
+        Err(error) => {
+            return Dependencies::Unreadable(format!("cargo does not run ({error})"));
+        }
     };
     if output.status.success() {
-        return None;
+        return Dependencies::Warm;
+    }
+    let said: String = cargo_error_line(String::from_utf8_lossy(&output.stderr).as_ref());
+    if !answer_reports_a_cold_cache(said.as_str()) {
+        return Dependencies::Unreadable(format!(
+            "`cargo metadata --offline --locked` failed ({}) without saying that the cache is cold, so this is not a dependency this machine can fetch: {said}",
+            output.status
+        ));
     }
     let directory: String = manifest.parent().map_or_else(String::new, directory_text);
-    return Some(format!(
-        "its dependencies are not all in the cargo cache or its lockfile is stale (`cargo metadata --offline --locked` failed); run `cargo fetch --locked` in {directory}, which this linter does not do. First line of cargo's message: {}",
-        String::from_utf8_lossy(&output.stderr)
-            .lines()
-            .next()
-            .unwrap_or("none")
+    return Dependencies::Cold(format!(
+        "its dependencies are not all in the cargo cache (`cargo metadata --offline --locked` failed); run `cargo fetch --locked` in {directory}, which this linter does not do. First line of cargo's message: {said}"
     ));
 }
 
@@ -404,7 +658,7 @@ fn directory_text(directory: &Path) -> String {
 ///  so tests,
 /// examples and benchmarks are not.
 ///  The run is offline;
-///  `DYLINT_RUSTFLAGS` is set here and replaces any inherited value,
+///  `DYLINT_RUSTFLAGS` and `RUSTUP_AUTO_INSTALL` are set here and replace any inherited value,
 ///  and every other variable is inherited,
 ///  so the caller's toolchain and build-directory settings reach the child cargo.
 ///

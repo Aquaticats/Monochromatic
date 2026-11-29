@@ -351,6 +351,7 @@ impl RemovalUnmount for ADoneUnmount {
     fn request_the_unmount(
         &self,
         intent: &MountIntent,
+        _the_pools_answer: DatasetGuid,
     ) -> Result<
         UnmountAnswer,
         git_policy_cli::worktree_clone_removal_proof_and_plan::removal_stop::RemovalStop,

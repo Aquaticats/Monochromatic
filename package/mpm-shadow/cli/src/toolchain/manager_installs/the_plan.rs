@@ -1,6 +1,7 @@
 //! What:
 //! The plan of a retirement:
 //! which recorded installs the lock no longer asks for,
+//! which of those another scope's lock still names,
 //! what the manager says it still holds,
 //! what therefore leaves,
 //! and what stays with the reason in words.
@@ -10,7 +11,8 @@
 //! so the decision and the words for it stand in one place and a person reading `list` sees
 //! exactly what the next `install` would do.
 //! A decision never rests on the record alone:
-//! the manager is asked what it lists,
+//! the known locks are asked whether anyone still wants the install,
+//! and the manager is asked what it lists,
 //! because a package at another version than the one this tool recorded was changed by something else since,
 //! and that something else's install stays.
 //!
@@ -18,8 +20,8 @@
 //! ```ts
 //! type ManagerAnswer = { kind: 'absent' } | { kind: 'listed'; version: string } | { kind: 'cannot-ask'; why: string };
 //! type Plan = { kept: Record; removals: Entry[]; left: string[]; forgotten: string[] };
-//! export function planTheRetirement(ctx: Context, record: Record, failedIds: string[]): Plan;
-//! export function leftovers(ctx: Context): Preview;
+//! export function planTheRetirement(ctx: Context, record: Record, failedIds: string[], extraLocks: string[]): Plan;  // throws
+//! export function leftovers(ctx: Context): Preview;  // throws
 //! ```
 
 /// Imports the sorted map the plan holds.
@@ -29,6 +31,8 @@ use std::path::PathBuf;
 
 /// Imports `Context` from `super::super::context`.
 use super::super::context::Context;
+/// Imports `ToolchainError` from `super::super::error`.
+use super::super::error::ToolchainError;
 /// Imports `RunOutcome` and `RunRequest` from `super::super::runner`.
 use super::super::runner::{
     RunOutcome,
@@ -39,7 +43,10 @@ use super::super::layout::find_bin_under;
 /// Imports `LockedTool` from `super::super::model`.
 use super::super::model::LockedTool;
 /// Imports `package_name` from `super::super::observe`.
-use super::super::observe::package_name;
+use super::super::observe::{
+    compared_with_lock,
+    package_name,
+};
 /// Imports what this module uses from `super::super::parse_output`.
 use super::super::parse_output::{
     global_pnpm_versions,
@@ -47,6 +54,14 @@ use super::super::parse_output::{
     parse_uv_tool_list,
     version_matches,
 };
+/// Imports the locks the retirement reads,
+/// from the registry of lock files.
+use super::super::worktrees::{
+    KnownLocks,
+    known_locks,
+};
+/// Imports the predicate that leaves a dated nightly to `cargo-shadow lean`.
+use super::a_dated_nightly_belongs_to_lean::is_a_dated_nightly;
 /// Imports the entry and record types,
 /// the managers,
 /// and the file the record lives in.
@@ -62,8 +77,16 @@ use super::the_sentences::{
     the_changed_sentence,
     the_forgotten_sentence,
     the_held_sentence,
+    the_lean_retires_it_sentence,
+    the_lock_names_it_sentence,
     the_removal_sentence,
+    the_row_moved_sentence,
     the_unasked_sentence,
+};
+/// Imports what the known locks still name.
+use super::what_the_known_locks_name::{
+    NamedInstalls,
+    named_installs,
 };
 
 /// What a manager answered when it was asked what it holds for one recorded install.
@@ -298,13 +321,16 @@ fn the_answer_from(
 }
 
 /// What:
-/// Whether a row of the lock still asks this tool to install what the entry records.
+/// Whether a row of this scope's lock still asks this tool to install what the entry records.
 /// Why:
-/// A row that is still there and installs the same package through the same manager is not stale,
-/// so its install stays even when this run's install of it failed;
-/// a row that left,
-/// or that now installs by another route,
-/// no longer asks for the manager install.
+/// A row that still installs the same tool through the same manager is not stale,
+/// whatever version or channel it names now:
+/// a package row's version moves under a request that still names the package,
+/// and a rustup channel that moved is the same row installing a toolchain through the same manager.
+/// So its install stays even when this run's install of it failed,
+/// and only a row that left,
+/// or that now installs by another route or another package,
+/// stops asking for the manager install.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -318,12 +344,41 @@ fn the_lock_still_asks(
         return false;
     }
     return match entry.manager {
+        // The package is the tool a pnpm or uv row installs, so a row that names another package asks for
+        // another install; its version may move under the same package and the row has not left.
         Manager::Pnpm | Manager::Uv => package_name(tool) == entry.package,
-        // A rustup row names a channel, which is what the entry's package holds.
-        Manager::Rustup => super::super::observe::compared_with_lock(tool) == entry.package,
-        // A bin-sourced row's programs are the programs `bin remove` takes.
-        Manager::Bin => true,
+        // A rustup row names a channel, which the daily update moves; the row still asks for a toolchain through
+        // rustup, and the `bin` CLI's programs are what its entry names.
+        Manager::Rustup | Manager::Bin => true,
     };
+}
+
+/// What:
+/// The entry as the row that still asks for it names it now:
+/// its recorded version,
+/// and (for a rustup row) its recorded channel,
+/// follow the row.
+/// Why:
+/// The version a later run judges is the recorded one,
+/// so a record left at the version a row has moved away from would name an install nothing asks for;
+/// the programs stay as they were recorded,
+/// because they are what the manager installed for the row that existed then.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theEntryBroughtTo(entry: Entry, tool: LockedTool): Entry
+/// ```
+fn the_entry_brought_to(
+    entry: &Entry,
+    tool: &LockedTool,
+) -> Entry {
+    let mut brought: Entry = entry.clone();
+    brought.version = compared_with_lock(tool).to_string();
+    if entry.manager == Manager::Rustup {
+        // A rustup entry's package is the channel itself, which is the text its version holds too.
+        brought.package = brought.version.clone();
+    }
+    return brought;
 }
 
 /// What:
@@ -332,22 +387,29 @@ fn the_lock_still_asks(
 /// the entries to remove,
 /// and the sentences for what stays.
 /// Why:
-/// The record and the lock decide most of it,
-/// and only the entries the lock no longer asks for cost a manager question,
-/// so a scope whose rows all still ask for their installs makes no call at all.
+/// The record and the lock decide most of it:
+/// a row that still asks for its install keeps it and the record follows the row,
+/// a row that left keeps an install another known lock still names,
+/// and a dated nightly's retirement is `cargo-shadow lean`'s.
+/// Only the entries none of those answers takes cost a manager question,
+/// so a scope whose rows all still ask for their installs starts no program at all.
+/// A lock that cannot be read is an error rather than an empty answer,
+/// because reading it as naming nothing is what would let a removal take a shared install.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function planTheRetirement(ctx: Context, record: Record, failedIds: string[]): Plan
+/// export function planTheRetirement(ctx: Context, record: Record, failedIds: string[], extraLocks: string[]): Plan  // throws
 /// ```
 pub fn plan_the_retirement(
     ctx: &Context,
     record: &Record,
     failed_ids: &[String],
-) -> Plan {
+    extra_locks: &[PathBuf],
+) -> Result<Plan, ToolchainError> {
     let mut plan: Plan = Plan::default();
     // The scope root as the record spells it, which is how an entry of a copied record is told from one of this scope's.
     let own_scope: String = ctx.scope.root.to_string_lossy().to_string();
+    let mut stale: Vec<&Entry> = Vec::new();
     for (id, entry) in record {
         if entry.scope != own_scope {
             // A worktree made from another checkout starts with that checkout's record, `.cache` included; that
@@ -358,14 +420,48 @@ pub fn plan_the_retirement(
             .tools
             .iter()
             .find(|tool| return the_lock_still_asks(tool, entry));
-        if asking.is_some() {
-            if failed_ids.iter().any(|failed| return failed == id) {
-                plan.left.push(the_held_sentence(
-                    entry,
-                    "this run's install of its row failed, so what is there is not removed this time",
-                ));
-            }
+        let Some(tool) = asking else {
+            stale.push(entry);
+            continue;
+        };
+        // What: the row still asks for this install, so it stays; only an install this run succeeded at brings the
+        //  record to the row's new version.
+        // Why: a row whose version moved has not left, and a record left naming the old version would be the
+        //  question a later run asks a manager about an install nothing asks for; but a record renewed while the
+        //  install failed would claim a version the manager does not hold, and a later run would read the manager's
+        //  older install as somebody else's and keep it forever.
+        if failed_ids.iter().any(|failed| return failed == id) {
+            plan.left.push(the_held_sentence(
+                entry,
+                "this run's install of its row failed, so what is there is not removed this time",
+            ));
             plan.kept.insert(id.clone(), entry.clone());
+            continue;
+        }
+        let brought: Entry = the_entry_brought_to(entry, tool);
+        if brought != *entry {
+            plan.left.push(the_row_moved_sentence(entry, &brought));
+        }
+        plan.kept.insert(id.clone(), brought);
+    }
+    if stale.is_empty() {
+        return Ok(plan);
+    }
+    // What: every lock that says whether anyone still wants one of these installs, read once.
+    // Why: the same list the version cleanup reads, so a version one command keeps is an install the other keeps.
+    let locks: KnownLocks = known_locks(ctx.scope, ctx.runner, extra_locks)?;
+    let named: NamedInstalls = named_installs(&locks)?;
+    for entry in stale {
+        if let Some(lock) = named.naming(entry) {
+            plan.kept.insert(entry.id.clone(), entry.clone());
+            plan.left.push(the_lock_names_it_sentence(entry, lock));
+            continue;
+        }
+        if entry.manager == Manager::Rustup && is_a_dated_nightly(&entry.package) {
+            // What: a dated nightly's record is forgotten and the toolchain is left in place.
+            // Why: `cargo-shadow lean` owns that retirement, and its test is stricter than a lock, so this crate
+            //  must not uninstall what another command keeps.
+            plan.forgotten.push(the_lean_retires_it_sentence(entry));
             continue;
         }
         match ask_the_manager(ctx, entry) {
@@ -392,31 +488,33 @@ pub fn plan_the_retirement(
                 // ```ts
                 // plan.kept.set(id, entry); plan.left.push(theUnaskedSentence(entry, why));
                 // ```
-                plan.kept.insert(id.clone(), entry.clone());
+                plan.kept.insert(entry.id.clone(), entry.clone());
                 plan.left.push(the_unasked_sentence(entry, &why));
             }
         }
     }
-    return plan;
+    return Ok(plan);
 }
 
 /// What:
 /// What `list` prints about the record:
 /// one line per install the next `install` would remove,
-/// asked of the managers exactly as `install` asks,
+/// the lines for what it would leave,
 /// and nothing written.
 /// Why:
 /// `list` read every tool in sync while a removed row's package was still first on `PATH` (issue 6687),
-/// so it now names what the lock no longer asks for and says what would take it away.
+/// so it now names what the lock no longer asks for and says what would take it away,
+/// and it says what `install` would say about what stays,
+/// because the two read one plan.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function leftovers(ctx: Context): Preview
+/// export function leftovers(ctx: Context): Preview  // throws
 /// ```
-pub fn leftovers(ctx: &Context) -> Preview {
+pub fn leftovers(ctx: &Context) -> Result<Preview, ToolchainError> {
     let file: PathBuf = record_file(ctx);
     let (record, _unreadable): (Record, Option<String>) = read_record(&file);
-    let plan: Plan = plan_the_retirement(ctx, &record, &[]);
+    let plan: Plan = plan_the_retirement(ctx, &record, &[], &[])?;
     let mut preview: Preview = Preview::default();
     for entry in &plan.removals {
         preview.lines.push(format!(
@@ -424,9 +522,9 @@ pub fn leftovers(ctx: &Context) -> Preview {
             the_removal_sentence(entry, false)
         ));
     }
-    for sentence in &plan.left {
+    for sentence in plan.forgotten.iter().chain(plan.left.iter()) {
         preview.lines.push(sentence.clone());
     }
     preview.drifted = !plan.removals.is_empty();
-    return preview;
+    return Ok(preview);
 }

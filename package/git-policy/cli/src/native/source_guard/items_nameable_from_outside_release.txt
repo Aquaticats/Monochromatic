@@ -11821,6 +11821,9 @@ worktree_clone_removal_proof_and_plan::removal_reads fn LiveRemovalReads::open
 worktree_clone_removal_proof_and_plan::removal_reads fn whole_inventory
 worktree_clone_removal_proof_and_plan::removal_reads struct LiveRemovalReads
 worktree_clone_removal_proof_and_plan::removal_reads trait RemovalPoolReads
+#   752969f82b fix(git-policy-cli): the settle of a removal over a reused name proves the clone the lock belongs to
+#   publishes the clone a run destroyed, which the published records' end states in its own arguments
+worktree_clone_removal_proof_and_plan::removal_records_end enum WhichCloneThisRunDestroyed
 worktree_clone_removal_proof_and_plan::removal_records_end field RecordsGone::files
 worktree_clone_removal_proof_and_plan::removal_records_end field RecordsGone::folder_removed
 worktree_clone_removal_proof_and_plan::removal_records_end field RecordsGone::plan_removed
@@ -11884,6 +11887,8 @@ worktree_clone_removal_proof_and_plan::removal_snapshot_settlement fn settle_the
 worktree_clone_removal_proof_and_plan::removal_snapshot_settlement fn the_new_own_snapshots
 worktree_clone_removal_proof_and_plan::removal_stop enum BookmarkRefusalReason
 worktree_clone_removal_proof_and_plan::removal_stop enum RemovalStop
+#   75f2a0e009 is the read that found it and this round's field publishes it: a stop's own field states which use of a plan refused
+worktree_clone_removal_proof_and_plan::removal_stop enum WhatThePlanCouldNotDo
 worktree_clone_removal_proof_and_plan::removal_stop field RefusedBookmark::createtxg
 worktree_clone_removal_proof_and_plan::removal_stop field RefusedBookmark::guid
 worktree_clone_removal_proof_and_plan::removal_stop field RefusedBookmark::name

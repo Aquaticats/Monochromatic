@@ -27,6 +27,7 @@ use crate::worktree_clone_removal_proof_and_plan::removal_stop::{
     BookmarkRefusalReason,
     RefusedBookmark,
     RemovalStop,
+    WhatThePlanCouldNotDo,
 };
 use crate::worktree_removal_deferred_origin_check::removal_history::RemovalHistory;
 use std::path::PathBuf;
@@ -109,6 +110,7 @@ fn stops() -> Vec<RemovalStop> {
             slot: String::from("one"),
             path: PathBuf::from("/repo/.git/plans/1"),
             refusal: PlanRefusal::at(PlanRefusalCause::NotCanonical, "cloneGuid", "007"),
+            what_the_plan_could_not_do: WhatThePlanCouldNotDo::BeRead,
         },
         RemovalStop::UnmountFailed {
             step: String::from("answer-outcome"),

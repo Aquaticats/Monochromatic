@@ -1929,7 +1929,7 @@ The second-pass read of `mpm-shadow` `0.2.7-alpha.23` found one High:
 a build from a Git source is thrown away when the version's folder holds its marker and lacks a declared program,
 and the install reports success.
 
-#### Started and done between 20:11 and 20:30
+#### Started and done between 20:11 and 20:24
 
 Written 2026-11-28T20:24:22-05:00.
 
@@ -1979,6 +1979,83 @@ Written 2026-11-28T20:24:22-05:00.
   in the decision record's bookmark section,
   in the two-forces design's list of what the tree does,
   and in the questions file.
+
+#### Started and done between 20:24 and 20:37
+
+Written 2026-11-28T20:37:00-05:00.
+
+- Merged,
+  each after its report was read whole:
+  `e5e097e4c9` (round 4 of the crate split;
+  the wrapper compiles on the merged `main`),
+  `874699d5a3` (the fixes for the read of `cargo-shadow` `0.1.5-alpha.20`),
+  `d79b498537` (issue 6689,
+  closed:
+  the cleanliness refusal names the kind that stopped the proof),
+  `c29ec2c2a0` (the fixes for the read of `monochromatic-lint` `0.5.2-alpha.27`).
+- Released:
+  `cargo-shadow` `0.1.5-alpha.21`,
+  locked (`56ac7e45e9`) and installed;
+  `monochromatic-lint` `0.5.2-alpha.29`,
+  whose release was still running at this writing.
+- The cleanup service stays off.
+  A dry run of `0.1.5-alpha.21` in the service's own mode and a second-pass read of it run;
+  the decision record's cleanup section says what follows them.
+- The read of `monochromatic-lint` `0.5.2-alpha.28` was read whole.
+  Its one High is that the new class counts against a package's `--max-warnings 0` gate;
+  measured,
+  no run turned from passing to failing,
+  and a correction stands as a comment on `1ac93e0b0f`.
+  A fix round runs for its findings in the code.
+- Five questions for the owner were written at the head of `doc/handover/questions-for-the-owner.md`.
+- Filed:
+  6699 (stage folders of worktree adds killed two days ago are never reaped;
+  a round runs,
+  and it deletes nothing real).
+- Started:
+  the crate split's "run this next" round,
+  by the owner's answer of 2026-11-04 in `doc/planning/cli-git-source-layout.md`.
+
+#### Started and done between 20:37 and the writing of this section
+
+Written 2026-11-28T20:45:37-05:00.
+The two sections before this one were headed with an end time typed ahead of the clock;
+their headings now carry the time each was written.
+
+- Merged after its report was read whole and its added lines and commit messages were scanned:
+  `c5e631b502` (issues 6671 and 6672,
+  both closed:
+  a forced removal goes past the plan it was sent past,
+  and reaches its destroy over a reused clone name).
+  The merged tree was compile-checked before the merge was committed.
+  Its question for the owner is in `doc/handover/questions-for-the-owner.md`.
+- The whole gate on `main` started at 20:42:52 on `c5e631b502`
+  (unit `gpc-gate-wrapper-next-alpha-on-c5e631b502-20261128T204252-0500`,
+  log `~/temp/agent/gate/gpc-gate-wrapper-next-alpha-on-c5e631b502-20261128T204252-0500.log`).
+  Known red before it runs:
+  the six controls of issue 6697.
+  Its batch since the gate of 17:10 on `3860e76bff`:
+  issues 6684,
+  6685,
+  6690,
+  6691,
+  6689,
+  6671 and 6672,
+  and round 4 of the crate split.
+- Round 2 of the forced act started at 20:44:29,
+  now that issues 6671 to 6675 are all closed.
+  It wires the caller through which two forces reach the forced arm,
+  with host controls over the scripted pool only.
+- Two decisions of the `mvm` sizes proposal were taken as the session's picks with the veto open
+  (`doc/decision/mvm-gains-an-ovhcloud-backend-billed-by-the-second.md`,
+  `76c1e1d60d`),
+  and a round is building them:
+  a list command,
+  `mvm sizes`,
+  and a refusal that names the nearest sizes with their prices.
+  What a create without numbers gets stays the owner's,
+  and is asked with that round's real outputs.
+- `monochromatic-lint` `0.5.2-alpha.29` was dispatched at about 20:36 and its release was still running.
 
 #### What this afternoon taught about running the work
 
@@ -2103,38 +2180,41 @@ at most four a call.
 
 ### Rounds running
 
-At 2026-11-28T20:24:22-05:00 these Pi rounds have a run folder and no end:
+At 2026-11-28T20:45:37-05:00 these Pi rounds have a run folder and no end:
 
-- `cargo-shadow-alpha-20-read-a-copied-tree-is-kept-whatever-its-origin-does-and-every-finding-is-fixed-or-answered`
 - `cargo-shadow-cleanup-proposal-a-build-unit-is-removed-whole-by-age-under-cargos-own-lock`
+- `crate-split-run-this-next-the-two-recursions-hand-the-next-command-to-the-top-level`
+- `git-policy-cli-a-stage-whose-worktree-add-is-provably-dead-is-reaped-and-one-that-cannot-be-judged-is-named`
 - `git-policy-cli-fuzz-the-sidecar-compiles-again-and-a-check-the-wrapper-already-runs-fails-when-it-stops`
 - `git-policy-cli-six-host-controls-that-fail-since-an-unforced-removal-of-an-unmounted-clone-refuses-first`
-- `git-policy-cli-the-cleanliness-refusal-names-the-kind-that-stopped-the-proof`
-- `monochromatic-lint-alpha-27-read-every-process-that-carries-the-variable-has-a-control-and-a-failure-that-is-no-missing-prerequisite-is-no-skip`
+- `monochromatic-lint-alpha-28-read-a-sentence-end-before-a-footnote-is-a-boundary-and-a-finding-costs-no-reparse-of-its-file`
 - `mpm-shadow-a-channel-that-moved-is-no-row-that-left-and-a-shared-install-stays-while-any-known-lock-names-it`
 - `mpm-shadow-alpha-23-read-a-finished-build-is-never-thrown-away-for-a-marker-alone-and-every-finding-is-fixed-or-answered`
+- `mvm-cli-sizes-lists-what-fits-an-ask-with-whole-hour-prices-and-a-refusal-names-the-nearest-sizes`
 - `subagent-driver-a-program-a-round-starts-can-bind-a-unix-socket-under-the-runs-temporary-folder`
 - `test-binaries-built-outside-the-guest-section-the-trade-stated-with-its-true-sign-the-arms-start-as-a-question-and-the-base-image-measured`
-- `zfs-forced-removal-goes-past-the-plan-it-was-sent-past-and-reaches-its-destroy-over-a-reused-name`
+- `zfs-forced-act-round-2-the-removals-command-path-hands-two-forces-to-the-forced-arm`
 
-A round started in the last minutes may still be making its worktree and is then not in this list;
-the batches started between 20:14 and 20:23 hold the proposal round for removal of a build unit by age,
-and the rounds on issues 6696,
-6697 and 6698.
+A round started in the last minutes may still be making its worktree and is then not in this list.
 
 Beside them:
 two Claude Sonnet second-pass reads,
-of `monochromatic-lint` `0.5.2-alpha.28`
-(review to `~/temp/agent/monochromatic-lint-alpha-28-release-read-2026-11-28/keep/review.md`)
-and of `mpm-shadow` `0.2.7-alpha.24`
-(review to `~/temp/agent/mpm-shadow-alpha-24-release-read-2026-11-28/keep/review.md`).
-The cleanup service `cargo-shadow-lean.service` is stopped and disabled until `cargo-shadow`'s next alpha.
-One rented machine was alive at 20:17,
-while two rounds that rent machines were running.
+of `mpm-shadow` `0.2.7-alpha.24`
+(review to `~/temp/agent/mpm-shadow-alpha-24-release-read-2026-11-28/keep/review.md`)
+and of `cargo-shadow` `0.1.5-alpha.21`
+(review to `~/temp/agent/cargo-shadow-alpha-21-release-read-2026-11-28/keep/review.md`);
+a read of `monochromatic-lint` `0.5.2-alpha.29` is owed once its release is published.
+The whole gate on `main` at `c5e631b502` runs.
+A dry run of the cleanup in the service's own mode runs until about 21:15,
+its log in the keep folder of
+`~/temp/agent/machine-wide-toolchain-plan-restored-from-the-old-drive-copy-2026-11-28/`.
+The cleanup service `cargo-shadow-lean.service` is stopped and disabled.
+One rented machine was alive at 20:40,
+while one round that rents machines was running.
 The daily update's timer fires next at 2026-11-29T00:26:04-05:00.
 The root unit that copies the old NVMe's live files still runs,
 on its copy of `home`.
-The home had 1444 GiB free at this writing.
+The home had 1411 GiB free at this writing.
 
 Each Pi round's brief is at `~/temp/agent/pi-runs/<round>-prompt.md`,
 its run under `~/temp/agent/pi-runs/<round>-<number>`,
