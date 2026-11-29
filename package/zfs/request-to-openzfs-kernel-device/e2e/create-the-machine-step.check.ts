@@ -32,11 +32,22 @@ import {
   claimsHeld,
   hold,
 } from './the-claims-a-check-holds.ts';
+import { useTheHomeACheckWritesUnder, } from './fixture.the-home-a-check-writes-under.ts';
 import {
   NOTHING_IS_LEFT_WORDS,
   REMOVED_WORDS,
   CHECK_THE_LISTING_WORDS,
 } from './what-a-failed-create-leaves.ts';
+
+//region The home this check's subject may write to
+
+/**
+ The home every subject this check starts is given: a folder of this check's own, so the `mvm` this step reaches makes
+ its machine store there and never in the account's home (issue 6716; `AGENTS.md`, rule `THR`).
+ */
+await useTheHomeACheckWritesUnder({ name: 'create-the-machine-step', },);
+
+//endregion The home this check's subject may write to
 
 //region The scenarios
 
