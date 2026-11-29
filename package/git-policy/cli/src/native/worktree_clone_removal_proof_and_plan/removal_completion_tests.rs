@@ -1232,8 +1232,7 @@ fn a_stop_after_two_forces_deleted_a_persons_lock_says_the_lock_is_gone() {
 ///  The state is the guest arm's
 ///  (`binary/binary_zfs_removal_force_guest_plan_tests.rs`),
 ///  and this machine's scripted pool plants it without a device:
-///  the plan file holds text the grammar refuses and the pool answers no
-///  identity for the clone.
+///  the plan file holds text the grammar refuses and the pool answers no identity for the clone.
 ///  Two forces reach this refusal too,
 ///  so the sentence is what a person with two forces must be able to read.
 #[test]
@@ -1320,8 +1319,7 @@ fn a_plan_that_cannot_be_read_while_the_clone_is_gone_stops_the_removal() {
 ///  and the sentence names the file and what the unlink said.
 /// Why:
 ///  Two forces delete a lock this add did not write and then run the removal,
-///  and a lock that stays where the removal asked to delete it must not be
-///  reported as deleted:
+///  and a lock that stays where the removal asked to delete it must not be reported as deleted:
 ///  so the unlink's own failure is the stop.
 ///  A folder standing where the lock file belongs is the one shape this
 ///  machine's scripted pool plants without a device,

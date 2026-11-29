@@ -612,8 +612,7 @@ pub fn complete_with(
 /// What:
 ///  The same call over the arm a control answers.
 /// Why:
-///  A control whose subject is what two forces hand the forced arm replaces it
-///  with a spy,
+///  A control whose subject is what two forces hand the forced arm replaces it with a spy,
 ///  so the count's path is what is proved without any ending being made,
 ///  and every other control reaches the do-nothing arm through the call above.
 ///
@@ -665,8 +664,7 @@ pub fn complete_with_the_arm(
 /// One holder a spy arm was handed:
 ///  the scan's line and the task the scan read the namespace through.
 /// Why:
-///  A control asserts what the removal told the arm rather than what the arm
-///  read,
+///  A control asserts what the removal told the arm rather than what the arm read,
 ///  so the scan's own two facts travel into the spy unchanged.
 ///
 /// In TS you'd write (pseudocode):

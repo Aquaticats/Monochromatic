@@ -27,8 +27,7 @@ pub(crate) mod run_progress;
 #[cfg(test)]
 pub(crate) mod test_support;
 
-/// The arm a control hands a forwarded run or a removal when its subject is
-/// not what the arm does:
+/// The arm a control hands a forwarded run or a removal when its subject is not what the arm does:
 /// one that answers every question with no ending;
 ///  never part of the release executable.
 #[cfg(test)]

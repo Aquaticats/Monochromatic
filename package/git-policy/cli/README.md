@@ -2808,15 +2808,15 @@ Two forces are the count that reaches it and one force or none never do:
 the removal's fresh all-namespace scan before each destroy hands its holders
 over at two forces and stops on them at a smaller count,
 so a two-force removal of a held clone stops with the arm's sentence,
-naming every holder, its kind and what that kind owes,
+naming every holder,
+its kind and what that kind owes,
 and nothing is ended and nothing destroyed.
 The seam it travels by is `src/native/foundation/the_holders_a_forced_removal_hands_over.rs`,
 because the removal's folder may not use the forced folder,
 which already uses the removal's folder for its plan's shapes,
 and the crate's folder-uses rule allows a round to remove a use,
 and never to add one:
-the executable builds the arm and threads it down the removal's own command
-path.
+the executable builds the arm and threads it down the removal's own command path.
 What it never ends is the caller's session and every ancestor of the command up to the first process:
 a holder there refuses the removal in both arms,
 and with `--force` the word it answers is `caller-protected-holds`.

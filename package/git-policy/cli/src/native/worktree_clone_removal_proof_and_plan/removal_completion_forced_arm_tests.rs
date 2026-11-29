@@ -80,8 +80,7 @@ const SLOT: &str = "fix-flaky-test";
 ///  and the seams whose own records it reads afterwards.
 /// Why:
 ///  Every one of these controls differs in its count and its arm alone,
-///  so the arrangement is made once here and each control states only what it
-///  is about.
+///  so the arrangement is made once here and each control states only what it is about.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -210,8 +209,7 @@ fn a_holder_of_this_control() -> (Child, PathBuf) {
 ///  A scan that saw one holder holding the clone at one mount point.
 /// Why:
 ///  The fresh scan is the removal's own reader of holders,
-///  and a control states the holder it is about with the task and the copy's
-///  place both.
+///  and a control states the holder it is about with the task and the copy's place both.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -415,12 +413,10 @@ fn one_force_stops_at_the_holders_and_asks_no_arm() {
 }
 
 /// What:
-///  A removal that carried no force also stops at the holders and asks the arm
-///  nothing.
+///  A removal that carried no force also stops at the holders and asks the arm nothing.
 /// Why:
 ///  The smaller count is the same either way,
-///  and a control of one force alone could hide a test that the count is read at
-///  all.
+///  and a control of one force alone could hide a test that the count is read at all.
 #[test]
 fn no_force_stops_at_the_holders_and_asks_no_arm() {
     let whole: AWholeRemovalForTheArm = AWholeRemovalForTheArm::over(
@@ -439,8 +435,7 @@ fn no_force_stops_at_the_holders_and_asks_no_arm() {
 }
 
 /// What:
-///  Two forces refuse the snapshot a clone inherited before the arm is asked
-///  anything.
+///  Two forces refuse the snapshot a clone inherited before the arm is asked anything.
 /// Why:
 ///  History transferred from the origin is a refusal no force passes,
 ///  and it is answered before the scan that hands holders over:
@@ -457,7 +452,8 @@ fn two_forces_refuse_the_snapshot_a_clone_inherited_before_the_arm() {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // pool.lists[CLONE].push({ kind: 'snapshot', name: `${ORIGIN_OWN_NAME}-inherited`, guid: ORIGIN_SNAPSHOT_GUID, createtxg: ORIGIN_CREATETXG });
+    // pool.lists[CLONE].push({ kind: 'snapshot', name: `${ORIGIN_OWN_NAME}-inherited`,
+    //   guid: ORIGIN_SNAPSHOT_GUID, createtxg: ORIGIN_CREATETXG });
     // ```
     whole.pool.lists.borrow_mut()[0].1.push(LiveObject {
         kind: EntryKind::Snapshot,
@@ -487,11 +483,9 @@ fn two_forces_refuse_the_snapshot_a_clone_inherited_before_the_arm() {
 }
 
 /// What:
-///  Two forces refuse an object the origin side recorded before the arm is asked
-///  anything.
+///  Two forces refuse an object the origin side recorded before the arm is asked anything.
 /// Why:
-///  A bookmark that travelled into the clone with the origin snapshot's tuple is
-///  a hit on the origin side,
+///  A bookmark that travelled into the clone with the origin snapshot's tuple is a hit on the origin side,
 ///  and the comparison runs in the entry,
 ///  before the scan that hands holders over.
 #[test]
@@ -506,7 +500,8 @@ fn two_forces_refuse_an_object_the_origin_side_recorded_before_the_arm() {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // pool.bookmarks.push({ kind: 'bookmark', name: `${ORIGIN_OWN_NAME}-from-origin`, guid: ORIGIN_SNAPSHOT_GUID, createtxg: ORIGIN_CREATETXG });
+    // pool.bookmarks.push({ kind: 'bookmark', name: `${ORIGIN_OWN_NAME}-from-origin`,
+    //   guid: ORIGIN_SNAPSHOT_GUID, createtxg: ORIGIN_CREATETXG });
     // ```
     whole.pool.bookmarks.borrow_mut().push(LiveObject {
         kind: EntryKind::Bookmark,

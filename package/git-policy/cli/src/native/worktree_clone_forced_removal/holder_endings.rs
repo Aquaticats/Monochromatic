@@ -18,8 +18,7 @@
 //!  (`the_holders_a_force_ends.rs`).
 //!  A person's two-force command reaches that caller,
 //!  so the table is asked for real,
-//!  and this build answers every kind with the ending it owes rather than
-//!  ending the holder:
+//!  and this build answers every kind with the ending it owes rather than ending the holder:
 //!  nothing ends a holder of any kind in this build.
 //!  Every answer here names its evidence in one constant beside it,
 //!  so a reader can see which sentence of which log the ending rests on,

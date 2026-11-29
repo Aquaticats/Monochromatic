@@ -1,6 +1,5 @@
 //! What:
-//!  The one fresh all-namespace scan this removal takes before every destroy it
-//!  sends:
+//!  The one fresh all-namespace scan this removal takes before every destroy it sends:
 //!  the holders it named,
 //!  the reads it could not finish,
 //!  and what two forces do with the holders a smaller count stops on.
@@ -9,8 +8,7 @@
 //!  and an incomplete read is the residual the destroy-anyway decision accepts,
 //!  so the two answers travel apart and this call answers both.
 //!  Two forces are the count that ends a holder,
-//!  and this is the one point every refusal the record keeps past two forces has
-//!  already passed at:
+//!  and this is the one point every refusal the record keeps past two forces has already passed at:
 //!  the lineage proof,
 //!  the plan's own refusals and the lock are the entry's,
 //!  and the deferred-origin check runs before the request this scan guards.

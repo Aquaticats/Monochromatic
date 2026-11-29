@@ -379,8 +379,9 @@ pub enum RemovalStop {
     },
     /// Two forces handed the holders a fresh scan named to the forced arm,
     /// and the arm made no ending,
-    /// with its own sentence about every holder, its kind and what that kind
-    /// owes.
+    /// with its own sentence about every holder,
+    /// its kind,
+    /// and what that kind owes.
     TheForcedArmMadeNoEnding {
         /// The sentence the forced arm answered,
         /// which names every holder it met.

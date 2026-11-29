@@ -483,8 +483,9 @@ mod removal_completion_guest_arm_tests;
 pub(crate) mod removal_completion_fixtures;
 
 /// The controls of the door two forces reach the forced arm by:
-/// the count that asks it, the count that does not, and the two refusals that
-/// answer before it is asked anything.
+/// the count that asks it,
+/// the count that does not,
+/// and the two refusals that answer before it is asked anything.
 /// Never part of the release executable.
 #[cfg(test)]
 #[path = "removal_completion_forced_arm_tests.rs"]

@@ -23,8 +23,7 @@
 //!  (`the_holders_a_force_ends.rs`),
 //!  which asks it what each holder's kind owes and makes no ending.
 //!  A person's command reaches that caller,
-//!  because the crate root builds the arm and threads it down every frame of
-//!  the removal's own command path,
+//!  because the crate root builds the arm and threads it down every frame of the removal's own command path,
 //!  and the seam's shapes live in `foundation`
 //!  (`foundation/the_holders_a_forced_removal_hands_over.rs`):
 //!  the removal's folder may not use this one,

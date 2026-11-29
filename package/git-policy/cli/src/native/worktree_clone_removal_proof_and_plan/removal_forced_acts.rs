@@ -165,8 +165,7 @@ pub fn forced_past_a_plan(plan_path: &Path) -> ForcedActs {
 /// Why:
 ///  The sentence names the slot and the dataset,
 ///  and the holders come with the scan,
-///  so one value keeps a sentence about one clone from listing another's
-///  holders.
+///  so one value keeps a sentence about one clone from listing another's holders.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -193,8 +192,7 @@ pub(crate) struct TheHoldersToHandOver<'a> {
 ///  An arm that made endings answers with their lines,
 ///  which the report prints,
 ///  and an arm that made none answers with the sentence the removal stops on,
-///  so no caller can print a removal that ended nothing as one that ended a
-///  holder.
+///  so no caller can print a removal that ended nothing as one that ended a holder.
 ///
 /// # Throws
 /// The arm's own refusal,
@@ -255,8 +253,7 @@ pub(crate) fn the_holders_two_forces_hand_over(
 ///  in the one line a sentence lists it by.
 /// Why:
 ///  A holder is a namespace and the mounts of this clone it keeps,
-///  and a person reads where the copy is rather than a namespace's number
-///  alone,
+///  and a person reads where the copy is rather than a namespace's number alone,
 ///  so the line names both.
 ///
 /// In TS you'd write (pseudocode):

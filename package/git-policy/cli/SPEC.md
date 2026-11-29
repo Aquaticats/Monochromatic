@@ -6575,18 +6575,17 @@ the removal's own folder may not use the forced folder,
 because the forced folder already uses the removal's folder for its plan's shapes,
 so the crate's folder-uses rule holds the two folders in one loop it tolerates,
 and that rule lets a round remove a use and never add one.
-The executable therefore builds the arm itself and threads it down every frame of
-the removal's command path,
+The executable therefore builds the arm itself and threads it down every frame of the removal's command path,
 and the seam it travels by lives in `foundation`
 (`src/native/foundation/the_holders_a_forced_removal_hands_over.rs`),
 which every one of those frames already names.
-The removal's fresh all-namespace scan before each destroy is where the count
-reaches it:
+The removal's fresh all-namespace scan before each destroy is where the count reaches it:
 at two forces the scan's holders are handed to the arm,
 and at one force or none the removal stops at those holders as it always did.
 The arm this build has then answers with the sentence and makes no ending,
 so a two-force removal of a held clone stops there,
-with every holder, its kind and what that kind owes named,
+with every holder,
+its kind and what that kind owes named,
 and nothing ended and nothing destroyed.
 The endings themselves are the rounds still owed,
 and the guest arms are what shows the act against a real pool.

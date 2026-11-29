@@ -10,8 +10,7 @@
 //!  so the crate's `rust/folder-uses-links` rule holds the two in one loop it
 //!  tolerates and allows a round to remove a use and never add one.
 //!  The seam's shapes therefore live in `foundation`,
-//!  which every frame between the crate root and the removal's completion
-//!  already names
+//!  which every frame between the crate root and the removal's completion already names
 //!  (`foundation/the_holders_a_forced_removal_hands_over.rs`),
 //!  and the value is threaded down from the crate root that builds this arm.
 //!  What is built here is the arm such a removal is answered by:
@@ -19,8 +18,7 @@
 //!  it asks `ending_of` for every kind it can name,
 //!  and it says what that answer is.
 //!  No command reaches it yet,
-//!  and the round that threads the seam down is the one that makes one reach
-//!  it.
+//!  and the round that threads the seam down is the one that makes one reach it.
 //!  It ends nothing:
 //!  the mechanism that ends a holder of each kind is what the rounds after this one build,
 //!  and the sentence says so rather than promising an end this build does not make.

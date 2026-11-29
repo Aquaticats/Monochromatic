@@ -467,8 +467,7 @@ fn plan_with_real_git(
 ///       "Run this next").
 ///
 ///  `forcedArm` is the arm a removal carrying two forces hands its holders to,
-///  built by the crate root because no folder on the removal's own path may
-///  name the folder that holds it.
+///  built by the crate root because no folder on the removal's own path may name the folder that holds it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

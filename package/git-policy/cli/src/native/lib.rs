@@ -708,19 +708,18 @@ pub mod clone_holder_scan;
 ///  (`the_holders_a_force_ends.rs`),
 ///  which asks it what each holder's kind owes and makes no ending.
 /// A person's command reaches that caller:
-///  the executable builds the arm and threads it down every frame of the
-///  removal's own command path,
+///  the executable builds the arm and threads it down every frame of the removal's own command path,
 ///  and the seam it is threaded through lives in `foundation`
 ///  (`foundation/the_holders_a_forced_removal_hands_over.rs`),
 ///  because the removal's folder may not use this one,
 ///  which already uses the removal's folder for its plan's shapes.
-/// Two forces are the count that reaches the arm and one force or none never
-///  does,
+/// Two forces are the count that reaches the arm and one force or none never does,
 ///  so a person's two-force command stops at the arm's sentence,
 ///  no sentence offers the flag as a way to end what holds a clone,
 ///  and the endings themselves are the rounds still owed.
 /// Its waits have values,
-///  and no signal, no stop of a unit and no unmount is asked from one.
+///  and no signal,
+///  no stop of a unit and no unmount is asked from one.
 /// It is Linux only,
 /// like the `/proc` reads,
 ///  the pidfds and the mount calls it would make.

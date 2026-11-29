@@ -8,8 +8,7 @@
 //! Why:
 //!  Two forces are the count that ends a holder,
 //!  and a holder is named by the removal's own fresh all-namespace scan,
-//!  so the folder that scans and the folder that ends what the scan saw need
-//!  one vocabulary neither of them owns.
+//!  so the folder that scans and the folder that ends what the scan saw need one vocabulary neither of them owns.
 //!  The removal's folder may not name the forced folder:
 //!  the forced folder already uses the removal's folder for its plan's shapes,
 //!  so the two sit in one loop the crate's `rust/folder-uses-links` rule
@@ -18,8 +17,7 @@
 //!  (`doc/planning/cli-git-zfs-two-forces-holders-own-ancestors-service-manager-and-waits-design.md`,
 //!  "The rounds that would build the forced act").
 //!  The shapes therefore live here,
-//!  in the one folder every frame between the crate root and the removal's
-//!  completion already names,
+//!  in the one folder every frame between the crate root and the removal's completion already names,
 //!  and the value is threaded down from the crate root that builds the arm.
 //!  Nothing here ends anything:
 //!  the one method is answered by the arm,
@@ -57,8 +55,7 @@ pub struct AHolderTheScanNamed {
 /// Why:
 ///  The slot and the dataset are what the sentence names,
 ///  and the holders are what the table is asked about,
-///  so one value carries the whole question and a caller cannot hand a
-///  sentence one clone and the table another.
+///  so one value carries the whole question and a caller cannot hand a sentence one clone and the table another.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -99,8 +96,7 @@ impl TheEndingsItMade {
     ///
     /// Why:
     ///  A holder's task can go between the scan and this read,
-    ///  and a table asked about a task that has gone would name an ending that
-    ///  ends nothing.
+    ///  and a table asked about a task that has gone would name an ending that ends nothing.
     pub(crate) fn nothing() -> TheEndingsItMade {
         return TheEndingsItMade::default();
     }
@@ -112,8 +108,7 @@ impl TheEndingsItMade {
 /// Why:
 ///  A removal stops on this and prints it,
 ///  and the sentence is built by the arm because it names the arm's own table,
-///  so the refusal carries text rather than an enum the removal would have to
-///  spell.
+///  so the refusal carries text rather than an enum the removal would have to spell.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -132,8 +127,7 @@ pub struct AHolderItCannotEnd {
 ///  What the removal asks when two forces reach the forced arm.
 /// Why:
 ///  The removal's order and the arm's own act are one seam,
-///  so a control answers it with a spy and a host control proves the count
-///  arrives without ending anything,
+///  so a control answers it with a spy and a host control proves the count arrives without ending anything,
 ///  while a real run answers with the arm this crate builds.
 ///
 /// In TS you'd write (pseudocode):

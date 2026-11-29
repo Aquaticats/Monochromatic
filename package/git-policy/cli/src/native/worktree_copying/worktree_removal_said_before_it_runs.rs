@@ -93,8 +93,7 @@ pub(crate) struct TheRemovalsOpeningLine<'a> {
 ///  and the other says the pool is the caller's own answer,
 ///  so nothing was removed,
 ///  and that the lines after it say what a removal would prove and lose.
-///  The live line also says what the force count a person typed does with the
-///  holders the removal meets,
+///  The live line also says what the force count a person typed does with the holders the removal meets,
 ///  because that count is the only thing the person decides about them.
 ///
 /// In TS you'd write (pseudocode):

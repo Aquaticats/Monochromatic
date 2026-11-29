@@ -23,8 +23,7 @@
 //!   the command a step hands the top level to run next:
 //!   its arguments and the environment it runs with.
 //! - `the_holders_a_forced_removal_hands_over.rs`:
-//!   the seam a removal carrying two forces hands the holders its own scan saw
-//!   over through:
+//!   the seam a removal carrying two forces hands the holders its own scan saw over through:
 //!   one holder as the scan named it,
 //!   the question one scan asks,
 //!   what the arm did,
