@@ -8,6 +8,7 @@ import { message, } from '@optique/core/message';
 import { runSync, } from '@optique/run';
 
 import {
+  BACKEND_FLAG,
   resolveBackendKind,
   selectBackend,
 } from './backend/registry.ts';
@@ -37,11 +38,6 @@ import { parser, } from './index-parsers.ts';
  ```
  */
 const INFRA_FLAGS: ReadonlySet<string> = new Set(['--verbose',],);
-
-/**
- Long flag selecting the backend; consumes the following token as its value.
- */
-const BACKEND_FLAG = '--backend';
 
 /**
  Inline form `--backend=value`.
@@ -150,7 +146,7 @@ const args = runSync(
     aboveError: 'help',
     brief: message`mvm - ephemeral VM manager`,
     footer:
-      message`Pass --verbose before the subcommand to enable debug logging. Pass --backend <libvirt|hetzner|ovh> (or set MVM_BACKEND) to choose the backend; defaults to libvirt.`,
+      message`Pass --verbose before the subcommand to enable debug logging. Pass --backend <hetzner|libvirt|ovh> (or set MVM_BACKEND) to name the backend. There is no default: a command that names no backend is refused before any backend is asked anything.`,
   },
 );
 
@@ -166,8 +162,9 @@ const args = runSync(
  */
 async function dispatch(): Promise<void> {
   /**
-   Selected backend, resolved from `--backend`/`MVM_BACKEND` (default libvirt)
-   and guarded against the current platform before any work runs.
+   Selected backend, resolved from `--backend`/`MVM_BACKEND` and guarded against the
+   current platform before any work runs. A command that names neither is refused in
+   the resolution itself, so no command and no MCP tool can take a default.
    */
   const backend = await selectBackend(resolveBackendKind(backendValue,),);
 

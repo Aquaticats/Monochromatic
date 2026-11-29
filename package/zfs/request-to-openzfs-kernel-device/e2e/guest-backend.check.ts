@@ -4,10 +4,10 @@
 //        names neither; reads what each backend answers for the four facts a guest step needs;
 //        refuses the steps whose subject is a reboot or a power cut on a backend that cannot
 //        power-cycle; and holds that no task of this package names a backend for a run.
-// Why the mvm source too: the variable, the default `mvm` still answers, and the refusal this
-//        recipe makes instead of it are told apart by reading `package/mvm/cli/src/backend/registry.ts`
-//        rather than trusting a copy. A recipe that drifted from mvm's variable would still pass
-//        its own tests and would quietly make a local guest while the run asked for a cloud one.
+// Why the mvm source too: the variable, the kinds it drives, and the refusal it now makes for a run
+//        that names nothing are told apart by reading `package/mvm/cli/src/backend/registry.ts`
+//        rather than trusting a copy. A recipe that drifted from mvm's variable or its kinds would
+//        still pass its own tests and would quietly make a machine of another kind than the run asked for.
 // Why the recipe's own text: the fault this change was written against is a literal at a
 //        call site, not a wrong answer in one function. A step that names `'libvirt'` or
 //        `/mnt/shared` itself works on one backend whatever this module answers.
@@ -80,14 +80,17 @@ hold(
   `the variable read here is mvm's own, ${GUEST_BACKEND_ENV_VAR}`,
   registry.includes(`export const BACKEND_ENV_VAR = '${GUEST_BACKEND_ENV_VAR}';`,),
 );
-/**
- The kind `mvm` answers a run that names no backend, read from its own registry.
- `resolveBackendKind` returns {@link MVM_DEFAULT_KIND} when neither the flag nor the variable names one.
- */
-const MVM_DEFAULT_KIND = /export const DEFAULT_BACKEND_KIND: BackendKind = '([^']+)';/.exec(registry,)?.[1];
 hold(
-  'mvm still declares a default of its own, which this recipe refuses to follow',
-  MVM_DEFAULT_KIND !== undefined,
+  'mvm declares no default backend of its own, so no command of it makes a guest by omission',
+  !registry.includes('DEFAULT_BACKEND_KIND',),
+);
+hold(
+  'mvm refuses a command that names no backend, by the same words this recipe uses',
+  registry.includes('no backend named:',) && registry.includes('must name one of those',),
+);
+hold(
+  'mvm\'s refusal names the variable and the flag word, as this recipe\'s does',
+  registry.includes('${BACKEND_ENV_VAR} or ${BACKEND_FLAG}',),
 );
 /** The recipe's text, read once, so a literal at a call site is what the claims below are about. */
 const RECIPE_TEXT = readFileSync(
@@ -154,7 +157,7 @@ hold(
 );
 
 hold(
-  'mvm still resolves a flag word before the variable and the variable before the default',
+  'mvm still resolves a flag word before the variable, and refuses when neither names a backend',
   registry.includes('const candidate = ((raw === undefined) || (raw === \'\'))',),
 );
 
@@ -188,7 +191,7 @@ function refusalOf(run: {
 }
 
 hold(
-  `a run that says nothing is refused, though mvm would answer '${String(MVM_DEFAULT_KIND,)}'`,
+  'a run that says nothing is refused, as every mvm command that names no backend is',
   refusalOf({ env: {}, },).includes('no backend named',),
 );
 hold(
