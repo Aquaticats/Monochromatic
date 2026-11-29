@@ -1071,10 +1071,15 @@ fn a_rustup_channel_answers_through_the_toolchain_listing() {
         } => assert_eq!(version, "nightly-2026-10-30"),
         other => panic!("{other:?}"),
     }
+    // What: the listing first, and then `rustup show` for the host tuple a channel resolves with.
+    // Why: `rustup which --toolchain <channel> rustc` is the question this tool must not ask, because it exits 1 both
+    //  for a channel that is not installed and for settings rustup cannot read; `rustup show` prints the tuple
+    //  `rustup toolchain uninstall` resolves with, and the listing has already shown that rustup answers at all
+    //  (the second-pass read of `0.2.7-alpha.27`, M1).
     assert_eq!(
         rig.runner.lines(),
-        vec!["rustup toolchain list".to_string()],
-        "the question is the listing, not a query about one channel"
+        vec!["rustup toolchain list".to_string(), "rustup show".to_string()],
+        "the questions are the listing and the host tuple, never a query about one channel"
     );
     // A second rig, because the fake answers from the first rule that matches and a later failure would never be read.
     let absent = Rig::new();

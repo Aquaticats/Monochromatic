@@ -113,6 +113,7 @@ use super::the_record::{
 use super::the_manager_answer::{
     ManagerAnswer,
     ask_the_manager,
+    the_host_tuple,
 };
 /// Imports the sentences for what stays and what left.
 use super::the_sentences::{
@@ -449,7 +450,26 @@ pub fn plan_the_retirement(
         return Ok(plan);
     }
     let locks: KnownLocks = known_locks(ctx.scope, ctx.runner, extra_locks)?;
-    let named: NamedInstalls = named_installs(&locks, ctx.host.family)?;
+    // What: the host tuple rustup resolves a channel with, asked only when this run judges a rustup entry that is
+    //  not a dated nightly.
+    // Why: two locks that spell one rustup toolchain two ways are one toolchain only when it is the same directory
+    //  on this host, and only rustup can say which directory that is; a run that judges no such entry has no
+    //  question to ask, so it costs no call, and a dated nightly keeps the recorded design that `cargo-shadow lean`
+    //  owns its retirement without this tool asking rustup about it (the second-pass read of `0.2.7-alpha.27`, L4).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const rustupHost = judged.some((one) => one.entry.manager === 'rustup') ? theHostTuple(ctx) : undefined;
+    // let named = namedInstalls(locks, ctx.host.family, rustupHost);
+    // ```
+    let rustup_host: Option<String> = if judged.iter().any(|one| {
+        return one.entry.manager == Manager::Rustup && !is_a_dated_nightly(&one.entry.package);
+    }) {
+        the_host_tuple(ctx)
+    } else {
+        None
+    };
+    let named: NamedInstalls = named_installs(&locks, ctx.host.family, rustup_host.as_deref())?;
     if !named.unreadable.is_empty() {
         // What: every entry this run would have judged stays, because a lock nobody could read may ask for it.
         // Why: reading an unreadable lock as naming nothing is what would let a removal take what it protects,
