@@ -10,7 +10,7 @@
 //!  The proof it runs is `git status --porcelain --ignore-submodules=none` at
 //!  the worktree and nothing else
 //!  (`check_clean_worktree`,
-//!  `builtin/worktree.c:1372` to `:1392` at Git
+//!  `builtin/worktree.c:1372` to `:1407` at Git
 //!  `v2.56.1`),
 //!  so a staged change,
 //!  a staged deletion,
@@ -32,9 +32,17 @@
 //!  one force passes,
 //!  two pass everything.
 //!  The proof itself is the crate's own
-//!  (`worktree_clean::check_clean_by_content`),
+//!  (`worktree_clean_a_removals_proof::check_clean_for_a_removal_by_content`),
 //!  so this file adds a name and no second
 //!  cleanliness rule.
+//!  That proof reads through the four marks and heads Git's own removal deletes
+//!  without a force
+//!  (`SPEC.md`,
+//!  "Which states a removal passes without a force"),
+//!  so a slot holding a bisect,
+//!  a rebase stopped on a clean tree,
+//!  an unborn `HEAD` or a `HEAD` in a reftable store is removed without one
+//!  where its files are clean.
 //!  Which index a command at a slot writes is the registration's:
 //!  a real add exchanges the clone's copied Git administration for the saved
 //!  pointer (`worktree_clone_add_route::add_exchange`),
@@ -53,9 +61,10 @@
 //! ```
 
 use crate::transaction_git::GitContext;
-use crate::worktree_clean::{
-    CleanRefusal,
-    check_clean_by_content,
+use crate::worktree_clean::CleanRefusal;
+use crate::worktree_clean_a_removals_proof::{
+    TheWorktreeToProve,
+    check_clean_for_a_removal_by_content,
 };
 use std::path::Path;
 
@@ -134,15 +143,14 @@ impl TheSlotsCleanliness for TheLiveCleanliness<'_> {
         &self,
         places: &TheSlotToCheck<'_>,
     ) -> Result<(), CleanRefusal> {
-        return match check_clean_by_content(
+        return check_clean_for_a_removal_by_content(
             self.context,
-            places.slot,
-            places.registration,
-            places.common_dir,
-        ) {
-            Ok(_proof) => Ok(()),
-            Err(refusal) => Err(refusal),
-        };
+            &TheWorktreeToProve {
+                root: places.slot,
+                git_dir: places.registration,
+                common_dir: places.common_dir,
+            },
+        );
     }
 }
 

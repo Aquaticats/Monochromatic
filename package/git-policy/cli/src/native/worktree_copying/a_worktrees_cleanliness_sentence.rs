@@ -17,10 +17,16 @@
 //!  as they live apart from the decision that chooses them,
 //!  because that decision stays under the linter's line bound.
 //!  What it says is chosen by the kind the proof answered,
-//!  because a bisect in progress,
+//!  because a merge in progress,
 //!  a flag that hides an edit,
 //!  a submodule and a person's edit are four states a person ends in four ways
 //!  (issue 6689).
+//!  The four states the owner's answer of 2026-11-29 lets a removal pass never
+//!  reach this sentence,
+//!  so no words here are about a bisect or a rebase the proof reads through
+//!  (`worktree_clean_a_removals_proof.rs`
+//!  and `SPEC.md`,
+//!  "Which states a removal passes without a force").
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -168,27 +174,26 @@ fn what_the_proof_found(
 ///  The operation a mark of the worktree's Git directory names,
 ///  and the sentence that ends it.
 /// Why:
-///   A bisect is reset rather than aborted,
-///  and a merge,
-///  a rebase,
-///  a cherry-pick and a revert each have their own abort;
-///  a person reading a mark's file name would have to know Git's spelling for each.
+///   A merge,
+///  a cherry-pick,
+///  a revert and a sequence each have their own abort;
+///  a person reading a mark's file name would have to know Git's spelling for
+///  each.
+///  The marks of a bisect and of a rebase are not here:
+///  a removal's proof reads through them,
+///  because neither operation changes an index entry or a file
+///  (`worktree_clean_state::MARKS_A_REMOVAL_READS_THROUGH`),
+///  so no such state reaches this sentence.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const [operation, way] = theOperationNamed('BISECT_START', 'one');
+/// const [operation, way] = theOperationNamed('MERGE_HEAD', 'one');
 /// ```
 fn the_operation_named(
     name: &str,
     slot: &str,
 ) -> (String, String) {
     return match name {
-        "BISECT_START" | "BISECT_LOG" => (
-            String::from("a bisect"),
-            format!(
-                "finish that bisect with `git -C {slot} bisect reset` and run the removal again"
-            ),
-        ),
         "MERGE_HEAD" => (
             String::from("a merge"),
             format!(
@@ -205,12 +210,6 @@ fn the_operation_named(
             String::from("a revert"),
             format!(
                 "finish that revert, or abort it with `git -C {slot} revert --abort`, and run the removal again"
-            ),
-        ),
-        "rebase-merge" | "rebase-apply" => (
-            String::from("a rebase"),
-            format!(
-                "finish that rebase, or abort it with `git -C {slot} rebase --abort`, and run the removal again"
             ),
         ),
         "sequencer" => (
@@ -230,7 +229,9 @@ fn the_operation_named(
 
 /// What:
 ///  The sentence one refusal prints where the worktree at the slot is not proven clean,
-///  naming what the proof found and the ways through it.
+///  naming what the proof found and the ways through it,
+///  for the route that prints it and for a control that reads what a person meets
+///  in the state it built.
 /// Why:
 ///  Git's own removal runs its cleanliness proof only while the count is zero
 ///  (`builtin/worktree.c:1464` at Git `v2.56.1`),
@@ -247,7 +248,7 @@ fn the_operation_named(
 /// ```ts
 /// const sentence = aWorktreesCleanlinessSentence('one', refusal);
 /// ```
-pub(super) fn a_worktrees_cleanliness_sentence(
+pub(crate) fn a_worktrees_cleanliness_sentence(
     slot: &str,
     refusal: &CleanRefusal,
 ) -> String {

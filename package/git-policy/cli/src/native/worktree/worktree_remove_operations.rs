@@ -73,18 +73,20 @@ use crate::fs_mount_options::read_mount_facts;
 // import type { GitContext } from '../transaction_git';
 // ```
 use crate::transaction_git::GitContext;
-// What:     `use crate::worktree_clean::{check_clean, check_clean_by_content};` imports
-//           the two proofs that a worktree holds no change Git would keep.
+// What:     `use crate::worktree_clean_a_removals_proof::{TheWorktreeToProve,
+//           check_clean_for_a_removal, check_clean_for_a_removal_by_content};` imports
+//           the two faces of the proof a removal makes before it destroys a worktree.
 // Why:      The destroy answers for the same files Git's unforced removal answers
 //           for, so the same two proofs decide it here.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { checkClean, checkCleanByContent } from '../worktree_clean';
+// import { checkCleanForARemoval, checkCleanForARemovalByContent } from '../worktree_clean_a_removals_proof';
 // ```
-use crate::worktree_clean::{
-    check_clean,
-    check_clean_by_content,
+use crate::worktree_clean_a_removals_proof::{
+    TheWorktreeToProve,
+    check_clean_for_a_removal,
+    check_clean_for_a_removal_by_content,
 };
 // What:     `use crate::worktree_removal_holds_the_worktree::Held;` imports the
 //           directories a removal holds open, with the identities it proved.
@@ -259,15 +261,15 @@ impl RemoveOperations for LinuxOperations {
         admin: &Path,
         common_dir: &Path,
     ) -> Result<(), String> {
-        return match check_clean(
+        return check_clean_for_a_removal(
             request.context,
-            request.plan.target.as_path(),
-            admin,
-            common_dir,
-        ) {
-            Ok(_proof) => Ok(()),
-            Err(refusal) => Err(refusal.reason),
-        };
+            &TheWorktreeToProve {
+                root: request.plan.target.as_path(),
+                git_dir: admin,
+                common_dir,
+            },
+        )
+        .map_err(|refusal| return refusal.reason);
     }
 
     fn check_clean_by_content(
@@ -276,15 +278,15 @@ impl RemoveOperations for LinuxOperations {
         admin: &Path,
         common_dir: &Path,
     ) -> Result<(), String> {
-        return match check_clean_by_content(
+        return check_clean_for_a_removal_by_content(
             request.context,
-            request.plan.target.as_path(),
-            admin,
-            common_dir,
-        ) {
-            Ok(_proof) => Ok(()),
-            Err(refusal) => Err(refusal.reason),
-        };
+            &TheWorktreeToProve {
+                root: request.plan.target.as_path(),
+                git_dir: admin,
+                common_dir,
+            },
+        )
+        .map_err(|refusal| return refusal.reason);
     }
 
     fn hand_over(
