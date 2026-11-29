@@ -1587,8 +1587,20 @@ swapon --show
 systemd-analyze
 ```
 
-Until that boot,
-only the live reopen stands for the fix.
+The owner's restart of 2026-11-29 showed it,
+read at 2026-11-29T05:20:20-05:00:
+userspace began at 05:19:13,
+and at 05:19:15 the mapping's device unit and `dev-zram0.swap` were both active;
+the mapping read `SYSTEMD_READY=1`;
+`backing_dev` named `/dev/dm-1`,
+which is `/dev/mapper/old-nvme-zram-writeback` at this boot
+(the two old-NVMe mappings swapped numbers,
+so a check reads the name under `/dev/mapper/`,
+not the number);
+`compressed_writeback` read `1`;
+`swapon --show` listed `/dev/zram0` 61.7G at priority 100 beside the partition at 10;
+`systemctl list-jobs` held no job,
+and `systemd-analyze` read `21.619s (userspace)` against the `1min 49.913s` of the boot before the fix.
 
 #### What does not work, or was not taken
 
