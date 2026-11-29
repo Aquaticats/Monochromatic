@@ -9,8 +9,10 @@ Background and rationale live in `package/config/lfs-r2-worker/README.md`.
 
 This runbook is the operator procedure for the parts a human runs by hand:
 deploy or redeploy the Worker,
-set or rotate the upload token,
-prepare a machine to push new images,
+add and revoke a machine's write credential,
+give a clone its helper setting,
+set or rotate the shared upload secret while the change-over still needs it,
+and remove that secret once it does not,
 confirm README images render on GitHub,
 and confirm the GitHub LFS bill actually drops.
 Rolling back to GitHub LFS is not supported for now;
@@ -29,6 +31,17 @@ minting a scoped Cloudflare API token through the `cf` CLI failed
 (`403 Unauthorized` on `tokens/permission-groups`),
 so wrangler must be authorized through its interactive browser OAuth,
 which also requires the account's two-factor prompt.
+
+Status of the per-machine write credentials:
+they are built in `package/config/lfs-r2-worker` and not deployed,
+and no machine has run `client:add` yet,
+so every push today still presents the shared secret this procedure ends by removing.
+The deploy,
+the schema step and the removal of the secret are the coordinating session's to run;
+everything else below is what a person at the machine runs.
+Where the change-over stands is recorded in
+`doc/troubleshooting/lfs-credential-in-url.md`,
+"What the per-machine build landed, 2026-11-29" and "The change-over, in order".
 
 ## Setup
 
@@ -194,9 +207,120 @@ each event carries `cpuTime`,
 A healthy 100-object batch reads 1 to 8 ms;
 `outcome: exceededCpu` is the Error 1102 case.
 
-### Set or rotate the upload token
+### Add one machine's write credential
 
-The upload token gates writes to R2.
+Each machine that pushes holds a token of its own,
+and the Worker checks it against a row of the `clients` table.
+The token lives in a private file of mode 600 on that machine,
+and only the clones a person names point a helper at it.
+
+1.  Make sure the database has the table (once for the whole change-over).
+
+    ```sh
+    # doc/runbook/lfs-r2-worker.md
+    mise run "//package/config/lfs-r2-worker:index:schema"
+    ```
+
+    Expected:
+    wrangler reports one statement run against the remote database,
+    or none when `present` and `clients` already stand.
+    The statement is `CREATE TABLE IF NOT EXISTS`, so repeating this is harmless.
+
+2.  Add this machine, on the machine itself,
+    with a label an operator will read before revoking it.
+
+    ```sh
+    # doc/runbook/lfs-r2-worker.md
+    mise run "//package/config/lfs-r2-worker:client:add" --label "work laptop"
+    ```
+
+    The task draws 256 bits of randomness,
+    writes the row's SHA-256 to D1 with `wrangler d1 execute --file` from a private statement file,
+    stores the token into `~/.config/monochromatic-lfs/credentials` through `git credential approve` on standard input,
+    reads it back with `git credential fill`, and prints:
+
+    ```text
+    client id: work-laptop-6f2c1a94
+    label: work laptop
+    scope: write
+    created: 2026-11-29T12:43:54Z
+    expires: never
+    row: written to monochromatic-lfs-index.clients by wrangler d1 execute
+    credential file: /home/<you>/.config/monochromatic-lfs/credentials (mode 600, read back with git credential fill)
+    ```
+
+    Expected:
+    the last line of the task's own output is unchanged and the command exits 0,
+    and `stat --format=%a ~/.config/monochromatic-lfs/credentials` prints `600`.
+    The token is printed nowhere: its only copy is that file.
+    Record the client id in the note that says which machine holds which row;
+    the id is not a secret and the token must not be written down.
+    A `--expires` timestamp is optional and refuses the token after that moment.
+    `--dry-run` prints the statement without writing anything or running wrangler.
+
+3.  Give the clone you push from its helper setting.
+
+    ```sh
+    # doc/runbook/lfs-r2-worker.md
+    mise run "//package/config/lfs-r2-worker:clone:credential-helper" ~/src/Monochromatic
+    ```
+
+    Expected:
+    `wrote: credential.https://monochromatic-lfs.aquaticat.workers.dev.helper = store --file /home/<you>/.config/monochromatic-lfs/credentials`,
+    then the path of that clone's `config`.
+    The setting lands in that clone's own config and nowhere else;
+    a second run prints `left as it was`.
+    The value names a file and a helper, never the token.
+
+4.  Confirm the helper answers, the Worker refuses an anonymous write, and the row is live.
+    This is the write-path check in "What to check", run from that clone;
+    it asks `git credential fill` for the credential in memory and prints no credential.
+
+    Expected exact output:
+    `oid match: true; authenticated PUT: 200; unauthenticated PUT: 401`.
+    If the authenticated `PUT` answers `401`,
+    run `wrangler tail monochromatic-lfs` while repeating the check:
+    the Worker's log names the check that refused
+    (`unknown client id`,
+    `revoked`,
+    `expired`,
+    `scope`,
+    `hash`),
+    and no line of it carries the token.
+
+### Rotate one machine's token
+
+A per-machine token is rotated by adding the machine again and revoking the row it replaces.
+The order matters: the new row works before the old one stops.
+
+1.  Run `client:add` again with the same label.
+    It draws a new token, writes a new row with a new suffix, and replaces the token in the same
+    credential file, so the clone's helper setting keeps pointing at a file that now holds
+    the new token.
+
+2.  Verify with the write-path check.
+
+    Expected exact output:
+    `oid match: true; authenticated PUT: 200; unauthenticated PUT: 401`.
+
+3.  Revoke the row the machine replaced,
+    whose id `client:add` printed last time.
+
+    ```sh
+    # doc/runbook/lfs-r2-worker.md
+    mise run "//package/config/lfs-r2-worker:client:revoke" --id "work-laptop-old-id"
+    ```
+
+    Expected:
+    the task prints the id and the moment of revocation after wrangler reports the statement run.
+    A revoked row refuses that token on its next request, and the row stays in the table so an
+    operator can still read which machine it was.
+
+### Set or rotate the shared upload secret
+
+The shared secret is the way in the per-machine tokens replace.
+Keep it only while a machine still pushes with it;
+removing it is the last step of the change-over.
 Rotate it whenever it may have leaked,
 or set it on first provisioning.
 
@@ -229,7 +353,8 @@ The failure mode,
     Expected:
      the file holds 64 hexadecimal characters and no newline.
     Record the same value in your password manager;
-    every pushing machine needs it.
+    every machine that still pushes with the shared secret needs it,
+    and that list shrinks to nothing as each machine runs `client:add`.
 
 2.  Upload it through the mise task,
     redirecting the file into the task's stdin.
@@ -291,38 +416,71 @@ The failure mode,
     shred -u "${HOME}/temp/lfs-write-token.txt"
     ```
 
-    A rotated token invalidates every machine's previously stored push credential,
-    so update each pushing machine (next procedure) after rotating.
+    A rotated shared secret invalidates every machine's previously stored copy of it,
+    so update each machine that still pushes with it (the per-machine procedure above) after rotating.
 
     Expected after updating a pushing machine:
      a test push (below) succeeds again.
 
-### Configure a machine to push new images
+### Remove the shared secret, once the last machine is on its own token
 
-Downloads are anonymous,
- so only machines that add images need this.
-The token lives in a Git credential helper,
- never in a Git config value,
- a URL or a file under the repository
-(the incident that ended the old practice is `doc/troubleshooting/lfs-credential-in-url.md`).
+This is the last step of the change-over and it has no way back:
+once the secret is gone, a machine without a `clients` row can no longer push.
 
-1.  Point a credential helper at the Worker host.
-    The stock `git credential-store` with a file scoped to this host needs nothing installed;
-    a keyring helper can replace it.
+1.  Establish which machines still push with the shared secret.
+    Each one that has run `client:add` holds a token of its own and needs the secret no longer.
+    The repository names no other pushing machine
+    (`doc/troubleshooting/lfs-credential-in-url.md`,
+    "Every legitimate client and how it will be verified").
+
+2.  Remove it.
 
     ```sh
     # doc/runbook/lfs-r2-worker.md
-    mkdir --parents --mode 700 "${HOME}/.config/monochromatic-lfs"
-    git config --global credential.https://monochromatic-lfs.aquaticat.workers.dev.helper \
-      "store --file ${HOME}/.config/monochromatic-lfs/credentials"
+    mise run "//package/config/lfs-r2-worker:secret:remove"
+    ```
+
+    Wrangler asks for confirmation.
+    Expected:
+     the deletion is reported for `LFS_WRITE_TOKEN`.
+
+3.  Confirm the Worker refuses that way in and still accepts a machine.
+    The write-path check (below) answers the same `oid match: true; authenticated PUT: 200; unauthenticated PUT: 401`
+    from a machine with a token,
+    and a request carrying the old secret is now refused like any other wrong password.
+
+### Configure a clone to push new images
+
+Downloads are anonymous,
+ so only machines that add images need this.
+Each machine holds its own token in a private file,
+and only the clones a person names point a helper at that file:
+ no Git config value holds a credential,
+ a URL holds none,
+ and nothing global or system-wide is set
+(the incident that ended the old practice is `doc/troubleshooting/lfs-credential-in-url.md`).
+
+1.  Add the machine, once, as the procedure "Add one machine's write credential" describes.
+    That step creates `~/.config/monochromatic-lfs/credentials`, mode 600,
+    holding the client id and the token.
+    The stock `git credential-store` needs nothing installed;
+    a keyring-backed helper is a drop-in replacement at the same setting.
+
+2.  Name the clone that pushes, and let the task write that clone's own setting.
+
+    ```sh
+    # doc/runbook/lfs-r2-worker.md
+    mise run "//package/config/lfs-r2-worker:clone:credential-helper" ~/src/Monochromatic
     ```
 
     Expected:
-     no output.
-    The config value holds a helper command and a path,
-    never the token.
+     `wrote: credential.https://monochromatic-lfs.aquaticat.workers.dev.helper = store --file /home/<you>/.config/monochromatic-lfs/credentials`,
+    then the path of that clone's `config`.
+    A path that is no Git repository is refused with a message naming it,
+    and a second run prints `left as it was`.
+    Every worktree of that clone shares the one setting.
 
-2.  Leave `lfs.url` unset locally,
+3.  Leave `lfs.url` unset locally,
     so the committed `.lfsconfig` supplies the plain URL.
     Optionally keep git-lfs from asking a Worker that has no locks API:
 
@@ -331,12 +489,11 @@ The token lives in a Git credential helper,
     git config --local lfs.https://monochromatic-lfs.aquaticat.workers.dev.locksverify false
     ```
 
-3.  Add an image and push it normally.
+4.  Add an image and push it normally.
     The pre-push hook runs `git lfs push` against the Worker.
-    On the first upload `git-lfs` asks `git credential fill` for the credential,
-    finds none,
-    prompts at the terminal for a user name (any value) and the token,
-    and hands the pair to the helper once the Worker accepts it.
+    `git-lfs` asks `git credential fill` for the credential,
+    and the clone's helper answers with the client id and the token;
+    nothing is typed at the terminal and the token is never a command argument.
 
     ```sh
     git add path/to/new-image.png
@@ -348,7 +505,7 @@ The token lives in a Git credential helper,
      the push log includes a line like
     `Uploading LFS objects: 100% (1/1), ... done`.
 
-4.  Confirm that no Git config scope carries a credential.
+5.  Confirm that no Git config scope carries a credential.
 
     ```sh
     # doc/runbook/lfs-r2-worker.md
@@ -366,7 +523,7 @@ A clone configured before 2026-11-07 may hold the token in `lfs.url` and in the 
 `lfs.<url>.locksverify` key.
 Never print either key unmasked:
 the key name embeds the token.
-Rotating the token (above) makes the old value useless,
+Rotating the shared secret (above) or revoking the machine's row makes the old value useless,
 and the check in the previous procedure names the keys that remain.
 The status of this machine's migration is recorded in `doc/troubleshooting/lfs-credential-in-url.md`.
 
@@ -444,7 +601,7 @@ TODO
     not pointer text.
 
 4.  The write path accepts the configured push credential and refuses everyone else.
-    This needs a machine whose credential helper holds the token,
+    This needs a clone whose helper setting names a file holding this machine's token,
     and it re-uploads an object that already exists,
     so it stores nothing new:
     objects are content-addressed,
@@ -471,10 +628,17 @@ TODO
 
     Expected exact output:
     `oid match: true; authenticated PUT: 200; unauthenticated PUT: 401`.
-    An authenticated `401` means the credential in the helper no longer matches the Worker secret,
-    or that the secret is blank,
-    since a blank secret fails closed;
-    the three-credential probe in "Set or rotate the upload token" tells those apart.
+    An authenticated `401` means the Worker refused the credential.
+    `wrangler tail monochromatic-lfs` names the check that refused it
+    (`unknown client id`,
+    `revoked`,
+    `expired`,
+    `scope`,
+    `hash`),
+    and never prints the token:
+    a revoked or expired row needs a new `client:add`,
+    a `hash` refusal means the file holds a token whose row is gone or whose row holds another hash,
+    and `unknown client id` means the file's user name has no row.
 
 5.  A fresh clone resolves LFS from the Worker and verifies clean.
 
