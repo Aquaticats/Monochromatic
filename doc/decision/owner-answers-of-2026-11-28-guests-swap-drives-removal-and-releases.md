@@ -568,6 +568,13 @@ which stood in this session's scratch and expires:
   which compares checksums and writes nothing,
   found 0 entries differing in root (19:30:46),
   in var (19:43:48) and in home (22:44:48).
+  That pass's own exit status was not kept,
+  because its output went through a count;
+  what stands for it is that the log holds no error line of `rsync`,
+  that the audit log holds no refusal of `rsync` between the mount and the end,
+  and that the pass over home ran for three hours and one minute,
+  the time of a read of both copies
+  (checked 2026-11-28T23:01:03-05:00).
 - The old drive was unmounted at 22:45:19 and the run ended with status 0,
   with 773 GiB free on the 860.
 
@@ -2382,3 +2389,26 @@ this paragraph first called them picks taken):
   with `cargo-zigbuild` targeting the guest's glibc,
   because `doc/decision/container-base-distro.md` decides the base and that route needs no exception to it,
   and the gate read found the time between the two images inside the spread of the runs.
+
+## The owner goes to sleep and asks for a shutdown when the work in flight has ended
+
+Recorded 2026-11-28T23:01:03-05:00.
+Typed by the owner at about 2026-11-28T22:57-05:00,
+while the session was working:
+
+> Let everything already in flight finish and shutdown the system whenever it's a good time for you.
+> I'm going to sleep.
+
+What follows,
+on the session's reading:
+no new round,
+reader,
+release,
+gate or install is started;
+each round that ends is read,
+merged and recorded;
+no question is put through the question tool,
+and what waits for the owner stands at the head of `doc/handover/questions-for-the-owner.md`;
+and the machine is powered off once nothing runs,
+no rented machine is alive,
+and `main` is pushed with the handover saying where everything stands.
