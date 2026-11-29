@@ -109,8 +109,10 @@
 //! - `removal_reads.rs`:
 //!   the pool reads the proof makes,
 //!   as a seam with one live implementation over the binding.
-//! - `lineage_proof_comparisons.rs`:
-//!   the rules both proofs judge one inventory by.
+//! - `the_clones_own_objects.rs`:
+//!   the two facts that tell a clone's own objects from the history it inherited:
+//!   the group each snapshot was made in,
+//!   and the GUIDs the origin side's inventory recorded.
 //! - `lineage_proof.rs`:
 //!   the three checks,
 //!   the origin-side comparison and the refusal each makes.
@@ -196,7 +198,6 @@ pub mod canonical_decimal;
 pub mod fresh_holder_scan;
 pub mod holder_report;
 pub mod lineage_proof;
-mod lineage_proof_comparisons;
 pub mod loss_names;
 pub mod plan_attempt_parse;
 pub mod plan_bounds;
@@ -244,6 +245,7 @@ pub mod removal_start_inputs;
 pub mod removal_stop;
 pub mod removal_stop_sentences;
 pub mod started_moment;
+pub mod the_clones_own_objects;
 pub mod the_lock_a_removal_refuses;
 pub mod the_self_cancelling_seam;
 pub mod unmount_request;

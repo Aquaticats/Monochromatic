@@ -12,6 +12,8 @@ use super::{
     GuardedForwarded,
     decide_guarded_forwarded,
 };
+/// Where the landing a run serves writes the step it is inside.
+use crate::current_step_record::CurrentStepRecord;
 use crate::forwarded_command::MAX_ALIAS_EXPANSIONS;
 use crate::rule_linked_worktree::{
     GuardedCommand,
@@ -52,6 +54,7 @@ fn context_with_aliases(pairs: &[(&str, &str)]) -> GitContext {
         overlay,
         global_prefix: Vec::new(),
         common_dir: None,
+        step_record: CurrentStepRecord::nothing(),
     };
 }
 

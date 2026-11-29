@@ -7,6 +7,8 @@
 //! and a command that cannot make any such reference stops instead of removing the last holder.
 
 use super::keep_held_commits;
+/// Where the landing a run serves writes the step it is inside.
+use crate::current_step_record::CurrentStepRecord;
 use crate::held_commit_record::{
     Held,
     path_of,
@@ -131,6 +133,7 @@ fn context(git_dir: &Path) -> GitContext {
         overlay: Vec::new(),
         global_prefix: Vec::new(),
         common_dir: Some(git_dir.to_path_buf()),
+        step_record: CurrentStepRecord::nothing(),
     };
 }
 

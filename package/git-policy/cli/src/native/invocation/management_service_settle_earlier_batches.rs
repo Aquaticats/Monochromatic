@@ -40,6 +40,8 @@ use crate::child_environment::{
     child_environment_overlay,
     environment_value,
 };
+/// Where the landing a run serves writes the step it is inside.
+use crate::current_step_record::CurrentStepRecord;
 use crate::earlier_service_journal_adopted::{
     RequestedSettlement,
     SettledBatch,
@@ -395,6 +397,7 @@ fn git_context_of(
         overlay: child_environment_overlay(environment, found),
         global_prefix: Vec::new(),
         common_dir: None,
+        step_record: CurrentStepRecord::nothing(),
     });
 }
 

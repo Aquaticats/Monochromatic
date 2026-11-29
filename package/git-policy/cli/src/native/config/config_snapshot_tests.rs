@@ -5,6 +5,8 @@
 //! and generated cases checked against real Git as the oracle.
 
 use super::*;
+/// Where the landing a run serves writes the step it is inside.
+use crate::current_step_record::CurrentStepRecord;
 use crate::maintenance_decision::parse_config_records;
 use crate::test_support::{
     fixture,
@@ -566,6 +568,7 @@ fn generated_configurations_agree_with_git() {
             overlay,
             global_prefix: prefix,
             common_dir: None,
+            step_record: CurrentStepRecord::nothing(),
         };
         compare_case(
             &context,

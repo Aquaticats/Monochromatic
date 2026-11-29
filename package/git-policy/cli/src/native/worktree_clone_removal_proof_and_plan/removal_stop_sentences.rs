@@ -135,26 +135,6 @@ impl RemovalStop {
             } => format!(
                 "the snapshots and bookmarks of `{clone}` could not be listed completely ({reason}), and a list this route could not read is a refusal rather than a short history. Nothing was destroyed, and the registration stands. Ways forward: run the removal again once the pool answers."
             ),
-            RemovalStop::BookmarksRefused {
-                clone,
-                refused,
-            } => {
-                let mut lines: Vec<String> = Vec::with_capacity(refused.len());
-                for bookmark in refused {
-                    lines.push(format!(
-                        "- `{}` (GUID `{}`, creation transaction group {}): {}",
-                        bookmark.name,
-                        bookmark.guid.file_name(),
-                        bookmark.createtxg,
-                        bookmark.reason.clause()
-                    ));
-                }
-                format!(
-                    "the bookmark rule refused {} bookmark(s) of `{clone}`, and the removal stops before its first delete with every snapshot and bookmark still there. Nothing was destroyed, and the registration stands. The refused bookmarks are:\n{}\nWays forward: a person destroys a refused bookmark with `zfs destroy <clone>#<bookmark>` and runs the removal again; the removal never destroys a bookmark and never tries a subset.",
-                    refused.len(),
-                    lines.join("\n")
-                )
-            }
             RemovalStop::OriginCheckRefused {
                 refusal,
                 history,

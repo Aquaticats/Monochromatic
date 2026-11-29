@@ -5,6 +5,8 @@
 //! of a real `git version` run through a fixture executable that prints a chosen release.
 
 use super::*;
+/// Where the landing a run serves writes the step it is inside.
+use crate::current_step_record::CurrentStepRecord;
 use crate::test_support::{
     executable,
     fixture,
@@ -100,6 +102,7 @@ fn fake_git(
         overlay: crate::test_support::isolated_overlay(),
         global_prefix: Vec::new(),
         common_dir: None,
+        step_record: CurrentStepRecord::nothing(),
     };
     return (root, context);
 }
@@ -191,6 +194,7 @@ fn a_missing_git_is_refused() {
         overlay: Vec::new(),
         global_prefix: Vec::new(),
         common_dir: None,
+        step_record: CurrentStepRecord::nothing(),
     };
     let refusal: String = ask_git_version(&context).expect_err("a missing Git must be refused");
     assert!(refusal.contains("nothing ("));

@@ -6,6 +6,8 @@
 use super::*;
 ///  The reading of the Git directory Git gives a `!` alias's shell,
 ///  which lives beside this module.
+/// Where the landing a run serves writes the step it is inside.
+use crate::current_step_record::CurrentStepRecord;
 use crate::external_git_command_the_git_dir_the_shell_reads::the_git_dir_the_alias_shell_reads;
 use crate::test_support::{
     executable,
@@ -46,6 +48,7 @@ fn context() -> GitContext {
         overlay: Vec::new(),
         global_prefix: Vec::new(),
         common_dir: None,
+        step_record: CurrentStepRecord::nothing(),
     };
 }
 

@@ -29,7 +29,6 @@
 //! ```
 
 use crate::index_lock_evidence::LockMetadata;
-use crate::service_busy::LandingBoard;
 use crate::service_durable_syncs::SyncFigure;
 use crate::service_durable_the_background_sync_thread::Pending;
 use crate::service_index_prestage_the_markers_made_ahead::Slot;
@@ -39,7 +38,6 @@ use std::cell::{
 };
 use std::collections::HashMap;
 use std::path::PathBuf;
-use std::sync::Arc;
 use std::time::Duration;
 
 tokio::task_local! {
@@ -61,11 +59,6 @@ pub(crate) struct Refused {
 /// What one landing remembers,
 /// each item named for the module that owns its meaning.
 pub struct LandingState {
-    /// The board of the service whose landing this is (`service_busy_step_record_on_this_thread.rs`).
-    pub(crate) board: RefCell<Option<Arc<LandingBoard>>>,
-    /// What the landing knows about the next write that is never ended,
-    /// for the words that name it.
-    pub(crate) detail: RefCell<Option<String>>,
     /// The sentence of the last Git step this landing ended at its ceiling (`service_land_git_steps_and_import_stream.rs`).
     pub(crate) ceiling_step: RefCell<Option<String>>,
     /// The tip a batch built whose own side reference did not keep it,
@@ -116,14 +109,11 @@ pub struct LandingState {
 
 impl LandingState {
     /// The state of a landing that has done nothing yet:
-    /// no board,
     /// nothing remembered,
     /// syncs made where they are asked for,
     /// and the index hardened.
     pub(crate) fn new() -> Self {
         return Self {
-            board: RefCell::new(None),
-            detail: RefCell::new(None),
             ceiling_step: RefCell::new(None),
             unproven_side_ref_tip: RefCell::new(None),
             without_its_scratch_reference: RefCell::new(None),
@@ -156,7 +146,24 @@ impl LandingState {
 /// landing.run(new LandingState(), body)
 /// ```
 pub fn in_a_landing<Output>(body: impl FnOnce() -> Output) -> Output {
-    return LANDING.sync_scope(LandingState::new(), body);
+    // What: the landing's own state, and the slot the record of a step that is never ended writes into.
+    // Why:  both belong to the landing that runs, so one call starts both and no caller can start one without the other.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // landing.run(new LandingState(), () => theNextWrite.run(undefined, body));
+    // ```
+    #[cfg_attr(
+        dylint_lib = "monochromatic_lint_closure",
+        expect(
+            avoidable_closure,
+            reason = "`tokio::task::LocalKey::sync_scope` accepts only a callable with no arguments, and this one must carry the caller's body into the record's own scope; see package/git-policy/cli/doc/closure-lint-suppressions.md"
+        )
+    )]
+    let output: Output = LANDING.sync_scope(LandingState::new(), || {
+        return crate::current_step_record::with_the_next_write_named(body);
+    });
+    return output;
 }
 
 /// What:
@@ -183,7 +190,7 @@ pub fn in_a_landing_with<Arguments, Output>(
         )
     )]
     let output: Output = LANDING.sync_scope(LandingState::new(), move || {
-        return body(arguments);
+        return crate::current_step_record::with_the_next_write_named_with(arguments, body);
     });
     return output;
 }
@@ -201,7 +208,9 @@ pub fn in_a_landing_with<Arguments, Output>(
 pub async fn in_a_landing_task<Output>(
     future: impl std::future::Future<Output = Output>
 ) -> Output {
-    return LANDING.scope(LandingState::new(), future).await;
+    // The record's slot is entered inside the landing's own scope, so one call starts both.
+    let inside_the_record = crate::current_step_record::with_the_next_write_named_awaiting(future);
+    return LANDING.scope(LandingState::new(), inside_the_record).await;
 }
 
 /// A state that belongs to no landing:

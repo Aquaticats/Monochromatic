@@ -5849,12 +5849,9 @@ and the slot's per-slot claim is its first step and its last:
 4. The bookmark rule `A: Live or planned`:
    a bookmark passes when a live passing snapshot of the clone or a line of a standing plan
    carries its GUID and group,
-   and every other bookmark refuses the whole removal and is named,
-   while the command carries no force.
-   One force and two forces waive this rule,
-   so a forced removal destroys such a bookmark with the clone and names it in its report;
-   no answer and no other record states that pass,
-   and the force section below says what else the count changes.
+   and every other bookmark refuses the whole removal,
+   each named with the spelling that passes it;
+   the force passage below is the one place this record states the count this rule keeps.
 5. The folder the handler's unmount binds,
    made here before anything is asked:
    `<the pinned account's .cache>/monochromatic-git-policy-cli-staging-<guid>`,
@@ -6073,9 +6070,13 @@ and `README.md`'s passage says the same in a person's words):
   and prints the dataset it destroyed with both GUIDs,
   in the report and in the sentence that stops a run after that destroy.
   Issue 6673 records that the handler does not finish an unmount of a clone standing on its staging folder.
-  The live proof two forces use reads no transferred history and no origin-side hit,
-  so a clone whose identity differs goes with the snapshots it inherited,
-  where that record's "the four proof checks the forced removal still runs" says they refuse.
+  The live proof two forces use runs the record's four proof checks,
+  and the two it reads by judging the pool's own list refuse at every count:
+  a snapshot created at or before the clone's own transaction group refuses as history the clone inherited,
+  naming that snapshot and both groups,
+  and an object the origin-side inventory the add recorded also holds refuses as a hit on the origin side,
+  naming that object and its GUID.
+  A clone whose identity differs therefore goes only with the snapshots it made itself.
 - One force goes past Git's own cleanliness refusal,
   past a destruction plan that cannot be read,
   and past a clone an earlier unmount left on the staging folder where the record's GUID proves it;
@@ -6086,11 +6087,14 @@ and `README.md`'s passage says the same in a person's words):
   and removes that plan file with the run's records;
   a plans folder this route cannot make and a plan it cannot publish refuse for every force count,
   and their sentence offers none.
-  It refuses a person's lock and a clone the wrapper cannot prove,
-  each naming two forces,
-  the lock's sentence naming `git worktree unlock <slot>` as well.
-  It also waives the rule that refuses a removal leaving a bookmark no snapshot explains,
-  which no answer and no other record states.
+  It refuses a person's lock,
+  a clone the wrapper cannot prove,
+  and a bookmark no live snapshot and no plan line explains,
+  the first two naming two forces,
+  the lock's sentence naming `git worktree unlock <slot>` as well,
+  and the bookmark's naming every such bookmark and `git worktree remove --force --force <slot>`;
+  two forces pass that refusal,
+  and the report of such a removal names each bookmark that went with the clone's head.
 - No force refuses Git's cleanliness refusal and the two states the answers added,
   and it refuses the removal of a clone unmounted from its slot,
   because nothing reads whether that clone's worktree holds changes;

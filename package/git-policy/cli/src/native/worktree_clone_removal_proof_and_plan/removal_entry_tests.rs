@@ -40,11 +40,14 @@ use crate::worktree_clone_removal_proof_and_plan::removal_entry::{
 };
 use crate::worktree_clone_removal_proof_and_plan::removal_fixtures::{
     CLONE,
+    CLONE_CREATETXG,
     CLONE_GUID,
     ORIGIN_CREATETXG,
     ORIGIN_SNAPSHOT,
     ORIGIN_SNAPSHOT_GUID,
+    OWN_SNAPSHOT,
     RemovalFixture,
+    SANOID_SNAPSHOT,
     SLOT,
     ScriptedPool,
     an_object,
@@ -67,6 +70,13 @@ use std::path::PathBuf;
 
 /// The run nonce every control's plan carries.
 const RUN_NONCE: &str = "00112233445566778899aabbccddeeff";
+
+/// The own name the checkout's origin snapshot travels into a clone under,
+/// which is the inherited history item 13 measured.
+const INHERITED_SNAPSHOT_OWN_NAME: &str = "origin";
+
+/// The own name the origin-side bookmark of these controls carries.
+const ORIGIN_SIDE_BOOKMARK_OWN_NAME: &str = "from-origin";
 
 /// What:
 ///  The clock a control answers,
@@ -326,6 +336,153 @@ fn a_refused_bookmark_stops_before_the_unmount_and_names_every_refused_one() {
     }
     assert_eq!(unmount.times_asked(), 0);
     assert_eq!(fixture.the_plan_folder_holds(), 0);
+}
+
+/// The name of the one bookmark the count controls' pool holds that nothing explains.
+const AN_UNEXPLAINED_BOOKMARK: &str = "from-a-gone-snapshot";
+/// The GUID of the snapshot that bookmark was made from,
+/// which the control's pool lists in no live snapshot of the clone.
+/// The kernel keeps a bookmark whose snapshot it destroyed,
+/// which the guest arm meets on a real pool;
+/// these two numbers are made up for this script and stand for no program's output,
+/// and all the rule needs is a tuple no live snapshot and no plan line carries.
+const A_DESTROYED_SNAPSHOTS_GUID: u64 = 42;
+/// That snapshot's creation transaction group,
+/// made up as its GUID is,
+/// because the rule compares the pair and the GUID alone already matches nothing.
+const A_DESTROYED_SNAPSHOTS_GROUP: u64 = 19;
+
+/// What:
+///  The pool the count controls answer:
+///  the fixture's healthy one with one bookmark added,
+///  which no live snapshot and no plan line explains.
+/// Why:
+///  The same pool has to answer the refusal and the pass,
+///  so the only thing that differs between those controls is the force count.
+fn a_pool_holding_an_unexplained_bookmark(fixture: &RemovalFixture) -> ScriptedPool {
+    let mut pool: ScriptedPool = fixture.healthy_pool();
+    pool.bookmarks.push(an_object(
+        EntryKind::Bookmark,
+        AN_UNEXPLAINED_BOOKMARK,
+        A_DESTROYED_SNAPSHOTS_GUID,
+        A_DESTROYED_SNAPSHOTS_GROUP,
+    ));
+    return pool;
+}
+
+/// What:
+///  No force and one force refuse at a bookmark nothing explains,
+///  and the sentence names the bookmark and the two forces that pass it.
+/// Why:
+///  The record of 2026-11-28 grades force by whose state a refusal is about:
+///  one force passes what the command itself can answer for,
+///  and two pass what another person put there,
+///  where a bookmark nothing explains is what a person put there by hand
+///  (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
+///  "One force refuses at a bookmark nothing explains").
+///  Before this control one force waived the rule and destroyed the bookmark with the clone,
+///  without a word.
+#[test]
+fn a_bookmark_nothing_explains_refuses_no_force_and_one_and_names_the_two_that_pass_it() {
+    let fixture: RemovalFixture = RemovalFixture::healthy("entry-bookmark-count");
+    let pool: ScriptedPool = a_pool_holding_an_unexplained_bookmark(&fixture);
+    for count in [0, 1] {
+        let unmount: ScriptedUnmount = ScriptedUnmount::answering();
+        let stop: RemovalStop = enter_the_removal_with_force(&EnteringTheRemoval {
+            entry: &entry(&fixture),
+            reads: &pool,
+            unmount: &unmount,
+            staging: &AStagingFolderAControlAnswers::making_nothing(),
+            clock: &ScriptedClock,
+            force: RemovalForce::of_count(count),
+            forced_before: ForcedActs::nothing(),
+        })
+        .expect_err("a bookmark nothing explains refuses the removal below two forces");
+        match &stop {
+            RemovalStop::BookmarksRefused {
+                clone,
+                refused,
+            } => {
+                assert_eq!(clone, CLONE);
+                assert_eq!(
+                    refused.len(),
+                    1,
+                    "the one bookmark nothing explains is the one refused"
+                );
+                assert_eq!(
+                    refused[0].name,
+                    format!("{CLONE}#{AN_UNEXPLAINED_BOOKMARK}")
+                );
+            }
+            other => panic!("a bookmark nothing explains refuses as that, not {other:?}"),
+        }
+        let sentence: String = stop.message();
+        assert!(
+            sentence.contains(&format!("`{CLONE}#{AN_UNEXPLAINED_BOOKMARK}`")),
+            "the refusal names the bookmark that nothing explains: {sentence}"
+        );
+        assert!(
+            sentence.contains("--force --force"),
+            "the refusal names the two forces that pass it: {sentence}"
+        );
+        assert!(
+            sentence.contains("zfs destroy"),
+            "the refusal still names a person's own destroy of a bookmark: {sentence}"
+        );
+        assert_eq!(
+            unmount.times_asked(),
+            0,
+            "nothing was unmounted under {count} force(s)"
+        );
+        assert_eq!(
+            fixture.the_plan_folder_holds(),
+            0,
+            "no plan was written under {count} force(s)"
+        );
+    }
+}
+
+/// What:
+///  Two forces pass a bookmark nothing explains,
+///  the removal goes on to write its plan,
+///  and the loss it prints names the bookmark and says it goes with the clone's head.
+/// Why:
+///  The record keeps two forces as the count that passes what another person put there,
+///  and asks that such a removal say which bookmarks went with the clone
+///  (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
+///  "One force refuses at a bookmark nothing explains").
+#[test]
+fn two_forces_pass_a_bookmark_nothing_explains_and_the_loss_names_it() {
+    let fixture: RemovalFixture = RemovalFixture::healthy("entry-bookmark-two-forces");
+    let pool: ScriptedPool = a_pool_holding_an_unexplained_bookmark(&fixture);
+    let unmount: ScriptedUnmount = ScriptedUnmount::answering();
+    let entered: EnteredRemoval = enter_the_removal_with_force(&EnteringTheRemoval {
+        entry: &entry(&fixture),
+        reads: &pool,
+        unmount: &unmount,
+        staging: &AStagingFolderAControlAnswers::making_nothing(),
+        clock: &ScriptedClock,
+        force: RemovalForce::of_count(2),
+        forced_before: ForcedActs::nothing(),
+    })
+    .expect("two forces pass a bookmark nothing explains");
+    assert_eq!(
+        unmount.times_asked(),
+        1,
+        "the removal went on and asked for its unmount"
+    );
+    assert_eq!(
+        fixture.the_plan_folder_holds(),
+        1,
+        "the removal went on and wrote its plan"
+    );
+    let loss: String = entered.lost.text();
+    assert!(
+        loss.contains(&format!(
+            "bookmark {CLONE}#{AN_UNEXPLAINED_BOOKMARK}, which goes with the clone's head and cannot be restored"
+        )),
+        "the loss names the bookmark that goes with the head: {loss}"
+    );
 }
 
 #[test]
@@ -660,5 +817,240 @@ fn a_clone_the_pool_answers_with_another_guid_refuses_one_force_and_two_destroy_
             .any(|line| return line.contains("Nothing proves which clone that dataset was")),
         "{:?}",
         entered.forced
+    );
+}
+
+/// What:
+///  A snapshot the clone inherited from the checkout refuses a removal at two forces,
+///  and the refusal names that snapshot and its transaction group,
+///  so the removal is never planned around it.
+/// Why:
+///  The record keeps "the four proof checks the forced removal still runs" under two forces,
+///  and the first of them is history transferred to another clone
+///  (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
+///  "Three guards stay under two forces").
+///  A forced removal replaces a lineage proof that failed with the pool's own answer,
+///  and that answer is still judged:
+///  a snapshot made at or before the clone itself is the checkout's history,
+///  and destroying it deletes a snapshot the checkout still depends on.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const stop = enterTheRemovalWithForce({ reads: poolWithInheritedSnapshot(), force: 2 });
+/// expect(stop.kind).toBe('transferred-history');
+/// expect(stop.snapshot).toBe('tank/wt/fix-flaky-test@origin');
+/// ```
+#[test]
+fn two_forces_refuse_the_snapshot_a_clone_inherited_and_name_it() {
+    let fixture: RemovalFixture = RemovalFixture::healthy("entry-forced-inherited");
+    let answered: u64 = CLONE_GUID + 1;
+    let mut pool: ScriptedPool = fixture.healthy_pool().with(
+        CLONE,
+        DatasetIdentity {
+            stats: the_stats(answered, false, CLONE_CREATETXG, 0, ORIGIN_SNAPSHOT),
+            properties: NvList::new(),
+        },
+    );
+    // A promoted clone lists the checkout's own origin snapshot as its own, with that snapshot's tuple unchanged.
+    pool.snapshots.push(an_object(
+        EntryKind::Snapshot,
+        INHERITED_SNAPSHOT_OWN_NAME,
+        ORIGIN_SNAPSHOT_GUID,
+        ORIGIN_CREATETXG,
+    ));
+    let inherited: String = format!("{CLONE}@{INHERITED_SNAPSHOT_OWN_NAME}");
+    let unmount: ScriptedUnmount = ScriptedUnmount::answering();
+    let stop: RemovalStop = match enter_the_removal_with_force(&EnteringTheRemoval {
+        entry: &entry(&fixture),
+        reads: &pool,
+        unmount: &unmount,
+        staging: &AStagingFolderAControlAnswers::making_nothing(),
+        clock: &ScriptedClock,
+        force: RemovalForce::of_count(2),
+        forced_before: ForcedActs::nothing(),
+    }) {
+        Ok(entered) => panic!(
+            "two forces planned `{inherited}` for destruction rather than refusing the history the clone inherited: {:?}",
+            entered.plan.named_snapshots()
+        ),
+        Err(stop) => stop,
+    };
+    match &stop {
+        RemovalStop::TransferredHistory {
+            snapshot,
+            createtxg,
+            clone_createtxg,
+            ..
+        } => {
+            assert_eq!(
+                snapshot, &inherited,
+                "the refusal names the snapshot the clone inherited"
+            );
+            assert_eq!(*createtxg, ORIGIN_CREATETXG);
+            assert_eq!(*clone_createtxg, CLONE_CREATETXG);
+        }
+        other => panic!("an inherited snapshot refuses as inherited history, not {other:?}"),
+    }
+    let sentence: String = stop.message();
+    assert!(
+        sentence.contains("inherited"),
+        "the sentence says the snapshot is inherited history: {sentence}"
+    );
+    assert_eq!(unmount.times_asked(), 0, "nothing was unmounted");
+    assert_eq!(
+        fixture.the_plan_folder_holds(),
+        0,
+        "no plan was written for a clone that inherited history"
+    );
+}
+
+/// What:
+///  An object the origin-side inventory recorded refuses a removal at two forces,
+///  and the refusal names that object and its GUID,
+///  so the removal is never planned around it.
+/// Why:
+///  The second of the four proof checks the record keeps under two forces is a hit on the origin side,
+///  and item 13 measured a bookmark travelling into a clone with its tuple unchanged,
+///  so a bookmark is the object a comparison that read only snapshots would miss.
+///  The transaction group alone does not refuse a bookmark:
+///  the group rule is about snapshots,
+///  and the origin-side GUID is what tells this bookmark from the clone's own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const stop = enterTheRemovalWithForce({ reads: poolWithAnOriginSideBookmark(), force: 2 });
+/// expect(stop.kind).toBe('origin-side-hit');
+/// expect(stop.name).toBe('tank/wt/fix-flaky-test#from-origin');
+/// ```
+#[test]
+fn two_forces_refuse_an_object_the_origin_side_recorded_and_name_it() {
+    let fixture: RemovalFixture = RemovalFixture::healthy("entry-forced-origin-side");
+    let answered: u64 = CLONE_GUID + 1;
+    let mut pool: ScriptedPool = fixture.healthy_pool().with(
+        CLONE,
+        DatasetIdentity {
+            stats: the_stats(answered, false, CLONE_CREATETXG, 0, ORIGIN_SNAPSHOT),
+            properties: NvList::new(),
+        },
+    );
+    // Item 13's transferred bookmark: the clone carries the origin snapshot's GUID and its group.
+    pool.bookmarks.push(an_object(
+        EntryKind::Bookmark,
+        ORIGIN_SIDE_BOOKMARK_OWN_NAME,
+        ORIGIN_SNAPSHOT_GUID,
+        ORIGIN_CREATETXG,
+    ));
+    let hit: String = format!("{CLONE}#{ORIGIN_SIDE_BOOKMARK_OWN_NAME}");
+    let unmount: ScriptedUnmount = ScriptedUnmount::answering();
+    let stop: RemovalStop = match enter_the_removal_with_force(&EnteringTheRemoval {
+        entry: &entry(&fixture),
+        reads: &pool,
+        unmount: &unmount,
+        staging: &AStagingFolderAControlAnswers::making_nothing(),
+        clock: &ScriptedClock,
+        force: RemovalForce::of_count(2),
+        forced_before: ForcedActs::nothing(),
+    }) {
+        Ok(entered) => panic!(
+            "two forces planned the removal around `{hit}`, which the origin-side inventory records: {:?}",
+            entered.plan.named_snapshots()
+        ),
+        Err(stop) => stop,
+    };
+    match &stop {
+        RemovalStop::OriginSideHit {
+            kind,
+            name,
+            guid: carried_guid,
+        } => {
+            assert_eq!(*kind, EntryKind::Bookmark);
+            assert_eq!(name, &hit, "the refusal names the object that travelled");
+            assert_eq!(carried_guid, &guid(ORIGIN_SNAPSHOT_GUID));
+        }
+        other => panic!("an origin-side object refuses as one, not {other:?}"),
+    }
+    let sentence: String = stop.message();
+    assert!(
+        sentence.contains("origin-side inventory"),
+        "the sentence names the record the object was found in: {sentence}"
+    );
+    assert_eq!(unmount.times_asked(), 0, "nothing was unmounted");
+    assert_eq!(
+        fixture.the_plan_folder_holds(),
+        0,
+        "no plan was written for a clone that carries the origin side's object"
+    );
+}
+
+/// What:
+///  A clone the wrapper cannot prove still goes at two forces when the pool's
+///  own list holds nothing the clone inherited,
+///  and the removal says what it destroyed.
+/// Why:
+///  The same record keeps what two forces pass:
+///  "two forces pass ... an unprovable clone ... and still refuse at these three"
+///  (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
+///  "Three guards stay under two forces").
+///  So the two readings this round adds are ones the pool's own answer can pass:
+///  they judge the list,
+///  and a list holding only the snapshots the clone made itself is destroyed as the owner answered.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const entered = enterTheRemovalWithForce({ reads: poolOfTheClonesOwnSnapshots(), force: 2 });
+/// expect(entered.plan.attempts.length).toBe(pool.snapshots.length);
+/// expect(entered.lost.text()).toContain('tank/wt/fix-flaky-test@worktree-own');
+/// ```
+#[test]
+fn two_forces_still_destroy_a_clone_they_cannot_prove_that_inherited_nothing() {
+    let fixture: RemovalFixture = RemovalFixture::healthy("entry-forced-own-only");
+    let answered: u64 = CLONE_GUID + 1;
+    let pool: ScriptedPool = fixture.healthy_pool().with(
+        CLONE,
+        DatasetIdentity {
+            stats: the_stats(answered, false, CLONE_CREATETXG, 0, ORIGIN_SNAPSHOT),
+            properties: NvList::new(),
+        },
+    );
+    let unmount: ScriptedUnmount = ScriptedUnmount::answering();
+    let entered: EnteredRemoval = enter_the_removal_with_force(&EnteringTheRemoval {
+        entry: &entry(&fixture),
+        reads: &pool,
+        unmount: &unmount,
+        staging: &AStagingFolderAControlAnswers::making_nothing(),
+        clock: &ScriptedClock,
+        force: RemovalForce::of_count(2),
+        forced_before: ForcedActs::nothing(),
+    })
+    .expect("two forces destroy a clone that inherited nothing");
+    assert_eq!(
+        entered.plan.facts.clone_guid.file_name(),
+        answered.to_string(),
+        "the plan records the identity the pool answered"
+    );
+    assert_eq!(
+        entered.plan.attempts.len(),
+        pool.snapshots.len(),
+        "the plan holds every snapshot of the pool's own list"
+    );
+    assert_eq!(
+        entered.forced.recorded_guid.as_deref(),
+        Some(CLONE_GUID.to_string().as_str())
+    );
+    assert_eq!(
+        entered.forced.answered_guid.as_deref(),
+        Some(answered.to_string().as_str())
+    );
+    let lost: String = entered.lost.text();
+    for own in [OWN_SNAPSHOT, SANOID_SNAPSHOT] {
+        assert!(
+            lost.contains(&format!("{CLONE}@{own}")),
+            "the loss names the snapshot the clone made: {lost}"
+        );
+    }
+    assert_eq!(
+        fixture.the_plan_folder_holds(),
+        1,
+        "the removal went on and wrote its plan"
     );
 }

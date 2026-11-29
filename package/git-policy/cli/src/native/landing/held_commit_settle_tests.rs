@@ -20,6 +20,8 @@ use super::{
     all,
     one,
 };
+/// Where the landing a run serves writes the step it is inside.
+use crate::current_step_record::CurrentStepRecord;
 use crate::held_commit_record::{
     Held,
     Holding,
@@ -79,6 +81,7 @@ fn repository(name: &str) -> (PathBuf, PathBuf, GitContext) {
         overlay: Vec::new(),
         global_prefix: Vec::new(),
         common_dir: Some(git_dir.clone()),
+        step_record: CurrentStepRecord::nothing(),
     };
     return (root, repo, context);
 }
@@ -553,6 +556,7 @@ fn a_held_commit_lands_in_a_repository_whose_git_directory_is_beside_it() {
         overlay: Vec::new(),
         global_prefix: Vec::new(),
         common_dir: Some(git_dir.clone()),
+        step_record: CurrentStepRecord::nothing(),
     };
     let settled: Settled = one(&context, &held, Clearing::Never);
     assert_eq!(

@@ -1,0 +1,138 @@
+//! What:
+//!  What a command that only finishes hands back:
+//!  the exit status and the bytes of each stream.
+//! Why:
+//!  A command that plans nothing and forwards nothing prints a report and ends,
+//!  so its answer is a status and two streams and nothing else.
+//!  Returning that answer as a value keeps the one place that writes a report
+//!  (`invocation::exit_report_written::write_exit`),
+//!  so a later sweep over every exit still sees these commands,
+//!  and it lets three folders stop naming the one that decides what a command ends in
+//!  (`doc/planning/cli-git-crate-split-round-4-the-five-changed-signatures.md`,
+//!  "Commands that only finish").
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! type Finished = { code: number; standardOutput: Uint8Array; standardError: Uint8Array };
+//! ```
+
+/// What:
+///  What a command that only finishes hands back:
+///  the status it ends with,
+///  and the bytes of what it answers and of what it explains.
+///  `i32` is a signed 32-bit integer and is the type of a process exit status;
+///  its unsigned sibling `u32` cannot hold the negative statuses a signal leaves.
+///  `Vec<u8>` is an owned run of bytes,
+///  whose text sibling is `String`;
+///  the doctor's report names hook files by the bytes of their paths,
+///  and a pathname spelled as text with replacement characters names a different file.
+/// Why:
+///   The top level turns this one value into the action it runs,
+///  so no command that only finishes needs to know how a report is written.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Finished = { code: number; standardOutput: Uint8Array; standardError: Uint8Array };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Finished {
+    /// The status the command ends with.
+    pub(crate) code: i32,
+    /// What the command answers,
+    /// as bytes.
+    pub(crate) standard_output: Vec<u8>,
+    /// What it explains,
+    /// as bytes.
+    pub(crate) standard_error: Vec<u8>,
+}
+
+/// How a command's answer is built.
+impl Finished {
+    /// What:
+    ///  A command that printed `text` on standard output and ended with `code`,
+    ///  and said nothing on standard error.
+    ///  `&str` is borrowed UTF-8 text,
+    ///  whose owned sibling is `String`.
+    /// Why:
+    ///   The help text and the list of traditional hooks are text a person reads,
+    ///  and a caller that has text should not have to convert it.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// static saying(code: number, text: string): Finished
+    /// ```
+    pub(crate) fn saying(
+        code: i32,
+        text: &str,
+    ) -> Finished {
+        return Finished {
+            code,
+            standard_output: text.as_bytes().to_vec(),
+            standard_error: Vec::new(),
+        };
+    }
+
+    /// What:
+    ///  A command that explained itself on standard error and ended with `code`,
+    ///  and printed nothing on standard output.
+    /// Why:
+    ///   A refusal explains on standard error and leaves standard output empty,
+    ///  which is what a script that reads only standard output expects.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// static explaining(code: number, text: string): Finished
+    /// ```
+    pub(crate) fn explaining(
+        code: i32,
+        text: &str,
+    ) -> Finished {
+        return Finished {
+            code,
+            standard_output: Vec::new(),
+            standard_error: text.as_bytes().to_vec(),
+        };
+    }
+
+    /// What:
+    ///  A command whose progress went to the terminal as it ran and ended with `code`,
+    ///  so both streams it hands back are empty.
+    /// Why:
+    ///   A migration or a conversion says its lines while it works,
+    ///  and the report a person reads is what the top level writes once it is over.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// static quietly(code: number): Finished
+    /// ```
+    pub(crate) fn quietly(code: i32) -> Finished {
+        return Finished {
+            code,
+            standard_output: Vec::new(),
+            standard_error: Vec::new(),
+        };
+    }
+
+    /// What:
+    ///  A command that hands back both streams as bytes,
+    ///  which is the doctor's report whenever any of it names a pathname.
+    /// Why:
+    ///   The doctor lists hooks on standard output and explains what it found on standard error,
+    ///  and a report of either stream is bytes.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// static reporting(code: number, standardOutput: Uint8Array, standardError: Uint8Array): Finished
+    /// ```
+    pub(crate) fn reporting(
+        code: i32,
+        standard_output: Vec<u8>,
+        standard_error: Vec<u8>,
+    ) -> Finished {
+        return Finished {
+            code,
+            standard_output,
+            standard_error,
+        };
+    }
+}

@@ -931,6 +931,7 @@ fn watched_step(
             interval: HOLD_DEADLINE,
         },
         notices: Box::new(std::io::sink()),
+        on_a_landing: false,
     };
     let ended = output_watched(&mut command, "git update-ref --stdin", terms);
     assert_eq!(
@@ -1171,6 +1172,7 @@ fn a_watched_stop_gives_a_catchable_signal_first() {
             interval: Duration::from_millis(500),
         },
         notices: Box::new(std::io::sink()),
+        on_a_landing: false,
     };
     let ended = output_watched(&mut command, "a trapping shell", terms);
     assert_eq!(

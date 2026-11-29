@@ -5,6 +5,8 @@
 //! and anything less has no route.
 
 use super::*;
+/// Where the landing a run serves writes the step it is inside.
+use crate::current_step_record::CurrentStepRecord;
 use crate::real_git::process_resolution_inputs;
 use crate::service_address_of_a_worktree::{
     socket_address_of,
@@ -419,6 +421,7 @@ fn the_worktree_git_directory_keeps_a_path_that_is_not_text() {
             repo.join(".git").into_os_string(),
         ],
         common_dir: None,
+        step_record: CurrentStepRecord::nothing(),
     };
     assert_eq!(
         worktree_git_dir(&context, root.as_path()),
@@ -463,6 +466,7 @@ fn the_worktree_git_directory_keeps_a_trailing_space_or_line_feed() {
                 metadata.clone().into_os_string(),
             ],
             common_dir: None,
+            step_record: CurrentStepRecord::nothing(),
         };
         // Git answers the real path of a directory that `--separate-git-dir` named.
         assert_eq!(

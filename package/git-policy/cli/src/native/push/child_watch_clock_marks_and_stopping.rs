@@ -32,7 +32,6 @@ use crate::push_deadline_and_patience_settings::Patience;
 use crate::push_deadline_and_patience_settings::STOP_GRACE;
 use crate::push_progress::Clock;
 use crate::stop_waits_while_a_member_cannot_be_interrupted::escalation_waits;
-use crate::stopped_git_locks::LockLedger;
 use crate::wait_progress::{
     Cadence,
     Ticker,
@@ -85,6 +84,11 @@ pub struct WatchTerms {
     pub cadence: Cadence,
     /// Where the notices go.
     pub notices: Box<dyn Write + Send>,
+    /// Whether the run that starts this step is the commit service's landing,
+    ///  which the step's count of unfinished work needs
+    ///  and which the run's own context says
+    ///  (`current_step_record.rs`).
+    pub on_a_landing: bool,
 }
 
 impl WatchTerms {
@@ -97,7 +101,10 @@ impl WatchTerms {
     /// so a short interval still announces a wait quickly,
     /// nor half the bound,
     ///  so a bound set below the class's grace still gets a notice before the step is stopped.
-    pub fn for_class(class: ChildClass) -> Self {
+    pub fn for_class(
+        class: ChildClass,
+        on_a_landing: bool,
+    ) -> Self {
         let interval: Cadence = Cadence::from_environment();
         let limit: Duration = class.limit();
         return Self {
@@ -107,6 +114,7 @@ impl WatchTerms {
                 interval: interval.interval,
             },
             notices: Box::new(std::io::stderr()),
+            on_a_landing,
         };
     }
 
@@ -116,7 +124,7 @@ impl WatchTerms {
     ///  class,
     /// because one request can name a large blob.
     pub fn from_environment() -> Self {
-        return Self::for_class(ChildClass::Object);
+        return Self::for_class(ChildClass::Object, false);
     }
 }
 
@@ -276,6 +284,25 @@ pub(crate) fn the_wait_after_the_kill(
 }
 
 /// What:
+///  What a step's caller wants done once the watch has ended its child and the processes below it,
+///  handed to the watch as a value.
+/// Why:
+///   The sweep of a stopped step's lock files runs inside the watch's task today,
+///  which is the one moment a caller cannot be in when it cancels its own wait;
+/// a value the watch runs keeps that moment without the watch naming the lock folder,
+/// which is in the program,
+/// above this library.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// interface AfterTheStop { afterTheStop(): void }
+/// ```
+pub trait AfterTheStop: Send + Sync {
+    /// Run after the child and the processes below it are gone.
+    fn after_the_stop(&self);
+}
+
+/// What:
 ///  Ends a process the way a watched wait does when it crosses its bound:
 /// a catchable request first,
 /// a bounded grace,
@@ -302,12 +329,12 @@ pub(crate) fn the_wait_after_the_kill(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// process.kill(pid, 'SIGTERM'); await Promise.race([exited, delay(graceMs)]) || process.kill(pid, 'SIGKILL'); locks.sweep(tree.as_slice());
+/// process.kill(pid, 'SIGTERM'); await Promise.race([exited, delay(graceMs)]) || process.kill(pid, 'SIGKILL'); after?.afterTheStop();
 /// ```
 #[cfg(unix)]
 pub(crate) async fn stop_process(
     pid: u32,
-    locks: &LockLedger,
+    after_the_stop: Option<std::sync::Arc<dyn AfterTheStop>>,
     incoming: &mut UnboundedReceiver<Mark>,
     root_pin: &RootPin,
 ) {
@@ -343,7 +370,6 @@ pub(crate) async fn stop_process(
     // signalled, and one line says so.
     // Nothing is claimed before the signals: a number in a pid file does not say which PID namespace wrote it
     //  (cross-vendor review of 2026-11-09, finding 1).
-    let claiming: LockLedger = locks.clone();
     let _asked_delivered: Delivered = send_to_the_root(root_pin, raw, libc::SIGTERM);
     let _below_delivered: Vec<Delivered> = terminate_members(below.as_slice());
     let asked: Instant = Instant::now();
@@ -366,18 +392,23 @@ pub(crate) async fn stop_process(
             break;
         }
     }
-    // The sweep reads and removes files in the repository, which can wait on a disk, so it runs on the blocking pool; where no
-    // thread can start it is not run (the owner, 2026-11-07, "Fail plainly": no inline run of a call that can wait on storage),
-    // and the next Git command that meets such a lock names it.
-    let sweeping: LockLedger = claiming;
+    // What the caller wanted done after the stop reads and removes files in the repository, which can wait on a disk, so it
+    // runs on the blocking pool; where no thread can start it is not run (the owner, 2026-11-07, "Fail plainly": no inline
+    // run of a call that can wait on storage), and the next Git command that meets such a lock names it.
+    let Some(the_action) = after_the_stop else {
+        return;
+    };
     if let Err(error) = crate::blocking_job::run_blocking_job(move || {
-        sweeping.sweep();
+        the_action.after_the_stop();
     })
     .await
     {
         crate::diagnostic_log::debug(
             "childWatch",
-            format!("the lock files of the stopped step {pid} were not swept: {error}").as_str(),
+            format!(
+                "what the caller wanted done after the stop of step {pid} did not run: {error}"
+            )
+            .as_str(),
         );
     }
 }
@@ -388,7 +419,7 @@ pub(crate) async fn stop_process(
 #[cfg(not(unix))]
 pub(crate) async fn stop_process(
     _pid: u32,
-    _locks: &LockLedger,
+    _after_the_stop: Option<std::sync::Arc<dyn AfterTheStop>>,
     _incoming: &mut UnboundedReceiver<Mark>,
     _root_pin: &RootPin,
 ) {

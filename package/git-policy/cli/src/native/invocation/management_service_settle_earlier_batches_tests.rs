@@ -5,6 +5,8 @@
 //! and that nothing is changed while an earlier helper may run or start.
 
 use super::*;
+/// Where the landing a run serves writes the step it is inside.
+use crate::current_step_record::CurrentStepRecord;
 use crate::held_commit_record::{
     Holding,
     hold,
@@ -238,6 +240,7 @@ impl Setup {
                 overlay: isolated_overlay(),
                 global_prefix: Vec::new(),
                 common_dir: None,
+                step_record: CurrentStepRecord::nothing(),
             }),
             proc_root: self.proc_root.as_path(),
         };

@@ -28,6 +28,7 @@ use rustix::fs::{
 };
 
 use crate::lean_build_trees::{
+    SourceScopes,
     Tree,
     TreeKind,
     Workspace,
@@ -43,7 +44,10 @@ use crate::lean_idle_trees::{
     TreeVerdict,
     collect_idle_trees,
 };
-use crate::lean_keyed_folder::LEDGER_FILE;
+use crate::lean_keyed_folder::{
+    LEDGER_FILE,
+    workspace_key,
+};
 use crate::lean_test_support::{
     DAY,
     NOW,
@@ -60,6 +64,25 @@ const IDLE: i64 = 3 * DAY;
 
 /// The idle period for a tree nothing identifies.
 const UNIDENTIFIED_IDLE: i64 = 10 * DAY;
+
+/// What:
+/// `fn fixture_scopes(base: &Path) -> SourceScopes` is where a fixture base's sources can lie:
+/// the base,
+/// and the cargo home under the fixture root.
+/// Why:
+/// A prerequisite under the base is a build output and never a lead,
+/// so the scopes have to name the base the collection is walking.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const fixtureScopes = (base: string): SourceScopes => sourceScopes(base, join(dirname(base), '.cargo'));
+/// ```
+fn fixture_scopes(base: &Path) -> SourceScopes {
+    return SourceScopes::new(
+        base,
+        &base.parent().expect("the fixture root").join(".cargo"),
+    );
+}
 
 /// The policy of these tests.
 const POLICY: IdlePolicy = IdlePolicy {
@@ -106,7 +129,7 @@ fn collect_reporting(
     let collection: TreeCollection = collect_idle_trees(
         &trees,
         &[],
-        base,
+        &fixture_scopes(base),
         &retired_set,
         &POLICY,
         &real_environment(),
@@ -131,15 +154,44 @@ fn verdict_of(
     panic!("no outcome for {}", tree.display());
 }
 
-/// A tree whose workspace is the given path,
+/// What:
+/// `fn aged_tree(base, relative, workspace, idle) -> PathBuf` is a tree whose workspace is the given path,
 /// aged by the given seconds.
+/// Why:
+/// A keyed folder's name is the key of the workspace it was made for (`workspace_key`),
+/// so a fixture that names a toolchain is placed where the shadow would place it:
+/// a folder named otherwise is no keyed folder of that workspace,
+/// and its record is checked against its name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const agedTree = (base: string, relative: string, workspace: string, idle: number): string => { const [shard, key] = workspaceKey(workspace); const placed = relative.startsWith('toolchain/') ? `toolchain/${relative.split('/')[1]}/${shard}/${key}` : relative; const tree = makeTree(base, placed, workspace); ageEverything(tree, NOW - idle); return tree; };
+/// ```
 fn aged_tree(
     base: &Path,
     relative: &str,
     workspace: &Path,
     idle: i64,
 ) -> PathBuf {
-    let tree: PathBuf = make_tree(base, relative, Some(workspace));
+    // What: `relative.strip_prefix("toolchain/")` says whether this fixture names a toolchain, which makes it a keyed folder.
+    // Why: Only a keyed folder carries a ledger, and its name is the key of the workspace the ledger names.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const toolchain = relative.startsWith('toolchain/') ? relative.split('/')[1] : undefined;
+    // ```
+    let toolchain: Option<&str> = match relative.strip_prefix("toolchain/") {
+        Some(rest) => rest.split('/').next(),
+        None => None,
+    };
+    let placed: String = match toolchain {
+        Some(name) => {
+            let (shard, key) = workspace_key(workspace);
+            format!("toolchain/{name}/{shard}/{key}")
+        }
+        None => String::from(relative),
+    };
+    let tree: PathBuf = make_tree(base, &placed, Some(workspace));
     age_everything(&tree, NOW - idle);
     return tree;
 }
@@ -341,7 +393,7 @@ fn a_tree_that_holds_another_trees_workspace_is_kept_until_that_one_goes() {
     let inner: PathBuf = aged_tree(&base, "ab/0000000000000a", &inner_workspace, 5 * DAY);
     let first = collect(&base, &[], false);
     assert!(
-        matches!(verdict_of(&first, &outer), TreeVerdict::Keep(ref why) if why.contains("lies inside")),
+        matches!(verdict_of(&first, &outer), TreeVerdict::Keep(ref why) if why.why.contains("lies inside")),
         "{first:?}"
     );
     assert!(matches!(
@@ -399,7 +451,16 @@ fn a_lead_from_dependency_information_is_judged_by_whether_its_source_exists() {
         .expect("dependency information");
         age_everything(tree, NOW - 60 * DAY);
     }
-    assert!(matches!(workspace_of(&kept), Workspace::Lead { .. }));
+    assert!(matches!(
+        workspace_of(
+            &Tree {
+                path: kept.clone(),
+                kind: TreeKind::Legacy
+            },
+            &fixture_scopes(&base)
+        ),
+        Workspace::Lead { .. }
+    ));
     let outcomes = collect(&base, &[], false);
     assert!(
         matches!(verdict_of(&outcomes, &kept), TreeVerdict::Keep(_)),
@@ -450,7 +511,16 @@ fn a_dependency_token_the_read_cut_in_two_is_no_lead_and_names_no_gone_source() 
     )
     .expect("dependency information");
     age_everything(&tree, NOW - 2 * DAY);
-    assert_eq!(workspace_of(&tree), Workspace::Unidentified);
+    assert_eq!(
+        workspace_of(
+            &Tree {
+                path: tree.clone(),
+                kind: TreeKind::Legacy
+            },
+            &fixture_scopes(&base)
+        ),
+        Workspace::Unidentified
+    );
     let outcomes = collect(&base, &[], false);
     assert!(
         matches!(verdict_of(&outcomes, &tree), TreeVerdict::Keep(_)),
@@ -539,7 +609,7 @@ fn a_retired_tree_is_kept_while_its_record_guards_a_live_workspace_inside_anothe
     );
     let first: Vec<TreeOutcome> = collect(&base, &["nightly-old"], false);
     assert!(
-        matches!(verdict_of(&first, &outer), TreeVerdict::Keep(ref why) if why.contains("lies inside")),
+        matches!(verdict_of(&first, &outer), TreeVerdict::Keep(ref why) if why.why.contains("lies inside")),
         "{first:?}"
     );
     assert!(
@@ -659,7 +729,7 @@ fn a_pipe_ledger_in_an_earlier_tree_does_not_hold_the_pass_past_its_deadline() {
         return collect_idle_trees(
             &[later_tree],
             &[earlier_tree],
-            &collection_base,
+            &fixture_scopes(&collection_base),
             &HashSet::new(),
             &POLICY,
             &real_environment(),
@@ -704,7 +774,7 @@ fn a_pipe_dependency_file_is_no_lead_and_does_not_hold_the_pass() {
         return collect_idle_trees(
             &list_trees(&collection_base),
             &[],
-            &collection_base,
+            &fixture_scopes(&collection_base),
             &HashSet::new(),
             &POLICY,
             &real_environment(),

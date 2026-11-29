@@ -324,8 +324,11 @@ which costs a person a bookmark they made,
 without a word,
 at the force Git's own message taught them to give.
 
-The tree does not do this yet;
-an issue and a round carry it.
+The tree does this since the merge of 2026-11-28 that closed issue 6690
+(the count is one constant,
+the refusal names the spelling that passes it,
+and both shipped records state it once).
+Until then this paragraph read that the tree did not do it yet.
 
 ### A destruction plan that cannot be read
 

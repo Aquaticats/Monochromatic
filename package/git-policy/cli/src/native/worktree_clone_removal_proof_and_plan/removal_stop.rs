@@ -236,7 +236,9 @@ pub enum RemovalStop {
         /// What the read answered.
         reason: String,
     },
-    /// The decided bookmark rule refused one or more bookmarks.
+    /// The decided bookmark rule refused one or more bookmarks:
+    /// a bookmark no live snapshot of the clone and no line of a standing plan carries,
+    /// which one force refuses at and two forces pass.
     BookmarksRefused {
         /// The clone.
         clone: String,

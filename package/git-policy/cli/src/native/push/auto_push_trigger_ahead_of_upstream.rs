@@ -110,7 +110,10 @@ fn upstream_tip(
             watch.branch_ref().to_owned(),
         ));
     };
-    let scope: ScopeEnvironment = ScopeEnvironment::from_variables(watch.variables());
+    let scope: ScopeEnvironment = ScopeEnvironment::from_variables(
+        watch.variables(),
+        crate::git_system_config::system_default_for(watch.variables()),
+    );
     let Some(listed) = list_config(
         watch.layout().common_dir.as_path(),
         watch.layout().git_dir.as_path(),

@@ -215,7 +215,7 @@ fn run_plainly(
                     "monochromatic-git-policy-cli: cannot start {}: {error}\n",
                     real_git.display()
                 ),
-                code: crate::action::ENGINE_FAILURE_EXIT_CODE,
+                code: crate::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE,
             };
         }
         None => {}
@@ -228,7 +228,7 @@ fn run_plainly(
                 "monochromatic-git-policy-cli: cannot start {}: {error}\n",
                 real_git.display()
             ),
-            code: crate::action::ENGINE_FAILURE_EXIT_CODE,
+            code: crate::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE,
         },
     };
 }
@@ -298,7 +298,7 @@ pub fn run_again_within(
                         "monochromatic-git-policy-cli: cannot start {}: {error}\n",
                         real_git.display()
                     ),
-                    code: crate::action::ENGINE_FAILURE_EXIT_CODE,
+                    code: crate::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE,
                 };
             }
         };

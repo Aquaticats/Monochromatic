@@ -13,7 +13,6 @@
 //! // const facts = scriptedFacts(); facts.location = mainWorktree('/r', 'sub/');
 //! ```
 
-/// The facts interface and the fact types the script answers with.
 use crate::candidate_error::{
     CandidateError,
     CandidateFailure,
@@ -26,6 +25,9 @@ use crate::candidate_prediction::{
     prepare_candidates,
 };
 use crate::config_schema::PolicyConfig;
+/// The facts interface and the fact types the script answers with.
+/// Where the landing a run serves writes the step it is inside.
+use crate::current_step_record::CurrentStepRecord;
 use crate::policy_registry::{
     PolicyId,
     Severity,
@@ -282,6 +284,7 @@ impl RepositoryFacts for ScriptedFacts {
             overlay: Vec::new(),
             global_prefix: Vec::new(),
             common_dir: None,
+            step_record: CurrentStepRecord::nothing(),
         };
     }
 }

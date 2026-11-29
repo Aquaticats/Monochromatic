@@ -20,6 +20,8 @@ use super::{
     worktree_head,
 };
 use crate::command_test_support::git_status;
+/// Where the landing a run serves writes the step it is inside.
+use crate::current_step_record::CurrentStepRecord;
 use crate::discard_audit_facts::AuditFact;
 use crate::path_bytes::path_bytes_of;
 use crate::test_support::{
@@ -47,6 +49,7 @@ fn context(repo: &std::path::Path) -> GitContext {
         overlay: isolated_overlay(),
         global_prefix: vec![OsString::from("-C"), repo.as_os_str().to_os_string()],
         common_dir: None,
+        step_record: CurrentStepRecord::nothing(),
     };
 }
 
@@ -334,6 +337,7 @@ fn a_git_whose_status_is_late(
             .collect(),
         global_prefix: Vec::new(),
         common_dir: None,
+        step_record: CurrentStepRecord::nothing(),
     };
 }
 
@@ -480,6 +484,7 @@ fn a_git_whose_status_ignores_the_request_to_end(root: &Path) -> GitContext {
             .collect(),
         global_prefix: Vec::new(),
         common_dir: None,
+        step_record: CurrentStepRecord::nothing(),
     };
 }
 

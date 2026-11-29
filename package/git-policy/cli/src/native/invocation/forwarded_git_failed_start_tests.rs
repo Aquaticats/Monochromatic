@@ -31,7 +31,7 @@
 //! expect(runInChild('coordinated', 'gone').status).toBe(2);
 //! ```
 
-use crate::action::ENGINE_FAILURE_EXIT_CODE;
+use crate::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE;
 use crate::child_test_process::{
     ChildTest,
     finished,
