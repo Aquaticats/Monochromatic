@@ -20,6 +20,8 @@ import { tagged, } from '@monochromatic-dev/logger-core/ts';
 import { VM_PREFIX, } from '../../config.ts';
 import type { VmInfo, } from '../../list.ts';
 import {
+  describeFloors,
+  floorsInEffect,
   memoryGiBArgument,
   refuseSizeAndOverride,
   sizeRequest,
@@ -57,6 +59,7 @@ import {
   OVH_CLONE_OVERRIDE_OPTIONS,
   resolveFlavor,
 } from './flavors.ts';
+import { flavorMeetingFloors, } from './clone-size.ts';
 import {
   describeFlavor,
   describeTwinClause,
@@ -137,8 +140,8 @@ export async function ovhCreate({
     l,
   },);
   /**
-   The floors this create set; empty when it set none, which asks for the smallest
-   in-stock size of a family mvm picks without being told one.
+   The floors this create wrote; empty when it wrote neither number, which the
+   resolution fills with the default floors.
    */
   const request: SizeRequest = sizeRequest({
     memoryGiB: memoryGiBArgument(memoryGiB,),
@@ -256,14 +259,10 @@ export async function ovhSizes({
     0,
     LISTED_SIZES,
     );
-  if (plan.kind !== 'sized') {
+  if (plan.kind === 'named') {
     return {
       lines: [
-        `region ${plan.region} on OVHcloud: ${
-          (plan.kind === 'named')
-            ? 'a create that names a size outright makes it exactly as typed'
-            : 'a create with no numbers takes the smallest size mvm may pick without being told one'
-        }:`,
+        `region ${plan.region} on OVHcloud: a create that names a size outright makes it exactly as typed:`,
         `* ${describeCandidate({
           candidate: plan.candidates[0],
           plan,
@@ -276,7 +275,7 @@ export async function ovhSizes({
       `region ${plan.region} on OVHcloud: ${String(fitting,)} ${
         (fitting === 1) ? 'size fits' : 'sizes fit'
       } ${
-        plan.asked
+        describeFloors(plan.floors,)
       }, ordered ${
         (plan.order === 'price')
           ? 'cheapest first by the whole hour OVHcloud bills'
@@ -360,18 +359,34 @@ export async function ovhClone({
    */
   const override = flavorOverride();
   /**
-   Flavor for the clone, in the source's region, where the snapshot lives.
+   The floors in effect for a clone: a clone takes no numbers of its own, so a
+   clone that picks a size is given the default floors, and one that names a size
+   is made as typed.
    */
-  const flavor = await resolveFlavor({
-    override,
-    overrideOptions: OVH_CLONE_OVERRIDE_OPTIONS,
-    region: src.region,
+  const floors = floorsInEffect({
+    named: override !== '',
+    request: {},
   },);
+  /**
+   Flavor for the clone, in the source's region, where the snapshot lives: the size
+   a person named, or the smallest size of a kept family that meets the default
+   floors, ordered by the numbers because a clone reads no hourly price.
+   */
+  const flavor = (override === '')
+    ? await flavorMeetingFloors({
+      floors,
+      region: src.region,
+    },)
+    : await resolveFlavor({
+      override,
+      overrideOptions: OVH_CLONE_OVERRIDE_OPTIONS,
+      region: src.region,
+    },);
   rl.info(
     `cloning into ${destination} on ${describeFlavor(flavor,)}${describeTwinClause({
       flavor,
       named: override !== '',
-    },)}`,
+    },)}${(override === '') ? `, chosen by ${describeFloors(floors,)}` : ''}`,
   );
   /**
    The new instance, booted from the snapshot in the source's own region.

@@ -231,6 +231,9 @@ export function typesThatFit({
  asked, naming the largest type the locations could have offered and the types
  closest to the ask with which way each is off.
  
+ @param asked - what the caller asked, described back, which is the caller's own
+ floors or the default's, or built from `request` when omitted
+ 
  @param currency - currency the account's prices are quoted in, `''` when unread
  
  @param current - current types the requested locations offer, before the CPU-kind rule
@@ -249,12 +252,14 @@ export function typesThatFit({
  ```
  */
 function noTypeFits({
+  asked,
   currency,
   current,
   locations,
   request,
   shared,
 }: {
+  readonly asked?: string;
   readonly currency: string;
   readonly current: readonly HetznerServerType[];
   readonly locations: readonly string[];
@@ -332,7 +337,7 @@ function noTypeFits({
       };
     },);
   return new NoSizeFitsError({
-    asked: describeSizeRequest({ request, },),
+    asked: asked ?? describeSizeRequest({ request, },),
     largest: (largest === undefined) ? '' : describeServerType(largest,),
     leftOut: current.length - shared.length,
     nearest,
@@ -344,6 +349,9 @@ function noTypeFits({
 /**
  The refusal for a list of server types with none mvm may use for what was asked,
  built from the same rules the choice reads.
+ 
+ @param asked - what the caller asked, described back, which is the caller's own
+ floors or the default's, or built from `request` when omitted
  
  @param currency - currency the account's prices are quoted in, `''` when unread
  
@@ -361,11 +369,13 @@ function noTypeFits({
  ```
  */
 export function refusalFor({
+  asked,
   currency,
   locations,
   request,
   types,
 }: {
+  readonly asked?: string;
   readonly currency: string;
   readonly locations: readonly string[];
   readonly request: SizeRequest;
@@ -387,6 +397,7 @@ export function refusalFor({
     locations,
     request,
     shared,
+    ...((asked === undefined) ? {} : { asked, }),
   },);
 }
 
