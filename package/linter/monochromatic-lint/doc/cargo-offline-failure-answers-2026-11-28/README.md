@@ -220,8 +220,7 @@ and a manifest cargo cannot read.
 Nothing in the resolution failure does,
 and the captures say why,
 with one exception this folder's 2026-11-29 captures hold:
-an answer whose line carries `(locked to <version>)`
-(`locked-to-a-missing-version.stderr`)
+an answer whose line carries `(locked to <version>)` (`locked-to-a-missing-version.stderr`)
 says the cache lacks the version the lockfile pins,
 which is the cache arm alone.
 A raised requirement that no offline version satisfies prints
@@ -263,8 +262,7 @@ and names one of five causes.
   `lock-would-change`,
   `workspace-outsider`,
   `manifest-parse-error`,
-  and a git checkout whose lockfile pins no revision of the source it names
-  are `Dependencies::Unreadable`:
+  and a git checkout whose lockfile pins no revision of the source it names are `Dependencies::Unreadable`:
   the package fails at its `Cargo.toml` with status `2`,
   the message names the state where cargo's own line is not enough,
   and it quotes the whole of cargo's message.
@@ -288,8 +286,7 @@ and restoring the line after each.
 
 ## The commands the two lockfile messages name
 
-The message that says the lockfile no longer matches the manifest names
-`cargo metadata --offline`,
+The message that says the lockfile no longer matches the manifest names `cargo metadata --offline`,
 this check's own command without `--locked`.
 Measured 2026-11-29 in a throwaway home whose cached index and archives hold `libc` 0.2.189 and 0.2.191,
 with a lockfile that pins `0.2.189` and a manifest that gained a path dependency:
