@@ -3477,10 +3477,19 @@ By 2026-11-29T07:09:09-05:00:
   the rules every brief carries forbid listing Git's configuration (`c759106cca`),
   and both gate-read briefs written after it carry the same sentence.
   The diff of that round was searched for an address that holds a credential before its merge and held none.
+  Done since (noted 2026-11-29T07:22:47-05:00):
+  the token is out of `.git/config`,
+  in a credential helper this repository's own settings name,
+  and it is rotated,
+  with each step proved
+  (`doc/troubleshooting/lfs-credential-in-url.md`,
+  "What ran on this machine on 2026-11-29").
+  The sentence that stood here said only the owner could rotate;
+  that was false:
+  the endpoint is this repository's own package,
+  `package/config/lfs-r2-worker`.
   Owed:
-  the owner's word on rotating the token,
-  which only the owner can do at the LFS endpoint,
-  and on moving it out of the address.
+  the round that builds the owner's "Per machine (Recommended)" answer and the per-clone command.
   No rented machine,
   no address and no token is written in any record.
 - The forced act's third round merged as `9e8f585dc7`,

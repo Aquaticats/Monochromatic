@@ -440,3 +440,49 @@ and what it leaves:
   or only at a person's command
   is still the owner's,
   and comes with the revised proposal `doc/planning/cli-git-owed-ignored-state-copy-of-a-removed-worktree.md`.
+
+## The LFS token: the owner's two replies, and what the session had failed to read
+
+Unapproved and non-final.
+Recorded 2026-11-29T07:22:47-05:00.
+
+A round printed this repository's LFS upload token on 2026-11-29
+(`doc/troubleshooting/lfs-credential-in-url.md`,
+"What ran on this machine on 2026-11-29").
+The session asked the owner,
+through the question tool,
+"What should happen with the LFS token?",
+with four options about rotating it and moving it out of the address.
+Two things the question stated were wrong:
+that only the owner could set a new secret at the endpoint,
+and that the session had not read the endpoint.
+The repository holds the endpoint as a package,
+`package/config/lfs-r2-worker`,
+with a runbook,
+and its incident record of 2026-11-07 already held the owner's decisions of 2026-11-10
+("Per machine (Recommended)" and "Repo + per-clone command")
+and the steps for this machine,
+which had never run.
+
+The owner chose none of the four and typed:
+
+> We control the lfs setup and we have a pkg about it.
+
+and then,
+after the session had said this machine no longer held a `wrangler` login:
+
+> I've ran `wrangler login`.
+
+What the session did with them,
+as the earlier decisions already ordered:
+moved the token into a credential helper this repository's own Git settings name,
+removed it from `.git/config`,
+rotated it at the Worker,
+and proved each step.
+The times and the outputs are in the incident record.
+
+What the session takes from it:
+before a question about something this repository runs is put to the owner,
+its package,
+its runbook and its records are read whole,
+which `AGENTS.md` already asks.
