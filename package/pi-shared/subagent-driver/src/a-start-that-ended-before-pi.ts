@@ -118,6 +118,41 @@ export async function noteTheTemporaryFolderThatCannotBeMade({
 }
 
 /**
+ Writes the line a start leaves when no path short enough for a socket could be made for the folder a run gives Pi for its
+ temporary files.
+
+ @param runFolder - the run's own folder
+
+ @param detail - what the driver answered, which the failure's message holds
+
+ @example
+ ```ts
+ await noteTheShortPathThatCannotBeMade({ runFolder: '/runs/a-1', detail: 'EEXIST', },);
+ ```
+ */
+export async function noteTheShortPathThatCannotBeMade({
+  runFolder,
+  detail,
+}: {
+  readonly runFolder: string;
+  readonly detail: string;
+},): Promise<void> {
+  await leaveTheLine({
+    runFolder,
+    start: {
+      waits: [{
+        wait:
+          'the short path a run gives the programs its Pi starts, which stands for the folder Pi keeps its temporary files in and which a program binds a unix socket under',
+        waitedMilliseconds: 0,
+      },],
+      what: `no path short enough for that socket could be made, so Pi was never started: ${detail}`,
+      next:
+        'Read the failure named above: it holds the path that was tried and what the operating system answered about a socket bound under it. A path is too long when the folder every run\'s scratch lives in is deep, which is `~/temp/agent` unless the driver was started with another home: give the run a shorter `HOME`, or a runs folder whose parent is short. `package/pi-shared/subagent-driver/doc/troubleshooting/a-socket-path-under-a-runs-temporary-folder-is-too-long-for-a-browser.md` walks the length and this package\'s answer to it.',
+    },
+  },);
+}
+
+/**
  Writes the line a start leaves when the session it was told to resume cannot be masked into this run's copy of it.
 
  @param runFolder - the run's own folder

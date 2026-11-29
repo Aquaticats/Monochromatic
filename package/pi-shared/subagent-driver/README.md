@@ -1630,8 +1630,10 @@ before it makes anything
   The driver makes this folder after it has checked that the run folder holds nothing of an earlier attempt,
   gives it mode `0700`,
   and starts Pi with `TMPDIR`,
-  `TMP` and `TEMP` naming it,
-  so no caller passes `TMPDIR` by hand.
+  `TMP` and `TEMP` naming a short path that stands for it,
+  so no caller passes `TMPDIR` by hand
+  and a program that binds a unix socket under its temporary folder has a path short enough for the socket
+  ("Why a run is handed a short path to its temporary folder").
   A run folder that is not there yet is made by this `mkdir` too,
   at `0700` for the same reason,
   because `mkdir` applies its mode to every folder it creates;
@@ -1655,6 +1657,10 @@ before it makes anything
   The folder is one entry of the run folder like any other,
   so a run given the folder of an earlier attempt is refused,
   and its name says what it holds to whoever lists the folder.
+  The short path the variables name is a link of its own,
+  and it is made the same way:
+  through it a program's files land in this folder,
+  so the run keeps them and a reader who lists the run folder finds them.
 - `inbox/`:
   drop a message here to steer the run.
   Write it under a name starting with a dot,
@@ -1765,9 +1771,10 @@ compared rather than printed.
 Three variables Pi's environment gains are the driver's own,
 never inherited:
 `TMPDIR`,
-`TMP` and `TEMP` name the folder this run's temporary files go in,
+`TMP` and `TEMP` name a short path that stands for the folder this run's temporary files go in,
 `temporary-files-pi-wrote/` under the run folder,
-so what Pi's tools spill lands there rather than in `/tmp`.
+so what Pi's tools spill lands there rather than in `/tmp`,
+and a program that binds a unix socket under its temporary folder has a path short enough for the socket.
 All three are set because `os.tmpdir()` reads them in that order on this platform
 (measured on 2026-11-19 with this machine's Node 26.13.1:
 with none of them set it answered `/tmp`,
@@ -1778,6 +1785,71 @@ and a command Pi's `bash` tool starts may read any of them.
 A `TMPDIR` the caller's own environment holds does not survive:
 rule `ATH` wants one run's files in one folder,
 and every launcher used to pass one by hand.
+
+## Why a run is handed a short path to its temporary folder
+
+A unix socket's path holds about a hundred and eight bytes,
+and a program that binds its socket under the temporary folder it is given fails
+when the path reaches that length
+(`chrome/browser/process_singleton_posix.cc`,
+`SetupSockAddr`).
+Chrome is such a program:
+it keeps `SingletonSocket` inside a folder of six random characters under its temporary folder,
+so the path it binds is the temporary folder's own path plus 45 bytes,
+and a path past 62 bytes makes every `agent-browser` a round starts exit before it opens a page
+(issue 6696;
+`doc/troubleshooting/a-socket-path-under-a-runs-temporary-folder-is-too-long-for-a-browser.md`).
+A run folder is named for its round,
+and a round's name is long on purpose,
+so `temporary-files-pi-wrote/` inside it has no room for that socket:
+the longest run folder path measured on 2026-11-28 was 178 bytes,
+over 3081 run folders.
+
+So the variables name a link instead of the folder,
+and the files still land in the folder:
+
+- the folder itself stays `<run folder>/temporary-files-pi-wrote/`,
+  at mode `0700`,
+  which is where the files are kept with the run,
+  what a reader who lists the run folder finds,
+  and what the run's session transcript leads back to;
+- the link is `<the folder every run's scratch lives in>/temporary-folder-links/<key>`,
+  which is 57 bytes with `${HOME}` at `/home/user`,
+  under Chrome's 62;
+- the key is the first twelve hexadecimal characters of a SHA-256 of the folder's path,
+  so the same run folder asks for the same link every time
+  and two runs cannot share one;
+- the link is made before Pi starts,
+  kept after the run ends,
+  and never removed by this package:
+  a reader following an old transcript finds the kept files through it.
+
+What the link changes,
+and what it does not:
+
+- A program's default temporary folder is short enough for its socket,
+  and a round that needs a socket of its own under `$TMPDIR` has the room
+  (the run folder itself is too long for one:
+  a private `dbus-daemon` goes under `$TMPDIR`).
+- The masking extension still rewrites what Pi wrote,
+  because it asks Pi's own process for `os.tmpdir()`
+  and Pi built its output file's path from that same answer.
+- The folder of links lives under `~/temp`,
+  so the daily expiry of that tree can take an old link:
+  the files stay in the run folder,
+  and a reader who lists the run folder finds them there.
+- A run whose link is too long for a socket still starts,
+  which is a `HOME` deep enough that the 57 bytes are already too many,
+  and the feed notes what a program will meet there
+  (`temporaryFolder`,
+  with the folder,
+  the short path and the problem).
+  It is not refused:
+  everything but a program keeping a socket under its temporary folder works there,
+  and refusing would stop runs that work today.
+- `PI_RUNS_SCRATCH_ROOT` names the folder the links are made in,
+  and only a test sets it,
+  so a test's links stand beside the test's files rather than among the links of the runs this machine keeps.
 
 ## What is masked before it reaches the model
 
@@ -1913,9 +1985,13 @@ and a Pi that answers a list without it is sent no prompt,
 ending the run as `masking-not-armed`.
 
 Pi keeps the whole text of a truncated tool output in a file under its temporary folder,
-which for a run is `temporary-files-pi-wrote/` in the run folder,
+which for a run is the short path its `TMPDIR` names,
+standing for `temporary-files-pi-wrote/` in the run folder,
 and the extension rewrites that file too,
 so a value masked in what the model reads is not left in what Pi wrote.
+The extension asks the file's own process for `os.tmpdir()`,
+which answers the short path,
+and the path Pi names for its output file was built from that same answer.
 
 A provider credential still reaches Pi,
 which is why no provider key is on the allow list:
