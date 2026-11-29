@@ -8,20 +8,12 @@
 //! and the walk over the checkout's indexes.
 
 use super::*;
-use crate::subvolume_error::Interrupt;
 use crate::subvolume_index::{
     StatFields,
     StoredStat,
 };
 use crate::subvolume_index_refresh_of_every_worktree::refresh_all_indexes;
-use crate::subvolume_sync::{
-    SyncOptions,
-    sync_tree,
-};
-use crate::subvolume_test_support::{
-    PlainPlatform,
-    make_checkout,
-};
+use crate::subvolume_test_support::make_checkout;
 use crate::test_support::{
     fixture,
     git,
@@ -56,26 +48,14 @@ fn checkout_with_worktrees(name: &str) -> (PathBuf, PathBuf) {
 }
 
 /// Copy a working tree and its Git directory with a pass,
-/// so every file has a new inode and change time.
+/// so every file has a new inode and change time,
+/// made by the one copy every fixture repository takes:
+/// an entry that goes while the copy reads it costs the copy nothing (issue 6685).
 fn copy_of(
     source: &Path,
     destination: &Path,
 ) {
-    std::fs::create_dir(destination).expect("destination");
-    let options: SyncOptions<'_> = SyncOptions {
-        delete: false,
-        update_only: false,
-        excluded: &[],
-        created_since: None,
-    };
-    sync_tree(
-        &PlainPlatform::new(),
-        source,
-        destination,
-        options,
-        &Interrupt::never(),
-    )
-    .expect("copy");
+    crate::testing::fixture_repository_copy::copy_a_fixture_repository(source, destination, None);
 }
 
 /// Only worktrees inside the checkout are found,
