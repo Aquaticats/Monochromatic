@@ -32,6 +32,7 @@ import {
   defineVm,
   startVm,
 } from './virsh.ts';
+import { removeMachineFolder, } from './vm-folder.ts';
 
 /**
  Logger root for mvm after removing the package log shim.
@@ -159,6 +160,29 @@ export async function create({
     vmDir,
     { recursive: true, },
   );
+  /**
+   How far this create got, which decides what a create that never finished ends:
+   nothing kept for a machine this create made and never defined, and nothing at
+   all once the machine was ready.
+   */
+  const progress = {
+    defined: false,
+    ready: false,
+  };
+  /**
+   Guard ending what a create that never finished leaves on this host.
+   */
+  await using _failedCreate = {
+    async [Symbol.asyncDispose](): Promise<void> {
+      if (progress.ready)
+        return;
+      await discardAfterFailedCreate({
+        defined: progress.defined,
+        name,
+        rl,
+      },);
+    },
+  };
 
   /**
    Backing template path; registry images go through the bake pipeline, custom ones are used directly.
@@ -251,6 +275,7 @@ export async function create({
     vmDir,
     xml,
   },);
+  progress.defined = true;
   await writeVmMeta({
     fileTransfer,
     guest,
@@ -271,7 +296,62 @@ export async function create({
     },);
   }
   rl.info(`VM ${name} is ready. Connect with: mvm shell ${name}`,);
+  progress.ready = true;
   return { sizeLine: describeGuestAllocation({ allocation, },), };
+}
+
+/**
+ Ends what a create that failed leaves on this host, and says which command ends
+ the rest.
+
+ A create makes its folder before it makes anything else, so every failure after
+ that point leaves a folder behind. Before the domain is defined nothing but this
+ create refers to it, and it goes. Once the domain is defined the folder holds the
+ disk that definition points at, so it stays and the person is given the one
+ command that removes both.
+
+ @param defined - whether libvirt holds a definition of the machine
+
+ @param name - VM name without the mvm- prefix
+
+ @param rl - tagged logger the outcome is reported through
+
+ @example
+ ```ts
+ await discardAfterFailedCreate({ defined: false, name: 'dev-01', rl });
+ ```
+ */
+async function discardAfterFailedCreate({
+  defined,
+  name,
+  rl,
+}: {
+  readonly defined: boolean;
+  readonly name: string;
+  readonly rl: {
+    readonly debug: (message: string,) => void;
+    readonly info: (message: string,) => void;
+  };
+},): Promise<void> {
+  if (defined) {
+    rl.info(
+      `the failed create left VM ${name} defined and its folder on disk; \`mvm --backend libvirt destroy ${name}\` removes both`,
+    );
+    return;
+  }
+  try {
+    await removeMachineFolder({
+      name,
+      rl,
+    },);
+  }
+  catch (error) {
+    // The create's own failure is the one a person has to read, so a folder that
+    // could not be removed is reported instead of replacing that failure.
+    rl.info(
+      `the failed create could not remove its folder: ${String(error,)}`,
+    );
+  }
 }
 
 //endregion Create
