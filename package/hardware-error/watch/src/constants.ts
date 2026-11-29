@@ -1,0 +1,307 @@
+// Every number, name and duration the watcher uses, in one place, so a limit is read where it is chosen.
+
+/**
+ How often the interrupt rows and the machine-check sysfs are polled.
+ A counter does not depend on what a log kept, so the poll is the pass that still sees an error the
+ journal's retention dropped; one minute is short next to the retention of a 50 MB journal on this host.
+ */
+export const COUNTER_INTERVAL_MS = 60_000;
+
+/**
+ How often the heartbeat file is rewritten.
+ The next start reads it to say whether the machine went down without a clean shutdown, so the file
+ must be newer than the last thing the watcher did: half a minute bounds the window it cannot explain,
+ against a counter interval of a minute.
+ */
+export const HEARTBEAT_INTERVAL_MS = 30_000;
+
+/**
+ How far back the first journal read of a start reaches.
+ Two days covers a crash the machine took a day to come back from, and stops a first run on a long
+ retention from reading the whole journal.
+ */
+export const START_LOOKBACK_HOURS = 48;
+
+/**
+ Lines one journal read may take.
+ journalctl's own default page is smaller; this bound keeps a large burst (a recursive fault, a boot
+ storm) from costing the pass more than a few seconds.
+ */
+export const MAX_LINES_PER_READ = 5_000;
+
+/**
+ Characters of a finding kept on the notification body.
+ notify-send cuts a long body on the screen, and the log keeps the whole line.
+ */
+export const MAX_NOTIFY_BODY_CHARS = 400;
+
+/**
+ Characters of a journal message kept in the matches log.
+ The kernel's decoded MCE record is shorter than this; a corrupted line with a megabyte of garbage
+ is cut instead of filling the state folder.
+ */
+export const MAX_KEPT_LINE_CHARS = 4_000;
+
+/**
+ Microseconds in a millisecond, which turns journald's microsecond stamp into the milliseconds a date takes.
+ */
+export const MICROSECONDS_PER_MILLISECOND = 1_000;
+
+/**
+ Milliseconds in a second, which turns a clock reading into the stamp journald prints.
+ */
+export const MILLISECONDS_PER_SECOND = 1_000;
+
+/**
+ Minutes in an hour, which the start lookback multiplies with seconds and milliseconds.
+ */
+export const MINUTES_PER_HOUR = 60;
+
+/**
+ Milliseconds in an hour, which turns the start lookback's hours into a moment.
+ */
+export const MILLISECONDS_PER_HOUR: number = MINUTES_PER_HOUR * MINUTES_PER_HOUR
+  * MILLISECONDS_PER_SECOND;
+
+/**
+ Recent findings a start reads from the matches log, so a restart does not record one of them twice.
+ */
+export const REMEMBERED_FINDINGS = 1_000;
+
+/**
+ Characters of a finding's line the since-boot answer shows before cutting it.
+ */
+export const MAX_SHOWN_LINE_CHARS = 200;
+
+/**
+ Bytes in a kibibyte, which the command-output cap is counted in.
+ */
+export const BYTES_PER_KIBIBYTE = 1_024;
+
+/**
+ Bytes of a command's output one read keeps, which covers a decoded machine-check record many times over.
+ */
+export const MAX_COMMAND_OUTPUT_BYTES: number = BYTES_PER_KIBIBYTE * BYTES_PER_KIBIBYTE;
+
+/**
+ Journalctl's exit status is not read for its own sake: a follower that ends is restarted, and this
+ pause keeps a failing journalctl from starting in a tight loop.
+ */
+export const FOLLOWER_RESTART_MS = 5_000;
+
+/**
+ Exit status the since-boot command returns: 0 when nothing was found, 1 when a finding was recorded.
+ */
+export const EXIT_FINDINGS = 1;
+
+/**
+ A finding that is a record of the error itself.
+ */
+export const VERDICT_ATTESTED = 'attested';
+
+/**
+ A finding that is the effect of an error the machine cannot name.
+ */
+export const VERDICT_OBSERVED = 'observed';
+
+/**
+ A line that only looks like a sign.
+ */
+export const VERDICT_LOOKALIKE = 'lookalike';
+
+/**
+ Fabric name of the state folder under `$XDG_STATE_HOME`.
+ */
+export const STATE_APP_NAME = 'hardware-error-watch';
+
+/**
+ Mode of the state folder and everything the watcher creates in it: the owner's alone.
+ An MCE record names addresses and a container's name names the work being done, so neither is world-readable.
+ */
+export const STATE_DIR_MODE = 0o700;
+
+/**
+ File the classified findings are appended to, one JSON object per line.
+ */
+export const MATCHES_LOG_FILE = 'matches.jsonl';
+
+/**
+ File every counter poll that changed something is appended to.
+ */
+export const COUNTERS_LOG_FILE = 'counters.jsonl';
+
+/**
+ File holding the boot id, the wall clock and the journal point of the last pass.
+ */
+export const STATE_FILE = 'state.json';
+
+/**
+ Title of every desktop notification.
+ */
+export const NOTIFY_TITLE = 'Hardware error watch';
+
+/**
+ Urgency for hard evidence: the desktop keeps a critical notification on screen until it is dismissed.
+ */
+export const URGENCY_CRITICAL = 'critical';
+
+/**
+ Urgency for a symptom: a normal notification takes the corner of the screen and leaves.
+ */
+export const URGENCY_NORMAL = 'normal';
+
+/**
+ Program that puts a notification on the owner's screen.
+ */
+export const NOTIFY_SEND = 'notify-send';
+
+/**
+ Binary that reads the journal.
+ */
+export const JOURNALCTL = 'journalctl';
+
+/**
+ The kernel's interrupt counter table.
+ */
+export const INTERRUPTS_FILE = '/proc/interrupts';
+
+/**
+ The machine-check sysfs root, one `machinecheck<CPU>` folder per CPU.
+ */
+export const MACHINE_CHECK_ROOT = '/sys/devices/system/machinecheck';
+
+/**
+ The PCI devices sysfs root, one folder per device holding its AER counters.
+ */
+export const PCI_DEVICES_ROOT = '/sys/bus/pci/devices';
+
+/**
+ The ACPI tables the firmware writes error records into: BERT for the previous boot's errors, ERST for a
+ persistent error log, HEST for the hardware error sources, EINJ for injection.
+ */
+export const FIRMWARE_ERROR_TABLES: readonly string[] = [
+  'BERT',
+  'ERST',
+  'HEST',
+  'EINJ',
+];
+
+/**
+ The three files an AER-capable PCIe device publishes under its sysfs folder, each with the word its
+ counters are named with: the transfers a link recovered from, and the two kinds of transfer it could not
+ deliver.
+ */
+export const AER_CORRECTED_FILE: Readonly<{
+  name: string;
+  kind: string;
+}> = {
+  name: 'aer_dev_correctable',
+  kind: 'corrected',
+};
+
+/**
+ The readings a link could not deliver: the fatal file and the nonfatal one.
+ */
+export const AER_UNCORRECTABLE_FILES: readonly Readonly<{
+  name: string;
+  kind: string;
+}>[] = [
+  {
+    name: 'aer_dev_fatal',
+    kind: 'fatal',
+  },
+  {
+    name: 'aer_dev_nonfatal',
+    kind: 'nonfatal',
+  },
+];
+
+/**
+ The interrupt rows that carry machine-check traffic, with what each counts.
+ The labels and their meanings are `irq_stat_info` in `arch/x86/kernel/irq.c` (fetched 2026-11-29).
+ */
+export const MACHINE_CHECK_INTERRUPTS = [
+  [
+    'MCE',
+    'Machine check exceptions'
+  ],
+  [
+    'MCP',
+    'Machine check polls'
+  ],
+  [
+    'THR',
+    'Threshold APIC interrupts'
+  ],
+  [
+    'DFR',
+    'Deferred Error APIC interrupts'
+  ],
+] as const;
+
+/**
+ Folder name prefix of one CPU's machine-check attributes.
+ */
+export const MACHINE_CHECK_CPU_PREFIX = 'machinecheck';
+
+/**
+ Folder name prefix of one bank's enable mask.
+ */
+export const MACHINE_CHECK_BANK_PREFIX = 'bank';
+
+/**
+ The mask a bank attribute holds when every subevent of that bank is reported.
+ `sysfs-mce` gives `bank<Y>` as a 64-bit hex bitmask; a zero bit means that subevent is not reported.
+ */
+export const BANK_ALL_SUBEVENTS_HEX = 'ffffffffffffffff';
+
+/**
+ Base of the decimal counts `/proc/interrupts` prints.
+ */
+export const DECIMAL_RADIX = 10;
+
+/**
+ Base of the numbers `bank<Y>` holds, and of `check_interval`, whose ABI file notes the output is hex.
+ */
+export const SYSFS_MCE_NUMBER_BASE = 16;
+
+/**
+ Seconds the kernel polls corrected errors between passes when `check_interval` is unset.
+ */
+export const MACHINE_CHECK_DEFAULT_INTERVAL_SECONDS = 0x3_00;
+
+/**
+ The boot id file: every start compares it with the one the heartbeat holds.
+ */
+export const BOOT_ID_FILE = '/proc/sys/kernel/random/boot_id';
+
+/**
+ The kernel's boot time in seconds since the epoch, as `/proc/stat` reports it in its `btime` line.
+ */
+export const PROC_STAT_FILE = '/proc/stat';
+
+/**
+ Field name of the boot time line in `/proc/stat`.
+ */
+export const BTIME_FIELD = 'btime';
+
+/**
+ The clock file that turns a boot's monotonic seconds into a wall-clock time.
+ */
+export const UPTIME_FILE = '/proc/uptime';
+
+/**
+ Lines of the previous boot's journal read to decide whether it ended cleanly.
+ The terminal lines are the last thing systemd writes; anything else means the machine did not run
+ them, so it went down without a clean shutdown.
+ */
+export const SHUTDOWN_TAIL_LINES = 40;
+
+/**
+ Text systemd's shutdown path writes as its last record of a boot.
+ Written by `systemd-shutdown`, which the journal records as these two lines before `Journal stopped`.
+ */
+export const CLEAN_SHUTDOWN_MARKERS = [
+  'systemd-shutdown[1]:',
+  'Journal stopped',
+] as const;

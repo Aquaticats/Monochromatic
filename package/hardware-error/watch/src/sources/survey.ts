@@ -1,0 +1,410 @@
+// The start's inventory: every source of a CPU or memory sign this machine has, what reads it, who may
+// read it, and what this machine offered when the watcher started.
+//
+// A source this kernel or this hardware does not have is named as absent, with the reason. That matters
+// more than the ones present: "no machine check was seen" is only a claim a reader can trust when they also
+// know which detectors were missing, so the watcher says them at every start and again in the since-boot
+// answer.
+
+import {
+  AER_CORRECTED_FILE,
+  DECIMAL_RADIX,
+  FIRMWARE_ERROR_TABLES,
+  MACHINE_CHECK_CPU_PREFIX,
+} from '../constants.ts';
+import {
+  readNumber,
+  type TreeEntry,
+  type TreeReader,
+} from '../read-tree.ts';
+import {
+  found,
+  type Found,
+} from '../found.ts';
+import type {
+  Paths,
+  SourceReport,
+} from '../types.ts';
+
+/**
+ What one start found, beyond the reads the caller already made.
+ */
+type Probes = {
+  /**
+   Whether the EDAC memory-controller root holds a registered controller.
+   */
+  readonly edacController: boolean;
+  /**
+   The pstore root's entries, the absence, or the refusal.
+   */
+  readonly pstore: Found<readonly TreeEntry[]>;
+  /**
+   The ACPI tables root's entries, the absence, or the refusal.
+   */
+  readonly tables: Found<readonly TreeEntry[]>;
+  /**
+   The value of `dmesg_restrict`, when it could be read.
+   */
+  readonly dmesgRestrict: Found<number>;
+  /**
+   PCI device folders that publish AER counters.
+   */
+  readonly aerDevices: number;
+};
+
+/**
+ Says what a start could read of the persistent store, in plain words.
+ 
+ @param pstore - the folder's entries, the absence, or the refusal
+ 
+ @returns the sentence the start's inventory holds
+
+ @example
+ ```ts
+ pstoreDetail(NOT_FOUND,); // 'this machine keeps no persistent store, ...'
+ ```
+ */
+function pstoreDetail(pstore: Found<readonly TreeEntry[]>,): string {
+  if (pstore.found) return 'readable, so a crashed kernel\'s record is read at start';
+  if (pstore.denied === true) {
+    return 'the folder refused this account, so a crashed kernel\'s record is not read; it is readable as root, and a record kept there is what would date the reset';
+  }
+  return 'this machine keeps no persistent store, so a crashed kernel leaves nothing here';
+}
+
+/**
+ Says what a start could read of the firmware error tables, in plain words.
+ 
+ @param tables - the folder's entries, the absence, or the refusal
+ 
+ @returns the sentence the start's inventory holds
+
+ @example
+ ```ts
+ tablesDetail(NOT_FOUND,); // 'this machine publishes no ACPI tables folder, ...'
+ ```
+ */
+function tablesDetail(tables: Found<readonly TreeEntry[]>,): string {
+  if (tables.found) {
+    /**
+     Whether the list holds a table the firmware writes error records into.
+     */
+    const holdsErrorTable = tables.value
+      .some(function isErrorTable({ name, },) {
+        return FIRMWARE_ERROR_TABLES.includes(name,);
+      },);
+    return holdsErrorTable
+      ? 'the tables are readable, and the list holds a firmware error table: BERT or ERST is what carries the previous boot\'s errors'
+      : 'the tables are readable and the list holds none of BERT, ERST, HEST or EINJ, so this machine has no firmware error record for root to read either';
+  }
+  if (tables.denied === true) {
+    return 'the folder refused this account, so the firmware error tables are not read; they are readable as root, and root\'s own read is what would show a BERT or ERST record';
+  }
+  return 'this machine publishes no ACPI tables folder, so there is no firmware error record to read';
+}
+
+/**
+ Runs the cheap probes one start makes.
+ 
+ @param tree - the host being read
+ 
+ @param paths - the locations to probe
+ 
+ @returns what each probe found
+
+ @example
+ ```ts
+ await probeHost({ tree: liveTree(), paths, },);
+ ```
+ */
+async function probeHost({
+  tree,
+  paths,
+}: Readonly<{
+  tree: TreeReader;
+  paths: Paths;
+}>): Promise<Probes> {
+  /**
+   The EDAC root's entries, or the absence when there is no such root.
+   */
+  const edac = await tree.list(paths.edacRoot,);
+  /**
+   The PCI devices root's entries, or the absence when there is no such root.
+   */
+  const pci = await tree.list(paths.pciRoot,);
+  /**
+   The PCI device folders that publish a corrected-error counter.
+   Every entry under /sys/bus/pci/devices is a symbolic link, so none of them answers "I am a folder";
+   asking each one for its own AER file is what tells a device from anything else in that folder.
+   */
+  const pciDevices = pci.found ? pci.value : [];
+  /**
+   Each device's answer to whether it publishes AER counters.
+   */
+  const aerPresence = await Promise.all(pciDevices.map(async function publishes(device,) {
+    return await tree.exists(`${paths.pciRoot}/${device.name}/${AER_CORRECTED_FILE.name}`,);
+  },));
+  /**
+   The pstore root's entries, or the absence when it cannot be read.
+   */
+  const pstore = await tree.list(paths.pstoreRoot,);
+  /**
+   The ACPI tables root's entries, or the absence when it cannot be listed.
+   */
+  const tables = await tree.list(paths.acpiTablesRoot,);
+  /**
+   The `dmesg_restrict` file's text, when it can be read.
+   */
+  const restrict = await tree.read(paths.dmesgRestrict,);
+  return {
+    edacController: edac.found
+      && edac.value
+        .some(function isController(entry,) {
+          return entry.isDirectory
+            && entry.name
+              .startsWith('mc',);
+        },),
+    pstore,
+    tables,
+    dmesgRestrict: restrict.found
+      ? readNumber({
+        text: restrict.value,
+        base: DECIMAL_RADIX,
+      },)
+      : { found: false, },
+    aerDevices: aerPresence.filter(function publishes(present,) {
+      return present;
+    },)
+      .length,
+  };
+}
+
+/**
+ Inventories every source of a CPU or memory sign.
+ 
+ @param tree - the host being read
+ 
+ @param paths - the locations to read
+ 
+ @param commandPath - looks a command up on the account's search path
+ 
+ @param machineCheckCpus - CPUs whose machine-check folder the walk read, or the absence when the tree is
+ 
+ @param bootTailLines - records the previous boot's tail read returned
+ 
+ @returns one report per source, in the order the README lists them
+
+ @example
+ ```ts
+ await surveySources({ tree, paths, commandPath, machineCheckCpus, bootTailLines, },);
+ ```
+ */
+export async function surveySources({
+  tree,
+  paths,
+  commandPath,
+  machineCheckCpus,
+  bootTailLines,
+}: Readonly<{
+  tree: TreeReader;
+  paths: Paths;
+  commandPath: (name: string) => Promise<Found<string>>;
+  machineCheckCpus: Found<number>;
+  bootTailLines: number;
+}>): Promise<readonly SourceReport[]> {
+  /**
+   What the cheap probes found.
+   */
+  const probes = await probeHost({
+    tree,
+    paths,
+  },);
+  /**
+   Whether the journal can be read at all, which decides four of the reports.
+   */
+  const hasJournalctl = (await commandPath('journalctl',)).found;
+  /**
+   Whether the kernel's ring buffer can be read from an account, as the `dmesg_restrict` value decides.
+   */
+  const bufferReadable = probes.dmesgRestrict
+    .found
+    && (probes.dmesgRestrict
+      .value
+      === 0);
+  return [
+    {
+      id: 'journal-kernel',
+      what: 'The kernel\'s own log lines, including every decoded machine check and every driver error record',
+      reader: 'journalctl --system --output=json, followed live and read back over the start lookback',
+      privilege: 'account',
+      state: hasJournalctl ? 'read' : 'absent',
+      detail: hasJournalctl
+        ? 'read; the journal is capped at 50 MB on this host, and this boot\'s kernel lines begin about twenty seconds after userspace, so early boot and old events are missing from it'
+        : 'journalctl is not on the account\'s path, so the kernel\'s lines cannot be read at all',
+    },
+    {
+      id: 'journal-coredump',
+      what: 'systemd-coredump\'s record of a process that died on a signal, which is how an abort inside a test container reaches this journal',
+      reader: 'the same journal reader, reading systemd-coredump\'s `Process N (comm) of user U terminated abnormally with signal` lines',
+      privilege: 'account',
+      state: hasJournalctl ? 'read' : 'absent',
+      detail: 'counted as an observed finding, never as hard evidence and never as a critical notification',
+    },
+    {
+      id: 'interrupts',
+      what: 'The MCE, MCP, THR and DFR rows of /proc/interrupts, summed over every CPU',
+      reader: 'a read of /proc/interrupts every minute',
+      privilege: 'account',
+      state: (await tree.exists(paths.interrupts,)) ? 'read' : 'absent',
+      detail: 'a counter does not depend on what the journal kept; MCP counts the kernel\'s polling timer, not errors',
+    },
+    {
+      id: 'machine-check-sysfs',
+      what: 'The MCA banks\' own error counters and the switches that decide whether corrected errors are reported at all',
+      reader: 'a walk of /sys/devices/system/machinecheck/machinecheck<CPU>/, every block\'s error_count and every bank\'s mask',
+      privilege: 'account',
+      state: machineCheckCpus.found ? 'read' : 'absent',
+      detail: machineCheckCpus.found
+        ? `${String(machineCheckCpus.value,)} CPUs walked; on AMD a umc_*/dram_ecc counter is the closest thing to a memory-error counter without ECC`
+        : 'this kernel publishes no machine-check sysfs tree',
+    },
+    {
+      id: 'edac',
+      what: 'The EDAC memory controllers\' corrected and uncorrected error counts',
+      reader: 'a read of /sys/devices/system/edac/mc/mc*/ce_count and ue_count',
+      privilege: 'account',
+      state: probes.edacController ? 'read' : 'absent',
+      detail: probes.edacController
+        ? 'a memory controller is registered, so its counts are read'
+        : 'no memory controller is registered under /sys/devices/system/edac, so the kernel exposes no corrected or uncorrected ECC count at all: a memory error on this machine can only be seen by its effects',
+    },
+    {
+      id: 'pcie-aer',
+      what: 'Each PCIe device\'s corrected and uncorrectable error counters, which a wrong clock or memory path can raise',
+      reader: 'a read of aer_dev_correctable, aer_dev_fatal and aer_dev_nonfatal under every device in /sys/bus/pci/devices',
+      privilege: 'account',
+      state: probes.aerDevices > 0 ? 'read' : 'absent',
+      detail: `${String(probes.aerDevices,)} devices publish AER counters; a rising TOTAL_ERR_COR is a link that recovered, and a rising TOTAL_ERR_FATAL or TOTAL_ERR_NONFATAL is a transfer the link could not deliver`,
+    },
+    {
+      id: 'reset-heartbeat',
+      what: 'Whether the machine went down without a clean shutdown, and when it was last alive',
+      reader: 'this watcher\'s heartbeat file compared with /proc/sys/kernel/random/boot_id, /proc/stat btime and the previous boot\'s journal tail',
+      privilege: 'account',
+      state: bootTailLines > 0 ? 'read' : 'not-configured',
+      detail: bootTailLines > 0
+        ? `${String(bootTailLines,)} lines of the previous boot were read; a boot that ends cleanly ends with systemd-shutdown and Journal stopped`
+        : 'the journal holds no previous boot on this machine, so a reset can be dated only from the heartbeat',
+    },
+    {
+      id: 'pstore',
+      what: 'A crashed kernel\'s last words, kept by firmware (ramoops or ERST) across the reset',
+      reader: 'a read of /sys/fs/pstore/',
+      privilege: 'root',
+      state: probes.pstore
+        .found ? 'read' : 'not-given',
+      detail: pstoreDetail(probes.pstore,),
+    },
+    {
+      id: 'kernel-buffer',
+      what: 'The kernel\'s ring buffer, which holds lines the journal\'s retention dropped',
+      reader: 'dmesg (the `klogctl` read), or an optional command the unit names',
+      privilege: 'root',
+      state: bufferReadable ? 'read' : 'not-given',
+      detail: bufferReadable
+        ? 'dmesg_restrict is 0, so the buffer is read at start'
+        : probes.dmesgRestrict
+          .found
+          ? `dmesg_restrict is ${String(probes.dmesgRestrict
+            .value,)} on this machine, so an account gets "read kernel buffer failed: Operation not permitted"; set HARDWARE_ERROR_WATCH_KERNEL_BUFFER_COMMAND to a command that can read it`
+          : `dmesg_restrict could not be read, so this start cannot say whether dmesg would work; set HARDWARE_ERROR_WATCH_KERNEL_BUFFER_COMMAND to a command that can read the buffer`,
+    },
+    {
+      id: 'acpi-error-tables',
+      what: 'The firmware error tables: BERT (the previous boot\'s errors) and ERST (a persistent error log)',
+      reader: 'a read of /sys/firmware/acpi/tables/',
+      privilege: 'root',
+      state: probes.tables
+        .found ? 'read' : 'not-given',
+      detail: tablesDetail(probes.tables,),
+    },
+    {
+      id: 'drive-error-log',
+      what: 'A drive\'s own error log and media-error count, which a wrong memory path can raise without the kernel logging anything',
+      reader: 'smartctl --xall on the device, or an optional command the unit names',
+      privilege: 'root',
+      state: (await commandPath('smartctl',)).found ? 'not-given' : 'absent',
+      detail: 'smartctl is installed but needs root to open the device; set HARDWARE_ERROR_WATCH_DRIVE_ERROR_LOG_COMMAND to a command that can read it',
+    },
+    {
+      id: 'zfs-pool-errors',
+      what: 'The pool\'s own checksum and I/O error counters and its event log',
+      reader: 'zpool status and zpool events through libzfs, or an optional command the unit names',
+      privilege: 'root',
+      state: 'not-given',
+      detail: 'libzfs opens /dev/zfs, which an account cannot open; the watcher reads the pool\'s kernel log lines instead and leaves the counters to an optional command (HARDWARE_ERROR_WATCH_POOL_ERROR_COUNTERS_COMMAND)',
+    },
+    {
+      id: 'mcelog-device',
+      what: '/dev/mcelog, the record stream mcelog and rasdaemon read',
+      reader: 'mcelog, rasdaemon',
+      privilege: 'root',
+      state: 'absent',
+      detail: 'this kernel is built without CONFIG_X86_MCELOG_LEGACY (the running kernel\'s .config has the symbol unset), so the character device does not exist and neither tool can work here',
+    },
+    {
+      id: 'rasdaemon',
+      what: 'A daemon that records machine checks, AER and memory errors into a database',
+      reader: 'rasdaemon and ras-mc-ctl',
+      privilege: 'root',
+      state: (await commandPath('rasdaemon',)).found ? 'not-given' : 'absent',
+      detail: 'rasdaemon and mcelog are not in this machine\'s package database, and neither is installed',
+    },
+  ];
+}
+
+/**
+ Names the root-only sources this start was not given, for the start line.
+ 
+ @param reports - the start's inventory
+ 
+ @returns the ids of root-only sources whose state is not `read`
+
+ @example
+ ```ts
+ withheldRootSources(reports,); // ['pstore', 'kernel-buffer']
+ ```
+ */
+export function withheldRootSources(reports: readonly SourceReport[],): readonly string[] {
+  return reports
+    .filter(function isWithheld(report,) {
+      return (report.privilege === 'root') && (report.state !== 'read');
+    },)
+    .map(function toId(report,) {
+      return report.id;
+    },);
+}
+
+/**
+ Names the CPUs' machine-check folders, so a caller can tell an absent tree from an empty one.
+ 
+ @param listed - one machine-check root's entries
+ 
+ @returns the folder names, one per CPU
+
+ @example
+ ```ts
+ machineCheckFolders(listed,); // ['machinecheck0', 'machinecheck1']
+ ```
+ */
+export function machineCheckFolders(listed: Found<readonly TreeEntry[]>): readonly string[] {
+  return (listed.found ? listed.value : [])
+    .filter(function isCpuFolder(entry,) {
+      return entry.isDirectory
+        && entry.name
+          .startsWith(MACHINE_CHECK_CPU_PREFIX,);
+    },)
+    .map(function toName(entry,) {
+      return entry.name;
+    },);
+}

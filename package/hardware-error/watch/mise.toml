@@ -1,0 +1,33 @@
+[tasks.lint]
+extends = "lint"
+
+[tasks."lint:types"]
+extends = "lint:types"
+
+[tasks."lint:oxlint"]
+extends = "lint:oxlint"
+[tasks."format:oxlint"]
+extends = "format:oxlint"
+
+[tasks."test:unit"]
+extends = "test:unit"
+
+[tasks."since-boot"]
+description = "Print every counter and every finding since this boot began, and say which sources the watcher was not given; exits 1 when something was recorded, 0 when nothing was"
+run = "node src/bin/since-boot.ts"
+
+[tasks."check:installed-unit"]
+description = "Fail when the installed hardware-error-watch.service differs from systemd/hardware-error-watch.service"
+shell = "node --input-type=module-typescript -e"
+run = '''
+const { readFile, lstat } = await import('node:fs/promises');
+const { homedir } = await import('node:os');
+const { join } = await import('node:path');
+const installed = join(homedir(), '.config', 'systemd', 'user', 'hardware-error-watch.service');
+const original = new URL('systemd/hardware-error-watch.service', `file://${process.cwd()}/`).pathname;
+const stats = await lstat(installed).catch(() => null);
+if (stats === null) throw new Error(`${installed} is not installed; copy systemd/hardware-error-watch.service there (README, "Install")`);
+if (stats.isSymbolicLink()) throw new Error(`${installed} is a link: the user manager would leave the unit unloaded when the checkout moves; replace it with a copy (README, "Install")`);
+if (await readFile(installed, 'utf8') !== await readFile(original, 'utf8')) throw new Error(`${installed} differs from ${original}; copy the file again (README, "Install")`);
+console.log('the installed unit is a regular copy of systemd/hardware-error-watch.service');
+'''

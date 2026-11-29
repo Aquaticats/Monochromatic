@@ -1,0 +1,209 @@
+// What the watcher does with one piece of evidence, and what one counter pass does.
+//
+// Both paths end in the same two acts: append the finding to the matches log and put it on the screen. A
+// lookalike ends earlier: it is counted, never written as a finding and never shown, because the point of
+// telling them apart is that the screen must not carry a test container's abort as if it were a CPU fault.
+
+import {
+  classifyRecord,
+  keptLine,
+} from './classify.ts';
+import {
+  countersThatFell,
+  counterFindings,
+  readCounters,
+} from './counters.ts';
+import {
+  found,
+  type Found,
+} from './found.ts';
+import type { TreeReader, } from './read-tree.ts';
+import type {
+  CounterSnapshot,
+  Finding,
+  JournalRecord,
+  Paths,
+} from './types.ts';
+
+/**
+ Everything both paths need to record and show a finding.
+ */
+export type PassContext = {
+  /**
+   The host being read.
+   */
+  readonly tree: TreeReader;
+  /**
+   Every location the watcher reads or writes.
+   */
+  readonly paths: Paths;
+  /**
+   Appends the finding to the matches log and shows it, or drops it as a repeat.
+   */
+  readonly record: (
+    finding: Finding,
+    options?: Readonly<{ notify?: boolean }>
+  ) => Promise<void>;
+  /**
+   The lookalikes counted so far, per kind.
+   */
+  readonly lookalikes: Record<string, number>;
+  /**
+   Counts a line that only looks like a sign.
+   */
+  readonly countLookalike: (key: string) => void;
+  /**
+   Says, at the level a person reads, what happened.
+   */
+  readonly say: (finding: Finding) => void;
+};
+
+/**
+ Keys one journal record by the fields that make it the same record, so a restart's lookback does not count
+ yesterday's line twice.
+ 
+ @param record - the journal entry, or the finding built from one
+ 
+ @returns a key made of its time and its text
+
+ @example
+ ```ts
+ findingKey({ at: '2026-11-29T05:28:58-05:00', message: 'mce: ...', },);
+ ```
+ */
+export function findingKey(record: Readonly<{
+  at: string;
+  message: string;
+}>): string {
+  return `${record.at}|${record.message}`;
+}
+
+/**
+ Turns one journal record into a finding, or counts it as a lookalike, or does nothing.
+ 
+ @param record - the journal entry
+ 
+ @param context - where to record and how to count
+ 
+ @returns the finding when there was one, and the absence otherwise
+
+ @example
+ ```ts
+ await handleJournalRecord({ record, context, },);
+ ```
+ */
+export async function handleJournalRecord({
+  record,
+  context,
+  lookback = false,
+}: Readonly<{
+  record: JournalRecord;
+  context: PassContext;
+  /**
+   Whether this record comes from a start's read of what the journal already held, rather than from the
+   live follower. A lookback's symptoms are recorded and shown in the log, and never reach the screen: a
+   first start on this machine finds over a hundred container aborts, and none of them is news.
+   */
+  lookback?: boolean;
+}>): Promise<Found<Finding>> {
+  /**
+   What the classifier made of the line.
+   */
+  const classification = classifyRecord(record,);
+  if (!classification.found) return NOT_A_FINDING;
+  if (classification.value
+    .verdict
+    === 'lookalike') {
+    context.countLookalike(classification.value
+      .kind,);
+    return NOT_A_FINDING;
+  }
+  /**
+   The finding, with everything a reader needs to find the line again.
+   */
+  const finding: Finding = {
+    ...classification.value,
+    at: record.at,
+    message: keptLine(record.message,),
+    source: 'journal',
+    ...(record.unit === undefined ? {} : { unit: record.unit, }),
+    ...(record.comm === undefined ? {} : { comm: record.comm, }),
+    ...(record.pid === undefined ? {} : { pid: record.pid, }),
+    ...(record.container === undefined ? {} : { container: record.container, }),
+  };
+  context.say(finding,);
+  await context.record(
+    finding,
+    {
+      notify: !(lookback && (finding.verdict === 'observed')),
+    },
+  );
+  return found(finding,);
+}
+
+/**
+ The answer for a line that is not a finding.
+ 
+ @example
+ ```ts
+ NOT_A_FINDING.found; // false
+ ```
+ */
+const NOT_A_FINDING: Found<Finding> = { found: false, };
+
+/**
+ Reads every counter, compares it with the previous pass, and records one finding per counter that rose.
+ 
+ @param context - where to read and how to record
+ 
+ @param previous - the snapshot the last pass took
+ 
+ @param at - ISO 8601 time of this pass
+ 
+ @returns everything this pass read, for the next pass to compare with
+
+ @example
+ ```ts
+ const next = await counterPass({ context, previous, at, },);
+ ```
+ */
+export async function counterPass({
+  context,
+  previous,
+  at,
+}: Readonly<{
+  context: PassContext;
+  previous: CounterSnapshot;
+  at: string;
+}>): Promise<CounterSnapshot> {
+  /**
+   Every counter, read now.
+   */
+  const now = await readCounters({
+    tree: context.tree,
+    paths: context.paths,
+  },);
+  for (const finding of counterFindings({
+    before: previous,
+    after: now,
+    at,
+  },)) {
+    context.say(finding,);
+    /* oxlint-disable-next-line eslint/no-await-in-loop -- one append per finding keeps the log in the order the counters were read. */
+    await context.record(finding,);
+  }
+  for (const [name, from, to,] of countersThatFell({
+    before: previous,
+    after: now,
+  },)) {
+    context.say({
+      verdict: 'observed',
+      kind: 'counter-went-backwards',
+      at,
+      message: `${name}: ${String(from,)} -> ${String(to,)}`,
+      reason: 'A counter that goes backwards means the kernel or the machine restarted it, so the readings before this pass cannot be compared with the ones after it.',
+      source: 'counter',
+    },);
+  }
+  return now;
+}

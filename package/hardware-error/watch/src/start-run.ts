@@ -1,0 +1,354 @@
+// What a start does before it watches: read the boot clocks, every counter, the previous boot's tail and
+// each source, write the state and log the lines that say what this run can and cannot see.
+//
+// The optional commands a unit may name are taken here too, and only here. A command the unit did not name
+// is not run, and the start's log says so by naming the source as not given, so "nothing was seen" never
+// hides a detector nobody handed the watcher.
+
+import type { Logger, } from '@monochromatic-dev/logger-core/ts';
+import { startLines, } from './announce.ts';
+import {
+  readBootClock,
+  bootStartIso,
+} from './clock.ts';
+import { commandPath, } from './commands.ts';
+import {
+  MAX_LINES_PER_READ,
+  MILLISECONDS_PER_HOUR,
+  SHUTDOWN_TAIL_LINES,
+  START_LOOKBACK_HOURS,
+} from './constants.ts';
+import { readCounters, } from './counters.ts';
+import {
+  NOT_FOUND,
+  type Found,
+} from './found.ts';
+import {
+  sinceFlags,
+  type JournalReader,
+} from './journal-reader.ts';
+import {
+  counterPass,
+  handleJournalRecord,
+  type PassContext,
+} from './pass.ts';
+import {
+  judgeReset,
+  type Heartbeat,
+} from './reset.ts';
+import type { TreeReader, } from './read-tree.ts';
+import {
+  ensureParentFolder,
+  readJson,
+  writeJsonAtomic,
+} from './state-files.ts';
+import {
+  machineCheckCpuCount,
+  readBootTail,
+  readKernelBuffer,
+  recordCommandOutput,
+} from './start-reads.ts';
+import { surveySources, } from './sources/index.ts';
+import {
+  keptLine,
+} from './classify.ts';
+import type {
+  CounterSnapshot,
+  Finding,
+  JournalRecord,
+  Paths,
+  WatchState,
+} from './types.ts';
+
+/**
+ Starts the watcher and returns the state the run carries.
+ 
+ @param context - where findings are recorded
+ 
+ @param tree - the host being read
+ 
+ @param paths - every location
+ 
+ @param journal - the journal reader
+ 
+ @param l - the logger
+ 
+ @param signal - the signal that ends this run
+ 
+ @returns the state this run writes, and the counters the first poll compares with
+
+ @example
+ ```ts
+ await startRun({ context, tree, paths, journal, l, signal, },);
+ ```
+ */
+export async function startRun({
+  context,
+  tree,
+  paths,
+  journal,
+  l,
+  signal,
+}: Readonly<{
+  context: PassContext;
+  tree: TreeReader;
+  paths: Paths;
+  journal: JournalReader;
+  l: Logger;
+  signal: AbortSignal;
+}>): Promise<Readonly<{
+  state: WatchState;
+  previous: CounterSnapshot;
+}>> {
+  /**
+   This boot's clock.
+   */
+  const clock = await readBootClock({
+    tree,
+    files: {
+      bootId: paths.bootId,
+      stat: paths.stat,
+      uptime: paths.uptime,
+    },
+  },);
+  /**
+   Every counter at start.
+   */
+  const counters = await readCounters({
+    tree,
+    paths,
+  },);
+  /**
+   The heartbeat the last run left, when there is one.
+   */
+  const heartbeat = await readJson<Heartbeat>({
+    path: paths.heartbeat,
+    onUnreadable: function reportUnreadable(error,) {
+      l.warn(`HEARTBEAT-UNREADABLE ${String(error,)}: the reset verdict below rests on the journal alone`,);
+    },
+  },);
+  /**
+   The previous boot's last records, or an empty list when the journal does not reach that far.
+   */
+  const bootTail = await readBootTail({
+    journal,
+    boot: -1,
+    lines: SHUTDOWN_TAIL_LINES,
+  },);
+  /**
+   What this start can say about the boot before it.
+   */
+  const reset = judgeReset({
+    ...(heartbeat.found ? { heartbeat: heartbeat.value, } : {}),
+    boot: clock,
+    bootTail,
+  },);
+  /**
+   The machine-check CPUs, or the absence when this kernel publishes no tree.
+   */
+  const cpus = await machineCheckCpuCount({
+    tree,
+    root: paths.machineCheckRoot,
+  },);
+  /**
+   Every source, as this start found it.
+   */
+  const reports = await surveySources({
+    tree,
+    paths,
+    commandPath: commandPathOf,
+    machineCheckCpus: cpus,
+    bootTailLines: bootTail.length,
+  },);
+  /**
+   The moment this start's journal lookback begins at.
+   */
+  const journalFrom = new Date(Date.now() - (START_LOOKBACK_HOURS * MILLISECONDS_PER_HOUR),).toISOString();
+  // The lookback reads findings before the state is written, so the folder they are appended to has to
+  // exist first: on a machine where the watcher has never run, nothing else creates it.
+  await ensureParentFolder(paths.matchesLog,);
+  for (const line of startLines({
+    clock,
+    counters,
+    reports,
+    reset,
+    journalFrom,
+  },)) {
+    if (line.level === 'warn') l.warn(line.text,);
+    else l.info(line.text,);
+  }
+  // The follower reads from the moment it starts, so everything the journal already holds for this window
+  // is read here instead: a machine check that happened before the watcher started is exactly the kind of
+  // finding this exists for, and the start line above says how far back the window reaches.
+  try {
+    await journal({
+      flags: sinceFlags({
+        since: journalFrom,
+        lines: MAX_LINES_PER_READ,
+      },),
+      onRecord: function handle(record,) {
+        void handleLookbackRecord({
+          record,
+          context,
+          l,
+        },);
+      },
+      signal,
+    },);
+  } catch (error) {
+    l.warn(`JOURNAL-START-READ-FAILED ${String(error,)}: findings written before this start are not recorded from the journal; the counters and the live follower still run`,);
+  }
+  /**
+   The state the previous run left, when there is one.
+   */
+  const saved = await readJson<WatchState>({
+    path: paths.stateFile,
+    onUnreadable: function reportUnreadable(error,) {
+      l.warn(`STATE-UNREADABLE ${String(error,)}: this start keeps no baseline from an earlier pass`,);
+    },
+  },);
+  /**
+   The state that belongs to this boot, when the file describes this boot.
+   */
+  const sameBoot = saved.found && (saved.value
+    .bootId
+    === clock.bootId) ? saved.value : undefined;
+  /**
+   The moment the watcher started, which the state carries.
+   */
+  const startedAt = new Date().toISOString();
+  /**
+   The state this run writes.
+   */
+  const state: WatchState = {
+    bootId: clock.bootId,
+    bootTimeSeconds: clock.bootTimeSeconds,
+    startedAt,
+    bootCounters: sameBoot === undefined ? counters : sameBoot.bootCounters,
+    lookalikes: context.lookalikes,
+    sources: reports,
+    resetVerdict: reset.verdict,
+    resetDetail: reset.detail,
+  };
+  await writeJsonAtomic({
+    path: paths.heartbeat,
+    value: {
+      bootId: clock.bootId,
+      at: startedAt,
+      uptimeSeconds: clock.uptimeSeconds,
+    } satisfies Heartbeat,
+  },);
+  if (paths.optional
+    .kernelBuffer
+    !== undefined) {
+    await readKernelBuffer({
+      context,
+      words: paths.optional
+        .kernelBuffer,
+      at: startedAt,
+    },);
+  }
+  if (paths.optional
+    .driveErrorLog
+    !== undefined) {
+    await recordCommandOutput({
+      context,
+      words: paths.optional
+        .driveErrorLog,
+      at: startedAt,
+    },);
+  }
+  if (paths.optional
+    .poolErrorCounters
+    !== undefined) {
+    await recordCommandOutput({
+      context,
+      words: paths.optional
+        .poolErrorCounters,
+      at: startedAt,
+    },);
+  }
+  if (reset.verdict === 'previous-boot-unclean') {
+    /**
+     The finding a reset without a clean shutdown deserves.
+     */
+    const finding: Finding = {
+      verdict: 'attested',
+      kind: 'reset-without-clean-shutdown',
+      at: bootStartIso(clock.bootTimeSeconds,),
+      message: reset.lastWords === '' ? '(the previous boot left no last line)' : reset.lastWords,
+      reason: reset.detail,
+      source: 'reset',
+    };
+    context.say(finding,);
+    await context.record(finding,);
+  }
+  /**
+   The counters the first poll compares with: the last pass's reading in this boot, or the start's.
+   */
+  const previous = (sameBoot === undefined) || (sameBoot.lastCounters === undefined)
+    ? counters
+    : sameBoot.lastCounters;
+  /**
+   The first counter pass, so a rise between the start and the first minute is not lost.
+   */
+  await counterPass({
+    context,
+    previous,
+    at: new Date().toISOString(),
+  },);
+  return {
+    state,
+    previous,
+  };
+}
+
+/**
+ Hands one record from the start's lookback to the classifier, and logs what fails.
+ 
+ @param record - one journal entry
+ 
+ @param context - where findings are recorded
+ 
+ @param l - the logger
+ 
+ @example
+ ```ts
+ void handleLookbackRecord({ record, context, l, },);
+ ```
+ */
+async function handleLookbackRecord({
+  record,
+  context,
+  l,
+}: Readonly<{
+  record: JournalRecord;
+  context: PassContext;
+  l: Logger;
+}>): Promise<void> {
+  try {
+    await handleJournalRecord({
+      record,
+      context,
+      lookback: true,
+    },);
+  } catch (error) {
+    l.error(`RECORD-FAILED ${String(error,)}: this line was not recorded: ${keptLine(record.message,)}`,);
+  }
+}
+
+/**
+ The account's command lookup, as the survey takes it.
+ 
+ @param name - the command's file name
+ 
+ @returns where the command is, or the absence when the account has none
+
+ @example
+ ```ts
+ await commandPathOf('journalctl',);
+ ```
+ */
+async function commandPathOf(name: string,): Promise<Found<string>> {
+  return await commandPath({ name, },);
+}
