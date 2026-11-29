@@ -315,7 +315,7 @@ fn run_git_once(
 /// ```ts
 /// watchTermsOf(class, onALanding) // { limitMs: class.limit(), cadence: class.cadence(), connectedWindowMs, variable }
 /// ```
-pub fn watch_terms_of(
+pub(crate) fn watch_terms_of(
     class: ChildClass,
     on_a_landing: bool,
 ) -> WatchTerms {
@@ -348,7 +348,7 @@ pub fn watch_terms_of(
 /// ```ts
 /// watchTermsOf(BULK, false)
 /// ```
-pub fn object_reader_terms() -> WatchTerms {
+pub(crate) fn object_reader_terms() -> WatchTerms {
     return watch_terms_of(ChildClass::Object, false);
 }
 
@@ -362,7 +362,7 @@ pub fn object_reader_terms() -> WatchTerms {
 /// ```ts
 /// `git cat-file --batch, ${labelOf(BULK)}`
 /// ```
-pub fn reader_subject() -> String {
+pub(crate) fn reader_subject() -> String {
     return format!("git cat-file --batch, {}", ChildClass::Object.label());
 }
 
