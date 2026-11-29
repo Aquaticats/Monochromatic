@@ -2767,6 +2767,46 @@ and the round measuring the fastest route,
 which holds the one rented machine alive and whose batch ends at 05:49:05 at the latest,
 both on 2026-11-29.
 
+#### The round on the read of `cargo-shadow` `0.1.5-alpha.22` is merged
+
+Written 2026-11-29T00:03:54-05:00.
+Every time in this section was read from a command's output.
+
+`10ee7911bd` at 2026-11-29T00:02:12-05:00:
+a pin rustup reads is a pin here,
+a folder that could not be listed keeps its tree,
+and one tree is read and judged at a time.
+On `main` after it `mise run //package/cargo-shadow/cli:test` ran `1070 tests run: 1070 passed, 26 skipped`,
+the controls of the pin,
+the unlistable folder and the deadline among the names that passed.
+
+The round ended at 00:00:28 with its branch pushed and no report file:
+its scratch folder holds evidence only.
+Its account is the section it wrote in the package's record,
+"The alpha.22 read:
+a pin rustup reads,
+a folder that could not be listed,
+and a deadline spent reading" in
+`package/cargo-shadow/cli/doc/second-pass-reads-of-the-alpha-releases-what-each-confirmed.md`,
+which was read whole before the merge.
+That section names each finding,
+its fix,
+its controls and its red,
+and what the round did not run:
+no `lean` against the account's cargo home or build folder.
+It holds no list of choices the brief left open,
+so nothing of this round stands in the questions file.
+
+The cleanup service stays stopped and disabled.
+The release `0.1.5-alpha.23`,
+its install,
+its dry run from the repository and its second pass are the morning's.
+
+Still running when this was written:
+the round measuring the fastest route,
+which holds the one rented machine alive and whose batch ends at 05:49:05 at the latest.
+The daily update's timer fires at 00:06:13.
+
 #### What this afternoon taught about running the work
 
 - While a crate's release runs,
