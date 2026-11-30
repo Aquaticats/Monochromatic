@@ -272,11 +272,11 @@ fn system_cause_and_remedy(
     let program: String = failure.program.display().to_string();
     return match error.kind() {
         ErrorKind::WouldBlock => {
-            let waited: String = if failure.retry.refusals > 0 {
+            let waited: String = if failure.retry.process_limit.refusals > 0 {
                 format!(
                     " The start was refused {} times over {} ms of waiting (pauses that grow), then given up.",
-                    failure.retry.refusals,
-                    failure.retry.paused.as_millis()
+                    failure.retry.process_limit.refusals,
+                    failure.retry.process_limit.paused.as_millis()
                 )
             } else {
                 String::new()

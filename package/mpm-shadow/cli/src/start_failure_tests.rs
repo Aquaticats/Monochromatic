@@ -31,7 +31,10 @@ use crate::start_failure::{
     describe_missing_real_mpm,
     describe_start_failure,
 };
-use crate::start_retry::RetryReport;
+use crate::start_retry::{
+    RetryReport,
+    RetryTally,
+};
 use crate::test_scratch::scratch;
 
 /// The program most tests name.
@@ -220,8 +223,11 @@ fn compiled_program_naming(linker: &str) -> (tempfile::TempDir, PathBuf) {
 fn a_refusal_for_lack_of_processes_says_so_in_plain_words_with_the_retries_and_both_kinds_of_remedy()
  {
     let retry = RetryReport {
-        refusals: 7,
-        paused: Duration::from_millis(4980),
+        process_limit: RetryTally {
+            refusals: 7,
+            paused: Duration::from_millis(4980),
+        },
+        file_busy: RetryTally::default(),
     };
     let error = Error::from(ErrorKind::WouldBlock);
     let text = message(&["i", "-g"], error, retry, 0);

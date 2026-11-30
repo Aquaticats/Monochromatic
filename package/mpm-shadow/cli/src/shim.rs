@@ -132,10 +132,14 @@ use crate::start_failure::{
     describe_nesting_refusal,
     describe_start_failure,
 };
-/// Imports the retrying start.
+/// Imports the retrying start,
+/// the two causes it tells apart,
+/// and the line it reports a start that a later try started.
 use crate::start_retry::{
+    RefusalCause,
     RetryReport,
     StartAttempt,
+    retry_line,
     retry_refused_start,
 };
 /// Imports the environment view and the toolchain roots (where `install` records version-keyed installs).
@@ -326,21 +330,26 @@ pub fn start_and_wait(
             };
         }
     };
-    if retry.refusals > 0 {
+    if let Some(line) = retry_line(program, RefusalCause::NoProcess, &retry.process_limit) {
         // What: the crate's notice writer says the line about the retries and drops a write the stream refuses.
         // Why: the child is then waited for and its exit code is the shadow's,
         //  so this line is a notice on the way and must not end the run before mpm's own status is known.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // say(`mpm-shadow: starting ${program.display()} was refused ${retry.refusals} times ...`);
+        // say(retryLine(program, RefusalCause.NoProcess, retry.processLimit)!);
         // ```
-        crate::notices::say(&format!(
-            "mpm-shadow: starting {} was refused {} times for lack of processes; it started after {} ms of waiting",
-            program.display(),
-            retry.refusals,
-            retry.paused.as_millis()
-        ));
+        crate::notices::say(&line);
+    }
+    if let Some(line) = retry_line(program, RefusalCause::FileBusy, &retry.file_busy) {
+        // What: the same writer says that a start refused for a busy file started on a later try.
+        // Why: the wait is longer than usual and a person is owed the reason, which is not the process limit.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // say(retryLine(program, RefusalCause.FileBusy, retry.fileBusy)!);
+        // ```
+        crate::notices::say(&line);
     }
     return match child.wait() {
         Ok(status) => ProgramRun::Finished {
