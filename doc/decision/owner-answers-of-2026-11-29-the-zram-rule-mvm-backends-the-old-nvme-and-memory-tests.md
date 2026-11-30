@@ -3466,3 +3466,104 @@ what a larger table,
 or one that never refuses an insert,
 takes to build and to install on the workstation.
 Installing such a build on the workstation was not asked and is not covered by this answer.
+
+## No second LFS upload on a GH009 refusal, a retry for a start refused as busy, and two rules on questions: answers of 2026-11-30 at about 14:20
+
+Unapproved and non-final.
+Written 2026-11-30T14:20:25-05:00 by the coordinating session.
+
+### What the owner typed first
+
+The session's report had ended on "The other questions I have prepared for you are held for the next sitting."
+The owner typed:
+
+> "next sitting"?
+
+Nothing scheduled such a sitting,
+and the owner's standing words are "Ask the questions now."
+The two questions a round had written out and checked against their sources
+(`doc/handover/briefs-written-by-rounds-2026-11-30/picks-from-lines-230-to-2028-of-the-questions-file-checked-against-their-records/picks.md`)
+were put to the owner in that turn.
+
+### Whether the commit service uploads LFS objects again on a GH009 refusal
+
+The first asking was worded wrongly by the session:
+it said the upload would "offer the repository's LFS objects to GitHub again".
+The owner wrote in their own words:
+
+> No,
+> our lfs goes to cf. Re-ask.
+
+The owner is right,
+and the source the question came from says so itself:
+`.lfsconfig` names the project's own LFS server,
+a Cloudflare Worker,
+and `doc/planning/cli-git-push-refused-by-the-server-with-gh009.md` says
+"What the upload reaches is the endpoint in `.lfsconfig`,
+which is this project's own server and not GitHub's LFS endpoint."
+The words "to GitHub" were the session's addition and stood in no source.
+
+Asked again with that right:
+on a `GH009` refusal,
+should the service also run `git lfs push --all`,
+which sends every LFS object any local branch or tag reaches to the Cloudflare Worker,
+before it tries the push again?
+The options were "No extra upload (Recommended)",
+"One upload to the Worker" and "Upload before every try".
+The owner chose:
+
+> No extra upload (Recommended)
+
+whose text read:
+"nothing is added.
+The service only tries the push again on the schedule you chose."
+With the owner's "Keep trying (Recommended)" of 2026-11-29,
+which `main` holds since `7499bb14d9`,
+this answers the last question the page on issue 6559 asked,
+and nothing is left to build for it.
+
+### Whether `mpm-shadow` repeats a start the kernel refuses as busy
+
+Asked:
+since `0.2.7-alpha.13` a start refused with "Text file busy" is explained and not tried again;
+the one measured window is a forked child holding a copied write handle for about 1 to 3 ms,
+seen in probes and tests and never in real use;
+`doc/troubleshooting/mpm-shadow-a-start-refused-because-the-program-is-being-written.md` ranks a retry higher and leaves the choice to the owner.
+The options were "Retry,
+then explain (Recommended)" and "Explain only,
+as today".
+The owner chose:
+
+> Retry,
+> then explain (Recommended)
+
+whose text read:
+"a start refused with "Text file busy" is tried again with short pauses inside a budget sized from the measured 1 to 3 ms.
+When the budget runs out,
+today's message is printed."
+What it was said to give up:
+when something really holds the file,
+the same message comes later by the length of the budget,
+and the budget is sized from probes and tests alone.
+
+### Two rules on questions to the owner
+
+Asked as one question with two rule changes,
+either of which could be chosen alone.
+The owner chose both:
+
+> Tighten QWP (held questions),
+> Add QNF (reworded questions)
+
+The texts chosen,
+now in `AGENTS.md`:
+
+- "QWP:
+  While the owner has set a priority,
+  owner questions off its path wait in `doc/handover/questions-for-the-owner.md` until its work is moving,
+  then go to the owner that turn;
+  say they wait."
+- "QNF:
+  A question reworded for the owner adds no fact its source lacks:
+  check every added who,
+  where and to-whom against the source before asking."
