@@ -758,6 +758,19 @@ none of them is a repository's.
 A new copy of a fixture repository goes through the helper,
 and a `cp --archive` of one is a defect of the control that writes it.
 
+A control that must see every name below a fixture's Git directory takes
+`test_support::repository_without_automatic_maintenance`.
+That fixture carries `maintenance.auto=false` before its one commit,
+because the commit `repository()` makes starts `git maintenance run --auto` detached,
+and that run takes and gives up `<object database>/maintenance.lock` after the commit has returned
+(`doc/troubleshooting/git-automatic-maintenance-lock-under-a-copy.md`).
+The control that asserts the doctor wrote nothing takes that lock itself before the listing it compares,
+and it compares the two listings taken after the run gave the lock up,
+which is `health/doctor_tests.rs`'s control of issue 6351.
+`stale_ref_locks_tests.rs`'s `leftovers` lists every lock below a fixture's Git directory for the same reason.
+A control whose subject is what such a run does keeps `repository()`,
+whose configuration is exactly what a person's Git writes.
+
 ## Every wait has a deadline
 
 A test waits for a condition with a bound and fails at the bound with what it waited for,
