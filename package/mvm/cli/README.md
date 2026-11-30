@@ -174,8 +174,8 @@ mise run //package/mvm/cli:run -- create --image windows win-box
 
 `mvm create` and `mvm run` take `--network <mode>`,
 which says what the guest's network is.
-`user`, today's default and what a command that names no mode gets,
-gives the guest QEMU user-mode networking (SLIRP) for outbound internet access.
+`user` is today's default and what a command that names no mode gets;
+it gives the guest QEMU user-mode networking (SLIRP) for outbound internet access.
 `none` defines the domain with no `<interface>` element at all,
 so nothing inside the guest can reach a network;
 the guest agent,

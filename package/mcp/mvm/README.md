@@ -38,14 +38,15 @@ MCP server that exposes [mvm](../../mvm/cli/) VM management operations to AI age
    because a caller that never sees that line would otherwise learn only that
    something was created.
    `network` says what the guest's network is:
-   `user` (the default) gives it QEMU user-mode networking (SLIRP) for outbound
-   internet access,
+   `user` is the default,
+   the guest's outbound internet access through QEMU user-mode networking
+   (SLIRP),
    and `none` gives it no network device at all,
    so nothing inside it can reach a network while the exec channel,
    the serial console and the file share keep working.
    `none` is refused on hetzner and ovh,
-   whose machines are instances the provider starts with a network interface,
-   and beside `from`,
+   whose machines are instances the provider starts with a network interface;
+   it is refused beside `from` too,
    whose clone is defined with the user-mode interface.
 - **destroy_vm**:
    force-stops and deletes a VM by name,
