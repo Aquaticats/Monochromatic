@@ -3905,6 +3905,200 @@ that issue is the staged-change refusal a removal meets under no force,
 before any force count reaches the act,
 and no round here touches it.
 
+### The never-end set: the requester's own unit's tasks, in place of the ancestor chain
+
+Built on the host,
+with controls over injected reads and over this machine's own control-group lines,
+and with nothing shown against a real pool or a real manager.
+Unapproved and non-final.
+This round is named by none of the ten:
+round 3 left the second half of the never-end set to a round the list does not
+number,
+and this is that round.
+
+What stood when the round began.
+`caller_chain_walk.rs` walked from the command to the first process and proved
+one set with two users:
+the spared set of `holder_preflight.rs`,
+which was the caller,
+every task of its session and every ancestor up to the first process
+(`CallerChain::spares`),
+and round 7's `the_recorded_set_a_forced_act_may_end.rs`,
+which records the session leader and the ancestors a detached child may end
+from the same chain.
+`the_requesters_unit.rs` read the requester's unit and the tasks in its control
+group,
+and no command asked it.
+
+What this round built,
+and what its controls hold.
+`src/native/worktree_clone_forced_removal/the_never_end_set.rs` is the set the
+sixth decision gives:
+`TheNeverEndSet` holds the command's own record and the requester's unit with
+the tasks the kernel lists in it,
+and `the_holder_the_set_spares` answers which half spares a holder,
+as the pair `PreflightReads::protected` already takes.
+The halves are four:
+the command itself,
+a task of the requester's own unit,
+a process above that unit,
+and the machine's first process.
+`runs_in_the_units_cgroup` spares a task that moved into a group of its own
+under the unit,
+`runs_above_the_unit` reads the two unified control-group paths and spares a
+process of a control group the requester's own sits inside,
+and it spares the account's own manager's unit and the group inside it the
+manager's own processes stand in,
+worked out from the `user-<number>.slice` the requester's path names.
+`caller_chain_walk.rs` keeps the walk and no longer spares anything:
+the session and the ancestors are what the request records,
+which is round 7's set and the act's.
+`holder_preflight.rs` answers which of the four halves spared a holder and
+hands one to the act only where the half is the requester's own unit,
+so a holder the first process or a group above the unit put in the way refuses
+the removal in the command's read and in the detached child's read alike.
+`README.md` and `SPEC.md`'s forced-arm section say what the set is,
+and the two printed sentences now give each half's own reason
+(`why_no_count_ends_it`),
+because the sentence that said the holder "is the caller, or is in the caller's
+session or its ancestor chain" would send a person to a process the removal
+now may end.
+
+What each force count does at each row after the change.
+The caller's own session or one of its ancestors:
+no force refuses (`ProtectedHolds`),
+one force refuses,
+and two forces end them through the detached child,
+which is round 7's route and unchanged by this round,
+because what that child ends is the set the request records and not the
+never-end set.
+A scope and the shell that launched it:
+no force refuses where either holds the clone,
+one force ends them as tasks of their own units,
+and two forces spare the scope's own tasks and end the shell,
+which is in the session and not in the scope's control group,
+so the correction under "Under the service manager" now holds in the code.
+A unit of the person's own user manager:
+the manager and anything above the requester's unit are refused by both reads
+under every count,
+and another unit's tasks are what decisions 1 to 4 end.
+The machine's first process:
+refused by both reads under every count,
+which is the fifth open state's pick.
+
+Which code keeps the manager,
+the first process and anything above the requester's own unit from being ended.
+Once the ancestors leave the spared set,
+three things hold that rule:
+`FIRST_PROCESS_NUMBER` spares the machine's first process by its number,
+because the kernel never reaps it and so never gives its number to another,
+`runs_above_the_unit` spares the manager's own group and every group the
+requester's own sits inside,
+and `plan_the_forced_removal` hands the act a holder only where its half is the
+requester's own unit,
+so a half no count ends is a refusal in the detached child's read too.
+Controls hold all three:
+`the_never_end_set_tests.rs`'s
+`the_manager_and_the_first_process_are_never_among_what_the_act_may_end` and
+`holder_preflight_tests.rs`'s
+`a_holder_no_count_ends_is_refused_by_the_child_too`.
+
+What the act's caller can stand on.
+One value and one comparison:
+`TheNeverEndSet::of(caller_record, read_the_requesters_unit()?)` reads both
+halves,
+`the_holder_the_set_spares` answers the pair the preflight's `protected` field
+takes,
+and the answer names the half in `SparedBy`,
+which the refusal carries and the plan keeps.
+What it must not assume:
+the preflight does not read the set itself,
+so the caller reads it before it judges any holder,
+and a read the unit refuses is the caller's to turn into the sentence
+`the_refusal_text` prints,
+because this round's set is built from a unit that was read and never from a
+line that names none.
+
+The picks this round made with the owner's veto open,
+and what each cost.
+The command itself is the set's first half,
+though the kernel's tasks list also names it,
+so the caller's identity is one comparison even where the list lost it;
+the cost is a comparison that list would have answered.
+A task of the unit is spared by the number the kernel listed and not by a
+start time,
+so a number the kernel gave another process after the unit's task ended is
+spared as a refusal and never ended,
+because `blocker_end.rs` proves a holder's pair again before any signal;
+the cost is a removal that refuses where the clone is held by a process the
+kernel gave such a number.
+"Above the requester's own unit" is read from the two unified control-group
+paths rather than from the manager's own answer for its unit,
+which would need the session bus and a manager's reply in a preflight that has
+neither;
+the cost is a path that names no `user-<number>.slice`,
+which a container's does not,
+so a container's removal has no manager clause,
+and a manager's task outside its `init.scope` is not spared by this half.
+`PreflightReads` keeps one `protected` slot and the half travels in it,
+rather than a second field for the halves no count ends;
+the cost is a guard inside the decision instead of a shape that cannot be
+written wrong,
+and the benefit is one place the caller fills.
+The receipt word stays `caller-protected-holds`,
+though "the caller's protected set" is no longer what the set is called,
+because the words a receipt and a report print are round 9's;
+the cost is a word that says "caller" where the set is the requester's unit.
+Finally,
+`caller_chain_walk.rs` lost `SparedBy`, `CallerChain::spares` and
+`CallerChain::why_spared` rather than keeping them beside the new set,
+because a set a removal never ends that two places answer is two sets;
+the cost is that anything holding the old names takes the new module's.
+
+What this amends,
+and what it leaves unedited.
+"What this amends" item 3 reads decision 5 as replacing the forced design's set
+of processes a forced removal never ends
+(`doc/decision/cli-git-zfs-forced-removal-authority-and-reach.md`,
+"Which processes a forced removal never ends",
+which chose "a forced removal never ends the caller's session or any ancestor of
+the command up to the first process,
+and refuses,
+naming it,
+when one of them holds the clone").
+This round replaces that sentence with the sixth decision's set instead:
+the session and the ancestors are what the detached child may end,
+and what a removal never ends is the requester's own unit's tasks,
+the processes above it and the first process.
+The record stands unedited,
+and the sentence where the two differ is a question for the owner in this
+round's report.
+
+Touches of this round as built:
+`src/native/worktree_clone_forced_removal/the_never_end_set.rs`,
+`the_never_end_set_tests.rs`,
+`caller_chain_walk.rs`,
+`caller_chain_walk_tests.rs`,
+`holder_preflight.rs`,
+`holder_preflight_tests.rs`,
+`mod.rs`,
+`process_session_record.rs`'s two sentences about the old set,
+`the_refusal_sentences.rs`,
+`the_refusal_sentences_tests.rs`,
+the source guard's published-name list,
+`SPEC.md`'s forced-arm section,
+`README.md`'s forced-arm passage,
+and this paragraph.
+
+Waits for:
+rounds 2 and 3,
+because a count reaches the act only through the caller built there and the set
+is the unit round 3 reads.
+Meets the fix rounds:
+none;
+its evidence is this machine's own control-group lines and the controls over
+them.
+
 ## Revisions
 
 - The round that wrote the first text:
@@ -3963,6 +4157,19 @@ and no round here touches it.
   the fourteen controls and the seven reds,
   the sentence moved to `the_refusal_sentences.rs`,
   the picks this round made with their costs,
+  and this entry.
+- The round that built the never-end set
+  (`4bd046541a`,
+  2026-11-29T19:54:31-05:00):
+  a paragraph after round 10's,
+  because it is a round the list does not number,
+  with what each force count does at each row after the change,
+  the three things that keep the manager,
+  the first process and anything above the requester's own unit from being
+  ended,
+  the two printed sentences rebuilt around each half's own reason,
+  the picks this round made with their costs,
+  what the act's caller can stand on and what it must not assume,
   and this entry.
 - The round that built round 4,
   `c81d5a8cb7` (2026-11-29T07:45:16-05:00),
