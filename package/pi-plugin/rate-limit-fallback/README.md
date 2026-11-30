@@ -197,6 +197,7 @@ refusal unchanged,
 as described under "When no member answers",
 and Pi's own
 retry may then apply to it.
+
 A
 transient refusal's `Retry-After`,
 when a response carries one,
@@ -205,6 +206,29 @@ member for the time it names.
 A status that arrives after output was exposed
 ends the request at that member,
 like a 429.
+
+A request that finds every member able to hold it inside a window a provider named asks nobody,
+so it has no refusal of its own to hand back.
+Pi repeats a failure only when its own classifier reads it as transient,
+which `isRetryableAssistantError` decides in `@earendil-works/pi-ai` `dist/utils/retry.js`,
+and none of a hold's wording matches its patterns.
+So the pool does not raise one over that state:
+it waits for the window that ends first and then asks that member,
+and it says so in one line with the member it waits for.
+The wait is Pi's own,
+`sleep` from `@earendil-works/pi-ai/utils/sleep`,
+so the request's cancellation ends it at once.
+Its length is not a number of this package:
+it is the window the provider named,
+taken only while that window ends within the cap Pi's own retry applies.
+That cap is `retry.maxAgentDelayMs` of Pi's effective settings,
+the value Pi's own `retryDelayMs` holds one delay under,
+defaulting to `DEFAULT_MAX_AGENT_RETRY_DELAY_MS`,
+which Pi exports.
+One request waits once.
+A member whose window ends later is not waited for.
+When the earliest window outlasts that cap,
+the request ends with the failure described under "When no member answers".
 
 A member's server error before any output moves the request on the same way,
 and the member that answered it is then asked last for a while.
@@ -412,12 +436,21 @@ a published
 concurrency ceiling of zero,
 a local concurrency ceiling with the count in use,
 or a hold until a provider-derived time.
+When a provider's window is among those states,
+the failure also says how far off the window that ends first is,
+why the wait of "Order and refusal policy" was not taken,
+and that the work may be asked for again once that window has ended:
+a person reads when to act,
+which is the one thing that failure can offer.
 These local admission results do not carry a fabricated
 429 and are not retried by Pi:
 generic retry
 backoff cannot be aligned to a local slot freeing,
 a provider reset,
 or a plan change.
+A provider-reported window is the exception on the pool's side alone:
+the pool waits for it where it ends within Pi's own cap,
+and hands nothing to Pi's retry in that case.
 Each member
 attempt runs with provider-level retries off,
 so a 429 reaches the pool on the first attempt and the

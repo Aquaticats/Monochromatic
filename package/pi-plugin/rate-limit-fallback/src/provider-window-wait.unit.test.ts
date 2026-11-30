@@ -232,6 +232,11 @@ function holding(windows: Readonly<Record<string, number>>,): (call: MemberCall,
 
 await describe({
   name: 'a request whose able members are all inside a provider-reported window',
+  // One case stubs `Date.now` to freeze the pool's own minute, and the clock is the process's: a case
+  // that measured a real wait beside it would read the frozen time instead. `AGENTS.md` rule `SUF`
+  // and `.agents/skills/testing-practices/SKILL.md` put every reader and writer of shared state under
+  // one sequential ancestor.
+  concurrency: 1,
   children: [
     //region The sighting, asked again
 
