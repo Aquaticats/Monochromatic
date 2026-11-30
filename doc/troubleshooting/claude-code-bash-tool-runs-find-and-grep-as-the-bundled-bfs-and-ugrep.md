@@ -698,8 +698,13 @@ so repository rules that name shell `grep` no longer describe what the agent doe
   the grouping and colour a terminal gets (`--heading`,
   `-T`) were not exercised.
 - The rest of GNU's date grammar.
-  Four word forms and three absolute forms were tried;
-  the grammar has more.
+  Four relative forms (`"-30 minutes"`,
+  `now`,
+  `yesterday`,
+  `"1 hour ago"`) and two absolute ones (`2026-11-29`,
+  `@1700000000`) were tried;
+  GNU's grammar has many more,
+  and each word form not tried is a shape this record does not speak for.
 - `bfs` builds other than `4.1.1`,
   Claude Code versions other than `2.1.332`,
   and the `2.1.330` and `2.1.331` bundles that sit beside it.
