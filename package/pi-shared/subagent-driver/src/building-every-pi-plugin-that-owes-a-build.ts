@@ -303,6 +303,7 @@ export async function waitForAnotherStartsRefresh({
         lines,
         rebuilt: [],
         failed: [],
+        current: true,
         head,
       };
     }
@@ -317,6 +318,7 @@ export async function waitForAnotherStartsRefresh({
     ],
     rebuilt: [],
     failed: [],
+    current: false,
     head,
   };
 }
@@ -456,6 +458,8 @@ export async function refreshWithTheClaimHeld({
     ],
     rebuilt: changedNames,
     failed: failedNames,
+    // A plugin whose build failed loads the file built before it, which no caller may read as the file this commit would produce.
+    current: failed.length === 0,
     head,
   };
 }

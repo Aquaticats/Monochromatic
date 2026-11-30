@@ -1,0 +1,5 @@
+ya-cs-inside-1           active  (2 vCPUs, 8 GiB)  in <region>
+yg-inside-1              build  (2 vCPUs, 8 GiB)  in <region>
+qt-release-wait          active  (2 vCPUs, 8 GiB)  in <region>
+qu-r6-fallback           build  (2 vCPUs, 8 GiB)  in <region>
+qr-removal-resume-2026-11-29 active  (2 vCPUs, 8 GiB)  in <region>

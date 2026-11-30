@@ -1,0 +1,4 @@
+guest=2026-11-30T07:38:10+00:00
+host-before=2026-11-30T02:37:59-05:00
+host-after=2026-11-30T02:38:10-05:00
+offset-seconds=4.6455 # guest clock minus this host's, round trip 10929 ms

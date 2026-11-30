@@ -1,0 +1,5 @@
+[info] [2026-11-30T06:16:40.777Z] [mvm] [ovhDestroy] destroying yc-ib2 (id <identifier>)
+[info] [2026-11-30T06:16:41.154Z] [mvm] [ovhDestroy] OVHcloud accepted the delete of yc-ib2; waiting for the project's listing to let it go
+[info] [2026-11-30T06:16:45.223Z] [mvm] [waitUntilDeleted] instance yc-ib2 is DELETING
+[warn] [2026-11-30T06:17:03.483Z] [mvm] [waitUntilDeleted] the project's listing gave no read: OVHcloud GET /v1/cloud/project/<project>/instance answered 500: Internal server error; reading it again in 3000ms
+[info] [2026-11-30T06:17:13.390Z] [mvm] [ovhDestroy] VM yc-ib2 destroyed and gone from the project's listing

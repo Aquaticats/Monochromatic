@@ -1,0 +1,63 @@
+guest-step-started 2026-11-30T05:15:25+00:00
+active
+        SKIP [         ] (───) monochromatic-git-policy-cli zfs_mounted_dataset::the_designs_datasets_in_the_mount_table::tests::no_instance_names_the_leaf_it_looked_for_and_the_rows_that_carried_it
+        SKIP [         ] (───) monochromatic-git-policy-cli zfs_mounted_dataset::the_designs_datasets_in_the_mount_table::tests::one_dataset_mounted_at_two_paths_is_several
+        SKIP [         ] (───) monochromatic-git-policy-cli zfs_mounted_dataset::the_designs_datasets_in_the_mount_table::tests::one_mounted_instance_is_the_checkout_dataset_and_its_path
+        SKIP [         ] (───) monochromatic-git-policy-cli zfs_mounted_dataset::the_designs_datasets_in_the_mount_table::tests::the_checkout_dataset_at_a_path_of_another_leaf_name_is_refused
+        SKIP [         ] (───) monochromatic-git-policy-cli zfs_mounted_dataset::the_designs_datasets_in_the_mount_table::tests::the_checkout_dataset_at_a_path_on_no_dataset_names_the_filesystem
+        SKIP [         ] (───) monochromatic-git-policy-cli zfs_mounted_dataset::the_designs_datasets_in_the_mount_table::tests::the_container_is_the_sibling_of_the_checkout_dataset
+        SKIP [         ] (───) monochromatic-git-policy-cli zfs_mounted_dataset::the_designs_datasets_in_the_mount_table::tests::the_container_leaf_name_is_its_own
+        SKIP [         ] (───) monochromatic-git-policy-cli zfs_mounted_dataset::the_designs_datasets_in_the_mount_table::tests::the_instances_of_one_dataset_are_the_rows_of_its_own_root
+        SKIP [         ] (───) monochromatic-git-policy-cli zfs_mounted_dataset::the_designs_datasets_in_the_mount_table::tests::the_one_mount_of_a_named_dataset_is_its_path
+        SKIP [         ] (───) monochromatic-git-policy-cli zfs_mounted_dataset::the_designs_datasets_in_the_mount_table::tests::the_probe_dataset_is_under_the_pools_nosnap_container
+        SKIP [         ] (───) monochromatic-git-policy-cli zfs_mounted_dataset::the_designs_datasets_in_the_mount_table::tests::two_pools_holding_the_leaf_name_are_several_and_are_listed
+       START [         ] (1/1) monochromatic-git-policy-cli worktree_clone_forced_removal::the_forced_act_guest_arms::the_forced_act_guest_arm_tests
+
+running 1 test
+FORCEDACT guest=mvm-yd-l1 kernel=6.8.0-136-generic zfs=zfs-2.4.4-1
+zfs-kmod-2.4.4-1
+HOLDER-ENTER pid=151298 ppid=151289 pgid=151232 sid=151158
+HOLDER-AFTER setsid=151298 sid=151298 pid=151298 errno=File exists (os error 17)
+FORCEDACT phase=path-holder-asked control=refused end=exited-after-the-ask unmount=accepted destroy=gone caller-job=alive ms=10087
+HOLDER-ENTER pid=151380 ppid=151372 pgid=151232 sid=151158
+HOLDER-AFTER setsid=151380 sid=151380 pid=151380 errno=File exists (os error 17)
+FORCEDACT phase=path-holder-killed control=refused end=killed unmount=accepted destroy=gone caller-job=alive ms=20092
+HOLDER-ENTER pid=151410 ppid=151402 pgid=151232 sid=151158
+HOLDER-AFTER setsid=151410 sid=151410 pid=151410 errno=File exists (os error 17)
+FORCEDACT phase=namespace-way8-systemd-shape parent=shared way-eight=true mount=449 holders-copy=gone hosts-copy=stays holder=alive unmount=accepted destroy=gone caller-job=alive ms=87
+HOLDER-ENTER pid=151422 ppid=151414 pgid=151232 sid=151158
+HOLDER-AFTER setsid=151422 sid=151422 pid=151422 errno=File exists (os error 17)
+FORCEDACT phase=namespace-way8-peer-sent-to-way7 way-eight=false outside=the-host route=slave-move-and-unmount parent-after=slave holders-copy=gone hosts-copy=stays directory=removed unmount=accepted destroy=gone caller-job=alive ms=271
+HOLDER-ENTER pid=151436 ppid=151428 pgid=151232 sid=151158
+HOLDER-AFTER setsid=151436 sid=151436 pid=151436 errno=File exists (os error 17)
+FORCEDACT phase=namespace-way7-repaired parent-before=private way-eight=false route=slave-move-and-unmount parent-after=private holders-copy=gone hosts-copy=stays directory=removed mount=449 unmount=accepted destroy=gone caller-job=alive ms=90
+HOLDER-ENTER pid=151448 ppid=151440 pgid=151232 sid=151158
+HOLDER-AFTER setsid=151448 sid=151448 pid=151448 errno=File exists (os error 17)
+FORCEDACT phase=namespace-way7-shared parent-before=slave way-eight=false route=slave-move-and-unmount parent-after=slave holders-copy=gone hosts-copy=stays directory=removed mount=449 unmount=accepted destroy=gone caller-job=alive ms=88
+HOLDER-ENTER pid=151460 ppid=151452 pgid=151232 sid=151158
+HOLDER-AFTER setsid=151460 sid=151460 pid=151460 errno=File exists (os error 17)
+FORCEDACT phase=locked-holder-refused owner=another way8=holder-locked way7=holder-locked holders-copy=stays hosts-copy=stays unmount-after=accepted destroy-after=gone caller-job=alive ms=294
+FORCEDACT phase=taskless-namespace-unlistable listns=ENOSYS refusal=holder-unendable ending=enter-and-take-the-copy-out caller-job=alive ms=47
+FORCEDACT phase=locked-holder-stopped-through-its-unit manager=running owner=another unit=forced-act-holder.service way8=holder-locked way8-said=umount2: the copy at the handle's dentry way7=holder-structural way7-said=mkdirat: way 7's directory in the checkout holders-copy=stays stop-wait=a-value stopped=forced-act-holder.service stopped-namespace=mnt:[4026532466] namespace-after=gone tasks-after=gone hosts-copy=stays unmount-after=accepted destroy-after=gone checkout-after=unmounted caller-job=alive ms=137
+FORCEDACT phase=other-account-task-ended account=another control=refused end=exited-after-the-ask unmount=accepted destroy=gone caller-job=alive ms=10108
+FORCEDACT phase=system-unit-task-ended manager=system unit=forced-act-system-holder control=refused end=exited-after-the-ask unit-after=gone unmount=errno 2 destroy=refused caller-job=alive ms=10088
+
+thread 'worktree_clone_forced_removal::the_forced_act_guest_arms::the_forced_act_guest_arm_tests' (151233) panicked at src/native/worktree_clone_forced_removal/the_forced_act_guest_arms_tests.rs:820:5:
+the host's unmount and the head destroy follow: FORCEDACT phase=system-unit-task-ended manager=system unit=forced-act-system-holder control=refused end=exited-after-the-ask unit-after=gone unmount=errno 2 destroy=refused caller-job=alive ms=10088
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test worktree_clone_forced_removal::the_forced_act_guest_arms::the_forced_act_guest_arm_tests ... FAILED
+
+failures:
+
+failures:
+    worktree_clone_forced_removal::the_forced_act_guest_arms::the_forced_act_guest_arm_tests
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 11637 filtered out; finished in 51.47s
+
+        FAIL [  51.478s] (1/1) monochromatic-git-policy-cli worktree_clone_forced_removal::the_forced_act_guest_arms::the_forced_act_guest_arm_tests
+  Cancelling due to test failure
+────────────
+     Summary [  51.516s] 1 test run: 0 passed, 1 failed, 11637 skipped
+        FAIL [  51.478s] (1/1) monochromatic-git-policy-cli worktree_clone_forced_removal::the_forced_act_guest_arms::the_forced_act_guest_arm_tests
+error: test run failed
+DONE=1

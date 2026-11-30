@@ -291,47 +291,7 @@ export {
 } from './environment-of-a-run.ts';
 
 /**
- The system-manager guard a run is armed with: the links that stand in for `systemctl` and `systemd-run` first on its `PATH`, the
- table of options those tools read, the reading of one call, the decision about it, and what a stand-in does with the call it was
- given. The entry itself is `system-manager-guard-stand-in.ts`, which is not exported: it runs a program and replaces its process.
+ The system-manager guard: its links, its option table, the reading of one call, the decision about it and what a stand-in does with
+ it. Kept in a file of its own, and re-exported here, because this file had come to the line budget a file is allowed.
  */
-export {
-  type ArmingOfTheStandIns,
-  armingOfTheStandIns,
-  realToolPathOf,
-} from './arming-the-stand-ins-of-a-run.ts';
-export {
-  CALLS_REFUSED_FILE_NAME,
-  CALLS_REFUSED_VARIABLE,
-  REAL_SYSTEMCTL_VARIABLE,
-  REAL_SYSTEMD_RUN_VARIABLE,
-  REAL_TOOL_VARIABLE_OF,
-  STAND_IN_ENTRY_NAME,
-  STAND_IN_FOLDER_NAME,
-  STAND_IN_PROGRAMS,
-} from './names-of-the-stand-ins.ts';
-export {
-  type DecisionOfACallToTheSystemManager,
-  decisionOfACallToTheSystemManager,
-  SYSTEM_MANAGER_REFUSAL_EXIT_STATUS,
-} from './refusal-of-a-call-to-the-system-manager.ts';
-export {
-  OPTIONS_OF_SYSTEMCTL,
-  OPTIONS_OF_SYSTEMD_RUN,
-  type OptionArity,
-  type OptionOfATool,
-  VERBS_OF_SYSTEMCTL_THAT_ONLY_READ,
-} from './options-the-system-manager-tools-accept.data.ts';
-export {
-  readTheWordsOfACall,
-  type ReadingOfTheWords,
-  type ScopeOfACall,
-  type SystemManagerProgram,
-} from './reading-the-words-of-a-call-to-the-system-manager.ts';
-export {
-  type BecomingTheRealTool,
-  type OutcomeOfAStandInCall,
-  outcomeOfACallToTheSystemManager,
-  pathOfTheRealTool,
-  programOfThisStandIn,
-} from './the-call-a-stand-in-runs.ts';
+export * from './index-of-the-system-manager-guard.ts';

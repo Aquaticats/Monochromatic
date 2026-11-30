@@ -203,12 +203,23 @@ so that question is asked of the files this start would load.
   what the build answered and the command that mends it by hand.
   A refresh that could not rebuild every plugin records nothing,
   so the next start tries again.
+  A checkout with no `package/pi-plugin` folder is one that owes no built file,
+  so nothing is claimed,
+  built or recorded there,
+  and the start says nothing about plugins.
+  Any other failure of this work,
+  a folder or a record the operating system refuses,
+  ends in one line naming what stopped it and in nothing recorded,
+  so a run starts either way.
 - When nothing changed this costs one `git rev-parse` and one file read:
   8 to 12 ms measured in one running process on 2026-11-30.
 
 `mise run //package/pi-shared/subagent-driver:refresh-pi-plugins` is the same work asked for by hand,
 which is what a person whose own Pi session started on a file older than `main` runs.
-It prints the same lines and exits non-zero when a rebuild failed or the commit could not be read.
+It prints the same lines and exits non-zero when the built files are not the ones the checkout's commit would produce:
+a rebuild failed,
+the folder or a record could not be read,
+or the commit could not be read.
 
 ### The main checkout is read-only for a run
 
@@ -343,7 +354,11 @@ and a guard that reads typed commands could not see a program the run wrote.
 
 So the guard is a program.
 `src/arming-the-stand-ins-of-a-run.ts` makes `<run folder>/stand-ins-for-the-system-manager/`,
-puts a link in it for each of `systemctl` and `systemd-run`,
+puts a link in it for each of `systemctl`,
+`systemd-run`,
+`reboot`,
+`poweroff`,
+`halt` and `shutdown`,
 and puts that folder first on the `PATH` Pi is handed,
 the way the checkout's Git wrapper is the `git` a session reaches.
 Both routes end at the same links:
@@ -379,6 +394,9 @@ so the call keeps its process number,
 its exit status,
 its output and its signals,
 which is what most commands of a run are.
+The one exception is a `systemd-run` whose command word is a name this folder stands in front of,
+which is refused even with `--user`
+("The names that end the machine" says why).
 A call that only reads a system unit runs with `--no-ask-password` in front of its words,
 and those verbs are the ones whose manager methods consult no polkit:
 `status`,
@@ -419,23 +437,101 @@ so a name the table has wrong,
 a name it lacks,
 and a release whose options changed all fail there.
 
+#### The names that end the machine
+
+`reboot`,
+`poweroff`,
+`halt` and `shutdown` are not tools of their own here:
+each is a symbolic link to `systemctl`
+(`lrwxrwxrwx 1 root root 9 Nov  5 08:36 /usr/bin/reboot -> systemctl`),
+so a run that typed one reached the real tool by `PATH` under a name this folder did not hold.
+That is the sharpest word a run can say,
+because the login manager's policy answers it with no dialog at all:
+`power-off`,
+`reboot`,
+`suspend` and `hibernate` are `allow_active` `yes` in `/usr/share/polkit-1/actions/org.freedesktop.login1.policy`,
+polkit resolves a process with no session of its own to its owner's graphical session,
+and `/run/systemd/sessions/2` on this machine holds `STATE=active`;
+so one typed word would end this machine and every run on it,
+and rule `RBT` of `AGENTS.md` says what a reboot costs here.
+
+So the folder holds a link for each of the four as well,
+and no call of one of them runs:
+the stand-in refuses every word it is given to them,
+with status `77` and one sentence naming the call,
+saying that no run may power this machine off,
+reboot it,
+halt it or put it to sleep,
+and saying that a machine that needs restarting is the owner's to decide.
+There is no word a run can add to make a call of `reboot` safe,
+so the refusal does not read the words at all.
+
+A `systemd-run` whose command word is a name this folder holds is refused the same way,
+and this is the shape a control found during the round of 2026-11-30:
+`systemd-run --user -- systemctl suspend` was let through,
+because the unit a manager starts is handed the manager's own `PATH` rather than this run's,
+so the guard's link was not in front of the `systemctl` inside it,
+and a `--user` in front of the call selects which manager starts the unit,
+not which `PATH` the unit gets.
+The command word is read without the folder it stands in,
+so `/usr/bin/systemctl reboot` is refused there too,
+and `systemd-run --user --scope -- <command>` is what the sentence says to write instead:
+a scope keeps this run's `PATH`,
+so the guard's link is in front of the command it runs.
+
 #### What it does not see
 
 An absolute path names the real tool and skips this folder:
-`/usr/bin/systemctl kill the-unit` is not refused,
+`/usr/bin/systemctl kill the-unit` and `/usr/bin/reboot` are not refused,
 and neither is a program of the run's that hands its own child a `PATH` without this folder in front.
-The same limit covers the other clients of the system manager a run could start:
+A program the run writes can also speak the bus itself,
+which no folder of links can stand in front of.
+The same limit covers the other clients of the system manager and the login manager a run could start:
 `pkexec` and `run0`,
-`busctl --system call org.freedesktop.systemd1 ...`,
+`busctl --system call org.freedesktop.login1 ...`,
+`gdbus call --system`,
+`dbus-send --system`,
+`qdbus6 --system`,
 `timedatectl set-time`,
 `hostnamectl set-hostname`,
 `loginctl terminate-session`
-and `dbus-send --system`.
-What would cover all of them,
+and `loginctl terminate-user`.
+A `loginctl` power verb is not among them:
+the `loginctl` of systemd 262 has none,
+so `loginctl poweroff` answers `Unknown command verb` in the tool itself.
+
+Three routes are worth naming where a reader meets them,
+because no link on a `PATH` reaches them at all.
+
+- The desktop's own interface:
+  `/usr/share/dbus-1/services/org.kde.Shutdown.service` starts `plasma-shutdown`,
+  whose interface holds `logoutAndShutdown` and `logoutAndReboot`,
+  and a run that calls it on the session bus has asked a session process to shut the machine down.
+  The request the login manager receives comes from that session process,
+  which is the owner's own session,
+  so polkit answers `allow_active` and no dialog stands.
+  Nothing in this repository can refuse it:
+  the requester is the desktop,
+  not the run.
+- `sudo reboot`,
+  if the owner's account still holds the passwordless sudo recorded on 2026-11-17.
+  A run may not run `sudo`;
+  the rule is a sentence,
+  and this guard cannot see the program.
+- `systemctl --user exit`,
+  which ends this account's user manager and every run under it.
+  The guard hands `--user` calls to the real tool,
+  and the real tool accepts this one.
+
+What covers the routes in the first paragraph,
 whatever a run types or writes,
-is a polkit rule that refuses a request from an agent's run without asking,
+is a polkit rule that refuses a request from a process of an agent's run without asking,
 which is proposed and not installed
 (`doc/planning/a-polkit-rule-that-refuses-an-agents-request-to-the-system-service-manager.md`).
+What the run's own unit could be denied instead,
+and what each denial costs,
+is in `doc/planning/a-run-cannot-power-the-machine-off-or-reboot-it.md`
+with the policy and source lines that decided it.
 
 #### What it costs
 
@@ -457,6 +553,15 @@ and is not built:
 it would be a Rust package beside this one,
 built before a run starts,
 where the Git wrapper is Rust for the same reason.
+
+The four names this folder gained on 2026-11-30 cost a start four more links and nothing else:
+no real tool is looked for behind them,
+because no call of theirs is handed on,
+and a name that is not in the folder costs the one failed `stat` it cost before.
+Measured over 20 interleaved rounds on 2026-11-30,
+the four links add 0.18 ms to a start whose whole arming step is 0.43 ms,
+and a shell resolving `git` with this folder first on its `PATH` answers the same with six links in it as with two,
+with a positive control of 500 links moving nothing either.
 
 ### The provider pools
 

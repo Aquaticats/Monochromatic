@@ -3967,47 +3967,172 @@ Rented machines:
 7 stood at 03:53:42,
 each prefix with a running round that owns it.
 
+#### What came back between 04:05 and 05:00 on 2026-11-30, and what it started, written 2026-11-30T04:56:52-05:00
+
+Unapproved and non-final;
+the session wrote it.
+Every check on a merged round is as that round reported it.
+
+- **A run can no longer type the machine off.**
+  The guard for `reboot`,
+  `poweroff`,
+  `halt` and `shutdown` merged as `6afc306da3` at 04:06:52,
+  and a round started at 04:08:47 has the six stand-ins in its guard folder.
+  A program a run writes that calls the login manager on the bus is not stopped by a stand-in;
+  the polkit proposal's revision weighs the stronger means.
+- **The ninth merge owner** made ten merges between 04:06 and 04:22 and refused none:
+  the guard,
+  the seven guest rounds the owner before it had refused,
+  forced-act round 8 (`d9960a0ab2`),
+  and the wrapper's ignored-state copy round (`059db1f982`).
+  The branch that had named two machines alive at 03:53 merged as `c583988880` once a fresh scan named none alive.
+  It named no plugin to rebuild.
+- **The tenth merge owner**,
+  started at about 04:45,
+  had merged two rounds by 04:53 by `git log`:
+  the driver's unit suites (`f44ddee4c0`) and the revised free-space record and proposal (`e874184f81`).
+  Its own account is owed when it ends.
+- **Three second gate reads on Claude Sonnet came back,
+  and no page is ready for the owner.**
+  Each is a same-vendor second pass.
+  - The iwd design:
+    one finding blocks,
+    twelve more to mend before asking.
+    The three gravest each end with no network and were run in the reader's container:
+    the command list cannot be run again after the way back has fired,
+    the hand undo has no reinstall once the packages are gone,
+    and the offline reinstall fails after an orphan cleanup.
+    Third revision round,
+    started 04:07:
+    `planning-the-move-to-iwd-alone-is-revised-against-its-second-gate-read-so-no-order-of-its-steps-leaves-the-machine-without-a-network`.
+    The reader's stand-in at iwd's path attached this machine's `iwd` AppArmor profile in complain mode inside its container;
+    every audit log file from 03:38 on holds no line that names `iwd`.
+  - The polkit proposal:
+    four findings block.
+    The rule the page picks leaves the login manager's `-multiple-sessions` and `-ignore-inhibit` action names unhandled,
+    the separate account does not separate because polkit finds the session by control group,
+    and a unit closed off from the system bus cannot run `ssh` or `newuidmap`.
+    Third revision round,
+    started 04:37,
+    rehearses each option in a local,
+    active session on one rented machine:
+    `planning-how-a-run-is-kept-from-asking-the-system-for-anything-is-settled-by-a-rehearsal-in-a-real-active-session`.
+  - The typed-limits page:
+    three findings block.
+    Its second question recommends lowering a provider's run count from a refusal,
+    which the owner pushed back on;
+    its third calls a decided disagreement drift.
+    Third revision round,
+    started 04:37:
+    `planning-the-typed-limits-page-is-revised-against-its-second-gate-read-and-asks-only-what-no-record-answers`.
+  The reviews lie in scratch under `~/temp/agent/second-gate-read-of-*-2026-11-30/keep/review.md`;
+  each revision round copies its review into its page's evidence folder.
+- **The earlier merge owners' lists are being routed**:
+  the round `handover-every-item-the-merge-owners-left-ready-to-hand-on-2026-11-29-and-30-is-shown-done-or-given-an-issue`,
+  started 04:24,
+  shows each item done,
+  matches it to an open issue,
+  files one,
+  or sets it under a heading for the owner.
+- **The hardware watch** ended its eight-hour wait at 04:39 by its own bound with no attested line,
+  and waits again.
+
+#### `main` names one rented machine that stands, found 2026-11-30T05:00:53-05:00
+
+Unapproved and non-final;
+the session wrote it,
+and it corrects what the session told the owner at 04:25,
+that every label in the merged guest rounds belongs to a machine that no longer exists.
+
+- **Measured at 04:57:54.**
+  For each of the eight machines standing,
+  the files on `origin/main` that hold its name as a whole word were counted
+  (`git grep --files-with-matches --word-regexp --fixed-strings`,
+  printing a two-letter prefix and a count).
+  Seven count 0.
+  The machine of prefix `yq` counts 6:
+  six logs under `doc/planning/mvm-guest-memory-held-for-a-rounds-life-evidence/`,
+  each a whole listing of the project's rented machines that a guest round kept as evidence
+  (`*-list-before-create.log.txt`,
+  `*-list-after-destroy.log.txt`,
+  `guest-list-after-destroy.log.txt`),
+  written at about 01:19,
+  02:06 and 03:10 and brought by three of the ninth merge owner's merges.
+  A line of such a listing holds a label,
+  a state,
+  a size and a region,
+  and no address.
+- **The scratch scan passed each of those branches** with no live machine named.
+  Why is not known;
+  the round that makes the scan a repository tool was told the fact and asked to make this case a control
+  (`mvm-cli-a-guest-rounds-branch-is-scanned-for-traces-of-rented-machines-by-a-repository-tool-before-it-is-pushed`).
+- **What was done by 05:00.**
+  The seven running guest rounds each have a note:
+  a listing kept as evidence holds only the round's own prefix's lines,
+  listings already committed are rewritten by a new commit,
+  and no machine name is used twice.
+  The round of prefix `yq` is also asked to destroy the machine it holds when its current arm has ended.
+  The tenth merge owner was told to run the direct count before each guest merge and to refuse on any count above 0.
+  Nothing on `main` was rewritten:
+  the label stays in the public history whatever a new commit does,
+  and it stops being a live machine's label when that machine is destroyed.
+- **A command waits** until `main` names no standing machine,
+  or names one of another prefix
+  (`~/temp/agent/briefs-script-of-2026-11-29/wait-until-main-names-no-standing-machine-or-names-another.sh.txt`,
+  bounded at under four hours).
+  Owed when it ends:
+  the time in this page,
+  and the owner told.
+
 #### The wrapper's gate and its next release
 
-The gate on `main` at `cdda34f89f` ended green at 2026-11-29T19:05:17-05:00:
-`12983 tests run: 12983 passed (7 slow), 53 skipped`,
+The gate on `main` at `059db1f982` ended green at 2026-11-30T04:43:17-05:00:
+`13073 tests run: 13073 passed (6 slow), 58 skipped`,
 `gate-exit-status=0`
 (log:
-`~/temp/agent/gate/gpc-gate-wrapper-next-alpha-on-cdda34f89f-20261129T184259-0500.log`).
-The gate before it,
-on `9d32bf07f7`,
-had one failure,
-the forced act's pin control,
-which the round merged as `cdda34f89f` fixed.
+`~/temp/agent/gate/gpc-gate-wrapper-next-alpha-on-059db1f982-20261130T042334-0500.log`).
 
-`0.6.1-alpha.57` was dispatched at 19:06:21 from `main` at `c808abe305`,
-where the wrapper's package is byte for byte what the gate ran
-(run 46326898870).
-It carries the push refusal of issue 6715,
-the removal that follows Git in four states,
-the fixes of the `0.6.1-alpha.56` reads,
-the forced act's rounds 4 and 7,
-and the list of published names brought back in step.
-Owed once it is published:
-its release commit in this page,
-and a Claude Sonnet read,
-a same-vendor second pass.
+`0.6.1-alpha.58` was released from that commit:
+dry run 46393276383,
+release run 46393453523,
+publish run 46393651171,
+release commit `3d083152cc`,
+published 2026-11-30T09:53:47Z.
+It carries the ignored-state copy that leaves out entries on another file system and is not made again once it has ended,
+the forced act's rounds 5,
+6 and 8 with the caller that lets a person's command reach the act,
+the removal-resume guest arm,
+and the four rounds on the `0.6.1-alpha.57` read
+(`0.6.1-alpha.57`:
+release commit `f7c23421e9`,
+published 2026-11-30T00:16:10Z).
 
-The same gate was the first real check of the hardware watcher's new rule:
-48 aborts counted and none shown
-(`doc/runbook/hardware-error-watch-on-this-machine.md`,
-"The watcher restarted on the rule for what takes the screen").
+Two Claude Sonnet reads,
+same-vendor second passes,
+were started at about 04:57:
+one of the copy and the `0.6.1-alpha.57` fixes
+(`~/temp/agent/git-policy-cli-alpha-58-release-read-of-the-copy-and-the-alpha-57-fixes-2026-11-30/keep/review.md`),
+one of the forced removal's act,
+which this release is the first to give a caller
+(`~/temp/agent/git-policy-cli-alpha-58-release-read-of-the-forced-removals-act-2026-11-30/keep/review.md`).
+
+The installed wrapper is `0.6.1-alpha.57`.
+Owed:
+read both reviews and route their findings;
+then install `0.6.1-alpha.58` through `mise run toolchain:update` when neither names a loss in a state this machine can be in,
+and otherwise leave it to a fixed release.
+The daily update's timer would install it unread at about 01:50 on 2026-12-01.
 
 #### Releases of 2026-11-29
 
 - The wrapper's `0.6.1-alpha.56`,
   published at 06:22:36.
   Its read found no High.
-  The daily update installs it:
-  the timer's next time is 2026-11-30T01:50:54-05:00 by `systemctl --user list-timers`.
-  Owed after that install and one Git command in a linked worktree:
-  read whether the fourteen `.cli-git-worktree-copy-*` folders are gone,
-  and write it into the decision record.
+  What its install left of the fourteen `.cli-git-worktree-copy-*` folders is in
+  `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+  "The fourteen leftover stage folders:
+  read after the install,
+  on 2026-11-30".
 - `cargo-shadow` `0.1.5-alpha.25` (`84bfee8b13`),
   published at 18:48:08 (-05:00),
   which carries the round on the `0.1.5-alpha.24` read (merge `70037b38d1`):
