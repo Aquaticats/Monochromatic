@@ -124,11 +124,14 @@ Five commits touch the push and landing folders (`git log 7935651326..HEAD -- pa
 - `7bcc214ff4` and `d9a569680f`,
   style commits of that round;
 - `bc792ef3b5`,
-  a refactor that moves items down in the candidate,
-  commit and lock watchers;
+  a refactor that moves items down in the push,
+  candidate,
+  commit and lock watchers and gives the child watcher plain terms;
+  it touches no `push_retry` file and reads no refusal;
 - `b1bf388b71`,
-  which holds a plan's stamp by value across a time zone or a summer-time change,
-  and stores the same fields a plan held before.
+  which holds the ZFS clone removal plan's stamp by value across a time zone or a summer-time change.
+  It is not the push retry plan,
+  and it stores the same fields a plan held before.
 
 None of the five reads a refusal.
 `package/git-policy/cli/src/native/lfs` holds no commit in the range,
@@ -1442,7 +1445,9 @@ and a plan an older service wrote is dropped by the upgrade.
 #### The case of 2026-11-27T17:43:56
 
 One try,
-starting ten seconds after the refusal and ending about `14` seconds after it.
+starting `10` seconds of pause plus one push after the refusal,
+about `13.5` seconds with the one timed push,
+and ending about `17` seconds after it.
 Nothing records whether the refusal had cleared by then,
 so this case neither shows E working nor shows it failing.
 
@@ -1483,7 +1488,8 @@ monochromatic-git-policy-cli: the server refused the last try of this push, and 
 A clearance that comes after `150` seconds of pauses,
 which is inside the only timed interval and not past it.
 The interval is `0` to `204` seconds,
-so B's last try stands at `150` seconds and the interval has `54` seconds left to run.
+so B's last try starts at about `164` seconds with the one timed push,
+and the interval has about `40` seconds left to run.
 It also gives up the `GH006` figure's justification for this cause:
 that figure was sized to pass the two minutes one `GH006` refusal took to clear,
 which it does,
@@ -1495,8 +1501,8 @@ And a plan an older service wrote is dropped by the upgrade.
 Tries after pauses of `10`,
 `20`,
 `40` and `80` seconds,
-the last starting `150` seconds after the refusal and ending about `164` seconds after it,
-about `40` seconds before the hand push that landed the commit.
+the last starting about `164` seconds after the refusal and ending about `168` seconds after it,
+about `36` seconds before the hand push that landed the commit.
 Its four new tries all fall inside the interval the refusal is known to have cleared in,
 and none of them is known to have landed it.
 So this case does not show B failing and does not show it working.
@@ -1554,7 +1560,7 @@ not when the server stopped refusing.
 
 #### The case of 2026-11-27T17:43:56
 
-Tries starting at `10`,
+Tries after pauses of `10`,
 `30`,
 `70`,
 `150` and `310` seconds.
@@ -1637,7 +1643,7 @@ and its record's own words need the repair named under "What a person reads".
 
 #### The case of 2026-11-27T17:43:56
 
-Tries starting at `10`,
+Tries after pauses of `10`,
 `30`,
 `70`,
 `150`,
@@ -1973,10 +1979,10 @@ so it stops pushing that branch until a commit or another command moves the tip.
 Every refusal whose end this repository records cleared:
 thirteen readable ones in one boot of 2026-11-26,
 one of 2026-11-27 with a timed interval,
-and two recorded in [the LFS note][],
-the one of 2026-10-15 and the one named in the same minute as a `GH006` refusal.
-A refusal of 2026-11-09 is named in the protected-branch note without a commit or an end,
-so it is not counted.
+and the one of 2026-10-15 that [the LFS note][] records.
+That is fifteen.
+A further refusal of 2026-11-09 is named in the protected-branch note without a commit or an end,
+so it is not counted here.
 None of those landings was a retry of the refused commit,
 so whether a retry would land one is not measured here;
 the only observation anywhere on this page of a retry landing its commit is the third-party one under "How each refusal ended".
