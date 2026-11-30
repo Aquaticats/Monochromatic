@@ -84,6 +84,7 @@ use self::the_row_that_still_asks::the_listing_is_the_recorded_one;
 /// the sentence one planned removal reads as,
 /// and the record a control reads back.
 pub use self::the_preview::{
+    Preview,
     leftovers,
     the_record_in,
     the_removal_of,
@@ -124,7 +125,9 @@ use super::the_manager_answer::{
     ManagerAnswer,
     ask_the_manager,
 };
-/// Imports the host tuple, what it said when it could not be read, and its line.
+/// Imports the host tuple,
+/// what it said when it could not be read,
+/// and its line.
 use self::the_host_tuple_it_compares_with::{
     TheHostTupleItComparesWith,
     any_entry_needs_the_tuple,
@@ -160,36 +163,6 @@ pub use self::what_the_plan_is_made_of::{
     PlannedRemoval,
     RemovalBecause,
 };
-
-/// What `list` prints about the record:
-/// one line per install the next `install` would remove,
-/// the lines for what it would leave,
-/// and whether that makes the scope drift.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type Preview = { removals: string[]; stays: string[]; drifted: boolean };
-/// ```
-#[derive(Clone, Debug, Default, Eq, PartialEq)]
-pub struct Preview {
-    /// What the run could not read and what that answer keeps,
-    /// in one line each,
-    /// printed before any line about a removal.
-    pub notices: Vec<String>,
-    /// The lines,
-    /// one per recorded install the lock no longer asks for and the manager still lists.
-    pub removals: Vec<String>,
-    /// The lines for what stays and what is only forgotten,
-    /// which `install` prints the same way.
-    pub stays: Vec<String>,
-    /// Whether any install the tool would remove is still there.
-    pub drifted: bool,
-    /// How many recorded installs stay only because a known lock still names them,
-    /// which the summary names so `tools in sync` is not read as `nothing of the sort is installed`.
-    pub kept: usize,
-    /// How many recorded installs stay only because a known lock could not be read.
-    pub kept_unread: usize,
-}
 
 /// What:
 /// The plan for the records a run reads:

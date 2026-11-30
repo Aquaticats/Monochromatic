@@ -2,8 +2,8 @@
 //! What the machine-wide lock's absence means,
 //! and the line a person reads when the run may not rest on it.
 //! Why:
-//! `install`, `prune --managers` and `prune --toolchain` in a checkout remove what only the machine-wide lock still
-//! names,
+//! `install`,
+//! `prune --managers` and `prune --toolchain` in a checkout remove what only the machine-wide lock still names,
 //! so reading that lock's absence as "it names nothing" removes something a lock asks for
 //! (F1 of the second-pass read of `0.2.7-alpha.29`).
 //! The lock file's own absence is the same answer three states give:

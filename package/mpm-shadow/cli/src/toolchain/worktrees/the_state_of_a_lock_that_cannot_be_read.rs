@@ -10,7 +10,8 @@
 //! so every state a lock can be in without being readable has to be told from an absent lock by the operating
 //! system's own answer,
 //! and the sentence a person reads has to say which state it met.
-//! It stands in a file of its own because `worktrees.rs` is at the crate's code-line limit (`rust/max-lines`, 300),
+//! It stands in a file of its own because `worktrees.rs` is at the crate's code-line limit (`rust/max-lines`,
+//! 300),
 //! and the two readers of a lock ask this one question.
 //! A caller imports from `worktrees` and never from this file.
 //!
@@ -43,8 +44,7 @@ use super::the_machine_wide_lock_that_is_not_there::{
 /// or nothing when the path itself is not there.
 /// Why:
 /// Reading through a symbolic link whose target is missing reports "no such file or directory",
-/// which is the answer an
-/// absent file gives too,
+/// which is the answer an absent file gives too,
 /// and the two states are not the same:
 /// a lock that is not there names nothing,
 /// while a lock

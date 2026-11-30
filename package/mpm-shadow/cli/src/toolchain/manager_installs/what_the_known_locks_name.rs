@@ -127,7 +127,8 @@ pub struct NamedInstalls {
     ids: BTreeMap<String, PathBuf>,
     /// The host tuple rustup resolves a channel with,
     /// when the run could ask it,
-    /// which is what makes `stable`, `stable-gnu` and `stable-x86_64-unknown-linux-gnu` one toolchain here.
+    /// which is what makes `stable`,
+    /// `stable-gnu` and `stable-x86_64-unknown-linux-gnu` one toolchain here.
     rustup_host: Option<String>,
     /// Every known lock this run could not read,
     /// with the words about it.
@@ -216,7 +217,8 @@ impl NamedInstalls {
 /// Why:
 /// The two sides of the comparison have to be the same text,
 /// so one rule builds the key a lock's channel is stored under and the key an entry's channel is looked up by.
-/// A free function rather than a method, because the map a lock's names are stored in borrows the struct mutably
+/// A free function rather than a method,
+/// because the map a lock's names are stored in borrows the struct mutably
 /// while the key is built.
 ///
 /// In TS you'd write (pseudocode):
@@ -400,7 +402,8 @@ pub fn named_installs(
 /// a folder where the file belongs is moved,
 /// a link that points at itself is a loop to break,
 /// and a file this account may not read is a permission to widen.
-/// One remedy for all three sent its reader to `chmod` for a folder and for a loop, where it cannot help
+/// One remedy for all three sent its reader to `chmod` for a folder and for a loop,
+/// where it cannot help
 /// (F4 of the second-pass read of `0.2.7-alpha.29`).
 ///
 /// In TS you'd write (pseudocode):
@@ -444,7 +447,8 @@ pub fn the_remedy_for_a_lock_that_cannot_be_read(error: &std::io::Error) -> Stri
 /// Why:
 /// A lock in the middle of a merge is the README's ordinary case,
 /// and git refuses `git restore -- toolchain.lock.json` while that path is unmerged
-/// (`error: path 'toolchain.lock.json' is unmerged`, exit 1),
+/// (`error: path 'toolchain.lock.json' is unmerged`,
+/// exit 1),
 /// so the remedy names the two commands that do work there:
 /// `git merge --abort`,
 /// and `git checkout HEAD -- <the lock>`,
@@ -454,7 +458,8 @@ pub fn the_remedy_for_a_lock_that_cannot_be_read(error: &std::io::Error) -> Stri
 /// whose fixture ran both).
 /// The machine-wide lock is in no checkout at all,
 /// so a remedy that names a checkout sent its owner to a folder git refuses
-/// (`fatal: not a git repository`, exit 128):
+/// (`fatal: not a git repository`,
+/// exit 128):
 /// that one is put back from the copy its owner keeps.
 /// `mpm-shadow update` is no remedy either,
 /// because it reads the lock before writing it and refuses on the same text,

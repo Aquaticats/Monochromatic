@@ -1057,8 +1057,7 @@ fn a_rustup_listing_of(names: &[String]) -> String {
 /// and the rest of its ordinary output.
 /// Why:
 /// A rustup channel is compared by the directory rustup resolves it to,
-/// and a run that cannot read that tuple keeps every rustup entry (F2 of the second-pass read of
-/// `0.2.7-alpha.29`),
+/// and a run that cannot read that tuple keeps every rustup entry (F2 of the second-pass read of `0.2.7-alpha.29`),
 /// so every fixture that wants the matching compared spells the answer out.
 ///
 /// In TS you'd write (pseudocode):

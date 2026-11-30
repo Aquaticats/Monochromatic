@@ -9,7 +9,8 @@
 //! a folder the table names is a file system that is there now,
 //! so a lock missing below it is a lock that is not there,
 //! whatever a person wrote into the empty mount point while the file system was away.
-//! It is read here rather than through `findmnt`, which reads these same bytes and adds a process start.
+//! It is read here rather than through `findmnt`,
+//! which reads these same bytes and adds a process start.
 //! The kernel writes this file for the process's own namespace
 //! (`proc_pid_mountinfo(5)`),
 //! so a mount another namespace holds is not in it,
@@ -50,7 +51,8 @@ const MOUNT_INFO: &str = "/proc/self/mountinfo";
 /// Why:
 /// A line is `<id> <parent> <major>:<minor> <root> <mount point> <options> [optional fields] - <file system>
 /// <source> <super options>` (`proc_pid_mountinfo(5)`),
-/// so the mount point is the fifth, and the optional fields before the `-` cannot move it.
+/// so the mount point is the fifth,
+/// and the optional fields before the `-` cannot move it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -74,7 +76,8 @@ const MOUNT_POINT_FIELD: usize = 4;
 pub(in crate::toolchain::worktrees) enum TheMountsThisProcessSees {
     /// Every mount point of the file systems mounted now.
     Names(
-        /// The mount points, with the octal escapes both files write undone.
+        /// The mount points,
+        /// with the octal escapes both files write undone.
         BTreeSet<PathBuf>,
     ),
     /// The table could not be read.

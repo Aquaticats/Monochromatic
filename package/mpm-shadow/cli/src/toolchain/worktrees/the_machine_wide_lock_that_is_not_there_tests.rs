@@ -3,8 +3,8 @@
 //! the mount table reader,
 //! and the rule that decides what a missing machine-wide lock means.
 //! Why:
-//! The rule decides whether `install`, `prune --managers` and `prune --toolchain` keep what only a lock that cannot be
-//! reached still names,
+//! The rule decides whether `install`,
+//! `prune --managers` and `prune --toolchain` keep what only a lock that cannot be reached still names,
 //! so each of its states is planted here and none of them may be read as "the lock names nothing".
 //! The fixtures use ordinary folders and ordinary symbolic links:
 //! no test mounts anything,
@@ -52,7 +52,8 @@ use crate::toolchain::scope::{
     repo_scope,
 };
 
-/// Imports the file-system module (folders, files and links).
+/// Imports the file-system module (folders,
+/// files and links).
 use std::fs;
 /// Imports the borrowed and owned path types.
 use std::path::{
@@ -97,7 +98,8 @@ fn an_account() -> (tempfile::TempDir, PathBuf, EnvMap, PathBuf) {
 /// What:
 /// The text of a machine-wide lock that names one pnpm package.
 /// Why:
-/// The rule's answer is a state, not a name,
+/// The rule's answer is a state,
+/// not a name,
 /// so any well-formed lock stands for "a lock is here and names something".
 ///
 /// In TS you'd write (pseudocode):
@@ -257,7 +259,8 @@ fn an_empty_config_folder_keeps_what_the_lock_may_name() {
     );
 }
 
-/// A folder above the tool's own config area says nothing, so an empty home is not read as an unmounted disk.
+/// A folder above the tool's own config area says nothing,
+/// so an empty home is not read as an unmounted disk.
 #[test]
 fn an_empty_home_folder_is_not_an_unmounted_disk() {
     // What: the home folder is there and holds nothing, and every folder below it is missing.

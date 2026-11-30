@@ -9,7 +9,8 @@
 //! and a machine where nobody ever ran `mpm-shadow install --global`
 //! all answer "no such file or directory" for the lock.
 //! A lock read as naming nothing is a lock that protects nothing,
-//! so `install`, `prune --managers` and `prune --toolchain` would remove what only that lock names
+//! so `install`,
+//! `prune --managers` and `prune --toolchain` would remove what only that lock names
 //! (F1 of the second-pass read of `0.2.7-alpha.29`).
 //! The operating system says nothing about where a lock *was*,
 //! so the one witness left is this tool's own memory of the locks it has read,
@@ -107,7 +108,8 @@ const LOCK_LINE_PREFIX: &str = "lock ";
 pub(in crate::toolchain::worktrees) enum TheLocksThisToolHasRead {
     /// Every lock path the record names.
     Names(
-        /// The paths, as the record spells them.
+        /// The paths,
+        /// as the record spells them.
         BTreeSet<PathBuf>,
     ),
     /// The record is there and this run could not read it.

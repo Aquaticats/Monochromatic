@@ -196,7 +196,9 @@ pub struct Scope {
     /// and a machine-wide run and a checkout's run have to read the same records.
     /// It hangs off the data home rather than the state home,
     /// because this tool's `XDG_STATE_HOME` is unset on this machine and a folder it invented would be one nobody
-    /// looks in; the data home already holds the toolchain roots, so both scopes find it the same way.
+    /// looks in;
+    /// the data home already holds the toolchain roots,
+    /// so both scopes find it the same way.
     pub state_dir: PathBuf,
     /// The user's home directory.
     pub home: PathBuf,

@@ -276,7 +276,8 @@ fn the_warning_in(stderr: &str) -> Option<String> {
 /// which `uninstall` never takes away.
 /// A `rustup show` this release cannot read leaves the channel text as the only answer here,
 /// and the plan never asks this question for an entry that answer would have decided about:
-/// it keeps every such entry instead, because by channel text alone a toolchain another lock spells another way reads
+/// it keeps every such entry instead,
+/// because by channel text alone a toolchain another lock spells another way reads
 /// as absent (F2 of the second-pass read of `0.2.7-alpha.29`).
 /// `RUSTUP_AUTO_INSTALL=0` is what the request carries,
 /// because `rustup show` looks for the active toolchain and rustup installs a missing default toolchain it is asked

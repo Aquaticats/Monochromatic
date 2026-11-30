@@ -135,7 +135,8 @@ pub fn load(scope: &Scope) -> Result<Loaded, ToolchainError> {
 /// The refusal a command prints for a scope whose lock is not there at all,
 /// naming the file and the two commands that write one.
 /// Why:
-/// `install`, `list` and `prune --managers` read their own lock before they decide anything,
+/// `install`,
+/// `list` and `prune --managers` read their own lock before they decide anything,
 /// so a checkout with no lock is refused rather than read as a lock that names nothing;
 /// `prune --toolchain` deletes version directories and has to refuse the same state with the same words,
 /// because a checkout whose lock is missing says nothing about the versions it wants

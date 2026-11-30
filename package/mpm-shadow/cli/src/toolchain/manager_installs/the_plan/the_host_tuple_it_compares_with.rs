@@ -103,8 +103,10 @@ pub(super) fn the_host_tuple_it_compares_with(
 /// What:
 /// The one line a run prints when it needed the host tuple and could not read it.
 /// Why:
-/// The question is asked once per run, so its line is printed once,
-/// and the plan puts it before any removal line, because every rustup entry it would have judged stays.
+/// The question is asked once per run,
+/// so its line is printed once,
+/// and the plan puts it before any removal line,
+/// because every rustup entry it would have judged stays.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
