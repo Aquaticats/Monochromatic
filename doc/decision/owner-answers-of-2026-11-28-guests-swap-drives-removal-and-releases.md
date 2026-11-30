@@ -940,6 +940,76 @@ by the proposal's measurements:
 and a first library test build at 1.24 of today's time in an empty build folder.
 Unapproved and non-final until the owner says otherwise.
 
+### Carried from the questions file on 2026-11-30: the round that revised the development-profile proposal
+
+The heading `The development-profile proposal, revised against its third gate read` left
+`doc/handover/questions-for-the-owner.md` on 2026-11-30,
+because the answers recorded above are what its five decisions came to.
+
+Round:
+`development-profile-proposal-third-revision-what-the-build-folder-holds-and-what-the-owner-already-decided`,
+merge into `main` `e72dea4ac8`.
+The proposal it revised is `doc/planning/cli-git-development-profile-after-the-move-to-the-new-drive.md`,
+whose five numbered decisions stay in the proposal.
+
+What it chose that its brief did not decide,
+each with the way not taken and its cost:
+
+- A disclosure instead of a measurement in the proposal's first point.
+  Way not taken:
+  an in-scratch clone of a filled build directory at a second absolute path with the harness's own copy,
+  which costs an hour of build wall and about ten gigabytes of scratch,
+  and yields an analogy,
+  because the copy would be of a tree that round built rather than of a clone the prewarm published.
+- Form Z's letter:
+  the brief asked for the default to be offered,
+  and it was named Z so the other five forms keep the letters the earlier revisions gave them.
+  Way not taken:
+  renaming the forms by their mechanism,
+  which would have broken every cross-reference in the measurement page and the earlier reports.
+- The erratum went into the measurement page rather than rewriting its sentences in place.
+  Way not taken:
+  silent correction,
+  which would have left a record that no longer says what its round found.
+  The cost of what was chosen is one more section in a long record.
+- The journal-scope sentence:
+  the read assumed the journal could say why the unit is off,
+  while this machine's journal holds one boot,
+  so the proposal says that instead of claiming the absence means anything.
+- One reading taken where two exist:
+  the ranking's "D over B" keeps both readings of the wide cell and says which it stands on.
+- A hand-written output block for decision 7's refusal,
+  marked as written by hand and as no command that exists.
+  Way not taken:
+  leaving the option without a visible result,
+  as the read found it.
+  Cost:
+  one more hand-written string in a file whose convention already allows them,
+  with no capture to check it against.
+- Two new entries in "The prices,
+  whole",
+  `r2-30` and `r2-60`,
+  because decision 6's 16 GiB and 32 GiB figures need them.
+  They are the page's rows plus the IPv4 line,
+  by the file's own rule.
+- The proposal's status now counts three same-vendor gate reads with each read's severity counts,
+  the third named with the commit it read.
+- The sources note said "the three quotations from OVHcloud's blog" where four stand.
+  It now says what the blog is quoted for,
+  including the euro flex rows.
+
+What it asked the owner beyond the proposal's own list,
+which no record answers:
+nothing on this machine's records says why `cargo-shadow-lean.service` is off,
+which is a gap in the machine's records,
+and only a person's memory or an older journal can close it.
+
+What it left for a later round:
+the build folder's contents and the first-build population are disclosed and not measured,
+and the reading that would settle the second is one `-vv` pair of a round's commands in a worktree beside the same pair under form A;
+and the six path crates' units are carried into every clone and unreadable there,
+which is a design question inside the prewarm and not a profile setting.
+
 ### The cleanup service is switched on as installed
 
 The owner wrote on 2026-11-11 "Make the cleanups a systemd service that runs continuously."
