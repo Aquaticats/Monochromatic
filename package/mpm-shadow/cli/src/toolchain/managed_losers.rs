@@ -47,6 +47,9 @@ use super::cargo_installs::{
 };
 /// Imports `Context` from `super::context`.
 use super::context::Context;
+/// Imports `ToolchainError` from `super::error`,
+/// the failure a question this command ended at its deadline becomes.
+use super::error::ToolchainError;
 /// Imports what this module uses from `super::layout`.
 use super::layout::{
     applies_to_family,
@@ -203,13 +206,30 @@ fn precondition_reason(
     }
     for copy in copies {
         for (bin, _) in &copy.bins {
+            // What:
+            // the toolchain `rustup` says this row's channel is,
+            // and the copy kept whole when that question was ended at its deadline.
+            // Why:
+            // The newest copy's program is what says this older one is redundant,
+            // and a question nobody answered says nothing of the kind:
+            // keeping the copy costs a stale link, removing one that was the last working copy costs the program.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // let theToolchain: string | undefined;
+            // try { theToolchain = theToolchainsBinDir(ctx, tool); } catch (error) { return error.message; }
+            // ```
+            let the_toolchains_bin: Option<PathBuf> = match ctx.the_toolchains_bin_dir(tool) {
+                Ok(answer) => answer,
+                Err(error) => return Some(error.message),
+            };
             if find_tool_bin(
                 tool,
                 bin,
                 ctx.scope,
                 ctx.env,
                 &[],
-                ctx.the_toolchains_bin_dir(tool).as_deref(),
+                the_toolchains_bin.as_deref(),
             )
             .is_none()
             {
@@ -245,17 +265,39 @@ fn plan_root(
 ) -> LoserPlan {
     let mut repoints: Vec<Repoint> = Vec::new();
     let mut unreadable: Vec<PathBuf> = Vec::new();
+    // What:
+    // the toolchain `rustup` says this row's channel is,
+    // asked once for this root's plan and kept with the failure of a question this command ended.
+    // Why:
+    // Every bin of this root is searched in the same directory,
+    // and a question nobody answered means no link can be re-pointed on the strength of it;
+    // the reason is then carried into the plan so the root keeps its copies and says why.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const asked = askTheToolchainsBinDir(ctx, tool);  // { dir } | { why }
+    // ```
+    let asked: Result<Option<PathBuf>, ToolchainError> = ctx.the_toolchains_bin_dir(tool);
+    let mut asked_reason: Option<String> = None;
+    let mut the_toolchains_bin: Option<PathBuf> = None;
+    match asked {
+        Ok(answer) => the_toolchains_bin = answer,
+        Err(error) => asked_reason = Some(error.message),
+    }
     for copy in &copies {
         for (bin, file) in &copy.bins {
             let scan = links_to_copy(places, file);
             unreadable.extend(scan.unreadable);
+            if asked_reason.is_some() {
+                continue;
+            }
             let Some(target) = find_tool_bin(
                 tool,
                 bin,
                 ctx.scope,
                 ctx.env,
                 &[],
-                ctx.the_toolchains_bin_dir(tool).as_deref(),
+                the_toolchains_bin.as_deref(),
             ) else {
                 continue;
             };
@@ -271,6 +313,19 @@ fn plan_root(
     repoints.sort_by(compare_repoints);
     repoints.dedup();
     let mut reasons: Vec<String> = Vec::new();
+    // What:
+    // the question this command ended, named first among the reasons the copies stay.
+    // Why:
+    // That reason is the one that decided nothing else in this root was judged,
+    // and a person who reads it first knows the rest of the plan was not looked at.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (askedReason !== undefined) reasons.push(askedReason);
+    // ```
+    if let Some(reason) = asked_reason {
+        reasons.push(reason);
+    }
     if let Some(reason) = precondition_reason(ctx, tool, &copies, failed) {
         reasons.push(reason);
     }

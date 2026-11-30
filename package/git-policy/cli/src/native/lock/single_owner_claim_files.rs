@@ -193,6 +193,32 @@ pub(crate) fn read_record(path: &Path) -> Result<Option<ClaimRecord>, MigrateErr
 /// The most bytes of a claim file that are read.
 const SMALL_RECORD_LIMIT: u64 = 4096;
 
+/// What:
+///  Replace the claim file at `path` by a record another process now owns,
+///  through a new private file and a rename,
+///  then make it durable.
+/// Why:
+///  A claim a forced removal's child takes over from the command that forked it must name the child,
+///  and a rename puts the whole new record where the old one stood,
+///  so no reader meets a half-written owner.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function rewriteAsOwned(directory: string, path: string, record: ClaimRecord): void;
+/// ```
+pub(crate) fn rewrite_as_owned(
+    directory: &Path,
+    path: &Path,
+    record: &ClaimRecord,
+) -> std::io::Result<()> {
+    let private: PathBuf = write_private(directory, record)?;
+    if let Err(error) = std::fs::rename(&private, path) {
+        let _removed: std::io::Result<()> = std::fs::remove_file(&private);
+        return Err(error);
+    }
+    return sync_directory(directory);
+}
+
 /// Replace the claim file at `path` by a released record through a new private file and a rename,
 /// then make it durable.
 pub(crate) fn rewrite_as_released(
