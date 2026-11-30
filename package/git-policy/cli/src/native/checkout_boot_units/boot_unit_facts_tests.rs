@@ -51,7 +51,8 @@ pub(crate) fn facts_of(
     };
 }
 
-/// One nested dataset as the design states it on this machine.
+/// One nested dataset as the design stated it on this machine,
+/// which the owner destroyed on 2026-11-30.
 fn nested() -> NestedDatasetMount {
     return nested_of(
         "zpcachyos/nosnap/vm-builder-output",
