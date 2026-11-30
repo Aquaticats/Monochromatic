@@ -914,20 +914,19 @@ plus these:
 - `--session-of`:
   a finished run's folder,
   whose session this run resumes.
-  It is named by the folder's own name
-  (`copy-route-4`)
-  or by its path inside the runs folder,
-  either of them ending with a separator or not,
-  and a relative path is read under the runs folder
-  rather than from the folder the command was started in,
+  The value is the folder's own name
+  as `copy-route-4`,
+  or its path inside the runs folder,
+  as `${HOME}/temp/agent/pi-runs/copy-route-4`,
+  either of them with a trailing separator or without.
+  A relative path is read under the runs folder rather than from the folder the command was started in,
   so the same words name the same folder wherever they are run.
-  Any other value,
+  Any other value is refused in one line naming the value and those two forms,
+  before anything is counted or started:
   a path beside the runs folder,
   the runs folder itself,
   a folder below a run folder,
-  or an empty one,
-  is refused in one line naming the value and those two forms,
-  before anything is counted or started.
+  or an empty one.
 
 Every other word is the launcher's and is passed on untouched.
 
