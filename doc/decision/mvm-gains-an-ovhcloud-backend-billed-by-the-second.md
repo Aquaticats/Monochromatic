@@ -331,6 +331,13 @@ whose text was:
 - each deleted by the run that made it,
 - at most six alive at once,
 - and I list the project's machines and delete leftovers when a round ends and before I end a turn.
+
+A note added 2026-11-30T13:13:37-05:00:
+the line "at most six alive at once" was replaced on 2026-11-29 by the owner's answer "The quotas are the bound (Recommended)"
+(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+"The provider's quotas bound the rented machines alive at once"),
+and "in Canada" by the owner's "Make mvm use any region."
+No round counts the project's machines before a create.
 - A round's commands then carry the keys from the encrypted file (never printed).
 - First use,
   at once:
