@@ -1700,7 +1700,8 @@ fn a_tree_whose_only_lead_is_not_confirmed_gone_is_kept_for_the_lead() {
 }
 
 /// The call site that counts a tree judged on a gone absolute lead whose files also list relative prerequisites.
-/// A revert to `missing` counts a lead on a file system that is not mounted as gone, and the owner weighs the bar on that
+/// A revert to `missing` counts a lead on a file system that is not mounted as gone,
+/// and the owner weighs the bar on that
 /// number.
 #[test]
 fn a_lead_that_is_not_confirmed_gone_is_not_counted_as_a_gone_one() {
@@ -1746,10 +1747,13 @@ fn a_lead_that_is_not_confirmed_gone_is_not_counted_as_a_gone_one() {
     );
 }
 
-/// The call site in `records_a_workspace_inside`: a record that names a workspace that is not confirmed gone stays a guard,
+/// The call site in `records_a_workspace_inside`:
+/// a record that names a workspace that is not confirmed gone stays a guard,
 /// and a revert to `missing` throws that record away with the tree.
-/// Both trees are under a retired toolchain, because that is the one arm a tree whose record names an unconfirmed workspace
-/// reaches the guard from: a tree the pass keeps for its own workspace never asks whether its record guards another.
+/// Both trees are under a retired toolchain,
+/// because that is the one arm a tree whose record names an unconfirmed workspace
+/// reaches the guard from:
+/// a tree the pass keeps for its own workspace never asks whether its record guards another.
 #[test]
 fn a_record_that_guards_a_workspace_that_is_not_confirmed_gone_stays_a_guard() {
     crate::lean_mounts::install(crate::lean_test_support::no_mount_named());

@@ -1,9 +1,11 @@
-//! The tests of the one rule: which absences may be a file system that is not mounted.
+//! The tests of the one rule:
+//! which absences may be a file system that is not mounted.
 //! Each test builds its state as a folder under this crate's scratch folder,
 //! which needs no mount:
 //! the mount point of a file system that is not mounted is an ordinary empty directory,
 //! and the three readings are handed in through `install`,
-//! because no test may write `/etc/fstab`, mount anything,
+//! because no test may write `/etc/fstab`,
+//! mount anything,
 //! or write the record of the mount points this account's own passes saw.
 
 use std::fs;

@@ -22,7 +22,8 @@
 //! a line stays after the file system goes,
 //! which is what keeps the next pass from reading its absence as a deletion,
 //! and a person removes a line when nothing will be mounted there again.
-//! The record is not a privilege and not a mount: writing it reads the mount table and writes one file of this tool's
+//! The record is not a privilege and not a mount:
+//! writing it reads the mount table and writes one file of this tool's
 //! own.
 //!
 //! In TS you'd write (pseudocode):
@@ -114,7 +115,8 @@ pub(super) fn mount_points_named(text: &str) -> BTreeSet<PathBuf> {
 /// A record that is not there is a first pass and names nothing,
 /// while a record that cannot be read is a pass that cannot say where a file system was mounted,
 /// which is the direction that keeps what it cannot prove unwanted
-/// (`Absence::MaybeNotMounted`, `why: TheRecordCouldNotBeRead`).
+/// (`Absence::MaybeNotMounted`,
+/// `why: TheRecordCouldNotBeRead`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

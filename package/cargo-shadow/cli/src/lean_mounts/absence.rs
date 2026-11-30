@@ -8,11 +8,16 @@
 //! so a path that is written down where a build ran read as confirmed gone while its file system was away.
 //! The rule a pass can keep is a rule about what it can tell apart,
 //! and there are four facts that tell an unmounted file system from a folder a file was deleted from:
-//! the folder is a mount point of a file system mounted now, so what is missing below it is missing;
-//! a register of mounts names it, so a file system is meant to be there;
-//! a pass of this tool saw a file system mounted there, so one was there and is not now;
-//! and the folder holds nothing, so a file system that is not mounted there answers exactly as the folder does.
-//! After the first of those, an absence is gone only when no other fact names the folder.
+//! the folder is a mount point of a file system mounted now,
+//! so what is missing below it is missing;
+//! a register of mounts names it,
+//! so a file system is meant to be there;
+//! a pass of this tool saw a file system mounted there,
+//! so one was there and is not now;
+//! and the folder holds nothing,
+//! so a file system that is not mounted there answers exactly as the folder does.
+//! After the first of those,
+//! an absence is gone only when no other fact names the folder.
 //! It sits in a file of its own because `src/lean_mounts.rs` has no code line left for it (`rust/max-lines`,
 //! 300).
 //!
@@ -37,7 +42,9 @@ use std::path::{
     Path,
     PathBuf,
 };
-/// Imports the two readings the rule asks about a folder: what is mounted now, what a register declares and what an
+/// Imports the two readings the rule asks about a folder:
+/// what is mounted now,
+/// what a register declares and what an
 /// earlier pass saw.
 use super::declared_and_mounted::DeclaredMounts;
 /// Imports the operating system's own answer about whether an entry is there,
@@ -46,12 +53,14 @@ use crate::lean_identity::missing;
 
 /// What:
 /// `pub enum WhyNotConfirmed` is the fact that leaves an absence open:
-/// a file system may be missing at the folder, and the pass cannot tell.
+/// a file system may be missing at the folder,
+/// and the pass cannot tell.
 /// Why:
 /// A line that said only "kept" could not tell a dataset that is not mounted from a file deleted out of a mounted
 /// folder,
 /// and the two ask different things of a person:
-/// one is mounted and the pass run again, the other is removed from the record when nothing will be mounted there.
+/// one is mounted and the pass run again,
+/// the other is removed from the record when nothing will be mounted there.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -193,7 +202,9 @@ impl Absence {
 
 /// What:
 /// `pub(super) fn absence_of_the_path(mounted: &DeclaredMounts, declared: &DeclaredMounts, remembered: &DeclaredMounts, path: &Path) -> Absence`
-/// is the rule: what one path's absence is, from the three readings a table holds.
+/// is the rule:
+/// what one path's absence is,
+/// from the three readings a table holds.
 /// Why:
 /// The rule is one rule with three answers,
 /// and every caller that removes reads it,

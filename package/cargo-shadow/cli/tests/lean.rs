@@ -38,20 +38,25 @@ struct World {
     log: PathBuf,
     /// An empty Cargo home.
     cargo_home: PathBuf,
-    /// An empty rustup home, so no nightly of this account is ever judged by a run.
+    /// An empty rustup home,
+    /// so no nightly of this account is ever judged by a run.
     rustup_home: PathBuf,
-    /// The fixture's `XDG_STATE_HOME`, so a run's own records stay inside the fixture.
+    /// The fixture's `XDG_STATE_HOME`,
+    /// so a run's own records stay inside the fixture.
     state_home: PathBuf,
 }
 
 impl World {
-    /// The folder that holds the repository, the Cargo home, the rustup home and the state home,
+    /// The folder that holds the repository,
+    /// the Cargo home,
+    /// the rustup home and the state home,
     /// which is the run's `HOME`.
     fn root(&self) -> PathBuf {
         return self.cargo_home.parent().expect("the world root").to_path_buf();
     }
 
-    /// The folder this tool keeps its own records in, which is `$XDG_STATE_HOME/cargo-shadow`.
+    /// The folder this tool keeps its own records in,
+    /// which is `$XDG_STATE_HOME/cargo-shadow`.
     fn state_directory(&self) -> PathBuf {
         return self.state_home.join("cargo-shadow");
     }
@@ -122,7 +127,8 @@ fn add_unit(
     );
 }
 
-/// Writes a unit into one profile directory of a fixture, dated `age_seconds` back.
+/// Writes a unit into one profile directory of a fixture,
+/// dated `age_seconds` back.
 fn add_unit_in(
     profile: &Path,
     name: &str,
@@ -505,11 +511,14 @@ fn the_old_timer_install_name_says_what_it_does_now_and_installs_the_continuous_
 
 /// The dated nightly the two states' fixtures install and pin.
 const THE_NIGHTLY: &str = "nightly-2026-10-01";
-/// Its installed spelling, which is the folder rustup keeps it in and the folder the build base keys trees under.
+/// Its installed spelling,
+/// which is the folder rustup keeps it in and the folder the build base keys trees under.
 const THE_INSTALLED_NIGHTLY: &str = "nightly-2026-10-01-x86_64-unknown-linux-gnu";
-/// How long ago the fixtures installed their nightly, which is past the seven-day grace period.
+/// How long ago the fixtures installed their nightly,
+/// which is past the seven-day grace period.
 const THIRTY_DAYS: u64 = 30 * 86_400;
-/// How long ago the fixtures last wrote their build tree, which is past the seven-day idle bar.
+/// How long ago the fixtures last wrote their build tree,
+/// which is past the seven-day idle bar.
 const TEN_DAYS: u64 = 10 * 86_400;
 
 /// A world whose Cargo configuration names a build base inside the fixture,
@@ -547,7 +556,9 @@ fn dated_back(
         .expect("set the time");
 }
 
-/// Moves the modification time of every entry below `path`, and of `path` itself, `seconds` back.
+/// Moves the modification time of every entry below `path`,
+/// and of `path` itself,
+/// `seconds` back.
 fn age_everything(
     path: &Path,
     seconds: u64,
@@ -562,7 +573,8 @@ fn age_everything(
     dated_back(path, seconds);
 }
 
-/// Installs the fixture's dated nightly in the fixture's own rustup home, past the grace period.
+/// Installs the fixture's dated nightly in the fixture's own rustup home,
+/// past the grace period.
 fn add_installed_nightly(world: &World) -> PathBuf {
     let installed: PathBuf = world
         .rustup_home

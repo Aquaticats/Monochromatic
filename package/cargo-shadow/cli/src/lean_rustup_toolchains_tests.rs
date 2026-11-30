@@ -1826,7 +1826,8 @@ fn a_registered_checkouts_member_directory_is_read_without_a_keyed_folder() {
 //region The three pin-side call sites, each held by a control that reddens when the reading goes back to `missing`
 
 /// The call site in `pins_in` that reads a checkout whose folder is not confirmed gone as files the pass could not read.
-/// A revert to reading its pin files straight away reads every one of them as absent, and the nightly they name is retired.
+/// A revert to reading its pin files straight away reads every one of them as absent,
+/// and the nightly they name is retired.
 #[test]
 fn a_checkout_that_is_not_confirmed_gone_keeps_every_dated_nightly_with_a_line_that_names_it() {
     crate::lean_mounts::install(crate::lean_test_support::no_mount_named());
@@ -1877,8 +1878,10 @@ fn a_pin_file_that_is_not_confirmed_gone_is_a_file_that_could_not_be_read() {
 
 /// The guard in `pins_in_workspaces_of` that keeps every dated nightly while the build base may be a file system that is not
 /// mounted.
-/// A revert to asking a register of mounts froze nothing on this account, because a ZFS dataset mounts by its own property and
-/// `/etc/fstab` names no row for it, so the nightly a ledger-named workspace pins was retired.
+/// A revert to asking a register of mounts froze nothing on this account,
+/// because a ZFS dataset mounts by its own property and
+/// `/etc/fstab` names no row for it,
+/// so the nightly a ledger-named workspace pins was retired.
 #[test]
 fn a_build_base_that_is_not_confirmed_gone_keeps_every_dated_nightly() {
     crate::lean_mounts::install(crate::lean_test_support::no_mount_named());

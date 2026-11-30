@@ -67,7 +67,8 @@ fn a_directory_that_is_no_checkout_lists_nothing() {
 }
 
 /// The call site in `list_checkouts` that keeps a registered worktree whose folder is not confirmed gone.
-/// A revert to `exists` drops that worktree, and with it every pin file its nightly is named by.
+/// A revert to `exists` drops that worktree,
+/// and with it every pin file its nightly is named by.
 #[test]
 fn a_registered_worktree_that_is_not_confirmed_gone_stays_in_the_list() {
     crate::lean_mounts::install(crate::lean_test_support::no_mount_named());

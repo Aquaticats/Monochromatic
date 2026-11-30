@@ -1,5 +1,6 @@
 //! What:
-//! Whether the absence of a path may be a file system that is not mounted, and never a path that is gone.
+//! Whether the absence of a path may be a file system that is not mounted,
+//! and never a path that is gone.
 //! Why:
 //! An unmounted file system leaves its mount point as an ordinary directory,
 //! and every path below it answers `NotFound`,
@@ -12,10 +13,14 @@
 //! and Medium 1 and Medium 2 of the second-pass read of `0.1.5-alpha.26`).
 //! The rule a pass can keep is a rule about what it can tell apart:
 //! an entry is there;
-//! the deepest folder above it is a mount point of a file system mounted now, so what is missing below it is missing;
-//! a register of mounts names that folder, so a file system is meant to be there;
-//! a pass of this tool saw a file system mounted there, so one was and is not now;
-//! or the folder holds nothing, so a file system that is not mounted there answers exactly as the folder does.
+//! the deepest folder above it is a mount point of a file system mounted now,
+//! so what is missing below it is missing;
+//! a register of mounts names that folder,
+//! so a file system is meant to be there;
+//! a pass of this tool saw a file system mounted there,
+//! so one was and is not now;
+//! or the folder holds nothing,
+//! so a file system that is not mounted there answers exactly as the folder does.
 //! The rule is written in `src/lean_mounts/absence.rs`,
 //! the two files a host declares and mounts its file systems through in `src/lean_mounts/declared_and_mounted.rs`,
 //! and this tool's own record of the mount points it has seen in `src/lean_mounts/remembered_mount_points.rs`,
@@ -55,7 +60,9 @@ use std::sync::OnceLock;
 /// ```
 use std::path::Path;
 
-/// The rule, the three answers it gives, and the two questions it asks of the folder above a missing path.
+/// The rule,
+/// the three answers it gives,
+/// and the two questions it asks of the folder above a missing path.
 mod absence;
 /// The file systems that are declared and those that are mounted.
 mod declared_and_mounted;
@@ -72,6 +79,15 @@ pub use self::absence::{
     Absence,
     WhyNotConfirmed,
 };
+/// Imports the one rule the three answers are made by.
+/// Why:
+/// The table holds the readings and the rule decides,
+/// so a test can hand in readings a host cannot build and read the same rule every pass reads.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { absenceOfThePath } from './lean_mounts/absence.ts'
+/// ```
 use self::absence::absence_of_the_path;
 /// Imports the two answers those files give,
 /// and re-exports what a caller outside this module hands in.
