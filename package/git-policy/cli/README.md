@@ -2848,9 +2848,20 @@ which already uses the removal's folder for its plan's shapes,
 and the crate's folder-uses rule allows a round to remove a use,
 and never to add one:
 the executable builds the arm and threads it down the removal's own command path.
-What it never ends is the caller's session and every ancestor of the command up to the first process:
-a holder there refuses the removal in both arms,
+What it never ends is the never-end set:
+the command itself,
+the tasks the kernel lists in the unit that command's own control-group line names,
+and every process above that unit,
+which is the account's own user manager,
+an enclosing unit,
+or a control group the unit's own sits inside;
+the machine's first process is in the set by its number.
+A holder there refuses the removal in both arms,
 and with `--force` the word it answers is `caller-protected-holds`.
+The caller's session and the ancestors of the command are no longer the set:
+a removal started in a scope spares the scope's own tasks and not the shell that launched it,
+and the ancestors are walked for the set the request records of the processes the detached child may end
+(`src/native/worktree_clone_forced_removal/the_never_end_set.rs`).
 `--force` asks the command's own control-group line which unit it belongs to:
 the last component of that line must end `.service` or `.scope`,
 and the tasks the kernel lists in that unit's control group are the processes the removal never ends there.

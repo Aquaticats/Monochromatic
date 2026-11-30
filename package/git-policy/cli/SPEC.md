@@ -6578,10 +6578,23 @@ The holders a removal launched with `--force` may end are built ahead of the gra
 option.
 What it never ends is the never-end set:
 
-- The caller and every process of its session,
-  and every ancestor of the command from the wrapper's parent to pid 1.
+- The command itself,
+  the tasks the kernel lists in the unit that command's own control-group line names,
+  and every process above that unit,
+  which is the account's own user manager,
+  an enclosing unit,
+  or a control group the unit's own sits inside.
+  The machine's first process is in the set by its number.
   A holder in that set refuses the removal in both arms,
   and with `--force` the word it answers is `caller-protected-holds`.
+  Only a task of the requester's own unit is handed to the act by the detached child's read:
+  the manager,
+  the first process and anything above the unit are refused by that read too,
+  because no force count ends them.
+  The caller's session and the ancestors of the command are no longer the set:
+  a removal started in a scope spares the scope's own tasks and not the shell that launched it,
+  and the ancestors are still walked for the set the request records of the processes the detached child may end
+  (`src/native/worktree_clone_forced_removal/the_never_end_set.rs`).
 - `--force` is refused when the command's own control-group line names no unit:
   the removal takes the last component of that line,
   requires it to end `.service` or `.scope`,
