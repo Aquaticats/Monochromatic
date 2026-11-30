@@ -3,7 +3,7 @@ NAME: git-policy-cli-the-standards-review-ceiling-control-claims-an-order-and-no
 KIND: test
 ISSUES: 6405
 TITLE: The standards review runner's ceiling control is measured under a starved scope and its claim is an order, or the measured spread is recorded beside it
-CPU: 800
+PROCESSOR: 800
 MEMORY: 24G
 QUOTE: package/git-policy/cli/src/native/standards_review/standards_review_run_tests.rs :: Owner, 2026-11-04, "Silence plus a ceiling (Recommended)": a job that is still running when the ceiling passes is not waited for any longer, though it is working; the runner answers while the job still runs.
 QUOTE: package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md :: A bound in an assertion holds under this host's load, because other sessions build on it all the time (issue 6405 is a bound that did not).

@@ -12,6 +12,9 @@
 //!  a namespace whose tasks disagree about their root is incomplete and one at
 //!  its root is read,
 //!  a `/proc` root that cannot be listed is one incomplete read,
+//!  a flood of refused links leaves a holder behind it in the result,
+//!  the refused links are counted in full and listed to their own bound,
+//!  a holder behind a flood is the one the same fixture finds without it,
 //!  the three bounds each stop the scan and are reported,
 //!  a long reason is cut,
 //!  and clear is false while a holder or an incomplete read stands.
@@ -35,6 +38,7 @@ use super::{
     MAXIMUM_DETAIL_LINES,
     MAXIMUM_MOUNT_NAMESPACES,
     MAXIMUM_MOUNTS_PER_NAMESPACE,
+    MAXIMUM_REFUSED_LINKS_LISTED,
     bounded_reason,
     scan_holders,
 };
@@ -44,6 +48,7 @@ use crate::clone_holder_scan::incomplete_reads::{
     IncompleteRead,
     NAMESPACE_LINK_UNREADABLE_WORD,
     NO_TASK_AT_THE_NAMESPACE_ROOT_WORD,
+    REFUSED_LINKS_PAST_THE_BOUND_WORD,
 };
 use crate::clone_holder_scan::namespace_holder::NamespaceHolder;
 use crate::mount_namespace_scan::mount_namespace_tasks::{
@@ -660,6 +665,166 @@ fn the_detail_budget_stops_a_namespace_s_mounts_at_the_bound() {
         Some(DETAILS_PAST_THE_BOUND_WORD)
     );
     assert!(!scan.is_clear());
+}
+
+/// One fixture thread whose namespace link is a plain file,
+/// so reading it is refused and the thread is one refused link.
+fn refused_link(
+    proc: &Path,
+    number: usize,
+    readers: &Path,
+) {
+    let pid: String = format!("{}", 3000 + number);
+    let task: PathBuf = proc
+        .join(pid.as_str())
+        .join(THREADS_FOLDER)
+        .join(pid.as_str());
+    std::fs::create_dir_all(task.as_path()).expect("the fixture thread is made");
+    std::fs::write(task.join("ns"), "").expect("a file stands where the namespace folder belongs");
+    std::os::unix::fs::symlink(readers, task.join("root")).expect("the root link is made");
+}
+
+/// A flood of refused links keeps the scan from no namespace it may read,
+/// so a holder standing behind the flood is named as it is without one.
+/// Why:
+///  A refused link is one thread whose namespace is unknown,
+///  and one line a report may spend.
+///  It is not a namespace,
+///  so the budget that names namespaces must not be spent on it.
+#[test]
+fn a_flood_of_refused_links_does_not_hide_a_holder_that_stands_after_it() {
+    let (proc, readers): (PathBuf, PathBuf) = fixture_root("holder-scan-refused-flood");
+    let flood: usize = MAXIMUM_DETAIL_LINES + 63;
+    for number in 0..flood {
+        refused_link(proc.as_path(), number, readers.as_path());
+    }
+    mounted(
+        proc.as_path(),
+        "9000",
+        "mnt:[9999]",
+        mount_line(42, "/", "/srv/holder").as_str(),
+        readers.as_path(),
+    );
+    let scan: HolderScan = scan_of(proc.as_path(), Some("mnt:[7]"), Some(readers.as_path()));
+    assert_eq!(
+        holder_namespaces(&scan),
+        vec!["mnt:[9999]"],
+        "a holder behind {flood} refused links"
+    );
+    assert_eq!(scan.namespaces_scanned, 1, "the one namespace it may read");
+    assert!(!scan.is_clear());
+}
+
+/// The number of refused links is counted in full,
+/// while the lines that name them stop at their own bound,
+/// and the line that bound adds says how many it left out.
+#[test]
+fn a_flood_of_refused_links_is_counted_in_full_and_listed_to_its_bound() {
+    let (proc, readers): (PathBuf, PathBuf) = fixture_root("holder-scan-refused-counted");
+    let flood: usize = MAXIMUM_REFUSED_LINKS_LISTED + 63;
+    for number in 0..flood {
+        refused_link(proc.as_path(), number, readers.as_path());
+    }
+    let scan: HolderScan = scan_of(proc.as_path(), Some("mnt:[7]"), Some(readers.as_path()));
+    let named: Vec<&IncompleteRead> = causes_of(&scan, NAMESPACE_LINK_UNREADABLE_WORD);
+    assert_eq!(
+        named.len(),
+        MAXIMUM_REFUSED_LINKS_LISTED,
+        "the lines that name them"
+    );
+    let past: Vec<&IncompleteRead> = causes_of(&scan, REFUSED_LINKS_PAST_THE_BOUND_WORD);
+    assert_eq!(
+        past.len(),
+        1,
+        "one line for the bound they passed: {:?}",
+        scan.incomplete
+    );
+    let counted: &usize = match past[0] {
+        IncompleteRead::RefusedLinksPastTheBound {
+            counted,
+            ..
+        } => counted,
+        other => panic!("the line is the bound's, and this one is {other:?}"),
+    };
+    assert_eq!(
+        *counted, flood,
+        "the line stands for every link the kernel refused"
+    );
+    let said: String = past[0].message();
+    assert!(said.contains(flood.to_string().as_str()), "{said}");
+    assert!(
+        said.contains("63 more"),
+        "the left-out number is said: {said}"
+    );
+    assert_eq!(
+        scan.incomplete_reads(),
+        flood,
+        "the count of reads that could not be completed is the count of links"
+    );
+    assert_eq!(
+        scan.incomplete.len(),
+        MAXIMUM_REFUSED_LINKS_LISTED + 1,
+        "the lines the result holds are the bound and the one that says it"
+    );
+    assert!(!scan.is_clear());
+}
+
+/// A holder found after a flood of refused links is in the result exactly as it is without the flood.
+#[test]
+fn a_holder_behind_a_flood_of_refused_links_is_the_one_without_it() {
+    let (plain, plain_readers): (PathBuf, PathBuf) = fixture_root("holder-scan-holder-alone");
+    mounted(
+        plain.as_path(),
+        "9000",
+        "mnt:[9999]",
+        mount_line(42, "/", "/srv/holder").as_str(),
+        plain_readers.as_path(),
+    );
+    let (flooded, flooded_readers): (PathBuf, PathBuf) = fixture_root("holder-scan-holder-behind");
+    for number in 0..(MAXIMUM_REFUSED_LINKS_LISTED + 63) {
+        refused_link(flooded.as_path(), number, flooded_readers.as_path());
+    }
+    mounted(
+        flooded.as_path(),
+        "9000",
+        "mnt:[9999]",
+        mount_line(42, "/", "/srv/holder").as_str(),
+        flooded_readers.as_path(),
+    );
+    let alone: HolderScan = scan_of(
+        plain.as_path(),
+        Some("mnt:[7]"),
+        Some(plain_readers.as_path()),
+    );
+    let behind: HolderScan = scan_of(
+        flooded.as_path(),
+        Some("mnt:[7]"),
+        Some(flooded_readers.as_path()),
+    );
+    assert_eq!(
+        behind.holders.len(),
+        1,
+        "the flood named the holder: {:?}",
+        behind.holders
+    );
+    assert_eq!(behind.holders[0].namespace, alone.holders[0].namespace);
+    assert_eq!(behind.holders[0].mounts, alone.holders[0].mounts);
+    assert_eq!(
+        behind.holders[0]
+            .task
+            .file_name()
+            .map(|name| return name.to_string_lossy().into_owned()),
+        alone.holders[0]
+            .task
+            .file_name()
+            .map(|name| return name.to_string_lossy().into_owned()),
+        "the task the table came from is the same task"
+    );
+    assert!(
+        alone.incomplete.is_empty(),
+        "the scan without the flood reports no incomplete read: {:?}",
+        alone.incomplete
+    );
 }
 
 /// A reason longer than the bound is cut,
