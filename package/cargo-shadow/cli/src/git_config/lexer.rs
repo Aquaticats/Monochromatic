@@ -355,9 +355,12 @@ pub(crate) fn read_variable(
     if character == '\n' {
         // `Ok(...)`: builds the success or the failure variant of a `Result`.
         // `None`: the present or the absent value of an `Option`.
+        // What: `origin: None` is no file behind this variable, and `value: None` is a key written without `=`.
+        // Why: a parser reads text that has no name, and the caller that read a file records it afterwards.
         return Ok(ConfigEntry {
             name,
             value: None,
+            origin: None,
         });
     }
     if character != '=' {
@@ -370,8 +373,11 @@ pub(crate) fn read_variable(
     // `Ok(...)`: builds the success or the failure variant of a `Result`.
     // `Some`: the present or the absent value of an `Option`.
     // `?`: returns the failure of the call before it to the caller, otherwise unwraps the value.
+    // What: `origin: None` is no file behind this variable, and `value: Some(...)` is the text after `=`.
+    // Why: the caller that read the text records the file afterwards.
     return Ok(ConfigEntry {
         name,
         value: Some(read_value(lexer)?),
+        origin: None,
     });
 }
