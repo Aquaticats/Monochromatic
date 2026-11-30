@@ -1,0 +1,132 @@
+NAME: mpm-shadow-the-five-test-only-names-reach-only-inside-the-toolchain
+KIND: refactor
+ISSUES: none
+TITLE: Every `pub(crate)` name of `mpm-shadow` that only a test under `src/toolchain/` reads is `pub(in crate::toolchain)`, so the same tests compile and nothing outside `toolchain` can read it
+  CPU: 800
+MEMORY: 24G
+QUOTE: doc/handover/questions-for-the-owner.md :: Five names are `pub(crate)` only so tests under `src/toolchain/` can read them.
+QUOTE: doc/handover/questions-for-the-owner.md :: narrow them to `pub(in crate::toolchain)`. The tests that read them still compile, and nothing outside `toolchain` can.
+QUOTE: doc/handover/questions-for-the-owner.md :: A > B, because A serves the same readers with a smaller reach and changes no behaviour.
+QUOTE: package/mpm-shadow/cli/src/toolchain/runner.rs :: `say` and `now` are arguments so a control can pass a bound it can wait out,
+QUOTE: package/mpm-shadow/cli/src/toolchain/util.rs :: One implementation serves the real writes and the controls that prove what a reader and a kill see;
+QUOTE: package/mpm-shadow/cli/src/toolchain/the_bin_names_the_exposure_folder_can_hold.rs :: pub(crate) fn the_bytes_a_temporary_name_adds() -> usize {
+QUOTE: doc/handover/questions-for-the-owner.md :: Open: four choices the release passes of 2026-11-27 left, with five picks beside them
+REPORT: each name you narrowed, with its file and line and the readers that decided it; each name you left `pub(crate)`, with the production reader that decided it; the count before and after and how it compares with the entry's five; the reaching line's compile before and its refusal after, quoted; each task you ran with its own last line; what you did not verify, and why
+BODY:
+## What this is
+
+`package/mpm-shadow/cli` builds `mpm-shadow`,
+a Rust program that owns this repository's toolchain plan and lock and shadows `mpm`
+(`package/mpm-shadow/cli/README.md`, first section).
+It is one library and one binary: `src/lib.rs:97` declares `pub mod toolchain;`,
+and the modules beside it (`src/notices.rs`, `src/start_retry.rs`, `src/prune.rs` and the rest) are
+its siblings in the same crate.
+
+Because the crate is one library, `pub(crate)` reaches every module of it,
+while `pub(in crate::toolchain)` reaches `toolchain` and the modules inside it and nothing else.
+The crate's tests live beside the code:
+`src/toolchain/mod.rs` declares each of them as a `#[cfg(test)]` module of `toolchain`
+(`:408` is `mod plan_insert_tests;`),
+so a test module is a child of `toolchain` and reads what `pub(in crate::toolchain)` allows.
+
+The questions file counts five names that are `pub(crate)` only so tests under `src/toolchain/` can
+read them (`doc/handover/questions-for-the-owner.md:1860`).
+A search of `src/toolchain/` today for a `pub(crate)` name that exists in every build and whose readers
+outside its own file are only test modules answered these three in the crate's production modules:
+
+- `src/toolchain/runner.rs:434`, `pub(crate) fn wait_for_the_program(`, read from
+  `runner_tests.rs` alone, whose doc at `:412` says
+  "`say` and `now` are arguments so a control can pass a bound it can wait out,";
+- `src/toolchain/util.rs:390`, `pub(crate) fn write_atomically_at(`, read from `util_tests.rs` alone,
+  whose doc at `:383` says
+  "One implementation serves the real writes and the controls that prove what a reader and a kill see;";
+- `src/toolchain/the_bin_names_the_exposure_folder_can_hold.rs:92`,
+  `pub(crate) fn the_bytes_a_temporary_name_adds() -> usize {`, read from that module's own tests.
+
+The same search also finds names in the crate's control-planting modules,
+which are compiled in every build but whose planting is compiled out of a shipped one
+(`src/toolchain/archive_staging/a_control_plants_these_steps.rs:48` is `#[cfg(test)]` and
+`:200` is `#[cfg(not(test))]`):
+`a_control_plants_a_name_limit.rs:69` (`NameLimitPlantGuard`),
+`install_support/a_control_refuses_the_link_move.rs:111` (`LinkMoveRefusalGuard`) and
+`exposure/a_control_plants_the_order_the_folder_is_read_in.rs:117` (`FolderOrderPlantGuard`)
+read only from a `#[cfg(test)]` module of their own file,
+and the planting fields of the always-compiled control modules are further such names
+(`a_control_plants_these_steps.rs:99` to `:120`, `sync/a_control_holds_the_instant_between_the_two_steps.rs:63`).
+The entry counts five and this search finds more candidates by the same rule,
+so the count is yours to settle and to report.
+
+## The pick, as the project's own
+
+The coordinating session took it on 2026-11-27 with the veto open,
+in the questions file's section
+"Open: four choices the release passes of 2026-11-27 left, with five picks beside them":
+
+> narrow them to `pub(in crate::toolchain)`.
+> The tests that read them still compile, and nothing outside `toolchain` can.
+
+(lines 1862 to 1865).
+Its ranking, in the same entry:
+"A > B, because A serves the same readers with a smaller reach and changes no behaviour."
+(lines 1869 to 1871).
+The pick stays open to the owner's veto.
+
+## Your task
+
+One thing: every name of this crate that is `pub(crate)` only so a test under `src/toolchain/` can read
+it is `pub(in crate::toolchain)`.
+
+1.  **Find them all, by one rule**, and write the list in your report:
+    a name that exists in every build,
+    declared `pub(crate)` in a module under `src/toolchain/`,
+    whose every reference outside its own declaration reaches it from a module compiled only for tests
+    (`*_tests.rs`, a `#[cfg(test)]` module, or a `#[cfg(test)]` arm of a control-planting module).
+    The candidates above are your start, not your answer:
+    check each with `rg`, and search again for the ones the entry's round counted and this search did
+    not, because a name read only inside its own file's test module is easy to miss that way.
+2.  **Change the visibility keyword and nothing else.**
+    No doc comment changes meaning, no test changes, and no name moves.
+    A declaration that itself carries `#[cfg(test)]` needs nothing: it does not exist in a shipped build,
+    so name those and leave them.
+3.  **Every name that keeps `pub(crate)` needs a reason you can show**: a reader outside `toolchain`,
+    or a non-test reader inside it, named with its file and line.
+    A name declared outside `toolchain` cannot be `pub(in crate::toolchain)` at all:
+    if one of the entry's five is such a name, say so,
+    because the entry says the readers are tests under `src/toolchain/`.
+
+## What the build has to meet
+
+- **The control, shown red first.**
+  Before any change, add one line to a module outside `toolchain`
+  (`src/notices.rs` is one) that reaches two of the names you will narrow
+  (`use crate::toolchain::runner::wait_for_the_program;` and the same for a second name),
+  and build: it compiles today, and that is the reach the entry names.
+  After the change, the same lines must be refused by the compiler (`E0603`).
+  Quote both outputs whole in your report, and remove the lines afterwards.
+- **No behaviour changes and no test changes**: the tests that read the narrowed names compile and pass
+  with their text untouched, and the crate's public surface (`pub` items) is the same set before and
+  after. Say how you showed that set did not change.
+- **Once, after your last change**, each in its own capped scope from the package folder:
+  `mise run //package/mpm-shadow/cli:lint:types` (cargo check, then clippy over every target with
+  warnings denied, so the test code is compiled too) and `mise run //package/mpm-shadow/cli:test`.
+  For the red-green loop: `mise run //package/mpm-shadow/cli:test:filter -- <a test module's name>`.
+  Quote each run's own last line.
+
+## How this package's code and tests are written
+
+Read `.agents/skills/dum-dum-non-ts/SKILL.md` whole before your first change:
+it is how a file of this crate is shaped, documented and reviewed.
+This package has no guide of its own beyond its `README.md`.
+The names you touch keep their doc comments and their blocks that show the In TS you'd write block as they are.
+
+## What your report must say
+
+Each name you narrowed, with its file, line and the test readers that put it in the set;
+each name you left `pub(crate)`, with the production reader, quoted with its file and line;
+each `#[cfg(test)]` declaration you left alone and why;
+the count of narrowed names and how your reading of the entry's five compares with it;
+the reaching lines' compile before the change and their refusal after, quoted whole,
+and that the lines are gone from the tree;
+that the public set is unchanged and how you checked it;
+each task you ran, with its own last line;
+what you did not verify, and why.

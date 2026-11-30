@@ -18,7 +18,7 @@
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! deleteSubvolumeOf(item): Verdict // Git's own removal, or the kernel's delete
-//! removeTheWorktreeOf(item, procRoot): Verdict
+//! removeTheWorktreeOf(given, item, procRoot): Verdict
 //! ```
 
 use crate::diagnostic_log::debug;
@@ -85,24 +85,29 @@ const PROCESS_TABLE: &str = "/proc";
 /// What:
 ///  The service's own call for one handed-over record,
 ///  as the release runs it:
-///  the delete of `delete_subvolume_of_with` over this machine's own process table (`/proc`).
+///  the delete of `delete_subvolume_of_with` over this machine's own process table (`/proc`),
+///  with no Git setup handed in,
+///  so the removal finds the Git this process resolves.
 /// Why:
-///  Nothing in the release picks a process table,
-///  so the call that does the work takes one as an argument and this one supplies the machine's,
-///  and every caller that must see the real processes keeps reading them.
+///  Nothing in the release picks a process table or a Git setup,
+///  so the call that does the work takes both as arguments and this one supplies the machine's,
+///  and every caller that must see the real processes and the release's own Git keeps reading them.
+///  A control calls `delete_subvolume_of_with` and hands in the setup of its fixture (issue 6571).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const deleteSubvolumeOf = (item) => deleteSubvolumeOfWith(item, '/proc');
+/// const deleteSubvolumeOf = (item) => deleteSubvolumeOfWith(undefined, item, '/proc');
 /// ```
 pub fn delete_subvolume_of(item: &WorkItem) -> Verdict {
-    return delete_subvolume_of_with(item, Path::new(PROCESS_TABLE));
+    return delete_subvolume_of_with(None, item, Path::new(PROCESS_TABLE));
 }
 
 /// What:
 ///  The service's own delete of one handed-over record:
 ///  Git's own removal of a whole worktree read against `proc_root`,
 ///  or the kernel's destroy of the renamed subvolume the record names.
+///  `given` is the Git setup the caller hands the removal of a whole worktree,
+///  and `None` makes the removal resolve this process's own Git as the release does.
 /// Why:
 ///  One kind of record carries both jobs,
 ///  and the field that names which it is is the reference,
@@ -113,18 +118,23 @@ pub fn delete_subvolume_of(item: &WorkItem) -> Verdict {
 ///  which a control replaces with a table of its own
 ///  (issue 6475:
 /// a container gate refused a removal over another test's process).
+///  It also starts real Git,
+///  and a control replaces the Git setup the same way,
+///  so its work records what it learned under the fixture's cache place and never this account's
+///  (issue 6571).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// deleteSubvolumeOfWith(item, procRoot): Verdict
+/// deleteSubvolumeOfWith(given, item, procRoot): Verdict
 /// ```
 pub(crate) fn delete_subvolume_of_with(
+    given: Option<&GitContext>,
     item: &WorkItem,
     proc_root: &Path,
 ) -> Verdict {
     // A record written for a whole worktree is Git's own removal, and one written for a renamed subvolume is the kernel's delete.
     if item.branch_ref == WORKTREE_REMOVAL_REFERENCE {
-        return remove_the_worktree_of(item, proc_root);
+        return remove_the_worktree_of(given, item, proc_root);
     }
     return destroy_the_subvolume_of(item);
 }
@@ -168,11 +178,18 @@ pub(crate) fn delete_subvolume_of_with(
 /// and a control hands in one of its fixture's own,
 /// so a control's verdict is not decided by the programs the machine runs beside it.
 ///
+/// `given` is the Git setup this removal runs its children in,
+/// and `None` resolves this process's own Git,
+/// which is the one the release's removal starts today;
+/// a control hands in the setup of its fixture,
+/// whose overlay names the fixture's cache place and turns the system configuration off.
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// removeTheWorktreeOf(item, procRoot): Verdict
+/// removeTheWorktreeOf(given, item, procRoot): Verdict
 /// ```
 pub(crate) fn remove_the_worktree_of(
+    given: Option<&GitContext>,
     item: &WorkItem,
     proc_root: &Path,
 ) -> Verdict {
@@ -210,7 +227,7 @@ pub(crate) fn remove_the_worktree_of(
     // Read before Git deletes the worktree: the registration names the pool this worktree's shadow lives in, and a path
     //  that is gone names nothing.
     let pool: Option<(PathBuf, PathBuf)> = the_pool_of(target.as_path());
-    let context: GitContext = match the_service_git(item) {
+    let context: GitContext = match the_service_git(given, item) {
         Ok(found) => found,
         Err(reason) => return Verdict::Retry(reason),
     };
@@ -263,7 +280,14 @@ pub(crate) fn remove_the_worktree_of(
     if !crate::worktree_removal_goes_around_a_foreign_volume::volumes_below(target.as_path())
         .is_empty()
     {
-        return remove_around_what_is_not_this_removals(item, target.as_path(), &registration);
+        // The Git this attempt already resolved is the one that removal runs, so a second resolution never disagrees
+        //  with the first about which Git removes the worktree.
+        return remove_around_what_is_not_this_removals(
+            &context,
+            item,
+            target.as_path(),
+            &registration,
+        );
     }
     // What Git is about to delete, and that the proofs held for it, is recorded first: a service killed in the middle of
     // the deletion leaves a tree Git refuses, and the next attempt finishes this program's own half-done work from here.

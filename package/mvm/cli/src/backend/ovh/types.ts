@@ -379,7 +379,7 @@ export type OvhRegionServiceStatus = 'DOWN' | 'UP';
  instances, under names that differ by a digit (`BHS` beside `BHS5`). The
  service named `instance` tells them apart: read from a live project on
  2026-11-28, every region that listed it answered the flavor list, and every
- region that did not answered 404. The schema types `name` as a bare string, so
+ region that did not answer 404. The schema types `name` as a bare string, so
  that name is taken from the live answer and not from the schema.
 
  @example

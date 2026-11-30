@@ -9,7 +9,10 @@ use super::*;
 /// Where the landing a run serves writes the step it is inside.
 use crate::current_step_record::CurrentStepRecord;
 use crate::git_metadata::run_metadata_git;
-use crate::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own;
+use crate::process_wide_state_child_test_support::{
+    run_the_body_in_a_child_of_its_own,
+    run_the_body_with_an_environment_of_its_own,
+};
 use crate::test_support::{
     REAL_GIT,
     executable,
@@ -310,6 +313,137 @@ fn a_caller_that_names_only_its_git_still_gets_in_process_answers() {
             )
             .expect("answer");
             assert_eq!(metadata.stdout, expected.stdout);
+            remove(root.as_path());
+        },
+    );
+}
+
+/// What:
+///  The cache place the readers record in,
+///  and the home the answer's scope reads,
+///  are the caller's,
+///  even where this process names a `HOME` of its own.
+/// Why:
+///  `attempt` built one list from this process's entries and then appended the caller's,
+///  and `cache_directory` answers with the first entry of a name,
+///  so a caller's `HOME` lost to this process's own:
+///  the wrapper then recorded where the system configuration file is under the account's home cache,
+///  which every session shares and which outlives the run (issue 6571).
+///  `HOME` is the name every process has,
+///  so this control sees that order whatever place the run names for `XDG_CACHE_HOME`.
+/// Gotcha:
+///  The body runs in a child,
+///  because the home it gives this process would reach every other test of a threaded run.
+#[test]
+fn the_cache_place_a_request_names_wins_over_the_one_this_process_names() {
+    // What: the home this process is given, and the home the request's own variables name.
+    // Why:  two folders of this test's fixtures make a write to either one visible and neither of them the account's home.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const processHome = fixture('request-names-its-own-home-process'); const callerHome = fixture('request-names-its-own-home-caller');
+    // ```
+    let process_home: PathBuf = fixture("request-names-its-own-home-process");
+    let caller_home: PathBuf = fixture("request-names-its-own-home-caller");
+    // What: the one variable the child is given, and the one name the child is told nothing of.
+    // Why:  the readers take `XDG_CACHE_HOME` before `HOME`, so a place this run named would hide the order this control is about.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const named = [['HOME', processHome]]; const cleared = ['XDG_CACHE_HOME'];
+    // ```
+    let named: [(&str, &std::ffi::OsStr); 1] = [("HOME", process_home.as_os_str())];
+    let cleared: [&str; 1] = ["XDG_CACHE_HOME"];
+    // What: the body, run in a child whose `HOME` is the first folder above.
+    // Why:  a control cannot change what its own process names, and a threaded run would give the change to every other test.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // runTheBodyWithAnEnvironmentOfItsOwn(modulePath(), 'the_cache_place_a_request_names_wins_over_the_one_this_process_names', named, cleared, () => { /* the body below */ });
+    // ```
+    run_the_body_with_an_environment_of_its_own(
+        module_path!(),
+        "the_cache_place_a_request_names_wins_over_the_one_this_process_names",
+        named.as_slice(),
+        cleared.as_slice(),
+        || {
+            let root = fixture("repo-read-hook-request-names-its-own-home");
+            let repo = repository(root.as_path(), "repo");
+            std::fs::write(repo.join("a.txt"), "a\n").expect("a");
+            git(repo.as_path(), &["add", "a.txt"]);
+            // What: the variables the request names: a global configuration file that is not there, and its own home.
+            // Why:  the home is what this control is about, and the global configuration file is what keeps this
+            //       account's own settings out of an answer that now reads its home.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const overlay = [['GIT_CONFIG_GLOBAL', '/nonexistent-global-config'], ['HOME', callerHome]];
+            // ```
+            let overlay: Vec<(OsString, OsString)> = vec![
+                (
+                    OsString::from("GIT_CONFIG_GLOBAL"),
+                    OsString::from("/nonexistent-global-config"),
+                ),
+                (OsString::from("HOME"), caller_home.clone().into_os_string()),
+            ];
+            let context = GitContext {
+                real_git: PathBuf::from(REAL_GIT),
+                overlay,
+                global_prefix: Vec::new(),
+                common_dir: None,
+                step_record: CurrentStepRecord::nothing(),
+            };
+            let request = GitRequest::new(
+                repo.as_path(),
+                &["ls-files", "--stage", "-z", "--full-name"],
+            );
+            // What: the readers' answer for that request.
+            // Why:  the answer is not this control's subject, but a request that ran nothing would leave the
+            //       recording below unproven.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const found = tryRequest(context, request); assert(found);
+            // ```
+            let found = try_request(&context, &request);
+            assert!(
+                found.is_some(),
+                "the readers answer `git ls-files` in {} although the caller named only its own home",
+                repo.display()
+            );
+            // What: the paths below the two cache places a process with either home would record in.
+            // Why:  the figures alone are the assertion, because a name under the account's home cache is nothing a
+            //       control may print.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const underCaller = pathsBelow(callerHome.join('.cache/monochromatic-git-policy-cli'), []).length;
+            // const underProcess = pathsBelow(processHome.join('.cache/monochromatic-git-policy-cli'), []).length;
+            // ```
+            let under_caller: usize = crate::worktree_ladder_test_support::paths_below(
+                caller_home
+                    .join(".cache")
+                    .join("monochromatic-git-policy-cli")
+                    .as_path(),
+                &[],
+            )
+            .len();
+            let under_process: usize = crate::worktree_ladder_test_support::paths_below(
+                process_home
+                    .join(".cache")
+                    .join("monochromatic-git-policy-cli")
+                    .as_path(),
+                &[],
+            )
+            .len();
+            assert_eq!(
+                under_caller, 1,
+                "the request's own home is where the readers recorded what they learned about the real Git, and they recorded one fact there ({under_caller} paths under it)"
+            );
+            assert_eq!(
+                under_process, 0,
+                "nothing is recorded under the home this process names, where a caller's own `HOME` lost ({under_process} paths under it)"
+            );
             remove(root.as_path());
         },
     );
