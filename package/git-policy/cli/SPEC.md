@@ -21606,7 +21606,8 @@ and the ending that follows them names the commit Git printed,
 says it was built and is in the repository and that no branch names it,
 and names the read of it (`git show <name>`) and the command that gives it a branch
 (`git update-ref refs/heads/<the name you want> <name>`) (issue 6290).
-"Nothing in the repository changed." is never printed beside a commit object that exists;
+"Nothing in the repository changed."
+is never printed beside a commit object that exists;
 that sentence stays the ending of a refusal of a commit no object was built for,
 which is the commit the service builds itself from the request.
 The name the refusal prints is the one Git's summary printed,

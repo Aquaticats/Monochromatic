@@ -5,14 +5,17 @@
 //!  and what the refusal says stands of the commit that was built.
 //! Why:
 //!  On 2026-11-12 a `git commit --message … -- <paths>` on `main` exited 1 with Git's summary and change lines first
-//!  and "Nothing in the repository changed." last,
+//!  and "Nothing in the repository changed."
+//!  last,
 //!  while the commit the summary named was in the object store (issue 6290).
 //!  The summary is printed by the step that runs real Git in the scratch repository with the terminal attached
-//!  (`landing/service_native.rs`, `build_with_git`), which is before the request reaches the service,
+//!  (`landing/service_native.rs`,
+//!  `build_with_git`),
+//!  which is before the request reaches the service,
 //!  so the control reads both streams through one pipe and says which line the terminal held first.
-//!  The service is a stand-in that refuses the request:
-//!  "greeted you, read your request and refused it" is the one state a real service cannot be put in on demand
-//!  (`binary_commit_when_the_service_stops_tests.rs`).
+//!  The service is a stand-in,
+//!  because a service that greets and then refuses the request it read is the one state a real service cannot be put
+//!  in on demand (`binary_commit_when_the_service_stops_tests.rs`).
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -137,7 +140,8 @@ struct Shown {
 impl Shown {
     /// The index of the first line holding `wanted`.
     /// # Panics
-    ///  When no line holds it, naming every line the command wrote.
+    ///  When no line holds it,
+    ///  naming every line the command wrote.
     fn at(
         &self,
         wanted: &str,
@@ -183,12 +187,14 @@ impl Shown {
 }
 
 /// What:
-///  The bytes the command wrote, once the line that ends a refusal has arrived.
+///  The bytes the command wrote,
+///  once the line that ends a refusal has arrived.
 /// Why:
 ///  The refusal is the last line the command writes before it ends,
 ///  so the stream is complete when that line is here,
 ///  and waiting for the pipe's end would wait for a commit service that inherits the command's streams and outlives it.
-///  The reading is bounded, because the news of the line comes from a thread of the test process,
+///  The reading is bounded,
+///  because the news of the line comes from a thread of the test process,
 ///  which a loaded host may wake late.
 ///
 /// In TS you'd write (pseudocode):
