@@ -1,0 +1,135 @@
+NAME: pnpm-shadow-carries-one-shared-rule-and-all-four-crates-use-and-compare-it
+KIND: fix
+ISSUES: 6760, 6761, 6762
+TITLE: The four shadows use one start check and one refusal type, carry no function nothing calls, and each package test task compares all four copies
+PROCESSOR: 800
+MEMORY: 24G
+QUOTE: package/pnpm-shadow/cli/README.md :: Every shadow program (`cargo-shadow`, `mpm-shadow`, `pnpm-shadow` and `search-shadow`) carries the same identity text in the ELF section `.monochromatic_shadow_identity`
+REPORT: for each of the three findings whether it held and what showed it; what each crate calls now, with the call sites; which file each change touches and the four copies' hashes after it; each package's test task answer for the four crates; what the copies test now reaches; what you did not verify
+BODY:
+## What this is
+
+`package/pnpm-shadow/cli` is `pnpm-shadow`, one of the four shadow tools of this repository: a program that stands in front of another on `PATH`.
+The four are `cargo-shadow`, `mpm-shadow`, `pnpm-shadow` and `search-shadow`,
+and they share one rule instead of one crate:
+a shadow never starts a shadow,
+so every candidate for the real tool is judged by the identity text in its bytes,
+and a compiled program is started through the file that was checked.
+That rule lives as nine byte-identical files in each of the four crates,
+and `tests/shadow_identity_copies.rs` is one of the nine and compares them.
+There is no `SPEC.md` and no `doc/` folder in any of the four packages;
+`package/pnpm-shadow/cli/README.md:166` to `195` and
+`package/search-shadow/cli/README.md:104` to `162` are the records,
+and the second describes the rule in full.
+
+The project decided on 2026-11-30
+(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+"Three answers of 2026-11-30 at about 07:40",
+subsection at line 2712):
+"every finding of the two reads is filed as an issue and gets a round,
+and each fix goes out as an alpha with a read" (lines 2725 and 2726).
+Two closed issues are the same work from the other side and this brief must not undo them:
+#6609 gave `mpm-shadow` its typed refusal and made the four copies agree again,
+and #6606 made a refused shadow's line say what was found.
+Read both before you design.
+
+The three findings are issues 6760, 6761 and 6762,
+and they are one piece of work because they are one subject:
+that the four crates carry one rule,
+use it the same way,
+and each test it.
+Each issue body carries the lines and what was measured.
+Read all three,
+the nine files in one crate and in another,
+and `.agents/skills/dum-dum-non-ts/SKILL.md` before your first change.
+
+## Your task
+
+One thing: the shared rule is one rule in all four crates, used and compared.
+
+- **6761**: `cargo-shadow` carries the shared check but starts through its own `crate::real_binary::vet`,
+  which answers `String` (`package/cargo-shadow/cli/src/real_binary.rs:296`),
+  so its refused start prints `cargo-shadow: <reason>` with no `could not start` wording and without the kind the shared check keeps,
+  while the other three start through the shared `vet` and print through a refusal that keeps the system's error.
+- **6760**: `is_same_file` (`package/pnpm-shadow/cli/src/shadow_identity/same_file.rs:21`) is carried in all four copies and called by no shipped code;
+  only one unit test calls it.
+- **6762**: `package/pnpm-shadow/cli/tests/shadow_identity_copies.rs:40` lists three crates, so this crate compares itself with itself and never with `search-shadow`,
+  and the README says so (`README.md:177` to `182`).
+
+Order the work so each part can be shown on its own.
+For 6761,
+the refusal type and the wording are what `mpm-shadow` already does (`package/mpm-shadow/cli/src/toolchain/launcher/starting_it.rs:308` to `332`);
+read it and take the shape,
+not the text.
+For 6760,
+removing the function and its test is one of two answers the issue allows;
+the other is using it where a path comparison would do,
+and that needs a control that fails today.
+Decide between them from the record and say why.
+
+One thing this brief does not decide and your report must:
+whether the copies stay copies.
+A single shared crate would end the drift these three issues are about,
+and the owner's answer of the four crates sharing no dependency is on record in each README;
+propose the shared crate in `doc/planning/` if you judge it worth it,
+or say why it is not,
+and do the copy route now.
+
+## What the build has to meet
+
+- **A control shown red first**:
+  for 6761, a run of the built `cargo-shadow` into a refused start, showing today's line,
+  and after the change the line the other three print for the same state;
+  for 6762, a difference planted in `package/search-shadow/cli/src/shadow_identity.rs` and reverted, showing that this crate's test task fails on it after the change and passes today;
+  for 6760, the test of whichever answer you take, failing without that answer.
+  Quote each failing output.
+- **A fixture with its own `HOME` and `PATH`**: every run of a built shadow happens in a folder of the round's own,
+  with `HOME`, `XDG_RUNTIME_DIR` and `PATH` made for it,
+  `DBUS_SESSION_BUS_ADDRESS` unset,
+  and no use of the account's real home.
+  The copies comparison itself reads files and starts nothing;
+  keep that contrast in your report,
+  since it is why the drift lasted.
+- **What a person sees afterwards**: a refused start in `cargo-shadow` prints the same shape the other three print,
+  with the system's own answer kept,
+  and `cargo-shadow`'s exit status for it is unchanged unless the record says otherwise;
+  a divergence in any of the four copies fails this crate's own test task;
+  nothing in the four crates calls a function no shipped code needs.
+- **The tasks, once after the last change**: each crate you change gets its own package tasks run once:
+  `mise run //package/<crate>/cli:lint`,
+  `mise run //package/<crate>/cli:lint:clippy` and `mise run //package/<crate>/cli:test` for each of `cargo-shadow`,
+  `mpm-shadow`,
+  `pnpm-shadow` and `search-shadow` that you touch.
+  Four suites is the point of this round: a change to a copy fails all four,
+  and that must now be true whichever crate is changed.
+  Run no whole-repository task and no other package's tests.
+- **The copies stay byte-identical**: after your change,
+  the nine files are the same bytes in all four crates
+  (`sha256sum` each of the nine in each crate, and quote the comparison);
+  a copy that differs is the defect this rule exists to prevent.
+
+## What the report must say
+
+For 6760, 6761 and 6762: whether each held and what showed it;
+what each of the four crates calls now, for the start check and the refusal, with call sites;
+which of the nine files changed and the four crates' hashes after the change;
+what `cargo-shadow` printed for a refused start before and after, verbatim;
+the planted divergence and what this crate's test task answered on it, before and after;
+your answer on 6760 and the control behind it;
+each package's test-task answer, with counts;
+what your answer on a shared crate is, and why;
+what you did not verify, and why;
+and that every process and unit your round started is gone.
+
+**The rules this brief keeps**,
+quoted from `AGENTS.md`:
+
+- `BRQ`: "Briefs and notes carry as requirements only what the user decided, stated as the project's own, citing its record, implying no human owner; own ideas are suggestions; inferred ones: ask first."
+- `DQB`: "Before briefing work on a component, grep `doc/decision/` and `doc/planning/` for its records; state each decision and amendment bearing on the task as the project's own, with path and lines."
+- `DQK`: "Before briefing work on a package, grep that package's own `SPEC.md` and `doc/` for the behaviour the task touches; a brief never contradicts them, and quotes the lines that decide."
+- `NHX`: "Never rush an agent or give it a due date, not even by hint ("asap", "urgent", a release waiting on it); any sense of hurry lowers its work. Briefs ask for the best result."
+- `A1T`: "One agent gets one thing: a brief holds a single task, and a different task goes to a fresh agent, never into a running or resumed one."
+
+This brief leaves out every rule that `package/pi-shared/subagent-driver/doc/rules-every-pi-brief-carries.md` already carries, which you read first.
+Write no commit line that closes an issue, and close no issue:
+the owner declares completion.

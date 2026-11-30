@@ -1,0 +1,145 @@
+NAME: pnpm-shadow-tells-a-person-what-a-refused-start-was-and-what-to-do-about-it
+KIND: fix
+ISSUES: 6753, 6755, 6759, 6764
+TITLE: Every arm of a refused start says what happened, what to do next and what the exit status means, and runs a file without an interpreter line the same way on both start paths
+PROCESSOR: 800
+MEMORY: 24G
+QUOTE: package/pnpm-shadow/cli/README.md :: The same two failures name the wrapper because they are the wrapper's own: no real pnpm found, and pnpm could not be started.
+REPORT: for each of the four findings whether it held and what showed it; every arm's line before and after, whole; which arm each error kind reaches and how it is chosen; the two start paths' answers to a file without an interpreter line, before and after; each control red and then green; the four crates named and their copies still identical; what you did not verify
+BODY:
+## What this is
+
+`package/pnpm-shadow/cli` is `pnpm-shadow`, one of the four shadow tools of this repository: a program that stands in front of another on `PATH`.
+Started as `pnpm`,
+it warns on standard error about a workspace manifest whose dependency version is not `catalog:`,
+`catalog:<name>` or `workspace:*`,
+then runs the real `pnpm` with the arguments untouched;
+every other command goes straight to pnpm.
+Its record is `package/pnpm-shadow/cli/README.md`;
+the package has no `SPEC.md` and no `doc/` folder.
+
+What it owes a person when it refuses a start is `README.md:119` to `139`
+("What it prints") and `README.md:149` to `164` ("Exit codes"):
+one line on standard error,
+the wrapper's own failures naming the wrapper,
+`126` for a real `pnpm` that was found but could not be started.
+`README.md:134` to `136` decides which failures those are:
+"The same two failures name the wrapper because they are the wrapper's own:
+no real pnpm found,
+and pnpm could not be started."
+`mpm-shadow` already answers the same events in this repository with a cause and a second line beginning `mpm-shadow: what to do:`
+(`package/mpm-shadow/cli/src/toolchain/launcher/starting_it.rs:308` to `332`);
+that file is the shape this crate's line is to follow,
+not text to copy.
+
+The project decided on 2026-11-30
+(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+"Three answers of 2026-11-30 at about 07:40",
+subsection at line 2712):
+"every finding of the two reads is filed as an issue and gets a round,
+and each fix goes out as an alpha with a read" (lines 2725 and 2726).
+
+The four findings are issues 6753, 6755, 6759 and 6764,
+and they are one piece of work because they are one sentence on one path:
+what the line for a start that did not happen says.
+Each issue body carries the state, the lines that cause it and what was measured.
+Read all four before you design,
+and read `.agents/skills/dum-dum-non-ts/SKILL.md` before your first change.
+
+## Your task
+
+One thing: the line a person reads for a start that did not happen.
+
+- **6755**: every refusal prints the system's own words and no remedy and no word about the status.
+- **6753**: a script whose interpreter is missing is reported as `No such file or directory` about the script,
+  which exists.
+- **6759**: an empty file, or a file with no interpreter line, runs through `/bin/sh` on the exec path (exit 0)
+  and is refused as `Exec format error` on the waiting path.
+- **6764**: when the check can open the chosen program neither as a file nor by `O_PATH`,
+  the line names the program twice,
+  against the module's own summary sentence.
+
+Then answer, in the same round:
+
+- Which arms exist, what reaches each,
+  and which error kind chooses it.
+  The kind is kept today by `into_error` (`package/pnpm-shadow/cli/src/refused_start.rs:62`) and read nowhere,
+  and `Vetted::command`'s doc says why it is kept (`package/pnpm-shadow/cli/src/shadow_identity/vetted_program.rs:70` to `75`).
+  Either the arms are chosen by it or the claim that it is kept is corrected,
+  and issue 6756 is the test half of the same subject: say in your report which tests you added and which belong to that issue's round.
+
+Two things this brief does not decide and your report must:
+
+- the exit status a missing interpreter should carry,
+  if it is not `126`. `mpm-shadow` answers that state with `NOT_FOUND_EXIT_CODE` (`:327` to `332`).
+  Read what `README.md:149` to `164` promises before you choose,
+  and if the answer changes what a status means, say so as a proposal.
+- what an empty file, or a file with no interpreter line, should do.
+  Either both start paths run it through the shell as the kernel's own fallback does,
+  or both refuse it.
+  Show which one the repository's own record supports, quote the lines,
+  and put the other to the owner in your report if the record is silent.
+
+## What the build has to meet
+
+- **A control shown red first for each arm**, in the state its issue names, run against the code as it stands,
+  with the failing output quoted:
+  a file of mode 0010 before a working pnpm;
+  a file held open for writing;
+  a script whose first line names `/nonexistent/interpreter`;
+  an empty file of mode 0755, through both start paths;
+  and the double-open state,
+  which needs the check's own second open made to fail by a test seam or by the same fault injection the read used.
+  A unit test over `vet` and a test that starts the built program are both wanted:
+  the second is the one that pins the words a person reads.
+- **A fixture with its own `HOME` and `PATH`**: every run of the shadow happens in a folder of the round's own under its scratch folder,
+  with `HOME`, `XDG_RUNTIME_DIR` and `PATH` made for it,
+  `DBUS_SESSION_BUS_ADDRESS` unset,
+  and no use of the account's real home.
+  The package's own tests already build such a world (`package/pnpm-shadow/cli/tests/shim/world.rs`).
+- **What a person sees afterwards**: for each state,
+  a line that names the file,
+  says what happened to it in words true of that state,
+  says what to do next,
+  and says what the exit status means;
+  no line names one file twice;
+  and the two start paths answer one way.
+  Quote every line whole in your report,
+  and check each remedy against one run of that state,
+  since a remedy that does not work is worse than none.
+- **The package tasks, once after the last change**: `mise run //package/pnpm-shadow/cli:lint`,
+  `mise run //package/pnpm-shadow/cli:lint:clippy` and `mise run //package/pnpm-shadow/cli:test`.
+  Run no other package's tests and no whole-repository task.
+- **The change reaches four crates**: 6764's doubling is in `package/pnpm-shadow/cli/src/shadow_identity/vetted_program.rs`,
+  one of the nine files `cargo-shadow`, `mpm-shadow`, `pnpm-shadow` and `search-shadow` carry byte for byte and each compare from its own test task
+  (`tests/shadow_identity_copies.rs`).
+  Change all four copies in this round or leave that arm alone and say so in your report;
+  do not leave the copies differing.
+  If you change one of the nine, say in your report which four crates and that each package's own test task compares its copy.
+
+## What the report must say
+
+For each of 6753, 6755, 6759 and 6764: whether it held and what showed it;
+every arm's line, whole, before and after;
+which arm each error kind reaches and where that choice is made;
+the status each state carries and why;
+the two start paths' answers to a file without an interpreter line, and which the repository's record supports;
+each control red and then green, with the failing output quoted;
+the four crates you changed and that their nine copies still compare byte for byte;
+every question you put to the owner, with the lines that leave it open;
+what you did not verify, and why;
+and that every process and unit your round started is gone.
+
+**The rules this brief keeps**,
+quoted from `AGENTS.md`:
+
+- `BRQ`: "Briefs and notes carry as requirements only what the user decided, stated as the project's own, citing its record, implying no human owner; own ideas are suggestions; inferred ones: ask first."
+- `DQB`: "Before briefing work on a component, grep `doc/decision/` and `doc/planning/` for its records; state each decision and amendment bearing on the task as the project's own, with path and lines."
+- `DQK`: "Before briefing work on a package, grep that package's own `SPEC.md` and `doc/` for the behaviour the task touches; a brief never contradicts them, and quotes the lines that decide."
+- `NHX`: "Never rush an agent or give it a due date, not even by hint ("asap", "urgent", a release waiting on it); any sense of hurry lowers its work. Briefs ask for the best result."
+- `A1T`: "One agent gets one thing: a brief holds a single task, and a different task goes to a fresh agent, never into a running or resumed one."
+
+This brief leaves out every rule that `package/pi-shared/subagent-driver/doc/rules-every-pi-brief-carries.md` already carries,
+which you read first.
+Write no commit line that closes an issue, and close no issue:
+the owner declares completion.

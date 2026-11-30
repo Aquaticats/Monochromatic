@@ -1,0 +1,128 @@
+NAME: pnpm-shadow-arrival-stop-names-the-program-it-stopped-and-says-why-a-call-reached-one
+KIND: fix
+ISSUES: 6766, 6767
+TITLE: The arrival-stop line names the program that was stopped, and the README says what an unreadable candidate does to a call
+PROCESSOR: 800
+MEMORY: 24G
+QUOTE: package/pnpm-shadow/cli/README.md :: A shadow that finds `MONOCHROMATIC_SHADOW_STARTED_BY` left for its own process or its direct parent was started by a shadow: it does nothing, prints one line and exits with status 2.
+REPORT: for both findings whether they held and what showed it; the stop line before and after, whole; every state that reaches it and the path each prints; the README passage added, with the lines it was placed between; each control red and then green; what the four crates' copies answer; what you did not verify
+BODY:
+## What this is
+
+`package/pnpm-shadow/cli` is `pnpm-shadow`, one of the four shadow tools of this repository: a program that stands in front of another on `PATH`.
+Started as `pnpm`,
+it runs the real `pnpm` with the arguments untouched,
+or warns first about a workspace manifest whose dependency version is not `catalog:`,
+`catalog:<name>` or `workspace:*`.
+A shadow never starts a shadow:
+the lookup skips a candidate whose bytes carry the identity text,
+and a program that cannot be judged that way is stopped when it arrives,
+which is what keeps the chain from looping.
+Its record is `package/pnpm-shadow/cli/README.md`;
+the package has no `SPEC.md` and no `doc/` folder,
+and the full description of the rule is `package/search-shadow/cli/README.md:104` to `156`,
+whose third part is the sentence quoted in this brief's `QUOTE` line.
+
+The project decided on 2026-11-30
+(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+"Three answers of 2026-11-30 at about 07:40",
+subsection at line 2712):
+"every finding of the two reads is filed as an issue and gets a round,
+and each fix goes out as an alpha with a read" (lines 2725 and 2726).
+
+The two findings are issues 6766 and 6767,
+and they are one piece of work because they are one state seen from two sides:
+a `pnpm` on `PATH` that is a shadow the lookup cannot judge.
+6766 is the line a person reads when the stop happens;
+6767 is that this crate's README never says the state exists,
+what it does to a call,
+or what a person should do about it.
+Each issue body carries the states, the lines that cause them and what was measured.
+Read both before you design,
+`package/pnpm-shadow/cli/src/shadow_identity/arrival_marker.rs` whole,
+and `.agents/skills/dum-dum-non-ts/SKILL.md` before your first change.
+
+## Your task
+
+One thing: the arrival stop tells a person what it stopped and what to do,
+and this crate's README tells them the state can happen.
+
+- **6766**: the line names `own_identity()`, the starter's identity and the starter's process number
+  (`package/pnpm-shadow/cli/src/shadow_identity/arrival_marker.rs:174` to `186`).
+  When both sides are this release it reads as a self-start,
+  and a wrapper script or an older release that exec'd the shadow is not named,
+  so a person cannot tell which entry on `PATH` to remove.
+- **6767**: an execute-only copy of the shadow, or any candidate whose identity cannot be read,
+  gets no verdict from the lookup and is started;
+  the stop then ends the call at status 2 and the real pnpm behind the copy never runs.
+  Nothing in this crate's README says so,
+  and the rule lives only in the search-shadow README that this one points to.
+
+What the line says,
+and whether it also names the entries on `PATH` that lead back to a shadow or tells how to list them,
+is yours to design.
+What it must not do is make the line longer than a person can act on,
+or name anything it has not measured:
+the stopped program's own path comes from the process itself,
+and the starter's identity is what the marker says.
+
+## What the build has to meet
+
+- **A control shown red first**: two states that print one and the same line today, and must print different lines after your change or the same line with the path that tells them apart:
+  an execute-only copy of this program named `pnpm`, second on `PATH`, with a working pnpm third;
+  and a wrapper script that removes its own folder from `PATH` and execs `pnpm` by name onto this shadow's link.
+  Run both against the code as it stands, quote the identical line, and show the difference after.
+- **A fixture with its own `HOME` and `PATH`**: every run happens in a folder of the round's own under its scratch folder,
+  with `HOME`, `XDG_RUNTIME_DIR` and `PATH` made for it,
+  `DBUS_SESSION_BUS_ADDRESS` unset,
+  and no use of the account's real home.
+  `XDG_RUNTIME_DIR` matters here: the notice handshake and the arrival marker both lean on it.
+  The package's own tests already build such a world (`package/pnpm-shadow/cli/tests/never_start_another_shadow.rs`),
+  and the permanent controls belong there.
+- **What a person sees afterwards**: for each state, a line that says which program was stopped by its own path,
+  which program started it,
+  and what to do,
+  with status 2 unchanged;
+  and a README passage that says a candidate whose identity cannot be read is no verdict,
+  what happens to a call that reaches one,
+  and what a person does about it,
+  placed where a reader of "Never starts a shadow" meets it and reachable from it.
+- **Nothing else moves**: the arrival marker still stops a script or wrapper that would loop,
+  a pnpm that starts `pnpm` again as a child still finds the real pnpm,
+  and a launch record that leads to a shadow is still skipped before any start.
+- **The package tasks, once after the last change**: `mise run //package/pnpm-shadow/cli:lint`,
+  `mise run //package/pnpm-shadow/cli:lint:clippy` and `mise run //package/pnpm-shadow/cli:test`.
+  Run no other package's tests and no whole-repository task.
+- **The change reaches four crates**: `arrival_marker.rs` is one of the nine files `cargo-shadow`,
+  `mpm-shadow`, `pnpm-shadow` and `search-shadow` carry byte for byte,
+  and each package's own test task compares its copy (`tests/shadow_identity_copies.rs`).
+  Change all four copies,
+  name the four crates in your report,
+  and say what each package's test task answered.
+  If the line needs a tool name or a path the shared file cannot know,
+  make the caller pass it rather than forking the copy.
+
+## What the report must say
+
+For 6766 and 6767: whether each held and what showed it;
+the stop line, whole, before and after;
+each state that reaches it and the path each line prints;
+the README passage you added, with the sentence it stands beside;
+each control red and then green, with the failing output quoted;
+the four crate names and each package's test-task answer;
+what you did not verify, and why;
+and that every process and unit your round started is gone.
+
+**The rules this brief keeps**,
+quoted from `AGENTS.md`:
+
+- `BRQ`: "Briefs and notes carry as requirements only what the user decided, stated as the project's own, citing its record, implying no human owner; own ideas are suggestions; inferred ones: ask first."
+- `DQB`: "Before briefing work on a component, grep `doc/decision/` and `doc/planning/` for its records; state each decision and amendment bearing on the task as the project's own, with path and lines."
+- `DQK`: "Before briefing work on a package, grep that package's own `SPEC.md` and `doc/` for the behaviour the task touches; a brief never contradicts them, and quotes the lines that decide."
+- `NHX`: "Never rush an agent or give it a due date, not even by hint ("asap", "urgent", a release waiting on it); any sense of hurry lowers its work. Briefs ask for the best result."
+- `A1T`: "One agent gets one thing: a brief holds a single task, and a different task goes to a fresh agent, never into a running or resumed one."
+
+This brief leaves out every rule that `package/pi-shared/subagent-driver/doc/rules-every-pi-brief-carries.md` already carries,
+which you read first.
+Write no commit line that closes an issue, and close no issue:
+the owner declares completion.

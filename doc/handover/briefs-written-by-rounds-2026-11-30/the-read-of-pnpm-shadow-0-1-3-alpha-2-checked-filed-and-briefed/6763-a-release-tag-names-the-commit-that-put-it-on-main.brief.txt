@@ -1,0 +1,110 @@
+NAME: pnpm-shadow-release-tag-names-the-commit-that-put-it-on-main
+KIND: fix
+ISSUES: 6763
+TITLE: A crate release tag names the commit that put the release on main, and the records say which commit a tag names and why
+PROCESSOR: 400
+MEMORY: 12G
+QUOTE: doc/runbook/publish-crate-first-time.md :: A real run for a version whose tag exists skips the build and the release without failing: that is the expected result of re-running a finished release.
+REPORT: whether the finding held and what showed it; what commit the tag named before and after; how the workflow learns that commit; what each release job now passes as its target; the tests you ran and their answers; the record sentences added, quoted; what you did not verify
+BODY:
+## What this is
+
+A finding of the second-pass read of `pnpm-shadow` `0.1.3-alpha.2`,
+issue 6763,
+and the release path it points at:
+`.github/workflows/cargo-publish.yml`,
+which builds and publishes this repository's released crates.
+The release itself runs in `.github/workflows/crate-release.yml`,
+whose `release` job runs `release.ts` and then `push-release.ts` from `package/crate-release/cli`;
+`doc/decision/releases-run-in-ci.md` decides how a release reaches `main` and why its push is an API commit that GitHub signs.
+Each crate's job in `cargo-publish.yml` is a group of steps named for the crate's two-letter code,
+ending in `create-release`, which runs `gh release create "$tag" assets/* --target "$SHA"`,
+where `SHA` is `${{ github.sha }}` for that job.
+The account of a release an operator follows is `doc/runbook/publish-crate-first-time.md`,
+and the sentence quoted in this brief's `QUOTE` line is what it says about a tag that already exists.
+
+The project decided on 2026-11-30
+(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+"Three answers of 2026-11-30 at about 07:40",
+subsection at line 2712):
+"every finding of the two reads is filed as an issue and gets a round,
+and each fix goes out as an alpha with a read" (lines 2725 and 2726).
+
+The finding is issue 6763,
+which carries the two tags' targets and what was measured.
+Read it whole,
+`doc/decision/releases-run-in-ci.md` whole,
+and `.agents/skills/dum-dum-non-ts/SKILL.md` before your first change if you write code in a language that is not TypeScript.
+
+## Your task
+
+One thing: which commit a crate release's tag names.
+
+The tag `monochromatic-pnpm-shadow-v0.1.3-alpha.2` and its release point at `2028f91a694d6c88256d76ae38edf1d11199101e`,
+a merge commit six seconds after the release commit `ac73325ea6bcdffcc78b6e2e617924d3f3e72c43`,
+so a person who follows the release to its commit finds a merge of an unrelated planning-document branch;
+the crate is the same at both.
+The previous release's tag names its release commit.
+Every crate's `create-release` job passes `${{ github.sha }}`,
+the commit `cargo-publish.yml` was dispatched on,
+and `main` can move between the release commit and that dispatch.
+
+Either the tag names the release commit the release job put on `main`,
+or the records say that a tag names the commit the publish dispatch saw and why that is the commit to follow.
+If the second, the sentence stands where a reader of the release, of the runbook and of the crate-release README meets it.
+
+Two things this brief does not decide and your report must:
+
+- whether the release job passes its own commit to the publish dispatch, or the publish job reads it back from the release commit.
+  Say what each costs, and which one a re-run of a finished release still answers correctly.
+- whether the prerelease flag changes.
+  It does not: `package/crate-release/cli/README.md:156` to `:160` records the convention and its reason,
+  and issue 6763 files only the tag's target. Say in your report that you left it alone.
+
+## What the build has to meet
+
+- **A control shown red first**: the red here is a check, not a test.
+  Show, with `gh release view monochromatic-pnpm-shadow-v0.1.3-alpha.2` and `git rev-list -n 1 monochromatic-pnpm-shadow-v0.1.3-alpha.2` before your change,
+  that the tag names a merge commit,
+  and that the workflow's `--target` argument is `${{ github.sha }}` at the line you change.
+  Quote both answers.
+- **A fixture with its own `HOME` and `PATH`**: no release is made by this round and no workflow is dispatched.
+  Whatever you run of `package/crate-release/cli` runs in a folder of the round's own under its scratch folder,
+  with `HOME`, `XDG_RUNTIME_DIR` and `PATH` made for it and `DBUS_SESSION_BUS_ADDRESS` unset,
+  against a throwaway Git repository of its own, never against this repository's remotes.
+  A dry run of the release path is a workflow dispatch, which this round does not make:
+  if nothing short of one can show the tag's target, say so, name the run that would, and leave it to the owner.
+- **What a person sees afterwards**: a reader of the release, of `doc/runbook/publish-crate-first-time.md` and of `package/crate-release/cli/README.md` learns which commit the tag names,
+  and the workflow's `--target` argument is the commit the record says it is,
+  so the next release's tag names the commit the record names.
+- **The package tasks, once after the last change**: `mise run //package/crate-release/cli:lint`,
+  `mise run //package/crate-release/cli:lint:types` and `mise run //package/crate-release/cli:test:unit`,
+  which include the unit test that compares the workflow's crate choices with the registry
+  (`release-workflow.unit.test.ts`).
+  Run no whole-repository task and dispatch no workflow.
+
+## What the report must say
+
+Whether 6763 held and what showed it;
+what commit the tag named before your change and what the workflow passes as its target after it;
+how the workflow learns that commit, with the lines;
+what each release job passes now, and which jobs you did not touch;
+the unit tests you ran and their answers;
+the record sentences you added, quoted, and where they stand;
+what a re-run of a finished release now answers, and why;
+what you did not verify, and why, naming the dispatch that would;
+and that every process and unit your round started is gone.
+
+**The rules this brief keeps**,
+quoted from `AGENTS.md`:
+
+- `BRQ`: "Briefs and notes carry as requirements only what the user decided, stated as the project's own, citing its record, implying no human owner; own ideas are suggestions; inferred ones: ask first."
+- `DQB`: "Before briefing work on a component, grep `doc/decision/` and `doc/planning/` for its records; state each decision and amendment bearing on the task as the project's own, with path and lines."
+- `DQK`: "Before briefing work on a package, grep that package's own `SPEC.md` and `doc/` for the behaviour the task touches; a brief never contradicts them, and quotes the lines that decide."
+- `NHX`: "Never rush an agent or give it a due date, not even by hint ("asap", "urgent", a release waiting on it); any sense of hurry lowers its work. Briefs ask for the best result."
+- `A1T`: "One agent gets one thing: a brief holds a single task, and a different task goes to a fresh agent, never into a running or resumed one."
+
+This brief leaves out every rule that `package/pi-shared/subagent-driver/doc/rules-every-pi-brief-carries.md` already carries,
+which you read first.
+Write no commit line that closes an issue, and close no issue:
+the owner declares completion.

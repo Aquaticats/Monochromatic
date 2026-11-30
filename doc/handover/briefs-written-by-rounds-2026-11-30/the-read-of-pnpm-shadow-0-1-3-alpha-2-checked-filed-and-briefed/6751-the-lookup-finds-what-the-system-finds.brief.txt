@@ -1,0 +1,127 @@
+NAME: pnpm-shadow-looks-up-the-real-pnpm-by-the-path-the-caller-really-has-and-says-what-it-passed-over
+KIND: fix
+ISSUES: 6751, 6752, 6754
+TITLE: The PATH lookup reads PATH as the system spells it, asks whether this caller may execute each candidate, and names every candidate it passed over when no pnpm is found
+PROCESSOR: 800
+MEMORY: 24G
+QUOTE: package/pnpm-shadow/cli/README.md :: The real pnpm is the first executable named `pnpm` on `PATH` that does not resolve to this binary and that no earlier shadow instance in the same chain already picked (see "Launchers and the loop guard").
+REPORT: for each of the three findings whether it held and what showed it; the signature and body of the lookup before and after; each fixture's line and status, verbatim, before and after; each control red and then green; what the line says for a PATH entry whose name no shell can reproduce; what you left as it was and why; what you did not verify
+BODY:
+## What this is
+
+`package/pnpm-shadow/cli` is `pnpm-shadow`, one of the four shadow tools of this repository: a program that stands in front of another on `PATH`.
+Started as `pnpm`,
+it warns on standard error about a workspace manifest whose dependency version is not `catalog:`,
+`catalog:<name>` or `workspace:*`,
+then runs the real `pnpm` with the arguments untouched;
+every other command goes straight to pnpm,
+and it never blocks pnpm.
+Its record is `package/pnpm-shadow/cli/README.md`;
+the package has no `SPEC.md` and no `doc/` folder.
+
+What the shadow owes a person when it cannot find a `pnpm` to run is `package/pnpm-shadow/cli/README.md:149` to `164`:
+`127` is "no real `pnpm` found on `PATH`",
+`126` is "the real `pnpm` was found but could not be started",
+and "The real pnpm is the first executable named `pnpm` on `PATH` that does not resolve to this binary
+and that no earlier shadow instance in the same chain already picked".
+`README.md:12` decides the other side: "It never blocks pnpm."
+
+The project decided on 2026-11-30
+(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+"Three answers of 2026-11-30 at about 07:40",
+subsection at line 2712):
+"every finding of the two reads is filed as an issue and gets a round,
+and each fix goes out as an alpha with a read" (lines 2725 and 2726).
+
+The three findings are issues 6751, 6752 and 6754,
+and they are one piece of work because they meet in one function:
+the loop in `package/pnpm-shadow/cli/src/real_binary.rs:108` to `141` that turns `PATH` into candidates.
+Each issue body carries what its state looks like to a person, the lines that cause it, and what was measured.
+Read all three before you design,
+and the search-shadow and mpm-shadow crates' own lookups for how far this repository already goes
+(`package/search-shadow/cli/src/real_binary.rs`,
+`package/mpm-shadow/cli/src/`),
+because a look the other shadows do not take is a look this one should not take alone.
+Read `.agents/skills/dum-dum-non-ts/SKILL.md` before your first change.
+
+## Your task
+
+One thing: make the lookup find the `pnpm` the system itself would find, and say what it passed over when it finds none.
+
+- **6751**: `PATH` is read with `env::var("PATH")` (`package/pnpm-shadow/cli/src/shim.rs:318`),
+  so one entry whose name is not valid UTF-8 makes the whole value empty and every call ends at 127,
+  although the real pnpm is on `PATH` and the system's own search runs it.
+- **6752**: the execute test asks whether any execute bit is set (`mode & 0o111`, `src/real_binary.rs:74` to `83`),
+  not whether this caller may execute the file,
+  so a `pnpm` reserved for another class of user stops the call at 126 where `env`'s search and bash's search skip it and run the next one.
+- **6754**: when nothing is found, the line names no entry: a dangling link,
+  a folder named `pnpm` and a file named `pnpm` without an execute bit each give the same one line and 127.
+
+Order the work so each part can be shown on its own,
+and keep the three states apart in your report:
+a `PATH` the code cannot read,
+a `PATH` whose candidates the caller may not execute,
+and a `PATH` on which the search found nothing.
+If one part needs a decision the repository has not made,
+build the other two and put the question in your report,
+quoting the lines and saying what each answer would cost.
+
+## What the build has to meet
+
+- **A control shown red first for each finding**, in the shape its issue names:
+  a `PATH` with one entry whose name holds bytes no UTF-8 decoder accepts and a working `pnpm` after it (127 before, the real pnpm's own exit and output after);
+  a file named `pnpm` of mode 0010 before a working one (126 before, the working one after);
+  a dangling link, a folder and a file without an execute bit, alone on `PATH` (127 with one line before, and after it a line that names each entry and why it was passed over).
+  Show each red by running it against the code as it stands and quote the failing output.
+- **A fixture with its own `HOME` and `PATH`**: every run happens in a folder of the round's own under its scratch folder,
+  with `HOME`, `XDG_RUNTIME_DIR` and `PATH` made for it,
+  `DBUS_SESSION_BUS_ADDRESS` unset,
+  and no use of the account's real home.
+  The package's own tests already build such a world (`package/pnpm-shadow/cli/tests/shim/world.rs`), and the permanent controls belong there.
+- **What a person sees afterwards**: with a `pnpm` this caller may execute anywhere on `PATH`,
+  that pnpm runs,
+  whatever the entries before it;
+  when none is found,
+  the line names every entry named `pnpm` that the search passed over and why,
+  and still ends `pnpm-shadow: no real pnpm found on PATH` in words a stranger can act on,
+  with status 127;
+  and a `PATH` entry whose name no shell can reproduce is printed so that one can still be removed or changed,
+  which you decide and say how.
+- **Nothing else moves**: a candidate that resolves into the skip list, and a candidate that is or leads to a shadow, are still passed over silently and still cost no start;
+  a working pnpm behind them still runs.
+- **The package tasks, once after the last change**: `mise run //package/pnpm-shadow/cli:lint`,
+  `mise run //package/pnpm-shadow/cli:lint:clippy` and `mise run //package/pnpm-shadow/cli:test`.
+  Run no other package's tests and no whole-repository task.
+- If your change touches one of the nine files the four shadow crates carry byte for byte
+  (`src/shadow_identity.rs`, the six under `src/shadow_identity/`, `src/shadow_identity_tests.rs`, `tests/shadow_identity_copies.rs`),
+  say so and name all four crates:
+  `cargo-shadow`, `mpm-shadow`, `pnpm-shadow` and `search-shadow`;
+  each package's test task compares its copy.
+  The files this task needs are not among them,
+  and issue 6762 records what that comparison does not reach.
+
+## What the report must say
+
+For each of 6751, 6752 and 6754: whether it held and what showed it,
+and the fixture's own line and status before and after your change, verbatim;
+the lookup's signature and body after the change, and why a candidate is now judged as the system judges it;
+what the not-found line now says, whole, for each of the three fixtures;
+what it prints for a `PATH` entry whose name is not valid UTF-8, and how a person can act on that;
+each control red and then green, with the failing output quoted;
+anything you left unchanged and why;
+what you did not verify, and why;
+and that every process and unit your round started is gone.
+
+**The rules this brief keeps**,
+quoted from `AGENTS.md`:
+
+- `BRQ`: "Briefs and notes carry as requirements only what the user decided, stated as the project's own, citing its record, implying no human owner; own ideas are suggestions; inferred ones: ask first."
+- `DQB`: "Before briefing work on a component, grep `doc/decision/` and `doc/planning/` for its records; state each decision and amendment bearing on the task as the project's own, with path and lines."
+- `DQK`: "Before briefing work on a package, grep that package's own `SPEC.md` and `doc/` for the behaviour the task touches; a brief never contradicts them, and quotes the lines that decide."
+- `NHX`: "Never rush an agent or give it a due date, not even by hint ("asap", "urgent", a release waiting on it); any sense of hurry lowers its work. Briefs ask for the best result."
+- `A1T`: "One agent gets one thing: a brief holds a single task, and a different task goes to a fresh agent, never into a running or resumed one."
+
+This brief leaves out every rule that `package/pi-shared/subagent-driver/doc/rules-every-pi-brief-carries.md` already carries,
+which you read first.
+Write no commit line that closes an issue, and close no issue:
+the owner declares completion.
