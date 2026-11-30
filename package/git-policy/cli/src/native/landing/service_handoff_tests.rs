@@ -1515,10 +1515,7 @@ fn a_push_record_waiting_for_its_commands_programs_is_named_as_waiting_and_not_a
     );
     // The same record, its command proven gone: the queued line, and the wake the command is not there to send.
     let birth: String = crate::process_identity::current_birth_identity().expect("an identity");
-    let gone: String = format!(
-        "an-earlier-boot/{}/{birth}",
-        std::process::id()
-    );
+    let gone: String = format!("an-earlier-boot/{}/{birth}", std::process::id());
     let named_after_a_dead_command: String =
         crate::push_record_waiting_for_its_programs::with_programs_from(
             item.encode().as_str(),

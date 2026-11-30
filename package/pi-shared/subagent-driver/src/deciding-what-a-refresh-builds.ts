@@ -174,6 +174,16 @@ export async function decideWhatTheRefreshBuilds({
         reason: record.unreadable,
       },),
     ];
+  if (plugins.length === 0) {
+    // A checkout whose package folder names no plugin owes no built file: the walk answered with no plugin at all, so there is nothing
+    // to claim, build or record, and no reader is told a file is out of date when no file was owed. Before this branch the answer was
+    // `current: false` with no line, which made a by-hand refresh of such a checkout exit 1 while printing that every file was current.
+    return {
+      lines: said,
+      build: [],
+      current: true,
+    };
+  }
   /**
    The plugins whose file the record does not name, which a build brings up to date whatever the commit says.
    */

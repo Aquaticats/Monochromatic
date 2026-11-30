@@ -63,7 +63,10 @@ fn item(
 ) -> WorkItem {
     return WorkItem {
         kind: WorkKind::Push,
-        repository: git_dir.parent().expect("a Git directory has a parent").to_path_buf(),
+        repository: git_dir
+            .parent()
+            .expect("a Git directory has a parent")
+            .to_path_buf(),
         git_dir: git_dir.to_path_buf(),
         branch_ref: String::from("refs/heads/main"),
         oid: String::from(oid),
@@ -138,11 +141,9 @@ fn a_field_that_names_no_process_is_no_command() {
             "{field:?} names no command"
         );
     }
-    let elsewhere: String = with_programs_from(
-        text.as_str(),
-        "an-earlier-boot/4242/linux:99",
-    );
-    let command: String = programs_from_in(elsewhere.as_str()).expect("a command of an earlier boot reads");
+    let elsewhere: String = with_programs_from(text.as_str(), "an-earlier-boot/4242/linux:99");
+    let command: String =
+        programs_from_in(elsewhere.as_str()).expect("a command of an earlier boot reads");
     assert!(
         proven_gone(command.as_str()),
         "a process of an earlier boot cannot run"
@@ -161,7 +162,10 @@ fn a_field_that_names_no_process_is_no_command() {
 fn the_look_leaves_a_record_that_waits_and_takes_it_once_the_programs_arrive() {
     let (root, git_dir) = git_directory("push-record-waits-for-programs");
     let work: PathBuf = crate::service_work::work_directory(git_dir.as_path());
-    let item: WorkItem = item(git_dir.as_path(), "0123456789abcdef0123456789abcdef01234567");
+    let item: WorkItem = item(
+        git_dir.as_path(),
+        "0123456789abcdef0123456789abcdef01234567",
+    );
     let id: String = item.id();
     assert_eq!(
         enqueue_waiting_for_its_programs(work.as_path(), &item, this_process().as_str()),
@@ -171,14 +175,17 @@ fn the_look_leaves_a_record_that_waits_and_takes_it_once_the_programs_arrive() {
     let before: ClaimsOfALook =
         claim_all_of(work.as_path(), &[WorkKind::Push]).expect("the look lists the queue");
     assert_eq!(
-        before.claimed, Vec::new(),
+        before.claimed,
+        Vec::new(),
         "no round claims a record whose command may still send its programs"
     );
     assert_eq!(before.waiting_for_programs.len(), 1, "one record waits");
     assert_eq!(before.waiting_for_programs[0].item.id(), id);
     assert_eq!(before.waiting_for_programs[0].command, this_process());
     assert!(
-        state_directory(work.as_path(), PENDING).join(id.as_str()).exists(),
+        state_directory(work.as_path(), PENDING)
+            .join(id.as_str())
+            .exists(),
         "the record is still where the queue put it"
     );
     // With the values in the service's memory the same look takes it.
@@ -223,8 +230,15 @@ fn a_record_whose_command_ended_is_claimed() {
         .expect("the child runs");
     let _ended = child.kill();
     let _reaped = child.wait();
-    let gone: String = format!("{}/{}/{birth}", crate::claim_time::current_boot_id(), child.id());
-    let item: WorkItem = item(git_dir.as_path(), "fedcba9876543210fedcba9876543210fedcba98");
+    let gone: String = format!(
+        "{}/{}/{birth}",
+        crate::claim_time::current_boot_id(),
+        child.id()
+    );
+    let item: WorkItem = item(
+        git_dir.as_path(),
+        "fedcba9876543210fedcba9876543210fedcba98",
+    );
     assert_eq!(
         enqueue_waiting_for_its_programs(work.as_path(), &item, gone.as_str()),
         Ok(crate::work_item::Enqueued::Added)
@@ -232,7 +246,8 @@ fn a_record_whose_command_ended_is_claimed() {
     let look: ClaimsOfALook =
         claim_all_of(work.as_path(), &[WorkKind::Push]).expect("the look lists the queue");
     assert_eq!(
-        look.waiting_for_programs, Vec::new(),
+        look.waiting_for_programs,
+        Vec::new(),
         "the command is gone, so nothing is owed"
     );
     assert_eq!(
@@ -258,8 +273,12 @@ fn a_record_whose_command_ended_is_claimed() {
 fn a_record_that_names_no_command_is_claimed() {
     let (root, git_dir) = git_directory("push-record-no-command");
     let work: PathBuf = crate::service_work::work_directory(git_dir.as_path());
-    let item: WorkItem = item(git_dir.as_path(), "00112233445566778899aabbccddeeff00112233");
-    crate::work_item::enqueue(work.as_path(), &item).expect("the record is written as an earlier release wrote it");
+    let item: WorkItem = item(
+        git_dir.as_path(),
+        "00112233445566778899aabbccddeeff00112233",
+    );
+    crate::work_item::enqueue(work.as_path(), &item)
+        .expect("the record is written as an earlier release wrote it");
     assert_eq!(
         waiting_records(work.as_path()),
         Vec::new(),
@@ -285,18 +304,24 @@ fn a_record_that_names_no_command_is_claimed() {
 fn a_look_of_other_kinds_leaves_the_rule_alone() {
     let (root, git_dir) = git_directory("push-record-other-kinds");
     let work: PathBuf = crate::service_work::work_directory(git_dir.as_path());
-    let item: WorkItem = item(git_dir.as_path(), "aabbccddeeff00112233445566778899aabbccdd");
+    let item: WorkItem = item(
+        git_dir.as_path(),
+        "aabbccddeeff00112233445566778899aabbccdd",
+    );
     enqueue_waiting_for_its_programs(work.as_path(), &item, this_process().as_str())
         .expect("the record is written");
     let slow: ClaimsOfALook =
         claim_all_of(work.as_path(), &[WorkKind::Review]).expect("the look lists the queue");
     assert_eq!(slow.claimed, Vec::new());
     assert_eq!(
-        slow.waiting_for_programs, Vec::new(),
+        slow.waiting_for_programs,
+        Vec::new(),
         "a look that claims no push answers no wait for one"
     );
     assert!(
-        state_directory(work.as_path(), PENDING).join(item.id().as_str()).exists(),
+        state_directory(work.as_path(), PENDING)
+            .join(item.id().as_str())
+            .exists(),
         "and the record is still queued for the lane that claims it"
     );
     remove(root.as_path());
@@ -313,7 +338,10 @@ fn a_look_of_other_kinds_leaves_the_rule_alone() {
 #[test]
 fn the_sentence_names_the_push_the_process_and_what_happens_when_it_ends() {
     let reading: Reading = Reading {
-        item: item(Path::new("/repo/.git"), "0123456789abcdef0123456789abcdef01234567"),
+        item: item(
+            Path::new("/repo/.git"),
+            "0123456789abcdef0123456789abcdef01234567",
+        ),
         command: String::from("0123456789abcdef0123456789abcdef/4242/linux:99"),
         waits: true,
     };
@@ -322,10 +350,7 @@ fn the_sentence_names_the_push_the_process_and_what_happens_when_it_ends() {
         said.contains("0123456789abcdef0123456789abcdef01234567"),
         "the sentence names the commit: {said}"
     );
-    assert!(
-        said.contains("refs/heads/main"),
-        "and the branch: {said}"
-    );
+    assert!(said.contains("refs/heads/main"), "and the branch: {said}");
     assert!(
         said.contains("process 4242"),
         "and the process whose programs it waits for: {said}"
@@ -345,11 +370,7 @@ fn the_sentence_names_the_push_the_process_and_what_happens_when_it_ends() {
         "the count names how many wait the same way: {:?}",
         more[1]
     );
-    assert_eq!(
-        waiting_lines(&[]),
-        Vec::<String>::new(),
-        "nothing to say"
-    );
+    assert_eq!(waiting_lines(&[]), Vec::<String>::new(), "nothing to say");
 }
 
 /// What:
@@ -361,14 +382,15 @@ fn the_sentence_names_the_push_the_process_and_what_happens_when_it_ends() {
 #[test]
 fn the_journal_line_names_the_record_and_the_next_look() {
     let reading: Reading = Reading {
-        item: item(Path::new("/repo/.git"), "0123456789abcdef0123456789abcdef01234567"),
+        item: item(
+            Path::new("/repo/.git"),
+            "0123456789abcdef0123456789abcdef01234567",
+        ),
         command: String::from("0123456789abcdef0123456789abcdef/4242/linux:99"),
         waits: true,
     };
-    let said: String = the_look_left_them_waiting(
-        std::slice::from_ref(&reading),
-        Duration::from_secs(5),
-    );
+    let said: String =
+        the_look_left_them_waiting(std::slice::from_ref(&reading), Duration::from_secs(5));
     assert!(
         said.contains(reading.item.id().as_str()),
         "the line names the record: {said}"

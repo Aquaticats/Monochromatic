@@ -44,8 +44,7 @@ pub const RESTART_COMMAND: &str =
 /// (`service_units/monochromatic-git-policy-cli@.service`),
 /// so this is the number that decides whether its program can load,
 /// and it is the manager's to answer.
-pub const DEFAULT_OPEN_FILES_COMMAND: &str =
-    "systemctl --user show --property=DefaultLimitNOFILE";
+pub const DEFAULT_OPEN_FILES_COMMAND: &str = "systemctl --user show --property=DefaultLimitNOFILE";
 
 /// The command that stops the commit service,
 /// so the manager starts the one the installed units name on the next connection (Linux with systemd).

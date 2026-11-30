@@ -4063,3 +4063,158 @@ The rule is `RNW` in `.agents/skills/troubleshooting-doc/SKILL.md`:
 a readiness item written as not run is owed work,
 started that turn,
 whoever files and whether anyone does.
+
+## A public reproduction repository, the worktree rule's shape, the forced removal's order, and four points of the network switch: answers from 2026-11-30T17:31:06-05:00 to 2026-11-30T17:39:50-05:00
+
+Unapproved and non-final.
+Written by the coordinating session at 2026-11-30T17:45-05:00 from the owner's answers in the question tool.
+Nothing of it is built yet.
+Each question went out after a second reader had read its page or record
+(each a second pass by a reader of the same vendor,
+never an independent review);
+those reviews stand in scratch that expires,
+so what was taken from them is here.
+
+### A reproduction repository for the OpenSnitch report
+
+The round that ran the readiness checks merged as `4b463f75ae`.
+It built the release `v1.8.0` and met the same fault and the same mend there,
+ran the draft's own steps as written on a clean machine and corrected them in seven places,
+and read the upstream's workflows:
+a new issue sets off none.
+One readiness item stayed open,
+a reproduction repository with a CI workflow in the poster's account,
+because creating one publishes under the owner's name.
+
+At 2026-11-30T17:31:06-05:00,
+asked whether the session may create it,
+the owner chose "Public now".
+The session had ranked a private repository first;
+it does not judge the owner's choice a bad one,
+since the probe's files are already public in this repository.
+Filing was not asked and stays the owner's decision.
+
+### The shape of the worktree rule (issue 6313)
+
+The page is `doc/planning/cli-git-worktree-place-a-refusal-and-the-setting-it-reads.md`.
+Its second revision asked two questions;
+its reader found one to ask and one decided by the source
+(`doctor` reports only,
+in a section of its own,
+with its exit status unchanged).
+
+At 2026-11-30T17:35:58-05:00 the owner chose "An ordinary policy (Recommended)":
+the settings file lists `"worktree-place": ["error", {"place": ".claude/worktrees"}]` under `policies`,
+with a severity,
+`--no-enforce-worktree-place` directly after `add`,
+and a JSON finding with exit status 1.
+
+The question said that a yes also covers these points,
+so they are decided with it:
+
+- A repository that does not turn the rule on is refused nothing.
+- The rule covers every `git worktree add` through the wrapper,
+  whatever its form,
+  with or without `--no-worktree-copy`.
+- A destination the wrapper cannot read is refused with the reason.
+- The rule does not reach `/usr/bin/git`,
+  an add behind a `!` alias,
+  an add from a bare repository,
+  or `git worktree move` and `git worktree repair`.
+- The setting is read from the settings file of the worktree where the add runs.
+- An older wrapper that meets the new setting exits 2 on every command that reads the settings.
+- `doctor` reports a registered worktree outside the place in a section of its own,
+  never changing its exit status and never moving anything.
+
+Nothing is built until the owner says the ZFS clone route has landed,
+which is the issue's own condition.
+
+### The order of a two-force removal (issue 6793)
+
+The record is `doc/troubleshooting/the-forced-removals-order-unmounts-before-the-scan-the-accepted-design-puts-first.md`.
+Its reader found its quotations true and its headline too wide:
+three sets of records disagree about the order and none says which governs.
+The session read again the question the owner was shown on 2026-11-28,
+from its own log.
+The chosen option's text was
+"How:
+after writing the destruction plan the wrapper forks;
+the child starts its own session,
+changes to a directory outside the clone,
+ignores SIGHUP,
+records itself as the requester and makes the act;
+the parent exits.
+What you see:
+the shell dies,
+the clone is gone",
+and it did not say where the design's read sits.
+
+At 2026-11-30T17:35:58-05:00 the owner answered both questions:
+
+- Whether a two-force removal makes its refusals before the clone leaves its slot:
+  "Refuse first (Recommended)".
+  Before the removal asks for the unmount it makes the refusals it can make from reads,
+  and stops with the worktree still mounted,
+  no plan and no process ended.
+  Now those are the refusals the act already makes after the plan;
+  later,
+  when a read by the root handler exists,
+  the design's own.
+  The endings stay after the plan,
+  in the child.
+- Which half of the answer of 2026-11-28 gives way for a shell standing in the clone,
+  where the unmount refuses,
+  the plan waits for the unmount,
+  and the fork waits for the plan:
+  "End it before the plan (Recommended)".
+  The removal ends a process that holds the clone through its working directory,
+  an open file,
+  its executable or a mapped file,
+  so that the unmount can succeed.
+  The yes decides only that the words "after writing the destruction plan" do not hold for this holder;
+  how the removal gets there is a design still owed,
+  and it comes back to the owner.
+
+### Two questions that are not asked
+
+- The page on holders the scan cannot see asked one question in its third revision.
+  Its reader found that the records already decide it:
+  an incomplete scan is reported and does not refuse a two-force removal,
+  which is what the release does.
+  The page's premise that two decisions collide is not shown,
+  and its question states four things the source contradicts.
+  A round corrects the page.
+- The question on the word pass over a person's merge (merge `9822f91de4`) is not asked.
+  Its reader found that the records give a person's merge the word pass,
+  so the work is a control that goes red at each site and its mend.
+  A round builds it.
+
+### Four points of the move to iwd alone
+
+The page's fourth reader found the earlier blocking defect mended
+(a failure of the switch's list now leaves the daemon the next boot needs and the guard's timer),
+found that the first rehearsal cannot run as written,
+and found a new block:
+the way back removes the stand-in package with the dependency check on,
+which pacman refuses while `steam` and `proton-cachyos-slr` require `lib32-libnm`.
+
+At 2026-11-30T17:37:37-05:00:
+
+- Whether the switch waits for a corrected first rehearsal:
+  "No,
+  switch at the next boot".
+  The session had ranked waiting first and takes the owner's choice as it stands.
+- Whether the session starts the way back on purpose once:
+  "Never on purpose".
+- What keeps the package copies usable after the removal step:
+  "A hook marks,
+  a unit refreshes (Recommended)".
+
+At 2026-11-30T17:39:50-05:00,
+put on the spot under rule `QBP` on "Never on purpose",
+with the new block as the reason and one more way,
+the owner chose "A dry run at every refresh (Recommended)":
+the unit that refreshes the copies also prepares the way back's whole package transaction with pacman's `--print`,
+which resolves dependencies and conflicts and installs nothing,
+and writes a line the owner sees when it fails.
+It does not show that NetworkManager starts from the copies.

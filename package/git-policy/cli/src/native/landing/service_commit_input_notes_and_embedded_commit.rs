@@ -461,7 +461,9 @@ pub(crate) fn refusal_without_route(
             program: program.display().to_string(),
         }),
         NoRoute::NoRuntimeDirectory | NoRoute::ProgramIsNoFile => {
-            crate::commit_transaction::client_stop(ClientFailure::NoActivation(platform_without_manager()))
+            crate::commit_transaction::client_stop(ClientFailure::NoActivation(
+                platform_without_manager(),
+            ))
         }
     };
 }

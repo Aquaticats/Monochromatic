@@ -51,6 +51,7 @@
   "files": [
     "dist/final",
     "src",
+    "systemd",
     "LICENSES",
     "README.md"
   ],
