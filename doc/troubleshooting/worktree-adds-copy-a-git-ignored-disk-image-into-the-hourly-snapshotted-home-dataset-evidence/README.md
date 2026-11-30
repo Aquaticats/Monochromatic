@@ -59,8 +59,16 @@ and the questions the proposal ends on are the owner's to answer.
   so `00:00:00` is 19:00 local on 2026-11-29.
 - `du-whole-home-depth3-at-autosnap_2026-11-30_01:00:30_hourly.tsv` and
   `du-whole-home-depth3-at-autosnap_2026-11-30_05:00:07_hourly.tsv`:
-  the whole of `/home` at 20:00 and at 00:00,
-  depth three.
+  `/home` at 20:00 and at 00:00:
+  the snapshot's root,
+  the home folder's total,
+  and the rows of `Monochromatic`,
+  `temp` and `temp/agent`.
+  The two files were first committed as whole listings to depth three;
+  on 2026-11-30 the rows of every other folder of the home folder were removed from them,
+  because this repository is public and those rows named folders that are not this project's.
+  The other folders' total is the home folder's row less the rows of `Monochromatic` and `temp`,
+  which is how the record's figure and `gate-read-recompute-the-records-numbers.py` take it.
 - `scratch-<snapshot>.tsv`:
   `~/temp/agent`'s folders at each hour,
   from which the per-round scratch growth is computed.
